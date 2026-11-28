@@ -23,6 +23,8 @@ interface Props {
   iconColor?: string;
   /** A "›" after the label: tapping opens more (a category's subcategories). */
   more?: boolean;
+  /** Expansion state for a chip that opens a group. */
+  expanded?: boolean;
   ledgerStyle?: boolean;
 }
 
@@ -36,6 +38,7 @@ export function Chip({
   icon,
   iconColor,
   more,
+  expanded,
   ledgerStyle = false,
 }: Props) {
   const tinted = active && activeBorderColor;
@@ -60,7 +63,7 @@ export function Chip({
       onPressIn={onPressIn}
       onPressOut={onPressOut}
       accessibilityRole="button"
-      accessibilityState={{ selected: active }}
+      accessibilityState={expanded === undefined ? { selected: active } : { selected: active, expanded }}
       // The pill is ~30dp tall; the slop lifts the touch target to 48dp without changing how it looks.
       hitSlop={HIT_SLOP}
     >
@@ -83,7 +86,7 @@ export function Chip({
         ]}
       >
         {label}
-        {more ? ' ›' : ''}
+        {more ? (expanded ? ' ⌄' : ' ›') : ''}
       </Text>
     </AnimatedPressable>
   );

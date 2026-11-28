@@ -38,11 +38,17 @@ const mockDay = (n: number) => {
   return addDaysToIsoDate(toLocalIsoDate(new Date()), n);
 };
 let mockTab: string | undefined;
+let mockCollection: string | undefined;
 let mockUpcoming: string | undefined;
 let mockRule: string | undefined;
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), setParams: jest.fn() },
-  useLocalSearchParams: () => ({ tab: mockTab, upcoming: mockUpcoming, rule: mockRule }),
+  useLocalSearchParams: () => ({
+    tab: mockTab,
+    collection: mockCollection,
+    upcoming: mockUpcoming,
+    rule: mockRule,
+  }),
   // useScreenLoad's focus effect: run once, like a first focus.
   useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]),
 }));
@@ -327,6 +333,24 @@ beforeAll(async () => {
 }, 180000);
 
 describe('Plan tab', () => {
+  it('withholds the previous masked schedule until a ledger refresh verifies its privacy scope', async () => {
+    mockHideAmounts = true;
+    const tree = await render();
+    let release!: (value: never[]) => void;
+    try {
+      openTab(tree, 'upcoming');
+      expect(texts(tree)).toContain('Streaming');
+      mockCards.mockImplementationOnce(() => new Promise<never[]>((resolve) => (release = resolve)));
+      await act(async () => emitTransactionsChanged());
+      expect(texts(tree)).not.toContain('Streaming');
+      expect(texts(tree)).toContain('Upcoming');
+    } finally {
+      await act(async () => release?.([]));
+      act(() => tree.unmount());
+      mockHideAmounts = false;
+    }
+  });
+
   it('refreshes visible Plan after a ledger change and hides newly private budgets even if the budget read fails', async () => {
     mockHideAmounts = true;
     const tree = await render();
@@ -725,12 +749,13 @@ describe('Plan tab', () => {
     expect(income().props.accessibilityState.checked).toBe(true);
   });
 
-  it('opens the payment agenda from a legacy Recurring link inside Plan', async () => {
+  it('opens recurring rules directly from a legacy Recurring link inside Plan', async () => {
     mockTab = 'upcoming';
     mockUpcoming = 'recurring';
     try {
       const tree = await render();
-      expect(texts(tree)).toContain('Upcoming payments');
+      expect(texts(tree)).toContain('Recurring rules');
+      expect(texts(tree)).not.toContain('Upcoming payments');
       expect(router.setParams).toHaveBeenCalledWith({ tab: undefined, upcoming: undefined });
     } finally {
       mockTab = undefined;
@@ -763,6 +788,54 @@ describe('Plan tab', () => {
       expect(router.setParams).toHaveBeenCalledWith({ tab: undefined });
     } finally {
       mockTab = undefined;
+    }
+  });
+
+  it('scrolls a collection link to its position within the full Plan scroll content', async () => {
+    mockTab = 'money';
+    mockCollection = 'budgets';
+    const tree = await render();
+    try {
+      const scrollTo = jest.spyOn(planScroll(tree).instance, 'scrollTo');
+      scrollTo.mockClear();
+      const { SolidFade } = require('@/components/SolidFade');
+      const body = tree.root
+        .findAllByType(SolidFade)
+        .find((node) => typeof node.props.onLayout === 'function')!;
+      const section = tree.root.findAll(
+        (node) => typeof node.props.onLayout === 'function' && node.props.children?.props?.title === 'Budgets'
+      )[0];
+      const layout = (y: number) => ({ nativeEvent: { layout: { y } } });
+      act(() => section.props.onLayout(layout(280)));
+      expect(scrollTo).not.toHaveBeenCalled();
+      act(() => body.props.onLayout(layout(96)));
+      expect(scrollTo).toHaveBeenCalledWith({ y: 376, animated: false });
+    } finally {
+      mockTab = mockCollection = undefined;
+      act(() => tree.unmount());
+    }
+  });
+
+  it('starts at all outgoing dates when Home opens Upcoming after the income view', async () => {
+    const tree = await render();
+    try {
+      openTab(tree, 'upcoming');
+      const income = tree.root.findAll(
+        (node) =>
+          node.props.accessibilityRole === 'radio' &&
+          node.props.onPress &&
+          node.findAllByType(Text).some((label) => label.props.children === 'Money in')
+      )[0];
+      act(() => income.props.onPress());
+      expect(texts(tree)).toContain('No scheduled income');
+      mockTab = 'upcoming';
+      await act(async () => tree.update(<PlanScreen />));
+      expect(
+        tree.root.findAllByProps({ testID: 'outgoing-day-all' })[0].props.accessibilityState.selected
+      ).toBe(true);
+    } finally {
+      mockTab = undefined;
+      act(() => tree.unmount());
     }
   });
 
@@ -887,7 +960,7 @@ it('opens individual Plan items directly, ignores repeated taps, and closes back
   act(() => tree.unmount());
 });
 
-it('ignores an obsolete payment lookup when another item is opened and coalesces repeated Pay taps', async () => {
+it('drops a pending payment lookup when leaving Upcoming and coalesces repeated Pay taps', async () => {
   const context = require('@/db/loans').getLoanPaymentContext as jest.Mock;
   let release!: (value: unknown) => void;
   context.mockImplementationOnce(
@@ -906,11 +979,6 @@ it('ignores an obsolete payment lookup when another item is opened and coalesces
   });
   expect(context.mock.calls.length - before).toBe(1);
   openTab(tree, 'overview');
-  act(() =>
-    tree.root
-      .find((n) => n.props.accessibilityLabel === 'Open Ravi details' && n.props.onPress)
-      .props.onPress()
-  );
   await act(async () => {
     release({ installment: { id: 'old' }, account: null, categoryId: 'emi' });
     await request;
@@ -918,7 +986,7 @@ it('ignores an obsolete payment lookup when another item is opened and coalesces
   expect(
     tree.root.findAllByType(require('@/features/loans/PayInstallmentSheet').PayInstallmentSheet)
   ).toHaveLength(0);
-  expect(tree.root.findByProps({ testID: 'plan-person-detail' }).props.person.id).toBe('p1');
+  expect(texts(tree)).toContain('People & habit');
   act(() => tree.unmount());
 });
 

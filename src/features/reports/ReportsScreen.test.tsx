@@ -512,6 +512,20 @@ describe('Reports screen', () => {
     await pressText(tree, 'Overview');
     expect(texts(tree)).toContain('Spending by day');
   });
+  it('shows cash flow directly when history contains income and no spending', async () => {
+    const rows = await mockCashFlow();
+    mockCashFlow.mockResolvedValueOnce(rows.map((row) => ({ ...row, expenseMinor: 0 })));
+    mockHide.current = true;
+    try {
+      const tree = await render();
+      await pressText(tree, 'Trends');
+      await layOut(tree);
+      expect(texts(tree)).toContain('Money in and out');
+      expect(tree.root.findAllByType(require('./TrendChart').TrendChart)).toHaveLength(0);
+    } finally {
+      mockHide.current = false;
+    }
+  });
   it('scales category bars to their share of all spending', async () => {
     const tree = await render();
     await pressText(tree, 'Breakdown');

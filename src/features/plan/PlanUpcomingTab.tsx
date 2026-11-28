@@ -1,11 +1,19 @@
-import { memo, useCallback, useMemo, type RefObject } from 'react';
+import { memo, useCallback, type RefObject } from 'react';
+import { View } from 'react-native';
 import { Section } from '@/components/Section';
+import { SegmentedControl } from '@/components/SegmentedControl';
 import RecurringWorkspace from '@/features/recurring/RecurringWorkspace';
 import { ComingUpSection } from './ComingUpSection';
 import type { PlanActions } from './planActions';
 import type { PlanData } from './planData';
 import { PLAN_DAYS } from './planOverview';
 import { UpcomingDates, type UpcomingSelection } from './UpcomingDates';
+
+export type UpcomingView = 'schedule' | 'rules';
+const UPCOMING_VIEWS: { label: string; value: UpcomingView }[] = [
+  { label: 'Schedule', value: 'schedule' },
+  { label: 'Recurring rules', value: 'rules' },
+];
 
 /** Shows dated cash movements and opens rule management within the same Plan tab. */
 export const PlanUpcomingTab = memo(function PlanUpcomingTab({
@@ -15,6 +23,8 @@ export const PlanUpcomingTab = memo(function PlanUpcomingTab({
   recurringRefreshRef,
   selection,
   onSelectionChange,
+  view,
+  onViewChange,
 }: {
   data: PlanData;
   actions: PlanActions;
@@ -22,6 +32,8 @@ export const PlanUpcomingTab = memo(function PlanUpcomingTab({
   recurringRefreshRef: RefObject<(() => Promise<void>) | null>;
   selection: UpcomingSelection;
   onSelectionChange: (selection: UpcomingSelection) => void;
+  view: UpcomingView;
+  onViewChange: (view: UpcomingView) => void;
 }) {
   const { open, openDetail, payEmi } = actions;
   const { schedule, today } = data;
@@ -47,29 +59,29 @@ export const PlanUpcomingTab = memo(function PlanUpcomingTab({
     ),
     [today, open, payEmi, openDetail]
   );
-  const scheduledRuleIds = useMemo(
-    () =>
-      new Set(
-        schedule.days.flatMap((day) => day.items.flatMap((item) => (item.ruleId ? [item.ruleId] : [])))
-      ),
-    [schedule.days]
-  );
   return (
     <>
-      <Section compact first title="Upcoming payments" subtitle={`Next ${PLAN_DAYS} days`}>
-        <UpcomingDates
-          runway={schedule}
-          today={today}
-          renderDays={renderDays}
-          selection={selection}
-          onSelectionChange={onSelectionChange}
+      <View style={{ marginHorizontal: 16, marginTop: 8 }}>
+        <SegmentedControl ledgerStyle options={UPCOMING_VIEWS} value={view} onChange={onViewChange} />
+      </View>
+      {view === 'schedule' ? (
+        <Section compact title="Upcoming payments" subtitle={`Next ${PLAN_DAYS} days`}>
+          <UpcomingDates
+            runway={schedule}
+            currency={data.currency}
+            today={today}
+            renderDays={renderDays}
+            selection={selection}
+            onSelectionChange={onSelectionChange}
+          />
+        </Section>
+      ) : (
+        <RecurringWorkspace
+          onAdd={() => openDetail('new-rule', '')}
+          onChanged={reload}
+          refreshRef={recurringRefreshRef}
         />
-      </Section>
-      <RecurringWorkspace
-        scheduledRuleIds={scheduledRuleIds}
-        onChanged={reload}
-        refreshRef={recurringRefreshRef}
-      />
+      )}
     </>
   );
 });

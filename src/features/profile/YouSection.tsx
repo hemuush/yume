@@ -33,6 +33,7 @@ const goFriends = () => router.push('/people');
  */
 export function YouSection() {
   const { accent } = useAccent();
+  const { hideAmounts } = usePrivacy();
   // Which sheet is open lives outside React state: opening or closing one does not redraw the page behind it.
   const [sheets] = useState(createYouSheets);
   const {
@@ -60,13 +61,16 @@ export function YouSection() {
     .reduce((sum, a) => sum + dispAccountBalance(a), 0);
   const sum = trackedSumLines(parts, accountsShown);
   const tiles = useMemo(
-    () => tileOrder(groupAccountsByType(accounts, defaultCurrency).flatMap((g) => g.accounts)),
-    [accounts, defaultCurrency]
+    () =>
+      tileOrder(
+        groupAccountsByType(accounts, defaultCurrency).flatMap((g) => g.accounts),
+        hideAmounts
+      ),
+    [accounts, defaultCurrency, hideAmounts]
   );
 
   // Every total that includes savings is hidden along with the savings rows,
   // otherwise subtracting the visible rows gives the savings back.
-  const { hideAmounts } = usePrivacy();
   const masked = hideAmounts && accounts.some((a) => a.type === 'savings' && a.currency === defaultCurrency);
   const countedAccounts = accounts.filter((a) => a.currency === defaultCurrency).length;
   const otherCurrencyAccounts = accounts.length - countedAccounts;

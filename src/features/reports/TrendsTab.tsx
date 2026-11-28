@@ -1,12 +1,10 @@
 import { memo, useCallback, useMemo } from 'react';
-import { EmptyState } from '@/components/EmptyState';
 import type { CashFlowPoint, CategoryTrack, NetWorthPoint, TrendPoint } from '@/db/reports';
 import type { ReportWindow } from '@/lib/period';
 import { isCustomWindow } from '@/lib/period';
 import type { Category, DateRange } from '@/types';
 import { CategoryTracks } from './CategoryTracks';
 import { ReportTrends } from './ReportTrends';
-import { MIN_TREND_POINTS } from './TrendChart';
 import { baselineFromTrend, categoriesAgainstUsual, type daySpendFacts } from './reportsInsights';
 
 type DaySpendFacts = ReturnType<typeof daySpendFacts>;
@@ -83,14 +81,6 @@ export const TrendsTab = memo(function TrendsTab({
   );
   const openCategory = useCallback((id: string) => onOpenCategory(id), [onOpenCategory]);
 
-  if (trend.length < MIN_TREND_POINTS && netWorthTrend.length < MIN_TREND_POINTS) {
-    return (
-      <EmptyState
-        title="Not enough history yet"
-        subtitle="Trends show up once there are a few months of entries."
-      />
-    );
-  }
   return (
     <>
       <Trends

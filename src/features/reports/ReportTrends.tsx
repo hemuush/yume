@@ -18,7 +18,9 @@ export function ReportTrends({ cashFlow, ...props }: Props) {
     {
       key: 'spend',
       label: 'Spending',
-      available: props.trend.length >= MIN_TREND_POINTS && props.trend.some((p) => p.recorded !== false),
+      available:
+        props.trend.length >= MIN_TREND_POINTS &&
+        props.trend.some((p) => p.recorded !== false && p.totalMinor !== 0),
     },
     {
       key: 'flow',

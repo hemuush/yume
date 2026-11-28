@@ -1,4 +1,4 @@
-import { Text } from 'react-native';
+import { Keyboard, StyleSheet, Text } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { PillTabBar } from './PillTabBar';
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
@@ -93,15 +93,45 @@ it('retains Add on other screens', () => {
   expect(add).toHaveBeenCalledTimes(1);
   act(() => tree.unmount());
 });
+
+it('restores the selected tab when the keyboard closes', () => {
+  const observed = new Map<string, () => void>();
+  const subscription = jest.spyOn(Keyboard, 'addListener').mockImplementation((event, listener) => {
+    observed.set(event, () => listener({} as Parameters<typeof listener>[0]));
+    return { remove: () => observed.delete(event) } as ReturnType<typeof Keyboard.addListener>;
+  });
+  const { tree } = render(3);
+  try {
+    const tabs = () => tree.root.findAllByProps({ accessibilityRole: 'tablist' });
+    expect(tabs()).not.toHaveLength(0);
+    act(() => observed.get('keyboardDidShow')?.());
+    expect(tabs()).toHaveLength(0);
+    act(() => observed.get('keyboardDidHide')?.());
+    expect(
+      tree.root.findAll(
+        (node) => node.props.accessibilityLabel === 'Plan' && node.props.accessibilityState?.selected
+      ).length
+    ).toBeGreaterThan(0);
+    expect(tabs()).not.toHaveLength(0);
+  } finally {
+    act(() => tree.unmount());
+    subscription.mockRestore();
+  }
+});
 it('draws one gliding fill, labelled for the chosen tab only', () => {
   const { tree } = render(1);
   const row = tree.root.findAll((n) => typeof n.props.onLayout === 'function')[0];
   act(() => row.props.onLayout({ nativeEvent: { layout: { width: 320, height: 48, x: 0, y: 0 } } }));
   const has = (label: string) => tree.root.findAllByProps({ testID: `tab-fill-${label}` }).length > 0;
+  const offset = () =>
+    StyleSheet.flatten(tree.root.findAllByProps({ testID: 'tab-fill-Activity' })[0].props.style).transform;
   expect(has('Activity')).toBe(true);
   expect(has('Home')).toBe(false);
   expect(has('Plan')).toBe(false);
   expect(has('Reports')).toBe(false);
+  expect(offset()).toEqual([{ translateX: 80 }]);
+  act(() => row.props.onLayout({ nativeEvent: { layout: { width: 400, height: 48, x: 0, y: 0 } } }));
+  expect(offset()).toEqual([{ translateX: 100 }]);
   act(() => tree.unmount());
 });
 

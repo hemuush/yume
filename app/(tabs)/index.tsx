@@ -6,12 +6,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Appear } from '@/components/Appear';
 import { SolidFade } from '@/components/SolidFade';
+import { useTabScrollToTop } from '@/hooks/useTabScrollToTop';
+import { useStacked } from '@/hooks/useStacked';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Section } from '@/components/Section';
 import { Text } from '@/components/Text';
 import { SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
-import { homeRowEntering, hasPlayedHomeOpening, markHomeOpeningPlayed, ROW_LAYOUT } from '@/lib/animation';
 import { categorySentence } from '@/lib/categoryLabel';
 import { HomeStartupContext } from '@/lib/HomeStartupContext';
 import { toLocalIsoDate } from '@/lib/date';
@@ -74,7 +75,6 @@ const openSpendingReports = (key: string) => {
   });
 };
 
-const rowEntering = () => homeRowEntering(!hasPlayedHomeOpening());
 export default function DashboardScreen() {
   const insets = useSafeAreaInsets();
   const tabScrollPad = useTabScrollPad();
@@ -144,19 +144,12 @@ export default function DashboardScreen() {
     [cancelOpeningRefund, sheets]
   );
 
-  // The staggered opening fade plays only on the first load after app open; later rows (new month, refresh)
-  // get one quick fade. Marked played shortly after the first load, once the opening rows have mounted. Read from the
-  // module's own flag, not React state: turning it over must not redraw the whole page for nothing.
-  useEffect(() => {
-    if (!loaded || hasPlayedHomeOpening()) return;
-    markHomeOpeningPlayed();
-  }, [loaded]);
-
   // The header overlays the ScrollView and collapses on scroll (see HomeHeader); its expanded height pads
   // the content so nothing hides under it. The estimate only covers the first frame before it measures.
   const scrollY = useSharedValue(0);
   // Tapping the logo scrolls Home back to the top.
   const scrollRef = useRef<Animated.ScrollView>(null);
+  useTabScrollToTop(scrollRef);
   const reduceMotion = useReduceMotion();
   // Also re-read the offset where the list stops: a throttled last scroll event can miss it, which would leave the
   // header a little collapsed with the list at its top (see useCollapsingHeader).
@@ -171,7 +164,9 @@ export default function DashboardScreen() {
       scrollY.value = e.contentOffset.y;
     },
   });
-  const [headerHeight, setHeaderHeight] = useState(insets.top + 200);
+  const stackedHeader = useStacked();
+  const [measuredHeaderHeight, setHeaderHeight] = useState(0);
+  const headerHeight = measuredHeaderHeight || insets.top + (stackedHeader ? 136 : 92);
 
   // Read through a ref so the handlers below keep one identity as the period changes: the sections that take them
   // would otherwise be drawn again for nothing.
@@ -389,7 +384,7 @@ export default function DashboardScreen() {
 
         <View style={styles.heroGap}>
           {loaded && historyAccounts.length === 0 ? null : loaded ? (
-            <SolidFade layout={ROW_LAYOUT}>
+            <SolidFade>
               <MonthCard
                 periodKey={`${loadedCursor.granularity}:${loadedCursor.offset}`}
                 direction={heroDirection}
@@ -433,7 +428,7 @@ export default function DashboardScreen() {
         {/* Accounts remain directly below the balance area. After a failed first load nothing is known yet, so
             the "fresh start" card would tell someone with accounts that they have none. */}
         {loaded && !(loadError && historyAccounts.length === 0) && (
-          <SolidFade layout={ROW_LAYOUT}>
+          <SolidFade>
             <Accounts
               accounts={accounts}
               currency={currency}
@@ -451,7 +446,7 @@ export default function DashboardScreen() {
           </Section>
         )}
         {loaded && historyAccounts.length > 0 && comingUpReady && (
-          <SolidFade layout={ROW_LAYOUT}>
+          <SolidFade>
             <ComingUp
               upcoming={upcoming}
               budgets={budgets}
@@ -462,7 +457,6 @@ export default function DashboardScreen() {
               openingRefund={openRefund.opening}
               onOpenRefund={openRefundById}
               onRetryRefunds={retryLoad}
-              rowEntering={rowEntering}
               onSeeAll={openComingUp}
               stillToPayMinor={roundedMinor(stillToPayMinor)}
               loadFailed={comingUpError}
@@ -472,7 +466,7 @@ export default function DashboardScreen() {
         )}
 
         {loaded && historyAccounts.length > 0 && (
-          <SolidFade layout={ROW_LAYOUT}>
+          <SolidFade>
             <HomeRecentActivity
               recent={recent}
               cursor={loadedCursor}
@@ -482,7 +476,6 @@ export default function DashboardScreen() {
               accountsById={accountsById}
               savingsIds={savingsIds}
               investIds={investIds}
-              rowEntering={rowEntering}
               onOpenEntry={openEntry}
               onSeeAll={openRecentInActivity}
             />
@@ -520,7 +513,7 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.home.background },
     scroll: { flex: 1 },
-    heroGap: { marginTop: 4 },
+    heroGap: { marginTop: 8 },
     errorBanner: {
       marginHorizontal: SCREEN.gutter,
       marginTop: 16,

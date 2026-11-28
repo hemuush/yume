@@ -85,7 +85,6 @@ const base = {
   budgets: [budget('b1', 130)],
   goals: [goal('g1', 1000000)],
   today,
-  rowEntering: () => undefined,
   onSeeAll: jest.fn(),
 };
 function render(over: Partial<React.ComponentProps<typeof HomeComingUp>> = {}) {

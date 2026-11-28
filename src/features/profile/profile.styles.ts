@@ -31,13 +31,18 @@ export const styles = themedStyles(() =>
       lineHeight: 16,
     },
 
-    // ---- the loading stand-in for the identity line ----
+    // ---- the loading stand-in for the identity card ----
     skeletonIdentity: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 12,
+      gap: 14,
       marginHorizontal: SCREEN.gutter,
-      marginTop: 8,
+      marginTop: 6,
+      padding: 14,
+      borderRadius: theme.radius.xl,
+      backgroundColor: theme.colors.home.surface,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.home.edge,
     },
     skeletonText: { gap: 6 },
     name: {

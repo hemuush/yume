@@ -104,6 +104,10 @@ export function FilterModal({
   }, [categories, draftType]);
 
   const topLevelCategories = useMemo(() => topLevelOnly(visibleCategories), [visibleCategories]);
+  const parentIds = useMemo(
+    () => new Set(visibleCategories.map((category) => category.parentId)),
+    [visibleCategories]
+  );
   // An expense and an income category can share a name ("Friends & Family"): say which is which on the chips.
   const sharedNames = useMemo(() => {
     const seen = new Set<string>();
@@ -116,14 +120,21 @@ export function FilterModal({
     ? visibleCategories.find((c) => c.id === expandedParentId)
     : undefined;
 
-  const toggleCategory = (id: string) => {
-    setDraftCategoryIds((prev) => (prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]));
+  const toggleCategory = (id: string, replace: string[] = []) => {
+    setDraftCategoryIds((prev) =>
+      prev.includes(id)
+        ? prev.filter((picked) => picked !== id)
+        : [...prev.filter((picked) => !replace.includes(picked)), id]
+    );
   };
 
   const onToggleTopLevel = (cat: Category) => {
+    if (parentIds.has(cat.id)) {
+      setExpandedParentId((current) => (current === cat.id ? null : cat.id));
+      return;
+    }
+    setExpandedParentId(null);
     toggleCategory(cat.id);
-    const kids = childrenOf(visibleCategories, cat.id);
-    setExpandedParentId(kids.length ? cat.id : null);
   };
 
   const onTypeChange = (next: ActivityType) => {
@@ -220,24 +231,37 @@ export function FilterModal({
                     : cat.name
                 }
                 icon={cat.icon}
-                more={childrenOf(visibleCategories, cat.id).length > 0}
+                more={parentIds.has(cat.id)}
+                expanded={parentIds.has(cat.id) ? expandedParentId === cat.id : undefined}
                 active={draftCategoryIds.includes(cat.id)}
                 onPress={() => onToggleTopLevel(cat)}
                 activeBorderColor={cat.color}
               />
             ))}
           </View>
-          {expandedChildren.length > 0 && (
+          {expandedParent && expandedChildren.length > 0 && (
             <View style={styles.subGroup}>
-              <Text style={styles.subGroupLabel}>{expandedParent?.name} ›</Text>
+              <Text style={styles.subGroupLabel}>{expandedParent.name}</Text>
               <View style={styles.chipRow}>
+                <Chip
+                  ledgerStyle
+                  label={`All ${expandedParent.name}`}
+                  active={draftCategoryIds.includes(expandedParent.id)}
+                  activeBorderColor={expandedParent.color}
+                  onPress={() =>
+                    toggleCategory(
+                      expandedParent.id,
+                      expandedChildren.map((child) => child.id)
+                    )
+                  }
+                />
                 {expandedChildren.map((cat) => (
                   <Chip
                     ledgerStyle
                     key={cat.id}
                     label={cat.name}
                     active={draftCategoryIds.includes(cat.id)}
-                    onPress={() => toggleCategory(cat.id)}
+                    onPress={() => toggleCategory(cat.id, [expandedParent.id])}
                     activeBorderColor={cat.color}
                   />
                 ))}

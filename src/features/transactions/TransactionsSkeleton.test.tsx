@@ -20,6 +20,17 @@ function render() {
   return tree;
 }
 
+beforeEach(() => {
+  jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({
+    width: 390,
+    height: 800,
+    scale: 3,
+    fontScale: 1,
+  });
+});
+
+afterEach(() => jest.restoreAllMocks());
+
 const flat = (tree: ReactTestRenderer) =>
   tree.root
     .findAll((n) => typeof n.type === 'string' && n.props.style)
@@ -27,7 +38,7 @@ const flat = (tree: ReactTestRenderer) =>
 
 it('draws the Spent card at the real card’s height, with its lettered bars, and not the old tall chart card', () => {
   const tree = render();
-  const card = flat(tree).find((s) => s.minHeight === 92);
+  const card = flat(tree).find((s) => s.minHeight === 120);
   expect(card).toBeDefined();
   // 7 bars for a week's days: 9 dp wide and rounded like the real ones.
   expect(flat(tree).filter((s) => s.width === 9 && s.borderRadius === 4)).toHaveLength(7);

@@ -107,11 +107,22 @@ describe('FilterModal', () => {
     expect(labels(tree)).not.toContain('Test Eating out');
 
     act(() => chip(tree, 'Test Food').props.onPress());
-    expect(chip(tree, 'Test Food').props.active).toBe(true);
+    expect(chip(tree, 'Test Food').props.active).toBe(false);
     expect(labels(tree)).toContain('Test Eating out');
 
     act(() => chip(tree, 'Test Fuel').props.onPress());
     expect(labels(tree)).not.toContain('Test Eating out');
+  });
+
+  it('narrows a selected category family to a child without keeping the broader filter', async () => {
+    const { tree, onApply } = await render();
+    act(() => chip(tree, 'Test Food').props.onPress());
+    act(() => chip(tree, 'All Test Food').props.onPress());
+    expect(chip(tree, 'All Test Food').props.active).toBe(true);
+    act(() => chip(tree, 'Test Eating out').props.onPress());
+    expect(chip(tree, 'All Test Food').props.active).toBe(false);
+    act(() => button(tree, 'Apply').props.onPress());
+    expect(onApply).toHaveBeenCalledWith({ ...none, categoryIds: ['eatout'] });
   });
 
   it('lets a category be switched off again by tapping it twice', async () => {

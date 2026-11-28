@@ -10,6 +10,7 @@ import { useAccent } from '@/theme/AccentContext';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { styles } from './profile.styles';
 import { themedStyles } from '@/theme/themedStyles';
+import { useStacked } from '@/hooks/useStacked';
 
 interface Props {
   name: string | null;
@@ -38,10 +39,11 @@ export function ProfileIdentity({
   saving = false,
 }: Props) {
   const { accent, onAccent } = useAccent();
+  const stacked = useStacked();
 
   return (
     <View style={local.card}>
-      <View style={local.row}>
+      <View style={[local.row, stacked && local.rowStacked]}>
         <View
           style={[local.avatar, { backgroundColor: accent }]}
           accessible
@@ -52,8 +54,8 @@ export function ProfileIdentity({
             {(name?.trim().charAt(0) || 'Y').toUpperCase()}
           </Text>
         </View>
-        <View style={local.text}>
-          <Text style={local.name} numberOfLines={1}>
+        <View style={[local.text, stacked && local.textStacked]}>
+          <Text style={local.name} numberOfLines={stacked ? undefined : 2}>
             {name || 'Add your name'}
           </Text>
           <Text style={local.sub}>{memberSince ? `Member since ${memberSince}` : 'On this device'}</Text>
@@ -63,7 +65,6 @@ export function ProfileIdentity({
             onPress={onStartEdit}
             accessibilityRole="button"
             accessibilityLabel={name ? 'Edit profile name' : 'Add your name'}
-            hitSlop={4}
             style={withPressed(local.editPill)}
           >
             <Feather name="edit-2" size={14} color={theme.colors.textPrimary} />
@@ -125,6 +126,7 @@ const local = themedStyles(() =>
       backgroundColor: theme.colors.home.surface,
     },
     row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+    rowStacked: { flexWrap: 'wrap', rowGap: 10 },
     avatar: {
       width: 56,
       height: 56,
@@ -136,10 +138,11 @@ const local = themedStyles(() =>
     },
     avatarInitial: { fontFamily: theme.font.roundedBold, fontSize: 24 },
     text: { flex: 1, minWidth: 0, justifyContent: 'center', gap: 2 },
+    textStacked: { flexBasis: '65%' },
     name: { fontFamily: theme.font.bodyBold, fontSize: 20, color: theme.colors.textPrimary },
     sub: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted },
     editPill: {
-      minHeight: 40,
+      minHeight: theme.accessibility.minTouchTarget,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,

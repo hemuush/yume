@@ -25,6 +25,7 @@ import type { ReadyWrap } from '@/features/wrap/wrapWindow';
 import { MOTION } from '@/lib/animation';
 import { headerIsCollapsed } from './headerMotion';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { useStacked } from '@/hooks/useStacked';
 import { withPressed } from '@/lib/pressed';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -70,6 +71,7 @@ export function HomeHeader({
   onBrandPress?: () => void;
 }) {
   const reduce = useReduceMotion();
+  const stacked = useStacked();
   const insets = useSafeAreaInsets();
   // The same top spacing as every other screen's SkyHeader.
   const contentTop = insets.top + HEADER.topGap;
@@ -191,8 +193,8 @@ export function HomeHeader({
           <ReanimatedAnimated.View
             entering={FadeIn.duration(MOTION.enter).easing(MOTION.ease).reduceMotion(ReduceMotion.System)}
           >
-            <View style={styles.greetRow}>
-              <Text style={styles.greet} numberOfLines={1}>
+            <View style={[styles.greetRow, stacked && styles.greetStacked]}>
+              <Text style={styles.greet} numberOfLines={stacked ? undefined : 1}>
                 Good {greetingWord()}
                 {userName ? (
                   <>
@@ -201,7 +203,7 @@ export function HomeHeader({
                 ) : null}
                 .
               </Text>
-              <Text style={styles.date} numberOfLines={1}>
+              <Text style={styles.date} numberOfLines={stacked ? undefined : 1}>
                 {new Date().toLocaleDateString(undefined, {
                   weekday: 'short',
                   day: 'numeric',
@@ -219,8 +221,7 @@ export function HomeHeader({
 const styles = themedStyles(() =>
   StyleSheet.create({
     root: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10 },
-    // A little more room between the greeting and the card beneath it.
-    fading: { gap: 2 },
+    fading: { paddingTop: 2 },
     miniSlot: { flex: 1, minWidth: 0, alignItems: 'flex-end' },
     band: { paddingHorizontal: HEADER.gutter, paddingBottom: 10, gap: 4, overflow: 'hidden' },
     row: {
@@ -233,8 +234,8 @@ const styles = themedStyles(() =>
     brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     brand: { fontFamily: theme.font.roundedBold, fontSize: 22, letterSpacing: 0.2, color: theme.colors.ink },
     actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    // The greeting and the date on one line: the date is a quiet note at the right, not a line of its own.
     greetRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
+    greetStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 2 },
     date: {
       flexShrink: 0,
       fontFamily: theme.font.body,

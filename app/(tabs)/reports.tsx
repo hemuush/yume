@@ -301,7 +301,7 @@ export default function ReportsScreen() {
         <ReportTabs value={tab} onChange={setTab} />
         {/* The loading header is in normal flow and already reserves its height. */}
         <View>
-          <ReportsSkeleton />
+          <ReportsSkeleton tab={tab} />
         </View>
       </View>
     );

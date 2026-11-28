@@ -40,7 +40,7 @@ export const PlanOverviewTab = memo(function PlanOverviewTab({
   refreshToken: object;
   actions: PlanActions;
 }) {
-  const stacked = useStacked('late');
+  const stacked = useStacked();
   const { open, openDetail, selectTab, openRefund, payEmi } = actions;
   const viewPayments = useCallback(() => selectTab('upcoming', 'all'), [selectTab]);
   const viewDay = useCallback((date: string) => selectTab('upcoming', date), [selectTab]);
@@ -122,12 +122,15 @@ export const PlanOverviewTab = memo(function PlanOverviewTab({
                   <View style={[styles.disc, { backgroundColor: theme.colors.collection[id] }]}>
                     <CategoryGlyph name={icon} size={12} color={theme.colors.onFlat} />
                   </View>
-                  <Text style={styles.metricName} numberOfLines={1}>
+                  <Text style={styles.metricName} numberOfLines={stacked ? undefined : 1}>
                     {name}
                   </Text>
                 </View>
                 {amount ? (
-                  <Text style={[styles.metricValue, over && styles.metricOver]} numberOfLines={1}>
+                  <Text
+                    style={[styles.metricValue, over && styles.metricOver]}
+                    numberOfLines={stacked ? undefined : 1}
+                  >
                     {amount}
                   </Text>
                 ) : null}
@@ -143,7 +146,10 @@ export const PlanOverviewTab = memo(function PlanOverviewTab({
                     />
                   </View>
                 )}
-                <Text style={[styles.metricSubtitle, over && styles.metricOver]} numberOfLines={1}>
+                <Text
+                  style={[styles.metricSubtitle, over && styles.metricOver]}
+                  numberOfLines={stacked ? undefined : 1}
+                >
                   {subtitle}
                 </Text>
               </Pressable>

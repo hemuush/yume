@@ -113,7 +113,6 @@ const comingUpProps = {
   budgets: [],
   goals: [],
   today: '2026-10-19',
-  rowEntering: () => undefined,
   onSeeAll: jest.fn(),
 };
 

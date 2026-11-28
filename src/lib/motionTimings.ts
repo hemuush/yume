@@ -8,6 +8,8 @@ import { Easing } from 'react-native';
 export const DURATIONS = {
   /** Fades and highlight changes. */
   quick: 150,
+  /** The tab scene and its selected pill settle together. */
+  tabSwitch: 190,
   /** Rows opening/closing, a swipe settling back, a bar gliding to a new value. */
   standard: 200,
   /** A page turn (the month changing): out, then in. */
@@ -17,7 +19,7 @@ export const DURATIONS = {
   draw: 240,
   /** The opening fade-in of a row. */
   enter: 180,
-  /** Duration for native screen transitions that support a custom timing. */
+  /** Duration for customizable iOS native screen transitions. */
   screen: 230,
   /** A list row sliding into its new place / fading out when removed. */
   rowMove: 200,

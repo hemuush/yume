@@ -33,7 +33,8 @@ export const styles = themedStyles(() =>
       borderColor: theme.colors.home.edge,
       overflow: 'visible',
     },
-    dayHead: { ...h.dayHead, paddingHorizontal: INSET },
+    dayHead: { ...h.dayHead, paddingHorizontal: INSET, alignItems: 'baseline', rowGap: 3 },
+    dayHeadStacked: { flexDirection: 'column', alignItems: 'flex-start' },
     // The chart’s picked day: its heading sits on a soft tint, so the list answers the tap.
     headOn: {
       borderTopLeftRadius: theme.radius.xl,
@@ -41,6 +42,14 @@ export const styles = themedStyles(() =>
       backgroundColor: theme.colors.home.selected,
     },
     dayLabel: { ...h.dayHeadText, color: theme.colors.home.secondaryText },
+    dayTotal: {
+      maxWidth: '100%',
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 12,
+      lineHeight: 16,
+      fontVariant: ['tabular-nums'],
+      color: theme.colors.ink,
+    },
     // Between two lines of the day: from under the name to the row’s end, as on Home.
     separator: {
       marginLeft: INSET + MARK + GAP,

@@ -36,6 +36,7 @@ export const PlanDebtTab = memo(function PlanDebtTab({
           >
             <Feather name="sliders" size={15} color={theme.colors.link} />
             <Text style={styles.label}>Compare an extra payment</Text>
+            <Feather name="chevron-right" size={16} color={theme.colors.textSecondary} />
           </Pressable>
         )
       }
@@ -45,7 +46,19 @@ export const PlanDebtTab = memo(function PlanDebtTab({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    compare: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8 },
-    label: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
+    compare: {
+      minHeight: 48,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      paddingVertical: 10,
+    },
+    label: {
+      flex: 1,
+      minWidth: 0,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 13,
+      color: theme.colors.link,
+    },
   })
 );

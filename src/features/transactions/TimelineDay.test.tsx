@@ -670,12 +670,15 @@ describe('days as a heading above a card', () => {
       // group. The amounts sit directly in their line, drawn at their own size, as on Home.
       const open = render(new Set([`${DATE}|expense|food`]));
       const amounts = open.root.findAllByType(Text).filter((t) => /^[−+]₹/.test(wordsOf(t)));
-      expect(amounts.length).toBeGreaterThan(3);
-      for (const amount of amounts) {
-        expect(amount.props.adjustsFontSizeToFit).toBeFalsy();
-        expect(StyleSheet.flatten(amount.props.style).flexShrink).toBeUndefined();
+      const entryAmounts = amounts.flatMap((amount) => {
         let parent = amount.parent;
         while (parent && typeof parent.type !== 'string') parent = parent.parent;
+        return parent?.props.accessibilityRole === 'header' ? [] : [{ amount, parent }];
+      });
+      expect(entryAmounts.length).toBeGreaterThanOrEqual(3);
+      for (const { amount, parent } of entryAmounts) {
+        expect(amount.props.adjustsFontSizeToFit).toBeFalsy();
+        expect(StyleSheet.flatten(amount.props.style).flexShrink).toBeUndefined();
         expect(StyleSheet.flatten(parent!.props.style).flexDirection).toBe('row');
       }
       act(() => open.unmount());

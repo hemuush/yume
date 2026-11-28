@@ -36,7 +36,7 @@ export function ActivityPeriodBar({
   onScope,
 }: {
   heading: { title: string; sub?: string };
-  /** The period was just stepped and its entries are still loading: the line under the title says so. */
+  /** The period was just stepped and its entries are still loading. */
   updating: boolean;
   scope: ViewScope;
   /** The period shown is this week or month: there is nothing later to step to. */
@@ -75,15 +75,16 @@ export function ActivityPeriodBar({
             hitSlop={6}
             style={withPressed([styles.periodTitleBtn, stackPeriod && styles.periodTitleBtnStacked])}
             accessibilityRole="button"
-            accessibilityLabel={`${heading.title}${heading.sub ? `, ${heading.sub}` : ''}. Pick a month`}
+            accessibilityLabel={`${heading.title}${heading.sub ? `, ${heading.sub}` : ''}. Pick a period`}
+            accessibilityState={{ busy: updating }}
           >
             <View style={styles.periodTitleCol}>
-              <Text style={styles.periodTitle} numberOfLines={1}>
+              <Text style={styles.periodTitle} numberOfLines={stackPeriod ? 2 : 1}>
                 {heading.title}
               </Text>
-              {!!heading.sub && (
-                <Text style={styles.periodSub} numberOfLines={1}>
-                  {updating ? 'Updating…' : heading.sub.split(' · ')[0]}
+              {(updating || heading.sub) && (
+                <Text style={styles.periodSub} numberOfLines={stackPeriod ? 2 : 1}>
+                  {updating ? 'Updating…' : heading.sub?.split(' · ')[0]}
                 </Text>
               )}
             </View>

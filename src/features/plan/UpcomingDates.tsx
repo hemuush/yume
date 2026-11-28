@@ -30,6 +30,7 @@ export function UpcomingDates({
   runway,
   renderDays,
   today,
+  currency,
   initialDate,
   selection,
   onSelectionChange,
@@ -39,6 +40,7 @@ export function UpcomingDates({
   renderDays?: (days: RunwayDay[], mode: Mode) => React.ReactNode;
   /** YYYY-MM-DD: lets a date pill mark late or close payments. */
   today?: string;
+  currency?: string;
   initialDate?: string;
   selection?: UpcomingSelection;
   onSelectionChange?: (selection: UpcomingSelection) => void;
@@ -70,19 +72,16 @@ export function UpcomingDates({
               key={value}
               accessibilityRole="radio"
               accessibilityState={{ checked: mode === value }}
-              onPress={() => update({ ...current, mode: value })}
+              onPress={() => {
+                if (value !== mode) update({ ...current, mode: value });
+              }}
               // The pill is 36dp tall; the slop lifts the touch target to 48dp.
               hitSlop={{ top: 6, bottom: 6 }}
               style={withPressedTint(accent, [s.mode, mode === value && s.modeOn])}
             >
-              <View style={s.modeInner}>
-                <Text style={[s.modeLabel, mode === value && s.activeText]}>
-                  {value === 'outgoing' ? 'Money out' : 'Money in'}
-                </Text>
-                {mode === value && (
-                  <Text style={[s.modeLabel, s.modeTotal, s.activeText]}>{formatMoney(total)}</Text>
-                )}
-              </View>
+              <Text style={[s.modeLabel, mode === value && s.activeText]}>
+                {value === 'outgoing' ? 'Money out' : 'Money in'}
+              </Text>
             </Pressable>
           ))}
         </View>
@@ -106,7 +105,7 @@ export function UpcomingDates({
                   accessibilityRole="button"
                   accessibilityLabel={
                     day
-                      ? `${weekdayDayMonthMaybeYear(day.date, reference)}, scheduled ${mode === 'income' ? 'income' : 'outgoing'} ${formatMoney(amount(day))}${
+                      ? `${weekdayDayMonthMaybeYear(day.date, reference)}, scheduled ${mode === 'income' ? 'income' : 'outgoing'} ${formatMoney(amount(day), currency)}${
                           tone === 'urgent'
                             ? ', has payments due now or late'
                             : tone === 'soon'
@@ -145,6 +144,12 @@ export function UpcomingDates({
       </View>
       {dates.length > 0 ? (
         <>
+          <View style={s.total}>
+            <Text style={s.caption}>{selected ? 'Selected day' : 'All scheduled dates'}</Text>
+            <Text style={s.totalValue} accessibilityLiveRegion="polite">
+              {formatMoney(total, currency)} {mode === 'income' ? 'expected' : 'due'}
+            </Text>
+          </View>
           {renderDays ? (
             renderDays(shownDays, mode)
           ) : (
@@ -152,7 +157,7 @@ export function UpcomingDates({
               {shownDays.map((day) => (
                 <View key={day.date} style={s.summaryDay}>
                   <Text style={s.dateLabel}>
-                    {weekdayDayMonthMaybeYear(day.date, reference)} · {formatMoney(amount(day))}{' '}
+                    {weekdayDayMonthMaybeYear(day.date, reference)} · {formatMoney(amount(day), currency)}{' '}
                     {mode === 'income' ? 'expected' : 'due'}
                   </Text>
                   <Text style={s.caption}>
@@ -205,8 +210,21 @@ const s = themedStyles(() =>
     },
     modeOn: { backgroundColor: theme.colors.action, borderColor: theme.colors.ink },
     pillOn: { backgroundColor: theme.colors.action, borderColor: theme.colors.ink },
-    modeInner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-    modeTotal: { fontFamily: theme.font.bodyBold, fontVariant: ['tabular-nums'] },
+    total: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'baseline',
+      justifyContent: 'space-between',
+      columnGap: 8,
+      rowGap: 4,
+      marginHorizontal: 16,
+    },
+    totalValue: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 14,
+      fontVariant: ['tabular-nums'],
+      color: theme.colors.ink,
+    },
     modeLabel: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 13,

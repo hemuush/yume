@@ -288,6 +288,14 @@ describe('tileOrder', () => {
     );
     expect(order).toEqual(['b', 'd', 'a', 'c']);
   });
+
+  it('keeps masked savings tiles in the same order regardless of balance', () => {
+    const savings = (id: string, currentBalanceMinor: number) =>
+      ({ id, type: 'savings', currentBalanceMinor }) as never;
+    expect(
+      tileOrder([savings('first', 0), savings('second', -2000)], true).map((x: { id: string }) => x.id)
+    ).toEqual(['first', 'second']);
+  });
 });
 
 describe('AccountTiles columns', () => {

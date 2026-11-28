@@ -206,7 +206,6 @@ export function HomeComingUp({
   budgets,
   goals,
   today,
-  rowEntering,
   onSeeAll,
   refunds = [],
   refundError = false,
@@ -221,7 +220,6 @@ export function HomeComingUp({
   budgets: BudgetProgress[];
   goals: SavingsGoal[];
   today: string;
-  rowEntering: (i: number) => React.ComponentProps<typeof Animated.View>['entering'];
   onSeeAll: (filter: ComingUpFilter) => void;
   refunds?: ExpectedRefund[];
   refundError?: boolean;
@@ -279,7 +277,7 @@ export function HomeComingUp({
         <Animated.View layout={ROW_LAYOUT} style={styles.card}>
           {visible.length > 0 ? (
             visible.map((entry, i) => (
-              <Animated.View key={entry.key} entering={rowEntering(i)} exiting={ROW_EXIT} layout={ROW_LAYOUT}>
+              <Animated.View key={entry.key} exiting={ROW_EXIT} layout={ROW_LAYOUT}>
                 {i > 0 && <View style={styles.listDivider} />}
                 {entry.kind === 'payment' ? (
                   <PaymentRow entry={entry} repeatDate={sameDayAsPrev(visible, i)} />

@@ -372,8 +372,8 @@ function AppGate({ needsOnboarding, initialLocked }: { needsOnboarding: boolean;
                 // The page colour behind every pushed screen: without it the navigator's own light theme shows through
                 // a slide or a swipe back, a flash that dark mode makes obvious.
                 contentStyle: { backgroundColor: theme.colors.background },
-                animation: reduceMotion ? 'none' : Platform.OS === 'android' ? 'slide_from_right' : 'default',
-                animationDuration: DURATIONS.screen,
+                animation: reduceMotion ? 'none' : 'fade_from_bottom',
+                animationDuration: Platform.OS === 'ios' ? DURATIONS.screen : undefined,
                 freezeOnBlur: false,
               }}
             >
@@ -400,7 +400,6 @@ function AppGate({ needsOnboarding, initialLocked }: { needsOnboarding: boolean;
               <Stack.Screen name="category/[id]" />
               <Stack.Screen name="loans" options={{ animation: 'none' }} />
               <Stack.Screen name="recently-deleted" />
-              {/* A Wrap fades in over the screen it was opened from, like a story, rather than sliding. */}
               <Stack.Screen name="wrap" options={{ animation: reduceMotion ? 'none' : 'fade' }} />
             </Stack>
           </HomeStartupContext.Provider>

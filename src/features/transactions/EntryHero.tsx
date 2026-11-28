@@ -9,6 +9,7 @@ import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
 import { themedStyles } from '@/theme/themedStyles';
 import { softTint } from '@/components/softTint';
+import { useStacked } from '@/hooks/useStacked';
 
 /**
  * The top card of Entry details: the category's icon, name and kind on the left, the amount on the right, and the
@@ -40,6 +41,7 @@ export function EntryHero({
   titleLabel?: string;
 }) {
   const { accent } = useAccent();
+  const stacked = useStacked();
   const identity = (
     <>
       <View style={styles.icon}>
@@ -65,18 +67,18 @@ export function EntryHero({
         end={{ x: 1, y: 1 }}
         style={StyleSheet.absoluteFill}
       />
-      <View style={styles.top}>
+      <View style={[styles.top, stacked && styles.topStacked]}>
         {onPressTitle ? (
           <Pressable
             onPress={onPressTitle}
             accessibilityRole="button"
             accessibilityLabel={titleLabel}
-            style={withPressedTint(accent, styles.identity)}
+            style={withPressedTint(accent, [styles.identity, stacked && styles.identityStacked])}
           >
             {identity}
           </Pressable>
         ) : (
-          <View style={styles.identity}>{identity}</View>
+          <View style={[styles.identity, stacked && styles.identityStacked]}>{identity}</View>
         )}
         <Text style={[styles.amount, { color: amountColor }]}>{amount}</Text>
       </View>
@@ -105,6 +107,7 @@ const styles = themedStyles(() =>
       justifyContent: 'space-between',
       gap: 8,
     },
+    topStacked: { flexDirection: 'column', alignItems: 'stretch', flexWrap: 'nowrap' },
     identity: {
       flexGrow: 1,
       flexShrink: 1,
@@ -115,6 +118,7 @@ const styles = themedStyles(() =>
       minHeight: theme.accessibility.minTouchTarget,
       borderRadius: theme.radius.md,
     },
+    identityStacked: { flexBasis: 'auto' },
     icon: {
       width: 34,
       height: 34,
@@ -133,9 +137,9 @@ const styles = themedStyles(() =>
     },
     kicker: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textSecondary },
     amount: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 20,
-      lineHeight: 24,
+      fontFamily: theme.font.bodyBold,
+      fontSize: 24,
+      lineHeight: 30,
       fontVariant: ['tabular-nums'],
     },
     meta: {

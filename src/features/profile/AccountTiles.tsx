@@ -60,10 +60,15 @@ export function AccountTiles({
 }
 
 /** Holding something first, empty ones after; each keeps its place among its own kind. */
-export function tileOrder(accounts: Account[]): Account[] {
-  const held = accounts.filter((a) => roundedMinor(a.currentBalanceMinor) !== 0);
-  const empty = accounts.filter((a) => roundedMinor(a.currentBalanceMinor) === 0);
-  return [...held, ...empty];
+export function tileOrder(accounts: Account[], hideAmounts = false): Account[] {
+  const primary: Account[] = [];
+  const empty: Account[] = [];
+  for (const account of accounts) {
+    const masked = hideAmounts && account.type === 'savings';
+    const list = masked || roundedMinor(account.currentBalanceMinor) !== 0 ? primary : empty;
+    list.push(account);
+  }
+  return [...primary, ...empty];
 }
 
 const AccountTile = memo(function AccountTile({
@@ -78,7 +83,8 @@ const AccountTile = memo(function AccountTile({
   const { accent } = useAccent();
   const { hideAmounts } = usePrivacy();
   const minor = roundedMinor(account.currentBalanceMinor);
-  const quiet = archived || minor === 0;
+  const masked = hideAmounts && account.type === 'savings';
+  const quiet = archived || (!masked && minor === 0);
   // What the tile shows: an investment is its kind alone, which fits the head of a tile 150 dp wide (the full
   // "Investment · Mutual fund" was cut at 360 dp); a screen reader gets the full label.
   const kindFull = account.investment
@@ -92,7 +98,7 @@ const AccountTile = memo(function AccountTile({
   const usage = cardUsage(account);
   const balance = formatMaskableMoney(minor, {
     currency: account.currency,
-    masked: hideAmounts && account.type === 'savings',
+    masked,
   });
   return (
     <Pressable
@@ -126,7 +132,7 @@ const AccountTile = memo(function AccountTile({
           style={[
             styles.amount,
             quiet && styles.quiet,
-            !quiet && account.currentBalanceMinor < 0 && h.expense,
+            !quiet && !masked && account.currentBalanceMinor < 0 && h.expense,
           ]}
           numberOfLines={1}
           adjustsFontSizeToFit

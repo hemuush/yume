@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
-import { View, Pressable, StyleSheet, Keyboard, Animated as RNAnimated } from 'react-native';
+import { useEffect, useState } from 'react';
+import { View, Pressable, StyleSheet, Keyboard, I18nManager, Animated as RNAnimated } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import { timing } from '@/lib/animation';
 import { DURATIONS } from '@/lib/motionTimings';
+import { CONTENT_ENTER, timing } from '@/lib/animation';
 import { LinearGradient } from 'expo-linear-gradient';
 import { hexToRgba } from '@/lib/color';
 import Feather from '@expo/vector-icons/Feather';
@@ -28,11 +28,14 @@ const ICONS: Record<string, typeof HomeIcon> = {
   reports: ReportsIcon,
 };
 
+const PILL_TIMING = timing(DURATIONS.tabSwitch);
+
 function Tab({
   label,
   Icon,
   focused,
-  layout,
+  height,
+  showLabel,
   onPress,
   onLongPress,
   logAgain = false,
@@ -40,13 +43,13 @@ function Tab({
   label: string;
   Icon: typeof HomeIcon;
   focused: boolean;
-  layout: { size: number; showLabel: boolean };
+  height: number;
+  showLabel: boolean;
   onPress: () => void;
   onLongPress: () => void;
   logAgain?: boolean;
 }) {
-  const { size, showLabel } = layout;
-  const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.92);
+  const { animatedStyle, onPressIn, onPressOut } = usePressScale();
   return (
     <Pressable
       style={styles.tabSlot}
@@ -60,7 +63,7 @@ function Tab({
       accessibilityHint={logAgain && focused ? 'Long-press to log a recent entry again' : undefined}
     >
       <RNAnimated.View style={animatedStyle}>
-        <View style={[styles.tab, { height: size, borderRadius: size / 2 }]}>
+        <View style={[styles.tab, { height }]}>
           <Icon color={focused ? theme.colors.ink : theme.colors.inkSoft} size={20} active={focused} />
           {showLabel && (
             <Text style={[styles.label, focused && styles.labelSelected]} numberOfLines={1}>
@@ -92,28 +95,23 @@ export function PillTabBar({
   const inner = stackedLabel ? theme.accessibility.minTouchTarget : Math.max(44, height - 12);
   const active = state.routes[state.index];
   const activeLabel = active ? (descriptors[active.key].options.title ?? active.name) : '';
-  const isHome = state.routes[state.index]?.name === 'index';
-  const add = usePressScale(0.92);
+  const isHome = active?.name === 'index';
+  const add = usePressScale();
   const reduce = useReduceMotion();
   // One pill under the tabs that glides to the chosen one (the slots are equal widths, so its place is index × slot).
   const visible = state.routes.filter((route) => ICONS[route.name]);
-  const chosen = Math.max(
-    0,
-    visible.findIndex((route) => route.key === active?.key)
-  );
+  const chosen = visible.findIndex((route) => route.key === active?.key);
   const [rowWidth, setRowWidth] = useState(0);
   const slot = visible.length ? rowWidth / visible.length : 0;
-  const pillX = useSharedValue(0);
-  const placed = useRef(false);
+  // Animate in slots so a resize immediately uses the new width, even mid-transition.
+  const pillIndex = useSharedValue(Math.max(0, chosen));
   useEffect(() => {
-    if (slot === 0) return;
-    const to = chosen * slot;
-    // The first placement (and reduced motion) is a jump, not a slide in from the left edge.
-    pillX.set(reduce || !placed.current ? to : withTiming(to, timing(DURATIONS.quick)));
-    placed.current = true;
-  }, [chosen, slot, reduce, pillX]);
-  const pillStyle = useAnimatedStyle(() => ({ transform: [{ translateX: pillX.get() }] }));
-  const [keyboard, setKeyboard] = useState(false);
+    if (chosen >= 0) pillIndex.set(reduce ? chosen : withTiming(chosen, PILL_TIMING));
+  }, [chosen, reduce, pillIndex]);
+  const slotOffset = I18nManager.isRTL ? -slot : slot;
+  const pillStyle = useAnimatedStyle(() => ({ transform: [{ translateX: pillIndex.get() * slotOffset }] }));
+  // Null is the initial mount. Only a dock returning after the keyboard plays an entrance.
+  const [keyboard, setKeyboard] = useState<boolean | null>(null);
   useEffect(() => {
     const show = Keyboard.addListener('keyboardDidShow', () => setKeyboard(true));
     const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboard(false));
@@ -125,7 +123,8 @@ export function PillTabBar({
   if (keyboard) return null;
 
   return (
-    <View
+    <Animated.View
+      entering={keyboard === false && !reduce ? CONTENT_ENTER : undefined}
       pointerEvents="box-none"
       style={[styles.dock, { bottom: insets.bottom + bottomGap, left: side, right: side }]}
     >
@@ -152,14 +151,14 @@ export function PillTabBar({
         accessibilityRole="tablist"
       >
         <View style={styles.tabs} onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)}>
-          {slot > 0 && (
+          {slot > 0 && chosen >= 0 && (
             <Animated.View
               pointerEvents="none"
               testID={`tab-fill-${activeLabel}`}
               style={[
                 styles.indicator,
                 {
-                  width: slot,
+                  width: Math.max(0, slot - 6),
                   height: inner,
                   borderRadius: inner / 2,
                   backgroundColor: selectedFill(accent),
@@ -168,18 +167,17 @@ export function PillTabBar({
               ]}
             />
           )}
-          {state.routes.map((route, index) => {
-            const Icon = ICONS[route.name];
-            if (!Icon) return null;
-            const focused = state.index === index;
+          {visible.map((route, index) => {
+            const focused = chosen === index;
             const label = descriptors[route.key].options.title ?? route.name;
             return (
               <Tab
                 key={route.key}
                 label={label}
-                Icon={Icon}
+                Icon={ICONS[route.name]}
                 focused={focused}
-                layout={{ size: inner, showLabel: !stackedLabel }}
+                height={inner}
+                showLabel={!stackedLabel}
                 logAgain={isHome}
                 onPress={() => {
                   const event = emitter.emit({
@@ -228,7 +226,7 @@ export function PillTabBar({
           <Feather name="plus" size={24} color={theme.colors.onCoral} />
         </RNAnimated.View>
       </Pressable>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -256,7 +254,7 @@ const styles = themedStyles(() =>
       color: theme.colors.ink,
       textAlign: 'center',
     },
-    indicator: { position: 'absolute', left: 0, top: 0 },
+    indicator: { position: 'absolute', start: 3, top: 0 },
     tabSlot: { flex: 1, minWidth: theme.accessibility.minTouchTarget },
     tab: { alignItems: 'center', justifyContent: 'center', gap: 2 },
     label: { fontFamily: theme.font.bodyMedium, fontSize: 11, color: theme.colors.inkSoft, lineHeight: 14 },

@@ -96,14 +96,20 @@ export function createPlanSheets() {
     closePaying: () => set({ paying: null }),
     /** A payment lookup still in flight is dropped (leaving the page). */
     cancelPayment,
-    openMenu: () => set({ creationMenu: true }),
+    openMenu: () => {
+      cancelPayment();
+      set({ creationMenu: true });
+    },
     closeMenu: () => set({ creationMenu: false }),
     /** Picks an "Add to your plan" row: the menu closes and the form opens. */
     pickNew: (kind: PlanDetailKind) => {
       set({ creationMenu: false });
       openDetail(kind, '');
     },
-    openComparison: () => set({ comparisonOpen: true }),
+    openComparison: () => {
+      cancelPayment();
+      set({ comparisonOpen: true });
+    },
     closeComparison: () => set({ comparisonOpen: false }),
   };
 }

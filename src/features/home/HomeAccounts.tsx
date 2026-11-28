@@ -194,7 +194,7 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     // A horizontally-scrolling strip of modern cards with gentle gaps between them.
     strip: { overflow: 'visible' },
-    row: { paddingHorizontal: 16, gap: 8 },
+    row: { paddingHorizontal: 16, gap: TILE_GAP },
     tile: {
       minHeight: 60,
       paddingVertical: 8,

@@ -96,7 +96,7 @@ export function ActivitySummaryStrip({
           {!(changeWords && change != null) && <View style={styles.changeRow} />}
           {changeWords && change != null && (
             <View style={styles.changeRow}>
-              <View style={[styles.chip, more ? styles.chipMore : styles.chipLess]}>
+              <View style={styles.chip}>
                 <Feather
                   name={more ? 'arrow-up' : 'arrow-down'}
                   size={12}
@@ -145,8 +145,6 @@ export function ActivitySummaryStrip({
                 );
               })}
             </View>
-            {/* Spread across the same width as the bars: each word is under its bar to within a dp or two, and a wider
-                word ("W1", "W") never has to fit the column of its bar. */}
             <View style={styles.labels}>
               {bars.map((bar, i) => (
                 <Text key={bar.key} style={[styles.label, bar.isCurrent && styles.labelNow]}>
@@ -157,7 +155,10 @@ export function ActivitySummaryStrip({
           </View>
         )}
       </ReanimatedAnimated.View>
-      <Feather name="chevron-right" size={18} color={summaryInk.link} />
+      <View style={styles.insightsLink}>
+        <Text style={styles.insightsLabel}>View insights</Text>
+        <Feather name="chevron-right" size={15} color={summaryInk.link} />
+      </View>
     </Pressable>
   );
 }
@@ -196,13 +197,11 @@ const styles = themedStyles(() =>
       overflow: 'hidden',
       // The same side padding as Home's month card and as this card's loading placeholder.
       paddingHorizontal: 16,
-      paddingVertical: 8,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 12,
+      paddingVertical: 10,
+      gap: 8,
     },
-    // The figure, its comparison and the bars glide together; the chevron stays put.
-    glide: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12 },
+    // The summary glides with period changes while the action stays in place.
+    glide: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12 },
     lead: { flex: 1, minWidth: 0, gap: 2 },
     kicker: {
       fontFamily: theme.font.bodyMedium,
@@ -235,9 +234,8 @@ const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 2,
+      backgroundColor: summaryInk.chip,
     },
-    chipLess: { backgroundColor: summaryInk.chip },
-    chipMore: { backgroundColor: summaryInk.chip },
     chipText: { fontFamily: theme.font.bodyBold, fontSize: 12, fontVariant: ['tabular-nums'] },
     more: { color: summaryInk.negative },
     less: { color: summaryInk.positive },
@@ -270,13 +268,25 @@ const styles = themedStyles(() =>
       borderStyle: 'dashed',
       borderColor: summaryInk.faint,
     },
-    labels: { flexDirection: 'row', justifyContent: 'space-between' },
+    labels: { flexDirection: 'row', gap: 4 },
     label: {
+      flex: 1,
+      textAlign: 'center',
       fontFamily: theme.font.bodyMedium,
       fontSize: 11,
       lineHeight: 14,
       color: summaryInk.secondary,
     },
     labelNow: { fontFamily: theme.font.bodyBold, color: summaryInk.text },
+    insightsLink: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 8,
+      paddingTop: 7,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: summaryInk.divider,
+    },
+    insightsLabel: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 12, color: summaryInk.link },
   })
 );

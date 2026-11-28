@@ -28,7 +28,6 @@ export const HomeRecentActivity = memo(function HomeRecentActivity({
   accountsById,
   savingsIds,
   investIds,
-  rowEntering,
   onOpenEntry,
   onSeeAll,
 }: {
@@ -43,7 +42,6 @@ export const HomeRecentActivity = memo(function HomeRecentActivity({
   accountsById: ReadonlyMap<string, Pick<Account, 'name' | 'currency'>>;
   savingsIds: ReadonlySet<string>;
   investIds: ReadonlySet<string>;
-  rowEntering: (i: number) => React.ComponentProps<typeof Animated.View>['entering'];
   onOpenEntry: (tx: Transaction) => void;
   /** "View all": opens the period in Activity. */
   onSeeAll: () => void;
@@ -69,7 +67,7 @@ export const HomeRecentActivity = memo(function HomeRecentActivity({
       ) : (
         <Animated.View layout={ROW_LAYOUT} style={styles.recent}>
           {recent.slice(0, 4).map((tx, i, rows) => (
-            <Animated.View key={tx.id} entering={rowEntering(i)} layout={ROW_LAYOUT} exiting={ROW_EXIT}>
+            <Animated.View key={tx.id} layout={ROW_LAYOUT} exiting={ROW_EXIT}>
               {/* Each day is named once, above its rows; today also carries what went out, once it has more than one entry (a lone entry already says it). */}
               {(i === 0 || rows[i - 1].date !== tx.date) && (
                 <View style={[styles.dayHead, i > 0 && styles.dayHeadDivider]}>

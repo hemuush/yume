@@ -15,8 +15,24 @@ jest.mock('@/components/AppHeader', () => {
   };
 });
 
-import { ActivityFilterChips } from './ActivityFilterChips';
+import { ActivityFilterChips, SearchStatus } from './ActivityFilterChips';
+import { PrimaryButton } from '@/components/PrimaryButton';
 import type { ActivityType } from './activityFilter';
+
+it('lets an empty search return directly to suggestions', () => {
+  const onPick = jest.fn();
+  let tree!: ReactTestRenderer;
+  act(() => {
+    tree = create(
+      <SearchStatus query="unmatched" minChars={2} loading={false} resultCount={0} onPick={onPick} />
+    );
+  });
+  const button = tree.root.findByType(PrimaryButton);
+  expect(button.props.title).toBe('Clear search');
+  act(() => button.props.onPress());
+  expect(onPick).toHaveBeenCalledWith('');
+  act(() => tree.unmount());
+});
 
 const rowAt = (
   width: number,

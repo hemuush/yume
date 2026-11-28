@@ -380,13 +380,13 @@ function TimelineDayView({
       <ReanimatedAnimated.View style={styles.day}>
         <View style={styles.lane}>
           <View
-            style={[styles.dayHead, selected && styles.headOn]}
+            style={[styles.dayHead, stacked && styles.dayHeadStacked, selected && styles.headOn]}
             accessible
             accessibilityRole="header"
             accessibilityLabel={`${label}, ${dateLabel}${showTotal ? `, ${totalSpoken}` : ''}`}
           >
             <Text style={styles.dayLabel}>{dateInHeading ? `${label} · ${dateLabel}` : label}</Text>
-            {showTotal && <Text style={styles.dayLabel}>{totalText}</Text>}
+            {showTotal && <Text style={styles.dayTotal}>{totalText}</Text>}
           </View>
           {shown.map((line, i) => (
             <DraggableLine

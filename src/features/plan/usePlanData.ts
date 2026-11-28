@@ -133,9 +133,8 @@ export function usePlanData() {
       : null;
   const collectionFields = collections && collections.key === currentKey ? collections.fields : null;
   const scoped = useMemo(
-    () =>
-      data?.hideAmounts === hideAmounts ? (collectionFields ? { ...data, ...collectionFields } : data) : null,
-    [data, hideAmounts, collectionFields]
+    () => (data && currentKey !== null ? (collectionFields ? { ...data, ...collectionFields } : data) : null),
+    [data, currentKey, collectionFields]
   );
   return {
     hideAmounts,

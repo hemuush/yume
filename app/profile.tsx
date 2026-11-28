@@ -81,7 +81,7 @@ export default function ProfileScreen() {
         <SkyHeader title="Profile" showBack hideUser wallpaper />
         {/* The identity line’s shape while it loads. */}
         <View style={styles.skeletonIdentity}>
-          <Skeleton width={36} height={36} radius={12} />
+          <Skeleton width={56} height={56} radius={28} />
           <View style={styles.skeletonText}>
             <Skeleton width={110} height={14} radius={5} />
             <Skeleton width={150} height={10} radius={4} />
@@ -139,7 +139,15 @@ export default function ProfileScreen() {
                   }}
                 />
 
-                <ProfileTabs value={tab} onChange={setTab} />
+                <ProfileTabs
+                  value={tab}
+                  onChange={(next) => {
+                    if (next === tab) return;
+                    Keyboard.dismiss();
+                    setTab(next);
+                    scrollProps.ref?.current?.scrollTo({ y: 0, animated: false });
+                  }}
+                />
 
                 <SolidFade key={tab}>{tab === 'you' ? <You /> : <Settings />}</SolidFade>
               </>

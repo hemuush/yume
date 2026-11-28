@@ -22,13 +22,19 @@ export function GainBadge({
   const { hideAmounts } = usePrivacy();
   const label = gainLabel({ gainMinor, investedMinor }, { currency, masked: hideAmounts, moneyOnly });
   const down = gainMinor < 0;
+  const backgroundColor = hideAmounts
+    ? theme.colors.inkWash
+    : down
+      ? theme.colors.expenseTint
+      : theme.colors.incomeTint;
+  const color = hideAmounts
+    ? theme.colors.textSecondary
+    : down
+      ? theme.colors.expenseText
+      : theme.colors.incomeText;
   return (
-    <View
-      style={[styles.pill, { backgroundColor: down ? theme.colors.expenseTint : theme.colors.incomeTint }]}
-    >
-      <Text style={[styles.text, { color: down ? theme.colors.expenseText : theme.colors.incomeText }]}>
-        {label}
-      </Text>
+    <View style={[styles.pill, { backgroundColor }]}>
+      <Text style={[styles.text, { color }]}>{label}</Text>
     </View>
   );
 }

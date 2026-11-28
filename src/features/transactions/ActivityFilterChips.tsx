@@ -13,6 +13,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
 import type { ActivityType } from './activityFilter';
 import { EmptyState } from '@/components/EmptyState';
+import { PrimaryButton } from '@/components/PrimaryButton';
 import { styles } from './transactions.styles';
 import { withPressed, withPressedTint } from '@/lib/pressed';
 import { formatMoney } from '@/lib/money';
@@ -359,10 +360,9 @@ export function SearchStatus({
   }
   if (resultCount === 0) {
     return (
-      <EmptyState
-        title={`No matches for "${query}"`}
-        subtitle="Try a shorter word, or check the spelling — search looks at each transaction’s note, category, account, amount and day."
-      />
+      <EmptyState title={`No matches for "${query}"`} subtitle="Try a shorter word or check the spelling.">
+        {onPick && <PrimaryButton title="Clear search" variant="secondary" onPress={() => onPick('')} />}
+      </EmptyState>
     );
   }
   // With results: how many, so the list below is not a guess. A capped list says it is the newest, and how to see

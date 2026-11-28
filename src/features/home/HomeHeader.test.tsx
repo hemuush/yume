@@ -65,4 +65,18 @@ describe('Home header', () => {
       expect(StyleSheet.flatten(t.props.style)?.textAlign).not.toBe('center');
     }
   });
+
+  it('lets the greeting wrap when the viewport is narrow or text is enlarged', () => {
+    const dimensions = jest.spyOn(require('react-native'), 'useWindowDimensions');
+    dimensions.mockReturnValue({ width: 390, height: 800, scale: 3, fontScale: 1.5 });
+    const tree = render({ userName: 'A longer profile name' });
+    try {
+      const greeting = tree.root.findAllByType(Text).find((text) => text.props.children?.[0] === 'Good ');
+      expect(greeting).toBeDefined();
+      expect(greeting?.props.numberOfLines).toBeUndefined();
+    } finally {
+      act(() => tree.unmount());
+      dimensions.mockRestore();
+    }
+  });
 });

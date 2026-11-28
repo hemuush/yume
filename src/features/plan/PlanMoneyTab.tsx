@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { router } from 'expo-router';
@@ -47,6 +47,16 @@ export const PlanMoneyTab = memo(function PlanMoneyTab({
   reload: () => Promise<void>;
 }) {
   const { open } = actions;
+  const sectionOffsets = useRef<Partial<Record<MoneySection, number>>>({});
+  useEffect(() => {
+    if (!focusSection) return;
+    const position = sectionOffsets.current[focusSection];
+    if (position !== undefined) onSectionLayout(focusSection, position);
+  }, [focusSection, onSectionLayout]);
+  const rememberSection = (section: MoneySection, y: number) => {
+    sectionOffsets.current[section] = y;
+    if (focusSection === section) onSectionLayout(section, y);
+  };
   const checkInput = useMemo(
     () => ({
       categories: data.categories,
@@ -83,13 +93,7 @@ export const PlanMoneyTab = memo(function PlanMoneyTab({
   return (
     <>
       <Check refreshToken={refreshToken} currency={data.currency} hidden={hideAmounts} input={checkInput} />
-      <View
-        onLayout={
-          focusSection === 'budgets'
-            ? (event) => onSectionLayout('budgets', event.nativeEvent.layout.y)
-            : undefined
-        }
-      >
+      <View onLayout={(event) => rememberSection('budgets', event.nativeEvent.layout.y)}>
         <Section
           compact
           title="Budgets"
@@ -118,13 +122,7 @@ export const PlanMoneyTab = memo(function PlanMoneyTab({
           />
         </Section>
       </View>
-      <View
-        onLayout={
-          focusSection === 'goals'
-            ? (event) => onSectionLayout('goals', event.nativeEvent.layout.y)
-            : undefined
-        }
-      >
+      <View onLayout={(event) => rememberSection('goals', event.nativeEvent.layout.y)}>
         <Section
           compact
           title="Goals"
@@ -149,13 +147,7 @@ export const PlanMoneyTab = memo(function PlanMoneyTab({
           />
         </Section>
       </View>
-      <View
-        onLayout={
-          focusSection === 'investments'
-            ? (event) => onSectionLayout('investments', event.nativeEvent.layout.y)
-            : undefined
-        }
-      >
+      <View onLayout={(event) => rememberSection('investments', event.nativeEvent.layout.y)}>
         <Section
           compact
           title="Investments"
@@ -174,7 +166,7 @@ export const PlanMoneyTab = memo(function PlanMoneyTab({
         accessibilityRole="button"
         accessibilityLabel="Open the what-if sandbox"
         accessibilityHint={
-          whatIf ? `${whatIf.categoryName}, save ${formatMoney(savings)} a month` : undefined
+          whatIf ? `${whatIf.categoryName}, save ${formatMoney(savings, data.currency)} a month` : undefined
         }
         onPress={() => openWhatIf(cut)}
         style={withPressed(styles.tools)}
@@ -184,7 +176,7 @@ export const PlanMoneyTab = memo(function PlanMoneyTab({
           <Text style={styles.toolsText}>Savings ideas</Text>
           {whatIf && (
             <Text style={styles.toolNote}>
-              {`${whatIf.categoryName} −${cut}% saves ${formatMoney(savings)} a\u00A0month`}
+              {`${whatIf.categoryName} −${cut}% saves ${formatMoney(savings, data.currency)} a\u00A0month`}
             </Text>
           )}
         </View>

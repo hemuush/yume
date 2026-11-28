@@ -2,7 +2,7 @@
  * A tracked account's gain pill: green/red, "Add value" before the first update, amber age pill when stale,
  * and money and percentage both masked while savings amounts are hidden. Made-up figures.
  */
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { create, act } from 'react-test-renderer';
 
 let mockHideAmounts = false;
@@ -64,6 +64,21 @@ describe('GainPill', () => {
     const text = shown(<GainPill account={account({})} />);
     expect(text).toBe('•••• · ••%');
     expect(text).not.toMatch(/[0-9]/);
+  });
+  it('uses the same label and colour for masked gains and losses', () => {
+    mockHideAmounts = true;
+    let tree!: ReturnType<typeof create>;
+    act(() => {
+      tree = create(<GainPill account={account({ gainMinor: 100_000 })} />);
+    });
+    const display = () => {
+      const text = tree.root.findByType(Text);
+      return { label: text.props.children, style: StyleSheet.flatten(text.props.style) };
+    };
+    const gain = display();
+    act(() => tree.update(<GainPill account={account({ gainMinor: -100_000 })} />));
+    expect(display()).toEqual(gain);
+    act(() => tree.unmount());
   });
 });
 

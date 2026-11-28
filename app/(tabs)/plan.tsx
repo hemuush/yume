@@ -17,12 +17,12 @@ import { PLAN_TABS as TABS, PlanNavigation, type PlanTab } from '@/features/plan
 import { PlanMoneyTab, type MoneySection } from '@/features/plan/PlanMoneyTab';
 import { PlanOverviewTab } from '@/features/plan/PlanOverviewTab';
 import { PlanSheets } from '@/features/plan/PlanSheets';
-import { PlanUpcomingTab } from '@/features/plan/PlanUpcomingTab';
+import { PlanUpcomingTab, type UpcomingView } from '@/features/plan/PlanUpcomingTab';
 import type { PlanActions } from '@/features/plan/planActions';
 import { createPlanSheets } from '@/features/plan/planSheetsStore';
 import { upcomingSelection } from '@/features/plan/UpcomingDates';
 import { usePlanData } from '@/features/plan/usePlanData';
-import { toLocalIsoDate } from '@/lib/date';
+import { isIsoDate, toLocalIsoDate } from '@/lib/date';
 import { withPressedTint } from '@/lib/pressed';
 import { useTabScrollPad } from '@/lib/uiScale';
 import { useTabScrollToTop } from '@/hooks/useTabScrollToTop';
@@ -38,10 +38,12 @@ export default function PlanScreen() {
   const [tab, setTab] = useKeptAcrossModeChange<PlanTab>('plan-tab', 'overview');
   const recurringRefreshRef = useRef<(() => Promise<void>) | null>(null);
   const [scheduleSelection, setScheduleSelection] = useState(upcomingSelection);
+  const [upcomingView, setUpcomingView] = useState<UpcomingView>('schedule');
   const [moneyFocus, setMoneyFocus] = useState<MoneySection>();
+  const [moneyBodyLayout, setMoneyBodyLayout] = useState<{ error: string | null; y: number }>();
   // Which sheet is open is kept outside React state, so opening or closing one does not redraw the page behind it.
   const [sheets] = useState(createPlanSheets);
-  const { hideAmounts, data, scoped, collectionsReady, version, loaded, loadError, reload } = usePlanData();
+  const { hideAmounts, scoped, collectionsReady, version, loadError, reload } = usePlanData();
   const [refreshing, setRefreshing] = useState(false);
   const refresh = useSaveOnce(async () => {
     setRefreshing(true);
@@ -64,12 +66,18 @@ export default function PlanScreen() {
     const requested = tabParam === 'budgets' || tabParam === 'goals' ? 'money' : tabParam;
     const picked = TABS.find((t) => t.value === requested);
     if (picked) {
-      if (picked.value === 'upcoming' && upcoming) {
-        const date = /^\d{4}-\d{2}-\d{2}$/.test(upcoming) ? upcoming : undefined;
-        const today = toLocalIsoDate(new Date());
-        // The agenda groups overdue payments under today.
-        setScheduleSelection(upcomingSelection(date && date < today ? today : date));
-        if (rule && date) sheets.openDetail('rule', rule);
+      sheets.cancelPayment();
+      if (picked.value === 'upcoming') {
+        if (upcoming === 'recurring') {
+          setUpcomingView('rules');
+        } else {
+          const date = isIsoDate(upcoming) ? upcoming : undefined;
+          const today = toLocalIsoDate(new Date());
+          setUpcomingView('schedule');
+          // The agenda groups overdue payments under today.
+          setScheduleSelection(upcomingSelection(date && date < today ? today : date));
+          if (rule && date) sheets.openDetail('rule', rule);
+        }
       }
       setMoneyFocus(
         picked.value === 'money' &&
@@ -94,22 +102,32 @@ export default function PlanScreen() {
   useTabScrollToTop(scrollRef);
   const selectTab = useCallback(
     (next: PlanTab, date?: string, section?: MoneySection) => {
+      sheets.cancelPayment();
       setMoneyFocus(next === 'money' ? section : undefined);
       if (next === 'upcoming' && date) {
         setScheduleSelection(upcomingSelection(date));
+        setUpcomingView('schedule');
       }
       setTab(next);
       scrollRef.current?.scrollTo({ y: 0, animated: false });
     },
-    [setTab]
+    [setTab, sheets]
+  );
+  const selectUpcomingView = useCallback(
+    (view: UpcomingView) => {
+      sheets.cancelPayment();
+      setUpcomingView(view);
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
+    },
+    [sheets]
   );
   const focusMoneySection = useCallback(
     (section: MoneySection, y: number) => {
-      if (section !== moneyFocus) return;
-      scrollRef.current?.scrollTo({ y, animated: false });
+      if (section !== moneyFocus || !moneyBodyLayout || moneyBodyLayout.error !== loadError) return;
+      scrollRef.current?.scrollTo({ y: moneyBodyLayout.y + y, animated: false });
       setMoneyFocus(undefined);
     },
-    [moneyFocus]
+    [moneyFocus, moneyBodyLayout, loadError]
   );
   // What the parts of the page can do, as one object that keeps its identity: they compare their props, and are drawn
   // again only for what they show.
@@ -147,11 +165,9 @@ export default function PlanScreen() {
         expandedTitleSize={26}
         wallpaper
       />
-      {(!loadError || (loaded && data)) && (
-        <View style={styles.tabs}>
-          <PlanNavigation value={tab} onChange={selectTab} />
-        </View>
-      )}
+      <View style={styles.tabs}>
+        <PlanNavigation value={tab} onChange={selectTab} />
+      </View>
       <ScrollView
         ref={scrollRef}
         style={styles.scroll}
@@ -187,7 +203,19 @@ export default function PlanScreen() {
             </View>
           )
         ) : (
-          <SolidFade key={tab}>
+          <SolidFade
+            key={tab}
+            onLayout={
+              tab === 'money'
+                ? ({ nativeEvent }) => {
+                    const { y } = nativeEvent.layout;
+                    setMoneyBodyLayout((previous) =>
+                      previous?.error === loadError && previous.y === y ? previous : { error: loadError, y }
+                    );
+                  }
+                : undefined
+            }
+          >
             {tab === 'overview' && (
               <PlanOverviewTab
                 data={scoped}
@@ -205,6 +233,8 @@ export default function PlanScreen() {
                 recurringRefreshRef={recurringRefreshRef}
                 selection={scheduleSelection}
                 onSelectionChange={setScheduleSelection}
+                view={upcomingView}
+                onViewChange={selectUpcomingView}
               />
             )}
             {tab === 'money' && (

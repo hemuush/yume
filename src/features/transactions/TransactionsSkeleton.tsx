@@ -4,6 +4,7 @@ import { screenStyles } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 import { theme } from '@/constants/theme';
 import { MARK, ROW_H, styles as timeline } from './TimelineDay.styles';
+import { useStacked } from '@/hooks/useStacked';
 
 const BAR_HEIGHTS = [12, 22, 8, 40, 16, 26, 14];
 /** How many entries each placeholder day holds. */
@@ -15,21 +16,29 @@ const DAYS = [3, 2];
  * when the data lands the page fills in rather than reflowing.
  */
 export function TransactionsSkeleton() {
+  const showPreview = !useStacked();
   return (
     <View>
       <View style={styles.strip}>
-        <View style={styles.lead}>
-          <Skeleton width={96} height={11} radius={4} />
-          <Skeleton width={104} height={25} radius={6} style={{ marginTop: 5 }} />
-          <Skeleton width={132} height={22} radius={11} style={{ marginTop: 8 }} />
-        </View>
-        <View style={styles.preview}>
-          <View style={styles.bars}>
-            {BAR_HEIGHTS.map((h, i) => (
-              <Skeleton key={i} width={9} height={h} radius={4} />
-            ))}
+        <View style={styles.stripRow}>
+          <View style={styles.lead}>
+            <Skeleton width={96} height={11} radius={4} />
+            <Skeleton width={104} height={25} radius={6} style={{ marginTop: 5 }} />
+            <Skeleton width={132} height={22} radius={11} style={{ marginTop: 8 }} />
           </View>
-          <Skeleton width={PREVIEW_W} height={10} radius={3} />
+          {showPreview && (
+            <View style={styles.preview}>
+              <View style={styles.bars}>
+                {BAR_HEIGHTS.map((h, i) => (
+                  <Skeleton key={i} width={9} height={h} radius={4} />
+                ))}
+              </View>
+              <Skeleton width={PREVIEW_W} height={10} radius={3} />
+            </View>
+          )}
+        </View>
+        <View style={styles.insights}>
+          <Skeleton width={74} height={12} radius={4} />
         </View>
       </View>
 
@@ -73,8 +82,6 @@ const PREVIEW_W = 96;
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    // The real card: 16 dp of side padding and 12 above and below, the figure and its chip on the left and the lettered
-    // bars on the right.
     strip: {
       marginHorizontal: 16,
       marginTop: 8,
@@ -82,13 +89,17 @@ const styles = themedStyles(() =>
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
       backgroundColor: theme.colors.home.surface,
-      // The real card's height (8 + kicker 18 + 2 + figure 30 + 2 + change row 24 + 8), so nothing moves when it lands.
-      minHeight: 92,
+      minHeight: 120,
       paddingHorizontal: 16,
-      paddingVertical: 8,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 12,
+      paddingVertical: 10,
+      justifyContent: 'space-between',
+      gap: 8,
+    },
+    stripRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    insights: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: theme.colors.home.edge,
+      paddingTop: 7,
     },
     lead: { flex: 1 },
     preview: { width: PREVIEW_W, gap: 8 },

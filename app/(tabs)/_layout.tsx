@@ -1,4 +1,5 @@
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
+import type { Animated } from 'react-native';
 import { Tabs, router, usePathname } from 'expo-router';
 import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
@@ -8,13 +9,42 @@ import { openAdd } from '@/lib/openAdd';
 import { HomeStartupContext } from '@/lib/HomeStartupContext';
 import { runWhenIdle } from '@/lib/runWhenIdle';
 import { schemeScreenLayout, useSchemeVersion } from '@/theme/SchemeBoundary';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { DURATIONS, EASE_OUT } from '@/lib/motionTimings';
 
 /** The tabs built in the background once Home has settled, so the first tap on each is instant. */
 const PRELOADED_TABS = ['/transactions', '/plan', '/reports'] as const;
 
+const TAB_TRANSITION = {
+  animation: 'fade',
+  transitionSpec: {
+    animation: 'timing',
+    config: { duration: DURATIONS.tabSwitch, easing: EASE_OUT },
+  },
+  sceneStyleInterpolator: ({ current }: { current: { progress: Animated.Value } }) => ({
+    sceneStyle: {
+      opacity: current.progress.interpolate({
+        inputRange: [-1, 0, 1],
+        outputRange: [0.24, 1, 0.24],
+        extrapolate: 'clamp',
+      }),
+    },
+  }),
+} as const;
+
 export default function TabsLayout() {
   const [repeatSheetVisible, setRepeatSheetVisible] = useState(false);
   const schemeVersion = useSchemeVersion();
+  const reduceMotion = useReduceMotion();
+  const sceneColor = theme.colors.background;
+  const screenOptions = useMemo(
+    () => ({
+      headerShown: false,
+      sceneStyle: { backgroundColor: sceneColor },
+      ...(reduceMotion ? { animation: 'none' as const } : TAB_TRANSITION),
+    }),
+    [reduceMotion, sceneColor]
+  );
   const { homeReady } = useContext(HomeStartupContext);
   const initialTabReady = usePathname() !== '/' || homeReady;
   const nextTab = useRef(0);
@@ -59,12 +89,7 @@ export default function TabsLayout() {
             onAddLongPress={() => setRepeatSheetVisible(true)}
           />
         )}
-        // Keep the selected tab visible immediately, including when revisiting an already loaded screen.
-        screenOptions={{
-          headerShown: false,
-          sceneStyle: { backgroundColor: theme.colors.background },
-          animation: 'none',
-        }}
+        screenOptions={screenOptions}
       >
         <Tabs.Screen name="index" options={{ title: 'Home' }} />
         <Tabs.Screen name="transactions" options={{ title: 'Activity' }} />

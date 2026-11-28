@@ -112,8 +112,10 @@ export function PlanSheets({
               onPress={() => sheets.pickNew(kind)}
               style={withPressed(styles.menuRow)}
             >
-              <Feather name={icon} size={20} color={theme.colors.link} />
-              <View style={{ flex: 1, gap: 4 }}>
+              <View style={styles.menuIcon}>
+                <Feather name={icon} size={17} color={theme.colors.link} />
+              </View>
+              <View style={styles.menuCopy}>
                 <Text style={styles.menuTitle}>{label}</Text>
                 <Text style={styles.menuDescription}>{description}</Text>
               </View>
@@ -275,6 +277,15 @@ export function PlanSheets({
 const styles = themedStyles(() =>
   StyleSheet.create({
     menuRow: { minHeight: 68, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 14 },
+    menuIcon: {
+      width: 36,
+      height: 36,
+      borderRadius: 12,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: theme.colors.home.control,
+    },
+    menuCopy: { flex: 1, minWidth: 0, gap: 4 },
     menuTitle: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
     menuDescription: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
   })

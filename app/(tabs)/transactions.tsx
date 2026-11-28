@@ -558,6 +558,11 @@ export default function TransactionsScreen() {
     narrowedTo || !headline || comparisonPending || comparisonFailed
       ? scopedSpend
       : headline.current.expenseMinor;
+  const jumpToToday = () => {
+    setDirection(0);
+    setAnchor(todayDate);
+    setMonthPickerVisible(false);
+  };
   return (
     <View style={styles.container}>
       <PeriodPicker
@@ -574,11 +579,7 @@ export default function TransactionsScreen() {
           setViewScope('month');
           setMonthPickerVisible(false);
         }}
-        onCurrent={() => {
-          setDirection(0);
-          setAnchor(todayDate);
-          setMonthPickerVisible(false);
-        }}
+        onCurrent={jumpToToday}
         weeks={{
           monthLabel: longMonth(toLocalIsoDate(anchor)),
           ranges: week.ranges,
@@ -742,10 +743,13 @@ export default function TransactionsScreen() {
 
                     {/* The same Suu empty state as every other screen, not a bare line of grey text. */}
                     {accounts.length === 0 && !loadError && (
-                      <EmptyState
-                        title="No accounts yet"
-                        subtitle="Add an account before recording entries."
-                      />
+                      <EmptyState title="No accounts yet" subtitle="Add an account before recording entries.">
+                        <PrimaryButton
+                          title="Manage accounts"
+                          variant="secondary"
+                          onPress={() => router.push({ pathname: '/profile', params: { tab: 'you' } })}
+                        />
+                      </EmptyState>
                     )}
                     {accounts.length > 0 && transactions.length > 0 && groupedDays.length === 0 && (
                       <EmptyState
@@ -767,12 +771,12 @@ export default function TransactionsScreen() {
                             from: loadedPeriod.fromDate,
                             today: todayDate,
                           })}
-                          subtitle="Add an entry, or look at another period."
+                          subtitle={periodIsCurrent ? 'New entries will appear here.' : undefined}
                         >
                           <PrimaryButton
-                            title="Add an entry"
+                            title={periodIsCurrent ? 'Add an entry' : 'Go to current period'}
                             variant="secondary"
-                            onPress={() => void openAdd()}
+                            onPress={periodIsCurrent ? () => void openAdd() : jumpToToday}
                           />
                         </EmptyState>
                       )}

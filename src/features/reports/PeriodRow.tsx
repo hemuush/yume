@@ -38,7 +38,7 @@ export function PeriodRow({
 }) {
   const { accent } = useAccent();
   const narrow = useStacked();
-  const stacked = compact && narrow;
+  const stacked = narrow;
   const [rangeOpen, setRangeOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const fwd = canStepWindowForward(cursor);
@@ -75,7 +75,7 @@ export function PeriodRow({
         >
           <Feather name="chevron-left" size={18} color={theme.colors.ink} />
         </Pressable>
-        <Text numberOfLines={2} style={styles.periodLabel}>
+        <Text numberOfLines={stacked ? undefined : 2} style={styles.periodLabel}>
           {windowLabel(cursor)}
         </Text>
         <Pressable

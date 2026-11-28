@@ -29,28 +29,10 @@ export function timing(duration: number) {
   return { duration, easing: MOTION.ease };
 }
 
-// Built once: the same object every time, so a component given one as a prop is not seen to change on each render.
-const ROW_OPENING = FadeIn.duration(MOTION.enter).easing(MOTION.ease).reduceMotion(ReduceMotion.System);
-const ROW_QUICK = FadeIn.duration(MOTION.quick).easing(MOTION.ease).reduceMotion(ReduceMotion.System);
-
-let homeOpeningPlayed = false;
-
-/** Whether Home has already played its opening fade-in since the app was opened. */
-export function hasPlayedHomeOpening(): boolean {
-  return homeOpeningPlayed;
-}
-
-export function markHomeOpeningPlayed(): void {
-  homeOpeningPlayed = true;
-}
-
-/**
- * How a Home row arrives: one plain fade, on the first load after open and for rows appearing later (new month,
- * pull-to-refresh), so the screen never replays an entrance. No stagger, no travel.
- */
-export function homeRowEntering(opening: boolean) {
-  return opening ? ROW_OPENING : ROW_QUICK;
-}
+/** Content appearing in place, without moving. */
+export const CONTENT_ENTER = FadeIn.duration(MOTION.quick)
+  .easing(MOTION.ease)
+  .reduceMotion(ReduceMotion.System);
 
 /**
  * Layout motion for lists: rows around an added/removed/reordered row slide into place, a removed row fades
@@ -77,9 +59,4 @@ export const DOCK_ENTER = FadeInDown.duration(DURATIONS.standard)
   .reduceMotion(ReduceMotion.System);
 export const DOCK_EXIT = FadeOutDown.duration(DURATIONS.rowExit)
   .easing(MOTION.exit)
-  .reduceMotion(ReduceMotion.System);
-
-/** Content appearing in place (a loaded list, a picked day's detail): one plain fade, without moving. */
-export const CONTENT_ENTER = FadeIn.duration(DURATIONS.quick)
-  .easing(MOTION.ease)
   .reduceMotion(ReduceMotion.System);

@@ -48,7 +48,10 @@ export function LoansHero({
   const { fontScale } = useWindowDimensions();
   if (loading) {
     return (
-      <View key="loading" style={[screenStyles.card, styles.hero, ledgerStyle && styles.planHero]}>
+      <View
+        key="loading"
+        style={ledgerStyle ? [planWorkspaceCard, styles.planHero] : [screenStyles.card, styles.hero]}
+      >
         <Skeleton width={70} height={10} radius={4} />
         <Skeleton width={160} height={22} radius={6} />
         <Skeleton width={200} height={14} radius={5} />
@@ -82,7 +85,10 @@ export function LoansHero({
   const factBasis = Math.round(84 * Math.min(2, Math.max(1, fontScale)));
 
   return (
-    <View key="hero" style={[screenStyles.card, styles.hero, ledgerStyle && styles.planHero]}>
+    <View
+      key="hero"
+      style={ledgerStyle ? [planWorkspaceCard, styles.planHero] : [screenStyles.card, styles.hero]}
+    >
       {allClear ? (
         <View style={styles.clear}>
           <Kicker icon="check">Debt-free</Kicker>
@@ -237,17 +243,14 @@ const styles = themedStyles(() =>
       gap: 12,
       overflow: 'visible',
     },
-    // Inside Plan the summary has no box or rules: the figure, the repaid bar and the facts sit on the page.
     planHero: {
-      marginTop: 0,
-      paddingTop: 8,
-      paddingBottom: 8,
-      gap: 8,
-      borderTopWidth: 0,
-      borderBottomWidth: 0,
+      marginTop: 4,
+      paddingHorizontal: 14,
+      paddingVertical: 14,
+      gap: 10,
     },
-    planFacts: { paddingTop: 4 },
-    planTools: { marginTop: 12, paddingHorizontal: 12 },
+    planFacts: { paddingTop: 2 },
+    planTools: { marginTop: 16, paddingHorizontal: 14, paddingVertical: 4 },
     planFigure: { fontFamily: theme.font.bodyBold, fontSize: 28, lineHeight: 34, letterSpacing: -0.6 },
     repaidTrack: {
       height: 8,
