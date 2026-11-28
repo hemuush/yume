@@ -36,7 +36,7 @@ const Section = memo(CategorySection);
 export default function CategoriesScreen() {
   const insets = useSafeAreaInsets();
   // The header sits over the page and shrinks as it scrolls.
-  const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader();
+  const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('categories');
   // Which sheet is open lives outside React state: opening or closing one does not redraw the tiles behind it.
   const [sheets] = useState(createCategoriesSheets);
   const [showArchived, setShowArchived] = useState(false);

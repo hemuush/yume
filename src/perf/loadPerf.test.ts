@@ -47,7 +47,7 @@ import {
   resetSettingsCache,
 } from '@/db/settings';
 import { listAccounts, listCategories, listTransactions, searchTransactions } from '@/db/ledger';
-import { listLoans, getLoanProgress, getNextDueInstallment } from '@/db/loans';
+import { listLoans, getLoanProgress, getNextDueInstallment, listPendingLoanPayments } from '@/db/loans';
 import { listRecurringRules } from '@/db/recurring';
 import { listCardCycles } from '@/db/cardCycles';
 import { listBudgetsForMonth } from '@/db/budgets';
@@ -59,6 +59,7 @@ import {
   getPeriodSummary,
   getCarryInMinor,
   getTodaySpend,
+  getTodayEverydaySpend,
   getMonthPaceInputs,
   getStillToPayThisMonth,
   getMonthlyExpenseTrend,
@@ -75,6 +76,7 @@ import { buildBackupSnapshot } from '@/lib/backup';
 import { periodRange, previousPeriodRange, CURRENT_PERIOD } from '@/lib/period';
 import { toLocalIsoDate } from '@/lib/date';
 import { spendBarsStart } from '@/features/home/spendBarData';
+import { planWindow } from '@/features/plan/planData';
 
 const run = process.env.PERF === '1' ? describe : describe.skip;
 
@@ -105,46 +107,69 @@ const homePrimaryLoad = () =>
     ),
     listAccounts(true),
     listCategories(true),
-    listLoans(),
-    listRecurringRules(),
-    getLoanProgress(),
+    getTodayEverydaySpend(toLocalIsoDate(new Date()), false),
     getUserName(),
     getDailySpendingGoal(),
-    getMonthPaceInputs(),
     getStillToPayThisMonth(),
-    loadReadyWraps(),
     getDefaultCurrency(),
   ]);
 const homeLoad = async () => {
   await homePrimaryLoad();
   await Promise.all([
+    listLoans(),
+    listRecurringRules(),
+    getLoanProgress(),
     listCardCycles(),
     listBudgetsForMonth(undefined, false),
     listSavingsGoals(),
     listExpectedRefunds(),
+    getMonthPaceInputs(),
+    loadReadyWraps(),
   ]);
 };
-const activityLoad = () =>
+const activityEntries = () =>
   Promise.all([
     listTransactions({ fromDate: range.start, toDate: range.end }),
-    listAccounts(),
-    listCategories(),
-    getRangeComparison(range, previousPeriodRange(CURRENT_PERIOD), 'month'),
+    listAccounts(true),
+    listCategories(true),
   ]);
-const reportsLoad = () =>
+const reportsSummary = () =>
   Promise.all([
     getRangeComparison(range, previousPeriodRange(CURRENT_PERIOD), 'month'),
-    getMonthlyExpenseTrend(7, new Date(), false),
+    listCategories(true),
+    listAccounts(true),
+  ]);
+const reportsDays = async () => {
+  await reportsSummary();
+  await Promise.all([
+    getDailyExpenseTotals(range, false),
+    listBudgetsForMonth(range.start.slice(0, 7), false),
+  ]);
+};
+const reportsTrends = async () => {
+  await reportsSummary();
+  await Promise.all([
     getNetWorthTrend(7, new Date()),
     getMonthlyCashFlow(7, new Date(), false),
     getCategoryMonthlyTotals(7, new Date(), false),
     getDailyExpenseTotals(range, false),
-    listCategories(),
-    getTidyUpReport(),
-    listAccounts(),
   ]);
-const planLoad = () =>
-  Promise.all([listLoans(), getLoanProgress(), listPeople(), listSavingsGoals(), listAccounts()]);
+};
+const planForecast = () =>
+  Promise.all([
+    listRecurringRules(),
+    listLoans(),
+    getLoanProgress(),
+    listCategories(true),
+    listAccounts(),
+    listCardCycles(),
+    getDefaultCurrency(),
+    listPendingLoanPayments(planWindow().until),
+  ]);
+const planCollections = async () => {
+  await planForecast();
+  await Promise.all([listBudgetsForMonth(undefined, false), listPeople(), listSavingsGoals()]);
+};
 
 run('load performance', () => {
   jest.setTimeout(600000);
@@ -160,9 +185,12 @@ run('load performance', () => {
     mockSlow.clear();
     await measure('Home primary data', homePrimaryLoad);
     await measure('Home with Coming up', homeLoad);
-    await measure('Activity (month)', activityLoad);
-    await measure('Reports (month)', reportsLoad);
-    await measure('Plan', planLoad);
+    await measure('Activity month entries', activityEntries);
+    await measure('Reports summary', reportsSummary);
+    await measure('Reports with Days', reportsDays);
+    await measure('Reports with Trends', reportsTrends);
+    await measure('Plan forecast', planForecast);
+    await measure('Plan with collections', planCollections);
     await measure('Search "lunch"', () => searchTransactions('lunch'));
     await measure('Needs you alone', () => loadNeedsYou());
     await measure('Tidy up report', () => getTidyUpReport());

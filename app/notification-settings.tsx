@@ -63,7 +63,7 @@ export default function NotificationSettingsScreen() {
   const insets = useSafeAreaInsets();
   const { accent } = useAccent();
   // The header sits over the page and shrinks as it scrolls.
-  const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader();
+  const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('notification-settings');
   const [delivery, setDelivery] = useState<NotificationDeliveryStatus | null>(null);
   const [deliveryError, setDeliveryError] = useState<string | null>(null);
   const [deliveryBusy, setDeliveryBusy] = useState(false);

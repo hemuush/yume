@@ -41,7 +41,7 @@ export default function PlanScreen() {
   const [moneyFocus, setMoneyFocus] = useState<MoneySection>();
   // Which sheet is open is kept outside React state, so opening or closing one does not redraw the page behind it.
   const [sheets] = useState(createPlanSheets);
-  const { hideAmounts, data, scoped, version, loaded, loadError, reload } = usePlanData();
+  const { hideAmounts, data, scoped, collectionsReady, version, loaded, loadError, reload } = usePlanData();
   const [refreshing, setRefreshing] = useState(false);
   const refresh = useSaveOnce(async () => {
     setRefreshing(true);
@@ -166,14 +166,20 @@ export default function PlanScreen() {
       >
         {loadError && (
           <Appear style={styles.errorBanner}>
-            <Text style={styles.errorTitle}>Couldn&rsquo;t load your plans</Text>
+            <Text style={styles.errorTitle}>
+              {scoped && !collectionsReady
+                ? 'Couldn’t load budgets, goals and people'
+                : 'Couldn’t load your plans'}
+            </Text>
             <Text style={styles.errorDetail}>{loadError}</Text>
-            <Text style={styles.errorDetail}>The forecast may be incomplete until this is resolved.</Text>
+            {!scoped && (
+              <Text style={styles.errorDetail}>The forecast may be incomplete until this is resolved.</Text>
+            )}
             <PrimaryButton title="Try again" onPress={() => void reload()} />
           </Appear>
         )}
 
-        {!loaded || !scoped ? (
+        {!scoped || (tab === 'money' && !collectionsReady) ? (
           loadError ? null : (
             <View style={{ gap: SCREEN.sectionGap }}>
               <CardRowsSkeleton rows={3} meter />
@@ -181,10 +187,15 @@ export default function PlanScreen() {
             </View>
           )
         ) : (
-          // Fades in when the plan first shows and again on each tab, once: a wrapper fading too doubled the rise.
-          <SolidFade key={tab} rise={10}>
+          <SolidFade key={tab}>
             {tab === 'overview' && (
-              <PlanOverviewTab data={scoped} refreshToken={refreshToken} actions={actions} />
+              <PlanOverviewTab
+                data={scoped}
+                collectionsReady={collectionsReady}
+                collectionsFailed={loadError != null}
+                refreshToken={refreshToken}
+                actions={actions}
+              />
             )}
             {tab === 'upcoming' && (
               <PlanUpcomingTab
@@ -213,7 +224,13 @@ export default function PlanScreen() {
           </SolidFade>
         )}
       </ScrollView>
-      <PlanSheets sheets={sheets} data={scoped} hideAmounts={hideAmounts} reload={reload} />
+      <PlanSheets
+        sheets={sheets}
+        data={scoped}
+        collectionsReady={collectionsReady}
+        hideAmounts={hideAmounts}
+        reload={reload}
+      />
     </View>
   );
 }

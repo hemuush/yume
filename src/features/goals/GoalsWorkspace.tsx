@@ -55,7 +55,7 @@ export default function GoalsWorkspace({
   const insets = useSafeAreaInsets();
   const { hideAmounts } = usePrivacy();
   // The header sits over the page and shrinks as it scrolls.
-  const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader();
+  const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('goals');
   const [allGoals, setAllGoals] = useState<SavingsGoal[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   // What is held, so a reload that found nothing new sets no state, and a goal that did not change stays the same object

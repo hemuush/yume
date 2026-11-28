@@ -321,7 +321,7 @@ export async function getAccountsWidgetData(): Promise<AccountsWidgetData> {
     // Same rule as Home's account cards: the account's own currency, and a
     // savings balance masked when "hide savings & investment amounts" is on.
     balanceText: formatMaskableMoney(a.currentBalanceMinor, { currency: a.currency, masked: hidden(a) }),
-    negative: a.currentBalanceMinor < 0,
+    negative: !hidden(a) && a.currentBalanceMinor < 0,
   }));
   const currencies = new Set(accounts.map((a) => a.currency));
   const totalText =

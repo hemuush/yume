@@ -1,6 +1,6 @@
 import { Stack, router, usePathname, useRootNavigationState } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { View, ActivityIndicator, StyleSheet, AppState, AppStateStatus } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { View, ActivityIndicator, StyleSheet, AppState, AppStateStatus, Platform } from 'react-native';
 import { Text } from '@/components/Text';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
@@ -19,6 +19,7 @@ import { getDb } from '@/db/client';
 import { DURATIONS } from '@/lib/motionTimings';
 import { shouldRelock } from '@/lib/appLock';
 import { useScreenCaptureProtection } from '@/hooks/useScreenCaptureProtection';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { CaptureProtectionScreen } from '@/components/CaptureProtectionScreen';
 import { CaptureReleaseFeedback } from '@/components/CaptureReleaseFeedback';
 import { AppLockSaveFeedback } from '@/components/AppLockSaveFeedback';
@@ -32,10 +33,10 @@ import {
 import { listAccounts, listTransactions } from '@/db/ledger';
 import { runAppMaintenance } from '@/lib/runAppMaintenance';
 import { runWhenIdle } from '@/lib/runWhenIdle';
+import { HomeStartupContext } from '@/lib/HomeStartupContext';
 import {
   askNotificationPermissionOnce,
   ensureAndroidChannel,
-  rebuildNotifications,
   cancelLegacyScheduledNotifications,
   subscribeToNotificationTaps,
   NotificationRoute,
@@ -104,22 +105,6 @@ function RootGate() {
       .then(async () => {
         if (cancelled) return;
         setDbReady(true);
-        // Start after the first screen settles. Catch-up finishes before the snapshot is taken.
-        runWhenIdle(() => {
-          void runAppMaintenance().catch((err) => console.error('App maintenance failed:', err));
-        });
-        // Channel setup can reject after a permission change; contain that failure on cold start.
-        void ensureAndroidChannel().catch(() => {});
-        // Drops notifications still scheduled under the pre-rename `flynse-*` ids, then rebuilds them all from
-        // settings and data (about two weeks ahead, so a reinstall heals). Runs once the first screen has
-        // settled: it reads plenty and its bridge calls shouldn't hold up Home's first paint.
-        runWhenIdle(() => {
-          void cancelLegacyScheduledNotifications().catch((err) =>
-            console.error('cancelLegacyScheduledNotifications failed:', err)
-          );
-          void rebuildNotifications().catch((err) => console.error('rebuildNotifications failed:', err));
-        });
-
         // Prime masking and the colour mode before mounting any screen, including an unlocked cold launch, so
         // nothing is drawn in the wrong mode and then corrected.
         const [locked, , alreadyOnboarded] = await Promise.all([
@@ -196,6 +181,8 @@ function RootGate() {
 
 function AppGate({ needsOnboarding, initialLocked }: { needsOnboarding: boolean; initialLocked: boolean }) {
   const { lockEnabled } = useAppLock();
+  const reduceMotion = useReduceMotion();
+  const entryAnimation = reduceMotion ? 'none' : 'slide_from_bottom';
   const [isLocked, setIsLocked] = useState(initialLocked);
   const [showOnboarding, setShowOnboarding] = useState(needsOnboarding);
   const capture = useScreenCaptureProtection(lockEnabled);
@@ -222,21 +209,49 @@ function AppGate({ needsOnboarding, initialLocked }: { needsOnboarding: boolean;
     return () => clearTimeout(timer);
   }, [pendingRoute, isLocked, showOnboarding, navReady, capture.isBlocked]);
 
-  // Android asks nothing of its own for notifications, so ask once, in the first moment the app is actually
-  // showing (past onboarding and the lock). Kept off the cold-start path: it is a system dialog.
+  const pathname = usePathname();
+  const contentUp = !capture.isBlocked && !isLocked && !showOnboarding;
+  const [homeReady, setHomeReady] = useState(false);
+  const markHomeReady = useCallback(() => setHomeReady(true), []);
+  const homeStartup = useMemo(() => ({ homeReady, markHomeReady }), [homeReady, markHomeReady]);
+  const initialContentReady = contentUp && navReady && (pathname !== '/' || homeReady);
+  const coldWorkStarted = useRef(false);
+  useEffect(() => {
+    if (coldWorkStarted.current) return;
+    let stopped = false;
+    const schedule = () => {
+      runWhenIdle(() => {
+        if (stopped || coldWorkStarted.current) return;
+        coldWorkStarted.current = true;
+        void ensureAndroidChannel().catch(() => {});
+        void cancelLegacyScheduledNotifications().catch((err) =>
+          console.error('Legacy notification cleanup failed:', err)
+        );
+        // Maintenance catches up recurring entries, rebuilds a stale reminder plan, then takes a backup if due.
+        void runAppMaintenance().catch((err) => console.error('App maintenance failed:', err));
+      });
+    };
+    // Keep startup maintenance working even if the user stays on the lock screen or Home never finishes loading.
+    const fallback = initialContentReady ? undefined : setTimeout(schedule, 5000);
+    if (initialContentReady) schedule();
+    return () => {
+      stopped = true;
+      clearTimeout(fallback);
+    };
+  }, [initialContentReady]);
+
+  // Wait for the first screen before asking once for notification permission.
   const askedPermission = useRef(false);
   useEffect(() => {
-    if (askedPermission.current || isLocked || showOnboarding || capture.isBlocked) return;
+    if (askedPermission.current || !initialContentReady) return;
     askedPermission.current = true;
     void askNotificationPermissionOnce().catch((err) =>
       console.warn('Asking for notification permission failed:', err)
     );
-  }, [isLocked, showOnboarding, capture.isBlocked]);
+  }, [initialContentReady]);
 
   // Applying screen protection (turning the lock on from Settings) unmounts the navigator, so it would come
   // back on Home. Remember the screen that was open and go back to it once the tree is mounted again.
-  const pathname = usePathname();
-  const contentUp = !capture.isBlocked && !isLocked && !showOnboarding;
   const lastScreen = useRef<string | null>(null);
   const [returnTo, setReturnTo] = useState<string | null>(null);
   useEffect(() => {
@@ -289,7 +304,7 @@ function AppGate({ needsOnboarding, initialLocked }: { needsOnboarding: boolean;
         // earlier version could switch the launcher icon to a theme's; there is one theme now.)
         void restoreDefaultAppIcon();
       }
-      if (next === 'active') {
+      if (next === 'active' && coldWorkStarted.current) {
         runWhenIdle(() => {
           void runAppMaintenance().catch((err) => console.error('App maintenance failed:', err));
         });
@@ -348,49 +363,47 @@ function AppGate({ needsOnboarding, initialLocked }: { needsOnboarding: boolean;
             amounts" from the Profile header left the Settings switch showing
             the old state until a full remount. The screens here are light, so
             keeping them live costs little. */}
-          <Stack
-            // Each pushed screen is drawn again when the colour mode changes (the tabs do their own).
-            screenLayout={stackScreenLayout}
-            screenOptions={{
-              headerShown: false,
-              // The page colour behind every pushed screen: without it the navigator's own light theme shows through
-              // a slide or a swipe back, a flash that dark mode makes obvious.
-              contentStyle: { backgroundColor: theme.colors.background },
-              animation: 'slide_from_right',
-              animationDuration: DURATIONS.screen,
-              // Swipe from anywhere to go back, not just the left edge: a pushed screen should feel as
-              // dismissible as it looks.
-              gestureEnabled: true,
-              fullScreenGestureEnabled: true,
-              freezeOnBlur: false,
-            }}
-          >
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="categories" />
-            <Stack.Screen name="profile" />
-            <Stack.Screen name="backup" />
-            <Stack.Screen name="export" />
-            {/* These five only redirect into a Plan tab: no slide of an empty page before the jump. */}
-            <Stack.Screen name="investments" options={{ animation: 'none' }} />
-            <Stack.Screen name="notification-settings" />
-            <Stack.Screen name="notifications" />
-            <Stack.Screen name="add-transaction" />
-            {/* Typing an entry rises from below, like the Add sheet, rather than sliding in as a page. */}
-            <Stack.Screen name="add-chat" options={{ animation: 'slide_from_bottom' }} />
-            <Stack.Screen name="split" />
-            <Stack.Screen name="recurring" options={{ animation: 'none' }} />
-            <Stack.Screen name="people" />
-            <Stack.Screen name="tidy-up" />
-            <Stack.Screen name="whatif" />
-            <Stack.Screen name="garden" />
-            <Stack.Screen name="budgets" options={{ animation: 'none' }} />
-            <Stack.Screen name="savings-goals" options={{ animation: 'none' }} />
-            <Stack.Screen name="category/[id]" />
-            <Stack.Screen name="loans" options={{ animation: 'none' }} />
-            <Stack.Screen name="recently-deleted" />
-            {/* A Wrap fades in over the screen it was opened from, like a story, rather than sliding. */}
-            <Stack.Screen name="wrap" options={{ animation: 'fade' }} />
-          </Stack>
+          <HomeStartupContext.Provider value={homeStartup}>
+            <Stack
+              // Each pushed screen is drawn again when the colour mode changes (the tabs do their own).
+              screenLayout={stackScreenLayout}
+              screenOptions={{
+                headerShown: false,
+                // The page colour behind every pushed screen: without it the navigator's own light theme shows through
+                // a slide or a swipe back, a flash that dark mode makes obvious.
+                contentStyle: { backgroundColor: theme.colors.background },
+                animation: reduceMotion ? 'none' : Platform.OS === 'android' ? 'slide_from_right' : 'default',
+                animationDuration: DURATIONS.screen,
+                freezeOnBlur: false,
+              }}
+            >
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="categories" />
+              <Stack.Screen name="profile" />
+              <Stack.Screen name="backup" />
+              <Stack.Screen name="export" />
+              {/* These five only redirect into a Plan tab: no slide of an empty page before the jump. */}
+              <Stack.Screen name="investments" options={{ animation: 'none' }} />
+              <Stack.Screen name="notification-settings" />
+              <Stack.Screen name="notifications" />
+              {/* Both entry modes open from the Add button at the bottom of the app. */}
+              <Stack.Screen name="add-transaction" options={{ animation: entryAnimation }} />
+              <Stack.Screen name="add-chat" options={{ animation: entryAnimation }} />
+              <Stack.Screen name="split" />
+              <Stack.Screen name="recurring" options={{ animation: 'none' }} />
+              <Stack.Screen name="people" />
+              <Stack.Screen name="tidy-up" />
+              <Stack.Screen name="whatif" />
+              <Stack.Screen name="garden" />
+              <Stack.Screen name="budgets" options={{ animation: 'none' }} />
+              <Stack.Screen name="savings-goals" options={{ animation: 'none' }} />
+              <Stack.Screen name="category/[id]" />
+              <Stack.Screen name="loans" options={{ animation: 'none' }} />
+              <Stack.Screen name="recently-deleted" />
+              {/* A Wrap fades in over the screen it was opened from, like a story, rather than sliding. */}
+              <Stack.Screen name="wrap" options={{ animation: reduceMotion ? 'none' : 'fade' }} />
+            </Stack>
+          </HomeStartupContext.Provider>
           <BudgetMonthWatcher />
         </MilestoneNoteProvider>
       </UndoToastProvider>

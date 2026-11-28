@@ -55,7 +55,7 @@ export default function RecentlyDeletedScreen() {
   const insets = useSafeAreaInsets();
   const { secondary } = useAccent();
   // The header sits over the page and shrinks as it scrolls.
-  const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader();
+  const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('recently-deleted');
   const runAction = useSaveOnce(async (action: () => Promise<void>) => {
     await action();
   });

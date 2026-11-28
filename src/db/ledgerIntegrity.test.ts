@@ -230,13 +230,11 @@ describe('ledger integrity', () => {
         );
       expect(await posted()).toEqual(['2034-01-01', '2034-02-01']);
       let [stored] = (await listRecurringRules()).filter((r) => r.id === rule.id);
-      expect(stored.active).toBe(false); // deactivated, as before
+      expect(stored.active).toBe(true); // the failed write can be retried automatically
       expect(stored.nextRunDate).toBe('2034-03-01'); // but advanced past what it already posted
 
-      // The user fixes whatever was wrong and turns the rule back on: it
-      // resumes at March instead of re-posting January and February.
+      // When the database accepts the write again, the rule resumes at March.
       await mockTestDb.execAsync('DROP TRIGGER fail_march');
-      await setRecurringRuleActive(rule.id, true);
       await runDueRecurringRules('2034-05-01');
       expect(await posted()).toEqual(['2034-01-01', '2034-02-01', '2034-03-01', '2034-04-01', '2034-05-01']);
       [stored] = (await listRecurringRules()).filter((r) => r.id === rule.id);

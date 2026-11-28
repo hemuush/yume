@@ -154,7 +154,7 @@ export interface RestoreResult {
 
 /**
  * Replaces all local data with a snapshot in one transaction: delete children first, insert parents first.
- * FKs off (transactions and loan_payments reference each other); the PRAGMA can't toggle in a transaction.
+ * Foreign key checks are deferred until both sides of any circular references have been inserted.
  */
 export async function restoreFromSnapshot(snapshot: BackupSnapshot): Promise<RestoreResult> {
   return restoreFromSnapshotOn(await getDb(), snapshot);
@@ -164,7 +164,7 @@ export async function restoreFromSnapshot(snapshot: BackupSnapshot): Promise<Res
 export async function restoreFromSnapshotOn(
   db: AppDb,
   snapshot: BackupSnapshot,
-  recoveryId?: string
+  { recoveryId, source = 'import' }: { recoveryId?: string; source?: 'import' | 'safety-copy' } = {}
 ): Promise<RestoreResult> {
   if (!isValidSnapshotShape(snapshot)) {
     throw new Error('This backup file is damaged or isn’t a Yume backup. Nothing was changed.');
@@ -258,19 +258,27 @@ export async function restoreFromSnapshotOn(
   // Validate cross-record planner links before replacing any data, not just their foreign keys.
   const entriesById = new Map((snapshot.tables.transactions ?? []).map((row) => [row.id, row]));
   const accountsById = new Map((snapshot.tables.accounts ?? []).map((row) => [row.id, row]));
-  for (const rows of [snapshot.tables.transactions ?? [], snapshot.tables.recurring_rules ?? []]) {
-    for (const row of rows) {
-      if (row.type !== 'transfer') continue;
-      const from = accountsById.get(row.account_id);
-      const to = accountsById.get(row.to_account_id);
-      if (from && to && (from.currency ?? 'INR') !== (to.currency ?? 'INR')) {
-        throw new Error('This backup contains a transfer between different currencies. Nothing was changed.');
+  // Private recovery copies must be able to put back legacy transfers already on this device.
+  if (source === 'import') {
+    for (const rows of [snapshot.tables.transactions ?? [], snapshot.tables.recurring_rules ?? []]) {
+      for (const row of rows) {
+        if (row.type !== 'transfer') continue;
+        const from = accountsById.get(row.account_id);
+        const to = accountsById.get(row.to_account_id);
+        if (from && to && (from.currency ?? 'INR') !== (to.currency ?? 'INR')) {
+          throw new Error(
+            'This backup contains a transfer between different currencies. Nothing was changed.'
+          );
+        }
       }
     }
   }
   const expectationsById = new Map((snapshot.tables.refund_expectations ?? []).map((row) => [row.id, row]));
   const personTransactions = new Set(
     (snapshot.tables.person_ledger_entries ?? []).map((row) => row.transaction_id)
+  );
+  const installmentTransactions = new Set(
+    (snapshot.tables.loan_payments ?? []).map((row) => row.transaction_id)
   );
   const receivedByExpectation = new Map<unknown, number>();
   for (const expectation of snapshot.tables.refund_expectations ?? []) {
@@ -280,6 +288,7 @@ export async function restoreFromSnapshotOn(
       purchase.type !== 'expense' ||
       purchase.loan_id ||
       purchase.loan_payment_id ||
+      (source === 'import' && installmentTransactions.has(purchase.id)) ||
       personTransactions.has(purchase.id) ||
       !Number.isSafeInteger(expectation.expected_amount_minor) ||
       Number(expectation.expected_amount_minor) <= 0 ||
@@ -301,6 +310,7 @@ export async function restoreFromSnapshotOn(
       Number(entry.amount_minor) <= 0 ||
       entry.loan_id ||
       entry.loan_payment_id ||
+      (source === 'import' && installmentTransactions.has(entry.id)) ||
       personTransactions.has(entry.id) ||
       entry.category_id !== purchase.category_id ||
       String(entry.date) < String(purchase.date) ||
@@ -342,103 +352,95 @@ export async function restoreFromSnapshotOn(
       throw new Error('This backup contains an invalid annual preparation goal. Nothing was changed.');
   }
 
-  // One exclusive statement-queue slot: `PRAGMA foreign_keys` only changes outside a transaction, and another
-  // screen's statement between "FKs off" and the restore could skip an ON DELETE CASCADE and orphan rows.
-  await db.exclusiveAsync(async (xdb) => {
+  // Defer checks inside the transaction so rollback and commit both restore normal enforcement.
+  await db.withTransactionAsync(async (tx) => {
+    await tx.execAsync('PRAGMA defer_foreign_keys = ON;');
     // This phone's own values for the settings that belong to it (see
     // DEVICE_BOUND_SETTINGS / CURRENT_WINS_SETTINGS), read before the wipe.
-    const phoneValues = await xdb.getAllAsync<{ key: string; value: string }>(
+    const phoneValues = await tx.getAllAsync<{ key: string; value: string }>(
       `SELECT key, value FROM settings WHERE key IN (${PHONE_SETTINGS.map(() => '?').join(', ')})`,
       PHONE_SETTINGS
     );
 
-    await xdb.execAsync('PRAGMA foreign_keys = OFF;');
-    try {
-      await xdb.withTransactionAsync(async (tx) => {
-        for (const table of TABLES) {
-          if (snapshot.tables[table] !== undefined || table === 'settings') continue;
-          const had = await tx.getFirstAsync<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table}`);
-          if ((had?.n ?? 0) > 0) emptied.push(table);
+    for (const table of TABLES) {
+      if (snapshot.tables[table] !== undefined || table === 'settings') continue;
+      const had = await tx.getFirstAsync<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table}`);
+      if ((had?.n ?? 0) > 0) emptied.push(table);
+    }
+    for (const table of deleteOrder) {
+      await tx.runAsync(`DELETE FROM ${table}`);
+    }
+    // Recently deleted belongs to the data being replaced, not the backup.
+    await tx.runAsync('DELETE FROM deleted_entries');
+    for (const table of insertOrder) {
+      const rows = snapshot.tables[table] ?? [];
+      const validColumns = columnsByTable[table];
+      for (const sourceRow of rows) {
+        const row = table === 'settings' ? withoutNotificationAcceptance(sourceRow) : sourceRow;
+        if (table === 'settings' && (row.key === ENTRY_DRAFT_KEY || row.key === RESTORE_RECOVERY_KEY))
+          continue;
+        const columns: string[] = [];
+        for (const key of Object.keys(row)) {
+          if (validColumns.has(key)) columns.push(key);
+          else skipped.add(`${table}.${key}`);
         }
-        for (const table of deleteOrder) {
-          await tx.runAsync(`DELETE FROM ${table}`);
-        }
-        // Recently deleted belongs to the data being replaced, not the backup.
-        await tx.runAsync('DELETE FROM deleted_entries');
-        for (const table of insertOrder) {
-          const rows = snapshot.tables[table] ?? [];
-          const validColumns = columnsByTable[table];
-          for (const sourceRow of rows) {
-            const row = table === 'settings' ? withoutNotificationAcceptance(sourceRow) : sourceRow;
-            if (table === 'settings' && (row.key === ENTRY_DRAFT_KEY || row.key === RESTORE_RECOVERY_KEY))
-              continue;
-            const columns: string[] = [];
-            for (const key of Object.keys(row)) {
-              if (validColumns.has(key)) columns.push(key);
-              else skipped.add(`${table}.${key}`);
-            }
-            if (columns.length === 0) continue;
-            const placeholders = columns.map(() => '?').join(', ');
-            // A category's icon is cosmetic and comes from a file that may be old or hand-edited: a built-in name or one
-            // emoji is kept as it is (so a backup carries custom emoji across phones), anything else becomes the tag.
-            const values = columns.map((c) =>
-              table === 'categories' && c === 'icon' ? normalizeCategoryIcon(row[c]) : row[c]
-            );
-            // A damaged file with two value updates for one account and day keeps the later one rather than
-            // failing the whole restore on the unique index.
-            const verb = table === 'account_valuations' ? 'INSERT OR REPLACE' : 'INSERT';
-            await tx.runAsync(
-              `${verb} INTO ${table} (${columns.map((c) => `"${c}"`).join(', ')}) VALUES (${placeholders})`,
-              values
-            );
-          }
-        }
-        // Device-bound: the backup's copies never survive. Current-wins: the
-        // backup's copy survives only when this phone had no value of its own.
-        await tx.runAsync(
-          `DELETE FROM settings WHERE key IN (${DEVICE_BOUND_SETTINGS.map(() => '?').join(', ')})`,
-          DEVICE_BOUND_SETTINGS
+        if (columns.length === 0) continue;
+        const placeholders = columns.map(() => '?').join(', ');
+        // A category's icon is cosmetic and comes from a file that may be old or hand-edited: a built-in name or one
+        // emoji is kept as it is (so a backup carries custom emoji across phones), anything else becomes the tag.
+        const values = columns.map((c) =>
+          table === 'categories' && c === 'icon' ? normalizeCategoryIcon(row[c]) : row[c]
         );
-        for (const { key, value } of phoneValues) {
-          await tx.runAsync(
-            `INSERT INTO settings (key, value) VALUES (?, ?)
-             ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
-            [key, value]
-          );
-        }
-        // A pre-is_system backup restores built-in categories unflagged; re-flag them (restore runs no
-        // migrations). Mirrors flagSystemCategories() in src/db/client.ts, inline to avoid a circular-ish
-        // db-layer import. Inside the transaction so a failure can't leave the restore half-finished.
+        // A damaged file with two value updates for one account and day keeps the later one rather than
+        // failing the whole restore on the unique index.
+        const verb = table === 'account_valuations' ? 'INSERT OR REPLACE' : 'INSERT';
         await tx.runAsync(
-          `UPDATE categories SET is_system = 1 WHERE is_system = 0 AND parent_id IS NULL AND (
-             (name = 'Loan EMI' AND kind = 'expense') OR
-             (name = 'Loan Repayment' AND kind = 'income') OR
-             (name = 'Fees & Charges' AND kind = 'expense') OR
-             (name = 'Friends & Family')
-           )`
+          `${verb} INTO ${table} (${columns.map((c) => `"${c}"`).join(', ')}) VALUES (${placeholders})`,
+          values
         );
-        // Same reasoning: a backup from before loan_tx_kind existed restores its loan transactions untagged.
-        await tx.runAsync(BACKFILL_LOAN_TX_KIND_SQL);
-        await repairTrackedRefundLabels(tx);
-        // FKs were off for the inserts, so nothing checked them; a damaged file could leave a transaction
-        // pointing at a missing account. Checking before commit rolls back, leaving current data untouched.
-        const broken = await tx.getAllAsync<{ table: string }>('PRAGMA foreign_key_check');
-        if (broken.length > 0) {
-          throw new Error(
-            `This backup file is incomplete — ${broken.length} record${broken.length === 1 ? '' : 's'} in it point${
-              broken.length === 1 ? 's' : ''
-            } at data that isn’t in the file. Nothing was changed.`
-          );
-        }
-        if (recoveryId) {
-          await tx.runAsync('INSERT INTO settings (key, value) VALUES (?, ?)', [
-            RESTORE_RECOVERY_KEY,
-            recoveryId,
-          ]);
-        }
-      });
-    } finally {
-      await xdb.execAsync('PRAGMA foreign_keys = ON;');
+      }
+    }
+    // Device-bound: the backup's copies never survive. Current-wins: the
+    // backup's copy survives only when this phone had no value of its own.
+    await tx.runAsync(
+      `DELETE FROM settings WHERE key IN (${DEVICE_BOUND_SETTINGS.map(() => '?').join(', ')})`,
+      DEVICE_BOUND_SETTINGS
+    );
+    for (const { key, value } of phoneValues) {
+      await tx.runAsync(
+        `INSERT INTO settings (key, value) VALUES (?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+        [key, value]
+      );
+    }
+    // A pre-is_system backup restores built-in categories unflagged; re-flag them (restore runs no
+    // migrations). Mirrors flagSystemCategories() in src/db/client.ts, inline to avoid a circular-ish
+    // db-layer import. Inside the transaction so a failure can't leave the restore half-finished.
+    await tx.runAsync(
+      `UPDATE categories SET is_system = 1 WHERE is_system = 0 AND parent_id IS NULL AND (
+         (name = 'Loan EMI' AND kind = 'expense') OR
+         (name = 'Loan Repayment' AND kind = 'income') OR
+         (name = 'Fees & Charges' AND kind = 'expense') OR
+         (name = 'Friends & Family')
+       )`
+    );
+    // Same reasoning: a backup from before loan_tx_kind existed restores its loan transactions untagged.
+    await tx.runAsync(BACKFILL_LOAN_TX_KIND_SQL);
+    await repairTrackedRefundLabels(tx);
+    // Check the complete snapshot before SQLite commits, so a broken reference gets a useful error.
+    const broken = await tx.getAllAsync<{ table: string }>('PRAGMA foreign_key_check');
+    if (broken.length > 0) {
+      throw new Error(
+        `This backup file is incomplete — ${broken.length} record${broken.length === 1 ? '' : 's'} in it point${
+          broken.length === 1 ? 's' : ''
+        } at data that isn’t in the file. Nothing was changed.`
+      );
+    }
+    if (recoveryId) {
+      await tx.runAsync('INSERT INTO settings (key, value) VALUES (?, ?)', [
+        RESTORE_RECOVERY_KEY,
+        recoveryId,
+      ]);
     }
   });
   // The restore writes the settings table directly, bypassing db/settings.ts setters; without this,

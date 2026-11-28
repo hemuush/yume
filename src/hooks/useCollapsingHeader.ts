@@ -1,5 +1,8 @@
 import { type Component, useCallback, useMemo, useState } from 'react';
 import type { HostInstance, NativeScrollEvent, NativeSyntheticEvent, ScrollViewInstance } from 'react-native';
+import { useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { HEADER } from '@/components/headerMetrics';
 import {
   useAnimatedRef,
   useAnimatedScrollHandler,
@@ -17,12 +20,8 @@ export interface CollapsingHeader {
   onMeasure: (height: number, distance: number) => void;
 }
 
-/**
- * The last header measured on any screen. A screen drawn again (the colour mode changed, or it was just opened) starts
- * from it instead of 0: with 0 the content sits under the title until the header reports, and for a moment the first
- * rows are drawn over "Profile". A screen whose header is taller or shorter corrects itself on its own measure.
- */
-const lastMeasure = { height: 0, distance: 0 };
+type HeaderMeasure = { height: number; distance: number; viewport: string };
+const measuredHeaders = new Map<string, HeaderMeasure>();
 
 /**
  * The shared scroll wiring for a screen whose SkyHeader shrinks as it scrolls: pass `scrollHandler` and
@@ -30,22 +29,29 @@ const lastMeasure = { height: 0, distance: 0 };
  * `collapse` to SkyHeader. `collapsedHeight` is how much of the page the shrunk header covers, for jumps.
  * The header follows the scroll offset without issuing a second scroll after the finger lifts.
  */
-export function useCollapsingHeader<T extends HostInstance | Component = ScrollViewInstance>() {
+export function useCollapsingHeader<T extends HostInstance | Component = ScrollViewInstance>(screen: string) {
+  const { width, fontScale } = useWindowDimensions();
+  const { top } = useSafeAreaInsets();
+  const viewport = `${width}:${fontScale}:${top}`;
+  const [measure, setMeasure] = useState(() => {
+    const cached = measuredHeaders.get(screen);
+    if (cached?.viewport === viewport) return cached;
+    return { height: top + HEADER.topGap + HEADER.actionSize + HEADER.bottomGap, distance: 0, viewport };
+  });
   const scrollY = useSharedValue(0);
-  const distance = useSharedValue(lastMeasure.distance);
+  const distance = useSharedValue(measure.distance);
   // A ScrollView's by default; a FlatList screen names its own list instance type.
   const scrollRef = useAnimatedRef<T>();
-  const [headerHeight, setHeaderHeight] = useState(lastMeasure.height);
-  const [collapsedHeight, setCollapsedHeight] = useState(lastMeasure.height - lastMeasure.distance);
   const onMeasure = useCallback(
     (h: number, d: number) => {
-      lastMeasure.height = h;
-      lastMeasure.distance = d;
+      const next = { height: h, distance: d, viewport };
+      measuredHeaders.set(screen, next);
       distance.set(d);
-      setHeaderHeight(h);
-      setCollapsedHeight(h - d);
+      setMeasure((previous) =>
+        previous.height === h && previous.distance === d && previous.viewport === viewport ? previous : next
+      );
     },
-    [distance]
+    [distance, screen, viewport]
   );
 
   // Scroll events are throttled, so the last one before the list comes to rest can be a few points short of
@@ -82,8 +88,8 @@ export function useCollapsingHeader<T extends HostInstance | Component = ScrollV
   );
   return {
     collapse,
-    headerHeight,
-    collapsedHeight,
+    headerHeight: measure.height,
+    collapsedHeight: measure.height - measure.distance,
     scrollHandler,
     scrollRef,
     resetScroll,

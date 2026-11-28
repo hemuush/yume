@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { View, Pressable, StyleSheet, Keyboard, Animated as RNAnimated } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { timing } from '@/lib/animation';
 import { DURATIONS } from '@/lib/motionTimings';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -47,15 +47,6 @@ function Tab({
 }) {
   const { size, showLabel } = layout;
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.92);
-  const reduce = useReduceMotion();
-  // The chosen tab's icon settles: a touch small, then eases to full size as the pill arrives (no bounce).
-  const pop = useSharedValue(1);
-  useEffect(() => {
-    if (!focused || reduce) return;
-    pop.set(0.9);
-    pop.set(withTiming(1, timing(DURATIONS.standard)));
-  }, [focused, reduce, pop]);
-  const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.get() }] }));
   return (
     <Pressable
       style={styles.tabSlot}
@@ -69,16 +60,14 @@ function Tab({
       accessibilityHint={logAgain && focused ? 'Long-press to log a recent entry again' : undefined}
     >
       <RNAnimated.View style={animatedStyle}>
-        <Animated.View style={[styles.tab, { height: size, borderRadius: size / 2 }]}>
-          <Animated.View style={popStyle}>
-            <Icon color={focused ? theme.colors.ink : theme.colors.inkSoft} size={20} active={focused} />
-          </Animated.View>
+        <View style={[styles.tab, { height: size, borderRadius: size / 2 }]}>
+          <Icon color={focused ? theme.colors.ink : theme.colors.inkSoft} size={20} active={focused} />
           {showLabel && (
             <Text style={[styles.label, focused && styles.labelSelected]} numberOfLines={1}>
               {label}
             </Text>
           )}
-        </Animated.View>
+        </View>
       </RNAnimated.View>
     </Pressable>
   );
@@ -120,7 +109,7 @@ export function PillTabBar({
     if (slot === 0) return;
     const to = chosen * slot;
     // The first placement (and reduced motion) is a jump, not a slide in from the left edge.
-    pillX.set(reduce || !placed.current ? to : withSpring(to, { damping: 20, stiffness: 260, mass: 0.8 }));
+    pillX.set(reduce || !placed.current ? to : withTiming(to, timing(DURATIONS.quick)));
     placed.current = true;
   }, [chosen, slot, reduce, pillX]);
   const pillStyle = useAnimatedStyle(() => ({ transform: [{ translateX: pillX.get() }] }));

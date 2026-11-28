@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import Feather from '@expo/vector-icons/Feather';
@@ -19,6 +19,7 @@ import { SkyHeader } from '@/features/home/SkyHeader';
 import { AddPersonModal } from '@/features/people/AddPersonModal';
 import { AddAccountModal } from '@/features/profile/AddAccountModal';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { childrenOf } from '@/lib/categoryTree';
 import { addDaysToIsoDate } from '@/lib/date';
 import { formatMaskableMoney, formatMoneyExact } from '@/lib/money';
@@ -55,17 +56,22 @@ export function AddChatScreen() {
   const [addAccount, setAddAccount] = useState(false);
   // A parent category picked while its subcategories are shown: used as it is, or one of them is tapped instead.
   const [pickedParent, setPickedParent] = useState<string | null>(null);
-  const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader();
+  const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('add-chat');
   const [barHeight, setBarHeight] = useState(0);
   const { entry, step, lookups } = chat;
   const typing = step === 'note' && noteTyping;
 
-  // New words or a new card: keep the end of the conversation in view.
+  // Follow a new step once its content has been laid out. Editing the current step leaves the scroll alone.
   const marker = `${chat.transcript.length}:${step}`;
-  useEffect(() => {
-    const t = setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 80);
-    return () => clearTimeout(t);
-  }, [marker, scrollRef]);
+  const followed = useRef<string | null>(null);
+  const reduceMotion = useReduceMotion();
+  const followConversation = () => {
+    const scroll = scrollRef.current;
+    if (!scroll || followed.current === marker) return;
+    const animated = followed.current !== null && !reduceMotion;
+    followed.current = marker;
+    scroll.scrollToEnd({ animated });
+  };
   useEffect(() => {
     setPickedParent(null);
     setNoteTyping(false);
@@ -95,6 +101,7 @@ export function AddChatScreen() {
       <Animated.ScrollView
         ref={scrollRef}
         onScroll={scrollHandler}
+        onContentSizeChange={followConversation}
         scrollEventThrottle={16}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{

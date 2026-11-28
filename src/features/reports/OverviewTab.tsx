@@ -19,6 +19,7 @@ import { DayInspector } from './DayInspector';
 import { HeatmapCard, type HeatScope } from './HeatmapCard';
 import { ReportHero } from './ReportHero';
 import { ReportInsights } from './ReportInsights';
+import { CardRowsSkeleton } from '@/features/home/HomeSkeleton';
 import type { ReportTab } from './ReportControls';
 import {
   buildHeat,
@@ -62,6 +63,8 @@ export const OverviewTab = memo(function OverviewTab({
   accent,
   current,
   previous,
+  detailsReady,
+  detailsFailed,
   daily,
   facts,
   budget,
@@ -100,6 +103,8 @@ export const OverviewTab = memo(function OverviewTab({
   accent: string;
   current: PeriodComparison['current'];
   previous: PeriodComparison['previous'];
+  detailsReady: boolean;
+  detailsFailed: boolean;
   daily: DailyExpensePoint[];
   facts: DaySpendFacts;
   budget: BudgetCover | null;
@@ -254,7 +259,7 @@ export const OverviewTab = memo(function OverviewTab({
       periodName={periodName}
       inProgress={inProgress}
       spentMinor={dispExpense}
-      perDayMinor={facts.countedDays > 0 ? facts.perDayMinor : null}
+      perDayMinor={detailsReady && facts.countedDays > 0 ? facts.perDayMinor : null}
       budget={budget}
       incomeMinor={current.incomeMinor}
       previousIncomeMinor={previous.incomeMinor}
@@ -279,6 +284,13 @@ export const OverviewTab = memo(function OverviewTab({
       </>
     );
   }
+  if (!detailsReady)
+    return (
+      <>
+        {summary}
+        {!detailsFailed && <CardRowsSkeleton rows={2} subtitle />}
+      </>
+    );
   return (
     <>
       {summary}

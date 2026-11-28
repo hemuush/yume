@@ -63,7 +63,7 @@ export default function InvestmentsWorkspace({
   fallback?: React.ReactNode;
 } = {}) {
   const insets = useSafeAreaInsets();
-  const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader();
+  const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('investments');
   const { hideAmounts } = usePrivacy();
   // Which sheet is open lives outside React state: opening or closing one does not redraw the page behind it.
   const [sheets] = useState(createInvestmentsSheets);

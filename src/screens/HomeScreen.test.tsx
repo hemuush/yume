@@ -3,7 +3,8 @@
  * redraw. The sections are counted through wrappers that render the real ones.
  */
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
+import { Amount } from '@/components/Amount';
 import { createRealDataTestDb, type AsyncDb } from '@/test-support/realDataTestDb';
 
 jest.setTimeout(90000);
@@ -105,14 +106,26 @@ jest.mock('@/features/transactions/TransactionDetailModal', () => ({
 }));
 jest.mock('@/features/profile/AccountDetailModal', () => ({ AccountDetailModal: () => null }));
 jest.mock('@/features/profile/AddAccountModal', () => ({ AddAccountModal: () => null }));
+jest.mock('@/features/wrap/wrapWindow', () => {
+  const actual = jest.requireActual('@/features/wrap/wrapWindow');
+  return { ...actual, loadReadyWraps: jest.fn(actual.loadReadyWraps) };
+});
+jest.mock('@/db/loans', () => {
+  const actual = jest.requireActual('@/db/loans');
+  return { ...actual, getLoanProgress: jest.fn(actual.getLoanProgress) };
+});
 
 import { CREATE_TABLES_SQL } from '@/db/schema';
+import { createBudget } from '@/db/budgets';
+import { updateCategory } from '@/db/categories';
+import { getLoanProgress } from '@/db/loans';
 import { createAccount, createCategory, createTransaction } from '@/db/ledger';
 import { resetSettingsCache, setDefaultCurrency, setUserName, setHasOnboarded } from '@/db/settings';
 import { emitTransactionsChanged } from '@/lib/dataEvents';
 import { toLocalIsoDate } from '@/lib/date';
 import { clearReadCache } from '@/db/readCache';
 import { UndoToastProvider } from '@/components/UndoToast';
+import { loadReadyWraps } from '@/features/wrap/wrapWindow';
 import HomeScreen from '../../app/(tabs)/index';
 
 const today = toLocalIsoDate(new Date());
@@ -189,6 +202,68 @@ it('shows the month card, the accounts and the latest entries', async () => {
   expect(shown.join(' ')).toContain('Tea');
   expect(mockDrawn.hero).toBeGreaterThan(0);
   expect(mockDrawn.accounts).toBeGreaterThan(0);
+});
+
+it('hides a newly private budget while Upcoming reloads', async () => {
+  mockHideAmounts = true;
+  await createBudget({ categoryId: food, limitAmountMinor: 10000, rollover: false });
+  const tree = await openHome();
+  expect(texts(tree)).toContain('Food budget');
+  await updateCategory(food, { name: 'Food', icon: 'tag', color: '#123456', isSensitive: true });
+  const read = mockDb.getAllAsync.bind(mockDb);
+  let finish!: () => void;
+  const pending = new Promise<void>((resolve) => (finish = resolve));
+  mockDb.getAllAsync = async <T,>(sql: string, params?: Parameters<AsyncDb['getAllAsync']>[1]) => {
+    if (sql.includes('FROM budgets b')) await pending;
+    return read<T>(sql, params);
+  };
+  try {
+    await act(async () => emitTransactionsChanged());
+    expect(texts(tree)).not.toContain('Food budget');
+  } finally {
+    await act(async () => finish());
+    mockDb.getAllAsync = read;
+  }
+});
+
+it('gives empty and overdrawn savings tiles the same masked appearance', async () => {
+  mockHideAmounts = true;
+  await createAccount({ name: 'Empty savings', type: 'savings', currency: 'INR', openingBalanceMinor: 0 });
+  await createAccount({ name: 'Other savings', type: 'savings', currency: 'INR', openingBalanceMinor: -500 });
+  const tree = await openHome();
+  const empty = press(tree, 'Empty savings').findByType(Amount);
+  const overdrawn = press(tree, 'Other savings').findByType(Amount);
+  expect(empty.props.sensitive).toBe(true);
+  expect(overdrawn.props.sensitive).toBe(true);
+  expect(StyleSheet.flatten(overdrawn.props.style)).toEqual(StyleSheet.flatten(empty.props.style));
+});
+
+it('shows the balance and recent entries while the optional recap is still loading', async () => {
+  let finish!: (wraps: Awaited<ReturnType<typeof loadReadyWraps>>) => void;
+  jest.mocked(loadReadyWraps).mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+  try {
+    const tree = await openHome();
+    expect(finish).toBeDefined();
+    expect(mockDrawn.hero).toBeGreaterThan(0);
+    expect(texts(tree).join(' ')).toContain('Tea');
+  } finally {
+    await act(async () => finish?.([]));
+  }
+});
+
+it('shows the balance and recent activity before Upcoming loan data is ready', async () => {
+  let finish!: (rows: Awaited<ReturnType<typeof getLoanProgress>>) => void;
+  jest.mocked(getLoanProgress).mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+  try {
+    const tree = await openHome();
+    expect(finish).toBeDefined();
+    expect(mockDrawn.hero).toBeGreaterThan(0);
+    expect(texts(tree).join(' ')).toContain('Tea');
+    expect(mockDrawn.comingUp).toBe(0);
+  } finally {
+    await act(async () => finish?.([]));
+  }
+  expect(mockDrawn.comingUp).toBeGreaterThan(0);
 });
 
 it('withholds the previous financial snapshot when privacy changes', async () => {

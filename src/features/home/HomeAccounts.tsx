@@ -3,6 +3,7 @@ import { View, Pressable, ScrollView, StyleSheet, useWindowDimensions } from 're
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { Amount } from '@/components/Amount';
+import { usePrivacy } from '@/theme/PrivacyContext';
 import { CategoryGlyph } from '@/components/CategoryGlyph';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
@@ -43,6 +44,7 @@ export function HomeAccounts({
   onAddAccount: () => void;
 }) {
   const { accent } = useAccent();
+  const { hideAmounts } = usePrivacy();
   const { fontScale, width: screenWidth } = useWindowDimensions();
   if (accounts.length === 0) {
     return (
@@ -73,9 +75,11 @@ export function HomeAccounts({
       </Pressable>
     );
   }
-  // Only accounts holding money (or owing it) get a tile; an empty one is still one tap away under "View all". A few
-  // paise left over (from an old loan EMI) read as ₹0, so they count as empty too.
-  const held = accounts.filter((a) => Math.abs(a.currentBalanceMinor) >= 50);
+  // A masked account always gets the same treatment, regardless of its balance. Other accounts below 50 paise
+  // round to ₹0 and remain available under "View all".
+  const held = accounts.filter(
+    (a) => (hideAmounts && a.type === 'savings') || Math.abs(a.currentBalanceMinor) >= 50
+  );
   const savings = held.filter((a) => a.type === 'savings');
   const everyday = held.filter((a) => a.type !== 'savings');
   const preview = [...everyday, ...savings].slice(0, PREVIEW_ACCOUNTS);
@@ -153,7 +157,8 @@ const AccountTile = memo(function AccountTile({
   const hue = accountHue(a.type, accent);
   // A pale wash with a deep glyph of the same hue, as on the category tiles: the bare hue was too faint to see on white.
   const tone = categoryTone(hue);
-  const isOwed = a.currentBalanceMinor < 0;
+  const { hideAmounts } = usePrivacy();
+  const isOwed = a.currentBalanceMinor < 0 && !(hideAmounts && a.type === 'savings');
 
   return (
     <Pressable

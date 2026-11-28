@@ -89,7 +89,7 @@ export default function ReportsScreen() {
   useTabScrollToTop(scrollRef);
 
   const onLoadStart = useCallback(() => setCatExpanded(false), []);
-  const data = useReportsData(cursor, { onLoadStart });
+  const data = useReportsData(cursor, { onLoadStart, tab });
   const [refreshing, setRefreshing] = useState(false);
   const refresh = async () => {
     setRefreshing(true);
@@ -112,6 +112,10 @@ export default function ReportsScreen() {
     cashFlow,
     catTracks,
     ready,
+    sectionReady,
+    trendsReady,
+    sectionError,
+    retrySection,
     status,
     errorText,
     version,
@@ -126,12 +130,20 @@ export default function ReportsScreen() {
     : `${cursor.granularity}:${cursor.offset}`;
   // The day under the heatmap's inspector: the one touched last, else today (or the period's last day).
   const inspectIso = selectedDay ?? (range.end < today ? range.end : today);
-  const dayEntries = useDayEntries({ iso: inspectIso, hideAmounts, catById, savingsIds, version });
+  const dayEntries = useDayEntries({
+    iso: inspectIso,
+    hideAmounts,
+    catById,
+    savingsIds,
+    version,
+    enabled: ready && tab === 'days' && sectionReady,
+  });
   const details = useReportDetails({
     cursor,
     cursorKey,
     hideAmounts,
     ready,
+    tab,
     version,
     flow,
     group,
@@ -326,7 +338,14 @@ export default function ReportsScreen() {
             <PrimaryButton title="Retry details" variant="secondary" onPress={retryDetails} />
           </View>
         )}
-        <SolidFade key={tab} rise={10}>
+        {sectionError && (
+          <View style={styles.tidyNudge}>
+            <Text style={styles.errTitle}>Some report details couldn’t load</Text>
+            <Text style={styles.errDetail}>{sectionError}</Text>
+            <PrimaryButton title="Retry details" variant="secondary" onPress={retrySection} />
+          </View>
+        )}
+        <SolidFade key={tab}>
           {tab === 'days' ? (
             <OverviewTab
               cursor={cursor}
@@ -341,6 +360,8 @@ export default function ReportsScreen() {
               accent={accent}
               current={current}
               previous={previous}
+              detailsReady={sectionReady}
+              detailsFailed={sectionError != null}
               daily={daily}
               facts={model.facts}
               budget={budget}
@@ -398,7 +419,7 @@ export default function ReportsScreen() {
               onOpenCategory={openBreakdownCategory}
               onShowDays={showCategoryDays}
             />
-          ) : (
+          ) : trendsReady ? (
             <TrendsTab
               cursor={cursor}
               range={range}
@@ -412,10 +433,12 @@ export default function ReportsScreen() {
               cashFlow={cashFlow}
               catTracks={catTracks}
               catById={catById}
-              facts={model.facts}
+              facts={sectionReady ? model.facts : null}
               onStepCursor={setCursor}
               onOpenCategory={openCategory}
             />
+          ) : sectionError ? null : (
+            <ReportsSkeleton />
           )}
         </SolidFade>
       </ScrollView>

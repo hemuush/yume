@@ -42,7 +42,7 @@ import {
   archiveCategory,
   unarchiveCategory,
 } from '@/db/ledger';
-import { createLoan, getLoanSchedule, payInstallment, applyRateChange } from '@/db/loans';
+import { createLoan, getLoanSchedule, payInstallment, applyPrepayment, applyRateChange } from '@/db/loans';
 import { addValuation } from '@/db/valuations';
 import { restoreRow } from '@/db/undoSnapshot';
 import { listDeletedEntries, restoreDeletedEntry } from '@/db/recentlyDeleted';
@@ -114,6 +114,48 @@ describe('a double-tapped loan payment pays once', () => {
     expect(emiEntries?.n).toBe(1);
   });
 });
+
+it.each(['installment', 'prepayment'])(
+  'rejects a loan %s if its account becomes savings before the write',
+  async (paymentKind) => {
+    const account = await createAccount({
+      name: `Loan ${paymentKind} account`,
+      type: 'bank',
+      currency: 'INR',
+      openingBalanceMinor: 0,
+    });
+    const loan = await createLoan({
+      direction: 'borrowed',
+      counterparty: 'HDFC',
+      principalMinor: 1200000,
+      interestRateAnnualBp: 900,
+      tenureMonths: 12,
+      startDate: '2026-01-01',
+    });
+    const [first] = await getLoanSchedule(loan.id);
+    const transact = mockTestDb.withTransactionAsync;
+    const spy = jest.spyOn(mockTestDb, 'withTransactionAsync').mockImplementationOnce(async (operation) => {
+      await updateAccount(account.id, { name: account.name, type: 'savings', openingBalanceMinor: 0 });
+      await transact(operation);
+    });
+    try {
+      const payment =
+        paymentKind === 'installment'
+          ? payInstallment(first.id, { accountId: account.id, categoryId: food, paidDate: '2026-01-01' })
+          : applyPrepayment(loan.id, {
+              accountId: account.id,
+              categoryId: food,
+              amountMinor: 1000,
+              date: '2026-01-01',
+            });
+      await expect(payment).rejects.toThrow('Savings accounts can’t be used');
+    } finally {
+      spy.mockRestore();
+    }
+    expect(await one('SELECT id FROM transactions WHERE account_id = ?', [account.id])).toBeNull();
+    expect(await getLoanSchedule(loan.id)).toEqual(expect.arrayContaining([first]));
+  }
+);
 
 describe('paying an EMI', () => {
   it('debits a whole rupee even when the saved schedule carries paise, and the loan balance still follows the schedule', async () => {

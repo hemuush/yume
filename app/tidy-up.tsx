@@ -81,7 +81,7 @@ export default function TidyUpScreen() {
   const insets = useSafeAreaInsets();
   const { secondary } = useAccent();
   // The header sits over the page and shrinks as it scrolls.
-  const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader();
+  const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('tidy-up');
   const { show: showUndo } = useUndoToast();
   const { hideAmounts } = usePrivacy();
   // Savings and investment amounts stay masked here too while hidden.

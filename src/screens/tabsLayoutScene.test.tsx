@@ -10,7 +10,7 @@ jest.mock('expo-router', () => {
   Tabs.Screen = function Screen() {
     return null;
   };
-  return { Tabs };
+  return { Tabs, usePathname: () => '/' };
 });
 jest.mock('@/components/PillTabBar', () => ({ PillTabBar: () => null }));
 jest.mock('@/features/home/RepeatEntrySheet', () => ({ RepeatEntrySheet: () => null }));

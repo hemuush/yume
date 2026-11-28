@@ -42,11 +42,13 @@ const NEW_ROWS = [
 export function PlanSheets({
   sheets,
   data,
+  collectionsReady,
   hideAmounts,
   reload,
 }: {
   sheets: PlanSheetsStore;
   data: PlanData | null;
+  collectionsReady: boolean;
   hideAmounts: boolean;
   /** Reloads Plan in place after something was saved or deleted in a sheet. */
   reload: () => Promise<void>;
@@ -72,10 +74,14 @@ export function PlanSheets({
     detail?.kind === 'goal' ? data?.goals.find((g) => g.id === detail.id && !g.archived) : undefined;
   // A goal or a rule that is gone (deleted elsewhere, or in its own sheet) takes its sheet with it.
   useEffect(() => {
-    if (data && ((detail?.kind === 'goal' && !selectedGoal) || (detail?.kind === 'rule' && !selectedRule))) {
+    if (
+      data &&
+      ((collectionsReady && detail?.kind === 'goal' && !selectedGoal) ||
+        (detail?.kind === 'rule' && !selectedRule))
+    ) {
       sheets.closeDetail();
     }
-  }, [detail, data, selectedGoal, selectedRule, sheets]);
+  }, [detail, data, collectionsReady, selectedGoal, selectedRule, sheets]);
 
   return (
     <>
@@ -101,6 +107,8 @@ export function PlanSheets({
               key={kind}
               accessibilityRole="button"
               accessibilityLabel={label}
+              disabled={kind === 'new-budget' && !collectionsReady}
+              accessibilityState={{ disabled: kind === 'new-budget' && !collectionsReady }}
               onPress={() => sheets.pickNew(kind)}
               style={withPressed(styles.menuRow)}
             >
@@ -197,7 +205,7 @@ export function PlanSheets({
           }}
         />
       )}
-      {detail?.kind === 'new-budget' && data && (
+      {detail?.kind === 'new-budget' && data && collectionsReady && (
         <AddBudgetModal
           ledgerStyle
           visible

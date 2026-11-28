@@ -12,7 +12,7 @@ type Props = Omit<React.ComponentProps<typeof TrendChart>, 'fixedKind'> & {
 /** One selected metric owns the primary chart; period/privacy changes cannot leave an invalid metric active. */
 export function ReportTrends({ cashFlow, ...props }: Props) {
   const [metric, setMetric] = useState('spend');
-  // The Reports tab already rises in on open; this one only plays when a metric is picked, so it never rises twice.
+  // Play the chart fade when a metric is picked. The Reports tab handles its own entrance.
   const [picked, setPicked] = useState(false);
   const options = [
     {
@@ -58,7 +58,7 @@ export function ReportTrends({ cashFlow, ...props }: Props) {
           />
         </View>
       )}
-      <SolidFade key={selected} rise={10} play={picked}>
+      <SolidFade key={selected} play={picked}>
         {selected === 'flow' ? (
           <CashFlowCard points={cashFlow} inProgress={!!props.inProgress} monthLink={props.monthLink} />
         ) : (

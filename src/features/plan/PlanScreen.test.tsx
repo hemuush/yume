@@ -13,6 +13,9 @@ jest.mock('@/db/investmentHistory', () => ({
   listInvestmentHistory: jest.fn(async () => ({ flows: [], valuations: [] })),
 }));
 jest.mock('@/db/refundTracking', () => ({ listExpectedRefunds: jest.fn(async () => []) }));
+jest.mock('@/lib/runWhenIdle', () => ({
+  runWhenIdle: (task: () => void) => void Promise.resolve().then(task),
+}));
 import { ScrollView, Text } from 'react-native';
 
 jest.mock('@/components/ModalSheet', () => ({
@@ -24,6 +27,7 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 let mockHideAmounts = false;
+let mockFoodSensitive = false;
 jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: mockHideAmounts }) }));
 jest.mock('@/components/AppHeader', () => ({ HeaderUserButton: () => null }));
 const mockUndo = jest.fn();
@@ -44,7 +48,7 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('@/db/budgets', () => ({
   listLapsedBudgets: async () => [],
-  listBudgetsForMonth: async () => [
+  listBudgetsForMonth: jest.fn(async () => [
     {
       budget: { id: 'b1', categoryId: 'food', periodMonth: mockDay(0).slice(0, 7) },
       categoryName: 'Food',
@@ -67,7 +71,7 @@ jest.mock('@/db/budgets', () => ({
       percentUsed: 25,
       overBudget: false,
     },
-  ],
+  ]),
 }));
 let mockGoals: import('@/types').SavingsGoal[] = [];
 let mockOverdueLoan = false;
@@ -190,12 +194,13 @@ jest.mock('@/db/ledger', () => ({
   ],
   listCategories: async () => [
     { id: 'emi', name: 'Loan EMI', isSystem: true },
-    { id: 'food', name: 'Food', isSystem: false },
+    { id: 'food', name: 'Food', isSystem: false, isSensitive: mockFoodSensitive },
   ],
 }));
 // What the what-if tile is chosen from: the biggest categories first (a test may add rent above food).
 const mockAverages: { rows: { categoryId: string; name: string; totalMinor: number }[] } = { rows: [] };
 let mockFailOptionalInsights = false;
+let mockDailyGoalRead: Promise<number | null> | null = null;
 const defaultAverages = () => [
   { categoryId: 'emi', name: 'Loan EMI', totalMinor: 3000000 },
   { categoryId: 'food', name: 'Food', totalMinor: 2000000 },
@@ -218,7 +223,7 @@ jest.mock('@/db/monthlyPlan', () => ({
 jest.mock('@/db/settings', () => ({
   ...jest.requireActual('@/db/settings'),
   getHiddenSubscriptionSuggestions: async () => [],
-  getDailySpendingGoal: async () => 500000,
+  getDailySpendingGoal: async () => mockDailyGoalRead ?? 500000,
   getDefaultCurrency: async () => 'INR',
 }));
 
@@ -270,6 +275,8 @@ jest.mock('@/features/goals/AddGoalModal', () => ({
 }));
 import PlanScreen from '../../../app/(tabs)/plan';
 import { router } from 'expo-router';
+import { listBudgetsForMonth } from '@/db/budgets';
+import { emitTransactionsChanged } from '@/lib/dataEvents';
 
 // Bars and rings animate to their values (useDrawnValue); fake timers keep those
 // frames inside the test instead of firing after it ends.
@@ -315,10 +322,52 @@ const texts = (tree: ReactTestRenderer) =>
 // Loads RN's lazily-required components once up front with a generous budget: on a cold parallel run (CI)
 // their first load can outlast a test's limit and fail this file intermittently.
 beforeAll(async () => {
-  await render();
+  const tree = await render();
+  act(() => tree.unmount());
 }, 180000);
 
 describe('Plan tab', () => {
+  it('refreshes visible Plan after a ledger change and hides newly private budgets even if the budget read fails', async () => {
+    mockHideAmounts = true;
+    const tree = await render();
+    try {
+      expect(texts(tree)).toContain('Food');
+      mockFoodSensitive = true;
+      mockBank = 2200000;
+      let rejectBudget!: (error: Error) => void;
+      jest
+        .mocked(listBudgetsForMonth)
+        .mockImplementationOnce(() => new Promise((_resolve, reject) => (rejectBudget = reject)));
+      await act(async () => emitTransactionsChanged());
+      expect(tree.root.findByType(require('./RunwayCard').RunwayCard).props.runway.startMinor).toBe(2200000);
+      expect(texts(tree)).not.toContain('Food');
+      await act(async () => rejectBudget(new Error('Budget read failed')));
+      expect(texts(tree)).toContain('Budget read failed');
+      expect(texts(tree)).not.toContain('Food');
+    } finally {
+      mockHideAmounts = false;
+      mockFoodSensitive = false;
+      mockBank = 3000000;
+      act(() => tree.unmount());
+    }
+  });
+
+  it('shows the forecast and schedule while the budget batch is still loading', async () => {
+    let finish!: (rows: Awaited<ReturnType<typeof listBudgetsForMonth>>) => void;
+    jest
+      .mocked(listBudgetsForMonth)
+      .mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+    const tree = await render();
+    try {
+      expect(finish).toBeDefined();
+      expect(tree.root.findByType(require('./RunwayCard').RunwayCard).props.runway.startMinor).toBe(3000000);
+      openTab(tree, 'upcoming');
+      expect(texts(tree)).toContain('Upcoming payments');
+    } finally {
+      await act(async () => finish?.([]));
+    }
+  });
+
   it('opens the existing account setup and closes it after creation', async () => {
     const tree = await render();
     const { RunwayCard } = require('./RunwayCard');
@@ -421,6 +470,23 @@ describe('Plan tab', () => {
       expect(texts(tree)).toEqual(expect.arrayContaining(['Covered', '· next 30 days', 'Needs attention']));
     } finally {
       mockFailOptionalInsights = false;
+      act(() => tree.unmount());
+    }
+  });
+
+  it('shows the forecast while the optional daily goal is pending and after it fails', async () => {
+    let fail!: (error: Error) => void;
+    mockDailyGoalRead = new Promise((_resolve, reject) => {
+      fail = reject;
+    });
+    const tree = await render();
+    try {
+      expect(texts(tree)).toContain('Covered');
+      await act(async () => fail(new Error('Daily goal unavailable')));
+      expect(texts(tree)).toContain('Covered');
+      expect(texts(tree)).not.toContain('Daily goal unavailable');
+    } finally {
+      mockDailyGoalRead = null;
       act(() => tree.unmount());
     }
   });

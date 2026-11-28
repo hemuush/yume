@@ -82,8 +82,8 @@ export const styles = themedStyles(() =>
       color: theme.colors.home.secondaryText,
     },
 
-    figureTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    figureTopStacked: { flexWrap: 'wrap', rowGap: 6 },
+    figureTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+    figureTopStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 0 },
     figureValue: { flexShrink: 1, minWidth: 0, minHeight: 44, justifyContent: 'center' },
     howToggle: { flexDirection: 'row', alignItems: 'center', gap: 4 },
     howToggleText: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 12, color: summaryInk.link },
@@ -94,6 +94,7 @@ export const styles = themedStyles(() =>
       minHeight: 44,
       justifyContent: 'center',
     },
+    trendChipStacked: { alignSelf: 'flex-start', marginLeft: 0 },
     trendPill: {
       flexDirection: 'row',
       alignItems: 'center',

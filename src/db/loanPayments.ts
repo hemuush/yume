@@ -32,28 +32,21 @@ export async function payInstallment(
 ): Promise<void> {
   assertValidIsoDate(opts.paidDate);
   const db = await getDb();
-  const payment = await db.getFirstAsync<LoanPaymentRow>('SELECT * FROM loan_payments WHERE id = ?', [
-    loanPaymentId,
-  ]);
-  if (!payment) throw new Error('Loan payment not found');
-  if (payment.status === 'paid') throw new Error('This installment has already been paid');
-  const loan = await db.getFirstAsync<LoanRow>('SELECT * FROM loans WHERE id = ?', [payment.loan_id]);
-  if (!loan) throw new Error('Loan not found');
-  await assertSpendableAccount(loan.direction === 'borrowed' ? 'expense' : 'income', opts.accountId);
-  await assertDefaultCurrencyAccount(db, opts.accountId, 'Loans');
 
   // Insert inside the same withTransactionAsync as the loan updates (not via createTransaction) so a
   // mid-write failure can't leave an expense recorded against a stale schedule.
   const txId = newId();
   await db.withTransactionAsync(async (tx) => {
-    // The reads above ran before this transaction, so a double-tap queued behind the first call would still
-    // see 'pending'. Re-check on the transaction's own handle (the first call has committed by now) and
-    // write from this fresh row, so the second call fails cleanly instead of paying the EMI twice.
     const current = await tx.getFirstAsync<LoanPaymentRow>('SELECT * FROM loan_payments WHERE id = ?', [
       loanPaymentId,
     ]);
     if (!current) throw new Error('Loan payment not found');
     if (current.status === 'paid') throw new Error('This installment has already been paid');
+    const loan = await tx.getFirstAsync<LoanRow>('SELECT * FROM loans WHERE id = ?', [current.loan_id]);
+    if (!loan) throw new Error('Loan not found');
+    const type = loan.direction === 'borrowed' ? 'expense' : 'income';
+    await assertSpendableAccount(type, opts.accountId, tx);
+    await assertDefaultCurrencyAccount(tx, opts.accountId, 'Loans');
     const earlier = await tx.getFirstAsync<{ id: string }>(
       "SELECT id FROM loan_payments WHERE loan_id = ? AND status IN ('pending', 'overdue') AND installment_number < ? LIMIT 1",
       [current.loan_id, current.installment_number]
@@ -64,7 +57,7 @@ export async function payInstallment(
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [
         txId,
-        loan.direction === 'borrowed' ? 'expense' : 'income',
+        type,
         opts.accountId,
         opts.categoryId,
         debitedAmount(current.emi_amount_minor),
@@ -488,28 +481,16 @@ export async function applyPrepayment(
     throw new Error('Prepayment charge must be a valid, non-negative number');
   }
   const db = await getDb();
-  const loan = await db.getFirstAsync<LoanRow>('SELECT * FROM loans WHERE id = ?', [loanId]);
-  if (!loan) throw new Error('Loan not found');
-  // Money moves the same way for the prepayment and its charge: out of your account when you borrowed, into
-  // it when you lent (the borrower pays you the charge). Both go under the loan's own category, Loan EMI or
-  // Loan Repayment, so one check covers both.
-  await assertSpendableAccount(loan.direction === 'borrowed' ? 'expense' : 'income', opts.accountId);
-  await assertDefaultCurrencyAccount(db, opts.accountId, 'Loans');
-  // The UI already blocks this, but nothing else guards it: an over-prepayment would record more cash than
-  // the loan needed, with the excess untracked.
-  if (opts.amountMinor > loan.outstanding_principal_minor) {
-    throw new Error('Prepayment cannot exceed the outstanding balance');
-  }
 
   const txId = newId();
   const chargeAmountMinor = opts.chargeAmountMinor ?? 0;
   let summary!: PrepaymentSummary;
   await db.withTransactionAsync(async (tx) => {
-    // The plan is built from the loan's balance and schedule, so it is read and checked on the transaction's
-    // own handle: a double-tap's second call (queued behind the first) sees the post-prepayment loan and
-    // fails the checks instead of prepaying against a stale balance.
     const loan = await tx.getFirstAsync<LoanRow>('SELECT * FROM loans WHERE id = ?', [loanId]);
     if (!loan) throw new Error('Loan not found');
+    const type = loan.direction === 'borrowed' ? 'expense' : 'income';
+    await assertSpendableAccount(type, opts.accountId, tx);
+    await assertDefaultCurrencyAccount(tx, opts.accountId, 'Loans');
     if (opts.amountMinor > loan.outstanding_principal_minor) {
       throw new Error('Prepayment cannot exceed the outstanding balance');
     }
@@ -528,7 +509,7 @@ export async function applyPrepayment(
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'prepayment')`,
       [
         txId,
-        loan.direction === 'borrowed' ? 'expense' : 'income',
+        type,
         opts.accountId,
         opts.categoryId,
         opts.amountMinor,
@@ -546,7 +527,7 @@ export async function applyPrepayment(
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'prepayment_charge')`,
         [
           newId(),
-          loan.direction === 'borrowed' ? 'expense' : 'income',
+          type,
           opts.accountId,
           opts.categoryId,
           chargeAmountMinor,

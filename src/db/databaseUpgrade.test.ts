@@ -27,6 +27,10 @@ jest.mock('expo-file-system', () => ({
 }));
 import { migrateDbFilename, getDb } from './client';
 import { openDatabaseAsync } from 'expo-sqlite';
+import { createRealDataTestDb } from '@/test-support/realDataTestDb';
+import { getDataVersion } from './dataVersion';
+import { writeEntryDraft } from './entryDraft';
+import { ENTRY_DRAFT_KEY } from '@/features/add/entryDraft';
 
 beforeEach(() => {
   mockFiles.clear();
@@ -55,4 +59,20 @@ it('never replaces an already-created Yume database', async () => {
   mockFiles.add('yume.db');
   await migrateDbFilename();
   expect(mockCopies).toEqual([]);
+});
+
+it('keeps ledger readers fresh when clearing an unfinished entry', async () => {
+  mockFiles.add('yume.db');
+  const raw = createRealDataTestDb();
+  jest
+    .mocked(openDatabaseAsync)
+    .mockResolvedValueOnce(raw as unknown as Awaited<ReturnType<typeof openDatabaseAsync>>);
+  const db = await getDb();
+  const before = getDataVersion();
+  await db.runAsync('INSERT INTO settings (key, value) VALUES (?, ?)', [ENTRY_DRAFT_KEY, 'unfinished']);
+  const afterWrite = getDataVersion();
+  expect(afterWrite).toBeGreaterThan(before);
+  await writeEntryDraft(null);
+  expect(getDataVersion()).toBe(afterWrite);
+  expect(await db.getFirstAsync('SELECT value FROM settings WHERE key = ?', [ENTRY_DRAFT_KEY])).toBeNull();
 });

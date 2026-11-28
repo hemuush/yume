@@ -251,6 +251,42 @@ describe('recurring rules', () => {
     expect(refreshedPoisoned.active).toBe(false);
   });
 
+  it('retries an occurrence after a failed SQLite write without disabling its rule', async () => {
+    const due = '2027-02-01';
+    const rule = await createRecurringRule({
+      type: 'expense',
+      accountId,
+      categoryId: expenseCategoryId,
+      amountMinor: 2500,
+      note: 'Retry test',
+      frequency: 'monthly',
+      intervalCount: 1,
+      nextRunDate: due,
+    });
+    await mockTestDb.execAsync(`
+      CREATE TRIGGER fail_recurring_write BEFORE INSERT ON transactions
+      WHEN NEW.rule_id = '${rule.id}'
+      BEGIN SELECT RAISE(ABORT, 'simulated temporary database failure'); END
+    `);
+    try {
+      await runDueRecurringRules(due);
+      expect((await listRecurringRules()).find((item) => item.id === rule.id)).toMatchObject({
+        active: true,
+        nextRunDate: due,
+      });
+      expect((await listTransactions({ limit: 1000 })).some((entry) => entry.note === 'Retry test')).toBe(
+        false
+      );
+    } finally {
+      await mockTestDb.execAsync('DROP TRIGGER fail_recurring_write');
+    }
+    await runDueRecurringRules(due);
+    expect(
+      (await listTransactions({ limit: 1000 })).filter((entry) => entry.note === 'Retry test')
+    ).toHaveLength(1);
+    await deleteRecurringRule(rule.id);
+  });
+
   it('a monthly rule on the 31st posts once in every month, clamping short months and returning to the 31st', async () => {
     const rule = await createRecurringRule({
       type: 'expense',

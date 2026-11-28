@@ -191,7 +191,15 @@ describe('the This Month widget with savings hidden', () => {
     // As on Home's card: this month leaves ₹30,000, but last month went ₹50,000 over (spending, no income),
     // and that shortfall carries in.
     expect(data.freeMinor).toBe(3000000 - 5000000);
-    const shown = texts(ThisMonthWidget(data));
+    const widget = ThisMonthWidget(data);
+    const shown = texts(widget);
+    expect(widget.props.children).not.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          props: expect.objectContaining({ style: expect.objectContaining({ height: 8 }) }),
+        }),
+      ])
+    );
     expect(shown).not.toContain('Saved');
     expect(shown).toContain('Short by');
     expect(shown).toContain(formatMoney(Math.abs(data.freeMinor)));

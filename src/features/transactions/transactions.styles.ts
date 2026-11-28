@@ -271,7 +271,7 @@ export const styles = themedStyles(() =>
     typeBtn: {
       alignItems: 'center',
       justifyContent: 'center',
-      minHeight: 36,
+      minHeight: theme.accessibility.minTouchTarget,
       paddingHorizontal: 10,
       // A pill, like the Week | Month switch above and the picked-filter chips beside it.
       borderRadius: theme.radius.pill,

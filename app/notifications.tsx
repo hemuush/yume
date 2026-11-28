@@ -61,7 +61,7 @@ const GROUP_TITLE: Record<NeedsYouTone, string> = {
 export default function NeedsYouScreen() {
   const insets = useSafeAreaInsets();
   // The header sits over the page and shrinks as it scrolls.
-  const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader();
+  const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('alerts');
   const { accent } = useAccent();
   const { show: showUndo } = useUndoToast();
   const [shown, setShown] = useState<NeedsYouItem[] | null>(null);

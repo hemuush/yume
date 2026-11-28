@@ -1,5 +1,5 @@
 /**
- * A counter that goes up on every write to the database (see client.ts), so readers can tell "nothing has
+ * A counter that goes up on writes that may affect screen data (see client.ts), so readers can tell "nothing has
  * changed since I last loaded" without asking SQLite. In-memory: a fresh launch starts again from 0.
  *
  * Only the real database bumps it. Tests that swap in their own database never do, so `isTracked()` is false
@@ -16,7 +16,7 @@ export function bumpDataVersion(): void {
   version++;
 }
 
-/** Called once the real database is open: from then on every write bumps the counter. */
+/** Called once the real database is open and reader invalidation is active. */
 export function trackDataVersion(): void {
   tracked = true;
 }

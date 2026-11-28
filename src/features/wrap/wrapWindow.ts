@@ -46,7 +46,10 @@ export function wrapWindow(today: Date): {
 }
 
 /** The Wraps ready today, month first. Queries nothing on the days neither is offered. */
-export async function loadReadyWraps(today: Date = new Date()): Promise<ReadyWrap[]> {
+export async function loadReadyWraps(
+  today: Date = new Date(),
+  hideAmounts: boolean = getCachedHideSensitiveAmounts()
+): Promise<ReadyWrap[]> {
   const { month, week } = wrapWindow(today);
   const offered = [
     month && { period: 'month' as const, ...month },
@@ -59,9 +62,7 @@ export async function loadReadyWraps(today: Date = new Date()): Promise<ReadyWra
   ]);
   const ready: ReadyWrap[] = [];
   offered.forEach((w, i) => {
-    const spentMinor = roundedMinor(
-      privateSummary(summaries[i], getCachedHideSensitiveAmounts()).expenseMinor
-    );
+    const spentMinor = roundedMinor(privateSummary(summaries[i], hideAmounts).expenseMinor);
     if (spentMinor <= 0) return;
     ready.push({ period: w.period, key: w.key, label: w.label, spentMinor, seen: seen.includes(w.key) });
   });

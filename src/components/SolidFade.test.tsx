@@ -16,20 +16,19 @@ function Probe() {
   return <Text>Month card</Text>;
 }
 
-it('keeps its children mounted when it stops asking to rise (Home after its opening)', () => {
+it('keeps its children mounted when the entrance is disabled', () => {
   mounts = 0;
   let tree!: ReactTestRenderer;
   act(() => {
     tree = create(
-      <SolidFade rise={18} delay={60}>
+      <SolidFade>
         <Probe />
       </SolidFade>
     );
   });
-  // Home's later redraws pass no rise: the card must stay as it is, not be built again.
   act(() =>
     tree.update(
-      <SolidFade>
+      <SolidFade play={false}>
         <Probe />
       </SolidFade>
     )

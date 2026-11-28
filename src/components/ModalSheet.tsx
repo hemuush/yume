@@ -1,4 +1,4 @@
-import { DURATIONS } from '@/lib/motionTimings';
+import { DURATIONS, EASE_OUT } from '@/lib/motionTimings';
 import { useCallback, useContext, useEffect, useId, useLayoutEffect, useState } from 'react';
 import { SheetFlowContext } from './SheetFlow';
 import { useKeyboardOpen } from './useKeyboardOpen';
@@ -9,7 +9,6 @@ import {
   Modal,
   Pressable,
   Animated,
-  Easing,
   StyleSheet,
   useWindowDimensions,
 } from 'react-native';
@@ -214,8 +213,8 @@ function useRise(distance: number, drag?: Animated.Value) {
     }
     const run = Animated.timing(y, {
       toValue: 0,
-      duration: DURATIONS.screen,
-      easing: Easing.out(Easing.cubic),
+      duration: DURATIONS.standard,
+      easing: EASE_OUT,
       useNativeDriver: true,
     });
     run.start();
@@ -261,9 +260,9 @@ function ModalSheetBody({
   const isSheet = variant === 'sheet';
   // A bottom sheet can be dragged down to close; a page inside a flow (it has a back arrow) is left for the arrow.
   const swipe = useSwipeToClose({
-    enabled: isSheet && dismissible && !backLabel,
+    enabled: visible && isSheet && dismissible && !backLabel,
     onClose,
-    resetKey: visible,
+    visible,
   });
   // The dim behind a sheet lightens as it is dragged down.
   const backdropFade = isSheet
@@ -275,7 +274,7 @@ function ModalSheetBody({
         }),
       }
     : undefined;
-  const rise = useRise(isSheet ? 40 : 16, isSheet ? swipe.drag : undefined);
+  const rise = useRise(isSheet ? 24 : 8, isSheet ? swipe.drag : undefined);
   const viewportHeight = flow?.viewportHeight ? Math.min(height, flow.viewportHeight) : height;
   // What this page needs on its own: header, content and footer as laid out. A page shared with a flow is held at
   // most FLOW_STRETCH above it, so a short page after a tall one is not left mostly empty.

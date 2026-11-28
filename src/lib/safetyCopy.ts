@@ -46,7 +46,7 @@ export class SafetyCopyError extends Error {
 const copyFile = () => new File(Paths.document, COPY_NAME);
 const pendingFiles = () =>
   [PENDING_NAME, ALTERNATE_PENDING_NAME].map((name) => new File(Paths.document, name));
-type CommittedPending = { file: File; copy: SafetyCopyFile; restoreId: string };
+type CommittedPending = { file: File; copy: SafetyCopyFile };
 
 function removeIfPresent(file: File): void {
   try {
@@ -65,22 +65,40 @@ export async function restoreKeepingSafetyCopy(
   opts: { withoutCopy?: boolean } = {}
 ): Promise<RestoreResult & { undoAvailable: boolean }> {
   const db = await getDb();
-  return db.exclusiveAsync(async (xdb) =>
-    restoreWithCopyOn(xdb, snapshot, await readCommittedPending(xdb), opts)
-  );
+  return db.exclusiveAsync(async (xdb) => {
+    if (opts.withoutCopy) {
+      // Preserve the older recovery marker without opening or replacing its pending file.
+      const marker = await readRecoveryMarker(xdb);
+      return {
+        ...(await restoreFromSnapshotOn(xdb, snapshot, { recoveryId: marker?.value })),
+        undoAvailable: false,
+      };
+    }
+    const pending = await readCommittedPending(xdb).catch((error: unknown) => {
+      throw new SafetyCopyError(errorMessage(error));
+    });
+    return restoreWithCopyOn(xdb, snapshot, pending);
+  });
 }
+
+const readRecoveryMarker = (db: AppDb) =>
+  db.getFirstAsync<{ value: string }>('SELECT value FROM settings WHERE key = ?', [RESTORE_RECOVERY_KEY]);
 
 async function readCommittedPending(db: AppDb): Promise<CommittedPending | null> {
   const files = pendingFiles().filter((file) => file.exists);
   if (!files.length) return null;
-  const marker = await db.getFirstAsync<{ value: string }>('SELECT value FROM settings WHERE key = ?', [
-    RESTORE_RECOVERY_KEY,
-  ]);
+  const marker = await readRecoveryMarker(db);
   if (!marker) return null;
+  let readFailure: unknown;
   for (const file of files) {
-    const copy = await readCopy(file);
-    if (copy?.restoreId === marker.value) return { file, copy, restoreId: marker.value };
+    try {
+      const copy = await readCopy(file, { propagateReadFailure: true });
+      if (copy?.restoreId === marker.value) return { file, copy };
+    } catch (error) {
+      readFailure ??= error;
+    }
   }
+  if (readFailure !== undefined) throw readFailure;
   return null;
 }
 
@@ -88,12 +106,8 @@ async function restoreWithCopyOn(
   db: AppDb,
   snapshot: BackupSnapshot,
   committed: CommittedPending | null,
-  opts: { withoutCopy?: boolean } = {}
+  opts: { source?: 'safety-copy' } = {}
 ): Promise<RestoreResult & { undoAvailable: boolean }> {
-  if (opts.withoutCopy) {
-    return { ...(await restoreFromSnapshotOn(db, snapshot, committed?.restoreId)), undoAvailable: false };
-  }
-
   // A failed move can leave the active recovery in either slot. Keep it until the next restore commits.
   const nextName = committed?.file.name === PENDING_NAME ? ALTERNATE_PENDING_NAME : PENDING_NAME;
   const nextPending = new File(Paths.document, nextName);
@@ -118,9 +132,11 @@ async function restoreWithCopyOn(
 
   let result: RestoreResult;
   try {
-    result = await restoreFromSnapshotOn(db, snapshot, restoreId);
+    result = await restoreFromSnapshotOn(db, snapshot, { recoveryId: restoreId, source: opts.source });
   } catch (e) {
-    removeIfPresent(nextPending);
+    // Keep the pending file if the commit result is uncertain. The database marker decides whether it is usable.
+    const marker = await readRecoveryMarker(db).catch(() => undefined);
+    if (marker !== undefined && marker?.value !== restoreId) removeIfPresent(nextPending);
     throw e;
   }
 
@@ -147,10 +163,21 @@ export async function keepCopyBeforeLoanRounding(): Promise<void> {
   await file.write(JSON.stringify({ savedAt: new Date().toISOString(), snapshot }));
 }
 
-async function readCopy(file = copyFile()): Promise<SafetyCopyFile | null> {
+async function readCopy(
+  file = copyFile(),
+  opts: { propagateReadFailure?: boolean } = {}
+): Promise<SafetyCopyFile | null> {
   if (!file.exists) return null;
+  let contents: string;
   try {
-    const parsed = JSON.parse(await file.text()) as SafetyCopyFile;
+    contents = await file.text();
+  } catch (error) {
+    // Reusing this slot while it is temporarily unreadable could overwrite the only committed copy.
+    if (opts.propagateReadFailure) throw error;
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(contents) as SafetyCopyFile;
     if (parsed?.version !== 1 || !parsed.snapshot?.tables || typeof parsed.savedAt !== 'string') return null;
     return parsed;
   } catch {
@@ -177,6 +204,6 @@ export async function undoLastRestore(): Promise<RestoreResult & { undoAvailable
     const pending = await readCommittedPending(xdb);
     const copy = pending?.copy ?? (await readCopy());
     if (!copy) throw new Error('There is no earlier data to put back.');
-    return restoreWithCopyOn(xdb, copy.snapshot, pending);
+    return restoreWithCopyOn(xdb, copy.snapshot, pending, { source: 'safety-copy' });
   });
 }

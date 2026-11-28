@@ -52,7 +52,7 @@ jest.mock('@/db/reports', () => ({
 }));
 let mockGoals: unknown[] = [];
 jest.mock('@/db/savingsGoals', () => ({ listSavingsGoals: async () => mockGoals }));
-jest.mock('@/db/ledger', () => ({ getAccountMonthlyGrowth: async () => 0 }));
+jest.mock('@/db/ledger', () => ({ getAccountMonthlyGrowth: jest.fn(async () => 0) }));
 
 // Counts how often the purchase check below is drawn.
 const mockPurchaseDraws = { count: 0 };
@@ -66,6 +66,7 @@ jest.mock('./PurchaseCheck', () => ({
 }));
 import WhatIfScreen from '../../../app/whatif';
 import { router } from 'expo-router';
+import { getAccountMonthlyGrowth } from '@/db/ledger';
 
 jest.useFakeTimers();
 
@@ -110,6 +111,28 @@ beforeAll(async () => {
 }, 180000);
 
 describe('What-if', () => {
+  it('shows the calculator while it reads growth for only the selected goal', async () => {
+    const read = jest.mocked(getAccountMonthlyGrowth);
+    read.mockClear();
+    mockGoals = [
+      { ...goal, tracksAccount: true, linkedAccountId: 'goa' },
+      { ...goal, id: 'g2', name: 'Laptop', tracksAccount: true, linkedAccountId: 'laptop' },
+    ];
+    let finish!: (monthlyMinor: number) => void;
+    read.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+    const tree = await render();
+    expect(texts(tree)).toContain('Calculating this goal’s pace…');
+    expect(texts(tree)).not.toContain('Current pace');
+    expect(read.mock.calls.map(([id]) => id)).toEqual(['goa']);
+    await act(async () => press(tree, 'Laptop'));
+    expect(read.mock.calls.map(([id]) => id)).toEqual(['goa', 'laptop']);
+    expect(texts(tree)).toContain('Current pace');
+    await act(async () => finish(50000));
+    expect(texts(tree)).toContain(
+      'Its account hasn’t grown in the last 3 months, so there’s no date to compare yet.'
+    );
+  });
+
   it('gives the purchase amount the app’s own pad, not the phone keyboard', async () => {
     const tree = await render();
     const input = tree.root.find((n) => typeof n.type === 'string' && n.props.placeholder === 'purchase');
@@ -228,7 +251,10 @@ describe('What-if', () => {
   it('hides a sensitive category’s amounts while amounts are hidden', async () => {
     mockSensitive = true;
     mockHide = true;
+    mockFlow = mockFlow.map((month) => ({ ...month, incomeMinor: 5_000_000, expenseMinor: 4_500_000 }));
     const shown = texts(await render());
+    expect(shown.some((line) => line.includes('₹1,800 a month'))).toBe(false);
+    expect(shown).not.toContain('Current pace');
     expect(shown).not.toContain('₹12,000');
     expect(shown).not.toContain('₹9,600');
   });

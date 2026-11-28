@@ -94,7 +94,12 @@ function serializeDb(raw: SQLite.SQLiteDatabase): AppDb {
   return {
     getFirstAsync: (sql, params) => serialize(() => rawDb.getFirstAsync(sql, params)),
     getAllAsync: (sql, params) => serialize(() => rawDb.getAllAsync(sql, params)),
-    runAsync: (sql, params) => serialize(() => writing(() => rawDb.runAsync(sql, params))),
+    runAsync: (sql, params, options) =>
+      serialize(() =>
+        options?.invalidateReaders === false
+          ? rawDb.runAsync(sql, params)
+          : writing(() => rawDb.runAsync(sql, params))
+      ),
     execAsync: (sql) => serialize(() => writing(() => rawDb.execAsync(sql))),
     withTransactionAsync: (task) => serialize(() => writing(() => rawDb.withTransactionAsync(task))),
     // Counted as a write unless the caller says it only reads, so a read doesn't reload every screen's data.

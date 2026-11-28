@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Animated, Easing } from 'react-native';
+import { Animated } from 'react-native';
+import { EASE_OUT } from '@/lib/motionTimings';
 import { useReduceMotion } from './useReduceMotion';
 
 /**
- * A lively press for tappable cards and buttons: they sink quickly under the finger and spring back with a small
- * overshoot when let go. Scale only, never a dim: Android fades a card child by child, so a dimmed card showed its
- * own shadow through it.
+ * Tappable cards and buttons shrink slightly under the finger and ease back to their original size on release.
+ * Scaling keeps the card and its shadow opaque throughout the press.
  */
 export function usePressScale(pressedScale = 0.97) {
   // Nothing shrinks more than 5%, so a big card never looks like it collapses.
@@ -30,7 +30,7 @@ export function usePressScale(pressedScale = 0.97) {
       toValue: targetScale,
       useNativeDriver: true,
       duration: 90,
-      easing: Easing.out(Easing.quad),
+      easing: EASE_OUT,
     }).start();
   };
   const onPressOut = () => {
@@ -39,7 +39,7 @@ export function usePressScale(pressedScale = 0.97) {
       scale.setValue(1);
       return;
     }
-    Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 18, bounciness: 9 }).start();
+    Animated.timing(scale, { toValue: 1, useNativeDriver: true, duration: 120, easing: EASE_OUT }).start();
   };
 
   return {

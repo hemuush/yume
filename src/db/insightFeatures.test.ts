@@ -13,11 +13,14 @@ import {
   undoRefundReceipt,
   closeExpectedRefund,
   listExpectedRefunds,
+  refundCandidates,
 } from './refundTracking';
 import { prepareAnnualBill, getAnnualBillGoal, unlinkAnnualBill, annualPreparation } from './annualBills';
 import { listSavingsGoals, contributeToGoal, updateSavingsGoal } from './savingsGoals';
 import { estimatePurchase } from './purchaseAffordability';
 import { createLoan } from './loanRecords';
+import { getLoanSchedule } from './loanQueries';
+import { payInstallment } from './loanPayments';
 import { getSpendingExplanation } from './spendingExplanation';
 import { buildBackupSnapshot, restoreFromSnapshot } from '@/lib/backup';
 import { toLocalIsoDate, addDaysToIsoDate, addMonthsToIsoDate } from '@/lib/date';
@@ -53,6 +56,51 @@ const yearly = () =>
     nextRunDate: addMonthsToIsoDate(today, 6),
     note: 'Insurance',
   });
+
+it('keeps linked loan installments out of refund tracking and imported refund expectations', async () => {
+  const installmentEntry = async (direction: 'borrowed' | 'lent') => {
+    const loan = await createLoan({
+      direction,
+      counterparty: 'Loan counterparty',
+      principalMinor: 100_000,
+      interestRateAnnualBp: 0,
+      tenureMonths: 2,
+      startDate: today,
+    });
+    const [first] = await getLoanSchedule(loan.id);
+    await payInstallment(first.id, { accountId: bank, categoryId: category, paidDate: today });
+    const [paid] = await getLoanSchedule(loan.id);
+    return paid.transactionId!;
+  };
+  const outgoing = await installmentEntry('borrowed');
+  await expect(expectRefund(outgoing, 1000, null)).rejects.toThrow('ordinary purchase');
+
+  const incoming = await installmentEntry('lent');
+  // A legacy or imported ledger can mark a loan repayment as a refund.
+  await mockDb.runAsync('UPDATE transactions SET is_refund = 1 WHERE id = ?', [incoming]);
+  await expectRefund(purchase, 100_000, null);
+  expect(await refundCandidates(purchase)).toEqual([]);
+  await expect(
+    receiveRefund(purchase, { accountId: bank, amountMinor: 50_000, date: today, existingRefundId: incoming })
+  ).rejects.toThrow('unlinked refund');
+
+  const snapshot = await buildBackupSnapshot();
+  snapshot.tables.refund_receipts = [
+    {
+      id: 'invalid-receipt',
+      expectation_id: snapshot.tables.refund_expectations[0].id,
+      transaction_id: incoming,
+      created_transaction: 0,
+    },
+  ];
+  await expect(restoreFromSnapshot(snapshot)).rejects.toThrow('invalid refund receipt');
+  snapshot.tables.refund_receipts = [];
+  snapshot.tables.refund_expectations[0].transaction_id = outgoing;
+  snapshot.tables.refund_expectations[0].expected_amount_minor = 1000;
+  await expect(restoreFromSnapshot(snapshot)).rejects.toThrow('invalid expected refund');
+  expect(await getExpectedRefund(purchase)).toMatchObject({ expectedMinor: 100_000, receivedMinor: 0 });
+});
+
 it('keeps expected money outside balances, then records partial receipts atomically as refunds', async () => {
   const before = await getAccountBalance(bank);
   await expectRefund(purchase, 100000, addDaysToIsoDate(today, 7));

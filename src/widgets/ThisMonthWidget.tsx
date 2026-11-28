@@ -19,7 +19,6 @@ export function ThisMonthWidget({
   primary,
 }: ThisMonthWidgetData) {
   const balance = monthBalance(freeMinor + dueMinor, dueMinor, slices);
-  const label = !balance.hasDue && !balance.over && freeMinor < 0 ? 'Short by' : balance.label;
   // Android consumes weights via getInt; scale shares so positive segments never truncate to zero.
   const parts = [
     { key: 'spent', share: slices.spent, color: widgetColor.slice.spent },
@@ -43,7 +42,7 @@ export function ThisMonthWidget({
         }}
       >
         <TextWidget
-          text={label}
+          text={balance.label}
           style={{ fontFamily: WIDGET_FONT.bodyMedium, fontSize: 12, color: widgetColor.inkSoft }}
         />
         <WidgetLabel text={monthLabel} />
@@ -59,28 +58,30 @@ export function ThisMonthWidget({
           color: balance.freeMinor < 0 ? widgetColor.expenseText : widgetColor.ink,
         }}
       />
-      <FlexWidget
-        style={{
-          flexDirection: 'row',
-          width: 'match_parent',
-          height: 8,
-          borderRadius: 4,
-          overflow: 'hidden',
-          backgroundColor: widgetAlpha(widgetColor.white, 0.55),
-        }}
-      >
-        {parts.map((p) => (
-          <FlexWidget
-            key={p.key}
-            style={{
-              width: 0,
-              flex: Math.max(1, Math.round(p.share * 10000)),
-              height: 8,
-              backgroundColor: p.color,
-            }}
-          />
-        ))}
-      </FlexWidget>
+      {!hideSavings && (
+        <FlexWidget
+          style={{
+            flexDirection: 'row',
+            width: 'match_parent',
+            height: 8,
+            borderRadius: 4,
+            overflow: 'hidden',
+            backgroundColor: widgetAlpha(widgetColor.white, 0.55),
+          }}
+        >
+          {parts.map((p) => (
+            <FlexWidget
+              key={p.key}
+              style={{
+                width: 0,
+                flex: Math.max(1, Math.round(p.share * 10000)),
+                height: 8,
+                backgroundColor: p.color,
+              }}
+            />
+          ))}
+        </FlexWidget>
+      )}
       <FlexWidget style={{ flexDirection: 'row', width: 'match_parent', marginTop: 6 }}>
         <Figure label="Spent" value={formatMoney(spentMinor)} color={widgetColor.slice.spent} />
         {!hideSavings && (

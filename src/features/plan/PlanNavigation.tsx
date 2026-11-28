@@ -61,7 +61,7 @@ const styles = themedStyles(() =>
       backgroundColor: theme.colors.home.surface,
       flex: 1,
       minWidth: 0,
-      minHeight: 36,
+      minHeight: theme.accessibility.minTouchTarget,
       paddingHorizontal: 3,
       paddingVertical: 6,
       alignItems: 'center',

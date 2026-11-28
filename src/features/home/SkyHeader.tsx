@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { View, Pressable, StyleSheet, LayoutChangeEvent } from 'react-native';
 import ReanimatedAnimated, {
   useAnimatedReaction,
@@ -87,7 +87,7 @@ export function SkyHeader({
   const [rootHeight, setRootHeight] = useState(0);
   const [rowHeight, setRowHeight] = useState<number>(ROW);
   const onMeasure = collapse?.onMeasure;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (rootHeight > 0) onMeasure?.(rootHeight, Math.max(0, rootHeight - (top + rowHeight + BAR_PAD)));
   }, [rootHeight, rowHeight, top, onMeasure]);
   const onRootLayout = (e: LayoutChangeEvent) => {

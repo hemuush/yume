@@ -56,6 +56,17 @@ it('lands the entries, the lists they refer to, the totals and the period togeth
   expect(renders - before).toBe(1);
 });
 
+it('shares an in-flight load when preload and opening request the same period', async () => {
+  await act(async () => {
+    const first = hook.result.current.load(week, 'week');
+    const second = hook.result.current.load(week, 'week');
+    expect(second).toBe(first);
+    await second;
+  });
+  expect(mockRows).toHaveBeenCalledTimes(1);
+  expect(mockTotals).toHaveBeenCalledTimes(1);
+});
+
 it('keeps the very same lists when a reload finds nothing new, so no day redraws for it', async () => {
   await load();
   const kept = [

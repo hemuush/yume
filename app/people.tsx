@@ -37,7 +37,7 @@ const colorOf = (p: PersonWithBalance) => flatPalette()[stableIndexFromId(p.id, 
 export default function PeopleScreen() {
   const insets = useSafeAreaInsets();
   // The header sits over the page and shrinks as it scrolls.
-  const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader();
+  const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('people');
   // Which sheet is open lives outside React state: opening or closing one does not redraw the page behind it.
   const [sheets] = useState(createPeopleSheets);
   const { people, loaded, hasData, loadError, reload } = usePeopleData();

@@ -11,7 +11,7 @@ export interface LegendItem {
   color: string;
   minor: number;
   /** "66%", "<1%": its share of what the month had to spend. */
-  share: string;
+  share?: string;
   onPress?: () => void;
   expanded?: boolean;
   /** What tapping it does, read after its name. */
@@ -38,7 +38,7 @@ export function HeroLegend({ items }: { items: LegendItem[] }) {
             accessibilityState={it.onPress ? { expanded: it.expanded, selected: it.selected } : undefined}
             accessibilityHint={it.onPress ? it.hint : undefined}
             accessible
-            accessibilityLabel={`${it.label}, ${amount}, ${it.share}`}
+            accessibilityLabel={it.share ? `${it.label}, ${amount}, ${it.share}` : `${it.label}, ${amount}`}
             style={
               it.onPress
                 ? ({ pressed }) => [
@@ -94,7 +94,6 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'flex-start',
       gap: 8,
-      minHeight: 40,
     },
     metricStacked: {
       flex: 0,

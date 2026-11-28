@@ -6,6 +6,7 @@ import { toLocalIsoDate } from '@/lib/date';
 import { errorMessage } from '@/lib/errorMessage';
 import { previousRangeFor } from './transactions.helpers';
 import { keepIfEqual, reuseUnchanged } from '@/lib/stableData';
+import { getDataVersion } from '@/db/dataVersion';
 
 /** The period the loaded entries and totals belong to. Empty dates until the first load lands. */
 export interface LoadedPeriod {
@@ -38,8 +39,9 @@ export function useActivityLedger() {
   }));
   const loadSeq = useRef(0);
   const lastPeriod = useRef('');
+  const pending = useRef<{ key: string; promise: Promise<boolean> } | null>(null);
 
-  const load = useCallback(async (range: { fromDate: string; toDate: string }, scope: 'week' | 'month') => {
+  const read = useCallback(async (range: { fromDate: string; toDate: string }, scope: 'week' | 'month') => {
     const seq = ++loadSeq.current;
     let tx: Transaction[];
     let loadedAccounts: Account[];
@@ -94,6 +96,19 @@ export function useActivityLedger() {
     setComparisonPending(false);
     return cmp != null;
   }, []);
+
+  const load = useCallback(
+    (range: { fromDate: string; toDate: string }, scope: 'week' | 'month') => {
+      const key = `${scope}:${range.fromDate}:${range.toDate}:${toLocalIsoDate(new Date())}:${getDataVersion()}`;
+      if (pending.current?.key === key) return pending.current.promise;
+      const promise = read(range, scope).finally(() => {
+        if (pending.current?.promise === promise) pending.current = null;
+      });
+      pending.current = { key, promise };
+      return promise;
+    },
+    [read]
+  );
 
   return {
     transactions,

@@ -131,8 +131,8 @@ export function ThisMonthHero({
     freeMinor,
     label: headLabel,
   } = monthBalance(displayed.surplusMinor, billsMinor, slices);
-  const headMinor = over && !hasDue ? -displayed.surplusMinor : freeMinor;
-  const headNeg = over || freeMinor < 0;
+  const headMinor = Math.abs(freeMinor);
+  const headNeg = freeMinor < 0;
   // Keep the caption about deductions; the disclosure retains the full income/carryover sum.
   const headCaption = !slices.hasIncome
     ? 'Add income to see what is left'
@@ -144,7 +144,7 @@ export function ThisMonthHero({
 
   // A selected metric explains its figure without replacing the available balance.
   const sliceShown: Record<SliceKey, boolean> = {
-    spent: slices.hasIncome,
+    spent: slices.hasIncome && !hideAmounts,
     saved: slices.hasIncome && !hideAmounts && slices.saved > 0,
     due: slices.hasIncome && billsMinor > 0,
   };
@@ -201,8 +201,8 @@ export function ThisMonthHero({
           label: 'Spent',
           color: theme.colors.slice.spent,
           minor: displayed.spentMinor,
-          share: heroPct(slices.spent),
-          onPress: () => pick('spent'),
+          share: hideAmounts ? undefined : heroPct(slices.spent),
+          onPress: hideAmounts ? undefined : () => pick('spent'),
           selected: focus === 'spent',
           hint: 'Shows the spending share',
         },
@@ -227,7 +227,7 @@ export function ThisMonthHero({
                 label: 'Bills left',
                 color: theme.colors.slice.due,
                 minor: billsMinor,
-                share: heroPct(slices.due ?? 0),
+                share: hideAmounts ? undefined : heroPct(slices.due ?? 0),
                 onPress: () => {
                   // Bills left also opens the sum behind the figure; picking it again closes both.
                   pick('due');
@@ -315,7 +315,7 @@ export function ThisMonthHero({
                       accessibilityRole="button"
                       accessibilityLabel={weekMode ? 'Last 7 days' : 'By week'}
                       onPress={toggleSpending}
-                      style={withPressed(styles.trendChip)}
+                      style={withPressed([styles.trendChip, stacked && styles.trendChipStacked])}
                     >
                       <View style={styles.trendPill}>
                         <Feather name="bar-chart-2" size={13} color={summaryInk.link} />
@@ -327,7 +327,7 @@ export function ThisMonthHero({
                       accessibilityRole="button"
                       accessibilityLabel="See spending insights"
                       onPress={() => onSeeInsights(displayed.periodKey)}
-                      style={withPressed(styles.trendChip)}
+                      style={withPressed([styles.trendChip, stacked && styles.trendChipStacked])}
                     >
                       <View style={styles.trendPill}>
                         <Text style={styles.trendChipText}>Insights</Text>

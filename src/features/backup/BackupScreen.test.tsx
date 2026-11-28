@@ -157,6 +157,17 @@ beforeEach(() => {
 });
 
 describe('Backup & restore · status', () => {
+  it('shows an unavailable recovery copy without hiding folder backup actions or offering Undo', async () => {
+    mockState.folder = 'content://folder';
+    (getSafetyCopyInfo as jest.Mock).mockRejectedValueOnce(new Error('Recovery copy is unreadable'));
+    const tree = await render();
+
+    expect(texts(tree)).toContain('Recovery snapshot unavailable');
+    expect(buttons(tree, 'Back up now')).toHaveLength(1);
+    expect(buttons(tree, 'Put back')).toHaveLength(0);
+    act(() => tree.unmount());
+  });
+
   it('offers folder setup and a backup file without requiring a tab change', async () => {
     const tree = await render();
     const shown = texts(tree);

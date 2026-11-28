@@ -48,7 +48,7 @@ export const TrendsTab = memo(function TrendsTab({
   cashFlow: CashFlowPoint[];
   catTracks: CategoryTrack[];
   catById: Map<string, Category>;
-  facts: DaySpendFacts;
+  facts: DaySpendFacts | null;
   /** A point on the trend chart stands for a month: this opens Reports on it. */
   onStepCursor: (cursor: ReportWindow) => void;
   onOpenCategory: (categoryId: string) => void;
@@ -104,7 +104,9 @@ export const TrendsTab = memo(function TrendsTab({
         netWorthTrend={netWorthTrend}
         monthLink={monthLink}
         projectedMinor={
-          monthInProgress && facts.countedDays > 0 ? Math.round(facts.perDayMinor * daysInPeriod) : null
+          monthInProgress && facts && facts.countedDays > 0
+            ? Math.round(facts.perDayMinor * daysInPeriod)
+            : null
         }
       />
       <Tracks rows={rows} catById={catById} inProgress={historyInProgress} onOpen={openCategory} />

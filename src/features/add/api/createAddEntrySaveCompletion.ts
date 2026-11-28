@@ -1,4 +1,5 @@
 import { emitTransactionsChanged } from '@/lib/dataEvents';
+import { DURATIONS } from '@/lib/motionTimings';
 import { router } from 'expo-router';
 import { showAlert } from '@/components/AppDialog';
 import type { useAddDraftWorkflow } from '@/features/add/hooks/useAddDraftWorkflow';
@@ -10,7 +11,6 @@ type Input = {
   environment: ReturnType<typeof useAddEntryEnvironment>;
   draft: ReturnType<typeof useAddDraftWorkflow>;
 };
-const SAVE_CONFIRMATION_MS = 320;
 export function createAddEntrySaveCompletion(input: Input) {
   const { committedRef, mountedRef, setSaveDone, backTimerRef } = input.state;
   const { editingId, reduceMotion } = input.environment;
@@ -35,7 +35,7 @@ export function createAddEntrySaveCompletion(input: Input) {
       () => {
         if (mountedRef.current) router.back();
       },
-      reduceMotion ? 0 : SAVE_CONFIRMATION_MS
+      reduceMotion ? 0 : DURATIONS.quick
     );
   };
   return { goBackAfterSave };

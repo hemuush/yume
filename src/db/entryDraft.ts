@@ -25,11 +25,13 @@ export function writeEntryDraft(draft: EntryDraft | null): Promise<void> {
 
 /** Advances a recovery draft in the same transaction as its saved entry. */
 export async function writeEntryDraftOn(db: AppDb, draft: EntryDraft | null): Promise<void> {
-  if (!draft) await db.runAsync('DELETE FROM settings WHERE key = ?', [ENTRY_DRAFT_KEY]);
+  const options = { invalidateReaders: false };
+  if (!draft) await db.runAsync('DELETE FROM settings WHERE key = ?', [ENTRY_DRAFT_KEY], options);
   else
     await db.runAsync(
       'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
-      [ENTRY_DRAFT_KEY, serializeEntryDraft(draft)]
+      [ENTRY_DRAFT_KEY, serializeEntryDraft(draft)],
+      options
     );
 }
 

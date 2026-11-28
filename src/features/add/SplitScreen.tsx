@@ -46,7 +46,7 @@ type Picking = { mode: 'add' } | { mode: 'change'; key: string };
 export function SplitScreen() {
   const insets = useSafeAreaInsets();
   // The header sits over the page and shrinks as it scrolls.
-  const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader();
+  const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('split');
   const { height: screenHeight } = useWindowDimensions();
   const { secondary } = useAccent();
   const [session] = useState(getSplitSession);

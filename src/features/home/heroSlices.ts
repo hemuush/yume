@@ -54,7 +54,9 @@ export function monthBalance(surplusMinor: number, billsMinor: number, slices: H
       : 'Left after bills'
     : over
       ? 'Overspent by'
-      : 'Left to spend';
+      : freeMinor < 0
+        ? 'Short by'
+        : 'Left to spend';
   return { over, hasDue, freeMinor, label };
 }
 

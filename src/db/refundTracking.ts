@@ -122,17 +122,16 @@ export async function expectRefund(
     await getDb()
   ).withTransactionAsync(async (db) => {
     const purchase = await db.getFirstAsync<{
-      type: string;
       amount_minor: number;
-      loan_payment_id: string | null;
-      loan_id: string | null;
       date: string;
-    }>('SELECT * FROM transactions WHERE id = ?', [transactionId]);
-    const person = await db.getFirstAsync('SELECT id FROM person_ledger_entries WHERE transaction_id = ?', [
-      transactionId,
-    ]);
-    if (!purchase || purchase.type !== 'expense' || purchase.loan_payment_id || purchase.loan_id || person)
-      throw new Error('Choose an ordinary purchase to track a refund.');
+    }>(
+      `SELECT t.amount_minor, t.date FROM transactions t
+       WHERE t.id = ? AND t.type = 'expense' AND t.loan_id IS NULL AND t.loan_payment_id IS NULL
+         AND NOT EXISTS (SELECT 1 FROM loan_payments lp WHERE lp.transaction_id = t.id)
+         AND NOT EXISTS (SELECT 1 FROM person_ledger_entries pe WHERE pe.transaction_id = t.id)`,
+      [transactionId]
+    );
+    if (!purchase) throw new Error('Choose an ordinary purchase to track a refund.');
     if (amountMinor > purchase.amount_minor) throw new Error('Expected refund cannot exceed this purchase.');
     if (dueDate && dueDate < purchase.date) throw new Error('Expected date cannot be before the purchase.');
     const current = await readOn(db, transactionId);
@@ -177,9 +176,11 @@ export async function receiveRefund(
         date: string;
         loan_id: string | null;
         loan_payment_id: string | null;
-      }>('SELECT t.*, a.currency FROM transactions t JOIN accounts a ON a.id = t.account_id WHERE t.id = ?', [
-        receiptTransactionId,
-      ]);
+      }>(
+        `SELECT t.*, a.currency FROM transactions t JOIN accounts a ON a.id = t.account_id
+         WHERE t.id = ? AND NOT EXISTS (SELECT 1 FROM loan_payments lp WHERE lp.transaction_id = t.id)`,
+        [receiptTransactionId]
+      );
       const used = await tx.getFirstAsync('SELECT id FROM refund_receipts WHERE transaction_id = ?', [
         receiptTransactionId,
       ]);
@@ -271,6 +272,7 @@ export async function refundCandidates(transactionId: string) {
      JOIN transactions p ON p.id = ? JOIN accounts pa ON pa.id = p.account_id
      WHERE t.is_refund = 1 AND t.type = 'income' AND t.category_id = p.category_id AND a.currency = pa.currency AND t.date >= p.date AND t.date <= ?
      AND t.loan_id IS NULL AND t.loan_payment_id IS NULL
+     AND NOT EXISTS (SELECT 1 FROM loan_payments lp WHERE lp.transaction_id = t.id)
      AND NOT EXISTS (SELECT 1 FROM person_ledger_entries pe WHERE pe.transaction_id = t.id)
      AND NOT EXISTS (SELECT 1 FROM refund_receipts r WHERE r.transaction_id = t.id) ORDER BY t.date DESC LIMIT 30`,
     [transactionId, toLocalIsoDate(new Date())]

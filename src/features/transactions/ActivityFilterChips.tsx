@@ -92,8 +92,6 @@ export function ActivityFilterChips({
       <Pressable
         key={c.value}
         onPress={() => onFilterType(c.value)}
-        // Drawn 40 tall; the touch area stays 48.
-        hitSlop={CHIP_SLOP}
         style={({ pressed }) => [
           styles.typeBtn,
           on && styles.filterSelected,

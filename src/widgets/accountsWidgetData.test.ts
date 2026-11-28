@@ -25,7 +25,7 @@ describe('getAccountsWidgetData', () => {
       name: 'Rainy Day',
       type: 'savings',
       currency: 'INR',
-      openingBalanceMinor: 5000000,
+      openingBalanceMinor: -5000000,
     });
     await createAccount({ name: 'Travel USD', type: 'bank', currency: 'USD', openingBalanceMinor: 25000 });
   });
@@ -35,15 +35,17 @@ describe('getAccountsWidgetData', () => {
     const { accounts } = await getAccountsWidgetData();
     expect(accounts.map((a) => [a.name, a.balanceText])).toEqual([
       ['Everyday', formatMoney(1234500, 'INR')],
-      ['Rainy Day', formatMoney(5000000, 'INR')],
+      ['Rainy Day', formatMoney(-5000000, 'INR')],
       ['Travel USD', formatMoney(25000, 'USD')],
     ]);
+    expect(accounts.find((a) => a.name === 'Rainy Day')?.negative).toBe(true);
   });
 
   it('masks only the savings balance while hiding is on, exactly like the in-app chip', async () => {
     await setHideSensitiveAmounts(true);
     const { accounts } = await getAccountsWidgetData();
     expect(accounts.find((a) => a.name === 'Rainy Day')!.balanceText).toBe(`${getCurrencySymbol('INR')}••••`);
+    expect(accounts.find((a) => a.name === 'Rainy Day')?.negative).toBe(false);
     expect(accounts.find((a) => a.name === 'Everyday')!.balanceText).toBe(formatMoney(1234500, 'INR'));
     expect(accounts.find((a) => a.name === 'Travel USD')!.balanceText).toBe(formatMoney(25000, 'USD'));
   });

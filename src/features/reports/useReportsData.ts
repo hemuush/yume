@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import {
   getRangeComparison,
-  getMonthlyExpenseTrend,
   getNetWorthTrend,
   getMonthlyCashFlow,
   getCategoryMonthlyTotals,
@@ -16,11 +15,13 @@ import {
 } from '@/db/reports';
 import { listCategories, listAccounts } from '@/db/ledger';
 import { listBudgetsForMonth } from '@/db/budgets';
+import { getCachedCurrency } from '@/db/currencyCache';
 import { findStartingBalances } from '@/db/tidyUp';
 import { savingsAccountIdsOf } from '@/lib/account';
 import { privateComparison } from '@/lib/privateSummary';
 import { parseLocalIsoDate, toLocalIsoDate } from '@/lib/date';
 import { errorMessage } from '@/lib/errorMessage';
+import { onTransactionsChanged } from '@/lib/dataEvents';
 import { isCustomWindow, previousWindowRange, rangeDays, windowRange, type ReportWindow } from '@/lib/period';
 import { keepIfEqual, useStableSet } from '@/lib/stableData';
 import { useFreshness } from '@/hooks/useFreshness';
@@ -28,19 +29,26 @@ import { useLocalDayRefresh } from '@/hooks/useLocalDayRefresh';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import type { Category } from '@/types';
 import { budgetCover, type BudgetCover } from './reportsInsights';
+import type { ReportTab } from './ReportControls';
 
 const NO_NAMES: string[] = [];
+const NO_DAILY: DailyExpensePoint[] = [];
+const NO_CHART_POINTS: never[] = [];
 
 /**
  * What Reports reads of the ledger for one period (a month, a year or a custom range): the comparison with the period
- * before, the trends behind it, the days, the categories and the month's budget. `load` fetches them together, newest
- * request winning, and Reports reloads when it is shown after a write or a new day. `loadedKey` names the period and
+ * before, then the details used by the selected tab. Only the newest period load can land.
+ * Reports reloads when it is shown after a write or a new day. `loadedKey` names the period and
  * privacy setting the data belongs to, so a page never shows one period's figures under another's name; `version`
  * counts the loads that landed, for what is fetched on top of them (the biggest spends, a category's subcategories).
  * Whatever a reload did not change stays the very same object.
  */
-export function useReportsData(cursor: ReportWindow, { onLoadStart }: { onLoadStart?: () => void } = {}) {
+export function useReportsData(
+  cursor: ReportWindow,
+  { onLoadStart, tab = 'days' }: { onLoadStart?: () => void; tab?: ReportTab } = {}
+) {
   const { hideAmounts } = usePrivacy();
+  const currency = getCachedCurrency();
   const [rawComparison, setComparison] = useState<PeriodComparison | null>(null);
   // With "hide savings & investment amounts" on, the sensitive categories are left out of every total, share and chart.
   const comparison = useMemo(
@@ -63,7 +71,18 @@ export function useReportsData(cursor: ReportWindow, { onLoadStart }: { onLoadSt
   const [errorText, setErrorText] = useState<string | null>(null);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
-  const requestKey = `${JSON.stringify(cursor)}|${hideAmounts}`;
+  const requestKey = `${JSON.stringify(cursor)}|${hideAmounts}|${currency}`;
+  const ready = loadedKey === requestKey && comparison != null;
+  const trendsKey = `${requestKey}|${toLocalIsoDate(new Date())}`;
+  const [trendsScope, setTrendsScope] = useState<{ key: string; categories: Category[] } | null>(null);
+  const trendsReady =
+    ready && trendsScope?.key === trendsKey && (!hideAmounts || trendsScope.categories === categories);
+  const [sectionVersions, setSectionVersions] = useState<Partial<Record<ReportTab, number>>>({});
+  const [failedSection, setFailedSection] = useState<{ key: string; message: string } | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
+  const sectionKey = `${version}:${tab}`;
+  const sectionReady = ready && sectionVersions[tab] === version;
+  const dailyRead = useRef<{ version: number; promise: Promise<DailyExpensePoint[]> } | null>(null);
 
   const startRef = useRef(onLoadStart);
   useEffect(() => {
@@ -77,77 +96,18 @@ export function useReportsData(cursor: ReportWindow, { onLoadStart }: { onLoadSt
       const seq = ++loadSeq.current;
       startRef.current?.();
       const range = windowRange(c);
-      const anchor = parseLocalIsoDate(range.end);
-      // A custom range's trend reaches back over the whole range (up to two years).
-      const trendMonths =
-        c.granularity === 'year'
-          ? 12
-          : isCustomWindow(c)
-            ? Math.min(24, Math.max(7, Math.ceil(rangeDays(range) / 30.44)))
-            : 7;
       try {
         setStatus('loading');
-        const [cmp, tr, nw, cf, ct, dy, cats, tidy, accs, bud] = await Promise.all([
+        const [cmp, cats, accs] = await Promise.all([
           getRangeComparison(range, previousWindowRange(c), isCustomWindow(c) ? 'month' : c.granularity),
-          getMonthlyExpenseTrend(trendMonths, anchor, hideAmounts),
-          getNetWorthTrend(trendMonths, anchor),
-          getMonthlyCashFlow(trendMonths, anchor, hideAmounts),
-          getCategoryMonthlyTotals(trendMonths, anchor, hideAmounts),
-          getDailyExpenseTotals(range, hideAmounts),
           listCategories(true),
-          // Only the starting-balance names (to word an insight); not Tidy up's whole-ledger repeat scan.
-          findStartingBalances().catch(() => null),
           listAccounts(true),
-          // Budgets are per calendar month: other windows have none to draw.
-          c.granularity === 'month'
-            ? listBudgetsForMonth(range.start.slice(0, 7), hideAmounts)
-                .then(budgetCover)
-                .catch(() => null)
-            : Promise.resolve(null),
         ]);
         if (seq !== loadSeq.current) return false;
-        const thisMonth = toLocalIsoDate(new Date()).slice(0, 7);
         setComparison((prev) => keepIfEqual(prev, cmp));
-        setLoadedKey(`${JSON.stringify(c)}|${hideAmounts}`);
-        setTrend((prev) =>
-          keepIfEqual(
-            prev,
-            tr.map((p, i) => ({
-              ...p,
-              totalMinor: cf[i]?.month === thisMonth ? cf[i].expenseMinor : p.totalMinor,
-              recorded: cf[i]?.recorded,
-              month: cf[i]?.month,
-            }))
-          )
-        );
-        // Net worth counts every account, savings included, so it goes while savings are hidden.
-        setNetWorthTrend((prev) =>
-          keepIfEqual(
-            prev,
-            hideAmounts && accs.some((a) => a.type === 'savings')
-              ? []
-              : nw.map((p, i) => ({
-                  ...p,
-                  month: cf[i]?.month,
-                  recorded: !cf[i]?.month || cf[i].month! <= thisMonth,
-                }))
-          )
-        );
-        setCashFlow((prev) => keepIfEqual(prev, cf));
-        const lastElapsed = cf.findLastIndex((p) => !p.month || p.month <= thisMonth);
-        setCatTracks((prev) =>
-          keepIfEqual(
-            prev,
-            ct.map((p) => ({ ...p, totalsMinor: p.totalsMinor.slice(0, lastElapsed + 1) }))
-          )
-        );
+        setLoadedKey(`${JSON.stringify(c)}|${hideAmounts}|${currency}`);
         setSavingsIds(savingsAccountIdsOf(accs));
-        setDaily((prev) => keepIfEqual(prev, dy));
-        setBudget((prev) => keepIfEqual(prev, bud));
         setCategories((prev) => keepIfEqual(prev, cats));
-        setStartingBalanceNames((prev) =>
-          keepIfEqual(prev, tidy ? tidy.map((g) => g.categoryName) : NO_NAMES)
-        );
         setVersion((n) => n + 1);
         setStatus('ready');
         setErrorText(null);
@@ -159,21 +119,131 @@ export function useReportsData(cursor: ReportWindow, { onLoadStart }: { onLoadSt
         return false;
       }
     },
-    [hideAmounts]
+    [currency, hideAmounts]
   );
+
+  // Even an everyday-only ledger can contain private income or spending that changes net worth.
+  const allowNetWorth = !hideAmounts;
+  useEffect(() => {
+    if (!ready || sectionReady) return;
+    let active = true;
+    const range = windowRange(cursor);
+    const readDaily = () => {
+      if (dailyRead.current?.version === version) return dailyRead.current.promise;
+      const promise = getDailyExpenseTotals(range, hideAmounts).catch((error: unknown) => {
+        if (dailyRead.current?.promise === promise) dailyRead.current = null;
+        throw error;
+      });
+      dailyRead.current = { version, promise };
+      return promise;
+    };
+    const loadSection = async () => {
+      if (tab === 'days') {
+        const [dy, bud] = await Promise.all([
+          readDaily(),
+          cursor.granularity === 'month'
+            ? listBudgetsForMonth(range.start.slice(0, 7), hideAmounts)
+                .then(budgetCover)
+                .catch(() => null)
+            : Promise.resolve(null),
+        ]);
+        if (!active) return;
+        setDaily((prev) => keepIfEqual(prev, dy));
+        setBudget((prev) => keepIfEqual(prev, bud));
+      } else if (tab === 'cats') {
+        const tidy = await findStartingBalances().catch(() => null);
+        if (!active) return;
+        setStartingBalanceNames((prev) => keepIfEqual(prev, tidy?.map((g) => g.categoryName) ?? NO_NAMES));
+      } else {
+        const anchor = parseLocalIsoDate(range.end);
+        const trendMonths =
+          cursor.granularity === 'year'
+            ? 12
+            : isCustomWindow(cursor)
+              ? Math.min(24, Math.max(7, Math.ceil(rangeDays(range) / 30.44)))
+              : 7;
+        const [dy, nw, cf, ct] = await Promise.all([
+          readDaily(),
+          allowNetWorth ? getNetWorthTrend(trendMonths, anchor) : Promise.resolve([]),
+          getMonthlyCashFlow(trendMonths, anchor, hideAmounts),
+          getCategoryMonthlyTotals(trendMonths, anchor, hideAmounts),
+        ]);
+        if (!active) return;
+        const thisMonth = toLocalIsoDate(new Date()).slice(0, 7);
+        setDaily((prev) => keepIfEqual(prev, dy));
+        setTrend((prev) =>
+          keepIfEqual(
+            prev,
+            cf.map(({ label, expenseMinor, recorded, month }) => ({
+              label,
+              totalMinor: expenseMinor,
+              recorded,
+              month,
+            }))
+          )
+        );
+        setNetWorthTrend((prev) =>
+          keepIfEqual(
+            prev,
+            nw.map((p, i) => ({
+              ...p,
+              month: cf[i]?.month,
+              recorded: !cf[i]?.month || cf[i].month! <= thisMonth,
+            }))
+          )
+        );
+        setCashFlow((prev) => keepIfEqual(prev, cf));
+        const lastElapsed = cf.findLastIndex((p) => !p.month || p.month <= thisMonth);
+        setCatTracks((prev) =>
+          keepIfEqual(
+            prev,
+            ct.map((p) => ({ ...p, totalsMinor: p.totalsMinor.slice(0, lastElapsed + 1) }))
+          )
+        );
+        setTrendsScope({ key: trendsKey, categories });
+      }
+      setSectionVersions((prev) => ({ ...prev, [tab]: version }));
+    };
+    void loadSection().catch((e) => {
+      if (active) setFailedSection({ key: sectionKey, message: errorMessage(e) });
+    });
+    return () => {
+      active = false;
+    };
+  }, [
+    allowNetWorth,
+    categories,
+    cursor,
+    hideAmounts,
+    ready,
+    retryCount,
+    sectionKey,
+    sectionReady,
+    tab,
+    trendsKey,
+    version,
+  ]);
+  const retrySection = useCallback(() => {
+    setFailedSection(null);
+    setRetryCount((n) => n + 1);
+  }, []);
   // Coming back with nothing written since this period loaded (same day): what's shown is current.
   const freshness = useFreshness();
+  const reload = useCallback(async () => {
+    const started = freshness.start([load, cursor]);
+    const ok = await load(cursor);
+    if (ok) freshness.commit(started);
+    return ok;
+  }, [cursor, freshness, load]);
   useLocalDayRefresh(() => {
-    void load(cursor);
+    void reload();
   });
+  useFocusEffect(useCallback(() => onTransactionsChanged(() => void reload()), [reload]));
   useFocusEffect(
     useCallback(() => {
       if (freshness.isFresh([load, cursor])) return;
-      const started = freshness.start([load, cursor]);
-      void load(cursor).then((ok) => {
-        if (ok) freshness.commit(started);
-      });
-    }, [load, cursor, freshness])
+      void reload();
+    }, [load, cursor, freshness, reload])
   );
   useEffect(
     () => () => {
@@ -181,26 +251,28 @@ export function useReportsData(cursor: ReportWindow, { onLoadStart }: { onLoadSt
     },
     []
   );
-  // Pull-to-refresh: read the period again now, as Home and Plan do.
-  const reload = useCallback(() => load(cursor), [load, cursor]);
-
   return {
     reload,
     hideAmounts,
     comparison,
     savingsIds: useStableSet(savingsIds),
-    trend,
-    netWorthTrend,
-    cashFlow,
-    catTracks,
-    daily,
-    budget,
+    trend: trendsReady ? trend : NO_CHART_POINTS,
+    netWorthTrend: trendsReady && allowNetWorth ? netWorthTrend : NO_CHART_POINTS,
+    cashFlow: trendsReady ? cashFlow : NO_CHART_POINTS,
+    catTracks: trendsReady ? catTracks : NO_CHART_POINTS,
+    trendsReady,
+    daily:
+      ready && (sectionVersions.days === version || sectionVersions.trends === version) ? daily : NO_DAILY,
+    budget: ready && sectionVersions.days === version ? budget : null,
     categories,
-    startingBalanceNames,
+    startingBalanceNames: ready && sectionVersions.cats === version ? startingBalanceNames : NO_NAMES,
     status,
     errorText,
     /** The data belongs to the period being asked for, and there is a comparison to show. */
-    ready: loadedKey === requestKey && comparison != null,
+    ready,
+    sectionReady,
+    sectionError: ready && !sectionReady && failedSection?.key === sectionKey ? failedSection.message : null,
+    retrySection,
     version,
     load,
   };

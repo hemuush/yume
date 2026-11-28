@@ -49,7 +49,7 @@ export default function GardenScreen() {
   const insets = useSafeAreaInsets();
   const { secondary } = useAccent();
   // The header sits over the page and shrinks as it scrolls; the amount pad's scroll tracking feeds it.
-  const { collapse, headerHeight, onJsScroll, onJsScrollEnd } = useCollapsingHeader();
+  const { collapse, headerHeight, onJsScroll, onJsScrollEnd } = useCollapsingHeader('garden');
   const [dailyGoalMinor, setDailyGoalMinor] = useState<number | null>(null);
   const [series, setSeries] = useState<DailyGoalStreakPoint[]>([]);
   const [todaySpend, setTodaySpend] = useState<{ minor: number; private: boolean } | null>(null);

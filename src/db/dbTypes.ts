@@ -10,7 +10,8 @@ export type SqlParam = SQLiteBindValue;
 export interface AppDb {
   getFirstAsync<T>(sql: string, params?: SqlParam[]): Promise<T | null>;
   getAllAsync<T>(sql: string, params?: SqlParam[]): Promise<T[]>;
-  runAsync(sql: string, params?: SqlParam[]): Promise<void>;
+  /** Pass invalidateReaders: false for draft-only writes that do not affect ledger views. */
+  runAsync(sql: string, params?: SqlParam[], options?: { invalidateReaders?: boolean }): Promise<void>;
   execAsync(sql: string): Promise<void>;
   withTransactionAsync(task: (tx: AppDb) => Promise<void>): Promise<void>;
   /**

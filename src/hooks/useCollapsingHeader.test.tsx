@@ -1,6 +1,8 @@
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { Text } from 'react-native';
 
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0 }) }));
+
 let mockHandlers: Record<string, ((event: any) => void) | undefined> = {};
 jest.mock('react-native-reanimated', () => ({
   ...require('@/test-support/reanimatedMock').createReanimatedMock(),
@@ -14,7 +16,7 @@ import { useCollapsingHeader } from './useCollapsingHeader';
 it('keeps a partially collapsed header at the reader scroll offset, and re-reads where the list stops', () => {
   let state!: ReturnType<typeof useCollapsingHeader>;
   function Screen() {
-    state = useCollapsingHeader();
+    state = useCollapsingHeader('test-scroll-offset');
     return <Text>Screen</Text>;
   }
   let tree!: ReactTestRenderer;

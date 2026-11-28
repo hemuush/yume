@@ -301,7 +301,7 @@ describe('month card with bills still to pay', () => {
 
   it('says short when the bills are more than what is free', () => {
     const all = texts(render({ ...base, dueMinor: 7_000_000 }));
-    expect(all).toEqual(expect.arrayContaining(['Short for bills', '-₹10,000', '₹70,000']));
+    expect(all).toEqual(expect.arrayContaining(['Short for bills', '₹10,000', '₹70,000']));
   });
 
   it('is the plain Left to spend card when nothing is due', () => {
@@ -358,6 +358,22 @@ describe('month card with savings hidden', () => {
     const everything = [...texts(r), ...labels(r)].join(' | ');
     expect(everything).not.toContain('60,000');
     expect(everything).not.toMatch(/savings|kept/i);
+  });
+
+  it('withholds the income-based spending and bill percentages from sight and speech', () => {
+    const r = render({ ...hidden, dueMinor: 100_000 });
+    expect(labels(r)).toContain('Spent, ₹10,000');
+    expect(labels(r)).toContain('Bills left, ₹1,000');
+    expect(
+      labels(r)
+        .filter((label) => /^(Spent|Bills left),/.test(label))
+        .every((label) => !label.includes('%'))
+    ).toBe(true);
+    expect(
+      r.root.findAll((n) => n.props.accessibilityLabel === 'Spent, ₹10,000' && n.props.onPress)
+    ).toHaveLength(0);
+    expect(texts(r).join(' ')).not.toContain('of what you had to spend');
+    act(() => r.unmount());
   });
 
   it('still says when more went out than came in', () => {

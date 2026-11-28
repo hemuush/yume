@@ -41,6 +41,11 @@ import {
 } from './localBackup';
 import { toLocalIsoDate } from './date';
 
+const readableBackup = JSON.stringify({
+  exportedAt: '2025-01-01T00:00:00Z',
+  tables: { transactions: [] },
+});
+
 describe('isLocalBackupDue', () => {
   // Local times — the daily rule is about the phone's own calendar day.
   const at = (day: number, hour: number, minute = 0) => new Date(2026, 8, day, hour, minute);
@@ -105,6 +110,7 @@ describe('writeLocalBackupNow', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     (StorageAccessFramework.deleteAsync as jest.Mock).mockResolvedValue(undefined);
+    (StorageAccessFramework.readAsStringAsync as jest.Mock).mockResolvedValue(readableBackup);
   });
 
   it('replaces an existing same-day backup, deleting the old one only after the new one is written', async () => {
@@ -275,6 +281,7 @@ describe('recognising backup files by their own name', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     (StorageAccessFramework.deleteAsync as jest.Mock).mockResolvedValue(undefined);
+    (StorageAccessFramework.readAsStringAsync as jest.Mock).mockResolvedValue(readableBackup);
   });
 
   it('reads the day from the file name, with or without the .json Android adds or a " (1)" copy', () => {
@@ -326,16 +333,19 @@ describe('recognising backup files by their own name', () => {
     expect(deleted).not.toContain(safUri('Backups', 'keep-me.txt'));
   });
 
-  it('prunes by name, so a file that fails to read is never what gets deleted', async () => {
+  it('skips same-day replacement and pruning on a manual write when one managed backup is unreadable', async () => {
     const day = (n: number) => safUri('Backups', `yume-backup-2025-03-${String(n).padStart(2, '0')}.json`);
     const uris = Array.from({ length: 15 }, (_, i) => day(i + 1));
-    (StorageAccessFramework.readDirectoryAsync as jest.Mock).mockResolvedValue(uris);
-    (StorageAccessFramework.readAsStringAsync as jest.Mock).mockRejectedValue(new Error('storage hiccup'));
+    const today = safUri('Backups', `yume-backup-${toLocalIsoDate(new Date())}.json`);
+    (StorageAccessFramework.readDirectoryAsync as jest.Mock).mockResolvedValue([today, ...uris]);
+    (StorageAccessFramework.readAsStringAsync as jest.Mock).mockImplementation(async (uri) => {
+      if (uri === today) throw new Error('storage hiccup');
+      return readableBackup;
+    });
     (StorageAccessFramework.createFileAsync as jest.Mock).mockResolvedValue('content://new-file');
     await writeLocalBackupNow('content://folder/Backups');
-    const deleted = (StorageAccessFramework.deleteAsync as jest.Mock).mock.calls.map((c) => c[0]);
-    expect(deleted).toEqual([uris[0]]); // the oldest day, not the newest
-    expect(StorageAccessFramework.readAsStringAsync).not.toHaveBeenCalled();
+    expect(StorageAccessFramework.writeAsStringAsync).toHaveBeenCalled();
+    expect(StorageAccessFramework.deleteAsync).not.toHaveBeenCalled();
   });
 
   it('replaces today’s file even when Android named it with .json or a copy number', async () => {
@@ -454,6 +464,32 @@ describe('folder discovery and automatic backup protection', () => {
     saf.writeAsStringAsync.mockResolvedValue(undefined);
     await writeLocalBackupNow('content://folder', { preserveExisting: true });
     expect(saf.deleteAsync).not.toHaveBeenCalled();
+  });
+
+  it('keeps unreadable backups even when readable files fill the display list', async () => {
+    const dayMs = 24 * 60 * 60 * 1000;
+    const now = Date.now();
+    const lastBackupAt = new Date(now - dayMs * 2).toISOString();
+    const unreadable = `content://folder/yume-backup-${toLocalIsoDate(new Date(now))}`;
+    const readable = Array.from({ length: 14 }, (_, index) => {
+      return `content://folder/yume-backup-${toLocalIsoDate(new Date(now - dayMs * (index + 2)))}`;
+    });
+    settings.getLocalBackupFolderUri.mockResolvedValue('content://folder');
+    settings.getLastLocalBackupAt.mockResolvedValue(lastBackupAt);
+    settings.getBackupFrequency.mockResolvedValue('daily');
+    saf.readDirectoryAsync.mockResolvedValue([unreadable, ...readable]);
+    saf.readAsStringAsync.mockImplementation(async (uri) => {
+      if (uri === unreadable) throw new Error('Provider temporarily unavailable');
+      return JSON.stringify({ exportedAt: lastBackupAt, tables: { transactions: [] } });
+    });
+    saf.createFileAsync.mockResolvedValue('content://new');
+    saf.writeAsStringAsync.mockResolvedValue(undefined);
+
+    await runLocalBackupIfDue();
+
+    expect(saf.createFileAsync).toHaveBeenCalledTimes(1);
+    expect(saf.deleteAsync).not.toHaveBeenCalled();
+    expect(settings.setLastLocalBackupResult).toHaveBeenCalledWith(expect.objectContaining({ ok: true }));
   });
 });
 

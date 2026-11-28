@@ -18,12 +18,14 @@ export function useDayEntries({
   catById,
   savingsIds,
   version = 0,
+  enabled = true,
 }: {
   iso: string;
   hideAmounts: boolean;
   catById: ReadonlyMap<string, Category>;
   savingsIds: ReadonlySet<string>;
   version?: number;
+  enabled?: boolean;
 }) {
   const currency = getCachedCurrency();
   const requestKey = `${iso}|${currency}|${version}`;
@@ -34,6 +36,7 @@ export function useDayEntries({
   useEffect(() => {
     const mine = ++seq.current;
     setError(null);
+    if (!enabled) return;
     const timer = setTimeout(async () => {
       try {
         const txs = await listTransactions({ fromDate: iso, toDate: iso, currency });
@@ -44,7 +47,7 @@ export function useDayEntries({
       }
     }, SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [iso, currency, requestKey, retries]);
+  }, [enabled, iso, currency, requestKey, retries]);
   useEffect(
     () => () => {
       ++seq.current;
@@ -52,7 +55,7 @@ export function useDayEntries({
     []
   );
   const retry = useCallback(() => setRetries((n) => n + 1), []);
-  const entries = data?.key === requestKey ? data.txs : null;
+  const entries = enabled && data?.key === requestKey ? data.txs : null;
   const txs = useMemo(
     () =>
       entries && hideAmounts ? entries.filter((tx) => !isSavingsEntry(tx, catById, savingsIds)) : entries,

@@ -89,7 +89,7 @@ export default function BackupScreen() {
   const insets = useSafeAreaInsets();
   const { accent } = useAccent();
   // The header sits over the page and shrinks as it scrolls.
-  const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader();
+  const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('backup');
   const runAction = useSaveOnce(async (action: () => Promise<void>) => {
     await action();
   });
@@ -104,6 +104,7 @@ export default function BackupScreen() {
   // The saved recovery copy may predate an earlier restore if the latest restore could not keep one.
   // Show its saved date rather than claiming it always undoes the latest restore.
   const [safetyInfo, setSafetyInfo] = useState<SafetyCopyInfo | null>(null);
+  const [safetyUnavailable, setSafetyUnavailable] = useState(false);
   // The backup files in the chosen folder, newest first.
   const [files, setFiles] = useState<LocalBackupFile[] | null>(null);
   // A restore waiting on the preview sheet, and whether it's running.
@@ -117,7 +118,10 @@ export default function BackupScreen() {
 
   const loadData = useCallback(async () => {
     const [safety, folder, lastAt, result, freq] = await Promise.all([
-      getSafetyCopyInfo(),
+      getSafetyCopyInfo().then(
+        (info) => ({ info, unavailable: false }),
+        () => ({ info: null, unavailable: true })
+      ),
       getLocalBackupFolderUri(),
       getLastLocalBackupAt(),
       getLastLocalBackupResult(),
@@ -133,7 +137,8 @@ export default function BackupScreen() {
       }
     }
     setFolderError(scanError);
-    setSafetyInfo(safety);
+    setSafetyInfo(safety.info);
+    setSafetyUnavailable(safety.unavailable);
     setLocalFolderUri(folder);
     setFiles(list);
     const latest = list?.find((file) => file.summary);
@@ -581,7 +586,7 @@ Restore anyway? Your current data would be replaced with no way back.`,
           />
         </ListCard>
 
-        {(hasFolder || safetyInfo) && (
+        {(hasFolder || safetyInfo || safetyUnavailable) && (
           <View style={styles.titleRow}>
             <Text style={styles.sectionTitle}>Saved backups</Text>
             {files && files.length > COLLAPSED_FILES && (
@@ -598,7 +603,7 @@ Restore anyway? Your current data would be replaced with no way back.`,
             )}
           </View>
         )}
-        {(safetyInfo || shownFiles.length > 0) && (
+        {(safetyInfo || safetyUnavailable || shownFiles.length > 0) && (
           <ListCard style={styles.timeline}>
             {safetyInfo && (
               <TimelineNode first last={shownFiles.length === 0} copy>
@@ -620,10 +625,20 @@ Restore anyway? Your current data would be replaced with no way back.`,
                 />
               </TimelineNode>
             )}
+            {safetyUnavailable && (
+              <TimelineNode first last={shownFiles.length === 0} copy>
+                <View style={[h.mid, styles.nodeDetails]}>
+                  <Text style={h.title}>Recovery snapshot unavailable</Text>
+                  <Text style={h.sub}>
+                    Couldn’t read the recovery snapshot. Try opening Backup & restore again.
+                  </Text>
+                </View>
+              </TimelineNode>
+            )}
             {shownFiles.map((file, i) => (
               <TimelineNode
                 key={file.uri}
-                first={!safetyInfo && i === 0}
+                first={!safetyInfo && !safetyUnavailable && i === 0}
                 last={i === shownFiles.length - 1}
                 latest={i === 0 && !!file.summary}
               >
@@ -659,7 +674,7 @@ Restore anyway? Your current data would be replaced with no way back.`,
           </ListCard>
         )}
         {loaded && hasFolder && !folderError && shownFiles.length === 0 && (
-          <ListCard style={[styles.emptyCard, safetyInfo && styles.emptyAfter]}>
+          <ListCard style={[styles.emptyCard, (safetyInfo || safetyUnavailable) && styles.emptyAfter]}>
             <Text style={styles.emptyTitle}>No backups yet</Text>
             <Text style={styles.emptySub}>
               Nothing in this folder yet. Tap Back up now to write the first one.

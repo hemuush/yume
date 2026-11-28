@@ -35,7 +35,7 @@ export const styles = themedStyles(() =>
     avatarText: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.ink },
     personName: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textSecondary },
     personNameOn: { color: theme.colors.textPrimary, fontFamily: theme.font.bodyBold },
-    // A transfer: From and To as two cards, Swap in a dark disc between them.
+    // A transfer: From and To as two cards with a separate Swap action.
     transfer: { gap: 8 },
     transferCard: {
       flexDirection: 'row',
@@ -59,19 +59,17 @@ export const styles = themedStyles(() =>
     transferName: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
     transferBal: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
     swapBtn: {
-      position: 'absolute',
       alignSelf: 'center',
-      top: '50%',
-      marginTop: -18,
-      width: 36,
-      height: 36,
-      borderRadius: 18,
+      flexDirection: 'row',
+      gap: 6,
+      paddingHorizontal: 14,
+      minHeight: theme.accessibility.minTouchTarget,
+      borderRadius: theme.radius.pill,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: theme.colors.action,
-      borderWidth: 3,
-      borderColor: theme.colors.surface,
+      backgroundColor: theme.colors.home.control,
     },
+    swapText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.ink },
     pickList: { gap: 8 },
     pickRow: {
       flexDirection: 'row',

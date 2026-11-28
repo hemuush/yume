@@ -22,6 +22,7 @@ const props = (over: Partial<Props> = {}): Props => ({
   cursorKey: 'month:0',
   hideAmounts: false,
   ready: true,
+  tab: 'days',
   version: 1,
   flow: 'expense',
   group: 'category',
@@ -83,7 +84,7 @@ it('narrows the biggest spends and the heatmap’s days to the category picked',
 it('reads a picked category’s subcategories only while one is picked', async () => {
   await mount();
   expect(mockSplit).not.toHaveBeenCalled();
-  await show({ selectedCat: 'food' });
+  await show({ tab: 'cats', selectedCat: 'food' });
   expect(mockSplit).toHaveBeenCalledWith('food', expect.anything(), 'expense');
   expect(hook.result.current.split?.id).toBe('food');
 });
@@ -91,7 +92,7 @@ it('reads a picked category’s subcategories only while one is picked', async (
 it('reads the accounts only when the breakdown is grouped by account, keyed to the period and flow', async () => {
   await mount();
   expect(mockAccounts).not.toHaveBeenCalled();
-  await show({ group: 'account' });
+  await show({ tab: 'cats', group: 'account' });
   expect(mockAccounts).toHaveBeenCalledTimes(1);
   expect(hook.result.current.accounts?.key).toBe(hook.result.current.accountsKey);
   expect(hook.result.current.accountsKey).toBe('month:0|expense|false');

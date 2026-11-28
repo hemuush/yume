@@ -91,16 +91,22 @@ const byteLength = (text: string): number => new TextEncoder().encode(text).leng
 const KEEP_DAILY_BACKUPS = 14;
 
 /**
- * Deletes all but the newest `KEEP_DAILY_BACKUPS` managed daily backups, judged by the day in each file's name: reading
- * contents would count a file that failed to read (even once) as broken and delete it first, maybe yesterday's.
- * Exported copies are outside automatic retention. Best effort: a failed delete must never fail the backup that just succeeded.
+ * Retention uses filename dates after the writer verifies the existing managed files.
+ * A file that appeared during the write is left for a future run to inspect.
  */
-async function pruneOldLocalBackups(directoryUri: string): Promise<void> {
+async function pruneOldLocalBackups(
+  directoryUri: string,
+  inspected: string[],
+  newFile: string
+): Promise<void> {
   try {
     const uris = await StorageAccessFramework.readDirectoryAsync(directoryUri);
+    const inspectedUris = new Set(inspected);
     const backups = backupFilesOldestFirst(uris).filter((uri) => BACKUP_NAME.test(backupBaseName(uri) ?? ''));
     for (const uri of backups.slice(0, Math.max(0, backups.length - KEEP_DAILY_BACKUPS))) {
-      await StorageAccessFramework.deleteAsync(uri).catch(() => {});
+      if (uri !== newFile && inspectedUris.has(uri)) {
+        await StorageAccessFramework.deleteAsync(uri).catch(() => {});
+      }
     }
   } catch {
     // folder listing failed — nothing to prune, and not worth surfacing
@@ -113,7 +119,7 @@ async function pruneOldLocalBackups(directoryUri: string): Promise<void> {
  */
 export async function writeLocalBackupNow(
   directoryUri: string,
-  options?: { preserveExisting?: boolean }
+  options?: { preserveExisting?: boolean; scannedFiles?: LocalBackupFile[] }
 ): Promise<{ sizeBytes: number }> {
   const snapshot = await buildBackupSnapshot();
   const json = JSON.stringify(snapshot);
@@ -122,10 +128,17 @@ export async function writeLocalBackupNow(
   const sizeBytes = byteLength(json);
 
   const existing = await StorageAccessFramework.readDirectoryAsync(directoryUri);
-  // Exported copies and backups discovered in a newly chosen folder are never replaced.
-  const sameDay = options?.preserveExisting
-    ? []
-    : existing.filter((uri) => BACKUP_NAME.test(backupBaseName(uri) ?? '') && backupFileDate(uri) === today);
+  const scanned = options?.scannedFiles;
+  const scannedUris = new Set(scanned?.map((file) => file.uri));
+  const managed = existing.filter(
+    (uri) => BACKUP_NAME.test(backupBaseName(uri) ?? '') && backupFileDate(uri)
+  );
+  const preserveExisting =
+    options?.preserveExisting ||
+    (scanned
+      ? scanned.some((file) => !file.summary) || managed.some((uri) => !scannedUris.has(uri))
+      : (await scanLocalBackups(managed)).some((file) => !file.summary));
+  const sameDay = preserveExisting ? [] : managed.filter((uri) => backupFileDate(uri) === today);
 
   const fileUri = await StorageAccessFramework.createFileAsync(directoryUri, filename, 'application/json');
   try {
@@ -138,7 +151,7 @@ export async function writeLocalBackupNow(
     if (uri !== fileUri) await StorageAccessFramework.deleteAsync(uri).catch(() => {});
   }
   await setLastLocalBackupAt(snapshot.exportedAt);
-  if (!options?.preserveExisting) await pruneOldLocalBackups(directoryUri);
+  if (!preserveExisting) await pruneOldLocalBackups(directoryUri, managed, fileUri);
   return { sizeBytes };
 }
 
@@ -197,7 +210,7 @@ async function backUpIfDue(): Promise<void> {
     const frequency = await getBackupFrequency();
     // Not due by this phone's own record: skip reading the folder, which parses every backup file in it.
     if (!isLocalBackupDue(lastBackup, frequency, new Date())) return;
-    const files = await listLocalBackups(directoryUri);
+    const files = await listLocalBackups(directoryUri, Infinity);
     const latest = files.find((file) => file.summary);
     // A newer file may belong to another install. Never overwrite it automatically.
     if (
@@ -213,9 +226,8 @@ async function backUpIfDue(): Promise<void> {
     }
     if (!isLocalBackupDue(latest?.exportedAt ?? null, frequency, new Date())) return;
 
-    // Files that exist but cannot be read as backups are kept, not replaced: one may be a good backup that failed to read.
     const { sizeBytes } = await writeLocalBackupNow(directoryUri, {
-      preserveExisting: files.length > 0 && !latest,
+      scannedFiles: files,
     });
     await setLastLocalBackupResult({ at: new Date().toISOString(), ok: true, sizeBytes });
   } catch (e) {
@@ -244,11 +256,25 @@ export async function listLocalBackups(
 ): Promise<LocalBackupFile[]> {
   // An inaccessible folder is an error, not an empty folder that is safe to overwrite.
   const uris = await StorageAccessFramework.readDirectoryAsync(directoryUri);
+  const files = await scanLocalBackups(uris);
+  // Valid snapshots come first. Apply the display limit only after inspecting every candidate.
+  return files
+    .sort((a, b) => {
+      if (!!a.summary !== !!b.summary) return a.summary ? -1 : 1;
+      const time = (file: LocalBackupFile) =>
+        Date.parse(file.exportedAt ?? `${backupFileDate(file.uri)}T00:00:00Z`);
+      return time(b) - time(a) || b.uri.localeCompare(a.uri, undefined, { numeric: true });
+    })
+    .slice(0, limit);
+}
+
+async function scanLocalBackups(uris: string[]): Promise<LocalBackupFile[]> {
   const backups = backupFilesOldestFirst(uris).reverse();
   const files: LocalBackupFile[] = [];
   for (const uri of backups) {
     try {
       const content = await StorageAccessFramework.readAsStringAsync(uri);
+      if (isTooLargeForBackup(content.length)) throw new Error('Backup is too large');
       const sizeBytes = byteLength(content);
       if (isTooLargeForBackup(sizeBytes)) throw new Error('Backup is too large');
       const snapshot = JSON.parse(content);
@@ -265,15 +291,7 @@ export async function listLocalBackups(
       files.push({ uri, exportedAt: null, sizeBytes: 0, summary: null });
     }
   }
-  // Valid snapshots come first. Apply the display limit only after inspecting every candidate.
-  return files
-    .sort((a, b) => {
-      if (!!a.summary !== !!b.summary) return a.summary ? -1 : 1;
-      const time = (file: LocalBackupFile) =>
-        Date.parse(file.exportedAt ?? `${backupFileDate(file.uri)}T00:00:00Z`);
-      return time(b) - time(a) || b.uri.localeCompare(a.uri, undefined, { numeric: true });
-    })
-    .slice(0, limit);
+  return files;
 }
 
 /**

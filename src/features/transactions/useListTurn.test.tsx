@@ -15,7 +15,6 @@ jest.mock('react-native-reanimated', () => ({
     return sv;
   },
   useAnimatedStyle: (fn: () => unknown) => fn(),
-  withSpring: (to: unknown) => ({ spring: to }),
   withTiming: (to: unknown) => ({ timing: to }),
   cancelAnimation: jest.fn(),
   Easing: { bezier: () => () => 0 },
@@ -45,11 +44,11 @@ it('slides in from the side of the step, under a cover that clears', () => {
   const hook = start({ key: 'week:2026-11-22', dir: 0 });
   hook.rerender({ key: 'week:2026-11-15', dir: -1 });
   expect(starts()).toEqual([
-    { name: 'x', value: -36 },
-    { name: 'cover', value: 1 },
+    { name: 'x', value: -16 },
+    { name: 'cover', value: 0.4 },
   ]);
   expect(mockSets.slice(-2)).toEqual([
-    { name: 'x', value: { spring: 0 } },
+    { name: 'x', value: { timing: 0 } },
     { name: 'cover', value: { timing: 0 } },
   ]);
   hook.unmount();
@@ -60,13 +59,13 @@ it('only clears for a Week/Month switch, and stays still with reduced motion', (
   hook.rerender({ key: 'month:2026-11-01', dir: 0 });
   expect(starts()).toEqual([
     { name: 'x', value: 0 },
-    { name: 'cover', value: 1 },
+    { name: 'cover', value: 0.4 },
   ]);
   hook.unmount();
   mockReduce = true;
   const still = start({ key: 'week:2026-11-22', dir: 0 });
   still.rerender({ key: 'week:2026-11-29', dir: 1 });
-  expect(starts()).toEqual([]);
+  expect(starts().every(({ value }) => value === 0)).toBe(true);
   still.unmount();
   mockReduce = false;
 });

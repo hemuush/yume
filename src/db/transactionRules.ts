@@ -1,8 +1,10 @@
 import { isPaymentMode } from '@/lib/paymentMode';
 import { MAX_AMOUNT_MINOR } from '@/lib/amountLimits';
-import { assertValidIsoDate } from '@/lib/date';
+import { isIsoDate } from '@/lib/date';
 import type { PaymentMode, TransactionType } from '@/types';
 import { getDb, type AppDb } from './client';
+
+export class TransactionValidationError extends Error {}
 
 export interface CreateTransactionInput {
   type: TransactionType;
@@ -33,7 +35,9 @@ export async function assertActiveRuleAccounts(
     [rule.accountId, rule.toAccountId ?? null]
   );
   if (archived)
-    throw new Error('Unarchive the account or choose an active account before running this rule.');
+    throw new TransactionValidationError(
+      'Unarchive the account or choose an active account before running this rule.'
+    );
 }
 
 /**
@@ -49,7 +53,7 @@ export async function assertSpendableAccount(
   const db = handle ?? (await getDb());
   const acc = await db.getFirstAsync<{ type: string }>('SELECT type FROM accounts WHERE id = ?', [accountId]);
   if (acc?.type === 'savings') {
-    throw new Error(
+    throw new TransactionValidationError(
       'Savings accounts can’t be used for income or expenses — transfer to a spendable account first.'
     );
   }
@@ -74,7 +78,7 @@ async function assertSameCurrencyTransfer(
   const from = rows.find((r) => r.id === accountId)?.currency;
   const to = rows.find((r) => r.id === toAccountId)?.currency;
   if (from && to && from !== to) {
-    throw new Error(
+    throw new TransactionValidationError(
       `These accounts use different currencies (${from} and ${to}) — Yume can’t convert between them, so a transfer between them isn’t supported.`
     );
   }
@@ -88,25 +92,25 @@ export async function assertValidTransactionInput(
   input: CreateTransactionInput,
   handle?: AppDb
 ): Promise<void> {
-  assertValidIsoDate(input.date);
+  if (!isIsoDate(input.date)) throw new TransactionValidationError('Pick a valid date');
   if (input.paymentMode != null && !isPaymentMode(input.paymentMode))
-    throw new Error('Choose a valid payment method.');
+    throw new TransactionValidationError('Choose a valid payment method.');
   if (!Number.isFinite(input.amountMinor) || input.amountMinor <= 0) {
-    throw new Error('Amount must be a positive number');
+    throw new TransactionValidationError('Amount must be a positive number');
   }
   if (input.amountMinor > MAX_AMOUNT_MINOR) {
-    throw new Error('That amount is too large');
+    throw new TransactionValidationError('That amount is too large');
   }
   if (!Number.isSafeInteger(input.amountMinor))
-    throw new Error('Amount must be a whole number of minor units');
+    throw new TransactionValidationError('Amount must be a whole number of minor units');
   if (input.type === 'transfer' && !input.toAccountId) {
-    throw new Error('Transfer requires a destination account');
+    throw new TransactionValidationError('Transfer requires a destination account');
   }
   if (input.type === 'transfer' && input.toAccountId === input.accountId) {
-    throw new Error('Cannot transfer to the same account');
+    throw new TransactionValidationError('Cannot transfer to the same account');
   }
   if (input.type !== 'transfer' && !input.categoryId) {
-    throw new Error('Income/expense requires a category');
+    throw new TransactionValidationError('Income/expense requires a category');
   }
   await assertSpendableAccount(input.type, input.accountId, handle);
   await assertSameCurrencyTransfer(input.type, input.accountId, input.toAccountId, handle);
@@ -119,10 +123,11 @@ async function assertRefundTarget(
   categoryId: string | null | undefined,
   handle?: AppDb
 ): Promise<void> {
-  if (type !== 'income') throw new Error('A refund is money coming back in');
+  if (type !== 'income') throw new TransactionValidationError('A refund is money coming back in');
   const db = handle ?? (await getDb());
   const cat = await db.getFirstAsync<{ kind: string }>('SELECT kind FROM categories WHERE id = ?', [
     categoryId ?? '',
   ]);
-  if (cat?.kind !== 'expense') throw new Error('A refund goes back to a spending category');
+  if (cat?.kind !== 'expense')
+    throw new TransactionValidationError('A refund goes back to a spending category');
 }

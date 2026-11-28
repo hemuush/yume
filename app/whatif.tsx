@@ -2,7 +2,7 @@ import { isFixedCategoryName } from '@/lib/fixedCategory';
 import { Appear } from '@/components/Appear';
 import { PurchaseCheck } from '@/features/whatif/PurchaseCheck';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
-import { memo, useCallback, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -35,6 +35,7 @@ import { theme } from '@/constants/theme';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { styles } from '@/features/whatif/whatif.styles';
 import { dayMonth } from '@/lib/dateLabels';
+import { usePrivacy } from '@/theme/PrivacyContext';
 import { daysUntilIsoDate } from '@/lib/date';
 
 const CUT_OPTIONS = [5, 10, 20, 30, 40, 50];
@@ -98,13 +99,13 @@ const CATEGORY_CHIPS = 6;
 export default function WhatIfScreen() {
   const insets = useSafeAreaInsets();
   // The header sits over the page and shrinks as it scrolls.
-  const { collapse, headerHeight, onJsScroll, onJsScrollEnd } = useCollapsingHeader();
+  const { collapse, headerHeight, onJsScroll, onJsScrollEnd } = useCollapsingHeader('what-if');
   // `category` opens What-if with that category already chosen (from its category page).
   const { category: askedCategoryId, cut: askedCut } = useLocalSearchParams<{
     category?: string;
     cut?: string;
   }>();
-  const [categories, setCategories] = useState<CategoryBreakdownItem[]>([]);
+  const [loadedCategories, setCategories] = useState<CategoryBreakdownItem[]>([]);
   const [goals, setGoals] = useState<SavingsGoal[]>([]);
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [goalId, setGoalId] = useState<string | null>(null);
@@ -112,28 +113,28 @@ export default function WhatIfScreen() {
     const cut = Number(askedCut);
     return CUT_OPTIONS.includes(cut) ? cut : DEFAULT_CUT_PCT;
   });
-  // Monthly growth of the account each following goal tracks, by goal id.
-  const [growth, setGrowth] = useState<Record<string, number>>({});
+  const loadSeq = useRef(0);
+  const [growthRevision, setGrowthRevision] = useState(0);
+  const [growth, setGrowth] = useState<{ key: string; monthlyMinor: number | null } | null>(null);
   // Three completed months of income and spending, for the advice.
-  const [cash, setCash] = useState({ incomeMinor: 0, spendMinor: 0 });
+  const { hideAmounts } = usePrivacy();
+  const [cash, setCash] = useState<(ReturnType<typeof usualCash> & { hideAmounts: boolean }) | null>(null);
 
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
+    if (hideAmounts) setCash(null);
     const [avgs, goalList, flow] = await Promise.all([
       getCategoryMonthlyAverages(3),
       listSavingsGoals(),
-      getMonthlyCashFlow(5),
+      getMonthlyCashFlow(5, undefined, hideAmounts),
     ]);
-    setCash(usualCash(flow));
-    const spendable = avgs.filter((c) => c.totalMinor > 0);
+    if (seq !== loadSeq.current) return;
+    setCash({ ...usualCash(flow), hideAmounts });
+    const spendable = avgs.filter((c) => c.totalMinor > 0 && (!hideAmounts || !c.isSensitive));
     const openGoals = goalList.filter(
       (g) => !g.archived && !goalProgress(g.currentAmountMinor, g.targetAmountMinor).done
     );
-    const followed = await Promise.all(
-      openGoals
-        .filter((g) => g.tracksAccount && g.linkedAccountId)
-        .map(async (g) => [g.id, await getAccountMonthlyGrowth(g.linkedAccountId!)] as const)
-    );
-    setGrowth(Object.fromEntries(followed));
+    setGrowthRevision(seq);
     setCategories(spendable);
     setGoals(openGoals);
     // Falls back to the first item when nothing is picked or the picked one left the list (spend went to 0,
@@ -145,9 +146,10 @@ export default function WhatIfScreen() {
       return (spendable.find((c) => !isFixedCategoryName(c.name)) ?? spendable[0])?.categoryId ?? null;
     });
     setGoalId((prev) => (prev && openGoals.some((g) => g.id === prev) ? prev : (openGoals[0]?.id ?? null)));
-  }, [askedCategoryId]);
+  }, [askedCategoryId, hideAmounts]);
   const { loaded, hasData, loadError, reload } = useScreenLoad(load);
 
+  const categories = cash?.hideAmounts === hideAmounts ? loadedCategories : [];
   const selectedCategory = categories.find((c) => c.categoryId === categoryId) ?? null;
   // The biggest few, and whichever one is picked; the rest sit behind "N more".
   const [showAllCategories, setShowAllCategories] = useState(false);
@@ -157,25 +159,46 @@ export default function WhatIfScreen() {
     : bySpend.filter((c, i) => i < CATEGORY_CHIPS || c.categoryId === categoryId);
   const hiddenCount = bySpend.length - shownCategories.length;
   const selectedGoal = goals.find((g) => g.id === goalId) ?? null;
+  const linkedAccountId = !hideAmounts && selectedGoal?.tracksAccount ? selectedGoal.linkedAccountId : null;
+  const growthKey = linkedAccountId ? `${growthRevision}:${linkedAccountId}` : null;
+  const visibleGrowth = growth?.key === growthKey ? growth : null;
+  const [growthRetry, setGrowthRetry] = useState(0);
+  useEffect(() => {
+    if (!linkedAccountId || !growthKey) return;
+    let active = true;
+    void getAccountMonthlyGrowth(linkedAccountId)
+      .then((monthlyMinor) => {
+        if (active) setGrowth({ key: growthKey, monthlyMinor });
+      })
+      .catch(() => {
+        if (active) setGrowth({ key: growthKey, monthlyMinor: null });
+      });
+    return () => {
+      active = false;
+    };
+  }, [linkedAccountId, growthKey, growthRetry]);
   const cut = selectedCategory ? projectedMonthlySpend(selectedCategory.totalMinor, cutPct) : null;
   const pace =
-    selectedGoal && cut
+    !hideAmounts && selectedGoal && cut && (!growthKey || visibleGrowth?.monthlyMinor != null)
       ? projectGoalPace(
           selectedGoal,
           cut.extraMinor,
           undefined,
-          selectedGoal.tracksAccount ? (growth[selectedGoal.id] ?? 0) : undefined
+          selectedGoal.tracksAccount ? (visibleGrowth?.monthlyMinor ?? 0) : undefined
         )
       : null;
 
-  const advice: SavingAdvice[] = savingAdvice(
-    {
-      ...cash,
-      categories: categories.map((c) => ({ name: c.name, monthlyMinor: c.totalMinor })),
-      openGoals: goals.length,
-    },
-    formatMoney
-  );
+  const advice: SavingAdvice[] =
+    cash?.hideAmounts === hideAmounts
+      ? savingAdvice(
+          {
+            ...cash,
+            categories: categories.map((c) => ({ name: c.name, monthlyMinor: c.totalMinor })),
+            openGoals: goals.length,
+          },
+          formatMoney
+        )
+      : [];
 
   const reset = () => setCutPct(DEFAULT_CUT_PCT);
 
@@ -335,6 +358,19 @@ export default function WhatIfScreen() {
                           ))}
                         </View>
 
+                        {growthKey && !visibleGrowth && (
+                          <Text style={styles.neutralText}>Calculating this goal’s pace…</Text>
+                        )}
+                        {visibleGrowth?.monthlyMinor === null && (
+                          <PrimaryButton
+                            title="Retry goal pace"
+                            variant="secondary"
+                            onPress={() => {
+                              setGrowth(null);
+                              setGrowthRetry((n) => n + 1);
+                            }}
+                          />
+                        )}
                         {pace && !pace.alreadyDone && (
                           <View style={styles.paceRow}>
                             <View>

@@ -38,7 +38,7 @@ const Settings = memo(SettingsSection);
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   // The header sits over the page and shrinks as it scrolls; the amount pad's scroll tracking feeds it.
-  const { collapse, headerHeight, onJsScroll, onJsScrollEnd } = useCollapsingHeader();
+  const { collapse, headerHeight, onJsScroll, onJsScrollEnd } = useCollapsingHeader('profile');
   const [name, setName] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [savingName, setSavingName] = useState(false);
@@ -141,9 +141,7 @@ export default function ProfileScreen() {
 
                 <ProfileTabs value={tab} onChange={setTab} />
 
-                <SolidFade key={tab} rise={10}>
-                  {tab === 'you' ? <You /> : <Settings />}
-                </SolidFade>
+                <SolidFade key={tab}>{tab === 'you' ? <You /> : <Settings />}</SolidFade>
               </>
             </KeyboardAwareScrollView>
             <SkyHeader

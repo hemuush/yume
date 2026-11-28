@@ -9,7 +9,7 @@ jest.mock('@/db/client', () => ({ getDb: async () => mockTestDb }));
 jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => {} }));
 
 // In-memory files: name → contents. `mockFs.failWrite` / `failMove` simulate a full disk.
-const mockFs = { files: new Map<string, string>(), failWrite: false, failMove: false };
+const mockFs = { files: new Map<string, string>(), failWrite: false, failMove: false, unreadable: '' };
 jest.mock('expo-file-system', () => {
   class File {
     name: string;
@@ -28,6 +28,7 @@ jest.mock('expo-file-system', () => {
       mockFs.files.set(this.name, content);
     }
     async text() {
+      if (this.name === mockFs.unreadable) throw new Error('Recovery copy is temporarily unreadable');
       const v = mockFs.files.get(this.name);
       if (v == null) throw new Error('missing');
       return v;
@@ -85,6 +86,7 @@ describe('restore safety copy', () => {
   beforeEach(() => {
     mockFs.failWrite = false;
     mockFs.failMove = false;
+    mockFs.unreadable = '';
   });
 
   it('has no safety copy before any restore', async () => {
@@ -180,5 +182,99 @@ describe('restore safety copy', () => {
     mockFs.files.set('yume-safety-copy.json', '{not json');
     expect(await getSafetyCopyInfo()).toBeNull();
     await expect(undoLastRestore()).rejects.toThrow('no earlier data');
+  });
+
+  it('keeps a committed pending copy when its file is temporarily unreadable', async () => {
+    const before = await notes();
+    mockFs.failMove = true;
+    await restoreKeepingSafetyCopy(otherPhone);
+    mockFs.unreadable = 'yume-safety-copy.pending.json';
+    await expect(restoreKeepingSafetyCopy(otherPhone)).rejects.toBeInstanceOf(SafetyCopyError);
+    expect(await notes()).toEqual(['Old lunch']);
+    const pending = mockFs.files.get('yume-safety-copy.pending.json');
+    const replacement = {
+      ...otherPhone,
+      tables: {
+        ...otherPhone.tables,
+        transactions: otherPhone.tables.transactions.map((row) => ({ ...row, note: 'Restored anyway' })),
+      },
+    };
+    await expect(restoreKeepingSafetyCopy(replacement, { withoutCopy: true })).resolves.toMatchObject({
+      undoAvailable: false,
+    });
+    expect(await notes()).toEqual(['Restored anyway']);
+    expect(mockFs.files.get('yume-safety-copy.pending.json')).toBe(pending);
+    mockFs.unreadable = '';
+    await undoLastRestore();
+    expect(await notes()).toEqual(before);
+  });
+
+  it('withholds an older promoted copy from the preview and Undo when the committed copy is unreadable', async () => {
+    await restoreKeepingSafetyCopy(otherPhone);
+    expect(mockFs.files.has('yume-safety-copy.json')).toBe(true);
+    mockFs.failMove = true;
+    await restoreKeepingSafetyCopy(otherPhone);
+    mockFs.unreadable = 'yume-safety-copy.pending.json';
+
+    await expect(getSafetyCopyInfo()).rejects.toThrow('temporarily unreadable');
+    await expect(undoLastRestore()).rejects.toThrow('temporarily unreadable');
+    expect(await notes()).toEqual(['Old lunch']);
+  });
+
+  it('commits a restore and keeps Undo available without toggling foreign key enforcement', async () => {
+    const before = await notes();
+    const exec = mockTestDb.execAsync.bind(mockTestDb);
+    const restorePragma = jest.spyOn(mockTestDb, 'execAsync').mockImplementation(async (sql) => {
+      if (sql === 'PRAGMA foreign_keys = ON;') throw new Error('Post-commit database operation failed');
+      return exec(sql);
+    });
+    try {
+      await expect(restoreKeepingSafetyCopy(otherPhone)).resolves.toMatchObject({ undoAvailable: true });
+      expect(await mockTestDb.getFirstAsync('PRAGMA foreign_keys')).toEqual({ foreign_keys: 1 });
+      expect(await mockTestDb.getFirstAsync('PRAGMA defer_foreign_keys')).toEqual({ defer_foreign_keys: 0 });
+      await undoLastRestore();
+      expect(await notes()).toEqual(before);
+    } finally {
+      restorePragma.mockRestore();
+    }
+  });
+
+  it('puts back a legacy cross-currency ledger through Undo while rejecting it as an import', async () => {
+    const from = otherPhone.tables.accounts[0].id;
+    const to = (await createAccount({ type: 'cash', name: 'Legacy USD cash', currency: 'USD' })).id;
+    await mockTestDb.runAsync(
+      "INSERT INTO transactions (id, type, account_id, to_account_id, amount_minor, date) VALUES ('legacy-transfer', 'transfer', ?, ?, 5500, '2026-09-12')",
+      [from, to]
+    );
+    const legacy = await buildBackupSnapshot();
+    await expect(restoreKeepingSafetyCopy(legacy)).rejects.toThrow(/different currencies/);
+    await expect(restoreKeepingSafetyCopy(otherPhone)).resolves.toMatchObject({ undoAvailable: true });
+    expect((await listTransactions()).some((entry) => entry.id === 'legacy-transfer')).toBe(false);
+    await undoLastRestore();
+    expect((await listTransactions()).find((entry) => entry.id === 'legacy-transfer')).toMatchObject({
+      accountId: from,
+      toAccountId: to,
+      amountMinor: 5500,
+    });
+  });
+
+  it('uses the committed alternate slot even when the leftover first slot is unreadable', async () => {
+    const firstSlot = 'yume-safety-copy.pending.json';
+    mockFs.failMove = true;
+    await restoreKeepingSafetyCopy(otherPhone);
+    const leftover = mockFs.files.get(firstSlot)!;
+    const replacement = {
+      ...otherPhone,
+      tables: {
+        ...otherPhone.tables,
+        transactions: otherPhone.tables.transactions.map((row) => ({ ...row, note: 'New ledger' })),
+      },
+    };
+    await restoreKeepingSafetyCopy(replacement);
+    mockFs.files.set(firstSlot, leftover);
+    mockFs.unreadable = firstSlot;
+    expect(await getSafetyCopyInfo()).toMatchObject({ transactions: 1 });
+    await undoLastRestore();
+    expect(await notes()).toEqual(['Old lunch']);
   });
 });

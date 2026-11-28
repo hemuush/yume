@@ -1,7 +1,7 @@
 import { found } from './found';
 import { RecurringRuleRow } from './rows';
 import { getDb } from './client';
-import { assertActiveRuleAccounts } from './transactionRules';
+import { assertActiveRuleAccounts, TransactionValidationError } from './transactionRules';
 import { newId } from '@/lib/id';
 import {
   assertValidTransactionInput,
@@ -375,8 +375,18 @@ async function runDueRecurringRulesOnce(referenceDate: string): Promise<number> 
             await tx.runAsync('UPDATE recurring_rules SET active = 0 WHERE id = ?', [rule.id]);
             return;
           }
-          await assertValidTransactionInput(input, tx);
-          await assertActiveRuleAccounts(tx, input);
+          try {
+            await assertValidTransactionInput(input, tx);
+            await assertActiveRuleAccounts(tx, input);
+          } catch (error) {
+            if (!(error instanceof TransactionValidationError)) throw error;
+            await tx.runAsync('UPDATE recurring_rules SET active = 0 WHERE id = ?', [rule.id]);
+            console.error(
+              `Recurring rule ${rule.id} was disabled because its configuration is invalid:`,
+              error
+            );
+            return;
+          }
           await insertTransactionRow(tx, input);
           await tx.runAsync(
             'UPDATE recurring_rules SET next_run_date = ?, active = ?, next_amount_minor = NULL, scheduled_date = NULL WHERE id = ?',
@@ -394,18 +404,7 @@ async function runDueRecurringRulesOnce(referenceDate: string): Promise<number> 
         if (expired) break;
       }
     } catch (err) {
-      // One rule's failure (e.g. its category was deleted) must not stop the rest of the batch or spin
-      // re-attempting the same occurrence: deactivate it and move on.
-      console.error(`Recurring rule ${rule.id} failed; deactivating it if unchanged:`, err);
-      await db.withTransactionAsync(async (tx) => {
-        const current = await tx.getFirstAsync<RecurringRuleRow>(
-          'SELECT * FROM recurring_rules WHERE id = ?',
-          [rule.id]
-        );
-        if (current && current.active && sameRuleInputs(current, row)) {
-          await tx.runAsync('UPDATE recurring_rules SET active = 0 WHERE id = ?', [rule.id]);
-        }
-      });
+      console.error(`Could not post recurring rule ${rule.id}; it will retry on the next run:`, err);
     }
     // Never throws: the entries are committed whatever the check does.
     if (lastPosted) await checkOverspendForNewTransaction(lastPosted);

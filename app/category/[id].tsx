@@ -58,7 +58,7 @@ const monthLong = (key: string) => longMonthYear(`${key}-01`);
 export default function CategoryScreen() {
   const insets = useSafeAreaInsets();
   // The header sits over the page and shrinks as it scrolls.
-  const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader();
+  const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('category-detail');
   // Budgets and this page link to each other: go back to Budgets when it's
   // already open below, rather than stacking another copy.
   const returnOrPush = useReturnOrPush();

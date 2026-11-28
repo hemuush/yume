@@ -1,11 +1,12 @@
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
-import { Text } from 'react-native';
+import { AppState, Text, type AppStateStatus } from 'react-native';
 import type { ReactNode } from 'react';
 import RootLayout from '../../app/_layout';
 import { getAppearance, getHideSensitiveAmounts } from '@/db/settings';
 import { preventScreenCaptureAsync } from 'expo-screen-capture';
 import { router } from 'expo-router';
 import type { NotificationRoute } from '@/lib/notifications';
+import { runAppMaintenance } from '@/lib/runAppMaintenance';
 
 let mockLockEnabled = false;
 let mockNotificationListener: ((route: NotificationRoute) => void) | null = null;
@@ -13,7 +14,16 @@ let mockNotificationListener: ((route: NotificationRoute) => void) | null = null
 jest.mock('expo-font', () => ({ useFonts: () => [true, null] }));
 jest.mock('expo-router', () => ({
   Stack: Object.assign(
-    () => require('react').createElement(require('react-native').Text, null, 'Financial screens'),
+    () => {
+      const React = require('react');
+      const { HomeStartupContext } = require('@/lib/HomeStartupContext');
+      const { markHomeReady } = React.useContext(HomeStartupContext);
+      return React.createElement(
+        require('react-native').Text,
+        { onPress: markHomeReady },
+        'Financial screens'
+      );
+    },
     { Screen: () => null }
   ),
   useRootNavigationState: () => ({ key: 'ready' }),
@@ -41,7 +51,8 @@ jest.mock('@/db/settings', () => ({
   setAppearance: jest.fn(async () => {}),
 }));
 jest.mock('@/db/ledger', () => ({ listAccounts: jest.fn(), listTransactions: jest.fn() }));
-jest.mock('@/lib/runAppMaintenance', () => ({ runAppMaintenance: async () => {} }));
+jest.mock('@/lib/runAppMaintenance', () => ({ runAppMaintenance: jest.fn(async () => {}) }));
+jest.mock('@/lib/runWhenIdle', () => ({ runWhenIdle: (task: () => void) => setTimeout(task, 0) }));
 jest.mock('@/lib/notifications', () => ({
   askNotificationPermissionOnce: async () => false,
   ensureAndroidChannel: async () => {},
@@ -55,6 +66,7 @@ jest.mock('@/lib/notifications', () => ({
   },
 }));
 jest.mock('@/widgets/notifyWidgets', () => ({ refreshAllWidgets: jest.fn() }));
+jest.mock('@/lib/appIcon', () => ({ restoreDefaultAppIcon: async () => {} }));
 jest.mock('@/components/ErrorBoundary', () => ({ ErrorBoundary: ({ children }: any) => children }));
 jest.mock('@/theme/AccentContext', () => ({
   AccentProvider: ({ children }: { children: ReactNode }) => children,
@@ -85,8 +97,19 @@ beforeEach(() => {
 afterEach(() => {
   act(() => tree?.unmount());
   jest.clearAllMocks();
+  jest.restoreAllMocks();
   jest.useRealTimers();
 });
+
+function mockAppState() {
+  const listeners = new Set<(next: AppStateStatus) => void>();
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, listener) => {
+    const callback = listener as (next: AppStateStatus) => void;
+    listeners.add(callback);
+    return { remove: () => void listeners.delete(callback) };
+  });
+  return (next: AppStateStatus) => listeners.forEach((listener) => listener(next));
+}
 
 it('does not mount financial screens until the saved privacy preference is loaded', async () => {
   let finish!: (hidden: boolean) => void;
@@ -103,6 +126,49 @@ it('does not mount financial screens until the saved privacy preference is loade
     finish(true);
   });
   expect(shown()).toContain('Financial screens');
+});
+
+it('starts maintenance once Home is ready without waiting for the fallback timer', async () => {
+  jest.useFakeTimers();
+  const emit = mockAppState();
+  jest.mocked(getHideSensitiveAmounts).mockResolvedValue(false);
+  await act(async () => {
+    tree = create(<RootLayout />);
+  });
+  act(() => {
+    emit('active');
+    jest.advanceTimersByTime(1000);
+  });
+  expect(runAppMaintenance).not.toHaveBeenCalled();
+  act(() => tree.root.findByType(Text).props.onPress());
+  act(() => jest.advanceTimersByTime(1));
+  expect(runAppMaintenance).toHaveBeenCalledTimes(1);
+  act(() => jest.advanceTimersByTime(6000));
+  expect(runAppMaintenance).toHaveBeenCalledTimes(1);
+  act(() => {
+    emit('background');
+    emit('active');
+    jest.advanceTimersByTime(1);
+  });
+  expect(runAppMaintenance).toHaveBeenCalledTimes(2);
+});
+
+it('relocks after a long absence even if startup maintenance is still pending', async () => {
+  jest.useFakeTimers();
+  const emit = mockAppState();
+  mockLockEnabled = true;
+  jest.mocked(getHideSensitiveAmounts).mockResolvedValue(false);
+  await act(async () => {
+    tree = create(<RootLayout />);
+  });
+  expect(shown()).toContain('Financial screens');
+  act(() => {
+    emit('background');
+    jest.setSystemTime(Date.now() + 61_000);
+    emit('active');
+  });
+  expect(shown()).not.toContain('Financial screens');
+  expect(runAppMaintenance).not.toHaveBeenCalled();
 });
 
 it('still opens when the saved colour mode cannot be read (it only changes how the app looks)', async () => {

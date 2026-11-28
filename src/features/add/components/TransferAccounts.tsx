@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { ModalSheet } from '@/components/ModalSheet';
+import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
@@ -38,7 +39,6 @@ export function TransferAccounts({
   return (
     <View style={styles.transfer}>
       <TransferCard label="From" account={from} onPress={() => setPicking('from')} />
-      <TransferCard label="To" account={to} onPress={() => setPicking('to')} />
       {canSwap && (
         <Pressable
           onPress={() => {
@@ -46,14 +46,15 @@ export function TransferAccounts({
             onPickFrom(toId!);
             onPickTo(fromId!);
           }}
-          hitSlop={8}
           style={withPressed(styles.swapBtn)}
           accessibilityRole="button"
           accessibilityLabel="Swap From and To"
         >
-          <Feather name="repeat" size={15} color={theme.colors.onInk} />
+          <Feather name="repeat" size={15} color={theme.colors.ink} />
+          <Text style={styles.swapText}>Swap</Text>
         </Pressable>
       )}
+      <TransferCard label="To" account={to} onPress={() => setPicking('to')} />
       <ModalSheet
         size="compact"
         visible={picking !== null}

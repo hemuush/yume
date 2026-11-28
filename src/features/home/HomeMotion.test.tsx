@@ -134,7 +134,6 @@ it('cancels press feedback on reduced-motion changes and unmount', () => {
   }
   const anim = { start: jest.fn(), stop: jest.fn(), reset: jest.fn() };
   const timing = jest.spyOn(Animated, 'timing').mockReturnValue(anim);
-  const spring = jest.spyOn(Animated, 'spring').mockReturnValue(anim);
   const r = render(<Button />);
   const scale = feedback.animatedStyle.transform[0].scale;
   const stop = jest.spyOn(scale, 'stopAnimation');
@@ -143,22 +142,23 @@ it('cancels press feedback on reduced-motion changes and unmount', () => {
     feedback.onPressOut();
   });
   expect(stop).toHaveBeenCalledTimes(2);
-  // Sinks fast (never past 95%), then springs back.
+  // Shrinks to 95%, then eases straight back to full size.
   expect(timing).toHaveBeenCalledWith(
     scale,
     expect.objectContaining({ toValue: 0.95, duration: 90, useNativeDriver: true })
   );
-  expect(spring).toHaveBeenCalledWith(scale, expect.objectContaining({ toValue: 1, useNativeDriver: true }));
+  expect(timing).toHaveBeenLastCalledWith(
+    scale,
+    expect.objectContaining({ toValue: 1, duration: 120, useNativeDriver: true })
+  );
   mockReduce = true;
   act(() => r.update(<Button />));
   timing.mockClear();
-  spring.mockClear();
   act(() => {
     feedback.onPressIn();
     feedback.onPressOut();
   });
   expect(timing).not.toHaveBeenCalled();
-  expect(spring).not.toHaveBeenCalled();
   stop.mockClear();
   act(() => r.unmount());
   roots = roots.filter((root) => root !== r);

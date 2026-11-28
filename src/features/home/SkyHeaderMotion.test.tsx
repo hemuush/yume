@@ -24,6 +24,23 @@ jest.mock('@/features/home/SkyBackdrop', () => ({ SkyBackdrop: () => null }));
 
 import { SkyHeader } from './SkyHeader';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
+import { renderHook } from '@/test-support/renderHook';
+
+it('starts each screen with its own last measured header height', () => {
+  const activity = renderHook(() => useCollapsingHeader('test-activity'));
+  act(() => activity.result.current.collapse.onMeasure(168, 110));
+  activity.unmount();
+
+  const profile = renderHook(() => useCollapsingHeader('test-profile'));
+  expect(profile.result.current.headerHeight).toBe(58);
+  act(() => profile.result.current.collapse.onMeasure(90, 32));
+  profile.unmount();
+
+  const returned = renderHook(() => useCollapsingHeader('test-activity'));
+  expect(returned.result.current.headerHeight).toBe(168);
+  expect(returned.result.current.collapsedHeight).toBe(58);
+  returned.unmount();
+});
 
 it('keeps invisible period controls out of touch/focus and avoids compact-chip flicker', () => {
   const scrollY = { value: 0 };
@@ -78,7 +95,7 @@ it.each([false, true])(
     mockScroll.mockClear();
     let header!: ReturnType<typeof useCollapsingHeader>;
     function Harness() {
-      header = useCollapsingHeader();
+      header = useCollapsingHeader('test-scroll');
       header.collapse.distance.value = 100;
       return null;
     }

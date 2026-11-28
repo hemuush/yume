@@ -84,6 +84,65 @@ export interface PlanInput {
   today: string;
 }
 
+export function buildPlanInsights(
+  {
+    hideAmounts,
+    averages,
+    dailyGoal,
+    streak,
+  }: Pick<PlanInput, 'hideAmounts' | 'averages' | 'dailyGoal' | 'streak'>,
+  categoriesById: ReadonlyMap<string, Category>
+): Pick<PlanData, 'whatIf' | 'habit' | 'dailyGoalMinor'> {
+  // Suggest a cut only for a category the user can control.
+  const top = averages.find(
+    (c) =>
+      c.totalMinor > 0 &&
+      !(hideAmounts && c.isSensitive) &&
+      !categoriesById.get(c.categoryId)?.isSystem &&
+      !isFixedCategoryName(c.name)
+  );
+  return {
+    whatIf: top
+      ? { categoryId: top.categoryId, categoryName: top.name, avgMonthlyMinor: top.totalMinor }
+      : null,
+    habit: streak ? buildHabitState(streak) : null,
+    dailyGoalMinor: dailyGoal,
+  };
+}
+
+export function buildPlanCollections({
+  budgets,
+  goals,
+  people,
+}: Pick<PlanInput, 'budgets' | 'goals' | 'people'>) {
+  return {
+    budgetDetails: budgets,
+    personDetails: people,
+    budgets: buildBudgetsSummary(
+      budgets.map((b) => ({
+        id: b.budget.id,
+        categoryName: categorySentence(b.categoryName, b.parentName),
+        categoryIcon: b.categoryIcon,
+        categoryColor: b.categoryColor,
+        spentMinor: b.spentMinor,
+        effectiveLimitMinor: b.effectiveLimitMinor,
+        categoryId: b.budget.categoryId,
+        parentCategoryId: b.parentCategoryId,
+        remainingMinor: b.remainingMinor,
+        percentUsed: b.percentUsed,
+        overBudget: b.overBudget,
+      }))
+    ),
+    people: buildPeopleState(people),
+    topPeople: [...people]
+      .filter((p) => p.balanceMinor !== 0)
+      .sort((a, b) => Math.abs(b.balanceMinor) - Math.abs(a.balanceMinor))
+      .slice(0, PEOPLE_SHOWN)
+      .map((p) => ({ id: p.id, name: p.name, balanceMinor: p.balanceMinor })),
+    goals,
+  };
+}
+
 /**
  * The Plan page's figures from what was read: the next 30 days' payments and runway, budgets, loans, people, goals and
  * the habit. Pure: the same input gives the same page.
@@ -182,26 +241,13 @@ export function buildPlanData(input: PlanInput): PlanData {
     return runwayIds.has(r.accountId) ? [toRuleInput(r)] : [];
   });
   const runwayItems = buildDueItems(loansSummary.rows, runwayRules, cardCycles, until, loanPayments);
-  // The top-spend category (sorted biggest first) a cut could apply to: not a built-in like Loan EMI, which the
-  // app files automatically, nor rent, insurance or a subscription — "spend 10% less on your rent" isn't a real
-  // choice. The same fixed list Reports counts as "already spoken for".
-  const top = averages.find(
-    (c) =>
-      c.totalMinor > 0 &&
-      !(hideAmounts && c.isSensitive) &&
-      !categoriesById.get(c.categoryId)?.isSystem &&
-      !isFixedCategoryName(c.name)
-  );
-
   return {
     investments: buildPortfolio(accounts, currency, today),
     hideAmounts,
     currency,
     accounts,
     categories,
-    budgetDetails: budgets,
     loanDetails: loans,
-    personDetails: people,
     ruleDetails: visibleRules,
     loans: loansSummary,
     dueSoon: buildDueSoon(dueItems, today, PLAN_DAYS),
@@ -215,33 +261,8 @@ export function buildPlanData(input: PlanInput): PlanData {
     ),
     today,
     savingsAccounts: accounts.filter((a) => a.type === 'savings' && !a.archived),
-    budgets: buildBudgetsSummary(
-      budgets.map((b) => ({
-        id: b.budget.id,
-        categoryName: categorySentence(b.categoryName, b.parentName),
-        categoryIcon: b.categoryIcon,
-        categoryColor: b.categoryColor,
-        spentMinor: b.spentMinor,
-        effectiveLimitMinor: b.effectiveLimitMinor,
-        categoryId: b.budget.categoryId,
-        parentCategoryId: b.parentCategoryId,
-        remainingMinor: b.remainingMinor,
-        percentUsed: b.percentUsed,
-        overBudget: b.overBudget,
-      }))
-    ),
-    people: buildPeopleState(people),
-    topPeople: [...people]
-      .filter((p) => p.balanceMinor !== 0)
-      .sort((a, b) => Math.abs(b.balanceMinor) - Math.abs(a.balanceMinor))
-      .slice(0, PEOPLE_SHOWN)
-      .map((p) => ({ id: p.id, name: p.name, balanceMinor: p.balanceMinor })),
-    goals,
-    whatIf: top
-      ? { categoryId: top.categoryId, categoryName: top.name, avgMonthlyMinor: top.totalMinor }
-      : null,
-    habit: streak ? buildHabitState(streak) : null,
-    dailyGoalMinor: dailyGoal,
+    ...buildPlanCollections({ budgets, goals, people }),
+    ...buildPlanInsights({ hideAmounts, averages, dailyGoal, streak }, categoriesById),
   };
 }
 

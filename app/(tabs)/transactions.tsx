@@ -134,7 +134,7 @@ export default function TransactionsScreen() {
     anchor.getFullYear() === todayDate.getFullYear() && anchor.getMonth() === todayDate.getMonth();
   // The header sits over the list and shrinks as it scrolls.
   const { collapse, headerHeight, collapsedHeight, scrollHandler, scrollRef } =
-    useCollapsingHeader<FlatListInstance>();
+    useCollapsingHeader<FlatListInstance>('activity');
   useTabScrollToTop(scrollRef);
   const clearFilters = useCallback(() => {
     setFilterType('all');
@@ -619,9 +619,8 @@ export default function TransactionsScreen() {
             <TransactionsSkeleton />
           </View>
         ) : (
-          // Arrives under a solid cover and rises into place: never a see-through fade, which on Android showed each
-          // card's own shadow through it as a grey frame.
-          <SolidFade style={styles.listFill} rise={10}>
+          // The first load clears a light cover while keeping the list in place.
+          <SolidFade style={styles.listFill}>
             <ReanimatedAnimated.FlatList
               // Turns the page with the period (useListTurn).
               style={listTurn.listStyle}

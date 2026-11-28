@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { Animated, Easing, NativeScrollEvent, NativeSyntheticEvent, PanResponder } from 'react-native';
+import { DURATIONS, EASE_OUT } from '@/lib/motionTimings';
+import { useReduceMotion } from './useReduceMotion';
 
 /** Dragged this far (dp) or flung this fast (dp/ms) downward, a sheet lets go. */
 const CLOSE_DISTANCE = 90;
@@ -19,65 +21,96 @@ export function shouldCloseOnRelease(dy: number, vy: number): boolean {
  * its translateY and call `onScroll` from any scroll view inside. A mostly-vertical downward drag is taken (before the
  * scroll view or a button can have it) only while that content is at its top, so scrolling a long sheet back up still
  * works and taps are left alone. The sheet follows the finger, and on release either slides out and closes or settles
- * back. `resetKey` puts the sheet back in place when it opens again.
+ * back. Reopening puts the sheet back in place before it is drawn.
  */
 export function useSwipeToClose({
   enabled,
   onClose,
-  resetKey,
+  visible,
 }: {
   enabled: boolean;
   onClose: () => void;
-  resetKey?: unknown;
+  visible: boolean;
 }) {
   const [drag] = useState(() => new Animated.Value(0));
-  const latest = useRef({ enabled, onClose });
+  const reduce = useReduceMotion();
+  const latest = useRef({ enabled, onClose, reduce });
   const scrollY = useRef(0);
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      if (settle.current) clearTimeout(settle.current);
-    },
-    []
-  );
-  useEffect(() => {
-    latest.current = { enabled, onClose };
-  });
+  const dismissal = useRef(0);
+  const invalidateDismissal = useCallback(() => {
+    dismissal.current++;
+  }, []);
+  useLayoutEffect(() => {
+    latest.current = { enabled, onClose, reduce };
+  }, [enabled, onClose, reduce]);
 
-  useEffect(() => {
-    drag.setValue(0);
-  }, [drag, resetKey]);
+  useLayoutEffect(() => {
+    if (visible) drag.setValue(0);
+    return () => {
+      invalidateDismissal();
+      drag.stopAnimation();
+      if (settle.current != null) clearTimeout(settle.current);
+    };
+  }, [drag, invalidateDismissal, visible]);
 
   // The ref is only read in the handlers, later, on touch: the safe "latest ref" pattern.
   // eslint-disable-next-line react-hooks/refs
-  const [responder] = useState(() =>
-    PanResponder.create({
+  const [responder] = useState(() => {
+    const clearSettle = () => {
+      if (settle.current != null) clearTimeout(settle.current);
+      settle.current = null;
+    };
+    const restorePosition = () => {
+      clearSettle();
+      if (latest.current.reduce) drag.setValue(0);
+      else
+        Animated.timing(drag, {
+          toValue: 0,
+          duration: DURATIONS.quick,
+          easing: EASE_OUT,
+          useNativeDriver: true,
+        }).start();
+    };
+    const close = () => {
+      if (!latest.current.enabled) {
+        restorePosition();
+        return;
+      }
+      // A parent can refuse dismissal while a save starts. Return to rest if it keeps the sheet open.
+      settle.current = setTimeout(restorePosition, DURATIONS.standard + 50);
+      latest.current.onClose();
+    };
+    return PanResponder.create({
       // Capture, so it wins over the scroll view and buttons inside; only when the content is at its top.
       onMoveShouldSetPanResponderCapture: (_, g) =>
         claimsSwipe(latest.current.enabled, scrollY.current, g.dx, g.dy),
+      onPanResponderGrant: () => {
+        invalidateDismissal();
+        clearSettle();
+        drag.stopAnimation();
+      },
       onPanResponderMove: (_, g) => drag.setValue(Math.max(0, g.dy)),
       onPanResponderRelease: (_, g) => {
-        if (shouldCloseOnRelease(g.dy, g.vy)) {
+        if (!shouldCloseOnRelease(g.dy, g.vy) || !latest.current.enabled) {
+          restorePosition();
+        } else if (latest.current.reduce) {
+          close();
+        } else {
+          const release = ++dismissal.current;
           Animated.timing(drag, {
             toValue: 700,
-            duration: 180,
+            duration: DURATIONS.quick,
             easing: Easing.in(Easing.cubic),
             useNativeDriver: true,
-          }).start(() => {
-            latest.current.onClose();
-            // A close that was refused (a save began mid-drag) leaves the sheet where it was thrown: bring it back.
-            // A closed sheet is gone by then, and unmounting cancels this.
-            settle.current = setTimeout(() => {
-              Animated.spring(drag, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start();
-            }, 600);
+          }).start(({ finished }) => {
+            if (finished && release === dismissal.current) close();
           });
-        } else {
-          Animated.spring(drag, { toValue: 0, useNativeDriver: true, bounciness: 0 }).start();
         }
       },
-      onPanResponderTerminate: () => Animated.spring(drag, { toValue: 0, useNativeDriver: true }).start(),
-    })
-  );
+      onPanResponderTerminate: restorePosition,
+    });
+  });
 
   return {
     drag,

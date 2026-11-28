@@ -12,6 +12,7 @@ import {
 import { toLocalIsoDate } from '@/lib/date';
 import { errorMessage } from '@/lib/errorMessage';
 import { windowRange, type ReportWindow } from '@/lib/period';
+import type { ReportTab } from './ReportControls';
 
 /** How many single expenses "Biggest spends" lists. */
 export const BIGGEST_COUNT = 5;
@@ -30,6 +31,7 @@ export function useReportDetails({
   cursorKey,
   hideAmounts,
   ready,
+  tab,
   version,
   flow,
   group,
@@ -41,6 +43,7 @@ export function useReportDetails({
   hideAmounts: boolean;
   /** The period's own data has landed. */
   ready: boolean;
+  tab: ReportTab;
   /** Counts the loads that landed. */
   version: number;
   flow: 'expense' | 'income';
@@ -50,6 +53,8 @@ export function useReportDetails({
 }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [retries, setRetries] = useState(0);
+  const overviewReady = ready && tab === 'days';
+  const breakdownReady = ready && tab === 'cats';
   const setError = useCallback((key: string, message: string | null) => {
     setErrors((old) => {
       const next = { ...old };
@@ -64,13 +69,13 @@ export function useReportDetails({
   }, []);
   useEffect(() => {
     setErrors({});
-  }, [cursorKey, hideAmounts, catFilter, selectedCat, flow, group]);
+  }, [cursorKey, hideAmounts, catFilter, selectedCat, flow, group, tab]);
 
   // The filtered heatmap's days, reloaded with each fresh load of the period.
   const [filtered, setFiltered] = useState<{ id: string; daily: DailyExpensePoint[] } | null>(null);
   const clearFiltered = useCallback(() => setFiltered(null), []);
   useEffect(() => {
-    if (catFilter == null || !ready) return;
+    if (catFilter == null || !overviewReady) return;
     let live = true;
     setFiltered(null);
     getDailyExpenseTotals(windowRange(cursor), hideAmounts, catFilter)
@@ -81,12 +86,12 @@ export function useReportDetails({
     return () => {
       live = false;
     };
-  }, [catFilter, cursor, hideAmounts, ready, version, retries, setError]);
+  }, [catFilter, cursor, hideAmounts, overviewReady, version, retries, setError]);
 
   // The picked category's subcategories.
   const [split, setSplit] = useState<{ id: string; items: CategoryBreakdownItem[] } | null>(null);
   useEffect(() => {
-    if (selectedCat == null || !ready) return;
+    if (selectedCat == null || !breakdownReady) return;
     let live = true;
     setSplit(null);
     getSubcategoryBreakdown(selectedCat, windowRange(cursor), flow)
@@ -97,13 +102,13 @@ export function useReportDetails({
     return () => {
       live = false;
     };
-  }, [selectedCat, cursor, flow, ready, version, retries, setError]);
+  }, [selectedCat, cursor, flow, breakdownReady, version, retries, setError]);
 
   // Where the period's spending (or income) went, by account.
   const [accounts, setAccounts] = useState<{ key: string; items: AccountBreakdownItem[] } | null>(null);
   const accountsKey = `${cursorKey}|${flow}|${hideAmounts}`;
   useEffect(() => {
-    if (group !== 'account' || !ready) return;
+    if (group !== 'account' || !breakdownReady) return;
     let live = true;
     setAccounts(null);
     getAccountBreakdown(windowRange(cursor), flow, hideAmounts)
@@ -114,13 +119,13 @@ export function useReportDetails({
     return () => {
       live = false;
     };
-  }, [group, cursor, flow, hideAmounts, accountsKey, ready, version, retries, setError]);
+  }, [group, cursor, flow, hideAmounts, accountsKey, breakdownReady, version, retries, setError]);
 
   // The period's biggest single expenses, up to today (entries logged ahead aren't spent yet).
   const [largest, setLargest] = useState<{ key: string; items: LargestExpense[] } | null>(null);
   const largestKey = `${cursorKey}|${hideAmounts}|${catFilter ?? ''}`;
   useEffect(() => {
-    if (!ready) return;
+    if (!overviewReady) return;
     let live = true;
     setLargest(null);
     const r = windowRange(cursor);
@@ -138,7 +143,7 @@ export function useReportDetails({
     return () => {
       live = false;
     };
-  }, [cursor, hideAmounts, catFilter, largestKey, ready, version, retries, setError]);
+  }, [cursor, hideAmounts, catFilter, largestKey, overviewReady, version, retries, setError]);
 
   return {
     errors,

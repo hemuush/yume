@@ -38,7 +38,7 @@ type Format = 'pdf' | 'excel';
  */
 export default function ExportScreen() {
   const insets = useSafeAreaInsets();
-  const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader();
+  const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('export');
   const { accent, secondary, dot } = useAccent();
   const { lockEnabled } = useAppLock();
   const [months, setMonths] = useState<EntryMonth[]>([]);

@@ -1,12 +1,11 @@
 import { pullRefreshColors } from '@/components/pullRefreshColors';
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet, RefreshControl } from 'react-native';
 import Animated, { useSharedValue, useAnimatedScrollHandler } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { Appear } from '@/components/Appear';
 import { SolidFade } from '@/components/SolidFade';
-import { DURATIONS } from '@/lib/motionTimings';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Section } from '@/components/Section';
 import { Text } from '@/components/Text';
@@ -14,6 +13,7 @@ import { SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import { homeRowEntering, hasPlayedHomeOpening, markHomeOpeningPlayed, ROW_LAYOUT } from '@/lib/animation';
 import { categorySentence } from '@/lib/categoryLabel';
+import { HomeStartupContext } from '@/lib/HomeStartupContext';
 import { toLocalIsoDate } from '@/lib/date';
 import { investmentIdsOf } from '@/lib/investment';
 import { monthPace } from '@/lib/pace';
@@ -75,13 +75,6 @@ const openSpendingReports = (key: string) => {
 };
 
 const rowEntering = () => homeRowEntering(!hasPlayedHomeOpening());
-// A section fades in a touch longer on the first open, then quickly for later arrivals (new month, refresh).
-// On the first open the sections also rise into place one after another; later arrivals only fade.
-const sectionMotion = (i: number) =>
-  hasPlayedHomeOpening()
-    ? { duration: DURATIONS.quick }
-    : { duration: DURATIONS.section, rise: 18, delay: i * 60 };
-
 export default function DashboardScreen() {
   const insets = useSafeAreaInsets();
   const tabScrollPad = useTabScrollPad();
@@ -133,6 +126,10 @@ export default function DashboardScreen() {
     loaded,
     reload,
   } = data;
+  const { homeReady, markHomeReady } = useContext(HomeStartupContext);
+  useEffect(() => {
+    if (!homeReady && (loaded || loadError)) markHomeReady();
+  }, [homeReady, loaded, loadError, markHomeReady]);
 
   // The sheets (an account's summary and edit form, an entry's detail, the new-account form): which is open is kept
   // outside React state, so opening or closing one does not redraw the page behind it.
@@ -152,8 +149,7 @@ export default function DashboardScreen() {
   // module's own flag, not React state: turning it over must not redraw the whole page for nothing.
   useEffect(() => {
     if (!loaded || hasPlayedHomeOpening()) return;
-    const t = setTimeout(markHomeOpeningPlayed, 800);
-    return () => clearTimeout(t);
+    markHomeOpeningPlayed();
   }, [loaded]);
 
   // The header overlays the ScrollView and collapses on scroll (see HomeHeader); its expanded height pads
@@ -393,7 +389,7 @@ export default function DashboardScreen() {
 
         <View style={styles.heroGap}>
           {loaded && historyAccounts.length === 0 ? null : loaded ? (
-            <SolidFade {...sectionMotion(0)} layout={ROW_LAYOUT}>
+            <SolidFade layout={ROW_LAYOUT}>
               <MonthCard
                 periodKey={`${loadedCursor.granularity}:${loadedCursor.offset}`}
                 direction={heroDirection}
@@ -437,7 +433,7 @@ export default function DashboardScreen() {
         {/* Accounts remain directly below the balance area. After a failed first load nothing is known yet, so
             the "fresh start" card would tell someone with accounts that they have none. */}
         {loaded && !(loadError && historyAccounts.length === 0) && (
-          <SolidFade {...sectionMotion(1)} layout={ROW_LAYOUT}>
+          <SolidFade layout={ROW_LAYOUT}>
             <Accounts
               accounts={accounts}
               currency={currency}
@@ -455,7 +451,7 @@ export default function DashboardScreen() {
           </Section>
         )}
         {loaded && historyAccounts.length > 0 && comingUpReady && (
-          <SolidFade {...sectionMotion(2)} layout={ROW_LAYOUT}>
+          <SolidFade layout={ROW_LAYOUT}>
             <ComingUp
               upcoming={upcoming}
               budgets={budgets}
@@ -476,7 +472,7 @@ export default function DashboardScreen() {
         )}
 
         {loaded && historyAccounts.length > 0 && (
-          <SolidFade {...sectionMotion(3)} layout={ROW_LAYOUT}>
+          <SolidFade layout={ROW_LAYOUT}>
             <HomeRecentActivity
               recent={recent}
               cursor={loadedCursor}

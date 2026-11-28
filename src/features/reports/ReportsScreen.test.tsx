@@ -170,8 +170,6 @@ jest.mock('@/db/reports', () => ({
     incomeChangePct: null,
     expenseChangePct: null,
   })),
-  getMonthlyExpenseTrend: async () =>
-    ['Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep'].map((label) => ({ label, totalMinor: 2200000 })),
   getNetWorthTrend: async () =>
     ['Jul', 'Aug', 'Sep'].map((label, i) => ({ label, netWorthMinor: 10000000 + i * 500000 })),
   getMonthlyCashFlow: (...args: unknown[]) => mockCashFlow(...args),
@@ -235,6 +233,7 @@ jest.mock('./SpendHeatmap', () => {
 });
 import ReportsScreen from '../../../app/(tabs)/reports';
 import { getRangeComparison } from '@/db/reports';
+import { emitTransactionsChanged } from '@/lib/dataEvents';
 // Date is frozen but animation timers are real. Unmount every screen before restoring the clock,
 // otherwise unfinished animations can keep scheduling frames against a future start time.
 const mountedScreens = new Set<ReactTestRenderer>();
@@ -292,6 +291,17 @@ it('keeps the report scroll view mounted during a same-period refresh and refres
 });
 const texts = (tree: ReactTestRenderer) =>
   tree.root.findAllByType(Text).map((t) => [].concat(t.props.children).join(''));
+it('reloads the open report when maintenance changes the ledger', async () => {
+  const tree = await render();
+  const read = jest.mocked(getRangeComparison);
+  const calls = read.mock.calls.length;
+  await act(async () => emitTransactionsChanged());
+  expect(read).toHaveBeenCalledTimes(calls + 1);
+  act(() => tree.unmount());
+  mountedScreens.delete(tree);
+  await act(async () => emitTransactionsChanged());
+  expect(read).toHaveBeenCalledTimes(calls + 1);
+});
 // The innermost pressable showing exactly this text.
 const pressText = async (tree: ReactTestRenderer, label: string) => {
   const node = tree.root
@@ -312,6 +322,25 @@ const settle = async () => {
     await new Promise((resolve) => setTimeout(resolve, 200));
   });
 };
+it('keeps the selected Cash flow chart during a same-period refresh', async () => {
+  const tree = await render();
+  await pressText(tree, 'Trends');
+  await pressText(tree, 'Cash flow');
+  const { CashFlowCard } = require('./CashFlowCard');
+  expect(tree.root.findAllByType(CashFlowCard)).toHaveLength(1);
+  const rows = await mockCashFlow();
+  let finish!: (rows: Awaited<ReturnType<typeof mockCashFlow>>) => void;
+  mockCashFlow.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+  const scroll = tree.root.findAllByType(ScrollView).find((node) => node.props.testID === 'reports-content');
+  try {
+    await act(async () => scroll!.props.refreshControl.props.onRefresh());
+    expect(finish).toBeDefined();
+    expect(tree.root.findAllByType(CashFlowCard)).toHaveLength(1);
+  } finally {
+    await act(async () => finish?.(rows));
+  }
+  expect(tree.root.findAllByType(CashFlowCard)).toHaveLength(1);
+});
 // A slow runner can take longer than `settle`: wait until the screen shows the text, for up to two seconds.
 const waitForText = async (tree: ReactTestRenderer, text: string) => {
   for (let i = 0; i < 40 && !texts(tree).includes(text); i++)

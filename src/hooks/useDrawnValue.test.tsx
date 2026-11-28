@@ -12,9 +12,11 @@ import { withTiming, cancelAnimation } from 'react-native-reanimated';
 import { useDrawnValue } from './useDrawnValue';
 
 let shown = 0;
+let mark: ReturnType<typeof useDrawnValue>;
 function Probe({ id, target }: { id: string; target: number }) {
   const value = useDrawnValue(id, target);
   useEffect(() => {
+    mark = value;
     shown = value.value;
   });
   return null;
@@ -32,6 +34,24 @@ it('restores each record independently and skips unchanged remembered values', (
   act(() => tree.update(<Probe id="draw-first" target={80} />));
   expect(shown).toBe(80);
   expect(withTiming).not.toHaveBeenCalled();
+  act(() => tree.unmount());
+});
+
+it('retargets an in-flight change from the value currently on screen', () => {
+  let tree!: ReactTestRenderer;
+  act(() => {
+    tree = create(<Probe id="draw-retarget" target={30} />);
+  });
+  act(() => tree.update(<Probe id="draw-retarget" target={80} />));
+  mark.value = 45;
+  let from: number | null = null;
+  jest.mocked(withTiming).mockImplementationOnce((target) => {
+    from = mark.value;
+    return target;
+  });
+  act(() => tree.update(<Probe id="draw-retarget" target={90} />));
+  expect(from).toBe(45);
+  expect(shown).toBe(90);
   act(() => tree.unmount());
 });
 

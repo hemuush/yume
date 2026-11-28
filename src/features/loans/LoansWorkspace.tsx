@@ -58,7 +58,7 @@ export default function LoansWorkspace({
 } = {}) {
   const insets = useSafeAreaInsets();
   // The header sits over the page and shrinks as it scrolls.
-  const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader();
+  const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('loans');
   // Which sheet is open is kept outside React state, so opening or closing one does not redraw the page behind it.
   const [sheets] = useState(createLoansSheets);
   const { loans, progress, today, loaded, hasData, loadError, reload: load } = useLoansData();

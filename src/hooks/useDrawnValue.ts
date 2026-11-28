@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { cancelAnimation, SharedValue, useSharedValue, withTiming } from 'react-native-reanimated';
 import { timing } from '@/lib/animation';
 import { DURATIONS } from '@/lib/motionTimings';
@@ -19,14 +19,19 @@ export function useDrawnValue(
 ): SharedValue<number> {
   const reduce = useReduceMotion();
   const value = useSharedValue(reduce ? target : (lastShown.get(key) ?? target));
+  const previous = useRef<{ key: string; target: number } | null>(null);
   useEffect(() => {
-    const from = lastShown.get(key) ?? target;
+    const prior = previous.current;
+    const sameMark = prior?.key === key;
+    const from = sameMark ? prior.target : (lastShown.get(key) ?? target);
+    previous.current = { key, target };
     lastShown.set(key, target);
     if (reduce || from === target) {
       value.value = target;
       return;
     }
-    value.value = from;
+    // A retargeted mark should continue from the frame it actually reached.
+    if (!sameMark) value.value = from;
     value.value = withTiming(target, timing(duration));
     return () => cancelAnimation(value);
   }, [key, target, duration, reduce, value]);

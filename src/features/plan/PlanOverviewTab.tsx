@@ -19,6 +19,7 @@ import { PlanOverviewPanels } from './PlanOverviewPanels';
 import { PlanPeopleHabit } from './PlanPeopleHabit';
 import { ComingUpSection } from './ComingUpSection';
 import { RunwayCard } from './RunwayCard';
+import { CardRowsSkeleton } from '@/features/home/HomeSkeleton';
 
 /** Overview brings the next cash decisions and collection summaries together. */
 const Runway = memo(RunwayCard);
@@ -27,10 +28,14 @@ const PeopleHabit = memo(PlanPeopleHabit);
 
 export const PlanOverviewTab = memo(function PlanOverviewTab({
   data,
+  collectionsReady,
+  collectionsFailed,
   refreshToken,
   actions,
 }: {
   data: PlanData;
+  collectionsReady: boolean;
+  collectionsFailed: boolean;
   /** Changes with each load of the page: the pending refunds read their own data again. */
   refreshToken: object;
   actions: PlanActions;
@@ -104,60 +109,64 @@ export const PlanOverviewTab = memo(function PlanOverviewTab({
       )}
       <Section compact title="Plan at a glance">
         <View style={styles.tiles}>
-          {snapshot.map(({ id, name, icon, subtitle, amount, progress, over }) => (
-            <Pressable
-              key={id}
-              accessibilityRole="button"
-              accessibilityLabel={[name, subtitle, amount].filter(Boolean).join('. ')}
-              onPress={() => (id === 'debt' ? selectTab('debt') : selectTab('money', undefined, id))}
-              style={withPressed([styles.tile, stacked && styles.tileFull])}
-            >
-              <View style={styles.tileHead}>
-                <View style={[styles.disc, { backgroundColor: theme.colors.collection[id] }]}>
-                  <CategoryGlyph name={icon} size={12} color={theme.colors.onFlat} />
+          {collectionsReady &&
+            snapshot.map(({ id, name, icon, subtitle, amount, progress, over }) => (
+              <Pressable
+                key={id}
+                accessibilityRole="button"
+                accessibilityLabel={[name, subtitle, amount].filter(Boolean).join('. ')}
+                onPress={() => (id === 'debt' ? selectTab('debt') : selectTab('money', undefined, id))}
+                style={withPressed([styles.tile, stacked && styles.tileFull])}
+              >
+                <View style={styles.tileHead}>
+                  <View style={[styles.disc, { backgroundColor: theme.colors.collection[id] }]}>
+                    <CategoryGlyph name={icon} size={12} color={theme.colors.onFlat} />
+                  </View>
+                  <Text style={styles.metricName} numberOfLines={1}>
+                    {name}
+                  </Text>
                 </View>
-                <Text style={styles.metricName} numberOfLines={1}>
-                  {name}
+                {amount ? (
+                  <Text style={[styles.metricValue, over && styles.metricOver]} numberOfLines={1}>
+                    {amount}
+                  </Text>
+                ) : null}
+                {progress != null && (
+                  <View style={styles.track}>
+                    <GrowFill
+                      animKey={`plan:tile:${id}`}
+                      pct={progress * 100}
+                      style={[
+                        styles.fill,
+                        { backgroundColor: over ? theme.colors.expense : theme.colors.collection[id] },
+                      ]}
+                    />
+                  </View>
+                )}
+                <Text style={[styles.metricSubtitle, over && styles.metricOver]} numberOfLines={1}>
+                  {subtitle}
                 </Text>
-              </View>
-              {amount ? (
-                <Text style={[styles.metricValue, over && styles.metricOver]} numberOfLines={1}>
-                  {amount}
-                </Text>
-              ) : null}
-              {progress != null && (
-                <View style={styles.track}>
-                  <GrowFill
-                    animKey={`plan:tile:${id}`}
-                    pct={progress * 100}
-                    style={[
-                      styles.fill,
-                      { backgroundColor: over ? theme.colors.expense : theme.colors.collection[id] },
-                    ]}
-                  />
-                </View>
-              )}
-              <Text style={[styles.metricSubtitle, over && styles.metricOver]} numberOfLines={1}>
-                {subtitle}
-              </Text>
-            </Pressable>
-          ))}
+              </Pressable>
+            ))}
         </View>
+        {!collectionsReady && !collectionsFailed && <CardRowsSkeleton rows={2} subtitle />}
       </Section>
       <View style={{ marginHorizontal: 16 }}>
         <PendingRefunds summaryOnly refreshToken={refreshToken} onOpen={openRefund} />
       </View>
-      <Section compact title="People & habit">
-        <PeopleHabit
-          people={data.people}
-          topPeople={data.topPeople}
-          habit={data.habit}
-          goalMinor={data.dailyGoalMinor}
-          onPeople={openPeople}
-          onPerson={openPerson}
-          onGarden={openGarden}
-        />
-      </Section>
+      {collectionsReady && (
+        <Section compact title="People & habit">
+          <PeopleHabit
+            people={data.people}
+            topPeople={data.topPeople}
+            habit={data.habit}
+            goalMinor={data.dailyGoalMinor}
+            onPeople={openPeople}
+            onPerson={openPerson}
+            onGarden={openGarden}
+          />
+        </Section>
+      )}
     </>
   );
 });
