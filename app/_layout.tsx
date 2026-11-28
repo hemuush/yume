@@ -182,7 +182,6 @@ function RootGate() {
 function AppGate({ needsOnboarding, initialLocked }: { needsOnboarding: boolean; initialLocked: boolean }) {
   const { lockEnabled } = useAppLock();
   const reduceMotion = useReduceMotion();
-  const entryAnimation = reduceMotion ? 'none' : 'slide_from_bottom';
   const [isLocked, setIsLocked] = useState(initialLocked);
   const [showOnboarding, setShowOnboarding] = useState(needsOnboarding);
   const capture = useScreenCaptureProtection(lockEnabled);
@@ -386,9 +385,8 @@ function AppGate({ needsOnboarding, initialLocked }: { needsOnboarding: boolean;
               <Stack.Screen name="investments" options={{ animation: 'none' }} />
               <Stack.Screen name="notification-settings" />
               <Stack.Screen name="notifications" />
-              {/* Both entry modes open from the Add button at the bottom of the app. */}
-              <Stack.Screen name="add-transaction" options={{ animation: entryAnimation }} />
-              <Stack.Screen name="add-chat" options={{ animation: entryAnimation }} />
+              <Stack.Screen name="add-transaction" />
+              <Stack.Screen name="add-chat" />
               <Stack.Screen name="split" />
               <Stack.Screen name="recurring" options={{ animation: 'none' }} />
               <Stack.Screen name="people" />
