@@ -16,6 +16,7 @@ import { toLocalIsoDate } from './date';
 import { recordRebuild } from './rebuildState';
 import { errorMessage } from './errorMessage';
 import { NOTIFICATION_ROUTES, NotificationRoute, planNotifications } from './notificationPlan';
+import { logCopy } from './notificationCopy';
 
 export { NOTIFICATION_ROUTES };
 export type { NotificationRoute };
@@ -249,13 +250,18 @@ async function doRebuild(): Promise<boolean> {
       getScheduledReminders(),
     ]);
     const alerts = await resolveQueuedSpendAlerts(queuedAlerts);
+    let attentionFailed = false;
     const attention =
       (prefs.morningEnabled || prefs.eveningEnabled) && (prefs.recurringAlerts || prefs.refundAlerts)
         ? await listReminderAttention(
             toLocalIsoDate(new Date()),
             !!prefs.recurringAlerts,
             !!prefs.refundAlerts
-          )
+          ).catch((err) => {
+            attentionFailed = true;
+            console.error('Reading recurring and refund reminders failed:', err);
+            return [];
+          })
         : [];
     const now = new Date();
     const loggedToday =
@@ -287,8 +293,34 @@ async function doRebuild(): Promise<boolean> {
         }
       }
     }
-    let allScheduled = permitted;
+    let allScheduled = permitted && !attentionFailed;
     const acceptedTimes = new Set<number>();
+    if (permitted && Platform.OS === 'android' && prefs.eveningEnabled && !loggedToday) {
+      const eveningAt = new Date(now);
+      eveningAt.setHours(prefs.eveningHour, prefs.eveningMinute, 0, 0);
+      if (eveningAt <= now) {
+        const id = `yume-${toLocalIsoDate(now)}-evening`;
+        const pending = scheduled.find((request) => request.identifier === id);
+        const trigger = pending?.trigger;
+        const { title, body } = logCopy(now.getDay());
+        // Expo returns Android date triggers with a numeric value. Keep only the plain logging alert:
+        // merged payloads can contain topic details whose eligibility has changed since scheduling.
+        if (
+          pending &&
+          trigger &&
+          'type' in trigger &&
+          trigger.type === Notifications.SchedulableTriggerInputTypes.DATE &&
+          'value' in trigger &&
+          trigger.value === eveningAt.getTime() &&
+          trigger.channelId === NOTIFICATION_CHANNEL_ID &&
+          pending.content.title === title &&
+          pending.content.body === body &&
+          pending.content.data?.url === '/add-transaction'
+        ) {
+          acceptedIds.add(id);
+        }
+      }
+    }
     const nextReminders = previousReminders.filter(
       (item) => new Date(item.at).getTime() <= now.getTime() && !pendingIds.has(item.notificationId ?? '')
     );

@@ -41,6 +41,13 @@ it('an EMI linked from the payment record does not suppress the manual logging r
   expect(await hasLoggedOn('2026-10-13')).toBe(false);
 });
 
+it('a rule-posted entry does not suppress the logging reminder, even if the rule was deleted', async () => {
+  await mockDb.runAsync(
+    "INSERT INTO transactions (id, type, account_id, category_id, amount_minor, date, rule_id) VALUES ('automatic', 'expense', 'bank', 'emi', 100, '2026-10-18', 'old-rule')"
+  );
+  expect(await hasLoggedOn('2026-10-18')).toBe(false);
+});
+
 it('a manual entry still suppresses that day, while other days remain unaffected', async () => {
   await mockDb.runAsync(
     "INSERT INTO transactions (id, type, account_id, category_id, amount_minor, date) VALUES ('manual', 'expense', 'bank', 'emi', 100, '2026-10-14')"

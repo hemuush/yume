@@ -31,7 +31,7 @@ export async function listReminderAttention(today: string, recurring: boolean, r
       currency: string;
     }>(
       `SELECT r.id, COALESCE(NULLIF(trim(r.note), ''), c.name, 'Recurring bill') AS label, r.next_run_date AS date,
-         r.amount_minor AS amountMinor, a.currency AS currency
+         COALESCE(r.next_amount_minor, r.amount_minor) AS amountMinor, a.currency AS currency
        FROM recurring_rules r JOIN accounts a ON a.id = r.account_id LEFT JOIN categories c ON c.id = r.category_id
        WHERE r.active = 1 AND r.type = 'expense' AND a.archived = 0 AND c.archived = 0
        AND (c.parent_id IS NULL OR EXISTS (SELECT 1 FROM categories parent WHERE parent.id = c.parent_id AND parent.archived = 0))
@@ -49,7 +49,7 @@ export async function listReminderAttention(today: string, recurring: boolean, r
       currency: string;
     }>(
       `SELECT r.id, COALESCE(NULLIF(trim(p.note), ''), c.name, 'Purchase') AS label, r.due_date AS date,
-         r.expected_amount_minor AS amountMinor, a.currency AS currency
+         r.expected_amount_minor - COALESCE(SUM(t.amount_minor), 0) AS amountMinor, a.currency AS currency
        FROM refund_expectations r JOIN transactions p ON p.id = r.transaction_id JOIN accounts a ON a.id = p.account_id LEFT JOIN categories c ON c.id = p.category_id
        LEFT JOIN refund_receipts rr ON rr.expectation_id = r.id LEFT JOIN transactions t ON t.id = rr.transaction_id
        WHERE r.closed = 0 AND r.due_date BETWEEN ? AND ? ${privacy} GROUP BY r.id
@@ -86,13 +86,14 @@ export async function listLoansDue(): Promise<PlanLoan[]> {
   }));
 }
 
-/** Whether something of the user's own is logged on `dateIso` — loan EMIs and loan bookkeeping don't count, as Yume writes those itself. */
+/** Whether a standalone entry was logged on this date. Loan bookkeeping and rule-linked entries don't count. */
 export async function hasLoggedOn(dateIso: string): Promise<boolean> {
   const db = await getDb();
-  const row = await db.getFirstAsync<{ n: number }>(
-    `SELECT COUNT(*) AS n FROM transactions t WHERE t.date = ? AND t.loan_payment_id IS NULL AND t.loan_id IS NULL
-       AND NOT EXISTS (SELECT 1 FROM loan_payments p WHERE p.transaction_id = t.id)`,
+  const row = await db.getFirstAsync<{ logged: number }>(
+    `SELECT 1 AS logged FROM transactions t WHERE t.date = ? AND t.rule_id IS NULL
+       AND t.loan_payment_id IS NULL AND t.loan_id IS NULL
+       AND NOT EXISTS (SELECT 1 FROM loan_payments p WHERE p.transaction_id = t.id) LIMIT 1`,
     [dateIso]
   );
-  return (row?.n ?? 0) > 0;
+  return row != null;
 }

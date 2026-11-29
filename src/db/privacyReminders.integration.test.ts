@@ -14,6 +14,7 @@ import {
   unarchiveCategory,
 } from './categories';
 import { createRecurringRule, listRecurringRules } from './recurring';
+import { changeNextOccurrence } from './recurringOccurrence';
 import { createBudget } from './budgets';
 import {
   createPerson,
@@ -254,12 +255,25 @@ it.each(['2026-10-18', '2026-10-19'])(
 it('keeps follow-ups for a partial backdated refund and does not rebuild a rejected receipt', async () => {
   await receiveRefund(purchaseId, { accountId, date: '2026-10-18', amountMinor: 4000 });
   expect(scheduledText()).toContain('Private purchase');
+  const refund = [...scheduled.values()].find((content) => content.title?.includes('Private purchase'));
+  expect(refund?.body).toContain('₹60 expected');
   N.getAllScheduledNotificationsAsync.mockClear();
   await expect(
     receiveRefund(purchaseId, { accountId, date: '2026-10-18', amountMinor: 6001 })
   ).rejects.toThrow('remaining');
   expect(N.getAllScheduledNotificationsAsync).not.toHaveBeenCalled();
   expect(scheduledText()).toContain('Private purchase');
+});
+
+it('uses the one-off amount for a changed recurring bill occurrence', async () => {
+  const [rule] = await listRecurringRules();
+  await changeNextOccurrence(rule.id, rule.nextRunDate, {
+    kind: 'change',
+    date: rule.nextRunDate,
+    amountMinor: 12500,
+  });
+  const bill = [...scheduled.values()].find((content) => content.title?.includes('Private bill'));
+  expect(bill?.title).toContain('₹125');
 });
 
 it('removes queued sensitive budget copy on hide while retaining public alerts', async () => {

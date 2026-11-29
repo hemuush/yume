@@ -5,6 +5,7 @@ import { toLocalIsoDate } from './date';
  * notifications.ts (which needs the native notification module) so the app's start-up can ask without loading it.
  */
 let lastRebuiltAt: Date | null = null;
+let lastTimezoneOffset: number | null = null;
 let lastFailed = false;
 
 /** How long a rebuild stays good for the app coming to the foreground: writes that change content rebuild by themselves. */
@@ -13,7 +14,10 @@ const REBUILD_GOOD_MS = 6 * 60 * 60 * 1000;
 /** Notes the outcome of a rebuild. */
 export function recordRebuild(ok: boolean, now: Date = new Date()): void {
   lastFailed = !ok;
-  if (ok) lastRebuiltAt = now;
+  if (ok) {
+    lastRebuiltAt = now;
+    lastTimezoneOffset = now.getTimezoneOffset();
+  }
 }
 
 /**
@@ -22,8 +26,11 @@ export function recordRebuild(ok: boolean, now: Date = new Date()): void {
  */
 export function rebuildIsStale(now: Date = new Date()): boolean {
   if (!lastRebuiltAt || lastFailed) return true;
+  const age = now.getTime() - lastRebuiltAt.getTime();
   return (
+    age < 0 ||
+    now.getTimezoneOffset() !== lastTimezoneOffset ||
     toLocalIsoDate(lastRebuiltAt) !== toLocalIsoDate(now) ||
-    now.getTime() - lastRebuiltAt.getTime() > REBUILD_GOOD_MS
+    age > REBUILD_GOOD_MS
   );
 }

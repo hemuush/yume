@@ -24,6 +24,7 @@ import {
 import { hasLoggedOn, listLoansDue, listReminderAttention } from '@/db/notificationData';
 import { addDaysToIsoDate, toLocalIsoDate } from './date';
 import { rebuildIsStale } from './rebuildState';
+import { logCopy } from './notificationCopy';
 
 jest.mock('@/db/settings', () => ({
   getHideSensitiveAmounts: jest.fn(async () => false),
@@ -142,6 +143,50 @@ describe('rebuildNotifications', () => {
     N.getPermissionsAsync.mockResolvedValue({ granted: true } as any);
   });
 
+  it.each([
+    ['still due', 10, false, true, false, true],
+    ['already logged', 10, true, true, false, false],
+    ['merged with other content', 10, false, true, true, false],
+    ['turned off', 10, false, false, false, false],
+    ['from a previous day', 121, false, true, false, false],
+  ] as const)(
+    'handles an Android alarm pending past its time when %s',
+    async (_, delay, logged, enabled, merged, kept) => {
+      const originalOS = Object.getOwnPropertyDescriptor(Platform, 'OS');
+      Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
+      jest.useFakeTimers();
+      try {
+        const at = new Date(2026, 9, 3, 22);
+        jest.setSystemTime(new Date(at.getTime() + delay * 60_000));
+        jest
+          .mocked(getNotificationPrefs)
+          .mockResolvedValue({ ...prefs, eveningEnabled: enabled, eveningHour: 22 });
+        jest.mocked(hasLoggedOn).mockResolvedValue(logged);
+        const id = 'yume-2026-10-03-evening';
+        const { title, body } = logCopy(at.getDay());
+        N.getAllScheduledNotificationsAsync.mockResolvedValue([
+          {
+            identifier: id,
+            content: {
+              title,
+              body: merged ? `${body}\nObsolete details` : body,
+              data: { url: '/add-transaction' },
+            },
+            trigger: { type: 'date', channelId: 'default', value: at.getTime() },
+          } as unknown as Notifications.NotificationRequest,
+        ]);
+        expect(await rebuildNotifications()).toBe(true);
+        expect(N.cancelScheduledNotificationAsync.mock.calls.some(([value]) => value === id)).toBe(!kept);
+        expect(N.scheduleNotificationAsync.mock.calls.some(([request]) => request.identifier === id)).toBe(
+          false
+        );
+      } finally {
+        if (originalOS) Object.defineProperty(Platform, 'OS', originalOS);
+        jest.useRealTimers();
+      }
+    }
+  );
+
   it('schedules morning check-ins and evening nudges on the Yume reminders channel', async () => {
     expect(await rebuildNotifications()).toBe(true);
     const calls = N.scheduleNotificationAsync.mock.calls.map((c) => c[0]);
@@ -173,6 +218,10 @@ describe('rebuildNotifications', () => {
       N.scheduleNotificationAsync.mockResolvedValue('id');
       expect(await rebuildNotifications()).toBe(true);
       expect(rebuildIsStale(new Date(2026, 9, 3, 9, 30))).toBe(false);
+      expect(rebuildIsStale(new Date(2026, 9, 3, 8, 59))).toBe(true);
+      const moved = new Date(2026, 9, 3, 9, 30);
+      jest.spyOn(moved, 'getTimezoneOffset').mockReturnValue(moved.getTimezoneOffset() + 60);
+      expect(rebuildIsStale(moved)).toBe(true);
       expect(rebuildIsStale(new Date(2026, 9, 3, 16, 0))).toBe(true); // hours later
       expect(rebuildIsStale(new Date(2026, 9, 4, 0, 5))).toBe(true); // a new day, though barely any time has passed
       const quiet = jest.spyOn(console, 'error').mockImplementation(() => {});
@@ -283,6 +332,26 @@ describe('rebuildNotifications', () => {
     expect(N.cancelScheduledNotificationAsync).toHaveBeenCalledWith('yume-private');
     expect(N.cancelScheduledNotificationAsync).not.toHaveBeenCalledWith('other');
     expect(setAlertQueue).not.toHaveBeenCalled();
+  });
+
+  it('keeps the evening plan usable if optional topics fail and replaces their stale payloads', async () => {
+    jest.mocked(getNotificationPrefs).mockResolvedValue({ ...prefs, refundAlerts: true });
+    jest.mocked(listReminderAttention).mockRejectedValueOnce(new Error('Cannot read optional topics'));
+    const stale = 'yume-2020-01-01-morning';
+    N.getAllScheduledNotificationsAsync.mockResolvedValue([scheduled(stale)]);
+    const quiet = jest.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      expect(await rebuildNotifications()).toBe(false);
+      expect(N.cancelScheduledNotificationAsync).toHaveBeenCalledWith(stale);
+      expect(
+        N.scheduleNotificationAsync.mock.calls.some(
+          ([request]) =>
+            request.identifier?.endsWith('-evening') && request.content.data?.url === '/add-transaction'
+        )
+      ).toBe(true);
+    } finally {
+      quiet.mockRestore();
+    }
   });
 
   it('schedules nothing when both times are off', async () => {
