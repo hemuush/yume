@@ -67,7 +67,7 @@ it('includes active upcoming expenses and pending dated refunds, excluding pause
       id: 'pending',
       label: 'pending',
       date: '2026-10-15',
-      amountMinor: 1000,
+      amountMinor: 600,
       currency: 'INR',
     },
   ]);
