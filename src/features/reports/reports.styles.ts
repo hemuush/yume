@@ -19,6 +19,8 @@ const BLOCK_GAP = SCREEN.sectionGap;
 // Shared by the Reports screen and its pieces (PeriodRow, HeatmapCard, DayCard, ReportInsights, CategoryBar, CategoryList, TrendChart, DayTotal).
 export const styles = themedStyles(() =>
   StyleSheet.create({
+    // Report cards have no outer margin. The page owns their shared gutter.
+    scrollContent: { paddingTop: theme.layout.screenTopGap, paddingHorizontal: SCREEN.gutter },
     overviewPanel: {
       paddingHorizontal: 14,
       paddingTop: 4,

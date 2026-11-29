@@ -19,8 +19,6 @@ import { periodModel } from '@/features/reports/periodModel';
 import { ReportTabs, type ReportTab } from '@/features/reports/ReportControls';
 import { ReportsHeader } from '@/features/reports/ReportsHeader';
 import { ReportsSkeleton } from '@/features/reports/ReportsSkeleton';
-import { SCREEN } from '@/components/screenStyles';
-import { theme } from '@/constants/theme';
 import { TrendsTab } from '@/features/reports/TrendsTab';
 import { useDayEntries } from '@/features/reports/useDayEntries';
 import { useReportDetails, type CategoryGroup } from '@/features/reports/useReportDetails';
@@ -320,11 +318,7 @@ export default function ReportsScreen() {
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={refresh} {...pullRefreshColors()} />
         }
-        contentContainerStyle={{
-          paddingTop: theme.layout.screenTopGap,
-          paddingHorizontal: SCREEN.gutter,
-          paddingBottom: tabScrollPad + insets.bottom,
-        }}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: tabScrollPad + insets.bottom }]}
       >
         {status === 'error' && (
           <View style={styles.tidyNudge}>

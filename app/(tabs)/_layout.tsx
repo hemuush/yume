@@ -47,7 +47,7 @@ export default function TabsLayout() {
     () =>
       function TabSceneLayout({ route, children }: { route: { name: string }; children: ReactNode }) {
         return (
-          <View style={styles.scene}>
+          <View style={{ flex: 1 }}>
             <SchemeBoundary>{children}</SchemeBoundary>
             {arrival.sequence > 0 && arrival.tab === route.name && (
               <SolidFade
@@ -128,5 +128,3 @@ export default function TabsLayout() {
     </>
   );
 }
-
-const styles = StyleSheet.create({ scene: { flex: 1 } });
