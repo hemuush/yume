@@ -2,7 +2,7 @@
  * Profile's Settings tab: appearance choices, safety status and grouped preferences retain their actions.
  */
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
-import { Text, TextInput } from 'react-native';
+import { StyleSheet, Text, TextInput } from 'react-native';
 
 jest.setTimeout(30000);
 
@@ -274,7 +274,8 @@ describe('Profile · Settings section', () => {
       const currency = tree.root
         .findAllByType(SettingsRow)
         .find((n) => n.props.label === 'Default currency')!;
-      expect(currency.props.valueBelow).toBe(true);
+      const value = currency.findAllByType(Text).find((node) => node.props.children === 'INR');
+      expect(StyleSheet.flatten(value?.props.style)).toMatchObject({ marginTop: 6 });
       expect(texts(tree).filter((text) => text === 'INR')).toHaveLength(1);
       expect(texts(tree)).toContain('New accounts and displayed amounts');
       expect(texts(tree).filter((text) => text === '₹500/day')).toHaveLength(1);

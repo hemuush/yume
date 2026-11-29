@@ -13,8 +13,6 @@ import { ListCard } from '@/components/SummaryCard';
 import { styles } from '@/features/recurring/recurring.styles';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { parentNameOf } from '@/lib/categoryLabel';
-import { EmptyState } from '@/components/EmptyState';
-import { Section } from '@/components/Section';
 
 const Suggestions = memo(SuggestionsList);
 const NO_SCHEDULED_RULES: ReadonlySet<string> = new Set();
@@ -22,12 +20,10 @@ const NO_SCHEDULED_RULES: ReadonlySet<string> = new Set();
 /** Manage recurring rules and suggestions. A dated agenda can omit rules it already shows. */
 export default function RecurringWorkspace({
   scheduledRuleIds = NO_SCHEDULED_RULES,
-  onAdd,
   onChanged,
   refreshRef,
 }: {
   scheduledRuleIds?: ReadonlySet<string>;
-  onAdd?: () => void;
   onChanged?: () => Promise<void>;
   refreshRef?: RefObject<(() => Promise<void>) | null>;
 }) {
@@ -91,7 +87,7 @@ export default function RecurringWorkspace({
   if (loadError)
     return (
       <ScreenLoadError
-        title={onAdd ? 'Recurring rules' : 'Other recurring rules'}
+        title="Other recurring rules"
         message={loadError}
         onRetry={() => void load()}
         embedded
@@ -101,23 +97,12 @@ export default function RecurringWorkspace({
 
   const outsideSchedule = activeRules.filter((rule) => !scheduledRuleIds.has(rule.id));
   const paused = pausedRules.filter((rule) => !scheduledRuleIds.has(rule.id));
-  const empty = outsideSchedule.length === 0 && paused.length === 0 && shownSuggestions.length === 0;
-  if (empty && !onAdd) return null;
+  if (outsideSchedule.length === 0 && paused.length === 0 && shownSuggestions.length === 0) return null;
   return (
     <>
-      {onAdd && (
-        <Section compact title="Recurring rules" actionLabel="Add rule" onSeeAll={onAdd}>
-          {empty && (
-            <EmptyState
-              title="No recurring rules yet"
-              subtitle="Schedule a bill, transfer, or regular income."
-            />
-          )}
-        </Section>
-      )}
       {outsideSchedule.length > 0 && (
         <>
-          <SectionHead title={onAdd ? 'Active rules' : 'Outside this schedule'} />
+          <SectionHead title="Outside this schedule" />
           <ListCard style={[styles.list, planWorkspaceCard]}>
             {outsideSchedule.map((rule, index) => ruleRow(rule, index))}
           </ListCard>

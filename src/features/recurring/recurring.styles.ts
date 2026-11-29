@@ -120,8 +120,6 @@ export const styles = themedStyles(() =>
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: 8,
-      paddingHorizontal: 14,
-      paddingBottom: 14,
     },
     rowPanelGrid: { paddingHorizontal: 8, paddingBottom: 12 },
     upcomingLabel: { marginTop: 6 },

@@ -248,6 +248,29 @@ beforeEach(() => {
 });
 
 describe('Add screen', () => {
+  it('waits for account data before showing entry fields or an empty-account prompt', async () => {
+    const listAccounts: jest.Mock = jest.requireMock('@/db/ledger').listAccounts;
+    let resolveAccounts!: (accounts: ReturnType<typeof account>[]) => void;
+    listAccounts.mockReturnValueOnce(new Promise((resolve) => (resolveAccounts = resolve)));
+    const tree = await render();
+    try {
+      expect(texts(tree)).toContain('Loading entry…');
+      expect(texts(tree)).not.toContain('Add your first account');
+      expect(texts(tree)).not.toContain('Food');
+
+      await act(async () => {
+        resolveAccounts([account('bank', 'Bank')]);
+        await settle();
+      });
+      expect(texts(tree)).toContain('Bank');
+      expect(texts(tree)).toContain('Food');
+      expect(texts(tree)).not.toContain('Loading entry…');
+      expect(texts(tree)).not.toContain('Add your first account');
+    } finally {
+      act(() => tree.unmount());
+    }
+  });
+
   it.each([true, false])(
     'keeps batch save available at enlarged text with the pad open: %s',
     async (padOpen) => {

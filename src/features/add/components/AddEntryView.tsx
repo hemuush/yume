@@ -1,4 +1,6 @@
-import { View } from 'react-native';
+import { Platform } from 'react-native';
+import { SolidFade } from '@/components/SolidFade';
+import { theme } from '@/constants/theme';
 import { styles } from '@/features/add/add.styles';
 import { AddEntryBody } from '@/features/add/components/AddEntryBody';
 import { AddEntryFooter, FOOTER_KEYS } from '@/features/add/components/AddEntryFooter';
@@ -17,11 +19,17 @@ const Sheets = memoByModelKeys(AddEntrySheets, SHEETS_KEYS);
 type Props = { model: AddEntryModel };
 export function AddEntryView({ model }: Props): ReactElement {
   return (
-    <View style={styles.container}>
-      <Header model={model} />
-      <AddEntryBody model={model} />
-      <Footer model={model} />
+    <>
+      <SolidFade
+        play={Platform.OS === 'android'}
+        coverColor={theme.colors.home.background}
+        style={styles.container}
+      >
+        <Header model={model} />
+        <AddEntryBody model={model} />
+        <Footer model={model} />
+      </SolidFade>
       <Sheets model={model} />
-    </View>
+    </>
   );
 }

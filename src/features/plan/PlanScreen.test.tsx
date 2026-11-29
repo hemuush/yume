@@ -749,13 +749,22 @@ describe('Plan tab', () => {
     expect(income().props.accessibilityState.checked).toBe(true);
   });
 
-  it('opens recurring rules directly from a legacy Recurring link inside Plan', async () => {
+  it('opens the single schedule from an old Recurring link without repeating scheduled rules', async () => {
     mockTab = 'upcoming';
     mockUpcoming = 'recurring';
     try {
       const tree = await render();
-      expect(texts(tree)).toContain('Recurring rules');
-      expect(texts(tree)).not.toContain('Upcoming payments');
+      expect(texts(tree)).toContain('Upcoming payments');
+      expect(texts(tree)).not.toContain('Recurring rules');
+      expect(texts(tree)).not.toContain('Outside this schedule');
+      const scheduledRule = tree.root.findAll(
+        (node) =>
+          node.props.accessibilityLabel?.startsWith('Streaming,') &&
+          node.props.accessibilityHint === 'Opens options to edit or pause this recurring entry'
+      )[0];
+      expect(scheduledRule).toBeDefined();
+      act(() => scheduledRule.props.onPress());
+      expect(tree.root.findByProps({ testID: 'plan-rule' }).props.editing.id).toBe('r1');
       expect(router.setParams).toHaveBeenCalledWith({ tab: undefined, upcoming: undefined });
     } finally {
       mockTab = undefined;

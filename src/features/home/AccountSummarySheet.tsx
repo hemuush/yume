@@ -85,10 +85,11 @@ export function AccountSummarySheet({
   const [tab, setTab] = useState<'value' | 'flow' | 'latest'>(tracked ? 'value' : 'flow');
   const [valueData, setValueData] = useState<{
     key: string;
-    valuations: Valuation[];
+    valuations: Valuation[] | null;
     nextSip: NextSip | null;
   } | null>(null);
   const [valueSheet, setValueSheet] = useState<{ valuation: Valuation | null } | null>(null);
+  const [valuationRevision, setValuationRevision] = useState(0);
   const [entryData, setEntryData] = useState<{
     key: string;
     flow: AccountFlow;
@@ -164,7 +165,7 @@ export function AccountSummarySheet({
     }
     let cancelled = false;
     const today = toLocalIsoDate(new Date());
-    Promise.all([listValuations(accountId), listRecurringRules()])
+    Promise.all([listValuations(accountId), listRecurringRules().catch(() => [])])
       .then(([vals, rules]) => {
         if (cancelled) return;
         const next = rules
@@ -189,12 +190,12 @@ export function AccountSummarySheet({
         });
       })
       .catch(() => {
-        if (!cancelled) setValueData({ key: investmentKey, valuations: [], nextSip: null });
+        if (!cancelled) setValueData({ key: investmentKey, valuations: null, nextSip: null });
       });
     return () => {
       cancelled = true;
     };
-  }, [accountId, valueKey, investmentKey]);
+  }, [accountId, valueKey, investmentKey, valuationRevision]);
 
   if (!account) return null;
   const inv = account.investment;
@@ -291,6 +292,11 @@ export function AccountSummarySheet({
           <InvestmentPanel
             account={account}
             valuations={valuations}
+            onRetryHistory={
+              valueData?.key === investmentKey && valueData.valuations === null
+                ? () => setValuationRevision((revision) => revision + 1)
+                : undefined
+            }
             nextSip={nextSip}
             masked={masked}
             onUpdate={() => setValueSheet({ valuation: null })}
@@ -414,6 +420,8 @@ export function AccountSummarySheet({
           onClose={() => setValueSheet(null)}
           onSaved={() => {
             setValueSheet(null);
+            // Editing an older valuation may leave the account's current value and date unchanged.
+            setValuationRevision((revision) => revision + 1);
             onChanged?.();
           }}
           onDeleted={() => {

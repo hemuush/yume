@@ -22,6 +22,7 @@ import { haptics } from '@/lib/haptics';
 import { Loan, LoanPayment, Account, Category } from '@/types';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ModalSheet, SheetFooter } from '@/components/ModalSheet';
+import { InsightDisclosure } from '@/components/InsightCard';
 import { SettingsRow } from '@/components/SettingsRow';
 import { SheetTabs } from '@/components/SheetTabs';
 import { ActionList, ActionSheetItem } from '@/components/ActionSheet';
@@ -504,17 +505,8 @@ function LoanDetailContent({
               </>
             ) : (
               <>
-                {detailsLoaded ? (
-                  <LoanSchedule schedule={schedule} direction={liveLoan.direction} />
-                ) : (
-                  <Text style={styles.hintText}>
-                    {loadError ? 'Schedule unavailable. Try again.' : 'Loading schedule…'}
-                  </Text>
-                )}
-
                 {rateHistory.length > 0 && (
-                  <>
-                    <Text style={styles.sectionTitle}>Rate history</Text>
+                  <InsightDisclosure title="Rate history">
                     {rateHistory.map((r) => (
                       <View key={r.id} style={[styles.scheduleRow, { flexWrap: 'wrap', gap: 8 }]}>
                         <View style={{ flexGrow: 1, flexBasis: 180, minWidth: 0 }}>
@@ -533,7 +525,14 @@ function LoanDetailContent({
                         )}
                       </View>
                     ))}
-                  </>
+                  </InsightDisclosure>
+                )}
+                {detailsLoaded ? (
+                  <LoanSchedule schedule={schedule} direction={liveLoan.direction} />
+                ) : (
+                  <Text style={styles.hintText}>
+                    {loadError ? 'Schedule unavailable. Try again.' : 'Loading schedule…'}
+                  </Text>
                 )}
               </>
             )}
@@ -543,6 +542,7 @@ function LoanDetailContent({
 
       {payment && (
         <PayInstallmentSheet
+          ledgerStyle
           backLabel="Back to loan"
           installment={payment.installment}
           direction={liveLoan.direction}

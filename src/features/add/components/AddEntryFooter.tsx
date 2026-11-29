@@ -1,6 +1,6 @@
 import { memo, useCallback } from 'react';
 import { Pressable, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
 import { DOCK_ENTER, DOCK_EXIT } from '@/lib/animation';
 import { Text } from '@/components/Text';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
@@ -177,7 +177,7 @@ export function AddEntryFooter({ model }: Props): ReactElement {
       >
         <DetailRow
           type={type}
-          accountName={effectiveAccount?.name}
+          accountName={formReady ? effectiveAccount?.name : 'Account'}
           date={date}
           today={today}
           yesterday={yesterday}
@@ -195,11 +195,13 @@ export function AddEntryFooter({ model }: Props): ReactElement {
           onSplit={openSplit}
         />
       </View>
-      {padVisible && (
-        <Animated.View entering={DOCK_ENTER} exiting={DOCK_EXIT} style={styles.keypadSpacing}>
-          <AmountPad onKey={onPadKey} onClear={clearAmount} />
-        </Animated.View>
-      )}
+      <LayoutAnimationConfig skipEntering>
+        {padVisible && (
+          <Animated.View entering={DOCK_ENTER} exiting={DOCK_EXIT} style={styles.keypadSpacing}>
+            <AmountPad onKey={onPadKey} onClear={clearAmount} />
+          </Animated.View>
+        )}
+      </LayoutAnimationConfig>
       {actions}
     </KeyboardStickyView>
   );

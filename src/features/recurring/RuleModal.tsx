@@ -1,7 +1,7 @@
 import { NextOccurrenceSheet } from './NextOccurrenceSheet';
 import { SheetFlow } from '@/components/SheetFlow';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Keyboard, View } from 'react-native';
 import { Text } from '@/components/Text';
 import {
   advanceDate,
@@ -31,7 +31,7 @@ import { SheetTabs } from '@/components/SheetTabs';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Chip } from '@/components/Chip';
 import { ToggleSwitch } from '@/components/ToggleSwitch';
-import { toMinor, formatMoney, inputMinor } from '@/lib/money';
+import { toMinor } from '@/lib/money';
 import { toLocalIsoDate, addMonthsToIsoDate } from '@/lib/date';
 import { runsBetween } from '@/lib/recurrence';
 import { DateField } from '@/components/DateField';
@@ -66,6 +66,54 @@ const MAX_INTERVAL: Record<RecurrenceFrequency, number> = {
   monthly: 120,
   yearly: 10,
 };
+
+function AccountChoices({
+  accounts,
+  selectedId,
+  onPick,
+}: {
+  accounts: Account[];
+  selectedId: string | null;
+  onPick: (id: string) => void;
+}) {
+  const [query, setQuery] = useState('');
+  const searchable = accounts.length > 8;
+  const term = searchable ? query.trim().toLocaleLowerCase() : '';
+  const matches = term
+    ? accounts.filter((account) => account.name.toLocaleLowerCase().includes(term))
+    : accounts;
+  return (
+    <View style={styles.rowPanelGrid}>
+      {searchable && (
+        <FormInput
+          label="Find an account"
+          value={query}
+          onChangeText={setQuery}
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="search"
+        />
+      )}
+      {matches.length === 0 ? (
+        <Text style={styles.hint}>{term ? 'No matching accounts' : 'No eligible accounts'}</Text>
+      ) : (
+        <View style={styles.rowPanel}>
+          {matches.map((account) => (
+            <Chip
+              key={account.id}
+              label={account.name}
+              active={selectedId === account.id}
+              onPress={() => {
+                Keyboard.dismiss();
+                onPick(account.id);
+              }}
+            />
+          ))}
+        </View>
+      )}
+    </View>
+  );
+}
 
 export function RuleModal({
   visible,
@@ -379,15 +427,13 @@ export function RuleModal({
         }
       >
         <DraftCard
+          ledgerStyle={ledgerStyle}
           hue={type === 'transfer' ? secondary : (cat?.color ?? accent)}
           icon={type === 'transfer' ? 'swap-horizontal' : (cat?.icon ?? 'repeat')}
-          kicker={cadenceLabel(frequency, interval)}
-          figure={
-            inputMinor(amount) > 0
-              ? formatMoney(inputMinor(amount), accounts.find((a) => a.id === effectiveAccountId)?.currency)
-              : undefined
-          }
-          per="each time"
+          kicker={joinSub([
+            cadenceLabel(frequency, interval),
+            gluePiece(`next ${weekdayDayMonth(startDate)}`),
+          ])}
           title={
             note ||
             (type === 'transfer'
@@ -398,13 +444,6 @@ export function RuleModal({
                   ? 'Recurring entry'
                   : 'New recurring entry')
           }
-          // Each piece stays whole when the line wraps: never "Nov" on one line and "16" on the next.
-          meta={joinSub(
-            [
-              `${type === 'income' ? 'Into' : 'From'} ${accountName(effectiveAccountId) ?? '—'}`,
-              `next ${weekdayDayMonth(startDate)}`,
-            ].map(gluePiece)
-          )}
         />
         {editing && editing.type === 'expense' && editing.frequency === 'yearly' && (
           <AnnualBillPreparation
@@ -434,6 +473,7 @@ export function RuleModal({
             <AmountField label="Amount" value={amount} onChangeText={setAmount} placeholder="0.00" />
             <View style={[h.card, h.cardInSheet]}>
               <SettingsRow
+                compact
                 round
                 icon="bank"
                 label={type === 'transfer' ? 'From' : 'Account'}
@@ -442,23 +482,19 @@ export function RuleModal({
                 expanded={open === 'account'}
               />
               {open === 'account' && (
-                <View style={styles.rowPanel}>
-                  {pickableAccounts.map((acc) => (
-                    <Chip
-                      key={acc.id}
-                      label={acc.name}
-                      active={effectiveAccountId === acc.id}
-                      onPress={() => {
-                        setAccountId(acc.id);
-                        setOpen(null);
-                      }}
-                    />
-                  ))}
-                </View>
+                <AccountChoices
+                  accounts={pickableAccounts}
+                  selectedId={effectiveAccountId}
+                  onPick={(id) => {
+                    setAccountId(id);
+                    setOpen(null);
+                  }}
+                />
               )}
               {type === 'transfer' ? (
                 <>
                   <SettingsRow
+                    compact
                     round
                     icon="swap-horizontal"
                     label="To"
@@ -468,26 +504,20 @@ export function RuleModal({
                     divider
                   />
                   {open === 'to' && (
-                    <View style={styles.rowPanel}>
-                      {accounts
-                        .filter((a) => a.id !== effectiveAccountId)
-                        .map((acc) => (
-                          <Chip
-                            key={acc.id}
-                            label={acc.name}
-                            active={toAccountId === acc.id}
-                            onPress={() => {
-                              setToAccountId(acc.id);
-                              setOpen(null);
-                            }}
-                          />
-                        ))}
-                    </View>
+                    <AccountChoices
+                      accounts={accounts.filter((a) => a.id !== effectiveAccountId)}
+                      selectedId={toAccountId}
+                      onPick={(id) => {
+                        setToAccountId(id);
+                        setOpen(null);
+                      }}
+                    />
                   )}
                 </>
               ) : (
                 <>
                   <SettingsRow
+                    compact
                     round
                     icon={cat?.icon ?? 'shape-outline'}
                     iconBg={cat ? hexToRgba(cat.color, 0.25) : theme.colors.surfaceAlt}
@@ -509,6 +539,8 @@ export function RuleModal({
                           setOpen(null);
                         }}
                         variant="medal"
+                        compact
+                        searchable
                       />
                     </View>
                   )}

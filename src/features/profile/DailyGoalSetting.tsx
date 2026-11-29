@@ -21,7 +21,6 @@ export const DailyGoalSetting = memo(function DailyGoalSetting({
   goal,
   currency,
   loaded,
-  stacked,
   onChanged,
 }: {
   /** The saved goal in minor units, or null when there is none. */
@@ -29,8 +28,6 @@ export const DailyGoalSetting = memo(function DailyGoalSetting({
   currency: string;
   /** Both the goal and the currency have been read (otherwise the row says it is unavailable). */
   loaded: boolean;
-  /** Large text: the value goes below the label. */
-  stacked: boolean;
   /** The goal was saved (minor units) or cleared (null). */
   onChanged: (goal: number | null) => void;
 }) {
@@ -87,7 +84,6 @@ export const DailyGoalSetting = memo(function DailyGoalSetting({
           label="Daily spending goal"
           sub="Shown on Home each day"
           value={!loaded ? 'Unavailable' : goal != null ? `${formatMoney(goal, currency)}/day` : 'Not set'}
-          valueBelow={stacked}
           onPress={toggle}
           expanded={open}
           divider

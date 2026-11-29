@@ -125,16 +125,14 @@ export function AddEntryFields({ model }: Props): ReactElement {
           )}
 
           {type === 'transfer' ? (
-            <View style={styles.fieldCard}>
-              <TransferAccounts
-                fromOptions={pickableAccounts}
-                accounts={accounts}
-                fromId={effectiveAccountId}
-                toId={toAccountId}
-                onPickFrom={pickAccount}
-                onPickTo={setToAccountId}
-              />
-            </View>
+            <TransferAccounts
+              fromOptions={pickableAccounts}
+              accounts={accounts}
+              fromId={effectiveAccountId}
+              toId={toAccountId}
+              onPickFrom={pickAccount}
+              onPickTo={setToAccountId}
+            />
           ) : splitParts ? (
             <SplitCard
               parts={splitParts}

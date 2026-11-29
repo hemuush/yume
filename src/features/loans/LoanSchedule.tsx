@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Text } from '@/components/Text';
@@ -17,6 +17,9 @@ import { useAccent } from '@/theme/AccentContext';
 import { softTint } from '@/components/softTint';
 import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
+import { SheetLink } from '@/components/SheetActions';
+
+const YEAR_BATCH = 5;
 
 function Marker({ status, isNext }: { status: LoanPayment['status']; isNext: boolean }) {
   const { accent } = useAccent();
@@ -46,18 +49,30 @@ export function LoanSchedule({
   direction?: 'borrowed' | 'lent';
 }) {
   const stacked = useStacked();
-  const years = groupScheduleByYear(schedule);
+  const years = useMemo(() => groupScheduleByYear(schedule), [schedule]);
   const nextId = nextUnpaidInstallment(schedule)?.id;
   const todayIso = toLocalIsoDate(new Date());
   const [toggled, setToggled] = useState<Record<number, boolean>>({});
   // Years whose already-paid EMIs the person opened.
   const [showPaid, setShowPaid] = useState<Record<number, boolean>>({});
   const startYear = currentScheduleYear(years);
+  const [earlierCount, setEarlierCount] = useState(1);
+  const [laterCount, setLaterCount] = useState(YEAR_BATCH - 2);
+  const currentIndex = years.findIndex((year) => year.year === startYear);
+  const firstIndex = Math.max(0, currentIndex - earlierCount);
+  const endIndex = currentIndex + 1 + laterCount;
   const { accent } = useAccent();
 
   return (
     <>
-      {years.map((y) => {
+      {firstIndex > 0 && (
+        <SheetLink
+          danger={false}
+          label="Show earlier years"
+          onPress={() => setEarlierCount((count) => count + YEAR_BATCH)}
+        />
+      )}
+      {years.slice(firstIndex, endIndex).map((y) => {
         const open = (y.year === startYear) !== !!toggled[y.year];
         // A year with EMIs still to pay opens on those: the ones already paid fold into one line, so the next EMI is in view.
         const donePayments = y.payments.filter((p) => !isUnpaidInstallment(p));
@@ -163,6 +178,13 @@ export function LoanSchedule({
           </View>
         );
       })}
+      {endIndex < years.length && (
+        <SheetLink
+          danger={false}
+          label="Show later years"
+          onPress={() => setLaterCount((count) => count + YEAR_BATCH)}
+        />
+      )}
     </>
   );
 }

@@ -33,7 +33,7 @@ export { SheetFooter, SheetLink } from './SheetActions';
  * How much taller than its own content a page in a flow may be held, so it does not jump to the height of a taller
  * page. Beyond this the page shrinks to fit rather than sit mostly empty.
  */
-const FLOW_STRETCH = 120;
+const FLOW_STRETCH = 16;
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -59,9 +59,8 @@ interface Props {
   /** A root page in a SheetFlow; child tasks with backLabel join the flow automatically. */
   flowPage?: boolean;
   /**
-   * Pages in a SheetFlow are held to the tallest page seen so the sheet does not jump between them. 'own' takes a
-   * page out of that: it keeps its own height and does not lengthen the others. For a view that is far taller or
-   * shorter than the rest of its page (a long schedule, a short list of actions).
+   * Shared pages can grow slightly toward the tallest measured page. Pages with a Back button default
+   * to 'own', fitting their content without contributing to the shared height.
    */
   flowHeight?: 'shared' | 'own';
   /** Set false for short dialogs whose content should not scroll. */
@@ -239,7 +238,7 @@ function ModalSheetBody({
   swipeFromHeader = false,
   backLabel,
   flowPage,
-  flowHeight = 'shared',
+  flowHeight = backLabel ? 'own' : 'shared',
   visible,
 }: Props) {
   const flow = useContext(SheetFlowContext);
@@ -293,7 +292,7 @@ function ModalSheetBody({
         minHeight: Math.min(
           flow.minimumHeight,
           Math.max(0, ((viewportHeight - insets.top - 8) * parseFloat(maxHeight)) / 100),
-          naturalHeight > 0 ? naturalHeight + FLOW_STRETCH : Infinity
+          naturalHeight > 0 ? naturalHeight + FLOW_STRETCH : 0
         ),
       }
     : undefined;
@@ -451,7 +450,7 @@ function ModalSheetBody({
                 onContentSizeChange={
                   sharesHeight ? (_, contentHeight) => setBand('content', contentHeight) : undefined
                 }
-                style={[styles.framedBody, inFlow && styles.flowBody]}
+                style={[styles.framedBody, sharesHeight && styles.flowBody]}
                 contentContainerStyle={styles.framedSheetContent}
                 bottomOffset={24}
                 keyboardShouldPersistTaps="handled"

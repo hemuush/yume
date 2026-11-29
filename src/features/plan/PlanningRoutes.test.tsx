@@ -99,7 +99,7 @@ import BudgetRedirect from '../../../app/budgets';
 import GoalsRedirect from '../../../app/savings-goals';
 
 it.each([
-  [RecurringRedirect, {}, { tab: 'upcoming', upcoming: 'recurring' }],
+  [RecurringRedirect, {}, { tab: 'upcoming' }],
   [LoanRedirect, { pay: 'l1' }, { tab: 'debt', pay: 'l1' }],
   [BudgetRedirect, { budget: 'b1' }, { tab: 'money', collection: 'budgets', budget: 'b1' }],
   [GoalsRedirect, { add: '1' }, { tab: 'money', collection: 'goals', goalAdd: '1' }],

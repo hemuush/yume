@@ -385,7 +385,10 @@ function AppGate({ needsOnboarding, initialLocked }: { needsOnboarding: boolean;
               <Stack.Screen name="investments" options={{ animation: 'none' }} />
               <Stack.Screen name="notification-settings" />
               <Stack.Screen name="notifications" />
-              <Stack.Screen name="add-transaction" />
+              <Stack.Screen
+                name="add-transaction"
+                options={Platform.OS === 'android' ? { animation: 'none' } : undefined}
+              />
               <Stack.Screen name="add-chat" />
               <Stack.Screen name="split" />
               <Stack.Screen name="recurring" options={{ animation: 'none' }} />

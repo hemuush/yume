@@ -3,6 +3,7 @@ import { Text } from 'react-native';
 import { LoanSchedule } from './LoanSchedule';
 import type { LoanPayment } from '@/types';
 import { dayMonthYear } from '@/lib/dateLabels';
+import { SheetLink } from '@/components/SheetActions';
 
 jest.mock('@/theme/AccentContext', () => ({ useAccent: () => ({ accent: '#8FCBFF' }) }));
 const entry = (over: Partial<LoanPayment>) =>
@@ -20,6 +21,37 @@ const entry = (over: Partial<LoanPayment>) =>
     transactionId: 'tx',
     ...over,
   }) as LoanPayment;
+
+it('opens around the next EMI and keeps earlier and later years reachable', () => {
+  const schedule = Array.from({ length: 21 }, (_, index) =>
+    entry({
+      id: `p${index}`,
+      installmentNumber: index + 1,
+      dueDate: `${2020 + index}-12-05`,
+      status: index < 6 ? 'paid' : 'pending',
+    })
+  );
+  let tree!: ReactTestRenderer;
+  act(() => {
+    tree = create(<LoanSchedule schedule={schedule} />);
+  });
+  const labels = () => tree.root.findAllByType(Text).map((node) => String(node.props.children));
+  const show = (label: string) =>
+    act(() =>
+      tree.root
+        .findAllByType(SheetLink)
+        .find((link) => link.props.label === label)!
+        .props.onPress()
+    );
+  expect(labels()).toContain('2026');
+  expect(labels()).not.toContain('2020');
+  expect(labels()).not.toContain('2030');
+  show('Show earlier years');
+  show('Show later years');
+  expect(labels()).toContain('2020');
+  expect(labels()).toContain('2034');
+  act(() => tree.unmount());
+});
 
 it.each(['borrowed', 'lent'] as const)('shows the actual movement date for a %s loan', (direction) => {
   let tree!: ReactTestRenderer;

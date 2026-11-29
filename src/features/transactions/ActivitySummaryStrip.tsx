@@ -15,8 +15,8 @@ import { themedStyles } from '@/theme/themedStyles';
 
 /** The tallest a mini bar is drawn; the rest are in proportion to the biggest. */
 const BAR_MAX = 40;
-/** The bars and the letters under them share this width, so a week's seven and a month's five fill it alike. */
-const PREVIEW_W = 96;
+const WEEK_PREVIEW_WIDTH = 96;
+const MONTH_PREVIEW_WIDTH = 120;
 
 /**
  * Activity's summary as one compact card: what was spent, a chip for how it compares with the period before, and a
@@ -80,8 +80,8 @@ export function ActivitySummaryStrip({
       accessibilityLabel={`${kicker}, ${formatMoney(spentMinor)}${changeWords ? `, ${changeWords}` : ''}${peakWords ? `. ${peakWords}` : ''}. Open insights`}
     >
       <SummaryGradient />
-      <ReanimatedAnimated.View style={[styles.glide, slideStyle]}>
-        <View style={styles.lead}>
+      <View style={styles.summaryRow}>
+        <ReanimatedAnimated.View style={[styles.lead, slideStyle]}>
           <Text style={styles.kicker}>{kicker}</Text>
           <CountUpAmount
             key={`${periodKey}:${narrowedTo ?? ''}`}
@@ -111,10 +111,13 @@ export function ActivitySummaryStrip({
               </Text>
             </View>
           )}
-        </View>
+        </ReanimatedAnimated.View>
         {showPreview && (
           <View
-            style={styles.preview}
+            style={[
+              styles.preview,
+              { width: viewScope === 'month' ? MONTH_PREVIEW_WIDTH : WEEK_PREVIEW_WIDTH },
+            ]}
             accessibilityElementsHidden
             importantForAccessibility="no-hide-descendants"
           >
@@ -147,14 +150,18 @@ export function ActivitySummaryStrip({
             </View>
             <View style={styles.labels}>
               {bars.map((bar, i) => (
-                <Text key={bar.key} style={[styles.label, bar.isCurrent && styles.labelNow]}>
+                <Text
+                  key={bar.key}
+                  numberOfLines={1}
+                  style={[styles.label, bar.isCurrent && styles.labelNow]}
+                >
                   {viewScope === 'month' ? `W${i + 1}` : bar.label}
                 </Text>
               ))}
             </View>
           </View>
         )}
-      </ReanimatedAnimated.View>
+      </View>
       <View style={styles.insightsLink}>
         <Text style={styles.insightsLabel}>View insights</Text>
         <Feather name="chevron-right" size={15} color={summaryInk.link} />
@@ -200,8 +207,7 @@ const styles = themedStyles(() =>
       paddingVertical: 10,
       gap: 8,
     },
-    // The summary glides with period changes while the action stays in place.
-    glide: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12 },
+    summaryRow: { minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12 },
     lead: { flex: 1, minWidth: 0, gap: 2 },
     kicker: {
       fontFamily: theme.font.bodyMedium,
@@ -245,10 +251,10 @@ const styles = themedStyles(() =>
       fontSize: 12,
       color: summaryInk.secondary,
     },
-    preview: { width: PREVIEW_W, gap: 3 },
-    bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: BAR_MAX },
+    preview: { gap: 3 },
+    bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: BAR_MAX + 18 },
     col: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
-    // Over the heaviest bar, in the card's spare room above the preview; centred and wider than its column.
+    // The plot reserves space above its tallest bar for this label.
     peakLabel: {
       position: 'absolute',
       left: -12,

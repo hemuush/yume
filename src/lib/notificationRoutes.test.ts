@@ -463,7 +463,6 @@ describe('notification delivery checks', () => {
     expect(await getNotificationDeliveryStatus()).toEqual({
       permitted: true,
       channelBlocked: true,
-      exactBlocked: false,
       scheduledCount: 0,
       morningCount: 0,
       eveningCount: 0,
@@ -489,6 +488,23 @@ describe('notification delivery checks', () => {
         content: expect.objectContaining({ title: 'Yume notification test' }),
       })
     );
+  });
+  it('arms the background delivery test on the reminder channel, one minute ahead', async () => {
+    const now = Date.now();
+    N.getAllScheduledNotificationsAsync.mockRejectedValueOnce(new Error('Inventory unavailable'));
+    await sendTestNotification('scheduled');
+    expect(N.getAllScheduledNotificationsAsync).not.toHaveBeenCalled();
+    N.getAllScheduledNotificationsAsync.mockReset().mockResolvedValue([]);
+    const request = N.scheduleNotificationAsync.mock.calls[0][0];
+    expect(request.identifier).toBe('delivery-test-yume');
+    expect(request.trigger).toMatchObject({
+      type: Notifications.SchedulableTriggerInputTypes.DATE,
+      channelId: 'default',
+      date: expect.any(Date),
+    });
+    const at = (request.trigger as { date: Date }).date.getTime();
+    expect(at).toBeGreaterThanOrEqual(now + 60_000);
+    expect(at).toBeLessThanOrEqual(Date.now() + 60_000);
   });
   it('does not report a test as sent when permission is denied', async () => {
     N.getPermissionsAsync.mockResolvedValue({ granted: false } as any);

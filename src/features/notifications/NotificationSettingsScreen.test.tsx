@@ -15,6 +15,7 @@ jest.mock('expo-router', () => ({
   useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]),
 }));
 jest.mock('react-native-safe-area-context', () => ({
+  SafeAreaInsetsContext: require('react').createContext(null),
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock('@/components/AppDialog', () => ({ showAlert: jest.fn() }));
@@ -39,24 +40,21 @@ jest.mock('@/db/settings', () => ({
 }));
 let mockPermitted = true;
 let mockScheduledCount = 4;
-let mockExactBlocked = false;
-const mockRequestExact = jest.fn(async () => true);
 jest.mock('@/lib/notifications', () => ({
   rebuildNotifications: jest.fn(async () => true),
   rebuildFailed: jest.fn(() => false),
   requestNotificationPermission: jest.fn(async () => true),
-  requestExactAlarmPermission: (...a: []) => mockRequestExact(...a),
-  sendTestNotification: async () => {},
+  sendTestNotification: jest.fn(async () => {}),
   getNotificationDeliveryStatus: jest.fn(async () => ({
     permitted: mockPermitted,
     channelBlocked: false,
-    exactBlocked: mockExactBlocked,
     scheduledCount: mockScheduledCount,
   })),
 }));
 
 import NotificationSettings from '../../../app/notification-settings';
 import { emitSettingsRestored } from '@/lib/dataEvents';
+import { sendTestNotification } from '@/lib/notifications';
 
 async function render() {
   let tree!: ReactTestRenderer;
@@ -74,7 +72,6 @@ describe('Notification settings', () => {
     jest.clearAllMocks();
     mockPermitted = true;
     mockScheduledCount = 4;
-    mockExactBlocked = false;
     mockPrefs = initialPrefs();
     require('@/lib/notifications').rebuildNotifications.mockResolvedValue(true);
     require('@/db/settings').updateNotificationPrefs.mockImplementation(
@@ -126,21 +123,6 @@ describe('Notification settings', () => {
     );
     act(() => turnOn.props.onPress());
     expect(open).toHaveBeenCalled();
-  });
-
-  it('warns that reminders may arrive late when exact alarms are off, and asks the phone on Allow', async () => {
-    mockExactBlocked = true;
-    const tree = await render();
-    expect(texts(tree)).toContain('Reminders may arrive late');
-    const allow = tree.root.find((n) => n.props.title === 'Allow' && typeof n.props.onPress === 'function');
-    await act(async () => {
-      allow.props.onPress();
-    });
-    expect(mockRequestExact).toHaveBeenCalledTimes(1);
-  });
-
-  it('says nothing about timing while exact alarms are allowed', async () => {
-    expect(texts(await render())).not.toContain('Reminders may arrive late');
   });
 
   it('steps a time by 30 minutes from its card, and shows how many of the mentions are on', async () => {
@@ -262,6 +244,12 @@ describe('Notification settings', () => {
         .props.onPress();
     });
     expect(texts(tree)).toContain('Test notification');
+    await act(async () => {
+      tree.root
+        .find((n) => n.props.label === 'Test scheduled delivery' && typeof n.props.onPress === 'function')
+        .props.onPress();
+    });
+    expect(sendTestNotification).toHaveBeenCalledWith('scheduled');
   });
 
   it('opens the phone’s battery settings from the delivery check, or Yume’s own page if it cannot', async () => {

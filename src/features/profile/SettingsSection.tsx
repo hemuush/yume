@@ -34,7 +34,6 @@ import { DailyGoalSetting } from './DailyGoalSetting';
 import { WidgetPrivacyRow } from './WidgetPrivacyRow';
 import { useStableCallback } from '@/hooks/useStableCallback';
 import { showAlert } from '@/components/AppDialog';
-import { useStacked } from '@/hooks/useStacked';
 
 /** "today" / "yesterday" / "N days ago" — deliberately coarse, no hours/minutes. */
 export function daysAgoLabel(iso: string, now: Date = new Date()): string {
@@ -72,7 +71,6 @@ const ALERT_KEYS = [
  * Settings starts with the colour mode, then a safety overview and grouped preferences.
  */
 export function SettingsSection() {
-  const stackValues = useStacked();
   const { preference: colourMode, setPreference: setColourMode } = useAppearance();
   const { lockEnabled, setLockEnabled } = useAppLock();
   const { hideAmounts, toggleHideAmounts } = usePrivacy();
@@ -300,17 +298,11 @@ export function SettingsSection() {
 
       <Section compact title="Money">
         <ListCard style={styles.settingsCard}>
-          <CurrencySetting
-            currency={currency}
-            loaded={currencyLoaded}
-            stacked={stackValues}
-            onSelect={onSelectCurrency}
-          />
+          <CurrencySetting currency={currency} loaded={currencyLoaded} onSelect={onSelectCurrency} />
           <DailyGoalSetting
             goal={dailyGoal}
             currency={currency}
             loaded={goalLoaded && currencyLoaded}
-            stacked={stackValues}
             onChanged={setDailyGoalState}
           />
           <MovingRow>

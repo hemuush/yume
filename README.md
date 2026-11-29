@@ -116,9 +116,9 @@ app data. See [Backup & restore](BACKUP.md) for folder selection, restore valida
 
 ## Reminders on Android
 
-Reminders are local notifications. On Android 12 and newer the phone only lets an app fire them at the exact minute when **Alarms & reminders** is allowed for it (off by default on Android 14+). Without it, reminders can arrive a few minutes late. **Settings → Notifications** shows a banner with an **Allow** button when this is the case.
+Reminders are local notifications with best-effort timing. Android can deliver them after the selected time, especially when the phone is idle. Yume only asks for standard notification permission.
 
-Because the plan covers 14 days, a closing reminder asks you to open Yume before it runs out. For a Play Store release, declare the `SCHEDULE_EXACT_ALARM` permission in Play Console.
+Because the plan covers 14 days, a closing reminder asks you to open Yume before it runs out.
 
 ## Quick start
 

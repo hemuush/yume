@@ -24,7 +24,6 @@ import {
   rebuildFailed,
   rebuildNotifications,
   requestNotificationPermission,
-  requestExactAlarmPermission,
   getNotificationDeliveryStatus,
   sendTestNotification,
   NotificationDeliveryStatus,
@@ -70,8 +69,6 @@ export default function NotificationSettingsScreen() {
   // Starts from the last rebuild, so one that failed at app start still shows here.
   const [scheduleFailed, setScheduleFailed] = useState(rebuildFailed);
   const [troubleOpen, setTroubleOpen] = useState(false);
-  // The "allow exact timing" question is asked once a visit, not at every switch.
-  const exactAsked = useRef(false);
   const deliveryRunning = useRef(false);
   const deliveryRequest = useRef(0);
   const focused = useRef(false);
@@ -96,17 +93,19 @@ export default function NotificationSettingsScreen() {
     [refreshDelivery]
   );
   const { prefs, loadError, load, save } = useNotificationPreferences(onScheduled);
-  const checkDelivery = async (test: boolean) => {
+  const checkDelivery = async (action: 'now' | 'scheduled' | 'rebuild') => {
     if (deliveryRunning.current) return;
     deliveryRunning.current = true;
     setDeliveryBusy(true);
     try {
-      if (test) {
-        await sendTestNotification();
+      if (action !== 'rebuild') {
+        await sendTestNotification(action);
         if (focused.current)
           showAlert(
-            'Test sent',
-            'Check your notification tray. If it is missing, check the Yume reminders category, Do Not Disturb and battery restrictions on your phone.'
+            action === 'scheduled' ? 'Test scheduled' : 'Test submitted',
+            action === 'scheduled'
+              ? 'Lock your phone now and check your notification tray in about one minute. Android may deliver it later, especially while the phone is idle.'
+              : 'Check your notification tray. If it is missing, check the Yume reminders category and Do Not Disturb.'
           );
       } else {
         const rebuilt = await rebuildNotifications();
@@ -116,7 +115,7 @@ export default function NotificationSettingsScreen() {
             'Could not rebuild reminders. Check phone permission and the Yume reminders category, then try again.'
           );
       }
-      if (test) await refreshDelivery();
+      if (action !== 'rebuild') await refreshDelivery();
     } catch (e) {
       if (focused.current) showAlert('Notification check', errorMessage(e));
     } finally {
@@ -171,29 +170,6 @@ export default function NotificationSettingsScreen() {
     if (enabled && !(await ensurePermission())) return;
     if (!focused.current || toggleRequests.current[key] !== request) return;
     await save({ [key]: enabled });
-    if (enabled) void offerExactTiming();
-  };
-
-  /** Turning a reminder on is the moment to ask: on Android 12+ the phone holds reminders back unless Yume may set exact alarms. */
-  const offerExactTiming = async () => {
-    const status = await getNotificationDeliveryStatus().catch(() => null);
-    if (!status?.permitted || !status.exactBlocked || !focused.current || exactAsked.current) return;
-    exactAsked.current = true;
-    showAlert(
-      'Get reminders on time',
-      'Allow “Alarms & reminders” for Yume so they arrive at the minute you set, not later.',
-      [
-        { text: 'Not now', style: 'cancel' },
-        {
-          text: 'Allow',
-          onPress: () => {
-            void requestExactAlarmPermission()
-              .then(() => refreshDelivery())
-              .catch((e) => showAlert('Phone settings', errorMessage(e)));
-          },
-        },
-      ]
-    );
   };
 
   const setSlotMinutes = async (kind: TimeSlotKind, minutes: number) => {
@@ -344,7 +320,17 @@ export default function NotificationSettingsScreen() {
                   sub="Sends one now"
                   divider
                   dimmed={deliveryBusy}
-                  onPress={() => void checkDelivery(true)}
+                  onPress={() => void checkDelivery('now')}
+                />
+                <SettingsRow
+                  compact
+                  icon="timer-outline"
+                  tone="sky"
+                  label="Test scheduled delivery"
+                  sub="Schedules a test for one minute from now"
+                  divider
+                  dimmed={deliveryBusy}
+                  onPress={() => void checkDelivery('scheduled')}
                 />
                 <SettingsRow
                   compact
@@ -354,7 +340,7 @@ export default function NotificationSettingsScreen() {
                   sub="Plans the next 14 days again"
                   divider
                   dimmed={deliveryBusy}
-                  onPress={() => void checkDelivery(false)}
+                  onPress={() => void checkDelivery('rebuild')}
                 />
                 <SettingsRow
                   compact
@@ -372,25 +358,6 @@ export default function NotificationSettingsScreen() {
             morning={{ on: prefs.morningEnabled, minutes: morningMinutes }}
             evening={{ on: prefs.eveningEnabled, minutes: eveningMinutes }}
           />
-          {delivery?.permitted && !delivery.channelBlocked && delivery.exactBlocked && (
-            <View style={styles.permissionBanner}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.permissionTitle}>Reminders may arrive late</Text>
-                <Text style={styles.permissionSub}>
-                  Allow “Alarms & reminders” so they arrive at the time you set.
-                </Text>
-              </View>
-              <PrimaryButton
-                title="Allow"
-                compact
-                onPress={() => {
-                  void requestExactAlarmPermission()
-                    .then(() => refreshDelivery())
-                    .catch((e) => showAlert('Phone settings', errorMessage(e)));
-                }}
-              />
-            </View>
-          )}
           {delivery && (!delivery.permitted || delivery.channelBlocked) && (
             <View style={styles.permissionBanner}>
               <View style={{ flex: 1 }}>
@@ -419,7 +386,7 @@ export default function NotificationSettingsScreen() {
             />
             <SlotCard
               kind="evening"
-              sub="Log nudge if none today"
+              sub="Logging reminder only if you haven’t logged today"
               on={prefs.eveningEnabled}
               minutes={eveningMinutes}
               onToggle={toggleEvening}

@@ -1,4 +1,5 @@
 import { View } from 'react-native';
+import { LayoutAnimationConfig } from 'react-native-reanimated';
 import { styles } from '@/features/add/add.styles';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { StagedList } from '@/features/add/AddSections';
@@ -18,7 +19,7 @@ const Fields = memoByModelKeys(AddEntryFields, FIELDS_KEYS);
 
 type Props = { model: AddEntryModel };
 export function AddEntryBody({ model }: Props): ReactElement {
-  const { formBusy, footerHeight, rows, accounts, categories, listFade, removeRow } = model;
+  const { formBusy, formReady, footerHeight, rows, accounts, categories, listFade, removeRow } = model;
 
   return (
     <View style={styles.entryBody}>
@@ -42,7 +43,11 @@ export function AddEntryBody({ model }: Props): ReactElement {
       >
         <LoadNotice model={model} />
         <DraftNotices model={model} />
-        <Fields model={model} />
+        {formReady && (
+          <LayoutAnimationConfig skipEntering>
+            <Fields model={model} />
+          </LayoutAnimationConfig>
+        )}
         {rows.length > 0 && (
           <StagedList
             rows={rows}

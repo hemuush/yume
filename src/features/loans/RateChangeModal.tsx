@@ -84,6 +84,7 @@ export function RateChangeModal({
   return (
     <ModalSheet
       backLabel={backLabel}
+      ledgerStyle={!!backLabel}
       dismissible={!saving}
       visible
       onClose={onClose}

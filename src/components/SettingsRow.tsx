@@ -10,6 +10,7 @@ import { screenStyles as h } from '@/components/screenStyles';
 import { useSheetSurface } from './SheetSurface';
 import type { McIconName } from '@/components/iconName';
 import { themedStyles } from '@/theme/themedStyles';
+import { useStacked } from '@/hooks/useStacked';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -25,7 +26,6 @@ export function SettingsRow({
   sub,
   subColor,
   value,
-  valueBelow = false,
   onPress,
   right,
   divider,
@@ -45,8 +45,6 @@ export function SettingsRow({
   /** Overrides the sub text colour — used for a "never backed up" nudge, otherwise left at the default muted tone. */
   subColor?: string;
   value?: string;
-  /** Places the value below the label when a narrow layout needs the full text column. */
-  valueBelow?: boolean;
   onPress?: () => void;
   right?: React.ReactNode;
   /** A hairline above this row — every row but a group's first. */
@@ -63,6 +61,7 @@ export function SettingsRow({
   compact?: boolean;
 }) {
   const inSheet = useSheetSurface();
+  const placeValueBelow = useStacked();
   const { accent } = useAccent();
   const toneBg =
     tone &&
@@ -95,7 +94,7 @@ export function SettingsRow({
         >
           {label}
         </Text>
-        {value && valueBelow ? <Text style={styles.valueBelow}>{value}</Text> : null}
+        {value && placeValueBelow ? <Text style={styles.valueBelow}>{value}</Text> : null}
         {sub ? (
           <Text
             style={[
@@ -109,7 +108,7 @@ export function SettingsRow({
           </Text>
         ) : null}
       </View>
-      {value && !valueBelow ? (
+      {value && !placeValueBelow ? (
         <Text style={[styles.value, compact && styles.compactValue]}>{value}</Text>
       ) : null}
       {right ?? (onPress ? <Feather name={chevron} size={18} color={theme.colors.textMuted} /> : null)}

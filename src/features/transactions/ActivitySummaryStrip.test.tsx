@@ -1,5 +1,5 @@
 /** The Spent card at the top of Activity: the figure, how it compares, a lettered preview of the period, and a tap into Insights. */
-import { Text, StyleSheet } from 'react-native';
+import { Dimensions, Text, StyleSheet } from 'react-native';
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 import { theme } from '@/constants/theme';
 import { summaryInk } from '@/components/SummaryGradient';
@@ -156,6 +156,28 @@ describe('a month’s weeks', () => {
     bar('2026-11-22', 0),
     bar('2026-11-29', 0),
   ];
+
+  it('keeps five week labels on one line and reserves space above an edge peak', () => {
+    const viewport = { width: 360, height: 800, fontScale: 1.2, scale: 3 };
+    dimensions.mockReturnValue(viewport);
+    const fontScale = jest.spyOn(Dimensions, 'get').mockReturnValue(viewport);
+    const { r } = strip({ viewScope: 'month', current: false, bars: [...weeks.slice(1), weeks[0]] });
+    try {
+      expect(labelsOf(r)).toEqual(['W1', 'W2', 'W3', 'W4', 'W5']);
+      expect(letters(r).every((label) => label.props.numberOfLines === 1)).toBe(true);
+      const peak = r.root.findAllByType(Text).find((node) => {
+        const style = StyleSheet.flatten(node.props.style);
+        return style?.position === 'absolute' && style.bottom === 41;
+      });
+      expect(peak).toBeDefined();
+      expect(
+        r.root.findAll((node) => StyleSheet.flatten(node.props.style)?.height === 58).length
+      ).toBeGreaterThan(0);
+    } finally {
+      act(() => r.unmount());
+      fontScale.mockRestore();
+    }
+  });
 
   it('are drawn on a square-root scale, so the small weeks beside a big one stay readable', () => {
     const { r } = strip({ viewScope: 'month', bars: weeks });

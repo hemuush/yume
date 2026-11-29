@@ -489,10 +489,14 @@ describe('AccountSummarySheet — tracked account', () => {
     });
   });
 
-  it('falls back to no valuations when they cannot be read', async () => {
+  it('offers a retry when value history cannot be read, and recovers without reopening the account', async () => {
     mockValuations.mockRejectedValue(new Error('disk'));
     const tree = await render({ account: tracked, accounts: [tracked] });
-    expect(byId(tree, 'panel').props.valuations).toEqual([]);
+    expect(byId(tree, 'panel').props.valuations).toBeNull();
+    mockValuations.mockResolvedValue([{ id: 'v1' }]);
+    await act(async () => byId(tree, 'panel').props.onRetryHistory());
+    expect(byId(tree, 'panel').props.valuations).toEqual([{ id: 'v1' }]);
+    expect(byId(tree, 'panel').props.onRetryHistory).toBeUndefined();
   });
 
   it('opens the value sheet from the panel and reports a save', async () => {
@@ -505,6 +509,15 @@ describe('AccountSummarySheet — tracked account', () => {
     expect(onChanged).toHaveBeenCalledTimes(1);
     expect(has(tree, 'value-sheet')).toBe(false);
     expect(tree.root.findByType(ModalSheet).props.visible).toBe(true);
+  });
+
+  it('refreshes historical valuations even if the headline balance and date did not change', async () => {
+    mockValuations.mockResolvedValue([{ id: 'v1', valueMinor: 100 }]);
+    const tree = await render({ account: tracked, accounts: [tracked] });
+    act(() => byId(tree, 'panel').props.onEdit({ id: 'v1' }));
+    mockValuations.mockResolvedValue([{ id: 'v1', valueMinor: 200 }]);
+    await act(async () => byId(tree, 'value-sheet').props.onSaved());
+    expect(byId(tree, 'panel').props.valuations).toEqual([{ id: 'v1', valueMinor: 200 }]);
   });
 
   it('closes the whole sheet after a value is deleted', async () => {

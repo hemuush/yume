@@ -17,7 +17,7 @@ import { PLAN_TABS as TABS, PlanNavigation, type PlanTab } from '@/features/plan
 import { PlanMoneyTab, type MoneySection } from '@/features/plan/PlanMoneyTab';
 import { PlanOverviewTab } from '@/features/plan/PlanOverviewTab';
 import { PlanSheets } from '@/features/plan/PlanSheets';
-import { PlanUpcomingTab, type UpcomingView } from '@/features/plan/PlanUpcomingTab';
+import { PlanUpcomingTab } from '@/features/plan/PlanUpcomingTab';
 import type { PlanActions } from '@/features/plan/planActions';
 import { createPlanSheets } from '@/features/plan/planSheetsStore';
 import { upcomingSelection } from '@/features/plan/UpcomingDates';
@@ -38,17 +38,19 @@ export default function PlanScreen() {
   const [tab, setTab] = useKeptAcrossModeChange<PlanTab>('plan-tab', 'overview');
   const recurringRefreshRef = useRef<(() => Promise<void>) | null>(null);
   const [scheduleSelection, setScheduleSelection] = useState(upcomingSelection);
-  const [upcomingView, setUpcomingView] = useState<UpcomingView>('schedule');
   const [moneyFocus, setMoneyFocus] = useState<MoneySection>();
   const [moneyBodyLayout, setMoneyBodyLayout] = useState<{ error: string | null; y: number }>();
   // Which sheet is open is kept outside React state, so opening or closing one does not redraw the page behind it.
   const [sheets] = useState(createPlanSheets);
   const { hideAmounts, scoped, collectionsReady, version, loadError, reload } = usePlanData();
   const [refreshing, setRefreshing] = useState(false);
+  const reloadUpcoming = useCallback(async () => {
+    await Promise.all([reload(), recurringRefreshRef.current?.()]);
+  }, [reload]);
   const refresh = useSaveOnce(async () => {
     setRefreshing(true);
     try {
-      await Promise.all([reload(), recurringRefreshRef.current?.()]);
+      await reloadUpcoming();
     } finally {
       setRefreshing(false);
     }
@@ -68,16 +70,11 @@ export default function PlanScreen() {
     if (picked) {
       sheets.cancelPayment();
       if (picked.value === 'upcoming') {
-        if (upcoming === 'recurring') {
-          setUpcomingView('rules');
-        } else {
-          const date = isIsoDate(upcoming) ? upcoming : undefined;
-          const today = toLocalIsoDate(new Date());
-          setUpcomingView('schedule');
-          // The agenda groups overdue payments under today.
-          setScheduleSelection(upcomingSelection(date && date < today ? today : date));
-          if (rule && date) sheets.openDetail('rule', rule);
-        }
+        const date = isIsoDate(upcoming) ? upcoming : undefined;
+        const today = toLocalIsoDate(new Date());
+        // The agenda groups overdue payments under today.
+        setScheduleSelection(upcomingSelection(date && date < today ? today : date));
+        if (rule && date) sheets.openDetail('rule', rule);
       }
       setMoneyFocus(
         picked.value === 'money' &&
@@ -106,20 +103,11 @@ export default function PlanScreen() {
       setMoneyFocus(next === 'money' ? section : undefined);
       if (next === 'upcoming' && date) {
         setScheduleSelection(upcomingSelection(date));
-        setUpcomingView('schedule');
       }
       setTab(next);
       scrollRef.current?.scrollTo({ y: 0, animated: false });
     },
     [setTab, sheets]
-  );
-  const selectUpcomingView = useCallback(
-    (view: UpcomingView) => {
-      sheets.cancelPayment();
-      setUpcomingView(view);
-      scrollRef.current?.scrollTo({ y: 0, animated: false });
-    },
-    [sheets]
   );
   const focusMoneySection = useCallback(
     (section: MoneySection, y: number) => {
@@ -233,8 +221,6 @@ export default function PlanScreen() {
                 recurringRefreshRef={recurringRefreshRef}
                 selection={scheduleSelection}
                 onSelectionChange={setScheduleSelection}
-                view={upcomingView}
-                onViewChange={selectUpcomingView}
               />
             )}
             {tab === 'money' && (
@@ -259,7 +245,7 @@ export default function PlanScreen() {
         data={scoped}
         collectionsReady={collectionsReady}
         hideAmounts={hideAmounts}
-        reload={reload}
+        reload={reloadUpcoming}
       />
     </View>
   );

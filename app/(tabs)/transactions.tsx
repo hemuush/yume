@@ -623,8 +623,6 @@ export default function TransactionsScreen() {
           // The first load clears a light cover while keeping the list in place.
           <SolidFade style={styles.listFill}>
             <ReanimatedAnimated.FlatList
-              // Turns the page with the period (useListTurn).
-              style={listTurn.listStyle}
               // A search result opens on the first tap, even with the keyboard up.
               keyboardShouldPersistTaps="handled"
               // Scrolling the results puts the keyboard away, so the lower entries are not hidden behind it.
@@ -681,7 +679,7 @@ export default function TransactionsScreen() {
                   <>
                     {banners}
                     {!!loadedPeriod.fromDate && (
-                      <ReanimatedAnimated.View style={periodSwipe.dragStyle} {...periodSwipe.panHandlers}>
+                      <View {...periodSwipe.panHandlers}>
                         <ActivitySummaryStrip
                           periodKey={`${loadedPeriod.scope}-${loadedPeriod.fromDate}`}
                           direction={direction}
@@ -699,7 +697,7 @@ export default function TransactionsScreen() {
                             setInsightsVisible(true);
                           }}
                         />
-                      </ReanimatedAnimated.View>
+                      </View>
                     )}
 
                     <ActivityFilterChips
@@ -784,57 +782,59 @@ export default function TransactionsScreen() {
                 )
               }
               renderItem={({ item: group }) => (
-                <TimelineDay
-                  accountCurrency={accountCurrency}
-                  date={group.date}
-                  label={
-                    group.date === today
-                      ? 'Today'
-                      : group.date === yesterday
-                        ? 'Yesterday'
-                        : searching
-                          ? searchDayLabel(group.date, todayDate)
-                          : longWeekday(group.date)
-                  }
-                  dateLabel={
-                    searching && group.date !== today
-                      ? longWeekday(group.date)
-                      : group.date === today || group.date === yesterday
-                        ? weekdayDayMonth(group.date)
-                        : dayMonth(group.date)
-                  }
-                  // Today and yesterday are named alone, as in Home; any other day says its date too.
-                  dateInHeading={group.date !== today && group.date !== yesterday}
-                  items={group.items}
-                  categories={categories}
-                  accountName={accountName}
-                  categoryName={categoryName}
-                  onPressTx={searching ? openFromSearch : setDetailTx}
-                  savingsAccountIds={savingsAccountIds}
-                  investmentIds={investmentIds}
-                  notes={group.notes}
-                  onPressNote={openInvestments}
-                  stacks={stacks}
-                  onReorder={canReorder ? reorderDay : undefined}
-                  onDragActive={setDragging}
-                  onSwipeDelete={deleteBySwipe}
-                  selected={
-                    !searching &&
-                    selectedBar != null &&
-                    (loadedPeriod.scope === 'week'
-                      ? selectedBar === group.date
-                      : group.date >= selectedBar && group.date <= addDaysToIsoDate(selectedBar, 6))
-                  }
-                />
+                <ReanimatedAnimated.View style={listTurn.listStyle}>
+                  <TimelineDay
+                    accountCurrency={accountCurrency}
+                    date={group.date}
+                    label={
+                      group.date === today
+                        ? 'Today'
+                        : group.date === yesterday
+                          ? 'Yesterday'
+                          : searching
+                            ? searchDayLabel(group.date, todayDate)
+                            : longWeekday(group.date)
+                    }
+                    dateLabel={
+                      searching && group.date !== today
+                        ? longWeekday(group.date)
+                        : group.date === today || group.date === yesterday
+                          ? weekdayDayMonth(group.date)
+                          : dayMonth(group.date)
+                    }
+                    // Today and yesterday are named alone, as in Home; any other day says its date too.
+                    dateInHeading={group.date !== today && group.date !== yesterday}
+                    items={group.items}
+                    categories={categories}
+                    accountName={accountName}
+                    categoryName={categoryName}
+                    onPressTx={searching ? openFromSearch : setDetailTx}
+                    savingsAccountIds={savingsAccountIds}
+                    investmentIds={investmentIds}
+                    notes={group.notes}
+                    onPressNote={openInvestments}
+                    stacks={stacks}
+                    onReorder={canReorder ? reorderDay : undefined}
+                    onDragActive={setDragging}
+                    onSwipeDelete={deleteBySwipe}
+                    selected={
+                      !searching &&
+                      selectedBar != null &&
+                      (loadedPeriod.scope === 'week'
+                        ? selectedBar === group.date
+                        : group.date >= selectedBar && group.date <= addDaysToIsoDate(selectedBar, 6))
+                    }
+                  />
+                  <ReanimatedAnimated.View
+                    pointerEvents="none"
+                    style={[
+                      StyleSheet.absoluteFill,
+                      { backgroundColor: theme.colors.background },
+                      listTurn.coverStyle,
+                    ]}
+                  />
+                </ReanimatedAnimated.View>
               )}
-            />
-            <ReanimatedAnimated.View
-              pointerEvents="none"
-              style={[
-                StyleSheet.absoluteFill,
-                { backgroundColor: theme.colors.background },
-                listTurn.coverStyle,
-              ]}
             />
           </SolidFade>
         )}

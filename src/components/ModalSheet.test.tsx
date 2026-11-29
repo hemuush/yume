@@ -109,6 +109,13 @@ describe('related tasks in one native sheet', () => {
     expect(lone.maxHeight).toBe('94%');
     expect(lone.minHeight).toBe(0);
     act(() => tree.update(<Pages second />));
+    const secondSurface = tree.root.findAllByProps({ testID: 'sheet-surface' })[1];
+    act(() =>
+      secondSurface
+        .findAll((node) => node !== secondSurface && !!node.props.onLayout)[0]
+        .props.onLayout({ nativeEvent: { layout: { height: 80 } } })
+    );
+    act(() => secondSurface.findByType(KeyboardAwareScrollView).props.onContentSizeChange(0, 470));
     const style = StyleSheet.flatten(tree.root.findAllByProps({ testID: 'sheet-surface' })[1].props.style);
     expect(style.minHeight).toBeCloseTo((550 - 24 - 8) * 0.94);
     act(() =>
@@ -156,7 +163,14 @@ describe('related tasks in one native sheet', () => {
     expect(StyleSheet.flatten(surfaces(tree)[0].props.style).minHeight).toBeUndefined();
     // The next page opens at the short view's 500, not at anything the long view might have measured.
     act(() => tree.update(<Pages tall second />));
-    expect(StyleSheet.flatten(surfaces(tree).at(-1)!.props.style).minHeight).toBe(500);
+    const next = surfaces(tree).at(-1)!;
+    act(() =>
+      next
+        .findAll((node) => node !== next && !!node.props.onLayout)[0]
+        .props.onLayout({ nativeEvent: { layout: { height: 80 } } })
+    );
+    act(() => next.findByType(KeyboardAwareScrollView).props.onContentSizeChange(0, 420));
+    expect(StyleSheet.flatten(next.props.style).minHeight).toBe(500);
     act(() => tree.unmount());
   });
 
@@ -184,16 +198,16 @@ describe('related tasks in one native sheet', () => {
     act(() => surfaces(tree)[0].props.onLayout({ nativeEvent: { layout: { height: 700 } } }));
     act(() => tree.update(<Pages second />));
     const pay = surfaces(tree).at(-1)!;
-    // Before the page has measured itself it is held to the remembered 700.
-    expect(StyleSheet.flatten(pay.props.style).minHeight).toBe(700);
+    // Before measurement the page lays out naturally.
+    expect(StyleSheet.flatten(pay.props.style).minHeight).toBe(0);
     const bands = pay.findAll(
       (n) => typeof n.props.onLayout === 'function' && n.props.testID !== 'sheet-surface'
     );
     act(() => bands[0].props.onLayout({ nativeEvent: { layout: { height: 80 } } }));
     act(() => pay.findByType(KeyboardAwareScrollView).props.onContentSizeChange(0, 300));
     act(() => bands[bands.length - 1].props.onLayout({ nativeEvent: { layout: { height: 90 } } }));
-    // 80 + 300 + 90 of its own, plus the 120 it may be held above that.
-    expect(StyleSheet.flatten(surfaces(tree).at(-1)!.props.style).minHeight).toBe(590);
+    // 80 + 300 + 90 of its own, plus at most 16 to align with the previous page.
+    expect(StyleSheet.flatten(surfaces(tree).at(-1)!.props.style).minHeight).toBe(486);
     act(() => tree.unmount());
   });
 
@@ -261,7 +275,7 @@ describe('related tasks in one native sheet', () => {
     );
   }
 
-  it('keeps the same native window, draft and sheet height through child/back navigation', () => {
+  it('keeps the same native window and draft while the child fits its own contents', () => {
     let tree!: ReactTestRenderer;
     act(() => {
       tree = create(<FlowFixture />);
@@ -275,10 +289,10 @@ describe('related tasks in one native sheet', () => {
     expect(tree.root.findByType(Modal)).toBe(window);
     expect(window.props.visible).toBe(true);
     const childSurface = tree.root.findAllByProps({ testID: 'sheet-surface' }).at(-1)!;
-    expect(StyleSheet.flatten(childSurface.props.style).minHeight).toBe(480);
+    expect(StyleSheet.flatten(childSurface.props.style).minHeight).toBeUndefined();
     expect(StyleSheet.flatten(childSurface.props.style).borderTopLeftRadius).toBe(24);
     const childBody = childSurface.findByType(KeyboardAwareScrollView);
-    expect(StyleSheet.flatten(childBody.props.style).flexGrow).toBe(1);
+    expect(StyleSheet.flatten(childBody.props.style).flexGrow).toBe(0);
     const hidden = tree.root.findAllByProps({ importantForAccessibility: 'no-hide-descendants' });
     expect(hidden.some((n) => StyleSheet.flatten(n.props.style).display === 'none')).toBe(true);
     act(() => window.props.onRequestClose());

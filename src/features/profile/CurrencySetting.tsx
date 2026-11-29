@@ -19,14 +19,11 @@ import { styles } from './profile.styles';
 export const CurrencySetting = memo(function CurrencySetting({
   currency,
   loaded,
-  stacked,
   onSelect,
 }: {
   currency: string;
   /** The currency has been read (otherwise the row says it is unavailable). */
   loaded: boolean;
-  /** Large text: the value goes below the label. */
-  stacked: boolean;
   onSelect: (code: string) => void;
 }) {
   const { accent } = useAccent();
@@ -41,7 +38,6 @@ export const CurrencySetting = memo(function CurrencySetting({
         label="Default currency"
         sub="New accounts and displayed amounts"
         value={loaded ? currency : 'Unavailable'}
-        valueBelow={stacked}
         onPress={() => setOpen((v) => !v)}
         expanded={open}
       />

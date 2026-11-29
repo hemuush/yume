@@ -34,14 +34,14 @@ function kindIcon(item: PlanDueItem): FeatherName {
  * Plan's upcoming payments as one flat card: a heading per day (its date, with what leaves or arrives that day
  * and "incl. overdue" when late items are counted in it) and a compact row under it (icon, title, kind and,
  * when it is late or close, when; amount). A due or close EMI ends in a Pay pill and its row opens the pay
- * sheet; any other EMI opens its loan, a rule opens the rule sheet. Nothing to show: one row inviting a first
- * recurring entry.
+ * sheet; any other EMI opens its loan. A recurring row opens the form where the rule can be edited or paused.
  */
 export function ComingUpSection({
   groups,
   today,
   flow = 'out',
   onOpen,
+  onAddRule,
   onPay,
   onLoan,
   onRule,
@@ -54,6 +54,7 @@ export function ComingUpSection({
   /** What each day's total on the right means: money leaving ("out") or arriving ("in"). */
   flow?: 'out' | 'in';
   onOpen: (route: PlanRoute) => void;
+  onAddRule?: () => void;
   /** Records an EMI as paid — the Pay pill on a due or close EMI. */
   onPay?: (loanId: string) => void;
   onLoan?: (loanId: string) => void;
@@ -78,7 +79,7 @@ export function ComingUpSection({
     <View style={s.card}>
       {shown.length === 0 ? (
         <Pressable
-          onPress={() => onOpen('/recurring')}
+          onPress={onAddRule ?? (() => onOpen('/recurring'))}
           style={withPressed(s.emptyRow)}
           accessibilityRole="button"
           accessibilityLabel="Add a recurring entry"
@@ -87,8 +88,8 @@ export function ComingUpSection({
             <Feather name="repeat" size={15} color={theme.colors.ink} />
           </View>
           <View style={s.mid}>
-            <Text style={s.title}>Rent, salary, subscriptions</Text>
-            <Text style={s.sub}>Add a recurring entry to see it here</Text>
+            <Text style={s.title}>{flow === 'in' ? 'No income scheduled' : 'No payments scheduled'}</Text>
+            <Text style={s.sub}>Add a recurring entry</Text>
           </View>
           <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
         </Pressable>
@@ -125,6 +126,7 @@ export function ComingUpSection({
               {g.items.map((item, itemIndex) => {
                 const tone = dueTone(item, today);
                 const payable = !!item.loanId && item.nextInstallment !== false && !!onPay && tone != null;
+                const editable = !preview && !!item.ruleId && !!onRule;
                 const incoming = item.kind === 'income' || item.transfer?.flow === 'in';
                 // A preview sits under a heading that already names the day, so each row says what it is.
                 const subtitle = preview
@@ -142,6 +144,9 @@ export function ComingUpSection({
                     key={item.key}
                     accessibilityRole="button"
                     accessibilityLabel={`${item.title}, ${subtitle}, ${money}${payable ? ', Pay' : ''}`}
+                    accessibilityHint={
+                      editable ? 'Opens options to edit or pause this recurring entry' : undefined
+                    }
                     onPress={() => {
                       if (payable) onPay!(item.loanId!);
                       else if (item.loanId && onLoan) onLoan(item.loanId);
@@ -208,7 +213,15 @@ export function ComingUpSection({
                         )}
                         {!payable && (
                           <View style={s.rowAction}>
-                            <Feather name="chevron-right" size={14} color={theme.colors.home.secondaryText} />
+                            {editable ? (
+                              <Text style={s.actionText}>Edit</Text>
+                            ) : (
+                              <Feather
+                                name="chevron-right"
+                                size={14}
+                                color={theme.colors.home.secondaryText}
+                              />
+                            )}
                           </View>
                         )}
                       </View>
@@ -306,6 +319,7 @@ const s = themedStyles(() =>
       borderRadius: theme.radius.pill,
     },
     payText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.link },
+    actionText: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.link },
     previewPayText: { color: theme.colors.onInk },
     emptyRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 64, paddingHorizontal: 14 },
   })

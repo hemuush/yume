@@ -9,6 +9,7 @@ import { SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
 import { useAccent } from '@/theme/AccentContext';
 import { themeInk } from '@/theme/interactionColors';
 import { themedStyles } from '@/theme/themedStyles';
+import { useStacked } from '@/hooks/useStacked';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -45,11 +46,12 @@ export function Section({
   const { animatedStyle, onPressIn, onPressOut } = usePressScale();
   const { accent } = useAccent();
   const ink = themeInk(accent);
+  const stacked = useStacked() && (onSeeAll != null || right != null);
   return (
     <View style={[styles.wrap, compact && { marginTop: 16 }, first && styles.wrapFirst]}>
-      <View style={[styles.head, compact && { marginBottom: 6 }]}>
+      <View style={[styles.head, compact && { marginBottom: 6 }, stacked && styles.headStacked]}>
         {heading ?? (
-          <View style={styles.titleRow}>
+          <View style={[styles.titleRow, stacked && styles.titleRowStacked]}>
             <View style={styles.titleCol}>
               <Text style={styles.title} accessibilityRole="header">
                 {title}
@@ -69,10 +71,9 @@ export function Section({
             onPress={onSeeAll}
             onPressIn={onPressIn}
             onPressOut={onPressOut}
-            hitSlop={12}
             accessibilityRole="button"
             accessibilityLabel={`${actionLabel} — ${title}`}
-            style={[styles.seeAll, compact && { minHeight: 32 }, animatedStyle]}
+            style={[styles.seeAll, stacked && styles.seeAllStacked, animatedStyle]}
           >
             <Text style={[styles.seeAllText, { color: ink }]}>{actionLabel}</Text>
             <Feather name="arrow-right" size={14} color={ink} />
@@ -97,7 +98,9 @@ const styles = themedStyles(() =>
       minHeight: 24,
       gap: 8,
     },
+    headStacked: { flexDirection: 'column', alignItems: 'flex-start', gap: 0 },
     titleRow: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
+    titleRowStacked: { flex: 0, width: '100%' },
     titleCol: { flexShrink: 1, minWidth: 0, gap: 1 },
     title: { ...SECTION_TITLE, flexShrink: 1 },
     subtitle: {
@@ -117,7 +120,15 @@ const styles = themedStyles(() =>
       justifyContent: 'center',
     },
     badgeText: { fontFamily: theme.font.monoBold, fontSize: 11, color: theme.colors.onInk },
-    seeAll: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 48, flexShrink: 0 },
-    seeAllText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
+    seeAll: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      minHeight: 48,
+      minWidth: 48,
+      maxWidth: '50%',
+    },
+    seeAllStacked: { alignSelf: 'flex-start', maxWidth: '100%' },
+    seeAllText: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
   })
 );

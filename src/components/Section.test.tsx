@@ -1,6 +1,6 @@
 /** Section: its title is a heading for screen readers, and "See all" names what it opens. */
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 import { Section } from './Section';
 
@@ -23,4 +23,35 @@ it('marks the title as a heading so a screen reader can jump between sections', 
   const action = r.root.find((n) => typeof n.props.onPress === 'function' && n.props.accessibilityLabel);
   expect(action.props.accessibilityLabel).toBe('Insights — This week');
   act(() => r.unmount());
+});
+
+it('gives compact section actions a full touch target and lets them wrap at large text sizes', () => {
+  const dimensions = jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({
+    width: 360,
+    height: 720,
+    fontScale: 1.6,
+    scale: 3,
+  });
+  let tree!: ReactTestRenderer;
+  try {
+    act(() => {
+      tree = create(
+        <Section compact title="Recent activity" actionLabel="Open all transactions" onSeeAll={jest.fn()}>
+          <Text>Body</Text>
+        </Section>
+      );
+    });
+    const action = tree.root.find(
+      (node) => typeof node.props.onPress === 'function' && node.props.accessibilityLabel
+    );
+    expect(StyleSheet.flatten(action.props.style)).toMatchObject({
+      minHeight: 48,
+      minWidth: 48,
+      maxWidth: '100%',
+      alignSelf: 'flex-start',
+    });
+  } finally {
+    if (tree) act(() => tree.unmount());
+    dimensions.mockRestore();
+  }
 });

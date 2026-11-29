@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { ModalSheet } from '@/components/ModalSheet';
-import { Text } from '@/components/Text';
-import Feather from '@expo/vector-icons/Feather';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 import { Account } from '@/types';
@@ -12,8 +11,7 @@ import { AccountPickList } from '@/features/add/components/AccountPickList';
 import { TransferCard } from '@/features/add/components/TransferCard';
 
 /**
- * A transfer's From and To as two account cards (name, kind, balance); tapping one opens a sheet of the
- * accounts to pick from, and Swap between them trades the two. To never offers the From account.
+ * Tapping either row opens its account picker. To excludes the From account.
  */
 export function TransferAccounts({
   fromOptions,
@@ -37,8 +35,12 @@ export function TransferAccounts({
   const canSwap = !!fromId && !!toId && fromOptions.some((a) => a.id === toId);
   const options = picking === 'from' ? fromOptions : accounts.filter((a) => a.id !== fromId);
   return (
-    <View style={styles.transfer}>
-      <TransferCard label="From" account={from} onPress={() => setPicking('from')} />
+    <View style={[styles.fieldCard, styles.transfer]}>
+      <View style={styles.transferRows}>
+        <TransferCard label="From" account={from} onPress={() => setPicking('from')} />
+        <View style={styles.transferDivider} />
+        <TransferCard label="To" account={to} onPress={() => setPicking('to')} />
+      </View>
       {canSwap && (
         <Pressable
           onPress={() => {
@@ -49,12 +51,11 @@ export function TransferAccounts({
           style={withPressed(styles.swapBtn)}
           accessibilityRole="button"
           accessibilityLabel="Swap From and To"
+          accessibilityHint="Reverses the transfer direction"
         >
-          <Feather name="repeat" size={15} color={theme.colors.ink} />
-          <Text style={styles.swapText}>Swap</Text>
+          <MaterialCommunityIcons name="swap-vertical" size={22} color={theme.colors.textPrimary} />
         </Pressable>
       )}
-      <TransferCard label="To" account={to} onPress={() => setPicking('to')} />
       <ModalSheet
         size="compact"
         visible={picking !== null}

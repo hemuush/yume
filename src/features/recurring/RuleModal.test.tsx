@@ -71,14 +71,14 @@ const rule = {
 const texts = (tree: ReactTestRenderer) =>
   tree.root.findAllByType(Text).map((t) => [].concat(t.props.children).join(''));
 
-async function render(editing: typeof rule | null) {
+async function render(editing: typeof rule | null, available = accounts) {
   let tree!: ReactTestRenderer;
   await act(async () => {
     tree = create(
       <RuleModal
         visible
         editing={editing}
-        accounts={accounts}
+        accounts={available}
         categories={categories}
         onClose={jest.fn()}
         onSaved={jest.fn()}
@@ -103,20 +103,42 @@ describe('recurring sheet', () => {
   });
   it('keeps rule context compact and the amount editable', async () => {
     const tree = await render(rule);
-    expect(texts(tree)).toEqual(expect.arrayContaining(['Every month', 'YouTube Premium']));
+    expect(texts(tree)).toContain('YouTube Premium');
     expect(tree.root.findByType(AmountField).props.value).toBe('299');
-    // Glued with non-breaking spaces, so a wrap falls between "From SBI" and "next …", never inside the date.
-    expect(texts(tree).map((t) => t.replace(/\u00A0/g, ' '))).toContain(
-      `From SBI · next ${weekdayDayMonth('2026-10-01')}`
-    );
     expect(texts(tree)).toContain(
-      `From\u00A0SBI · next\u00A0${weekdayDayMonth('2026-10-01').replace(/ /g, '\u00A0')}`
+      `Every month · next\u00A0${weekdayDayMonth('2026-10-01').replace(/ /g, '\u00A0')}`
     );
+    expect(texts(tree)).not.toContain('each time');
+  });
+
+  it('filters long account lists without offering the source as its own transfer destination', async () => {
+    const available = [
+      ...accounts,
+      ...Array.from({ length: 10 }, (_, i) => ({ id: `bank-${i}`, name: `Bank ${i}`, type: 'bank' })),
+    ];
+    const tree = await render({ ...rule, type: 'transfer', toAccountId: 'bank-1' }, available);
+    const destination = tree.root.find(
+      (node) => node.props.label === 'To' && typeof node.props.onPress === 'function'
+    );
+    act(() => destination.props.onPress());
+    const search = tree.root.findAll(
+      (node) => node.props.label === 'Find an account' && typeof node.props.onChangeText === 'function'
+    )[0];
+    act(() => search.props.onChangeText('sbi'));
+    expect(texts(tree)).toContain('No matching accounts');
+    act(() => search.props.onChangeText(' BANK 9 '));
+    const match = tree.root.find(
+      (node) => node.props.label === 'Bank 9' && typeof node.props.onPress === 'function'
+    );
+    expect(texts(tree)).not.toContain('Bank 8');
+    act(() => match.props.onPress());
+    expect(destination.props.value).toBe('Bank 9');
   });
 
   it('opens a new rule on the category grid', async () => {
     const tree = await render(null);
-    expect(tree.root.findAll((n) => n.props.variant === 'medal' && n.props.onSelect)).toHaveLength(1);
+    const picker = tree.root.find((n) => n.props.variant === 'medal' && n.props.onSelect);
+    expect(picker.props).toMatchObject({ compact: true, searchable: true });
   });
 
   it('shows the next three dates on the Schedule page', async () => {

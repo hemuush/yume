@@ -169,4 +169,34 @@ describe('InvestmentPanel actions', () => {
     expect(onWithdraw).toHaveBeenCalled();
     expect(onAddSip).toHaveBeenCalled();
   });
+
+  it('keeps actions above the history and reveals older editable rows in batches', () => {
+    const onEdit = jest.fn();
+    const valuations = Array.from({ length: 10 }, (_, index) => ({
+      id: String(index),
+      date: `2025-10-${20 - index}`,
+      valueMinor: 1000,
+      investedMinor: 900,
+      gainMinor: 100,
+    }));
+    const tree = panel({ valuations, onEdit });
+    const history = () =>
+      tree.root.findAll(
+        (n) => n.props.accessibilityLabel?.startsWith('Edit the value from') && n.props.onPress
+      );
+    expect(history()).toHaveLength(8);
+    const ordered = tree.root.findAll(
+      (n) => (n.props.title === 'Update value' || n === history()[0]) && n.props.onPress
+    );
+    expect(ordered[0].props.title).toBe('Update value');
+    act(() =>
+      buttons(tree)
+        .find((b) => b.props.title === 'Show older updates')!
+        .props.onPress()
+    );
+    expect(history()).toHaveLength(10);
+    act(() => history()[9].props.onPress());
+    expect(onEdit).toHaveBeenCalledWith(valuations[9]);
+    expect(buttons(tree).some((b) => b.props.title === 'Show older updates')).toBe(false);
+  });
 });

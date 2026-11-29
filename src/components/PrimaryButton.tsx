@@ -5,6 +5,7 @@ import {
   Animated,
   Pressable,
   StyleSheet,
+  View,
   PressableProps,
   StyleProp,
   ViewStyle,
@@ -120,8 +121,19 @@ export function PrimaryButton({
       {...rest}
     >
       {/* Only success feedback fades in. Ordinary labels and busy states stay static. */}
-      {loading && !done && <ActivityIndicator size="small" color={foreground} />}
-      {icon && !done && !loading && <Feather name={icon} size={compact ? 14 : 17} color={foreground} />}
+      {!done && (loading || icon) && (
+        <View
+          style={styles.leading}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          {loading ? (
+            <ActivityIndicator size="small" color={foreground} />
+          ) : (
+            <Feather name={icon} size={compact ? 14 : 17} color={foreground} />
+          )}
+        </View>
+      )}
       <ReanimatedAnimated.Text
         maxFontSizeMultiplier={MAX_FONT_SCALE}
         key={done ? 'done' : 'label'}
@@ -146,6 +158,7 @@ const styles = themedStyles(() =>
     },
     baseCompact: { paddingVertical: 8, paddingHorizontal: 14 },
     withIcon: { flexDirection: 'row', gap: 8 },
+    leading: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center' },
     textCompact: { fontFamily: theme.font.bodyMedium, fontSize: 13 },
     primary: { backgroundColor: theme.colors.action },
     danger: { backgroundColor: theme.colors.expenseText },
