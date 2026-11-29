@@ -36,8 +36,6 @@ export function UnderlineTabs<T extends string>({
               accessibilityRole="tab"
               accessibilityState={{ selected: on }}
               accessibilityLabel={option.label}
-              // The pill is 36dp tall; the slop lifts the touch target to 48dp without changing how it looks.
-              hitSlop={{ top: 6, bottom: 6 }}
               style={withPressed([styles.tab, on && styles.tabOn])}
             >
               <Text style={[styles.label, on && styles.labelOn]} numberOfLines={1}>
@@ -58,7 +56,7 @@ const styles = themedStyles(() =>
     row: { flexGrow: 1, gap: 6, alignItems: 'stretch' },
     tab: {
       flexGrow: 1,
-      minHeight: 36,
+      minHeight: theme.accessibility.minTouchTarget,
       justifyContent: 'center',
       alignItems: 'center',
       borderRadius: theme.radius.pill,

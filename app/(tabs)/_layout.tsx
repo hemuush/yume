@@ -1,5 +1,5 @@
-import { useContext, useEffect, useMemo, useRef, useState } from 'react';
-import type { Animated } from 'react-native';
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { Tabs, router, usePathname } from 'expo-router';
 import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
@@ -8,28 +8,19 @@ import { PillTabBar } from '@/components/PillTabBar';
 import { openAdd } from '@/lib/openAdd';
 import { HomeStartupContext } from '@/lib/HomeStartupContext';
 import { runWhenIdle } from '@/lib/runWhenIdle';
-import { schemeScreenLayout, useSchemeVersion } from '@/theme/SchemeBoundary';
+import { SchemeBoundary, useSchemeVersion } from '@/theme/SchemeBoundary';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { DURATIONS, EASE_OUT } from '@/lib/motionTimings';
+import { DURATIONS } from '@/lib/motionTimings';
+import { SolidFade } from '@/components/SolidFade';
 
 /** The tabs built in the background once Home has settled, so the first tap on each is instant. */
 const PRELOADED_TABS = ['/transactions', '/plan', '/reports'] as const;
 
-const TAB_TRANSITION = {
-  animation: 'fade',
-  transitionSpec: {
-    animation: 'timing',
-    config: { duration: DURATIONS.tabSwitch, easing: EASE_OUT },
-  },
-  sceneStyleInterpolator: ({ current }: { current: { progress: Animated.Value } }) => ({
-    sceneStyle: {
-      opacity: current.progress.interpolate({
-        inputRange: [-1, 0, 1],
-        outputRange: [0.24, 1, 0.24],
-        extrapolate: 'clamp',
-      }),
-    },
-  }),
+const TAB_PATHS = {
+  '/': 'index',
+  '/transactions': 'transactions',
+  '/plan': 'plan',
+  '/reports': 'reports',
 } as const;
 
 export default function TabsLayout() {
@@ -37,16 +28,45 @@ export default function TabsLayout() {
   const schemeVersion = useSchemeVersion();
   const reduceMotion = useReduceMotion();
   const sceneColor = theme.colors.background;
+  const pathname = usePathname();
+  const tab = TAB_PATHS[pathname as keyof typeof TAB_PATHS];
+  const [arrival, setArrival] = useState({ tab, sequence: 0 });
+  if (tab && tab !== arrival.tab) {
+    // Pushed pages do not change the selected tab, so returning to it does not replay the reveal.
+    setArrival({ tab, sequence: arrival.sequence + (arrival.tab ? 1 : 0) });
+  }
   const screenOptions = useMemo(
     () => ({
       headerShown: false,
       sceneStyle: { backgroundColor: sceneColor },
-      ...(reduceMotion ? { animation: 'none' as const } : TAB_TRANSITION),
+      animation: 'none' as const,
     }),
-    [reduceMotion, sceneColor]
+    [sceneColor]
+  );
+  const screenLayout = useMemo(
+    () =>
+      function TabSceneLayout({ route, children }: { route: { name: string }; children: ReactNode }) {
+        return (
+          <View style={styles.scene}>
+            <SchemeBoundary>{children}</SchemeBoundary>
+            {arrival.sequence > 0 && arrival.tab === route.name && (
+              <SolidFade
+                key={arrival.sequence}
+                play={!reduceMotion}
+                style={StyleSheet.absoluteFill}
+                pointerEvents="none"
+                coverColor={sceneColor}
+                coverOpacity={0.65}
+                duration={DURATIONS.tabSwitch}
+              />
+            )}
+          </View>
+        );
+      },
+    [arrival, reduceMotion, sceneColor]
   );
   const { homeReady } = useContext(HomeStartupContext);
-  const initialTabReady = usePathname() !== '/' || homeReady;
+  const initialTabReady = pathname !== '/' || homeReady;
   const nextTab = useRef(0);
   useEffect(() => {
     if (!initialTabReady) return;
@@ -72,7 +92,7 @@ export default function TabsLayout() {
     <>
       <Tabs
         // Each tab is drawn again when the colour mode changes; the bar above does so itself.
-        screenLayout={schemeScreenLayout}
+        screenLayout={screenLayout}
         // Plain views, not native screens: Android's native screen container cross-faded tabs (~100 ms) even with
         // animation 'none', showing both screens and every card's shadow through them (seen frame by frame).
         detachInactiveScreens={false}
@@ -108,3 +128,5 @@ export default function TabsLayout() {
     </>
   );
 }
+
+const styles = StyleSheet.create({ scene: { flex: 1 } });

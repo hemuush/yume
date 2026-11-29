@@ -1,4 +1,4 @@
-import { View, Pressable, StyleSheet, Animated, useWindowDimensions } from 'react-native';
+import { View, Pressable, StyleSheet, Animated } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { pushOnce } from '@/lib/pushOnce';
@@ -6,6 +6,8 @@ import { theme } from '@/constants/theme';
 import { usePressScale } from '@/hooks/usePressScale';
 import { haptics } from '@/lib/haptics';
 import { themedStyles } from '@/theme/themedStyles';
+import { SCREEN } from '@/components/screenStyles';
+import { useStacked } from '@/hooks/useStacked';
 
 const ACTIONS: {
   type: 'expense' | 'income' | 'transfer';
@@ -20,9 +22,8 @@ const ACTIONS: {
 /**
  * Quick entry shortcuts. Each opens Add with its entry type selected.
  */
-function Action({ type, label, icon }: (typeof ACTIONS)[number]) {
+function Action({ type, label, icon, stacked }: (typeof ACTIONS)[number] & { stacked: boolean }) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.96);
-  const { fontScale } = useWindowDimensions();
   return (
     <Pressable
       onPress={() => {
@@ -31,16 +32,18 @@ function Action({ type, label, icon }: (typeof ACTIONS)[number]) {
       }}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
-      style={({ pressed }) => [
-        styles.wrap,
-        { flexBasis: 88 * Math.max(1, fontScale) },
-        pressed && styles.pressed,
-      ]}
+      style={({ pressed }) => [styles.wrap, !stacked && styles.equalWidth, pressed && styles.pressed]}
       accessibilityRole="button"
       accessibilityLabel={type === 'expense' ? 'Add expense' : `Add ${label.toLowerCase()}`}
     >
       <Animated.View style={[styles.action, animatedStyle]}>
-        <View style={[styles.chip, type === 'expense' && styles.chipCoral]}>
+        <View
+          style={[
+            styles.chip,
+            type === 'expense' && styles.chipCoral,
+            type === 'income' && styles.chipIncome,
+          ]}
+        >
           <Feather
             name={icon}
             size={16}
@@ -60,10 +63,31 @@ function Action({ type, label, icon }: (typeof ACTIONS)[number]) {
 }
 
 export function HeroActions() {
+  const stacked = useStacked();
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, stacked && styles.stacked]}>
       {ACTIONS.map((a) => (
-        <Action key={a.type} {...a} />
+        <Action key={a.type} {...a} stacked={stacked} />
+      ))}
+    </View>
+  );
+}
+
+export function HeroActionsSkeleton() {
+  const stacked = useStacked();
+  return (
+    <View
+      style={[styles.row, stacked && styles.stacked]}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      {ACTIONS.map(({ type }) => (
+        <View key={type} style={[styles.wrap, !stacked && styles.equalWidth]}>
+          <View style={styles.action}>
+            <View style={styles.chip} />
+            <View style={styles.placeholderLabel} />
+          </View>
+        </View>
       ))}
     </View>
   );
@@ -71,15 +95,18 @@ export function HeroActions() {
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    row: { marginHorizontal: 16, marginTop: 8, flexDirection: 'row', gap: 8 },
+    row: { marginHorizontal: SCREEN.gutter, marginTop: 8, flexDirection: 'row', gap: 8 },
+    stacked: { flexDirection: 'column' },
     wrap: {
-      flexGrow: 1,
+      minWidth: 0,
       borderRadius: theme.radius.xl,
       backgroundColor: theme.colors.home.surface,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
     },
+    equalWidth: { flex: 1 },
     chipCoral: { backgroundColor: theme.colors.coral },
+    chipIncome: { backgroundColor: theme.colors.incomeTint },
     chip: {
       width: 30,
       height: 30,
@@ -89,6 +116,12 @@ const styles = themedStyles(() =>
       backgroundColor: theme.colors.home.control,
     },
     pressed: { backgroundColor: theme.colors.home.pressed },
+    placeholderLabel: {
+      width: 44,
+      height: 10,
+      borderRadius: 5,
+      backgroundColor: theme.colors.home.control,
+    },
     // One slim line, icon beside its name, so the three shortcuts take less of the first screen.
     action: {
       minHeight: 48,

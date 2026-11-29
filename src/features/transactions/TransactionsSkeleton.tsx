@@ -1,6 +1,6 @@
 import { View, StyleSheet } from 'react-native';
 import { Skeleton } from '@/components/Skeleton';
-import { screenStyles } from '@/components/screenStyles';
+import { SCREEN, screenStyles } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 import { theme } from '@/constants/theme';
 import { MARK, ROW_H, styles as timeline } from './TimelineDay.styles';
@@ -83,8 +83,8 @@ const PREVIEW_W = 96;
 const styles = themedStyles(() =>
   StyleSheet.create({
     strip: {
-      marginHorizontal: 16,
-      marginTop: 8,
+      marginHorizontal: SCREEN.gutter,
+      marginTop: theme.layout.screenTopGap,
       borderRadius: theme.radius.xl,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,

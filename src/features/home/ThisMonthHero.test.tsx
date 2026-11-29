@@ -744,6 +744,17 @@ describe('the allocation breakdown', () => {
     }
   });
 
+  it('keeps the entry shortcuts visible at large text sizes', () =>
+    withScreen({ width: 360, fontScale: 2 }, () => {
+      const r = render({});
+      const { HeroActions } = require('./HeroActions');
+      const shortcuts = r.root.findByType(HeroActions);
+      expect(StyleSheet.flatten(shortcuts.findAllByType(View)[0].props.style).flexDirection).toBe('column');
+      for (const label of ['Add expense', 'Add income', 'Add transfer'])
+        expect(byLabel(r, label)).toBeTruthy();
+      act(() => r.unmount());
+    }));
+
   it('lets a big figure shrink to fit its half of the legend rather than being cut off', () =>
     withScreen({ width: 412, fontScale: 1 }, () => {
       // The shared Text only shrinks a figure at normal text sizes (above 130% it wraps instead).

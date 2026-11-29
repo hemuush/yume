@@ -59,9 +59,9 @@ export const styles = themedStyles(() =>
     headLabel: {
       flex: 1,
       minWidth: 0,
-      fontFamily: theme.font.bodyMedium,
+      fontFamily: theme.font.bodyBold,
       fontSize: 14,
-      color: theme.colors.home.secondaryText,
+      color: theme.colors.textPrimary,
     },
     headValue: {
       fontFamily: theme.font.bodyBold,

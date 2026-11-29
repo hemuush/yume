@@ -162,6 +162,7 @@ export function PillTabBar({
                   height: inner,
                   borderRadius: inner / 2,
                   backgroundColor: selectedFill(accent),
+                  borderColor: hexToRgba(theme.colors.ink, 0.18),
                 },
                 pillStyle,
               ]}
@@ -254,11 +255,11 @@ const styles = themedStyles(() =>
       color: theme.colors.ink,
       textAlign: 'center',
     },
-    indicator: { position: 'absolute', start: 3, top: 0 },
+    indicator: { position: 'absolute', start: 3, top: 0, borderWidth: StyleSheet.hairlineWidth },
     tabSlot: { flex: 1, minWidth: theme.accessibility.minTouchTarget },
     tab: { alignItems: 'center', justifyContent: 'center', gap: 2 },
     label: { fontFamily: theme.font.bodyMedium, fontSize: 11, color: theme.colors.inkSoft, lineHeight: 14 },
-    labelSelected: { color: theme.colors.ink },
+    labelSelected: { fontFamily: theme.font.bodyBold, color: theme.colors.ink },
     add: {
       alignItems: 'center',
       justifyContent: 'center',

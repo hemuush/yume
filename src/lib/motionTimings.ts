@@ -9,7 +9,7 @@ export const DURATIONS = {
   /** Fades and highlight changes. */
   quick: 150,
   /** The tab scene and its selected pill settle together. */
-  tabSwitch: 190,
+  tabSwitch: 230,
   /** Rows opening/closing, a swipe settling back, a bar gliding to a new value. */
   standard: 200,
   /** A page turn (the month changing): out, then in. */

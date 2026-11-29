@@ -513,7 +513,7 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.home.background },
     scroll: { flex: 1 },
-    heroGap: { marginTop: 8 },
+    heroGap: { marginTop: theme.layout.screenTopGap },
     errorBanner: {
       marginHorizontal: SCREEN.gutter,
       marginTop: 16,

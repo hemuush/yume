@@ -12,6 +12,7 @@ import { useStacked } from '@/hooks/useStacked';
 import type { SpendBar } from './spendChart';
 import { usePeriodSlide } from './usePeriodSlide';
 import { themedStyles } from '@/theme/themedStyles';
+import { SCREEN } from '@/components/screenStyles';
 
 /** The tallest a mini bar is drawn; the rest are in proportion to the biggest. */
 const BAR_MAX = 40;
@@ -197,8 +198,8 @@ function barColor(bar: SpendBar) {
 const styles = themedStyles(() =>
   StyleSheet.create({
     strip: {
-      marginHorizontal: 16,
-      marginTop: 8,
+      marginHorizontal: SCREEN.gutter,
+      marginTop: theme.layout.screenTopGap,
       backgroundColor: summaryInk.background,
       borderRadius: theme.radius.xl,
       overflow: 'hidden',

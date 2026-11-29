@@ -7,6 +7,7 @@ jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => true }));
 jest.mock('expo-linear-gradient', () => ({ LinearGradient: () => null }));
 
 import { ReportsSkeleton } from './ReportsSkeleton';
+import { theme } from '@/constants/theme';
 
 it('draws a short summary card then a category preview, as wide as the loaded cards and below the same gap', () => {
   const dimensions = jest
@@ -26,7 +27,16 @@ it('draws a short summary card then a category preview, as wide as the loaded ca
     [368, 186],
   ]);
   const wrap = tree.root.findByProps({ accessibilityLabel: 'Loading report' });
-  expect(StyleSheet.flatten(wrap.props.style)).toMatchObject({ paddingHorizontal: 16, paddingTop: 12 });
+  expect(StyleSheet.flatten(wrap.props.style)).toMatchObject({
+    paddingHorizontal: 16,
+    paddingTop: theme.layout.screenTopGap,
+  });
+  act(() => tree.update(<ReportsSkeleton inline tab="trends" />));
+  const inline = StyleSheet.flatten(
+    tree.root.findByProps({ accessibilityLabel: 'Loading report' }).props.style
+  );
+  expect(inline.paddingHorizontal).toBeUndefined();
+  expect(inline.paddingTop).toBeUndefined();
   act(() => tree.unmount());
   dimensions.mockRestore();
 });

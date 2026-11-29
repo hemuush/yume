@@ -2,8 +2,6 @@ import { useEffect, useState } from 'react';
 import { View, Pressable, StyleSheet, LayoutChangeEvent } from 'react-native';
 import { Text } from '@/components/Text';
 import ReanimatedAnimated, {
-  FadeIn,
-  ReduceMotion,
   useSharedValue,
   useDerivedValue,
   useAnimatedStyle,
@@ -22,7 +20,6 @@ import { PeriodCursor } from '@/lib/period';
 import { MonthPill } from './MonthPill';
 import { WrapButton } from './WrapButton';
 import type { ReadyWrap } from '@/features/wrap/wrapWindow';
-import { MOTION } from '@/lib/animation';
 import { headerIsCollapsed } from './headerMotion';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useStacked } from '@/hooks/useStacked';
@@ -190,28 +187,24 @@ export function HomeHeader({
           accessibilityElementsHidden={collapsed}
           importantForAccessibility={collapsed ? 'no-hide-descendants' : 'auto'}
         >
-          <ReanimatedAnimated.View
-            entering={FadeIn.duration(MOTION.enter).easing(MOTION.ease).reduceMotion(ReduceMotion.System)}
-          >
-            <View style={[styles.greetRow, stacked && styles.greetStacked]}>
-              <Text style={styles.greet} numberOfLines={stacked ? undefined : 1}>
-                Good {greetingWord()}
-                {userName ? (
-                  <>
-                    , <Text style={styles.greetName}>{userName}</Text>
-                  </>
-                ) : null}
-                .
-              </Text>
-              <Text style={styles.date} numberOfLines={stacked ? undefined : 1}>
-                {new Date().toLocaleDateString(undefined, {
-                  weekday: 'short',
-                  day: 'numeric',
-                  month: 'short',
-                })}
-              </Text>
-            </View>
-          </ReanimatedAnimated.View>
+          <View style={[styles.greetRow, stacked && styles.greetStacked]}>
+            <Text style={styles.greet} numberOfLines={stacked ? undefined : 1}>
+              Good {greetingWord()}
+              {userName ? (
+                <>
+                  , <Text style={styles.greetName}>{userName}</Text>
+                </>
+              ) : null}
+              .
+            </Text>
+            <Text style={styles.date} numberOfLines={stacked ? undefined : 1}>
+              {new Date().toLocaleDateString(undefined, {
+                weekday: 'short',
+                day: 'numeric',
+                month: 'short',
+              })}
+            </Text>
+          </View>
         </ReanimatedAnimated.View>
       </View>
     </ReanimatedAnimated.View>

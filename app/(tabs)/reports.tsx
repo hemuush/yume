@@ -19,6 +19,8 @@ import { periodModel } from '@/features/reports/periodModel';
 import { ReportTabs, type ReportTab } from '@/features/reports/ReportControls';
 import { ReportsHeader } from '@/features/reports/ReportsHeader';
 import { ReportsSkeleton } from '@/features/reports/ReportsSkeleton';
+import { SCREEN } from '@/components/screenStyles';
+import { theme } from '@/constants/theme';
 import { TrendsTab } from '@/features/reports/TrendsTab';
 import { useDayEntries } from '@/features/reports/useDayEntries';
 import { useReportDetails, type CategoryGroup } from '@/features/reports/useReportDetails';
@@ -319,8 +321,8 @@ export default function ReportsScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={refresh} {...pullRefreshColors()} />
         }
         contentContainerStyle={{
-          paddingTop: 12,
-          paddingHorizontal: 16,
+          paddingTop: theme.layout.screenTopGap,
+          paddingHorizontal: SCREEN.gutter,
           paddingBottom: tabScrollPad + insets.bottom,
         }}
       >
@@ -438,7 +440,7 @@ export default function ReportsScreen() {
               onOpenCategory={openCategory}
             />
           ) : sectionError ? null : (
-            <ReportsSkeleton />
+            <ReportsSkeleton tab={tab} inline />
           )}
         </SolidFade>
       </ScrollView>
