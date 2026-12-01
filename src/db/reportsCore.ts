@@ -117,6 +117,29 @@ export async function getPeriodSummary(range: DateRange): Promise<PeriodSummary>
   });
 }
 
+export async function getSavingsContribution(range: DateRange, currency: string): Promise<number> {
+  const db = await getDb();
+  return db.exclusiveAsync((connection) => readSavingsContribution(connection, range, currency), {
+    readOnly: true,
+  });
+}
+
+async function readSavingsContribution(db: AppDb, range: DateRange, currency: string): Promise<number> {
+  const savingsIn = await db.getFirstAsync<{ total: number | null }>(
+    `SELECT SUM(t.amount_minor) as total FROM transactions t
+     JOIN accounts a ON a.id = t.to_account_id
+     WHERE t.type = 'transfer' AND a.type = 'savings' AND a.currency = ? AND t.date >= ? AND t.date <= ?`,
+    [currency, range.start, range.end]
+  );
+  const savingsOut = await db.getFirstAsync<{ total: number | null }>(
+    `SELECT SUM(t.amount_minor) as total FROM transactions t
+     JOIN accounts a ON a.id = t.account_id
+     WHERE t.type = 'transfer' AND a.type = 'savings' AND a.currency = ? AND t.date >= ? AND t.date <= ?`,
+    [currency, range.start, range.end]
+  );
+  return (savingsIn?.total ?? 0) - (savingsOut?.total ?? 0);
+}
+
 async function readPeriodSummary(db: AppDb, range: DateRange, currency: string): Promise<PeriodSummary> {
   const income = await db.getFirstAsync<{ total: number | null }>(
     `SELECT SUM(t.amount_minor) as total FROM transactions t
@@ -132,18 +155,7 @@ async function readPeriodSummary(db: AppDb, range: DateRange, currency: string):
     [currency, range.start, range.end]
   );
 
-  const savingsIn = await db.getFirstAsync<{ total: number | null }>(
-    `SELECT SUM(t.amount_minor) as total FROM transactions t
-     JOIN accounts a ON a.id = t.to_account_id
-     WHERE t.type = 'transfer' AND a.type = 'savings' AND a.currency = ? AND t.date >= ? AND t.date <= ?`,
-    [currency, range.start, range.end]
-  );
-  const savingsOut = await db.getFirstAsync<{ total: number | null }>(
-    `SELECT SUM(t.amount_minor) as total FROM transactions t
-     JOIN accounts a ON a.id = t.account_id
-     WHERE t.type = 'transfer' AND a.type = 'savings' AND a.currency = ? AND t.date >= ? AND t.date <= ?`,
-    [currency, range.start, range.end]
-  );
+  const savingsContributionMinor = await readSavingsContribution(db, range, currency);
 
   // Rolled up to the top-level category: subcategory spend folds into its parent's row, not its own slice.
   // `hasSubcategories` says whether the row can be drilled into via getSubcategoryBreakdown.
@@ -187,7 +199,6 @@ async function readPeriodSummary(db: AppDb, range: DateRange, currency: string):
     isSensitive: !!r.isSensitive,
   });
 
-  const savingsContributionMinor = (savingsIn?.total ?? 0) - (savingsOut?.total ?? 0);
   // Refunds bigger than a period's spending leave it at zero, never below.
   const expenseMinor = Math.max(0, expense?.total ?? 0);
   return {

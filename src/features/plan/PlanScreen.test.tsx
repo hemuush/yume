@@ -212,6 +212,7 @@ const defaultAverages = () => [
   { categoryId: 'food', name: 'Food', totalMinor: 2000000 },
 ];
 jest.mock('@/db/reports', () => ({
+  getSavingsContribution: jest.fn(async () => 0),
   getDailyGoalStreakSeries: async () => {
     if (mockFailOptionalInsights) throw new Error('Streak query failed');
     return [0, 1, 2, 3, 4].map((n) => ({ streakDays: n }));

@@ -7,6 +7,10 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { AmountField } from '@/components/AmountField';
 import { monthlyCommitments, type MonthlyPlanInput } from './monthlyCommitments';
 import { getMonthlyPlanIncome, setMonthlyPlanIncome } from '@/db/monthlyPlan';
+import { getSavingsContribution } from '@/db/reports';
+import { parseLocalIsoDate } from '@/lib/date';
+import { CURRENT_PERIOD, periodRange } from '@/lib/period';
+import { roundedMinor } from '@/lib/round';
 import { formatMoney, toMinor } from '@/lib/money';
 import { errorMessage } from '@/lib/errorMessage';
 import { theme } from '@/constants/theme';
@@ -65,6 +69,27 @@ export function MonthlyPlanCheck({
       scope.current = null;
     };
   }, [currency, hidden, retry, refreshToken]);
+  const month = input.today.slice(0, 7);
+  const savingsKey = `${currency}:${month}`;
+  const [saved, setSaved] = useState<{ key: string; token?: object; value: number | null }>();
+  const [savingsRetry, setSavingsRetry] = useState(0);
+  useEffect(() => {
+    if (hidden) return;
+    let live = true;
+    const range = periodRange(CURRENT_PERIOD, parseLocalIsoDate(`${month}-01`));
+    getSavingsContribution(range, currency).then(
+      (value) => {
+        if (live) setSaved({ key: savingsKey, token: refreshToken, value });
+      },
+      () => {
+        if (live) setSaved({ key: savingsKey, token: refreshToken, value: null });
+      }
+    );
+    return () => {
+      live = false;
+    };
+  }, [currency, hidden, month, refreshToken, savingsKey, savingsRetry]);
+  const savedValue = saved?.key === savingsKey && saved.token === refreshToken ? saved.value : undefined;
   const save = useSaveOnce(async (reset = false) => {
     setBusy(true);
     setError('');
@@ -107,7 +132,7 @@ export function MonthlyPlanCheck({
     knownIncome && income > 0 && remaining >= 0
       ? [
           { label: 'Spending', amount: plan.spendingMinor, color: theme.colors.link },
-          { label: 'Savings', amount: plan.savingsMinor, color: theme.colors.incomeText },
+          { label: 'Planned savings', amount: plan.savingsMinor, color: theme.colors.incomeText },
           { label: 'Left to plan', amount: remaining, color: theme.colors.inkHairline },
         ].filter((item) => item.amount > 0)
       : [];
@@ -195,7 +220,7 @@ export function MonthlyPlanCheck({
               </Pressable>
               {[
                 { label: 'Spending', value: money(plan.spendingMinor), color: theme.colors.link },
-                { label: 'Savings', value: money(plan.savingsMinor), color: theme.colors.incomeText },
+                { label: 'Planned savings', value: money(plan.savingsMinor), color: theme.colors.incomeText },
               ].map((fact) => (
                 <View key={fact.label} style={[s.fact, { flexBasis: factBasis }]}>
                   <View style={s.factLabelRow}>
@@ -207,6 +232,22 @@ export function MonthlyPlanCheck({
               ))}
             </View>
           </View>
+          <View style={s.saved}>
+            <Text style={s.label}>Saved this month</Text>
+            {savedValue === null ? (
+              <PrimaryButton
+                compact
+                variant="secondary"
+                title="Retry savings"
+                onPress={() => {
+                  setSaved(undefined);
+                  setSavingsRetry((n) => n + 1);
+                }}
+              />
+            ) : (
+              <Text style={s.value}>{savedValue === undefined ? '…' : money(roundedMinor(savedValue))}</Text>
+            )}
+          </View>
           {showCalculation && (
             <ModalSheet
               ledgerStyle
@@ -216,8 +257,12 @@ export function MonthlyPlanCheck({
             >
               <Text style={s.hint}>
                 Monthly estimate using {override.value != null ? 'your income estimate' : 'recurring income'}.
-                Budget limits cover matching bills; savings transfers cover matching goal funding. Card
-                repayments are not added again. Unbudgeted daily spending may be missing.
+                Budget limits cover matching bills. Card repayments are not added again. Unbudgeted daily
+                spending may be missing.
+              </Text>
+              <Text style={s.hint}>
+                Saved this month matches Home for this month. It includes one-off transfers and subtracts
+                withdrawals. Left to plan uses planned savings from recurring transfers and goal targets.
               </Text>
             </ModalSheet>
           )}
@@ -322,6 +367,16 @@ const s = themedStyles(() =>
       borderRadius: 4,
       overflow: 'hidden',
       gap: 2,
+    },
+    saved: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 8,
+      paddingTop: 8,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: theme.colors.inkHairline,
     },
     dot: { width: 7, height: 7, borderRadius: 4 },
     breakdown: { gap: 8, paddingTop: 4 },

@@ -160,7 +160,7 @@ export function ThisMonthHero({
       : focus === 'saved'
         ? {
             label: current ? 'Saved this month' : 'Saved',
-            caption: `${heroPct(slices.saved)} of what you had to spend`,
+            caption: 'Transfers into savings and investments, minus withdrawals',
           }
         : focus === 'due'
           ? { label: 'Bills still to pay', caption: 'through month end, including arrears' }
@@ -216,7 +216,7 @@ export function ThisMonthHero({
                 share: heroPct(slices.saved),
                 onPress: () => pick('saved'),
                 selected: focus === 'saved',
-                hint: 'Shows the savings share',
+                hint: 'Explains what was saved in this period',
               },
             ]
           : []),

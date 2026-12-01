@@ -14,7 +14,7 @@ import { CREATE_TABLES_SQL } from '@/db/schema';
 import { createAccount, createCategory, createTransaction, listAccounts } from '@/db/ledger';
 import { createLoan, listLoans, getLoanSchedule, payInstallment } from '@/db/loans';
 import { createPerson, addLedgerEntry, listPeople } from '@/db/people';
-import { getPeriodSummary, getRangeComparison } from '@/db/reports';
+import { getPeriodSummary, getRangeComparison, getSavingsContribution } from '@/db/reports';
 import { setDefaultCurrency } from '@/db/settings';
 
 /** The exact formula every screen (Home, Profile) uses for its headline "tracked balance" figure. */
@@ -185,7 +185,9 @@ describe('calculation scenario matrix', () => {
       date: '2026-05-01',
     });
 
-    const summary = await getPeriodSummary({ start: '2026-05-01', end: '2026-05-31' });
+    const range = { start: '2026-05-01', end: '2026-05-31' };
+    const summary = await getPeriodSummary(range);
+    expect(await getSavingsContribution(range, 'INR')).toBe(summary.savingsContributionMinor);
     // A transfer between the user's own accounts is not income or expense —
     // only the dedicated savings-contribution figure should move...
     expect(summary.incomeMinor).toBe(100000);
@@ -207,7 +209,8 @@ describe('calculation scenario matrix', () => {
       amountMinor: 25000,
       date: '2026-05-02',
     });
-    const afterWithdrawal = await getPeriodSummary({ start: '2026-05-01', end: '2026-05-31' });
+    const afterWithdrawal = await getPeriodSummary(range);
+    expect(await getSavingsContribution(range, 'INR')).toBe(0);
     expect(afterWithdrawal.savingsContributionMinor).toBe(0);
     expect(afterWithdrawal.netMinor).toBe(100000);
   });

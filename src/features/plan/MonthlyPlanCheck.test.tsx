@@ -1,6 +1,7 @@
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { Text } from 'react-native';
 import { MonthlyPlanCheck } from './MonthlyPlanCheck';
+import { getSavingsContribution } from '@/db/reports';
 import { getMonthlyPlanIncome, setMonthlyPlanIncome } from '@/db/monthlyPlan';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { AmountField } from '@/components/AmountField';
@@ -23,6 +24,7 @@ jest.mock('@/components/ModalSheet', () => ({
       </>
     ) : null,
 }));
+jest.mock('@/db/reports', () => ({ getSavingsContribution: jest.fn() }));
 jest.mock('@/db/monthlyPlan', () => ({ getMonthlyPlanIncome: jest.fn(), setMonthlyPlanIncome: jest.fn() }));
 jest.mock('@/theme/AccentContext', () => ({ useAccent: () => ({ accent: '#8FCBFF' }) }));
 const input = {
@@ -47,6 +49,7 @@ const pressIncome = () =>
     .props.onPress();
 const button = (title: string) =>
   tree.root.findAllByType(PrimaryButton).find((n) => n.props.title === title)!;
+beforeEach(() => jest.mocked(getSavingsContribution).mockResolvedValue(0));
 afterEach(() => {
   act(() => tree?.unmount());
   jest.resetAllMocks();
@@ -123,6 +126,7 @@ it('does not let a completed old save overwrite a restored estimate', async () =
 
 it('leads with what is left to plan and the income link, and says when it is over', async () => {
   (getMonthlyPlanIncome as jest.Mock).mockResolvedValue(10000);
+  jest.mocked(getSavingsContribution).mockResolvedValue(2500000);
   await act(async () => {
     tree = create(<MonthlyPlanCheck input={input} currency="INR" hidden={false} />);
   });
@@ -130,7 +134,9 @@ it('leads with what is left to plan and the income link, and says when it is ove
   expect(text()).toContain('Expected income');
   expect(text()).toContain(formatMoney(10000, 'INR'));
   expect(text()).toContain('Spending');
-  expect(text()).toContain('Savings');
+  expect(text()).toContain('Planned savings');
+  expect(text()).toContain('Saved this month' + formatMoney(2500000, 'INR'));
+  expect(getSavingsContribution).toHaveBeenCalledWith({ start: '2026-10-01', end: '2026-10-31' }, 'INR');
   await act(async () => {
     tree.update(
       <MonthlyPlanCheck

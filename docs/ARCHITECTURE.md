@@ -421,7 +421,7 @@ Recurring occurrence changes use a live-state comparison and a database transact
 
 Goal activity shares the progress mutation transaction; manual progress and reservations remain distinct. The journal is paginated and masked with savings privacy. Historical account movements are not fabricated as contributions.
 
-Money plan includes a monthly commitments estimate: parent budgets cover child allocations and matching recurring bills; matching savings transfers and goal funding use the larger requirement. Borrowed EMIs are included, ordinary account/card transfers are not additional spending. Undated goals and missing schedules are explicitly excluded and flagged. This estimate does not replace the dated cash-flow forecast.
+Money plan shows Saved this month using the same net savings transfers as Home for the same month, including one-off transfers. The allocation bar and Left to plan use Planned savings. In the monthly commitments estimate, parent budgets cover child allocations and matching recurring bills; matching savings transfers and goal funding use the larger requirement. Borrowed EMIs are included, ordinary account/card transfers are not additional spending. Undated goals and missing schedules are explicitly excluded and flagged. This estimate does not replace the dated cash-flow forecast.
 
 Debt comparison previews the same extra payment for each borrowed loan with the existing amortisation engine, without writing any payment. It assumes unchanged rates/EMIs and excludes lender charges. Legacy payment-method metadata remains compatible with backups and saved entries; it is no longer exposed in entry forms, Activity or Reports.
 
