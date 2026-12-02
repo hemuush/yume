@@ -704,3 +704,31 @@ describe('month card: nothing jumps under the finger', () => {
     expect(lineAt).toBeGreaterThan(sumAt);
   });
 });
+
+describe('what the old legend and week chart explained, now in the sum', () => {
+  it('explains the daily limit without refilling it from refunds', () => {
+    const r = render({ today: { spentMinor: 27000, goalMinor: 50000 } });
+    act(() => disclosure(r).props.onPress());
+    const all = texts(r);
+    expect(all).toEqual(expect.arrayContaining(['Daily limit', '₹500', 'Expenses today', '−₹270']));
+    expect(all).toContain('Refunds and income do not refill your daily limit. Transfers are excluded.');
+  });
+
+  it('says the spent share and what saved means, and neither while amounts are hidden', () => {
+    const r = render();
+    act(() => disclosure(r).props.onPress());
+    expect(texts(r).join(' ')).toContain('Spent is 49% of what you had to spend.');
+    expect(texts(r).join(' ')).toContain(
+      'Saved is transfers into savings and investments, minus withdrawals.'
+    );
+    act(() => r.unmount());
+    mockHideAmounts = true;
+    try {
+      const hidden = render();
+      act(() => disclosure(hidden).props.onPress());
+      expect(texts(hidden).join(' ')).not.toMatch(/% of what you had|Saved is/);
+    } finally {
+      mockHideAmounts = false;
+    }
+  });
+});

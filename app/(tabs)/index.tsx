@@ -39,7 +39,7 @@ const Header = memo(HomeHeader);
 const MonthCard = memo(ThisMonthHero);
 const Accounts = memo(HomeAccounts);
 
-// Every account, with each one's summary, lives in Profile.
+// Manage accounts: every account, archived ones too, in Profile.
 const openAccounts = () => router.push('/profile');
 
 const openSpendingReports = (key: string) => {
@@ -97,8 +97,8 @@ export default function DashboardScreen() {
     if (!homeReady && (loaded || loadError)) markHomeReady();
   }, [homeReady, loaded, loadError, markHomeReady]);
 
-  // The add-account form (the "fresh start" card opens it); which sheet is open lives outside React state, so opening
-  // or closing one does not redraw the page behind it.
+  // An account's summary (with the edit form and entries it hands over to) and the add-account form; which sheet is
+  // open lives outside React state, so opening or closing one does not redraw the page behind it.
   const [sheets] = useState(createHomeSheets);
 
   // The header is pinned over the ScrollView; its height pads the content so nothing hides under it. The estimate
@@ -313,6 +313,7 @@ export default function DashboardScreen() {
               accounts={accounts}
               currency={currency}
               onOpenAccounts={openAccounts}
+              onOpenAccount={sheets.openAccount}
               onAddAccount={sheets.openAddAccount}
             />
           </SolidFade>

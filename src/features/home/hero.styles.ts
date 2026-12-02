@@ -72,5 +72,12 @@ export const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
     workingValueDue: { color: theme.colors.dueInk },
+    workingNote: {
+      fontFamily: theme.font.body,
+      fontSize: 12,
+      lineHeight: 17,
+      color: theme.colors.textSecondary,
+      paddingTop: 6,
+    },
   })
 );

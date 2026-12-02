@@ -18,7 +18,8 @@ The Home redesign agreed in a design review: each tab does one job and nothing a
    A finger resting on it shows that day: date, that day's spending, the total so far (a drag stays the page's). A past month runs to its last
    day with no today dot or forecast; a year shows Insights instead of a line.
 5. **Quick entry.** Expense, Income, Transfer as three soft pills.
-6. **Accounts line.** In hand (bank, cash, wallet in the default currency) and how many accounts; opens Profile.
+6. **Accounts line.** In hand (bank, cash, wallet in the default currency) and how many accounts. Tapping it opens
+   the account tiles in place; a tile opens the account's summary sheet; Manage accounts opens Profile.
 7. **Needs you.** The two most pressing items of the bell's list with their one action; See all opens Alerts.
 
 ## What moved, and where it still is
@@ -27,9 +28,10 @@ The Home redesign agreed in a design review: each tab does one job and nothing a
 | --- | --- |
 | Upcoming list (payments with Pay, budgets, goals, refunds) | Plan › Overview (Next payments) and Plan › Upcoming |
 | Recent activity | Activity |
-| Account tiles and their summary sheet | Profile › Accounts (same tiles and sheet) |
-| Spent / Saved / Bills left legend | The How it adds up sum |
-| Last-seven-days bars and By week view | The month line; Activity's own chart; Reports |
+| Account tiles and their summary sheet | Behind the accounts line (same tiles, same summary sheet) |
+| Spent / Saved / Bills left legend and its shares | The How it adds up sum, with the spent share and what Saved means |
+| Last-seven-days bars and By week view | The month line (any day by touch); Activity's own chart; Reports |
+| The daily limit explanation (under the bars) | The How it adds up sum, with a daily goal set |
 
 Removed code: `HomeComingUp`, `HomeRecentActivity`, `HomeRefunds`, `UpcomingRow`, `comingUp.ts`, `upcomingItems.ts`,
 `useOpenRefund`, `recentActivity.ts`, `HeroLegend`, `SpendBars`, `spendBarData.ts`, with their tests. `useHomeData` no
@@ -44,3 +46,11 @@ only their count. Alerts and Home open an item through the one shared `openNeeds
 the Home parts of `screens.smoke.test.tsx`. Not checked on a device: native rendering of the SVG line, the scrub
 gesture inside the page's scroll view, and frame pacing. Those belong in
 [release device acceptance](../RELEASE_DEVICE_CHECKS.md).
+
+## Follow-up audit (same day)
+
+An audit of every removed feature found one real loss: Profile opens an account's edit form, not the summary sheet,
+so the summary (month flow, recent entries, card bill and Pay, Add charge, Invest/Withdraw, See all) had become
+unreachable for everyday accounts. The tiles came back behind the accounts line (`HomeAccountStrip`, with the old tile
+tests), and the daily limit explanation and the legend's shares moved into the sum. Known, accepted differences: no
+greeting or date line; Home no longer links to Activity scoped to a past month (Activity's own period control does).

@@ -31,7 +31,15 @@ const account = (id: string, type: Account['type'], balance: number, currency = 
 function render(over: Partial<React.ComponentProps<typeof HomeAccounts>> = {}) {
   let r!: ReactTestRenderer;
   act(() => {
-    r = create(<HomeAccounts accounts={[]} onOpenAccounts={jest.fn()} onAddAccount={jest.fn()} {...over} />);
+    r = create(
+      <HomeAccounts
+        accounts={[]}
+        onOpenAccounts={jest.fn()}
+        onOpenAccount={jest.fn()}
+        onAddAccount={jest.fn()}
+        {...over}
+      />
+    );
   });
   return r;
 }
@@ -61,8 +69,10 @@ it('says what is in hand across bank, cash and wallet in the default currency, a
       account('Wise', 'bank', 50_000, 'USD'),
     ],
   });
-  const line = r.root.findByProps({ accessibilityRole: 'button' });
-  expect(line.props.accessibilityLabel).toBe('₹1,28,540 in hand across 6 accounts. View all accounts');
+  const line = r.root.findAll(
+    (n) => n.props.accessibilityState?.expanded !== undefined && n.props.onPress
+  )[0];
+  expect(line.props.accessibilityLabel).toBe('₹1,28,540 in hand across 6 accounts. Show accounts');
   expect(texts(r).join(' ')).toContain('₹1,28,540');
 });
 
@@ -71,28 +81,46 @@ it('treats a balance of a few paise as empty, and never invents an in-hand figur
     currency: 'INR',
     accounts: [account('Dust', 'bank', 40), account('Emergency', 'savings', 900_000)],
   });
-  expect(r.root.findByProps({ accessibilityRole: 'button' }).props.accessibilityLabel).toBe(
-    '2 accounts. View all accounts'
-  );
+  expect(
+    r.root.findAll((n) => n.props.accessibilityState?.expanded !== undefined && n.props.onPress)[0].props
+      .accessibilityLabel
+  ).toBe('2 accounts. Show accounts');
   expect(texts(r).join(' ')).not.toMatch(/₹/);
 });
 
-it('opens every account from the line, and shows at most four account marks however many there are', () => {
+it('opens the account tiles in place, each opening its summary, with Manage accounts for the rest', () => {
   const onOpenAccounts = jest.fn();
+  const onOpenAccount = jest.fn();
   const many = Array.from({ length: 50 }, (_, i) => account(`A${i}`, 'bank', 10_000 + i));
-  const r = render({ currency: 'INR', accounts: many, onOpenAccounts });
-  act(() => r.root.findByProps({ accessibilityRole: 'button' }).props.onPress());
-  // Each mark is drawn with the account's glyph; only four are drawn.
+  const r = render({ currency: 'INR', accounts: many, onOpenAccounts, onOpenAccount });
+  const line = () =>
+    r.root.findAll((n) => n.props.accessibilityState?.expanded !== undefined && n.props.onPress)[0];
+  // Four marks on the closed line, however many accounts there are.
   expect(r.root.findAllByType(CategoryGlyph)).toHaveLength(4);
-  expect(onOpenAccounts).toHaveBeenCalled();
-  expect(r.root.findByProps({ accessibilityRole: 'button' }).props.accessibilityLabel).toContain(
-    '50 accounts'
+  expect(line().props.accessibilityLabel).toContain('50 accounts');
+  expect(line().props.accessibilityState).toEqual({ expanded: false });
+  act(() => line().props.onPress());
+  expect(line().props.accessibilityState).toEqual({ expanded: true });
+  act(() =>
+    r.root
+      .findAll((n) => String(n.props.accessibilityLabel).startsWith('A0, ') && n.props.onPress)[0]
+      .props.onPress()
   );
+  expect(onOpenAccount).toHaveBeenCalledWith(expect.objectContaining({ id: 'A0' }));
+  act(() =>
+    r.root
+      .findAll((n) => n.props.accessibilityLabel === 'Manage accounts' && n.props.onPress)[0]
+      .props.onPress()
+  );
+  expect(onOpenAccounts).toHaveBeenCalled();
+  act(() => line().props.onPress());
+  expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Manage accounts')).toHaveLength(0);
 });
 
 it('says one account, not one accounts', () => {
   const r = render({ currency: 'INR', accounts: [account('HDFC', 'bank', 100_00)] });
-  expect(r.root.findByProps({ accessibilityRole: 'button' }).props.accessibilityLabel).toBe(
-    '₹100 in hand across 1 account. View all accounts'
-  );
+  expect(
+    r.root.findAll((n) => n.props.accessibilityState?.expanded !== undefined && n.props.onPress)[0].props
+      .accessibilityLabel
+  ).toBe('₹100 in hand across 1 account. Show accounts');
 });

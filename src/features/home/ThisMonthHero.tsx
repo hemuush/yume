@@ -13,7 +13,7 @@ import { usePrivacy } from '@/theme/PrivacyContext';
 import { useStacked } from '@/hooks/useStacked';
 import { periodRange, type PeriodCursor } from '@/lib/period';
 import { toLocalIsoDate } from '@/lib/date';
-import { heroSlices, withoutSavings, monthBalance } from './heroSlices';
+import { heroSlices, withoutSavings, monthBalance, heroPct } from './heroSlices';
 import { daysLeftInMonth, dailyAllowance, dailyGoalLine } from './allowance';
 import { AllowanceTile } from './AllowanceTile';
 import { styles } from './hero.styles';
@@ -277,6 +277,26 @@ export function ThisMonthHero({
                 label={`Likely spent by ${displayed.pace.byLabel}`}
                 value={`about ${formatMoney(Math.round(displayed.pace.projectedMinor / 10000) * 10000)}`}
               />
+            )}
+            {displayed.today && isCurrentMonth && (
+              <>
+                <WorkingRow label="Daily limit" value={formatMoney(displayed.today.goalMinor)} total />
+                <WorkingRow
+                  label="Expenses today"
+                  value={`−${formatMoney(Math.max(0, displayed.today.spentMinor))}`}
+                />
+                <Text style={styles.workingNote}>
+                  Refunds and income do not refill your daily limit. Transfers are excluded.
+                </Text>
+              </>
+            )}
+            {!hideAmounts && (
+              <Text style={styles.workingNote}>
+                {`Spent is ${heroPct(slices.spent)} of what you had to spend.`}
+                {slices.saved > 0
+                  ? ' Saved is transfers into savings and investments, minus withdrawals.'
+                  : ''}
+              </Text>
             )}
             {recaps.map((recap) => (
               <Pressable

@@ -3,7 +3,8 @@
  * redraw. The sections are counted through wrappers that render the real ones.
  */
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
+import { Amount } from '@/components/Amount';
 import { createRealDataTestDb, type AsyncDb } from '@/test-support/realDataTestDb';
 
 jest.setTimeout(90000);
@@ -195,12 +196,13 @@ const headline = (tree: ReactTestRenderer) =>
       .props.accessibilityLabel
   );
 const accountsLine = (tree: ReactTestRenderer) => String(press(tree, '₹').props.accessibilityLabel);
+const openAccountTiles = (tree: ReactTestRenderer) => act(() => press(tree, '₹').props.onPress());
 
 it('shows what is free to use, the accounts line and the month line', async () => {
   const tree = await openHome();
   // ₹1,00,000 in, ₹250 out.
   expect(headline(tree)).toContain('Left to spend, ₹99,750');
-  expect(accountsLine(tree)).toBe('₹1,51,750 in hand across 2 accounts. View all accounts');
+  expect(accountsLine(tree)).toBe('₹1,51,750 in hand across 2 accounts. Show accounts');
   expect(tree.root.findAll((n) => n.props.testID === 'month-line').length).toBeGreaterThan(0);
   expect(mockDrawn.hero).toBeGreaterThan(0);
   expect(mockDrawn.accounts).toBeGreaterThan(0);
@@ -209,10 +211,29 @@ it('shows what is free to use, the accounts line and the month line', async () =
   expect(texts(tree)).not.toContain('Upcoming');
 });
 
-it('opens every account in Profile from the accounts line', async () => {
+it('opens the account tiles from the accounts line, a tile opens its summary, and Manage accounts opens Profile', async () => {
   const tree = await openHome();
-  act(() => press(tree, '₹1,51,750 in hand').props.onPress());
+  openAccountTiles(tree);
+  const before = { ...mockDrawn };
+  act(() => press(tree, 'Bank, bank').props.onPress());
+  expect(mockSeen.summary).toBe('Bank');
+  // The sheet opens over the page without drawing it again.
+  expect(mockDrawn.hero).toBe(before.hero);
+  act(() => press(tree, 'Manage accounts').props.onPress());
   expect(mockRouter.push).toHaveBeenCalledWith('/profile');
+});
+
+it('gives empty and overdrawn savings tiles the same masked appearance', async () => {
+  mockHideAmounts = true;
+  await createAccount({ name: 'Empty savings', type: 'savings', currency: 'INR', openingBalanceMinor: 0 });
+  await createAccount({ name: 'Other savings', type: 'savings', currency: 'INR', openingBalanceMinor: -500 });
+  const tree = await openHome();
+  openAccountTiles(tree);
+  const empty = press(tree, 'Empty savings').findByType(Amount);
+  const overdrawn = press(tree, 'Other savings').findByType(Amount);
+  expect(empty.props.sensitive).toBe(true);
+  expect(overdrawn.props.sensitive).toBe(true);
+  expect(StyleSheet.flatten(overdrawn.props.style)).toEqual(StyleSheet.flatten(empty.props.style));
 });
 
 it('puts what needs you on Home, most pressing first, and on the bell as a count', async () => {
