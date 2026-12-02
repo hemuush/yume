@@ -1,6 +1,5 @@
 import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
-import { summaryInk } from '@/components/SummaryGradient';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
 import { themedStyles } from '@/theme/themedStyles';
@@ -72,10 +71,10 @@ const styles = themedStyles(() =>
     tile: {
       alignSelf: 'stretch',
       flexShrink: 1,
-      paddingBottom: 2,
       gap: 4,
+      marginTop: 2,
     },
-    today: { gap: 4 },
+    today: { gap: 5 },
     todayRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -84,29 +83,30 @@ const styles = themedStyles(() =>
       columnGap: 8,
       rowGap: 2,
     },
-    todayOver: { fontFamily: theme.font.bodyBold, color: summaryInk.negative },
+    todayOver: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
     track: {
       flexDirection: 'row',
       height: 4,
       borderRadius: 2,
       overflow: 'hidden',
-      backgroundColor: 'rgba(255,255,255,0.55)',
+      backgroundColor: theme.colors.home.control,
     },
-    fill: { borderRadius: 2, backgroundColor: summaryInk.text },
-    fillOver: { backgroundColor: summaryInk.negative },
-    todayText: { fontFamily: theme.font.body, fontSize: 13, color: summaryInk.secondary },
+    // Today's spend is the logo's coral; over the day's share it turns the expense red.
+    fill: { borderRadius: 2, backgroundColor: theme.colors.coral },
+    fillOver: { backgroundColor: theme.colors.expenseText },
+    todayText: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.home.secondaryText },
     text: {
       flexShrink: 1,
       fontFamily: theme.font.body,
       fontSize: 13,
       lineHeight: 18,
-      color: summaryInk.secondary,
+      color: theme.colors.home.secondaryText,
     },
-    // The figure to act on each day: second only to the headline, not the same small size as its caption.
+    // The figure to act on each day: second only to the headline.
     perDay: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 16,
-      color: summaryInk.text,
+      fontSize: 15,
+      color: theme.colors.ink,
       fontVariant: ['tabular-nums'],
     },
   })

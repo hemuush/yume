@@ -16,6 +16,9 @@ const LIGHT = {
     pressed: '#C8D8F6',
     edge: '#DCE3F2',
     secondaryText: '#46506F',
+    // The month line on Home: the logo's sky, deep enough to read on the white page.
+    curve: '#5B97F0',
+    curveFill: 'rgba(158,197,252,0.38)',
   },
 
   ink: '#0C1230',
@@ -147,6 +150,8 @@ const DARK: Palette = {
     pressed: '#34567F',
     edge: '#32405F',
     secondaryText: '#C2CADB',
+    curve: '#9EC5FC',
+    curveFill: 'rgba(158,197,252,0.22)',
   },
 
   ink: '#F1F4FA',

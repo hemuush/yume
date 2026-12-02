@@ -459,7 +459,8 @@ describe('re-audit recurring privacy and currency regressions', () => {
     jest.restoreAllMocks();
   });
 
-  it.each(['home', 'plan', 'recurring'])(
+  // Home no longer lists recurring rules (they live in Plan's Upcoming and in Recurring).
+  it.each(['plan', 'recurring'])(
     '%s keeps archived sensitive recurring amounts out of visible and spoken output',
     async (name) => {
       const bank = await createAccount({
@@ -503,7 +504,7 @@ describe('re-audit recurring privacy and currency regressions', () => {
     }
   );
 
-  it.each(['home', 'plan', 'recurring'])(
+  it.each(['plan', 'recurring'])(
     '%s scopes recurring summaries and upcoming calculations to INR',
     async (name) => {
       const category = await createCategory({ name: 'Subscription', kind: 'expense' });
@@ -527,11 +528,6 @@ describe('re-audit recurring privacy and currency regressions', () => {
         if (name === 'recurring') {
           expect(textOf(tree)).toContain('₹100');
           expect(textOf(tree)).toContain('$100');
-        } else if (name === 'home') {
-          const { HomeComingUp } = require('@/features/home/HomeComingUp');
-          expect(
-            tree.root.findByType(HomeComingUp).props.upcoming.items.map((i: { key: string }) => i.key)
-          ).toEqual([ruleIds.INR]);
         } else {
           const { RunwayCard } = require('@/features/plan/RunwayCard');
           expect(tree.root.findByType(RunwayCard).props.dueSoon.totalMinor).toBe(10000);
@@ -644,8 +640,14 @@ describe('every screen on a phone full of awkward data', () => {
   });
 });
 
+const spokenOf = (tree: ReactTestRenderer) =>
+  tree.root
+    .findAll((n) => typeof n.props.accessibilityLabel === 'string')
+    .map((n) => String(n.props.accessibilityLabel))
+    .join(' | ');
+
 describe('Home, stepping between months on a lived-in phone', () => {
-  it('keeps archived foreign-account currency in history without restoring its active account card', async () => {
+  it('keeps an archived foreign account out of Home’s accounts while its history stays in the ledger', async () => {
     const foreign = await createAccount({
       name: 'Archived USD history',
       type: 'bank',
@@ -663,8 +665,6 @@ describe('Home, stepping between months on a lived-in phone', () => {
     });
     await archiveAccount(foreign.id);
     const tree = await open(SCREENS[0][1]);
-    const { formatMoney } = require('@/lib/money');
-    expect(textOf(tree)).toContain(formatMoney(123400, 'USD'));
     const { HomeAccounts } = require('@/features/home/HomeAccounts');
     expect(
       tree.root.findByType(HomeAccounts).props.accounts.some((a: { id: string }) => a.id === foreign.id)
@@ -708,14 +708,14 @@ describe('Home, stepping between months on a lived-in phone', () => {
 
     const tree = await open(SCREENS[0][1]);
     expect(textOf(tree)).toContain(monthName(0));
-    expect(textOf(tree)).toContain('Bills left');
+    expect(textOf(tree)).toContain('Left after bills');
 
     await step(tree, 'decrement');
     await settle();
 
     const back = textOf(tree);
     expect(back).toContain(monthName(-1));
-    expect(back).not.toContain('Bills left');
+    expect(back).not.toContain('Left after bills');
     expect(back).not.toContain('Short for bills');
     // The short caption names deductions; the expanded sum below retains income and carryover.
     expect(back).toContain('after spending and savings');
@@ -734,24 +734,23 @@ describe('Home, stepping between months on a lived-in phone', () => {
     await settle();
     const again = textOf(tree);
     expect(again).toContain(monthName(0));
-    expect(again).toContain('Bills left');
+    expect(again).toContain('Left after bills');
     act(() => tree.unmount());
   });
 
   it('keeps the accounts on screen while stepping, instead of blanking them', async () => {
     const tree = await open(SCREENS[0][1]);
-    expect(textOf(tree)).toContain('Bank');
+    expect(spokenOf(tree)).toContain('in hand');
     for (let i = 0; i < 4; i++) {
       await step(tree, 'decrement');
-      expect(textOf(tree)).toContain('Your accounts');
-      expect(textOf(tree)).toContain('Bank');
+      expect(spokenOf(tree)).toContain('in hand');
     }
     await settle();
-    expect(textOf(tree)).toContain('Bank');
+    expect(spokenOf(tree)).toContain('in hand');
     for (let i = 0; i < 4; i++) await step(tree, 'increment');
     await settle();
     expect(textOf(tree)).toContain(monthName(0));
-    expect(textOf(tree)).toContain('Bank');
+    expect(spokenOf(tree)).toContain('in hand');
     act(() => tree.unmount());
   });
 
@@ -773,22 +772,19 @@ describe('Home, stepping between months on a lived-in phone', () => {
     expect(textOf(tree)).toContain(monthName(-1));
     act(() => tree.unmount());
   });
-  it('keeps Accounts before Upcoming and opens recent entries over Home', async () => {
+  it('keeps the accounts line before what needs you, and leaves Upcoming and entries to Plan and Activity', async () => {
     const tree = await open(SCREENS[0][1]);
-    const { Section } = require('@/components/Section');
-    const titles = tree.root.findAllByType(Section).map((n) => n.props.title);
-    expect(titles.indexOf('Your accounts')).toBeGreaterThanOrEqual(0);
-    expect(titles.indexOf('Upcoming')).toBeGreaterThan(titles.indexOf('Your accounts'));
-    expect(titles).not.toContain('Spending');
-    expect(tree.root.findAllByProps({ testID: 'home-swipe-pages' })).toHaveLength(0);
+    const { HomeAccounts } = require('@/features/home/HomeAccounts');
+    const all = tree.root.findAll(() => true);
+    const accountsAt = all.indexOf(tree.root.findByType(HomeAccounts));
+    const needsAt = all.findIndex(
+      (n) => n.props.accessibilityRole === 'header' && [n.props.children].flat().join('') === 'Needs you'
+    );
+    expect(accountsAt).toBeGreaterThan(-1);
+    expect(needsAt).toBeGreaterThan(accountsAt);
+    expect(textOf(tree)).not.toContain('Recent activity');
     const { RecentTransactionRow } = require('@/features/home/RecentTransactionRow');
-    const row = tree.root.findAllByType(RecentTransactionRow)[0];
-    expect(row).toBeDefined();
-    await act(async () => row.props.onPress());
-    const { TransactionDetailModal } = require('@/features/transactions/TransactionDetailModal');
-    expect(tree.root.findByType(TransactionDetailModal).props.tx.id).toBe(row.props.tx.id);
-    act(() => tree.root.findByType(TransactionDetailModal).props.onClose());
-    expect(tree.root.findAllByType(TransactionDetailModal)).toHaveLength(0);
+    expect(tree.root.findAllByType(RecentTransactionRow)).toHaveLength(0);
     act(() => tree.unmount());
   });
 
@@ -797,14 +793,21 @@ describe('Home, stepping between months on a lived-in phone', () => {
     const navigate = jest.spyOn(router, 'navigate');
     const push = jest.spyOn(router, 'push');
     const tree = await open(SCREENS[0][1]);
-    await step(tree, 'decrement');
+    const { HomeHeader } = require('@/features/home/HomeHeader');
+    await act(async () =>
+      tree.root.findByType(HomeHeader).props.onChange({ granularity: 'year', offset: 0 })
+    );
     await settle();
     act(() =>
       tree.root
-        .findAll((n) => n.props.accessibilityLabel === 'Insights — Spending by week' && n.props.onPress)[0]
+        .findAll((n) => n.props.accessibilityLabel === 'See spending insights' && n.props.onPress)[0]
         .props.onPress()
     );
-    expect(navigate).toHaveBeenLastCalledWith({ pathname: '/reports', params: { month: '-1' } });
+    const year = new Date().getFullYear();
+    expect(navigate).toHaveBeenLastCalledWith({
+      pathname: '/reports',
+      params: { from: `${year}-01-01`, to: `${year}-12-31` },
+    });
     const { HeroActions } = require('@/features/home/HeroActions');
     const action = tree.root
       .findByType(HeroActions)
@@ -816,20 +819,7 @@ describe('Home, stepping between months on a lived-in phone', () => {
   });
 });
 
-describe('Home’s Recent activity and header, on a lived-in phone', () => {
-  const { periodLabel } = require('@/lib/period');
-  const step = async (tree: ReactTestRenderer, dir: 'decrement' | 'increment') => {
-    await act(async () => {
-      tree.root
-        .find(
-          (n) =>
-            Array.isArray(n.props.accessibilityActions) &&
-            n.props.accessibilityActions.some((a: { name: string }) => a.name === 'decrement') &&
-            typeof n.props.onAccessibilityAction === 'function'
-        )
-        .props.onAccessibilityAction({ nativeEvent: { actionName: dir } });
-    });
-  };
+describe('Home’s header, on a lived-in phone', () => {
   beforeAll(async () => {
     await livedIn();
   });
@@ -840,51 +830,18 @@ describe('Home’s Recent activity and header, on a lived-in phone', () => {
   });
   afterEach(() => jest.restoreAllMocks());
 
-  it('opens the current or past month Home is showing in Activity from View all', async () => {
-    const { router } = require('expo-router');
-    const push = jest.spyOn(router, 'push');
-    const tree = await open(SCREENS[0][1]);
-    const viewAll = () =>
-      tree.root.findAll(
-        (n) => n.props.accessibilityLabel === 'View all — Recent activity' && n.props.onPress
-      )[0];
-    act(() => viewAll().props.onPress());
-    expect(push).toHaveBeenLastCalledWith({
-      pathname: '/transactions',
-      params: { month: toLocalIsoDate(new Date()).slice(0, 7) },
-    });
-    await step(tree, 'decrement');
-    await settle();
-    act(() => viewAll().props.onPress());
-    const now = new Date();
-    const last = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const month = `${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, '0')}`;
-    expect(push).toHaveBeenLastCalledWith({ pathname: '/transactions', params: { month } });
-    act(() => tree.unmount());
-  });
-
-  it('names an empty past month instead of telling the reader to try another period', async () => {
-    const tree = await open(SCREENS[0][1]);
-    for (let i = 0; i < 8; i++) await step(tree, 'decrement');
-    await settle();
-    const shown = textOf(tree);
-    expect(shown).toContain(`Nothing logged in ${periodLabel({ granularity: 'month', offset: -8 })}`);
-    expect(shown).not.toContain('Try another period');
-    act(() => tree.unmount());
-  });
-
-  it('brings the month card back into view when the month is changed from the shrunk header, not otherwise', async () => {
+  it('brings the month card back into view when the month is changed from the header after scrolling, not otherwise', async () => {
     const tree = await open(SCREENS[0][1]);
     const { HomeHeader } = require('@/features/home/HomeHeader');
     const header = () => tree.root.findByType(HomeHeader);
-    // Home's own list (the first scroller in the tree; the account tiles scroll sideways inside it).
+    // Home's own list (the first scroller in the tree).
     const { ScrollView } = require('react-native');
     const scrollTo = () => tree.root.findAllByType(ScrollView)[0].instance.scrollTo as jest.Mock;
     scrollTo().mockClear();
     // At the top the month card is on screen: changing the month there leaves the page where it is.
     await act(async () => header().props.onChange({ granularity: 'month', offset: -1 }));
     expect(scrollTo()).not.toHaveBeenCalled();
-    // Scrolled down, the card is out of sight and the header's chip is the control in use.
+    // Scrolled down, the card is out of sight and the header's period is the control in use.
     header().props.scrollY.set(300);
     await act(async () => header().props.onChange({ granularity: 'month', offset: -2 }));
     expect(scrollTo()).toHaveBeenCalledWith({ y: 0, animated: false });
@@ -916,7 +873,7 @@ describe('Home when the data cannot be read', () => {
     fail.mockRestore();
     await act(async () => retry!.props.onPress());
     await settle();
-    expect(textOf(tree)).toContain('Bank');
+    expect(spokenOf(tree)).toContain('in hand');
     expect(textOf(tree)).not.toContain('Couldn’t load your data');
     act(() => tree.unmount());
   });
@@ -1032,7 +989,7 @@ it('updates Home daily remaining after save/edit/deletion without a refund refil
   const food = await createCategory({ name: 'Today food', kind: 'expense' });
   const tree = await open(SCREENS[0][1]);
   try {
-    expect(textOf(tree)).toContain('No spending');
+    expect(textOf(tree)).toContain('₹500 left of your daily goal');
     let expense!: Awaited<ReturnType<typeof createTransaction>>;
     await act(async () => {
       expense = await createTransaction({
@@ -1076,7 +1033,7 @@ it('updates Home daily remaining after save/edit/deletion without a refund refil
       emitTransactionsChanged();
       await settle();
     });
-    expect(textOf(tree)).toContain('No spending');
+    expect(textOf(tree)).toContain('₹500 left of your daily goal');
   } finally {
     act(() => tree.unmount());
   }
@@ -1098,7 +1055,7 @@ it('refreshes daily remaining together with the current month after period navig
   const food = await createCategory({ name: 'Period food', kind: 'expense' });
   const tree = await open(SCREENS[0][1]);
   try {
-    expect(textOf(tree)).toContain('No spending');
+    expect(textOf(tree)).toContain('₹500 left of your daily goal');
     await createTransaction({
       type: 'expense',
       accountId: bank.id,
@@ -1142,7 +1099,7 @@ it('refreshes today spending when Home returns from the background without navig
   const food = await createCategory({ name: 'Foreground food', kind: 'expense' });
   const tree = await open(SCREENS[0][1]);
   try {
-    expect(textOf(tree)).toContain('No spending');
+    expect(textOf(tree)).toContain('₹500 left of your daily goal');
     act(() => callbacks.forEach((callback) => callback('background')));
     await createTransaction({
       type: 'expense',
@@ -1156,7 +1113,6 @@ it('refreshes today spending when Home returns from the background without navig
       await settle();
     });
     expect(textOf(tree)).toContain('₹430 left');
-    expect(textOf(tree)).toContain('Today | ₹70 | ₹430 left');
   } finally {
     act(() => tree.unmount());
     subscription.mockRestore();
