@@ -1,33 +1,29 @@
-import { memo } from 'react';
-import { View, Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { useState } from 'react';
+import { View, Pressable, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
-import { Amount } from '@/components/Amount';
-import { usePrivacy } from '@/theme/PrivacyContext';
 import { CategoryGlyph } from '@/components/CategoryGlyph';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
-import { accountTypeLabel, accountIcon, accountHue } from '@/lib/account';
+import { accountIcon, accountHue } from '@/lib/account';
 import { categoryTone } from '@/lib/categoryTone';
 import { withPressed, withPressedTint } from '@/lib/pressed';
 import { haptics } from '@/lib/haptics';
 import { useAccent } from '@/theme/AccentContext';
-import { Section } from '@/components/Section';
+import { SCREEN } from '@/components/screenStyles';
 import type { Account } from '@/types';
+import { HomeAccountStrip } from './HomeAccountStrip';
 import { themedStyles } from '@/theme/themedStyles';
 
-/** Accounts shown in the row; the rest are one tap away under "View all". */
-const PREVIEW_ACCOUNTS = 8;
-// Two and a half tiles show at any screen width, so the next one always peeks in and the strip reads as scrollable.
-const VISIBLE_TILES = 2.6;
-const MIN_TILE_WIDTH = 124;
-const MAX_TILE_WIDTH = 164;
+/** How many account marks the line shows before the count says the rest. */
+const MARKS = 4;
 const IN_HAND_TYPES = new Set<Account['type']>(['bank', 'cash', 'wallet']);
-const TILE_GAP = 10;
 
 /**
- * A row of account tiles you swipe sideways (everyday accounts first, then savings), each with its own currency
- * and savings privacy, ending in an "Add account" tile.
+ * Home's accounts as one line: what is in hand (bank, cash and wallet balances in the default currency) and how many
+ * accounts there are, with a mark for each of the first few. Tapping it opens the account tiles in place (each opens
+ * its summary: the month, recent entries, a card's bill and Pay, Invest and Withdraw); Manage accounts opens Profile.
+ * With no account yet it is the "fresh start" card that adds the first.
  */
 export function HomeAccounts({
   accounts,
@@ -37,15 +33,16 @@ export function HomeAccounts({
   onAddAccount,
 }: {
   accounts: Account[];
-  /** The default currency: the heading's in-hand total counts only everyday accounts held in it. */
+  /** The default currency: the in-hand total counts only everyday accounts held in it. */
   currency?: string;
+  /** Manage accounts: every account, archived ones too, in Profile. */
   onOpenAccounts: () => void;
+  /** A tile: that account's summary. */
   onOpenAccount: (account: Account) => void;
   onAddAccount: () => void;
 }) {
+  const [open, setOpen] = useState(false);
   const { accent } = useAccent();
-  const { hideAmounts } = usePrivacy();
-  const { fontScale, width: screenWidth } = useWindowDimensions();
   if (accounts.length === 0) {
     return (
       <Pressable
@@ -75,192 +72,135 @@ export function HomeAccounts({
       </Pressable>
     );
   }
-  // A masked account always gets the same treatment, regardless of its balance. Other accounts below 50 paise
-  // round to ₹0 and remain available under "View all".
-  const held = accounts.filter(
-    (a) => (hideAmounts && a.type === 'savings') || Math.abs(a.currentBalanceMinor) >= 50
-  );
-  const savings = held.filter((a) => a.type === 'savings');
-  const everyday = held.filter((a) => a.type !== 'savings');
-  const preview = [...everyday, ...savings].slice(0, PREVIEW_ACCOUNTS);
-  // Money you can reach today: bank, cash and wallet balances in the default currency. Savings, investments
-  // and cards stay out, so the line never reveals a hidden savings figure.
+  // Money you can reach today: bank, cash and wallet balances in the default currency. Savings, investments and
+  // cards stay out, so the line never reveals a hidden savings figure. A balance under 50 paise rounds to ₹0 and is
+  // not counted as money in hand.
   const inHand = accounts.filter(
     (a) =>
       IN_HAND_TYPES.has(a.type) && !a.investment && a.currency === currency && a.currentBalanceMinor >= 50
   );
-  const inHandLine =
-    currency && inHand.length > 0
-      ? `${formatMoney(
-          inHand.reduce((sum, a) => sum + a.currentBalanceMinor, 0),
-          currency
-        )} in hand across ${inHand.length} ${inHand.length === 1 ? 'account' : 'accounts'}`
-      : undefined;
-  // Bigger text needs a wider tile for a balance to stay on one line.
-  const fit = (screenWidth - 16 - TILE_GAP * 2) / VISIBLE_TILES;
-  const baseWidth = Math.min(MAX_TILE_WIDTH, Math.max(MIN_TILE_WIDTH, fit));
-  const width = Math.round(baseWidth * Math.min(1.3, Math.max(1, fontScale)));
+  const inHandMinor = inHand.reduce((sum, a) => sum + a.currentBalanceMinor, 0);
+  // Everyday accounts lead the marks, then savings; a hidden savings account still shows its mark, never its money.
+  const ordered = [
+    ...accounts.filter((a) => a.type !== 'savings'),
+    ...accounts.filter((a) => a.type === 'savings'),
+  ];
+  const marks = ordered.slice(0, MARKS);
+  const count = `${accounts.length} ${accounts.length === 1 ? 'account' : 'accounts'}`;
+  const total = currency && inHand.length > 0 ? formatMoney(inHandMinor, currency) : null;
   return (
-    <Section
-      compact
-      title="Your accounts"
-      subtitle={inHandLine}
-      onSeeAll={onOpenAccounts}
-      actionLabel="View all"
-    >
-      <ScrollView
-        horizontal
-        style={styles.strip}
-        nestedScrollEnabled
-        overScrollMode="never"
-        showsHorizontalScrollIndicator={false}
-        snapToInterval={width + TILE_GAP}
-        snapToAlignment="start"
-        decelerationRate="fast"
-        contentContainerStyle={styles.row}
+    <View>
+      <Pressable
+        onPress={() => {
+          haptics.tap();
+          setOpen((v) => !v);
+        }}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        accessibilityLabel={
+          total ? `${total} in hand across ${count}. Show accounts` : `${count}. Show accounts`
+        }
+        style={withPressedTint(accent, styles.line)}
       >
-        {preview.map((a) => (
-          <AccountTile key={a.id} account={a} width={width} accent={accent} onOpen={onOpenAccount} />
-        ))}
-        <Pressable
-          onPress={() => {
-            haptics.tap();
-            onAddAccount();
-          }}
-          accessibilityRole="button"
-          accessibilityLabel="Add an account"
-          style={withPressed([styles.tile, styles.addTile, { width: Math.round(width * 0.72) }])}
-        >
-          <View style={styles.addIconCircle}>
-            <Feather name="plus" size={15} color={theme.colors.textPrimary} />
-          </View>
-          <Text style={styles.addText}>Add</Text>
-        </Pressable>
-      </ScrollView>
-    </Section>
+        <View style={styles.marks}>
+          {marks.map((a, i) => {
+            const hue = accountHue(a.type, accent);
+            const tone = categoryTone(hue);
+            return (
+              <View
+                key={a.id}
+                style={[
+                  styles.mark,
+                  i > 0 && styles.markOverlap,
+                  { backgroundColor: tone?.fill ?? theme.colors.home.control },
+                ]}
+              >
+                <CategoryGlyph
+                  name={accountIcon(a.type, a.investment)}
+                  size={11}
+                  color={tone?.glyph ?? hue}
+                />
+              </View>
+            );
+          })}
+        </View>
+        <Text style={styles.text} numberOfLines={1}>
+          {total ? (
+            <>
+              <Text style={styles.total}>{total}</Text> in hand · {count}
+            </>
+          ) : (
+            count
+          )}
+        </Text>
+        <Feather
+          name={open ? 'chevron-up' : 'chevron-down'}
+          size={16}
+          color={theme.colors.home.secondaryText}
+        />
+      </Pressable>
+      {open && (
+        <View style={styles.open}>
+          <HomeAccountStrip accounts={accounts} onOpenAccount={onOpenAccount} onAddAccount={onAddAccount} />
+          <Pressable
+            onPress={onOpenAccounts}
+            accessibilityRole="button"
+            accessibilityLabel="Manage accounts"
+            style={withPressed(styles.manage)}
+          >
+            <Text style={styles.manageText}>Manage accounts</Text>
+            <Feather name="chevron-right" size={14} color={theme.colors.link} />
+          </Pressable>
+        </View>
+      )}
+    </View>
   );
 }
 
-/** One tile, memoised so scrolling the row re-renders none of them. */
-const AccountTile = memo(function AccountTile({
-  account: a,
-  width,
-  accent,
-  onOpen,
-}: {
-  account: Account;
-  width: number;
-  accent: string;
-  onOpen: (account: Account) => void;
-}) {
-  const icon = accountIcon(a.type, a.investment);
-  const hue = accountHue(a.type, accent);
-  // A pale wash with a deep glyph of the same hue, as on the category tiles: the bare hue was too faint to see on white.
-  const tone = categoryTone(hue);
-  const { hideAmounts } = usePrivacy();
-  const isOwed = a.currentBalanceMinor < 0 && !(hideAmounts && a.type === 'savings');
-
-  return (
-    <Pressable
-      onPress={() => {
-        haptics.tap();
-        onOpen(a);
-      }}
-      accessibilityRole="button"
-      accessibilityLabel={`${a.name}, ${accountTypeLabel(a)}. Open summary`}
-      style={withPressedTint(accent, [styles.tile, { width }])}
-    >
-      <View style={styles.tileHead}>
-        <View style={[styles.iconChip, tone && { backgroundColor: tone.fill }]}>
-          <CategoryGlyph name={icon} size={13} color={tone?.glyph ?? hue} />
-        </View>
-        <Text style={styles.name} numberOfLines={1}>
-          {a.name}
-        </Text>
-      </View>
-      <Amount
-        minor={a.currentBalanceMinor}
-        currency={a.currency}
-        sensitive={a.type === 'savings'}
-        style={[styles.balance, isOwed && styles.balanceOwed]}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-      />
-    </Pressable>
-  );
-});
-
 const styles = themedStyles(() =>
   StyleSheet.create({
-    // A horizontally-scrolling strip of modern cards with gentle gaps between them.
-    strip: { overflow: 'visible' },
-    row: { paddingHorizontal: 16, gap: TILE_GAP },
-    tile: {
-      minHeight: 60,
-      paddingVertical: 8,
-      paddingHorizontal: 12,
-      justifyContent: 'center',
-      gap: 4,
-      backgroundColor: theme.colors.home.surface,
-      borderRadius: theme.radius.xl,
+    line: {
+      marginHorizontal: SCREEN.gutter,
+      marginTop: 10,
+      minHeight: 48,
+      borderRadius: theme.radius.lg,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
-    },
-    tileHead: {
+      paddingHorizontal: 14,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 6,
+      gap: 12,
     },
-    iconChip: {
-      width: 22,
-      height: 22,
-      borderRadius: 7,
-      backgroundColor: theme.colors.home.control,
+    marks: { flexDirection: 'row' },
+    mark: {
+      width: 26,
+      height: 26,
+      borderRadius: 13,
       alignItems: 'center',
       justifyContent: 'center',
+      borderWidth: 2,
+      borderColor: theme.colors.home.background,
     },
-    name: {
+    markOverlap: { marginLeft: -8 },
+    open: { marginTop: 10 },
+    manage: {
+      alignSelf: 'flex-start',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 2,
+      minHeight: 44,
+      marginHorizontal: SCREEN.gutter + 4,
+    },
+    manageText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
+    text: {
       flex: 1,
       minWidth: 0,
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 12,
-      lineHeight: 16,
-      letterSpacing: 0.1,
-      color: theme.colors.textSecondary,
+      fontFamily: theme.font.body,
+      fontSize: 14,
+      color: theme.colors.home.secondaryText,
     },
-    balance: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 17,
-      lineHeight: 22,
-      letterSpacing: -0.3,
-      fontVariant: ['tabular-nums'],
-      color: theme.colors.textPrimary,
-    },
-    balanceOwed: { color: theme.colors.expenseText },
-    addTile: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 8,
-      backgroundColor: theme.colors.home.control,
-      borderStyle: 'dashed',
-      borderColor: theme.colors.home.edge,
-    },
-    addIconCircle: {
-      width: 28,
-      height: 28,
-      borderRadius: theme.radius.md,
-      backgroundColor: theme.colors.surface,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
-    },
-    addText: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 12,
-      color: theme.colors.textSecondary,
-    },
-    wrap: { marginHorizontal: 16 },
+    total: { fontFamily: theme.font.bodyBold, color: theme.colors.ink, fontVariant: ['tabular-nums'] },
+    wrap: { marginHorizontal: SCREEN.gutter, marginTop: 10 },
     fresh: {
       backgroundColor: theme.colors.home.surface,
       borderRadius: theme.radius.xl,

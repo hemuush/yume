@@ -42,7 +42,6 @@ import { clearReadCache } from '@/db/readCache';
 import {
   getDailySpendingGoal,
   getDefaultCurrency,
-  getUserName,
   setDefaultCurrency,
   resetSettingsCache,
 } from '@/db/settings';
@@ -52,7 +51,6 @@ import { listRecurringRules } from '@/db/recurring';
 import { listCardCycles } from '@/db/cardCycles';
 import { listBudgetsForMonth } from '@/db/budgets';
 import { listSavingsGoals } from '@/db/savingsGoals';
-import { listExpectedRefunds } from '@/db/refundTracking';
 import { listPeople } from '@/db/people';
 import {
   getRangeComparison,
@@ -75,7 +73,6 @@ import { loadReadyWraps } from '@/features/wrap/wrapWindow';
 import { buildBackupSnapshot } from '@/lib/backup';
 import { periodRange, previousPeriodRange, CURRENT_PERIOD } from '@/lib/period';
 import { toLocalIsoDate } from '@/lib/date';
-import { spendBarsStart } from '@/features/home/spendBarData';
 import { planWindow } from '@/features/plan/planData';
 
 const run = process.env.PERF === '1' ? describe : describe.skip;
@@ -100,7 +97,7 @@ const homePrimaryLoad = () =>
     getPeriodSummary(range),
     getCarryInMinor(range.start, false),
     getDailyExpenseTotals(
-      { start: spendBarsStart(toLocalIsoDate(new Date())), end: toLocalIsoDate(new Date()) },
+      { start: range.start, end: toLocalIsoDate(new Date()) },
       false,
       undefined,
       'outgoing'
@@ -108,24 +105,13 @@ const homePrimaryLoad = () =>
     listAccounts(true),
     listCategories(true),
     getTodayEverydaySpend(toLocalIsoDate(new Date()), false),
-    getUserName(),
     getDailySpendingGoal(),
     getStillToPayThisMonth(),
     getDefaultCurrency(),
   ]);
 const homeLoad = async () => {
   await homePrimaryLoad();
-  await Promise.all([
-    listLoans(),
-    listRecurringRules(),
-    getLoanProgress(),
-    listCardCycles(),
-    listBudgetsForMonth(undefined, false),
-    listSavingsGoals(),
-    listExpectedRefunds(),
-    getMonthPaceInputs(),
-    loadReadyWraps(),
-  ]);
+  await Promise.all([getMonthPaceInputs(), loadReadyWraps(), loadNeedsYou()]);
 };
 const activityEntries = () =>
   Promise.all([

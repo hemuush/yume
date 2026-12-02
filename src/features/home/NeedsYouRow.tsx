@@ -15,7 +15,9 @@ import { themedStyles } from '@/theme/themedStyles';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-const ACTION_ICON: Partial<Record<NeedsYouItem['action'], React.ComponentProps<typeof Feather>['name']>> = {
+export const ACTION_ICON: Partial<
+  Record<NeedsYouItem['action'], React.ComponentProps<typeof Feather>['name']>
+> = {
   loans: 'calendar',
   backup: 'folder',
   reports: 'trending-up',
@@ -25,7 +27,7 @@ const ACTION_ICON: Partial<Record<NeedsYouItem['action'], React.ComponentProps<t
 };
 
 /** The one word on the row's button: what tapping it does. */
-const ACTION_VERB: Record<NeedsYouItem['action'], string> = {
+export const ACTION_VERB: Record<NeedsYouItem['action'], string> = {
   loans: 'Pay',
   payCard: 'Pay',
   budgets: 'Open',

@@ -1,12 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { listAccounts, listCategories, listTransactions } from '@/db/ledger';
-import { listLoans, getLoanProgress } from '@/db/loans';
-import { listBudgetsForMonth, type BudgetProgress } from '@/db/budgets';
-import { listSavingsGoals } from '@/db/savingsGoals';
-import { listCardCycles } from '@/db/cardCycles';
-import { listExpectedRefunds, type ExpectedRefund } from '@/db/refundTracking';
-import { listRecurringRules } from '@/db/recurring';
 import {
   getPeriodSummary,
   getTodaySpend,
@@ -17,10 +11,9 @@ import {
   getDailyExpenseTotals,
   type PeriodSummary,
 } from '@/db/reports';
-import { getUserName, getDailySpendingGoal, getDefaultCurrency } from '@/db/settings';
-import { savingsAccountIdsOf } from '@/lib/account';
-import { privateSummary, isSavingsEntry } from '@/lib/privateSummary';
-import type { Account, Category, Transaction, Loan, RecurringRule, SavingsGoal } from '@/types';
+import { getDailySpendingGoal, getDefaultCurrency } from '@/db/settings';
+import { privateSummary } from '@/lib/privateSummary';
+import type { Account, Category, Transaction } from '@/types';
 import { CURRENT_PERIOD, periodRange, type PeriodCursor } from '@/lib/period';
 import { toLocalIsoDate } from '@/lib/date';
 import { onTransactionsChanged } from '@/lib/dataEvents';
@@ -32,13 +25,14 @@ import { keepFieldsIfEqual, keepIfEqual, reuseUnchanged } from '@/lib/stableData
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { loadReadyWraps, type ReadyWrap } from '@/features/wrap/wrapWindow';
 import { loadNeedsYou } from './needsYouData';
-import { spendBarsStart } from './spendBarData';
+import type { NeedsYouItem } from './needsYou';
 
-/** Home shows this many of the period's latest entries; fetch no more than that. */
+/** The period's latest entries: only to light up the balance when one was just saved (JustAddedGlow). */
 const RECENT_ROWS = 5;
 
 const NO_DAILY: { date: string; totalMinor: number }[] = [];
 const NO_WRAPS: ReadyWrap[] = [];
+const NO_NEEDS: NeedsYouItem[] = [];
 
 /**
  * What Home shows of the ledger, and keeping it current: everything the page reads, loaded for the period the cursor
@@ -52,11 +46,6 @@ export function useHomeData(cursor: PeriodCursor) {
   const [historyAccounts, setHistoryAccounts] = useState<Account[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [recent, setRecent] = useState<Transaction[]>([]);
-  const [loans, setLoans] = useState<Loan[]>([]);
-  // This month's budgets and the open goals, for Coming up (they stay in place while a month is browsed).
-  const [budgets, setBudgets] = useState<BudgetProgress[]>([]);
-  const [goals, setGoals] = useState<SavingsGoal[]>([]);
-  const [recurringRules, setRecurringRules] = useState<RecurringRule[]>([]);
   const [rawSummary, setSummary] = useState<PeriodSummary | null>(null);
   // What earlier months left over (or, when negative, ran short by) — added to the period's own free-to-use.
   const [carryInMinor, setCarryInMinor] = useState(0);
@@ -64,12 +53,8 @@ export function useHomeData(cursor: PeriodCursor) {
     () => rawSummary && privateSummary(rawSummary, hideAmounts),
     [rawSummary, hideAmounts]
   );
-  const [loanProgress, setLoanProgress] = useState<Awaited<ReturnType<typeof getLoanProgress>>>([]);
-  const [cardBills, setCardBills] = useState<Awaited<ReturnType<typeof listCardCycles>>>([]);
   // The default currency: Home's in-hand total counts only accounts in it.
   const [currency, setCurrency] = useState('INR');
-  const [refunds, setRefunds] = useState<ExpectedRefund[]>([]);
-  const [refundError, setRefundError] = useState(false);
   const [dailySpend, setDailySpend] = useState<{ date: string; totalMinor: number }[]>(NO_DAILY);
   // Both are always about today, not the browsed period (like Budgets/Goals above); `dailyGoal` stays
   // `null` (strip renders nothing) until the user sets one in Settings → Money.
@@ -84,18 +69,15 @@ export function useHomeData(cursor: PeriodCursor) {
   const scopedExtras = extras?.hideAmounts === hideAmounts ? extras : null;
   // Unpaid EMIs and bills left this month, for the card's "Left after bills".
   const [stillToPayMinor, setStillToPayMinor] = useState(0);
-  // How many things need you (see needsYou.ts): the bell shows the count and opens the list. Only the count is held,
-  // so a refresh that found the same number redraws nothing.
-  const [needsYouCount, setNeedsYouCount] = useState(0);
-  const [userName, setUserNameState] = useState<string | null>(null);
+  // What needs you (see needsYou.ts), most pressing first: Home's card shows the first few, the bell their count.
+  const [needsYou, setNeedsYou] = useState<NeedsYouItem[]>(NO_NEEDS);
   // The period the on-screen figures belong to: `cursor` moves at once, this catches up once that month's data loads.
   const [loadedCursor, setLoadedCursor] = useState<PeriodCursor>(CURRENT_PERIOD);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [comingUpError, setComingUpError] = useState(false);
   const [loadedPrivacy, setLoadedPrivacy] = useState<boolean | null>(null);
   const [periodPrivacy, setPeriodPrivacy] = useState<boolean | null>(null);
-  const [comingUpPrivacy, setComingUpPrivacy] = useState<boolean | null>(null);
-  const lastComingUpPrivacy = useRef<boolean | null>(null);
+  // Whether the optional reads (forecast, recaps) have run once: the first waits for the core figures to draw.
+  const extrasLoaded = useRef(false);
   // Defaults ([], 0, null) look like a genuinely empty period, so the skeleton gates on this flag: set once
   // after the first `load()` (success or failure), never reset; later fetches update in place.
   const [loaded, setLoaded] = useState(false);
@@ -122,7 +104,7 @@ export function useHomeData(cursor: PeriodCursor) {
         c.granularity === 'month'
           ? getDailyExpenseTotals(
               {
-                start: c.offset === 0 ? spendBarsStart(today) : range.start,
+                start: range.start,
                 end: c.offset === 0 ? today : range.end,
               },
               hideAmounts,
@@ -164,7 +146,7 @@ export function useHomeData(cursor: PeriodCursor) {
     [hideAmounts]
   );
 
-  // Accounts, loans and settings stay in place while the selected period reloads.
+  // Accounts and settings stay in place while the selected period reloads.
   const loadPeriod = useCallback(
     async (c: PeriodCursor) => {
       fetchedCursor.current = c;
@@ -187,21 +169,16 @@ export function useHomeData(cursor: PeriodCursor) {
       fetchedCursor.current = c;
       const pSeq = ++periodSeq.current;
       const fSeq = ++fullSeq.current;
-      const firstUpcomingLoad = lastComingUpPrivacy.current === null;
-      if (hideAmounts) {
-        // Category privacy can change without flipping the toggle.
-        lastComingUpPrivacy.current = null;
-        setComingUpPrivacy(null);
-        setExtras(null);
-      }
+      const firstExtrasLoad = !extrasLoaded.current;
+      // Category privacy can change without flipping the toggle: drop what was read under the old setting.
+      if (hideAmounts) setExtras(null);
       let periodWritten = false;
       let failed = false;
       try {
-        const [period, accs, cats, name, dailyGoal, stillToPay, defaultCurrency] = await Promise.all([
+        const [period, accs, cats, dailyGoal, stillToPay, defaultCurrency] = await Promise.all([
           fetchPeriod(c),
           listAccounts(true),
           listCategories(true),
-          getUserName(),
           getDailySpendingGoal(),
           getStillToPayThisMonth(undefined, hideAmounts),
           getDefaultCurrency(),
@@ -219,7 +196,6 @@ export function useHomeData(cursor: PeriodCursor) {
           )
         );
         setCategories((prev) => keepIfEqual(prev, cats));
-        setUserNameState(name);
         setDailyGoalMinor(dailyGoal);
         setStillToPayMinor(stillToPay);
         setCurrency(defaultCurrency);
@@ -228,18 +204,11 @@ export function useHomeData(cursor: PeriodCursor) {
         setLoadError(null);
 
         // On the initial load, give the core content a chance to render before queueing optional reads.
-        if (firstUpcomingLoad) {
+        if (firstExtrasLoad) {
           await new Promise<void>((resolve) => runWhenIdle(resolve));
           if (fSeq !== fullSeq.current) return false;
         }
-        const upcoming = Promise.all([
-          Promise.all([listLoans(), getLoanProgress()]).catch(() => null),
-          listRecurringRules().catch(() => null),
-          listCardCycles().catch(() => null),
-          listBudgetsForMonth(undefined, hideAmounts).catch(() => null),
-          listSavingsGoals().catch(() => null),
-          listExpectedRefunds().catch(() => null),
-        ]);
+        extrasLoaded.current = true;
         const supplemental = Promise.all([
           getMonthPaceInputs(undefined, hideAmounts).catch(() => null),
           loadReadyWraps(undefined, hideAmounts).catch(() => []),
@@ -247,55 +216,12 @@ export function useHomeData(cursor: PeriodCursor) {
           if (fSeq === fullSeq.current)
             setExtras((prev) => keepFieldsIfEqual(prev, { hideAmounts, paceInputs, readyWraps }));
         });
-        const [loanData, rules, cycles, budgetRows, goalRows, refundRows] = await upcoming;
-        if (fSeq !== fullSeq.current) return false;
-        const samePrivacy = lastComingUpPrivacy.current === hideAmounts;
-        lastComingUpPrivacy.current = hideAmounts;
-        if (loanData) {
-          const [rows, progress] = loanData;
-          // Defaulted loans are still outstanding. Exclude fully closed loans.
-          setLoans((prev) =>
-            keepIfEqual(
-              prev,
-              rows.filter((loan) => loan.status !== 'closed')
-            )
-          );
-          setLoanProgress((prev) => keepIfEqual(prev, progress));
-        } else if (!samePrivacy) {
-          setLoans([]);
-          setLoanProgress([]);
-        }
-        const catById = new Map(cats.map((cat) => [cat.id, cat]));
-        const savingsIds = savingsAccountIdsOf(accs);
-        // Reapply the current savings filter even when using the last rules after a failed refresh.
-        setRecurringRules((prev) => {
-          const visibleRules = rules ?? (samePrivacy ? prev : []);
-          return keepIfEqual(
-            prev,
-            hideAmounts
-              ? visibleRules.filter((rule) => !isSavingsEntry(rule, catById, savingsIds))
-              : visibleRules
-          );
-        });
-        setCardBills((prev) => (cycles === null ? (samePrivacy ? prev : []) : keepIfEqual(prev, cycles)));
-        setBudgets((prev) =>
-          budgetRows === null ? (samePrivacy ? prev : []) : keepIfEqual(prev, budgetRows)
-        );
-        setGoals((prev) => (goalRows === null ? (samePrivacy ? prev : []) : keepIfEqual(prev, goalRows)));
-        setComingUpError(
-          loanData === null || rules === null || cycles === null || budgetRows === null || goalRows === null
-        );
-        setRefunds((prev) =>
-          refundRows === null ? (samePrivacy ? prev : []) : keepIfEqual(prev, refundRows)
-        );
-        setRefundError(refundRows === null);
-        setComingUpPrivacy(hideAmounts);
         // Housekeeping scans do not gate the first useful financial content or the tab transition.
         runWhenIdle(() => {
           if (fSeq !== fullSeq.current) return;
           void loadNeedsYou()
             .then((needs) => {
-              if (fSeq === fullSeq.current) setNeedsYouCount(needs.shown.length);
+              if (fSeq === fullSeq.current) setNeedsYou((prev) => keepIfEqual(prev, needs.shown));
             })
             .catch((error) => console.warn('Needs you refresh failed:', error));
         });
@@ -362,31 +288,20 @@ export function useHomeData(cursor: PeriodCursor) {
     historyAccounts,
     categories,
     recent,
-    loans,
-    budgets,
-    goals,
-    recurringRules,
     summary,
     carryInMinor,
-    loanProgress,
-    cardBills,
     currency,
-    refunds,
-    refundError,
     dailySpend,
     todaySpendMinor,
     todayEverydayMinor,
     dailyGoalMinor,
     paceInputs: scopedExtras?.paceInputs ?? null,
     stillToPayMinor,
-    needsYouCount,
+    needsYou,
     readyWraps: scopedExtras?.readyWraps ?? NO_WRAPS,
-    userName,
     loadedCursor,
     loadError,
     loaded: loaded && loadedPrivacy === hideAmounts && periodPrivacy === hideAmounts,
-    comingUpError,
-    comingUpReady: comingUpPrivacy === hideAmounts,
     hideAmounts,
     load,
     reload,

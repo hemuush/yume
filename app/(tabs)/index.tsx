@@ -7,46 +7,30 @@ import { router } from 'expo-router';
 import { Appear } from '@/components/Appear';
 import { SolidFade } from '@/components/SolidFade';
 import { useTabScrollToTop } from '@/hooks/useTabScrollToTop';
-import { useStacked } from '@/hooks/useStacked';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { Section } from '@/components/Section';
 import { Text } from '@/components/Text';
 import { SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
-import { categorySentence } from '@/lib/categoryLabel';
 import { HomeStartupContext } from '@/lib/HomeStartupContext';
 import { toLocalIsoDate } from '@/lib/date';
-import { investmentIdsOf } from '@/lib/investment';
 import { monthPace } from '@/lib/pace';
 import { CURRENT_PERIOD, PeriodCursor, periodRange, stepPeriod, canStepForward } from '@/lib/period';
-import { recurringRulesInCurrency } from '@/lib/recurringScope';
 import { roundedMinor } from '@/lib/round';
-import { useStableSet, useStableValue } from '@/lib/stableData';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useTabScrollPad } from '@/lib/uiScale';
-import { savingsAccountIdsOf } from '@/lib/account';
-import { useAccent } from '@/theme/AccentContext';
 import { HomeHeader } from '@/features/home/HomeHeader';
 import { ThisMonthHero } from '@/features/home/ThisMonthHero';
-import { ThisMonthHeroSkeleton, AccountTilesSkeleton, CardRowsSkeleton } from '@/features/home/HomeSkeleton';
-import { MonthPill } from '@/features/home/MonthPill';
+import { ThisMonthHeroSkeleton, AccountLineSkeleton } from '@/features/home/HomeSkeleton';
 import { HomeAccounts } from '@/features/home/HomeAccounts';
-import { HomeComingUp } from '@/features/home/HomeComingUp';
-import { HomeRecentActivity } from '@/features/home/HomeRecentActivity';
+import { HomeNeedsYou } from '@/features/home/HomeNeedsYou';
 import { HomeSheets } from '@/features/home/HomeSheets';
 import { createHomeSheets } from '@/features/home/homeSheetsStore';
 import { SuuRefreshBadge } from '@/features/home/SuuRefreshBadge';
-import { buildUpcomingItems } from '@/features/home/upcomingItems';
-import type { ComingUpFilter } from '@/features/home/comingUp';
-import { viewAllTarget } from '@/features/home/recentActivity';
 import { useHomeData } from '@/features/home/useHomeData';
-import { useOpenRefund } from '@/features/home/useOpenRefund';
-import { buildLoansSummary } from '@/features/plan/planOverview';
-import type { Transaction } from '@/types';
 import type { ReadyWrap } from '@/features/wrap/wrapWindow';
 import { themedStyles } from '@/theme/themedStyles';
 
-/** Scrolled past this, the month card's own period pill is under the header: the change came from the header's chip. */
+/** Scrolled past this, the month card is under the header: a period change from the header brings it back. */
 const CARD_OUT_OF_VIEW = 80;
 
 // Each section of the page compares its props by identity and is drawn again only when one of them changed: the page
@@ -54,15 +38,9 @@ const CARD_OUT_OF_VIEW = 80;
 const Header = memo(HomeHeader);
 const MonthCard = memo(ThisMonthHero);
 const Accounts = memo(HomeAccounts);
-const ComingUp = memo(HomeComingUp);
 
+// Manage accounts: every account, archived ones too, in Profile.
 const openAccounts = () => router.push('/profile');
-
-const openComingUp = (filter: ComingUpFilter) => {
-  if (filter === 'budget') router.navigate('/budgets');
-  else if (filter === 'goal') router.navigate('/savings-goals');
-  else router.navigate({ pathname: '/plan', params: { tab: 'upcoming' } });
-};
 
 const openSpendingReports = (key: string) => {
   const [kind, offset] = key.split(':');
@@ -78,18 +56,17 @@ const openSpendingReports = (key: string) => {
 export default function DashboardScreen() {
   const insets = useSafeAreaInsets();
   const tabScrollPad = useTabScrollPad();
-  const { accent, secondary } = useAccent();
   const [refreshing, setRefreshing] = useState(false);
   const [cursor, setCursor] = useState<PeriodCursor>(CURRENT_PERIOD);
-  // The period the header's chip shows: the month card turns its page on it, so a new month name never shows the old
+  // The period the header shows: the month card turns its page on it, so a new month name never shows the old
   // month's numbers.
   const [displayedPeriodKey, setDisplayedPeriodKey] = useState('month:0');
   const displayedCursor = useMemo<PeriodCursor>(() => {
     const [kind, offset] = displayedPeriodKey.split(':');
     return { granularity: kind === 'year' ? 'year' : 'month', offset: Number(offset) };
   }, [displayedPeriodKey]);
-  // Hero slide direction on month change: +1/-1 for a same-granularity step, else 0 (crossfade). State, not
-  // a ref (ThisMonthHero reads it in render); set with `setCursor` so one re-render carries both.
+  // Card slide direction on a period change: +1/-1 for a same-granularity step, else 0 (crossfade). State, not a ref
+  // (ThisMonthHero reads it in render); set with `setCursor` so one re-render carries both.
   const [heroDirection, setHeroDirection] = useState<-1 | 0 | 1>(0);
 
   const data = useHomeData(cursor);
@@ -98,30 +75,19 @@ export default function DashboardScreen() {
     historyAccounts,
     categories,
     recent,
-    loans,
-    budgets,
-    goals,
-    recurringRules,
     summary,
     carryInMinor,
-    loanProgress,
-    cardBills,
     currency,
-    refunds,
-    refundError,
     dailySpend,
     todaySpendMinor,
     todayEverydayMinor,
     dailyGoalMinor,
     paceInputs,
     stillToPayMinor,
-    needsYouCount,
+    needsYou,
     readyWraps,
-    userName,
     loadedCursor,
     loadError,
-    comingUpError,
-    comingUpReady,
     hideAmounts,
     loaded,
     reload,
@@ -131,28 +97,17 @@ export default function DashboardScreen() {
     if (!homeReady && (loaded || loadError)) markHomeReady();
   }, [homeReady, loaded, loadError, markHomeReady]);
 
-  // The sheets (an account's summary and edit form, an entry's detail, the new-account form): which is open is kept
-  // outside React state, so opening or closing one does not redraw the page behind it.
+  // An account's summary (with the edit form and entries it hands over to) and the add-account form; which sheet is
+  // open lives outside React state, so opening or closing one does not redraw the page behind it.
   const [sheets] = useState(createHomeSheets);
-  const openRefund = useOpenRefund(sheets);
-  const { cancel: cancelOpeningRefund, open: openRefundPurchase } = openRefund;
-  const openEntry = useCallback(
-    (tx: Transaction) => {
-      cancelOpeningRefund();
-      sheets.openEntry(tx);
-    },
-    [cancelOpeningRefund, sheets]
-  );
 
-  // The header overlays the ScrollView and collapses on scroll (see HomeHeader); its expanded height pads
-  // the content so nothing hides under it. The estimate only covers the first frame before it measures.
+  // The header is pinned over the ScrollView; its height pads the content so nothing hides under it. The estimate
+  // only covers the first frame before it measures.
   const scrollY = useSharedValue(0);
   // Tapping the logo scrolls Home back to the top.
   const scrollRef = useRef<Animated.ScrollView>(null);
   useTabScrollToTop(scrollRef);
   const reduceMotion = useReduceMotion();
-  // Also re-read the offset where the list stops: a throttled last scroll event can miss it, which would leave the
-  // header a little collapsed with the list at its top (see useCollapsingHeader).
   const onScroll = useAnimatedScrollHandler({
     onScroll: (e) => {
       scrollY.value = e.contentOffset.y;
@@ -164,9 +119,8 @@ export default function DashboardScreen() {
       scrollY.value = e.contentOffset.y;
     },
   });
-  const stackedHeader = useStacked();
   const [measuredHeaderHeight, setHeaderHeight] = useState(0);
-  const headerHeight = measuredHeaderHeight || insets.top + (stackedHeader ? 136 : 92);
+  const headerHeight = measuredHeaderHeight || insets.top + 58;
 
   // Read through a ref so the handlers below keep one identity as the period changes: the sections that take them
   // would otherwise be drawn again for nothing.
@@ -177,9 +131,8 @@ export default function DashboardScreen() {
   const handleCursorChange = useCallback(
     (next: PeriodCursor) => {
       const current = cursorRef.current;
-      // Changed from the shrunk header's month chip, the month card it describes is scrolled out of sight: bring
-      // it back, or the new month would change only what is lower down. Changed on the card itself (its own pill or
-      // a swipe), the page stays where it is.
+      // Changed from the header while the card is scrolled out of sight: bring it back, or the new period would
+      // change nothing that can be seen. Changed on the card itself (a swipe), the page stays where it is.
       if (scrollY.get() > CARD_OUT_OF_VIEW) scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });
       setHeroDirection(
         next.granularity !== current.granularity
@@ -202,18 +155,6 @@ export default function DashboardScreen() {
     () => scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion }),
     [reduceMotion]
   );
-  const renderPeriod = useCallback(
-    (key: string) => {
-      const [kind, offset] = key.split(':');
-      return (
-        <MonthPill
-          cursor={{ granularity: kind === 'year' ? 'year' : 'month', offset: Number(offset) }}
-          onChange={handleCursorChange}
-        />
-      );
-    },
-    [handleCursorChange]
-  );
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -221,17 +162,15 @@ export default function DashboardScreen() {
     setRefreshing(false);
   };
 
-  // What the sections below say of accounts, categories and savings: only names, currencies and which are savings or
-  // investments. Balances move with every entry, and must not redraw sections that do not show them.
   const categoriesById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
-  const accountLabels = useStableValue(
-    historyAccounts.map((a) => ({ id: a.id, name: a.name, currency: a.currency }))
+  const currencyByAccount = useMemo(
+    () => new Map(historyAccounts.map((a) => [a.id, a.currency])),
+    [historyAccounts]
   );
-  const accountsById = useMemo(() => new Map(accountLabels.map((a) => [a.id, a])), [accountLabels]);
-  const savingsIds = useStableSet(useMemo(() => savingsAccountIdsOf(historyAccounts), [historyAccounts]));
-  const investIds = useStableSet(useMemo(() => investmentIdsOf(historyAccounts), [historyAccounts]));
 
   const dispIncome = roundedMinor(summary?.incomeMinor ?? 0);
+  // A new expense lights up the balance for a moment (JustAddedGlow): the period's latest expenses in the default
+  // currency, leaving out a sensitive one while amounts are hidden.
   const savedExpenseIds = useMemo(
     () =>
       recent
@@ -239,16 +178,16 @@ export default function DashboardScreen() {
           (entry) =>
             entry.type === 'expense' &&
             !entry.isRefund &&
-            accountsById.get(entry.accountId)?.currency === currency &&
+            currencyByAccount.get(entry.accountId) === currency &&
             (!hideAmounts ||
               (entry.categoryId && categoriesById.get(entry.categoryId)?.isSensitive === false))
         )
         .map((entry) => entry.id),
-    [recent, accountsById, currency, hideAmounts, categoriesById]
+    [recent, currencyByAccount, currency, hideAmounts, categoriesById]
   );
   const dispExpense = roundedMinor(summary?.expenseMinor ?? 0);
-  // Where this month is heading — the current month only, and only once
-  // there's enough of it to go on (monthPace returns null before the 5th).
+  // Where this month is heading: the current month only, and only once there's enough of it to go on (monthPace
+  // returns null before the 5th).
   const todayIso = toLocalIsoDate(new Date());
   const isThisMonth = loadedCursor.granularity === 'month' && loadedCursor.offset === 0;
   const paceMinor =
@@ -260,9 +199,8 @@ export default function DashboardScreen() {
     return new Date(y, m, 0).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
   })();
   const savingsInPeriod = roundedMinor(summary?.savingsContributionMinor ?? 0);
-  // Income − expense − whatever was already moved into savings this period.
   const carryIn = roundedMinor(carryInMinor);
-  // What's free to use: what earlier months left over, plus this period's own surplus.
+  // What's free to use: what earlier months left over, plus this period's income − expense − what went to savings.
   const surplusInPeriod = carryIn + dispIncome - dispExpense - savingsInPeriod;
 
   // Handed to the month card as objects, kept the same until what is in them changes, so a redraw of the page that
@@ -270,11 +208,7 @@ export default function DashboardScreen() {
   const spendingTrend = useMemo(
     () =>
       loadedCursor.granularity === 'month'
-        ? {
-            daily: dailySpend,
-            today: loadedCursor.offset === 0 ? todayIso : periodRange(loadedCursor).end,
-            mode: (loadedCursor.offset === 0 ? 'week' : 'month') as 'week' | 'month',
-          }
+        ? { daily: dailySpend, today: loadedCursor.offset === 0 ? todayIso : periodRange(loadedCursor).end }
         : null,
     [loadedCursor, dailySpend, todayIso]
   );
@@ -299,54 +233,12 @@ export default function DashboardScreen() {
     [paceMinor, monthEndLabel]
   );
 
-  // Rebuilt only when its inputs change, not on every swipe or scroll-driven render.
-  const upcoming = useMemo(() => {
-    const cat = (id: string | null) => (id ? categoriesById.get(id) : undefined);
-    return buildUpcomingItems({
-      investmentIds: investIds,
-      loans: buildLoansSummary(loans, loanProgress).rows.flatMap((row) =>
-        row.direction === 'borrowed' && row.nextDueDate && row.nextEmiMinor != null
-          ? [{ id: row.id, name: row.name, nextDueDate: row.nextDueDate, nextEmiMinor: row.nextEmiMinor }]
-          : []
-      ),
-      cardBills,
-      rules: recurringRulesInCurrency(recurringRules, accountLabels, currency),
-      accent,
-      secondary,
-      accountName: (id) => (id ? accountsById.get(id)?.name : undefined),
-      categoryName: (id) => {
-        const c = cat(id);
-        const parentId = c?.parentId;
-        return c && categorySentence(c.name, parentId ? cat(parentId)?.name : undefined);
-      },
-      categoryColor: (id) => cat(id)?.color,
-    });
-  }, [
-    loans,
-    loanProgress,
-    cardBills,
-    recurringRules,
-    accent,
-    secondary,
-    categoriesById,
-    accountsById,
-    accountLabels,
-    investIds,
-    currency,
-  ]);
-
   const playWrap = useCallback((w: ReadyWrap) => router.push(`/wrap?period=${w.period}`), []);
   const retryLoad = useCallback(() => void reload(), [reload]);
-  const openRecentInActivity = useCallback(
-    // Carry Home's month through to the Activity list.
-    () => router.push(viewAllTarget(loadedCursor)),
-    [loadedCursor]
-  );
-  const openRefundById = useCallback((id: string) => void openRefundPurchase(id), [openRefundPurchase]);
 
   return (
     <View style={styles.container}>
-      {/* Balance and daily allowance, grouped accounts, largest upcoming outgoings and recent activity. */}
+      {/* What is free after bills and the month’s line, quick entry, the accounts in one line, and what needs you. */}
       <Animated.ScrollView
         ref={scrollRef}
         style={styles.scroll}
@@ -361,8 +253,7 @@ export default function DashboardScreen() {
             refreshing={refreshing}
             onRefresh={onRefresh}
             {...pullRefreshColors()}
-            // Android draws the spinner at the ScrollView's top edge, which is
-            // under the header — start it below the header instead.
+            // Android draws the spinner at the ScrollView's top edge, which is under the header.
             progressViewOffset={headerHeight}
           />
         }
@@ -388,7 +279,6 @@ export default function DashboardScreen() {
               <MonthCard
                 periodKey={`${loadedCursor.granularity}:${loadedCursor.offset}`}
                 direction={heroDirection}
-                renderPeriod={renderPeriod}
                 onPeriodDisplayed={setDisplayedPeriodKey}
                 canStepForward={canStepForward(cursor)}
                 onStep={stepHero}
@@ -401,7 +291,7 @@ export default function DashboardScreen() {
                 carryMinor={carryIn}
                 dueMinor={isThisMonth ? roundedMinor(stillToPayMinor) : null}
                 recaps={recaps}
-                // Today is always about today — only alongside the current period.
+                // Today is always about today: only alongside the current period.
                 today={todayGoal}
                 todaySpentMinor={isThisMonth ? todayEverydayMinor : null}
                 pace={pace}
@@ -413,20 +303,10 @@ export default function DashboardScreen() {
           )}
         </View>
 
-        {!loaded && (
-          <>
-            <View style={{ marginTop: SCREEN.sectionGap }}>
-              <AccountTilesSkeleton />
-            </View>
-            {/* Upcoming is what follows the accounts on the loaded page; Recent activity is below it. */}
-            <Section title="Upcoming">
-              <CardRowsSkeleton rows={3} subtitle />
-            </Section>
-          </>
-        )}
+        {!loaded && <AccountLineSkeleton />}
 
-        {/* Accounts remain directly below the balance area. After a failed first load nothing is known yet, so
-            the "fresh start" card would tell someone with accounts that they have none. */}
+        {/* After a failed first load nothing is known yet, so the "fresh start" card would tell someone with
+            accounts that they have none. */}
         {loaded && !(loadError && historyAccounts.length === 0) && (
           <SolidFade>
             <Accounts
@@ -439,56 +319,16 @@ export default function DashboardScreen() {
           </SolidFade>
         )}
 
-        {/* Next payments and pending refunds stay visible without tabs. */}
-        {loaded && historyAccounts.length > 0 && !comingUpReady && (
-          <Section title="Upcoming">
-            <CardRowsSkeleton rows={3} subtitle />
-          </Section>
-        )}
-        {loaded && historyAccounts.length > 0 && comingUpReady && (
-          <SolidFade>
-            <ComingUp
-              upcoming={upcoming}
-              budgets={budgets}
-              goals={goals}
-              today={todayIso}
-              refunds={refunds}
-              refundError={refundError}
-              openingRefund={openRefund.opening}
-              onOpenRefund={openRefundById}
-              onRetryRefunds={retryLoad}
-              onSeeAll={openComingUp}
-              stillToPayMinor={roundedMinor(stillToPayMinor)}
-              loadFailed={comingUpError}
-              onRetry={retryLoad}
-            />
-          </SolidFade>
-        )}
-
-        {loaded && historyAccounts.length > 0 && (
-          <SolidFade>
-            <HomeRecentActivity
-              recent={recent}
-              cursor={loadedCursor}
-              today={todayIso}
-              todaySpendMinor={todaySpendMinor}
-              categoriesById={categoriesById}
-              accountsById={accountsById}
-              savingsIds={savingsIds}
-              investIds={investIds}
-              onOpenEntry={openEntry}
-              onSeeAll={openRecentInActivity}
-            />
-          </SolidFade>
-        )}
+        {/* Upcoming payments, budgets, goals and refunds live in Plan; entries in Activity; Home keeps what needs
+            acting on now. */}
+        {loaded && historyAccounts.length > 0 && <HomeNeedsYou items={needsYou} />}
       </Animated.ScrollView>
 
       <Header
         cursor={displayedCursor}
         onChange={handleCursorChange}
-        userName={userName}
-        alertCount={needsYouCount}
-        // A ready recap shows in the header, not only inside "How it adds up".
+        alertCount={needsYou.length}
+        // A ready recap shows in the header, and also under "How it adds up".
         wraps={readyWraps}
         onPlayWrap={playWrap}
         scrollY={scrollY}

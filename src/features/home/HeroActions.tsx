@@ -37,23 +37,11 @@ function Action({ type, label, icon, stacked }: (typeof ACTIONS)[number] & { sta
       accessibilityLabel={type === 'expense' ? 'Add expense' : `Add ${label.toLowerCase()}`}
     >
       <Animated.View style={[styles.action, animatedStyle]}>
-        <View
-          style={[
-            styles.chip,
-            type === 'expense' && styles.chipCoral,
-            type === 'income' && styles.chipIncome,
-          ]}
-        >
+        <View style={styles.chip}>
           <Feather
             name={icon}
             size={16}
-            color={
-              type === 'expense'
-                ? theme.colors.onCoral
-                : type === 'income'
-                  ? theme.colors.incomeText
-                  : theme.colors.link
-            }
+            color={type === 'expense' ? theme.colors.coral : theme.colors.link}
           />
         </View>
         <Text style={styles.label}>{label}</Text>
@@ -95,47 +83,35 @@ export function HeroActionsSkeleton() {
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    row: { marginHorizontal: SCREEN.gutter, marginTop: 8, flexDirection: 'row', gap: 8 },
+    row: { marginHorizontal: SCREEN.gutter, marginTop: 14, flexDirection: 'row', gap: 8 },
     stacked: { flexDirection: 'column' },
+    // Three soft pills: the logo's sky behind, the coral only on Expense's arrow.
     wrap: {
       minWidth: 0,
-      borderRadius: theme.radius.xl,
-      backgroundColor: theme.colors.home.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-    },
-    equalWidth: { flex: 1 },
-    chipCoral: { backgroundColor: theme.colors.coral },
-    chipIncome: { backgroundColor: theme.colors.incomeTint },
-    chip: {
-      width: 30,
-      height: 30,
-      borderRadius: theme.radius.md,
-      alignItems: 'center',
-      justifyContent: 'center',
+      borderRadius: theme.radius.pill,
       backgroundColor: theme.colors.home.control,
     },
+    equalWidth: { flex: 1 },
+    chip: { width: 18, height: 18, alignItems: 'center', justifyContent: 'center' },
     pressed: { backgroundColor: theme.colors.home.pressed },
     placeholderLabel: {
       width: 44,
       height: 10,
       borderRadius: 5,
-      backgroundColor: theme.colors.home.control,
+      backgroundColor: theme.colors.home.edge,
     },
-    // One slim line, icon beside its name, so the three shortcuts take less of the first screen.
     action: {
-      minHeight: 48,
-      paddingHorizontal: 6,
-      paddingVertical: 8,
+      minHeight: 44,
+      paddingHorizontal: 8,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 8,
+      gap: 6,
     },
     label: {
       fontFamily: theme.font.bodyMedium,
       flexShrink: 1,
-      fontSize: 12,
+      fontSize: 13,
       color: theme.colors.textPrimary,
     },
   })

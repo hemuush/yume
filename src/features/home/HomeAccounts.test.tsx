@@ -1,5 +1,5 @@
-/** The live Home account grid: order, currency, privacy, navigation and responsive layout. */
-import { Text, StyleSheet } from 'react-native';
+/** Home's accounts line: the in-hand total, the count, privacy, and the first-account card. */
+import { Text } from 'react-native';
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 
 // Icons draw nothing here: their font load would update state after each test.
@@ -15,6 +15,7 @@ jest.mock('@/theme/AccentContext', () => ({
 }));
 
 import { HomeAccounts } from './HomeAccounts';
+import { CategoryGlyph } from '@/components/CategoryGlyph';
 import type { Account } from '@/types';
 
 const texts = (r: ReactTestRenderer) =>
@@ -48,182 +49,78 @@ afterEach(() => {
 });
 
 it('offers a direct action to add the first account', () => {
-  const add = jest.fn();
-  const tree = render({ onAddAccount: add });
-  expect(texts(tree)).toContain('A fresh start');
-  act(() =>
-    tree.root.find((n) => n.props.onPress && n.props.accessibilityLabel === 'Add an account').props.onPress()
-  );
-  expect(add).toHaveBeenCalledTimes(1);
+  const onAddAccount = jest.fn();
+  const r = render({ onAddAccount });
+  expect(texts(r)).toContain('A fresh start');
+  act(() => r.root.findByProps({ accessibilityLabel: 'Add an account' }).props.onPress());
+  expect(onAddAccount).toHaveBeenCalled();
 });
 
-it('keeps per-account currencies without inventing a combined total, and skips accounts with no balance', () => {
-  mockHideAmounts = false;
-  const tree = render({
-    accounts: [
-      account('Empty', 'bank', 0),
-      account('Foreign', 'wallet', 5000, 'USD'),
-      account('Pot', 'savings', 999900),
-      account('Card', 'credit_card', -2500),
-    ],
-  });
-  const copy = texts(tree).join(' ');
-  expect(copy).not.toContain('Empty');
-  expect(copy).toContain('$50');
-  expect(copy).toContain('₹9,999');
-  expect(copy).toContain('Card');
-});
-
-it('keeps an account with no balance reachable under View all and still offers Add account', () => {
-  const onOpenAccounts = jest.fn();
-  const add = jest.fn();
-  const tree = render({ accounts: [account('Empty', 'bank', 0)], onOpenAccounts, onAddAccount: add });
-  expect(texts(tree)).not.toContain('Empty');
-  act(() =>
-    tree.root
-      .find((n) => n.props.accessibilityLabel === 'View all — Your accounts' && n.props.onPress)
-      .props.onPress()
-  );
-  act(() =>
-    tree.root.find((n) => n.props.onPress && n.props.accessibilityLabel === 'Add an account').props.onPress()
-  );
-  expect(onOpenAccounts).toHaveBeenCalledTimes(1);
-  expect(add).toHaveBeenCalledTimes(1);
-});
-
-it('limits the row to eight accounts while leaving the full list reachable', () => {
-  const tree = render({
-    accounts: Array.from({ length: 10 }, (_, i) => account(`Bank ${i}`, 'bank', (i + 1) * 100)),
-  });
-  expect(texts(tree)).toContain('Bank 7');
-  expect(texts(tree)).not.toContain('Bank 8');
-  expect(
-    tree.root.findAll((n) => n.props.onPress && n.props.accessibilityLabel === 'View all — Your accounts')
-  ).not.toHaveLength(0);
-});
-
-it('groups spending and savings previews while keeping the complete account list reachable', () => {
-  const onOpenAccounts = jest.fn();
-  const tree = render({
-    accounts: [
-      account('Pot', 'savings', 999900),
-      account('SBI', 'bank', 100000),
-      account('Cash', 'cash', 20000),
-      account('Wise', 'wallet', 10000, 'USD'),
-    ],
-    onOpenAccounts,
-  });
-  expect(texts(tree)).toEqual(expect.arrayContaining(['Your accounts', 'SBI', 'Cash']));
-  expect(texts(tree)).toContain('Pot');
-  expect(texts(tree)).toContain('Wise');
-  act(() =>
-    tree.root
-      .find((n) => n.props.accessibilityLabel === 'View all — Your accounts' && n.props.onPress)
-      .props.onPress()
-  );
-  expect(onOpenAccounts).toHaveBeenCalledTimes(1);
-});
-it('masks a savings-only preview and never invents an everyday balance', () => {
-  const tree = render({ accounts: [account('Pot', 'savings', 999900)] });
-  expect(texts(tree)).toContain('Pot');
-  expect(texts(tree).join(' ')).not.toContain('9,999');
-});
-
-it.each([
-  [320, 1],
-  [390, 1],
-  [390, 1.5],
-])('keeps every account in the row tappable at width %s and text scale %s', (width, fontScale) => {
-  const dimensions = jest
-    .spyOn(require('react-native'), 'useWindowDimensions')
-    .mockReturnValue({ width, height: 800, fontScale, scale: 1 });
-  try {
-    const open = jest.fn();
-    const tree = render({
-      accounts: [account('First bank account', 'bank', 100), account('Cash', 'cash', 200)],
-      onOpenAccount: open,
-    });
-    for (const name of ['First bank account', 'Cash'])
-      act(() =>
-        tree.root
-          .find((n) => n.props.onPress && String(n.props.accessibilityLabel).startsWith(`${name},`))
-          .props.onPress()
-      );
-    expect(open.mock.calls.map((call) => call[0].id)).toEqual(['First bank account', 'Cash']);
-    act(() => tree.unmount());
-  } finally {
-    dimensions.mockRestore();
-  }
-});
-
-it('sizes the tiles so two and a half show, widening with the text size so a balance keeps one line', () => {
-  const widthOf = (fontScale: number) => {
-    const dimensions = jest
-      .spyOn(require('react-native'), 'useWindowDimensions')
-      .mockReturnValue({ width: 390, height: 800, fontScale, scale: 1 });
-    try {
-      const tree = render({ accounts: [account('Bank', 'bank', 100)] });
-      const tile = tree.root.find(
-        (n) => String(n.props.accessibilityLabel).startsWith('Bank,') && n.props.onPress
-      );
-      const style = StyleSheet.flatten(
-        typeof tile.props.style === 'function' ? tile.props.style({ pressed: false }) : tile.props.style
-      );
-      act(() => tree.unmount());
-      return style.width as number;
-    } finally {
-      dimensions.mockRestore();
-    }
-  };
-  expect(widthOf(1)).toBe(136);
-  expect(widthOf(1.5)).toBe(177);
-});
-
-it('ends the row with an Add account tile', () => {
-  const add = jest.fn();
-  const tree = render({ accounts: [account('Bank', 'bank', 100)], onAddAccount: add });
-  act(() =>
-    tree.root.find((n) => n.props.onPress && n.props.accessibilityLabel === 'Add an account').props.onPress()
-  );
-  expect(add).toHaveBeenCalledTimes(1);
-});
-
-it('sits the tiles flush under the section heading, with no extra vertical padding of their own', () => {
-  const tree = render({ accounts: [account('sbi', 'bank', 207_800)] });
-  const { ScrollView } = require('react-native');
-  const row = StyleSheet.flatten(tree.root.findByType(ScrollView).props.contentContainerStyle);
-  expect(row.paddingHorizontal).toBe(16);
-  expect(row.paddingVertical).toBeUndefined();
-  act(() => tree.unmount());
-});
-
-it('shows an account as its name over its balance, and keeps the full kind in the label for a screen reader', () => {
-  const fund = {
-    ...account('Index fund', 'savings', 1_720_000),
-    investment: { kind: 'mutual_fund', investedMinor: 1_500_000, takenOutMinor: 0, gainMinor: 220_000 },
-  } as unknown as Account;
-  const tree = render({ accounts: [fund], currency: 'INR' });
-  // The quiet look has no icon or caption on the column; the kind is only in the spoken label.
-  expect(texts(tree)).toContain('Index fund');
-  expect(texts(tree)).not.toContain('mutual fund');
-  expect(texts(tree)).not.toContain('investment · mutual fund');
-  const tile = tree.root.find(
-    (n) =>
-      n.props.onPress &&
-      typeof n.props.accessibilityLabel === 'string' &&
-      n.props.accessibilityLabel.startsWith('Index fund,')
-  );
-  expect(tile.props.accessibilityLabel).toBe('Index fund, investment · mutual fund. Open summary');
-  act(() => tree.unmount());
-});
-
-it('treats a balance of a few paise as empty: no tile, and not counted as an account in hand', () => {
-  mockHideAmounts = false;
-  const tree = render({
+it('says what is in hand across bank, cash and wallet in the default currency, and how many accounts there are', () => {
+  const r = render({
     currency: 'INR',
-    accounts: [account('Dust', 'bank', 44), account('Main', 'bank', 92_400)],
+    accounts: [
+      account('HDFC', 'bank', 9_421_000),
+      account('Cash', 'cash', 433_000),
+      account('Paytm', 'wallet', 3_000_000),
+      // Savings, a card and another currency never join the in-hand figure, but are counted as accounts.
+      account('Emergency', 'savings', 24_000_000),
+      account('Card', 'credit_card', -825_000),
+      account('Wise', 'bank', 50_000, 'USD'),
+    ],
   });
-  const copy = texts(tree).join(' ');
-  expect(copy).not.toContain('Dust');
-  expect(copy).toContain('across 1 account');
+  const line = r.root.findAll(
+    (n) => n.props.accessibilityState?.expanded !== undefined && n.props.onPress
+  )[0];
+  expect(line.props.accessibilityLabel).toBe('₹1,28,540 in hand across 6 accounts. Show accounts');
+  expect(texts(r).join(' ')).toContain('₹1,28,540');
+});
+
+it('treats a balance of a few paise as empty, and never invents an in-hand figure from savings alone', () => {
+  const r = render({
+    currency: 'INR',
+    accounts: [account('Dust', 'bank', 40), account('Emergency', 'savings', 900_000)],
+  });
+  expect(
+    r.root.findAll((n) => n.props.accessibilityState?.expanded !== undefined && n.props.onPress)[0].props
+      .accessibilityLabel
+  ).toBe('2 accounts. Show accounts');
+  expect(texts(r).join(' ')).not.toMatch(/₹/);
+});
+
+it('opens the account tiles in place, each opening its summary, with Manage accounts for the rest', () => {
+  const onOpenAccounts = jest.fn();
+  const onOpenAccount = jest.fn();
+  const many = Array.from({ length: 50 }, (_, i) => account(`A${i}`, 'bank', 10_000 + i));
+  const r = render({ currency: 'INR', accounts: many, onOpenAccounts, onOpenAccount });
+  const line = () =>
+    r.root.findAll((n) => n.props.accessibilityState?.expanded !== undefined && n.props.onPress)[0];
+  // Four marks on the closed line, however many accounts there are.
+  expect(r.root.findAllByType(CategoryGlyph)).toHaveLength(4);
+  expect(line().props.accessibilityLabel).toContain('50 accounts');
+  expect(line().props.accessibilityState).toEqual({ expanded: false });
+  act(() => line().props.onPress());
+  expect(line().props.accessibilityState).toEqual({ expanded: true });
+  act(() =>
+    r.root
+      .findAll((n) => String(n.props.accessibilityLabel).startsWith('A0, ') && n.props.onPress)[0]
+      .props.onPress()
+  );
+  expect(onOpenAccount).toHaveBeenCalledWith(expect.objectContaining({ id: 'A0' }));
+  act(() =>
+    r.root
+      .findAll((n) => n.props.accessibilityLabel === 'Manage accounts' && n.props.onPress)[0]
+      .props.onPress()
+  );
+  expect(onOpenAccounts).toHaveBeenCalled();
+  act(() => line().props.onPress());
+  expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Manage accounts')).toHaveLength(0);
+});
+
+it('says one account, not one accounts', () => {
+  const r = render({ currency: 'INR', accounts: [account('HDFC', 'bank', 100_00)] });
+  expect(
+    r.root.findAll((n) => n.props.accessibilityState?.expanded !== undefined && n.props.onPress)[0].props
+      .accessibilityLabel
+  ).toBe('₹100 in hand across 1 account. Show accounts');
 });
