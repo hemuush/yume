@@ -36,7 +36,7 @@ Onboarding now opens on "Know what's free to spend" and ends with a **Your month
 - **Static checks:** typecheck, lint and formatting pass.
 - **Tests:**
   - New [starterMonth tests](../../src/features/onboarding/starterMonth.test.ts) run on real SQLite: pay already in, pay still to come, rent already due, a 31st in February, and no account.
-  - The onboarding screen tests cover the step's flow: save, a bad day, a failed save, skip, and no account.
+  - The onboarding screen tests cover the step's flow: save with a tapped day, the empty prompt, a failed save, skip, and no account.
   - The full suite result is in the commit message.
 - **Rendering:** checked as a browser rendering through React Native for Web, not on a device. The Expo SDK 58 documentation site could not be reached from the build container. The change uses only components the onboarding screen already used.
 - **Still open on a phone:** the number pad over the month step, and 200% text.
