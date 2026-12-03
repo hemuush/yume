@@ -7,13 +7,16 @@ import { themedValue } from '@/theme/themedStyles';
  * style and add only placement (margins, alignment, a colour where it carries meaning).
  */
 
-/** A section heading above a card or list: Home's "Recent activity", Categories' groups. */
+/**
+ * A section heading above a card or list: Home's "Recent activity", Categories' groups. A calm title in sentence
+ * case, in the ink: it names the block, the block's own line under it says how much.
+ */
 export const SECTION_TITLE = themedValue<TextStyle>(() => ({
   fontFamily: theme.font.bodyBold,
-  fontSize: 12,
-  letterSpacing: 0.8,
-  textTransform: 'uppercase',
-  color: theme.colors.textMuted,
+  fontSize: 16,
+  lineHeight: 22,
+  letterSpacing: -0.2,
+  color: theme.colors.textPrimary,
 }));
 
 /** The gap above a section heading, and below it before its card. */

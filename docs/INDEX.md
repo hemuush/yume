@@ -22,6 +22,9 @@ The guides link to these for the reasoning and evidence behind a rule. Old sourc
 
 | Record | Date |
 | --- | --- |
+| [Home: bill rows on one line, links on the heading line](reports/HOME_UPCOMING_LINE_2026_12_03.md) | 3 Dec 2026 |
+| [Founder review and a real number on day one](reports/FOUNDER_REVIEW_2026_12_03.md) | 3 Dec 2026 |
+| [Home polish: one month card, calm headings](reports/HOME_POLISH_2026_12_03.md) | 3 Dec 2026 |
 | [App audit and fixes](reports/AUDIT_FIXES_2026_11_28.md) | 28 Nov 2026 |
 | [The quiet look and colour modes — 16 November 2026](reports/COLOUR_MODES_2026_11_16.md) | 16 Nov 2026 |
 | [Activity redesign (2026-11-15)](reports/ACTIVITY_REDESIGN_2026_11_15.md) | 15 Nov 2026 |

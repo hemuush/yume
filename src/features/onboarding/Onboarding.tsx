@@ -10,6 +10,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { setHasOnboarded, setUserName } from '@/db/settings';
 import { createAccount } from '@/db/ledger';
 import { toMinor } from '@/lib/money';
+import { saveStarterMonth } from './starterMonth';
+import { MonthStep, type MonthRowKey } from './MonthStep';
 import { BackupSnapshot, summarizeSnapshot, getCurrentSummary, isTooLargeForBackup } from '@/lib/backup';
 import { restoreKeepingSafetyCopy, SafetyCopyError } from '@/lib/safetyCopy';
 import { resyncAfterRestore } from '@/lib/restoreSync';
@@ -39,6 +41,7 @@ interface Slide {
   pose: 'default' | 'peek' | 'sleepy';
   isNameStep?: boolean;
   isAccountsStep?: boolean;
+  isMonthStep?: boolean;
 }
 
 /**
@@ -60,9 +63,9 @@ const starterAccounts = (): StarterAccount[] => [
 
 const SLIDES: Slide[] = [
   {
-    title: 'Better money, bigger dreams',
+    title: 'Know what’s free to spend',
     subtitle:
-      'Yume keeps every rupee in one calm place — daily spending, savings, and the friends you owe. Fully offline.',
+      'One calm number: what is left this month after your bills and savings, and about how much that is a day. Fully offline.',
     pose: 'default',
   },
   {
@@ -89,6 +92,13 @@ const SLIDES: Slide[] = [
     pose: 'peek',
     isAccountsStep: true,
   },
+  {
+    title: 'Your month',
+    subtitle:
+      'Your pay and rent give Yume a real “left after bills” from day one. Leave either blank to skip it.',
+    pose: 'default',
+    isMonthStep: true,
+  },
 ];
 
 /**
@@ -110,6 +120,9 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const [openings, setOpenings] = useState<Record<string, string>>({});
   const [creating, setCreating] = useState(false);
   const [accountsError, setAccountsError] = useState<string | null>(null);
+  const [monthAmounts, setMonthAmounts] = useState<Record<MonthRowKey, string>>({ pay: '', rent: '' });
+  const [monthDays, setMonthDays] = useState<Record<MonthRowKey, number>>({ pay: 1, rent: 5 });
+  const [monthError, setMonthError] = useState<string | null>(null);
   // Starter accounts already created — a retry after a partial failure must
   // never create the same account twice.
   const createdKeys = useRef(new Set<string>());
@@ -121,6 +134,12 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const isLast = index === SLIDES.length - 1;
   // The same sky as every screen's header, in the theme's colour.
   const slide = SLIDES[index];
+  const compactStep = slide.isAccountsStep || slide.isMonthStep;
+  const skipLabel = slide.isAccountsStep
+    ? 'Skip accounts'
+    : slide.isMonthStep
+      ? 'Skip this step'
+      : 'Skip to accounts';
 
   /** Creates the picked starter accounts. False if any failed (the user stays on this step to retry or skip). */
   const createPickedAccounts = async (): Promise<boolean> => {
@@ -141,7 +160,9 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
     return true;
   };
 
-  const getStarted = () =>
+  // The accounts step creates what was picked, then moves on to the month; with no account there is nowhere for
+  // pay to land, so it finishes instead.
+  const continueFromAccounts = () =>
     runAction(async () => {
       setAccountsError(null);
       setCreating(true);
@@ -150,6 +171,33 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
       if (!ok) {
         setAccountsError('Couldn’t add every account. Try again, or skip and add them later in Profile.');
         return;
+      }
+      if (createdKeys.current.size === 0) await finish();
+      else setIndex(SLIDES.findIndex((s) => s.isMonthStep));
+    });
+
+  const monthMinor = (key: MonthRowKey) => {
+    const minor = toMinor(parseFloat(monthAmounts[key] || '0'));
+    return Number.isFinite(minor) && minor > 0 ? minor : 0;
+  };
+  const payMinor = monthMinor('pay');
+  const rentMinor = monthMinor('rent');
+
+  const saveMonth = () =>
+    runAction(async () => {
+      setMonthError(null);
+      if (payMinor > 0 || rentMinor > 0) {
+        setCreating(true);
+        try {
+          await saveStarterMonth({ payMinor, payDay: monthDays.pay, rentMinor, rentDay: monthDays.rent });
+        } catch (e) {
+          setCreating(false);
+          setMonthError(
+            `Couldn’t save that: ${errorMessage(e)} Try again, or skip and add it later in Plan.`
+          );
+          return;
+        }
+        setCreating(false);
       }
       await finish();
     });
@@ -249,8 +297,10 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
 
   const next = () => {
     if (creating) return;
-    if (isLast) {
-      void getStarted();
+    if (slide.isAccountsStep) {
+      void continueFromAccounts();
+    } else if (isLast) {
+      void saveMonth();
     } else {
       setIndex((i) => Math.min(SLIDES.length - 1, i + 1));
     }
@@ -281,23 +331,26 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                   // The intro slides skip ahead to adding accounts; only the accounts step itself finishes, so
                   // nobody leaves setup by accident with nowhere to record a first entry.
                   onPress={
-                    slide.isAccountsStep
+                    slide.isAccountsStep || slide.isMonthStep
                       ? () => runAction(finish)
                       : () => setIndex(SLIDES.findIndex((s) => s.isAccountsStep))
                   }
                   hitSlop={10}
                   accessibilityRole="button"
-                  accessibilityLabel={slide.isAccountsStep ? 'Skip accounts' : 'Skip to accounts'}
+                  accessibilityLabel={skipLabel}
                 >
                   {/* On the accounts step, skipping also skips the ticked accounts: it says so. */}
-                  <Text style={styles.skipText}>
-                    {slide.isAccountsStep ? 'Skip accounts' : 'Skip to accounts'}
-                  </Text>
+                  <Text style={styles.skipText}>{skipLabel}</Text>
                 </Pressable>
               </View>
-              <View style={[styles.illustWrap, slide.isAccountsStep && styles.illustWrapSmall]}>
-                <SuuIllustration size={slide.isAccountsStep ? 84 : 140} pose={slide.pose} />
-              </View>
+              {/* The month step needs the room for its cards and result: just the brand bar and the hills. */}
+              {slide.isMonthStep ? (
+                <View style={styles.skyGap} />
+              ) : (
+                <View style={[styles.illustWrap, compactStep && styles.illustWrapSmall]}>
+                  <SuuIllustration size={compactStep ? 84 : 140} pose={slide.pose} />
+                </View>
+              )}
               <HeaderHills sky="transparent" primary={accent} secondary={secondary} />
             </View>
 
@@ -307,7 +360,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                 {index === 0 ? 'Welcome' : `Step ${index + 1} of ${SLIDES.length}`}
               </Text>
             </View>
-            <Text style={[styles.title, slide.isAccountsStep && styles.titleCompact]}>{slide.title}</Text>
+            <Text style={[styles.title, compactStep && styles.titleCompact]}>{slide.title}</Text>
             <Text style={styles.subtitle}>{slide.subtitle}</Text>
 
             {slide.isNameStep && (
@@ -374,6 +427,19 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                 })}
                 {accountsError && <Text style={styles.accountsError}>{accountsError}</Text>}
               </ScrollView>
+            )}
+
+            {slide.isMonthStep && (
+              <MonthStep
+                scrollProps={scrollProps}
+                amounts={monthAmounts}
+                days={monthDays}
+                payMinor={payMinor}
+                rentMinor={rentMinor}
+                error={monthError}
+                onAmount={(key, v) => setMonthAmounts((prev) => ({ ...prev, [key]: v }))}
+                onDay={(key, day) => setMonthDays((prev) => ({ ...prev, [key]: day }))}
+              />
             )}
 
             <View style={styles.dots}>
@@ -458,6 +524,7 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'center',
     },
+    skyGap: { height: 12 },
     illustWrapSmall: { marginTop: 8, marginBottom: 0, width: 120, height: 96 },
     kickerRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14 },
     kicker: { ...EYEBROW, color: theme.colors.textSecondary },

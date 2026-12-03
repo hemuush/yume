@@ -62,7 +62,8 @@ export function UpcomingRow({
   const { accent } = useAccent();
   const ink = themeInk(accent);
   const inline = payInline && !!actionLabel;
-  const money = `${sign}${formatMoney(amountMinor)}`;
+  // The true minus sign on screen, as every other amount on Home shows it.
+  const money = `${sign === '-' ? '−' : sign}${formatMoney(amountMinor)}`;
   const chip = urgent
     ? dueDate && dueDate < toLocalIsoDate(new Date())
       ? 'Overdue'
@@ -71,8 +72,17 @@ export function UpcomingRow({
       ? 'Due soon'
       : undefined;
   const tone = urgent ? planRowText.bad : soon ? planRowText.warn : null;
-  // A bill with a Pay button says its amount beside the due date, so the button is the row's only ending.
-  const line = inline ? [subtitle, money].filter(Boolean).join(' · ') : subtitle;
+  // A bill with a Pay or Review button leads with what it costs, then when ("₹12,455 · Overdue by 400 days"), so the
+  // button is the row's only ending. The button already says it is money going out, so the amount carries no minus.
+  const when = subtitle || chip;
+  const inlineLine = (
+    <Text style={planRowText.subtitle}>
+      <Text style={[styles.inlineAmount, sign === '+' && planRowText.good]}>
+        {sign === '+' ? money : formatMoney(amountMinor)}
+      </Text>
+      {when ? <Text style={tone}>{` · ${when}`}</Text> : null}
+    </Text>
+  );
   return (
     <PlanMoneyRow
       icon={
@@ -85,12 +95,18 @@ export function UpcomingRow({
         )
       }
       title={title}
-      subtitle={line ? <Text style={[planRowText.subtitle, tone]}>{line}</Text> : undefined}
+      subtitle={
+        inline ? (
+          inlineLine
+        ) : subtitle ? (
+          <Text style={[planRowText.subtitle, tone]}>{subtitle}</Text>
+        ) : undefined
+      }
       value={
         inline ? null : <Text style={[planRowText.value, sign === '+' && planRowText.good]}>{money}</Text>
       }
-      // Overdue and Due now stay as a note beside Pay; the amber panel already says "due soon".
-      note={chip && !(inline && !urgent) ? <Text style={[planRowText.note, tone]}>{chip}</Text> : undefined}
+      // Beside Pay the line under the title already says how late, so the status isn't said twice.
+      note={chip && !inline ? <Text style={[planRowText.note, tone]}>{chip}</Text> : undefined}
       trailing={
         actionLabel ? (
           <View style={[styles.action, { backgroundColor: ink }]}>
@@ -121,6 +137,11 @@ const styles = themedStyles(() =>
       justifyContent: 'center',
       paddingHorizontal: 16,
       borderRadius: theme.radius.pill,
+    },
+    inlineAmount: {
+      fontFamily: theme.font.bodyBold,
+      color: theme.colors.textPrimary,
+      fontVariant: ['tabular-nums'],
     },
     actionText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.onInk },
     iconWrap: {

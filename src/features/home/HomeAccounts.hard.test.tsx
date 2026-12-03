@@ -59,7 +59,7 @@ it('hides an account worth under 50 paise rather than showing ₹0', () => {
 
 it.each([
   ['paise just over the hide threshold', 4450, '₹45'],
-  ['a negative balance', -12_345_67, '-₹12,346'],
+  ['a negative balance', -12_345_67, '−₹12,346'],
   ['a 12-digit amount', 99_999_999_999_99, '₹1,00,00,00,00,000'],
 ])('shows %s', (_n, minor, expected) => {
   const r = render([acc('Main', minor)]);

@@ -129,9 +129,9 @@ const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      // In line with the dense rows’ discs under it.
-      paddingHorizontal: 12,
-      paddingTop: 8,
+      // In line with the dense rows’ discs under it; a margin, not padding, so a day's top line has the same inset.
+      marginHorizontal: 12,
+      paddingTop: 10,
       paddingBottom: 2,
     },
     dayHeadLeft: {
@@ -146,16 +146,13 @@ const styles = themedStyles(() =>
     },
     dayHeadText: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 11,
-      letterSpacing: 0.7,
-      textTransform: 'uppercase',
+      fontSize: 12,
       color: theme.colors.home.secondaryText,
     },
     daySpendText: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 11,
+      fontSize: 12,
       fontVariant: ['tabular-nums'],
-      letterSpacing: 0.2,
       color: theme.colors.home.secondaryText,
     },
   })
