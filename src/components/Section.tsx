@@ -49,7 +49,14 @@ export function Section({
   const stacked = useStacked() && (onSeeAll != null || right != null);
   return (
     <View style={[styles.wrap, compact && { marginTop: 16 }, first && styles.wrapFirst]}>
-      <View style={[styles.head, compact && { marginBottom: 6 }, stacked && styles.headStacked]}>
+      <View
+        style={[
+          styles.head,
+          !!subtitle && !stacked && styles.headTop,
+          compact && { marginBottom: 6 },
+          stacked && styles.headStacked,
+        ]}
+      >
         {heading ?? (
           <View style={[styles.titleRow, stacked && styles.titleRowStacked]}>
             <View style={styles.titleCol}>
@@ -73,7 +80,12 @@ export function Section({
             onPressOut={onPressOut}
             accessibilityRole="button"
             accessibilityLabel={`${actionLabel} — ${title}`}
-            style={[styles.seeAll, stacked && styles.seeAllStacked, animatedStyle]}
+            style={[
+              styles.seeAll,
+              !!subtitle && !stacked && styles.seeAllOnTitle,
+              stacked && styles.seeAllStacked,
+              animatedStyle,
+            ]}
           >
             <Text style={[styles.seeAllText, { color: ink }]}>{actionLabel}</Text>
             <Feather name="arrow-right" size={14} color={ink} />
@@ -98,6 +110,8 @@ const styles = themedStyles(() =>
       minHeight: 24,
       gap: 8,
     },
+    // With a line under the title, "See all" lines up with the title, not the middle of both lines.
+    headTop: { alignItems: 'flex-start' },
     headStacked: { flexDirection: 'column', alignItems: 'flex-start', gap: 0 },
     titleRow: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
     titleRowStacked: { flex: 0, width: '100%' },
@@ -128,6 +142,8 @@ const styles = themedStyles(() =>
       minWidth: 48,
       maxWidth: '50%',
     },
+    // Centres the 48-high tap target on the title's 22-high line; the target still reaches above it.
+    seeAllOnTitle: { marginTop: (22 - 48) / 2 },
     seeAllStacked: { alignSelf: 'flex-start', maxWidth: '100%' },
     seeAllText: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
   })
