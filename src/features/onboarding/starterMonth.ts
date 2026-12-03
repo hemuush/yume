@@ -15,11 +15,11 @@ export function dayThisMonth(today: string, day: number): string {
   return addMonthsToIsoDate(`${today.slice(0, 7)}-01`, 0, day);
 }
 
-/** A typed day of the month, or null when it is not a whole number from 1 to 31. */
-export function parseMonthDay(text: string): number | null {
-  if (!/^\d{1,2}$/.test(text.trim())) return null;
-  const day = Number(text.trim());
-  return day >= 1 && day <= 31 ? day : null;
+/** "1st", "2nd", "11th", "22nd", "31st": a day of the month as it is said. */
+export function ordinalDay(day: number): string {
+  const teen = day % 100 >= 11 && day % 100 <= 13;
+  const suffix = teen ? 'th' : (({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[day % 10] ?? 'th');
+  return `${day}${suffix}`;
 }
 
 /**

@@ -9,8 +9,9 @@ import { File } from 'expo-file-system';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { setHasOnboarded, setUserName } from '@/db/settings';
 import { createAccount } from '@/db/ledger';
-import { formatMoney, toMinor } from '@/lib/money';
-import { parseMonthDay, saveStarterMonth } from './starterMonth';
+import { toMinor } from '@/lib/money';
+import { saveStarterMonth } from './starterMonth';
+import { MonthStep, type MonthRowKey } from './MonthStep';
 import { BackupSnapshot, summarizeSnapshot, getCurrentSummary, isTooLargeForBackup } from '@/lib/backup';
 import { restoreKeepingSafetyCopy, SafetyCopyError } from '@/lib/safetyCopy';
 import { resyncAfterRestore } from '@/lib/restoreSync';
@@ -100,13 +101,6 @@ const SLIDES: Slide[] = [
   },
 ];
 
-/** The two rows of the month step: an amount and the day of the month it lands. */
-const MONTH_ROWS = [
-  { key: 'pay', label: 'Take-home pay', dayLabel: 'Paid on', icon: 'briefcase' },
-  { key: 'rent', label: 'Rent', dayLabel: 'Due on', icon: 'home' },
-] as const;
-type MonthRowKey = (typeof MONTH_ROWS)[number]['key'];
-
 /**
  * Rendered directly by the root layout, not pushed as a route: expo-router picks the first screen from the
  * launch URL ("/"), so `initialRouteName="onboarding"` on the Stack was ignored.
@@ -127,7 +121,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const [creating, setCreating] = useState(false);
   const [accountsError, setAccountsError] = useState<string | null>(null);
   const [monthAmounts, setMonthAmounts] = useState<Record<MonthRowKey, string>>({ pay: '', rent: '' });
-  const [monthDays, setMonthDays] = useState<Record<MonthRowKey, string>>({ pay: '1', rent: '5' });
+  const [monthDays, setMonthDays] = useState<Record<MonthRowKey, number>>({ pay: 1, rent: 5 });
   const [monthError, setMonthError] = useState<string | null>(null);
   // Starter accounts already created — a retry after a partial failure must
   // never create the same account twice.
@@ -192,16 +186,10 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const saveMonth = () =>
     runAction(async () => {
       setMonthError(null);
-      const payDay = parseMonthDay(monthDays.pay);
-      const rentDay = parseMonthDay(monthDays.rent);
-      if ((payMinor > 0 && payDay == null) || (rentMinor > 0 && rentDay == null)) {
-        setMonthError('Pick a day from 1 to 31.');
-        return;
-      }
       if (payMinor > 0 || rentMinor > 0) {
         setCreating(true);
         try {
-          await saveStarterMonth({ payMinor, payDay: payDay ?? 1, rentMinor, rentDay: rentDay ?? 1 });
+          await saveStarterMonth({ payMinor, payDay: monthDays.pay, rentMinor, rentDay: monthDays.rent });
         } catch (e) {
           setCreating(false);
           setMonthError(
@@ -355,9 +343,14 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                   <Text style={styles.skipText}>{skipLabel}</Text>
                 </Pressable>
               </View>
-              <View style={[styles.illustWrap, compactStep && styles.illustWrapSmall]}>
-                <SuuIllustration size={compactStep ? 84 : 140} pose={slide.pose} />
-              </View>
+              {/* The month step needs the room for its cards and result: just the brand bar and the hills. */}
+              {slide.isMonthStep ? (
+                <View style={styles.skyGap} />
+              ) : (
+                <View style={[styles.illustWrap, compactStep && styles.illustWrapSmall]}>
+                  <SuuIllustration size={compactStep ? 84 : 140} pose={slide.pose} />
+                </View>
+              )}
               <HeaderHills sky="transparent" primary={accent} secondary={secondary} />
             </View>
 
@@ -437,55 +430,16 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
             )}
 
             {slide.isMonthStep && (
-              <ScrollView
-                {...scrollProps}
-                style={styles.accountsScroll}
-                contentContainerStyle={styles.accountsList}
-                keyboardShouldPersistTaps="handled"
-                showsVerticalScrollIndicator={false}
-              >
-                {MONTH_ROWS.map((row) => (
-                  <View key={row.key} style={styles.accountCard}>
-                    <View style={styles.accountHead}>
-                      <CategoryIcon name={row.icon} color={theme.colors.primary} size={17} square={36} />
-                      <Text style={styles.accountName}>{row.label}</Text>
-                    </View>
-                    <View style={styles.monthRow}>
-                      <AmountField
-                        style={[styles.openingInput, styles.monthAmount]}
-                        placeholder="Amount a month"
-                        placeholderTextColor={theme.colors.textMuted}
-                        value={monthAmounts[row.key]}
-                        onChangeText={(v) => setMonthAmounts((prev) => ({ ...prev, [row.key]: v }))}
-                        maxLength={12}
-                        accessibilityLabel={`${row.label} a month`}
-                      />
-                      <View style={styles.dayBox}>
-                        <Text style={styles.dayLabel}>{row.dayLabel}</Text>
-                        <TextInput
-                          style={styles.dayInput}
-                          value={monthDays[row.key]}
-                          onChangeText={(v) => setMonthDays((prev) => ({ ...prev, [row.key]: v }))}
-                          keyboardType="number-pad"
-                          maxLength={2}
-                          accessibilityLabel={`${row.label}, day of the month`}
-                        />
-                      </View>
-                    </View>
-                  </View>
-                ))}
-                {payMinor > 0 && (
-                  <Text style={styles.monthPreview}>
-                    {rentMinor > 0
-                      ? `${formatMoney(payMinor - rentMinor).replace(/^-/, '−')} left each month after rent`
-                      : `${formatMoney(payMinor)} a month to plan with`}
-                  </Text>
-                )}
-                <Text style={styles.monthNote}>
-                  Both ask before they’re saved each month. Add EMIs and other bills in Plan.
-                </Text>
-                {monthError && <Text style={styles.accountsError}>{monthError}</Text>}
-              </ScrollView>
+              <MonthStep
+                scrollProps={scrollProps}
+                amounts={monthAmounts}
+                days={monthDays}
+                payMinor={payMinor}
+                rentMinor={rentMinor}
+                error={monthError}
+                onAmount={(key, v) => setMonthAmounts((prev) => ({ ...prev, [key]: v }))}
+                onDay={(key, day) => setMonthDays((prev) => ({ ...prev, [key]: day }))}
+              />
             )}
 
             <View style={styles.dots}>
@@ -570,6 +524,7 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'center',
     },
+    skyGap: { height: 12 },
     illustWrapSmall: { marginTop: 8, marginBottom: 0, width: 120, height: 96 },
     kickerRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 14 },
     kicker: { ...EYEBROW, color: theme.colors.textSecondary },
@@ -608,39 +563,6 @@ const styles = themedStyles(() =>
       fontFamily: theme.font.monoBold,
       fontSize: 13,
       color: theme.colors.textPrimary,
-    },
-    monthRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 8 },
-    monthAmount: { flex: 1, marginTop: 0 },
-    dayBox: { width: 76, gap: 2 },
-    dayLabel: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 11,
-      color: theme.colors.textSecondary,
-      paddingLeft: 4,
-    },
-    dayInput: {
-      backgroundColor: theme.colors.surfaceAlt,
-      borderRadius: theme.radius.lg,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
-      fontFamily: theme.font.monoBold,
-      fontSize: 13,
-      color: theme.colors.textPrimary,
-      textAlign: 'center',
-    },
-    monthPreview: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 14,
-      color: theme.colors.textPrimary,
-      textAlign: 'center',
-      marginTop: 4,
-    },
-    monthNote: {
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      lineHeight: 17,
-      color: theme.colors.textSecondary,
-      textAlign: 'center',
     },
     accountsError: {
       fontFamily: theme.font.bodyBold,

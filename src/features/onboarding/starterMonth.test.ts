@@ -11,7 +11,7 @@ jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => {} }
 import { CREATE_TABLES_SQL } from '@/db/schema';
 import { createAccount, createCategory, listTransactions } from '@/db/ledger';
 import { listRecurringRules } from '@/db/recurring';
-import { dayThisMonth, parseMonthDay, saveStarterMonth } from './starterMonth';
+import { dayThisMonth, ordinalDay, saveStarterMonth } from './starterMonth';
 
 beforeAll(async () => {
   await mockTestDb.execAsync(CREATE_TABLES_SQL);
@@ -19,12 +19,20 @@ beforeAll(async () => {
   await createCategory({ name: 'Rent', kind: 'expense' });
 });
 
-it('reads a day of the month and clamps a 31st to a short month', () => {
-  expect(parseMonthDay('7')).toBe(7);
-  expect(parseMonthDay(' 31 ')).toBe(31);
-  expect(parseMonthDay('0')).toBeNull();
-  expect(parseMonthDay('32')).toBeNull();
-  expect(parseMonthDay('1.5')).toBeNull();
+it('says a day as it is said, and clamps a 31st to a short month', () => {
+  expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 31].map(ordinalDay)).toEqual([
+    '1st',
+    '2nd',
+    '3rd',
+    '4th',
+    '11th',
+    '12th',
+    '13th',
+    '21st',
+    '22nd',
+    '23rd',
+    '31st',
+  ]);
   expect(dayThisMonth('2027-02-10', 31)).toBe('2027-02-28');
   expect(dayThisMonth('2026-12-10', 5)).toBe('2026-12-05');
 });

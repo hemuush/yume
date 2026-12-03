@@ -73,8 +73,12 @@ import { saveStarterMonth } from './starterMonth';
 
 const createAccountMock = createAccount as jest.Mock;
 const saveMonthMock = saveStarterMonth as jest.Mock;
+// Every string a Text shows, including one that sits beside a nested Text ("₹42,000" before " a month").
 const shownText = (tree: ReactTestRenderer) =>
-  tree.root.findAll((n) => typeof n.props.children === 'string').map((n) => n.props.children as string);
+  tree.root
+    .findAll((n) => n.props.children != null)
+    .flatMap((n) => [n.props.children].flat())
+    .filter((c): c is string => typeof c === 'string');
 
 async function render(onDone = jest.fn()) {
   let tree!: ReactTestRenderer;
@@ -174,9 +178,12 @@ describe('Onboarding account step', () => {
     await act(async () => {
       byLabel(tree, 'Take-home pay a month').props.onChangeText('60000');
       byLabel(tree, 'Rent a month').props.onChangeText('18000');
-      byLabel(tree, 'Rent, day of the month').props.onChangeText('7');
     });
-    expect(shownText(tree).some((t) => t.includes('42,000 left each month after rent'))).toBe(true);
+    await press(byLabel(tree, 'Rent on the 7th'));
+    const text = shownText(tree);
+    expect(text).toContain('Left after rent');
+    expect(text.some((t) => t.includes('₹42,000'))).toBe(true);
+    expect(text.some((t) => t.includes('About ₹1,400 a day · pay on the 1st, rent on the 7th'))).toBe(true);
     await press(cta(tree));
     expect(saveMonthMock).toHaveBeenCalledWith({
       payMinor: 6000000,
@@ -187,19 +194,11 @@ describe('Onboarding account step', () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
-  it('a day outside 1 to 31 keeps the user on the month step', async () => {
-    const onDone = jest.fn();
-    const tree = await render(onDone);
+  it('before any pay is typed, the result card asks for it', async () => {
+    const tree = await render();
     await goToAccountStep(tree);
     await press(cta(tree));
-    await act(async () => {
-      byLabel(tree, 'Take-home pay a month').props.onChangeText('60000');
-      byLabel(tree, 'Take-home pay, day of the month').props.onChangeText('32');
-    });
-    await press(cta(tree));
-    expect(saveMonthMock).not.toHaveBeenCalled();
-    expect(onDone).not.toHaveBeenCalled();
-    expect(shownText(tree)).toContain('Pick a day from 1 to 31.');
+    expect(shownText(tree)).toContain('Add your pay to see what is yours to spend each month.');
   });
 
   it('a failed save stays on the month step, and Skip this step still finishes', async () => {

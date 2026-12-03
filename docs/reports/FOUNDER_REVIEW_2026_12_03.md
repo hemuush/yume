@@ -29,7 +29,7 @@ Ratings come from third-party trackers, not the live store pages.
 
 ## The change: Your month
 
-Onboarding now opens on "Know what's free to spend" and ends with a **Your month** step: take-home pay and rent, each with its day of the month, and a live "₹X left each month after rent". [saveStarterMonth](../../src/features/onboarding/starterMonth.ts) records this month's pay if its day has passed, and sets up the next pay and rent as monthly entries that ask before saving. Home therefore shows a real "Left after bills" from the first launch. No slide, section or feature was removed. See [Architecture](../ARCHITECTURE.md) for the behaviour.
+Onboarding now opens on "Know what's free to spend" and ends with a **Your month** step. Take-home pay and rent are two cards, each with a large amount and a tap-to-pick strip of days. A live result card in Home's sky colours shows "Left after rent ₹X a month, about ₹Y a day". [saveStarterMonth](../../src/features/onboarding/starterMonth.ts) records this month's pay if its day has passed, and sets up the next pay and rent as monthly entries that ask before saving. Home therefore shows a real "Left after bills" from the first launch. No slide, section or feature was removed. See [Architecture](../ARCHITECTURE.md) for the behaviour.
 
 ## Verification
 
