@@ -9,7 +9,8 @@ import { File } from 'expo-file-system';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { setHasOnboarded, setUserName } from '@/db/settings';
 import { createAccount } from '@/db/ledger';
-import { toMinor } from '@/lib/money';
+import { formatMoney, toMinor } from '@/lib/money';
+import { parseMonthDay, saveStarterMonth } from './starterMonth';
 import { BackupSnapshot, summarizeSnapshot, getCurrentSummary, isTooLargeForBackup } from '@/lib/backup';
 import { restoreKeepingSafetyCopy, SafetyCopyError } from '@/lib/safetyCopy';
 import { resyncAfterRestore } from '@/lib/restoreSync';
@@ -39,6 +40,7 @@ interface Slide {
   pose: 'default' | 'peek' | 'sleepy';
   isNameStep?: boolean;
   isAccountsStep?: boolean;
+  isMonthStep?: boolean;
 }
 
 /**
@@ -60,9 +62,9 @@ const starterAccounts = (): StarterAccount[] => [
 
 const SLIDES: Slide[] = [
   {
-    title: 'Better money, bigger dreams',
+    title: 'Know what’s free to spend',
     subtitle:
-      'Yume keeps every rupee in one calm place — daily spending, savings, and the friends you owe. Fully offline.',
+      'One calm number: what is left this month after your bills and savings, and about how much that is a day. Fully offline.',
     pose: 'default',
   },
   {
@@ -89,7 +91,21 @@ const SLIDES: Slide[] = [
     pose: 'peek',
     isAccountsStep: true,
   },
+  {
+    title: 'Your month',
+    subtitle:
+      'Your pay and rent give Yume a real “left after bills” from day one. Leave either blank to skip it.',
+    pose: 'default',
+    isMonthStep: true,
+  },
 ];
+
+/** The two rows of the month step: an amount and the day of the month it lands. */
+const MONTH_ROWS = [
+  { key: 'pay', label: 'Take-home pay', dayLabel: 'Paid on', icon: 'briefcase' },
+  { key: 'rent', label: 'Rent', dayLabel: 'Due on', icon: 'home' },
+] as const;
+type MonthRowKey = (typeof MONTH_ROWS)[number]['key'];
 
 /**
  * Rendered directly by the root layout, not pushed as a route: expo-router picks the first screen from the
@@ -110,6 +126,9 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const [openings, setOpenings] = useState<Record<string, string>>({});
   const [creating, setCreating] = useState(false);
   const [accountsError, setAccountsError] = useState<string | null>(null);
+  const [monthAmounts, setMonthAmounts] = useState<Record<MonthRowKey, string>>({ pay: '', rent: '' });
+  const [monthDays, setMonthDays] = useState<Record<MonthRowKey, string>>({ pay: '1', rent: '5' });
+  const [monthError, setMonthError] = useState<string | null>(null);
   // Starter accounts already created — a retry after a partial failure must
   // never create the same account twice.
   const createdKeys = useRef(new Set<string>());
@@ -121,6 +140,12 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const isLast = index === SLIDES.length - 1;
   // The same sky as every screen's header, in the theme's colour.
   const slide = SLIDES[index];
+  const compactStep = slide.isAccountsStep || slide.isMonthStep;
+  const skipLabel = slide.isAccountsStep
+    ? 'Skip accounts'
+    : slide.isMonthStep
+      ? 'Skip this step'
+      : 'Skip to accounts';
 
   /** Creates the picked starter accounts. False if any failed (the user stays on this step to retry or skip). */
   const createPickedAccounts = async (): Promise<boolean> => {
@@ -141,7 +166,9 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
     return true;
   };
 
-  const getStarted = () =>
+  // The accounts step creates what was picked, then moves on to the month; with no account there is nowhere for
+  // pay to land, so it finishes instead.
+  const continueFromAccounts = () =>
     runAction(async () => {
       setAccountsError(null);
       setCreating(true);
@@ -150,6 +177,39 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
       if (!ok) {
         setAccountsError('Couldn’t add every account. Try again, or skip and add them later in Profile.');
         return;
+      }
+      if (createdKeys.current.size === 0) await finish();
+      else setIndex(SLIDES.findIndex((s) => s.isMonthStep));
+    });
+
+  const monthMinor = (key: MonthRowKey) => {
+    const minor = toMinor(parseFloat(monthAmounts[key] || '0'));
+    return Number.isFinite(minor) && minor > 0 ? minor : 0;
+  };
+  const payMinor = monthMinor('pay');
+  const rentMinor = monthMinor('rent');
+
+  const saveMonth = () =>
+    runAction(async () => {
+      setMonthError(null);
+      const payDay = parseMonthDay(monthDays.pay);
+      const rentDay = parseMonthDay(monthDays.rent);
+      if ((payMinor > 0 && payDay == null) || (rentMinor > 0 && rentDay == null)) {
+        setMonthError('Pick a day from 1 to 31.');
+        return;
+      }
+      if (payMinor > 0 || rentMinor > 0) {
+        setCreating(true);
+        try {
+          await saveStarterMonth({ payMinor, payDay: payDay ?? 1, rentMinor, rentDay: rentDay ?? 1 });
+        } catch (e) {
+          setCreating(false);
+          setMonthError(
+            `Couldn’t save that: ${errorMessage(e)} Try again, or skip and add it later in Plan.`
+          );
+          return;
+        }
+        setCreating(false);
       }
       await finish();
     });
@@ -249,8 +309,10 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
 
   const next = () => {
     if (creating) return;
-    if (isLast) {
-      void getStarted();
+    if (slide.isAccountsStep) {
+      void continueFromAccounts();
+    } else if (isLast) {
+      void saveMonth();
     } else {
       setIndex((i) => Math.min(SLIDES.length - 1, i + 1));
     }
@@ -281,22 +343,20 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                   // The intro slides skip ahead to adding accounts; only the accounts step itself finishes, so
                   // nobody leaves setup by accident with nowhere to record a first entry.
                   onPress={
-                    slide.isAccountsStep
+                    slide.isAccountsStep || slide.isMonthStep
                       ? () => runAction(finish)
                       : () => setIndex(SLIDES.findIndex((s) => s.isAccountsStep))
                   }
                   hitSlop={10}
                   accessibilityRole="button"
-                  accessibilityLabel={slide.isAccountsStep ? 'Skip accounts' : 'Skip to accounts'}
+                  accessibilityLabel={skipLabel}
                 >
                   {/* On the accounts step, skipping also skips the ticked accounts: it says so. */}
-                  <Text style={styles.skipText}>
-                    {slide.isAccountsStep ? 'Skip accounts' : 'Skip to accounts'}
-                  </Text>
+                  <Text style={styles.skipText}>{skipLabel}</Text>
                 </Pressable>
               </View>
-              <View style={[styles.illustWrap, slide.isAccountsStep && styles.illustWrapSmall]}>
-                <SuuIllustration size={slide.isAccountsStep ? 84 : 140} pose={slide.pose} />
+              <View style={[styles.illustWrap, compactStep && styles.illustWrapSmall]}>
+                <SuuIllustration size={compactStep ? 84 : 140} pose={slide.pose} />
               </View>
               <HeaderHills sky="transparent" primary={accent} secondary={secondary} />
             </View>
@@ -307,7 +367,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                 {index === 0 ? 'Welcome' : `Step ${index + 1} of ${SLIDES.length}`}
               </Text>
             </View>
-            <Text style={[styles.title, slide.isAccountsStep && styles.titleCompact]}>{slide.title}</Text>
+            <Text style={[styles.title, compactStep && styles.titleCompact]}>{slide.title}</Text>
             <Text style={styles.subtitle}>{slide.subtitle}</Text>
 
             {slide.isNameStep && (
@@ -373,6 +433,58 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                   );
                 })}
                 {accountsError && <Text style={styles.accountsError}>{accountsError}</Text>}
+              </ScrollView>
+            )}
+
+            {slide.isMonthStep && (
+              <ScrollView
+                {...scrollProps}
+                style={styles.accountsScroll}
+                contentContainerStyle={styles.accountsList}
+                keyboardShouldPersistTaps="handled"
+                showsVerticalScrollIndicator={false}
+              >
+                {MONTH_ROWS.map((row) => (
+                  <View key={row.key} style={styles.accountCard}>
+                    <View style={styles.accountHead}>
+                      <CategoryIcon name={row.icon} color={theme.colors.primary} size={17} square={36} />
+                      <Text style={styles.accountName}>{row.label}</Text>
+                    </View>
+                    <View style={styles.monthRow}>
+                      <AmountField
+                        style={[styles.openingInput, styles.monthAmount]}
+                        placeholder="Amount a month"
+                        placeholderTextColor={theme.colors.textMuted}
+                        value={monthAmounts[row.key]}
+                        onChangeText={(v) => setMonthAmounts((prev) => ({ ...prev, [row.key]: v }))}
+                        maxLength={12}
+                        accessibilityLabel={`${row.label} a month`}
+                      />
+                      <View style={styles.dayBox}>
+                        <Text style={styles.dayLabel}>{row.dayLabel}</Text>
+                        <TextInput
+                          style={styles.dayInput}
+                          value={monthDays[row.key]}
+                          onChangeText={(v) => setMonthDays((prev) => ({ ...prev, [row.key]: v }))}
+                          keyboardType="number-pad"
+                          maxLength={2}
+                          accessibilityLabel={`${row.label}, day of the month`}
+                        />
+                      </View>
+                    </View>
+                  </View>
+                ))}
+                {payMinor > 0 && (
+                  <Text style={styles.monthPreview}>
+                    {rentMinor > 0
+                      ? `${formatMoney(payMinor - rentMinor).replace(/^-/, '−')} left each month after rent`
+                      : `${formatMoney(payMinor)} a month to plan with`}
+                  </Text>
+                )}
+                <Text style={styles.monthNote}>
+                  Both ask before they’re saved each month. Add EMIs and other bills in Plan.
+                </Text>
+                {monthError && <Text style={styles.accountsError}>{monthError}</Text>}
               </ScrollView>
             )}
 
@@ -496,6 +608,39 @@ const styles = themedStyles(() =>
       fontFamily: theme.font.monoBold,
       fontSize: 13,
       color: theme.colors.textPrimary,
+    },
+    monthRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, marginTop: 8 },
+    monthAmount: { flex: 1, marginTop: 0 },
+    dayBox: { width: 76, gap: 2 },
+    dayLabel: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 11,
+      color: theme.colors.textSecondary,
+      paddingLeft: 4,
+    },
+    dayInput: {
+      backgroundColor: theme.colors.surfaceAlt,
+      borderRadius: theme.radius.lg,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      fontFamily: theme.font.monoBold,
+      fontSize: 13,
+      color: theme.colors.textPrimary,
+      textAlign: 'center',
+    },
+    monthPreview: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 14,
+      color: theme.colors.textPrimary,
+      textAlign: 'center',
+      marginTop: 4,
+    },
+    monthNote: {
+      fontFamily: theme.font.body,
+      fontSize: 12,
+      lineHeight: 17,
+      color: theme.colors.textSecondary,
+      textAlign: 'center',
     },
     accountsError: {
       fontFamily: theme.font.bodyBold,

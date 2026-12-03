@@ -1,6 +1,7 @@
 /**
  * First-run account step: picked starter accounts are created with typed balances, a failure keeps the user
- * there to retry without duplicating, Skip always exits, and "I have a Yume backup" restores into the app.
+ * there to retry without duplicating, Skip always exits, and "I have a Yume backup" restores into the app. The
+ * month step after it saves pay and rent (or nothing, when left blank) and then finishes.
  */
 import { create, act, ReactTestRenderer, ReactTestInstance } from 'react-test-renderer';
 
@@ -24,6 +25,10 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 jest.mock('@/components/SuuIllustration', () => ({ SuuIllustration: () => null }));
 jest.mock('@/db/ledger', () => ({ createAccount: jest.fn() }));
+jest.mock('./starterMonth', () => ({
+  ...jest.requireActual('./starterMonth'),
+  saveStarterMonth: jest.fn(async () => {}),
+}));
 jest.mock('@/components/ModalSheet', () => ({
   ModalSheet: ({ visible, children, footer }: { visible: boolean; children: any; footer?: any }) =>
     visible ? (
@@ -64,8 +69,12 @@ import { restoreKeepingSafetyCopy, SafetyCopyError } from '@/lib/safetyCopy';
 import { getCurrentSummary } from '@/lib/backup';
 import { resyncAfterRestore } from '@/lib/restoreSync';
 import { showAlert } from '@/components/AppDialog';
+import { saveStarterMonth } from './starterMonth';
 
 const createAccountMock = createAccount as jest.Mock;
+const saveMonthMock = saveStarterMonth as jest.Mock;
+const shownText = (tree: ReactTestRenderer) =>
+  tree.root.findAll((n) => typeof n.props.children === 'string').map((n) => n.props.children as string);
 
 async function render(onDone = jest.fn()) {
   let tree!: ReactTestRenderer;
@@ -142,6 +151,71 @@ describe('Onboarding account step', () => {
     createAccountMock.mockReset();
     createAccountMock.mockResolvedValue({});
     (setHasOnboarded as jest.Mock).mockClear();
+    saveMonthMock.mockReset();
+    saveMonthMock.mockResolvedValue(undefined);
+  });
+
+  it('with no account picked, finishes from the accounts step without asking about the month', async () => {
+    const onDone = jest.fn();
+    const tree = await render(onDone);
+    await goToAccountStep(tree);
+    await press(byLabel(tree, 'Bank account'));
+    await press(byLabel(tree, 'Cash'));
+    await press(cta(tree));
+    expect(createAccountMock).not.toHaveBeenCalled();
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('saves pay and rent with their days, shows what is left, then finishes', async () => {
+    const onDone = jest.fn();
+    const tree = await render(onDone);
+    await goToAccountStep(tree);
+    await press(cta(tree));
+    await act(async () => {
+      byLabel(tree, 'Take-home pay a month').props.onChangeText('60000');
+      byLabel(tree, 'Rent a month').props.onChangeText('18000');
+      byLabel(tree, 'Rent, day of the month').props.onChangeText('7');
+    });
+    expect(shownText(tree).some((t) => t.includes('42,000 left each month after rent'))).toBe(true);
+    await press(cta(tree));
+    expect(saveMonthMock).toHaveBeenCalledWith({
+      payMinor: 6000000,
+      payDay: 1,
+      rentMinor: 1800000,
+      rentDay: 7,
+    });
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('a day outside 1 to 31 keeps the user on the month step', async () => {
+    const onDone = jest.fn();
+    const tree = await render(onDone);
+    await goToAccountStep(tree);
+    await press(cta(tree));
+    await act(async () => {
+      byLabel(tree, 'Take-home pay a month').props.onChangeText('60000');
+      byLabel(tree, 'Take-home pay, day of the month').props.onChangeText('32');
+    });
+    await press(cta(tree));
+    expect(saveMonthMock).not.toHaveBeenCalled();
+    expect(onDone).not.toHaveBeenCalled();
+    expect(shownText(tree)).toContain('Pick a day from 1 to 31.');
+  });
+
+  it('a failed save stays on the month step, and Skip this step still finishes', async () => {
+    const onDone = jest.fn();
+    saveMonthMock.mockRejectedValueOnce(new Error('disk full.'));
+    const tree = await render(onDone);
+    await goToAccountStep(tree);
+    await press(cta(tree));
+    await act(async () => {
+      byLabel(tree, 'Take-home pay a month').props.onChangeText('60000');
+    });
+    await press(cta(tree));
+    expect(onDone).not.toHaveBeenCalled();
+    expect(shownText(tree).some((t) => t.startsWith('Couldn’t save that'))).toBe(true);
+    await press(byLabel(tree, 'Skip this step'));
+    expect(onDone).toHaveBeenCalledTimes(1);
   });
 
   it('creates starter accounts once when Get started is pressed twice before rerender', async () => {
@@ -165,11 +239,13 @@ describe('Onboarding account step', () => {
       release();
     });
     expect(createAccountMock.mock.calls.map((call) => call[0].name)).toEqual(['Bank account', 'Cash']);
+    expect(shownText(tree)).toContain('Your month');
+    await press(cta(tree));
     expect(onDone).toHaveBeenCalledTimes(1);
     act(() => tree.unmount());
   });
 
-  it('creates the picked accounts with their typed balance, then finishes', async () => {
+  it('creates the picked accounts with their typed balance, then moves on to the month', async () => {
     const onDone = jest.fn();
     const tree = await render(onDone);
     await goToAccountStep(tree);
@@ -185,6 +261,10 @@ describe('Onboarding account step', () => {
       { name: 'Cash', type: 'cash', openingBalanceMinor: 0 },
       { name: 'UPI wallet', type: 'wallet', openingBalanceMinor: 0 },
     ]);
+    expect(onDone).not.toHaveBeenCalled();
+    expect(shownText(tree)).toContain('Your month');
+    await press(cta(tree)); // left blank: nothing to save
+    expect(saveMonthMock).not.toHaveBeenCalled();
     expect(setHasOnboarded).toHaveBeenCalledWith(true);
     expect(onDone).toHaveBeenCalledTimes(1);
   });
@@ -210,6 +290,7 @@ describe('Onboarding account step', () => {
 
     await press(cta(tree)); // retry
     expect(createAccountMock.mock.calls.map((c) => c[0].name)).toEqual(['Bank account', 'Cash', 'Cash']);
+    await press(cta(tree)); // the month step, left blank
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 

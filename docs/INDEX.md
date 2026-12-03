@@ -22,6 +22,7 @@ The guides link to these for the reasoning and evidence behind a rule. Old sourc
 
 | Record | Date |
 | --- | --- |
+| [Founder review and a real number on day one](reports/FOUNDER_REVIEW_2026_12_03.md) | 3 Dec 2026 |
 | [Home polish: one month card, calm headings](reports/HOME_POLISH_2026_12_03.md) | 3 Dec 2026 |
 | [App audit and fixes](reports/AUDIT_FIXES_2026_11_28.md) | 28 Nov 2026 |
 | [The quiet look and colour modes — 16 November 2026](reports/COLOUR_MODES_2026_11_16.md) | 16 Nov 2026 |
