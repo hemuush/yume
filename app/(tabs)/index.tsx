@@ -203,12 +203,13 @@ export default function DashboardScreen() {
     [reduceMotion]
   );
   const renderPeriod = useCallback(
-    (key: string) => {
+    (key: string, onSky: boolean) => {
       const [kind, offset] = key.split(':');
       return (
         <MonthPill
           cursor={{ granularity: kind === 'year' ? 'year' : 'month', offset: Number(offset) }}
           onChange={handleCursorChange}
+          onSky={onSky}
         />
       );
     },

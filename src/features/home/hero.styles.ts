@@ -16,6 +16,8 @@ export const styles = themedStyles(() =>
       paddingTop: 8,
       paddingBottom: 0,
     },
+    // The sky band across the top of the card (see ThisMonthHero): behind the label row and the figure.
+    sky: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: summaryInk.background },
     footer: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -40,20 +42,16 @@ export const styles = themedStyles(() =>
       justifyContent: 'space-between',
       gap: 8,
       minHeight: 44,
-      marginBottom: 8,
+      marginBottom: 0,
     },
     // The card ends on this now that the links row under the legend is gone.
     body: { gap: 2, paddingBottom: 12 },
     figure: {
       minWidth: 0,
       gap: 8,
-      paddingHorizontal: 16,
-      paddingTop: 10,
-      paddingBottom: 8,
-      marginBottom: 2,
-      borderRadius: theme.radius.xl,
-      overflow: 'hidden',
-      backgroundColor: summaryInk.background,
+      paddingTop: 0,
+      paddingBottom: 16,
+      marginBottom: 12,
     },
 
     headLabel: {
@@ -63,6 +61,8 @@ export const styles = themedStyles(() =>
       fontSize: 14,
       color: theme.colors.textPrimary,
     },
+    // On the sky the label names the figure under it: quieter than the figure, in the sky's own ink.
+    headLabelSky: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: summaryInk.secondary },
     headValue: {
       fontFamily: theme.font.bodyBold,
       // The one number Home is about: larger than everything else, in the space the tighter padding gave back.

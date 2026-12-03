@@ -62,7 +62,8 @@ export function UpcomingRow({
   const { accent } = useAccent();
   const ink = themeInk(accent);
   const inline = payInline && !!actionLabel;
-  const money = `${sign}${formatMoney(amountMinor)}`;
+  // The true minus sign on screen, as every other amount on Home shows it.
+  const money = `${sign === '-' ? '−' : sign}${formatMoney(amountMinor)}`;
   const chip = urgent
     ? dueDate && dueDate < toLocalIsoDate(new Date())
       ? 'Overdue'

@@ -63,7 +63,8 @@ export function ThisMonthHero({
   direction: -1 | 0 | 1;
   /** The period control (the month pill), top right. */
   period?: React.ReactNode;
-  renderPeriod?: (key: string) => React.ReactNode;
+  /** The period control for a period; `onSky` while it sits on the card's sky (the overview, not the week). */
+  renderPeriod?: (key: string, onSky: boolean) => React.ReactNode;
   onPeriodDisplayed?: (key: string) => void;
   canStepForward: boolean;
   /** -1 for the period before, 1 for the one after. */
@@ -106,6 +107,11 @@ export function ThisMonthHero({
     turn.set(withTiming(showWorking ? 180 : 0, timing(MOTION.quick)));
   }, [showWorking, turn]);
   const chevronStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.get()}deg` }] }));
+  // The sky runs edge to edge across the top of the card, behind the label row and the figure, and stops where the
+  // legend starts: one surface instead of a sky box inside a white card. Its height follows the figure's layout.
+  const [skyTop, setSkyTop] = useState(0);
+  const [figureBottom, setFigureBottom] = useState(0);
+  const skyHeight = skyTop + figureBottom;
   // The active view inside the unified card: This Month overview vs This Week rhythm.
   const [showSpending, setShowSpending] = useState(false);
   // Switching views fades the new one in; nothing plays before the first switch (the page’s own fade covers the card).
@@ -244,26 +250,33 @@ export function ThisMonthHero({
   return (
     <ReanimatedAnimated.View layout={ROW_LAYOUT}>
       <ReanimatedAnimated.View style={styles.card} layout={ROW_LAYOUT}>
+        {!showingWeek && skyHeight > 0 && (
+          <View pointerEvents="none" style={[styles.sky, { height: skyHeight }]}>
+            <SummaryGradient />
+          </View>
+        )}
         <View style={styles.bar}>
           <Text
-            style={styles.headLabel}
+            style={[styles.headLabel, !showingWeek && styles.headLabelSky]}
             accessibilityElementsHidden={!showingWeek}
             importantForAccessibility={showingWeek ? 'auto' : 'no'}
           >
             {showingWeek ? (weekMode ? 'Last 7 days' : 'Spending by week') : headLabel}
           </Text>
-          {renderPeriod ? renderPeriod(displayed.periodKey) : period}
+          {renderPeriod ? renderPeriod(displayed.periodKey, !showingWeek) : period}
         </View>
 
-        <View>
+        <View onLayout={(e) => setSkyTop(e.nativeEvent.layout.y)}>
           <View
             style={showingWeek && styles.hidden}
             accessibilityElementsHidden={showingWeek}
             importantForAccessibility={showingWeek ? 'no-hide-descendants' : 'auto'}
           >
             <ReanimatedAnimated.View style={[styles.body, slideStyle]} {...panHandlers}>
-              <View style={styles.figure}>
-                <SummaryGradient />
+              <View
+                style={styles.figure}
+                onLayout={(e) => setFigureBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
+              >
                 {savedExpenseIds && <JustAddedGlow ids={savedExpenseIds} surface="homeBalance" />}
                 <View style={[styles.figureTop, stacked && styles.figureTopStacked]}>
                   <Pressable
@@ -460,7 +473,7 @@ export function ThisMonthHero({
           <SolidFade
             key={showingWeek ? 'week' : 'overview'}
             play={switched}
-            coverColor={theme.colors.home.surface}
+            coverColor={showingWeek ? theme.colors.home.surface : summaryInk.background}
             pointerEvents="none"
             style={StyleSheet.absoluteFill}
           />
