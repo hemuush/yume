@@ -397,8 +397,6 @@ Home recent activity shows up to four entries within the displayed period. The m
 
 Home retains the same floating Add transaction button beside the four-destination navigation pill as Activity, Plan and Reports. Tap opens Add; long press opens Log again. The Home tab also retains its existing long-press shortcut.
 
-Under the Expense / Income / Transfer shortcuts, `QuickLog` shows a scrolling row of usual spends: the four expenses logged most often in the last 90 days (`getRepeatEntries`, the list Log again uses), each as a chip with the category icon, note and amount. One tap saves that spend for today and offers Undo, through `useLogAgain`, the same save the Log again sheet uses. The row is hidden until some spend has been logged at least twice; with amounts hidden, a sensitive entry is left out. It reloads when Home is shown and when an entry is saved elsewhere.
-
 The embedded Home spending chart places Insights in its header, highlights the selected day with an ink pill and groups its exact date/amount in a compact neutral tray. Bar selection cross-fades between existing theme fills; capsules show at their height with no staggered rise. Reduced-motion mode applies state changes immediately. The disclosed compressed scale and all spending calculations remain unchanged.
 
 Budget and goal grids keep their three-column layout and existing item interactions while using the same opaque neutral cream surface and warm border as Plan’s loan/payment cards. Individual colours remain on icon backgrounds and progress fills. Creation tiles use cream with a subdued dashed border. Savings privacy and progress calculations are unchanged.
