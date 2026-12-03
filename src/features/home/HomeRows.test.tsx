@@ -50,7 +50,7 @@ describe('Home upcoming row', () => {
     const t = text(render(row()));
     expect(t).toContain('Loan EMI');
     expect(t).toContain('Tomorrow');
-    expect(t).toContain('-₹5,000');
+    expect(t).toContain('−₹5,000');
   });
 
   it('puts a status chip and a Pay button on a bill that is due now', () => {

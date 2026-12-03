@@ -27,7 +27,8 @@ No query, calculation, stored value, privacy rule or navigation target changed.
 
 ## Verification
 
-Typecheck, lint and formatting pass. The test suite result is recorded in the commit that adds this report. Light
+Typecheck, lint and formatting pass. The full suite ran on 3 Dec 2026: 501 suites passed, 3 skipped; three Home
+tests still expected the hyphen and were updated to the true minus, then passed. Light
 and dark modes, the opened calculation and the week view were rendered from the components themselves. This is a
 browser rendering through React Native for Web, not a device run: a phone check should cover 200% text, a negative
 balance on the sky, the header's collapse over the new card, and month swipes.
