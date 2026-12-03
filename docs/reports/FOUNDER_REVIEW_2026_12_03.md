@@ -41,9 +41,16 @@ Onboarding now opens on "Know what's free to spend" and ends with a **Your month
 - **Rendering:** checked as a browser rendering through React Native for Web, not on a device. The Expo SDK 58 documentation site could not be reached from the build container. The change uses only components the onboarding screen already used.
 - **Still open on a phone:** the number pad over the month step, and 200% text.
 
+## Then: usual spends on Home
+
+The competitor scan's other gap is fast hand entry. Yume already knew your usual entries, but only behind a long-press on +. Home now shows them as a row of chips under Expense, Income and Transfer, for example "Chai ₹20". One tap saves that spend for today with Undo. The row stays hidden until something has been logged twice, and nothing was removed from Home. See [Architecture](../ARCHITECTURE.md).
+
+- **Tests:** new [QuickLog tests](../../src/features/home/QuickLog.test.tsx) cover one tap logging for today with Undo, a sensitive entry while amounts are hidden, an empty row, and a refresh after a save elsewhere. The Log again sheet's tests still pass on the shared save.
+- **Rendering:** checked in the same browser rendering, light and dark, on the seeded data. A tap on "Chai and samosa ₹640" raised Spent from ₹33,750 to ₹34,390 and showed Undo. This is not a device test.
+
 ## Open, from the review
 
-- Logging a UPI spend in two taps: a notification or widget path, and sharing a UPI receipt to Yume.
+- Logging a UPI spend without opening the app: a notification or widget path, and sharing a UPI receipt to Yume.
 - Play Store listing, and an opt-in count of 7, 14 and 30-day logging.
 - The root LICENSE carries Expo's copyright notice, not Yume's. The owner chooses the licence.
 - Whether Yume is a hobby, a portfolio piece or a business; pricing and offer work depend on it.

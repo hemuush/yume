@@ -69,7 +69,7 @@ export function MonthStep({
           </View>
           <View style={styles.amountRow}>
             <Text style={styles.rupee}>₹</Text>
-            {/* AmountField wraps its input in a plain view; this one gives the row's spare width to it. */}
+            {/* AmountField wraps its input in a plain view; this one gives the row’s spare width to it. */}
             <View style={styles.amountBox}>
               <AmountField
                 style={styles.amount}

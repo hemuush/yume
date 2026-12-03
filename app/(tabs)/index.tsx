@@ -28,6 +28,7 @@ import { savingsAccountIdsOf } from '@/lib/account';
 import { useAccent } from '@/theme/AccentContext';
 import { HomeHeader } from '@/features/home/HomeHeader';
 import { ThisMonthHero } from '@/features/home/ThisMonthHero';
+import { QuickLog } from '@/features/home/QuickLog';
 import { ThisMonthHeroSkeleton, AccountTilesSkeleton, CardRowsSkeleton } from '@/features/home/HomeSkeleton';
 import { MonthPill } from '@/features/home/MonthPill';
 import { HomeAccounts } from '@/features/home/HomeAccounts';
@@ -408,6 +409,8 @@ export default function DashboardScreen() {
                 pace={pace}
                 savedExpenseIds={isThisMonth ? savedExpenseIds : undefined}
               />
+              {/* Usual spends, one tap each; shown only once something has been logged twice. */}
+              <QuickLog />
             </SolidFade>
           ) : (
             <ThisMonthHeroSkeleton />
