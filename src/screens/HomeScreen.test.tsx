@@ -27,10 +27,7 @@ jest.mock('react-native-keyboard-controller', () => ({
 jest.mock('expo-router/react-navigation', () => ({ usePreventRemove: () => {} }));
 const mockRouter = { push: jest.fn(), navigate: jest.fn(), back: jest.fn(), setParams: jest.fn() };
 jest.mock('expo-router', () => ({
-  // A getter: Home's modules read `router` when they load, before this file's constants exist.
-  get router() {
-    return mockRouter;
-  },
+  router: mockRouter,
   useRouter: () => mockRouter,
   useLocalSearchParams: () => ({}),
   useFocusEffect: (cb: () => void | (() => void)) => require('react').useEffect(cb, [cb]),
@@ -50,7 +47,7 @@ jest.mock('@/theme/PrivacyContext', () => ({
 }));
 
 // What the page's sections were given, and how often each was drawn.
-const mockDrawn = { accounts: 0, hero: 0, header: 0 };
+const mockDrawn = { accounts: 0, comingUp: 0, hero: 0, header: 0 };
 const mockSeen: {
   alertCount: number | null;
   summary: string | null;
@@ -64,6 +61,16 @@ jest.mock('@/features/home/HomeAccounts', () => {
     HomeAccounts: (props: Parameters<typeof actual.HomeAccounts>[0]) => {
       mockDrawn.accounts++;
       return actual.HomeAccounts(props);
+    },
+  };
+});
+jest.mock('@/features/home/HomeComingUp', () => {
+  const actual = jest.requireActual('@/features/home/HomeComingUp');
+  return {
+    ...actual,
+    HomeComingUp: (props: Parameters<typeof actual.HomeComingUp>[0]) => {
+      mockDrawn.comingUp++;
+      return actual.HomeComingUp(props);
     },
   };
 });
@@ -103,8 +110,15 @@ jest.mock('@/features/wrap/wrapWindow', () => {
   const actual = jest.requireActual('@/features/wrap/wrapWindow');
   return { ...actual, loadReadyWraps: jest.fn(actual.loadReadyWraps) };
 });
+jest.mock('@/db/loans', () => {
+  const actual = jest.requireActual('@/db/loans');
+  return { ...actual, getLoanProgress: jest.fn(actual.getLoanProgress) };
+});
+
 import { CREATE_TABLES_SQL } from '@/db/schema';
 import { createBudget } from '@/db/budgets';
+import { updateCategory } from '@/db/categories';
+import { getLoanProgress } from '@/db/loans';
 import { createAccount, createCategory, createTransaction } from '@/db/ledger';
 import { resetSettingsCache, setDefaultCurrency, setUserName, setHasOnboarded } from '@/db/settings';
 import { emitTransactionsChanged } from '@/lib/dataEvents';
@@ -132,14 +146,6 @@ async function seed() {
   ).id;
   await createAccount({ name: 'Cash', type: 'cash', currency: 'INR', openingBalanceMinor: 200_000 });
   food = (await createCategory({ name: 'Food', kind: 'expense' })).id;
-  const salary = (await createCategory({ name: 'Salary', kind: 'income' })).id;
-  await createTransaction({
-    type: 'income',
-    accountId: bank,
-    categoryId: salary,
-    amountMinor: 10_000_000,
-    date: today,
-  });
   await createTransaction({
     type: 'expense',
     accountId: bank,
@@ -180,8 +186,7 @@ const press = (tree: ReactTestRenderer, label: string) =>
 
 beforeEach(async () => {
   mockHideAmounts = false;
-  Object.assign(mockDrawn, { accounts: 0, hero: 0, header: 0 });
-  mockRouter.push.mockClear();
+  Object.assign(mockDrawn, { accounts: 0, comingUp: 0, hero: 0, header: 0 });
   Object.assign(mockSeen, { alertCount: null, summary: null, entry: null, step: null });
   await seed();
 });
@@ -190,37 +195,35 @@ afterEach(() => {
   mounted = null;
 });
 
-const headline = (tree: ReactTestRenderer) =>
-  String(
-    tree.root.find((n) => typeof n.type !== 'string' && typeof n.props.onAccessibilityAction === 'function')
-      .props.accessibilityLabel
-  );
-const accountsLine = (tree: ReactTestRenderer) => String(press(tree, '₹').props.accessibilityLabel);
-const openAccountTiles = (tree: ReactTestRenderer) => act(() => press(tree, '₹').props.onPress());
-
-it('shows what is free to use, the accounts line and the month line', async () => {
+it('shows the month card, the accounts and the latest entries', async () => {
   const tree = await openHome();
-  // ₹1,00,000 in, ₹250 out.
-  expect(headline(tree)).toContain('Left to spend, ₹99,750');
-  expect(accountsLine(tree)).toBe('₹1,51,750 in hand across 2 accounts. Show accounts');
-  expect(tree.root.findAll((n) => n.props.testID === 'month-line').length).toBeGreaterThan(0);
+  const shown = texts(tree);
+  expect(shown).toContain('Recent activity');
+  expect(shown.join(' ')).toContain('Tea');
   expect(mockDrawn.hero).toBeGreaterThan(0);
   expect(mockDrawn.accounts).toBeGreaterThan(0);
-  // Upcoming and Recent activity moved to Plan and Activity.
-  expect(texts(tree)).not.toContain('Recent activity');
-  expect(texts(tree)).not.toContain('Upcoming');
 });
 
-it('opens the account tiles from the accounts line, a tile opens its summary, and Manage accounts opens Profile', async () => {
+it('hides a newly private budget while Upcoming reloads', async () => {
+  mockHideAmounts = true;
+  await createBudget({ categoryId: food, limitAmountMinor: 10000, rollover: false });
   const tree = await openHome();
-  openAccountTiles(tree);
-  const before = { ...mockDrawn };
-  act(() => press(tree, 'Bank, bank').props.onPress());
-  expect(mockSeen.summary).toBe('Bank');
-  // The sheet opens over the page without drawing it again.
-  expect(mockDrawn.hero).toBe(before.hero);
-  act(() => press(tree, 'Manage accounts').props.onPress());
-  expect(mockRouter.push).toHaveBeenCalledWith('/profile');
+  expect(texts(tree)).toContain('Food budget');
+  await updateCategory(food, { name: 'Food', icon: 'tag', color: '#123456', isSensitive: true });
+  const read = mockDb.getAllAsync.bind(mockDb);
+  let finish!: () => void;
+  const pending = new Promise<void>((resolve) => (finish = resolve));
+  mockDb.getAllAsync = async <T,>(sql: string, params?: Parameters<AsyncDb['getAllAsync']>[1]) => {
+    if (sql.includes('FROM budgets b')) await pending;
+    return read<T>(sql, params);
+  };
+  try {
+    await act(async () => emitTransactionsChanged());
+    expect(texts(tree)).not.toContain('Food budget');
+  } finally {
+    await act(async () => finish());
+    mockDb.getAllAsync = read;
+  }
 });
 
 it('gives empty and overdrawn savings tiles the same masked appearance', async () => {
@@ -228,7 +231,6 @@ it('gives empty and overdrawn savings tiles the same masked appearance', async (
   await createAccount({ name: 'Empty savings', type: 'savings', currency: 'INR', openingBalanceMinor: 0 });
   await createAccount({ name: 'Other savings', type: 'savings', currency: 'INR', openingBalanceMinor: -500 });
   const tree = await openHome();
-  openAccountTiles(tree);
   const empty = press(tree, 'Empty savings').findByType(Amount);
   const overdrawn = press(tree, 'Other savings').findByType(Amount);
   expect(empty.props.sensitive).toBe(true);
@@ -236,41 +238,37 @@ it('gives empty and overdrawn savings tiles the same masked appearance', async (
   expect(StyleSheet.flatten(overdrawn.props.style)).toEqual(StyleSheet.flatten(empty.props.style));
 });
 
-it('puts what needs you on Home, most pressing first, and on the bell as a count', async () => {
-  // ₹250 spent against a ₹100 food budget: over.
-  await createBudget({ categoryId: food, limitAmountMinor: 10000, rollover: false });
-  const tree = await openHome();
-  expect(texts(tree)).toContain('Needs you');
-  const row = tree.root.find(
-    (n) =>
-      typeof n.type !== 'string' &&
-      typeof n.props.onPress === 'function' &&
-      /Food/.test(String(n.props.accessibilityLabel ?? '')) &&
-      /Open$/.test(String(n.props.accessibilityLabel ?? ''))
-  );
-  act(() => row.props.onPress());
-  expect(mockRouter.push).toHaveBeenCalledWith('/budgets');
-  expect(mockSeen.alertCount).toBeGreaterThan(0);
-  act(() => press(tree, 'See all').props.onPress());
-  expect(mockRouter.push).toHaveBeenCalledWith('/notifications');
-});
-
-it('shows the balance while the optional recap is still loading', async () => {
+it('shows the balance and recent entries while the optional recap is still loading', async () => {
   let finish!: (wraps: Awaited<ReturnType<typeof loadReadyWraps>>) => void;
   jest.mocked(loadReadyWraps).mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
   try {
     const tree = await openHome();
     expect(finish).toBeDefined();
     expect(mockDrawn.hero).toBeGreaterThan(0);
-    expect(headline(tree)).toContain('₹99,750');
+    expect(texts(tree).join(' ')).toContain('Tea');
   } finally {
     await act(async () => finish?.([]));
   }
 });
 
+it('shows the balance and recent activity before Upcoming loan data is ready', async () => {
+  let finish!: (rows: Awaited<ReturnType<typeof getLoanProgress>>) => void;
+  jest.mocked(getLoanProgress).mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+  try {
+    const tree = await openHome();
+    expect(finish).toBeDefined();
+    expect(mockDrawn.hero).toBeGreaterThan(0);
+    expect(texts(tree).join(' ')).toContain('Tea');
+    expect(mockDrawn.comingUp).toBe(0);
+  } finally {
+    await act(async () => finish?.([]));
+  }
+  expect(mockDrawn.comingUp).toBeGreaterThan(0);
+});
+
 it('withholds the previous financial snapshot when privacy changes', async () => {
   const tree = await openHome();
-  expect(texts(tree)).toContain('How it adds up');
+  expect(texts(tree)).toContain('Recent activity');
   let release!: () => void;
   const pending = new Promise<void>((resolve) => {
     release = resolve;
@@ -289,24 +287,51 @@ it('withholds the previous financial snapshot when privacy changes', async () =>
         </UndoToastProvider>
       );
     });
-    expect(texts(tree)).not.toContain('How it adds up');
+    expect(texts(tree)).not.toContain('Recent activity');
   } finally {
     await act(async () => release());
     mockDb.getFirstAsync = read;
   }
-  expect(texts(tree)).toContain('How it adds up');
+  expect(texts(tree)).toContain('Recent activity');
 });
 
-it('does not redraw the page when the opening fade has played', async () => {
+it('opens an entry from Recent activity, and closes it', async () => {
+  const tree = await openHome();
+  const row = tree.root.find(
+    (n) =>
+      typeof n.props.onPress === 'function' &&
+      n.findAllByType(Text).some((t) => [t.props.children].flat().join('') === 'Tea')
+  );
+  act(() => row.props.onPress());
+  expect(mockSeen.entry).not.toBeNull();
+});
+
+it('opens an account’s summary from its tile', async () => {
+  const tree = await openHome();
+  act(() => press(tree, 'Bank, bank').props.onPress());
+  expect(mockSeen.summary).toBe('Bank');
+});
+
+it('does not redraw the page behind a sheet when one opens', async () => {
+  const tree = await openHome();
+  const before = { ...mockDrawn };
+  act(() => press(tree, 'Bank, bank').props.onPress());
+  expect(mockSeen.summary).toBe('Bank');
+  expect(mockDrawn).toEqual(before);
+});
+
+it('does not redraw the page when the opening fade has played, or when the same number of things need you', async () => {
   await openHome();
   const settled = { ...mockDrawn };
+  expect(mockSeen.alertCount).toBe(0);
+  // The staggered opening fade is turned off 800 ms after the first load.
   await settle(1000);
   expect(mockDrawn).toEqual(settled);
 });
 
 it('picks up an entry saved elsewhere without a visit to another screen', async () => {
   const tree = await openHome();
-  expect(headline(tree)).toContain('₹99,750');
+  expect(texts(tree).join(' ')).not.toContain('Biscuits');
   await createTransaction({
     type: 'expense',
     accountId: bank,
@@ -321,7 +346,7 @@ it('picks up an entry saved elsewhere without a visit to another screen', async 
   });
   await settle(100);
   await settle(100);
-  expect(headline(tree)).toContain('₹99,651');
+  expect(texts(tree).join(' ')).toContain('Biscuits');
 });
 
 describe('what a reload or a step redraws', () => {
@@ -331,6 +356,7 @@ describe('what a reload or a step redraws', () => {
   };
   const delta = (before: typeof mockDrawn) => ({
     accounts: mockDrawn.accounts - before.accounts,
+    comingUp: mockDrawn.comingUp - before.comingUp,
     hero: mockDrawn.hero - before.hero,
   });
 
@@ -342,10 +368,10 @@ describe('what a reload or a step redraws', () => {
       emitTransactionsChanged();
     });
     await quiet();
-    expect(delta(before)).toEqual({ accounts: 0, hero: 0 });
+    expect(delta(before)).toEqual({ accounts: 0, comingUp: 0, hero: 0 });
   });
 
-  it('draws the month card and the accounts for a saved entry', async () => {
+  it('draws the month card and the accounts for a saved entry, and not Upcoming, which has nothing new', async () => {
     await openHome();
     await settle(1000);
     const before = { ...mockDrawn };
@@ -365,9 +391,10 @@ describe('what a reload or a step redraws', () => {
     const changed = delta(before);
     expect(changed.hero).toBeGreaterThan(0);
     expect(changed.accounts).toBeGreaterThan(0);
+    expect(changed.comingUp).toBe(0);
   });
 
-  it('steps to another month without drawing the accounts again', async () => {
+  it('steps to another month without drawing the accounts or Upcoming again', async () => {
     await openHome();
     await settle(1000);
     const before = { ...mockDrawn };
@@ -376,6 +403,7 @@ describe('what a reload or a step redraws', () => {
     const changed = delta(before);
     expect(changed.hero).toBeGreaterThan(0);
     expect(changed.accounts).toBe(0);
+    expect(changed.comingUp).toBe(0);
   });
 });
 
@@ -394,10 +422,10 @@ it('says what went wrong when the first load fails, and loads on Try again', asy
   await settle(100);
   await settle(100);
   expect(texts(tree)).not.toContain('Couldn’t load your data');
-  expect(headline(tree)).toContain('₹99,750');
+  expect(texts(tree).join(' ')).toContain('Tea');
 });
 
-it('leaves out an archived account from what it counts', async () => {
+it('leaves out an archived account, and a closed loan, from what it shows', async () => {
   const { archiveAccount } = require('@/db/accounts');
   const spare = (
     await createAccount({ name: 'Spare', type: 'cash', currency: 'INR', openingBalanceMinor: 100 })
@@ -405,5 +433,9 @@ it('leaves out an archived account from what it counts', async () => {
   await archiveAccount(spare);
   clearReadCache();
   const tree = await openHome();
-  expect(accountsLine(tree)).toContain('across 2 accounts');
+  const labels = tree.root
+    .findAll((n) => typeof n.props.accessibilityLabel === 'string')
+    .map((n) => String(n.props.accessibilityLabel));
+  expect(labels.some((l) => l.startsWith('Bank, bank'))).toBe(true);
+  expect(labels.some((l) => l.startsWith('Spare'))).toBe(false);
 });

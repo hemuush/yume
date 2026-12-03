@@ -26,8 +26,7 @@ jest.mock('./HeroActions', () => ({ HeroActions: () => null }));
 import { CountUpAmount } from '@/components/CountUpAmount';
 import { ThisMonthHero } from './ThisMonthHero';
 import { usePressScale } from '@/hooks/usePressScale';
-import { MonthLine } from './MonthLine';
-import { buildMonthCurve } from './monthCurve';
+import { SpendBars } from './SpendBars';
 
 const text = (r: ReactTestRenderer) =>
   r.root
@@ -94,10 +93,13 @@ it('keeps the month label, figures and current-month chips together through inte
       surplusMinor={income}
       canStepForward
       onStep={jest.fn()}
+      renderPeriod={(key) => <Text>{key}</Text>}
       onPeriodDisplayed={displayed}
       today={key === 'month:0' ? { spentMinor: 13200, goalMinor: 50000 } : null}
       spendingTrend={
-        key === 'month:0' ? { daily: [{ date: '2026-10-10', totalMinor: 13200 }], today: '2026-10-10' } : null
+        key === 'month:0'
+          ? { daily: [{ date: '2026-10-10', totalMinor: 13200 }], today: '2026-10-10', mode: 'week' }
+          : null
       }
     />
   );
@@ -107,13 +109,14 @@ it('keeps the month label, figures and current-month chips together through inte
   );
   act(() => r.update(hero('month:-1', 200000)));
   const stale = mockCompletions.at(-1)!;
-  expect(r.root.findAllByType(CountUpAmount)[0].props.minor).toBe(100000);
+  expect(text(r)).toContain('month:0');
   expect(text(r)).toContain('₹368 left');
   act(() => r.update(hero('month:-2', 300000)));
   const latest = mockCompletions.at(-1)!;
   act(() => stale.finish(true));
-  expect(r.root.findAllByType(CountUpAmount)[0].props.minor).toBe(100000);
+  expect(text(r)).toContain('month:0');
   act(() => latest.finish(true));
+  expect(text(r)).toContain('month:-2');
   expect(r.root.findAllByType(CountUpAmount)[0].props.minor).toBe(300000);
   expect(text(r)).not.toContain('₹368 left');
   expect(displayed.mock.calls.map(([key]) => key)).toEqual(['month:0', 'month:-2']);
@@ -162,29 +165,57 @@ it('cancels press feedback on reduced-motion changes and unmount', () => {
   expect(stop).toHaveBeenCalled();
 });
 
-it('shows the day under the finger on the month line, and lets go of it when the finger lifts', () => {
+it('labels days with full dates and takes its chart range from the parent period', () => {
   mockReduce = true;
-  const curve = buildMonthCurve(
-    [
-      { date: '2026-10-01', totalMinor: 100000 },
-      { date: '2026-10-05', totalMinor: 2650000 },
-    ],
-    '2026-10-01',
-    '2026-10-31',
-    '2026-10-10'
+  const daily = [{ date: '2026-10-10', totalMinor: 13200 }];
+  const r = render(<SpendBars daily={daily} today="2026-10-10" />);
+  expect(
+    r.root.findAll(
+      (n) =>
+        typeof n.props.accessibilityLabel === 'string' &&
+        /Saturday.*10.*October.*₹132/.test(n.props.accessibilityLabel)
+    ).length
+  ).toBeGreaterThan(0);
+  expect(r.root.findAll((n) => n.props.accessibilityRole === 'tab')).toHaveLength(0);
+  act(() => r.update(<SpendBars daily={daily} today="2026-10-31" periodMode="month" />));
+  expect(text(r)).toContain('W5');
+  expect(text(r)).toContain('Week 5 · 29–31 Oct ₹0');
+});
+
+it('inspects exact amounts and resets selection when the parent period changes', () => {
+  mockReduce = true;
+  const daily = [
+    { date: '2026-10-05', totalMinor: 2650000 },
+    { date: '2026-10-10', totalMinor: 13200 },
+  ];
+  const r = render(<SpendBars daily={daily} today="2026-10-10" />);
+  const day = r.root.find(
+    (n) =>
+      n.props.onPress &&
+      typeof n.props.accessibilityLabel === 'string' &&
+      /Monday.*5.*October/.test(n.props.accessibilityLabel)
   );
-  const r = render(<MonthLine curve={curve} spendableMinor={5000000} forecast={null} />);
-  const outer = r.root.find((n) => n.props.accessibilityRole === 'image');
-  expect(outer.props.accessibilityLabel).toContain('₹27,500 spent by 10 Oct');
-  act(() => outer.props.onLayout({ nativeEvent: { layout: { width: 312, height: 140 } } }));
-  const chart = r.root.find((n) => n.props.testID === 'month-line');
-  // 312 wide with 6 of padding each side: the 5th of 31 days sits at 6 + 4/30 × 300 = 46.
-  act(() => chart.props.onResponderGrant({ nativeEvent: { locationX: 46 } }));
-  expect(text(r)).toContain('₹26,500 that day');
-  expect(text(r)).toContain('₹27,500 so far');
-  // Past today the finger stays on today.
-  act(() => chart.props.onResponderMove({ nativeEvent: { locationX: 300 } }));
-  expect(text(r)).toContain('₹0 that day');
-  act(() => chart.props.onResponderRelease());
-  expect(text(r)).not.toContain('so far');
+  act(() => day.props.onPress());
+  expect(text(r)).toContain('Mon, 5 Oct ₹26,500');
+  expect(day.props.accessibilityState.selected).toBe(true);
+  const picked = () =>
+    String(
+      r.root.find(
+        (n) =>
+          n.props.accessibilityRole === 'button' &&
+          n.props.accessibilityState?.selected === true &&
+          typeof n.props.accessibilityLabel === 'string' &&
+          n.props.accessibilityLabel.includes('₹')
+      ).props.accessibilityLabel
+    );
+  act(() => r.update(<SpendBars daily={daily} today="2026-10-31" periodMode="month" />));
+  expect(picked()).toMatch(/Week 5 .*₹0/);
+  const week = r.root.find((n) => n.props.onPress && n.props.accessibilityLabel?.startsWith('Week 2 of'));
+  act(() => week.props.onPress());
+  expect(picked()).toMatch(/Week 2 .*₹132/);
+  expect(text(r)).toContain('Week 2 · 8–14 Oct ₹132');
+  act(() => r.update(<SpendBars daily={daily} today="2026-10-10" />));
+  expect(picked()).toMatch(/10 .*₹132/);
+  act(() => r.update(<SpendBars daily={[]} today="2026-10-11" />));
+  expect(picked()).toMatch(/11 .*₹0/);
 });

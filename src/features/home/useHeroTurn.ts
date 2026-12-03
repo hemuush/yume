@@ -16,6 +16,7 @@ export interface HeroContent {
   spendingTrend?: {
     daily: { date: string; totalMinor: number }[];
     today: string;
+    mode?: 'week' | 'month';
   } | null;
   incomeMinor: number;
   spentMinor: number;
@@ -99,6 +100,7 @@ export function useHeroTurn({
   const paceLabel = pace?.byLabel;
   const trendDaily = spendingTrend?.daily;
   const trendToday = spendingTrend?.today;
+  const trendMode = spendingTrend?.mode;
 
   useEffect(() => {
     const myRun = ++runId.current;
@@ -113,7 +115,8 @@ export function useHeroTurn({
       carryMinor,
       dueMinor,
       periodKey,
-      spendingTrend: trendDaily && trendToday ? { daily: trendDaily, today: trendToday } : null,
+      spendingTrend:
+        trendDaily && trendToday ? { daily: trendDaily, today: trendToday, mode: trendMode } : null,
       today:
         todaySpent != null && todayGoal != null ? { spentMinor: todaySpent, goalMinor: todayGoal } : null,
       pace:
@@ -174,6 +177,7 @@ export function useHeroTurn({
     paceLabel,
     trendDaily,
     trendToday,
+    trendMode,
     reduce,
     opacity,
     tx,
@@ -185,6 +189,11 @@ export function useHeroTurn({
   }, [reduce, dragX]);
 
   const slideStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: tx.value + dragX.value }],
+    opacity: opacity.value,
+  }));
+  // The second card turns its page with the first (one animated style can't drive two views).
+  const rhythmSlideStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: tx.value + dragX.value }],
     opacity: opacity.value,
   }));
@@ -229,5 +238,5 @@ export function useHeroTurn({
     });
   });
 
-  return { displayed, slideStyle, panHandlers: pan.panHandlers };
+  return { displayed, slideStyle, rhythmSlideStyle, panHandlers: pan.panHandlers };
 }
