@@ -86,6 +86,7 @@ function hero(over: Partial<React.ComponentProps<typeof ThisMonthHero>> = {}) {
           ? {
               daily: [{ date: '2026-10-22', totalMinor: today.spentMinor }],
               today: '2026-10-22',
+              mode: 'week',
             }
           : null
       }
@@ -104,22 +105,43 @@ function render(over: Partial<React.ComponentProps<typeof ThisMonthHero>> = {}) 
 }
 
 describe('month card', () => {
-  it('leads with what is free to use, what is left today, and the entry shortcuts', () => {
+  it('explains the daily limit without refilling it from refunds', () => {
+    const r = render({ today: { spentMinor: 27000, goalMinor: 50000 } });
+    const action = byLabel(r, 'How today’s allowance');
+    expect(action.props.accessibilityState.expanded).toBe(false);
+    act(() => action.props.onPress());
+    expect(texts(r)).toContain('Daily limit');
+    expect(texts(r)).toContain('Expenses today');
+    expect(texts(r)).toContain('Refunds and income do not refill your daily limit. Transfers are excluded.');
+    expect(texts(r)).toContain('₹230 left');
+  });
+
+  it('leads with what is free to use, what it is out of, and what is left today as a chip', () => {
     const r = render();
     const all = texts(r);
     expect(all).toEqual(expect.arrayContaining(['Left to spend', '₹794', 'Expense', 'Income', 'Transfer']));
+    // The money-bar legend stays scoped to this month.
+    expect(all).toEqual(expect.arrayContaining(['Spent', 'Saved', '₹95,762', '₹99,500']));
     expect(all).not.toContain('Free');
+    expect(
+      r.root.findAll((n) => n.props.accessibilityLabel === 'Spent, ₹95,762, 49%').length
+    ).toBeGreaterThan(0);
+    expect(
+      r.root.findAll((n) => n.props.accessibilityLabel === 'Saved, ₹99,500, 51%').length
+    ).toBeGreaterThan(0);
     expect(headline(r)).toContain('after spending and savings');
-    // The month's split lives in the sum, not in chips under the figure.
+    expect(all).not.toContain('49%');
     expect(all).not.toContain('Bills left');
-    expect(all.some((t) => t.endsWith('%'))).toBe(false);
-    expect(all).toContain('₹2,955 left of your daily goal');
+    expect(all).toContain('₹2,955 left');
     expect(all).toContain('How it adds up');
     expect(disclosure(r)).toBe(byLabel(r, 'Left to spend, ₹794'));
     // Left to spend is said once, as the headline.
     expect(all.filter((t) => t === 'Left to spend')).toHaveLength(1);
+    // The shares are in the bar and the tray, not a chip; the pace waits under Details.
+    expect(all.some((t) => t.endsWith('% spent'))).toBe(false);
     expect(all.some((t) => t.startsWith('On pace'))).toBe(false);
   });
+
   it('shows what went out today under the daily figure, for the current month only', () => {
     // The week chart also says "Today", so look at the daily figure's own spoken label.
     const spoken = (r: ReactTestRenderer) =>
@@ -168,6 +190,11 @@ describe('month card', () => {
     expect(texts(r).some((t) => t.startsWith('Likely spent by '))).toBe(true);
   });
 
+  it('says how far over the daily goal today is', () => {
+    const all = texts(render({ today: { spentMinor: 600_000, goalMinor: 500_000 } }));
+    expect(all).toEqual(expect.arrayContaining(['Today', '₹6,000', '₹1,000 over']));
+  });
+
   it('says when more went out than came in', () => {
     const all = texts(
       render({ incomeMinor: 5_000_000, spentMinor: 6_000_000, savingsMinor: 0, surplusMinor: -1_000_000 })
@@ -199,18 +226,19 @@ describe('month card with bills still to pay', () => {
     dueMinor: 2_000_000,
   };
 
-  it('takes bills off the headline, and says them in the sum', () => {
+  it('takes bills off the headline and shows them in the legend', () => {
     const r = render(base);
     const all = texts(r);
-    expect(all).toEqual(expect.arrayContaining(['Left after bills', '₹40,000']));
+    expect(all).toEqual(expect.arrayContaining(['Left after bills', '₹40,000', 'Bills left', '₹20,000']));
     expect(all).not.toContain('Left to spend');
     expect(headline(r)).toContain('after spending, savings and bills');
   });
-  it('opens the sum from the figure, and closes it again', () => {
+
+  it('opens the sum from Bills left, and closes it again', () => {
     const r = render(base);
     // The sum ends on the headline’s own words; its bills line is the sum’s alone.
     expect(texts(r)).not.toContain('Still to pay');
-    act(() => disclosure(r).props.onPress());
+    act(() => byLabel(r, 'Bills left, ₹20,000').props.onPress());
     expect(texts(r)).toEqual(
       expect.arrayContaining([
         'Income',
@@ -225,9 +253,41 @@ describe('month card with bills still to pay', () => {
     expect(texts(r)).toEqual(
       expect.arrayContaining(['Still to pay', '−₹20,000', 'Left after bills', '₹40,000'])
     );
-    act(() => disclosure(r).props.onPress());
+    act(() => byLabel(r, 'Bills left, ₹20,000').props.onPress());
     expect(texts(r)).not.toContain('Still to pay');
   });
+
+  it('keeps the balance in place as spending and savings details open and close', () => {
+    const { haptics } = require('@/lib/haptics');
+    haptics.tap.mockClear();
+    const r = render({ dueMinor: 2_000_000 });
+    expect(texts(r)).toContain('Short for bills');
+    // From the legend: spent, then the same slice again.
+    act(() => byLabel(r, 'Spent, ₹').props.onPress());
+    expect(texts(r)).toContain('₹95,762');
+    expect(texts(r).some((t) => t.endsWith('of what you had to spend'))).toBe(true);
+    expect(texts(r)).toContain('Short for bills');
+    act(() => byLabel(r, 'Spent, ₹').props.onPress());
+    expect(texts(r)).toContain('Short for bills');
+    // Another slice, from the legend.
+    act(() => byLabel(r, 'Saved, ₹').props.onPress());
+    expect(texts(r)).toContain('₹99,500');
+    expect(texts(r).some((t) => t.startsWith('Saved this month'))).toBe(true);
+    expect(haptics.tap).toHaveBeenCalledTimes(3);
+    expect(byLabel(r, 'Saved, ₹99,500').props.accessibilityState.selected).toBe(true);
+    act(() => r.unmount());
+  });
+
+  it('shows what bills are still to pay when that slice is picked, and clears a pick when the month turns', () => {
+    const r = render({ dueMinor: 2_000_000 });
+    act(() => byLabel(r, 'Bills left, ₹').props.onPress());
+    expect(texts(r)).toContain('₹20,000');
+    expect(texts(r).some((t) => t.startsWith('Bills still to pay'))).toBe(true);
+    act(() => r.update(hero({ dueMinor: 2_000_000, periodKey: 'month:-1' })));
+    expect(texts(r).some((t) => t.startsWith('Bills still to pay'))).toBe(false);
+    act(() => r.unmount());
+  });
+
   it('never offers the saved slice while savings are hidden', () => {
     mockHideAmounts = true;
     try {
@@ -240,11 +300,10 @@ describe('month card with bills still to pay', () => {
   });
 
   it('says short when the bills are more than what is free', () => {
-    const r = render({ ...base, dueMinor: 7_000_000 });
-    expect(texts(r)).toEqual(expect.arrayContaining(['Short for bills', '₹10,000']));
-    act(() => disclosure(r).props.onPress());
-    expect(texts(r)).toContain('−₹70,000');
+    const all = texts(render({ ...base, dueMinor: 7_000_000 }));
+    expect(all).toEqual(expect.arrayContaining(['Short for bills', '₹10,000', '₹70,000']));
   });
+
   it('is the plain Left to spend card when nothing is due', () => {
     const r = render({ ...base, dueMinor: 0 });
     const all = texts(r);
@@ -257,7 +316,7 @@ describe('month card with bills still to pay', () => {
     mockHideAmounts = true;
     try {
       const r = render(base);
-      act(() => disclosure(r).props.onPress());
+      act(() => byLabel(r, 'Bills left, ₹20,000').props.onPress());
       const all = texts(r).join(' | ');
       expect(all).toContain('Saved');
       expect(all).not.toContain('30,000');
@@ -289,13 +348,11 @@ describe('month card with savings hidden', () => {
   });
 
   it('keeps the free headline, and never says what was saved', () => {
-    const r = render(hidden);
-    expect(texts(r)).toEqual(expect.arrayContaining(['Left to spend', '₹30,000']));
-    act(() => disclosure(r).props.onPress());
-    const all = texts(r);
-    expect(all).toContain('Spent');
-    expect(all.join(' ')).not.toContain('60,000');
+    const all = texts(render(hidden));
+    expect(all).toEqual(expect.arrayContaining(['Left to spend', '₹30,000', 'Spent']));
+    expect(all).not.toContain('Saved');
   });
+
   it('never prints or reads out the amount that went to savings', () => {
     const r = render(hidden);
     const everything = [...texts(r), ...labels(r)].join(' | ');
@@ -303,11 +360,22 @@ describe('month card with savings hidden', () => {
     expect(everything).not.toMatch(/savings|kept/i);
   });
 
-  it('withholds income-based percentages from sight and speech', () => {
+  it('withholds the income-based spending and bill percentages from sight and speech', () => {
     const r = render({ ...hidden, dueMinor: 100_000 });
-    expect([...texts(r), ...labels(r)].some((t) => /\d%/.test(t))).toBe(false);
+    expect(labels(r)).toContain('Spent, ₹10,000');
+    expect(labels(r)).toContain('Bills left, ₹1,000');
+    expect(
+      labels(r)
+        .filter((label) => /^(Spent|Bills left),/.test(label))
+        .every((label) => !label.includes('%'))
+    ).toBe(true);
+    expect(
+      r.root.findAll((n) => n.props.accessibilityLabel === 'Spent, ₹10,000' && n.props.onPress)
+    ).toHaveLength(0);
+    expect(texts(r).join(' ')).not.toContain('of what you had to spend');
     act(() => r.unmount());
   });
+
   it('still says when more went out than came in', () => {
     const all = texts(
       render({ incomeMinor: 5_000_000, spentMinor: 6_000_000, savingsMinor: 0, surplusMinor: -1_000_000 })
@@ -317,12 +385,11 @@ describe('month card with savings hidden', () => {
 });
 
 describe('month card with no income', () => {
-  it('keeps the month line even before any income is recorded, with no pace to hold it to', () => {
-    const { MonthLine } = require('./MonthLine');
+  it('keeps the weekly view reachable even before any income is recorded', () => {
     const r = render({ incomeMinor: 0, spentMinor: 0, savingsMinor: 0, surplusMinor: 0 });
-    const line = r.root.findByType(MonthLine);
-    expect(line.props.spendableMinor).toBeNull();
+    expect(byLabel(r, 'Last 7 days')).toBeTruthy();
   });
+
   it('asks for income instead of showing a figure', () => {
     const all = texts(render({ incomeMinor: 0, spentMinor: 0, savingsMinor: 0, surplusMinor: 0 }));
     expect(all).toEqual(expect.arrayContaining(['Left to spend', '—', 'Add income to see what is left']));
@@ -347,7 +414,7 @@ describe('month card with money carried over from earlier months', () => {
 
   it('shows the carried amount as its own line in the sum', () => {
     const r = render({ ...base, dueMinor: 2_000_000 });
-    act(() => disclosure(r).props.onPress());
+    act(() => byLabel(r, 'Bills left, ₹20,000').props.onPress());
     expect(texts(r)).toEqual(
       expect.arrayContaining([
         'Carried over',
@@ -485,14 +552,15 @@ describe('month card: how this adds up', () => {
     expect(sumOpen()).toBe(false);
   });
 
-  it('is the same sum, with the bills lines, whether opened from the link or the figure', () => {
+  it('is the same sum, with the bills lines, whether opened from the link or the bills chip', () => {
     const r = render({ dueMinor: 2_000_000 });
     open(r);
     expect(texts(r)).toEqual(expect.arrayContaining(['Still to pay', '−₹20,000', 'Left after bills']));
-    // The figure toggles the same sum.
-    act(() => disclosure(r).props.onPress());
-    expect(texts(r)).not.toContain('Still to pay');
+    // The chip toggles the same sum.
+    act(() => byLabel(r, 'Bills left, ₹20,000').props.onPress());
+    expect(texts(r)).not.toContain('Left after bills');
   });
+
   it('reports its state to a screen reader', () => {
     const r = render();
     expect(disclosure(r).props.accessibilityState).toEqual({ expanded: false });
@@ -536,25 +604,24 @@ describe('month card: how this adds up', () => {
 });
 
 describe('month card: today and the free figure', () => {
+  const expanded = (over: Partial<React.ComponentProps<typeof ThisMonthHero>> = {}) => {
+    const r = render(over);
+    act(() => disclosure(r).props.onPress());
+    return r;
+  };
   it('says the free figure once, in the headline, with no second "free" label', () => {
     expect(texts(render()).some((t) => t.endsWith(' free'))).toBe(false);
   });
 
   it('says what is left of the daily goal, and none left once it is spent', () => {
-    expect(texts(render({ today: { spentMinor: 250_000, goalMinor: 500_000 } }))).toContain(
-      '₹2,500 left of your daily goal'
-    );
-    expect(texts(render({ today: { spentMinor: 500_000, goalMinor: 500_000 } }))).toContain(
-      '₹0 left of your daily goal'
-    );
+    expect(texts(expanded({ today: { spentMinor: 0, goalMinor: 500_000 } }))).toContain('No spending');
+    expect(texts(expanded({ today: { spentMinor: 250_000, goalMinor: 500_000 } }))).toContain('₹2,500 left');
+    expect(texts(expanded({ today: { spentMinor: 500_000, goalMinor: 500_000 } }))).toContain('₹0 left');
   });
+
   it('says a day far over the goal was a big day, not a slip', () => {
-    expect(texts(render({ today: { spentMinor: 5_000_000, goalMinor: 500_000 } }))).toContain(
-      'A big day, well past your daily goal'
-    );
-    expect(texts(render({ today: { spentMinor: 600_000, goalMinor: 500_000 } }))).toContain(
-      '₹1,000 over your daily goal'
-    );
+    expect(texts(expanded({ today: { spentMinor: 5_000_000, goalMinor: 500_000 } }))).toContain('A big day');
+    expect(texts(expanded({ today: { spentMinor: 600_000, goalMinor: 500_000 } }))).toContain('₹1,000 over');
   });
 });
 
@@ -604,86 +671,110 @@ it('keeps every ready recap available from the calculation disclosure', () => {
   expect(week).toHaveBeenCalledTimes(1);
 });
 
-describe('the month line', () => {
-  const { MonthLine } = require('./MonthLine');
-
-  it('draws the month for a month, and offers insights instead for a year', () => {
-    const onSeeInsights = jest.fn();
-    const r = render({ spendingTrend: { daily: [], today: '2026-10-22' }, onSeeInsights });
-    expect(r.root.findAllByType(MonthLine)).toHaveLength(1);
-    expect(r.root.findAll((n) => n.props.accessibilityLabel === 'See spending insights')).toHaveLength(0);
-    act(() => r.update(hero({ periodKey: 'year:0', spendingTrend: null, onSeeInsights })));
-    expect(r.root.findAllByType(MonthLine)).toHaveLength(0);
-    act(() => byLabel(r, 'See spending insights').props.onPress());
-    expect(onSeeInsights).toHaveBeenLastCalledWith('year:0');
-    act(() => r.unmount());
-  });
-
-  it('runs from the 1st to today with the forecast, and a past month to its end without one', () => {
-    const daily = [
-      { date: '2026-10-01', totalMinor: 100_000 },
-      { date: '2026-10-22', totalMinor: 204_500 },
-    ];
-    const r = render({ spendingTrend: { daily, today: '2026-10-22' } });
-    const line = r.root.findByType(MonthLine);
-    expect(line.props.curve.lastDay).toBe(22);
-    expect(line.props.curve.points.at(-1).totalMinor).toBe(304_500);
-    expect(line.props.forecast).toEqual({ projectedMinor: 10_370_000, byLabel: '30 Sept' });
-    act(() =>
-      r.update(hero({ periodKey: 'month:-1', spendingTrend: { daily: [], today: '2026-09-30' }, pace: null }))
-    );
-    const past = r.root.findByType(MonthLine);
-    expect(past.props.curve.current).toBe(false);
-    expect(past.props.curve.lastDay).toBe(30);
-    expect(past.props.forecast).toBeNull();
-    act(() => r.unmount());
-  });
-
-  it('draws the even pace to what the month has to spend: what went out plus what is still free', () => {
-    const r = render({ dueMinor: 10_000 });
-    const line = r.root.findByType(MonthLine);
-    // ₹95,762 spent + (₹794 free − ₹100 still to pay).
-    expect(line.props.spendableMinor).toBe(9_576_200 + 79_400 - 10_000);
-    act(() => r.unmount());
-  });
-});
-
-it('says how far spending is from an even pace through the month, only for the current month', () => {
-  // 22 of 31 days: an even share of ₹96,556 is ₹68,524, and ₹95,762 has gone out.
-  const r = render();
-  expect(texts(r).some((t) => /^₹27,238 ahead of an even pace$/.test(t))).toBe(true);
-  act(() => r.update(hero({ periodKey: 'month:-1', spendingTrend: { daily: [], today: '2026-09-30' } })));
-  expect(texts(r).some((t) => t.includes('even pace'))).toBe(false);
+it('keeps the week card and insights attached to the displayed period', () => {
+  const onSeeInsights = jest.fn();
+  const r = render({ spendingTrend: { daily: [], today: '2026-10-20' }, onSeeInsights });
+  const { SpendBars } = require('./SpendBars');
+  expect(r.root.findAllByType(SpendBars)).toHaveLength(1);
+  act(() => byLabel(r, 'Last 7 days').props.onPress());
+  act(() => byLabel(r, 'Insights — Last 7 days').props.onPress());
+  expect(onSeeInsights).toHaveBeenLastCalledWith('month:0');
+  act(() => r.update(hero({ periodKey: 'year:0', spendingTrend: null, onSeeInsights })));
+  expect(r.root.findAllByType(SpendBars)).toHaveLength(0);
+  const insights = byLabel(r, 'See spending insights');
+  for (let parent = insights.parent; parent; parent = parent.parent) {
+    expect(parent.props.accessibilityElementsHidden).not.toBe(true);
+    expect(StyleSheet.flatten(parent.props.style)?.display).not.toBe('none');
+  }
+  act(() => insights.props.onPress());
+  expect(onSeeInsights).toHaveBeenLastCalledWith('year:0');
   act(() => r.unmount());
 });
 
-it('holds today against the daily goal when one is set', () => {
-  expect(texts(render({ today: { spentMinor: 204_500, goalMinor: 500_000 } }))).toContain(
-    '₹2,955 left of your daily goal'
-  );
-  expect(texts(render({ today: { spentMinor: 600_000, goalMinor: 500_000 } }))).toContain(
-    '₹1,000 over your daily goal'
-  );
-  expect(texts(render({ today: { spentMinor: 2_100_000, goalMinor: 500_000 } }))).toContain(
-    'A big day, well past your daily goal'
-  );
-  expect(texts(render({ today: null })).some((t) => t.includes('daily goal'))).toBe(false);
-});
+describe('the allocation breakdown', () => {
+  const { HeroLegend } = require('./HeroLegend');
+  const withScreen = (size: { width: number; fontScale: number }, fn: () => void) => {
+    const spy = jest
+      .spyOn(require('react-native'), 'useWindowDimensions')
+      .mockReturnValue({ ...size, height: 900, scale: 3 });
+    try {
+      fn();
+    } finally {
+      spy.mockRestore();
+    }
+  };
 
-it('keeps the entry shortcuts visible at large text sizes', () => {
-  const spy = jest
-    .spyOn(require('react-native'), 'useWindowDimensions')
-    .mockReturnValue({ width: 360, fontScale: 2, height: 900, scale: 3 });
-  try {
-    const r = render({});
-    const { HeroActions } = require('./HeroActions');
-    const shortcuts = r.root.findByType(HeroActions);
-    expect(StyleSheet.flatten(shortcuts.findAllByType(View)[0].props.style).flexDirection).toBe('column');
-    for (const label of ['Add expense', 'Add income', 'Add transfer']) expect(byLabel(r, label)).toBeTruthy();
-    act(() => r.unmount());
-  } finally {
-    spy.mockRestore();
-  }
+  it('lays out the three metrics in one row on a standard phone', () =>
+    withScreen({ width: 392, fontScale: 1 }, () => {
+      const r = render({ dueMinor: 10_000 });
+      const legends = r.root.findAllByType(HeroLegend);
+      expect(legends).toHaveLength(1);
+      expect((legends[0].props.items as unknown[]).length).toBe(3);
+      expect(StyleSheet.flatten(legends[0].findAllByType(View)[0].props.style)?.flexDirection).toBe('row');
+      const labels = legends[0]
+        .findAllByType(Text)
+        .filter((node) => ['Spent', 'Saved', 'Bills left'].includes(node.props.children));
+      expect(labels).toHaveLength(3);
+      act(() => r.unmount());
+    }));
+
+  it('keeps every row of the legend (still tappable)', () =>
+    withScreen({ width: 412, fontScale: 1 }, () => {
+      const r = render({ dueMinor: 10_000 });
+      for (const label of ['Spent, ₹', 'Saved, ₹', 'Bills left, ₹']) {
+        expect(byLabel(r, label)).toBeTruthy();
+      }
+      act(() => r.unmount());
+    }));
+
+  it('stacks the metrics on a narrow phone or at large text', () => {
+    for (const size of [
+      { width: 359, fontScale: 1 },
+      { width: 412, fontScale: 1.3 },
+    ]) {
+      withScreen(size, () => {
+        const r = render({ dueMinor: 10_000 });
+        const legends = r.root.findAllByType(HeroLegend);
+        expect(legends).toHaveLength(1);
+        expect(StyleSheet.flatten(legends[0].findAllByType(View)[0].props.style)?.flexDirection).toBe(
+          'column'
+        );
+        act(() => r.unmount());
+      });
+    }
+  });
+
+  it('keeps the entry shortcuts visible at large text sizes', () =>
+    withScreen({ width: 360, fontScale: 2 }, () => {
+      const r = render({});
+      const { HeroActions } = require('./HeroActions');
+      const shortcuts = r.root.findByType(HeroActions);
+      expect(StyleSheet.flatten(shortcuts.findAllByType(View)[0].props.style).flexDirection).toBe('column');
+      for (const label of ['Add expense', 'Add income', 'Add transfer'])
+        expect(byLabel(r, label)).toBeTruthy();
+      act(() => r.unmount());
+    }));
+
+  it('lets a big figure shrink to fit its half of the legend rather than being cut off', () =>
+    withScreen({ width: 412, fontScale: 1 }, () => {
+      // The shared Text only shrinks a figure at normal text sizes (above 130% it wraps instead).
+      const scale = jest.spyOn(require('@/hooks/useFontScale'), 'useFontScale').mockReturnValue(1);
+      const r = render({ dueMinor: 10_000, spentMinor: 123_456_789_00, incomeMinor: 200_000_000_00 });
+      const amount = r.root
+        .findAllByType(Text)
+        .find((t) => [t.props.children].flat().join('').startsWith('₹12,34,56'));
+      expect(amount?.props.adjustsFontSizeToFit).toBe(true);
+      expect(amount?.props.numberOfLines).toBe(1);
+      act(() => r.unmount());
+      scale.mockRestore();
+    }));
+
+  it('shows no allocation breakdown before there is any income', () =>
+    withScreen({ width: 412, fontScale: 1 }, () => {
+      const r = render({ incomeMinor: 0 });
+      expect(r.root.findAllByType(HeroLegend)).toHaveLength(0);
+      act(() => r.unmount());
+    }));
 });
 
 describe('month card: nothing jumps under the finger', () => {
@@ -692,43 +783,26 @@ describe('month card: nothing jumps under the finger', () => {
     order(r).findIndex(test);
   const link = (n: { props: Record<string, unknown> }) => n.props.accessibilityHint === 'How it adds up';
 
-  it('opens the sum under the figure that opens it, above the month line', () => {
-    const { MonthLine } = require('./MonthLine');
+  it('opens the sum under the link that opens it, so the link stays where the finger is', () => {
     const r = render();
     act(() => disclosure(r).props.onPress());
     const linkAt = indexOf(r, link);
     const sumAt = indexOf(r, (n) => n.type === Text && [n.props.children].flat().join('') === 'Income');
-    const lineAt = indexOf(r, (n) => n.type === MonthLine);
     expect(linkAt).toBeGreaterThan(-1);
     expect(sumAt).toBeGreaterThan(linkAt);
-    expect(lineAt).toBeGreaterThan(sumAt);
-  });
-});
-
-describe('what the old legend and week chart explained, now in the sum', () => {
-  it('explains the daily limit without refilling it from refunds', () => {
-    const r = render({ today: { spentMinor: 27000, goalMinor: 50000 } });
-    act(() => disclosure(r).props.onPress());
-    const all = texts(r);
-    expect(all).toEqual(expect.arrayContaining(['Daily limit', '₹500', 'Expenses today', '−₹270']));
-    expect(all).toContain('Refunds and income do not refill your daily limit. Transfers are excluded.');
   });
 
-  it('says the spent share and what saved means, and neither while amounts are hidden', () => {
+  it('offers calculation details and insights in a year', () => {
+    const r = render({ spendingTrend: null, onSeeInsights: jest.fn() });
+    const how = indexOf(r, link);
+    const insights = indexOf(r, (n) => n.props.accessibilityLabel === 'See spending insights');
+    expect(how).toBeGreaterThan(-1);
+    expect(insights).toBeGreaterThan(how);
+  });
+
+  it('opens weekly spending from the overview', () => {
     const r = render();
-    act(() => disclosure(r).props.onPress());
-    expect(texts(r).join(' ')).toContain('Spent is 49% of what you had to spend.');
-    expect(texts(r).join(' ')).toContain(
-      'Saved is transfers into savings and investments, minus withdrawals.'
-    );
-    act(() => r.unmount());
-    mockHideAmounts = true;
-    try {
-      const hidden = render();
-      act(() => disclosure(hidden).props.onPress());
-      expect(texts(hidden).join(' ')).not.toMatch(/% of what you had|Saved is/);
-    } finally {
-      mockHideAmounts = false;
-    }
+    expect(byLabel(r, 'Last 7 days')).toBeTruthy();
+    expect(r.root.findAll((n) => n.props.accessibilityLabel === 'See spending insights')).toHaveLength(0);
   });
 });

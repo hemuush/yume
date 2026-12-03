@@ -43,7 +43,7 @@ import {
 import { withPressedTint } from '@/lib/pressed';
 import { errorMessage } from '@/lib/errorMessage';
 import { showAlert } from '@/components/AppDialog';
-import { openNeedsYouItem } from '@/features/home/openNeedsYou';
+import { payCardRoute } from '@/lib/payCard';
 import { themedStyles } from '@/theme/themedStyles';
 
 const TONES: NeedsYouTone[] = ['urgent', 'warn', 'info'];
@@ -106,7 +106,16 @@ export default function NeedsYouScreen() {
   }, []);
   const { loadError, reload } = useScreenLoad(load);
 
-  const open = openNeedsYouItem;
+  const open = (item: NeedsYouItem) => {
+    if (item.action === 'loans') router.push('/loans');
+    else if (item.action === 'budgets') router.push('/budgets');
+    else if (item.action === 'reports') router.navigate('/reports');
+    else if (item.action === 'tidy') router.push('/tidy-up');
+    else if (item.action === 'recurring') router.push('/recurring');
+    else if (item.action === 'payCard' && item.payCard)
+      router.push(payCardRoute(item.payCard.accountId, item.payCard.amountMinor));
+    else router.push('/backup');
+  };
 
   /** Takes an item off the shown list at once; the returned function puts it back where it was. */
   const hideOptimistically = (item: NeedsYouItem) => {

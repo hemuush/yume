@@ -29,7 +29,7 @@ and India-friendly dates.
 
 | Screen       | What you can do                                                                                                                                               |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Home**     | Review free-to-use money after bills, today's allowance, the month's spending line against an even pace, quick entry, money in hand and what needs you.     |
+| **Home**     | Review free-to-use money, today's spending allowance, interactive spending bars, account balances, the largest upcoming outgoings and the latest entries.    |
 | **Activity** | Browse entries by day, switch periods, search words or amounts, filter transactions and open entry details.                                                   |
 | **Add**      | Record expenses, income, transfers and friend entries with a calculator pad, usual entries, reusable labels, splits, staged entries and local draft recovery. A category can be added from the picker without leaving the screen. Settings can switch the + button to **Add by chat**: Suu asks one thing at a time and you tap your answer, then check it before it is saved. |
 | **Plan**     | Review a 14-day forecast, budget limits, debt progress, savings goals, people balances, habits and scheduled payments.                                        |

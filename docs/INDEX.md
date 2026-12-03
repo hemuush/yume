@@ -22,7 +22,6 @@ The guides link to these for the reasoning and evidence behind a rule. Old sourc
 
 | Record | Date |
 | --- | --- |
-| [Home: one figure, one month line, one job](reports/HOME_MONTH_LINE_2026_12_02.md) | 2 Dec 2026 |
 | [App audit and fixes](reports/AUDIT_FIXES_2026_11_28.md) | 28 Nov 2026 |
 | [The quiet look and colour modes — 16 November 2026](reports/COLOUR_MODES_2026_11_16.md) | 16 Nov 2026 |
 | [Activity redesign (2026-11-15)](reports/ACTIVITY_REDESIGN_2026_11_15.md) | 15 Nov 2026 |

@@ -2,7 +2,7 @@
  * "Narrow phone or large text, so the columns become a column" is decided in one place, `useStacked`. A copy of
  * the rule in a component drifts: neighbouring cards then flip at different sizes, and one of the copies
  * stacks its children without the layout that goes with it. Rows that really need another cut-off keep their
- * own constant (CashFlowCard, AmountCard, the Activity period row, Plan's status tiles).
+ * own constant (HeroLegend, CashFlowCard, AmountCard, the Activity period row, Plan's status tiles).
  */
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join } from 'path';
