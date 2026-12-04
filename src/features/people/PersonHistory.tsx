@@ -58,7 +58,7 @@ const HistoryRow = memo(function HistoryRow({
           { color: entry.amountMinor >= 0 ? theme.colors.incomeText : theme.colors.expenseText },
         ]}
       >
-        {entry.amountMinor >= 0 ? '+' : '-'}
+        {entry.amountMinor >= 0 ? '+' : '−'}
         {formatMoney(Math.abs(amountMinor), entry.currency)}
       </Text>
       <Pressable

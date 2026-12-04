@@ -214,9 +214,12 @@ export function MonthlyPlanCheck({
               >
                 <View style={s.factLabelRow}>
                   <Text style={s.factLabel}>Expected income</Text>
+                </View>
+                {/* The pencil sits with the figure it edits, so the label keeps one line in a narrow column. */}
+                <View style={s.incomeLine}>
+                  <Text style={[s.value, s.incomeValue]}>{knownIncome ? money(income) : 'Set income'}</Text>
                   <Feather name="edit-2" size={12} color={theme.colors.link} />
                 </View>
-                <Text style={[s.value, s.incomeValue]}>{knownIncome ? money(income) : 'Set income'}</Text>
               </Pressable>
               {[
                 { label: 'Spending', value: money(plan.spendingMinor), color: theme.colors.link },
@@ -382,6 +385,7 @@ const s = themedStyles(() =>
     breakdown: { gap: 8, paddingTop: 4 },
     facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 4 },
     fact: { flexGrow: 1, flexShrink: 1, minWidth: 0, minHeight: 44, justifyContent: 'center' },
+    incomeLine: { flexDirection: 'row', alignItems: 'center', columnGap: 4 },
     factLabelRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 4 },
     error: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.expenseText },
   })

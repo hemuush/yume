@@ -296,7 +296,7 @@ export default function WhatIfScreen() {
                         {CUT_OPTIONS.map((pct) => (
                           <Chip
                             key={pct}
-                            label={`-${pct}%`}
+                            label={`−${pct}%`}
                             active={pct === cutPct}
                             onPress={() => setCutPct(pct)}
                           />

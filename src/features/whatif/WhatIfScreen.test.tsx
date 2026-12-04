@@ -145,7 +145,7 @@ describe('What-if', () => {
     const drawn = mockPurchaseDraws.count;
     expect(drawn).toBeGreaterThan(0);
     press(tree, 'Fun');
-    press(tree, '-30%');
+    press(tree, '−30%');
     press(tree, 'Goa trip');
     press(tree, 'Reset');
     expect(mockPurchaseDraws.count).toBe(drawn);
@@ -217,7 +217,7 @@ describe('What-if', () => {
 
   it('updates the figures when you pick another cut or category', async () => {
     const tree = await render();
-    press(tree, '-50%');
+    press(tree, '−50%');
     expect(texts(tree)).toContain('₹6,000');
     press(tree, 'Fun');
     expect(texts(tree)).toEqual(expect.arrayContaining(['₹3,000', '₹1,500']));
