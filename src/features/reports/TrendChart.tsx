@@ -139,7 +139,7 @@ export function TrendChart({
   const nwDelta = roundedMinor(nwLast - nwFirst);
   const pointRead = (() => {
     const p = points[selI];
-    const money = formatMoney(roundedMinor(p.value));
+    const money = formatMoney(roundedMinor(p.value)).replace(/^-/, '−');
     if (showing === 'spend') {
       if (avg == null || avg <= 0) return `${p.label}: ${money}`;
       const pct = Math.round((Math.abs(p.value - avg) / avg) * 100);
