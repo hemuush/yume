@@ -24,7 +24,6 @@ import { roundedMinor } from '@/lib/round';
 import { useStableSet, useStableValue } from '@/lib/stableData';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useTabScrollPad } from '@/lib/uiScale';
-import { savingsAccountIdsOf } from '@/lib/account';
 import { useAccent } from '@/theme/AccentContext';
 import { HomeHeader } from '@/features/home/HomeHeader';
 import { ThisMonthHero } from '@/features/home/ThisMonthHero';
@@ -32,17 +31,14 @@ import { ThisMonthHeroSkeleton, AccountTilesSkeleton, CardRowsSkeleton } from '@
 import { MonthPill } from '@/features/home/MonthPill';
 import { HomeAccounts } from '@/features/home/HomeAccounts';
 import { HomeComingUp } from '@/features/home/HomeComingUp';
-import { HomeRecentActivity } from '@/features/home/HomeRecentActivity';
 import { HomeSheets } from '@/features/home/HomeSheets';
 import { createHomeSheets } from '@/features/home/homeSheetsStore';
 import { SuuRefreshBadge } from '@/features/home/SuuRefreshBadge';
 import { buildUpcomingItems } from '@/features/home/upcomingItems';
 import type { ComingUpFilter } from '@/features/home/comingUp';
-import { viewAllTarget } from '@/features/home/recentActivity';
 import { useHomeData } from '@/features/home/useHomeData';
 import { useOpenRefund } from '@/features/home/useOpenRefund';
 import { buildLoansSummary } from '@/features/plan/planOverview';
-import type { Transaction } from '@/types';
 import type { ReadyWrap } from '@/features/wrap/wrapWindow';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -135,14 +131,7 @@ export default function DashboardScreen() {
   // outside React state, so opening or closing one does not redraw the page behind it.
   const [sheets] = useState(createHomeSheets);
   const openRefund = useOpenRefund(sheets);
-  const { cancel: cancelOpeningRefund, open: openRefundPurchase } = openRefund;
-  const openEntry = useCallback(
-    (tx: Transaction) => {
-      cancelOpeningRefund();
-      sheets.openEntry(tx);
-    },
-    [cancelOpeningRefund, sheets]
-  );
+  const { open: openRefundPurchase } = openRefund;
 
   // The header overlays the ScrollView and collapses on scroll (see HomeHeader); its expanded height pads
   // the content so nothing hides under it. The estimate only covers the first frame before it measures.
@@ -229,7 +218,6 @@ export default function DashboardScreen() {
     historyAccounts.map((a) => ({ id: a.id, name: a.name, currency: a.currency }))
   );
   const accountsById = useMemo(() => new Map(accountLabels.map((a) => [a.id, a])), [accountLabels]);
-  const savingsIds = useStableSet(useMemo(() => savingsAccountIdsOf(historyAccounts), [historyAccounts]));
   const investIds = useStableSet(useMemo(() => investmentIdsOf(historyAccounts), [historyAccounts]));
 
   const dispIncome = roundedMinor(summary?.incomeMinor ?? 0);
@@ -349,11 +337,6 @@ export default function DashboardScreen() {
 
   const playWrap = useCallback((w: ReadyWrap) => router.push(`/wrap?period=${w.period}`), []);
   const retryLoad = useCallback(() => void reload(), [reload]);
-  const openRecentInActivity = useCallback(
-    // Carry Home's month through to the Activity list.
-    () => router.push(viewAllTarget(loadedCursor)),
-    [loadedCursor]
-  );
   const openRefundById = useCallback((id: string) => void openRefundPurchase(id), [openRefundPurchase]);
 
   return (
@@ -475,23 +458,6 @@ export default function DashboardScreen() {
               stillToPayMinor={roundedMinor(stillToPayMinor)}
               loadFailed={comingUpError}
               onRetry={retryLoad}
-            />
-          </SolidFade>
-        )}
-
-        {loaded && historyAccounts.length > 0 && (
-          <SolidFade>
-            <HomeRecentActivity
-              recent={recent}
-              cursor={loadedCursor}
-              today={todayIso}
-              todaySpendMinor={todaySpendMinor}
-              categoriesById={categoriesById}
-              accountsById={accountsById}
-              savingsIds={savingsIds}
-              investIds={investIds}
-              onOpenEntry={openEntry}
-              onSeeAll={openRecentInActivity}
             />
           </SolidFade>
         )}
