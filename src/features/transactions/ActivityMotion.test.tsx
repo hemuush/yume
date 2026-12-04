@@ -15,7 +15,7 @@ jest.mock('@/components/CountUpAmount', () => ({ CountUpAmount: () => null }));
 
 import { TransactionsHeadline } from './TransactionsHeadline';
 import { SpendBarChart } from './SpendBarChart';
-import { ActivitySummaryStrip } from './ActivitySummaryStrip';
+import { ActivityHero } from './ActivityHero';
 import type { SpendBar } from './spendChart';
 
 const bar = (key: string, totalMinor: number): SpendBar => ({
@@ -109,19 +109,18 @@ it('shows bars at their height at once, glides a changed one with the native dri
   expect(stops[0]).toHaveBeenCalledTimes(1);
 });
 
-it('glides the Spent strip when the period steps, and holds still on first show, a refresh and reduce-motion', () => {
+it('glides the Spent hero when the period steps, and holds still on first show, a refresh and reduce-motion', () => {
   const strip = (key: string, direction: -1 | 0 | 1 = 1) => (
-    <ActivitySummaryStrip
+    <ActivityHero
       periodKey={key}
       direction={direction}
       spentMinor={10000}
       expenseChangeMinor={null}
       compareLabel="last week"
       viewScope="week"
-      bars={[bar(key, 10000)]}
       current
       narrowedTo={null}
-      onPress={jest.fn()}
+      onInsights={jest.fn()}
     />
   );
   act(() => {

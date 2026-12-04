@@ -1,19 +1,36 @@
 import { StyleSheet } from 'react-native';
-import { homeInk as summaryInk } from './homeInk';
+import { summaryInk } from '@/components/SummaryGradient';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 
 export const styles = themedStyles(() =>
   StyleSheet.create({
-    // Flat on the page: no card edge or fill, text on the same 24 dp margin as the rows below.
     card: {
-      marginHorizontal: 8,
-      backgroundColor: 'transparent',
+      marginHorizontal: 16,
+      backgroundColor: theme.colors.home.surface,
+      borderRadius: theme.radius.xl2,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.home.edge,
       overflow: 'hidden',
       paddingHorizontal: 16,
       paddingTop: 8,
       paddingBottom: 0,
     },
+    // The overview's card: the logo's sky wash with a larger radius, no edge, instead of a white card with a sky band.
+    cardDial: { borderRadius: 30, borderWidth: 0, backgroundColor: 'transparent' },
+    dialFigure: { alignItems: 'center', gap: 4, paddingBottom: 4 },
+    dialValue: { alignItems: 'center', maxWidth: 150 },
+    dialLabel: { fontFamily: theme.font.body, fontSize: 12.5, color: summaryInk.secondary },
+    headValueDial: { fontFamily: theme.font.bodyMedium, fontSize: 28, lineHeight: 34, textAlign: 'center' },
+    linkRow: { flexDirection: 'row', justifyContent: 'center', gap: 6, flexWrap: 'wrap' },
+    linkChip: {
+      minHeight: 44,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      paddingHorizontal: 12,
+    },
+    linkChipText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: summaryInk.link },
     footer: {
       flexDirection: 'row',
       flexWrap: 'wrap',

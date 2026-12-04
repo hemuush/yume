@@ -54,7 +54,11 @@ import { showAlert } from '@/components/AppDialog';
 import { errorMessage } from '@/lib/errorMessage';
 import { TransactionDetailModal } from '@/features/transactions/TransactionDetailModal';
 import { TransactionsHeadline } from '@/features/transactions/TransactionsHeadline';
-import { ActivitySummaryStrip } from '@/features/transactions/ActivitySummaryStrip';
+import { ActivityHero } from '@/features/transactions/ActivityHero';
+import { ActivityCalendar } from '@/features/transactions/ActivityCalendar';
+import { ActivityWeekColumns } from '@/features/transactions/ActivityWeekColumns';
+import { ActivityDayBar } from '@/features/transactions/ActivityDayBar';
+import { dailySpendMap, defaultSelectedDay } from '@/features/transactions/dailySpend';
 import { ModalSheet } from '@/components/ModalSheet';
 import { TransactionsSkeleton } from '@/features/transactions/TransactionsSkeleton';
 import {
@@ -376,9 +380,29 @@ export default function TransactionsScreen() {
   );
 
   const searchGroupedDays = useMemo(() => groupByDate(search.results), [search.results]);
+  // The calendar (or the week's columns) picks one day, and the list shows it; "All of December" shows the whole period.
+  const dailyTotals = useMemo(
+    () => dailySpendMap(narrowedTransactions, loadedPeriod.fromDate, loadedPeriod.toDate),
+    [narrowedTransactions, loadedPeriod.fromDate, loadedPeriod.toDate]
+  );
+  const [pickedDay, setPickedDay] = useState<string | null>(null);
+  const [showWholePeriod, setShowWholePeriod] = useState(false);
+  const { fromDate: loadedFrom, toDate: loadedTo, scope: loadedScope } = loadedPeriod;
+  useEffect(() => {
+    setPickedDay(null);
+    setShowWholePeriod(false);
+  }, [loadedFrom, loadedTo, loadedScope]);
+  const selectedDay =
+    searching || showWholePeriod || !loadedFrom
+      ? null
+      : pickedDay && pickedDay >= loadedFrom && pickedDay <= loadedTo
+        ? pickedDay
+        : defaultSelectedDay(loadedFrom, loadedTo, today, dailyTotals);
   const displayedGroups: { date: string; items: Transaction[]; notes?: ValueNote[] }[] = searching
     ? searchGroupedDays
-    : groupedDays;
+    : selectedDay
+      ? groupedDays.filter((group) => group.date === selectedDay)
+      : groupedDays;
 
   // Days can be arranged by hand, but only on the plain list: a search or filter shows
   // part of a day, and its order would be saved over the whole day.
@@ -413,13 +437,20 @@ export default function TransactionsScreen() {
 
   const onPressBar = (key: string) => {
     haptics.tap();
-    // A bar counts every entry, but the list may be filtered: only pick a bar whose day is in the list.
-    if (!scrollToDay(key)) return false;
+    // A bar counts every entry, but the list may be filtered: only pick a bar whose day is in the list. A week's bar
+    // is a day; a month's bar is a week, which lands on its first day with entries.
+    const hit =
+      loadedPeriod.scope === 'week'
+        ? groupedDays.find((group) => group.date === key)
+        : groupedDays.find((group) => group.date >= key && group.date <= addDaysToIsoDate(key, 6));
+    if (!hit) return false;
+    setShowWholePeriod(false);
+    setPickedDay(hit.date);
     setSelectedBar(key);
     return true;
   };
 
-  const { scrollToDay, onScrollToIndexFailed } = useDayJump({
+  const { onScrollToIndexFailed } = useDayJump({
     scrollRef,
     collapsedHeight,
     days: groupedDays,
@@ -680,7 +711,7 @@ export default function TransactionsScreen() {
                     {banners}
                     {!!loadedPeriod.fromDate && (
                       <View {...periodSwipe.panHandlers}>
-                        <ActivitySummaryStrip
+                        <ActivityHero
                           periodKey={`${loadedPeriod.scope}-${loadedPeriod.fromDate}`}
                           direction={direction}
                           spentMinor={spentMinor}
@@ -689,14 +720,38 @@ export default function TransactionsScreen() {
                           }
                           compareLabel={compareLabel}
                           viewScope={loadedPeriod.scope}
-                          bars={bars}
                           current={periodIsCurrent}
                           narrowedTo={narrowedTo}
-                          onPress={() => {
+                          onInsights={() => {
                             haptics.tap();
                             setInsightsVisible(true);
                           }}
-                        />
+                        >
+                          {loadedPeriod.scope === 'month' ? (
+                            <ActivityCalendar
+                              monthStart={loadedPeriod.fromDate}
+                              monthEnd={loadedPeriod.toDate}
+                              daily={dailyTotals}
+                              today={today}
+                              selected={selectedDay}
+                              hideAmounts={hideAmounts}
+                              onSelect={(date) => {
+                                setShowWholePeriod(false);
+                                setPickedDay(date);
+                              }}
+                            />
+                          ) : (
+                            <ActivityWeekColumns
+                              bars={bars}
+                              selected={selectedDay}
+                              hideAmounts={hideAmounts}
+                              onSelect={(date) => {
+                                setShowWholePeriod(false);
+                                setPickedDay(date);
+                              }}
+                            />
+                          )}
+                        </ActivityHero>
                       </View>
                     )}
 
@@ -738,6 +793,15 @@ export default function TransactionsScreen() {
                         setFilterCategoryIds([id]);
                       }}
                     />
+
+                    {selectedDay && (
+                      <ActivityDayBar
+                        label={weekdayDayMonth(selectedDay)}
+                        empty={displayedGroups.length === 0 && transactions.length > 0}
+                        periodTitle={heading.title}
+                        onShowAll={() => setShowWholePeriod(true)}
+                      />
+                    )}
 
                     {/* The same Suu empty state as every other screen, not a bare line of grey text. */}
                     {accounts.length === 0 && !loadError && (

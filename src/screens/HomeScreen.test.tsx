@@ -195,11 +195,11 @@ afterEach(() => {
   mounted = null;
 });
 
-it('shows the month card, the accounts and the latest entries', async () => {
+it('shows the month card and the accounts, and no Recent list (it lives in Activity)', async () => {
   const tree = await openHome();
   const shown = texts(tree);
-  expect(shown).toContain('Recent activity');
-  expect(shown.join(' ')).toContain('Tea');
+  expect(shown).not.toContain('Recent activity');
+  expect(shown.join(' ')).not.toContain('Tea');
   expect(mockDrawn.hero).toBeGreaterThan(0);
   expect(mockDrawn.accounts).toBeGreaterThan(0);
 });
@@ -238,27 +238,27 @@ it('gives empty and overdrawn savings tiles the same masked appearance', async (
   expect(StyleSheet.flatten(overdrawn.props.style)).toEqual(StyleSheet.flatten(empty.props.style));
 });
 
-it('shows the balance and recent entries while the optional recap is still loading', async () => {
+it('shows the balance and accounts while the optional recap is still loading', async () => {
   let finish!: (wraps: Awaited<ReturnType<typeof loadReadyWraps>>) => void;
   jest.mocked(loadReadyWraps).mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
   try {
     const tree = await openHome();
     expect(finish).toBeDefined();
     expect(mockDrawn.hero).toBeGreaterThan(0);
-    expect(texts(tree).join(' ')).toContain('Tea');
+    expect(texts(tree).join(' ')).toContain('Your accounts');
   } finally {
     await act(async () => finish?.([]));
   }
 });
 
-it('shows the balance and recent activity before Upcoming loan data is ready', async () => {
+it('shows the balance and accounts before Upcoming loan data is ready', async () => {
   let finish!: (rows: Awaited<ReturnType<typeof getLoanProgress>>) => void;
   jest.mocked(getLoanProgress).mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
   try {
     const tree = await openHome();
     expect(finish).toBeDefined();
     expect(mockDrawn.hero).toBeGreaterThan(0);
-    expect(texts(tree).join(' ')).toContain('Tea');
+    expect(texts(tree).join(' ')).toContain('Your accounts');
     expect(mockDrawn.comingUp).toBe(0);
   } finally {
     await act(async () => finish?.([]));
@@ -268,7 +268,7 @@ it('shows the balance and recent activity before Upcoming loan data is ready', a
 
 it('withholds the previous financial snapshot when privacy changes', async () => {
   const tree = await openHome();
-  expect(texts(tree)).toContain('Recent activity');
+  expect(texts(tree).join(' ')).toContain('in hand across');
   let release!: () => void;
   const pending = new Promise<void>((resolve) => {
     release = resolve;
@@ -287,23 +287,12 @@ it('withholds the previous financial snapshot when privacy changes', async () =>
         </UndoToastProvider>
       );
     });
-    expect(texts(tree)).not.toContain('Recent activity');
+    expect(texts(tree).join(' ')).not.toContain('in hand across');
   } finally {
     await act(async () => release());
     mockDb.getFirstAsync = read;
   }
-  expect(texts(tree)).toContain('Recent activity');
-});
-
-it('opens an entry from Recent activity, and closes it', async () => {
-  const tree = await openHome();
-  const row = tree.root.find(
-    (n) =>
-      typeof n.props.onPress === 'function' &&
-      n.findAllByType(Text).some((t) => [t.props.children].flat().join('') === 'Tea')
-  );
-  act(() => row.props.onPress());
-  expect(mockSeen.entry).not.toBeNull();
+  expect(texts(tree).join(' ')).toContain('in hand across');
 });
 
 it('opens an account’s summary from its tile', async () => {
@@ -331,7 +320,7 @@ it('does not redraw the page when the opening fade has played, or when the same 
 
 it('picks up an entry saved elsewhere without a visit to another screen', async () => {
   const tree = await openHome();
-  expect(texts(tree).join(' ')).not.toContain('Biscuits');
+  expect(texts(tree).join(' ')).not.toContain('₹51,651 in hand');
   await createTransaction({
     type: 'expense',
     accountId: bank,
@@ -346,7 +335,7 @@ it('picks up an entry saved elsewhere without a visit to another screen', async 
   });
   await settle(100);
   await settle(100);
-  expect(texts(tree).join(' ')).toContain('Biscuits');
+  expect(texts(tree).join(' ')).toContain('₹51,651 in hand');
 });
 
 describe('what a reload or a step redraws', () => {
@@ -422,7 +411,7 @@ it('says what went wrong when the first load fails, and loads on Try again', asy
   await settle(100);
   await settle(100);
   expect(texts(tree)).not.toContain('Couldn’t load your data');
-  expect(texts(tree).join(' ')).toContain('Tea');
+  expect(texts(tree).join(' ')).toContain('Your accounts');
 });
 
 it('leaves out an archived account, and a closed loan, from what it shows', async () => {

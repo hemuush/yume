@@ -22,6 +22,7 @@ import { HomeWallpaper } from '@/features/home/HomeWallpaper';
 import { styles } from '@/features/profile/profile.styles';
 import { YouSection } from '@/features/profile/YouSection';
 import { SettingsSection } from '@/features/profile/SettingsSection';
+import { YouLinks } from '@/features/profile/YouLinks';
 import { ProfileIdentity } from '@/features/profile/ProfileIdentity';
 import { errorMessage } from '@/lib/errorMessage';
 import { showAlert } from '@/components/AppDialog';
@@ -35,7 +36,8 @@ const Settings = memo(SettingsSection);
  * Personal card with inline name editing plus a "You"/"Settings" segment, the shared
  * shell for YouSection and SettingsSection; Settings has no route of its own (nothing else linked to it).
  */
-export default function ProfileScreen() {
+/** The Profile page, as its own screen (with a back button) or as the You tab (`asTab`, none). */
+export function ProfileScreenBody({ asTab = false }: { asTab?: boolean }) {
   const insets = useSafeAreaInsets();
   // The header sits over the page and shrinks as it scrolls; the amount pad's scroll tracking feeds it.
   const { collapse, headerHeight, onJsScroll, onJsScrollEnd } = useCollapsingHeader('profile');
@@ -78,7 +80,7 @@ export default function ProfileScreen() {
     return (
       <View style={styles.container}>
         <HomeWallpaper />
-        <SkyHeader title="Profile" showBack hideUser wallpaper />
+        <SkyHeader title={asTab ? 'You' : 'Profile'} showBack={!asTab} hideUser wallpaper />
         {/* The identity line’s shape while it loads. */}
         <View style={styles.skeletonIdentity}>
           <Skeleton width={56} height={56} radius={28} />
@@ -139,6 +141,8 @@ export default function ProfileScreen() {
                   }}
                 />
 
+                <YouLinks />
+
                 <ProfileTabs
                   value={tab}
                   onChange={(next) => {
@@ -153,8 +157,8 @@ export default function ProfileScreen() {
               </>
             </KeyboardAwareScrollView>
             <SkyHeader
-              title="Profile"
-              showBack
+              title={asTab ? 'You' : 'Profile'}
+              showBack={!asTab}
               hideUser
               wallpaper
               collapse={collapse}
@@ -165,4 +169,8 @@ export default function ProfileScreen() {
       </AmountPadDock>
     </View>
   );
+}
+
+export default function ProfileScreen() {
+  return <ProfileScreenBody />;
 }

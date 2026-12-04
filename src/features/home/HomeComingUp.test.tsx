@@ -87,11 +87,18 @@ const base = {
   today,
   onSeeAll: jest.fn(),
 };
-function render(over: Partial<React.ComponentProps<typeof HomeComingUp>> = {}) {
+const moreButton = (r: ReactTestRenderer) =>
+  r.root.findAll(
+    (n) => n.props.onPress && /more coming up/.test(String(n.props.accessibilityLabel ?? ''))
+  )[0];
+/** Renders Upcoming opened out, as most of these tests need; `folded` keeps Home's closed first view. */
+function render(over: Partial<React.ComponentProps<typeof HomeComingUp>> = {}, folded = false) {
   let r!: ReactTestRenderer;
   act(() => {
     r = create(<HomeComingUp {...base} {...over} />);
   });
+  const more = moreButton(r);
+  if (!folded && more) act(() => more.props.onPress());
   return r;
 }
 afterEach(() => {
@@ -232,4 +239,34 @@ it('says "Due soon" once for payments due the same day, and again on a new day',
   });
   expect(texts(r).filter((t) => t === 'Due soon')).toHaveLength(2);
   act(() => r.unmount());
+});
+
+describe('the closed first view', () => {
+  it('shows the most pressing row and names what else follows', () => {
+    const r = render({}, true);
+    const all = texts(r);
+    expect(all).toContain('Rent');
+    expect(all).not.toContain('Gym');
+    expect(all).not.toContain('All');
+    expect(all).toContain('+3');
+    expect(moreButton(r).props.accessibilityLabel).toBe('3 more coming up. Show them');
+    act(() => r.unmount());
+  });
+
+  it('opens the rest and the filters in place', () => {
+    const r = render({}, true);
+    act(() => moreButton(r).props.onPress());
+    expect(texts(r)).toContain('Gym');
+    expect(moreButton(r)).toBeUndefined();
+    expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Filter coming up').length).toBeGreaterThan(
+      0
+    );
+    act(() => r.unmount());
+  });
+
+  it('has no more row when only one thing is coming up', () => {
+    const r = render({ upcoming: { items: [payment('Rent', 2)], next: null }, budgets: [], goals: [] }, true);
+    expect(moreButton(r)).toBeUndefined();
+    act(() => r.unmount());
+  });
 });

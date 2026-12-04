@@ -5,10 +5,9 @@ import { DURATIONS } from '@/lib/motionTimings';
 import { CONTENT_ENTER, timing } from '@/lib/animation';
 import { LinearGradient } from 'expo-linear-gradient';
 import { hexToRgba } from '@/lib/color';
-import Feather from '@expo/vector-icons/Feather';
 import type { Tabs } from 'expo-router';
 import { Text } from '@/components/Text';
-import { HomeIcon, ActivityIcon, PlanIcon, ReportsIcon } from '@/components/icons/TabIcons';
+import { HomeIcon, ActivityIcon, YouIcon } from '@/components/icons/TabIcons';
 import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 import { useTabDockMetrics } from '@/lib/uiScale';
@@ -24,9 +23,11 @@ type TabBarProps = Parameters<NonNullable<React.ComponentProps<typeof Tabs>['tab
 const ICONS: Record<string, typeof HomeIcon> = {
   index: HomeIcon,
   transactions: ActivityIcon,
-  plan: PlanIcon,
-  reports: ReportsIcon,
+  you: YouIcon,
 };
+
+/** Screens that sit under a tab without being one: Plan and Reports are reached from You, so You stays lit on them. */
+const PARENT_TAB: Record<string, string> = { plan: 'you', reports: 'you' };
 
 const PILL_TIMING = timing(DURATIONS.tabSwitch);
 
@@ -38,7 +39,6 @@ function Tab({
   showLabel,
   onPress,
   onLongPress,
-  logAgain = false,
 }: {
   label: string;
   Icon: typeof HomeIcon;
@@ -47,7 +47,6 @@ function Tab({
   showLabel: boolean;
   onPress: () => void;
   onLongPress: () => void;
-  logAgain?: boolean;
 }) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale();
   return (
@@ -60,7 +59,6 @@ function Tab({
       accessibilityRole="tab"
       accessibilityState={{ selected: focused }}
       accessibilityLabel={label}
-      accessibilityHint={logAgain && focused ? 'Long-press to log a recent entry again' : undefined}
     >
       <RNAnimated.View style={animatedStyle}>
         <View style={[styles.tab, { height }]}>
@@ -77,30 +75,22 @@ function Tab({
 }
 
 /**
- * The floating tab bar: a pill holding the four tabs (with fixed positions and a tinted active state) and, beside it, the round coral Add button. Long-press Add for "Log again". It steps
- * aside while the keyboard is up.
+ * The floating tab bar: a pill holding the three tabs (Home, Activity, You; fixed positions and a tinted active state). Adding an
+ * entry is done from Home's Expense, Income and Transfer buttons. It steps aside while the keyboard is up.
  */
-export function PillTabBar({
-  state,
-  descriptors,
-  emitter,
-  navigateToTab,
-  insets,
-  onAdd,
-  onAddLongPress,
-}: TabBarProps & { onAdd: () => void; onAddLongPress: () => void }) {
+export function PillTabBar({ state, descriptors, emitter, navigateToTab, insets }: TabBarProps) {
   useSchemeVersion();
   const { accent } = useAccent();
   const { stacked: stackedLabel, height, bottomGap, side, clearance } = useTabDockMetrics();
   const inner = stackedLabel ? theme.accessibility.minTouchTarget : Math.max(44, height - 12);
   const active = state.routes[state.index];
   const activeLabel = active ? (descriptors[active.key].options.title ?? active.name) : '';
-  const isHome = active?.name === 'index';
-  const add = usePressScale();
+  const shownLabel = PARENT_TAB[active?.name ?? ''] ? 'You' : activeLabel;
   const reduce = useReduceMotion();
   // One pill under the tabs that glides to the chosen one (the slots are equal widths, so its place is index × slot).
   const visible = state.routes.filter((route) => ICONS[route.name]);
-  const chosen = visible.findIndex((route) => route.key === active?.key);
+  const activeTab = active ? (PARENT_TAB[active.name] ?? active.name) : '';
+  const chosen = visible.findIndex((route) => route.name === activeTab);
   const [rowWidth, setRowWidth] = useState(0);
   const slot = visible.length ? rowWidth / visible.length : 0;
   // Animate in slots so a resize immediately uses the new width, even mid-transition.
@@ -179,7 +169,6 @@ export function PillTabBar({
                 focused={focused}
                 height={inner}
                 showLabel={!stackedLabel}
-                logAgain={isHome}
                 onPress={() => {
                   const event = emitter.emit({
                     type: 'tabPress',
@@ -191,42 +180,17 @@ export function PillTabBar({
                     navigateToTab(route.key);
                   }
                 }}
-                onLongPress={() => {
-                  if (isHome && focused) onAddLongPress();
-                  else emitter.emit({ type: 'tabLongPress', target: route.key });
-                }}
+                onLongPress={() => emitter.emit({ type: 'tabLongPress', target: route.key })}
               />
             );
           })}
         </View>
         {stackedLabel && (
           <Text style={styles.activeLabel} accessible={false}>
-            {activeLabel}
+            {shownLabel}
           </Text>
         )}
       </View>
-      <Pressable
-        onPress={onAdd}
-        onLongPress={() => {
-          haptics.tap();
-          onAddLongPress();
-        }}
-        onPressIn={add.onPressIn}
-        onPressOut={add.onPressOut}
-        accessibilityRole="button"
-        accessibilityLabel="Add a transaction"
-        accessibilityHint="Long-press to log a recent entry again"
-      >
-        <RNAnimated.View
-          style={[
-            styles.add,
-            { width: height, height, borderRadius: height / 2, backgroundColor: theme.colors.coral },
-            add.animatedStyle,
-          ]}
-        >
-          <Feather name="plus" size={24} color={theme.colors.onCoral} />
-        </RNAnimated.View>
-      </Pressable>
     </Animated.View>
   );
 }
@@ -260,10 +224,5 @@ const styles = themedStyles(() =>
     tab: { alignItems: 'center', justifyContent: 'center', gap: 2 },
     label: { fontFamily: theme.font.bodyMedium, fontSize: 11, color: theme.colors.inkSoft, lineHeight: 14 },
     labelSelected: { fontFamily: theme.font.bodyBold, color: theme.colors.ink },
-    add: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      boxShadow: '0px 6px 16px rgba(252,123,94,0.38)',
-    },
   })
 );

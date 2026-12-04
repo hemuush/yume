@@ -1,4 +1,4 @@
-import Svg, { Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 // One consistent 1.8px rounded-stroke line-icon set drawn for Yume; emoji icons are a clear
 // "default template" signal, so none are used.
@@ -116,6 +116,22 @@ export function ReportsIcon({ color, size = 22, active }: IconProps) {
         strokeLinejoin="round"
       />
       <Path d="M3 20h18" stroke={color} strokeWidth="1.8" strokeLinecap="round" />
+    </Svg>
+  );
+}
+
+/** You: a head and shoulders, the tab for your profile and everything you set up (Plan, Reports and the rest). */
+export function YouIcon({ color, size = 22, active }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Circle cx="12" cy="8" r="3.8" stroke={color} strokeWidth="1.8" {...fillOf(color, active)} />
+      <Path
+        d="M4.5 20c0-3.6 3.4-5.8 7.5-5.8s7.5 2.2 7.5 5.8"
+        stroke={color}
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        {...fillOf(color, active)}
+      />
     </Svg>
   );
 }

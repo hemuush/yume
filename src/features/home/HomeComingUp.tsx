@@ -19,6 +19,7 @@ import { GOAL_PACE_LABEL } from '@/features/goals/goalPlan';
 import type { BudgetProgress } from '@/db/budgets';
 import type { ExpectedRefund } from '@/db/refundTracking';
 import type { SavingsGoal } from '@/types';
+import { homeInk } from './homeInk';
 import { buildComingUp, summarizeComingUp, COMING_UP_ROWS, ComingUpFilter, ComingUpItem } from './comingUp';
 import type { Upcoming } from './upcomingItems';
 import { UpcomingRow } from './UpcomingRow';
@@ -189,6 +190,14 @@ function PaymentRow({
   );
 }
 
+/** The name a row goes by, for the "+N more" line. */
+function entryTitle(entry: ComingUpItem): string {
+  if (entry.kind === 'payment') return entry.item.title;
+  if (entry.kind === 'budget')
+    return `${categorySentence(entry.progress.categoryName, entry.progress.parentName)} budget`;
+  return entry.goal.name;
+}
+
 function sameDayAsPrev(list: ComingUpItem[], i: number) {
   const prev = list[i - 1];
   const cur = list[i];
@@ -232,12 +241,17 @@ export function HomeComingUp({
   onRetry?: () => void;
 }) {
   const [picked, setPicked] = useState<ComingUpFilter>('all');
+  // Closed, Home shows the one most pressing row and says what else follows; opening it lists the rest and the filters.
+  const [open, setOpen] = useState(false);
   const items = buildComingUp({ upcoming, budgets, goals, today });
   const kindsPresent = new Set(items.map((i) => i.kind)).size;
   // A filter whose items are gone (the last budget deleted, say) falls back to everything.
   const { counts, attention } = summarizeComingUp(items, 'all');
   const filter: ComingUpFilter = picked !== 'all' && counts[picked] === 0 ? 'all' : picked;
-  const { visible } = summarizeComingUp(items, filter);
+  const { visible: allVisible } = summarizeComingUp(items, filter);
+  const folded = !open && filter === 'all' && allVisible.length > 1;
+  const visible = folded ? allVisible.slice(0, 1) : allVisible;
+  const rest = allVisible.slice(1);
   const showRefunds = (refunds.length > 0 || refundError) && (filter === 'all' || filter === 'payment');
   return (
     <Section
@@ -258,7 +272,7 @@ export function HomeComingUp({
             <Text style={styles.retryText}>Some upcoming items couldn’t load. Try again</Text>
           </Pressable>
         )}
-        {kindsPresent > 1 && items.length > COMING_UP_ROWS && (
+        {!folded && kindsPresent > 1 && items.length > COMING_UP_ROWS && (
           <View style={styles.chips} accessibilityRole="toolbar" accessibilityLabel="Filter coming up">
             {FILTERS.filter((f) => f.key === 'all' || counts[f.key] > 0).map((f) => (
               <FilterChip
@@ -310,6 +324,25 @@ export function HomeComingUp({
               />
             </Pressable>
           )}
+          {folded && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${rest.length} more coming up. Show them`}
+              onPress={() => {
+                haptics.tap();
+                setOpen(true);
+              }}
+              style={withPressed(styles.more)}
+            >
+              <View style={styles.moreCount}>
+                <Text style={styles.moreCountText}>{`+${rest.length}`}</Text>
+              </View>
+              <Text style={styles.moreText} numberOfLines={1}>
+                more · {rest.slice(0, 2).map(entryTitle).join(', ')}
+              </Text>
+              <Feather name="chevron-down" size={16} color={theme.colors.link} />
+            </Pressable>
+          )}
           {showRefunds && (
             <View style={styles.refunds}>
               <HomeRefunds
@@ -331,6 +364,23 @@ export function HomeComingUp({
 const styles = themedStyles(() =>
   StyleSheet.create({
     sectionContent: { marginHorizontal: SCREEN.gutter, gap: 4 },
+    more: {
+      minHeight: 48,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      paddingHorizontal: 14,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: theme.colors.home.edge,
+    },
+    moreCount: {
+      paddingHorizontal: 9,
+      paddingVertical: 2,
+      borderRadius: 10,
+      backgroundColor: homeInk.chip,
+    },
+    moreCountText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.link },
+    moreText: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 14, color: homeInk.link },
     retry: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
     retryText: { color: theme.colors.link, fontFamily: theme.font.bodyMedium, fontSize: 13 },
     card: {

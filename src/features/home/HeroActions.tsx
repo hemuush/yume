@@ -1,11 +1,15 @@
 import { View, Pressable, StyleSheet, Animated } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
-import { pushOnce } from '@/lib/pushOnce';
+import { useState } from 'react';
+import { openAddOfType } from '@/lib/openAdd';
+import { RepeatEntrySheet } from './RepeatEntrySheet';
+import { useSchemeVersion } from '@/theme/SchemeBoundary';
 import { theme } from '@/constants/theme';
 import { usePressScale } from '@/hooks/usePressScale';
 import { haptics } from '@/lib/haptics';
 import { themedStyles } from '@/theme/themedStyles';
+import { homeInk } from './homeInk';
 import { SCREEN } from '@/components/screenStyles';
 import { useStacked } from '@/hooks/useStacked';
 
@@ -22,41 +26,38 @@ const ACTIONS: {
 /**
  * Quick entry shortcuts. Each opens Add with its entry type selected.
  */
-function Action({ type, label, icon, stacked }: (typeof ACTIONS)[number] & { stacked: boolean }) {
+function Action({
+  type,
+  label,
+  icon,
+  stacked,
+  onLongPress,
+}: (typeof ACTIONS)[number] & { stacked: boolean; onLongPress?: () => void }) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.96);
+  const tone =
+    type === 'expense' ? theme.colors.onCoral : type === 'income' ? theme.colors.incomeText : homeInk.link;
   return (
     <Pressable
       onPress={() => {
         haptics.tap();
-        pushOnce(`/add-transaction?type=${type}`);
+        void openAddOfType(type);
       }}
+      onLongPress={onLongPress}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
-      style={({ pressed }) => [styles.wrap, !stacked && styles.equalWidth, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.wrap,
+        type === 'expense' ? styles.fillExpense : type === 'income' ? styles.fillIncome : styles.fillTransfer,
+        !stacked && styles.equalWidth,
+        pressed && styles.pressed,
+      ]}
       accessibilityRole="button"
       accessibilityLabel={type === 'expense' ? 'Add expense' : `Add ${label.toLowerCase()}`}
+      accessibilityHint={onLongPress ? 'Long-press to log a recent entry again' : undefined}
     >
       <Animated.View style={[styles.action, animatedStyle]}>
-        <View
-          style={[
-            styles.chip,
-            type === 'expense' && styles.chipCoral,
-            type === 'income' && styles.chipIncome,
-          ]}
-        >
-          <Feather
-            name={icon}
-            size={16}
-            color={
-              type === 'expense'
-                ? theme.colors.onCoral
-                : type === 'income'
-                  ? theme.colors.incomeText
-                  : theme.colors.link
-            }
-          />
-        </View>
-        <Text style={styles.label}>{label}</Text>
+        <Feather name={icon} size={18} color={tone} />
+        <Text style={[styles.label, { color: tone }]}>{label}</Text>
       </Animated.View>
     </Pressable>
   );
@@ -64,12 +65,30 @@ function Action({ type, label, icon, stacked }: (typeof ACTIONS)[number] & { sta
 
 export function HeroActions() {
   const stacked = useStacked();
+  const schemeVersion = useSchemeVersion();
+  // Long-press Expense: the "Log again" sheet, the person's most repeated entries saved for today in one tap.
+  const [repeatVisible, setRepeatVisible] = useState(false);
   return (
-    <View style={[styles.row, stacked && styles.stacked]}>
-      {ACTIONS.map((a) => (
-        <Action key={a.type} {...a} stacked={stacked} />
-      ))}
-    </View>
+    <>
+      <View style={[styles.row, stacked && styles.stacked]}>
+        {ACTIONS.map((a) => (
+          <Action
+            key={a.type}
+            {...a}
+            stacked={stacked}
+            onLongPress={
+              a.type === 'expense'
+                ? () => {
+                    haptics.tap();
+                    setRepeatVisible(true);
+                  }
+                : undefined
+            }
+          />
+        ))}
+      </View>
+      <RepeatEntrySheet key={schemeVersion} visible={repeatVisible} onClose={() => setRepeatVisible(false)} />
+    </>
   );
 }
 
@@ -95,15 +114,13 @@ export function HeroActionsSkeleton() {
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    row: { marginHorizontal: SCREEN.gutter, marginTop: 8, flexDirection: 'row', gap: 8 },
+    row: { marginHorizontal: SCREEN.gutter, marginTop: 12, flexDirection: 'row', gap: 8 },
     stacked: { flexDirection: 'column' },
-    wrap: {
-      minWidth: 0,
-      borderRadius: theme.radius.xl,
-      backgroundColor: theme.colors.home.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-    },
+    // Three filled pills: the coral of the logo for spending, a green wash for income, the sky for transfers.
+    wrap: { minWidth: 0, borderRadius: 25 },
+    fillExpense: { backgroundColor: theme.colors.coral },
+    fillIncome: { backgroundColor: theme.colors.incomeTint },
+    fillTransfer: { backgroundColor: homeInk.chip },
     equalWidth: { flex: 1 },
     chipCoral: { backgroundColor: theme.colors.coral },
     chipIncome: { backgroundColor: theme.colors.incomeTint },
@@ -115,7 +132,7 @@ const styles = themedStyles(() =>
       justifyContent: 'center',
       backgroundColor: theme.colors.home.control,
     },
-    pressed: { backgroundColor: theme.colors.home.pressed },
+    pressed: { opacity: theme.opacity.pressed },
     placeholderLabel: {
       width: 44,
       height: 10,
@@ -124,7 +141,7 @@ const styles = themedStyles(() =>
     },
     // One slim line, icon beside its name, so the three shortcuts take less of the first screen.
     action: {
-      minHeight: 48,
+      minHeight: 50,
       paddingHorizontal: 6,
       paddingVertical: 8,
       flexDirection: 'row',
@@ -135,8 +152,7 @@ const styles = themedStyles(() =>
     label: {
       fontFamily: theme.font.bodyMedium,
       flexShrink: 1,
-      fontSize: 12,
-      color: theme.colors.textPrimary,
+      fontSize: 14,
     },
   })
 );

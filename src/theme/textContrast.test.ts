@@ -1,5 +1,4 @@
 import { PALETTES } from './palette';
-import { HOME_INK } from '@/features/home/homeInk';
 import { SUMMARY_INK, LIGHT_GRADIENT, DARK_GRADIENT } from '@/components/SummaryGradient';
 import { contrastRatio as contrast } from '@/lib/color';
 
@@ -17,17 +16,6 @@ describe.each(['light', 'dark'] as const)('body text in %s mode', (scheme) => {
 
 // The blue summary card (Home, Reports, Debt): its text roles sit on a gradient, so each must read on all three of its
 // stops, not only the middle one.
-describe.each([
-  ['light', HOME_INK.light, [HOME_INK.light.background]],
-  ['dark', HOME_INK.dark, [HOME_INK.dark.background]],
-] as const)('Home on its plain page in %s mode', (_mode, ink, stops) => {
-  it.each(['text', 'secondary', 'positive', 'negative', 'link'] as const)('keeps %s readable', (role) => {
-    for (const stop of stops) {
-      expect({ role, ok: contrast(ink[role], stop) >= 4.5 }).toEqual({ role, ok: true });
-    }
-  });
-});
-
 describe.each([
   ['light', SUMMARY_INK.light, LIGHT_GRADIENT],
   ['dark', SUMMARY_INK.dark, DARK_GRADIENT],

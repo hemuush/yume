@@ -10,8 +10,7 @@ jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMoc
 jest.mock('./icons/TabIcons', () => ({
   HomeIcon: () => null,
   ActivityIcon: () => null,
-  PlanIcon: () => null,
-  ReportsIcon: () => null,
+  YouIcon: () => null,
 }));
 jest.mock('@/theme/AccentContext', () => ({ useAccent: () => ({ accent: '#8FCBFF' }) }));
 jest.mock('@/hooks/usePressScale', () => ({
@@ -79,32 +78,30 @@ it('includes input padding and borders when making room for large text', async (
 
 it('shows the active tab label at 200% and keeps every tab available', async () => {
   const navigate = jest.fn();
-  const routes = ['index', 'transactions', 'plan', 'reports'].map((name) => ({ key: name, name }));
+  const routes = ['index', 'transactions', 'you'].map((name) => ({ key: name, name }));
   const descriptors = Object.fromEntries(
     routes.map((route) => [
       route.key,
       {
         options: {
-          title: { index: 'Home', transactions: 'Activity', plan: 'Plan', reports: 'Reports' }[route.name],
+          title: { index: 'Home', transactions: 'Activity', you: 'You' }[route.name],
         },
       },
     ])
   );
   // Router owns the full navigation objects; this boundary fixture supplies only what the bar consumes.
   const props = {
-    state: { index: 3, routes },
+    state: { index: 2, routes },
     descriptors,
     emitter: { emit: () => ({ defaultPrevented: false }) },
     navigateToTab: navigate,
     insets: { top: 0, bottom: 0, left: 0, right: 0 },
-    onAdd: jest.fn(),
-    onAddLongPress: jest.fn(),
   } as unknown as ComponentProps<typeof PillTabBar>;
   await render(<PillTabBar {...props} />);
-  expect(screen.getByText('Reports')).toHaveProp('maxFontSizeMultiplier', 2);
+  expect(screen.getByText('You')).toHaveProp('maxFontSizeMultiplier', 2);
   await fireEvent.press(screen.getByRole('tab', { name: 'Activity' }));
   expect(navigate).toHaveBeenCalledWith('transactions');
-  expect(screen.getAllByRole('tab')).toHaveLength(4);
+  expect(screen.getAllByRole('tab')).toHaveLength(3);
 });
 
 it('updates wrapping when the OS text setting changes and releases its shared listener', async () => {

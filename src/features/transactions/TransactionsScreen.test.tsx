@@ -449,9 +449,9 @@ it('recovers from an empty filter result in one action without changing the peri
   expect(texts(tree)).toContain('This week');
 });
 
-it('opens the chart and totals in an Insights sheet from the Spent strip', async () => {
+it('opens the chart and totals in an Insights sheet from the Spent hero', async () => {
   const { ModalSheet } = require('@/components/ModalSheet');
-  const { ActivitySummaryStrip } = require('./ActivitySummaryStrip');
+  const { ActivityHero } = require('./ActivityHero');
   const dimensions = jest
     .spyOn(require('react-native'), 'useWindowDimensions')
     .mockReturnValue({ width: 390, height: 800, fontScale: 1, scale: 3 });
@@ -463,7 +463,7 @@ it('opens the chart and totals in an Insights sheet from the Spent strip', async
   expect(insights().props.visible).toBe(false);
   // Short and with nothing to type into, so it sits flush at the bottom instead of using the scrolling layout.
   expect(insights().props.scrollable).toBe(false);
-  act(() => tree.root.findByType(ActivitySummaryStrip).props.onPress());
+  act(() => tree.root.findByType(ActivityHero).props.onInsights());
   expect(insights().props.visible).toBe(true);
   act(() => insights().props.onClose());
   expect(insights().props.visible).toBe(false);
@@ -748,4 +748,54 @@ it('does not redraw the screen once its period has landed', async () => {
     await new Promise((resolve) => setTimeout(resolve, 600));
   });
   expect(commits).toBe(settled);
+});
+
+describe('Activity lists one day at a time', () => {
+  const setup = async () => {
+    mockComparison.fail = false;
+    const past = new Date(new Date().getFullYear(), new Date().getMonth() - 2, 1);
+    const ym = `${past.getFullYear()}-${String(past.getMonth() + 1).padStart(2, '0')}`;
+    mockParams = { month: ym };
+    mockLedger.categories = [
+      { id: 'food', name: 'Food', kind: 'expense', parentId: null, isSystem: false, isSensitive: false },
+    ] as Category[];
+    mockLedger.accounts = [{ id: 'bank', name: 'Bank', type: 'bank', currency: 'INR' }] as Account[];
+    const entry = (id: string, day: string, note: string) =>
+      ({
+        id,
+        type: 'expense',
+        accountId: 'bank',
+        toAccountId: null,
+        categoryId: 'food',
+        amountMinor: 10000,
+        date: `${ym}-${day}`,
+        note,
+      }) as Transaction;
+    mockLedger.transactions = [entry('a', '05', 'Early chai'), entry('b', '10', 'Late dinner')];
+    return { tree: await render(), ym };
+  };
+  const dayButton = (tree: ReactTestRenderer, day: number) =>
+    tree.root.find(
+      (n) =>
+        n.props.accessibilityRole === 'button' &&
+        typeof n.props.onPress === 'function' &&
+        new RegExp(`^\\w+ ${day} \\w+, `).test(String(n.props.accessibilityLabel ?? ''))
+    );
+
+  it('starts on the latest day with spending, lists only it, and picks another from the calendar', async () => {
+    const { tree } = await setup();
+    expect(texts(tree).join(' ')).toContain('Late dinner');
+    expect(texts(tree).join(' ')).not.toContain('Early chai');
+    await act(async () => dayButton(tree, 5).props.onPress());
+    expect(texts(tree).join(' ')).toContain('Early chai');
+    expect(texts(tree).join(' ')).not.toContain('Late dinner');
+  });
+
+  it('shows the whole period from the day bar', async () => {
+    const { tree } = await setup();
+    const showAll = tree.root.find((n) => /^Show all of /.test(String(n.props.accessibilityLabel ?? '')));
+    await act(async () => showAll.props.onPress());
+    expect(texts(tree).join(' ')).toContain('Late dinner');
+    expect(texts(tree).join(' ')).toContain('Early chai');
+  });
 });

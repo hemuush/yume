@@ -1,29 +1,41 @@
 import { getScheme } from '@/theme/scheme';
 import { themedValue } from '@/theme/themedStyles';
 
-// Home's text roles on the plain page: ink and grey, one blue for links, a green and a red for status. Same shape
-// as the sky's summaryInk (which Activity, Reports and onboarding still use), so the month card can swap one for the other.
+// The month card's colours, taken from the logo: its sky blue for the ticks and links, its coral dot for today. Same
+// shape as the sky's summaryInk (which Activity, Reports and onboarding still use) so the card can swap one for the other.
 const LIGHT = {
-  background: '#F1F4FB',
-  text: '#0F1626',
-  secondary: '#4F5A78',
+  background: '#EDF3FD',
+  panelTop: '#DDEBFF',
+  panelBottom: '#F3F8FF',
+  disc: '#FFFFFFB3',
+  text: '#0A1430',
+  secondary: '#4A5778',
   positive: '#17704A',
   negative: '#B3261E',
-  link: '#2D5DB0',
-  divider: '#0F16261F',
-  faint: '#0F162666',
-  chip: '#E3EAF8',
+  link: '#2A5FC4',
+  divider: '#0A143014',
+  faint: '#0A143066',
+  chip: '#E3EDFE',
+  tick: '#1F4FA8',
+  rest: '#BFD6F7',
+  today: '#FC7B5E',
 };
 const DARK = {
-  background: '#0A0E17',
-  text: '#E9EDF5',
-  secondary: '#9AA5C0',
+  background: '#0A1020',
+  panelTop: '#16284A',
+  panelBottom: '#0F1A30',
+  disc: '#0A102099',
+  text: '#F1F4FA',
+  secondary: '#B4BED4',
   positive: '#6FD6A5',
   negative: '#FF9F96',
   link: '#8FB8FF',
   divider: '#FFFFFF17',
-  faint: '#E9EDF566',
-  chip: '#18233B',
+  faint: '#F1F4FA66',
+  chip: '#1A2A4A',
+  tick: '#9EC5FC',
+  rest: '#2B4470',
+  today: '#FC7B5E',
 };
 /** Both modes' roles, for the contrast test. */
 export const HOME_INK = { light: LIGHT, dark: DARK } as const;

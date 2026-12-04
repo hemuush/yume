@@ -2,10 +2,7 @@ import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from
 import { StyleSheet, View } from 'react-native';
 import { Tabs, router, usePathname } from 'expo-router';
 import { theme } from '@/constants/theme';
-import { haptics } from '@/lib/haptics';
-import { RepeatEntrySheet } from '@/features/home/RepeatEntrySheet';
 import { PillTabBar } from '@/components/PillTabBar';
-import { openAdd } from '@/lib/openAdd';
 import { HomeStartupContext } from '@/lib/HomeStartupContext';
 import { runWhenIdle } from '@/lib/runWhenIdle';
 import { SchemeBoundary, useSchemeVersion } from '@/theme/SchemeBoundary';
@@ -14,18 +11,19 @@ import { DURATIONS } from '@/lib/motionTimings';
 import { SolidFade } from '@/components/SolidFade';
 
 /** The tabs built in the background once Home has settled, so the first tap on each is instant. */
-const PRELOADED_TABS = ['/transactions', '/plan', '/reports'] as const;
+const PRELOADED_TABS = ['/transactions', '/you', '/plan', '/reports'] as const;
 
 const TAB_PATHS = {
   '/': 'index',
   '/transactions': 'transactions',
+  '/you': 'you',
   '/plan': 'plan',
   '/reports': 'reports',
 } as const;
 
 export default function TabsLayout() {
-  const [repeatSheetVisible, setRepeatSheetVisible] = useState(false);
-  const schemeVersion = useSchemeVersion();
+  // Draws the tabs again when the colour mode changes (their scene colour is read here).
+  useSchemeVersion();
   const reduceMotion = useReduceMotion();
   const sceneColor = theme.colors.background;
   const pathname = usePathname();
@@ -89,42 +87,24 @@ export default function TabsLayout() {
   }, [initialTabReady]);
 
   return (
-    <>
-      <Tabs
-        // Each tab is drawn again when the colour mode changes; the bar above does so itself.
-        screenLayout={screenLayout}
-        // Plain views, not native screens: Android's native screen container cross-faded tabs (~100 ms) even with
-        // animation 'none', showing both screens and every card's shadow through them (seen frame by frame).
-        detachInactiveScreens={false}
-        // The floating pill (PillTabBar): four tabs in a frosted pill and a round Add beside it.
-        tabBar={(props) => (
-          <PillTabBar
-            {...props}
-            // Never navigate to the "add" route itself (it only holds a slot); Add is pushed onto the Stack.
-            onAdd={() => {
-              haptics.tap();
-              void openAdd();
-            }}
-            // Long-press: the "Log again" sheet, the user's most repeated entries saved for today in one tap.
-            onAddLongPress={() => setRepeatSheetVisible(true)}
-          />
-        )}
-        screenOptions={screenOptions}
-      >
-        <Tabs.Screen name="index" options={{ title: 'Home' }} />
-        <Tabs.Screen name="transactions" options={{ title: 'Activity' }} />
-        {/* Kept as a route so old links to /add still resolve; the bar draws Add as its own button. */}
-        <Tabs.Screen name="add" options={{ title: 'Add' }} />
-        {/* Plan replaced a Borrowed & Lent tab — Loans and Friends & Family
-          are tiles on Plan beside budgets, goals and recurring. */}
-        <Tabs.Screen name="plan" options={{ title: 'Plan' }} />
-        <Tabs.Screen name="reports" options={{ title: 'Reports' }} />
-      </Tabs>
-      <RepeatEntrySheet
-        key={schemeVersion}
-        visible={repeatSheetVisible}
-        onClose={() => setRepeatSheetVisible(false)}
-      />
-    </>
+    <Tabs
+      // Each tab is drawn again when the colour mode changes; the bar above does so itself.
+      screenLayout={screenLayout}
+      // Plain views, not native screens: Android's native screen container cross-faded tabs (~100 ms) even with
+      // animation 'none', showing both screens and every card's shadow through them (seen frame by frame).
+      detachInactiveScreens={false}
+      // The floating pill (PillTabBar): Home, Activity and You in a frosted pill.
+      tabBar={(props) => <PillTabBar {...props} />}
+      screenOptions={screenOptions}
+    >
+      <Tabs.Screen name="index" options={{ title: 'Home' }} />
+      <Tabs.Screen name="transactions" options={{ title: 'Activity' }} />
+      <Tabs.Screen name="you" options={{ title: 'You' }} />
+      {/* Add, Plan and Reports are routes the bar draws no tab for (PillTabBar shows only Home, Activity and You). */}
+      <Tabs.Screen name="add" options={{ title: 'Add' }} />
+      {/* Plan and Reports are reached from You: still routes (with their own tabs scenes), not tabs of their own. */}
+      <Tabs.Screen name="plan" options={{ title: 'Plan' }} />
+      <Tabs.Screen name="reports" options={{ title: 'Reports' }} />
+    </Tabs>
   );
 }
