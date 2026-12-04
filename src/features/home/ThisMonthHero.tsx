@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
-import { homeInk as summaryInk } from './homeInk';
+import { SummaryGradient, summaryInk } from '@/components/SummaryGradient';
 import { SolidFade } from '@/components/SolidFade';
 import ReanimatedAnimated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { theme } from '@/constants/theme';
@@ -107,6 +107,11 @@ export function ThisMonthHero({
     turn.set(withTiming(showWorking ? 180 : 0, timing(MOTION.quick)));
   }, [showWorking, turn]);
   const chevronStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.get()}deg` }] }));
+  // The sky runs edge to edge across the top of the card, behind the label row and the figure, and stops where the
+  // legend starts: one surface instead of a sky box inside a white card. Its height follows the figure's layout.
+  const [skyTop, setSkyTop] = useState(0);
+  const [figureBottom, setFigureBottom] = useState(0);
+  const skyHeight = skyTop + figureBottom;
   // The active view inside the unified card: This Month overview vs This Week rhythm.
   const [showSpending, setShowSpending] = useState(false);
   // Switching views fades the new one in; nothing plays before the first switch (the page’s own fade covers the card).
@@ -245,6 +250,11 @@ export function ThisMonthHero({
   return (
     <ReanimatedAnimated.View layout={ROW_LAYOUT}>
       <ReanimatedAnimated.View style={styles.card} layout={ROW_LAYOUT}>
+        {!showingWeek && skyHeight > 0 && (
+          <View pointerEvents="none" style={[styles.sky, { height: skyHeight }]}>
+            <SummaryGradient />
+          </View>
+        )}
         <View style={styles.bar}>
           <Text
             style={[styles.headLabel, !showingWeek && styles.headLabelSky]}
@@ -256,14 +266,17 @@ export function ThisMonthHero({
           {renderPeriod ? renderPeriod(displayed.periodKey, !showingWeek) : period}
         </View>
 
-        <View>
+        <View onLayout={(e) => setSkyTop(e.nativeEvent.layout.y)}>
           <View
             style={showingWeek && styles.hidden}
             accessibilityElementsHidden={showingWeek}
             importantForAccessibility={showingWeek ? 'no-hide-descendants' : 'auto'}
           >
             <ReanimatedAnimated.View style={[styles.body, slideStyle]} {...panHandlers}>
-              <View style={styles.figure}>
+              <View
+                style={styles.figure}
+                onLayout={(e) => setFigureBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
+              >
                 {savedExpenseIds && <JustAddedGlow ids={savedExpenseIds} surface="homeBalance" />}
                 <View style={[styles.figureTop, stacked && styles.figureTopStacked]}>
                   <Pressable
@@ -460,7 +473,7 @@ export function ThisMonthHero({
           <SolidFade
             key={showingWeek ? 'week' : 'overview'}
             play={switched}
-            coverColor={summaryInk.background}
+            coverColor={showingWeek ? theme.colors.home.surface : summaryInk.background}
             pointerEvents="none"
             style={StyleSheet.absoluteFill}
           />

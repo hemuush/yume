@@ -1,7 +1,7 @@
 import { StyleSheet, Text } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { AllowanceTile } from './AllowanceTile';
-import { HOME_INK as SUMMARY_INK } from './homeInk';
+import { SUMMARY_INK } from '@/components/SummaryGradient';
 
 const render = (el: React.ReactElement) => {
   let r!: ReactTestRenderer;

@@ -1,19 +1,23 @@
 import { StyleSheet } from 'react-native';
-import { homeInk as summaryInk } from './homeInk';
+import { summaryInk } from '@/components/SummaryGradient';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 
 export const styles = themedStyles(() =>
   StyleSheet.create({
-    // Flat on the page: no card edge or fill, text on the same 24 dp margin as the rows below.
     card: {
-      marginHorizontal: 8,
-      backgroundColor: 'transparent',
+      marginHorizontal: 16,
+      backgroundColor: theme.colors.home.surface,
+      borderRadius: theme.radius.xl2,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.home.edge,
       overflow: 'hidden',
       paddingHorizontal: 16,
       paddingTop: 8,
       paddingBottom: 0,
     },
+    // The sky band across the top of the card (see ThisMonthHero): behind the label row and the figure.
+    sky: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: summaryInk.background },
     footer: {
       flexDirection: 'row',
       flexWrap: 'wrap',
