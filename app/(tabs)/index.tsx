@@ -418,6 +418,7 @@ export default function DashboardScreen() {
                 todaySpentMinor={isThisMonth ? todayEverydayMinor : null}
                 pace={pace}
                 billDays={billDays}
+                billsDue={upcoming.items.filter((i) => i.payable || i.urgent).length}
                 savedExpenseIds={isThisMonth ? savedExpenseIds : undefined}
               />
             </SolidFade>

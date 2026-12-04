@@ -6,6 +6,7 @@ import { theme } from '@/constants/theme';
 import { usePressScale } from '@/hooks/usePressScale';
 import { haptics } from '@/lib/haptics';
 import { themedStyles } from '@/theme/themedStyles';
+import { homeInk } from './homeInk';
 import { SCREEN } from '@/components/screenStyles';
 import { useStacked } from '@/hooks/useStacked';
 
@@ -24,6 +25,8 @@ const ACTIONS: {
  */
 function Action({ type, label, icon, stacked }: (typeof ACTIONS)[number] & { stacked: boolean }) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.96);
+  const tone =
+    type === 'expense' ? theme.colors.onCoral : type === 'income' ? theme.colors.incomeText : homeInk.link;
   return (
     <Pressable
       onPress={() => {
@@ -32,31 +35,18 @@ function Action({ type, label, icon, stacked }: (typeof ACTIONS)[number] & { sta
       }}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
-      style={({ pressed }) => [styles.wrap, !stacked && styles.equalWidth, pressed && styles.pressed]}
+      style={({ pressed }) => [
+        styles.wrap,
+        type === 'expense' ? styles.fillExpense : type === 'income' ? styles.fillIncome : styles.fillTransfer,
+        !stacked && styles.equalWidth,
+        pressed && styles.pressed,
+      ]}
       accessibilityRole="button"
       accessibilityLabel={type === 'expense' ? 'Add expense' : `Add ${label.toLowerCase()}`}
     >
       <Animated.View style={[styles.action, animatedStyle]}>
-        <View
-          style={[
-            styles.chip,
-            type === 'expense' && styles.chipCoral,
-            type === 'income' && styles.chipIncome,
-          ]}
-        >
-          <Feather
-            name={icon}
-            size={16}
-            color={
-              type === 'expense'
-                ? theme.colors.onCoral
-                : type === 'income'
-                  ? theme.colors.incomeText
-                  : theme.colors.link
-            }
-          />
-        </View>
-        <Text style={styles.label}>{label}</Text>
+        <Feather name={icon} size={18} color={tone} />
+        <Text style={[styles.label, { color: tone }]}>{label}</Text>
       </Animated.View>
     </Pressable>
   );
@@ -95,15 +85,13 @@ export function HeroActionsSkeleton() {
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    row: { marginHorizontal: SCREEN.gutter, marginTop: 8, flexDirection: 'row', gap: 8 },
+    row: { marginHorizontal: SCREEN.gutter, marginTop: 12, flexDirection: 'row', gap: 8 },
     stacked: { flexDirection: 'column' },
-    wrap: {
-      minWidth: 0,
-      borderRadius: theme.radius.xl,
-      backgroundColor: theme.colors.home.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-    },
+    // Three filled pills: the coral of the logo for spending, a green wash for income, the sky for transfers.
+    wrap: { minWidth: 0, borderRadius: 25 },
+    fillExpense: { backgroundColor: theme.colors.coral },
+    fillIncome: { backgroundColor: theme.colors.incomeTint },
+    fillTransfer: { backgroundColor: homeInk.chip },
     equalWidth: { flex: 1 },
     chipCoral: { backgroundColor: theme.colors.coral },
     chipIncome: { backgroundColor: theme.colors.incomeTint },
@@ -115,7 +103,7 @@ const styles = themedStyles(() =>
       justifyContent: 'center',
       backgroundColor: theme.colors.home.control,
     },
-    pressed: { backgroundColor: theme.colors.home.pressed },
+    pressed: { opacity: 0.85 },
     placeholderLabel: {
       width: 44,
       height: 10,
@@ -124,7 +112,7 @@ const styles = themedStyles(() =>
     },
     // One slim line, icon beside its name, so the three shortcuts take less of the first screen.
     action: {
-      minHeight: 48,
+      minHeight: 50,
       paddingHorizontal: 6,
       paddingVertical: 8,
       flexDirection: 'row',
@@ -135,8 +123,7 @@ const styles = themedStyles(() =>
     label: {
       fontFamily: theme.font.bodyMedium,
       flexShrink: 1,
-      fontSize: 12,
-      color: theme.colors.textPrimary,
+      fontSize: 14,
     },
   })
 );

@@ -1,6 +1,6 @@
 import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
-import { summaryInk } from '@/components/SummaryGradient';
+import { homeInk as summaryInk } from './homeInk';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
 import { themedStyles } from '@/theme/themedStyles';
@@ -94,13 +94,13 @@ const styles = themedStyles(() =>
       columnGap: 8,
       rowGap: 2,
     },
-    todayOver: { fontFamily: theme.font.bodyBold, color: summaryInk.negative },
+    todayOver: { fontFamily: theme.font.bodyMedium, color: summaryInk.negative },
     track: {
       flexDirection: 'row',
       height: 4,
       borderRadius: 2,
       overflow: 'hidden',
-      backgroundColor: 'rgba(255,255,255,0.55)',
+      backgroundColor: summaryInk.rest,
     },
     fill: { borderRadius: 2, backgroundColor: summaryInk.text },
     fillOver: { backgroundColor: summaryInk.negative },
@@ -114,14 +114,14 @@ const styles = themedStyles(() =>
     },
     // Beside today's status the daily figure keeps the caption's size but leads it: it is the number to act on.
     perDayInline: {
-      fontFamily: theme.font.bodyBold,
+      fontFamily: theme.font.bodyMedium,
       color: summaryInk.text,
       fontVariant: ['tabular-nums'],
     },
     // The figure to act on each day: second only to the headline, not the same small size as its caption.
     perDay: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 16,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
       color: summaryInk.text,
       fontVariant: ['tabular-nums'],
     },

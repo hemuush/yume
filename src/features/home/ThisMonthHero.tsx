@@ -25,6 +25,7 @@ import { useHeroTurn, type HeroContent } from './useHeroTurn';
 import { WorkingRow } from './WorkingRow';
 import { SpendBars } from './SpendBars';
 import { HeroActions } from './HeroActions';
+import { QuickIcons } from './QuickIcons';
 import { weekBars, monthBars } from './spendBarData';
 import { withPressed } from '@/lib/pressed';
 
@@ -58,11 +59,14 @@ export function ThisMonthHero({
   onSeeInsights,
   savedExpenseIds,
   billDays = [],
+  billsDue = 0,
 }: Omit<HeroContent, 'dueMinor' | 'carryMinor'> & {
   onSeeInsights?: (periodKey: string) => void;
   savedExpenseIds?: string[];
   /** Day numbers of this month with a bill due, drawn as rings on the dial. */
   billDays?: number[];
+  /** How many bills are due in Upcoming's window: the count on the Bills shortcut. */
+  billsDue?: number;
   dueMinor?: number | null;
   carryMinor?: number;
   periodKey: string;
@@ -511,6 +515,7 @@ export function ThisMonthHero({
         </View>
       </ReanimatedAnimated.View>
       <HeroActions />
+      <QuickIcons badges={{ bills: billsDue }} />
     </ReanimatedAnimated.View>
   );
 }
