@@ -5,6 +5,9 @@ import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
 import { themedStyles } from '@/theme/themedStyles';
 
+/** How far past its share today must be before it is shown in the warning colour. */
+const OVER_ALARM_SHARE = 0.1;
+
 /**
  * What can be spent a day from here on, under the main figure. It is an estimate,
  * separate from the user's daily spending goal. Current month only.
@@ -32,6 +35,9 @@ export function AllowanceTile({
   const share = budget > 0 ? Math.min(1, spentToday / budget) : spentToday > 0 ? 1 : 0;
   const remainingToday = budget - spentToday;
   const over = remainingToday < 0;
+  // A few rupees past the day's share is still "over pace" in words, but it is not an alarm: red and a red bar are for a
+  // day that is meaningfully over (more than a tenth of its share), so ₹9 over a ₹4,111 day does not shout.
+  const alarm = over && -remainingToday > budget * OVER_ALARM_SHARE;
   const todayStatus = over
     ? `${formatMoney(-remainingToday)} over pace`
     : `${formatMoney(remainingToday)} left today`;
@@ -49,18 +55,22 @@ export function AllowanceTile({
       {showToday && (
         <View style={styles.today}>
           <View style={styles.todayRow}>
-            <Text style={[styles.perDay, over && styles.todayOver]}>{todayStatus}</Text>
+            <Text style={[styles.perDay, alarm && styles.todayOver]}>{todayStatus}</Text>
             <Text style={styles.todayText}>{formatMoney(spentToday)} spent</Text>
           </View>
           <View style={styles.track}>
-            {share > 0 && <View style={[styles.fill, over && styles.fillOver, { flex: share }]} />}
+            {share > 0 && <View style={[styles.fill, alarm && styles.fillOver, { flex: share }]} />}
             <View style={{ flex: 1 - share }} />
           </View>
         </View>
       )}
       {perDayMinor != null && (
         <Text style={styles.text}>
-          About <Text style={!showToday && styles.perDay}>{formatMoney(perDayMinor)} a day</Text> for {days}
+          About{' '}
+          <Text style={showToday ? styles.perDayInline : styles.perDay}>
+            {formatMoney(perDayMinor)} a day
+          </Text>{' '}
+          for {days}
         </Text>
       )}
     </View>
@@ -101,6 +111,12 @@ const styles = themedStyles(() =>
       fontSize: 13,
       lineHeight: 18,
       color: summaryInk.secondary,
+    },
+    // Beside today's status the daily figure keeps the caption's size but leads it: it is the number to act on.
+    perDayInline: {
+      fontFamily: theme.font.bodyBold,
+      color: summaryInk.text,
+      fontVariant: ['tabular-nums'],
     },
     // The figure to act on each day: second only to the headline, not the same small size as its caption.
     perDay: {
