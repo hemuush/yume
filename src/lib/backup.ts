@@ -323,6 +323,14 @@ export async function restoreFromSnapshotOn(
       throw new Error('This backup contains an over-received refund. Nothing was changed.');
     receivedByExpectation.set(receipt.expectation_id, received);
   }
+  // The schema doesn't bound a rule's interval; the app's forms need 1 or more. A 0 would repeat one date.
+  for (const rule of snapshot.tables.recurring_rules ?? []) {
+    if (
+      rule.interval_count !== undefined &&
+      (!Number.isSafeInteger(rule.interval_count) || Number(rule.interval_count) < 1)
+    )
+      throw new Error('This backup contains an invalid recurring entry. Nothing was changed.');
+  }
   const rulesById = new Map((snapshot.tables.recurring_rules ?? []).map((row) => [row.id, row]));
   const goalsById = new Map((snapshot.tables.savings_goals ?? []).map((row) => [row.id, row]));
   for (const activity of snapshot.tables.goal_activity ?? []) {

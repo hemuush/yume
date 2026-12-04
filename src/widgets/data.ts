@@ -11,7 +11,7 @@ import { getNextDueInstallment } from '@/db/loans';
 import { listRecurringRules } from '@/db/recurring';
 import { getDefaultCurrency, getHideSensitiveAmounts } from '@/db/settings';
 import { recurringRulesInCurrency } from '@/lib/recurringScope';
-import { formatMaskableMoney, formatMoney } from '@/lib/money';
+import { formatMaskableMoney, formatMoneyDisplay } from '@/lib/money';
 import { BRAND } from '@/theme/brand';
 import { CURRENT_PERIOD, periodRange, previousPeriodRange } from '@/lib/period';
 import { roundedMinor } from '@/lib/round';
@@ -320,13 +320,16 @@ export async function getAccountsWidgetData(): Promise<AccountsWidgetData> {
     hue: accountWidgetHue(a.type, theme.primary, theme.secondary),
     // Same rule as Home's account cards: the account's own currency, and a
     // savings balance masked when "hide savings & investment amounts" is on.
-    balanceText: formatMaskableMoney(a.currentBalanceMinor, { currency: a.currency, masked: hidden(a) }),
+    balanceText: formatMaskableMoney(a.currentBalanceMinor, {
+      currency: a.currency,
+      masked: hidden(a),
+    }).replace(/^-/, '−'),
     negative: !hidden(a) && a.currentBalanceMinor < 0,
   }));
   const currencies = new Set(accounts.map((a) => a.currency));
   const totalText =
     accounts.length > 1 && currencies.size === 1 && !accounts.some(hidden)
-      ? formatMoney(
+      ? formatMoneyDisplay(
           accounts.reduce((sum, a) => sum + a.currentBalanceMinor, 0),
           accounts[0].currency
         )

@@ -3,7 +3,7 @@ import { Text } from '@/components/Text';
 import { Amount } from '@/components/Amount';
 import { CountUpAmount } from '@/components/CountUpAmount';
 import { theme } from '@/constants/theme';
-import { formatMoney } from '@/lib/money';
+import { formatMoneyDisplay } from '@/lib/money';
 import { roundedMinor } from '@/lib/round';
 import { SummaryGradient, summaryInk } from '@/components/SummaryGradient';
 import type { BudgetCover } from './reportsInsights';
@@ -11,7 +11,7 @@ import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
 
 // The true minus sign on screen, as Home and Activity show it.
-const money = (minor: number) => formatMoney(roundedMinor(minor)).replace(/^-/, '−');
+const money = (minor: number) => formatMoneyDisplay(roundedMinor(minor));
 
 /** Under this share of the budget the bar is calm; from here to the limit it warns; past it, it turns red. */
 const NEAR_BUDGET = 0.85;

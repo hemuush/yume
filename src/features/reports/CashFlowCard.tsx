@@ -4,7 +4,7 @@ import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import type { CashFlowPoint } from '@/db/reports';
-import { formatMoney } from '@/lib/money';
+import { formatMoney, formatMoneyDisplay } from '@/lib/money';
 import { roundedMinor } from '@/lib/round';
 import { haptics } from '@/lib/haptics';
 import { CountUpAmount } from '@/components/CountUpAmount';
@@ -172,7 +172,7 @@ export function CashFlowCard({
             <View key={item.label} style={styles.stripCell}>
               <Text style={styles.stripLabel}>{item.label}</Text>
               <Text style={styles.stripValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-                {formatMoney(roundedMinor(item.value)).replace(/^-/, '−')}
+                {formatMoneyDisplay(roundedMinor(item.value))}
               </Text>
             </View>
           ))}

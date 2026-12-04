@@ -1,6 +1,7 @@
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { AllowanceTile } from './AllowanceTile';
+import { SUMMARY_INK } from '@/components/SummaryGradient';
 
 const render = (el: React.ReactElement) => {
   let r!: ReactTestRenderer;
@@ -67,5 +68,24 @@ describe('the daily figure under the headline', () => {
     expect(words(r)).toContain('₹450 left today');
     expect(label(r)).toContain('₹450 left today');
     act(() => r.unmount());
+  });
+
+  it('keeps the warning colour for a day that is meaningfully over, not for a few rupees past its share', () => {
+    const colorOf = (r: ReactTestRenderer, text: string) =>
+      StyleSheet.flatten(
+        r.root.findAllByType(Text).find((t) => [t.props.children].flat(Infinity).join('') === text)!.props
+          .style
+      ).color;
+    // ₹9 over a ₹4,111 day: still said as over pace, but in the normal colour.
+    const slight = render(
+      <AllowanceTile perDayMinor={411100} daysLeft={27} todaySpentMinor={412000} todayBudgetMinor={411100} />
+    );
+    expect(words(slight)).toContain('₹9 over pace');
+    expect(colorOf(slight, '₹9 over pace')).not.toBe(SUMMARY_INK.light.negative);
+    // ₹127 over a ₹116 day: well past its share, so the warning colour.
+    const heavy = render(<AllowanceTile perDayMinor={11600} daysLeft={8} todaySpentMinor={24300} />);
+    expect(colorOf(heavy, '₹127 over pace')).toBe(SUMMARY_INK.light.negative);
+    act(() => slight.unmount());
+    act(() => heavy.unmount());
   });
 });

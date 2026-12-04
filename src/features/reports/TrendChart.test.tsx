@@ -15,6 +15,7 @@ jest.mock('@/components/ModalSheet', () => ({ ModalSheet: () => null }));
 jest.mock('@/lib/money', () => ({
   ...jest.requireActual('@/lib/money'),
   formatMoney: (minor: number) => `₹${minor / 100}`,
+  formatMoneyDisplay: (minor: number) => `₹${minor / 100}`.replace(/^-/, '−'),
 }));
 
 import { TrendChart } from './TrendChart';

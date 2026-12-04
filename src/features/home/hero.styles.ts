@@ -64,12 +64,12 @@ export const styles = themedStyles(() =>
     // On the sky the label names the figure under it: quieter than the figure, in the sky's own ink.
     headLabelSky: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: summaryInk.secondary },
     headValue: {
-      fontFamily: theme.font.bodyBold,
-      // The one number Home is about: larger than everything else, in the space the tighter padding gave back.
-      fontSize: 32,
+      fontFamily: theme.font.bodyMedium,
+      // The one number Home is about: still the largest figure, but semibold and calm rather than heavy.
+      fontSize: 28,
       fontVariant: ['tabular-nums'],
-      lineHeight: 38,
-      letterSpacing: -1.2,
+      lineHeight: 34,
+      letterSpacing: -0.6,
       color: summaryInk.text,
     },
     headValueNeg: { color: summaryInk.negative },

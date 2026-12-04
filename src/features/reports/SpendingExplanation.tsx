@@ -4,7 +4,7 @@ import { theme } from '@/constants/theme';
 import { Text } from '@/components/Text';
 import { DateRange } from '@/types';
 import { getSpendingExplanation } from '@/db/spendingExplanation';
-import { formatMoney } from '@/lib/money';
+import { formatMoney, formatMoneyDisplay } from '@/lib/money';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { allocateRoundedMinor } from '@/lib/round';
 import { errorMessage } from '@/lib/errorMessage';
@@ -165,7 +165,7 @@ function EffectRow({ label, value, detail }: { label: string; value: number; det
       </View>
       <Text style={[styles.amount, value > 0 && styles.more, value < 0 && styles.less]}>
         {value > 0 ? '+' : ''}
-        {formatMoney(value).replace(/^-/, '−')}
+        {formatMoneyDisplay(value)}
       </Text>
     </View>
   );

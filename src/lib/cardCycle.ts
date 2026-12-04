@@ -1,4 +1,5 @@
 import { addDaysToIsoDate, parseLocalIsoDate, toLocalIsoDate } from './date';
+import { toMinor } from './money';
 
 /**
  * A credit card's billing cycle as pure date maths: statement day and bill due day are days of the month.
@@ -129,7 +130,8 @@ export function parseMinDue(
     minDueBp = Math.round(pct * 100);
   }
   if (f) {
-    const floor = Math.round(Number(f) * 100);
+    // toMinor is the one way a typed amount becomes money: it rounds like every other field and enforces the cap.
+    const floor = toMinor(Number(f));
     if (!Number.isFinite(floor) || floor < 0) return { error: 'Enter the least the minimum due can be' };
     minDueFloorMinor = floor;
   }

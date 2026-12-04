@@ -4,7 +4,7 @@ import { AmountField } from '@/components/AmountField';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { SummaryGradient, summaryInk } from '@/components/SummaryGradient';
 import { theme } from '@/constants/theme';
-import { formatMoney } from '@/lib/money';
+import { formatMoneyDisplay } from '@/lib/money';
 import { themedStyles } from '@/theme/themedStyles';
 import { ordinalDay } from './starterMonth';
 
@@ -19,7 +19,7 @@ const DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
 // A month is read as 30 days for the "about ₹X a day" line; Home works it out from the days actually left.
 const DAYS_IN_A_MONTH = 30;
 
-const money = (minor: number) => formatMoney(minor).replace(/^-/, '−');
+const money = formatMoneyDisplay;
 
 /**
  * Onboarding's last step: pay and rent as two cards (a big amount, then the day picked from a strip of days), and

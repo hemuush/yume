@@ -35,7 +35,8 @@ describe('getAccountsWidgetData', () => {
     const { accounts } = await getAccountsWidgetData();
     expect(accounts.map((a) => [a.name, a.balanceText])).toEqual([
       ['Everyday', formatMoney(1234500, 'INR')],
-      ['Rainy Day', formatMoney(-5000000, 'INR')],
+      // The true minus sign, as the in-app chip shows it.
+      ['Rainy Day', formatMoney(-5000000, 'INR').replace(/^-/, '−')],
       ['Travel USD', formatMoney(25000, 'USD')],
     ]);
     expect(accounts.find((a) => a.name === 'Rainy Day')?.negative).toBe(true);

@@ -354,7 +354,13 @@ async function runDueRecurringRulesOnce(referenceDate: string): Promise<number> 
       let iterations = 0;
       while (cursor <= referenceDate && iterations < 500) {
         const input = occurrence(cursor);
-        const next = advanceDate(row.scheduled_date ?? cursor, rule.frequency, rule.intervalCount, anchorDay);
+        // At least 1, as everywhere else a rule is stepped: an interval of 0 would repeat one date until the 500 cap.
+        const next = advanceDate(
+          row.scheduled_date ?? cursor,
+          rule.frequency,
+          Math.max(1, rule.intervalCount),
+          anchorDay
+        );
         const expired = !!rule.endDate && next > rule.endDate;
         let posted = false;
         await db.withTransactionAsync(async (tx) => {

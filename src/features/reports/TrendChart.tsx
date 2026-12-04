@@ -5,7 +5,7 @@ import Svg, { Circle, Line, Polygon, Polyline, Text as SvgText } from 'react-nat
 import { Text } from '@/components/Text';
 import { ModalSheet } from '@/components/ModalSheet';
 import type { NetWorthPoint, TrendPoint } from '@/db/reports';
-import { formatMoney } from '@/lib/money';
+import { formatMoney, formatMoneyDisplay } from '@/lib/money';
 import { roundedMinor } from '@/lib/round';
 import { hexToRgba } from '@/lib/color';
 import { theme } from '@/constants/theme';
@@ -139,7 +139,7 @@ export function TrendChart({
   const nwDelta = roundedMinor(nwLast - nwFirst);
   const pointRead = (() => {
     const p = points[selI];
-    const money = formatMoney(roundedMinor(p.value)).replace(/^-/, '−');
+    const money = formatMoneyDisplay(roundedMinor(p.value));
     if (showing === 'spend') {
       if (avg == null || avg <= 0) return `${p.label}: ${money}`;
       const pct = Math.round((Math.abs(p.value - avg) / avg) * 100);
