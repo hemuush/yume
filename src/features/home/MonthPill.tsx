@@ -3,7 +3,7 @@ import { Pressable, Animated, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
-import { summaryInk } from '@/components/SummaryGradient';
+import { homeInk as summaryInk } from './homeInk';
 import { usePressScale } from '@/hooks/usePressScale';
 import { PeriodPicker } from '@/components/PeriodPicker';
 import { PeriodCursor, periodLabel, periodRange, periodShortLabel } from '@/lib/period';
