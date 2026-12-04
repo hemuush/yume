@@ -645,7 +645,7 @@ describe('every screen on a phone full of awkward data', () => {
 });
 
 describe('Home, stepping between months on a lived-in phone', () => {
-  it('keeps archived foreign-account currency in history without restoring its active account card', async () => {
+  it('does not restore the active account card of an archived foreign account', async () => {
     const foreign = await createAccount({
       name: 'Archived USD history',
       type: 'bank',
@@ -663,8 +663,6 @@ describe('Home, stepping between months on a lived-in phone', () => {
     });
     await archiveAccount(foreign.id);
     const tree = await open(SCREENS[0][1]);
-    const { formatMoney } = require('@/lib/money');
-    expect(textOf(tree)).toContain(formatMoney(123400, 'USD'));
     const { HomeAccounts } = require('@/features/home/HomeAccounts');
     expect(
       tree.root.findByType(HomeAccounts).props.accounts.some((a: { id: string }) => a.id === foreign.id)
@@ -773,7 +771,7 @@ describe('Home, stepping between months on a lived-in phone', () => {
     expect(textOf(tree)).toContain(monthName(-1));
     act(() => tree.unmount());
   });
-  it('keeps Accounts before Upcoming and opens recent entries over Home', async () => {
+  it('keeps Accounts before Upcoming, with no Recent list on Home', async () => {
     const tree = await open(SCREENS[0][1]);
     const { Section } = require('@/components/Section');
     const titles = tree.root.findAllByType(Section).map((n) => n.props.title);
@@ -782,13 +780,7 @@ describe('Home, stepping between months on a lived-in phone', () => {
     expect(titles).not.toContain('Spending');
     expect(tree.root.findAllByProps({ testID: 'home-swipe-pages' })).toHaveLength(0);
     const { RecentTransactionRow } = require('@/features/home/RecentTransactionRow');
-    const row = tree.root.findAllByType(RecentTransactionRow)[0];
-    expect(row).toBeDefined();
-    await act(async () => row.props.onPress());
-    const { TransactionDetailModal } = require('@/features/transactions/TransactionDetailModal');
-    expect(tree.root.findByType(TransactionDetailModal).props.tx.id).toBe(row.props.tx.id);
-    act(() => tree.root.findByType(TransactionDetailModal).props.onClose());
-    expect(tree.root.findAllByType(TransactionDetailModal)).toHaveLength(0);
+    expect(tree.root.findAllByType(RecentTransactionRow)).toHaveLength(0);
     act(() => tree.unmount());
   });
 
@@ -810,26 +802,15 @@ describe('Home, stepping between months on a lived-in phone', () => {
       .findByType(HeroActions)
       .findAll((n) => n.props.accessibilityLabel === 'Add expense' && n.props.onPress)[0];
     expect(action).toBeDefined();
-    act(() => action.props.onPress());
+    // Add opens the form or the chat, as the person chose: it reads that setting first.
+    await act(async () => action.props.onPress());
+    await settle();
     expect(push).toHaveBeenLastCalledWith('/add-transaction?type=expense');
     act(() => tree.unmount());
   });
 });
 
-describe('Home’s Recent activity and header, on a lived-in phone', () => {
-  const { periodLabel } = require('@/lib/period');
-  const step = async (tree: ReactTestRenderer, dir: 'decrement' | 'increment') => {
-    await act(async () => {
-      tree.root
-        .find(
-          (n) =>
-            Array.isArray(n.props.accessibilityActions) &&
-            n.props.accessibilityActions.some((a: { name: string }) => a.name === 'decrement') &&
-            typeof n.props.onAccessibilityAction === 'function'
-        )
-        .props.onAccessibilityAction({ nativeEvent: { actionName: dir } });
-    });
-  };
+describe('Home’s header, on a lived-in phone', () => {
   beforeAll(async () => {
     await livedIn();
   });
@@ -839,39 +820,6 @@ describe('Home’s Recent activity and header, on a lived-in phone', () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
   });
   afterEach(() => jest.restoreAllMocks());
-
-  it('opens the current or past month Home is showing in Activity from View all', async () => {
-    const { router } = require('expo-router');
-    const push = jest.spyOn(router, 'push');
-    const tree = await open(SCREENS[0][1]);
-    const viewAll = () =>
-      tree.root.findAll(
-        (n) => n.props.accessibilityLabel === 'View all — Recent activity' && n.props.onPress
-      )[0];
-    act(() => viewAll().props.onPress());
-    expect(push).toHaveBeenLastCalledWith({
-      pathname: '/transactions',
-      params: { month: toLocalIsoDate(new Date()).slice(0, 7) },
-    });
-    await step(tree, 'decrement');
-    await settle();
-    act(() => viewAll().props.onPress());
-    const now = new Date();
-    const last = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const month = `${last.getFullYear()}-${String(last.getMonth() + 1).padStart(2, '0')}`;
-    expect(push).toHaveBeenLastCalledWith({ pathname: '/transactions', params: { month } });
-    act(() => tree.unmount());
-  });
-
-  it('names an empty past month instead of telling the reader to try another period', async () => {
-    const tree = await open(SCREENS[0][1]);
-    for (let i = 0; i < 8; i++) await step(tree, 'decrement');
-    await settle();
-    const shown = textOf(tree);
-    expect(shown).toContain(`Nothing logged in ${periodLabel({ granularity: 'month', offset: -8 })}`);
-    expect(shown).not.toContain('Try another period');
-    act(() => tree.unmount());
-  });
 
   it('brings the month card back into view when the month is changed from the shrunk header, not otherwise', async () => {
     const tree = await open(SCREENS[0][1]);

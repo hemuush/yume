@@ -1,7 +1,10 @@
 import { View, Pressable, StyleSheet, Animated } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
-import { pushOnce } from '@/lib/pushOnce';
+import { useState } from 'react';
+import { openAddOfType } from '@/lib/openAdd';
+import { RepeatEntrySheet } from './RepeatEntrySheet';
+import { useSchemeVersion } from '@/theme/SchemeBoundary';
 import { theme } from '@/constants/theme';
 import { usePressScale } from '@/hooks/usePressScale';
 import { haptics } from '@/lib/haptics';
@@ -23,7 +26,13 @@ const ACTIONS: {
 /**
  * Quick entry shortcuts. Each opens Add with its entry type selected.
  */
-function Action({ type, label, icon, stacked }: (typeof ACTIONS)[number] & { stacked: boolean }) {
+function Action({
+  type,
+  label,
+  icon,
+  stacked,
+  onLongPress,
+}: (typeof ACTIONS)[number] & { stacked: boolean; onLongPress?: () => void }) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.96);
   const tone =
     type === 'expense' ? theme.colors.onCoral : type === 'income' ? theme.colors.incomeText : homeInk.link;
@@ -31,8 +40,9 @@ function Action({ type, label, icon, stacked }: (typeof ACTIONS)[number] & { sta
     <Pressable
       onPress={() => {
         haptics.tap();
-        pushOnce(`/add-transaction?type=${type}`);
+        void openAddOfType(type);
       }}
+      onLongPress={onLongPress}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
       style={({ pressed }) => [
@@ -43,6 +53,7 @@ function Action({ type, label, icon, stacked }: (typeof ACTIONS)[number] & { sta
       ]}
       accessibilityRole="button"
       accessibilityLabel={type === 'expense' ? 'Add expense' : `Add ${label.toLowerCase()}`}
+      accessibilityHint={onLongPress ? 'Long-press to log a recent entry again' : undefined}
     >
       <Animated.View style={[styles.action, animatedStyle]}>
         <Feather name={icon} size={18} color={tone} />
@@ -54,12 +65,30 @@ function Action({ type, label, icon, stacked }: (typeof ACTIONS)[number] & { sta
 
 export function HeroActions() {
   const stacked = useStacked();
+  const schemeVersion = useSchemeVersion();
+  // Long-press Expense: the "Log again" sheet, the person's most repeated entries saved for today in one tap.
+  const [repeatVisible, setRepeatVisible] = useState(false);
   return (
-    <View style={[styles.row, stacked && styles.stacked]}>
-      {ACTIONS.map((a) => (
-        <Action key={a.type} {...a} stacked={stacked} />
-      ))}
-    </View>
+    <>
+      <View style={[styles.row, stacked && styles.stacked]}>
+        {ACTIONS.map((a) => (
+          <Action
+            key={a.type}
+            {...a}
+            stacked={stacked}
+            onLongPress={
+              a.type === 'expense'
+                ? () => {
+                    haptics.tap();
+                    setRepeatVisible(true);
+                  }
+                : undefined
+            }
+          />
+        ))}
+      </View>
+      <RepeatEntrySheet key={schemeVersion} visible={repeatVisible} onClose={() => setRepeatVisible(false)} />
+    </>
   );
 }
 

@@ -46,6 +46,8 @@ jest.mock('@/components/CountUpAmount', () => {
 });
 jest.mock('@/components/LimitMeter', () => ({ LimitMeter: () => null }));
 
+// The Log again sheet (long-press Expense) brings in the keyboard controller's native module, which tests do not link.
+jest.mock('./RepeatEntrySheet', () => ({ RepeatEntrySheet: () => null }));
 import { ThisMonthHero } from './ThisMonthHero';
 
 const texts = (r: ReactTestRenderer) =>

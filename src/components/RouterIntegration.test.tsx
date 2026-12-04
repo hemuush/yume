@@ -16,8 +16,7 @@ jest.mock('@expo/vector-icons/Feather', () => () => null);
 jest.mock('./icons/TabIcons', () => ({
   HomeIcon: () => null,
   ActivityIcon: () => null,
-  PlanIcon: () => null,
-  ReportsIcon: () => null,
+  YouIcon: () => null,
 }));
 
 // expo-router/testing-library registers an empty Reanimated module when Reanimated's own mock cannot load, and
@@ -37,12 +36,10 @@ describe('tab bar on the real router', () => {
   const tabs = {
     _layout: function Layout() {
       return (
-        <Tabs
-          tabBar={(props) => <PillTabBar {...props} onAdd={() => {}} onAddLongPress={() => {}} />}
-          screenOptions={{ headerShown: false }}
-        >
+        <Tabs tabBar={(props) => <PillTabBar {...props} />} screenOptions={{ headerShown: false }}>
           <Tabs.Screen name="index" options={{ title: 'Home' }} />
           <Tabs.Screen name="transactions" options={{ title: 'Activity' }} />
+          <Tabs.Screen name="you" options={{ title: 'You' }} />
           <Tabs.Screen name="add" options={{ title: 'Add' }} />
           <Tabs.Screen name="plan" options={{ title: 'Plan' }} />
           <Tabs.Screen name="reports" options={{ title: 'Reports' }} />
@@ -51,6 +48,7 @@ describe('tab bar on the real router', () => {
     },
     index: page('home'),
     transactions: page('activity'),
+    you: page('you'),
     add: page('add'),
     plan: page('plan'),
     reports: page('reports'),
@@ -60,13 +58,9 @@ describe('tab bar on the real router', () => {
     const view = await renderRouter(tabs, { initialUrl: '/' });
     expect(view.getPathname()).toBe('/');
     await act(async () => {
-      fireEvent.press(screen.getByLabelText('Plan'));
+      fireEvent.press(screen.getByLabelText('You'));
     });
-    expect(view.getPathname()).toBe('/plan');
-    await act(async () => {
-      fireEvent.press(screen.getByLabelText('Reports'));
-    });
-    expect(view.getPathname()).toBe('/reports');
+    expect(view.getPathname()).toBe('/you');
     await act(async () => {
       fireEvent.press(screen.getByLabelText('Activity'));
     });
@@ -74,11 +68,22 @@ describe('tab bar on the real router', () => {
   });
 
   it('keeps the current tab when its own tab is pressed again', async () => {
-    const view = await renderRouter(tabs, { initialUrl: '/plan' });
+    const view = await renderRouter(tabs, { initialUrl: '/you' });
     await act(async () => {
-      fireEvent.press(screen.getByLabelText('Plan'));
+      fireEvent.press(screen.getByLabelText('You'));
+    });
+    expect(view.getPathname()).toBe('/you');
+  });
+
+  it('has no tab for Plan or Reports, which open from You and keep it lit', async () => {
+    const view = await renderRouter(tabs, { initialUrl: '/' });
+    expect(screen.queryByLabelText('Plan')).toBeNull();
+    expect(screen.queryByLabelText('Reports')).toBeNull();
+    await act(async () => {
+      router.push('/plan');
     });
     expect(view.getPathname()).toBe('/plan');
+    expect(screen.getByLabelText('You').props.accessibilityState.selected).toBe(true);
   });
 });
 
