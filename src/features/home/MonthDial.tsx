@@ -1,4 +1,5 @@
 import { View, StyleSheet } from 'react-native';
+import { themedStyles } from '@/theme/themedStyles';
 import Svg, { Circle, Line } from 'react-native-svg';
 import { homeInk } from './homeInk';
 import { daysInMonthOf, dialTicks } from './dialTicks';
@@ -83,7 +84,9 @@ export function MonthDial({
   );
 }
 
-const styles = StyleSheet.create({
-  disc: { position: 'absolute', left: '19%', right: '19%', top: '19%', bottom: '19%', borderRadius: 999 },
-  center: { alignItems: 'center', justifyContent: 'center' },
-});
+const styles = themedStyles(() =>
+  StyleSheet.create({
+    disc: { position: 'absolute', left: '19%', right: '19%', top: '19%', bottom: '19%', borderRadius: 999 },
+    center: { alignItems: 'center', justifyContent: 'center' },
+  })
+);

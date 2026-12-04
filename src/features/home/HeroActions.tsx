@@ -132,7 +132,7 @@ const styles = themedStyles(() =>
       justifyContent: 'center',
       backgroundColor: theme.colors.home.control,
     },
-    pressed: { opacity: 0.85 },
+    pressed: { opacity: theme.opacity.pressed },
     placeholderLabel: {
       width: 44,
       height: 10,
