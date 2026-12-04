@@ -74,7 +74,7 @@ it('shows matching dates, explains the three effects and opens a contributing en
   expect(words(tree)).not.toContain('Comparison details');
   expect(words(tree)).toContain('Purchase frequency');
   expect(words(tree)).toContain('₹50');
-  expect(words(tree)).toContain('-₹10');
+  expect(words(tree)).toContain('−₹10');
   // More spending reads with a plus, less with a minus.
   expect(words(tree)).toContain('+₹50');
   expect(words(tree)).not.toContain('Dinner');

@@ -165,7 +165,7 @@ function EffectRow({ label, value, detail }: { label: string; value: number; det
       </View>
       <Text style={[styles.amount, value > 0 && styles.more, value < 0 && styles.less]}>
         {value > 0 ? '+' : ''}
-        {formatMoney(value)}
+        {formatMoney(value).replace(/^-/, '−')}
       </Text>
     </View>
   );

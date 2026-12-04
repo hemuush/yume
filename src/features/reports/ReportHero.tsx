@@ -10,7 +10,8 @@ import type { BudgetCover } from './reportsInsights';
 import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
 
-const money = (minor: number) => formatMoney(roundedMinor(minor));
+// The true minus sign on screen, as Home and Activity show it.
+const money = (minor: number) => formatMoney(roundedMinor(minor)).replace(/^-/, '−');
 
 /** Under this share of the budget the bar is calm; from here to the limit it warns; past it, it turns red. */
 const NEAR_BUDGET = 0.85;

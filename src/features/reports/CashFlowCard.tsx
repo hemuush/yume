@@ -172,7 +172,7 @@ export function CashFlowCard({
             <View key={item.label} style={styles.stripCell}>
               <Text style={styles.stripLabel}>{item.label}</Text>
               <Text style={styles.stripValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
-                {formatMoney(roundedMinor(item.value))}
+                {formatMoney(roundedMinor(item.value)).replace(/^-/, '−')}
               </Text>
             </View>
           ))}

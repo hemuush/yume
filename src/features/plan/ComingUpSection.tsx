@@ -138,7 +138,8 @@ export function ComingUpSection({
                     : tone
                       ? `${KIND_LABEL[item.kind]} · ${dueDateLabel(item.dueDate)}`
                       : KIND_LABEL[item.kind];
-                const money = `${incoming ? '+' : '-'}${formatMoney(item.amountMinor)}`;
+                // The true minus sign on screen, as Home's rows show it.
+                const money = `${incoming ? '+' : '−'}${formatMoney(item.amountMinor)}`;
                 return (
                   <Pressable
                     key={item.key}

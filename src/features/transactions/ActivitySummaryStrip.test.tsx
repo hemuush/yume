@@ -165,11 +165,13 @@ describe('a month’s weeks', () => {
     try {
       expect(labelsOf(r)).toEqual(['W1', 'W2', 'W3', 'W4', 'W5']);
       expect(letters(r).every((label) => label.props.numberOfLines === 1)).toBe(true);
-      const peak = r.root.findAllByType(Text).find((node) => {
+      // The label sits in a wrapper that borrows 20 either side of its narrow column, so the figure shows whole.
+      const peak = r.root.find((node) => {
         const style = StyleSheet.flatten(node.props.style);
         return style?.position === 'absolute' && style.bottom === 41;
       });
-      expect(peak).toBeDefined();
+      expect(StyleSheet.flatten(peak.props.style)).toMatchObject({ left: -20, right: -20 });
+      expect(peak.findAllByType(Text)).toHaveLength(1);
       expect(
         r.root.findAll((node) => StyleSheet.flatten(node.props.style)?.height === 58).length
       ).toBeGreaterThan(0);
