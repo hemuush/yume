@@ -7,6 +7,7 @@ import { getDefaultCurrency } from './settings';
 import { Account, InvestmentKind } from '@/types';
 import { toLocalIsoDate, addDaysToIsoDate } from '@/lib/date';
 import { isCycleDay } from '@/lib/cardCycle';
+import { MAX_AMOUNT_MINOR } from '@/lib/amountLimits';
 import { ledgerFlowSql, valuationAdjSql, latestValuedAtSql, latestValueSql } from './valuationSql';
 import { rebuildNotificationsAfterCommit } from './afterCommit';
 
@@ -189,10 +190,13 @@ function assertCycleDays(statementDay?: number | null, dueDay?: number | null): 
   }
 }
 
+/** A whole number of minor units within the app's amount cap: the same limit a backup restore applies to every amount. */
+const isAmount = (n: number) => Number.isSafeInteger(n) && Math.abs(n) <= MAX_AMOUNT_MINOR;
+
 function assertMinDue(bp: number | null | undefined, floor: number | null | undefined) {
   if (bp != null && (!Number.isSafeInteger(bp) || bp < 0 || bp > 10000))
     throw new Error('Minimum due must be between 0% and 100% of the statement');
-  if (floor != null && (!Number.isSafeInteger(floor) || floor < 0))
+  if (floor != null && (!isAmount(floor) || floor < 0))
     throw new Error('Minimum due floor must be a valid, non-negative whole number');
 }
 
@@ -234,12 +238,9 @@ export async function createAccount(input: {
   if (!input.name.trim()) {
     throw new Error('Account name is required');
   }
-  if (!Number.isSafeInteger(input.openingBalanceMinor ?? 0))
+  if (!isAmount(input.openingBalanceMinor ?? 0))
     throw new Error('Opening balance must be a valid whole number');
-  if (
-    input.creditLimitMinor != null &&
-    (!Number.isSafeInteger(input.creditLimitMinor) || input.creditLimitMinor < 0)
-  )
+  if (input.creditLimitMinor != null && (!isAmount(input.creditLimitMinor) || input.creditLimitMinor < 0))
     throw new Error('Credit limit must be a valid, non-negative whole number');
   assertCycleDays(input.statementDay, input.dueDay);
   assertMinDue(input.minDueBp, input.minDueFloorMinor);
@@ -318,16 +319,13 @@ export async function updateAccount(id: string, input: UpdateAccountInput): Prom
   if (!input.name.trim()) {
     throw new Error('Account name is required');
   }
-  if (!Number.isSafeInteger(input.openingBalanceMinor)) {
+  if (!isAmount(input.openingBalanceMinor)) {
     throw new Error('Opening balance must be a valid number');
   }
   assertCycleDays(input.statementDay, input.dueDay);
   assertMinDue(input.minDueBp, input.minDueFloorMinor);
   assertHolding(input.units, input.rateBp, input.maturityDate);
-  if (
-    input.creditLimitMinor != null &&
-    (!Number.isSafeInteger(input.creditLimitMinor) || input.creditLimitMinor < 0)
-  ) {
+  if (input.creditLimitMinor != null && (!isAmount(input.creditLimitMinor) || input.creditLimitMinor < 0)) {
     throw new Error('Credit limit must be a valid, non-negative number');
   }
   const db = await getDb();

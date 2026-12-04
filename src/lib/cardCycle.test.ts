@@ -10,6 +10,7 @@ import {
   cycleDates,
   isCycleDay,
   parseCycleDays,
+  parseMinDue,
 } from './cardCycle';
 
 describe('statement dates', () => {
@@ -126,5 +127,18 @@ describe('parseCycleDays', () => {
     expect(parseCycleDays('5', '32')).toHaveProperty('error');
     expect(parseCycleDays('5.5', '25')).toHaveProperty('error');
     expect(parseCycleDays('abc', '25')).toHaveProperty('error');
+  });
+});
+
+describe('parseMinDue', () => {
+  it('reads the share and the floor like every other typed amount, and refuses what is not one', () => {
+    expect(parseMinDue('5', '200')).toEqual({ minDueBp: 500, minDueFloorMinor: 20_000 });
+    // Rounds as toMinor does: 1.005 is 101 paise, not 100.
+    expect(parseMinDue('', '1.005')).toEqual({ minDueBp: null, minDueFloorMinor: 101 });
+    expect(parseMinDue('', '')).toEqual({ minDueBp: null, minDueFloorMinor: null });
+    // Above the amount cap a backup could not restore it, so it is refused here, not saved.
+    expect(parseMinDue('', '1000000000000')).toEqual({ error: 'Enter the least the minimum due can be' });
+    expect(parseMinDue('101', '')).toHaveProperty('error');
+    expect(parseMinDue('', '-5')).toHaveProperty('error');
   });
 });
