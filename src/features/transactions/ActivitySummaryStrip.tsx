@@ -135,15 +135,15 @@ export function ActivitySummaryStrip({
                       ]}
                     />
                     {i === peakIndex && !future && (
-                      <Text
+                      <View
                         style={[
-                          styles.peakLabel,
+                          styles.peakWrap,
                           { bottom: barHeight(bar, false, viewScope === 'month', peak) + 1 },
                         ]}
-                        numberOfLines={1}
+                        pointerEvents="none"
                       >
-                        {compactMoney(bar.totalMinor)}
-                      </Text>
+                        <Text style={styles.peakLabel}>{compactMoney(bar.totalMinor)}</Text>
+                      </View>
                     )}
                   </View>
                 );
@@ -255,12 +255,11 @@ const styles = themedStyles(() =>
     preview: { gap: 3 },
     bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: BAR_MAX + 18 },
     col: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
-    // The plot reserves space above its tallest bar for this label.
+    // The plot reserves space above its tallest bar for this label. A week's columns are about 10 wide, so the wrapper
+    // borrows 20 either side and centres the text in it: "₹33k" or "₹1.2L" shows whole, and the last column's overhang
+    // stays inside the card's padding.
+    peakWrap: { position: 'absolute', left: -20, right: -20, alignItems: 'center' },
     peakLabel: {
-      position: 'absolute',
-      left: -12,
-      right: -12,
-      textAlign: 'center',
       fontFamily: theme.font.bodyMedium,
       fontSize: 11,
       lineHeight: 13,
