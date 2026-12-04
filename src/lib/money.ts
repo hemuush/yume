@@ -94,6 +94,11 @@ export function formatMoney(minor: number, currency?: string): string {
   }
 }
 
+/** `formatMoney` for text on screen: a negative amount starts with the true minus sign. Exports keep `formatMoney`'s hyphen. */
+export function formatMoneyDisplay(minor: number, currency?: string): string {
+  return formatMoney(minor, currency).replace(/^-/, '−');
+}
+
 /**
  * An amount someone recorded, as they typed it: whole ("₹1,250") when it has no paise, with both digits ("₹12.50") when it
  * has. For entries, what a sheet or the chat repeats back, and the day's own total; totals and averages stay on
