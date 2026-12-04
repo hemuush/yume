@@ -16,8 +16,21 @@ export const styles = themedStyles(() =>
       paddingTop: 8,
       paddingBottom: 0,
     },
-    // The sky band across the top of the card (see ThisMonthHero): behind the label row and the figure.
-    sky: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: summaryInk.background },
+    // The overview's card: the logo's sky wash with a larger radius, no edge, instead of a white card with a sky band.
+    cardDial: { borderRadius: 30, borderWidth: 0, backgroundColor: 'transparent' },
+    dialFigure: { alignItems: 'center', gap: 4, paddingBottom: 4 },
+    dialValue: { alignItems: 'center', maxWidth: 150 },
+    dialLabel: { fontFamily: theme.font.body, fontSize: 12.5, color: summaryInk.secondary },
+    headValueDial: { fontFamily: theme.font.bodyMedium, fontSize: 28, lineHeight: 34, textAlign: 'center' },
+    linkRow: { flexDirection: 'row', justifyContent: 'center', gap: 6, flexWrap: 'wrap' },
+    linkChip: {
+      minHeight: 44,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      paddingHorizontal: 12,
+    },
+    linkChipText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: summaryInk.link },
     footer: {
       flexDirection: 'row',
       flexWrap: 'wrap',

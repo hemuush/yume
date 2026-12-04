@@ -1,0 +1,36 @@
+import { dialTicks, daysInMonthOf } from './dialTicks';
+
+describe('dialTicks', () => {
+  it('has one tick per day of the month', () => {
+    expect(dialTicks([], '2026-12-14')).toHaveLength(31);
+    expect(dialTicks([], '2026-02-10')).toHaveLength(28);
+    expect(daysInMonthOf('2024-02-29')).toBe(29);
+  });
+
+  it('marks days to come as short future stubs and today as its own state', () => {
+    const ticks = dialTicks([], '2026-12-14');
+    expect(ticks[13].state).toBe('today');
+    expect(ticks[12].state).toBe('past');
+    expect(ticks[14].state).toBe('future');
+    expect(ticks[14].length).toBeLessThan(ticks[12].length);
+  });
+
+  it('sizes a day by its spending against the biggest day, ignoring other months', () => {
+    const ticks = dialTicks(
+      [
+        { date: '2026-12-03', totalMinor: 100 },
+        { date: '2026-12-04', totalMinor: 400 },
+        { date: '2026-11-30', totalMinor: 9999 },
+      ],
+      '2026-12-14'
+    );
+    expect(ticks[3].length).toBeGreaterThan(ticks[2].length);
+    expect(ticks[3].length).toBe(35);
+    expect(ticks[0].length).toBe(9);
+  });
+
+  it('uses the minimum length for every past day when nothing was spent', () => {
+    const ticks = dialTicks([], '2026-12-14');
+    expect(ticks.slice(0, 13).every((t) => t.length === 9)).toBe(true);
+  });
+});

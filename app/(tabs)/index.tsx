@@ -336,6 +336,17 @@ export default function DashboardScreen() {
     currency,
   ]);
 
+  // The days of this month a bill falls due, for the rings on the month dial.
+  const billDays = useMemo(() => {
+    if (!isThisMonth) return [];
+    const month = todayIso.slice(0, 7);
+    const days = new Set<number>();
+    for (const item of upcoming.all ?? upcoming.items) {
+      if (item.sign !== '+' && item.sortDate.startsWith(month)) days.add(Number(item.sortDate.slice(8, 10)));
+    }
+    return [...days];
+  }, [upcoming, isThisMonth, todayIso]);
+
   const playWrap = useCallback((w: ReadyWrap) => router.push(`/wrap?period=${w.period}`), []);
   const retryLoad = useCallback(() => void reload(), [reload]);
   const openRecentInActivity = useCallback(
@@ -406,6 +417,7 @@ export default function DashboardScreen() {
                 today={todayGoal}
                 todaySpentMinor={isThisMonth ? todayEverydayMinor : null}
                 pace={pace}
+                billDays={billDays}
                 savedExpenseIds={isThisMonth ? savedExpenseIds : undefined}
               />
             </SolidFade>

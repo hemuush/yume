@@ -133,7 +133,7 @@ describe('month card', () => {
     expect(all).not.toContain('49%');
     expect(all).not.toContain('Bills left');
     expect(all).toContain('₹2,955 left');
-    expect(all).toContain('How it adds up');
+    expect(all).toContain('The sum');
     expect(disclosure(r)).toBe(byLabel(r, 'Left to spend, ₹794'));
     // Left to spend is said once, as the headline.
     expect(all.filter((t) => t === 'Left to spend')).toHaveLength(1);
