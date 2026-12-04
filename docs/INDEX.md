@@ -22,6 +22,7 @@ The guides link to these for the reasoning and evidence behind a rule. Old sourc
 
 | Record | Date |
 | --- | --- |
+| [Activity: calendar, week columns and a day at a time](reports/ACTIVITY_CALENDAR_2026_12_04.md) | 4 Dec 2026 |
 | [Home: month dial, three tabs and You](reports/HOME_DIAL_2026_12_04.md) | 4 Dec 2026 |
 | [Home: bill rows on one line, links on the heading line](reports/HOME_UPCOMING_LINE_2026_12_03.md) | 3 Dec 2026 |
 | [Founder review and a real number on day one](reports/FOUNDER_REVIEW_2026_12_03.md) | 3 Dec 2026 |

@@ -1,0 +1,159 @@
+import { View, Pressable, StyleSheet } from 'react-native';
+import { Text } from '@/components/Text';
+import { theme } from '@/constants/theme';
+import { hexToRgba } from '@/lib/color';
+import { formatMoney } from '@/lib/money';
+import { haptics } from '@/lib/haptics';
+import { addDaysToIsoDate, parseLocalIsoDate } from '@/lib/date';
+import { homeInk } from '@/features/home/homeInk';
+import { themedStyles } from '@/theme/themedStyles';
+
+const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const LONG_DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const LONG_MONTH = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+/** How dark a day's circle is: the share of the month's busiest day, eased so quiet days still show. */
+export function heatShare(minor: number, peak: number): number {
+  return peak > 0 && minor > 0 ? Math.pow(Math.min(1, minor / peak), 0.7) : 0;
+}
+
+/**
+ * The month as a calendar. Each day is a circle tinted by what was spent that day (darker is more), today wears a coral
+ * ring, the picked day is solid, days to come are plain, and a small coral dot sits under each day a bill is due. Tapping
+ * a day picks it (Activity then lists that day). With amounts hidden every past day is one flat tint, so the pattern of
+ * spending is not shown either.
+ */
+export function ActivityCalendar({
+  monthStart,
+  monthEnd,
+  daily,
+  today,
+  selected,
+  billDays,
+  hideAmounts,
+  onSelect,
+}: {
+  /** YYYY-MM-DD of the month's first day. */
+  monthStart: string;
+  monthEnd: string;
+  daily: ReadonlyMap<string, number>;
+  today: string;
+  selected: string | null;
+  billDays?: ReadonlySet<string>;
+  hideAmounts: boolean;
+  onSelect: (date: string) => void;
+}) {
+  const lead = (parseLocalIsoDate(monthStart).getDay() + 6) % 7;
+  const days: string[] = [];
+  for (let d = monthStart; d <= monthEnd; d = addDaysToIsoDate(d, 1)) days.push(d);
+  let peak = 0;
+  for (const d of days) peak = Math.max(peak, daily.get(d) ?? 0);
+  const cells: (string | null)[] = [...Array<null>(lead).fill(null), ...days];
+  while (cells.length % 7) cells.push(null);
+  const rows: (string | null)[][] = [];
+  for (let i = 0; i < cells.length; i += 7) rows.push(cells.slice(i, i + 7));
+  return (
+    <View style={styles.wrap}>
+      <View style={styles.row} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        {WEEKDAYS.map((w, i) => (
+          <Text key={i} style={styles.weekday}>
+            {w}
+          </Text>
+        ))}
+      </View>
+      {rows.map((row, r) => (
+        <View key={r} style={styles.row}>
+          {row.map((date, c) => {
+            if (!date) return <View key={c} style={styles.cell} />;
+            const minor = daily.get(date) ?? 0;
+            const future = date > today;
+            const isSelected = date === selected;
+            const share = hideAmounts ? (future ? 0 : 0.3) : future ? 0 : heatShare(minor, peak);
+            const dt = parseLocalIsoDate(date);
+            const name = `${LONG_DAY[dt.getDay()]} ${dt.getDate()} ${LONG_MONTH[dt.getMonth()]}`;
+            const spoken = future || hideAmounts ? name : `${name}, ${formatMoney(minor)}`;
+            return (
+              <Pressable
+                key={c}
+                style={styles.cell}
+                accessibilityRole="button"
+                accessibilityLabel={spoken}
+                accessibilityState={{ selected: isSelected }}
+                onPress={() => {
+                  haptics.tap();
+                  onSelect(date);
+                }}
+              >
+                <View
+                  style={[
+                    styles.circle,
+                    !future &&
+                      !isSelected && { backgroundColor: hexToRgba(homeInk.tick, 0.1 + 0.55 * share) },
+                    isSelected && styles.circleSelected,
+                    date === today && !isSelected && styles.circleToday,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.day,
+                      future && styles.dayFuture,
+                      isSelected && styles.daySelected,
+                      !hideAmounts && minor > 0 && minor === peak && styles.dayPeak,
+                    ]}
+                  >
+                    {dt.getDate()}
+                  </Text>
+                </View>
+                {billDays?.has(date) && <View style={styles.bill} />}
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const styles = themedStyles(() =>
+  StyleSheet.create({
+    wrap: { marginTop: 12 },
+    row: { flexDirection: 'row' },
+    weekday: {
+      flex: 1,
+      textAlign: 'center',
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 11.5,
+      paddingBottom: 4,
+      color: homeInk.faint,
+    },
+    cell: { flex: 1, height: 46, alignItems: 'center', justifyContent: 'center' },
+    circle: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+    circleSelected: { backgroundColor: homeInk.text },
+    circleToday: { borderWidth: 1.5, borderColor: homeInk.today },
+    day: { fontFamily: theme.font.bodyMedium, fontSize: 14, color: homeInk.text },
+    dayFuture: { color: homeInk.faint },
+    daySelected: { color: homeInk.background, fontFamily: theme.font.bodyBold },
+    dayPeak: { fontFamily: theme.font.bodyBold },
+    bill: {
+      position: 'absolute',
+      bottom: 0,
+      width: 4,
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: homeInk.today,
+    },
+  })
+);
