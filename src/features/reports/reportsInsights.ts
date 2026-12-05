@@ -13,6 +13,9 @@ import type {
 import { roundedMinor } from '@/lib/round';
 import { dayMonth } from '@/lib/dateLabels';
 
+/** A period up to this many days is drawn day by day; a longer one by month. */
+export const RANGE_DAY_GRID_MAX_DAYS = 62;
+
 /**
  * The day-detail popup's footer figure: net (income − expense, signed) when the day has income, else the
  * total spent. Transfers between your own accounts never count.
@@ -33,120 +36,6 @@ export function summariseDayTotal(txs: { type: 'income' | 'expense' | 'transfer'
     return { label: 'Net this day', amountMinor: Math.abs(net), sign: net >= 0 ? '+' : '−' };
   }
   return { label: 'Total spent', amountMinor: outMinor, sign: outMinor > 0 ? '−' : '' };
-}
-
-/** Bucket a day's spend into one of 5 heat levels (0 = none). `max` is the heaviest day. */
-export function heatLevel(amountMinor: number, maxMinor: number): 0 | 1 | 2 | 3 | 4 {
-  if (amountMinor <= 0) return 0;
-  if (maxMinor <= 0) return 1;
-  const r = amountMinor / maxMinor;
-  if (r > 0.66) return 4;
-  if (r > 0.33) return 3;
-  if (r > 0.12) return 2;
-  return 1;
-}
-
-/** From this many spending days on, the heat levels follow rank, so one huge day cannot wash out the rest. */
-const RANKED_HEAT_MIN_DAYS = 8;
-
-/**
- * A level for each day's spend. With enough spending days the levels are shares of the days (about a third,
- * a third, a quarter, then the heaviest sixth or so), so the ordinary days still show their pattern next to a
- * month's one big payment; the big-day dot is what marks that payment. Few days: scaled to the heaviest.
- */
-function heatLevelFor(spends: number[], maxMinor: number): (minor: number) => 0 | 1 | 2 | 3 | 4 {
-  const sorted = spends.filter((v) => v > 0).sort((a, b) => a - b);
-  if (sorted.length < RANKED_HEAT_MIN_DAYS) return (minor) => heatLevel(minor, maxMinor);
-  const at = (p: number) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))];
-  const [t1, t2, t3] = [at(0.34), at(0.67), at(0.85)];
-  return (minor) => (minor <= 0 ? 0 : minor <= t1 ? 1 : minor <= t2 ? 2 : minor <= t3 ? 3 : 4);
-}
-
-/** One day of the heatmap. */
-export interface HeatDay {
-  iso: string;
-  day: number;
-  minor: number;
-  level: 0 | 1 | 2 | 3 | 4;
-  future: boolean;
-  today: boolean;
-}
-
-export type HeatModel =
-  | { kind: 'calendar'; leadingPad: number; days: HeatDay[]; maxMinor: number }
-  | {
-      kind: 'matrix';
-      /** One row per calendar month the period touches, 31 slots each (null: outside the period). */
-      rows: { key: string; label: string; days: (HeatDay | null)[] }[];
-      maxMinor: number;
-    };
-
-/** A period up to this many days is drawn day by day as a calendar; a longer one as a month × day matrix. */
-export const RANGE_DAY_GRID_MAX_DAYS = 62;
-
-/**
- * The heatmap for a period: a calendar when it is a month or two (blanks before the first day so weekdays
- * line up), otherwise a matrix of months down and the day of the month across, so a bill that lands on the
- * 1st shows as one darker column. Days after `today` are marked future.
- */
-export function buildHeat(input: {
-  range: { start: string; end: string };
-  daily: DailyExpensePoint[];
-  today: string;
-}): HeatModel {
-  const byDate = new Map(input.daily.map((d) => [d.date, d.totalMinor]));
-  const isos = daysOfRange(input.range);
-  const maxMinor = Math.max(0, ...isos.filter((i) => i <= input.today).map((i) => byDate.get(i) ?? 0));
-  const levelOf = heatLevelFor(
-    isos.filter((i) => i <= input.today).map((i) => byDate.get(i) ?? 0),
-    maxMinor
-  );
-  const dayOf = (iso: string): HeatDay => {
-    const minor = iso <= input.today ? (byDate.get(iso) ?? 0) : 0;
-    return {
-      iso,
-      day: Number(iso.slice(8)),
-      minor,
-      level: levelOf(minor),
-      future: iso > input.today,
-      today: iso === input.today,
-    };
-  };
-  if (isos.length <= RANGE_DAY_GRID_MAX_DAYS) {
-    return {
-      kind: 'calendar',
-      leadingPad: parseLocalIsoDate(input.range.start).getDay(),
-      days: isos.map(dayOf),
-      maxMinor,
-    };
-  }
-  const months = new Map<string, (HeatDay | null)[]>();
-  for (const iso of isos) {
-    const key = iso.slice(0, 7);
-    if (!months.has(key)) months.set(key, new Array<HeatDay | null>(31).fill(null));
-    months.get(key)![Number(iso.slice(8)) - 1] = dayOf(iso);
-  }
-  return {
-    kind: 'matrix',
-    rows: [...months].map(([key, days]) => ({
-      key,
-      label: parseLocalIsoDate(`${key}-01`).toLocaleDateString(undefined, { month: 'short' }),
-      days,
-    })),
-    maxMinor,
-  };
-}
-
-/** What a screen reader says for a heatmap day: its date and what was spent. */
-export function heatDayLabel(d: HeatDay): string {
-  if (d.future) return `${dayMonth(d.iso)}, hasn’t happened yet`;
-  const summary =
-    d.minor < 0
-      ? `net refunds ${formatMoney(Math.abs(d.minor))}`
-      : d.minor > 0
-        ? `spent ${formatMoney(d.minor)}`
-        : 'nothing spent';
-  return `${dayMonth(d.iso)}, ${summary}`;
 }
 
 /** Rolling average of the prior months in a monthly trend (excludes the last / current point). */
@@ -588,15 +477,6 @@ export function categoriesAgainstUsual(tracks: CategoryTrack[]): CategoryAgainst
   return rows.sort(
     (a, b) => b.nowMinor - b.usualMinor - (a.nowMinor - a.usualMinor) || a.name.localeCompare(b.name)
   );
-}
-
-/** The days of a range, as ISO dates, first to last. */
-function daysOfRange(range: { start: string; end: string }): string[] {
-  const days: string[] = [];
-  for (let d = parseLocalIsoDate(range.start); toLocalIsoDate(d) <= range.end; d.setDate(d.getDate() + 1)) {
-    days.push(toLocalIsoDate(d));
-  }
-  return days;
 }
 
 /** A spend-day that stands well above the period's usual day: marked on the heatmap. */

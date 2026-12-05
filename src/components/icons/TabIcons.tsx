@@ -57,69 +57,6 @@ export function ActivityIcon({ color, size = 22, active }: IconProps) {
   );
 }
 
-/** Plan: four rounded tiles — the tab is a grid of everything you're planning. */
-export function PlanIcon({ color, size = 22, active }: IconProps) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <Rect
-        x="4"
-        y="4"
-        width="7"
-        height="7"
-        rx="2"
-        stroke={color}
-        strokeWidth="1.8"
-        {...fillOf(color, active)}
-      />
-      <Rect
-        x="13"
-        y="4"
-        width="7"
-        height="7"
-        rx="2"
-        stroke={color}
-        strokeWidth="1.8"
-        {...fillOf(color, active)}
-      />
-      <Rect
-        x="4"
-        y="13"
-        width="7"
-        height="7"
-        rx="2"
-        stroke={color}
-        strokeWidth="1.8"
-        {...fillOf(color, active)}
-      />
-      <Rect
-        x="13"
-        y="13"
-        width="7"
-        height="7"
-        rx="3.5"
-        stroke={color}
-        strokeWidth="1.8"
-        {...fillOf(color, active)}
-      />
-    </Svg>
-  );
-}
-
-export function ReportsIcon({ color, size = 22, active }: IconProps) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <Path
-        d="M5 20V11M12 20V4M19 20v-7"
-        stroke={color}
-        strokeWidth={active ? 2.6 : 1.8}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <Path d="M3 20h18" stroke={color} strokeWidth="1.8" strokeLinecap="round" />
-    </Svg>
-  );
-}
-
 /** You: a head and shoulders, the tab for your profile and everything you set up (Plan, Reports and the rest). */
 export function YouIcon({ color, size = 22, active }: IconProps) {
   return (

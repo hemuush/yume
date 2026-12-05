@@ -1,5 +1,4 @@
 import {
-  heatLevel,
   baselineFromTrend,
   recurringVsDiscretionary,
   categoryDeltas,
@@ -7,7 +6,6 @@ import {
   patternFacts,
   StoryInput,
   summariseDayTotal,
-  buildHeat,
   budgetCover,
   daySpendFacts,
   keptSummary,
@@ -43,18 +41,6 @@ it('excludes unavailable history from an average but counts recorded zero months
       { label: 'Oct', totalMinor: 20000, recorded: true },
     ])
   ).toBeNull();
-});
-
-describe('heatLevel', () => {
-  it('is 0 for no spend', () => {
-    expect(heatLevel(0, 10000)).toBe(0);
-  });
-  it('scales with the fraction of the heaviest day', () => {
-    expect(heatLevel(10000, 10000)).toBe(4);
-    expect(heatLevel(5000, 10000)).toBe(3);
-    expect(heatLevel(2000, 10000)).toBe(2);
-    expect(heatLevel(500, 10000)).toBe(1);
-  });
 });
 
 describe('baselineFromTrend', () => {
@@ -397,88 +383,6 @@ describe('budgetCover', () => {
   });
   it('is null with no budgets', () => {
     expect(budgetCover([])).toBeNull();
-  });
-});
-
-describe('buildHeat', () => {
-  const daily = [
-    { date: '2026-09-05', totalMinor: 90000 },
-    { date: '2026-09-06', totalMinor: 10000 },
-  ];
-
-  it('lays a month out as a calendar: blanks before the 1st, today marked, later days future', () => {
-    const heat = buildHeat({ range: { start: '2026-09-01', end: '2026-09-30' }, daily, today: '2026-09-06' });
-    if (heat.kind !== 'calendar') throw new Error('expected a calendar');
-    expect(heat.leadingPad).toBe(2); // Tue 1 Sep 2026
-    expect(heat.days).toHaveLength(30);
-    expect(heat.maxMinor).toBe(90000);
-    expect(heat.days[4]).toMatchObject({ iso: '2026-09-05', day: 5, level: 4, today: false, future: false });
-    expect(heat.days[5]).toMatchObject({ iso: '2026-09-06', level: 1, today: true });
-    expect(heat.days[0]).toMatchObject({ level: 0, future: false });
-    expect(heat.days[6].future).toBe(true);
-  });
-
-  it('ignores spending dated after today when scaling', () => {
-    const heat = buildHeat({
-      range: { start: '2026-09-01', end: '2026-09-30' },
-      daily: [...daily, { date: '2026-09-20', totalMinor: 900000 }],
-      today: '2026-09-06',
-    });
-    expect(heat.maxMinor).toBe(90000);
-  });
-
-  it('draws a short custom range as a calendar lined up under its weekdays', () => {
-    const heat = buildHeat({
-      range: { start: '2026-08-28', end: '2026-09-03' },
-      daily: [
-        { date: '2026-08-30', totalMinor: 5000 },
-        { date: '2026-09-02', totalMinor: 20000 },
-      ],
-      today: '2026-09-03',
-    });
-    if (heat.kind !== 'calendar') throw new Error('expected a calendar');
-    expect(heat.leadingPad).toBe(5); // Fri 28 Aug 2026
-    expect(heat.days.map((d) => d.day)).toEqual([28, 29, 30, 31, 1, 2, 3]);
-    expect(heat.days.find((d) => d.iso === '2026-09-02')?.level).toBe(4);
-  });
-
-  it('shades by rank once there are enough spending days, so one huge day does not wash out the rest', () => {
-    const ordinary = [1200, 900, 1500, 2000, 1100, 1700, 1300, 1900, 800].map((totalMinor, i) => ({
-      date: `2026-09-${String(i + 1).padStart(2, '0')}`,
-      totalMinor,
-    }));
-    const heat = buildHeat({
-      range: { start: '2026-09-01', end: '2026-09-30' },
-      daily: [...ordinary, { date: '2026-09-10', totalMinor: 5000000 }],
-      today: '2026-09-12',
-    });
-    if (heat.kind !== 'calendar') throw new Error('expected a calendar');
-    const levels = heat.days.slice(0, 10).map((d) => d.level);
-    expect(levels[9]).toBe(4);
-    // Against the one huge day the others would all be level 1; by rank they spread over the levels.
-    expect(new Set(levels.slice(0, 9)).size).toBeGreaterThan(2);
-  });
-
-  it('draws a year as months down and the day of the month across', () => {
-    const heat = buildHeat({
-      range: { start: '2026-01-01', end: '2026-12-31' },
-      daily: [
-        { date: '2026-01-01', totalMinor: 1200000 },
-        { date: '2026-02-01', totalMinor: 1200000 },
-        { date: '2026-02-14', totalMinor: 100 },
-      ],
-      today: '2026-10-22',
-    });
-    if (heat.kind !== 'matrix') throw new Error('expected a matrix');
-    expect(heat.rows).toHaveLength(12);
-    expect(heat.rows[0].days).toHaveLength(31);
-    // Rent on the 1st: the same column dark in both months.
-    expect(heat.rows[0].days[0]?.level).toBe(4);
-    expect(heat.rows[1].days[0]?.level).toBe(4);
-    expect(heat.rows[1].days[13]?.level).toBe(1);
-    // February has no 29th to 31st.
-    expect(heat.rows[1].days.slice(28)).toEqual([null, null, null]);
-    expect(heat.rows[11].days[0]?.future).toBe(true);
   });
 });
 

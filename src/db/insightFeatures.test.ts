@@ -17,7 +17,6 @@ import {
 } from './refundTracking';
 import { prepareAnnualBill, getAnnualBillGoal, unlinkAnnualBill, annualPreparation } from './annualBills';
 import { listSavingsGoals, contributeToGoal, updateSavingsGoal } from './savingsGoals';
-import { estimatePurchase } from './purchaseAffordability';
 import { createLoan } from './loanRecords';
 import { getLoanSchedule } from './loanQueries';
 import { payInstallment } from './loanPayments';
@@ -302,26 +301,6 @@ it('creates and links annual reservations without moving money, preserving uniqu
   await unlinkAnnualBill(rule.id);
   expect((await listSavingsGoals()).find((g) => g.id === goalId)!.currentAmountMinor).toBe(120000);
 });
-it('includes reserved funds and future scheduled debits in purchase estimates', async () => {
-  const rule = await yearly();
-  const goalId = await prepareAnnualBill(rule.id, { accountId: bank });
-  await contributeToGoal(goalId, 200000);
-  await createRecurringRule({
-    type: 'expense',
-    accountId: bank,
-    categoryId: category,
-    amountMinor: 300000,
-    frequency: 'monthly',
-    intervalCount: 1,
-    nextRunDate: addDaysToIsoDate(today, 3),
-  });
-  await expectRefund(purchase, 100000, null);
-  const result = await estimatePurchase(bank, 500000, today);
-  expect(result.reservedMinor).toBe(200000);
-  expect(result.shortfallMinor).toBeGreaterThanOrEqual(100000);
-  expect(await getAccountBalance(bank)).toBe(900000);
-});
-
 it('rejects an annual bill currency change atomically and keeps its backup restorable', async () => {
   const rule = await yearly();
   const goalId = await prepareAnnualBill(rule.id, { accountId: bank });
@@ -360,22 +339,6 @@ it('allows a linked annual bill to move to another account in the same currency'
   await expect(updateRecurringRule(rule.id, { ...updated, accountId: foreign.id })).resolves.toMatchObject({
     accountId: foreign.id,
   });
-});
-it('includes loan installments and warns when a schedule is missing', async () => {
-  const loan = await createLoan({
-    direction: 'borrowed',
-    counterparty: 'Personal',
-    principalMinor: 120000,
-    interestRateAnnualBp: 0,
-    tenureMonths: 12,
-    startDate: today,
-    linkedAccountId: bank,
-  });
-  const result = await estimatePurchase(bank, 10000, today);
-  expect(result.movements.some((m) => m.label === 'Personal EMI')).toBe(true);
-  expect(result.incompleteSchedule).toBe(false);
-  await mockDb.runAsync('DELETE FROM loan_payments WHERE loan_id = ?', [loan.id]);
-  expect((await estimatePurchase(bank, 10000, today)).incompleteSchedule).toBe(true);
 });
 it('rejects corrupt refund backups before replacing current data', async () => {
   await expectRefund(purchase, 100000, null);
@@ -422,14 +385,4 @@ it('marks refunds by inherited category privacy without hiding ordinary refunds'
   await mockDb.runAsync("UPDATE categories SET parent_id = 'private-parent' WHERE id = ?", [category]);
   expect((await getExpectedRefund(purchase))!.isSensitive).toBe(true);
   expect((await listExpectedRefunds())[0].isSensitive).toBe(true);
-});
-it('flags a sensitive scheduled forecast without changing its financial calculation', async () => {
-  const rule = await yearly();
-  await updateRecurringRule(rule.id, { ...rule, nextRunDate: today });
-  const normal = await estimatePurchase(bank, 10000, today);
-  expect(normal.sensitiveForecast).toBe(false);
-  await mockDb.runAsync('UPDATE categories SET is_sensitive = 1 WHERE id = ?', [category]);
-  const hidden = await estimatePurchase(bank, 10000, today);
-  expect(hidden.sensitiveForecast).toBe(true);
-  expect(hidden.lowestMinor).toBe(normal.lowestMinor);
 });

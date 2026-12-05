@@ -2,8 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { listAccounts, listCategories, listTransactions } from '@/db/ledger';
 import { listLoans, getLoanProgress } from '@/db/loans';
-import { listBudgetsForMonth, type BudgetProgress } from '@/db/budgets';
-import { listSavingsGoals } from '@/db/savingsGoals';
 import { listCardCycles } from '@/db/cardCycles';
 import { listExpectedRefunds, type ExpectedRefund } from '@/db/refundTracking';
 import { listRecurringRules } from '@/db/recurring';
@@ -21,7 +19,7 @@ import {
 import { getUserName, getDailySpendingGoal, getDefaultCurrency } from '@/db/settings';
 import { savingsAccountIdsOf } from '@/lib/account';
 import { privateSummary, isSavingsEntry } from '@/lib/privateSummary';
-import type { Account, Category, Transaction, Loan, RecurringRule, SavingsGoal } from '@/types';
+import type { Account, Category, Transaction, Loan, RecurringRule } from '@/types';
 import { CURRENT_PERIOD, periodRange, type PeriodCursor } from '@/lib/period';
 import { toLocalIsoDate } from '@/lib/date';
 import { onTransactionsChanged } from '@/lib/dataEvents';
@@ -54,9 +52,6 @@ export function useHomeData(cursor: PeriodCursor) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [recent, setRecent] = useState<Transaction[]>([]);
   const [loans, setLoans] = useState<Loan[]>([]);
-  // This month's budgets and the open goals, for Coming up (they stay in place while a month is browsed).
-  const [budgets, setBudgets] = useState<BudgetProgress[]>([]);
-  const [goals, setGoals] = useState<SavingsGoal[]>([]);
   const [recurringRules, setRecurringRules] = useState<RecurringRule[]>([]);
   const [rawSummary, setSummary] = useState<PeriodSummary | null>(null);
   // What earlier months left over (or, when negative, ran short by) — added to the period's own free-to-use.
@@ -239,8 +234,6 @@ export function useHomeData(cursor: PeriodCursor) {
           Promise.all([listLoans(), getLoanProgress()]).catch(() => null),
           listRecurringRules().catch(() => null),
           listCardCycles().catch(() => null),
-          listBudgetsForMonth(undefined, hideAmounts).catch(() => null),
-          listSavingsGoals().catch(() => null),
           listExpectedRefunds().catch(() => null),
         ]);
         const supplemental = Promise.all([
@@ -257,7 +250,7 @@ export function useHomeData(cursor: PeriodCursor) {
             setStreakDays(streak);
           }
         });
-        const [loanData, rules, cycles, budgetRows, goalRows, refundRows] = await upcoming;
+        const [loanData, rules, cycles, refundRows] = await upcoming;
         if (fSeq !== fullSeq.current) return false;
         const samePrivacy = lastComingUpPrivacy.current === hideAmounts;
         lastComingUpPrivacy.current = hideAmounts;
@@ -288,13 +281,7 @@ export function useHomeData(cursor: PeriodCursor) {
           );
         });
         setCardBills((prev) => (cycles === null ? (samePrivacy ? prev : []) : keepIfEqual(prev, cycles)));
-        setBudgets((prev) =>
-          budgetRows === null ? (samePrivacy ? prev : []) : keepIfEqual(prev, budgetRows)
-        );
-        setGoals((prev) => (goalRows === null ? (samePrivacy ? prev : []) : keepIfEqual(prev, goalRows)));
-        setComingUpError(
-          loanData === null || rules === null || cycles === null || budgetRows === null || goalRows === null
-        );
+        setComingUpError(loanData === null || rules === null || cycles === null);
         setRefunds((prev) =>
           refundRows === null ? (samePrivacy ? prev : []) : keepIfEqual(prev, refundRows)
         );
@@ -373,8 +360,6 @@ export function useHomeData(cursor: PeriodCursor) {
     categories,
     recent,
     loans,
-    budgets,
-    goals,
     recurringRules,
     summary,
     carryInMinor,
