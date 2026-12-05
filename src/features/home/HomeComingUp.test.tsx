@@ -153,7 +153,7 @@ it('narrows to one kind from a chip and points the header link at that kind’s 
   press(r, 'Goals, needs a look');
   expect(texts(r)).toContain('All goals');
   press(r, 'All');
-  expect(texts(r)).toContain('View plan');
+  expect(texts(r)).toContain('View bills');
   act(() => r.unmount());
 });
 

@@ -423,28 +423,13 @@ export default function DashboardScreen() {
 
         {!loaded && (
           <>
-            <View style={{ marginTop: SCREEN.sectionGap }}>
-              <AccountTilesSkeleton />
-            </View>
-            {/* Upcoming is what follows the accounts on the loaded page; Recent activity is below it. */}
             <Section title="Upcoming">
               <CardRowsSkeleton rows={3} subtitle />
             </Section>
+            <View style={{ marginTop: SCREEN.sectionGap }}>
+              <AccountTilesSkeleton />
+            </View>
           </>
-        )}
-
-        {/* Accounts remain directly below the balance area. After a failed first load nothing is known yet, so
-            the "fresh start" card would tell someone with accounts that they have none. */}
-        {loaded && !(loadError && historyAccounts.length === 0) && (
-          <SolidFade>
-            <Accounts
-              accounts={accounts}
-              currency={currency}
-              onOpenAccounts={openAccounts}
-              onOpenAccount={sheets.openAccount}
-              onAddAccount={sheets.openAddAccount}
-            />
-          </SolidFade>
         )}
 
         {/* Next payments and pending refunds stay visible without tabs. */}
@@ -469,6 +454,19 @@ export default function DashboardScreen() {
               stillToPayMinor={roundedMinor(stillToPayMinor)}
               loadFailed={comingUpError}
               onRetry={retryLoad}
+            />
+          </SolidFade>
+        )}
+        {/* Accounts come last, after Upcoming. After a failed first load nothing is known yet, so
+            the "fresh start" card would tell someone with accounts that they have none. */}
+        {loaded && !(loadError && historyAccounts.length === 0) && (
+          <SolidFade>
+            <Accounts
+              accounts={accounts}
+              currency={currency}
+              onOpenAccounts={openAccounts}
+              onOpenAccount={sheets.openAccount}
+              onAddAccount={sheets.openAddAccount}
             />
           </SolidFade>
         )}

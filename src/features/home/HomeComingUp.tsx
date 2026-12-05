@@ -259,7 +259,7 @@ export function HomeComingUp({
       title="Upcoming"
       subtitle={stillToPayMinor > 0 ? `${formatMoney(stillToPayMinor)} still to pay this month` : undefined}
       onSeeAll={() => onSeeAll(filter)}
-      actionLabel={filter === 'budget' ? 'All budgets' : filter === 'goal' ? 'All goals' : 'View plan'}
+      actionLabel={filter === 'budget' ? 'All budgets' : filter === 'goal' ? 'All goals' : 'View bills'}
     >
       <View style={styles.sectionContent}>
         {loadFailed && (
