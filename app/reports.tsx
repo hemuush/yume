@@ -66,7 +66,6 @@ export default function ReportsScreen() {
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   // A category the heatmap is narrowed to.
-  const [catFilter, setCatFilter] = useState<string | null>(null);
   // The category row opened in Categories, with its subcategory split.
   const [selectedCat, setSelectedCat] = useState<string | null>(null);
   // Categories grouped by category (the default) or by account, with the account row opened.
@@ -150,14 +149,12 @@ export default function ReportsScreen() {
     version,
     flow,
     group,
-    catFilter,
     selectedCat,
   });
   const { retry: retryDetails } = details;
   useEffect(() => {
     setSelectedDay(null);
     setSheetOpen(false);
-    setCatFilter(null);
     setSelectedCat(null);
     setSelectedAccount(null);
   }, [cursorKey, hideAmounts]);
@@ -189,7 +186,6 @@ export default function ReportsScreen() {
   const onStoryAction = useCallback(
     (a: StoryAction) => {
       if (a.type === 'day') {
-        setCatFilter(null);
         setSelectedDay(a.iso);
         setSheetOpen(true);
         return;
@@ -342,8 +338,6 @@ export default function ReportsScreen() {
               facts={model.facts}
               budget={budget}
               catById={catById}
-              catFilter={catFilter}
-              filtered={details.filtered}
               selectedDay={selectedDay}
               inspectIso={inspectIso}
               dayTx={dayEntries.txs}
@@ -410,8 +404,6 @@ export default function ReportsScreen() {
                 facts={model.facts}
                 budget={budget}
                 catById={catById}
-                catFilter={catFilter}
-                filtered={details.filtered}
                 selectedDay={selectedDay}
                 inspectIso={inspectIso}
                 dayTx={dayEntries.txs}

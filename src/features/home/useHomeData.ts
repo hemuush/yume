@@ -124,7 +124,6 @@ export function useHomeData(cursor: PeriodCursor) {
                 end: c.offset === 0 ? today : range.end,
               },
               hideAmounts,
-              undefined,
               'outgoing'
             )
           : Promise.resolve([]);

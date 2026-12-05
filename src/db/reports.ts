@@ -167,13 +167,12 @@ export interface LargestExpense {
 
 /**
  * The period's biggest single expenses, largest first (ties: later date). Gross amounts: a refund is its own
- * row and doesn't shrink its entry. `categoryId` narrows to that category and subcategories (heatmap's filter).
+ * row and doesn't shrink its entry.
  */
 export async function getLargestExpenses(
   range: DateRange,
   limit = 5,
-  excludeSensitive = false,
-  categoryId?: string
+  excludeSensitive = false
 ): Promise<LargestExpense[]> {
   const db = await getDb();
   const currency = await getDefaultCurrency();
@@ -189,16 +188,10 @@ export async function getLargestExpenses(
      JOIN accounts a ON a.id = t.account_id
      WHERE t.type = 'expense' AND a.currency = ? AND t.date >= ? AND t.date <= ?${
        excludeSensitive ? ` AND ${NOT_SENSITIVE}` : ''
-     }${
-       categoryId
-         ? ` AND (t.category_id = ? OR t.category_id IN (SELECT id FROM categories WHERE parent_id = ?))`
-         : ''
      }
      ORDER BY t.amount_minor DESC, t.date DESC, t.id
      LIMIT ?`,
-    categoryId
-      ? [currency, range.start, range.end, categoryId, categoryId, limit]
-      : [currency, range.start, range.end, limit]
+    [currency, range.start, range.end, limit]
   );
   return rows.map((r) => ({
     id: r.id,
@@ -300,14 +293,12 @@ export interface DailyExpensePoint {
 }
 
 /**
- * Total expense for each day with spending within `range`, in one grouped query. With `categoryId`, only that
- * category's spending, subcategories rolled in (same grouping as Reports' category rows).
+ * Total expense for each day with spending within `range`, in one grouped query.
  * Net reports deduct refunds; outgoing daily trackers count purchases without refilling the daily allowance.
  */
 export async function getDailyExpenseTotals(
   range: DateRange,
   excludeSensitive = false,
-  categoryId?: string,
   basis: 'net' | 'outgoing' = 'net'
 ): Promise<DailyExpensePoint[]> {
   const db = await getDb();
@@ -316,15 +307,9 @@ export async function getDailyExpenseTotals(
     `SELECT t.date as date, SUM(${basis === 'outgoing' ? 't.amount_minor' : SPEND_AMOUNT}) as total
      FROM transactions t
      JOIN accounts a ON a.id = t.account_id
-     WHERE ${basis === 'outgoing' ? "t.type = 'expense'" : SPEND_ROWS} AND a.currency = ? AND t.date >= ? AND t.date <= ?${excludeSensitive ? ` AND ${NOT_SENSITIVE}` : ''}${
-       categoryId
-         ? ` AND (t.category_id = ? OR t.category_id IN (SELECT id FROM categories WHERE parent_id = ?))`
-         : ''
-     }
+     WHERE ${basis === 'outgoing' ? "t.type = 'expense'" : SPEND_ROWS} AND a.currency = ? AND t.date >= ? AND t.date <= ?${excludeSensitive ? ` AND ${NOT_SENSITIVE}` : ''}
      GROUP BY t.date`,
-    categoryId
-      ? [currency, range.start, range.end, categoryId, categoryId]
-      : [currency, range.start, range.end]
+    [currency, range.start, range.end]
   );
   // Net refunds can exceed purchases; never plot negative spending.
   return rows
@@ -340,12 +325,7 @@ export async function getTodaySpend(
   today: string = toIso(new Date()),
   excludeSensitive = false
 ): Promise<number> {
-  const totals = await getDailyExpenseTotals(
-    { start: today, end: today },
-    excludeSensitive,
-    undefined,
-    'outgoing'
-  );
+  const totals = await getDailyExpenseTotals({ start: today, end: today }, excludeSensitive, 'outgoing');
   return totals[0]?.totalMinor ?? 0;
 }
 
@@ -521,7 +501,7 @@ export async function getDailyGoalStreakSeries(
   const computedStart = addDaysToIsoDate(today, -(lookbackDays - 1));
   const start = computedStart > earliestTxDate ? computedStart : earliestTxDate;
 
-  const totals = await getDailyExpenseTotals({ start, end: today }, false, undefined, 'outgoing');
+  const totals = await getDailyExpenseTotals({ start, end: today }, false, 'outgoing');
   const totalByDate = new Map(totals.map((t) => [t.date, t.totalMinor]));
   const historyDates = isoDatesInRange(start, today);
   const underGoal = historyDates.map((d) => (totalByDate.get(d) ?? 0) <= goalMinor);

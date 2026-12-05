@@ -518,12 +518,7 @@ describe('Reports screen', () => {
 
     it('lists the period’s largest single expenses, up to today, and opens one’s day', async () => {
       const tree = await render();
-      expect(mockLargest).toHaveBeenCalledWith(
-        { start: '2026-10-01', end: '2026-10-20' },
-        5,
-        false,
-        undefined
-      );
+      expect(mockLargest).toHaveBeenCalledWith({ start: '2026-10-01', end: '2026-10-20' }, 5, false);
       const shown = texts(tree);
       expect(shown).toEqual(expect.arrayContaining(['Biggest spends', 'Top 3', 'Weekly groceries', 'Rent']));
       await act(async () => {
@@ -611,12 +606,7 @@ describe('Reports screen', () => {
     it('asks for the biggest spends and the accounts without the sensitive categories', async () => {
       mockHide.current = true;
       const tree = await render();
-      expect(mockLargest).toHaveBeenCalledWith(
-        { start: '2026-10-01', end: '2026-10-20' },
-        5,
-        true,
-        undefined
-      );
+      expect(mockLargest).toHaveBeenCalledWith({ start: '2026-10-01', end: '2026-10-20' }, 5, true);
       await pressText(tree, 'Breakdown');
       await pressText(tree, 'By category');
       await pressText(tree, 'By account');
