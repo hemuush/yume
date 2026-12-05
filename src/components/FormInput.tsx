@@ -75,6 +75,7 @@ const styles = themedStyles(() =>
       borderRadius: 16,
       minHeight: 48,
       fontSize: 15,
+      fontFamily: theme.font.body,
     },
     inputFocused: {
       backgroundColor: theme.colors.surface,

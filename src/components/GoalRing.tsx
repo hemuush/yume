@@ -29,18 +29,20 @@ export function GoalRing({
     >
       <Svg width={size} height={size}>
         <Circle cx={size / 2} cy={size / 2} r={r} stroke={homeInk.rest} strokeWidth={stroke} fill="none" />
-        <Circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          stroke={color}
-          strokeWidth={stroke}
-          fill="none"
-          strokeLinecap="round"
-          strokeDasharray={`${filled} ${circumference}`}
-          rotation={-90}
-          origin={`${size / 2}, ${size / 2}`}
-        />
+        {filled > 0 && (
+          <Circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            stroke={color}
+            strokeWidth={stroke}
+            fill="none"
+            strokeLinecap="round"
+            strokeDasharray={`${filled} ${circumference}`}
+            rotation={-90}
+            origin={`${size / 2}, ${size / 2}`}
+          />
+        )}
       </Svg>
       {!!label && (
         <View style={styles.centre} pointerEvents="none">

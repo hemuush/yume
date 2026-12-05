@@ -29,6 +29,13 @@ export const styles = themedStyles(() =>
       lineHeight: 16,
     },
     card: { ...flatSection(), marginHorizontal: 0, marginBottom: 12, padding: 16 },
+    // The loans of one group sit in one white card, as the rows on Budgets and Friends & family do.
+    listCard: {
+      marginHorizontal: SCREEN.gutter,
+      overflow: 'hidden',
+      borderRadius: 20,
+      backgroundColor: theme.colors.home.surface,
+    },
     // Paid-off loans fold under a white card row, as Archived goals do.
     closedHeader: {
       minHeight: 48,
