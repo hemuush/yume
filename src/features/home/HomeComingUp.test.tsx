@@ -135,7 +135,7 @@ it('offers Review for an overdue payment without a direct payment action', () =>
   expect(texts(r)).toContain('Review');
   press(r, 'Rent, One day late, −₹4,500, Overdue, Review');
   expect(router.push).toHaveBeenCalledWith({
-    pathname: '/(tabs)/plan',
+    pathname: '/recurring',
     params: { tab: 'upcoming', upcoming: inDays(-1), rule: 'rent-rule' },
   });
   act(() => r.unmount());

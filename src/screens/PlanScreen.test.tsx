@@ -119,7 +119,7 @@ import { bumpDataVersion } from '@/db/dataVersion';
 import { clearReadCache } from '@/db/readCache';
 import { resetSettingsCache, setDefaultCurrency, setUserName, setHasOnboarded } from '@/db/settings';
 import { addDaysToIsoDate, toLocalIsoDate } from '@/lib/date';
-import PlanScreen from '../../app/(tabs)/plan';
+import PlanScreen from '../../app/recurring';
 import { UndoToastProvider } from '@/components/UndoToast';
 
 const today = toLocalIsoDate(new Date());
@@ -184,12 +184,10 @@ afterEach(() => {
   mockUndo.splice(0).forEach((undo) => undo());
 });
 
-it('shows the plan once it has loaded: the tabs, what is due, and the habit', async () => {
+it('shows the bills screen once it has loaded: the tabs, what is due, and the habit', async () => {
   const tree = await openPlan();
   const shown = texts(tree);
-  expect(shown).toEqual(
-    expect.arrayContaining(['Overview', 'Upcoming', 'Money plan', 'Debt', 'People & habit'])
-  );
+  expect(shown).toEqual(expect.arrayContaining(['Forecast', 'Bills', 'People & habit']));
   expect(mockDrawn.overview).toBeGreaterThan(0);
   expect(mockSeen.actions).not.toBeNull();
 });

@@ -11,13 +11,12 @@ import { DURATIONS } from '@/lib/motionTimings';
 import { SolidFade } from '@/components/SolidFade';
 
 /** The tabs built in the background once Home has settled, so the first tap on each is instant. */
-const PRELOADED_TABS = ['/transactions', '/you', '/plan', '/reports'] as const;
+const PRELOADED_TABS = ['/transactions', '/you', '/reports'] as const;
 
 const TAB_PATHS = {
   '/': 'index',
   '/transactions': 'transactions',
   '/you': 'you',
-  '/plan': 'plan',
   '/reports': 'reports',
 } as const;
 
@@ -100,9 +99,9 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: 'Home' }} />
       <Tabs.Screen name="transactions" options={{ title: 'Activity' }} />
       <Tabs.Screen name="you" options={{ title: 'You' }} />
-      {/* Add, Plan and Reports are routes the bar draws no tab for (PillTabBar shows only Home, Activity and You). */}
+      {/* Add, the Plan redirect and Reports are routes the bar draws no tab for (PillTabBar shows only Home, Activity and You). */}
       <Tabs.Screen name="add" options={{ title: 'Add' }} />
-      {/* Plan and Reports are reached from You: still routes (with their own tabs scenes), not tabs of their own. */}
+      {/* Plan only redirects old links to Bills; Reports is reached from Home, a route with its own scene, not a tab. */}
       <Tabs.Screen name="plan" options={{ title: 'Plan' }} />
       <Tabs.Screen name="reports" options={{ title: 'Reports' }} />
     </Tabs>

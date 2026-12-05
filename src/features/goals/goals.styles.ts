@@ -2,6 +2,7 @@ import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { SCREEN, flatSection } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
+import { homeInk } from '@/features/home/homeInk';
 
 // Shared by the Savings Goals screen and its GoalCard / AddGoalModal /
 // ContributeModal / GoalDetailModal.
@@ -29,6 +30,35 @@ export const styles = themedStyles(() =>
 
     card: { ...flatSection(), marginHorizontal: 0, marginBottom: 12, padding: 16 },
     // The one card holding every goal row.
+    grid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 10,
+      marginHorizontal: SCREEN.gutter,
+      marginTop: 4,
+    },
+    newTile: {
+      flexGrow: 1,
+      flexBasis: '47%',
+      minWidth: 140,
+      minHeight: 190,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      borderRadius: 22,
+      borderWidth: 1.5,
+      borderStyle: 'dashed',
+      borderColor: homeInk.rest,
+    },
+    newDisc: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: homeInk.chip,
+    },
+    newText: { fontFamily: theme.font.bodyMedium, fontSize: 14, color: homeInk.link },
     list: { ...flatSection(), marginHorizontal: 16, overflow: 'hidden' },
     skeletonRow: { padding: 14, gap: 8 },
     skeletonDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.divider },

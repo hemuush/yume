@@ -22,7 +22,6 @@ import { HomeWallpaper } from '@/features/home/HomeWallpaper';
 import { styles } from '@/features/profile/profile.styles';
 import { YouSection } from '@/features/profile/YouSection';
 import { SettingsSection } from '@/features/profile/SettingsSection';
-import { YouLinks } from '@/features/profile/YouLinks';
 import { ProfileIdentity } from '@/features/profile/ProfileIdentity';
 import { errorMessage } from '@/lib/errorMessage';
 import { showAlert } from '@/components/AppDialog';
@@ -140,8 +139,6 @@ export function ProfileScreenBody({ asTab = false }: { asTab?: boolean }) {
                     Keyboard.dismiss();
                   }}
                 />
-
-                <YouLinks />
 
                 <ProfileTabs
                   value={tab}

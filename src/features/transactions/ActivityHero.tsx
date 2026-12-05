@@ -65,17 +65,21 @@ export function ActivityHero({
           minimumFontScale={0.75}
         />
         <View style={styles.changeRow}>
-          {change != null && change !== 0 ? (
-            <Text style={styles.changeText} numberOfLines={2}>
-              <Text style={more ? styles.more : styles.less}>
-                {more ? '↑ ' : '↓ '}
-                {formatMoney(Math.abs(change))}
-              </Text>{' '}
-              {more ? 'more' : 'less'} than {compareLabel}
-            </Text>
-          ) : (
-            <View style={styles.flex} />
-          )}
+          <View style={styles.changeLeft}>
+            {change != null && change !== 0 && (
+              <>
+                <View style={[styles.pill, more ? styles.pillMore : styles.pillLess]}>
+                  <Text style={[styles.pillText, more ? styles.more : styles.less]}>
+                    {more ? '↑ ' : '↓ '}
+                    {formatMoney(Math.abs(change))}
+                  </Text>
+                </View>
+                <Text style={styles.changeText} numberOfLines={2}>
+                  vs {compareLabel}
+                </Text>
+              </>
+            )}
+          </View>
           <Pressable
             onPress={onInsights}
             style={withPressed(styles.insights)}
@@ -98,8 +102,8 @@ const styles = themedStyles(() =>
     kicker: { fontFamily: theme.font.body, fontSize: 13.5, color: homeInk.faint },
     figure: {
       fontFamily: theme.font.bodyMedium,
-      fontSize: 40,
-      lineHeight: 46,
+      fontSize: 36,
+      lineHeight: 42,
       letterSpacing: -1.6,
       fontVariant: ['tabular-nums'],
       color: homeInk.text,
@@ -110,13 +114,26 @@ const styles = themedStyles(() =>
       justifyContent: 'space-between',
       gap: 8,
       minHeight: 44,
-      marginTop: -4,
     },
-    flex: { flex: 1 },
-    changeText: { flex: 1, fontFamily: theme.font.body, fontSize: 13.5, color: homeInk.secondary },
-    more: { fontFamily: theme.font.bodyBold, color: homeInk.negative },
-    less: { fontFamily: theme.font.bodyBold, color: homeInk.positive },
-    insights: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 2 },
-    insightsText: { fontFamily: theme.font.bodyMedium, fontSize: 13.5, color: homeInk.link },
+    changeLeft: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
+    pill: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 12 },
+    pillMore: { backgroundColor: homeInk.chip },
+    pillLess: { backgroundColor: homeInk.chip },
+    pillText: { fontFamily: theme.font.bodyBold, fontSize: 12.5, fontVariant: ['tabular-nums'] },
+    changeText: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 13, color: homeInk.secondary },
+    more: { color: homeInk.negative },
+    less: { color: homeInk.positive },
+    insights: {
+      minHeight: 34,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 2,
+      paddingHorizontal: 12,
+      borderRadius: 17,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: homeInk.divider,
+      backgroundColor: theme.colors.home.surface,
+    },
+    insightsText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.link },
   })
 );

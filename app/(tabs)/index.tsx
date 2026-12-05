@@ -57,7 +57,7 @@ const openAccounts = () => router.push('/profile');
 const openComingUp = (filter: ComingUpFilter) => {
   if (filter === 'budget') router.navigate('/budgets');
   else if (filter === 'goal') router.navigate('/savings-goals');
-  else router.navigate({ pathname: '/plan', params: { tab: 'upcoming' } });
+  else router.navigate({ pathname: '/recurring', params: { tab: 'upcoming' } });
 };
 
 const openSpendingReports = (key: string) => {

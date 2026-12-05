@@ -6,7 +6,8 @@ import { GLASS } from '@/components/Glass';
 import { InsightDisclosure } from '@/components/InsightCard';
 import { GrowFill } from '@/components/GrowFill';
 import { Kicker } from '@/components/Frost';
-import { SCREEN, screenStyles } from '@/components/screenStyles';
+import { SummaryCard } from '@/components/SummaryCard';
+import { SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
 import { formatRatioPct } from '@/lib/format';
@@ -48,14 +49,11 @@ export function LoansHero({
   const { fontScale } = useWindowDimensions();
   if (loading) {
     return (
-      <View
-        key="loading"
-        style={ledgerStyle ? [planWorkspaceCard, styles.planHero] : [screenStyles.card, styles.hero]}
-      >
+      <SummaryCard wash={!ledgerStyle} style={ledgerStyle ? [planWorkspaceCard, styles.planHero] : undefined}>
         <Skeleton width={70} height={10} radius={4} />
         <Skeleton width={160} height={22} radius={6} />
         <Skeleton width={200} height={14} radius={5} />
-      </View>
+      </SummaryCard>
     );
   }
 
@@ -85,10 +83,7 @@ export function LoansHero({
   const factBasis = Math.round(84 * Math.min(2, Math.max(1, fontScale)));
 
   return (
-    <View
-      key="hero"
-      style={ledgerStyle ? [planWorkspaceCard, styles.planHero] : [screenStyles.card, styles.hero]}
-    >
+    <SummaryCard wash={!ledgerStyle} style={ledgerStyle ? [planWorkspaceCard, styles.planHero] : undefined}>
       {allClear ? (
         <View style={styles.clear}>
           <Kicker icon="check">Debt-free</Kicker>
@@ -108,7 +103,7 @@ export function LoansHero({
                 minor={onlyLent ? totals.owedToYouMinor : totals.youOweMinor}
                 style={[
                   styles.figure,
-                  ledgerStyle && styles.planFigure,
+                  ledgerStyle ? styles.planFigure : styles.bigFigure,
                   onlyLent && { color: theme.colors.incomeText },
                 ]}
                 numberOfLines={1}
@@ -173,7 +168,7 @@ export function LoansHero({
           {owes && !ledgerStyle && <LoanPayoffTools timeline={timeline} shares={shares} />}
         </>
       )}
-    </View>
+    </SummaryCard>
   );
 }
 
@@ -250,6 +245,7 @@ const styles = themedStyles(() =>
       gap: 10,
     },
     planFacts: { paddingTop: 2 },
+    bigFigure: { fontFamily: theme.font.bodyMedium, fontSize: 32, lineHeight: 38, letterSpacing: -1 },
     planTools: { marginTop: 16, paddingHorizontal: 14, paddingVertical: 4 },
     planFigure: { fontFamily: theme.font.bodyBold, fontSize: 28, lineHeight: 34, letterSpacing: -0.6 },
     repaidTrack: {
@@ -282,8 +278,8 @@ const styles = themedStyles(() =>
     sideMain: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
     sideNote: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textMuted },
     sideBold: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
-    share: { flexDirection: 'row', gap: 3, height: 8, borderRadius: 4, overflow: 'hidden' },
-    segment: { flexBasis: 0, minWidth: 6, height: 8, borderRadius: 4 },
+    share: { flexDirection: 'row', gap: 3, height: 12, borderRadius: 6, overflow: 'hidden' },
+    segment: { flexBasis: 0, minWidth: 6, height: 12, borderRadius: 6 },
     facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 8, paddingHorizontal: 0 },
     fact: { flexGrow: 1, minWidth: 0 },
     factLabel: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },

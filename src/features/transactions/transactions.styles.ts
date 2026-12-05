@@ -9,6 +9,8 @@ import { themedStyles } from '@/theme/themedStyles';
 export const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.home.background },
+    // The sky wash at the top of the page, behind the header and the figure.
+    wash: { position: 'absolute', top: 0, left: 0, right: 0, height: 340 },
     errorBanner: {
       marginHorizontal: 16,
       marginBottom: 12,

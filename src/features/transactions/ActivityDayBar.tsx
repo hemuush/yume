@@ -57,7 +57,7 @@ const styles = themedStyles(() =>
       gap: 12,
     },
     copy: { flexShrink: 1, minWidth: 0 },
-    label: { fontFamily: theme.font.bodyBold, fontSize: 17, letterSpacing: -0.3, color: homeInk.text },
+    label: { fontFamily: theme.font.bodyBold, fontSize: 19, letterSpacing: -0.4, color: homeInk.text },
     empty: { fontFamily: theme.font.body, fontSize: 13, color: homeInk.faint },
     link: { minHeight: 44, justifyContent: 'center', maxWidth: '50%' },
     linkText: { fontFamily: theme.font.bodyMedium, fontSize: 13.5, color: homeInk.link },

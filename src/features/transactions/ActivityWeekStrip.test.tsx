@@ -1,5 +1,5 @@
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
-import { ActivityWeekColumns, weekFacts } from './ActivityWeekColumns';
+import { ActivityWeekStrip, stripDaysOf, weekFacts, weekFactsLine } from './ActivityWeekStrip';
 import type { SpendBar } from './spendChart';
 
 jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn() } }));
@@ -37,15 +37,27 @@ describe('weekFacts', () => {
     expect(f.biggest).toBeNull();
     expect(f.topCategory).toBeNull();
   });
+
+  it('says it in one line', () => {
+    expect(weekFactsLine(weekFacts(week))).toBe('Avg ₹15 a day · Biggest Wed ₹30 · Top Food ₹60');
+  });
 });
 
-describe('ActivityWeekColumns', () => {
-  const render = (props: Partial<React.ComponentProps<typeof ActivityWeekColumns>> = {}) => {
+describe('stripDaysOf', () => {
+  it('marks days after today and outside days as unpickable and today as today', () => {
+    const days = stripDaysOf(week);
+    expect(days.map((d) => d.future)).toEqual([false, false, false, false, true, true, true]);
+    expect(days[3].today).toBe(true);
+  });
+});
+
+describe('ActivityWeekStrip', () => {
+  const render = (props: Partial<React.ComponentProps<typeof ActivityWeekStrip>> = {}) => {
     let r!: ReactTestRenderer;
     act(() => {
       r = create(
-        <ActivityWeekColumns
-          bars={week}
+        <ActivityWeekStrip
+          days={stripDaysOf(week)}
           selected="2026-12-11"
           hideAmounts={false}
           onSelect={jest.fn()}
@@ -55,31 +67,25 @@ describe('ActivityWeekColumns', () => {
     });
     return r;
   };
-  const cols = (r: ReactTestRenderer) =>
+  const days = (r: ReactTestRenderer) =>
     r.root.findAll((n) => n.props.accessibilityRole === 'button' && typeof n.props.onPress === 'function');
 
   it('picks a day that has happened, and cannot pick one still to come', () => {
     const onSelect = jest.fn();
     const r = render({ onSelect });
-    expect(cols(r)).toHaveLength(7);
-    act(() => cols(r)[1].props.onPress());
+    expect(days(r)).toHaveLength(7);
+    act(() => days(r)[1].props.onPress());
     expect(onSelect).toHaveBeenCalledWith('2026-12-09');
-    expect(cols(r)[5].props.accessibilityState.disabled).toBe(true);
+    expect(days(r)[5].props.accessibilityState.disabled).toBe(true);
     act(() => r.unmount());
   });
 
-  it('says each day with its amount, and hides the amounts and the facts when asked', () => {
+  it('says each day with its amount, and leaves the amount out when hidden', () => {
     const r = render();
-    expect(cols(r)[1].props.accessibilityLabel).toBe('Wed 9, ₹30');
-    expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Daily average, ₹15').length).toBeGreaterThan(
-      0
-    );
+    expect(days(r)[1].props.accessibilityLabel).toBe('Wed 9, ₹30');
     act(() => r.unmount());
     const hidden = render({ hideAmounts: true });
-    expect(cols(hidden)[1].props.accessibilityLabel).toBe('Wed 9');
-    expect(
-      hidden.root.findAll((n) => /Daily average/.test(String(n.props.accessibilityLabel ?? '')))
-    ).toHaveLength(0);
+    expect(days(hidden)[1].props.accessibilityLabel).toBe('Wed 9');
     act(() => hidden.unmount());
   });
 });

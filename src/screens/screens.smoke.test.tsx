@@ -98,7 +98,7 @@ const SCREENS: [string, () => { default: React.ComponentType }][] = [
   ['home', () => require('../../app/(tabs)/index')],
   ['activity', () => require('../../app/(tabs)/transactions')],
   ['add', () => require('../../app/add-transaction')],
-  ['plan', () => require('../../app/(tabs)/plan')],
+  ['plan', () => require('../../app/recurring')],
   ['reports', () => require('../../app/(tabs)/reports')],
   ['profile', () => require('../../app/profile')],
   ['backup', () => require('../../app/backup')],
@@ -563,7 +563,7 @@ describe('re-audit recurring privacy and currency regressions', () => {
       nextRunDate: '2026-01-31',
     });
     await runDueRecurringRules('2026-02-27');
-    const tree = await open(() => require('../../app/(tabs)/plan'));
+    const tree = await open(() => require('../../app/recurring'));
     try {
       const { RunwayCard } = require('@/features/plan/RunwayCard');
       const { runway } = tree.root.findByType(RunwayCard).props;
@@ -884,8 +884,8 @@ describe('Plan links open the selected existing flow', () => {
   it('opens the selected savings goal and can close it without changing the ledger', async () => {
     const { listSavingsGoals } = require('@/db/savingsGoals');
     const goal = (await listSavingsGoals())[0];
-    mockParams = { tab: 'money', collection: 'goals', goal: goal.id };
-    const tree = await open(() => require('../../app/(tabs)/plan'));
+    mockParams = { goal: goal.id };
+    const tree = await open(() => require('../../app/savings-goals'));
     const { GoalOverviewModal } = require('@/features/goals/GoalOverviewModal');
     const { GoalDetailModal } = require('@/features/goals/GoalDetailModal');
     const { PrimaryButton } = require('@/components/PrimaryButton');
@@ -910,10 +910,10 @@ describe('Plan links open the selected existing flow', () => {
   });
 
   it('opens goal creation directly without creating a goal', async () => {
-    mockParams = { tab: 'money', collection: 'goals', goalAdd: '1' };
+    mockParams = { add: '1' };
     const { listSavingsGoals } = require('@/db/savingsGoals');
     const before = await listSavingsGoals();
-    const tree = await open(() => require('../../app/(tabs)/plan'));
+    const tree = await open(() => require('../../app/savings-goals'));
     const { AddGoalModal } = require('@/features/goals/AddGoalModal');
     expect(tree.root.findByType(AddGoalModal).props.visible).toBe(true);
     expect(await listSavingsGoals()).toEqual(before);
@@ -923,8 +923,8 @@ describe('Plan links open the selected existing flow', () => {
   it('opens the selected budget overview before its existing edit sheet', async () => {
     const { listBudgetsForMonth } = require('@/db/budgets');
     const budget = (await listBudgetsForMonth())[0];
-    mockParams = { tab: 'money', collection: 'budgets', budget: budget.budget.id };
-    const tree = await open(() => require('../../app/(tabs)/plan'));
+    mockParams = { budget: budget.budget.id };
+    const tree = await open(() => require('../../app/budgets'));
     const { AddBudgetModal } = require('@/features/budgets/AddBudgetModal');
     const { BudgetDetailModal } = require('@/features/budgets/BudgetDetailModal');
     const { PrimaryButton } = require('@/components/PrimaryButton');
@@ -943,8 +943,8 @@ describe('Plan links open the selected existing flow', () => {
   });
 
   it('opens budget creation directly', async () => {
-    mockParams = { tab: 'money', collection: 'budgets', budgetAdd: '1' };
-    const tree = await open(() => require('../../app/(tabs)/plan'));
+    mockParams = { add: '1' };
+    const tree = await open(() => require('../../app/budgets'));
     const { AddBudgetModal } = require('@/features/budgets/AddBudgetModal');
     expect(tree.root.findByType(AddBudgetModal).props.visible).toBe(true);
     expect(tree.root.findByType(AddBudgetModal).props.editing).toBeNull();
@@ -954,8 +954,8 @@ describe('Plan links open the selected existing flow', () => {
   it('opens a loan overview without starting its payment flow', async () => {
     const { listLoans } = require('@/db/loans');
     const loan = (await listLoans())[0];
-    mockParams = { tab: 'debt', loan: loan.id };
-    const tree = await open(() => require('../../app/(tabs)/plan'));
+    mockParams = { loan: loan.id };
+    const tree = await open(() => require('../../app/loans'));
     const { LoanDetailModal } = require('@/features/loans/LoanDetailModal');
     expect(tree.root.findByType(LoanDetailModal).props.loan.id).toBe(loan.id);
     expect(tree.root.findByType(LoanDetailModal).props.startWithPay).toBe(false);

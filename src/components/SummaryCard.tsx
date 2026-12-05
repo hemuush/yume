@@ -1,4 +1,6 @@
 import { View, StyleSheet, useWindowDimensions, StyleProp, ViewStyle } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { homeInk } from '@/features/home/homeInk';
 import { Text } from '@/components/Text';
 import { groupedSurface, SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
@@ -28,11 +30,22 @@ const TONE = themedValue<Record<FactTone, string>>(() => ({
 export function SummaryCard({
   children,
   style,
+  wash,
 }: {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
+  /** Home's look: the logo's sky washed down the card, a larger radius and no outline. */
+  wash?: boolean;
 }) {
-  return <View style={[styles.frame, styles.card, style]}>{children}</View>;
+  if (!wash) return <View style={[styles.frame, styles.card, style]}>{children}</View>;
+  return (
+    <LinearGradient
+      colors={[homeInk.panelTop, homeInk.panelBottom]}
+      style={[styles.frame, styles.card, styles.wash, style]}
+    >
+      {children}
+    </LinearGradient>
+  );
 }
 
 /** A single surface holding related rows, separated by their own dividers. */
@@ -118,6 +131,16 @@ export const summaryFigure = themedValue(() => ({
   color: theme.colors.textPrimary,
 }));
 
+/** The figure on a washed card: larger, as on Home's month card. */
+export const summaryFigureBig = themedValue(() => ({
+  fontFamily: theme.font.bodyMedium,
+  fontSize: 32,
+  lineHeight: 38,
+  letterSpacing: -1,
+  fontVariant: ['tabular-nums'] as 'tabular-nums'[],
+  color: theme.colors.textPrimary,
+}));
+
 /** A short line of supporting text inside the card. */
 export const summaryNote = themedValue(() => ({
   fontFamily: theme.font.body,
@@ -139,6 +162,14 @@ const styles = themedStyles(() =>
       paddingHorizontal: SCREEN.rowInset,
       gap: 8,
       overflow: 'visible',
+    },
+    wash: {
+      borderWidth: 0,
+      borderRadius: 28,
+      backgroundColor: 'transparent',
+      paddingVertical: 16,
+      paddingHorizontal: 18,
+      gap: 10,
     },
     top: {
       flexDirection: 'row',

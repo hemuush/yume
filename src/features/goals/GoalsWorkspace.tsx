@@ -23,6 +23,11 @@ import { EmptyState } from '@/components/EmptyState';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { Skeleton } from '@/components/Skeleton';
 import { GoalListRow } from '@/features/goals/GoalListRow';
+import { GoalTile } from '@/features/goals/GoalTile';
+import { Pressable } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
+import { homeInk } from '@/features/home/homeInk';
+import { stableIndexFromId } from '@/lib/color';
 import { reuseUnchanged } from '@/lib/stableData';
 import { HomeWallpaper } from '@/features/home/HomeWallpaper';
 import { GoalsHero } from '@/features/goals/GoalsHero';
@@ -255,19 +260,51 @@ export default function GoalsWorkspace({
       ) : (
         <>
           {!embedded && !showArchived && <Totals ledgerStyle={embedded} totals={totals} />}
-          <View style={[styles.list, embedded && planMoneyList]}>
-            {visibleGoals.map((goal, i) => (
-              <GoalListRow
-                compact={embedded}
-                key={goal.id}
-                goal={goal}
-                divider={i > 0}
-                account={accountsById.get(goal.linkedAccountId ?? '')}
-                onOpen={setEditingGoal}
-                onContribute={setContributingGoal}
-              />
-            ))}
-          </View>
+          {embedded ? (
+            <View style={[styles.list, planMoneyList]}>
+              {visibleGoals.map((goal, i) => (
+                <GoalListRow
+                  compact
+                  key={goal.id}
+                  goal={goal}
+                  divider={i > 0}
+                  account={accountsById.get(goal.linkedAccountId ?? '')}
+                  onOpen={setEditingGoal}
+                  onContribute={setContributingGoal}
+                />
+              ))}
+            </View>
+          ) : (
+            <View style={styles.grid}>
+              {visibleGoals.map((goal) => (
+                <GoalTile
+                  key={goal.id}
+                  goal={goal}
+                  account={accountsById.get(goal.linkedAccountId ?? '')}
+                  color={
+                    [homeInk.tick, theme.colors.slice.due, theme.colors.slice.saved][
+                      stableIndexFromId(goal.id, 3)
+                    ]
+                  }
+                  onOpen={setEditingGoal}
+                  onContribute={setContributingGoal}
+                />
+              ))}
+              {!showArchived && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Create a goal"
+                  onPress={() => setAddVisible(true)}
+                  style={styles.newTile}
+                >
+                  <View style={styles.newDisc}>
+                    <Feather name="plus" size={18} color={homeInk.link} />
+                  </View>
+                  <Text style={styles.newText}>New goal</Text>
+                </Pressable>
+              )}
+            </View>
+          )}
         </>
       )}
     </>
