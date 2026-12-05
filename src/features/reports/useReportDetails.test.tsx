@@ -22,11 +22,9 @@ const props = (over: Partial<Props> = {}): Props => ({
   cursorKey: 'month:0',
   hideAmounts: false,
   ready: true,
-  tab: 'days',
   version: 1,
   flow: 'expense',
   group: 'category',
-  catFilter: null,
   selectedCat: null,
   ...over,
 });
@@ -74,17 +72,10 @@ it('reads again after a fresh load of the same period, and not for a re-render',
   expect(mockLargest).toHaveBeenCalledTimes(2);
 });
 
-it('narrows the biggest spends and the heatmap’s days to the category picked', async () => {
-  await mount({ catFilter: 'food' });
-  expect(mockLargest.mock.calls[0][3]).toBe('food');
-  expect(mockDaily).toHaveBeenCalledWith(expect.anything(), false, 'food');
-  expect(hook.result.current.filtered?.id).toBe('food');
-});
-
 it('reads a picked category’s subcategories only while one is picked', async () => {
   await mount();
   expect(mockSplit).not.toHaveBeenCalled();
-  await show({ tab: 'cats', selectedCat: 'food' });
+  await show({ selectedCat: 'food' });
   expect(mockSplit).toHaveBeenCalledWith('food', expect.anything(), 'expense');
   expect(hook.result.current.split?.id).toBe('food');
 });
@@ -92,7 +83,7 @@ it('reads a picked category’s subcategories only while one is picked', async (
 it('reads the accounts only when the breakdown is grouped by account, keyed to the period and flow', async () => {
   await mount();
   expect(mockAccounts).not.toHaveBeenCalled();
-  await show({ tab: 'cats', group: 'account' });
+  await show({ group: 'account' });
   expect(mockAccounts).toHaveBeenCalledTimes(1);
   expect(hook.result.current.accounts?.key).toBe(hook.result.current.accountsKey);
   expect(hook.result.current.accountsKey).toBe('month:0|expense|false');

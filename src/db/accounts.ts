@@ -5,7 +5,6 @@ import { newId } from '@/lib/id';
 import { captureRow, restoreRow, RowSnapshot } from './undoSnapshot';
 import { getDefaultCurrency } from './settings';
 import { Account, InvestmentKind } from '@/types';
-import { toLocalIsoDate, addDaysToIsoDate } from '@/lib/date';
 import { isCycleDay } from '@/lib/cardCycle';
 import { MAX_AMOUNT_MINOR } from '@/lib/amountLimits';
 import { ledgerFlowSql, valuationAdjSql, latestValuedAtSql, latestValueSql } from './valuationSql';
@@ -43,30 +42,6 @@ export async function getAccountBalance(accountId: string): Promise<number> {
     [accountId]
   );
   return ledger + (adj?.adj ?? 0);
-}
-
-/**
- * Average monthly growth over the last `days` days (money in less money out); What-if's saving rate
- * for a goal that follows the account. Never below zero: a shrinking account isn't saving.
- */
-export async function getAccountMonthlyGrowth(
-  accountId: string,
-  days = 90,
-  today: string = toLocalIsoDate(new Date())
-): Promise<number> {
-  const db = await getDb();
-  const since = addDaysToIsoDate(today, -days + 1);
-  const row = await db.getFirstAsync<{ net: number | null }>(
-    `SELECT SUM(CASE
-       WHEN (type = 'income' AND account_id = ?) OR (type = 'transfer' AND to_account_id = ?) THEN amount_minor
-       ELSE -amount_minor END) AS net
-     FROM transactions
-     WHERE date >= ? AND date <= ?
-       AND ((type IN ('income', 'expense') AND account_id = ?)
-         OR (type = 'transfer' AND (account_id = ? OR to_account_id = ?)))`,
-    [accountId, accountId, since, today, accountId, accountId, accountId]
-  );
-  return Math.max(0, Math.round((row?.net ?? 0) / (days / 30.44)));
 }
 
 /** The extra columns listAccounts selects (investment ones are null for an untracked account). */

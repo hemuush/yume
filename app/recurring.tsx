@@ -109,15 +109,15 @@ export default function PlanScreen() {
   return (
     <View style={styles.container}>
       <SkyHeader
-        title="Bills"
+        title="Scheduled"
         showBack
         hideUser
         actions={
           <AddButton
             label="+ Add"
-            accessibilityLabel="Add to your plan"
+            accessibilityLabel="Add recurring"
             disabled={!scoped}
-            onPress={sheets.openMenu}
+            onPress={() => sheets.openDetail('new-rule', '')}
           />
         }
         wallpaper

@@ -47,7 +47,6 @@ import {
   getTodaySpend,
   getMonthPaceInputs,
   getStillToPayThisMonth,
-  getMonthlyExpenseTrend,
   getNetWorthTrend,
   getMonthlyCashFlow,
   getCategoryMonthlyTotals,
@@ -226,7 +225,6 @@ describe(`a ${ENTRIES.toLocaleString('en-US')}-entry ledger`, () => {
         () =>
           Promise.all([
             getRangeComparison(range, previousPeriodRange(CURRENT_PERIOD), 'month'),
-            getMonthlyExpenseTrend(7, new Date(), false),
             getNetWorthTrend(7, new Date()),
             getMonthlyCashFlow(7, new Date(), false),
             getCategoryMonthlyTotals(7, new Date(), false),

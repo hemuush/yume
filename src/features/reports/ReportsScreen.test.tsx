@@ -219,18 +219,6 @@ jest.mock('@/db/ledger', () => ({
   ],
   listAccounts: async () => [],
 }));
-// How often the heatmap grid is drawn: what it shows is its own, so it should not redraw for what is beside it.
-const mockGrid = { renders: 0 };
-jest.mock('./SpendHeatmap', () => {
-  const actual = jest.requireActual('./SpendHeatmap');
-  return {
-    ...actual,
-    SpendHeatmap: (props: unknown) => {
-      mockGrid.renders++;
-      return actual.SpendHeatmap(props);
-    },
-  };
-});
 import ReportsScreen from '../../../app/reports';
 import { getRangeComparison } from '@/db/reports';
 import { emitTransactionsChanged } from '@/lib/dataEvents';
@@ -344,13 +332,6 @@ it('keeps the selected Cash flow chart during a same-period refresh', async () =
   }
   expect(tree.root.findAllByType(CashFlowCard)).toHaveLength(1);
 });
-// A slow runner can take longer than `settle`: wait until the screen shows the text, for up to two seconds.
-const waitForText = async (tree: ReactTestRenderer, text: string) => {
-  for (let i = 0; i < 40 && !texts(tree).includes(text); i++)
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    });
-};
 /** Month / Year / Custom sit in the period button's menu: open it, then pick. */
 const pickPeriodType = async (tree: ReactTestRenderer, label: string) => {
   await pressText(tree, 'Month');
@@ -381,22 +362,6 @@ describe('Reports screen', () => {
     (require('expo-router').router.push as jest.Mock).mockClear();
     (require('expo-router').router.navigate as jest.Mock).mockClear();
   });
-  it('shows a failed day read and retries instead of presenting an empty day', async () => {
-    const tree = await render();
-    await pressText(tree, 'Spending by day');
-    await settle();
-    mockListTransactions.mockRejectedValueOnce(new Error('Read interrupted'));
-    await pressText(tree, '5');
-    await settle();
-    await pressText(tree, 'Open day');
-    await waitForText(tree, 'Couldn’t load this day');
-    expect(texts(tree)).toContain('Couldn’t load this day');
-    expect(texts(tree)).not.toContain('Nothing on this day.');
-    await pressText(tree, 'Retry day');
-    await waitForText(tree, 'Groceries');
-    expect(texts(tree)).toContain('Groceries');
-    expect(texts(tree)).not.toContain('Couldn’t load this day');
-  });
   it('hides the previous report while stepping periods and ignores an older response', async () => {
     const tree = await render();
     await pressText(tree, 'Breakdown');
@@ -418,36 +383,6 @@ describe('Reports screen', () => {
     await act(async () => finish({ ...cmp, current: summary([cat('older', 'Outdated response', 77777)]) }));
     expect(texts(tree)).toContain('Latest period');
     expect(texts(tree)).not.toContain('Outdated response');
-  });
-  it('does not reopen a day after its pending request finishes', async () => {
-    const tree = await render();
-    await pressText(tree, 'Spending by day');
-    await settle();
-    let finish!: (items: Awaited<ReturnType<typeof mockListTransactions>>) => void;
-    mockListTransactions.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          finish = resolve;
-        })
-    );
-    await pressText(tree, '5');
-    await settle();
-    await pressText(tree, 'Open day');
-    await act(async () => byLabel(tree, 'Close').props.onPress());
-    await act(async () =>
-      finish([
-        {
-          id: 'late',
-          type: 'expense',
-          amountMinor: 100,
-          date: '2026-10-05',
-          note: 'Late entry',
-          categoryId: 'food',
-        },
-      ])
-    );
-    expect(texts(tree)).not.toContain('Late entry');
-    expect(tree.root.findAll((n) => n.props.accessibilityLabel === 'Close')).toHaveLength(0);
   });
   it('reports account-query failures and recovers through retry', async () => {
     const tree = await render();
@@ -509,28 +444,6 @@ describe('Reports screen', () => {
       mockHide.current = false;
     }
   });
-  it('opens a heatmap day in a sheet with a fixed header, and closes it', async () => {
-    const tree = await render();
-    await pressText(tree, 'Spending by day');
-    await pressText(tree, '5');
-    await settle();
-    expect(mockListTransactions).toHaveBeenCalledWith({
-      fromDate: '2026-10-05',
-      toDate: '2026-10-05',
-      currency: 'INR',
-    });
-    // Tapping only inspects the day; its entries open from the inspector.
-    expect(texts(tree)).not.toContain('Groceries');
-    await pressText(tree, 'Open day');
-    let shown = texts(tree);
-    expect(shown).toContain('Groceries');
-    expect(shown).toContain('1 transaction');
-    await act(async () => {
-      byLabel(tree, 'Close').props.onPress();
-    });
-    shown = texts(tree);
-    expect(shown).not.toContain('Groceries');
-  });
   it('a category row picks itself and links to its own page, on the same period', async () => {
     const tree = await render();
     await pressText(tree, 'Breakdown');
@@ -539,44 +452,6 @@ describe('Reports screen', () => {
     expect(texts(tree)).toContain('Open Food ›');
     await pressText(tree, 'Open Food ›');
     expect(lastPush()).toBe('/category/food?g=month&o=0');
-  });
-  const scopeLabel = (tree: ReactTestRenderer) =>
-    tree.root.find(
-      (n) =>
-        typeof n.props.accessibilityLabel === 'string' &&
-        n.props.accessibilityLabel.startsWith('Colour the heatmap by category:') &&
-        typeof n.props.onPress === 'function'
-    ).props.accessibilityLabel as string;
-  it('"See its days on the heatmap" narrows the heatmap to that category, and the dropdown clears it', async () => {
-    const tree = await render();
-    await pressText(tree, 'Breakdown');
-    await pressText(tree, 'Food');
-    await pressText(tree, 'See its days on the heatmap →');
-    expect(texts(tree)).toContain('Spending by day');
-    expect(mockDaily.mock.calls.some((c) => c[2] === 'food')).toBe(true);
-    expect(scopeLabel(tree)).toContain('Food');
-    await act(async () => {
-      tree.root
-        .find(
-          (n) => n.props.accessibilityLabel?.startsWith('Colour the heatmap by category:') && n.props.onPress
-        )
-        .props.onPress();
-    });
-    await pressText(tree, 'All spending');
-    expect(scopeLabel(tree)).toContain('All spending');
-  });
-  it('a new period forgets the open day and the filter', async () => {
-    const tree = await render();
-    await pressText(tree, 'Breakdown');
-    await pressText(tree, 'Food');
-    await pressText(tree, 'See its days on the heatmap →');
-    expect(scopeLabel(tree)).toContain('Food');
-    await act(async () => {
-      byLabel(tree, 'Previous period').props.onPress();
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
-    await pressText(tree, 'Spending by day');
-    expect(scopeLabel(tree)).toContain('All spending');
   });
   it('shows a custom range and carries it to the category page', async () => {
     const tree = await render();
@@ -643,12 +518,7 @@ describe('Reports screen', () => {
 
     it('lists the period’s largest single expenses, up to today, and opens one’s day', async () => {
       const tree = await render();
-      expect(mockLargest).toHaveBeenCalledWith(
-        { start: '2026-10-01', end: '2026-10-20' },
-        5,
-        false,
-        undefined
-      );
+      expect(mockLargest).toHaveBeenCalledWith({ start: '2026-10-01', end: '2026-10-20' }, 5, false);
       const shown = texts(tree);
       expect(shown).toEqual(expect.arrayContaining(['Biggest spends', 'Top 3', 'Weekly groceries', 'Rent']));
       await act(async () => {
@@ -672,13 +542,6 @@ describe('Reports screen', () => {
         mockLargest.mockImplementation(original);
       }
     });
-    it('follows the category the heatmap is narrowed to', async () => {
-      const tree = await render();
-      await pressText(tree, 'Breakdown');
-      await pressText(tree, 'Food');
-      await pressText(tree, 'See its days on the heatmap →');
-      expect(mockLargest).toHaveBeenCalledWith({ start: '2026-10-01', end: '2026-10-20' }, 5, false, 'food');
-    });
     it('is not shown for a year, which has no days to open', async () => {
       const tree = await render();
       await pickPeriodType(tree, 'Year');
@@ -697,7 +560,7 @@ describe('Reports screen', () => {
       expect(texts(tree)).toEqual(expect.arrayContaining(['Everyday account', 'Credit card']));
       await pressText(tree, 'Credit card');
       expect(texts(tree)).toEqual(expect.arrayContaining(['Top categories', 'Food', 'Open Credit card ›']));
-      expect(texts(tree)).not.toContain('See its days on the heatmap →');
+      expect(texts(tree)).not.toContain('See its biggest spends →');
       await pressText(tree, 'Open Credit card ›');
       expect(require('expo-router').router.navigate).toHaveBeenCalledWith(
         '/transactions?account=acc2&month=2026-10'
@@ -743,12 +606,7 @@ describe('Reports screen', () => {
     it('asks for the biggest spends and the accounts without the sensitive categories', async () => {
       mockHide.current = true;
       const tree = await render();
-      expect(mockLargest).toHaveBeenCalledWith(
-        { start: '2026-10-01', end: '2026-10-20' },
-        5,
-        true,
-        undefined
-      );
+      expect(mockLargest).toHaveBeenCalledWith({ start: '2026-10-01', end: '2026-10-20' }, 5, true);
       await pressText(tree, 'Breakdown');
       await pressText(tree, 'By category');
       await pressText(tree, 'By account');
@@ -767,24 +625,6 @@ describe('what Reports reads and redraws', () => {
     await settle();
     // It used to be read as soon as the period changed, and again when the period's days landed.
     expect(mockLargest).toHaveBeenCalledTimes(1);
-    act(() => tree.unmount());
-  });
-
-  it('does not draw the heatmap again when the picked day’s entries arrive', async () => {
-    const { HeatmapCard } = require('./HeatmapCard');
-    const tree = await render();
-    await pressText(tree, 'Spending by day');
-    await settle();
-    await settle();
-    await act(async () => {
-      tree.root.findByType(HeatmapCard).props.onSelect('2026-10-12');
-    });
-    const afterPick = mockGrid.renders;
-    // The day's entries are read a moment after the finger settles, and land in a render of their own.
-    await settle();
-    await settle();
-    expect(mockListTransactions).toHaveBeenCalled();
-    expect(mockGrid.renders).toBe(afterPick);
     act(() => tree.unmount());
   });
 });

@@ -88,14 +88,6 @@ export function hexToRgba(hex: string, alpha: number): string {
 }
 
 /**
- * Reports spend-heatmap 5-step intensity ramp (index 0 = "no spend", drawn as an outline) derived from the
- * accent. Rises from a faint wash to the full pastel accent and stops: never a darkened, saturated version.
- */
-export function spendHeatScale(accent: string): readonly [string, string, string, string, string] {
-  return ['transparent', hexToRgba(accent, 0.2), hexToRgba(accent, 0.42), hexToRgba(accent, 0.7), accent];
-}
-
-/**
  * Stable index into a palette of length `modulo` from `id`, so an entity keeps its colour when the list is
  * reordered or grows (unlike `i % length`). Plain djb2-style hash: not cryptographic, just evenly spread.
  */

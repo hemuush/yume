@@ -14,7 +14,6 @@ import {
   rangeDays,
   CustomRange,
 } from './period';
-import { buildHeat } from '@/features/reports/reportsInsights';
 
 const custom = (start: string, end: string): CustomRange => ({ granularity: 'custom', start, end });
 
@@ -83,31 +82,5 @@ describe('custom report ranges', () => {
   it('counts days inclusively', () => {
     expect(rangeDays({ start: '2026-09-01', end: '2026-09-01' })).toBe(1);
     expect(rangeDays({ start: '2026-02-01', end: '2026-03-01' })).toBe(29);
-  });
-});
-
-describe('buildHeat for a custom range', () => {
-  it('draws a long range as a matrix with a row per month it touches', () => {
-    const heat = buildHeat({
-      range: { start: '2026-04-01', end: '2026-09-26' },
-      daily: [
-        { date: '2026-04-10', totalMinor: 100 },
-        { date: '2026-09-20', totalMinor: 400 },
-      ],
-      today: '2026-09-26',
-    });
-    if (heat.kind !== 'matrix') throw new Error('expected a matrix');
-    expect(heat.rows.map((r) => r.key)).toEqual([
-      '2026-04',
-      '2026-05',
-      '2026-06',
-      '2026-07',
-      '2026-08',
-      '2026-09',
-    ]);
-    expect(heat.rows[0].days[9]?.level).toBe(2);
-    expect(heat.rows[5].days[19]?.level).toBe(4);
-    // The range ends on the 26th: later days of September are outside it.
-    expect(heat.rows[5].days[26]).toBeNull();
   });
 });

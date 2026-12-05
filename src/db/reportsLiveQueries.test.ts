@@ -14,7 +14,6 @@ import { createAccount, createCategory, createTransaction } from '@/db/ledger';
 import {
   getPeriodSummary,
   getRangeComparison,
-  getMonthlyExpenseTrend,
   getNetWorthTrend,
   getPeriodRanges,
   getTodaySpend,
@@ -92,11 +91,6 @@ describe('report queries against a real SQLite engine', () => {
     const yearRanges = getPeriodRanges('year', new Date('2026-06-15'));
     const yearCmp = await getRangeComparison(yearRanges.current, yearRanges.previous, 'year');
     expect(yearCmp.current.incomeMinor).toBe(1000000);
-  });
-
-  it('getMonthlyExpenseTrend runs without a SQL error and totals each month', async () => {
-    const trend = await getMonthlyExpenseTrend(2, new Date('2026-02-28'));
-    expect(trend.map((t) => t.totalMinor)).toEqual([12000, 15000]);
   });
 
   it('getNetWorthTrend runs without a SQL error across multiple months', async () => {

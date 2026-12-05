@@ -1139,7 +1139,6 @@ it('opens recurring setup from the Plan header', async () => {
       act(() =>
         tree.root.findAll((n) => n.props.accessibilityLabel === label && n.props.onPress)[0].props.onPress()
       );
-    press('Add to your plan');
     press('Add recurring');
     expect(tree.root.findAllByType(RuleModal).some((node) => node.props.visible)).toBe(true);
   } finally {

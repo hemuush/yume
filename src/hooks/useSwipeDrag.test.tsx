@@ -11,14 +11,14 @@ type Config = Parameters<typeof PanResponder.create>[0];
 const g = (dx: number, dy = 0) => ({ dx, dy }) as never;
 const e = {} as never;
 
-function mount(onStep: jest.Mock, canStepForward: boolean) {
+function mount(onStep: jest.Mock, canStepForward: boolean, canStepBack = true) {
   let config!: Config;
   jest.spyOn(PanResponder, 'create').mockImplementation((c) => {
     config = c;
     return { panHandlers: {} as never, getInteractionHandle: () => undefined };
   });
   function Probe() {
-    useSwipeDrag(onStep, canStepForward);
+    useSwipeDrag(onStep, canStepForward, canStepBack);
     return null;
   }
   act(() => {
@@ -28,7 +28,13 @@ function mount(onStep: jest.Mock, canStepForward: boolean) {
 }
 
 describe('useSwipeDrag', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.useFakeTimers();
+  });
+  afterEach(() => jest.useRealTimers());
+  // The content slides out first; the step happens when it has gone.
+  const slideOut = () => act(() => void jest.advanceTimersByTime(150));
 
   it('takes over mostly-horizontal drags and leaves vertical ones to the list', () => {
     const c = mount(jest.fn(), true);
@@ -41,8 +47,11 @@ describe('useSwipeDrag', () => {
     const onStep = jest.fn();
     const c = mount(onStep, true);
     c.onPanResponderRelease?.(e, g(80));
+    expect(onStep).not.toHaveBeenCalled();
+    slideOut();
     expect(onStep).toHaveBeenLastCalledWith(-1);
     c.onPanResponderRelease?.(e, g(-80));
+    slideOut();
     expect(onStep).toHaveBeenLastCalledWith(1);
     expect(onStep).toHaveBeenCalledTimes(2);
   });
@@ -60,6 +69,24 @@ describe('useSwipeDrag', () => {
     expect(onStep).not.toHaveBeenCalled();
     expect(haptics.tap).toHaveBeenCalledTimes(1);
     c.onPanResponderRelease?.(e, g(90));
+    slideOut();
     expect(onStep).toHaveBeenCalledWith(-1);
+  });
+
+  it('does not step back where there is no earlier page, and springs back', () => {
+    const onStep = jest.fn();
+    mount(onStep, true, false).onPanResponderRelease?.(e, g(90));
+    slideOut();
+    expect(onStep).not.toHaveBeenCalled();
+  });
+
+  it('does not take a second swipe while the first is still sliding out, and then steps once', () => {
+    const onStep = jest.fn();
+    const c = mount(onStep, true);
+    c.onPanResponderRelease?.(e, g(80));
+    expect(c.onMoveShouldSetPanResponder?.(e, g(40, 2))).toBe(false);
+    slideOut();
+    expect(onStep).toHaveBeenCalledTimes(1);
+    expect(c.onMoveShouldSetPanResponder?.(e, g(40, 2))).toBe(true);
   });
 });

@@ -117,13 +117,6 @@ export async function getPeriodSummary(range: DateRange): Promise<PeriodSummary>
   });
 }
 
-export async function getSavingsContribution(range: DateRange, currency: string): Promise<number> {
-  const db = await getDb();
-  return db.exclusiveAsync((connection) => readSavingsContribution(connection, range, currency), {
-    readOnly: true,
-  });
-}
-
 async function readSavingsContribution(db: AppDb, range: DateRange, currency: string): Promise<number> {
   const savingsIn = await db.getFirstAsync<{ total: number | null }>(
     `SELECT SUM(t.amount_minor) as total FROM transactions t

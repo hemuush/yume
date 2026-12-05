@@ -1,18 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  getDailyExpenseTotals,
   getSubcategoryBreakdown,
   getAccountBreakdown,
   getLargestExpenses,
   type LargestExpense,
   type AccountBreakdownItem,
   type CategoryBreakdownItem,
-  type DailyExpensePoint,
 } from '@/db/reports';
 import { toLocalIsoDate } from '@/lib/date';
 import { errorMessage } from '@/lib/errorMessage';
 import { windowRange, type ReportWindow } from '@/lib/period';
-import type { ReportTab } from './ReportControls';
 
 /** How many single expenses "Biggest spends" lists. */
 export const BIGGEST_COUNT = 5;
@@ -31,11 +28,9 @@ export function useReportDetails({
   cursorKey,
   hideAmounts,
   ready,
-  tab,
   version,
   flow,
   group,
-  catFilter,
   selectedCat,
 }: {
   cursor: ReportWindow;
@@ -43,18 +38,16 @@ export function useReportDetails({
   hideAmounts: boolean;
   /** The period's own data has landed. */
   ready: boolean;
-  tab: ReportTab | 'all';
   /** Counts the loads that landed. */
   version: number;
   flow: 'expense' | 'income';
   group: CategoryGroup;
-  catFilter: string | null;
   selectedCat: string | null;
 }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [retries, setRetries] = useState(0);
-  const overviewReady = ready && (tab === 'days' || tab === 'all');
-  const breakdownReady = ready && (tab === 'cats' || tab === 'all');
+  const overviewReady = ready;
+  const breakdownReady = ready;
   const setError = useCallback((key: string, message: string | null) => {
     setErrors((old) => {
       const next = { ...old };
@@ -69,24 +62,7 @@ export function useReportDetails({
   }, []);
   useEffect(() => {
     setErrors({});
-  }, [cursorKey, hideAmounts, catFilter, selectedCat, flow, group, tab]);
-
-  // The filtered heatmap's days, reloaded with each fresh load of the period.
-  const [filtered, setFiltered] = useState<{ id: string; daily: DailyExpensePoint[] } | null>(null);
-  const clearFiltered = useCallback(() => setFiltered(null), []);
-  useEffect(() => {
-    if (catFilter == null || !overviewReady) return;
-    let live = true;
-    setFiltered(null);
-    getDailyExpenseTotals(windowRange(cursor), hideAmounts, catFilter)
-      .then((d) => live && setFiltered({ id: catFilter, daily: d }))
-      .catch((e) => {
-        if (live) setError('heatmap', errorMessage(e));
-      });
-    return () => {
-      live = false;
-    };
-  }, [catFilter, cursor, hideAmounts, overviewReady, version, retries, setError]);
+  }, [cursorKey, hideAmounts, selectedCat, flow, group]);
 
   // The picked category's subcategories.
   const [split, setSplit] = useState<{ id: string; items: CategoryBreakdownItem[] } | null>(null);
@@ -123,19 +99,14 @@ export function useReportDetails({
 
   // The period's biggest single expenses, up to today (entries logged ahead aren't spent yet).
   const [largest, setLargest] = useState<{ key: string; items: LargestExpense[] } | null>(null);
-  const largestKey = `${cursorKey}|${hideAmounts}|${catFilter ?? ''}`;
+  const largestKey = `${cursorKey}|${hideAmounts}`;
   useEffect(() => {
     if (!overviewReady) return;
     let live = true;
     setLargest(null);
     const r = windowRange(cursor);
     const today = toLocalIsoDate(new Date());
-    getLargestExpenses(
-      { start: r.start, end: r.end < today ? r.end : today },
-      BIGGEST_COUNT,
-      hideAmounts,
-      catFilter ?? undefined
-    )
+    getLargestExpenses({ start: r.start, end: r.end < today ? r.end : today }, BIGGEST_COUNT, hideAmounts)
       .then((items) => live && setLargest({ key: largestKey, items }))
       .catch((e) => {
         if (live) setError('largest', errorMessage(e));
@@ -143,13 +114,11 @@ export function useReportDetails({
     return () => {
       live = false;
     };
-  }, [cursor, hideAmounts, catFilter, largestKey, overviewReady, version, retries, setError]);
+  }, [cursor, hideAmounts, largestKey, overviewReady, version, retries, setError]);
 
   return {
     errors,
     retry,
-    filtered,
-    clearFiltered,
     split,
     accounts,
     accountsKey,

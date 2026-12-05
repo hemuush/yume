@@ -62,7 +62,6 @@ import {
   getTodayEverydaySpend,
   getMonthPaceInputs,
   getStillToPayThisMonth,
-  getMonthlyExpenseTrend,
   getNetWorthTrend,
   getMonthlyCashFlow,
   getCategoryMonthlyTotals,
@@ -102,7 +101,6 @@ const homePrimaryLoad = () =>
     getDailyExpenseTotals(
       { start: spendBarsStart(toLocalIsoDate(new Date())), end: toLocalIsoDate(new Date()) },
       false,
-      undefined,
       'outgoing'
     ),
     listAccounts(true),
@@ -227,7 +225,6 @@ run('load performance', () => {
       ['getStillToPayThisMonth', () => getStillToPayThisMonth()],
       ['getNextDueInstallment', () => getNextDueInstallment()],
       ['loadReadyWraps', () => loadReadyWraps()],
-      ['getMonthlyExpenseTrend', () => getMonthlyExpenseTrend(7, new Date(), false)],
       ['getMonthlyCashFlow', () => getMonthlyCashFlow(7, new Date(), false)],
       ['getCategoryMonthlyTotals', () => getCategoryMonthlyTotals(7, new Date(), false)],
       ['getDailyExpenseTotals', () => getDailyExpenseTotals(range, false)],

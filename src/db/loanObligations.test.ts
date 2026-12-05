@@ -16,7 +16,6 @@ import {
 } from './loans';
 import { listLoansDue } from './notificationData';
 import { getMonthPaceInputs, getStillToPayThisMonth } from './reports';
-import { estimatePurchase } from './purchaseAffordability';
 
 beforeEach(async () => {
   jest.useFakeTimers().setSystemTime(new Date(2026, 9, 5, 12));
@@ -47,13 +46,12 @@ async function setup(startDate: string) {
 }
 
 it('keeps a defaulted loan in month bills, purchase estimates, next due and reminders', async () => {
-  const { account, loan } = await setup('2026-10-10');
+  const { loan } = await setup('2026-10-10');
   await mockTestDb.runAsync("UPDATE loans SET status = 'defaulted' WHERE id = ?", [loan.id]);
   expect(await getStillToPayThisMonth('2026-10-05')).toBe(10000);
   expect((await getMonthPaceInputs('2026-10-05')).dueRestOfMonthMinor).toBe(10000);
   expect((await getNextDueInstallment())?.loanId).toBe(loan.id);
   expect((await listLoansDue()).map((row) => row.id)).toContain(loan.id);
-  expect((await estimatePurchase(account.id, 10000, '2026-10-05')).shortfallMinor).toBe(5000);
   await mockTestDb.runAsync("UPDATE loans SET status = 'closed' WHERE id = ?", [loan.id]);
   expect(await getStillToPayThisMonth('2026-10-05')).toBe(0);
   expect(await getNextDueInstallment()).toBeNull();

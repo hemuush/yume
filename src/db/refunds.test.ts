@@ -89,7 +89,7 @@ describe('refunds', () => {
     await refund(199900, today);
     const range = { start: today, end: today };
     expect(await getDailyExpenseTotals(range)).toEqual([]);
-    expect(await getDailyExpenseTotals(range, false, undefined, 'outgoing')).toEqual([
+    expect(await getDailyExpenseTotals(range, false, 'outgoing')).toEqual([
       { date: today, totalMinor: 27000 },
     ]);
     expect(await getTodaySpend(today)).toBe(27000);

@@ -15,7 +15,6 @@ import { changeNextOccurrence } from './recurringOccurrence';
 import { createSavingsGoal, contributeToGoal, deleteSavingsGoal } from './savingsGoals';
 import { listGoalActivity } from './goalHistory';
 import { buildBackupSnapshot, restoreFromSnapshot } from '@/lib/backup';
-import { getMonthlyPlanIncome, setMonthlyPlanIncome } from './monthlyPlan';
 
 let accountId: string;
 let categoryId: string;
@@ -123,7 +122,7 @@ it('records manual progress atomically, preserves history at zero and round-trip
   await restoreFromSnapshot(backup);
   expect(await listGoalActivity(goal.id)).toHaveLength(2);
 });
-it('retains legacy method metadata in net spending, and scopes income estimates by currency', async () => {
+it('retains legacy method metadata in net spending', async () => {
   await createTransaction({
     type: 'expense',
     accountId,
@@ -143,12 +142,6 @@ it('retains legacy method metadata in net spending, and scopes income estimates 
   });
   const summary = await getPeriodSummary({ start: '2026-09-01', end: '2026-09-30' });
   expect(summary.expenseMinor).toBe(4000);
-  await setMonthlyPlanIncome('INR', 12300);
-  expect(await getMonthlyPlanIncome('INR')).toBe(12300);
-  expect(await getMonthlyPlanIncome('USD')).toBeNull();
-  await expect(setMonthlyPlanIncome('INR', -1)).rejects.toThrow();
-  await setMonthlyPlanIncome('INR', null);
-  expect(await getMonthlyPlanIncome('INR')).toBeNull();
 });
 
 it('paginates journal changes made in the same second without duplicates', async () => {

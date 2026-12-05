@@ -1,5 +1,3 @@
-import { SpendingExplanation } from './SpendingExplanation';
-import { DateRange } from '@/types';
 import { View, Pressable, ActivityIndicator } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { CategoryIcon } from '@/components/CategoryIcon';
@@ -32,13 +30,10 @@ export function CategoryList({
   split,
   splitCaption,
   onOpen,
-  onShowDays,
   kind = 'expense',
   iconOf,
   splitError,
   onRetrySplit,
-  currentRange,
-  previousRange,
 }: {
   breakdown: CategoryBreakdownItem[];
   spentMinor: number;
@@ -50,13 +45,10 @@ export function CategoryList({
   split: CategoryBreakdownItem[] | null;
   splitCaption?: string;
   onOpen?: (row: CategoryBreakdownItem) => void;
-  onShowDays?: (row: CategoryBreakdownItem) => void;
   kind?: 'expense' | 'income';
   iconOf?: (id: string) => string | undefined;
   splitError?: string;
   onRetrySplit?: () => void;
-  currentRange?: DateRange;
-  previousRange?: DateRange;
 }) {
   const { accent } = useAccent();
   const shown = expanded ? breakdown : breakdown.slice(0, COLLAPSED_COUNT);
@@ -222,14 +214,6 @@ export function CategoryList({
                 </View>
               ))
             )}
-            {kind === 'expense' && currentRange && previousRange && (
-              <SpendingExplanation
-                categoryId={selected.categoryId}
-                current={currentRange}
-                previous={previousRange}
-                onBeforeEntry={close}
-              />
-            )}
             <View style={styles.catLinks}>
               {onOpen && (
                 <Pressable
@@ -241,18 +225,6 @@ export function CategoryList({
                   style={withPressed(styles.catLink)}
                 >
                   <Text style={styles.catLinkText}>Open {selected.name} ›</Text>
-                </Pressable>
-              )}
-              {onShowDays && (
-                <Pressable
-                  onPress={() => {
-                    close();
-                    onShowDays(selected);
-                  }}
-                  accessibilityRole="link"
-                  style={withPressed(styles.catLink)}
-                >
-                  <Text style={styles.catLinkText}>See its days on the heatmap →</Text>
                 </Pressable>
               )}
             </View>

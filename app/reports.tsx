@@ -9,7 +9,6 @@ import { Text } from '@/components/Text';
 import { isIsoDate, toLocalIsoDate } from '@/lib/date';
 import { CURRENT_PERIOD, isCustomWindow, windowRange, type ReportWindow } from '@/lib/period';
 import { theme } from '@/constants/theme';
-import { useAccent } from '@/theme/AccentContext';
 import { HomeWallpaper } from '@/features/home/HomeWallpaper';
 import { BreakdownTab } from '@/features/reports/BreakdownTab';
 import { OverviewTab } from '@/features/reports/OverviewTab';
@@ -30,13 +29,10 @@ const CATEGORIES_COLLAPSED = 5;
 const Header = memo(ReportsHeader);
 
 export default function ReportsScreen() {
-  const { accent } = useAccent();
   const insets = useSafeAreaInsets();
   const [cursor, setCursor] = useState<ReportWindow>(CURRENT_PERIOD);
   // "Where it went" (spending) or "Where it came from" (income).
   const [flow, setFlow] = useState<'expense' | 'income'>('expense');
-  // One page, every section under the period control; the data hooks load them all together.
-  const tab = 'all' as const;
   // `?month=-1` opens a month (0 = this, -1 = last); `?from=&to=` (YYYY-MM-DD) opens that range. The tab
   // may already be mounted, so react to each new link, then clear the param.
   const {
@@ -68,12 +64,11 @@ export default function ReportsScreen() {
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   // A category the heatmap is narrowed to.
-  const [catFilter, setCatFilter] = useState<string | null>(null);
   // The category row opened in Categories, with its subcategory split.
   const [selectedCat, setSelectedCat] = useState<string | null>(null);
   // Categories grouped by category (the default) or by account, with the account row opened.
   const [labelsOpen, setLabelsOpen] = useState(false);
-  useEffect(() => setLabelsOpen(false), [tab, cursor, flow]);
+  useEffect(() => setLabelsOpen(false), [cursor, flow]);
   const [group, setGroup] = useState<CategoryGroup>('category');
   const [selectedAccount, setSelectedAccount] = useState<string | null>(null);
   // "Where it went" shows the top 5 categories by default like every long list; reset on period change so a
@@ -94,7 +89,7 @@ export default function ReportsScreen() {
   const resetScroll = useCallback(() => scrollRef.current?.scrollTo({ y: 0, animated: false }), []);
 
   const onLoadStart = useCallback(() => setCatExpanded(false), []);
-  const data = useReportsData(cursor, { onLoadStart, tab });
+  const data = useReportsData(cursor, { onLoadStart });
   const [refreshing, setRefreshing] = useState(false);
   const refresh = async () => {
     setRefreshing(true);
@@ -148,27 +143,23 @@ export default function ReportsScreen() {
     cursorKey,
     hideAmounts,
     ready,
-    tab,
     version,
     flow,
     group,
-    catFilter,
     selectedCat,
   });
-  const { clearFiltered, retry: retryDetails } = details;
+  const { retry: retryDetails } = details;
   useEffect(() => {
     setSelectedDay(null);
     setSheetOpen(false);
-    setCatFilter(null);
     setSelectedCat(null);
     setSelectedAccount(null);
   }, [cursorKey, hideAmounts]);
-  // A different report view or period starts at the top.
-  // A new sub-tab starts at the top. The scroll view itself stays mounted (remounting it on every tap rebuilt the
-  // heatmap and charts and hitched), so the jump to the top is explicit.
+  // A new period starts at the top. The scroll view itself stays mounted (remounting it rebuilt the charts and
+  // hitched), so the jump to the top is explicit.
   useEffect(() => {
     resetScroll();
-  }, [tab, cursor, resetScroll, scrollRef]);
+  }, [cursor, resetScroll, scrollRef]);
 
   // The handlers below keep one identity, so the tabs (which compare their props) are drawn again only for what
   // changed. What they read that changes is read through a ref.
@@ -176,9 +167,7 @@ export default function ReportsScreen() {
   useEffect(() => {
     breakdownRef.current = comparison?.current.categoryBreakdown;
   });
-  // Picking a day only inspects it; its sheet opens from the inspector (or a story / biggest spend).
-  const inspectDay = useCallback((iso: string) => setSelectedDay(iso), []);
-  const openSheet = useCallback(() => setSheetOpen(true), []);
+  // A day's sheet opens from a story or a biggest spend.
   const closeDay = useCallback(() => setSheetOpen(false), []);
   const showBiggestDay = useCallback((iso: string) => {
     setSelectedDay(iso);
@@ -193,7 +182,6 @@ export default function ReportsScreen() {
   const onStoryAction = useCallback(
     (a: StoryAction) => {
       if (a.type === 'day') {
-        setCatFilter(null);
         setSelectedDay(a.iso);
         setSheetOpen(true);
         return;
@@ -206,20 +194,6 @@ export default function ReportsScreen() {
     },
     [pickCategory, scrollToSection]
   );
-  const onScope = useCallback(
-    (id: string | null) => {
-      setCatFilter(id);
-      clearFiltered();
-    },
-    [clearFiltered]
-  );
-  // A month row of the heatmap matrix opens Reports on that month.
-  const openMonthOf = useCallback((monthKey: string) => {
-    const [y, m] = monthKey.split('-').map(Number);
-    const now = new Date();
-    const offset = y * 12 + (m - 1) - (now.getFullYear() * 12 + now.getMonth());
-    if (offset <= 0 && offset >= -120) setCursor({ granularity: 'month', offset });
-  }, []);
   // A category opens its own page (app/category/[id].tsx), on this same period.
   const openCategory = useCallback(
     (categoryId: string) => {
@@ -233,15 +207,6 @@ export default function ReportsScreen() {
   const openBreakdownCategory = useCallback(
     (c: CategoryBreakdownItem) => openCategory(c.categoryId),
     [openCategory]
-  );
-  const showCategoryDays = useCallback(
-    (c: CategoryBreakdownItem) => {
-      setSheetOpen(false);
-      setCatFilter(c.categoryId);
-      clearFiltered();
-      scrollToSection('days');
-    },
-    [clearFiltered, scrollToSection]
   );
   const changeFlow = useCallback((f: 'expense' | 'income') => {
     setFlow(f);
@@ -361,7 +326,6 @@ export default function ReportsScreen() {
               daysInPeriod={model.daysInPeriod}
               cursorKey={cursorKey}
               today={today}
-              accent={accent}
               current={current}
               previous={previous}
               detailsReady={sectionReady}
@@ -370,8 +334,6 @@ export default function ReportsScreen() {
               facts={model.facts}
               budget={budget}
               catById={catById}
-              catFilter={catFilter}
-              filtered={details.filtered}
               selectedDay={selectedDay}
               inspectIso={inspectIso}
               dayTx={dayEntries.txs}
@@ -380,13 +342,9 @@ export default function ReportsScreen() {
               largest={details.largest}
               largestKey={details.largestKey}
               largestError={details.errors.largest}
-              onInspectDay={inspectDay}
-              onOpenSheet={openSheet}
               onCloseSheet={closeDay}
-              onScope={onScope}
               onStoryAction={onStoryAction}
               onShowBiggestDay={showBiggestDay}
-              onOpenMonth={openMonthOf}
               onRetryDay={retryDay}
             />
             <View onLayout={(e) => (sectionY.current.cats = e.nativeEvent.layout.y)}>
@@ -420,7 +378,6 @@ export default function ReportsScreen() {
                 onSelectAccount={selectAccount}
                 onRetrySplit={retryDetails}
                 onOpenCategory={openBreakdownCategory}
-                onShowDays={showCategoryDays}
               />
             </View>
             <View onLayout={(e) => (sectionY.current.days = e.nativeEvent.layout.y)}>
@@ -435,7 +392,6 @@ export default function ReportsScreen() {
                 daysInPeriod={model.daysInPeriod}
                 cursorKey={cursorKey}
                 today={today}
-                accent={accent}
                 current={current}
                 previous={previous}
                 detailsReady={sectionReady}
@@ -444,8 +400,6 @@ export default function ReportsScreen() {
                 facts={model.facts}
                 budget={budget}
                 catById={catById}
-                catFilter={catFilter}
-                filtered={details.filtered}
                 selectedDay={selectedDay}
                 inspectIso={inspectIso}
                 dayTx={dayEntries.txs}
@@ -454,13 +408,9 @@ export default function ReportsScreen() {
                 largest={details.largest}
                 largestKey={details.largestKey}
                 largestError={details.errors.largest}
-                onInspectDay={inspectDay}
-                onOpenSheet={openSheet}
                 onCloseSheet={closeDay}
-                onScope={onScope}
                 onStoryAction={onStoryAction}
                 onShowBiggestDay={showBiggestDay}
-                onOpenMonth={openMonthOf}
                 onRetryDay={retryDay}
               />
             </View>

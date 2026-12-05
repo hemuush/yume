@@ -2,7 +2,6 @@
 import { act } from 'react-test-renderer';
 import { renderHook } from '@/test-support/renderHook';
 import type { ReportWindow } from '@/lib/period';
-import type { ReportTab } from './ReportControls';
 
 let mockHide = false;
 jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: mockHide }) }));
@@ -42,7 +41,7 @@ import { useReportsData } from './useReportsData';
 
 const october: ReportWindow = { granularity: 'month', offset: 0 };
 const september: ReportWindow = { granularity: 'month', offset: -1 };
-type Props = { c: ReportWindow; tab?: ReportTab };
+type Props = { c: ReportWindow };
 type Hook = ReturnType<typeof renderHook<ReturnType<typeof useReportsData>, Props>>;
 let hook: Hook;
 let started = 0;
@@ -56,7 +55,7 @@ beforeEach(() => {
   mockNetWorth.mockClear();
   mockDaily.mockResolvedValue([{ date: '2026-10-02', totalMinor: 5 }]);
   hook = renderHook<ReturnType<typeof useReportsData>, Props>(
-    ({ c, tab }) => useReportsData(c, { tab, onLoadStart: () => started++ }),
+    ({ c }) => useReportsData(c, { onLoadStart: () => started++ }),
     {
       initialProps: { c: october },
     }
@@ -99,7 +98,6 @@ it('is not ready for a period whose data has not landed, however much of another
 });
 
 it('keeps the very same lists when a reload finds nothing new, and counts the load', async () => {
-  await act(async () => hook.rerender({ c: october, tab: 'trends' }));
   await load();
   const before = hook.result.current;
   mockDaily.mockResolvedValue([{ date: '2026-10-02', totalMinor: 5 }]);
@@ -114,13 +112,12 @@ it('keeps the very same lists when a reload finds nothing new, and counts the lo
 });
 
 it('withholds the previous Trends charts while privacy-scoped chart data loads', async () => {
-  await act(async () => hook.rerender({ c: october, tab: 'trends' }));
   await load();
   expect(hook.result.current.trendsReady).toBe(true);
   let finish!: (rows: Awaited<ReturnType<typeof mockCashFlow>>) => void;
   mockCashFlow.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
   mockHide = true;
-  await act(async () => hook.rerender({ c: october, tab: 'trends' }));
+  await act(async () => hook.rerender({ c: october }));
   await load();
   expect(hook.result.current.ready).toBe(true);
   expect(hook.result.current.trendsReady).toBe(false);
@@ -159,9 +156,29 @@ it('says what went wrong when nothing has loaded, and recovers on the next load'
 
 it('drops the net worth trend while private amounts are hidden, even with only an everyday account', async () => {
   mockHide = true;
-  hook.rerender({ c: october, tab: 'trends' });
+  hook.rerender({ c: october });
   await load();
   expect(hook.result.current.savingsIds.size).toBe(0);
   expect(mockNetWorth).not.toHaveBeenCalled();
   expect(hook.result.current.netWorthTrend).toEqual([]);
+});
+
+it('reads Trends once per load, not again when the rest of the page becomes ready', async () => {
+  await load();
+  expect(hook.result.current.sectionReady).toBe(true);
+  expect(hook.result.current.trendsReady).toBe(true);
+  expect(mockCashFlow).toHaveBeenCalledTimes(1);
+  expect(mockNetWorth).toHaveBeenCalledTimes(1);
+});
+
+it('keeps the rest of the page ready when Trends fail, and retries only what failed', async () => {
+  mockCashFlow.mockRejectedValueOnce(new Error('trends read failed'));
+  await load();
+  expect(hook.result.current.sectionReady).toBe(true);
+  expect(hook.result.current.trendsReady).toBe(false);
+  expect(hook.result.current.daily).toEqual([{ date: '2026-10-02', totalMinor: 5 }]);
+  expect(hook.result.current.sectionError).toBe('trends read failed');
+  await act(async () => hook.result.current.retrySection());
+  expect(hook.result.current.trendsReady).toBe(true);
+  expect(hook.result.current.sectionError).toBeNull();
 });

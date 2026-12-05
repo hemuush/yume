@@ -193,7 +193,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
         } catch (e) {
           setCreating(false);
           setMonthError(
-            `Couldn’t save that: ${errorMessage(e)} Try again, or skip and add it later in Bills.`
+            `Couldn’t save that: ${errorMessage(e)} Try again, or skip and add it later in Scheduled.`
           );
           return;
         }
