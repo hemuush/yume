@@ -825,7 +825,7 @@ export default function TransactionsScreen() {
                 }
                 renderItem={({ item: group }) => (
                   <ReanimatedAnimated.View style={listTurn.listStyle}>
-                    {/* The swipe's slide and fade is its own layer, so it never fights the list's turn fade above. */}
+                    {/* The swipe’s slide and fade is its own layer, so it never fights the list's turn fade above. */}
                     <ReanimatedAnimated.View style={listSwipe.dragStyle}>
                       <TimelineDay
                         accountCurrency={accountCurrency}
