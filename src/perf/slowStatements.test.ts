@@ -47,7 +47,6 @@ import {
   getCarryInMinor,
   getMonthlyCashFlow,
   getCategoryMonthlyTotals,
-  getMonthlyExpenseTrend,
   getRangeComparison,
   getNetWorthTrend,
 } from '@/db/reports';
@@ -75,7 +74,6 @@ run('hot statements', () => {
       ['findStartingBalances', () => findStartingBalances()],
       ['getRangeComparison', () => getRangeComparison(range, previousPeriodRange(CURRENT_PERIOD), 'month')],
       ['getNetWorthTrend', () => getNetWorthTrend(7, new Date())],
-      ['getMonthlyExpenseTrend', () => getMonthlyExpenseTrend(7, new Date(), false)],
     ];
     for (const [name, load] of loaders) {
       clearReadCache();

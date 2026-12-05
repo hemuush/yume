@@ -611,3 +611,5 @@ Activity: swiping the list steps a day with a short slide-and-fade out and in (r
 Dead-code pass: removed code nothing imports any more — the old Plan remnants (monthly plan check and income setting), the Purchase Check estimate, the spending-explanation maths, Home's recent-activity list, the heatmap maths, the unused progress ring, chart path helper, pending-refunds list and two tab icons. Home's Upcoming no longer loads budgets or goals, and `comingUp.ts` is payments only.
 
 Reports no longer has a category filter on the days and biggest spends: `getLargestExpenses` and `getDailyExpenseTotals` lost their `categoryId` argument, and `useReportDetails` no longer reloads filtered days.
+
+Audit fixes: Reports loads Trends in their own effect (read again with each load, never twice per open, and a failed Trends read no longer hides the rest of the page); `useReportsData` and `useReportDetails` no longer take a `tab` and `ReportTabs` is gone (Reports is one page); the day swipe ignores a second swipe while the first is sliding out; `getMonthlyExpenseTrend`, `getAccountMonthlyGrowth` and `getSavingsContribution` were deleted.

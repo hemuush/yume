@@ -24,7 +24,6 @@ import { listValuations } from '@/db/valuations';
 import {
   getRangeComparison,
   getCarryInMinor,
-  getMonthlyExpenseTrend,
   getNetWorthTrend,
   getMonthlyCashFlow,
   getCategoryMonthlyTotals,
@@ -88,7 +87,6 @@ run('output parity', () => {
     await put('stillToPay (intended change)', () => getStillToPayThisMonth());
 
     for (const hide of [false, true]) {
-      await put(`expenseTrend hide=${hide}`, () => getMonthlyExpenseTrend(12, new Date(), hide));
       await put(`cashFlow hide=${hide}`, () => getMonthlyCashFlow(12, new Date(), hide));
       await put(`categoryTotals hide=${hide}`, () => getCategoryMonthlyTotals(12, new Date(), hide));
     }

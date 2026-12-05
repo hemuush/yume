@@ -1,7 +1,6 @@
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
-import { Text } from 'react-native';
-import { GroupPicker, ReportTabs, ComparisonNote } from './ReportControls';
+import { GroupPicker, ComparisonNote } from './ReportControls';
 import { ActionSheet } from '@/components/ActionSheet';
 jest.mock('@/components/ActionSheet', () => ({ ActionSheet: () => null }));
 jest.mock('@/components/ModalSheet', () => ({ ModalSheet: () => null }));
@@ -42,44 +41,6 @@ it('does not offer expense labels in income or when no label action is provided'
     act(() => tree.unmount());
   }
 });
-
-it('keeps every report tab selectable and marks the active destination', () => {
-  const onChange = jest.fn();
-  act(() => {
-    tree = create(<ReportTabs value="cats" onChange={onChange} />);
-  });
-  const tabs = tree.root.findAll(
-    (n) => n.props.accessibilityRole === 'tab' && typeof n.props.onPress === 'function'
-  );
-  expect(tabs.map((n) => n.props.accessibilityLabel)).toEqual(['Overview', 'Breakdown', 'Trends']);
-  expect(tabs.map((n) => n.props.accessibilityState.selected)).toEqual([false, true, false]);
-  act(() => tabs[2].props.onPress());
-  expect(onChange).toHaveBeenCalledWith('trends');
-});
-
-it.each([1, 1.3, 2])(
-  'at text scale %s the report tabs stay in one scrollable tab list, and Trends still opens',
-  (fontScale) => {
-    const spy = jest
-      .spyOn(require('react-native'), 'useWindowDimensions')
-      .mockReturnValue({ width: 360, height: 800, fontScale, scale: 1 });
-    const onChange = jest.fn();
-    act(() => {
-      tree = create(<ReportTabs value="days" onChange={onChange} />);
-    });
-    const lists = tree.root.findAll((n) => n.props.accessibilityRole === 'tablist');
-    expect(lists.length).toBeGreaterThan(0);
-    const trends = tree.root.findAll(
-      (n) =>
-        n.props.accessibilityRole === 'tab' &&
-        typeof n.props.onPress === 'function' &&
-        n.findAllByType(Text).some((t) => t.props.children === 'Trends')
-    )[0];
-    act(() => trends.props.onPress());
-    expect(onChange).toHaveBeenCalledWith('trends');
-    spy.mockRestore();
-  }
-);
 
 it('gives the comparison note a 44 dp touch area though its row is drawn 36 tall', () => {
   const { StyleSheet } = require('react-native');

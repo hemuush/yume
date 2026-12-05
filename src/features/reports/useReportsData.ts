@@ -27,9 +27,8 @@ import { keepIfEqual, useStableSet } from '@/lib/stableData';
 import { useFreshness } from '@/hooks/useFreshness';
 import { useLocalDayRefresh } from '@/hooks/useLocalDayRefresh';
 import { usePrivacy } from '@/theme/PrivacyContext';
-import type { Category } from '@/types';
+import type { Category, DateRange } from '@/types';
 import { budgetCover, type BudgetCover } from './reportsInsights';
-import type { ReportTab } from './ReportControls';
 
 const NO_NAMES: string[] = [];
 const NO_DAILY: DailyExpensePoint[] = [];
@@ -43,10 +42,7 @@ const NO_CHART_POINTS: never[] = [];
  * counts the loads that landed, for what is fetched on top of them (the biggest spends, a category's subcategories).
  * Whatever a reload did not change stays the very same object.
  */
-export function useReportsData(
-  cursor: ReportWindow,
-  { onLoadStart, tab = 'all' }: { onLoadStart?: () => void; tab?: ReportTab | 'all' } = {}
-) {
+export function useReportsData(cursor: ReportWindow, { onLoadStart }: { onLoadStart?: () => void } = {}) {
   const { hideAmounts } = usePrivacy();
   const currency = getCachedCurrency();
   const [rawComparison, setComparison] = useState<PeriodComparison | null>(null);
@@ -77,11 +73,13 @@ export function useReportsData(
   const [trendsScope, setTrendsScope] = useState<{ key: string; categories: Category[] } | null>(null);
   const trendsReady =
     ready && trendsScope?.key === trendsKey && (!hideAmounts || trendsScope.categories === categories);
-  const [sectionVersions, setSectionVersions] = useState<Partial<Record<ReportTab | 'all', number>>>({});
+  // The daily totals, the month's budget and the starting-balance names: everything but Trends.
+  const [sectionVersion, setSectionVersion] = useState<number | null>(null);
   const [failedSection, setFailedSection] = useState<{ key: string; message: string } | null>(null);
   const [retryCount, setRetryCount] = useState(0);
-  const sectionKey = `${version}:${tab}`;
-  const sectionReady = ready && sectionVersions[tab] === version;
+  const sectionKey = `${version}:section`;
+  const trendsFailKey = `${version}:trends`;
+  const sectionReady = ready && sectionVersion === version;
   const dailyRead = useRef<{ version: number; promise: Promise<DailyExpensePoint[]> } | null>(null);
 
   const startRef = useRef(onLoadStart);
@@ -124,13 +122,9 @@ export function useReportsData(
 
   // Even an everyday-only ledger can contain private income or spending that changes net worth.
   const allowNetWorth = !hideAmounts;
-  useEffect(() => {
-    // The page loads in one go, but Trends (the slowest reads) must not hold back the rest: the section is ready once
-    // the daily and category reads land, and a failed Trends read is retried on its own.
-    if (!ready || (sectionReady && (tab !== 'all' || trendsReady))) return;
-    let active = true;
-    const range = windowRange(cursor);
-    const readDaily = () => {
+  // One read of the period's daily totals, shared by the section and Trends.
+  const readDaily = useCallback(
+    (range: DateRange) => {
       if (dailyRead.current?.version === version) return dailyRead.current.promise;
       const promise = getDailyExpenseTotals(range, hideAmounts).catch((error: unknown) => {
         if (dailyRead.current?.promise === promise) dailyRead.current = null;
@@ -138,97 +132,94 @@ export function useReportsData(
       });
       dailyRead.current = { version, promise };
       return promise;
-    };
-    const loadSection = async () => {
-      if (tab === 'days' || tab === 'all') {
-        const [dy, bud] = await Promise.all([
-          readDaily(),
-          cursor.granularity === 'month'
-            ? listBudgetsForMonth(range.start.slice(0, 7), hideAmounts)
-                .then(budgetCover)
-                .catch(() => null)
-            : Promise.resolve(null),
-        ]);
-        if (!active) return;
-        setDaily((prev) => keepIfEqual(prev, dy));
-        setBudget((prev) => keepIfEqual(prev, bud));
-      }
-      if (tab === 'cats' || tab === 'all') {
-        const tidy = await findStartingBalances().catch(() => null);
-        if (!active) return;
-        setStartingBalanceNames((prev) => keepIfEqual(prev, tidy?.map((g) => g.categoryName) ?? NO_NAMES));
-      }
-      if (tab === 'all') setSectionVersions((prev) => ({ ...prev, all: version }));
-      if (tab === 'trends' || tab === 'all') {
-        const anchor = parseLocalIsoDate(range.end);
-        const trendMonths =
-          cursor.granularity === 'year'
-            ? 12
-            : isCustomWindow(cursor)
-              ? Math.min(24, Math.max(7, Math.ceil(rangeDays(range) / 30.44)))
-              : 7;
-        const [dy, nw, cf, ct] = await Promise.all([
-          readDaily(),
-          allowNetWorth ? getNetWorthTrend(trendMonths, anchor) : Promise.resolve([]),
-          getMonthlyCashFlow(trendMonths, anchor, hideAmounts),
-          getCategoryMonthlyTotals(trendMonths, anchor, hideAmounts),
-        ]);
-        if (!active) return;
-        const thisMonth = toLocalIsoDate(new Date()).slice(0, 7);
-        setDaily((prev) => keepIfEqual(prev, dy));
-        setTrend((prev) =>
-          keepIfEqual(
-            prev,
-            cf.map(({ label, expenseMinor, recorded, month }) => ({
-              label,
-              totalMinor: expenseMinor,
-              recorded,
-              month,
-            }))
-          )
-        );
-        setNetWorthTrend((prev) =>
-          keepIfEqual(
-            prev,
-            nw.map((p, i) => ({
-              ...p,
-              month: cf[i]?.month,
-              recorded: !cf[i]?.month || cf[i].month! <= thisMonth,
-            }))
-          )
-        );
-        setCashFlow((prev) => keepIfEqual(prev, cf));
-        const lastElapsed = cf.findLastIndex((p) => !p.month || p.month <= thisMonth);
-        setCatTracks((prev) =>
-          keepIfEqual(
-            prev,
-            ct.map((p) => ({ ...p, totalsMinor: p.totalsMinor.slice(0, lastElapsed + 1) }))
-          )
-        );
-        setTrendsScope({ key: trendsKey, categories });
-      }
-      setSectionVersions((prev) => ({ ...prev, [tab]: version }));
-    };
-    void loadSection().catch((e) => {
+    },
+    [version, hideAmounts]
+  );
+  useEffect(() => {
+    if (!ready || sectionReady) return;
+    let active = true;
+    const range = windowRange(cursor);
+    void (async () => {
+      const [dy, bud] = await Promise.all([
+        readDaily(range),
+        cursor.granularity === 'month'
+          ? listBudgetsForMonth(range.start.slice(0, 7), hideAmounts)
+              .then(budgetCover)
+              .catch(() => null)
+          : Promise.resolve(null),
+      ]);
+      const tidy = await findStartingBalances().catch(() => null);
+      if (!active) return;
+      setDaily((prev) => keepIfEqual(prev, dy));
+      setBudget((prev) => keepIfEqual(prev, bud));
+      setStartingBalanceNames((prev) => keepIfEqual(prev, tidy?.map((g) => g.categoryName) ?? NO_NAMES));
+      setSectionVersion(version);
+    })().catch((e) => {
       if (active) setFailedSection({ key: sectionKey, message: errorMessage(e) });
     });
     return () => {
       active = false;
     };
-  }, [
-    allowNetWorth,
-    categories,
-    cursor,
-    hideAmounts,
-    ready,
-    retryCount,
-    sectionKey,
-    sectionReady,
-    tab,
-    trendsKey,
-    trendsReady,
-    version,
-  ]);
+  }, [ready, sectionReady, cursor, hideAmounts, version, retryCount, sectionKey, readDaily]);
+  // Trends are the slowest reads, so they load apart: the rest of the page is ready without them, and a failed
+  // read here is retried on its own. They are read again with every load (`version`), and the charts already on
+  // screen stay until the new ones land. Nothing here depends on a flag this effect sets, so it never restarts itself.
+  useEffect(() => {
+    if (!ready) return;
+    let active = true;
+    const range = windowRange(cursor);
+    void (async () => {
+      const anchor = parseLocalIsoDate(range.end);
+      const trendMonths =
+        cursor.granularity === 'year'
+          ? 12
+          : isCustomWindow(cursor)
+            ? Math.min(24, Math.max(7, Math.ceil(rangeDays(range) / 30.44)))
+            : 7;
+      const [nw, cf, ct] = await Promise.all([
+        allowNetWorth ? getNetWorthTrend(trendMonths, anchor) : Promise.resolve([]),
+        getMonthlyCashFlow(trendMonths, anchor, hideAmounts),
+        getCategoryMonthlyTotals(trendMonths, anchor, hideAmounts),
+      ]);
+      if (!active) return;
+      const thisMonth = toLocalIsoDate(new Date()).slice(0, 7);
+      setTrend((prev) =>
+        keepIfEqual(
+          prev,
+          cf.map(({ label, expenseMinor, recorded, month }) => ({
+            label,
+            totalMinor: expenseMinor,
+            recorded,
+            month,
+          }))
+        )
+      );
+      setNetWorthTrend((prev) =>
+        keepIfEqual(
+          prev,
+          nw.map((p, i) => ({
+            ...p,
+            month: cf[i]?.month,
+            recorded: !cf[i]?.month || cf[i].month! <= thisMonth,
+          }))
+        )
+      );
+      setCashFlow((prev) => keepIfEqual(prev, cf));
+      const lastElapsed = cf.findLastIndex((p) => !p.month || p.month <= thisMonth);
+      setCatTracks((prev) =>
+        keepIfEqual(
+          prev,
+          ct.map((p) => ({ ...p, totalsMinor: p.totalsMinor.slice(0, lastElapsed + 1) }))
+        )
+      );
+      setTrendsScope({ key: trendsKey, categories });
+    })().catch((e) => {
+      if (active) setFailedSection({ key: trendsFailKey, message: errorMessage(e) });
+    });
+    return () => {
+      active = false;
+    };
+  }, [ready, cursor, hideAmounts, allowNetWorth, categories, trendsKey, trendsFailKey, version, retryCount]);
   const retrySection = useCallback(() => {
     setFailedSection(null);
     setRetryCount((n) => n + 1);
@@ -267,18 +258,19 @@ export function useReportsData(
     cashFlow: trendsReady ? cashFlow : NO_CHART_POINTS,
     catTracks: trendsReady ? catTracks : NO_CHART_POINTS,
     trendsReady,
-    daily:
-      ready && (sectionVersions.days === version || sectionVersions.trends === version) ? daily : NO_DAILY,
-    budget: ready && sectionVersions.days === version ? budget : null,
+    daily: sectionReady ? daily : NO_DAILY,
+    budget: sectionReady ? budget : null,
     categories,
-    startingBalanceNames: ready && sectionVersions.cats === version ? startingBalanceNames : NO_NAMES,
+    startingBalanceNames: sectionReady ? startingBalanceNames : NO_NAMES,
     status,
     errorText,
     /** The data belongs to the period being asked for, and there is a comparison to show. */
     ready,
     sectionReady,
     sectionError:
-      ready && (!sectionReady || !trendsReady) && failedSection?.key === sectionKey
+      ready &&
+      ((!sectionReady && failedSection?.key === sectionKey) ||
+        (!trendsReady && failedSection?.key === trendsFailKey))
         ? failedSection.message
         : null,
     retrySection,

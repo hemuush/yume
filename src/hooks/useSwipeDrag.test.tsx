@@ -79,4 +79,14 @@ describe('useSwipeDrag', () => {
     slideOut();
     expect(onStep).not.toHaveBeenCalled();
   });
+
+  it('does not take a second swipe while the first is still sliding out, and then steps once', () => {
+    const onStep = jest.fn();
+    const c = mount(onStep, true);
+    c.onPanResponderRelease?.(e, g(80));
+    expect(c.onMoveShouldSetPanResponder?.(e, g(40, 2))).toBe(false);
+    slideOut();
+    expect(onStep).toHaveBeenCalledTimes(1);
+    expect(c.onMoveShouldSetPanResponder?.(e, g(40, 2))).toBe(true);
+  });
 });

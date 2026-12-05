@@ -4,7 +4,6 @@ import { useContentWidth } from '@/components/ColumnFrame';
 import { themedStyles } from '@/theme/themedStyles';
 import { SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
-import type { ReportTab } from './ReportControls';
 
 const SUMMARY_H = 134;
 const CATEGORIES_H = 186;
@@ -13,7 +12,7 @@ const CATEGORIES_H = 186;
 export function ReportsSkeleton({
   tab = 'days',
   inline = false,
-}: { tab?: ReportTab; inline?: boolean } = {}) {
+}: { tab?: 'days' | 'cats' | 'trends'; inline?: boolean } = {}) {
   const width = Math.max(0, useContentWidth() - 2 * SCREEN.gutter);
   return (
     <View style={[styles.wrap, !inline && styles.inset]} accessibilityLabel="Loading report">

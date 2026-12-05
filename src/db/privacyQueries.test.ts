@@ -13,12 +13,7 @@ jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => {} }
 import { CREATE_TABLES_SQL } from '@/db/schema';
 import { createAccount, createCategory, createTransaction } from '@/db/ledger';
 import { createBudget, listBudgetsForMonth, listLapsedBudgets } from '@/db/budgets';
-import {
-  getDailyExpenseTotals,
-  getTodaySpend,
-  getMonthlyExpenseTrend,
-  getRangeComparison,
-} from '@/db/reports';
+import { getDailyExpenseTotals, getTodaySpend, getRangeComparison } from '@/db/reports';
 import { privateComparison } from '@/lib/privateSummary';
 
 describe('excluding sensitive categories', () => {
@@ -53,14 +48,6 @@ describe('excluding sensitive categories', () => {
     expect(hidden.map((d) => d.totalMinor)).toEqual([30000, 20000]);
     expect(await getTodaySpend('2026-03-10')).toBe(530000);
     expect(await getTodaySpend('2026-03-10', true)).toBe(30000);
-  });
-
-  it('leaves a sensitive category out of the monthly trend', async () => {
-    const reference = new Date(2026, 2, 15);
-    const all = await getMonthlyExpenseTrend(1, reference);
-    const hidden = await getMonthlyExpenseTrend(1, reference, true);
-    expect(all[0].totalMinor).toBe(550000);
-    expect(hidden[0].totalMinor).toBe(50000);
   });
 
   it('leaves a sensitive category out of budgets and the lapsed prompt', async () => {

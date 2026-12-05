@@ -13,7 +13,7 @@ jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => {} }
 
 import { CREATE_TABLES_SQL } from '@/db/schema';
 import { createAccount, createCategory, createTransaction, listAccounts, listCategories } from '@/db/ledger';
-import { getMonthlyCashFlow, getCategoryMonthlyTotals, getMonthlyExpenseTrend } from '@/db/reports';
+import { getMonthlyCashFlow, getCategoryMonthlyTotals } from '@/db/reports';
 
 describe('monthly cash flow and category tracks', () => {
   const reference = new Date(2026, 9, 3);
@@ -110,7 +110,6 @@ describe('monthly cash flow and category tracks', () => {
       date: '2100-01-15',
     });
     const future = new Date(2100, 0, 31);
-    expect((await getMonthlyExpenseTrend(1, future))[0].totalMinor).toBe(0);
     expect((await getMonthlyCashFlow(1, future))[0]).toMatchObject({ expenseMinor: 0, recorded: false });
     expect(await getCategoryMonthlyTotals(1, future)).toEqual([]);
   });
