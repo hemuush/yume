@@ -200,9 +200,6 @@ export default function TransactionsScreen() {
   // chevrons; `atCurrent` mirrors the forward button's guard, so swiping past the current week/month bounces back.
   const atCurrent = viewScope === 'month' ? isCurrentMonth : isCurrentWeek;
   const periodSwipe = useSwipeDrag((dir) => (dir < 0 ? stepBack() : stepForward()), !atCurrent);
-  // The list steps the period too: a right swipe anywhere on it goes back, a left one that starts off an entry row goes
-  // forward (on a row a left swipe is the delete drag, which claims it first).
-  const listSwipe = useSwipeDrag((dir) => (dir < 0 ? stepBack() : stepForward()), !atCurrent);
 
   const monthRange = useMemo(() => {
     const y = anchor.getFullYear();
@@ -409,6 +406,19 @@ export default function TransactionsScreen() {
     : selectedDay
       ? groupedDays.filter((group) => group.date === selectedDay)
       : groupedDays;
+
+  // Two swipes: the top block (header, hero card, week strip or calendar) steps the week or month; the list below steps
+  // one day at a time, inside the period on show (at its first or last day it springs back).
+  const lastDay = loadedTo && loadedTo < today ? loadedTo : today;
+  const canStepDayForward = !!selectedDay && selectedDay < lastDay;
+  const listSwipe = useSwipeDrag((dir) => {
+    if (!selectedDay) return;
+    const next = addDaysToIsoDate(selectedDay, dir);
+    if (next < loadedFrom || next > lastDay) return;
+    haptics.tap();
+    setShowWholePeriod(false);
+    setPickedDay(next);
+  }, canStepDayForward);
 
   // Days can be arranged by hand, but only on the plain list: a search or filter shows
   // part of a day, and its order would be saved over the whole day.
