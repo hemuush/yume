@@ -71,7 +71,8 @@ describe('themedStyles', () => {
     colour = 'ink-dark';
     applyScheme('dark');
     expect(text.color).toBe('ink-dark');
-    expect({ ...text }).toEqual({ fontSize: 11, color: 'ink-dark' });
+    // A constant is not scaled: it is spread into sheets that are, so scaling it here would shrink it twice.
+    expect({ ...text }).toEqual({ fontSize: 12, color: 'ink-dark' });
   });
 
   it('makes the app compact in one place: text and vertical spacing shrink, side gutters and touch targets do not', () => {
@@ -101,7 +102,7 @@ describe('themedStyles', () => {
   });
 
   it('never changes the type of a value: arrays, nested objects and flat styles survive', () => {
-    const flat = themedValue(() => ({
+    const flat = themedStyles(() => ({
       fontSize: 20,
       fontVariant: ['tabular-nums'] as 'tabular-nums'[],
       color: '#000',

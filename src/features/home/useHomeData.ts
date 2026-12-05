@@ -73,7 +73,7 @@ export function useHomeData(cursor: PeriodCursor) {
   const [refundError, setRefundError] = useState(false);
   const [dailySpend, setDailySpend] = useState<{ date: string; totalMinor: number }[]>(NO_DAILY);
   // Both are always about today, not the browsed period (like Budgets/Goals above); `dailyGoal` stays
-  // `null` (strip renders nothing) until the user sets one in Settings → Money.
+  // `null` until the user sets one from Home's Today row (which then invites them to).
   const [todaySpendMinor, setTodaySpendMinor] = useState(0);
   // The days in a row under the daily goal (Suu's Garden); read after the first paint, null with no goal.
   const [streakDays, setStreakDays] = useState<number | null>(null);

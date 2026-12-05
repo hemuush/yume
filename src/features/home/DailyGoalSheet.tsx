@@ -11,8 +11,10 @@ import { errorMessage } from '@/lib/errorMessage';
 import { formatMoney, toMajor, toMinor } from '@/lib/money';
 import { themedStyles } from '@/theme/themedStyles';
 
-/** Amounts offered with one tap, in whole currency units. */
+/** Amounts offered with one tap, in whole currency units: rupee-sized by default, smaller for the strong currencies. */
 const QUICK_PICKS = [1000, 1500, 2000, 3000];
+const SMALL_PICKS = [20, 30, 50, 80];
+const STRONG = new Set(['USD', 'EUR', 'GBP', 'CHF', 'CAD', 'AUD', 'SGD']);
 
 /**
  * The daily spending goal, set from Home (it used to live in Settings). One field, a few quick amounts, and a line on
@@ -80,7 +82,7 @@ export function DailyGoalSheet({
     >
       <AmountField label="A day" value={input} onChangeText={setInput} placeholder="e.g. 2000" />
       <View style={styles.picks}>
-        {QUICK_PICKS.map((amount) => (
+        {(STRONG.has(currency) ? SMALL_PICKS : QUICK_PICKS).map((amount) => (
           <Chip
             key={amount}
             label={formatMoney(toMinor(amount), currency)}

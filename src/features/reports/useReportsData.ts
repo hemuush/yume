@@ -125,7 +125,9 @@ export function useReportsData(
   // Even an everyday-only ledger can contain private income or spending that changes net worth.
   const allowNetWorth = !hideAmounts;
   useEffect(() => {
-    if (!ready || sectionReady) return;
+    // The page loads in one go, but Trends (the slowest reads) must not hold back the rest: the section is ready once
+    // the daily and category reads land, and a failed Trends read is retried on its own.
+    if (!ready || (sectionReady && (tab !== 'all' || trendsReady))) return;
     let active = true;
     const range = windowRange(cursor);
     const readDaily = () => {
@@ -156,6 +158,7 @@ export function useReportsData(
         if (!active) return;
         setStartingBalanceNames((prev) => keepIfEqual(prev, tidy?.map((g) => g.categoryName) ?? NO_NAMES));
       }
+      if (tab === 'all') setSectionVersions((prev) => ({ ...prev, all: version }));
       if (tab === 'trends' || tab === 'all') {
         const anchor = parseLocalIsoDate(range.end);
         const trendMonths =
@@ -223,6 +226,7 @@ export function useReportsData(
     sectionReady,
     tab,
     trendsKey,
+    trendsReady,
     version,
   ]);
   const retrySection = useCallback(() => {
@@ -273,7 +277,10 @@ export function useReportsData(
     /** The data belongs to the period being asked for, and there is a comparison to show. */
     ready,
     sectionReady,
-    sectionError: ready && !sectionReady && failedSection?.key === sectionKey ? failedSection.message : null,
+    sectionError:
+      ready && (!sectionReady || !trendsReady) && failedSection?.key === sectionKey
+        ? failedSection.message
+        : null,
     retrySection,
     version,
     load,

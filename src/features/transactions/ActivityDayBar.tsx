@@ -28,7 +28,15 @@ export function ActivityDayBar({
   return (
     <View style={styles.bar}>
       <View style={styles.copy}>
-        <Text style={styles.label} accessibilityRole="header">
+        <Text
+          style={styles.label}
+          accessibilityRole="header"
+          accessibilityLabel={
+            spentMinor != null && spentMinor > 0 && !hideAmounts
+              ? `${label}, spent ${formatMaskableMoney(spentMinor, { masked: false })}`
+              : undefined
+          }
+        >
           {label}
         </Text>
         {empty && <Text style={styles.empty}>Nothing logged this day</Text>}
@@ -69,7 +77,7 @@ const styles = themedStyles(() =>
     },
     copy: { flexShrink: 1, minWidth: 0 },
     label: { fontFamily: theme.font.bodyBold, fontSize: 17, letterSpacing: -0.3, color: homeInk.text },
-    empty: { fontFamily: theme.font.body, fontSize: 13, color: homeInk.faint },
+    empty: { fontFamily: theme.font.body, fontSize: 13, color: homeInk.secondary },
     total: {
       fontFamily: theme.font.bodyBold,
       fontSize: 15,

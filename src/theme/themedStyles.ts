@@ -67,12 +67,16 @@ function densify<T extends object>(sheet: T): T {
  * the same names in every mode.
  */
 export function themedStyles<T extends object>(factory: () => T): T {
-  let cache = densify(factory());
+  return themed(factory, densify);
+}
+
+function themed<T extends object>(factory: () => T, prepare: (value: T) => T): T {
+  let cache = prepare(factory());
   let madeFor = getSchemeVersion();
   const current = (): Record<PropertyKey, unknown> => {
     const now = getSchemeVersion();
     if (now !== madeFor) {
-      cache = densify(factory());
+      cache = prepare(factory());
       madeFor = now;
     }
     return cache as Record<PropertyKey, unknown>;
@@ -88,6 +92,10 @@ export function themedStyles<T extends object>(factory: () => T): T {
  * The same idea for a constant that is not a style sheet: a map of tone colours, a text style, a shadow. Written
  * as `themedValue(() => ({ ... theme.colors.x ... }))` it is evaluated again after a change of mode, so it never
  * keeps the colours of the mode it was loaded in. Use it for objects; for a list, build the list inside the
- * function that needs it.
+ * function that needs it. It is not scaled by `DENSITY`: a flat text style is spread into sheets that are scaled, so
+ * scaling it here too would shrink it twice. A flat style used directly (`style={summaryFigure}`) is made with
+ * `themedStyles` instead.
  */
-export const themedValue = themedStyles;
+export function themedValue<T extends object>(factory: () => T): T {
+  return themed(factory, (value) => value);
+}

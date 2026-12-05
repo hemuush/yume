@@ -140,7 +140,7 @@ const styles = themedStyles(() =>
       fontFamily: theme.font.bodyMedium,
       fontSize: 11.5,
       paddingBottom: 2,
-      color: homeInk.faint,
+      color: homeInk.secondary,
     },
     cell: { flex: 1, height: 34, alignItems: 'center', justifyContent: 'center' },
     circle: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },

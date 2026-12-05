@@ -99,7 +99,7 @@ export function ActivityHero({
 const styles = themedStyles(() =>
   StyleSheet.create({
     hero: { marginHorizontal: SCREEN.gutter, marginTop: theme.layout.screenTopGap },
-    kicker: { fontFamily: theme.font.body, fontSize: 13.5, color: homeInk.faint },
+    kicker: { fontFamily: theme.font.body, fontSize: 13.5, color: homeInk.secondary },
     figure: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 28,

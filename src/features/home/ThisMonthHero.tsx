@@ -21,8 +21,6 @@ import { daysLeftInMonth, dailyAllowance } from './allowance';
 import { HeroLegend, type LegendItem } from './HeroLegend';
 import { TodayRow } from './TodayRow';
 
-/** The month dial's size beside its metrics: small enough that the card is about half as tall as with a dial on top. */
-const DIAL_SIZE = 132;
 import { AllowanceTile } from './AllowanceTile';
 import { styles } from './hero.styles';
 import { useHeroTurn, type HeroContent } from './useHeroTurn';
@@ -32,6 +30,9 @@ import { HeroActions } from './HeroActions';
 import { QuickIcons } from './QuickIcons';
 import { weekBars, monthBars } from './spendBarData';
 import { withPressed } from '@/lib/pressed';
+
+/** The month dial's size beside its metrics: small enough that the card is about half as tall as with a dial on top. */
+const DIAL_SIZE = 132;
 
 type SliceKey = 'spent' | 'saved' | 'due';
 

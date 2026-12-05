@@ -4,7 +4,8 @@ import { useCallback, useState } from 'react';
 import { View, ScrollView, Pressable } from 'react-native';
 import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { getDailySpendingGoal, setDailySpendingGoal } from '@/db/settings';
+import { getDailySpendingGoal, setDailySpendingGoal, getDefaultCurrency } from '@/db/settings';
+import { DailyGoalSheet } from '@/features/home/DailyGoalSheet';
 import { getDailyGoalStreakSeries, DailyGoalStreakPoint, getTodaySpend } from '@/db/reports';
 import { stageForStreak, stageLabel, GrowthStage } from '@/lib/gardenGrowth';
 import { parseLocalIsoDate, toLocalIsoDate } from '@/lib/date';
@@ -27,7 +28,6 @@ import { styles } from '@/features/garden/garden.styles';
 import { errorMessage } from '@/lib/errorMessage';
 import { shade } from '@/lib/color';
 import { useAccent } from '@/theme/AccentContext';
-import { router } from 'expo-router';
 import { usePrivacy } from '@/theme/PrivacyContext';
 
 const POT_COUNT = 5;
@@ -56,6 +56,8 @@ export default function GardenScreen() {
   const todaySpentMinor = todaySpend?.minor ?? 0;
   const { hideAmounts } = usePrivacy();
   // The first-run goal form, right in the empty garden rather than directions to Settings.
+  const [currency, setCurrency] = useState('INR');
+  const [editingGoal, setEditingGoal] = useState(false);
   const [goalInput, setGoalInput] = useState('');
   const [goalError, setGoalError] = useState<string | null>(null);
   const [goalSaving, setGoalSaving] = useState(false);
@@ -63,6 +65,7 @@ export default function GardenScreen() {
   const load = useCallback(async () => {
     const goal = await getDailySpendingGoal();
     setDailyGoalMinor(goal);
+    setCurrency(await getDefaultCurrency());
     const [streakSeries, todaySpend] = await Promise.all([
       // Back to the 1st (or the last five days, early in a month) for the bed and the month calendar.
       goal != null
@@ -75,7 +78,7 @@ export default function GardenScreen() {
   }, [hideAmounts]);
   const { loaded, hasData, loadError, reload } = useScreenLoad(load);
 
-  // Same rule Settings' daily goal uses: a positive amount, saved as the same setting.
+  // A positive amount, saved as the daily goal (the same setting Home's goal sheet writes).
   const startGoal = async () => {
     setGoalError(null);
     const minor = toMinor(parseFloat(goalInput || '0'));
@@ -185,7 +188,7 @@ export default function GardenScreen() {
                         accessibilityRole="button"
                         accessibilityLabel="Change daily goal"
                         style={styles.editGoal}
-                        onPress={() => router.push({ pathname: '/profile', params: { tab: 'settings' } })}
+                        onPress={() => setEditingGoal(true)}
                       >
                         <Text style={styles.editGoalText}>Edit goal</Text>
                       </Pressable>
@@ -284,6 +287,14 @@ export default function GardenScreen() {
           </>
         )}
       </AmountPadDock>
+      <DailyGoalSheet
+        visible={editingGoal}
+        goalMinor={dailyGoalMinor}
+        currency={currency}
+        paceMinor={null}
+        onClose={() => setEditingGoal(false)}
+        onSaved={() => void reload()}
+      />
     </View>
   );
 }
