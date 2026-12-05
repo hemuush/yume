@@ -28,7 +28,6 @@ export function BiggestSpends({
   openIso,
   onOpenDay,
   inProgress,
-  scopeName,
 }: {
   items: LargestExpense[];
   catById: Map<string, Category>;
@@ -39,7 +38,6 @@ export function BiggestSpends({
   /** The period isn't over: "so far". */
   inProgress: boolean;
   /** The category the heatmap is narrowed to, when it is. */
-  scopeName?: string;
 }) {
   const { accent } = useAccent();
   const [expanded, setExpanded] = useState(false);
@@ -114,7 +112,6 @@ export function BiggestSpends({
         {share !== null && (
           <Text style={[styles.bigFoot, compact.foot]}>
             Together <Text style={styles.bigFootStrong}>{share}%</Text> of what you&rsquo;ve spent
-            {scopeName ? ` on ${scopeName}` : ''}
             {inProgress ? ' so far' : ''}
           </Text>
         )}

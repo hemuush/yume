@@ -31,8 +31,6 @@ const Hero = memo(ReportHero);
 const Insights = memo(ReportInsights);
 const Biggest = memo(BiggestSpends);
 
-const NO_DAYS: DailyExpensePoint[] = [];
-
 /**
  * Reports' "Overview": the period's spending in one line, the "worth a look" cards and the biggest single
  * spends. It compares its props by identity, so the biggest spends landing redraws what changed and not the cards
@@ -56,8 +54,6 @@ export const OverviewTab = memo(function OverviewTab({
   facts,
   budget,
   catById,
-  catFilter,
-  filtered,
   selectedDay,
   inspectIso,
   dayTx,
@@ -91,10 +87,6 @@ export const OverviewTab = memo(function OverviewTab({
   facts: DaySpendFacts;
   budget: BudgetCover | null;
   catById: Map<string, Category>;
-  /** The category the heatmap is narrowed to. */
-  catFilter: string | null;
-  /** That category's daily totals; the id says which category they belong to. */
-  filtered: { id: string; daily: DailyExpensePoint[] } | null;
   selectedDay: string | null;
   /** The day under the inspector. */
   inspectIso: string;
@@ -118,24 +110,8 @@ export const OverviewTab = memo(function OverviewTab({
   const hasData = hasSpend || current.incomeMinor > 0;
   const inProgress = range.end >= today;
 
-  const filterId = catFilter;
-  const filterCat = filterId ? catById.get(filterId) : undefined;
-  const heatDaily = useMemo(
-    () => (filterId ? (filtered?.id === filterId ? filtered.daily : NO_DAYS) : daily),
-    [filterId, filtered, daily]
-  );
-  // With a category filter on, the day lists that category's entries (and its subcategories').
-  const shownDayTx = useMemo(
-    () =>
-      dayTx && filterId
-        ? dayTx.filter(
-            (tx) =>
-              tx.categoryId != null &&
-              (tx.categoryId === filterId || catById.get(tx.categoryId)?.parentId === filterId)
-          )
-        : dayTx,
-    [dayTx, filterId, catById]
-  );
+  // With a category chosen from the breakdown nothing narrows the day lists any more: they show the whole period.
+  const shownDayTx = dayTx;
   // The period "in short" as expandable insights (see buildStoryCards). The daily
   // pattern reads describe a month's shape, so a year view gets none.
   const stories = useMemo(() => {
@@ -161,14 +137,8 @@ export const OverviewTab = memo(function OverviewTab({
     });
   }, [current, previous, cursor, custom, isYear, byMonth, daily, daysInPeriod, range, today, facts]);
 
-  // What "Biggest spends" is measured against: the period's spending up to today, or that of the narrowed category.
-  const biggestShareOf = useMemo(
-    () =>
-      filterId
-        ? heatDaily.filter((d) => d.date <= today).reduce((sum, d) => sum + d.totalMinor, 0)
-        : Math.max(0, dispExpense - facts.laterMinor),
-    [filterId, heatDaily, today, dispExpense, facts.laterMinor]
-  );
+  // What "Biggest spends" is measured against: the period's spending up to today.
+  const biggestShareOf = Math.max(0, dispExpense - facts.laterMinor);
 
   const summary = (
     <Hero
@@ -246,7 +216,7 @@ export const OverviewTab = memo(function OverviewTab({
         </ModalSheet>
       )}
 
-      {!byMonth && (!filterId || filtered?.id === filterId) && (
+      {!byMonth && (
         <>
           {!largest || largest.key !== largestKey ? (
             !largestError && (
@@ -265,7 +235,6 @@ export const OverviewTab = memo(function OverviewTab({
               openIso={selectedDay}
               onOpenDay={onShowBiggestDay}
               inProgress={inProgress}
-              scopeName={filterCat?.name}
             />
           )}
         </>

@@ -26,7 +26,6 @@ const props = (over: Partial<Props> = {}): Props => ({
   version: 1,
   flow: 'expense',
   group: 'category',
-  catFilter: null,
   selectedCat: null,
   ...over,
 });
@@ -72,13 +71,6 @@ it('reads again after a fresh load of the same period, and not for a re-render',
   expect(mockLargest).toHaveBeenCalledTimes(1);
   await show({ version: 2 });
   expect(mockLargest).toHaveBeenCalledTimes(2);
-});
-
-it('narrows the biggest spends and the heatmap’s days to the category picked', async () => {
-  await mount({ catFilter: 'food' });
-  expect(mockLargest.mock.calls[0][3]).toBe('food');
-  expect(mockDaily).toHaveBeenCalledWith(expect.anything(), false, 'food');
-  expect(hook.result.current.filtered?.id).toBe('food');
 });
 
 it('reads a picked category’s subcategories only while one is picked', async () => {

@@ -102,7 +102,6 @@ const homePrimaryLoad = () =>
     getDailyExpenseTotals(
       { start: spendBarsStart(toLocalIsoDate(new Date())), end: toLocalIsoDate(new Date()) },
       false,
-      undefined,
       'outgoing'
     ),
     listAccounts(true),

@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  getDailyExpenseTotals,
   getSubcategoryBreakdown,
   getAccountBreakdown,
   getLargestExpenses,
   type LargestExpense,
   type AccountBreakdownItem,
   type CategoryBreakdownItem,
-  type DailyExpensePoint,
 } from '@/db/reports';
 import { toLocalIsoDate } from '@/lib/date';
 import { errorMessage } from '@/lib/errorMessage';
@@ -35,7 +33,6 @@ export function useReportDetails({
   version,
   flow,
   group,
-  catFilter,
   selectedCat,
 }: {
   cursor: ReportWindow;
@@ -48,7 +45,6 @@ export function useReportDetails({
   version: number;
   flow: 'expense' | 'income';
   group: CategoryGroup;
-  catFilter: string | null;
   selectedCat: string | null;
 }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -69,24 +65,7 @@ export function useReportDetails({
   }, []);
   useEffect(() => {
     setErrors({});
-  }, [cursorKey, hideAmounts, catFilter, selectedCat, flow, group, tab]);
-
-  // The filtered heatmap's days, reloaded with each fresh load of the period.
-  const [filtered, setFiltered] = useState<{ id: string; daily: DailyExpensePoint[] } | null>(null);
-  const clearFiltered = useCallback(() => setFiltered(null), []);
-  useEffect(() => {
-    if (catFilter == null || !overviewReady) return;
-    let live = true;
-    setFiltered(null);
-    getDailyExpenseTotals(windowRange(cursor), hideAmounts, catFilter)
-      .then((d) => live && setFiltered({ id: catFilter, daily: d }))
-      .catch((e) => {
-        if (live) setError('heatmap', errorMessage(e));
-      });
-    return () => {
-      live = false;
-    };
-  }, [catFilter, cursor, hideAmounts, overviewReady, version, retries, setError]);
+  }, [cursorKey, hideAmounts, selectedCat, flow, group, tab]);
 
   // The picked category's subcategories.
   const [split, setSplit] = useState<{ id: string; items: CategoryBreakdownItem[] } | null>(null);
@@ -123,19 +102,14 @@ export function useReportDetails({
 
   // The period's biggest single expenses, up to today (entries logged ahead aren't spent yet).
   const [largest, setLargest] = useState<{ key: string; items: LargestExpense[] } | null>(null);
-  const largestKey = `${cursorKey}|${hideAmounts}|${catFilter ?? ''}`;
+  const largestKey = `${cursorKey}|${hideAmounts}`;
   useEffect(() => {
     if (!overviewReady) return;
     let live = true;
     setLargest(null);
     const r = windowRange(cursor);
     const today = toLocalIsoDate(new Date());
-    getLargestExpenses(
-      { start: r.start, end: r.end < today ? r.end : today },
-      BIGGEST_COUNT,
-      hideAmounts,
-      catFilter ?? undefined
-    )
+    getLargestExpenses({ start: r.start, end: r.end < today ? r.end : today }, BIGGEST_COUNT, hideAmounts)
       .then((items) => live && setLargest({ key: largestKey, items }))
       .catch((e) => {
         if (live) setError('largest', errorMessage(e));
@@ -143,13 +117,11 @@ export function useReportDetails({
     return () => {
       live = false;
     };
-  }, [cursor, hideAmounts, catFilter, largestKey, overviewReady, version, retries, setError]);
+  }, [cursor, hideAmounts, largestKey, overviewReady, version, retries, setError]);
 
   return {
     errors,
     retry,
-    filtered,
-    clearFiltered,
     split,
     accounts,
     accountsKey,
