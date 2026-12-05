@@ -591,3 +591,5 @@ Activity's two swipes are separate: the week block (hero strip or month calendar
 
 Activity's calendar and week strip give every rounded day a background from its first draw (a day to come has a 1 % tint) and the calendar keys its day cells by date: on Android a view that got its first background after it was drawn showed a square, so a month change showed squares for reused cells and circles for new ones.
 Rounded views that get their background only on some state (a picked day in the date sheets, a ticked box in onboarding, a pressed tint, a segmented pill) start with `FIRST_FILL` (`lib/color.ts`), a background nobody can see, so Android keeps their rounded corners when the real colour arrives.
+
+Audit: `UnderlineTabs` was deleted with the Reports tabs it served.
