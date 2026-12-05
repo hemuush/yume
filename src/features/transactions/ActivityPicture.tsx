@@ -1,13 +1,7 @@
-import { StyleSheet } from 'react-native';
-import { Text } from '@/components/Text';
-import { theme } from '@/constants/theme';
 import { addDaysToIsoDate, addMonthsToIsoDate } from '@/lib/date';
-import { homeInk } from '@/features/home/homeInk';
-import { themedStyles } from '@/theme/themedStyles';
 import { ActivityCalendar } from './ActivityCalendar';
 import { ActivityPager } from './ActivityPager';
-import { ActivityScopeHandle } from './ActivityScopeHandle';
-import { ActivityWeekStrip, stripDaysOf, weekFacts, weekFactsLine, type StripDay } from './ActivityWeekStrip';
+import { ActivityWeekStrip, stripDaysOf, type StripDay } from './ActivityWeekStrip';
 import type { SpendBar } from './spendChart';
 
 const NO_DAYS: ReadonlyMap<string, number> = new Map();
@@ -21,7 +15,7 @@ const weekDays = (start: string, today: string): StripDay[] =>
 
 /**
  * Activity's picture of the period, as a pager that follows the finger: the month as a calendar or the week as a strip,
- * with the period before and after beside it. The bar under it swaps month and week, and a week's facts sit in one line.
+ * with the period before and after beside it. Month and week are swapped by the toggle in the period bar.
  */
 export function ActivityPicture({
   scope,
@@ -37,7 +31,6 @@ export function ActivityPicture({
   onSelect,
   onStep,
   canForward,
-  onScope,
 }: {
   scope: 'week' | 'month';
   periodKey: string;
@@ -53,7 +46,6 @@ export function ActivityPicture({
   onSelect: (date: string) => void;
   onStep: (direction: -1 | 1) => void;
   canForward: boolean;
-  onScope: (scope: 'week' | 'month') => void;
 }) {
   const month = scope === 'month';
   const side = (offset: -1 | 1) => {
@@ -112,26 +104,6 @@ export function ActivityPicture({
           />
         )}
       </ActivityPager>
-      <Text style={styles.hint} numberOfLines={2}>
-        {month
-          ? 'Swipe for another month · drag the bar up for the week'
-          : hideAmounts
-            ? 'Swipe for another week · drag the bar down for the month'
-            : weekFactsLine(weekFacts(bars))}
-      </Text>
-      <ActivityScopeHandle scope={scope} onScope={onScope} />
     </>
   );
 }
-
-const styles = themedStyles(() =>
-  StyleSheet.create({
-    hint: {
-      textAlign: 'center',
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      paddingTop: 4,
-      color: homeInk.faint,
-    },
-  })
-);

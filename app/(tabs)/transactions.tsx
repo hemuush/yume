@@ -59,7 +59,7 @@ import { hexToRgba } from '@/lib/color';
 import { homeInk } from '@/features/home/homeInk';
 import { ActivityHero } from '@/features/transactions/ActivityHero';
 import { ActivityPicture } from '@/features/transactions/ActivityPicture';
-import { ActivityDayBar } from '@/features/transactions/ActivityDayBar';
+import { ActivityDayBar, ActivityShowAll } from '@/features/transactions/ActivityDayBar';
 import { dailySpendMap, defaultSelectedDay } from '@/features/transactions/dailySpend';
 import { ModalSheet } from '@/components/ModalSheet';
 import { TransactionsSkeleton } from '@/features/transactions/TransactionsSkeleton';
@@ -75,7 +75,6 @@ import {
   emptyPeriodTitle,
   searchDayLabel,
   searchSuggestionsFor,
-  topSpendCategories,
   type ValueNote,
 } from '@/features/transactions/transactions.helpers';
 import type { ActivityType } from '@/features/transactions/activityFilter';
@@ -276,13 +275,6 @@ export default function TransactionsScreen() {
     filterAccountIds,
     filterLabel,
   });
-
-  // The period’s biggest categories with what each came to, from the entries the Spent card counts (its currency, no
-  // hidden savings, the account and label filters): a chip’s figure is what the card says once it is tapped.
-  const quickCategories = useMemo(
-    () => topSpendCategories(narrowedTransactions, categoriesById),
-    [narrowedTransactions, categoriesById]
-  );
 
   const requestedHeading = periodHeading({ scope: viewScope, week, anchor, today: todayDate });
   const shownNotes = useMemo(
@@ -701,6 +693,11 @@ export default function TransactionsScreen() {
                   )
                 }
                 data={displayedGroups}
+                ListFooterComponent={
+                  selectedDay ? (
+                    <ActivityShowAll periodTitle={heading.title} onShowAll={() => setShowWholePeriod(true)} />
+                  ) : undefined
+                }
                 keyExtractor={(group) => group.date}
                 // Each row is a whole day, so mount only a few at first and keep the window small. A short batch every
                 // 50 ms keeps each frame light while scrolling.
@@ -769,7 +766,6 @@ export default function TransactionsScreen() {
                               }}
                               onStep={(dir) => (dir < 0 ? stepBack() : stepForward())}
                               canForward={!atCurrent}
-                              onScope={onChangeViewScope}
                             />
                           </ActivityHero>
                         </View>
@@ -800,26 +796,14 @@ export default function TransactionsScreen() {
                         onRemoveCategory={(id) => setFilterCategoryIds((ids) => ids.filter((x) => x !== id))}
                         onRemoveAccount={(id) => setFilterAccountIds((ids) => ids.filter((x) => x !== id))}
                         onClearAll={clearFilters}
-                        quickCategories={
-                          searching ||
-                          filterType === 'income' ||
-                          filterType === 'transfer' ||
-                          filterType === 'invest'
-                            ? undefined
-                            : quickCategories
-                        }
-                        onPickCategory={(id) => {
-                          haptics.tap();
-                          setFilterCategoryIds([id]);
-                        }}
                       />
 
                       {selectedDay && (
                         <ActivityDayBar
                           label={weekdayDayMonth(selectedDay)}
                           empty={displayedGroups.length === 0 && transactions.length > 0}
-                          periodTitle={heading.title}
-                          onShowAll={() => setShowWholePeriod(true)}
+                          spentMinor={dailyTotals.get(selectedDay) ?? null}
+                          hideAmounts={hideAmounts}
                         />
                       )}
 
@@ -891,6 +875,7 @@ export default function TransactionsScreen() {
                       }
                       // Today and yesterday are named alone, as in Home; any other day says its date too.
                       dateInHeading={group.date !== today && group.date !== yesterday}
+                      hideHeading={selectedDay != null}
                       items={group.items}
                       categories={categories}
                       accountName={accountName}

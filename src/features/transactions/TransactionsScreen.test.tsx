@@ -153,39 +153,6 @@ it('turns the list with the period: each period shown gives the page turn its ow
   expect([...keys()].every((key) => /^week:\d{4}-\d{2}-\d{2}$/.test(key))).toBe(true);
 });
 
-it('shows each top category with what it came to, counted as the Spent card counts it', async () => {
-  mockComparison.fail = false;
-  const now = new Date();
-  const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
-    .map((n) => String(n).padStart(2, '0'))
-    .join('-');
-  mockLedger.categories = [
-    { id: 'food', name: 'Food', kind: 'expense', parentId: null, isSystem: false, isSensitive: false },
-  ] as Category[];
-  mockLedger.accounts = [
-    { id: 'bank', name: 'Bank', type: 'bank', currency: 'INR' },
-    { id: 'wise', name: 'Wise', type: 'bank', currency: 'USD' },
-  ] as Account[];
-  const entry = (id: string, accountId: string, amountMinor: number) =>
-    ({
-      id,
-      type: 'expense',
-      accountId,
-      toAccountId: null,
-      categoryId: 'food',
-      amountMinor,
-      date: today,
-      note: '',
-    }) as Transaction;
-  // A dollar entry is not added to rupees: the chip says ₹500, as the Spent card would once it is tapped.
-  mockLedger.transactions = [entry('a', 'bank', 50000), entry('b', 'wise', 99900)];
-  const tree = await render();
-  const labels = tree.root
-    .findAll((n) => typeof n.props.accessibilityLabel === 'string')
-    .map((n) => n.props.accessibilityLabel);
-  expect(labels).toContain('Show only Food, ₹500 spent');
-});
-
 // The empty period's button opens Add the way the person chose, the form or the chat (openAdd has its own tests).
 jest.mock('@/lib/openAdd', () => ({ openAdd: jest.fn(async () => {}) }));
 import { openAdd } from '@/lib/openAdd';

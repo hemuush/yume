@@ -121,8 +121,9 @@ const styles = themedStyles(() =>
     pillLess: { backgroundColor: homeInk.chip },
     pillText: { fontFamily: theme.font.bodyBold, fontSize: 12.5, fontVariant: ['tabular-nums'] },
     changeText: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 13, color: homeInk.secondary },
-    more: { color: homeInk.negative },
-    less: { color: homeInk.positive },
+    // A routine comparison, not an alarm: both directions are the quiet ink, the arrow says which way.
+    more: { color: homeInk.secondary },
+    less: { color: homeInk.secondary },
     insights: {
       minHeight: 34,
       flexDirection: 'row',

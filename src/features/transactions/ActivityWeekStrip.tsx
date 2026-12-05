@@ -2,7 +2,6 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
-import { compactMoney } from '@/lib/compactMoney';
 import { haptics } from '@/lib/haptics';
 import { parseLocalIsoDate } from '@/lib/date';
 import { homeInk } from '@/features/home/homeInk';
@@ -12,41 +11,6 @@ import type { SpendBar } from './spendChart';
 const SHORT_DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const INITIAL = 'SMTWTFS';
 const BAR_MAX = 16;
-
-export interface WeekFacts {
-  averageMinor: number;
-  /** The busiest day so far, or null when nothing was spent. */
-  biggest: { date: string; minor: number } | null;
-  topCategory: { name: string; minor: number } | null;
-}
-
-/** The week's daily average (over the days that have happened), its busiest day and its biggest category. */
-export function weekFacts(bars: SpendBar[]): WeekFacts {
-  const now = bars.find((b) => b.isCurrent)?.key ?? '9999-99-99';
-  const counted = bars.filter((b) => !b.state && b.key <= now);
-  const total = counted.reduce((sum, b) => sum + b.totalMinor, 0);
-  let biggest: WeekFacts['biggest'] = null;
-  const byCategory = new Map<string, { name: string; minor: number }>();
-  for (const b of counted) {
-    if (b.totalMinor > 0 && (!biggest || b.totalMinor > biggest.minor))
-      biggest = { date: b.key, minor: b.totalMinor };
-    for (const s of b.segments) {
-      const have = byCategory.get(s.categoryId);
-      byCategory.set(s.categoryId, { name: s.name, minor: (have?.minor ?? 0) + s.amountMinor });
-    }
-  }
-  const top = [...byCategory.values()].sort((a, b) => b.minor - a.minor)[0] ?? null;
-  return { averageMinor: counted.length ? Math.round(total / counted.length) : 0, biggest, topCategory: top };
-}
-
-/** The one line under the strip: "Avg ₹9k a day · Biggest Thu ₹29k · Top Rent ₹28k". */
-export function weekFactsLine(facts: WeekFacts): string {
-  const biggest = facts.biggest
-    ? `${SHORT_DAY[parseLocalIsoDate(facts.biggest.date).getDay()]} ${compactMoney(facts.biggest.minor)}`
-    : '—';
-  const top = facts.topCategory ? `${facts.topCategory.name} ${compactMoney(facts.topCategory.minor)}` : '—';
-  return `Avg ${compactMoney(facts.averageMinor)} a day · Biggest ${biggest} · Top ${top}`;
-}
 
 export interface StripDay {
   /** YYYY-MM-DD. */
