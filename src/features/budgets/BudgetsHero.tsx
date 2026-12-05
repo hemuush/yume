@@ -49,11 +49,6 @@ export function BudgetsHero({
 }) {
   const over = h.spentMinor > h.limitMinor;
   const daysLeft = h.daysLeft === 0 ? 'Last day' : `${h.daysLeft} ${h.daysLeft === 1 ? 'day' : 'days'} left`;
-  // The month's length, from how far through it an even pace would be.
-  const totalDays =
-    h.expectedPct >= 100
-      ? 31
-      : Math.max(28, Math.min(31, Math.round(h.daysLeft / (1 - h.expectedPct / 100)) || 30));
   const evenPaceMinor = Math.round((h.limitMinor * h.expectedPct) / 100);
   // usedPct is capped at 100 for the bar; the words say how far past the limit it really is.
   const usedPercent = h.limitMinor > 0 ? Math.round((h.spentMinor / h.limitMinor) * 100) : 0;
@@ -78,7 +73,7 @@ export function BudgetsHero({
               <SummarySide main={daysLeft} />
             )
           ) : (
-            <DaysDial total={totalDays} done={totalDays - h.daysLeft} daysLeft={h.daysLeft} />
+            <DaysDial total={h.daysInMonth} done={h.daysInMonth - h.daysLeft} daysLeft={h.daysLeft} />
           )
         }
       />

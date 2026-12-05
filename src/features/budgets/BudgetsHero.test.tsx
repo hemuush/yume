@@ -16,6 +16,7 @@ const figures = (over: Partial<BudgetsHeroFigures> = {}): BudgetsHeroFigures => 
   leftMinor: 1_482_000,
   overMinor: 0,
   daysLeft: 13,
+  daysInMonth: 30,
   perDayMinor: 69_000,
   usedPct: 62,
   expectedPct: 42,
@@ -89,6 +90,11 @@ describe('BudgetsHero', () => {
     expect(shown).toContain('105% used');
     expect(shown).not.toContain('A day to go');
     expect(shown).toEqual(expect.arrayContaining(['13', 'days left']));
+  });
+
+  it('draws one tick per day of the real month, 30 here, with the last day filled', () => {
+    const tree = render({ daysLeft: 0, daysInMonth: 30, perDayMinor: null });
+    expect(tree.root.findAllByType(require('react-native-svg').Line)).toHaveLength(30);
   });
 
   it('says last day, and explains nested limits when there are some', () => {
