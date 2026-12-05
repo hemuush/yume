@@ -2,7 +2,7 @@
  * Profile's Settings tab: appearance choices, safety status and grouped preferences retain their actions.
  */
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
-import { StyleSheet, Text, TextInput } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 jest.setTimeout(30000);
 
@@ -192,9 +192,6 @@ describe('Profile · Settings section', () => {
       expect.arrayContaining([
         'Default currency',
         'INR',
-        'Daily spending goal',
-        '₹500/day',
-        'Categories',
         'Require unlock',
         'Hide savings & investment amounts',
         'Notifications',
@@ -218,21 +215,6 @@ describe('Profile · Settings section', () => {
     expect(texts(tree)).not.toContain('US Dollar'); // closes on pick
   });
 
-  it('saves a new daily goal, and rejects an empty one', async () => {
-    const tree = await render();
-    await press(tree, 'Daily spending goal');
-    const input = tree.root.findByType(TextInput);
-    act(() => input.props.onChangeText(''));
-    await press(tree, 'Save');
-    expect(texts(tree)).toContain('Enter a valid daily amount');
-    expect(mockSetDailyGoal).not.toHaveBeenCalled();
-
-    act(() => input.props.onChangeText('800'));
-    await press(tree, 'Save');
-    expect(mockSetDailyGoal).toHaveBeenCalledWith(80000);
-    expect(texts(tree)).toContain('₹800/day');
-  });
-
   it('offers the colour mode as System, Light and Dark, and saves the one picked', async () => {
     mockPreference = 'system';
     const tree = await render();
@@ -247,7 +229,6 @@ describe('Profile · Settings section', () => {
   it('opens each linked tool from its own settings row', async () => {
     const tree = await render();
     const links = [
-      ['Categories', '/categories'],
       ['Notifications', '/notification-settings'],
       ['Backup & restore', '/backup'],
       ['Export', '/export'],
@@ -278,7 +259,6 @@ describe('Profile · Settings section', () => {
       expect(StyleSheet.flatten(value?.props.style)).toMatchObject({ marginTop: 5 });
       expect(texts(tree).filter((text) => text === 'INR')).toHaveLength(1);
       expect(texts(tree)).toContain('New accounts and displayed amounts');
-      expect(texts(tree).filter((text) => text === '₹500/day')).toHaveLength(1);
     } finally {
       dimensions.mockRestore();
     }

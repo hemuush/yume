@@ -16,4 +16,5 @@ Designed in an artifact first, then built.
 - **Loans.** Standalone Loans uses the compact loan row (name, repaid line, amount, a thin bar and the next payment on a tinted strip) instead of the tall card, and Closed loans uses it too.
 - **Reports is one page.** Pushed screen with a back button (it no longer highlights You); Overview, Breakdown and Trends are sections of one scrolling page in this order: summary, Worth a look, Where it went, Spending by day, Biggest spends, Trends. Tests written for the three tabs were removed (the lens switching, the per-tab data loads and four checks of the old tab layout); the rest were updated.
 - **Two swipes on Activity.** The list below the calendar now steps the selected day instead of the period; the top block keeps the week or month swipe.
+- **Home's month card, compact, with the daily goal and Suu's Garden.** Dial beside the metrics, a Today row (goal ring and streak pill) in place of the allowance bar, a goal sheet, and the three items removed from Settings. See ARCHITECTURE.md.
 

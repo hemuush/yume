@@ -124,17 +124,3 @@ it('draws no row when About opens and closes', async () => {
   press(tree, 'About Yume');
   expect(mockDrawn.rows.length).toBe(drawn);
 });
-
-it('draws only the daily goal row when it opens and while the amount is typed', async () => {
-  const tree = await render();
-  const drawn = mockDrawn.rows.length;
-  pressRow(tree, 'Daily spending goal');
-  expect(mockDrawn.rows.slice(drawn)).toEqual(['Daily spending goal']);
-  expect(tree.root.findByProps({ testID: 'goal-amount' }).props.value).toBe('500');
-  const afterOpen = mockDrawn.rows.length;
-  act(() => tree.root.findByProps({ testID: 'goal-amount' }).props.onChangeText('6'));
-  act(() => tree.root.findByProps({ testID: 'goal-amount' }).props.onChangeText('60'));
-  expect(tree.root.findByProps({ testID: 'goal-amount' }).props.value).toBe('60');
-  // The goal's own row is drawn with its field; no other row is.
-  expect(new Set(mockDrawn.rows.slice(afterOpen))).toEqual(new Set(['Daily spending goal']));
-});

@@ -15,6 +15,7 @@ import {
   getStillToPayThisMonth,
   getCarryInMinor,
   getDailyExpenseTotals,
+  getDailyGoalStreakSeries,
   type PeriodSummary,
 } from '@/db/reports';
 import { getUserName, getDailySpendingGoal, getDefaultCurrency } from '@/db/settings';
@@ -74,6 +75,8 @@ export function useHomeData(cursor: PeriodCursor) {
   // Both are always about today, not the browsed period (like Budgets/Goals above); `dailyGoal` stays
   // `null` (strip renders nothing) until the user sets one in Settings → Money.
   const [todaySpendMinor, setTodaySpendMinor] = useState(0);
+  // The days in a row under the daily goal (Suu's Garden); read after the first paint, null with no goal.
+  const [streakDays, setStreakDays] = useState<number | null>(null);
   const [todayEverydayMinor, setTodayEverydayMinor] = useState(0);
   const [dailyGoalMinor, setDailyGoalMinor] = useState<number | null>(null);
   const [extras, setExtras] = useState<{
@@ -243,9 +246,16 @@ export function useHomeData(cursor: PeriodCursor) {
         const supplemental = Promise.all([
           getMonthPaceInputs(undefined, hideAmounts).catch(() => null),
           loadReadyWraps(undefined, hideAmounts).catch(() => []),
-        ]).then(([paceInputs, readyWraps]) => {
-          if (fSeq === fullSeq.current)
+          dailyGoal == null
+            ? Promise.resolve(null)
+            : getDailyGoalStreakSeries(dailyGoal, 1)
+                .then((series) => series[series.length - 1]?.streakDays ?? 0)
+                .catch(() => null),
+        ]).then(([paceInputs, readyWraps, streak]) => {
+          if (fSeq === fullSeq.current) {
             setExtras((prev) => keepFieldsIfEqual(prev, { hideAmounts, paceInputs, readyWraps }));
+            setStreakDays(streak);
+          }
         });
         const [loanData, rules, cycles, budgetRows, goalRows, refundRows] = await upcoming;
         if (fSeq !== fullSeq.current) return false;
@@ -377,6 +387,7 @@ export function useHomeData(cursor: PeriodCursor) {
     todaySpendMinor,
     todayEverydayMinor,
     dailyGoalMinor,
+    streakDays,
     paceInputs: scopedExtras?.paceInputs ?? null,
     stillToPayMinor,
     needsYouCount,

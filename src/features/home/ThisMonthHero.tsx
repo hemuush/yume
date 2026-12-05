@@ -19,6 +19,10 @@ import { useStacked } from '@/hooks/useStacked';
 import { heroSlices, withoutSavings, heroPct, monthBalance } from './heroSlices';
 import { daysLeftInMonth, dailyAllowance } from './allowance';
 import { HeroLegend, type LegendItem } from './HeroLegend';
+import { TodayRow } from './TodayRow';
+
+/** The month dial's size beside its metrics: small enough that the card is about half as tall as with a dial on top. */
+const DIAL_SIZE = 132;
 import { AllowanceTile } from './AllowanceTile';
 import { styles } from './hero.styles';
 import { useHeroTurn, type HeroContent } from './useHeroTurn';
@@ -60,6 +64,9 @@ export function ThisMonthHero({
   savedExpenseIds,
   billDays = [],
   billsDue = 0,
+  streakDays = null,
+  onEditGoal,
+  onOpenGarden,
 }: Omit<HeroContent, 'dueMinor' | 'carryMinor'> & {
   onSeeInsights?: (periodKey: string) => void;
   savedExpenseIds?: string[];
@@ -67,6 +74,11 @@ export function ThisMonthHero({
   billDays?: number[];
   /** How many bills are due in Upcoming's window: the count on the Bills shortcut. */
   billsDue?: number;
+  /** The days in a row under the daily goal, for the garden pill. */
+  streakDays?: number | null;
+  /** Opens the daily goal sheet; handed what the month allows a day, which the sheet mentions. */
+  onEditGoal?: (paceMinor: number | null) => void;
+  onOpenGarden?: () => void;
   dueMinor?: number | null;
   carryMinor?: number;
   periodKey: string;
@@ -294,6 +306,83 @@ export function ThisMonthHero({
     </Pressable>
   );
 
+  // The goal row (or, with no goal, the month's allowance) and the card's chips: the dial layout puts the goal first.
+  const allowance = (
+    <>
+      {isCurrentMonth && onEditGoal && onOpenGarden ? (
+        <>
+          {/* With a goal, the row below speaks for today; without one the month’s allowance stays. */}
+          {shownToday == null && (perDayMinor != null || shownTodaySpend != null) && (
+            <AllowanceTile
+              perDayMinor={perDayMinor}
+              daysLeft={daysLeft}
+              todaySpentMinor={shownTodaySpend}
+              todayBudgetMinor={todayBudgetMinor}
+            />
+          )}
+          <TodayRow
+            goalMinor={shownToday?.goalMinor ?? null}
+            spentMinor={shownToday?.spentMinor ?? 0}
+            streakDays={streakDays}
+            onEditGoal={() => onEditGoal(perDayMinor)}
+            onOpenGarden={onOpenGarden}
+          />
+        </>
+      ) : perDayMinor != null || shownTodaySpend != null ? (
+        <AllowanceTile
+          perDayMinor={perDayMinor}
+          daysLeft={daysLeft}
+          todaySpentMinor={shownTodaySpend}
+          todayBudgetMinor={todayBudgetMinor}
+        />
+      ) : (
+        <Text style={styles.figureCaption} accessibilityElementsHidden importantForAccessibility="no">
+          {headCaption}
+        </Text>
+      )}
+    </>
+  );
+  const linkRow = (
+    <View style={styles.linkRow}>
+      {displayed.spendingTrend && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={weekMode ? 'Last 7 days' : 'By week'}
+          onPress={toggleSpending}
+          style={withPressed(styles.linkChip)}
+        >
+          <Feather name="bar-chart-2" size={14} color={summaryInk.link} />
+          <Text style={styles.linkChipText}>{weekMode ? '7 days' : 'By week'}</Text>
+        </Pressable>
+      )}
+      {slices.hasIncome && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: showWorking }}
+          accessibilityLabel="How it adds up"
+          onPress={toggleWorking}
+          style={withPressed(styles.linkChip)}
+        >
+          <ReanimatedAnimated.View style={chevronStyle}>
+            <Feather name="chevron-down" size={15} color={summaryInk.link} />
+          </ReanimatedAnimated.View>
+          <Text style={styles.linkChipText}>The sum</Text>
+        </Pressable>
+      )}
+      {onSeeInsights && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="See spending insights"
+          onPress={() => onSeeInsights(displayed.periodKey)}
+          style={withPressed(styles.linkChip)}
+        >
+          <Feather name="arrow-up-right" size={14} color={summaryInk.link} />
+          <Text style={styles.linkChipText}>Insights</Text>
+        </Pressable>
+      )}
+    </View>
+  );
+
   return (
     <ReanimatedAnimated.View layout={ROW_LAYOUT}>
       <ReanimatedAnimated.View style={[styles.card, !showingWeek && styles.cardDial]} layout={ROW_LAYOUT}>
@@ -335,73 +424,30 @@ export function ThisMonthHero({
               <View style={dial ? styles.dialFigure : styles.figure}>
                 {savedExpenseIds && <JustAddedGlow ids={savedExpenseIds} surface="homeBalance" />}
                 {dial ? (
-                  <MonthDial
-                    daily={displayed.spendingTrend!.daily}
-                    today={displayed.spendingTrend!.today}
-                    billDays={billDays}
-                    label={`${dialLabel}. Each tick is a day; a taller tick means more spent that day.`}
-                  >
-                    {figure}
-                  </MonthDial>
+                  <View style={styles.dialTop}>
+                    <MonthDial
+                      size={DIAL_SIZE}
+                      daily={displayed.spendingTrend!.daily}
+                      today={displayed.spendingTrend!.today}
+                      billDays={billDays}
+                      label={`${dialLabel}. Each tick is a day; a taller tick means more spent that day.`}
+                    >
+                      {figure}
+                    </MonthDial>
+                    {legend.length > 0 && (
+                      <View style={styles.dialSide}>
+                        <HeroLegend items={legend} side />
+                      </View>
+                    )}
+                  </View>
                 ) : (
                   <View style={[styles.figureTop, stacked && styles.figureTopStacked]}>{figure}</View>
                 )}
-                <View style={styles.linkRow}>
-                  {displayed.spendingTrend && (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={weekMode ? 'Last 7 days' : 'By week'}
-                      onPress={toggleSpending}
-                      style={withPressed(styles.linkChip)}
-                    >
-                      <Feather name="bar-chart-2" size={14} color={summaryInk.link} />
-                      <Text style={styles.linkChipText}>{weekMode ? '7 days' : 'By week'}</Text>
-                    </Pressable>
-                  )}
-                  {slices.hasIncome && (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityState={{ expanded: showWorking }}
-                      accessibilityLabel="How it adds up"
-                      onPress={toggleWorking}
-                      style={withPressed(styles.linkChip)}
-                    >
-                      <ReanimatedAnimated.View style={chevronStyle}>
-                        <Feather name="chevron-down" size={15} color={summaryInk.link} />
-                      </ReanimatedAnimated.View>
-                      <Text style={styles.linkChipText}>The sum</Text>
-                    </Pressable>
-                  )}
-                  {onSeeInsights && (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="See spending insights"
-                      onPress={() => onSeeInsights(displayed.periodKey)}
-                      style={withPressed(styles.linkChip)}
-                    >
-                      <Feather name="arrow-up-right" size={14} color={summaryInk.link} />
-                      <Text style={styles.linkChipText}>Insights</Text>
-                    </Pressable>
-                  )}
-                </View>
-                {perDayMinor != null || shownTodaySpend != null ? (
-                  <AllowanceTile
-                    perDayMinor={perDayMinor}
-                    daysLeft={daysLeft}
-                    todaySpentMinor={shownTodaySpend}
-                    todayBudgetMinor={todayBudgetMinor}
-                  />
-                ) : (
-                  <Text
-                    style={styles.figureCaption}
-                    accessibilityElementsHidden
-                    importantForAccessibility="no"
-                  >
-                    {headCaption}
-                  </Text>
-                )}
+                {dial && allowance}
+                {linkRow}
+                {!dial && allowance}
               </View>
-              {legend.length > 0 && <HeroLegend items={legend} />}
+              {!dial && legend.length > 0 && <HeroLegend items={legend} />}
               {focused && (
                 <ReanimatedAnimated.View key={focus} entering={PANEL_ENTER}>
                   <Text style={styles.headCaption}>

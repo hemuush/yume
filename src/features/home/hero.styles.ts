@@ -18,10 +18,12 @@ export const styles = themedStyles(() =>
     },
     // The overview's card: the logo's sky wash with a larger radius, no edge, instead of a white card with a sky band.
     cardDial: { borderRadius: 30, borderWidth: 0, backgroundColor: 'transparent' },
-    dialFigure: { alignItems: 'center', gap: 4, paddingBottom: 4 },
-    dialValue: { alignItems: 'center', maxWidth: 150 },
-    dialLabel: { fontFamily: theme.font.body, fontSize: 12.5, color: summaryInk.secondary },
-    headValueDial: { fontFamily: theme.font.bodyMedium, fontSize: 24, lineHeight: 29, textAlign: 'center' },
+    dialFigure: { alignItems: 'stretch', gap: 4, paddingBottom: 4 },
+    dialTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+    dialSide: { flex: 1, minWidth: 0 },
+    dialValue: { alignItems: 'center', maxWidth: 96 },
+    dialLabel: { fontFamily: theme.font.body, fontSize: 10.5, color: summaryInk.secondary },
+    headValueDial: { fontFamily: theme.font.bodyMedium, fontSize: 19, lineHeight: 23, textAlign: 'center' },
     linkRow: { flexDirection: 'row', justifyContent: 'center', gap: 6, flexWrap: 'wrap' },
     linkChip: {
       minHeight: 44,
