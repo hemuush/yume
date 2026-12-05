@@ -56,7 +56,7 @@ export function QuickIcons({ badges = {} }: { badges?: Partial<Record<string, nu
                 style={withPressed(styles.item)}
               >
                 <View style={styles.tile}>
-                  <Feather name={s.icon} size={21} color={homeInk.link} />
+                  <Feather name={s.icon} size={19} color={homeInk.link} />
                   {badge > 0 && (
                     <View style={styles.badge}>
                       <Text style={styles.badgeText}>{badge}</Text>
@@ -79,19 +79,19 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     card: {
       marginHorizontal: SCREEN.gutter,
-      marginTop: 14,
-      paddingVertical: 12,
+      marginTop: 10,
+      paddingVertical: 8,
       paddingHorizontal: 4,
-      gap: 14,
-      borderRadius: 24,
+      gap: 8,
+      borderRadius: 20,
       backgroundColor: theme.colors.home.surface,
     },
     row: { flexDirection: 'row' },
     item: { flex: 1, minHeight: 44, alignItems: 'center', gap: 6 },
     tile: {
-      width: 46,
-      height: 46,
-      borderRadius: 16,
+      width: 40,
+      height: 40,
+      borderRadius: 14,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: homeInk.chip,

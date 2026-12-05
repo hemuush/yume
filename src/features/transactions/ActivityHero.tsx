@@ -102,7 +102,7 @@ const styles = themedStyles(() =>
     kicker: { fontFamily: theme.font.body, fontSize: 13.5, color: homeInk.faint },
     figure: {
       fontFamily: theme.font.bodyMedium,
-      fontSize: 36,
+      fontSize: 28,
       lineHeight: 42,
       letterSpacing: -1.6,
       fontVariant: ['tabular-nums'],

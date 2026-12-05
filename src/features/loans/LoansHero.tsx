@@ -245,7 +245,7 @@ const styles = themedStyles(() =>
       gap: 10,
     },
     planFacts: { paddingTop: 2 },
-    bigFigure: { fontFamily: theme.font.bodyMedium, fontSize: 32, lineHeight: 38, letterSpacing: -1 },
+    bigFigure: { fontFamily: theme.font.bodyMedium, fontSize: 26, lineHeight: 31, letterSpacing: -0.6 },
     planTools: { marginTop: 16, paddingHorizontal: 14, paddingVertical: 4 },
     planFigure: { fontFamily: theme.font.bodyBold, fontSize: 28, lineHeight: 34, letterSpacing: -0.6 },
     repaidTrack: {

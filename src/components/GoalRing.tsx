@@ -17,7 +17,7 @@ export function GoalRing({
   size?: number;
   label?: string;
 }) {
-  const stroke = 6;
+  const stroke = 5;
   const r = (size - stroke) / 2;
   const circumference = 2 * Math.PI * r;
   const filled = (Math.max(0, Math.min(100, percent)) / 100) * circumference;
@@ -56,6 +56,6 @@ export function GoalRing({
 const styles = themedStyles(() =>
   StyleSheet.create({
     centre: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
-    label: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
+    label: { fontFamily: theme.font.bodyBold, fontSize: 11, color: theme.colors.textPrimary },
   })
 );

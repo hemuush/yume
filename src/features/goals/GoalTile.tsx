@@ -71,7 +71,7 @@ export const GoalTile = memo(function GoalTile({
       <GoalRing
         percent={hideAmounts ? 0 : percent}
         color={color}
-        size={64}
+        size={48}
         label={hideAmounts ? '' : `${Math.round(percent)}%`}
       />
       <View>
@@ -115,12 +115,12 @@ const styles = themedStyles(() =>
       flexGrow: 1,
       flexBasis: '47%',
       minWidth: 140,
-      gap: 10,
-      padding: 14,
-      borderRadius: 22,
+      gap: 6,
+      padding: 12,
+      borderRadius: 20,
       backgroundColor: theme.colors.home.surface,
     },
-    name: { fontFamily: theme.font.bodyBold, fontSize: 15, lineHeight: 19, color: theme.colors.textPrimary },
+    name: { fontFamily: theme.font.bodyBold, fontSize: 14, lineHeight: 18, color: theme.colors.textPrimary },
     amounts: {
       fontFamily: theme.font.body,
       fontSize: 12.5,
@@ -140,8 +140,8 @@ const styles = themedStyles(() =>
     chipBehind: { backgroundColor: theme.colors.goldTint },
     chipBehindText: { color: theme.colors.warnInk },
     button: {
-      minHeight: 44,
-      borderRadius: 22,
+      minHeight: 40,
+      borderRadius: 20,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: homeInk.chip,
