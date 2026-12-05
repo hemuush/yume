@@ -2,7 +2,7 @@ import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { CountUpAmount } from '@/components/CountUpAmount';
 import { GrowFill } from '@/components/GrowFill';
-import { SCREEN, screenStyles } from '@/components/screenStyles';
+import { SummaryCard } from '@/components/SummaryCard';
 import { theme } from '@/constants/theme';
 import { formatMoney, formatMaskableMoney } from '@/lib/money';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -19,7 +19,7 @@ export function GoalsHero({ totals, ledgerStyle }: { totals: GoalsTotals; ledger
   const { hideAmounts } = usePrivacy();
   const goals = `${totals.goalCount} ${totals.goalCount === 1 ? 'goal' : 'goals'}`;
   return (
-    <View style={[screenStyles.card, styles.hero, ledgerStyle && planWorkspaceCard]}>
+    <SummaryCard wash={!ledgerStyle} style={ledgerStyle ? planWorkspaceCard : styles.hero}>
       <View style={styles.top}>
         <View style={styles.topMain}>
           <Text style={styles.label}>Saved toward goals</Text>
@@ -57,21 +57,13 @@ export function GoalsHero({ totals, ledgerStyle }: { totals: GoalsTotals; ledger
         )}
         {goals}
       </Text>
-    </View>
+    </SummaryCard>
   );
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    hero: {
-      marginHorizontal: SCREEN.gutter - SCREEN.rowInset,
-      marginTop: 0,
-      marginBottom: 12,
-      paddingHorizontal: 14,
-      paddingVertical: 12,
-      gap: 8,
-      overflow: 'visible',
-    },
+    hero: { marginBottom: 12 },
     top: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -84,16 +76,16 @@ const styles = themedStyles(() =>
     label: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     figure: {
       fontFamily: theme.font.bodyMedium,
-      fontSize: 22,
-      lineHeight: 26,
-      letterSpacing: -0.2,
+      fontSize: 32,
+      lineHeight: 38,
+      letterSpacing: -1,
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,
     },
     side: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted, flexShrink: 1 },
     bold: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
-    track: { height: 6, borderRadius: 3, backgroundColor: theme.colors.trayTrack, overflow: 'hidden' },
-    fill: { height: '100%', borderRadius: 3, backgroundColor: theme.colors.action },
+    track: { height: 10, borderRadius: 5, backgroundColor: theme.colors.trayTrack, overflow: 'hidden' },
+    fill: { height: '100%', borderRadius: 5, backgroundColor: theme.colors.action },
     note: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textSecondary },
   })
 );

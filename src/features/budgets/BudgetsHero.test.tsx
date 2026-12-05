@@ -41,8 +41,8 @@ describe('BudgetsHero', () => {
   it('leads with what is left, the daily allowance and the days left', () => {
     const shown = texts(render());
     expect(shown).toContain('Left this month');
-    expect(shown).toContain('₹690 a day');
-    expect(shown).toContain('13 days left');
+    // The days left sit in the middle of the month ring; the allowance is a fact beside Spent and Limit.
+    expect(shown).toEqual(expect.arrayContaining(['13', 'days left', 'A day to go', '₹690']));
     expect(shown).toEqual(expect.arrayContaining(['Spent', 'Limit']));
   });
 
@@ -87,13 +87,13 @@ describe('BudgetsHero', () => {
     expect(shown).toContain('Over this month');
     // The bar stops at 100, but the words say how far past the limit it is.
     expect(shown).toContain('105% used');
-    expect(shown).not.toContain('₹690 a day');
-    expect(shown).toContain('13 days left');
+    expect(shown).not.toContain('A day to go');
+    expect(shown).toEqual(expect.arrayContaining(['13', 'days left']));
   });
 
   it('says last day, and explains nested limits when there are some', () => {
     const shown = texts(render({ daysLeft: 0, perDayMinor: null, nestedCount: 2 }));
-    expect(shown).toContain('Last day');
+    expect(shown).toEqual(expect.arrayContaining(['0', 'days left']));
     expect(shown.some((t) => t.startsWith('Subcategory limits are included'))).toBe(true);
   });
 });
