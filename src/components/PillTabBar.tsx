@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { View, Pressable, StyleSheet, Keyboard, I18nManager, Animated as RNAnimated } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { DURATIONS } from '@/lib/motionTimings';
 import { CONTENT_ENTER, timing } from '@/lib/animation';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -49,6 +49,15 @@ function Tab({
   onLongPress: () => void;
 }) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale();
+  const reduce = useReduceMotion();
+  // The chosen tab's icon springs up and grows a little, so a switch is felt as well as seen.
+  const lift = useSharedValue(focused ? 1 : 0);
+  useEffect(() => {
+    lift.set(reduce ? (focused ? 1 : 0) : withSpring(focused ? 1 : 0, { damping: 9, stiffness: 240 }));
+  }, [focused, reduce, lift]);
+  const iconStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: -2 * lift.get() }, { scale: 1 + 0.18 * lift.get() }],
+  }));
   return (
     <Pressable
       style={styles.tabSlot}
@@ -62,7 +71,9 @@ function Tab({
     >
       <RNAnimated.View style={animatedStyle}>
         <View style={[styles.tab, { height }]}>
-          <Icon color={focused ? theme.colors.ink : theme.colors.inkSoft} size={20} active={focused} />
+          <Animated.View style={iconStyle}>
+            <Icon color={focused ? theme.colors.ink : theme.colors.inkSoft} size={20} active={focused} />
+          </Animated.View>
           {showLabel && (
             <Text style={[styles.label, focused && styles.labelSelected]} numberOfLines={1}>
               {label}

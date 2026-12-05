@@ -15,7 +15,7 @@ import { theme } from '@/constants/theme';
 import { SkyBackdrop } from './SkyBackdrop';
 import { YumeLogo } from '@/components/YumeLogo';
 import { HEADER } from '@/components/headerMetrics';
-import { HeaderIconButton, HeaderUserButton } from '@/components/AppHeader';
+import { HeaderIconButton } from '@/components/AppHeader';
 import { PeriodCursor } from '@/lib/period';
 import { MonthPill } from './MonthPill';
 import { WrapButton } from './WrapButton';
@@ -176,7 +176,6 @@ export function HomeHeader({
               glass
             />
             {onPlayWrap && <WrapButton wraps={wraps} onPlay={onPlayWrap} />}
-            <HeaderUserButton size={HEADER.actionSize} />
           </View>
         </ReanimatedAnimated.View>
 

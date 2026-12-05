@@ -595,3 +595,5 @@ Home was not changed further: its month card, Today row and goal sheet were buil
 
 
 The You tab is tighter and in Home's look: a 44px avatar row with an icon-only Edit button, a compact You/Settings switch, the accounts hero on Home's washed card, and the Entries/Loans/Friends strip on Home's surface without a section title. Bills uses the shared `AddButton` and the default pushed-title size like the other money screens, and its "Make recurring" suggestion button is a quiet chip.
+
+Home's header no longer has the profile avatar (the You tab is one tap below); the bell and Wrap button stay on the right. The tab bar's chosen icon springs up and grows slightly when a tab is picked (still instant with reduce motion).
