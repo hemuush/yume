@@ -22,25 +22,34 @@ const SPACE_KEYS = new Set([
 
 const half = (n: number) => Math.round(n * 2) / 2;
 
+/** Scales one style's own numbers. Arrays (`fontVariant`, `transform`) and nested objects are kept as they are. */
+function scaleStyle(style: Record<string, unknown>): Record<string, unknown> {
+  const next: Record<string, unknown> = { ...style };
+  for (const [key, value] of Object.entries(next)) {
+    if (typeof value !== 'number') continue;
+    if (TEXT_KEYS.has(key)) next[key] = value <= 11 ? value : Math.max(11, half(value * DENSITY.text));
+    else if (SPACE_KEYS.has(key)) next[key] = half(value * DENSITY.space);
+    else if (key === 'minHeight' && value > 48) next[key] = Math.max(48, Math.round(value * DENSITY.space));
+  }
+  return next;
+}
+
+const isPlainObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/**
+ * A sheet is a map of styles (`StyleSheet.create`), but `themedValue` also holds a flat style (`SECTION_TITLE`), a map of
+ * colours or any other object: each plain object inside is scaled, and a flat style's own numbers too. Anything that is
+ * not a plain object (an array, a function, a string) passes through untouched, so no value ever changes its type.
+ */
 function densify<T extends object>(sheet: T): T {
+  if (!isPlainObject(sheet)) return sheet;
   const out: Record<string, unknown> = {};
-  for (const [name, style] of Object.entries(sheet)) {
-    if (!style || typeof style !== 'object') {
-      out[name] = style;
-      continue;
-    }
-    const next: Record<string, unknown> = { ...(style as Record<string, unknown>) };
-    for (const [key, value] of Object.entries(next)) {
-      if (typeof value !== 'number') continue;
-      if (TEXT_KEYS.has(key)) {
-        next[key] = value <= 11 ? value : Math.max(11, half(value * DENSITY.text));
-      } else if (SPACE_KEYS.has(key)) {
-        next[key] = half(value * DENSITY.space);
-      } else if (key === 'minHeight' && value > 48) {
-        next[key] = Math.max(48, Math.round(value * DENSITY.space));
-      }
-    }
-    out[name] = next;
+  for (const [name, value] of Object.entries(sheet)) {
+    if (isPlainObject(value)) out[name] = scaleStyle(value);
+    else if (typeof value === 'number' && (TEXT_KEYS.has(name) || SPACE_KEYS.has(name))) {
+      out[name] = scaleStyle({ [name]: value })[name];
+    } else out[name] = value;
   }
   return out as T;
 }

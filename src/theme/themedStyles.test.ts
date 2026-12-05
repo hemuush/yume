@@ -71,7 +71,7 @@ describe('themedStyles', () => {
     colour = 'ink-dark';
     applyScheme('dark');
     expect(text.color).toBe('ink-dark');
-    expect({ ...text }).toEqual({ fontSize: 12, color: 'ink-dark' });
+    expect({ ...text }).toEqual({ fontSize: 11, color: 'ink-dark' });
   });
 
   it('makes the app compact in one place: text and vertical spacing shrink, side gutters and touch targets do not', () => {
@@ -98,5 +98,29 @@ describe('themedStyles', () => {
     });
     // Small text stays readable; a tall row shrinks but never under a touch target.
     expect(styles.b).toEqual({ fontSize: 10.5, marginTop: 7, minHeight: 51 });
+  });
+
+  it('never changes the type of a value: arrays, nested objects and flat styles survive', () => {
+    const flat = themedValue(() => ({
+      fontSize: 20,
+      fontVariant: ['tabular-nums'] as 'tabular-nums'[],
+      color: '#000',
+    }));
+    expect(Array.isArray(flat.fontVariant)).toBe(true);
+    expect(flat.fontVariant).toEqual(['tabular-nums']);
+    expect(flat.fontSize).toBe(18.5);
+    const sheet = themedStyles(() =>
+      StyleSheet.create({
+        a: {
+          fontVariant: ['tabular-nums'],
+          transform: [{ scale: 2 }],
+          shadowOffset: { width: 1, height: 2 },
+        },
+      })
+    );
+    expect(sheet.a.fontVariant).toEqual(['tabular-nums']);
+    expect(Array.isArray(sheet.a.fontVariant)).toBe(true);
+    expect(sheet.a.transform).toEqual([{ scale: 2 }]);
+    expect(sheet.a.shadowOffset).toEqual({ width: 1, height: 2 });
   });
 });

@@ -149,9 +149,9 @@ export default function LoansWorkspace({
                     <View style={embedded ? planWorkspaceCard : styles.listCard}>
                       {rows.map((loan, index) => (
                         <LoanListItem
-                          compact={embedded}
+                          compact
                           divider={index > 0}
-                          nextPayment={embedded && index === 0 && loan.direction === 'borrowed'}
+                          nextPayment={index === 0 && loan.direction === 'borrowed'}
                           key={loan.id}
                           loan={loan}
                           hue={hues[loan.id]}
@@ -169,7 +169,7 @@ export default function LoansWorkspace({
             )}
             {closedLoans.length > 0 && (
               <ClosedLoans
-                compact={embedded}
+                compact
                 loans={closedLoans}
                 hues={hues}
                 progress={progress}
