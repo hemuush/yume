@@ -18,7 +18,7 @@
     (!root.getAttribute('data-theme') && matchMedia('(prefers-color-scheme: dark)').matches);
   const toggle = $('theme');
 
-  // ---------- the tour: one phone, six screens ----------
+  // ---------- the tour: one phone, seven screens ----------
   const phone = document.querySelector('.phone');
   const fit = $('phone-fit');
   const tabs = Array.from(document.querySelectorAll('.tour button'));
@@ -39,19 +39,25 @@
       s: 's-activity',
       tab: 'activity',
       title: 'Everything in <em>its day.</em>',
-      text: 'Browse day by day, search by word or amount, filter, and open any entry. The new one lands right where it belongs.',
+      text: 'Swipe the week or month on top, and swipe the list to move one day at a time. Search by word or amount, filter, and open any entry.',
     },
     {
-      s: 's-plan',
-      tab: 'plan',
-      title: 'Plan the <em>next 14 days.</em>',
-      text: 'Bills, budgets and goals before they surprise you, with loans and EMIs showing exactly what is still left to pay.',
+      s: 's-sched',
+      tab: '',
+      title: 'See what is <em>due next.</em>',
+      text: 'Bills, EMIs and subscriptions on one list, grouped by day, with Money out and Money in kept apart. Home shows just the next ten days.',
     },
     {
       s: 's-reports',
-      tab: 'reports',
+      tab: '',
       title: 'See where it <em>went.</em>',
-      text: 'Spending by day and by category, with a PDF or Excel report of any month or year, made on your phone and shared only where you choose.',
+      text: 'One page for the month: what stood out, where the money went and how the trends look, with a PDF or Excel report of any month or year, made on your phone and shared only where you choose.',
+    },
+    {
+      s: 's-you',
+      tab: 'you',
+      title: 'All your <em>accounts.</em>',
+      text: 'Bank, cash, cards and investments in one place, with the balance that is really yours after loans and what friends owe.',
     },
     {
       s: 's-home',
@@ -109,7 +115,7 @@
     });
   });
   // a tab on the phone works too
-  const TAB_SCENE = { home: 0, activity: 2, plan: 3, reports: 4 };
+  const TAB_SCENE = { home: 0, activity: 2, you: 5 };
   document.querySelectorAll('.phone .tabx').forEach(function (x) {
     x.addEventListener('click', function () {
       stop();
