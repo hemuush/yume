@@ -732,12 +732,12 @@ describe('Home, stepping between months on a lived-in phone', () => {
     expect(textOf(tree)).toContain(monthName(-1));
     act(() => tree.unmount());
   });
-  it('keeps Accounts before Upcoming, with no Recent list on Home', async () => {
+  it('keeps Upcoming before Accounts, with no Recent list on Home', async () => {
     const tree = await open(SCREENS[0][1]);
     const { Section } = require('@/components/Section');
     const titles = tree.root.findAllByType(Section).map((n) => n.props.title);
     expect(titles.indexOf('Your accounts')).toBeGreaterThanOrEqual(0);
-    expect(titles.indexOf('Upcoming')).toBeGreaterThan(titles.indexOf('Your accounts'));
+    expect(titles.indexOf('Your accounts')).toBeGreaterThan(titles.indexOf('Upcoming'));
     expect(titles).not.toContain('Spending');
     expect(tree.root.findAllByProps({ testID: 'home-swipe-pages' })).toHaveLength(0);
     const { RecentTransactionRow } = require('@/features/home/RecentTransactionRow');
