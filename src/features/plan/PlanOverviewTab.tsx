@@ -1,46 +1,38 @@
 import { memo, useCallback, useMemo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { CategoryGlyph } from '@/components/CategoryGlyph';
-import { GrowFill } from '@/components/GrowFill';
-import { Text } from '@/components/Text';
-import { withPressed } from '@/lib/pressed';
-import { useStacked } from '@/hooks/useStacked';
-import { themedStyles } from '@/theme/themedStyles';
+import { View } from 'react-native';
 import { formatMoney } from '@/lib/money';
 import { weekdayDayMonth } from '@/lib/dateLabels';
-import { theme } from '@/constants/theme';
 import { Section } from '@/components/Section';
 import { PendingRefunds } from '@/features/transactions/PendingRefunds';
 import type { PlanActions } from './planActions';
 import type { PlanData } from './planData';
 import { PLAN_DAYS } from './planOverview';
-import { planTiles } from './planTiles';
+import { MonthlyPlanCheck } from './MonthlyPlanCheck';
 import { PlanOverviewPanels } from './PlanOverviewPanels';
 import { PlanPeopleHabit } from './PlanPeopleHabit';
 import { ComingUpSection } from './ComingUpSection';
 import { RunwayCard } from './RunwayCard';
-import { CardRowsSkeleton } from '@/features/home/HomeSkeleton';
 
 /** Overview brings the next cash decisions and collection summaries together. */
 const Runway = memo(RunwayCard);
 const Panels = memo(PlanOverviewPanels);
+const Check = memo(MonthlyPlanCheck);
 const PeopleHabit = memo(PlanPeopleHabit);
 
 export const PlanOverviewTab = memo(function PlanOverviewTab({
   data,
   collectionsReady,
-  collectionsFailed,
+  hideAmounts,
   refreshToken,
   actions,
 }: {
   data: PlanData;
   collectionsReady: boolean;
-  collectionsFailed: boolean;
+  hideAmounts: boolean;
   /** Changes with each load of the page: the pending refunds read their own data again. */
   refreshToken: object;
   actions: PlanActions;
 }) {
-  const stacked = useStacked();
   const { open, openDetail, selectTab, openRefund, payEmi } = actions;
   const viewPayments = useCallback(() => selectTab('upcoming', 'all'), [selectTab]);
   const viewDay = useCallback((date: string) => selectTab('upcoming', date), [selectTab]);
@@ -67,7 +59,21 @@ export const PlanOverviewTab = memo(function PlanOverviewTab({
     [data.schedule.days, data.today]
   );
   const money = (minor: number) => formatMoney(minor, data.currency);
-  const snapshot = planTiles(data);
+  const checkInput = useMemo(
+    () => ({
+      categories: data.categories,
+      accounts: data.accounts,
+      rules: data.ruleDetails,
+      budgets: data.budgetDetails.map((b) => ({
+        categoryId: b.budget.categoryId,
+        limitMinor: b.effectiveLimitMinor,
+      })),
+      goals: data.goals,
+      loans: data.loans.rows,
+      today: data.today,
+    }),
+    [data]
+  );
   return (
     <>
       <Runway
@@ -80,6 +86,7 @@ export const PlanOverviewTab = memo(function PlanOverviewTab({
         days={PLAN_DAYS}
         onAddAccount={addAccount}
       />
+      <Check refreshToken={refreshToken} currency={data.currency} hidden={hideAmounts} input={checkInput} />
       <Panels
         budgets={data.budgets}
         groups={data.dueGroups}
@@ -107,56 +114,6 @@ export const PlanOverviewTab = memo(function PlanOverviewTab({
           />
         </Section>
       )}
-      <Section compact title="Plan at a glance">
-        <View style={styles.tiles}>
-          {collectionsReady &&
-            snapshot.map(({ id, name, icon, subtitle, amount, progress, over }) => (
-              <Pressable
-                key={id}
-                accessibilityRole="button"
-                accessibilityLabel={[name, subtitle, amount].filter(Boolean).join('. ')}
-                onPress={() => (id === 'debt' ? selectTab('debt') : selectTab('money', undefined, id))}
-                style={withPressed([styles.tile, stacked && styles.tileFull])}
-              >
-                <View style={styles.tileHead}>
-                  <View style={[styles.disc, { backgroundColor: theme.colors.collection[id] }]}>
-                    <CategoryGlyph name={icon} size={12} color={theme.colors.onFlat} />
-                  </View>
-                  <Text style={styles.metricName} numberOfLines={stacked ? undefined : 1}>
-                    {name}
-                  </Text>
-                </View>
-                {amount ? (
-                  <Text
-                    style={[styles.metricValue, over && styles.metricOver]}
-                    numberOfLines={stacked ? undefined : 1}
-                  >
-                    {amount}
-                  </Text>
-                ) : null}
-                {progress != null && (
-                  <View style={styles.track}>
-                    <GrowFill
-                      animKey={`plan:tile:${id}`}
-                      pct={progress * 100}
-                      style={[
-                        styles.fill,
-                        { backgroundColor: over ? theme.colors.expense : theme.colors.collection[id] },
-                      ]}
-                    />
-                  </View>
-                )}
-                <Text
-                  style={[styles.metricSubtitle, over && styles.metricOver]}
-                  numberOfLines={stacked ? undefined : 1}
-                >
-                  {subtitle}
-                </Text>
-              </Pressable>
-            ))}
-        </View>
-        {!collectionsReady && !collectionsFailed && <CardRowsSkeleton rows={2} subtitle />}
-      </Section>
       <View style={{ marginHorizontal: 16 }}>
         <PendingRefunds summaryOnly refreshToken={refreshToken} onOpen={openRefund} />
       </View>
@@ -176,47 +133,3 @@ export const PlanOverviewTab = memo(function PlanOverviewTab({
     </>
   );
 });
-
-const styles = themedStyles(() =>
-  StyleSheet.create({
-    tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginHorizontal: 16 },
-    tile: {
-      flexGrow: 1,
-      flexBasis: '44%',
-      minWidth: 0,
-      paddingHorizontal: 12,
-      paddingVertical: 8,
-      gap: 2,
-      borderRadius: theme.radius.xl,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      backgroundColor: theme.colors.home.surface,
-    },
-    tileFull: { flexBasis: '100%' },
-    tileHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    disc: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-    metricName: {
-      flex: 1,
-      minWidth: 0,
-      fontSize: 13,
-      fontFamily: theme.font.bodyMedium,
-      color: theme.colors.textPrimary,
-    },
-    track: {
-      height: 5,
-      borderRadius: 3,
-      overflow: 'hidden',
-      marginVertical: 3,
-      backgroundColor: theme.colors.home.edge,
-    },
-    fill: { height: 5, borderRadius: 3 },
-    metricOver: { color: theme.colors.expenseText },
-    metricValue: {
-      fontSize: 18,
-      fontFamily: theme.font.bodyBold,
-      color: theme.colors.textPrimary,
-      fontVariant: ['tabular-nums'],
-    },
-    metricSubtitle: { fontSize: 11, fontFamily: theme.font.body, color: theme.colors.home.secondaryText },
-  })
-);

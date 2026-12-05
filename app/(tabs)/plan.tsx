@@ -233,7 +233,7 @@ export default function PlanScreen() {
               <PlanOverviewTab
                 data={scoped}
                 collectionsReady={collectionsReady}
-                collectionsFailed={loadError != null}
+                hideAmounts={hideAmounts}
                 refreshToken={refreshToken}
                 actions={actions}
               />
