@@ -3,7 +3,6 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { GoalRing } from '@/components/GoalRing';
-import { SuuIllustration } from '@/components/SuuIllustration';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { formatMaskableMoney } from '@/lib/money';
@@ -17,7 +16,7 @@ const NEAR = 0.85;
 
 /**
  * The bottom of Home's month card: today against the daily spending goal, and Suu's Garden. The left half is one
- * button (a ring around Suu that fills as the day's spending nears the goal, what is left, and the goal with a pencil)
+ * button (a ring around a sun that fills as the day's spending nears the goal, what is left, and the goal with a pencil)
  * that opens the goal sheet; the right half is the garden's streak and opens the Garden. With no goal set it invites
  * one, and the streak shows no number. It takes the room the allowance bar used to.
  */
@@ -61,7 +60,7 @@ export const TodayRow = memo(function TodayRow({
         <View style={styles.ring}>
           <GoalRing percent={hasGoal ? Math.min(100, share * 100) : 0} color={ringColor} size={40} />
           <View style={styles.suu} pointerEvents="none">
-            <SuuIllustration size={22} animate={false} />
+            <Feather name="sun" size={16} color={homeInk.link} />
           </View>
         </View>
         <View style={styles.copy}>

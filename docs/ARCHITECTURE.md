@@ -601,3 +601,5 @@ Home's header no longer has the profile avatar (the You tab is one tap below); t
 Home now lists Upcoming right under the shortcuts and Your accounts last; Upcoming's link reads "View bills" (Plan no longer exists).
 
 Audit pass: Activity drops the header avatar too (the You tab is below); stale copy that pointed to Settings or Plan (Suu's garden, Home's empty Upcoming, onboarding's starter-month error) now names Today on Home, Bills and the shortcuts; Add by chat uses the standard title size.
+
+Home shows the Yume mark once: the header logo. The Today row's ring holds a sun icon instead of Suu (which is the same mark); Suu only appears on Home while pull-to-refresh runs.
