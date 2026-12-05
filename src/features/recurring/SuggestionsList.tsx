@@ -1,5 +1,3 @@
-import { useAccent } from '@/theme/AccentContext';
-import { themeInk } from '@/theme/interactionColors';
 import { View, Pressable } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
@@ -28,8 +26,6 @@ export function SuggestionsList({
   onMakeRecurring: (s: SubscriptionSuggestion) => void;
   onHide: (s: SubscriptionSuggestion) => void;
 }) {
-  const { accent } = useAccent();
-  const ink = themeInk(accent);
   if (suggestions.length === 0) return null;
   return (
     <>
@@ -50,7 +46,7 @@ export function SuggestionsList({
             </View>
             <View style={styles.suggestionActions}>
               <Pressable
-                style={withPressed([styles.make, { backgroundColor: ink }])}
+                style={withPressed(styles.make)}
                 onPress={() => onMakeRecurring(s)}
                 accessibilityRole="button"
                 accessibilityLabel={`Make ${categorySentence(s.categoryName, s.parentName)} recurring`}

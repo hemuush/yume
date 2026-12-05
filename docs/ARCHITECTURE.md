@@ -593,3 +593,5 @@ Activity, enhanced (5 December 2026): fewer layers above the first entry. The dr
 
 Home was not changed further: its month card, Today row and goal sheet were built the round before. The header's greeting row stays as it is because it collapses with the scroll, and Needs you stays behind the bell.
 
+
+The You tab is tighter and in Home's look: a 44px avatar row with an icon-only Edit button, a compact You/Settings switch, the accounts hero on Home's washed card, and the Entries/Loans/Friends strip on Home's surface without a section title. Bills uses the shared `AddButton` and the default pushed-title size like the other money screens, and its "Make recurring" suggestion button is a quiet chip.

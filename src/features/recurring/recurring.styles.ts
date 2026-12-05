@@ -1,3 +1,4 @@
+import { homeInk } from '@/features/home/homeInk';
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { SCREEN } from '@/components/screenStyles';
@@ -94,9 +95,9 @@ export const styles = themedStyles(() =>
       paddingHorizontal: 10,
       paddingVertical: 6,
       borderRadius: 999,
-      backgroundColor: theme.colors.action,
+      backgroundColor: homeInk.chip,
     },
-    makeText: { fontFamily: theme.font.roundedBold, fontSize: 13, color: theme.colors.surface },
+    makeText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: homeInk.link },
     hint: {
       fontFamily: theme.font.body,
       fontSize: 12,

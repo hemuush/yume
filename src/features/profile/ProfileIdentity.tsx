@@ -68,7 +68,7 @@ export function ProfileIdentity({
             style={withPressed(local.editPill)}
           >
             <Feather name="edit-2" size={14} color={theme.colors.textPrimary} />
-            <Text style={local.editText}>{name ? 'Edit' : 'Add'}</Text>
+            {!name && <Text style={local.editText}>Add</Text>}
           </Pressable>
         )}
       </View>
@@ -117,36 +117,36 @@ const local = themedStyles(() =>
     // The identity as a card: a round avatar, the name large with the year under it, and a labelled Edit pill.
     card: {
       marginHorizontal: SCREEN.gutter,
-      marginTop: 6,
-      marginBottom: 6,
-      padding: 14,
-      borderRadius: theme.radius.xl,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
+      marginTop: 4,
+      marginBottom: 2,
+      padding: 10,
+      borderRadius: 20,
       backgroundColor: theme.colors.home.surface,
     },
-    row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+    row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     rowStacked: { flexWrap: 'wrap', rowGap: 10 },
     avatar: {
-      width: 56,
-      height: 56,
-      borderRadius: 28,
+      width: 44,
+      height: 44,
+      borderRadius: 22,
       alignItems: 'center',
       justifyContent: 'center',
       // A circular View's background can render clipped to a stale layout on Android.
       overflow: 'hidden',
     },
-    avatarInitial: { fontFamily: theme.font.roundedBold, fontSize: 24 },
+    avatarInitial: { fontFamily: theme.font.roundedBold, fontSize: 20 },
     text: { flex: 1, minWidth: 0, justifyContent: 'center', gap: 2 },
     textStacked: { flexBasis: '65%' },
-    name: { fontFamily: theme.font.bodyBold, fontSize: 20, color: theme.colors.textPrimary },
-    sub: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted },
+    name: { fontFamily: theme.font.bodyBold, fontSize: 18, color: theme.colors.textPrimary },
+    sub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
     editPill: {
       minHeight: theme.accessibility.minTouchTarget,
       flexDirection: 'row',
       alignItems: 'center',
+      justifyContent: 'center',
       gap: 6,
       paddingHorizontal: 14,
+      minWidth: theme.accessibility.minTouchTarget,
       borderRadius: theme.radius.pill,
       backgroundColor: theme.colors.home.control,
     },

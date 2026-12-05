@@ -1,7 +1,6 @@
 import { pullRefreshColors } from '@/components/pullRefreshColors';
 import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import Feather from '@expo/vector-icons/Feather';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { SolidFade } from '@/components/SolidFade';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,6 +10,7 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { SCREEN } from '@/components/screenStyles';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
+import { AddButton } from '@/components/AddButton';
 import { SkyHeader } from '@/features/home/SkyHeader';
 import { PlanSheets } from '@/features/plan/PlanSheets';
 import { PlanUpcomingTab } from '@/features/plan/PlanUpcomingTab';
@@ -19,11 +19,9 @@ import { createPlanSheets } from '@/features/plan/planSheetsStore';
 import { upcomingSelection } from '@/features/plan/UpcomingDates';
 import { usePlanData } from '@/features/plan/usePlanData';
 import { isIsoDate, toLocalIsoDate } from '@/lib/date';
-import { withPressedTint } from '@/lib/pressed';
 import { useTabScrollPad } from '@/lib/uiScale';
 import { useTabScrollToTop } from '@/hooks/useTabScrollToTop';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
-import { useAccent } from '@/theme/AccentContext';
 import { themedStyles } from '@/theme/themedStyles';
 
 /** The standalone screen that took over a part of the old Plan hub, or undefined for what Plan still shows. */
@@ -42,7 +40,6 @@ function ownScreenOf(tab: string | undefined, section: string | undefined) {
 export default function PlanScreen() {
   const insets = useSafeAreaInsets();
   const tabScrollPad = useTabScrollPad();
-  const { accent } = useAccent();
   const recurringRefreshRef = useRef<(() => Promise<void>) | null>(null);
   const [scheduleSelection, setScheduleSelection] = useState(upcomingSelection);
   // Which sheet is open is kept outside React state, so opening or closing one does not redraw the page behind it.
@@ -116,19 +113,13 @@ export default function PlanScreen() {
         showBack
         hideUser
         actions={
-          <Pressable
-            accessibilityRole="button"
+          <AddButton
+            label="+ Add"
             accessibilityLabel="Add to your plan"
             disabled={!scoped}
-            accessibilityState={{ disabled: !scoped }}
             onPress={sheets.openMenu}
-            style={withPressedTint(accent, styles.addPlan)}
-          >
-            <Feather name="plus" size={16} color={theme.colors.textPrimary} />
-            <Text style={styles.headLinkText}>Add</Text>
-          </Pressable>
+          />
         }
-        expandedTitleSize={26}
         wallpaper
       />
       <ScrollView
@@ -184,17 +175,7 @@ export default function PlanScreen() {
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    addPlan: {
-      minHeight: 44,
-      paddingHorizontal: 12,
-      borderRadius: 22,
-      backgroundColor: theme.colors.home.control,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 5,
-    },
     scroll: { flex: 1 },
-    headLinkText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
     container: { flex: 1, backgroundColor: theme.colors.home.background },
     errorBanner: {
       marginHorizontal: SCREEN.gutter,
