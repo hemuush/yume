@@ -80,6 +80,8 @@ export function useSwipeDrag(
           settle(MOTION.standard);
         }
       },
+      // A started horizontal drag stays with this view; a vertical one never reaches it.
+      onPanResponderTerminationRequest: () => false,
       onPanResponderTerminate: () => settle(MOTION.standard),
     });
   });

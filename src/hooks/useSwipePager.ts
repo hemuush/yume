@@ -86,6 +86,8 @@ export function useSwipePager({
         }, PAGER_GIVE_UP_MS);
         step(dir);
       },
+      // Once this drag has started nothing else (the day swipe around it) may take it over.
+      onPanResponderTerminationRequest: () => false,
       onPanResponderTerminate: back,
     });
   });
