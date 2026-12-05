@@ -270,13 +270,6 @@ describe('Profile · You section', () => {
       expect(shown).not.toContain(gone);
     }
   });
-
-  it('points to Plan in one row, which opens the Plan tab', async () => {
-    const tree = await render();
-    expect(texts(tree)).toContain('Budgets, goals & recurring are in Plan');
-    press(tree, 'Budgets, goals and recurring are in Plan');
-    expect(router.navigate).toHaveBeenCalledWith('/plan');
-  });
 });
 
 describe('tileOrder', () => {

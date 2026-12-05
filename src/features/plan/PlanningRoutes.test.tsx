@@ -93,27 +93,6 @@ import { listSavingsGoals, markGoalLetterRevealed } from '@/db/savingsGoals';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { router } from 'expo-router';
 import type { SavingsGoal } from '@/types';
-import RecurringRedirect from '../../../app/recurring';
-
-it.each([[RecurringRedirect, {}, { tab: 'upcoming' }]] as const)(
-  'forwards an old Recurring link to the bills screen',
-  (Route, params, forwarded) => {
-    mockRouteParams = params;
-    let tree!: ReactTestRenderer;
-    try {
-      act(() => {
-        tree = create(<Route />);
-      });
-      expect(tree.root.findByProps({ testID: 'plan-redirect' }).props.href).toEqual({
-        pathname: '/(tabs)/plan',
-        params: expect.objectContaining(forwarded),
-      });
-    } finally {
-      mockRouteParams = {};
-      act(() => tree?.unmount());
-    }
-  }
-);
 
 const goal: SavingsGoal = {
   id: 'g1',

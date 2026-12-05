@@ -98,7 +98,7 @@ const SCREENS: [string, () => { default: React.ComponentType }][] = [
   ['home', () => require('../../app/(tabs)/index')],
   ['activity', () => require('../../app/(tabs)/transactions')],
   ['add', () => require('../../app/add-transaction')],
-  ['plan', () => require('../../app/(tabs)/plan')],
+  ['plan', () => require('../../app/recurring')],
   ['reports', () => require('../../app/(tabs)/reports')],
   ['profile', () => require('../../app/profile')],
   ['backup', () => require('../../app/backup')],
@@ -563,7 +563,7 @@ describe('re-audit recurring privacy and currency regressions', () => {
       nextRunDate: '2026-01-31',
     });
     await runDueRecurringRules('2026-02-27');
-    const tree = await open(() => require('../../app/(tabs)/plan'));
+    const tree = await open(() => require('../../app/recurring'));
     try {
       const { RunwayCard } = require('@/features/plan/RunwayCard');
       const { runway } = tree.root.findByType(RunwayCard).props;

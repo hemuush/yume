@@ -174,7 +174,7 @@ function PaymentRow({
       onPress={() =>
         item.urgent && item.ruleId
           ? router.push({
-              pathname: '/(tabs)/plan',
+              pathname: '/recurring',
               params: { tab: 'upcoming', upcoming: item.sortDate, rule: item.ruleId },
             })
           : router.push(item.route)

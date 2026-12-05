@@ -177,16 +177,6 @@ export function YouSection() {
         />
       </Section>
 
-      <Pressable
-        onPress={() => router.navigate('/plan')}
-        style={withPressedTint(accent, styles.planLink)}
-        accessibilityRole="button"
-        accessibilityLabel="Budgets, goals and recurring are in Plan"
-      >
-        <Text style={styles.planLinkText}>Budgets, goals &amp; recurring are in Plan</Text>
-        <Feather name="chevron-right" size={14} color={theme.colors.link} />
-      </Pressable>
-
       <YouSheets sheets={sheets} reload={load} />
     </>
   );

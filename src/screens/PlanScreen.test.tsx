@@ -119,7 +119,7 @@ import { bumpDataVersion } from '@/db/dataVersion';
 import { clearReadCache } from '@/db/readCache';
 import { resetSettingsCache, setDefaultCurrency, setUserName, setHasOnboarded } from '@/db/settings';
 import { addDaysToIsoDate, toLocalIsoDate } from '@/lib/date';
-import PlanScreen from '../../app/(tabs)/plan';
+import PlanScreen from '../../app/recurring';
 import { UndoToastProvider } from '@/components/UndoToast';
 
 const today = toLocalIsoDate(new Date());

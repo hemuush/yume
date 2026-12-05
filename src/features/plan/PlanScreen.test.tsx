@@ -280,7 +280,7 @@ jest.mock('@/features/goals/AddGoalModal', () => ({
       ? require('react').createElement(require('react-native').View, { ...props, testID: 'plan-new-goal' })
       : null,
 }));
-import PlanScreen from '../../../app/(tabs)/plan';
+import PlanScreen from '../../../app/recurring';
 import { router } from 'expo-router';
 import { listBudgetsForMonth } from '@/db/budgets';
 import { emitTransactionsChanged } from '@/lib/dataEvents';
