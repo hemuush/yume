@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { View, Pressable, Animated, StyleSheet, LayoutChangeEvent, useWindowDimensions } from 'react-native';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
+import { FIRST_FILL } from '@/lib/color';
 import { haptics } from '@/lib/haptics';
 import { usePressScale } from '@/hooks/usePressScale';
 import { withPressedTint } from '@/lib/pressed';
@@ -245,6 +246,7 @@ const styles = themedStyles(() =>
       borderRadius: theme.radius.pill,
       alignItems: 'center',
       justifyContent: 'center',
+      backgroundColor: FIRST_FILL,
     },
     segmentText: {
       fontSize: 13,

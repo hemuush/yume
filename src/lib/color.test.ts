@@ -69,3 +69,13 @@ describe('hexToRgba', () => {
     expect(hexToRgba('#fff', 1)).toBe('rgba(255, 255, 255, 1)');
   });
 });
+
+describe('FIRST_FILL', () => {
+  const { FIRST_FILL } = require('./color');
+  it('is a background Android counts as set but nobody can see', () => {
+    const alpha = Number(/rgba\(\s*\d+,\s*\d+,\s*\d+,\s*([\d.]+)\)/.exec(FIRST_FILL)?.[1]);
+    // At least 1 of 255 (so it is not "transparent"), and at most 2 %.
+    expect(alpha * 255).toBeGreaterThanOrEqual(1);
+    expect(alpha).toBeLessThanOrEqual(0.02);
+  });
+});

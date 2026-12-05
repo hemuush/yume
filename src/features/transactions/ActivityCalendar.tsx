@@ -80,7 +80,7 @@ export function ActivityCalendar({
       {rows.map((row, r) => (
         <View key={r} style={styles.row}>
           {row.map((date, c) => {
-            if (!date) return <View key={c} style={styles.cell} />;
+            if (!date) return <View key={`blank-${r}-${c}`} style={styles.cell} />;
             const minor = daily.get(date) ?? 0;
             const future = date > today;
             const isSelected = date === selected;
@@ -90,7 +90,7 @@ export function ActivityCalendar({
             const spoken = future || hideAmounts ? name : `${name}, ${formatMoney(minor)}`;
             return (
               <Pressable
-                key={c}
+                key={date}
                 style={styles.cell}
                 accessibilityRole="button"
                 accessibilityLabel={spoken}
@@ -103,8 +103,11 @@ export function ActivityCalendar({
                 <View
                   style={[
                     styles.circle,
-                    !future &&
-                      !isSelected && { backgroundColor: hexToRgba(homeInk.tick, 0.1 + 0.55 * share) },
+                    // Always a background, even for a day to come (a 1 % tint nobody can see): on Android a view that
+                    // gets its first background after it was drawn loses its rounded corners and shows a square.
+                    !isSelected && {
+                      backgroundColor: hexToRgba(homeInk.tick, future ? 0.01 : 0.1 + 0.55 * share),
+                    },
                     isSelected && styles.circleSelected,
                     date === today && !isSelected && styles.circleToday,
                   ]}

@@ -3,6 +3,7 @@ import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
 import { haptics } from '@/lib/haptics';
+import { hexToRgba } from '@/lib/color';
 import { parseLocalIsoDate } from '@/lib/date';
 import { homeInk } from '@/features/home/homeInk';
 import { themedStyles } from '@/theme/themedStyles';
@@ -114,11 +115,20 @@ const styles = themedStyles(() =>
       gap: 4,
       paddingTop: 9,
       borderRadius: 16,
+      // Always a background (a 1 % tint): a rounded view that only gets its first background later shows square on Android.
+      backgroundColor: hexToRgba(homeInk.tick, 0.01),
     },
     daySelected: { backgroundColor: homeInk.chip },
     initial: { fontFamily: theme.font.bodyMedium, fontSize: 11, color: homeInk.secondary },
     faint: { color: homeInk.faint },
-    num: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+    num: {
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: hexToRgba(homeInk.tick, 0.01),
+    },
     numSelected: { backgroundColor: homeInk.text },
     numToday: { borderWidth: 1.5, borderColor: homeInk.today },
     numText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.text },
