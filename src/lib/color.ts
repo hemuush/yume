@@ -114,3 +114,10 @@ export function contrastRatio(a: string, b: string): number {
     second = luminance(b);
   return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
 }
+
+/**
+ * A background nobody can see, for a rounded view that gets its real background only on some state (a picked day, a
+ * ticked box, a pressed tint). On Android a view whose first background arrives after it was drawn shows square
+ * corners; with this under it, the rounded background is there from the first draw and later colours keep the radius.
+ */
+export const FIRST_FILL = 'rgba(0, 0, 0, 0.01)';

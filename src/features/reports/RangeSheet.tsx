@@ -14,7 +14,7 @@ import { customRangeLabel, financialYearOf, financialYearRange } from '@/lib/per
 import type { DateRange } from '@/types';
 import { dayMonthYear } from '@/lib/dateLabels';
 import { withPressed } from '@/lib/pressed';
-import { shade } from '@/lib/color';
+import { FIRST_FILL, shade } from '@/lib/color';
 import { themedStyles } from '@/theme/themedStyles';
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -267,6 +267,7 @@ const styles = themedStyles(() =>
       justifyContent: 'center',
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: 'transparent',
+      backgroundColor: FIRST_FILL,
     },
     dayText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
     dayTextDisabled: { color: theme.colors.textMuted, opacity: theme.opacity.disabled },
