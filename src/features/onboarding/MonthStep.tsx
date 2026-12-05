@@ -140,7 +140,7 @@ export function MonthStep({
       </View>
 
       <Text style={styles.note}>
-        Both ask before they’re saved each month. Add EMIs and other bills in Plan.
+        Both ask before they’re saved each month. Add EMIs and other bills in Scheduled.
       </Text>
       {error && <Text style={styles.error}>{error}</Text>}
     </ScrollView>
