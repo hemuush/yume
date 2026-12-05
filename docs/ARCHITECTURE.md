@@ -579,3 +579,5 @@ The four money screens in Home's look (5 December 2026): Budgets, Savings goals,
 
 Sheets in Home's look (5 December 2026): every `ModalSheet` has a 28 dp top radius, an 18 dp title, a 40 dp tinted close button and tighter header and top padding. Inside a sheet (`useSheetSurface`), fields (`FormInput`, `DateField` quick dates) are soft tinted rows with no outline until focused, `Chip` is a 38 dp tinted pill, and a primary `PrimaryButton` is Home's coral with dark ink, as Expense is on Home. The amount fields keep their usual form; a larger amount figure is not built.
 
+Investments and Reports in Home's look (5 December 2026): the Investments hero and its start-tracking card use the washed card with the 32 dp figure (`SummaryCard wash`, `summaryFigureBig`), and Reports' first card (`ReportHero`) uses Home's sky wash (`homeInk`, a `LinearGradient`), a 28 dp radius and the 32 dp figure instead of the cooler `summaryInk` gradient. Their contents and calculations are unchanged.
+

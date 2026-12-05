@@ -8,7 +8,7 @@ import {
   SummaryFacts,
   SummarySide,
   SummaryTop,
-  summaryFigure,
+  summaryFigureBig,
   summaryNote,
   type FactTone,
   type SummaryFact,
@@ -55,19 +55,19 @@ export const InvestmentsHero = memo(function InvestmentsHero({
     ...(sipMonthly > 0 ? [{ label: 'SIPs', value: `${money(sipMonthly)} a month` }] : []),
   ];
   return (
-    <SummaryCard>
+    <SummaryCard wash>
       <SummaryTop
         label="Worth now"
         figure={
           hideAmounts ? (
-            <Text style={summaryFigure}>
+            <Text style={summaryFigureBig}>
               {formatMaskableMoney(portfolio.valueMinor, { currency, masked: true })}
             </Text>
           ) : (
             <CountUpAmount
               minor={portfolio.valueMinor}
               currency={currency}
-              style={summaryFigure}
+              style={summaryFigureBig}
               numberOfLines={1}
               adjustsFontSizeToFit
             />
@@ -109,7 +109,7 @@ export const InvestmentsHero = memo(function InvestmentsHero({
 /** What a first-time visitor sees: three steps and one button. */
 export function StartTracking({ onAdd }: { onAdd: () => void }) {
   return (
-    <SummaryCard>
+    <SummaryCard wash>
       <Text style={styles.title}>Start tracking in 3 steps</Text>
       {[
         'Add an investment: a fund, stocks, gold or a deposit.',
