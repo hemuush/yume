@@ -45,6 +45,7 @@ export function ActivityCalendar({
   billDays,
   hideAmounts,
   onSelect,
+  inert = false,
 }: {
   /** YYYY-MM-DD of the month's first day. */
   monthStart: string;
@@ -55,6 +56,8 @@ export function ActivityCalendar({
   billDays?: ReadonlySet<string>;
   hideAmounts: boolean;
   onSelect: (date: string) => void;
+  /** A page that is only there to slide in: dates and nothing to press. */
+  inert?: boolean;
 }) {
   const lead = (parseLocalIsoDate(monthStart).getDay() + 6) % 7;
   const days: string[] = [];
@@ -66,7 +69,7 @@ export function ActivityCalendar({
   const rows: (string | null)[][] = [];
   for (let i = 0; i < cells.length; i += 7) rows.push(cells.slice(i, i + 7));
   return (
-    <View style={styles.wrap}>
+    <View style={styles.wrap} pointerEvents={inert ? 'none' : 'auto'}>
       <View style={styles.row} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {WEEKDAYS.map((w, i) => (
           <Text key={i} style={styles.weekday}>
@@ -129,21 +132,26 @@ export function ActivityCalendar({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    wrap: { marginTop: 12 },
+    wrap: { marginTop: 2 },
     row: { flexDirection: 'row' },
     weekday: {
       flex: 1,
       textAlign: 'center',
       fontFamily: theme.font.bodyMedium,
       fontSize: 11.5,
-      paddingBottom: 4,
+      paddingBottom: 2,
       color: homeInk.faint,
     },
-    cell: { flex: 1, height: 46, alignItems: 'center', justifyContent: 'center' },
-    circle: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-    circleSelected: { backgroundColor: homeInk.text },
+    cell: { flex: 1, height: 40, alignItems: 'center', justifyContent: 'center' },
+    circle: { width: 33, height: 33, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+    // The picked day lifts a little, with a soft shadow under it.
+    circleSelected: {
+      backgroundColor: homeInk.text,
+      transform: [{ scale: 1.06 }],
+      boxShadow: '0px 4px 12px rgba(10, 20, 48, 0.28)',
+    },
     circleToday: { borderWidth: 1.5, borderColor: homeInk.today },
-    day: { fontFamily: theme.font.bodyMedium, fontSize: 14, color: homeInk.text },
+    day: { fontFamily: theme.font.bodyMedium, fontSize: 13.5, color: homeInk.text },
     dayFuture: { color: homeInk.faint },
     daySelected: { color: homeInk.background, fontFamily: theme.font.bodyBold },
     dayPeak: { fontFamily: theme.font.bodyBold },

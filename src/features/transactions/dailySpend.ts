@@ -19,15 +19,20 @@ export function dailySpendMap(
   return byDay;
 }
 
-/** The day to show first: today when the period holds it, else the latest day with spending, else the last day. */
+/**
+ * The day to show first: today when it has entries, else the latest day of the period with entries (a quiet today would
+ * open on an empty screen), else today when the period holds it, else the period's last day.
+ */
 export function defaultSelectedDay(
   fromDate: string,
   toDate: string,
   today: string,
-  daily: ReadonlyMap<string, number>
+  entryDays: ReadonlySet<string>
 ): string {
-  if (today >= fromDate && today <= toDate) return today;
+  const holdsToday = today >= fromDate && today <= toDate;
+  if (holdsToday && entryDays.has(today)) return today;
   let latest: string | null = null;
-  for (const [date, minor] of daily) if (minor > 0 && (latest == null || date > latest)) latest = date;
-  return latest ?? toDate;
+  for (const date of entryDays)
+    if (date >= fromDate && date <= toDate && (latest == null || date > latest)) latest = date;
+  return latest ?? (holdsToday ? today : toDate);
 }

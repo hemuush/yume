@@ -54,9 +54,11 @@ import { showAlert } from '@/components/AppDialog';
 import { errorMessage } from '@/lib/errorMessage';
 import { TransactionDetailModal } from '@/features/transactions/TransactionDetailModal';
 import { TransactionsHeadline } from '@/features/transactions/TransactionsHeadline';
+import { LinearGradient } from 'expo-linear-gradient';
+import { hexToRgba } from '@/lib/color';
+import { homeInk } from '@/features/home/homeInk';
 import { ActivityHero } from '@/features/transactions/ActivityHero';
-import { ActivityCalendar } from '@/features/transactions/ActivityCalendar';
-import { ActivityWeekColumns } from '@/features/transactions/ActivityWeekColumns';
+import { ActivityPicture } from '@/features/transactions/ActivityPicture';
 import { ActivityDayBar } from '@/features/transactions/ActivityDayBar';
 import { dailySpendMap, defaultSelectedDay } from '@/features/transactions/dailySpend';
 import { ModalSheet } from '@/components/ModalSheet';
@@ -385,6 +387,7 @@ export default function TransactionsScreen() {
     () => dailySpendMap(narrowedTransactions, loadedPeriod.fromDate, loadedPeriod.toDate),
     [narrowedTransactions, loadedPeriod.fromDate, loadedPeriod.toDate]
   );
+  const entryDays = useMemo(() => new Set(groupedDays.map((group) => group.date)), [groupedDays]);
   const [pickedDay, setPickedDay] = useState<string | null>(null);
   const [showWholePeriod, setShowWholePeriod] = useState(false);
   const { fromDate: loadedFrom, toDate: loadedTo, scope: loadedScope } = loadedPeriod;
@@ -397,7 +400,7 @@ export default function TransactionsScreen() {
       ? null
       : pickedDay && pickedDay >= loadedFrom && pickedDay <= loadedTo
         ? pickedDay
-        : defaultSelectedDay(loadedFrom, loadedTo, today, dailyTotals);
+        : defaultSelectedDay(loadedFrom, loadedTo, today, entryDays);
   const displayedGroups: { date: string; items: Transaction[]; notes?: ValueNote[] }[] = searching
     ? searchGroupedDays
     : selectedDay
@@ -596,6 +599,12 @@ export default function TransactionsScreen() {
   };
   return (
     <View style={styles.container}>
+      {/* The logo's sky, fading out down the top of the page, as on Home. */}
+      <LinearGradient
+        pointerEvents="none"
+        colors={[homeInk.panelTop, hexToRgba(homeInk.panelTop, 0)]}
+        style={styles.wash}
+      />
       <PeriodPicker
         visible={monthPickerVisible}
         onClose={() => setMonthPickerVisible(false)}
@@ -710,7 +719,7 @@ export default function TransactionsScreen() {
                   <>
                     {banners}
                     {!!loadedPeriod.fromDate && (
-                      <View {...periodSwipe.panHandlers}>
+                      <View>
                         <ActivityHero
                           periodKey={`${loadedPeriod.scope}-${loadedPeriod.fromDate}`}
                           direction={direction}
@@ -727,30 +736,24 @@ export default function TransactionsScreen() {
                             setInsightsVisible(true);
                           }}
                         >
-                          {loadedPeriod.scope === 'month' ? (
-                            <ActivityCalendar
-                              monthStart={loadedPeriod.fromDate}
-                              monthEnd={loadedPeriod.toDate}
-                              daily={dailyTotals}
-                              today={today}
-                              selected={selectedDay}
-                              hideAmounts={hideAmounts}
-                              onSelect={(date) => {
-                                setShowWholePeriod(false);
-                                setPickedDay(date);
-                              }}
-                            />
-                          ) : (
-                            <ActivityWeekColumns
-                              bars={bars}
-                              selected={selectedDay}
-                              hideAmounts={hideAmounts}
-                              onSelect={(date) => {
-                                setShowWholePeriod(false);
-                                setPickedDay(date);
-                              }}
-                            />
-                          )}
+                          <ActivityPicture
+                            scope={loadedPeriod.scope}
+                            periodKey={`${loadedPeriod.scope}-${loadedPeriod.fromDate}`}
+                            fromDate={loadedPeriod.fromDate}
+                            toDate={loadedPeriod.toDate}
+                            today={today}
+                            daily={dailyTotals}
+                            bars={bars}
+                            selected={selectedDay}
+                            hideAmounts={hideAmounts}
+                            onSelect={(date) => {
+                              setShowWholePeriod(false);
+                              setPickedDay(date);
+                            }}
+                            onStep={(dir) => (dir < 0 ? stepBack() : stepForward())}
+                            canForward={!atCurrent}
+                            onScope={onChangeViewScope}
+                          />
                         </ActivityHero>
                       </View>
                     )}

@@ -36,17 +36,18 @@ describe('dailySpendMap', () => {
 });
 
 describe('defaultSelectedDay', () => {
-  const daily = new Map([
-    ['2026-11-04', 100],
-    ['2026-11-20', 300],
-  ]);
-  it('is today when the period holds today', () => {
-    expect(defaultSelectedDay('2026-12-01', '2026-12-31', '2026-12-14', daily)).toBe('2026-12-14');
+  const days = new Set(['2026-11-04', '2026-11-20', '2026-12-04']);
+  it('is today when today has entries', () => {
+    expect(defaultSelectedDay('2026-12-01', '2026-12-31', '2026-12-04', days)).toBe('2026-12-04');
   });
-  it('is the latest day with spending in a past period', () => {
-    expect(defaultSelectedDay('2026-11-01', '2026-11-30', '2026-12-14', daily)).toBe('2026-11-20');
+  it('is the latest day with entries when today is quiet', () => {
+    expect(defaultSelectedDay('2026-12-01', '2026-12-31', '2026-12-05', days)).toBe('2026-12-04');
   });
-  it('is the last day when nothing was spent', () => {
-    expect(defaultSelectedDay('2026-10-01', '2026-10-31', '2026-12-14', new Map())).toBe('2026-10-31');
+  it('is the latest day with entries in a past period', () => {
+    expect(defaultSelectedDay('2026-11-01', '2026-11-30', '2026-12-14', days)).toBe('2026-11-20');
+  });
+  it('is today for a period with nothing, when it holds today, else its last day', () => {
+    expect(defaultSelectedDay('2026-12-01', '2026-12-31', '2026-12-14', new Set())).toBe('2026-12-14');
+    expect(defaultSelectedDay('2026-10-01', '2026-10-31', '2026-12-14', new Set())).toBe('2026-10-31');
   });
 });
