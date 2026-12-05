@@ -108,7 +108,7 @@ const styles = themedStyles(() =>
       justifyContent: 'center',
       backgroundColor: homeInk.chip,
     },
-    stepOff: { opacity: 0.35 },
+    stepOff: { opacity: theme.opacity.disabled },
     label: { fontFamily: theme.font.bodyBold, fontSize: 17, letterSpacing: -0.3, color: homeInk.text },
     empty: { fontFamily: theme.font.body, fontSize: 13, color: homeInk.secondary },
     total: {
