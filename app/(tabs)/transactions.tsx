@@ -599,7 +599,7 @@ export default function TransactionsScreen() {
   };
   return (
     <View style={styles.container}>
-      {/* The logo's sky, fading out down the top of the page, as on Home. */}
+      {/* The logo’s sky, fading out down the top of the page, as on Home. */}
       <LinearGradient
         pointerEvents="none"
         colors={[homeInk.panelTop, hexToRgba(homeInk.panelTop, 0)]}

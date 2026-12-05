@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { View, StyleSheet, LayoutChangeEvent } from 'react-native';
+import { themedStyles } from '@/theme/themedStyles';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { useSwipePager } from '@/hooks/useSwipePager';
 
@@ -47,7 +48,9 @@ export function ActivityPager({
   );
 }
 
-const styles = StyleSheet.create({
-  clip: { overflow: 'hidden' },
-  row: { flexDirection: 'row' },
-});
+const styles = themedStyles(() =>
+  StyleSheet.create({
+    clip: { overflow: 'hidden' },
+    row: { flexDirection: 'row' },
+  })
+);
