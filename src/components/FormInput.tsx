@@ -70,8 +70,8 @@ const styles = themedStyles(() =>
     },
     // A soft tinted field on the white sheet, with no outline until it is focused.
     sheetInput: {
-      backgroundColor: theme.colors.home.background,
-      borderColor: 'transparent',
+      backgroundColor: theme.colors.home.surface,
+      borderColor: theme.colors.home.edge,
       borderRadius: 16,
       minHeight: 48,
       fontSize: 15,

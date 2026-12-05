@@ -1,11 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import Feather from '@expo/vector-icons/Feather';
 import { router } from 'expo-router';
-import { ModalSheet } from '@/components/ModalSheet';
-import { Text } from '@/components/Text';
-import { theme } from '@/constants/theme';
-import { withPressed } from '@/lib/pressed';
 import { AddBudgetModal } from '@/features/budgets/AddBudgetModal';
 import { BudgetDetailModal } from '@/features/budgets/BudgetDetailModal';
 import { budgetCategories } from '@/features/budgets/budgetCategories';
@@ -21,21 +15,11 @@ import { AddAccountModal } from '@/features/profile/AddAccountModal';
 import { RuleModal } from '@/features/recurring/RuleModal';
 import { TransactionDetailModal } from '@/features/transactions/TransactionDetailModal';
 import type { PlanData } from './planData';
-import { usePlanSheets, type PlanDetailKind, type PlanSheets as PlanSheetsStore } from './planSheetsStore';
-import { themedStyles } from '@/theme/themedStyles';
-
-/** The rows of "Add to your plan". */
-const NEW_ROWS = [
-  ['new-rule', 'Add recurring', 'Bills, subscriptions or income', 'repeat'],
-  ['new-loan', 'Add loan', 'Track borrowing or lending', 'plus'],
-  ['new-budget', 'Add budget', 'Set a category spending limit', 'pie-chart'],
-  ['new-goal', 'Add goal', 'Save for something important', 'flag'],
-  ['new-investment', 'Add investment', 'Track a holding and its value', 'trending-up'],
-] as const satisfies readonly (readonly [PlanDetailKind, string, string, string])[];
+import { usePlanSheets, type PlanSheets as PlanSheetsStore } from './planSheetsStore';
 
 /**
  * The sheets Plan opens: an item's detail (a loan, budget, person, goal or recurring rule), the forms to add one, an
- * entry opened from the pending refunds, an installment being paid, the loan comparison and "Add to your plan". Which is
+ * entry opened from the pending refunds, an installment being paid and the loan comparison. Which is
  * open lives in `sheets`, so the page behind does not redraw when one opens or closes. `data` is null while the page's
  * figures are for the other privacy setting: nothing that shows them opens then.
  */
@@ -53,7 +37,7 @@ export function PlanSheets({
   /** Reloads Plan in place after something was saved or deleted in a sheet. */
   reload: () => Promise<void>;
 }) {
-  const { detail, refundTx, paying, creationMenu, comparisonOpen } = usePlanSheets(sheets);
+  const { detail, refundTx, paying, comparisonOpen } = usePlanSheets(sheets);
   const refresh = () => void reload();
   const borrowed = useMemo(
     () => data?.loans.rows.filter((loan) => loan.direction === 'borrowed') ?? [],
@@ -99,30 +83,6 @@ export function PlanSheets({
             sheets.openDetail('loan', id);
           }}
         />
-      )}
-      {creationMenu && data && (
-        <ModalSheet ledgerStyle visible title="Add to your plan" onClose={sheets.closeMenu}>
-          {NEW_ROWS.map(([kind, label, description, icon]) => (
-            <Pressable
-              key={kind}
-              accessibilityRole="button"
-              accessibilityLabel={label}
-              disabled={kind === 'new-budget' && !collectionsReady}
-              accessibilityState={{ disabled: kind === 'new-budget' && !collectionsReady }}
-              onPress={() => sheets.pickNew(kind)}
-              style={withPressed(styles.menuRow)}
-            >
-              <View style={styles.menuIcon}>
-                <Feather name={icon} size={17} color={theme.colors.link} />
-              </View>
-              <View style={styles.menuCopy}>
-                <Text style={styles.menuTitle}>{label}</Text>
-                <Text style={styles.menuDescription}>{description}</Text>
-              </View>
-              <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
-            </Pressable>
-          ))}
-        </ModalSheet>
       )}
       {(detail?.kind === 'new-account' || detail?.kind === 'new-investment') && data && (
         <AddAccountModal
@@ -273,20 +233,3 @@ export function PlanSheets({
     </>
   );
 }
-
-const styles = themedStyles(() =>
-  StyleSheet.create({
-    menuRow: { minHeight: 68, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 14 },
-    menuIcon: {
-      width: 36,
-      height: 36,
-      borderRadius: 12,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: theme.colors.home.control,
-    },
-    menuCopy: { flex: 1, minWidth: 0, gap: 4 },
-    menuTitle: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
-    menuDescription: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
-  })
-);

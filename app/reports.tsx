@@ -9,7 +9,6 @@ import { Text } from '@/components/Text';
 import { isIsoDate, toLocalIsoDate } from '@/lib/date';
 import { CURRENT_PERIOD, isCustomWindow, windowRange, type ReportWindow } from '@/lib/period';
 import { theme } from '@/constants/theme';
-import { useAccent } from '@/theme/AccentContext';
 import { HomeWallpaper } from '@/features/home/HomeWallpaper';
 import { BreakdownTab } from '@/features/reports/BreakdownTab';
 import { OverviewTab } from '@/features/reports/OverviewTab';
@@ -30,7 +29,6 @@ const CATEGORIES_COLLAPSED = 5;
 const Header = memo(ReportsHeader);
 
 export default function ReportsScreen() {
-  const { accent } = useAccent();
   const insets = useSafeAreaInsets();
   const [cursor, setCursor] = useState<ReportWindow>(CURRENT_PERIOD);
   // "Where it went" (spending) or "Where it came from" (income).
@@ -155,7 +153,7 @@ export default function ReportsScreen() {
     catFilter,
     selectedCat,
   });
-  const { clearFiltered, retry: retryDetails } = details;
+  const { retry: retryDetails } = details;
   useEffect(() => {
     setSelectedDay(null);
     setSheetOpen(false);
@@ -176,9 +174,7 @@ export default function ReportsScreen() {
   useEffect(() => {
     breakdownRef.current = comparison?.current.categoryBreakdown;
   });
-  // Picking a day only inspects it; its sheet opens from the inspector (or a story / biggest spend).
-  const inspectDay = useCallback((iso: string) => setSelectedDay(iso), []);
-  const openSheet = useCallback(() => setSheetOpen(true), []);
+  // A day's sheet opens from a story or a biggest spend.
   const closeDay = useCallback(() => setSheetOpen(false), []);
   const showBiggestDay = useCallback((iso: string) => {
     setSelectedDay(iso);
@@ -206,20 +202,6 @@ export default function ReportsScreen() {
     },
     [pickCategory, scrollToSection]
   );
-  const onScope = useCallback(
-    (id: string | null) => {
-      setCatFilter(id);
-      clearFiltered();
-    },
-    [clearFiltered]
-  );
-  // A month row of the heatmap matrix opens Reports on that month.
-  const openMonthOf = useCallback((monthKey: string) => {
-    const [y, m] = monthKey.split('-').map(Number);
-    const now = new Date();
-    const offset = y * 12 + (m - 1) - (now.getFullYear() * 12 + now.getMonth());
-    if (offset <= 0 && offset >= -120) setCursor({ granularity: 'month', offset });
-  }, []);
   // A category opens its own page (app/category/[id].tsx), on this same period.
   const openCategory = useCallback(
     (categoryId: string) => {
@@ -233,15 +215,6 @@ export default function ReportsScreen() {
   const openBreakdownCategory = useCallback(
     (c: CategoryBreakdownItem) => openCategory(c.categoryId),
     [openCategory]
-  );
-  const showCategoryDays = useCallback(
-    (c: CategoryBreakdownItem) => {
-      setSheetOpen(false);
-      setCatFilter(c.categoryId);
-      clearFiltered();
-      scrollToSection('days');
-    },
-    [clearFiltered, scrollToSection]
   );
   const changeFlow = useCallback((f: 'expense' | 'income') => {
     setFlow(f);
@@ -361,7 +334,6 @@ export default function ReportsScreen() {
               daysInPeriod={model.daysInPeriod}
               cursorKey={cursorKey}
               today={today}
-              accent={accent}
               current={current}
               previous={previous}
               detailsReady={sectionReady}
@@ -380,13 +352,9 @@ export default function ReportsScreen() {
               largest={details.largest}
               largestKey={details.largestKey}
               largestError={details.errors.largest}
-              onInspectDay={inspectDay}
-              onOpenSheet={openSheet}
               onCloseSheet={closeDay}
-              onScope={onScope}
               onStoryAction={onStoryAction}
               onShowBiggestDay={showBiggestDay}
-              onOpenMonth={openMonthOf}
               onRetryDay={retryDay}
             />
             <View onLayout={(e) => (sectionY.current.cats = e.nativeEvent.layout.y)}>
@@ -420,7 +388,6 @@ export default function ReportsScreen() {
                 onSelectAccount={selectAccount}
                 onRetrySplit={retryDetails}
                 onOpenCategory={openBreakdownCategory}
-                onShowDays={showCategoryDays}
               />
             </View>
             <View onLayout={(e) => (sectionY.current.days = e.nativeEvent.layout.y)}>
@@ -435,7 +402,6 @@ export default function ReportsScreen() {
                 daysInPeriod={model.daysInPeriod}
                 cursorKey={cursorKey}
                 today={today}
-                accent={accent}
                 current={current}
                 previous={previous}
                 detailsReady={sectionReady}
@@ -454,13 +420,9 @@ export default function ReportsScreen() {
                 largest={details.largest}
                 largestKey={details.largestKey}
                 largestError={details.errors.largest}
-                onInspectDay={inspectDay}
-                onOpenSheet={openSheet}
                 onCloseSheet={closeDay}
-                onScope={onScope}
                 onStoryAction={onStoryAction}
                 onShowBiggestDay={showBiggestDay}
-                onOpenMonth={openMonthOf}
                 onRetryDay={retryDay}
               />
             </View>

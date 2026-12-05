@@ -1,8 +1,5 @@
-import { memo, useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, View, Pressable } from 'react-native';
-import Feather from '@expo/vector-icons/Feather';
-import { Text } from '@/components/Text';
-import { withPressed } from '@/lib/pressed';
+import { memo, useMemo } from 'react';
+import { ActivityIndicator } from 'react-native';
 import { EmptyState } from '@/components/EmptyState';
 import { ModalSheet } from '@/components/ModalSheet';
 import { theme } from '@/constants/theme';
@@ -14,13 +11,10 @@ import { isCustomWindow, previousPeriodLabel, type ReportWindow } from '@/lib/pe
 import type { Category, DateRange, Transaction } from '@/types';
 import { BiggestSpends } from './BiggestSpends';
 import { DayCard } from './DayCard';
-import { DayInspector } from './DayInspector';
-import { HeatmapCard, type HeatScope } from './HeatmapCard';
 import { ReportHero } from './ReportHero';
 import { ReportInsights } from './ReportInsights';
 import { CardRowsSkeleton } from '@/features/home/HomeSkeleton';
 import {
-  buildHeat,
   buildStoryCards,
   daySpendFacts,
   patternFacts,
@@ -34,19 +28,15 @@ type DaySpendFacts = ReturnType<typeof daySpendFacts>;
 
 // Each section compares its props by identity; the tab hands them values that keep theirs until what is in them changes.
 const Hero = memo(ReportHero);
-const Heatmap = memo(HeatmapCard);
 const Insights = memo(ReportInsights);
 const Biggest = memo(BiggestSpends);
 
 const NO_DAYS: DailyExpensePoint[] = [];
 
-/** How many categories get a chip on the heatmap. */
-const HEAT_SCOPES = 4;
-
 /**
- * Reports' "Overview": the period's spending in one line, the heatmap of its days with the day picked under it, the
- * "worth a look" cards and the biggest single spends. It compares its props by identity, so a day being picked, its
- * entries arriving or the biggest spends landing redraws what changed and not the heatmap and the cards beside it.
+ * Reports' "Overview": the period's spending in one line, the "worth a look" cards and the biggest single
+ * spends. It compares its props by identity, so the biggest spends landing redraws what changed and not the cards
+ * beside it.
  */
 export const OverviewTab = memo(function OverviewTab({
   cursor,
@@ -58,7 +48,6 @@ export const OverviewTab = memo(function OverviewTab({
   daysInPeriod,
   cursorKey,
   today,
-  accent,
   current,
   previous,
   detailsReady,
@@ -77,13 +66,9 @@ export const OverviewTab = memo(function OverviewTab({
   largest,
   largestKey,
   largestError,
-  onInspectDay,
-  onOpenSheet,
   onCloseSheet,
-  onScope,
   onStoryAction,
   onShowBiggestDay,
-  onOpenMonth,
   onRetryDay,
   part,
 }: {
@@ -98,7 +83,6 @@ export const OverviewTab = memo(function OverviewTab({
   cursorKey: string;
   /** Today's date (ISO). */
   today: string;
-  accent: string;
   current: PeriodComparison['current'];
   previous: PeriodComparison['previous'];
   detailsReady: boolean;
@@ -121,14 +105,9 @@ export const OverviewTab = memo(function OverviewTab({
   largest: { key: string; items: LargestExpense[] } | null;
   largestKey: string;
   largestError: string | undefined;
-  onInspectDay: (iso: string) => void;
-  onOpenSheet: () => void;
   onCloseSheet: () => void;
-  onScope: (id: string | null) => void;
   onStoryAction: (action: StoryAction) => void;
   onShowBiggestDay: (iso: string) => void;
-  /** A month row of the heatmap matrix opens Reports on that month. */
-  onOpenMonth: (monthKey: string) => void;
   onRetryDay: () => void;
   /** The page draws Overview in two places: the summary and insights first, the days and biggest spends further down. */
   part: 'summary' | 'days';
@@ -140,55 +119,11 @@ export const OverviewTab = memo(function OverviewTab({
   const inProgress = range.end >= today;
 
   const filterId = catFilter;
-  const calendarKey = `${cursorKey}|${filterId ?? ''}`;
-  const [calendar, setCalendar] = useState<{ key: string; open: boolean } | null>(null);
-  const calendarOpen = calendar?.key === calendarKey ? calendar.open : filterId != null;
-  const selectScope = useCallback(
-    (id: string | null) => {
-      setCalendar({ key: `${cursorKey}|${id ?? ''}`, open: true });
-      onScope(id);
-    },
-    [cursorKey, onScope]
-  );
   const filterCat = filterId ? catById.get(filterId) : undefined;
-  const filterLoading = filterId != null && filtered?.id !== filterId;
   const heatDaily = useMemo(
     () => (filterId ? (filtered?.id === filterId ? filtered.daily : NO_DAYS) : daily),
     [filterId, filtered, daily]
   );
-  const heat = useMemo(
-    () => (calendarOpen ? buildHeat({ range, daily: heatDaily, today }) : null),
-    [calendarOpen, range, heatDaily, today]
-  );
-  const usualMinor = useMemo(
-    () =>
-      facts.countedDays > 0
-        ? filterId
-          ? Math.round(
-              heatDaily.filter((d) => d.date <= today).reduce((sum, d) => sum + d.totalMinor, 0) /
-                facts.countedDays
-            )
-          : facts.perDayMinor
-        : 0,
-    [facts, filterId, heatDaily, today]
-  );
-  const heatScopes = useMemo(() => {
-    const scopes: HeatScope[] = [
-      { id: null, name: 'All', color: accent },
-      ...current.categoryBreakdown
-        .slice(0, HEAT_SCOPES)
-        .map((c) => ({ id: c.categoryId, name: c.name, color: c.color })),
-    ];
-    if (filterId && filterCat && !scopes.some((x) => x.id === filterId)) {
-      scopes.push({ id: filterId, name: filterCat.name, color: filterCat.color });
-    }
-    return scopes;
-  }, [accent, current.categoryBreakdown, filterId, filterCat]);
-  const inspected = useMemo(() => {
-    if (!heat) return null;
-    const days = heat.kind === 'calendar' ? heat.days : heat.rows.flatMap((r) => r.days);
-    return days.find((d) => d?.iso === inspectIso) ?? null;
-  }, [heat, inspectIso]);
   // With a category filter on, the day lists that category's entries (and its subcategories').
   const shownDayTx = useMemo(
     () =>
@@ -201,23 +136,6 @@ export const OverviewTab = memo(function OverviewTab({
         : dayTx,
     [dayTx, filterId, catById]
   );
-  const inspector = useMemo(
-    () =>
-      inspected ? (
-        <DayInspector
-          iso={inspectIso}
-          spentMinor={inspected.minor}
-          future={inspected.future}
-          usualMinor={usualMinor}
-          scopeName={filterCat?.name}
-          txs={shownDayTx}
-          catById={catById}
-          onOpen={onOpenSheet}
-        />
-      ) : null,
-    [inspected, inspectIso, usualMinor, filterCat?.name, shownDayTx, catById, onOpenSheet]
-  );
-
   // The period "in short" as expandable insights (see buildStoryCards). The daily
   // pattern reads describe a month's shape, so a year view gets none.
   const stories = useMemo(() => {
@@ -300,38 +218,6 @@ export const OverviewTab = memo(function OverviewTab({
     );
   return (
     <>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: calendarOpen }}
-        onPress={() => setCalendar({ key: calendarKey, open: !calendarOpen })}
-        style={withPressed(styles.overviewCalendar)}
-      >
-        <Feather name="calendar" size={17} color={theme.colors.link} />
-        <Text style={styles.overviewName}>Spending by day</Text>
-        <Feather
-          name={calendarOpen ? 'chevron-up' : 'chevron-down'}
-          size={16}
-          color={theme.colors.textMuted}
-        />
-      </Pressable>
-      {heat && (
-        <View style={filterLoading ? styles.dimmed : undefined}>
-          <Heatmap
-            model={heat}
-            selectedIso={inspectIso}
-            onSelect={onInspectDay}
-            onOpenMonth={custom && !byMonth ? undefined : onOpenMonth}
-            usualMinor={usualMinor}
-            scopes={heatScopes}
-            scopeId={filterId}
-            onScope={selectScope}
-            hideTitle
-            hue={filterCat?.color ?? accent}
-          >
-            {inspector}
-          </Heatmap>
-        </View>
-      )}
       {sheetOpen && (
         <ModalSheet
           visible

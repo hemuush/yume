@@ -63,13 +63,13 @@ const keys = (items: { key: string }[]) => items.map((i) => i.key);
 describe('buildComingUp ordering', () => {
   it('puts payments due today or soon before a budget over its limit', () => {
     const items = buildComingUp({
-      upcoming: upcoming([payment('later', 20), payment('soon', 2), payment('today', 0)]),
+      upcoming: upcoming([payment('later', 9), payment('soon', 2), payment('today', 0)]),
       budgets: [budget('over', 130), budget('fine', 10)],
       goals: [goal('slow', 20000, { targetDate: inDays(40) })],
       today,
     });
     expect(keys(items).slice(0, 4)).toEqual(['today', 'soon', 'budget-over', 'goal-slow']);
-    expect(items.map((i) => i.kind)).toEqual(['payment', 'payment', 'budget', 'goal', 'budget', 'payment']);
+    expect(items.map((i) => i.kind)).toEqual(['payment', 'payment', 'budget', 'goal', 'payment', 'budget']);
   });
 
   it('keeps a source’s own order within the same rank', () => {
@@ -118,7 +118,7 @@ describe('budgetState', () => {
 
 describe('summarizeComingUp', () => {
   const all = buildComingUp({
-    upcoming: upcoming([payment('p1', 1), payment('p2', 2), payment('p3', 3), payment('p4', 25)]),
+    upcoming: upcoming([payment('p1', 1), payment('p2', 2), payment('p3', 3), payment('p4', 9)]),
     budgets: [budget('b1', 130), budget('b2', 5)],
     goals: [goal('g1', 1000, { targetDate: inDays(20) }), goal('g2', 50000)],
     today,

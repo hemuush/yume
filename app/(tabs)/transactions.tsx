@@ -48,10 +48,6 @@ import { FilterModal } from '@/features/transactions/FilterModal';
 import { TimelineDay } from '@/features/transactions/TimelineDay';
 import { createStackStore } from '@/features/transactions/stackStore';
 import { useActivityLinks } from '@/features/transactions/useActivityLinks';
-import { deleteTransaction, restoreTransaction } from '@/db/transactions';
-import { useUndoToast } from '@/components/UndoToast';
-import { showAlert } from '@/components/AppDialog';
-import { errorMessage } from '@/lib/errorMessage';
 import { TransactionDetailModal } from '@/features/transactions/TransactionDetailModal';
 import { TransactionsHeadline } from '@/features/transactions/TransactionsHeadline';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -403,14 +399,15 @@ export default function TransactionsScreen() {
   // one day at a time, inside the period on show (at its first or last day it springs back).
   const lastDay = loadedTo && loadedTo < today ? loadedTo : today;
   const canStepDayForward = !!selectedDay && selectedDay < lastDay;
-  const listSwipe = useSwipeDrag((dir) => {
+  const canStepDayBack = !!selectedDay && selectedDay > loadedFrom;
+  const stepDay = (dir: -1 | 1) => {
     if (!selectedDay) return;
     const next = addDaysToIsoDate(selectedDay, dir);
     if (next < loadedFrom || next > lastDay) return;
-    haptics.tap();
     setShowWholePeriod(false);
     setPickedDay(next);
-  }, canStepDayForward);
+  };
+  const listSwipe = useSwipeDrag(stepDay, canStepDayForward, canStepDayBack);
 
   // Days can be arranged by hand, but only on the plain list: a search or filter shows
   // part of a day, and its order would be saved over the whole day.
@@ -510,33 +507,6 @@ export default function TransactionsScreen() {
   const firstLoad = !loadedPeriod.fromDate && !loadError;
 
   const retryLoad = () => void load({ fromDate: rangeFromDate, toDate: rangeToDate }, viewScope);
-  // A swipe-to-delete on an entry: the same soft delete and undo as its detail sheet. Says whether it was deleted
-  // (a linked entry is not: it has to be undone from its detail, and the row springs back).
-  const { show: showUndo } = useUndoToast();
-  const deleteBySwipe = useCallback(
-    async (tx: Transaction) => {
-      // The period on screen when it runs: Undo can be tapped after paging on, and must not reload the old one.
-      const reloadList = () => {
-        const now = shown.current;
-        void load({ fromDate: now.fromDate, toDate: now.toDate }, now.scope);
-        refreshSearch();
-      };
-      try {
-        const snapshot = await deleteTransaction(tx.id);
-        haptics.warn();
-        reloadList();
-        showUndo('Moved to Recently deleted', async () => {
-          await restoreTransaction(snapshot);
-          reloadList();
-        });
-        return true;
-      } catch (e) {
-        showAlert('Couldn’t delete', errorMessage(e));
-        return false;
-      }
-    },
-    [load, refreshSearch, showUndo]
-  );
   const [refreshing, setRefreshing] = useState(false);
   const refresh = async () => {
     setRefreshing(true);
@@ -804,6 +774,8 @@ export default function TransactionsScreen() {
                           empty={displayedGroups.length === 0 && transactions.length > 0}
                           spentMinor={dailyTotals.get(selectedDay) ?? null}
                           hideAmounts={hideAmounts}
+                          onPrev={canStepDayBack ? () => stepDay(-1) : undefined}
+                          onNext={canStepDayForward ? () => stepDay(1) : undefined}
                         />
                       )}
 
@@ -888,7 +860,6 @@ export default function TransactionsScreen() {
                       stacks={stacks}
                       onReorder={canReorder ? reorderDay : undefined}
                       onDragActive={setDragging}
-                      onSwipeDelete={deleteBySwipe}
                       selected={
                         !searching &&
                         selectedBar != null &&

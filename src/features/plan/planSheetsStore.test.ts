@@ -20,7 +20,6 @@ it('starts with everything closed', () => {
     detail: null,
     refundTx: null,
     paying: null,
-    creationMenu: false,
     comparisonOpen: false,
   });
 });
@@ -43,14 +42,6 @@ it('opens a refund’s entry, and puts a detail away', () => {
   expect(sheets.get().refundTx).toBeNull();
 });
 
-it('picks a row of "Add to your plan": the menu closes and the form opens', () => {
-  const sheets = createPlanSheets();
-  sheets.openMenu();
-  expect(sheets.get().creationMenu).toBe(true);
-  sheets.pickNew('new-goal');
-  expect(sheets.get()).toMatchObject({ creationMenu: false, detail: { kind: 'new-goal', id: '' } });
-});
-
 it('opens and closes the loan comparison on its own', () => {
   const sheets = createPlanSheets();
   sheets.openDetail('loan', 'l1');
@@ -64,11 +55,11 @@ it('tells subscribers on every change, and stops once they unsubscribe', () => {
   const sheets = createPlanSheets();
   const listener = jest.fn();
   const off = sheets.subscribe(listener);
-  sheets.openMenu();
-  sheets.closeMenu();
+  sheets.openComparison();
+  sheets.closeComparison();
   expect(listener).toHaveBeenCalledTimes(2);
   off();
-  sheets.openMenu();
+  sheets.openComparison();
   expect(listener).toHaveBeenCalledTimes(2);
 });
 

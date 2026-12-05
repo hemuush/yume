@@ -57,6 +57,7 @@ export function Chip({
         ledgerStyle && styles.ledgerChip,
         ledgerStyle && active && styles.ledgerSelected,
         !ledgerStyle &&
+          !inSheet &&
           active &&
           !tinted && { backgroundColor: theme.colors.action, borderColor: theme.colors.ink },
         !ledgerStyle &&
@@ -114,8 +115,8 @@ const styles = themedStyles(() =>
     sheetChip: {
       minHeight: 38,
       paddingHorizontal: 14,
-      backgroundColor: theme.colors.home.background,
-      borderColor: 'transparent',
+      backgroundColor: theme.colors.home.surface,
+      borderColor: theme.colors.home.edge,
     },
     sheetChipActive: { backgroundColor: theme.colors.home.selected, borderColor: theme.colors.home.selected },
     sheetChipText: { color: theme.colors.textPrimary },

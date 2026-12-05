@@ -1,4 +1,6 @@
 import { View, Pressable, StyleSheet } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
+import { haptics } from '@/lib/haptics';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { SCREEN } from '@/components/screenStyles';
@@ -17,6 +19,8 @@ export function ActivityDayBar({
   empty,
   spentMinor,
   hideAmounts,
+  onPrev,
+  onNext,
 }: {
   /** "Mon 14 Dec". */
   label: string;
@@ -24,9 +28,29 @@ export function ActivityDayBar({
   /** What the day spent; null or 0 shows nothing. */
   spentMinor: number | null;
   hideAmounts: boolean;
+  /** The day before / after, the same step as swiping the list; left out where there is none. */
+  onPrev?: () => void;
+  onNext?: () => void;
 }) {
+  const step = (label: string, icon: 'chevron-left' | 'chevron-right', on?: () => void) => (
+    <Pressable
+      onPress={() => {
+        haptics.tap();
+        on?.();
+      }}
+      disabled={!on}
+      hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !on }}
+      style={withPressed([styles.step, !on && styles.stepOff])}
+    >
+      <Feather name={icon} size={18} color={homeInk.link} />
+    </Pressable>
+  );
   return (
     <View style={styles.bar}>
+      {step('Previous day', 'chevron-left', onPrev)}
       <View style={styles.copy}>
         <Text
           style={styles.label}
@@ -44,6 +68,7 @@ export function ActivityDayBar({
       {spentMinor != null && spentMinor > 0 && (
         <Text style={styles.total}>{formatMaskableMoney(spentMinor, { masked: hideAmounts })}</Text>
       )}
+      {step('Next day', 'chevron-right', onNext)}
     </View>
   );
 }
@@ -72,10 +97,18 @@ const styles = themedStyles(() =>
       minHeight: 44,
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 12,
+      gap: 10,
     },
-    copy: { flexShrink: 1, minWidth: 0 },
+    copy: { flex: 1, minWidth: 0 },
+    step: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: homeInk.chip,
+    },
+    stepOff: { opacity: 0.35 },
     label: { fontFamily: theme.font.bodyBold, fontSize: 17, letterSpacing: -0.3, color: homeInk.text },
     empty: { fontFamily: theme.font.body, fontSize: 13, color: homeInk.secondary },
     total: {

@@ -1,5 +1,5 @@
-/** Home's Upcoming on screen: one ranked list, filter chips, hidden amounts, and the way on to each page. */
-import { Text, View, StyleSheet } from 'react-native';
+/** Home's Upcoming on screen: payments due in the next 10 days, folded to one row that opens and closes in place. */
+import { Text } from 'react-native';
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 
 jest.mock('@expo/vector-icons/Feather', () => () => null);
@@ -14,8 +14,6 @@ jest.mock('@/theme/AccentContext', () => ({
 
 import { HomeComingUp } from './HomeComingUp';
 import type { UpcomingItem } from './upcomingItems';
-import type { BudgetProgress } from '@/db/budgets';
-import type { SavingsGoal } from '@/types';
 import { addDaysToIsoDate, toLocalIsoDate } from '@/lib/date';
 import { router } from 'expo-router';
 
@@ -36,39 +34,6 @@ const payment = (key: string, days: number): UpcomingItem => ({
   payable: false,
   pinned: days <= 3,
 });
-const budget = (id: string, percentUsed: number): BudgetProgress =>
-  ({
-    budget: {
-      id,
-      categoryId: id,
-      periodMonth: today.slice(0, 7),
-      limitAmountMinor: 1000000,
-      rollover: false,
-    },
-    categoryName: `Cat ${id}`,
-    categoryIcon: 'tag',
-    categoryColor: '#8FCBFF',
-    spentMinor: percentUsed * 10000,
-    effectiveLimitMinor: 1000000,
-    remainingMinor: 1000000 - percentUsed * 10000,
-    percentUsed,
-    overBudget: percentUsed > 100,
-  }) as BudgetProgress;
-const goal = (id: string, current: number): SavingsGoal =>
-  ({
-    id,
-    name: `Goal ${id}`,
-    targetAmountMinor: 10000000,
-    currentAmountMinor: current,
-    targetDate: inDays(90),
-    linkedAccountId: null,
-    tracksAccount: false,
-    noteToSelf: null,
-    letterRevealed: false,
-    archived: false,
-    createdAt: `${inDays(-30)} 10:00:00`,
-  }) as SavingsGoal;
-
 const texts = (r: ReactTestRenderer) =>
   r.root.findAllByType(Text).map((t) =>
     [t.props.children]
@@ -80,10 +45,7 @@ const press = (r: ReactTestRenderer, label: string) =>
   act(() => r.root.find((n) => n.props.onPress && n.props.accessibilityLabel === label).props.onPress());
 
 const base = {
-  // Five rows in all: the chips only appear once the list is longer than Home shows.
   upcoming: { items: [payment('Rent', 2), payment('Gym', 4), payment('Net', 6)], next: null },
-  budgets: [budget('b1', 130)],
-  goals: [goal('g1', 1000000)],
   today,
   onSeeAll: jest.fn(),
 };
@@ -106,13 +68,20 @@ afterEach(() => {
   jest.clearAllMocks();
 });
 
-it('lists a bill due in two days before a budget over its limit and the goal', () => {
+it('lists payments soonest first and leaves out budgets and goals', () => {
   const r = render();
   const rows = texts(r);
-  expect(rows.indexOf('Cat b1 budget')).toBeGreaterThanOrEqual(0);
-  expect(rows.indexOf('Rent')).toBeLessThan(rows.indexOf('Cat b1 budget'));
-  expect(rows.indexOf('Cat b1 budget')).toBeLessThan(rows.indexOf('Goal g1'));
-  expect(rows).toContain('₹3,000 over its limit');
+  expect(rows.indexOf('Rent')).toBeLessThan(rows.indexOf('Gym'));
+  expect(rows.indexOf('Gym')).toBeLessThan(rows.indexOf('Net'));
+  expect(rows.some((t) => /budget|Goal/.test(t))).toBe(false);
+  expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Filter coming up')).toHaveLength(0);
+  act(() => r.unmount());
+});
+
+it('leaves out a payment due after 10 days', () => {
+  const r = render({ upcoming: { items: [payment('Rent', 2), payment('Far', 11)], next: null } });
+  expect(texts(r)).toContain('Rent');
+  expect(texts(r)).not.toContain('Far');
   act(() => r.unmount());
 });
 
@@ -141,92 +110,35 @@ it('offers Review for an overdue payment without a direct payment action', () =>
   act(() => r.unmount());
 });
 
-it('narrows to one kind from a chip and points the header link at that kind’s page', () => {
-  const onSeeAll = jest.fn();
-  const r = render({ onSeeAll });
-  press(r, 'Budgets, needs a look');
-  expect(texts(r)).toContain('Cat b1 budget');
-  expect(texts(r)).not.toContain('Rent');
-  expect(texts(r)).toContain('All budgets');
-  press(r, 'All budgets — Upcoming');
-  expect(onSeeAll).toHaveBeenLastCalledWith('budget');
-  press(r, 'Goals, needs a look');
-  expect(texts(r)).toContain('All goals');
-  press(r, 'All');
-  expect(texts(r)).toContain('View bills');
+it('says when nothing is due in the next 10 days and still opens Scheduled', () => {
+  const r = render({ upcoming: { items: [], next: null } });
+  expect(texts(r)).toContain('Nothing due in the next 10 days');
+  press(r, 'Nothing due in the next 10 days. Open Scheduled');
+  expect(base.onSeeAll).toHaveBeenCalled();
   act(() => r.unmount());
 });
 
-it('shows no chips when there is only one kind, and falls back to everything if a filter empties', () => {
-  const only = render({ budgets: [], goals: [] });
-  expect(only.root.findAll((n) => n.props.accessibilityLabel === 'Filter coming up')).toHaveLength(0);
-  act(() => only.unmount());
-
-  const r = render();
-  press(r, 'Budgets, needs a look');
-  act(() => r.update(<HomeComingUp {...base} budgets={[]} />));
-  expect(texts(r)).toContain('Rent');
-  act(() => r.unmount());
-});
-
-it('hides goal amounts, and says so, while amounts are hidden', () => {
-  mockHide = true;
-  const r = render({ budgets: [], upcoming: { items: [], next: null } });
-  expect(texts(r)).toContain('Amounts hidden');
-  expect(texts(r).join(' ')).not.toMatch(/to go|\d{2,}/);
-  act(() => r.unmount());
-});
-
-it('says when nothing is coming up and still opens Plan', () => {
-  const onSeeAll = jest.fn();
-  const r = render({ upcoming: { items: [], next: null }, budgets: [], goals: [], onSeeAll });
-  expect(texts(r)).toContain('Nothing coming up');
-  press(r, 'Nothing coming up. Open Bills');
-  expect(onSeeAll).toHaveBeenCalledWith('all');
-  act(() => r.unmount());
-});
-
-describe('filter chips do not change size when they are used', () => {
-  const chip = (r: ReactTestRenderer, label: string) =>
-    r.root.find((n) => n.props.accessibilityLabel === label && typeof n.props.onPress === 'function');
-  const flat = (style: unknown) =>
-    StyleSheet.flatten(
-      typeof style === 'function' ? (style as (s: object) => never)({ pressed: false }) : (style as never)
-    ) ?? {};
-
-  it('gives each chip a 44 dp touch area though it is drawn 36 tall', () => {
-    const r = render();
-    const node = chip(r, 'All');
-    const drawn = flat(node.props.style).minHeight as number;
-    const slop = node.props.hitSlop as { top: number; bottom: number };
-    expect(drawn + slop.top + slop.bottom).toBeGreaterThanOrEqual(44);
+describe('the closed first view', () => {
+  it('shows the most pressing row and names what else follows', () => {
+    const r = render({}, true);
+    expect(texts(r)).toContain('Rent');
+    expect(texts(r)).not.toContain('Gym');
+    expect(texts(r)).toContain('+2');
     act(() => r.unmount());
   });
-
-  it('draws the needs-a-look dot as a corner badge that takes no room in the row', () => {
-    const r = render();
-    const dots = chip(r, 'Budgets, needs a look')
-      .findAllByType(View)
-      .filter((n) => n.props.style && flat(n.props.style).width === 7 && flat(n.props.style).height === 7)
-      .map((n) => flat(n.props.style));
-    expect(dots).toHaveLength(1);
-    // In the row it would make this chip wider than the others and narrower again once picked, moving every
-    // chip after it under the finger.
-    expect(dots[0].position).toBe('absolute');
+  it('opens the rest in place, and Show less folds it again', () => {
+    const r = render({}, true);
+    act(() => moreButton(r).props.onPress());
+    expect(texts(r)).toEqual(expect.arrayContaining(['Rent', 'Gym', 'Net', 'Show less']));
+    expect(router.push).not.toHaveBeenCalled();
+    press(r, 'Show fewer');
+    expect(texts(r)).not.toContain('Gym');
+    expect(texts(r)).toContain('+2');
     act(() => r.unmount());
   });
-
-  it('writes a picked chip and an unpicked one in the same weight, so picking one moves none of the others', () => {
-    const r = render();
-    const weight = (label: string) => flat(chip(r, label).findByType(Text).props.style).fontFamily;
-    const sizeOf = (label: string) => {
-      const style = flat(chip(r, label).props.style);
-      return [style.paddingHorizontal, style.minHeight];
-    };
-    expect(weight('All')).toBe(weight('Budgets, needs a look'));
-    expect(sizeOf('All')).toEqual(sizeOf('Budgets, needs a look'));
-    press(r, 'Budgets, needs a look');
-    expect(weight('Budgets, needs a look')).toBe(weight('All'));
+  it('has no more row when only one thing is coming up', () => {
+    const r = render({ upcoming: { items: [payment('Rent', 2)], next: null } }, true);
+    expect(moreButton(r)).toBeUndefined();
     act(() => r.unmount());
   });
 });
@@ -234,39 +146,7 @@ describe('filter chips do not change size when they are used', () => {
 it('says "Due soon" once for payments due the same day, and again on a new day', () => {
   const r = render({
     upcoming: { items: [payment('A', 5), payment('B', 5), payment('C', 6)], next: null },
-    budgets: [],
-    goals: [],
   });
   expect(texts(r).filter((t) => t === 'Due soon')).toHaveLength(2);
   act(() => r.unmount());
-});
-
-describe('the closed first view', () => {
-  it('shows the most pressing row and names what else follows', () => {
-    const r = render({}, true);
-    const all = texts(r);
-    expect(all).toContain('Rent');
-    expect(all).not.toContain('Gym');
-    expect(all).not.toContain('All');
-    expect(all).toContain('+3');
-    expect(moreButton(r).props.accessibilityLabel).toBe('3 more coming up. Show them');
-    act(() => r.unmount());
-  });
-
-  it('opens the rest and the filters in place', () => {
-    const r = render({}, true);
-    act(() => moreButton(r).props.onPress());
-    expect(texts(r)).toContain('Gym');
-    expect(moreButton(r)).toBeUndefined();
-    expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Filter coming up').length).toBeGreaterThan(
-      0
-    );
-    act(() => r.unmount());
-  });
-
-  it('has no more row when only one thing is coming up', () => {
-    const r = render({ upcoming: { items: [payment('Rent', 2)], next: null }, budgets: [], goals: [] }, true);
-    expect(moreButton(r)).toBeUndefined();
-    act(() => r.unmount());
-  });
 });

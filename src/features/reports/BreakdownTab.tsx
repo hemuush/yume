@@ -5,7 +5,7 @@ import { Amount } from '@/components/Amount';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import type { AccountBreakdownItem, CategoryBreakdownItem, PeriodComparison } from '@/db/reports';
-import { isCustomWindow, previousPeriodLabel, previousWindowRange, type ReportWindow } from '@/lib/period';
+import { isCustomWindow, previousPeriodLabel, type ReportWindow } from '@/lib/period';
 import { withPressed } from '@/lib/pressed';
 import { roundedMinor } from '@/lib/round';
 import { formatMoney } from '@/lib/money';
@@ -59,7 +59,6 @@ export const BreakdownTab = memo(function BreakdownTab({
   onSelectAccount,
   onRetrySplit,
   onOpenCategory,
-  onShowDays,
 }: {
   cursor: ReportWindow;
   range: DateRange;
@@ -93,8 +92,6 @@ export const BreakdownTab = memo(function BreakdownTab({
   onSelectAccount: (account: CategoryBreakdownItem) => void;
   onRetrySplit: () => void;
   onOpenCategory: (category: CategoryBreakdownItem) => void;
-  /** "Show days": narrows the heatmap on Overview to the category (spending only). */
-  onShowDays: (category: CategoryBreakdownItem) => void;
 }) {
   const income = flow === 'income';
   const shownBreakdown = income ? current.incomeBreakdown : current.categoryBreakdown;
@@ -142,7 +139,6 @@ export const BreakdownTab = memo(function BreakdownTab({
         : undefined,
     [cursor, range.start]
   );
-  const previousRange = useMemo(() => previousWindowRange(cursor), [cursor]);
   const iconOf = useMemo(() => (id: string) => catById.get(id)?.icon, [catById]);
   const inProgress = range.end >= today;
 
@@ -218,13 +214,10 @@ export const BreakdownTab = memo(function BreakdownTab({
           onRetrySplit={onRetrySplit}
           expanded={expanded}
           onToggleExpanded={onToggleExpanded}
-          currentRange={range}
-          previousRange={previousRange}
           selectedId={selectedCat}
           onSelect={onSelectCategory}
           split={splitError ? [] : split?.id === selectedCat ? split.items : null}
           onOpen={onOpenCategory}
-          onShowDays={income ? undefined : onShowDays}
           kind={flow}
           iconOf={iconOf}
         />

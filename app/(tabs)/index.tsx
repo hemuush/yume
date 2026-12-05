@@ -37,7 +37,6 @@ import { HomeSheets } from '@/features/home/HomeSheets';
 import { createHomeSheets } from '@/features/home/homeSheetsStore';
 import { SuuRefreshBadge } from '@/features/home/SuuRefreshBadge';
 import { buildUpcomingItems } from '@/features/home/upcomingItems';
-import type { ComingUpFilter } from '@/features/home/comingUp';
 import { useHomeData } from '@/features/home/useHomeData';
 import { useOpenRefund } from '@/features/home/useOpenRefund';
 import { buildLoansSummary } from '@/features/plan/planOverview';
@@ -56,11 +55,7 @@ const ComingUp = memo(HomeComingUp);
 
 const openAccounts = () => router.push('/profile');
 
-const openComingUp = (filter: ComingUpFilter) => {
-  if (filter === 'budget') router.navigate('/budgets');
-  else if (filter === 'goal') router.navigate('/savings-goals');
-  else router.navigate({ pathname: '/recurring', params: { tab: 'upcoming' } });
-};
+const openComingUp = () => router.navigate({ pathname: '/recurring', params: { tab: 'upcoming' } });
 
 const openSpendingReports = (key: string) => {
   const [kind, offset] = key.split(':');
@@ -97,8 +92,6 @@ export default function DashboardScreen() {
     categories,
     recent,
     loans,
-    budgets,
-    goals,
     recurringRules,
     summary,
     carryInMinor,
@@ -442,8 +435,6 @@ export default function DashboardScreen() {
           <SolidFade>
             <ComingUp
               upcoming={upcoming}
-              budgets={budgets}
-              goals={goals}
               today={todayIso}
               refunds={refunds}
               refundError={refundError}
