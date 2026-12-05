@@ -94,31 +94,26 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { router } from 'expo-router';
 import type { SavingsGoal } from '@/types';
 import RecurringRedirect from '../../../app/recurring';
-import LoanRedirect from '../../../app/loans';
-import BudgetRedirect from '../../../app/budgets';
-import GoalsRedirect from '../../../app/savings-goals';
 
-it.each([
-  [RecurringRedirect, {}, { tab: 'upcoming' }],
-  [LoanRedirect, { pay: 'l1' }, { tab: 'debt', pay: 'l1' }],
-  [BudgetRedirect, { budget: 'b1' }, { tab: 'money', collection: 'budgets', budget: 'b1' }],
-  [GoalsRedirect, { add: '1' }, { tab: 'money', collection: 'goals', goalAdd: '1' }],
-] as const)('forwards legacy links into Plan with their original action', (Route, params, forwarded) => {
-  mockRouteParams = params;
-  let tree!: ReactTestRenderer;
-  try {
-    act(() => {
-      tree = create(<Route />);
-    });
-    expect(tree.root.findByProps({ testID: 'plan-redirect' }).props.href).toEqual({
-      pathname: '/(tabs)/plan',
-      params: expect.objectContaining(forwarded),
-    });
-  } finally {
-    mockRouteParams = {};
-    act(() => tree?.unmount());
+it.each([[RecurringRedirect, {}, { tab: 'upcoming' }]] as const)(
+  'forwards an old Recurring link to the bills screen',
+  (Route, params, forwarded) => {
+    mockRouteParams = params;
+    let tree!: ReactTestRenderer;
+    try {
+      act(() => {
+        tree = create(<Route />);
+      });
+      expect(tree.root.findByProps({ testID: 'plan-redirect' }).props.href).toEqual({
+        pathname: '/(tabs)/plan',
+        params: expect.objectContaining(forwarded),
+      });
+    } finally {
+      mockRouteParams = {};
+      act(() => tree?.unmount());
+    }
   }
-});
+);
 
 const goal: SavingsGoal = {
   id: 'g1',

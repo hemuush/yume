@@ -8,16 +8,14 @@ import { themedStyles } from '@/theme/themedStyles';
 
 export type PlanTab = 'overview' | 'upcoming' | 'money' | 'debt';
 export const PLAN_TABS: { label: string; value: PlanTab }[] = [
-  { label: 'Overview', value: 'overview' },
-  { label: 'Upcoming', value: 'upcoming' },
-  { label: 'Money plan', value: 'money' },
-  { label: 'Debt', value: 'debt' },
+  { label: 'Forecast', value: 'overview' },
+  { label: 'Bills', value: 'upcoming' },
 ];
 
-/** Plan's four parts in a stable row that stacks at larger text sizes. */
+/** The bills screen's two parts. Budgets, goals, investments and loans are their own screens. */
 export function PlanNavigation({ value, onChange }: { value: PlanTab; onChange: (value: PlanTab) => void }) {
   const stacked = useStacked();
-  const rows = stacked ? [PLAN_TABS.slice(0, 2), PLAN_TABS.slice(2)] : [PLAN_TABS];
+  const rows = stacked ? [PLAN_TABS] : [PLAN_TABS];
   return (
     <View accessibilityRole="tablist" style={styles.track}>
       {rows.map((row) => (

@@ -344,7 +344,7 @@ describe('Plan tab', () => {
       mockCards.mockImplementationOnce(() => new Promise<never[]>((resolve) => (release = resolve)));
       await act(async () => emitTransactionsChanged());
       expect(texts(tree)).not.toContain('Streaming');
-      expect(texts(tree)).toContain('Upcoming');
+      expect(texts(tree)).toContain('Bills');
     } finally {
       await act(async () => release?.([]));
       act(() => tree.unmount());
@@ -401,39 +401,6 @@ describe('Plan tab', () => {
     await act(async () => tree.root.findByProps({ testID: 'plan-new-account' }).props.onCreated());
     expect(tree.root.findAllByProps({ testID: 'plan-new-account' })).toHaveLength(0);
     act(() => tree.unmount());
-  });
-  it('opens Budgets directly from a route and keeps add/detail actions inside Plan', async () => {
-    mockTab = 'budgets';
-    try {
-      const tree = await render();
-      const { PlanNavigation } = require('./PlanNavigation');
-      expect(tree.root.findByType(PlanNavigation).props.value).toBe('money');
-      expect(texts(tree)).toEqual(expect.arrayContaining(['Food', 'Fuel']));
-      act(() =>
-        tree.root
-          .findAll(
-            (node) => String(node.props.accessibilityLabel).startsWith('Fuel,') && node.props.onPress
-          )[0]
-          .props.onPress()
-      );
-      expect(tree.root.findByProps({ testID: 'plan-budget-detail' }).props.progress.budget.id).toBe('b2');
-      act(() => tree.root.findByProps({ testID: 'plan-budget-detail' }).props.onClose());
-      act(() =>
-        tree.root
-          .findAll((n) => n.props.accessibilityLabel === 'Add to your plan' && n.props.onPress)[0]
-          .props.onPress()
-      );
-      act(() =>
-        tree.root
-          .findAll((n) => n.props.accessibilityLabel === 'Add budget' && n.props.onPress)[0]
-          .props.onPress()
-      );
-      expect(tree.root.findByProps({ testID: 'plan-new-budget' }).props.visible).toBe(true);
-      expect(router.push).not.toHaveBeenCalled();
-      act(() => tree.unmount());
-    } finally {
-      mockTab = undefined;
-    }
   });
   it('opens the schedule from Next payments', async () => {
     const tree = await render();
@@ -549,36 +516,6 @@ describe('Plan tab', () => {
     }
   });
 
-  it('does not suggest cutting rent, insurance or a subscription: they are fixed, like an EMI', async () => {
-    mockAverages.rows = [
-      { categoryId: 'rent', name: 'Rent', totalMinor: 2500000 },
-      { categoryId: 'ins', name: 'Insurance', totalMinor: 2200000 },
-      { categoryId: 'food', name: 'Food', totalMinor: 2000000 },
-    ];
-    try {
-      const tab = await render();
-      await openTabAndSettle(tab, 'money');
-      expect(texts(tab)).toContain('Food −10% saves ₹2,000 a\u00A0month');
-      expect(texts(tab).some((t) => t.startsWith('Rent −') || t.startsWith('Insurance −'))).toBe(false);
-    } finally {
-      mockAverages.rows = [];
-    }
-  });
-
-  it('shows each section’s own figures', async () => {
-    const shown = texts(await render());
-    expect(shown).toEqual(expect.arrayContaining(['₹500', '4 days', 'Food', '₹30,000']));
-    expect(shown.some((t) => t.endsWith('over budget'))).toBe(true);
-    expect(shown).toContain('Next payments');
-    expect(shown).toContain('Streaming');
-    // The Goals tab holds what-if: it cuts the biggest category it can, not the EMI (10% of Food's ₹20,000).
-    const goalsTab = await render();
-    await openTabAndSettle(goalsTab, 'money');
-    expect(texts(goalsTab)).toContain('Food −10% saves ₹2,000 a\u00A0month');
-    // 25% of the home loan's principal repaid.
-    expect(shown.some((t) => t.includes('25% repaid'))).toBe(false);
-  });
-
   it('says whether your accounts cover what’s due, and when they run short', async () => {
     expect(texts(await render())).toContain('Covered');
     mockBank = 1000000;
@@ -639,25 +576,6 @@ describe('Plan tab', () => {
     act(() => tree.unmount());
   });
 
-  it('puts the first block the same distance under the tabs on every tab, so switching tabs shifts nothing', async () => {
-    const { StyleSheet } = require('react-native');
-    const { PlanNavigation } = require('./PlanNavigation');
-    const tree = await render();
-    const gap = () => {
-      const nav = tree.root.findByType(PlanNavigation);
-      let node = nav.parent;
-      while (node && !StyleSheet.flatten(node.props.style)?.marginHorizontal) node = node.parent;
-      return StyleSheet.flatten(node!.props.style).marginBottom as number;
-    };
-    for (const tab of ['overview', 'upcoming', 'money', 'debt'] as const) {
-      await openTabAndSettle(tree, tab);
-      const inset = planScroll(tree).props.contentContainerStyle.paddingTop;
-      const sectionInset = tab === 'upcoming' ? 8 : 0;
-      expect(gap() + inset + sectionInset).toBe(12);
-    }
-    act(() => tree.unmount());
-  });
-
   it('keeps the Upcoming subtitle with its heading, as one short line the link beside it cannot wrap', async () => {
     const tree = await render();
     openTab(tree, 'upcoming');
@@ -688,52 +606,6 @@ describe('Plan tab', () => {
     expect(shown.some((t) => t.endsWith('over budget'))).toBe(true);
     expect(shown.some((t) => t.includes('Food is ₹20,000 over'))).toBe(false);
     expect(shown).toContain('To collect');
-  });
-
-  it('opens collection workspaces inside Plan and keeps links to Recurring and What-if', async () => {
-    const tree = await render();
-    const byLabel = (start: string) =>
-      tree.root.findAll(
-        (n) =>
-          typeof n.props.accessibilityLabel === 'string' &&
-          n.props.accessibilityLabel.startsWith(start) &&
-          n.props.onPress
-      )[0];
-    openTab(tree, 'money');
-    expect(router.push).not.toHaveBeenCalled();
-    expect(tree.root.findByType(require('@/features/plan/PlanNavigation').PlanNavigation).props.value).toBe(
-      'money'
-    );
-    await act(async () => {});
-    expect(texts(tree)).toEqual(expect.arrayContaining(['Budgets', 'Goals', 'Investments', 'Fuel']));
-    expect(router.push).not.toHaveBeenCalled();
-    act(() => byLabel('Fuel, ').props.onPress());
-    const detail = tree.root.findByProps({ testID: 'plan-budget-detail' });
-    expect(detail.props.progress.budget.id).toBe('b2');
-    act(() => detail.props.onClose());
-    openTab(tree, 'overview');
-    act(() => byLabel('Friends & Family').props.onPress());
-    expect(router.push).toHaveBeenLastCalledWith('/people');
-    act(() => byLabel('4-day streak').props.onPress());
-    expect(router.push).toHaveBeenLastCalledWith('/garden');
-    // The Overview's Upcoming, Goals and Debt headers go to their tabs instead of leaving Plan.
-    (router.push as jest.Mock).mockClear();
-    act(() => byLabel('View day — Next payments').props.onPress());
-    expect(router.push).not.toHaveBeenCalled();
-    expect(byLabel('Manage recurring rules')).toBeUndefined();
-    expect(router.push).not.toHaveBeenCalled();
-    await openTabAndSettle(tree, 'money');
-    expect(router.push).not.toHaveBeenCalled();
-    expect(texts(tree)).toContain('Investments');
-    act(() => byLabel('Open the what-if sandbox').props.onPress());
-    expect(router.push).toHaveBeenLastCalledWith({
-      pathname: '/whatif',
-      params: { category: 'food', cut: '10' },
-    });
-    await openTabAndSettle(tree, 'debt');
-    expect(texts(tree)).toContain('EMIs a month');
-    act(() => byLabel('Home loan, ').props.onPress());
-    expect(tree.root.findByProps({ testID: 'plan-loan-detail' }).props.loan.id).toBe('l1');
   });
 
   it('keeps the Upcoming direction when returning from another Plan tab', async () => {
@@ -801,31 +673,6 @@ describe('Plan tab', () => {
     }
   });
 
-  it('scrolls a collection link to its position within the full Plan scroll content', async () => {
-    mockTab = 'money';
-    mockCollection = 'budgets';
-    const tree = await render();
-    try {
-      const scrollTo = jest.spyOn(planScroll(tree).instance, 'scrollTo');
-      scrollTo.mockClear();
-      const { SolidFade } = require('@/components/SolidFade');
-      const body = tree.root
-        .findAllByType(SolidFade)
-        .find((node) => typeof node.props.onLayout === 'function')!;
-      const section = tree.root.findAll(
-        (node) => typeof node.props.onLayout === 'function' && node.props.children?.props?.title === 'Budgets'
-      )[0];
-      const layout = (y: number) => ({ nativeEvent: { layout: { y } } });
-      act(() => section.props.onLayout(layout(280)));
-      expect(scrollTo).not.toHaveBeenCalled();
-      act(() => body.props.onLayout(layout(96)));
-      expect(scrollTo).toHaveBeenCalledWith({ y: 376, animated: false });
-    } finally {
-      mockTab = mockCollection = undefined;
-      act(() => tree.unmount());
-    }
-  });
-
   it('starts at all outgoing dates when Home opens Upcoming after the income view', async () => {
     const tree = await render();
     try {
@@ -847,30 +694,6 @@ describe('Plan tab', () => {
       mockTab = undefined;
       act(() => tree.unmount());
     }
-  });
-
-  it('has four tabs, and only the chosen one is drawn', async () => {
-    const tree = await render();
-    const navigation = require('./PlanNavigation');
-    expect(navigation.PLAN_TABS.map((o: { label: string }) => o.label)).toEqual([
-      'Overview',
-      'Upcoming',
-      'Money plan',
-      'Debt',
-    ]);
-    expect(texts(tree)).toContain('People & habit');
-    await openTabAndSettle(tree, 'upcoming');
-    expect(texts(tree)).not.toContain('People & habit');
-    expect(tree.root.findAll((n) => n.props.testID === 'runway').length).toBeGreaterThan(0);
-    await openTabAndSettle(tree, 'money');
-    expect(texts(tree)).not.toContain('Spending accounts');
-    expect(texts(tree)).toContain('Budgets');
-    await openTabAndSettle(tree, 'debt');
-    expect(texts(tree)).not.toContain('Spending accounts');
-    expect(texts(tree)).toContain('Your loans');
-    expect(texts(tree).filter((label) => label === 'Next payment')).toHaveLength(1);
-    await openTabAndSettle(tree, 'overview');
-    expect(texts(tree)).toContain('People & habit');
   });
 
   it('colours Coming up rows by how soon they are due', async () => {
@@ -997,92 +820,6 @@ it('drops a pending payment lookup when leaving Upcoming and coalesces repeated 
     tree.root.findAllByType(require('@/features/loans/PayInstallmentSheet').PayInstallmentSheet)
   ).toHaveLength(0);
   expect(texts(tree)).toContain('People & habit');
-  act(() => tree.unmount());
-});
-
-it('opens a savings goal directly, preserves Plan on close, and creates a goal without a collection-page detour', async () => {
-  mockGoals = [
-    {
-      id: 'g1',
-      name: 'Emergency fund',
-      targetAmountMinor: 500000,
-      currentAmountMinor: 100000,
-      targetDate: null,
-      linkedAccountId: null,
-      tracksAccount: false,
-      archived: false,
-      createdAt: '2026-01-01',
-      noteToSelf: null,
-      letterRevealed: false,
-    },
-  ];
-  let tree!: ReactTestRenderer;
-  try {
-    tree = await render();
-    (router.push as jest.Mock).mockClear();
-    await openTabAndSettle(tree, 'money');
-    const { GoalCard } = require('@/features/goals/GoalCard');
-    const row = tree.root.findByType(GoalCard);
-    act(() => row.props.onPress());
-    const overview = tree.root.findByProps({ testID: 'plan-goal-overview' });
-    expect(overview.props.goal.id).toBe('g1');
-    act(() => overview.props.onClose());
-    expect(tree.root.findAllByProps({ testID: 'plan-goal-overview' })).toHaveLength(0);
-    expect(
-      tree.root.findAll((node) => node.props.accessibilityLabel === 'Add goal' && node.props.onPress)
-    ).toHaveLength(0);
-    act(() =>
-      tree.root
-        .findAll((node) => node.props.accessibilityLabel === 'Add to your plan' && node.props.onPress)[0]
-        .props.onPress()
-    );
-    act(() =>
-      tree.root
-        .findAll((node) => node.props.accessibilityLabel === 'Add goal' && node.props.onPress)[0]
-        .props.onPress()
-    );
-    const create = tree.root.findByProps({ testID: 'plan-new-goal' });
-    expect(create.props.visible).toBe(true);
-    act(() => create.props.onClose());
-    expect(router.push).not.toHaveBeenCalled();
-    expect(texts(tree)).toContain('Goals');
-  } finally {
-    if (tree) act(() => tree.unmount());
-    mockGoals = [];
-  }
-});
-
-it('opens budget setup and a scheduled rule without leaving Plan', async () => {
-  const tree = await render();
-  await openTabAndSettle(tree, 'money');
-  const scroll = planScroll(tree);
-  expect(
-    tree.root.findAll((node) => node.props.accessibilityLabel === 'Add budget' && node.props.onPress)
-  ).toHaveLength(0);
-  act(() =>
-    tree.root
-      .findAll((node) => node.props.accessibilityLabel === 'Add to your plan' && node.props.onPress)[0]
-      .props.onPress()
-  );
-  act(() =>
-    tree.root
-      .findAll((node) => node.props.accessibilityLabel === 'Add budget' && node.props.onPress)[0]
-      .props.onPress()
-  );
-  expect(tree.root.findByProps({ testID: 'plan-new-budget' }).props.editing).toBeNull();
-  act(() => tree.root.findByProps({ testID: 'plan-new-budget' }).props.onClose());
-  openTab(tree, 'upcoming');
-  const row = tree.root.find(
-    (n) =>
-      typeof n.props.accessibilityLabel === 'string' &&
-      n.props.accessibilityLabel.startsWith('Streaming, Bill') &&
-      typeof n.props.onPress === 'function'
-  );
-  act(() => row.props.onPress());
-  expect(tree.root.findByProps({ testID: 'plan-rule' }).props.editing.id).toBe('r1');
-  act(() => tree.root.findByProps({ testID: 'plan-rule' }).props.onClose());
-  expect(planScroll(tree)).toBe(scroll);
-  expect(router.push).not.toHaveBeenCalled();
   act(() => tree.unmount());
 });
 

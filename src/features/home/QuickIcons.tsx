@@ -13,63 +13,88 @@ type Shortcut = {
   key: string;
   label: string;
   icon: React.ComponentProps<typeof Feather>['name'];
-  route: '/recurring' | '/budgets' | '/savings-goals' | '/loans' | '/split';
+  route:
+    | '/recurring'
+    | '/budgets'
+    | '/savings-goals'
+    | '/loans'
+    | '/investments'
+    | '/people'
+    | '/reports'
+    | '/whatif';
 };
 
-/** The screens people reach most from Home, one tap each, under the three entry buttons. */
+/** The screens people reach from Home, one tap each, in two rows under the three entry buttons. */
 export const SHORTCUTS: Shortcut[] = [
   { key: 'bills', label: 'Bills', icon: 'calendar', route: '/recurring' },
   { key: 'budgets', label: 'Budgets', icon: 'pie-chart', route: '/budgets' },
   { key: 'goals', label: 'Goals', icon: 'target', route: '/savings-goals' },
   { key: 'loans', label: 'Loans', icon: 'home', route: '/loans' },
-  { key: 'split', label: 'Split', icon: 'users', route: '/split' },
+  { key: 'invest', label: 'Invest', icon: 'trending-up', route: '/investments' },
+  { key: 'friends', label: 'Friends', icon: 'users', route: '/people' },
+  { key: 'reports', label: 'Reports', icon: 'bar-chart-2', route: '/reports' },
+  { key: 'whatif', label: 'What if', icon: 'zap', route: '/whatif' },
 ];
+const PER_ROW = 4;
 
 export function QuickIcons({ badges = {} }: { badges?: Partial<Record<string, number>> }) {
   return (
-    <View style={styles.row} accessibilityRole="toolbar">
-      {SHORTCUTS.map((s) => {
-        const badge = badges[s.key] ?? 0;
-        return (
-          <Pressable
-            key={s.key}
-            accessibilityRole="button"
-            accessibilityLabel={badge > 0 ? `${s.label}, ${badge} need a look` : s.label}
-            onPress={() => {
-              haptics.tap();
-              pushOnce(s.route);
-            }}
-            style={withPressed(styles.item)}
-          >
-            <View style={styles.tile}>
-              <Feather name={s.icon} size={22} color={homeInk.link} />
-              {badge > 0 && (
-                <View style={styles.badge}>
-                  <Text style={styles.badgeText}>{badge}</Text>
+    <View style={styles.card} accessibilityRole="toolbar">
+      {[SHORTCUTS.slice(0, PER_ROW), SHORTCUTS.slice(PER_ROW)].map((line, i) => (
+        <View key={i} style={styles.row}>
+          {line.map((s) => {
+            const badge = badges[s.key] ?? 0;
+            return (
+              <Pressable
+                key={s.key}
+                accessibilityRole="button"
+                accessibilityLabel={badge > 0 ? `${s.label}, ${badge} need a look` : s.label}
+                onPress={() => {
+                  haptics.tap();
+                  pushOnce(s.route);
+                }}
+                style={withPressed(styles.item)}
+              >
+                <View style={styles.tile}>
+                  <Feather name={s.icon} size={21} color={homeInk.link} />
+                  {badge > 0 && (
+                    <View style={styles.badge}>
+                      <Text style={styles.badgeText}>{badge}</Text>
+                    </View>
+                  )}
                 </View>
-              )}
-            </View>
-            <Text style={styles.label} numberOfLines={1}>
-              {s.label}
-            </Text>
-          </Pressable>
-        );
-      })}
+                <Text style={styles.label} numberOfLines={1}>
+                  {s.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
     </View>
   );
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    row: { marginHorizontal: SCREEN.gutter - 4, marginTop: 14, flexDirection: 'row' },
+    card: {
+      marginHorizontal: SCREEN.gutter,
+      marginTop: 14,
+      paddingVertical: 12,
+      paddingHorizontal: 4,
+      gap: 14,
+      borderRadius: 24,
+      backgroundColor: theme.colors.home.surface,
+    },
+    row: { flexDirection: 'row' },
     item: { flex: 1, minHeight: 44, alignItems: 'center', gap: 6 },
     tile: {
-      width: 50,
-      height: 50,
-      borderRadius: 17,
+      width: 46,
+      height: 46,
+      borderRadius: 16,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: theme.colors.home.surface,
+      backgroundColor: homeInk.chip,
     },
     badge: {
       position: 'absolute',

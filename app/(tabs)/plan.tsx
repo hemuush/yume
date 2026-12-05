@@ -31,6 +31,19 @@ import { useAccent } from '@/theme/AccentContext';
 import { themedStyles } from '@/theme/themedStyles';
 import { useKeptAcrossModeChange } from '@/theme/useKeptAcrossModeChange';
 
+/** The standalone screen that took over a part of the old Plan hub, or undefined for what Plan still shows. */
+function ownScreenOf(tab: string | undefined, section: string | undefined) {
+  if (tab === 'debt') return '/loans' as const;
+  if (tab === 'goals') return '/savings-goals' as const;
+  if (tab === 'budgets') return '/budgets' as const;
+  if (tab !== 'money') return undefined;
+  return section === 'goals'
+    ? ('/savings-goals' as const)
+    : section === 'investments'
+      ? ('/investments' as const)
+      : ('/budgets' as const);
+}
+
 export default function PlanScreen() {
   const insets = useSafeAreaInsets();
   const tabScrollPad = useTabScrollPad();
@@ -65,7 +78,14 @@ export default function PlanScreen() {
   } = useLocalSearchParams<{ tab?: string; collection?: string; upcoming?: string; rule?: string }>();
   useEffect(() => {
     if (tabParam == null) return;
-    const requested = tabParam === 'budgets' || tabParam === 'goals' ? 'money' : tabParam;
+    // Budgets, goals, investments and loans are their own screens now; an old link to one goes there.
+    const own = ownScreenOf(tabParam, collection);
+    if (own) {
+      router.setParams({ tab: undefined, ...(collection ? { collection: undefined } : {}) });
+      router.push(own);
+      return;
+    }
+    const requested = tabParam;
     const picked = TABS.find((t) => t.value === requested);
     if (picked) {
       sheets.cancelPayment();
@@ -99,6 +119,11 @@ export default function PlanScreen() {
   useTabScrollToTop(scrollRef);
   const selectTab = useCallback(
     (next: PlanTab, date?: string, section?: MoneySection) => {
+      const own = ownScreenOf(next, section);
+      if (own) {
+        router.push(own);
+        return;
+      }
       sheets.cancelPayment();
       setMoneyFocus(next === 'money' ? section : undefined);
       if (next === 'upcoming' && date) {
@@ -136,7 +161,7 @@ export default function PlanScreen() {
   return (
     <View style={styles.container}>
       <SkyHeader
-        title="Plan"
+        title="Bills"
         actions={
           <Pressable
             accessibilityRole="button"
