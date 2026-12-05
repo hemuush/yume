@@ -89,4 +89,9 @@ describe('useSwipeDrag', () => {
     expect(onStep).toHaveBeenCalledTimes(1);
     expect(c.onMoveShouldSetPanResponder?.(e, g(40, 2))).toBe(true);
   });
+
+  it('does not hand a started swipe over to a view around it', () => {
+    const c = mount(jest.fn(), true);
+    expect(c.onPanResponderTerminationRequest?.(e, g(40))).toBe(false);
+  });
 });
