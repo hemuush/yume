@@ -50,13 +50,14 @@ const mockSheet: {
   adding: false,
   closeAdd: null,
 };
-jest.mock('@/features/goals/GoalCard', () => {
-  const actual = jest.requireActual('@/features/goals/GoalCard');
+jest.mock('@/features/goals/GoalTile', () => {
+  const actual = jest.requireActual('@/features/goals/GoalTile');
+  const { memo } = require('react');
   return {
-    GoalCard: (props: { goal: { name: string } }) => {
+    GoalTile: memo(function MockGoalTile(props: { goal: { name: string } }) {
       mockDrawn.cards.push(props.goal.name);
-      return actual.GoalCard(props);
-    },
+      return actual.GoalTile.type(props);
+    }),
   };
 });
 // The totals card draws its saved figure once each time it is drawn.
@@ -96,7 +97,6 @@ import { contributeToGoal, createSavingsGoal } from '@/db/savingsGoals';
 import { clearReadCache } from '@/db/readCache';
 import { resetSettingsCache, setDefaultCurrency, setHasOnboarded, setUserName } from '@/db/settings';
 import { AddButton } from '@/components/AddButton';
-import { GoalCard } from '@/features/goals/GoalCard';
 import SavingsGoalsScreen from '@/features/goals/GoalsWorkspace';
 
 let mounted: ReactTestRenderer | null = null;
@@ -146,11 +146,17 @@ const showAgain = () =>
     });
   });
 const card = (tree: ReactTestRenderer, goalName: string) =>
-  tree.root.findAllByType(GoalCard).find((n) => n.props.goal.name === goalName)!;
+  tree.root.findAll((n) => n.props.goal?.name === goalName && typeof n.props.onOpen === 'function')[0];
 const tapCard = (tree: ReactTestRenderer, goalName: string) =>
-  act(() => card(tree, goalName).props.onPress());
+  act(() => {
+    const c = card(tree, goalName);
+    c.props.onOpen(c.props.goal);
+  });
 const tapContribute = (tree: ReactTestRenderer, goalName: string) =>
-  act(() => card(tree, goalName).props.onContribute());
+  act(() => {
+    const c = card(tree, goalName);
+    c.props.onContribute(c.props.goal);
+  });
 
 beforeEach(async () => {
   mockFocus.clear();

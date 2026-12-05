@@ -24,19 +24,19 @@ const texts = (tree: ReactTestRenderer) =>
 
 afterEach(() => jest.restoreAllMocks());
 
-it('keeps all four destinations reachable in the fixed tab control', () => {
+it('keeps both destinations reachable in the fixed tab control', () => {
   const onChange = jest.fn();
-  const tree = render(<PlanNavigation value="money" onChange={onChange} />);
-  expect(PLAN_TABS).toHaveLength(4);
+  const tree = render(<PlanNavigation value="overview" onChange={onChange} />);
+  expect(PLAN_TABS.map((t) => t.label)).toEqual(['Forecast', 'Bills']);
   expect(texts(tree)).toEqual(expect.arrayContaining(PLAN_TABS.map((t) => t.label)));
   const debt = tree.root.findAll(
     (n) =>
       n.props.onPress &&
       n.props.accessibilityRole === 'tab' &&
-      n.findAllByType(Text).some((t) => t.props.children === 'Debt')
+      n.findAllByType(Text).some((t) => t.props.children === 'Bills')
   )[0];
   act(() => debt.props.onPress());
-  expect(onChange).toHaveBeenCalledWith('debt');
+  expect(onChange).toHaveBeenCalledWith('upcoming');
 });
 
 it('explains an early shortfall even when late income makes the ending balance positive', () => {

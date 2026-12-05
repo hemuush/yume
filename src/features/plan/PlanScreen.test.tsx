@@ -789,7 +789,7 @@ it('opens individual Plan items directly, ignores repeated taps, and closes back
   expect(router.push).not.toHaveBeenCalled();
   expect(scrollTo).not.toHaveBeenCalled();
   expect(tree.root.findAllByProps({ testID: 'plan-person-detail' })).toHaveLength(0);
-  expect(texts(tree)).toContain('Debt');
+  expect(texts(tree)).toContain('Forecast');
   act(() => tree.unmount());
 });
 

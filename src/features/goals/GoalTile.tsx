@@ -62,6 +62,7 @@ export const GoalTile = memo(function GoalTile({
   const target = hideAmounts ? '' : ` of ${formatMoney(goal.targetAmountMinor)}`;
   return (
     <Pressable
+      testID="goal-card"
       accessibilityRole="button"
       accessibilityLabel={`${goal.name}. ${saved}${target}. ${chip}`}
       onPress={() => onOpen(goal)}

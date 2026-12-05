@@ -45,8 +45,9 @@ beforeEach(() => {
 
 it('shows the name, the saved of target, the share and its date', () => {
   const shown = texts(render(goal()));
-  expect(shown).toEqual(expect.arrayContaining(['Goa trip', 'By Dec 31, 2999', 'Add money']));
-  expect(shown.some((t) => t.includes('40%') || t === '40%')).toBe(true);
+  expect(shown).toEqual(expect.arrayContaining(['Goa trip', 'Add money']));
+  expect(shown.some((t) => t.startsWith('By ') && t.includes('2999'))).toBe(true);
+  expect(shown).toContain('40%');
 });
 
 it('adds money through its button', () => {
