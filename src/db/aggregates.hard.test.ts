@@ -19,7 +19,7 @@ jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => {} }
 import { CREATE_TABLES_SQL } from '@/db/schema';
 import { createAccount, createCategory } from '@/db/ledger';
 import { getPeriodRanges, getPeriodSummary, getCarryInMinor } from '@/db/reportsCore';
-import { getMonthlyExpenseTrend, getMonthlyCashFlow } from '@/db/reportTrends';
+import { getMonthlyCashFlow } from '@/db/reportTrends';
 import { createBudget, listBudgetsForMonth } from '@/db/budgets';
 import { subscriptionTotals, monthlyCostMinor } from '@/db/subscriptions';
 
@@ -258,13 +258,11 @@ describe('getPeriodSummary vs brute force', () => {
 describe('monthly trend and cash flow', () => {
   it('match per-month brute force across the year boundary', async () => {
     const ref = new Date(2025, 2, 15);
-    const trend = await getMonthlyExpenseTrend(18, ref);
     const flow = await getMonthlyCashFlow(18, ref);
-    expect(trend).toHaveLength(18);
+    expect(flow).toHaveLength(18);
     expect(flow.map((f) => f.month)).toEqual(MONTHS.map(([y, m]) => `${y}-${pad(m)}`));
     MONTHS.forEach(([y, m], i) => {
       const r = refSummary(iso(y, m, 1), iso(y, m, dim(y, m)));
-      expect(trend[i].totalMinor).toBe(r.expense);
       expect(flow[i].expenseMinor).toBe(r.expense);
       expect(flow[i].incomeMinor).toBe(r.income);
     });

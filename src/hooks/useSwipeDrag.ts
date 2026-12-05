@@ -54,8 +54,8 @@ export function useSwipeDrag(
       }
       // Out the way the finger went, then in from the other side.
       dragX.value = withTiming(-dir * SLIDE_PX, timing(SLIDE_OUT_MS));
-      if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => {
+        timer.current = null;
         run(dir);
         dragX.value = dir * SLIDE_PX;
         dragX.value = withTiming(0, timing(MOTION.standard));
@@ -63,7 +63,9 @@ export function useSwipeDrag(
     };
     return PanResponder.create({
       // Mostly-horizontal drags only: a vertical one is the list scrolling.
-      onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+      // Not while a step is sliding out: a swipe then would cancel it, and the content is already leaving.
+      onMoveShouldSetPanResponder: (_, g) =>
+        !timer.current && Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
       onPanResponderMove: (_, g) => {
         const { canStepBack: b, canStepForward: f } = live.current;
         const stuck = (g.dx > 0 && !b) || (g.dx < 0 && !f);

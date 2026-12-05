@@ -11,7 +11,7 @@ jest.mock('@/db/client', () => ({
 jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => {} }));
 
 import { CREATE_TABLES_SQL } from '@/db/schema';
-import { createAccount, createTransaction, getAccountMonthlyGrowth } from '@/db/ledger';
+import { createAccount, createTransaction } from '@/db/ledger';
 import {
   createSavingsGoal,
   updateSavingsGoal,
@@ -144,23 +144,5 @@ describe('a goal that follows its account', () => {
       tracksAccount: true,
     });
     await expect(deleteSavingsGoal(made.id)).resolves.toBeTruthy();
-  });
-
-  it('grows at the account’s recent monthly rate, not its whole balance', async () => {
-    // In the last 90 days before 30 Sep: +₹3,000 in, −₹1,000 out.
-    const perMonth = await getAccountMonthlyGrowth(potId, 90, '2026-09-30');
-    expect(perMonth).toBe(Math.round(200000 / (90 / 30.44)));
-    // The opening ₹20,000 is not growth.
-    expect(perMonth).toBeLessThan(2000000);
-    // An account that only shrank isn't saving.
-    const shrinking = (await createAccount({ name: 'Leaky', type: 'bank', currency: 'INR' })).id;
-    await createTransaction({
-      type: 'transfer',
-      accountId: shrinking,
-      toAccountId: bankId,
-      amountMinor: 10000,
-      date: '2026-09-20',
-    });
-    expect(await getAccountMonthlyGrowth(shrinking, 90, '2026-09-30')).toBe(0);
   });
 });

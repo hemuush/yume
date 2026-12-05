@@ -9,26 +9,7 @@ import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
 
 import { SegmentedControl } from '@/components/SegmentedControl';
-import { UnderlineTabs } from '@/components/UnderlineTabs';
 import { themedStyles } from '@/theme/themedStyles';
-
-export type ReportTab = 'days' | 'cats' | 'trends';
-const TAB_LABELS = [
-  ['days', 'Overview'],
-  ['cats', 'Breakdown'],
-  ['trends', 'Trends'],
-] as const;
-
-/** Three lenses as the same plain text tabs as Plan's. */
-export function ReportTabs({ value, onChange }: { value: ReportTab; onChange: (value: ReportTab) => void }) {
-  return (
-    <UnderlineTabs
-      options={TAB_LABELS.map(([key, label]) => ({ label, value: key }))}
-      value={value}
-      onChange={onChange}
-    />
-  );
-}
 
 /** Spending or income: a small pill switch at the start of the breakdown card's heading row. */
 export function FlowSwitch({

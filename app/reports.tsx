@@ -33,8 +33,6 @@ export default function ReportsScreen() {
   const [cursor, setCursor] = useState<ReportWindow>(CURRENT_PERIOD);
   // "Where it went" (spending) or "Where it came from" (income).
   const [flow, setFlow] = useState<'expense' | 'income'>('expense');
-  // One page, every section under the period control; the data hooks load them all together.
-  const tab = 'all' as const;
   // `?month=-1` opens a month (0 = this, -1 = last); `?from=&to=` (YYYY-MM-DD) opens that range. The tab
   // may already be mounted, so react to each new link, then clear the param.
   const {
@@ -70,7 +68,7 @@ export default function ReportsScreen() {
   const [selectedCat, setSelectedCat] = useState<string | null>(null);
   // Categories grouped by category (the default) or by account, with the account row opened.
   const [labelsOpen, setLabelsOpen] = useState(false);
-  useEffect(() => setLabelsOpen(false), [tab, cursor, flow]);
+  useEffect(() => setLabelsOpen(false), [cursor, flow]);
   const [group, setGroup] = useState<CategoryGroup>('category');
   const [selectedAccount, setSelectedAccount] = useState<string | null>(null);
   // "Where it went" shows the top 5 categories by default like every long list; reset on period change so a
@@ -91,7 +89,7 @@ export default function ReportsScreen() {
   const resetScroll = useCallback(() => scrollRef.current?.scrollTo({ y: 0, animated: false }), []);
 
   const onLoadStart = useCallback(() => setCatExpanded(false), []);
-  const data = useReportsData(cursor, { onLoadStart, tab });
+  const data = useReportsData(cursor, { onLoadStart });
   const [refreshing, setRefreshing] = useState(false);
   const refresh = async () => {
     setRefreshing(true);
@@ -145,7 +143,6 @@ export default function ReportsScreen() {
     cursorKey,
     hideAmounts,
     ready,
-    tab,
     version,
     flow,
     group,
@@ -158,12 +155,11 @@ export default function ReportsScreen() {
     setSelectedCat(null);
     setSelectedAccount(null);
   }, [cursorKey, hideAmounts]);
-  // A different report view or period starts at the top.
-  // A new sub-tab starts at the top. The scroll view itself stays mounted (remounting it on every tap rebuilt the
-  // heatmap and charts and hitched), so the jump to the top is explicit.
+  // A new period starts at the top. The scroll view itself stays mounted (remounting it rebuilt the charts and
+  // hitched), so the jump to the top is explicit.
   useEffect(() => {
     resetScroll();
-  }, [tab, cursor, resetScroll, scrollRef]);
+  }, [cursor, resetScroll, scrollRef]);
 
   // The handlers below keep one identity, so the tabs (which compare their props) are drawn again only for what
   // changed. What they read that changes is read through a ref.

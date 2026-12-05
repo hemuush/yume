@@ -10,7 +10,6 @@ import {
 import { toLocalIsoDate } from '@/lib/date';
 import { errorMessage } from '@/lib/errorMessage';
 import { windowRange, type ReportWindow } from '@/lib/period';
-import type { ReportTab } from './ReportControls';
 
 /** How many single expenses "Biggest spends" lists. */
 export const BIGGEST_COUNT = 5;
@@ -29,7 +28,6 @@ export function useReportDetails({
   cursorKey,
   hideAmounts,
   ready,
-  tab,
   version,
   flow,
   group,
@@ -40,7 +38,6 @@ export function useReportDetails({
   hideAmounts: boolean;
   /** The period's own data has landed. */
   ready: boolean;
-  tab: ReportTab | 'all';
   /** Counts the loads that landed. */
   version: number;
   flow: 'expense' | 'income';
@@ -49,8 +46,8 @@ export function useReportDetails({
 }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [retries, setRetries] = useState(0);
-  const overviewReady = ready && (tab === 'days' || tab === 'all');
-  const breakdownReady = ready && (tab === 'cats' || tab === 'all');
+  const overviewReady = ready;
+  const breakdownReady = ready;
   const setError = useCallback((key: string, message: string | null) => {
     setErrors((old) => {
       const next = { ...old };
@@ -65,7 +62,7 @@ export function useReportDetails({
   }, []);
   useEffect(() => {
     setErrors({});
-  }, [cursorKey, hideAmounts, selectedCat, flow, group, tab]);
+  }, [cursorKey, hideAmounts, selectedCat, flow, group]);
 
   // The picked category's subcategories.
   const [split, setSplit] = useState<{ id: string; items: CategoryBreakdownItem[] } | null>(null);

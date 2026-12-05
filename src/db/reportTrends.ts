@@ -14,39 +14,6 @@ export interface TrendPoint {
   month?: string;
 }
 
-/** Total expense per calendar month for the last `months` months (oldest first) — one grouped query, not N. */
-export async function getMonthlyExpenseTrend(
-  months = 6,
-  reference: Date = new Date(),
-  excludeSensitive = false
-): Promise<TrendPoint[]> {
-  const db = await getDb();
-  const currency = await getDefaultCurrency();
-  const start = new Date(reference.getFullYear(), reference.getMonth() - (months - 1), 1);
-  const startIso = toIso(start);
-
-  const rows = await db.getAllAsync<{ ym: string; total: number }>(
-    `SELECT strftime('%Y-%m', t.date) as ym, SUM(${SPEND_AMOUNT}) as total
-     FROM transactions t
-     JOIN accounts a ON a.id = t.account_id
-     WHERE ${SPEND_ROWS} AND a.currency = ? AND t.date >= ? AND t.date <= ?${excludeSensitive ? ` AND ${NOT_SENSITIVE}` : ''}
-     GROUP BY ym`,
-    [currency, startIso, toIso(new Date())]
-  );
-  const byMonth = new Map(rows.map((r) => [r.ym, Math.max(0, r.total)]));
-
-  const points: TrendPoint[] = [];
-  for (let i = months - 1; i >= 0; i--) {
-    const d = new Date(reference.getFullYear(), reference.getMonth() - i, 1);
-    const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    points.push({
-      label: d.toLocaleDateString(undefined, { month: 'short' }),
-      totalMinor: byMonth.get(ym) ?? 0,
-    });
-  }
-  return points;
-}
-
 /** The last `months` calendar months ending at `reference`'s, oldest first, with the `YYYY-MM` key and short label. */
 function monthSlots(months: number, reference: Date): { ym: string; label: string }[] {
   const slots: { ym: string; label: string }[] = [];
