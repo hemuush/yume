@@ -181,7 +181,7 @@ it('says when nothing is coming up and still opens Plan', () => {
   const onSeeAll = jest.fn();
   const r = render({ upcoming: { items: [], next: null }, budgets: [], goals: [], onSeeAll });
   expect(texts(r)).toContain('Nothing coming up');
-  press(r, 'Nothing coming up. Open Plan');
+  press(r, 'Nothing coming up. Open Bills');
   expect(onSeeAll).toHaveBeenCalledWith('all');
   act(() => r.unmount());
 });

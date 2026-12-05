@@ -916,6 +916,7 @@ export default function TransactionsScreen() {
       {/* Over the list, which it shrinks with as it scrolls. */}
       <SkyHeader
         title="Activity"
+        hideUser
         expandedTitleSize={26}
         collapse={collapse}
         wallpaper
