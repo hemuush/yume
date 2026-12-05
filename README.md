@@ -66,7 +66,6 @@ database, and nothing is sent anywhere unless you export or back up.
 | **Loans**                 | EMI schedules and amortization, prepayments, rate changes, payment tracking and linked assets.                                                      |
 | **Budgets & goals**       | Monthly limits, rollover, goal contributions, whole-account tracking and shared goal reservations without moving money.                             |
 | **Recurring payments**    | Scheduled expenses, income and transfers, subscription suggestions, and monthly/yearly totals.                                                      |
-| **Saving advice**         | What-if shows a *Where you can save* card built from your own last months: how much of income you keep against a 20% goal, your biggest choice category, how much of the month is already spoken for, and what subscriptions cost a year. Plain arithmetic, nothing leaves the phone. |
 | **Planning insights**     | Pending refunds and partial receipts, reservation-aware purchase checks, annual-bill preparation goals, and matched-period spending explanations.   |
 | **Friends & family**      | Money owed in either direction, settlement history, and a choice between balance adjustments and actual account movements.                          |
 | **Wrap & Suu**            | Weekly/monthly stories, selectable chapters, day and category exploration, replay, share cards and Suu's spending nudges.                           |

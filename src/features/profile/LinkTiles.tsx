@@ -85,10 +85,8 @@ const styles = themedStyles(() =>
     strip: {
       flexDirection: 'row',
       marginHorizontal: SCREEN.gutter,
-      borderRadius: theme.radius.xl,
-      backgroundColor: theme.colors.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
+      borderRadius: 20,
+      backgroundColor: theme.colors.home.surface,
       overflow: 'hidden',
     },
     stripStacked: { flexDirection: 'column' },

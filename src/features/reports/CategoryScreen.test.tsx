@@ -221,10 +221,8 @@ describe('Category page', () => {
     }
   });
 
-  it('opens What-if and Activity on this category', async () => {
+  it('opens Activity on this category', async () => {
     const tree = await render();
-    press(tree, 'What if I cut this?');
-    expect(router.push).toHaveBeenCalledWith('/whatif?category=food');
     press(tree, 'See all');
     expect(router.navigate).toHaveBeenCalledWith(
       expect.stringMatching(/^\/transactions\?category=food&month=\d{4}-\d{2}$/)
@@ -266,12 +264,11 @@ describe('Category page', () => {
   });
 });
 
-it('replaces casual spending cuts with Loans only for the protected EMI category', async () => {
+it('offers Loans for the protected EMI category', async () => {
   mockParams.current = { id: 'loans' };
   try {
     const tree = await render();
     expect(texts(tree)).toContain('View loans');
-    expect(texts(tree)).not.toContain('What if I cut this?');
     expect(texts(tree).some((t) => t.endsWith(' a day'))).toBe(false);
     expect(texts(tree)).not.toContain('Set a monthly limit');
     press(tree, 'View loans');
@@ -281,17 +278,6 @@ it('replaces casual spending cuts with Loans only for the protected EMI category
     mockParams.current = { id: 'food' };
   }
 });
-it('keeps planning tools available for ordinary categories instead of guessing fixed-spend behavior', async () => {
-  mockParams.current = { id: 'rent' };
-  try {
-    const tree = await render();
-    expect(texts(tree)).toContain('What if I cut this?');
-    act(() => tree.unmount());
-  } finally {
-    mockParams.current = { id: 'food' };
-  }
-});
-
 it.each(['private-parent', 'public-child'])('keeps private category-family totals out of %s', async (id) => {
   mockHidden = true;
   mockParams.current = { id };

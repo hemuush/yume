@@ -381,8 +381,7 @@ function AppGate({ needsOnboarding, initialLocked }: { needsOnboarding: boolean;
               <Stack.Screen name="profile" />
               <Stack.Screen name="backup" />
               <Stack.Screen name="export" />
-              {/* These five only redirect into a Plan tab: no slide of an empty page before the jump. */}
-              <Stack.Screen name="investments" options={{ animation: 'none' }} />
+              <Stack.Screen name="investments" />
               <Stack.Screen name="notification-settings" />
               <Stack.Screen name="notifications" />
               <Stack.Screen
@@ -391,15 +390,15 @@ function AppGate({ needsOnboarding, initialLocked }: { needsOnboarding: boolean;
               />
               <Stack.Screen name="add-chat" />
               <Stack.Screen name="split" />
-              <Stack.Screen name="recurring" options={{ animation: 'none' }} />
+              <Stack.Screen name="recurring" />
+              <Stack.Screen name="reports" />
               <Stack.Screen name="people" />
               <Stack.Screen name="tidy-up" />
-              <Stack.Screen name="whatif" />
               <Stack.Screen name="garden" />
-              <Stack.Screen name="budgets" options={{ animation: 'none' }} />
-              <Stack.Screen name="savings-goals" options={{ animation: 'none' }} />
+              <Stack.Screen name="budgets" />
+              <Stack.Screen name="savings-goals" />
               <Stack.Screen name="category/[id]" />
-              <Stack.Screen name="loans" options={{ animation: 'none' }} />
+              <Stack.Screen name="loans" />
               <Stack.Screen name="recently-deleted" />
               <Stack.Screen name="wrap" options={{ animation: reduceMotion ? 'none' : 'fade' }} />
             </Stack>

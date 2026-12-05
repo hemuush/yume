@@ -5,7 +5,6 @@ import { Text } from '@/components/Text';
 import { withPressed } from '@/lib/pressed';
 import { EmptyState } from '@/components/EmptyState';
 import { ModalSheet } from '@/components/ModalSheet';
-import { PrimaryButton } from '@/components/PrimaryButton';
 import { theme } from '@/constants/theme';
 import type { DailyExpensePoint, LargestExpense, PeriodComparison } from '@/db/reports';
 import { findTopGrowingCategory } from '@/db/reports';
@@ -20,7 +19,6 @@ import { HeatmapCard, type HeatScope } from './HeatmapCard';
 import { ReportHero } from './ReportHero';
 import { ReportInsights } from './ReportInsights';
 import { CardRowsSkeleton } from '@/features/home/HomeSkeleton';
-import type { ReportTab } from './ReportControls';
 import {
   buildHeat,
   buildStoryCards,
@@ -87,7 +85,7 @@ export const OverviewTab = memo(function OverviewTab({
   onShowBiggestDay,
   onOpenMonth,
   onRetryDay,
-  onViewTab,
+  part,
 }: {
   cursor: ReportWindow;
   range: DateRange;
@@ -132,7 +130,8 @@ export const OverviewTab = memo(function OverviewTab({
   /** A month row of the heatmap matrix opens Reports on that month. */
   onOpenMonth: (monthKey: string) => void;
   onRetryDay: () => void;
-  onViewTab: (tab: ReportTab) => void;
+  /** The page draws Overview in two places: the summary and insights first, the days and biggest spends further down. */
+  part: 'summary' | 'days';
 }) {
   const dispExpense = roundedMinor(current.expenseMinor);
   const hasSpend = current.expenseMinor !== 0;
@@ -268,32 +267,39 @@ export const OverviewTab = memo(function OverviewTab({
   );
 
   if (!hasSpend) {
+    if (part === 'days') return null;
     return (
       <>
         {hasData && summary}
         <EmptyState
           title="Nothing spent in this period"
-          subtitle={hasData ? undefined : 'Use the arrows to look back, or open Trends for recorded history.'}
-        >
-          <PrimaryButton
-            title={hasData ? 'View breakdown' : 'View trends'}
-            variant="secondary"
-            onPress={() => onViewTab(hasData ? 'cats' : 'trends')}
-          />
-        </EmptyState>
+          subtitle={hasData ? undefined : 'Use the arrows to look back at an earlier period.'}
+        />
       </>
     );
   }
   if (!detailsReady)
-    return (
+    return part === 'summary' ? (
       <>
         {summary}
         {!detailsFailed && <CardRowsSkeleton rows={2} subtitle />}
       </>
+    ) : null;
+  if (part === 'summary')
+    return (
+      <>
+        {summary}
+        <Insights
+          // A new period starts at the first card.
+          key={`${range.start}:${range.end}`}
+          title="Worth a look"
+          cards={stories}
+          onAction={onStoryAction}
+        />
+      </>
     );
   return (
     <>
-      {summary}
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: calendarOpen }}
@@ -354,13 +360,6 @@ export const OverviewTab = memo(function OverviewTab({
         </ModalSheet>
       )}
 
-      <Insights
-        // A new period starts at the first card.
-        key={`${range.start}:${range.end}`}
-        title="Worth a look"
-        cards={stories}
-        onAction={onStoryAction}
-      />
       {!byMonth && (!filterId || filtered?.id === filterId) && (
         <>
           {!largest || largest.key !== largestKey ? (

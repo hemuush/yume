@@ -59,7 +59,7 @@ import { hexToRgba } from '@/lib/color';
 import { homeInk } from '@/features/home/homeInk';
 import { ActivityHero } from '@/features/transactions/ActivityHero';
 import { ActivityPicture } from '@/features/transactions/ActivityPicture';
-import { ActivityDayBar } from '@/features/transactions/ActivityDayBar';
+import { ActivityDayBar, ActivityShowAll } from '@/features/transactions/ActivityDayBar';
 import { dailySpendMap, defaultSelectedDay } from '@/features/transactions/dailySpend';
 import { ModalSheet } from '@/components/ModalSheet';
 import { TransactionsSkeleton } from '@/features/transactions/TransactionsSkeleton';
@@ -75,7 +75,6 @@ import {
   emptyPeriodTitle,
   searchDayLabel,
   searchSuggestionsFor,
-  topSpendCategories,
   type ValueNote,
 } from '@/features/transactions/transactions.helpers';
 import type { ActivityType } from '@/features/transactions/activityFilter';
@@ -200,9 +199,6 @@ export default function TransactionsScreen() {
   // chevrons; `atCurrent` mirrors the forward button's guard, so swiping past the current week/month bounces back.
   const atCurrent = viewScope === 'month' ? isCurrentMonth : isCurrentWeek;
   const periodSwipe = useSwipeDrag((dir) => (dir < 0 ? stepBack() : stepForward()), !atCurrent);
-  // The list steps the period too: a right swipe anywhere on it goes back, a left one that starts off an entry row goes
-  // forward (on a row a left swipe is the delete drag, which claims it first).
-  const listSwipe = useSwipeDrag((dir) => (dir < 0 ? stepBack() : stepForward()), !atCurrent);
 
   const monthRange = useMemo(() => {
     const y = anchor.getFullYear();
@@ -279,13 +275,6 @@ export default function TransactionsScreen() {
     filterAccountIds,
     filterLabel,
   });
-
-  // The period’s biggest categories with what each came to, from the entries the Spent card counts (its currency, no
-  // hidden savings, the account and label filters): a chip’s figure is what the card says once it is tapped.
-  const quickCategories = useMemo(
-    () => topSpendCategories(narrowedTransactions, categoriesById),
-    [narrowedTransactions, categoriesById]
-  );
 
   const requestedHeading = periodHeading({ scope: viewScope, week, anchor, today: todayDate });
   const shownNotes = useMemo(
@@ -409,6 +398,19 @@ export default function TransactionsScreen() {
     : selectedDay
       ? groupedDays.filter((group) => group.date === selectedDay)
       : groupedDays;
+
+  // Two swipes: the top block (header, hero card, week strip or calendar) steps the week or month; the list below steps
+  // one day at a time, inside the period on show (at its first or last day it springs back).
+  const lastDay = loadedTo && loadedTo < today ? loadedTo : today;
+  const canStepDayForward = !!selectedDay && selectedDay < lastDay;
+  const listSwipe = useSwipeDrag((dir) => {
+    if (!selectedDay) return;
+    const next = addDaysToIsoDate(selectedDay, dir);
+    if (next < loadedFrom || next > lastDay) return;
+    haptics.tap();
+    setShowWholePeriod(false);
+    setPickedDay(next);
+  }, canStepDayForward);
 
   // Days can be arranged by hand, but only on the plain list: a search or filter shows
   // part of a day, and its order would be saved over the whole day.
@@ -691,6 +693,11 @@ export default function TransactionsScreen() {
                   )
                 }
                 data={displayedGroups}
+                ListFooterComponent={
+                  selectedDay ? (
+                    <ActivityShowAll periodTitle={heading.title} onShowAll={() => setShowWholePeriod(true)} />
+                  ) : undefined
+                }
                 keyExtractor={(group) => group.date}
                 // Each row is a whole day, so mount only a few at first and keep the window small. A short batch every
                 // 50 ms keeps each frame light while scrolling.
@@ -759,7 +766,6 @@ export default function TransactionsScreen() {
                               }}
                               onStep={(dir) => (dir < 0 ? stepBack() : stepForward())}
                               canForward={!atCurrent}
-                              onScope={onChangeViewScope}
                             />
                           </ActivityHero>
                         </View>
@@ -790,26 +796,14 @@ export default function TransactionsScreen() {
                         onRemoveCategory={(id) => setFilterCategoryIds((ids) => ids.filter((x) => x !== id))}
                         onRemoveAccount={(id) => setFilterAccountIds((ids) => ids.filter((x) => x !== id))}
                         onClearAll={clearFilters}
-                        quickCategories={
-                          searching ||
-                          filterType === 'income' ||
-                          filterType === 'transfer' ||
-                          filterType === 'invest'
-                            ? undefined
-                            : quickCategories
-                        }
-                        onPickCategory={(id) => {
-                          haptics.tap();
-                          setFilterCategoryIds([id]);
-                        }}
                       />
 
                       {selectedDay && (
                         <ActivityDayBar
                           label={weekdayDayMonth(selectedDay)}
                           empty={displayedGroups.length === 0 && transactions.length > 0}
-                          periodTitle={heading.title}
-                          onShowAll={() => setShowWholePeriod(true)}
+                          spentMinor={dailyTotals.get(selectedDay) ?? null}
+                          hideAmounts={hideAmounts}
                         />
                       )}
 
@@ -881,6 +875,7 @@ export default function TransactionsScreen() {
                       }
                       // Today and yesterday are named alone, as in Home; any other day says its date too.
                       dateInHeading={group.date !== today && group.date !== yesterday}
+                      hideHeading={selectedDay != null}
                       items={group.items}
                       categories={categories}
                       accountName={accountName}
@@ -921,6 +916,7 @@ export default function TransactionsScreen() {
       {/* Over the list, which it shrinks with as it scrolls. */}
       <SkyHeader
         title="Activity"
+        hideUser
         expandedTitleSize={26}
         collapse={collapse}
         wallpaper

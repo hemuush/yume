@@ -29,12 +29,12 @@ import { createLoansSheets } from '@/features/loans/loansSheetsStore';
 import { useLoansData } from '@/features/loans/useLoansData';
 import { SCREEN } from '@/components/screenStyles';
 import { showAlert } from '@/components/AppDialog';
-import { themedValue } from '@/theme/themedStyles';
+import { themedStyles } from '@/theme/themedStyles';
 
 // The hero compares its props by identity: it is drawn again only when the totals, shares or timeline change.
 const Hero = memo(LoansHero);
 
-const listTitle = themedValue(() => ({
+const listTitle = themedStyles(() => ({
   ...SECTION_TITLE,
   marginHorizontal: SCREEN.gutter,
   marginTop: SECTION_GAP.top,
@@ -149,9 +149,9 @@ export default function LoansWorkspace({
                     <View style={embedded ? planWorkspaceCard : styles.listCard}>
                       {rows.map((loan, index) => (
                         <LoanListItem
-                          compact={embedded}
+                          compact
                           divider={index > 0}
-                          nextPayment={embedded && index === 0 && loan.direction === 'borrowed'}
+                          nextPayment={index === 0 && loan.direction === 'borrowed'}
                           key={loan.id}
                           loan={loan}
                           hue={hues[loan.id]}
@@ -169,7 +169,7 @@ export default function LoansWorkspace({
             )}
             {closedLoans.length > 0 && (
               <ClosedLoans
-                compact={embedded}
+                compact
                 loans={closedLoans}
                 hues={hues}
                 progress={progress}

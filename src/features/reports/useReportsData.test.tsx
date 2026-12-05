@@ -68,30 +68,6 @@ const load = (c = october) =>
     await hook.result.current.load(c);
   });
 
-it('only reads details for the selected tab and reuses the period’s daily totals', async () => {
-  expect(hook.result.current.ready).toBe(false);
-  await load();
-  const r = hook.result.current;
-  expect(r.ready).toBe(true);
-  expect(r.status).toBe('ready');
-  expect(r.comparison?.current).toEqual(empty);
-  expect(r.sectionReady).toBe(true);
-  expect(mockCashFlow).not.toHaveBeenCalled();
-  expect(r.categories).toHaveLength(1);
-  await act(async () => hook.rerender({ c: october, tab: 'trends' }));
-  expect(hook.result.current.trend).toEqual([
-    { month: '2026-10', label: 'Oct', totalMinor: 7, recorded: true },
-  ]);
-  expect(hook.result.current.netWorthTrend).toHaveLength(1);
-  expect(hook.result.current.cashFlow).toHaveLength(1);
-  expect(hook.result.current.catTracks[0].totalsMinor).toEqual([1]);
-  expect(mockDaily).toHaveBeenCalledTimes(1);
-  await act(async () => hook.rerender({ c: october, tab: 'cats' }));
-  expect(hook.result.current.startingBalanceNames).toEqual(['Opening']);
-  expect(r.version).toBe(1);
-  expect(started).toBe(1);
-});
-
 it('publishes totals while the daily breakdown is still loading', async () => {
   let finish!: (rows: { date: string; totalMinor: number }[]) => void;
   mockDaily.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));

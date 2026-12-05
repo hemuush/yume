@@ -72,8 +72,8 @@ it('forwards a long press on any tab to the navigator', () => {
   act(() => tree.unmount());
 });
 
-it('keeps You selected on Plan and on Reports, which are reached from it', () => {
-  for (const index of [4, 5]) {
+it('keeps You selected on the Plan redirect, which is reached from it', () => {
+  for (const index of [4]) {
     const { tree } = render(index);
     const selected = tree.root.findAll(
       (n) => n.props.accessibilityRole === 'tab' && n.props.accessibilityState?.selected

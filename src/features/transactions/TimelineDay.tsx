@@ -96,6 +96,7 @@ function TimelineDayView({
   onPressNote,
   accountCurrency = () => getCachedCurrency(),
   selected = false,
+  hideHeading = false,
 }: {
   date: string;
   /** "Today", "Yesterday", or the weekday: the day's name in the heading. */
@@ -131,6 +132,8 @@ function TimelineDayView({
   accountCurrency?: (id: string) => string;
   /** The chart's picked day: its heading sits on a soft tint, so the list answers the tap. */
   selected?: boolean;
+  /** Off the card's own heading: the day bar above the list already names the day and its total. */
+  hideHeading?: boolean;
 }) {
   const { hideAmounts } = usePrivacy();
   const stacked = useStacked();
@@ -379,15 +382,17 @@ function TimelineDayView({
     <LayoutAnimationConfig skipExiting>
       <ReanimatedAnimated.View style={styles.day}>
         <View style={styles.lane}>
-          <View
-            style={[styles.dayHead, stacked && styles.dayHeadStacked, selected && styles.headOn]}
-            accessible
-            accessibilityRole="header"
-            accessibilityLabel={`${label}, ${dateLabel}${showTotal ? `, ${totalSpoken}` : ''}`}
-          >
-            <Text style={styles.dayLabel}>{dateInHeading ? `${label} · ${dateLabel}` : label}</Text>
-            {showTotal && <Text style={styles.dayTotal}>{totalText}</Text>}
-          </View>
+          {!hideHeading && (
+            <View
+              style={[styles.dayHead, stacked && styles.dayHeadStacked, selected && styles.headOn]}
+              accessible
+              accessibilityRole="header"
+              accessibilityLabel={`${label}, ${dateLabel}${showTotal ? `, ${totalSpoken}` : ''}`}
+            >
+              <Text style={styles.dayLabel}>{dateInHeading ? `${label} · ${dateLabel}` : label}</Text>
+              {showTotal && <Text style={styles.dayTotal}>{totalText}</Text>}
+            </View>
+          )}
           {shown.map((line, i) => (
             <DraggableLine
               key={laneKey(line)}

@@ -166,7 +166,7 @@ export function YouSection() {
 
       {showTracked && trackedCard}
 
-      <Section compact title="Shortcuts">
+      <View style={{ marginTop: 14 }}>
         <LinkTiles
           entries={txCount}
           loans={activeLoanCount}
@@ -175,7 +175,7 @@ export function YouSection() {
           onLoans={goLoans}
           onFriends={goFriends}
         />
-      </Section>
+      </View>
 
       <YouSheets sheets={sheets} reload={load} />
     </>

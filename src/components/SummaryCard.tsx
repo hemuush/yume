@@ -122,7 +122,7 @@ export function SummarySplit({ parts }: { parts: { key: string; weight: number; 
 }
 
 /** The figure's text style: pass it to CountUpAmount or a Text. */
-export const summaryFigure = themedValue(() => ({
+export const summaryFigure = themedStyles(() => ({
   fontFamily: theme.font.bodyMedium,
   fontSize: 22,
   lineHeight: 26,
@@ -132,7 +132,7 @@ export const summaryFigure = themedValue(() => ({
 }));
 
 /** The figure on a washed card: larger, as on Home's month card. */
-export const summaryFigureBig = themedValue(() => ({
+export const summaryFigureBig = themedStyles(() => ({
   fontFamily: theme.font.bodyMedium,
   fontSize: 26,
   lineHeight: 31,

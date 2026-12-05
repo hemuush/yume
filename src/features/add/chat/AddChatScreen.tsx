@@ -411,7 +411,6 @@ export function AddChatScreen() {
         showBack
         hideUser
         wallpaper
-        expandedTitleSize={26}
         collapse={collapse}
         actions={
           <Pressable

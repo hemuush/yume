@@ -4,6 +4,7 @@ import { View, StyleSheet, RefreshControl } from 'react-native';
 import Animated, { useSharedValue, useAnimatedScrollHandler } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { Appear } from '@/components/Appear';
 import { SolidFade } from '@/components/SolidFade';
 import { useTabScrollToTop } from '@/hooks/useTabScrollToTop';
@@ -27,6 +28,7 @@ import { useTabScrollPad } from '@/lib/uiScale';
 import { useAccent } from '@/theme/AccentContext';
 import { HomeHeader } from '@/features/home/HomeHeader';
 import { ThisMonthHero } from '@/features/home/ThisMonthHero';
+import { DailyGoalSheet } from '@/features/home/DailyGoalSheet';
 import { ThisMonthHeroSkeleton, AccountTilesSkeleton, CardRowsSkeleton } from '@/features/home/HomeSkeleton';
 import { MonthPill } from '@/features/home/MonthPill';
 import { HomeAccounts } from '@/features/home/HomeAccounts';
@@ -109,6 +111,7 @@ export default function DashboardScreen() {
     todaySpendMinor,
     todayEverydayMinor,
     dailyGoalMinor,
+    streakDays,
     paceInputs,
     stillToPayMinor,
     needsYouCount,
@@ -335,6 +338,11 @@ export default function DashboardScreen() {
     return [...days];
   }, [upcoming, isThisMonth, todayIso]);
 
+  // The daily goal is set from Home: the sheet remembers what the month allows a day, for its one line about it.
+  const [goalSheet, setGoalSheet] = useState<{ paceMinor: number | null } | null>(null);
+  const openGoalSheet = useCallback((paceMinor: number | null) => setGoalSheet({ paceMinor }), []);
+  const closeGoalSheet = useCallback(() => setGoalSheet(null), []);
+  const openGarden = useCallback(() => pushOnce('/garden'), []);
   const playWrap = useCallback((w: ReadyWrap) => router.push(`/wrap?period=${w.period}`), []);
   const retryLoad = useCallback(() => void reload(), [reload]);
   const openRefundById = useCallback((id: string) => void openRefundPurchase(id), [openRefundPurchase]);
@@ -402,6 +410,9 @@ export default function DashboardScreen() {
                 pace={pace}
                 billDays={billDays}
                 billsDue={upcoming.items.filter((i) => i.payable || i.urgent).length}
+                streakDays={streakDays}
+                onEditGoal={openGoalSheet}
+                onOpenGarden={openGarden}
                 savedExpenseIds={isThisMonth ? savedExpenseIds : undefined}
               />
             </SolidFade>
@@ -412,28 +423,13 @@ export default function DashboardScreen() {
 
         {!loaded && (
           <>
-            <View style={{ marginTop: SCREEN.sectionGap }}>
-              <AccountTilesSkeleton />
-            </View>
-            {/* Upcoming is what follows the accounts on the loaded page; Recent activity is below it. */}
             <Section title="Upcoming">
               <CardRowsSkeleton rows={3} subtitle />
             </Section>
+            <View style={{ marginTop: SCREEN.sectionGap }}>
+              <AccountTilesSkeleton />
+            </View>
           </>
-        )}
-
-        {/* Accounts remain directly below the balance area. After a failed first load nothing is known yet, so
-            the "fresh start" card would tell someone with accounts that they have none. */}
-        {loaded && !(loadError && historyAccounts.length === 0) && (
-          <SolidFade>
-            <Accounts
-              accounts={accounts}
-              currency={currency}
-              onOpenAccounts={openAccounts}
-              onOpenAccount={sheets.openAccount}
-              onAddAccount={sheets.openAddAccount}
-            />
-          </SolidFade>
         )}
 
         {/* Next payments and pending refunds stay visible without tabs. */}
@@ -461,6 +457,19 @@ export default function DashboardScreen() {
             />
           </SolidFade>
         )}
+        {/* Accounts come last, after Upcoming. After a failed first load nothing is known yet, so
+            the "fresh start" card would tell someone with accounts that they have none. */}
+        {loaded && !(loadError && historyAccounts.length === 0) && (
+          <SolidFade>
+            <Accounts
+              accounts={accounts}
+              currency={currency}
+              onOpenAccounts={openAccounts}
+              onOpenAccount={sheets.openAccount}
+              onAddAccount={sheets.openAddAccount}
+            />
+          </SolidFade>
+        )}
       </Animated.ScrollView>
 
       <Header
@@ -484,6 +493,14 @@ export default function DashboardScreen() {
         historyAccounts={historyAccounts}
         categories={categories}
         reload={reload}
+      />
+      <DailyGoalSheet
+        visible={goalSheet != null}
+        goalMinor={dailyGoalMinor}
+        currency={currency}
+        paceMinor={goalSheet?.paceMinor ?? null}
+        onClose={closeGoalSheet}
+        onSaved={() => void reload()}
       />
     </View>
   );

@@ -1,5 +1,5 @@
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
-import { ActivityWeekStrip, stripDaysOf, weekFacts, weekFactsLine } from './ActivityWeekStrip';
+import { ActivityWeekStrip, stripDaysOf } from './ActivityWeekStrip';
 import type { SpendBar } from './spendChart';
 
 jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn() } }));
@@ -22,26 +22,6 @@ const week = [
   bar('2026-12-13', 0, { state: 'future' }),
   bar('2026-12-14', 0, { state: 'future' }),
 ];
-
-describe('weekFacts', () => {
-  it('averages over the days that have happened and finds the busiest day and category', () => {
-    const f = weekFacts(week);
-    expect(f.averageMinor).toBe(1500);
-    expect(f.biggest).toEqual({ date: '2026-12-09', minor: 3000 });
-    expect(f.topCategory).toEqual({ name: 'Food', minor: 6000 });
-  });
-
-  it('has no busiest day or category in a week of nothing', () => {
-    const f = weekFacts([bar('2026-12-08', 0), bar('2026-12-09', 0, { isCurrent: true })]);
-    expect(f.averageMinor).toBe(0);
-    expect(f.biggest).toBeNull();
-    expect(f.topCategory).toBeNull();
-  });
-
-  it('says it in one line', () => {
-    expect(weekFactsLine(weekFacts(week))).toBe('Avg ₹15 a day · Biggest Wed ₹30 · Top Food ₹60');
-  });
-});
 
 describe('stripDaysOf', () => {
   it('marks days after today and outside days as unpickable and today as today', () => {

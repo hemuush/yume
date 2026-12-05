@@ -6,7 +6,6 @@ import {
   getHideWidgetValues,
   getDefaultCurrency,
   setDefaultCurrency,
-  getDailySpendingGoal,
   getNotificationPrefs,
   getLastLocalBackupResult,
   NotificationPrefs,
@@ -30,7 +29,6 @@ import { AboutYume } from './AboutYume';
 import { AddStyleSetting } from './AddStyleSetting';
 import { ColourModeSetting } from './ColourModeSetting';
 import { CurrencySetting } from './CurrencySetting';
-import { DailyGoalSetting } from './DailyGoalSetting';
 import { WidgetPrivacyRow } from './WidgetPrivacyRow';
 import { useStableCallback } from '@/hooks/useStableCallback';
 import { showAlert } from '@/components/AppDialog';
@@ -81,9 +79,6 @@ export function SettingsSection() {
   // How many entries are waiting in Recently deleted — null until counted.
   const [deletedCount, setDeletedCount] = useState<number | null>(null);
 
-  // One overall daily spending cap (Home's "Today" strip); `null` is off. Its accordion keeps its own draft.
-  const [dailyGoal, setDailyGoalState] = useState<number | null>(null);
-
   const [notifPrefs, setNotifPrefs] = useState<NotificationPrefs | null>(null);
   const [lastBackupAt, setLastBackupAt] = useState<string | null>(null);
   // A failed last attempt used to fall through to "Never backed up" — wrong
@@ -95,32 +90,24 @@ export function SettingsSection() {
   // The backup note waits for the first read, so it doesn't flash on every visit.
   const [backupLoaded, setBackupLoaded] = useState(false);
   const [currencyLoaded, setCurrencyLoaded] = useState(false);
-  const [goalLoaded, setGoalLoaded] = useState(false);
   const [readFailed, setReadFailed] = useState(false);
 
   // The reads are independent, so run them together, each with its own fallback: one failing read leaves
   // that row on its last known value instead of blanking the whole screen.
   const load = useCallback(async () => {
-    const [cur, goal, tidy, deleted, prefs, lastBackup, widgets] = await Promise.all([
+    const [cur, tidy, deleted, prefs, lastBackup, widgets] = await Promise.all([
       orUnavailable(() => getDefaultCurrency()),
-      orUnavailable(() => getDailySpendingGoal()),
       orUnavailable(async () => tidyUpCount(await getTidyUpReport())),
       orUnavailable(() => countDeletedEntries()),
       orUnavailable(() => getNotificationPrefs()),
       orUnavailable(() => getLastLocalBackupResult()),
       orUnavailable(() => getHideWidgetValues()),
     ]);
-    setReadFailed(
-      [cur, goal, tidy, deleted, prefs, lastBackup, widgets].some((value) => value === undefined)
-    );
+    setReadFailed([cur, tidy, deleted, prefs, lastBackup, widgets].some((value) => value === undefined));
     if (widgets !== undefined) setHideWidgets(widgets);
     if (cur !== undefined) {
       setCurrency(cur);
       setCurrencyLoaded(true);
-    }
-    if (goal !== undefined) {
-      setDailyGoalState(goal);
-      setGoalLoaded(true);
     }
     if (tidy !== undefined) setTidyCount(tidy);
     if (deleted !== undefined) setDeletedCount(deleted);
@@ -291,15 +278,6 @@ export function SettingsSection() {
             }
             subColor={tidyCount ? theme.colors.expenseText : undefined}
             onPress={() => router.push('/tidy-up')}
-            divider
-          />
-          <SettingsRow
-            compact
-            icon="flower"
-            tone="mint"
-            label="Suu’s Garden"
-            sub="See what your good days grew"
-            onPress={() => router.push('/garden')}
           />
         </ListCard>
       </Section>
@@ -307,23 +285,6 @@ export function SettingsSection() {
       <Section compact title="Money">
         <ListCard style={styles.settingsCard}>
           <CurrencySetting currency={currency} loaded={currencyLoaded} onSelect={onSelectCurrency} />
-          <DailyGoalSetting
-            goal={dailyGoal}
-            currency={currency}
-            loaded={goalLoaded && currencyLoaded}
-            onChanged={setDailyGoalState}
-          />
-          <MovingRow>
-            <SettingsRow
-              compact
-              icon="tag-outline"
-              tone="sky"
-              label="Categories"
-              sub="Add, rename, or archive"
-              onPress={() => router.push('/categories')}
-              divider
-            />
-          </MovingRow>
         </ListCard>
       </Section>
 

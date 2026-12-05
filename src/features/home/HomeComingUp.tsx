@@ -259,7 +259,7 @@ export function HomeComingUp({
       title="Upcoming"
       subtitle={stillToPayMinor > 0 ? `${formatMoney(stillToPayMinor)} still to pay this month` : undefined}
       onSeeAll={() => onSeeAll(filter)}
-      actionLabel={filter === 'budget' ? 'All budgets' : filter === 'goal' ? 'All goals' : 'View plan'}
+      actionLabel={filter === 'budget' ? 'All budgets' : filter === 'goal' ? 'All goals' : 'View bills'}
     >
       <View style={styles.sectionContent}>
         {loadFailed && (
@@ -306,7 +306,7 @@ export function HomeComingUp({
             <Pressable
               onPress={() => onSeeAll('all')}
               accessibilityRole="button"
-              accessibilityLabel="Nothing coming up. Open Plan"
+              accessibilityLabel="Nothing coming up. Open Bills"
               style={withPressed(styles.empty)}
             >
               <View style={styles.emptyIconBadge}>
@@ -314,7 +314,7 @@ export function HomeComingUp({
               </View>
               <View style={styles.copy}>
                 <Text style={styles.emptyTitle}>Nothing coming up</Text>
-                <Text style={styles.emptyHint}>Add bills, budgets and goals in Plan.</Text>
+                <Text style={styles.emptyHint}>Add bills, budgets and goals from the shortcuts above.</Text>
               </View>
               <Feather
                 name="chevron-right"

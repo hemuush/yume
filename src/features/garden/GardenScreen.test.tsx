@@ -10,6 +10,10 @@ jest.mock('expo-router', () => ({
   router: { push: jest.fn() },
   useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]),
 }));
+jest.mock('@/features/home/DailyGoalSheet', () => ({
+  DailyGoalSheet: ({ visible }: { visible: boolean }) =>
+    visible ? require('react').createElement(require('react-native').Text, null, 'goal sheet open') : null,
+}));
 jest.mock('@/components/AppHeader', () => ({ HeaderUserButton: () => null }));
 jest.mock('@/components/AmountField', () => ({
   AmountField: () => null,
@@ -24,6 +28,7 @@ jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: m
 jest.mock('@/db/settings', () => ({
   ...jest.requireActual('@/db/settings'),
   getDailySpendingGoal: async () => mockGoal,
+  getDefaultCurrency: async () => 'INR',
 }));
 jest.mock('@/db/reports', () => ({
   getDailyGoalStreakSeries: async () => [
@@ -65,6 +70,14 @@ it.each([
     tree.root.findAll((n) => n.props.accessibilityLabel === 'Change daily goal' && n.props.onPress).length
   ).toBeGreaterThan(0);
   act(() => tree.unmount());
+});
+it('opens the goal sheet from Edit goal instead of leaving for Settings', async () => {
+  const tree = await render();
+  expect(texts(tree)).not.toContain('goal sheet open');
+  await act(async () => {
+    tree.root.findByProps({ accessibilityLabel: 'Change daily goal' }).props.onPress();
+  });
+  expect(texts(tree)).toContain('goal sheet open');
 });
 it('shows the allowance with sensitive spending excluded', async () => {
   mockHidden = true;

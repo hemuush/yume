@@ -157,7 +157,7 @@ it('lists payments in Upcoming and keeps the full schedule reachable', () => {
   const { UpcomingRow } = require('./UpcomingRow');
   act(() => tree.root.findAllByType(UpcomingRow)[0].props.onPress());
   expect(router.push).toHaveBeenCalledWith('/recurring');
-  press(tree, 'View plan — Upcoming');
+  press(tree, 'View bills — Upcoming');
   expect(all).toHaveBeenCalledWith('all');
 });
 

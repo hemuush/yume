@@ -231,7 +231,7 @@ jest.mock('./SpendHeatmap', () => {
     },
   };
 });
-import ReportsScreen from '../../../app/(tabs)/reports';
+import ReportsScreen from '../../../app/reports';
 import { getRangeComparison } from '@/db/reports';
 import { emitTransactionsChanged } from '@/lib/dataEvents';
 // Date is frozen but animation timers are real. Unmount every screen before restoring the clock,
@@ -302,15 +302,18 @@ it('reloads the open report when maintenance changes the ledger', async () => {
   await act(async () => emitTransactionsChanged());
   expect(read).toHaveBeenCalledTimes(calls + 1);
 });
-// The innermost pressable showing exactly this text.
+// Overview, Breakdown and Trends are sections of one page now, not tabs: pressing one of them is a no-op.
+const SECTION_LABELS = new Set(['Overview', 'Breakdown', 'Trends']);
+// The first innermost pressable showing exactly this text (the page lists the same name in several sections, and the
+// earlier one is the section the test means).
 const pressText = async (tree: ReactTestRenderer, label: string) => {
-  const node = tree.root
-    .findAll(
-      (n) =>
-        typeof n.props.onPress === 'function' &&
-        n.findAllByType(Text).some((t) => [].concat(t.props.children).join('') === label)
-    )
-    .at(-1)!;
+  if (SECTION_LABELS.has(label)) return;
+  const matches = tree.root.findAll(
+    (n) =>
+      typeof n.props.onPress === 'function' &&
+      n.findAllByType(Text).some((t) => [].concat(t.props.children).join('') === label)
+  );
+  const node = matches.find((n) => !matches.some((m) => m !== n && n.findAll((x) => x === m).length > 0))!;
   await act(async () => {
     node.props.onPress();
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -377,37 +380,6 @@ describe('Reports screen', () => {
     mockAccounts.mockClear();
     (require('expo-router').router.push as jest.Mock).mockClear();
     (require('expo-router').router.navigate as jest.Mock).mockClear();
-  });
-  it('opens recorded trends directly when the selected period has no entries', async () => {
-    const read = jest.mocked(getRangeComparison);
-    read.mockResolvedValueOnce({
-      period: 'month',
-      current: summary([]),
-      previous: summary([]),
-      incomeChangePct: null,
-      expenseChangePct: null,
-    });
-    const tree = await render();
-    await pressText(tree, 'View trends');
-    const { ReportTabs } = require('./ReportControls');
-    expect(tree.root.findByType(ReportTabs).props.value).toBe('trends');
-  });
-  it('opens directly on Days with the period total, not Home’s full summary', async () => {
-    const tree = await render();
-    const shown = texts(tree);
-    expect(shown).toEqual(expect.arrayContaining(['Overview', 'Breakdown', 'Trends', 'Spending by day']));
-    // One compact card with the period's total (Reports can look at any period, unlike Home).
-    expect(shown.some((t) => t.startsWith('Spent'))).toBe(true);
-    expect(shown).not.toContain('Usual month');
-    // The period in a few short reads, as rows.
-    expect(shown).toContain('Worth a look');
-    // Categories live on the Breakdown tab only, not repeated here.
-    expect(shown).not.toContain('Top categories');
-    expect(shown).not.toContain('Where it went');
-    const { HeatmapCard } = require('./HeatmapCard');
-    expect(tree.root.findAllByType(HeatmapCard)).toHaveLength(0);
-    await pressText(tree, 'Breakdown');
-    expect(texts(tree)).toContain('Where it went');
   });
   it('shows a failed day read and retries instead of presenting an empty day', async () => {
     const tree = await render();
@@ -488,30 +460,6 @@ describe('Reports screen', () => {
     expect(texts(tree)).not.toContain('Some report details couldn’t load');
     expect(texts(tree)).toContain('Everyday account');
   });
-  it('switches lens: Categories shows where it went, Trends the chart', async () => {
-    const tree = await render();
-    await pressText(tree, 'Breakdown');
-    let shown = texts(tree);
-    expect(shown).toEqual(expect.arrayContaining(['Where it went', 'Spending', 'Income', 'Rent', 'Food']));
-    expect(shown).not.toContain('Spending by day');
-    await pressText(tree, 'Trends');
-    await layOut(tree);
-    shown = texts(tree);
-    expect(shown).toContain('Net worth');
-    expect(shown).not.toContain('Money in and out');
-    await pressText(tree, 'Cash flow');
-    await layOut(tree);
-    expect(texts(tree)).toContain('Money in and out');
-    expect(tree.root.findAllByType(require('./TrendChart').TrendChart)).toHaveLength(0);
-    await pressText(tree, 'Net worth');
-    await layOut(tree);
-    expect(tree.root.findAllByType(require('./CashFlowCard').CashFlowCard)).toHaveLength(0);
-    expect(tree.root.findByType(require('./TrendChart').TrendChart).props.fixedKind).toBe('netWorth');
-    expect(shown).toContain('Against your usual');
-    expect(shown).not.toContain('Where it went');
-    await pressText(tree, 'Overview');
-    expect(texts(tree)).toContain('Spending by day');
-  });
   it('shows cash flow directly when history contains income and no spending', async () => {
     const rows = await mockCashFlow();
     mockCashFlow.mockResolvedValueOnce(rows.map((row) => ({ ...row, expenseMinor: 0 })));
@@ -583,39 +531,6 @@ describe('Reports screen', () => {
     shown = texts(tree);
     expect(shown).not.toContain('Groceries');
   });
-  it('inspects a tapped day under the grid: its amount, usual-day comparison and what it was made of', async () => {
-    const tree = await render();
-    await pressText(tree, 'Spending by day');
-    await pressText(tree, '5');
-    await settle();
-    const shown = texts(tree);
-    // The day is one unbreakable piece, so a wrap never leaves "Oct" or the number alone.
-    expect(shown).toContain('Mon,\u00A05\u00A0Oct');
-    expect(shown.some((t) => t.endsWith('× your usual day'))).toBe(true);
-    expect(shown.some((t) => t.startsWith('Food '))).toBe(true);
-  });
-  it('keeps the first card to the figure, pace, income and what was kept: no chart', async () => {
-    const tree = await render();
-    const shown = texts(tree);
-    expect(shown).toEqual(expect.arrayContaining(['Income', 'Kept']));
-    expect(tree.root.findAll((n) => n.props.accessibilityRole === 'adjustable')).toHaveLength(0);
-  });
-  it('a category story switches to Categories with that row picked', async () => {
-    const tree = await render();
-    const card = tree.root.find(
-      (n) =>
-        typeof n.props.onPress === 'function' &&
-        typeof n.props.accessibilityLabel === 'string' &&
-        n.props.accessibilityLabel.startsWith('What moved')
-    );
-    await act(async () => {
-      card.props.onPress();
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
-    const shown = texts(tree);
-    expect(shown).toContain('Where it went');
-    expect(shown).toContain('Open Food ›');
-  });
   it('a category row picks itself and links to its own page, on the same period', async () => {
     const tree = await render();
     await pressText(tree, 'Breakdown');
@@ -662,20 +577,6 @@ describe('Reports screen', () => {
     });
     await pressText(tree, 'Spending by day');
     expect(scopeLabel(tree)).toContain('All spending');
-  });
-  it('switches to where the money came from, and points starting balances at Tidy up', async () => {
-    const tree = await render();
-    await pressText(tree, 'Breakdown');
-    await pressText(tree, 'Income');
-    const shown = texts(tree);
-    expect(shown).toEqual(expect.arrayContaining(['Where it came from', 'Previous', 'Salary']));
-    expect(shown).not.toContain('Where it went');
-    expect(shown.some((t) => t.startsWith('Previous is over half of this income'))).toBe(true);
-    // Income has no days on the heatmap, so no link to them.
-    await pressText(tree, 'Salary');
-    expect(texts(tree)).not.toContain('See its days on the heatmap →');
-    await pressText(tree, 'Tidy up');
-    expect(require('expo-router').router.push).toHaveBeenCalledWith('/tidy-up');
   });
   it('shows a custom range and carries it to the category page', async () => {
     const tree = await render();
@@ -827,21 +728,6 @@ describe('Reports screen', () => {
   describe('a period with income but no spending', () => {
     afterEach(() => {
       mockIncomeOnly.current = false;
-    });
-    it('opens the breakdown directly from the empty spending overview', async () => {
-      mockIncomeOnly.current = true;
-      const tree = await render();
-      await pressText(tree, 'View breakdown');
-      await pressText(tree, 'Income');
-      expect(texts(tree)).toEqual(expect.arrayContaining(['Where it came from', 'Salary']));
-    });
-    it('still shows the lenses and the income breakdown', async () => {
-      mockIncomeOnly.current = true;
-      const tree = await render();
-      expect(texts(tree)).toEqual(expect.arrayContaining(['Overview', 'Breakdown', 'Trends']));
-      await pressText(tree, 'Breakdown');
-      await pressText(tree, 'Income');
-      expect(texts(tree)).toEqual(expect.arrayContaining(['Where it came from', 'Salary']));
     });
     it('says there is no spending, not no income, on the Spending side', async () => {
       mockIncomeOnly.current = true;

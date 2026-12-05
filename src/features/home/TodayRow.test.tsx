@@ -1,0 +1,69 @@
+/** Home's Today row: today against the daily goal, and the garden pill. Made-up figures. */
+import { act, create, ReactTestRenderer } from 'react-test-renderer';
+import { Text } from 'react-native';
+
+jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
+jest.mock('@/components/SuuIllustration', () => ({ SuuIllustration: () => null }));
+let mockHide = false;
+jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: mockHide }) }));
+
+import { TodayRow } from './TodayRow';
+
+const texts = (t: ReactTestRenderer) =>
+  t.root.findAllByType(Text).map((n) => [n.props.children].flat().join(''));
+function render(props: Partial<React.ComponentProps<typeof TodayRow>> = {}) {
+  const onEditGoal = jest.fn();
+  const onOpenGarden = jest.fn();
+  let tree!: ReactTestRenderer;
+  act(() => {
+    tree = create(
+      <TodayRow
+        goalMinor={200000}
+        spentMinor={4700}
+        streakDays={3}
+        onEditGoal={onEditGoal}
+        onOpenGarden={onOpenGarden}
+        {...props}
+      />
+    );
+  });
+  return { tree, onEditGoal, onOpenGarden };
+}
+const press = (t: ReactTestRenderer, label: RegExp) =>
+  act(() =>
+    t.root
+      .find((n) => typeof n.props.onPress === 'function' && label.test(n.props.accessibilityLabel ?? ''))
+      .props.onPress()
+  );
+beforeEach(() => {
+  mockHide = false;
+});
+
+it('says what is left of the goal, and the goal itself', () => {
+  const shown = texts(render().tree);
+  expect(shown).toEqual(expect.arrayContaining(['₹1,953 left today', 'of ₹2,000 daily goal', '3 days']));
+});
+
+it('turns to what is over once today passes the goal', () => {
+  const shown = texts(render({ spentMinor: 234000 }).tree);
+  expect(shown).toContain('₹340 over today');
+});
+
+it('invites a goal when there is none, and the garden pill shows no count', () => {
+  const shown = texts(render({ goalMinor: null, streakDays: null }).tree);
+  expect(shown).toEqual(expect.arrayContaining(['Set a daily goal', 'Garden']));
+});
+
+it('opens the goal sheet from the left and the garden from the right', () => {
+  const { tree, onEditGoal, onOpenGarden } = render();
+  press(tree, /Edit daily goal/);
+  expect(onEditGoal).toHaveBeenCalledTimes(1);
+  press(tree, /Suu’s Garden/);
+  expect(onOpenGarden).toHaveBeenCalledTimes(1);
+});
+
+it('masks the amounts while amounts are hidden', () => {
+  mockHide = true;
+  const shown = texts(render().tree).join(' ');
+  expect(shown).not.toContain('1,953');
+});

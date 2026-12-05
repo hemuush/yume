@@ -706,13 +706,14 @@ describe('the allocation breakdown', () => {
     }
   };
 
-  it('lays out the three metrics in one row on a standard phone', () =>
+  it('lists the three metrics one a line, beside the dial, on a standard phone', () =>
     withScreen({ width: 392, fontScale: 1 }, () => {
       const r = render({ dueMinor: 10_000 });
       const legends = r.root.findAllByType(HeroLegend);
       expect(legends).toHaveLength(1);
       expect((legends[0].props.items as unknown[]).length).toBe(3);
-      expect(StyleSheet.flatten(legends[0].findAllByType(View)[0].props.style)?.flexDirection).toBe('row');
+      expect(legends[0].props.side).toBe(true);
+      expect(StyleSheet.flatten(legends[0].findAllByType(View)[0].props.style)?.flexDirection).toBe('column');
       const labels = legends[0]
         .findAllByType(Text)
         .filter((node) => ['Spent', 'Saved', 'Bills left'].includes(node.props.children));

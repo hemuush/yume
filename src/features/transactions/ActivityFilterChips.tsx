@@ -16,7 +16,6 @@ import { EmptyState } from '@/components/EmptyState';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { styles } from './transactions.styles';
 import { withPressed, withPressedTint } from '@/lib/pressed';
-import { formatMoney } from '@/lib/money';
 import { useAccent } from '@/theme/AccentContext';
 import { useStacked } from '@/hooks/useStacked';
 
@@ -52,8 +51,6 @@ export function ActivityFilterChips({
   onClearAll,
   onOpenFilters,
   filterCount = 0,
-  quickCategories = [],
-  onPickCategory,
 }: {
   filterType: ActivityType;
   onFilterType: (type: ActivityType) => void;
@@ -69,12 +66,6 @@ export function ActivityFilterChips({
   onClearAll: () => void;
   onOpenFilters?: () => void;
   filterCount?: number;
-  /**
-   * This period’s biggest spending categories, one tap each, with what each came to: the row is also where the money
-   * went. Shown only while no category is picked.
-   */
-  quickCategories?: { id: string; name: string; totalMinor?: number }[];
-  onPickCategory?: (id: string) => void;
 }) {
   const picked =
     categoryIds.length + accountIds.length + (expenseLabel ? 1 : 0) + (filterType === 'all' ? 0 : 1);
@@ -165,26 +156,6 @@ export function ActivityFilterChips({
       <Text style={styles.chipText}>Clear all</Text>
     </Pressable>
   );
-  // The usual categories, one tap each. They join the type pills in the same row (scrolling together) so the filters
-  // take one line, not two; at large text, where that row wraps, they keep their own line below.
-  const showQuick = categoryIds.length === 0 && quickCategories.length > 0 && !!onPickCategory;
-  const quickChips = showQuick
-    ? quickCategories.map((c) => (
-        <Pressable
-          key={c.id}
-          onPress={() => onPickCategory?.(c.id)}
-          hitSlop={CHIP_SLOP}
-          style={withPressedTint(accent, styles.chip)}
-          accessibilityRole="button"
-          accessibilityLabel={`Show only ${c.name}${c.totalMinor != null ? `, ${formatMoney(c.totalMinor)} spent` : ''}`}
-        >
-          <Text style={styles.chipText}>
-            {c.name}
-            {c.totalMinor != null && <Text style={styles.chipAmount}>{` ${formatMoney(c.totalMinor)}`}</Text>}
-          </Text>
-        </Pressable>
-      ))
-    : null;
   const filterButton = onOpenFilters && (
     <HeaderIconButton
       icon="sliders"
@@ -221,22 +192,9 @@ export function ActivityFilterChips({
             <View style={styles.pillGroup} accessibilityRole="radiogroup">
               {pills}
             </View>
-            {quickChips && (
-              <View
-                style={[styles.pillGroup, styles.quickGroup]}
-                accessibilityLabel="Top spending categories"
-              >
-                {quickChips}
-              </View>
-            )}
           </ScrollView>
         )}
       </View>
-      {wrapTabs && quickChips && (
-        <View style={styles.appliedFilters} accessibilityLabel="Top spending categories">
-          {quickChips}
-        </View>
-      )}
       {picked > 0 && (
         <View style={styles.appliedFilters}>
           {pickedChips}
