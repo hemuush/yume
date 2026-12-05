@@ -17,6 +17,28 @@ jest.mock('@/components/AppHeader', () => ({
   HeaderIconButton: () => null,
   HeaderUserButton: () => null,
 }));
+// What the screen asks of its swipes: the week block's pager and the two drags (the period pill's, then the entries').
+const mockPagerArgs: { onStep?: (dir: -1 | 1) => void; canBack?: boolean; canForward?: boolean } = {};
+const mockDragCalls: { onStep: (dir: -1 | 1) => void; canForward: boolean; canBack?: boolean }[] = [];
+jest.mock('@/hooks/useSwipePager', () => {
+  const actual = jest.requireActual('@/hooks/useSwipePager');
+  return {
+    ...actual,
+    useSwipePager: (args: typeof mockPagerArgs) => (
+      Object.assign(mockPagerArgs, args),
+      actual.useSwipePager(args)
+    ),
+  };
+});
+jest.mock('@/hooks/useSwipeDrag', () => {
+  const actual = jest.requireActual('@/hooks/useSwipeDrag');
+  return {
+    useSwipeDrag: (onStep: (dir: -1 | 1) => void, canForward: boolean, canBack?: boolean) => {
+      mockDragCalls.push({ onStep, canForward, canBack });
+      return actual.useSwipeDrag(onStep, canForward, canBack);
+    },
+  };
+});
 jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => true }));
 jest.mock('@/components/CountUpAmount', () => ({ CountUpAmount: () => null }));
 let mockParams: Record<string, string> = {};
@@ -756,5 +778,43 @@ describe('Activity lists one day at a time', () => {
     await act(async () => showAll.props.onPress());
     expect(texts(tree).join(' ')).toContain('Late dinner');
     expect(texts(tree).join(' ')).toContain('Early chai');
+  });
+});
+
+describe('Activity: two swipes, two jobs', () => {
+  const latestDrags = () => mockDragCalls.slice(-2);
+
+  it('the week block swipe steps to last week, and its list follows; the day is not what moved', async () => {
+    mockComparison.fail = false;
+    const tree = await render();
+    expect(texts(tree)).toContain('Nothing logged this week');
+    expect(mockPagerArgs.canBack).toBe(true);
+    await act(async () => mockPagerArgs.onStep?.(-1));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    const shown = texts(tree);
+    expect(shown).not.toContain('Nothing logged this week');
+    expect(shown.some((t) => t.startsWith('Nothing logged in '))).toBe(true);
+    act(() => tree.unmount());
+  });
+
+  it('the entries swipe steps one day and leaves the week as it is', async () => {
+    const { toLocalIsoDate, addDaysToIsoDate } = require('@/lib/date');
+    const { weekdayDayMonth } = require('@/lib/dateLabels');
+    mockComparison.fail = false;
+    const today = toLocalIsoDate(new Date());
+    const tree = await render();
+    expect(texts(tree)).toContain(weekdayDayMonth(today));
+    const [, list] = latestDrags();
+    // The first drag is the period pill's; this one is the entries': it steps days, and only back from today.
+    expect(list.canForward).toBe(false);
+    await act(async () => list.onStep(-1));
+    const shown = texts(tree);
+    expect(shown).toContain(weekdayDayMonth(addDaysToIsoDate(today, -1)));
+    expect(shown).not.toContain(weekdayDayMonth(today));
+    // Still the same week: the hero says "this week", the week did not step.
+    expect(shown).toContain('Nothing logged this week');
+    act(() => tree.unmount());
   });
 });
