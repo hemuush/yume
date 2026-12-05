@@ -43,7 +43,7 @@ describe('buildNeedsYouItems', () => {
         key: 'looks-monthly-sub-wifi',
         tone: 'info',
         title: 'Wifi looks monthly',
-        detail: 'Set it up once in Recurring',
+        detail: 'Set it up once in Scheduled',
         amountMinor: 64900,
         action: 'recurring',
       },

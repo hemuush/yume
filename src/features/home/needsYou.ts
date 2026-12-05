@@ -181,7 +181,7 @@ export function buildNeedsYouItems(input: NeedsYouInput): NeedsYouItem[] {
       key: `looks-monthly-${p.key}`,
       tone: 'info',
       title: `${categorySentence(p.categoryName, p.parentName)} looks monthly`,
-      detail: 'Set it up once in Recurring',
+      detail: 'Set it up once in Scheduled',
       amountMinor: p.amountMinor,
       ...(p.currency ? { currency: p.currency } : {}),
       action: 'recurring',
