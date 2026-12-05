@@ -391,6 +391,7 @@ function AppGate({ needsOnboarding, initialLocked }: { needsOnboarding: boolean;
               <Stack.Screen name="add-chat" />
               <Stack.Screen name="split" />
               <Stack.Screen name="recurring" />
+              <Stack.Screen name="reports" />
               <Stack.Screen name="people" />
               <Stack.Screen name="tidy-up" />
               <Stack.Screen name="whatif" />

@@ -99,7 +99,7 @@ const SCREENS: [string, () => { default: React.ComponentType }][] = [
   ['activity', () => require('../../app/(tabs)/transactions')],
   ['add', () => require('../../app/add-transaction')],
   ['plan', () => require('../../app/recurring')],
-  ['reports', () => require('../../app/(tabs)/reports')],
+  ['reports', () => require('../../app/reports')],
   ['profile', () => require('../../app/profile')],
   ['backup', () => require('../../app/backup')],
   ['budgets', () => require('@/features/budgets/BudgetsWorkspace')],

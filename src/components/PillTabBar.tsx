@@ -27,7 +27,7 @@ const ICONS: Record<string, typeof HomeIcon> = {
 };
 
 /** Screens that sit under a tab without being one: Plan and Reports are reached from You, so You stays lit on them. */
-const PARENT_TAB: Record<string, string> = { plan: 'you', reports: 'you' };
+const PARENT_TAB: Record<string, string> = { plan: 'you' };
 
 const PILL_TIMING = timing(DURATIONS.tabSwitch);
 

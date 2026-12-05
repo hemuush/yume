@@ -45,7 +45,7 @@ const NO_CHART_POINTS: never[] = [];
  */
 export function useReportsData(
   cursor: ReportWindow,
-  { onLoadStart, tab = 'days' }: { onLoadStart?: () => void; tab?: ReportTab } = {}
+  { onLoadStart, tab = 'all' }: { onLoadStart?: () => void; tab?: ReportTab | 'all' } = {}
 ) {
   const { hideAmounts } = usePrivacy();
   const currency = getCachedCurrency();
@@ -77,7 +77,7 @@ export function useReportsData(
   const [trendsScope, setTrendsScope] = useState<{ key: string; categories: Category[] } | null>(null);
   const trendsReady =
     ready && trendsScope?.key === trendsKey && (!hideAmounts || trendsScope.categories === categories);
-  const [sectionVersions, setSectionVersions] = useState<Partial<Record<ReportTab, number>>>({});
+  const [sectionVersions, setSectionVersions] = useState<Partial<Record<ReportTab | 'all', number>>>({});
   const [failedSection, setFailedSection] = useState<{ key: string; message: string } | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const sectionKey = `${version}:${tab}`;
@@ -138,7 +138,7 @@ export function useReportsData(
       return promise;
     };
     const loadSection = async () => {
-      if (tab === 'days') {
+      if (tab === 'days' || tab === 'all') {
         const [dy, bud] = await Promise.all([
           readDaily(),
           cursor.granularity === 'month'
@@ -150,11 +150,13 @@ export function useReportsData(
         if (!active) return;
         setDaily((prev) => keepIfEqual(prev, dy));
         setBudget((prev) => keepIfEqual(prev, bud));
-      } else if (tab === 'cats') {
+      }
+      if (tab === 'cats' || tab === 'all') {
         const tidy = await findStartingBalances().catch(() => null);
         if (!active) return;
         setStartingBalanceNames((prev) => keepIfEqual(prev, tidy?.map((g) => g.categoryName) ?? NO_NAMES));
-      } else {
+      }
+      if (tab === 'trends' || tab === 'all') {
         const anchor = parseLocalIsoDate(range.end);
         const trendMonths =
           cursor.granularity === 'year'

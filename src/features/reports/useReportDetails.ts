@@ -43,7 +43,7 @@ export function useReportDetails({
   hideAmounts: boolean;
   /** The period's own data has landed. */
   ready: boolean;
-  tab: ReportTab;
+  tab: ReportTab | 'all';
   /** Counts the loads that landed. */
   version: number;
   flow: 'expense' | 'income';
@@ -53,8 +53,8 @@ export function useReportDetails({
 }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [retries, setRetries] = useState(0);
-  const overviewReady = ready && tab === 'days';
-  const breakdownReady = ready && tab === 'cats';
+  const overviewReady = ready && (tab === 'days' || tab === 'all');
+  const breakdownReady = ready && (tab === 'cats' || tab === 'all');
   const setError = useCallback((key: string, message: string | null) => {
     setErrors((old) => {
       const next = { ...old };

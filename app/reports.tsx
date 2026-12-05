@@ -1,5 +1,4 @@
 import { pullRefreshColors } from '@/components/pullRefreshColors';
-import { useKeptAcrossModeChange } from '@/theme/useKeptAcrossModeChange';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, ScrollView, ScrollViewInstance, RefreshControl } from 'react-native';
 import { SolidFade } from '@/components/SolidFade';
@@ -9,14 +8,12 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { Text } from '@/components/Text';
 import { isIsoDate, toLocalIsoDate } from '@/lib/date';
 import { CURRENT_PERIOD, isCustomWindow, windowRange, type ReportWindow } from '@/lib/period';
-import { useTabScrollPad } from '@/lib/uiScale';
-import { useTabScrollToTop } from '@/hooks/useTabScrollToTop';
+import { theme } from '@/constants/theme';
 import { useAccent } from '@/theme/AccentContext';
 import { HomeWallpaper } from '@/features/home/HomeWallpaper';
 import { BreakdownTab } from '@/features/reports/BreakdownTab';
 import { OverviewTab } from '@/features/reports/OverviewTab';
 import { periodModel } from '@/features/reports/periodModel';
-import { ReportTabs, type ReportTab } from '@/features/reports/ReportControls';
 import { ReportsHeader } from '@/features/reports/ReportsHeader';
 import { ReportsSkeleton } from '@/features/reports/ReportsSkeleton';
 import { TrendsTab } from '@/features/reports/TrendsTab';
@@ -35,12 +32,11 @@ const Header = memo(ReportsHeader);
 export default function ReportsScreen() {
   const { accent } = useAccent();
   const insets = useSafeAreaInsets();
-  const tabScrollPad = useTabScrollPad();
   const [cursor, setCursor] = useState<ReportWindow>(CURRENT_PERIOD);
   // "Where it went" (spending) or "Where it came from" (income).
   const [flow, setFlow] = useState<'expense' | 'income'>('expense');
-  // Overview, Breakdown or Trends: one lens at a time under the period control.
-  const [tab, setTab] = useKeptAcrossModeChange<ReportTab>('reports-tab', 'days');
+  // One page, every section under the period control; the data hooks load them all together.
+  const tab = 'all' as const;
   // `?month=-1` opens a month (0 = this, -1 = last); `?from=&to=` (YYYY-MM-DD) opens that range. The tab
   // may already be mounted, so react to each new link, then clear the param.
   const {
@@ -86,7 +82,6 @@ export default function ReportsScreen() {
   // Stable header and tabs are normal-flow siblings, so neither can cover content.
   const scrollRef = useRef<ScrollViewInstance>(null);
   const resetScroll = useCallback(() => scrollRef.current?.scrollTo({ y: 0, animated: false }), []);
-  useTabScrollToTop(scrollRef);
 
   const onLoadStart = useCallback(() => setCatExpanded(false), []);
   const data = useReportsData(cursor, { onLoadStart, tab });
@@ -136,7 +131,7 @@ export default function ReportsScreen() {
     catById,
     savingsIds,
     version,
-    enabled: ready && tab === 'days' && sectionReady,
+    enabled: ready && sectionReady,
   });
   const details = useReportDetails({
     cursor,
@@ -193,13 +188,12 @@ export default function ReportsScreen() {
         setSheetOpen(true);
         return;
       }
-      setTab('cats');
       setGroup('category');
       setFlow('expense');
       if (a.type === 'category') pickCategory(a.id);
       else setSelectedCat(null);
     },
-    [pickCategory, setTab]
+    [pickCategory]
   );
   const onScope = useCallback(
     (id: string | null) => {
@@ -234,9 +228,8 @@ export default function ReportsScreen() {
       setSheetOpen(false);
       setCatFilter(c.categoryId);
       clearFiltered();
-      setTab('days');
     },
-    [clearFiltered, setTab]
+    [clearFiltered]
   );
   const changeFlow = useCallback((f: 'expense' | 'income') => {
     setFlow(f);
@@ -279,7 +272,6 @@ export default function ReportsScreen() {
       <View style={styles.container}>
         <HomeWallpaper />
         {header}
-        <ReportTabs value={tab} onChange={setTab} />
         <View style={styles.center}>
           <Text style={styles.errTitle}>Couldn&rsquo;t build your report</Text>
           <Text style={styles.errDetail}>{errorText}</Text>
@@ -298,10 +290,9 @@ export default function ReportsScreen() {
       <View style={styles.container}>
         <HomeWallpaper />
         {header}
-        <ReportTabs value={tab} onChange={setTab} />
         {/* The loading header is in normal flow and already reserves its height. */}
         <View>
-          <ReportsSkeleton tab={tab} />
+          <ReportsSkeleton tab="days" />
         </View>
       </View>
     );
@@ -311,14 +302,16 @@ export default function ReportsScreen() {
     <View style={styles.container}>
       <HomeWallpaper />
       {header}
-      <ReportTabs value={tab} onChange={setTab} />
       <ScrollView
         ref={scrollRef}
         testID="reports-content"
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={refresh} {...pullRefreshColors()} />
         }
-        contentContainerStyle={[styles.scrollContent, { paddingBottom: tabScrollPad + insets.bottom }]}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: theme.layout.screenScrollPad + insets.bottom },
+        ]}
       >
         {status === 'error' && (
           <View style={styles.tidyNudge}>
@@ -341,81 +334,120 @@ export default function ReportsScreen() {
             <PrimaryButton title="Retry details" variant="secondary" onPress={retrySection} />
           </View>
         )}
-        <SolidFade key={tab}>
-          {tab === 'days' ? (
-            <OverviewTab
-              cursor={cursor}
-              range={range}
-              periodName={model.periodName}
-              custom={model.custom}
-              isYear={model.isYear}
-              byMonth={model.byMonth}
-              daysInPeriod={model.daysInPeriod}
-              cursorKey={cursorKey}
-              today={today}
-              accent={accent}
-              current={current}
-              previous={previous}
-              detailsReady={sectionReady}
-              detailsFailed={sectionError != null}
-              daily={daily}
-              facts={model.facts}
-              budget={budget}
-              catById={catById}
-              catFilter={catFilter}
-              filtered={details.filtered}
-              selectedDay={selectedDay}
-              inspectIso={inspectIso}
-              dayTx={dayEntries.txs}
-              dayError={dayEntries.error}
-              sheetOpen={sheetOpen}
-              largest={details.largest}
-              largestKey={details.largestKey}
-              largestError={details.errors.largest}
-              onInspectDay={inspectDay}
-              onOpenSheet={openSheet}
-              onCloseSheet={closeDay}
-              onScope={onScope}
-              onStoryAction={onStoryAction}
-              onShowBiggestDay={showBiggestDay}
-              onOpenMonth={openMonthOf}
-              onRetryDay={retryDay}
-              onViewTab={setTab}
-            />
-          ) : tab === 'cats' ? (
-            <BreakdownTab
-              cursor={cursor}
-              range={range}
-              periodName={model.periodName}
-              custom={model.custom}
-              today={today}
-              flow={flow}
-              group={group}
-              current={current}
-              previous={previous}
-              catById={catById}
-              startingBalanceNames={startingBalanceNames}
-              selectedCat={selectedCat}
-              selectedAccount={selectedAccount}
-              expanded={catExpanded}
-              split={details.split}
-              splitError={details.errors.split}
-              accounts={details.accounts}
-              accountsKey={details.accountsKey}
-              accountsError={details.errors.accounts}
-              labelsOpen={labelsOpen}
-              onFlow={changeFlow}
-              onGroup={changeGroup}
-              onOpenLabels={openLabels}
-              onCloseLabels={closeLabels}
-              onToggleExpanded={toggleExpanded}
-              onSelectCategory={selectCategory}
-              onSelectAccount={selectAccount}
-              onRetrySplit={retryDetails}
-              onOpenCategory={openBreakdownCategory}
-              onShowDays={showCategoryDays}
-            />
-          ) : trendsReady ? (
+        <SolidFade>
+          {/* The page reads top to bottom: how the period went, what is worth a look, where the money went, which
+              days and which spends, then the longer trends. */}
+          <OverviewTab
+            part="summary"
+            cursor={cursor}
+            range={range}
+            periodName={model.periodName}
+            custom={model.custom}
+            isYear={model.isYear}
+            byMonth={model.byMonth}
+            daysInPeriod={model.daysInPeriod}
+            cursorKey={cursorKey}
+            today={today}
+            accent={accent}
+            current={current}
+            previous={previous}
+            detailsReady={sectionReady}
+            detailsFailed={sectionError != null}
+            daily={daily}
+            facts={model.facts}
+            budget={budget}
+            catById={catById}
+            catFilter={catFilter}
+            filtered={details.filtered}
+            selectedDay={selectedDay}
+            inspectIso={inspectIso}
+            dayTx={dayEntries.txs}
+            dayError={dayEntries.error}
+            sheetOpen={sheetOpen}
+            largest={details.largest}
+            largestKey={details.largestKey}
+            largestError={details.errors.largest}
+            onInspectDay={inspectDay}
+            onOpenSheet={openSheet}
+            onCloseSheet={closeDay}
+            onScope={onScope}
+            onStoryAction={onStoryAction}
+            onShowBiggestDay={showBiggestDay}
+            onOpenMonth={openMonthOf}
+            onRetryDay={retryDay}
+          />
+          <BreakdownTab
+            cursor={cursor}
+            range={range}
+            periodName={model.periodName}
+            custom={model.custom}
+            today={today}
+            flow={flow}
+            group={group}
+            current={current}
+            previous={previous}
+            catById={catById}
+            startingBalanceNames={startingBalanceNames}
+            selectedCat={selectedCat}
+            selectedAccount={selectedAccount}
+            expanded={catExpanded}
+            split={details.split}
+            splitError={details.errors.split}
+            accounts={details.accounts}
+            accountsKey={details.accountsKey}
+            accountsError={details.errors.accounts}
+            labelsOpen={labelsOpen}
+            onFlow={changeFlow}
+            onGroup={changeGroup}
+            onOpenLabels={openLabels}
+            onCloseLabels={closeLabels}
+            onToggleExpanded={toggleExpanded}
+            onSelectCategory={selectCategory}
+            onSelectAccount={selectAccount}
+            onRetrySplit={retryDetails}
+            onOpenCategory={openBreakdownCategory}
+            onShowDays={showCategoryDays}
+          />
+          <OverviewTab
+            part="days"
+            cursor={cursor}
+            range={range}
+            periodName={model.periodName}
+            custom={model.custom}
+            isYear={model.isYear}
+            byMonth={model.byMonth}
+            daysInPeriod={model.daysInPeriod}
+            cursorKey={cursorKey}
+            today={today}
+            accent={accent}
+            current={current}
+            previous={previous}
+            detailsReady={sectionReady}
+            detailsFailed={sectionError != null}
+            daily={daily}
+            facts={model.facts}
+            budget={budget}
+            catById={catById}
+            catFilter={catFilter}
+            filtered={details.filtered}
+            selectedDay={selectedDay}
+            inspectIso={inspectIso}
+            dayTx={dayEntries.txs}
+            dayError={dayEntries.error}
+            sheetOpen={sheetOpen}
+            largest={details.largest}
+            largestKey={details.largestKey}
+            largestError={details.errors.largest}
+            onInspectDay={inspectDay}
+            onOpenSheet={openSheet}
+            onCloseSheet={closeDay}
+            onScope={onScope}
+            onStoryAction={onStoryAction}
+            onShowBiggestDay={showBiggestDay}
+            onOpenMonth={openMonthOf}
+            onRetryDay={retryDay}
+          />
+          {trendsReady ? (
             <TrendsTab
               cursor={cursor}
               range={range}
@@ -434,7 +466,7 @@ export default function ReportsScreen() {
               onOpenCategory={openCategory}
             />
           ) : sectionError ? null : (
-            <ReportsSkeleton tab={tab} inline />
+            <ReportsSkeleton tab="trends" inline />
           )}
         </SolidFade>
       </ScrollView>
