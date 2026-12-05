@@ -15,7 +15,6 @@ export type PlanRoute =
   | '/budgets'
   | '/savings-goals'
   | '/recurring'
-  | '/whatif'
   | '/loans'
   | '/people'
   | '/garden'
@@ -407,9 +406,6 @@ export function buildHabitState(
     streakDays: series.length ? series[series.length - 1].streakDays : 0,
   };
 }
-
-/** The What-if preview's cut sizes. */
-export const WHAT_IF_CUTS = [5, 10, 20] as const;
 
 export interface PlanPerson {
   id: string;

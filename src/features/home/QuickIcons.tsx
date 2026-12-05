@@ -21,7 +21,7 @@ type Shortcut = {
     | '/investments'
     | '/people'
     | '/reports'
-    | '/whatif';
+    | '/categories';
 };
 
 /** The screens people reach from Home, one tap each, in two rows under the three entry buttons. */
@@ -33,7 +33,7 @@ export const SHORTCUTS: Shortcut[] = [
   { key: 'invest', label: 'Invest', icon: 'trending-up', route: '/investments' },
   { key: 'friends', label: 'Friends', icon: 'users', route: '/people' },
   { key: 'reports', label: 'Reports', icon: 'bar-chart-2', route: '/reports' },
-  { key: 'whatif', label: 'What if', icon: 'zap', route: '/whatif' },
+  { key: 'categories', label: 'Categories', icon: 'tag', route: '/categories' },
 ];
 const PER_ROW = 4;
 

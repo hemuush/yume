@@ -394,7 +394,6 @@ function AppGate({ needsOnboarding, initialLocked }: { needsOnboarding: boolean;
               <Stack.Screen name="reports" />
               <Stack.Screen name="people" />
               <Stack.Screen name="tidy-up" />
-              <Stack.Screen name="whatif" />
               <Stack.Screen name="garden" />
               <Stack.Screen name="budgets" />
               <Stack.Screen name="savings-goals" />

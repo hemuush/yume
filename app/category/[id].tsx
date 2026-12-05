@@ -307,26 +307,13 @@ export default function CategoryScreen() {
                 </Section>
               )}
 
-              {spend && (
+              {spend && loanRepayments && (
                 <View style={styles.heroAction}>
-                  {loanRepayments ? (
-                    <PrimaryButton
-                      title="View loans"
-                      variant="secondary"
-                      onPress={() => router.push('/loans')}
-                    />
-                  ) : (
-                    <Pressable
-                      style={withPressed(styles.noLimit)}
-                      onPress={() => router.push(`/whatif?category=${category.id}`)}
-                      accessibilityRole="button"
-                      accessibilityLabel="What if I cut this?"
-                    >
-                      <Feather name="scissors" size={16} color={theme.colors.textSecondary} />
-                      <Text style={styles.noLimitText}>What if I cut this?</Text>
-                      <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
-                    </Pressable>
-                  )}
+                  <PrimaryButton
+                    title="View loans"
+                    variant="secondary"
+                    onPress={() => router.push('/loans')}
+                  />
                 </View>
               )}
 
