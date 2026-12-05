@@ -450,22 +450,7 @@
   border-color: var(--p-ink);
 }
 
-/* plan */
-.ptabs {
-  display: flex;
-  gap: 14px;
-  margin: 8px 2px 4px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--p-muted);
-  overflow: hidden;
-  white-space: nowrap;
-}
-.ptabs span.on {
-  color: var(--p-ink);
-  border-bottom: 2px solid var(--coral);
-  padding-bottom: 2px;
-}
+/* accounts and the money tiles */
 .tiles {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -560,7 +545,7 @@
   margin-top: 8px;
 }
 
-/* the floating pill tab bar and the round Add button */
+/* the floating pill tab bar */
 .dock {
   position: absolute;
   left: 8px;
@@ -618,19 +603,6 @@
 .pill .tabx.on {
   background: var(--p-selected);
   color: var(--p-ink);
-}
-.addbtn {
-  position: relative;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: var(--coral);
-  color: #0c1230;
-  display: grid;
-  place-items: center;
-  font-size: 24px;
-  border: 0;
-  box-shadow: var(--p-shadow);
 }
 
 /* controls under the phone */
@@ -762,4 +734,232 @@
 }
 .phone .screen {
   transition: opacity 0.35s ease;
+}
+
+/* Home: the Today row, the entry buttons and the shortcut grid */
+.today2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0 8px;
+  border-top: 1px solid var(--p-soft-edge);
+  margin-top: 6px;
+}
+.tring {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid var(--p-sky-b);
+  display: grid;
+  place-items: center;
+  color: var(--p-link);
+}
+.tring .ico {
+  width: 14px;
+  height: 14px;
+}
+.today2 .t2 {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.today2 .t2 b {
+  font-size: 13px;
+  color: var(--p-ink);
+}
+.today2 .t2 small {
+  font-size: 11px;
+  color: var(--p-muted);
+}
+.gpill {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(143, 232, 200, 0.45);
+  color: var(--p-in);
+  font-size: 11px;
+  font-weight: 700;
+}
+.q3 {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0 0;
+}
+.q3 span {
+  flex: 1;
+  text-align: center;
+  padding: 9px 0;
+  border-radius: 999px;
+  background: var(--p-control);
+  color: var(--p-link);
+  font-weight: 700;
+  font-size: 12px;
+}
+.q3 .e {
+  background: var(--coral);
+  color: #0c1230;
+}
+.q3 .i {
+  background: rgba(143, 232, 200, 0.45);
+  color: var(--p-in);
+}
+.q3.stat span {
+  background: var(--p-surface);
+  border: 1px solid var(--p-edge);
+  color: var(--p-ink);
+  border-radius: 16px;
+  font-size: 15px;
+}
+.q3.stat small {
+  display: block;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--p-muted);
+}
+.qgrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px 2px;
+  background: var(--p-surface);
+  border-radius: 18px;
+  padding: 8px 4px;
+  margin-top: 8px;
+}
+.qgrid div {
+  text-align: center;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--p-ink);
+}
+.qgrid i {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 11px;
+  background: var(--p-control);
+  color: var(--p-link);
+  margin: 0 auto 3px;
+}
+.qgrid .ico {
+  width: 16px;
+  height: 16px;
+}
+
+/* Activity: the week strip and the day bar with its step buttons */
+.wk {
+  display: flex;
+  gap: 2px;
+  margin: 8px 0;
+}
+.wk span {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 0;
+  border-radius: 14px;
+  font-size: 10px;
+  color: var(--p-muted);
+}
+.wk b {
+  font-size: 12px;
+  color: var(--p-ink);
+}
+.wk .on {
+  background: var(--p-control);
+}
+.wk .on b {
+  background: var(--p-ink);
+  color: var(--p-bg);
+  border-radius: 50%;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+}
+.dayh2 {
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+}
+.dayh2 b {
+  flex: 1;
+  font-size: 14px;
+  color: var(--p-ink);
+}
+.stp {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--p-control);
+  color: var(--p-link);
+  font-size: 16px;
+  line-height: 1;
+}
+.stp.off {
+  opacity: 0.4;
+}
+
+/* Scheduled and You */
+.seg2 {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.seg2 span {
+  flex: 1;
+  text-align: center;
+  padding: 8px 0;
+  border-radius: 999px;
+  border: 1px solid var(--p-edge);
+  background: var(--p-surface);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--p-text);
+}
+.seg2 span.on {
+  background: var(--p-ink);
+  color: var(--p-bg);
+  border-color: var(--p-ink);
+}
+.pay {
+  margin-left: 8px;
+  color: var(--p-link);
+  font-weight: 700;
+  font-size: 12px;
+}
+.idrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--p-surface);
+  border-radius: 20px;
+  padding: 10px;
+  margin-top: 6px;
+}
+.av2 {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--p-sky-b);
+  color: var(--p-sky-text);
+  font-weight: 700;
+  font-size: 17px;
+}
+.idrow .t {
+  display: flex;
+  flex-direction: column;
+}
+.idrow .t b {
+  font-size: 15px;
+}
+.idrow .t small {
+  font-size: 11px;
+  color: var(--p-muted);
 }
