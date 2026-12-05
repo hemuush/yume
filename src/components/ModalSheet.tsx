@@ -574,9 +574,9 @@ const styles = themedStyles(() =>
     header: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 12,
-      marginBottom: 12,
-      minHeight: 48,
+      gap: 10,
+      marginBottom: 8,
+      minHeight: 44,
     },
     headerText: { flex: 1, minWidth: 0 },
     ledgerHeader: { gap: 8, marginBottom: 8, minHeight: 44 },
@@ -586,7 +586,7 @@ const styles = themedStyles(() =>
     ledgerPad: { paddingTop: 12 },
     ledgerFooter: { backgroundColor: theme.colors.home.background, borderColor: theme.colors.home.edge },
     ledgerClose: { backgroundColor: theme.colors.home.control, borderColor: theme.colors.home.edge },
-    title: { fontFamily: theme.font.bodyBold, fontSize: 19, color: theme.colors.textPrimary },
+    title: { fontFamily: theme.font.bodyBold, fontSize: 18, color: theme.colors.textPrimary },
     subtitle: {
       fontFamily: theme.font.body,
       fontSize: 12,
@@ -596,7 +596,7 @@ const styles = themedStyles(() =>
     },
 
     // --- pinned-footer layouts ---
-    framedPad: { paddingHorizontal: 20, paddingTop: 20 },
+    framedPad: { paddingHorizontal: 20, paddingTop: 16 },
     // The small bar at the top of a sheet that says it can be dragged down.
     grabber: {
       position: 'absolute',
@@ -612,8 +612,8 @@ const styles = themedStyles(() =>
     framedSheet: {
       backgroundColor: theme.colors.surface,
       overflow: 'hidden',
-      borderTopLeftRadius: 24,
-      borderTopRightRadius: 24,
+      borderTopLeftRadius: 28,
+      borderTopRightRadius: 28,
       flexShrink: 1,
       ...SHEET_SHADOW,
     },
@@ -641,10 +641,10 @@ const styles = themedStyles(() =>
     sheet: {
       backgroundColor: theme.colors.surface,
       overflow: 'hidden',
-      borderTopLeftRadius: 24,
-      borderTopRightRadius: 24,
+      borderTopLeftRadius: 28,
+      borderTopRightRadius: 28,
       paddingHorizontal: 20,
-      paddingTop: 20,
+      paddingTop: 16,
       ...SHEET_SHADOW,
     },
     dialog: {
@@ -668,12 +668,11 @@ const styles = themedStyles(() =>
     // The strip is clipped to the dialog's corners; the space under it keeps the title off it.
     dialogStriped: { overflow: 'hidden', paddingTop: 22 },
     closeBtn: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-      backgroundColor: theme.colors.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: theme.colors.home.control,
+      borderWidth: 0,
       alignItems: 'center',
       justifyContent: 'center',
     },

@@ -20,6 +20,7 @@ import { DURATIONS } from '@/lib/motionTimings';
 import { MOTION } from '@/lib/animation';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 
+import { useSheetSurface } from './SheetSurface';
 import { useAccent } from '@/theme/AccentContext';
 import { interactionColors } from '@/theme/interactionColors';
 import { themedStyles } from '@/theme/themedStyles';
@@ -68,6 +69,8 @@ export function PrimaryButton({
 }: Props) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale();
   const uiScale = useUiScale();
+  // In a sheet the main action is Home's coral, the same as Expense on Home.
+  const inSheet = useSheetSurface();
   const { accent } = useAccent();
   const colors = interactionColors(accent);
   const reduceMotion = useReduceMotion();
@@ -83,7 +86,9 @@ export function PrimaryButton({
     ? theme.colors.textPrimary
     : variant === 'danger'
       ? theme.colors.surface
-      : theme.colors.onInk;
+      : variant === 'primary' && inSheet
+        ? theme.colors.onCoral
+        : theme.colors.onInk;
   return (
     <AnimatedPressable
       disabled={unavailable}
@@ -102,7 +107,7 @@ export function PrimaryButton({
         // Padding follows the font size at half rate; the default (1) leaves the designed 12 / 7.
         { paddingVertical: Math.round((compact ? 7 : 12) * uiScale) },
         variantStyle,
-        variant === 'primary' && { backgroundColor: colors.ink },
+        variant === 'primary' && { backgroundColor: inSheet ? theme.colors.coral : colors.ink },
         (icon || loading) && !done && styles.withIcon,
         animatedStyle,
         // After the press feedback: that writes opacity too (0.92 to 1), and written later it would win and
