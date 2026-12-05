@@ -80,3 +80,47 @@ describe('ActivityCalendar', () => {
     act(() => r.unmount());
   });
 });
+
+describe('round days on Android', () => {
+  const { StyleSheet } = require('react-native');
+  // A rounded view that only gets its first background after it was drawn shows square on Android, so every day's
+  // circle owns a background from its first render (a day to come has a barely-there tint, not none).
+  const circles = (r: ReactTestRenderer) =>
+    r.root.findAll(
+      (n) =>
+        typeof n.type === 'string' && n.props.style && StyleSheet.flatten(n.props.style)?.borderRadius === 14
+    );
+
+  it('gives every day circle a background, days to come included', () => {
+    const r = render();
+    const list = circles(r);
+    expect(list.length).toBe(31);
+    for (const c of list) {
+      const flat = StyleSheet.flatten(c.props.style);
+      expect(flat.backgroundColor).toBeTruthy();
+    }
+    act(() => r.unmount());
+  });
+
+  it('keeps a background on every circle after the month changes', () => {
+    const r = render();
+    const before = circles(r).length;
+    act(() =>
+      r.update(
+        <ActivityCalendar
+          monthStart="2026-11-01"
+          monthEnd="2026-11-30"
+          daily={new Map()}
+          today="2026-12-14"
+          selected={null}
+          hideAmounts={false}
+          onSelect={jest.fn()}
+        />
+      )
+    );
+    expect(circles(r).length).toBe(30);
+    expect(before).toBe(31);
+    for (const c of circles(r)) expect(StyleSheet.flatten(c.props.style).backgroundColor).toBeTruthy();
+    act(() => r.unmount());
+  });
+});

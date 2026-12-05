@@ -588,3 +588,5 @@ Reports no longer has a category filter on the days and biggest spends: `getLarg
 Audit fixes: Reports loads Trends in their own effect (read again with each load, never twice per open, and a failed Trends read no longer hides the rest of the page); `useReportsData` and `useReportDetails` no longer take a `tab` and `ReportTabs` is gone (Reports is one page); the day swipe ignores a second swipe while the first is sliding out; `getMonthlyExpenseTrend`, `getAccountMonthlyGrowth` and `getSavingsContribution` were deleted.
 
 Activity's two swipes are separate: the week block (hero strip or month calendar) steps the week or month and keeps hold of its drag; the day swipe listens on the list area but only the entries slide and fade (the day bar, chips and week block stay still). The day swipe is off in search and in the whole-period view.
+
+Activity's calendar and week strip give every rounded day a background from its first draw (a day to come has a 1 % tint) and the calendar keys its day cells by date: on Android a view that got its first background after it was drawn showed a square, so a month change showed squares for reused cells and circles for new ones.
