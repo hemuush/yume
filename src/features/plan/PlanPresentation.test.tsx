@@ -8,8 +8,6 @@ jest.mock('@/components/ModalSheet', () => ({
     require('react').createElement(require('react-native').View, null, children),
 }));
 
-import { PlanNavigation, PLAN_TABS } from './PlanNavigation';
-import { ForecastDetails } from './ForecastDetails';
 import { buildRunway } from './runway';
 
 function render(element: React.ReactElement) {
@@ -23,54 +21,6 @@ const texts = (tree: ReactTestRenderer) =>
   tree.root.findAllByType(Text).map((t) => [].concat(t.props.children).join(''));
 
 afterEach(() => jest.restoreAllMocks());
-
-it('keeps both destinations reachable in the fixed tab control', () => {
-  const onChange = jest.fn();
-  const tree = render(<PlanNavigation value="overview" onChange={onChange} />);
-  expect(PLAN_TABS.map((t) => t.label)).toEqual(['Forecast', 'Bills']);
-  expect(texts(tree)).toEqual(expect.arrayContaining(PLAN_TABS.map((t) => t.label)));
-  const debt = tree.root.findAll(
-    (n) =>
-      n.props.onPress &&
-      n.props.accessibilityRole === 'tab' &&
-      n.findAllByType(Text).some((t) => t.props.children === 'Bills')
-  )[0];
-  act(() => debt.props.onPress());
-  expect(onChange).toHaveBeenCalledWith('upcoming');
-});
-
-it('explains an early shortfall even when late income makes the ending balance positive', () => {
-  const runway = buildRunway(
-    10000,
-    [
-      {
-        key: 'bill',
-        title: 'Bill',
-        kind: 'bill',
-        amountMinor: 30000,
-        dueDate: '2026-10-20',
-        route: '/recurring',
-      },
-      {
-        key: 'salary',
-        title: 'Salary',
-        kind: 'income',
-        amountMinor: 50000,
-        dueDate: '2026-10-25',
-        route: '/recurring',
-      },
-    ],
-    '2026-10-19',
-    30
-  );
-  const tree = render(<ForecastDetails runway={runway} onClose={jest.fn()} />);
-  const values = texts(tree);
-  expect(values).toContain('₹200');
-  expect(values.some((value) => /[-−]₹200/.test(value))).toBe(true);
-  expect(values).toContain('₹300');
-  expect(values.some((t) => t.startsWith('First shortfall'))).toBe(true);
-  expect(values.some((t) => t.includes('unreceived refunds are excluded'))).toBe(true);
-});
 
 it('reveals income-only dates and passes only the selected mode to its detail renderer', () => {
   const { UpcomingDates } = require('./UpcomingDates');

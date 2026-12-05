@@ -16,7 +16,7 @@ export function DaysDial({
   total,
   done,
   daysLeft,
-  size = 96,
+  size = 72,
 }: {
   total: number;
   done: number;
@@ -61,7 +61,7 @@ export function DaysDial({
 const styles = themedStyles(() =>
   StyleSheet.create({
     centre: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
-    days: { fontFamily: theme.font.bodyBold, fontSize: 17, lineHeight: 20, color: theme.colors.textPrimary },
-    caption: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 13, color: theme.colors.textSecondary },
+    days: { fontFamily: theme.font.bodyBold, fontSize: 14, lineHeight: 17, color: theme.colors.textPrimary },
+    caption: { fontFamily: theme.font.body, fontSize: 10, lineHeight: 12, color: theme.colors.textSecondary },
   })
 );

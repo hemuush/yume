@@ -30,7 +30,7 @@ import { themedStyles } from '@/theme/themedStyles';
 const ROW = HEADER.actionSize;
 const BAR_PAD = 6;
 /** Match the compact Plan and Activity headers and the pushed form headers. */
-const TITLE_SIZE = { root: 26, pushed: 24 } as const;
+const TITLE_SIZE = { root: 22, pushed: 20 } as const;
 /** Where the title ends up when the header collapses, whatever size it started at. */
 const COLLAPSED_TITLE_SIZE = 18;
 

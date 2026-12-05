@@ -200,6 +200,9 @@ export default function TransactionsScreen() {
   // chevrons; `atCurrent` mirrors the forward button's guard, so swiping past the current week/month bounces back.
   const atCurrent = viewScope === 'month' ? isCurrentMonth : isCurrentWeek;
   const periodSwipe = useSwipeDrag((dir) => (dir < 0 ? stepBack() : stepForward()), !atCurrent);
+  // The list steps the period too: a right swipe anywhere on it goes back, a left one that starts off an entry row goes
+  // forward (on a row a left swipe is the delete drag, which claims it first).
+  const listSwipe = useSwipeDrag((dir) => (dir < 0 ? stepBack() : stepForward()), !atCurrent);
 
   const monthRange = useMemo(() => {
     const y = anchor.getFullYear();
@@ -661,249 +664,257 @@ export default function TransactionsScreen() {
           </View>
         ) : (
           // The first load clears a light cover while keeping the list in place.
-          <SolidFade style={styles.listFill}>
-            <ReanimatedAnimated.FlatList
-              // A search result opens on the first tap, even with the keyboard up.
-              keyboardShouldPersistTaps="handled"
-              // Scrolling the results puts the keyboard away, so the lower entries are not hidden behind it.
-              keyboardDismissMode={searching ? 'on-drag' : 'none'}
-              ref={scrollRef}
-              onScroll={scrollHandler}
-              scrollEventThrottle={16}
-              scrollEnabled={!dragging}
-              // Search results are a lookup, not a period: nothing to reload there.
-              refreshControl={
-                searching ? undefined : (
-                  <RefreshControl
-                    refreshing={refreshing}
-                    onRefresh={refresh}
-                    {...pullRefreshColors()}
-                    // Android draws the spinner at the list's top edge, which is under the header.
-                    progressViewOffset={headerHeight}
-                  />
-                )
-              }
-              data={displayedGroups}
-              keyExtractor={(group) => group.date}
-              // Each row is a whole day, so mount only a few at first and keep the window small. A short batch every
-              // 50 ms keeps each frame light while scrolling.
-              initialNumToRender={4}
-              maxToRenderPerBatch={2}
-              updateCellsBatchingPeriod={50}
-              windowSize={5}
-              contentContainerStyle={{
-                // Under the header; search results have no headline above them, so keep the first day off the bar.
-                paddingTop: headerHeight + (searching ? 14 : 0),
-                paddingBottom: tabScrollPad + insets.bottom,
-              }}
-              onScrollToIndexFailed={onScrollToIndexFailed}
-              ListHeaderComponent={
-                searching ? (
-                  <>
-                    <SearchStatus
-                      query={search.trimmed}
-                      minChars={SEARCH_MIN_CHARS}
-                      loading={search.loading}
-                      failed={search.failed}
-                      onRetry={() => search.run(search.trimmed)}
-                      resultCount={search.results.length}
-                      capped={search.capped}
-                      limit={SEARCH_RESULT_LIMIT}
-                      suggestions={searchSuggestions}
-                      recent={search.recent}
-                      onPick={search.setQuery}
-                      onClearRecent={search.clearRecent}
+          <ReanimatedAnimated.View
+            style={[styles.listFill, listSwipe.dragStyle]}
+            {...(searching ? {} : listSwipe.panHandlers)}
+          >
+            <SolidFade style={styles.listFill}>
+              <ReanimatedAnimated.FlatList
+                // A search result opens on the first tap, even with the keyboard up.
+                keyboardShouldPersistTaps="handled"
+                // Scrolling the results puts the keyboard away, so the lower entries are not hidden behind it.
+                keyboardDismissMode={searching ? 'on-drag' : 'none'}
+                ref={scrollRef}
+                onScroll={scrollHandler}
+                scrollEventThrottle={16}
+                scrollEnabled={!dragging}
+                // Search results are a lookup, not a period: nothing to reload there.
+                refreshControl={
+                  searching ? undefined : (
+                    <RefreshControl
+                      refreshing={refreshing}
+                      onRefresh={refresh}
+                      {...pullRefreshColors()}
+                      // Android draws the spinner at the list's top edge, which is under the header.
+                      progressViewOffset={headerHeight}
                     />
-                  </>
-                ) : (
-                  <>
-                    {banners}
-                    {!!loadedPeriod.fromDate && (
-                      <View>
-                        <ActivityHero
-                          periodKey={`${loadedPeriod.scope}-${loadedPeriod.fromDate}`}
-                          direction={direction}
-                          spentMinor={spentMinor}
-                          expenseChangeMinor={
-                            comparisonPending || comparisonFailed ? null : expenseChangeMinor
-                          }
-                          compareLabel={compareLabel}
-                          viewScope={loadedPeriod.scope}
-                          current={periodIsCurrent}
-                          narrowedTo={narrowedTo}
-                          onInsights={() => {
-                            haptics.tap();
-                            setInsightsVisible(true);
-                          }}
-                        >
-                          <ActivityPicture
-                            scope={loadedPeriod.scope}
-                            periodKey={`${loadedPeriod.scope}-${loadedPeriod.fromDate}`}
-                            fromDate={loadedPeriod.fromDate}
-                            toDate={loadedPeriod.toDate}
-                            today={today}
-                            daily={dailyTotals}
-                            bars={bars}
-                            selected={selectedDay}
-                            hideAmounts={hideAmounts}
-                            onSelect={(date) => {
-                              setShowWholePeriod(false);
-                              setPickedDay(date);
-                            }}
-                            onStep={(dir) => (dir < 0 ? stepBack() : stepForward())}
-                            canForward={!atCurrent}
-                            onScope={onChangeViewScope}
-                          />
-                        </ActivityHero>
-                      </View>
-                    )}
-
-                    <ActivityFilterChips
-                      onOpenFilters={() => setFilterVisible(true)}
-                      filterCount={filterCount}
-                      filterType={filterType}
-                      onFilterType={(value) => {
-                        if (value === filterType) return;
-                        haptics.tap();
-                        setFilterType(value);
-                        if (value === 'income' || value === 'transfer') setFilterLabel(undefined);
-                        if (value === 'transfer') setFilterCategoryIds([]);
-                        else if (value !== 'all') {
-                          setFilterCategoryIds((ids) =>
-                            ids.filter((id) => categoriesById.get(id)?.kind === value)
-                          );
-                        }
-                      }}
-                      categoryIds={filterCategoryIds}
-                      accountIds={filterAccountIds}
-                      expenseLabel={filterLabel}
-                      onRemoveLabel={() => setFilterLabel(undefined)}
-                      categoryName={categoryPathName}
-                      accountName={accountName}
-                      onRemoveCategory={(id) => setFilterCategoryIds((ids) => ids.filter((x) => x !== id))}
-                      onRemoveAccount={(id) => setFilterAccountIds((ids) => ids.filter((x) => x !== id))}
-                      onClearAll={clearFilters}
-                      quickCategories={
-                        searching ||
-                        filterType === 'income' ||
-                        filterType === 'transfer' ||
-                        filterType === 'invest'
-                          ? undefined
-                          : quickCategories
-                      }
-                      onPickCategory={(id) => {
-                        haptics.tap();
-                        setFilterCategoryIds([id]);
-                      }}
-                    />
-
-                    {selectedDay && (
-                      <ActivityDayBar
-                        label={weekdayDayMonth(selectedDay)}
-                        empty={displayedGroups.length === 0 && transactions.length > 0}
-                        periodTitle={heading.title}
-                        onShowAll={() => setShowWholePeriod(true)}
+                  )
+                }
+                data={displayedGroups}
+                keyExtractor={(group) => group.date}
+                // Each row is a whole day, so mount only a few at first and keep the window small. A short batch every
+                // 50 ms keeps each frame light while scrolling.
+                initialNumToRender={4}
+                maxToRenderPerBatch={2}
+                updateCellsBatchingPeriod={50}
+                windowSize={5}
+                contentContainerStyle={{
+                  // Under the header; search results have no headline above them, so keep the first day off the bar.
+                  paddingTop: headerHeight + (searching ? 14 : 0),
+                  paddingBottom: tabScrollPad + insets.bottom,
+                }}
+                onScrollToIndexFailed={onScrollToIndexFailed}
+                ListHeaderComponent={
+                  searching ? (
+                    <>
+                      <SearchStatus
+                        query={search.trimmed}
+                        minChars={SEARCH_MIN_CHARS}
+                        loading={search.loading}
+                        failed={search.failed}
+                        onRetry={() => search.run(search.trimmed)}
+                        resultCount={search.results.length}
+                        capped={search.capped}
+                        limit={SEARCH_RESULT_LIMIT}
+                        suggestions={searchSuggestions}
+                        recent={search.recent}
+                        onPick={search.setQuery}
+                        onClearRecent={search.clearRecent}
                       />
-                    )}
+                    </>
+                  ) : (
+                    <>
+                      {banners}
+                      {!!loadedPeriod.fromDate && (
+                        <View>
+                          <ActivityHero
+                            periodKey={`${loadedPeriod.scope}-${loadedPeriod.fromDate}`}
+                            direction={direction}
+                            spentMinor={spentMinor}
+                            expenseChangeMinor={
+                              comparisonPending || comparisonFailed ? null : expenseChangeMinor
+                            }
+                            compareLabel={compareLabel}
+                            viewScope={loadedPeriod.scope}
+                            current={periodIsCurrent}
+                            narrowedTo={narrowedTo}
+                            onInsights={() => {
+                              haptics.tap();
+                              setInsightsVisible(true);
+                            }}
+                          >
+                            <ActivityPicture
+                              scope={loadedPeriod.scope}
+                              periodKey={`${loadedPeriod.scope}-${loadedPeriod.fromDate}`}
+                              fromDate={loadedPeriod.fromDate}
+                              toDate={loadedPeriod.toDate}
+                              today={today}
+                              daily={dailyTotals}
+                              bars={bars}
+                              selected={selectedDay}
+                              hideAmounts={hideAmounts}
+                              onSelect={(date) => {
+                                setShowWholePeriod(false);
+                                setPickedDay(date);
+                              }}
+                              onStep={(dir) => (dir < 0 ? stepBack() : stepForward())}
+                              canForward={!atCurrent}
+                              onScope={onChangeViewScope}
+                            />
+                          </ActivityHero>
+                        </View>
+                      )}
 
-                    {/* The same Suu empty state as every other screen, not a bare line of grey text. */}
-                    {accounts.length === 0 && !loadError && (
-                      <EmptyState title="No accounts yet" subtitle="Add an account before recording entries.">
-                        <PrimaryButton
-                          title="Manage accounts"
-                          variant="secondary"
-                          onPress={() => router.push({ pathname: '/profile', params: { tab: 'you' } })}
+                      <ActivityFilterChips
+                        onOpenFilters={() => setFilterVisible(true)}
+                        filterCount={filterCount}
+                        filterType={filterType}
+                        onFilterType={(value) => {
+                          if (value === filterType) return;
+                          haptics.tap();
+                          setFilterType(value);
+                          if (value === 'income' || value === 'transfer') setFilterLabel(undefined);
+                          if (value === 'transfer') setFilterCategoryIds([]);
+                          else if (value !== 'all') {
+                            setFilterCategoryIds((ids) =>
+                              ids.filter((id) => categoriesById.get(id)?.kind === value)
+                            );
+                          }
+                        }}
+                        categoryIds={filterCategoryIds}
+                        accountIds={filterAccountIds}
+                        expenseLabel={filterLabel}
+                        onRemoveLabel={() => setFilterLabel(undefined)}
+                        categoryName={categoryPathName}
+                        accountName={accountName}
+                        onRemoveCategory={(id) => setFilterCategoryIds((ids) => ids.filter((x) => x !== id))}
+                        onRemoveAccount={(id) => setFilterAccountIds((ids) => ids.filter((x) => x !== id))}
+                        onClearAll={clearFilters}
+                        quickCategories={
+                          searching ||
+                          filterType === 'income' ||
+                          filterType === 'transfer' ||
+                          filterType === 'invest'
+                            ? undefined
+                            : quickCategories
+                        }
+                        onPickCategory={(id) => {
+                          haptics.tap();
+                          setFilterCategoryIds([id]);
+                        }}
+                      />
+
+                      {selectedDay && (
+                        <ActivityDayBar
+                          label={weekdayDayMonth(selectedDay)}
+                          empty={displayedGroups.length === 0 && transactions.length > 0}
+                          periodTitle={heading.title}
+                          onShowAll={() => setShowWholePeriod(true)}
                         />
-                      </EmptyState>
-                    )}
-                    {accounts.length > 0 && transactions.length > 0 && groupedDays.length === 0 && (
-                      <EmptyState
-                        title="No entries match these filters"
-                        subtitle="Clear the filters to see this period’s entries."
-                      >
-                        <PrimaryButton title="Clear filters" variant="secondary" onPress={clearFilters} />
-                      </EmptyState>
-                    )}
-                    {!loadError &&
-                      accounts.length > 0 &&
-                      groupedDays.length === 0 &&
-                      transactions.length === 0 && (
+                      )}
+
+                      {/* The same Suu empty state as every other screen, not a bare line of grey text. */}
+                      {accounts.length === 0 && !loadError && (
                         <EmptyState
-                          title={emptyPeriodTitle({
-                            scope: loadedPeriod.scope,
-                            current: periodIsCurrent,
-                            title: heading.title,
-                            from: loadedPeriod.fromDate,
-                            today: todayDate,
-                          })}
-                          subtitle={periodIsCurrent ? 'New entries will appear here.' : undefined}
+                          title="No accounts yet"
+                          subtitle="Add an account before recording entries."
                         >
                           <PrimaryButton
-                            title={periodIsCurrent ? 'Add an entry' : 'Go to current period'}
+                            title="Manage accounts"
                             variant="secondary"
-                            onPress={periodIsCurrent ? () => void openAdd() : jumpToToday}
+                            onPress={() => router.push({ pathname: '/profile', params: { tab: 'you' } })}
                           />
                         </EmptyState>
                       )}
-                  </>
-                )
-              }
-              renderItem={({ item: group }) => (
-                <ReanimatedAnimated.View style={listTurn.listStyle}>
-                  <TimelineDay
-                    accountCurrency={accountCurrency}
-                    date={group.date}
-                    label={
-                      group.date === today
-                        ? 'Today'
-                        : group.date === yesterday
-                          ? 'Yesterday'
-                          : searching
-                            ? searchDayLabel(group.date, todayDate)
-                            : longWeekday(group.date)
-                    }
-                    dateLabel={
-                      searching && group.date !== today
-                        ? longWeekday(group.date)
-                        : group.date === today || group.date === yesterday
-                          ? weekdayDayMonth(group.date)
-                          : dayMonth(group.date)
-                    }
-                    // Today and yesterday are named alone, as in Home; any other day says its date too.
-                    dateInHeading={group.date !== today && group.date !== yesterday}
-                    items={group.items}
-                    categories={categories}
-                    accountName={accountName}
-                    categoryName={categoryName}
-                    onPressTx={searching ? openFromSearch : setDetailTx}
-                    savingsAccountIds={savingsAccountIds}
-                    investmentIds={investmentIds}
-                    notes={group.notes}
-                    onPressNote={openInvestments}
-                    stacks={stacks}
-                    onReorder={canReorder ? reorderDay : undefined}
-                    onDragActive={setDragging}
-                    onSwipeDelete={deleteBySwipe}
-                    selected={
-                      !searching &&
-                      selectedBar != null &&
-                      (loadedPeriod.scope === 'week'
-                        ? selectedBar === group.date
-                        : group.date >= selectedBar && group.date <= addDaysToIsoDate(selectedBar, 6))
-                    }
-                  />
-                  <ReanimatedAnimated.View
-                    pointerEvents="none"
-                    style={[
-                      StyleSheet.absoluteFill,
-                      { backgroundColor: theme.colors.background },
-                      listTurn.coverStyle,
-                    ]}
-                  />
-                </ReanimatedAnimated.View>
-              )}
-            />
-          </SolidFade>
+                      {accounts.length > 0 && transactions.length > 0 && groupedDays.length === 0 && (
+                        <EmptyState
+                          title="No entries match these filters"
+                          subtitle="Clear the filters to see this period’s entries."
+                        >
+                          <PrimaryButton title="Clear filters" variant="secondary" onPress={clearFilters} />
+                        </EmptyState>
+                      )}
+                      {!loadError &&
+                        accounts.length > 0 &&
+                        groupedDays.length === 0 &&
+                        transactions.length === 0 && (
+                          <EmptyState
+                            title={emptyPeriodTitle({
+                              scope: loadedPeriod.scope,
+                              current: periodIsCurrent,
+                              title: heading.title,
+                              from: loadedPeriod.fromDate,
+                              today: todayDate,
+                            })}
+                            subtitle={periodIsCurrent ? 'New entries will appear here.' : undefined}
+                          >
+                            <PrimaryButton
+                              title={periodIsCurrent ? 'Add an entry' : 'Go to current period'}
+                              variant="secondary"
+                              onPress={periodIsCurrent ? () => void openAdd() : jumpToToday}
+                            />
+                          </EmptyState>
+                        )}
+                    </>
+                  )
+                }
+                renderItem={({ item: group }) => (
+                  <ReanimatedAnimated.View style={listTurn.listStyle}>
+                    <TimelineDay
+                      accountCurrency={accountCurrency}
+                      date={group.date}
+                      label={
+                        group.date === today
+                          ? 'Today'
+                          : group.date === yesterday
+                            ? 'Yesterday'
+                            : searching
+                              ? searchDayLabel(group.date, todayDate)
+                              : longWeekday(group.date)
+                      }
+                      dateLabel={
+                        searching && group.date !== today
+                          ? longWeekday(group.date)
+                          : group.date === today || group.date === yesterday
+                            ? weekdayDayMonth(group.date)
+                            : dayMonth(group.date)
+                      }
+                      // Today and yesterday are named alone, as in Home; any other day says its date too.
+                      dateInHeading={group.date !== today && group.date !== yesterday}
+                      items={group.items}
+                      categories={categories}
+                      accountName={accountName}
+                      categoryName={categoryName}
+                      onPressTx={searching ? openFromSearch : setDetailTx}
+                      savingsAccountIds={savingsAccountIds}
+                      investmentIds={investmentIds}
+                      notes={group.notes}
+                      onPressNote={openInvestments}
+                      stacks={stacks}
+                      onReorder={canReorder ? reorderDay : undefined}
+                      onDragActive={setDragging}
+                      onSwipeDelete={deleteBySwipe}
+                      selected={
+                        !searching &&
+                        selectedBar != null &&
+                        (loadedPeriod.scope === 'week'
+                          ? selectedBar === group.date
+                          : group.date >= selectedBar && group.date <= addDaysToIsoDate(selectedBar, 6))
+                      }
+                    />
+                    <ReanimatedAnimated.View
+                      pointerEvents="none"
+                      style={[
+                        StyleSheet.absoluteFill,
+                        { backgroundColor: theme.colors.background },
+                        listTurn.coverStyle,
+                      ]}
+                    />
+                  </ReanimatedAnimated.View>
+                )}
+              />
+            </SolidFade>
+          </ReanimatedAnimated.View>
         )}
       </View>
 

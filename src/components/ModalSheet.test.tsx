@@ -290,7 +290,7 @@ describe('related tasks in one native sheet', () => {
     expect(window.props.visible).toBe(true);
     const childSurface = tree.root.findAllByProps({ testID: 'sheet-surface' }).at(-1)!;
     expect(StyleSheet.flatten(childSurface.props.style).minHeight).toBeUndefined();
-    expect(StyleSheet.flatten(childSurface.props.style).borderTopLeftRadius).toBe(24);
+    expect(StyleSheet.flatten(childSurface.props.style).borderTopLeftRadius).toBe(28);
     const childBody = childSurface.findByType(KeyboardAwareScrollView);
     expect(StyleSheet.flatten(childBody.props.style).flexGrow).toBe(0);
     const hidden = tree.root.findAllByProps({ importantForAccessibility: 'no-hide-descendants' });

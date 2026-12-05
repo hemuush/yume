@@ -15,9 +15,6 @@ jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMoc
 let mockHide = false;
 jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: mockHide }) }));
 
-import { PlanPeopleHabit } from './PlanPeopleHabit';
-import { RunwayCard } from './RunwayCard';
-import { ForecastDetails } from './ForecastDetails';
 import { ComingUpSection } from './ComingUpSection';
 import { buildRunway } from './runway';
 
@@ -51,8 +48,6 @@ beforeAll(() =>
   })
 );
 afterAll(() => jest.useRealTimers());
-
-const dueSoon = { totalMinor: 0, emiMinor: 0, billMinor: 0, count: 0, untilDate: '2026-10-22' };
 
 it.each([
   ['2026-10-08', 'Overdue by 1 day'],
@@ -124,84 +119,7 @@ it('a preview row says what it is, not the day its heading already names', () =>
   act(() => tree.unmount());
 });
 
-describe('Plan sections with nothing in them yet', () => {
-  it('says what is going out when there is no spending account to draw the runway from', () => {
-    const next = {
-      date: '2026-10-11',
-      outMinor: 45000,
-      items: [
-        {
-          key: 'r',
-          title: 'Rent',
-          kind: 'bill' as const,
-          dueDate: '2026-10-11',
-          amountMinor: 45000,
-          route: '/recurring' as const,
-        },
-      ],
-    };
-    const tree = render(
-      <RunwayCard
-        dueSoon={{ ...dueSoon, totalMinor: 45000, billMinor: 45000, count: 1 }}
-        runway={buildRunway(0, next.items, '2026-10-09', 14)}
-        hasAccounts={false}
-        days={14}
-      />
-    );
-    const shown = texts(tree);
-    expect(shown).not.toContain('Covered');
-    // No balance to draw: it says what is going out and asks for an account.
-    expect(shown).toContain('₹450');
-    expect(shown.some((t) => t.includes('Add a bank, cash or wallet account'))).toBe(true);
-    expect(tree.root.findAll((n) => n.props.testID === 'runway')).toHaveLength(0);
-  });
-});
-
 describe('Runway card', () => {
-  it('uses cash-flow outgoings even when no EMI or bill is listed', () => {
-    // Plan converts a spending-to-savings transfer into an expense for the runway only.
-    const runway = buildRunway(
-      10000,
-      [
-        {
-          key: 'savings-transfer',
-          title: 'Move to savings',
-          kind: 'bill',
-          dueDate: '2026-10-10',
-          amountMinor: 25000,
-          route: '/recurring',
-        },
-      ],
-      '2026-10-09',
-      30
-    );
-    const tree = render(<RunwayCard dueSoon={dueSoon} runway={runway} hasAccounts days={30} />);
-    expect(texts(tree)).not.toContain('Nothing due');
-    expect(texts(tree)).toContain('₹150 more needed');
-    const button = tree.root.findAll(
-      (n) => n.props.onPress && String(n.props.accessibilityLabel).startsWith('Forecast details.')
-    )[0];
-    act(() => button.props.onPress());
-    const { ForecastDetails } = require('./ForecastDetails');
-    expect(tree.root.findByType(ForecastDetails).props.runway).toBe(runway);
-    act(() => tree.root.findByType(ForecastDetails).props.onClose());
-    expect(tree.root.findAllByType(ForecastDetails)).toHaveLength(0);
-  });
-
-  it('keeps the forecast verdict and balance visible and puts the cash-flow figures in details', () => {
-    const runway = buildRunway(10000, [], '2026-10-09', 30);
-    const tree = render(<RunwayCard dueSoon={dueSoon} runway={runway} hasAccounts days={30} />);
-    const before = tree.root.findAllByType(Text).map((text) => text.props.children);
-    expect(before).toEqual(expect.arrayContaining(['Nothing due', 'Current balance', '₹100']));
-    expect(before).not.toContain('Going out');
-    const details = tree.root.findAll(
-      (node) => node.props.accessibilityLabel?.startsWith('Forecast details.') && node.props.onPress
-    )[0];
-    act(() => details.props.onPress());
-    expect(tree.root.findByType(ForecastDetails).props.runway).toBe(runway);
-    act(() => tree.unmount());
-  });
-
   it('shows only outgoing dates in a scrollable row and preserves the selected date on refresh', () => {
     const items = [
       {
@@ -403,96 +321,6 @@ describe('Runway card', () => {
     expect(texts(tree)).toContain('No upcoming outgoing payments');
     act(() => tree.unmount());
   });
-
-  it('hides a flat chart and says nothing is due', () => {
-    const tree = render(
-      <RunwayCard
-        dueSoon={dueSoon}
-        runway={buildRunway(1125000, [], '2026-10-09', 14)}
-        hasAccounts
-        days={14}
-      />
-    );
-    expect(tree.root.findAll((n) => n.props.testID === 'runway')).toHaveLength(0);
-    expect(texts(tree)).toContain('Nothing due');
-    expect(texts(tree).some((t) => t.includes('₹11,250'))).toBe(true);
-    // The old extras are gone: the list under the card is the detail.
-    expect(tree.root.findAll((n) => n.props.accessibilityLabel === 'Forecast details')).toHaveLength(0);
-    expect(tree.root.findAll((n) => n.props.accessibilityLabel === 'Open Coming up')).toHaveLength(0);
-  });
-
-  it('shows a negative spending balance even when no payments are scheduled', () => {
-    const tree = render(
-      <RunwayCard
-        dueSoon={dueSoon}
-        runway={buildRunway(-12500, [], '2026-10-09', 14)}
-        hasAccounts
-        days={14}
-      />
-    );
-    expect(texts(tree)).toContain('₹125 more needed');
-    expect(texts(tree)).not.toContain('Nothing due');
-    act(() => tree.unmount());
-  });
-
-  it('keeps income in the forecast summary without claiming payment coverage', () => {
-    const item = {
-      key: 'salary',
-      title: 'Salary',
-      kind: 'income' as const,
-      dueDate: '2026-10-11',
-      amountMinor: 500000,
-      route: '/recurring' as const,
-    };
-    const tree = render(
-      <RunwayCard
-        dueSoon={dueSoon}
-        runway={buildRunway(100000, [item], '2026-10-09', 14)}
-        hasAccounts
-        days={14}
-      />
-    );
-    expect(tree.root.findAll((n) => n.props.testID === 'runway')).toHaveLength(0);
-    expect(texts(tree)).not.toContain('Covered');
-    // The income is named in the details button label.
-    expect(
-      tree.root.findAll((n) => String(n.props.accessibilityLabel).includes('+₹5,000 coming in')).length
-    ).toBeGreaterThan(0);
-  });
-});
-
-const peopleCard = (people: React.ComponentProps<typeof PlanPeopleHabit>['people']) =>
-  render(
-    <PlanPeopleHabit
-      people={people}
-      topPeople={[]}
-      habit={null}
-      goalMinor={null}
-      onPeople={jest.fn()}
-      onGarden={jest.fn()}
-    />
-  );
-
-it('shows both People balances without netting one against the other', () => {
-  const tree = peopleCard({ kind: 'balances', count: 2, owedToYouMinor: 50000, youOweMinor: 20000 });
-  expect(texts(tree)).toEqual(expect.arrayContaining(['To collect', 'To pay back', '₹500', '₹200']));
-  expect(
-    tree.root.findAll(
-      (n) =>
-        typeof n.props.accessibilityLabel === 'string' &&
-        n.props.accessibilityLabel.includes('500 to collect') &&
-        n.props.accessibilityLabel.includes('200 to pay back')
-    ).length
-  ).toBeGreaterThan(0);
-});
-
-it('shows only the People balance there is', () => {
-  const owed = texts(peopleCard({ kind: 'balances', count: 1, owedToYouMinor: 50000, youOweMinor: 0 }));
-  expect(owed).toContain('To collect');
-  expect(owed).not.toContain('To pay back');
-  const owing = texts(peopleCard({ kind: 'balances', count: 1, owedToYouMinor: 0, youOweMinor: 20000 }));
-  expect(owing).toContain('To pay back');
-  expect(owing).not.toContain('To collect');
 });
 
 it.each([

@@ -17,7 +17,7 @@ export function GoalRing({
   size?: number;
   label?: string;
 }) {
-  const stroke = 6;
+  const stroke = 5;
   const r = (size - stroke) / 2;
   const circumference = 2 * Math.PI * r;
   const filled = (Math.max(0, Math.min(100, percent)) / 100) * circumference;
@@ -29,18 +29,20 @@ export function GoalRing({
     >
       <Svg width={size} height={size}>
         <Circle cx={size / 2} cy={size / 2} r={r} stroke={homeInk.rest} strokeWidth={stroke} fill="none" />
-        <Circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          stroke={color}
-          strokeWidth={stroke}
-          fill="none"
-          strokeLinecap="round"
-          strokeDasharray={`${filled} ${circumference}`}
-          rotation={-90}
-          origin={`${size / 2}, ${size / 2}`}
-        />
+        {filled > 0 && (
+          <Circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            stroke={color}
+            strokeWidth={stroke}
+            fill="none"
+            strokeLinecap="round"
+            strokeDasharray={`${filled} ${circumference}`}
+            rotation={-90}
+            origin={`${size / 2}, ${size / 2}`}
+          />
+        )}
       </Svg>
       {!!label && (
         <View style={styles.centre} pointerEvents="none">
@@ -54,6 +56,6 @@ export function GoalRing({
 const styles = themedStyles(() =>
   StyleSheet.create({
     centre: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
-    label: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
+    label: { fontFamily: theme.font.bodyBold, fontSize: 11, color: theme.colors.textPrimary },
   })
 );

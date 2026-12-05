@@ -63,7 +63,7 @@ export const styles = themedStyles(() =>
       flexShrink: 0,
       fontVariant: ['tabular-nums'],
       fontFamily: theme.font.bodyBold,
-      fontSize: 17,
+      fontSize: 15.5,
       letterSpacing: -0.2,
     },
     tileAvatar: {
@@ -76,7 +76,7 @@ export const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    tileInitial: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.onFlat },
+    tileInitial: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.onFlat },
     tileName: {
       flexShrink: 1,
       minWidth: 0,
@@ -102,15 +102,15 @@ export const styles = themedStyles(() =>
     },
     quietDivider: { borderTopWidth: 1, borderTopColor: theme.colors.divider },
     quietAvatar: {
-      width: 32,
-      height: 32,
-      borderRadius: 16,
+      width: 40,
+      height: 40,
+      borderRadius: 20,
       borderWidth: 1,
       borderColor: theme.colors.inkHairline,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    quietInitial: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.onFlat },
+    quietInitial: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.onFlat },
     quietName: {
       minWidth: 0,
       fontFamily: theme.font.roundedMedium,

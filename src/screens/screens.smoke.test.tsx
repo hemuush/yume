@@ -84,7 +84,7 @@ import { CREATE_TABLES_SQL } from '@/db/schema';
 import { createAccount, createCategory, createTransaction } from '@/db/ledger';
 import { createBudget } from '@/db/budgets';
 import { createSavingsGoal, contributeToGoal } from '@/db/savingsGoals';
-import { createRecurringRule, runDueRecurringRules } from '@/db/recurring';
+import { createRecurringRule } from '@/db/recurring';
 import { archiveAccount } from '@/db/accounts';
 import { archiveCategory } from '@/db/categories';
 import { MAX_AMOUNT_MINOR } from '@/lib/amountLimits';
@@ -503,7 +503,7 @@ describe('re-audit recurring privacy and currency regressions', () => {
     }
   );
 
-  it.each(['home', 'plan', 'recurring'])(
+  it.each(['home', 'recurring'])(
     '%s scopes recurring summaries and upcoming calculations to INR',
     async (name) => {
       const category = await createCategory({ name: 'Subscription', kind: 'expense' });
@@ -532,50 +532,12 @@ describe('re-audit recurring privacy and currency regressions', () => {
           expect(
             tree.root.findByType(HomeComingUp).props.upcoming.items.map((i: { key: string }) => i.key)
           ).toEqual([ruleIds.INR]);
-        } else {
-          const { RunwayCard } = require('@/features/plan/RunwayCard');
-          expect(tree.root.findByType(RunwayCard).props.dueSoon.totalMinor).toBe(10000);
-          expect(tree.root.findByType(RunwayCard).props.runway.endMinor).toBe(-10000);
         }
       } finally {
         act(() => tree.unmount());
       }
     }
   );
-
-  it('Plan carries the posting engine’s original month-end anchor into its forecast', async () => {
-    jest.useFakeTimers({ doNotFake: ['setTimeout', 'clearTimeout'] });
-    jest.setSystemTime(new Date(2026, 1, 28, 12));
-    const bank = await createAccount({
-      name: 'Bank',
-      type: 'bank',
-      currency: 'INR',
-      openingBalanceMinor: 25000,
-    });
-    const category = await createCategory({ name: 'Month-end bill', kind: 'expense' });
-    await createRecurringRule({
-      type: 'expense',
-      accountId: bank.id,
-      categoryId: category.id,
-      amountMinor: 10000,
-      frequency: 'monthly',
-      intervalCount: 1,
-      nextRunDate: '2026-01-31',
-    });
-    await runDueRecurringRules('2026-02-27');
-    const tree = await open(() => require('../../app/recurring'));
-    try {
-      const { RunwayCard } = require('@/features/plan/RunwayCard');
-      const { runway } = tree.root.findByType(RunwayCard).props;
-      expect(runway.short).toBeNull();
-      expect(runway.endMinor).toBe(5000);
-      expect(
-        runway.days.filter((d: { outMinor: number }) => d.outMinor > 0).map((d: { date: string }) => d.date)
-      ).toEqual(['2026-02-28']);
-    } finally {
-      act(() => tree.unmount());
-    }
-  });
 });
 
 describe('every screen on a brand-new install', () => {

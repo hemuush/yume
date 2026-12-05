@@ -141,9 +141,9 @@ const styles = themedStyles(() =>
     },
     // One slim line, icon beside its name, so the three shortcuts take less of the first screen.
     action: {
-      minHeight: 50,
+      minHeight: 44,
       paddingHorizontal: 6,
-      paddingVertical: 8,
+      paddingVertical: 6,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',

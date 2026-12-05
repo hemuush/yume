@@ -317,7 +317,7 @@ describe('AccountTiles columns', () => {
     const count = tree.root.findAll((n) => {
       if (n.type !== View) return false;
       const flat = StyleSheet.flatten(n.props.style);
-      return flat?.flexDirection === 'row' && flat?.gap === 8;
+      return flat?.flexDirection === 'row' && flat?.gap === 7;
     }).length;
     act(() => tree.unmount());
     dims.mockRestore();

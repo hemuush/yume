@@ -146,7 +146,7 @@ export default function LoansWorkspace({
                     <Text accessibilityRole="header" style={listTitle}>
                       {title}
                     </Text>
-                    <View style={embedded ? planWorkspaceCard : undefined}>
+                    <View style={embedded ? planWorkspaceCard : styles.listCard}>
                       {rows.map((loan, index) => (
                         <LoanListItem
                           compact={embedded}

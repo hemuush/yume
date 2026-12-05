@@ -293,6 +293,14 @@ export function SettingsSection() {
             onPress={() => router.push('/tidy-up')}
             divider
           />
+          <SettingsRow
+            compact
+            icon="flower"
+            tone="mint"
+            label="Suu’s Garden"
+            sub="See what your good days grew"
+            onPress={() => router.push('/garden')}
+          />
         </ListCard>
       </Section>
 

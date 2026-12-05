@@ -118,7 +118,7 @@ export function DateField({
 const styles = themedStyles(() =>
   StyleSheet.create({
     wrap: { marginBottom: 14 },
-    sheetChip: { backgroundColor: theme.colors.surface, borderColor: theme.colors.borderSoft },
+    sheetChip: { backgroundColor: theme.colors.home.background, borderColor: 'transparent' },
     label: {
       ...FIELD_LABEL,
       color: theme.colors.textMuted,

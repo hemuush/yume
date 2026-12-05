@@ -2,6 +2,7 @@ import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { CategoryGlyph } from '@/components/CategoryGlyph';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
+import { useSheetSurface } from './SheetSurface';
 import { usePressScale } from '@/hooks/usePressScale';
 import { softTint } from '@/components/softTint';
 import { useAccent } from '@/theme/AccentContext';
@@ -44,10 +45,13 @@ export function Chip({
   const tinted = active && activeBorderColor;
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.94);
   const { accent } = useAccent();
+  const inSheet = useSheetSurface() && !ledgerStyle;
   return (
     <AnimatedPressable
       style={[
         styles.chip,
+        inSheet && styles.sheetChip,
+        inSheet && active && !tinted && styles.sheetChipActive,
         icon && styles.chipWithIcon,
         // Chosen: filled with ink, like the picked filter chips on Activity.
         ledgerStyle && styles.ledgerChip,
@@ -82,7 +86,8 @@ export function Chip({
           styles.text,
           ledgerStyle && styles.ledgerText,
           active && styles.textActive,
-          active && !tinted && !ledgerStyle && styles.textOnInk,
+          active && !tinted && !ledgerStyle && !inSheet && styles.textOnInk,
+          active && !tinted && inSheet && styles.sheetChipText,
         ]}
       >
         {label}
@@ -106,6 +111,14 @@ const styles = themedStyles(() =>
       borderColor: theme.colors.borderSoft,
       backgroundColor: theme.colors.surface,
     },
+    sheetChip: {
+      minHeight: 38,
+      paddingHorizontal: 14,
+      backgroundColor: theme.colors.home.background,
+      borderColor: 'transparent',
+    },
+    sheetChipActive: { backgroundColor: theme.colors.home.selected, borderColor: theme.colors.home.selected },
+    sheetChipText: { color: theme.colors.textPrimary },
     chipWithIcon: { paddingLeft: 4, paddingVertical: 4 },
     ledgerChip: {
       minHeight: 36,

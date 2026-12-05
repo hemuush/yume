@@ -17,7 +17,7 @@ export function MonthDial({
   daily,
   today,
   billDays = [],
-  size = 226,
+  size = 188,
   label,
   children,
 }: {

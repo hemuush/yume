@@ -134,9 +134,9 @@ export const summaryFigure = themedValue(() => ({
 /** The figure on a washed card: larger, as on Home's month card. */
 export const summaryFigureBig = themedValue(() => ({
   fontFamily: theme.font.bodyMedium,
-  fontSize: 32,
-  lineHeight: 38,
-  letterSpacing: -1,
+  fontSize: 26,
+  lineHeight: 31,
+  letterSpacing: -0.6,
   fontVariant: ['tabular-nums'] as 'tabular-nums'[],
   color: theme.colors.textPrimary,
 }));
@@ -165,11 +165,11 @@ const styles = themedStyles(() =>
     },
     wash: {
       borderWidth: 0,
-      borderRadius: 28,
+      borderRadius: 24,
       backgroundColor: 'transparent',
-      paddingVertical: 16,
-      paddingHorizontal: 18,
-      gap: 10,
+      paddingVertical: 12,
+      paddingHorizontal: 14,
+      gap: 6,
     },
     top: {
       flexDirection: 'row',

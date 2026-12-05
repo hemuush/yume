@@ -142,8 +142,8 @@ const styles = themedStyles(() =>
       paddingBottom: 2,
       color: homeInk.faint,
     },
-    cell: { flex: 1, height: 40, alignItems: 'center', justifyContent: 'center' },
-    circle: { width: 33, height: 33, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+    cell: { flex: 1, height: 34, alignItems: 'center', justifyContent: 'center' },
+    circle: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
     // The picked day lifts a little, with a soft shadow under it.
     circleSelected: {
       backgroundColor: homeInk.text,
@@ -151,7 +151,7 @@ const styles = themedStyles(() =>
       boxShadow: '0px 4px 12px rgba(10, 20, 48, 0.28)',
     },
     circleToday: { borderWidth: 1.5, borderColor: homeInk.today },
-    day: { fontFamily: theme.font.bodyMedium, fontSize: 13.5, color: homeInk.text },
+    day: { fontFamily: theme.font.bodyMedium, fontSize: 12.5, color: homeInk.text },
     dayFuture: { color: homeInk.faint },
     daySelected: { color: homeInk.background, fontFamily: theme.font.bodyBold },
     dayPeak: { fontFamily: theme.font.bodyBold },

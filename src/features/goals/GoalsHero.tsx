@@ -76,9 +76,9 @@ const styles = themedStyles(() =>
     label: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     figure: {
       fontFamily: theme.font.bodyMedium,
-      fontSize: 32,
-      lineHeight: 38,
-      letterSpacing: -1,
+      fontSize: 26,
+      lineHeight: 31,
+      letterSpacing: -0.6,
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,
     },

@@ -5,7 +5,8 @@ import { CountUpAmount } from '@/components/CountUpAmount';
 import { theme } from '@/constants/theme';
 import { formatMoneyDisplay } from '@/lib/money';
 import { roundedMinor } from '@/lib/round';
-import { SummaryGradient, summaryInk } from '@/components/SummaryGradient';
+import { LinearGradient } from 'expo-linear-gradient';
+import { homeInk } from '@/features/home/homeInk';
 import type { BudgetCover } from './reportsInsights';
 import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
@@ -47,7 +48,7 @@ export function ReportHero({
   const used = budget ? budget.spentMinor / budget.limitMinor : 0;
   const over = budget != null && used > 1;
   const near = budget != null && !over && used >= NEAR_BUDGET;
-  const barColor = over ? summaryInk.negative : near ? theme.colors.warnInk : summaryInk.text;
+  const barColor = over ? homeInk.negative : near ? theme.colors.warnInk : homeInk.text;
   // Side by side, the three columns share the row; stacked (a narrow phone or large text) they are as tall as
   // their own content. A zero flex basis in a column has no height to share, so the lines drew over each other.
   const share = (grow: number) => (stacked ? null : { flexGrow: grow, flexShrink: 1, flexBasis: 0 });
@@ -61,7 +62,11 @@ export function ReportHero({
   }`;
   return (
     <View style={styles.card}>
-      <SummaryGradient />
+      <LinearGradient
+        colors={[homeInk.panelTop, homeInk.panelBottom]}
+        style={StyleSheet.absoluteFill}
+        pointerEvents="none"
+      />
       <View style={styles.lead}>
         <View style={styles.kpi} accessible accessibilityLabel={spentSpoken}>
           <Text style={styles.kpiLabel}>{`Spent${inProgress ? ' so far' : ''}`}</Text>
@@ -138,50 +143,48 @@ const budgetSpoken = (b: BudgetCover) =>
 const styles = themedStyles(() =>
   StyleSheet.create({
     card: {
-      backgroundColor: summaryInk.background,
+      backgroundColor: homeInk.background,
       overflow: 'hidden',
-      borderRadius: theme.radius.xl,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: summaryInk.divider,
-      marginBottom: 12,
+      borderRadius: 24,
+      marginBottom: 10,
       paddingHorizontal: 14,
       paddingVertical: 12,
     },
     lead: { marginBottom: 8 },
     figure: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 28,
-      lineHeight: 34,
-      letterSpacing: -0.2,
-      color: summaryInk.text,
+      fontSize: 26,
+      lineHeight: 31,
+      letterSpacing: -0.6,
+      color: homeInk.text,
       fontVariant: ['tabular-nums'],
     },
     budget: { marginTop: 8, gap: 5 },
-    track: { backgroundColor: summaryInk.divider, height: 6, borderRadius: 3, overflow: 'hidden' },
+    track: { backgroundColor: homeInk.divider, height: 6, borderRadius: 3, overflow: 'hidden' },
     fill: { height: 6, borderRadius: 3 },
-    budgetText: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: summaryInk.secondary },
+    budgetText: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: homeInk.secondary },
     kpis: {
       flexDirection: 'row',
       alignItems: 'flex-start',
       gap: 12,
       paddingTop: 8,
       borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: summaryInk.divider,
+      borderTopColor: homeInk.divider,
     },
     kpisStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 8 },
     // Income gets the most room (1.25): it carries the long line ("↑ 8% so far vs the month before"), which needs that
     // width to stay on two lines at 360 dp; Spent leads (1.1). See `share`.
     kpi: { minWidth: 0 },
-    kpiLabel: { fontFamily: theme.font.body, fontSize: 12, color: summaryInk.secondary },
+    kpiLabel: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
     kpiValue: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 15,
       lineHeight: 26,
-      color: summaryInk.text,
+      color: homeInk.text,
       fontVariant: ['tabular-nums'],
     },
-    kpiSub: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: summaryInk.secondary },
-    good: { color: summaryInk.positive },
-    bad: { color: summaryInk.negative },
+    kpiSub: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: homeInk.secondary },
+    good: { color: homeInk.positive },
+    bad: { color: homeInk.negative },
   })
 );

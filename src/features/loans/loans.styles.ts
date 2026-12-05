@@ -3,6 +3,7 @@ import { theme } from '@/constants/theme';
 import { SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
 import { SCREEN, flatSection } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
+import { homeInk } from '@/features/home/homeInk';
 
 // Shared by the Loans screen and every loan modal (LoanCard, LoanDetailModal, AssetModal, AccountModal,
 // RateChangeModal, PrepayModal, AddLoanModal), so styling stays in one place.
@@ -28,16 +29,27 @@ export const styles = themedStyles(() =>
       lineHeight: 16,
     },
     card: { ...flatSection(), marginHorizontal: 0, marginBottom: 12, padding: 16 },
+    // The loans of one group sit in one white card, as the rows on Budgets and Friends & family do.
+    listCard: {
+      marginHorizontal: SCREEN.gutter,
+      overflow: 'hidden',
+      borderRadius: 20,
+      backgroundColor: theme.colors.home.surface,
+    },
+    // Paid-off loans fold under a white card row, as Archived goals do.
     closedHeader: {
-      minHeight: 44,
+      minHeight: 48,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       marginHorizontal: SCREEN.gutter,
-      marginTop: 14,
+      marginTop: 12,
       marginBottom: 6,
+      paddingHorizontal: 14,
+      borderRadius: 20,
+      backgroundColor: theme.colors.home.surface,
     },
-    closedDivider: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textMuted },
+    closedDivider: { fontFamily: theme.font.bodyMedium, fontSize: 14.5, color: homeInk.link },
     cardSub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted, marginTop: 4 },
     errorText: {
       fontFamily: theme.font.body,

@@ -73,4 +73,30 @@ describe('themedStyles', () => {
     expect(text.color).toBe('ink-dark');
     expect({ ...text }).toEqual({ fontSize: 12, color: 'ink-dark' });
   });
+
+  it('makes the app compact in one place: text and vertical spacing shrink, side gutters and touch targets do not', () => {
+    const styles = themedStyles(() =>
+      StyleSheet.create({
+        a: {
+          fontSize: 20,
+          lineHeight: 28,
+          paddingVertical: 12,
+          paddingHorizontal: 16,
+          gap: 10,
+          minHeight: 44,
+        },
+        b: { fontSize: 10.5, marginTop: 8, minHeight: 60 },
+      })
+    );
+    expect(styles.a).toEqual({
+      fontSize: 18.5,
+      lineHeight: 26,
+      paddingVertical: 10,
+      paddingHorizontal: 16,
+      gap: 8.5,
+      minHeight: 44,
+    });
+    // Small text stays readable; a tall row shrinks but never under a touch target.
+    expect(styles.b).toEqual({ fontSize: 10.5, marginTop: 7, minHeight: 51 });
+  });
 });

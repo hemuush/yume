@@ -21,7 +21,7 @@ export const styles = themedStyles(() =>
     dialFigure: { alignItems: 'center', gap: 4, paddingBottom: 4 },
     dialValue: { alignItems: 'center', maxWidth: 150 },
     dialLabel: { fontFamily: theme.font.body, fontSize: 12.5, color: summaryInk.secondary },
-    headValueDial: { fontFamily: theme.font.bodyMedium, fontSize: 28, lineHeight: 34, textAlign: 'center' },
+    headValueDial: { fontFamily: theme.font.bodyMedium, fontSize: 24, lineHeight: 29, textAlign: 'center' },
     linkRow: { flexDirection: 'row', justifyContent: 'center', gap: 6, flexWrap: 'wrap' },
     linkChip: {
       minHeight: 44,
@@ -79,9 +79,9 @@ export const styles = themedStyles(() =>
     headValue: {
       fontFamily: theme.font.bodyMedium,
       // The one number Home is about: still the largest figure, but semibold and calm rather than heavy.
-      fontSize: 28,
+      fontSize: 24,
       fontVariant: ['tabular-nums'],
-      lineHeight: 34,
+      lineHeight: 29,
       letterSpacing: -0.6,
       color: summaryInk.text,
     },
