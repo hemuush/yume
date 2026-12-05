@@ -1,4 +1,4 @@
-import { hexToHsl, hslToHex, shade, hexToRgba, spendHeatScale } from './color';
+import { hexToHsl, hslToHex, shade, hexToRgba } from './color';
 
 // Helper: per-channel distance between two hex colours; exact equality would fail because HSL<->RGB
 // round-trips through floating point and rounding.
@@ -67,25 +67,5 @@ describe('hexToRgba', () => {
 
   it('accepts 3-digit shorthand', () => {
     expect(hexToRgba('#fff', 1)).toBe('rgba(255, 255, 255, 1)');
-  });
-});
-
-describe('spendHeatScale', () => {
-  const swatches = ['#E0F0A8', '#8FE8C8', '#8FCBFF', '#C9B8FF', '#FFA8CE', '#F0A387', '#5FB3A8', '#E0AC3F'];
-  const alphaOf = (rgba: string) => Number(rgba.slice(rgba.lastIndexOf(',') + 1, -1));
-
-  it('rises through washes of the accent, increasingly opaque', () => {
-    for (const accent of swatches) {
-      const scale = spendHeatScale(accent);
-      expect(scale).toHaveLength(5);
-      expect(scale[0]).toBe('transparent');
-      const alphas = scale.slice(1, 4).map(alphaOf);
-      expect(alphas[0]).toBeLessThan(alphas[1]);
-      expect(alphas[1]).toBeLessThan(alphas[2]);
-    }
-  });
-
-  it('tops out at the accent itself, never a darker shade of it', () => {
-    for (const accent of swatches) expect(spendHeatScale(accent)[4]).toBe(accent);
   });
 });

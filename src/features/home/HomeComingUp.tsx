@@ -101,7 +101,7 @@ export function HomeComingUp({
   onRetry?: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const items = buildComingUp({ upcoming, budgets: [], goals: [], today });
+  const items = buildComingUp({ upcoming, today });
   const folded = !open && items.length > 1;
   const visible = folded ? items.slice(0, 1) : items;
   const rest = items.slice(1);
