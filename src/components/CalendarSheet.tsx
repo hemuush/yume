@@ -4,6 +4,7 @@ import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { ModalSheet } from '@/components/ModalSheet';
 import { theme } from '@/constants/theme';
+import { FIRST_FILL } from '@/lib/color';
 import { themeInk } from '@/theme/interactionColors';
 import { useAccent } from '@/theme/AccentContext';
 import { usePressScale } from '@/hooks/usePressScale';
@@ -391,6 +392,7 @@ const styles = themedStyles(() =>
       justifyContent: 'center',
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: 'transparent',
+      backgroundColor: FIRST_FILL,
     },
     dayToday: { borderColor: theme.colors.borderSoft },
     dayText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },

@@ -16,6 +16,7 @@ import { BackupSnapshot, summarizeSnapshot, getCurrentSummary, isTooLargeForBack
 import { restoreKeepingSafetyCopy, SafetyCopyError } from '@/lib/safetyCopy';
 import { resyncAfterRestore } from '@/lib/restoreSync';
 import { withoutRelock } from '@/lib/appLock';
+import { FIRST_FILL } from '@/lib/color';
 import { RestorePreviewSheet, RestorePreview } from '@/features/backup/RestorePreviewSheet';
 import { AccountType } from '@/types';
 import { CategoryIcon } from '@/components/CategoryIcon';
@@ -552,6 +553,7 @@ const styles = themedStyles(() =>
       borderColor: theme.colors.borderSoft,
       alignItems: 'center',
       justifyContent: 'center',
+      backgroundColor: FIRST_FILL,
     },
     checkOn: { backgroundColor: theme.colors.action, borderColor: theme.colors.ink },
     openingInput: {
