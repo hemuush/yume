@@ -581,3 +581,5 @@ Sheets in Home's look (5 December 2026): every `ModalSheet` has a 28 dp top radi
 
 Investments and Reports in Home's look (5 December 2026): the Investments hero and its start-tracking card use the washed card with the 32 dp figure (`SummaryCard wash`, `summaryFigureBig`), and Reports' first card (`ReportHero`) uses Home's sky wash (`homeInk`, a `LinearGradient`), a 28 dp radius and the 32 dp figure instead of the cooler `summaryInk` gradient. Their contents and calculations are unchanged.
 
+Density (5 December 2026): how compact the whole app is lives in one place, `DENSITY` in `src/theme/themedStyles.ts`. Every `themedStyles` sheet is scaled as it is made: text sizes and line heights by 0.92 (never under 11 sp), vertical paddings, vertical margins and gaps by 0.85, and rows taller than 48 dp by 0.85 down to 48. Side paddings and margins, touch targets of 48 dp and under, and the sizes of icons, avatars and bars are left as drawn, so every screen keeps one left edge and every control stays easy to hit. To make the app tighter or looser, change those two numbers.
+

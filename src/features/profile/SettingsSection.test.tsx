@@ -275,7 +275,7 @@ describe('Profile · Settings section', () => {
         .findAllByType(SettingsRow)
         .find((n) => n.props.label === 'Default currency')!;
       const value = currency.findAllByType(Text).find((node) => node.props.children === 'INR');
-      expect(StyleSheet.flatten(value?.props.style)).toMatchObject({ marginTop: 6 });
+      expect(StyleSheet.flatten(value?.props.style)).toMatchObject({ marginTop: 5 });
       expect(texts(tree).filter((text) => text === 'INR')).toHaveLength(1);
       expect(texts(tree)).toContain('New accounts and displayed amounts');
       expect(texts(tree).filter((text) => text === '₹500/day')).toHaveLength(1);
