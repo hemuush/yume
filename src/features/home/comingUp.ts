@@ -28,8 +28,8 @@ export type ComingUpItem =
 
 /** How many rows Coming up shows at once; the rest are one tap away in Plan, Budgets or Goals. */
 export const COMING_UP_ROWS = 4;
-/** Outgoing payments further away than this stay out of Home; Plan lists them all. */
-const PAYMENT_WINDOW_DAYS = 31;
+/** Outgoing payments further away than this stay out of Home (Upcoming shows the next 10 days); Scheduled lists them all. */
+const PAYMENT_WINDOW_DAYS = 10;
 
 /** Lower comes first. Overdue and upcoming payments lead when action is time-sensitive. */
 function paymentRank(days: number): number {

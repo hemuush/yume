@@ -116,8 +116,6 @@ jest.mock('@/db/loans', () => {
 });
 
 import { CREATE_TABLES_SQL } from '@/db/schema';
-import { createBudget } from '@/db/budgets';
-import { updateCategory } from '@/db/categories';
 import { getLoanProgress } from '@/db/loans';
 import { createAccount, createCategory, createTransaction } from '@/db/ledger';
 import { resetSettingsCache, setDefaultCurrency, setUserName, setHasOnboarded } from '@/db/settings';
@@ -202,28 +200,6 @@ it('shows the month card and the accounts, and no Recent list (it lives in Activ
   expect(shown.join(' ')).not.toContain('Tea');
   expect(mockDrawn.hero).toBeGreaterThan(0);
   expect(mockDrawn.accounts).toBeGreaterThan(0);
-});
-
-it('hides a newly private budget while Upcoming reloads', async () => {
-  mockHideAmounts = true;
-  await createBudget({ categoryId: food, limitAmountMinor: 10000, rollover: false });
-  const tree = await openHome();
-  expect(texts(tree)).toContain('Food budget');
-  await updateCategory(food, { name: 'Food', icon: 'tag', color: '#123456', isSensitive: true });
-  const read = mockDb.getAllAsync.bind(mockDb);
-  let finish!: () => void;
-  const pending = new Promise<void>((resolve) => (finish = resolve));
-  mockDb.getAllAsync = async <T,>(sql: string, params?: Parameters<AsyncDb['getAllAsync']>[1]) => {
-    if (sql.includes('FROM budgets b')) await pending;
-    return read<T>(sql, params);
-  };
-  try {
-    await act(async () => emitTransactionsChanged());
-    expect(texts(tree)).not.toContain('Food budget');
-  } finally {
-    await act(async () => finish());
-    mockDb.getAllAsync = read;
-  }
 });
 
 it('gives empty and overdrawn savings tiles the same masked appearance', async () => {

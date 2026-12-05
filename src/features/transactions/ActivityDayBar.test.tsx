@@ -1,5 +1,6 @@
 import { Text } from 'react-native';
 import { act, create } from 'react-test-renderer';
+jest.mock('@expo/vector-icons/Feather', () => () => null);
 import { ActivityDayBar, ActivityShowAll } from './ActivityDayBar';
 
 const texts = (r: ReturnType<typeof create>) =>
@@ -22,6 +23,21 @@ it('writes what the day spent at the right, masked while amounts are hidden', ()
   expect(texts(r)).toEqual(['Sat 5 Dec', '₹4,120']);
   act(() => r.update(<ActivityDayBar label="Sat 5 Dec" empty={false} spentMinor={412000} hideAmounts />));
   expect(texts(r).join(' ')).not.toContain('4,120');
+  act(() => r.unmount());
+});
+
+it('steps to the day before or after from its chevrons, and disables one with nowhere to go', () => {
+  const onPrev = jest.fn();
+  let r!: ReturnType<typeof create>;
+  act(() => {
+    r = create(
+      <ActivityDayBar label="Sat 5 Dec" empty={false} spentMinor={null} hideAmounts={false} onPrev={onPrev} />
+    );
+  });
+  const by = (label: string) => r.root.find((n) => n.props.accessibilityLabel === label && n.props.onPress);
+  act(() => by('Previous day').props.onPress());
+  expect(onPrev).toHaveBeenCalledTimes(1);
+  expect(by('Next day').props.disabled).toBe(true);
   act(() => r.unmount());
 });
 

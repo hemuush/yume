@@ -26,7 +26,7 @@ type Shortcut = {
 
 /** The screens people reach from Home, one tap each, in two rows under the three entry buttons. */
 export const SHORTCUTS: Shortcut[] = [
-  { key: 'bills', label: 'Bills', icon: 'calendar', route: '/recurring' },
+  { key: 'bills', label: 'Scheduled', icon: 'calendar', route: '/recurring' },
   { key: 'budgets', label: 'Budgets', icon: 'pie-chart', route: '/budgets' },
   { key: 'goals', label: 'Goals', icon: 'target', route: '/savings-goals' },
   { key: 'loans', label: 'Loans', icon: 'home', route: '/loans' },

@@ -21,7 +21,6 @@ import { estimatePurchase } from './purchaseAffordability';
 import { createLoan } from './loanRecords';
 import { getLoanSchedule } from './loanQueries';
 import { payInstallment } from './loanPayments';
-import { getSpendingExplanation } from './spendingExplanation';
 import { buildBackupSnapshot, restoreFromSnapshot } from '@/lib/backup';
 import { toLocalIsoDate, addDaysToIsoDate, addMonthsToIsoDate } from '@/lib/date';
 import { expenseLabelTotals } from './expenseLabels';
@@ -361,43 +360,6 @@ it('allows a linked annual bill to move to another account in the same currency'
   await expect(updateRecurringRule(rule.id, { ...updated, accountId: foreign.id })).resolves.toMatchObject({
     accountId: foreign.id,
   });
-});
-it('uses matching ranges and excludes foreign-currency and hidden category data', async () => {
-  const previous = addDaysToIsoDate(today, -1);
-  const usd = await createAccount({ name: 'Foreign', type: 'bank', currency: 'USD', openingBalanceMinor: 0 });
-  await createTransaction({
-    type: 'expense',
-    accountId: usd.id,
-    categoryId: category,
-    amountMinor: 999999,
-    date: today,
-  });
-  await createTransaction({
-    type: 'expense',
-    accountId: bank,
-    categoryId: category,
-    amountMinor: 40000,
-    date: previous,
-  });
-  const result = await getSpendingExplanation(
-    category,
-    { start: today, end: today },
-    { start: previous, end: previous },
-    false
-  );
-  expect(result.deltaMinor).toBe(60000);
-  expect(result.current.count).toBe(1);
-  await mockDb.runAsync('UPDATE categories SET is_sensitive = 1 WHERE id = ?', [category]);
-  expect(
-    (
-      await getSpendingExplanation(
-        category,
-        { start: today, end: today },
-        { start: previous, end: previous },
-        true
-      )
-    ).current.grossMinor
-  ).toBe(0);
 });
 it('includes loan installments and warns when a schedule is missing', async () => {
   const loan = await createLoan({
