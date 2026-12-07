@@ -339,16 +339,18 @@ describe('TimelineDay', () => {
     // The top line cannot go higher.
     onReorder.mockClear();
     const top = byLabel(r, 'Travel,')[0];
+    expect(top.props.accessibilityActions.map((a: { name: string }) => a.name)).toEqual(['moveDown']);
     await act(async () => top.props.onAccessibilityAction({ nativeEvent: { actionName: 'moveUp' } }));
     expect(onReorder).not.toHaveBeenCalled();
   });
 
-  it('lifts a held line, and confirms with a haptic only when it lands in a new place', async () => {
+  it('follows the held touch in both directions and only saves a completed move', async () => {
     const { DraggableLine } = require('./DraggableLine');
     const { haptics } = require('@/lib/haptics');
     const confirm = jest.spyOn(haptics, 'confirm').mockImplementation(() => {});
     const onReorder = jest.fn().mockResolvedValue(undefined);
-    const r = render(new Set(), jest.fn(), jest.fn(), onReorder);
+    const onDragActive = jest.fn();
+    const r = render(new Set(), jest.fn(), jest.fn(), onReorder, { onDragActive });
     const lineOf = (label: string): ReactTestRenderer['root'] | undefined =>
       r.root
         .findAllByType(DraggableLine)
@@ -356,18 +358,40 @@ describe('TimelineDay', () => {
           (l: ReactTestRenderer['root']) =>
             l.findAll((n) => String(n.props.accessibilityLabel ?? '').startsWith(label)).length > 0
         );
-    act(() => byLabel(r, 'Travel,')[0].props.onLongPress());
-    expect(lineOf('Travel,')!.props.lifted).toBe(true);
-    // Let go where it started: nothing is saved, nothing is confirmed.
-    await act(async () => lineOf('Travel,')!.props.onEnd());
+    const finger = (pageY: number) => ({ identifier: 1, pageY });
+    const touchView = () => lineOf('Travel,')!.findAll((n) => typeof n.props.onTouchStart === 'function')[0];
+    const hold = () => {
+      act(() => touchView().props.onTouchStart({ nativeEvent: { ...finger(100), touches: [finger(100)] } }));
+      act(() => byLabel(r, 'Travel,')[0].props.onLongPress());
+      expect(lineOf('Travel,')!.props.lifted).toBe(true);
+      expect(onDragActive).toHaveBeenLastCalledWith(true);
+    };
+    const move = (y: number) =>
+      act(() => touchView().props.onTouchMove({ nativeEvent: { touches: [finger(y)] } }));
+    const release = () => act(async () => touchView().props.onTouchEnd({ nativeEvent: { touches: [] } }));
+
+    hold();
+    await release();
     expect(onReorder).not.toHaveBeenCalled();
     expect(confirm).not.toHaveBeenCalled();
-    // Lift again, drag it one line up, let go.
-    act(() => byLabel(r, 'Travel,')[0].props.onLongPress());
-    act(() => lineOf('Travel,')!.props.onMove(-48));
-    await act(async () => lineOf('Travel,')!.props.onEnd());
+
+    hold();
+    move(52);
+    await release();
     expect(onReorder).toHaveBeenCalledWith(DATE, ['t3', 't1', 't4', 't5', 't2']);
-    expect(confirm).toHaveBeenCalledTimes(1);
+
+    hold();
+    move(148);
+    act(() => touchView().props.onTouchCancel());
+    expect(onDragActive).toHaveBeenLastCalledWith(false);
+    expect(onReorder).toHaveBeenCalledTimes(1);
+
+    hold();
+    move(148);
+    await release();
+    expect(onReorder).toHaveBeenLastCalledWith(DATE, ['t1', 't4', 't3', 't5', 't2']);
+    expect(confirm).toHaveBeenCalledTimes(2);
+    expect(onDragActive).toHaveBeenLastCalledWith(false);
     confirm.mockRestore();
     act(() => r.unmount());
   });

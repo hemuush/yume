@@ -28,6 +28,7 @@ jest.mock('expo-document-picker', () => ({}));
 jest.mock('@/lib/backup', () => ({ buildBackupSnapshot: jest.fn() }));
 jest.mock('@/lib/exportExcel', () => ({ generateExportWorkbookBytes: jest.fn() }));
 jest.mock('@/lib/localBackup', () => ({
+  localBackupNeedsReview: jest.requireActual('@/lib/localBackup').localBackupNeedsReview,
   pickBackupFolder: jest.fn(),
   forgetBackupFolder: jest.fn(),
   writeLocalBackupNow: jest.fn(),

@@ -3,6 +3,7 @@ import {
   PanResponder,
   type PanResponderGestureState,
   type GestureResponderEvent,
+  type LayoutChangeEvent,
 } from 'react-native';
 import { act } from 'react-test-renderer';
 import { renderHook } from '@/test-support/renderHook';
@@ -17,6 +18,9 @@ it('ignores a dismissal callback from the previous opening', () => {
     initialProps: true,
   });
   try {
+    act(() =>
+      hook.result.current.onLayout({ nativeEvent: { layout: { height: 920 } } } as LayoutChangeEvent)
+    );
     const callbacks = create.mock.calls[0][0];
     act(() => {
       callbacks.onPanResponderRelease?.(
@@ -24,6 +28,7 @@ it('ignores a dismissal callback from the previous opening', () => {
         { dy: 120, vy: 0.1 } as PanResponderGestureState
       );
     });
+    expect(timing).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ toValue: 944 }));
     const finish = start.mock.calls[0][0];
     hook.rerender(false);
     hook.rerender(true);

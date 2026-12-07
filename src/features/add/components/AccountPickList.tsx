@@ -11,6 +11,7 @@ import { Account } from '@/types';
 import { styles } from '@/features/add/add.styles';
 import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
+import { useStacked } from '@/hooks/useStacked';
 
 /** Accounts as rows with their kind and balance, the picked one outlined: Add's account sheets. */
 export function AccountPickList({
@@ -23,10 +24,12 @@ export function AccountPickList({
   onPick: (id: string) => void;
 }) {
   const { accent } = useAccent();
+  const stacked = useStacked();
   return (
     <View style={styles.pickList}>
       {accounts.map((a) => {
         const on = a.id === activeId;
+        const typeLabel = accountTypeLabel(a);
         return (
           <Pressable
             key={a.id}
@@ -37,7 +40,7 @@ export function AccountPickList({
             style={withPressedTint(accent, [styles.pickRow, on && styles.selectedControl])}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
-            accessibilityLabel={a.name}
+            accessibilityLabel={`${a.name}, ${typeLabel.replaceAll(' · ', ', ')}`}
           >
             <View style={[styles.transferIcon, { backgroundColor: accountBadgeColor(a.type, accent) }]}>
               <MaterialCommunityIcons
@@ -47,11 +50,11 @@ export function AccountPickList({
               />
             </View>
             <View style={styles.transferMid}>
-              <Text style={styles.transferName} numberOfLines={1}>
+              <Text style={styles.transferName} numberOfLines={stacked ? undefined : 1}>
                 {a.name}
               </Text>
-              <Text style={styles.pickSub} numberOfLines={1}>
-                {accountTypeLabel(a)} ·{' '}
+              <Text style={styles.pickSub} numberOfLines={stacked ? undefined : 1}>
+                {typeLabel} ·{' '}
                 <Amount
                   minor={a.currentBalanceMinor}
                   currency={a.currency}

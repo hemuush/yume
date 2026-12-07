@@ -94,4 +94,35 @@ describe('useSwipeDrag', () => {
     const c = mount(jest.fn(), true);
     expect(c.onPanResponderTerminationRequest?.(e, g(40))).toBe(false);
   });
+
+  it('cancels a delayed swipe when its view changes before the slide finishes', () => {
+    const before = jest.fn();
+    const after = jest.fn();
+    const capture = jest.spyOn(PanResponder, 'create').mockReturnValue({
+      panHandlers: {} as never,
+      getInteractionHandle: () => undefined,
+    });
+    function Probe({ scope, step }: { scope: string; step: typeof before }) {
+      useSwipeDrag(step, true, true, scope);
+      return null;
+    }
+    let tree!: ReturnType<typeof create>;
+    try {
+      act(() => {
+        tree = create(<Probe scope="week" step={before} />);
+      });
+      const responder = capture.mock.calls.at(-1)![0];
+      act(() => void responder.onPanResponderRelease?.(e, g(80)));
+      act(() => tree.update(<Probe scope="month" step={after} />));
+      slideOut();
+      expect(before).not.toHaveBeenCalled();
+      expect(after).not.toHaveBeenCalled();
+      act(() => void responder.onPanResponderRelease?.(e, g(80)));
+      slideOut();
+      expect(after).toHaveBeenCalledWith(-1);
+    } finally {
+      act(() => tree.unmount());
+      capture.mockRestore();
+    }
+  });
 });

@@ -1,3 +1,4 @@
+import { File, type FileInfo } from 'expo-file-system';
 import { StorageAccessFramework } from 'expo-file-system/legacy';
 import {
   buildBackupSnapshot,
@@ -89,6 +90,32 @@ const byteLength = (text: string): number => new TextEncoder().encode(text).leng
 // Days of local backups kept (one per calendar day, ~two weeks); older files are pruned after each write
 // so the folder stays bounded. Yesterday's file always survives, covering "today's data got corrupted".
 const KEEP_DAILY_BACKUPS = 14;
+let summaryCache = new Map<string, { fingerprint: string; file: LocalBackupFile }>();
+
+function backupFileInfo(uri: string): FileInfo | undefined {
+  try {
+    return new File(uri).info();
+  } catch {
+    return undefined;
+  }
+}
+
+function backupFingerprint(info: FileInfo | undefined): string | undefined {
+  const { size, modificationTime } = info ?? {};
+  if (info?.exists && size && size > 0 && modificationTime && modificationTime > 0)
+    return `${size}:${modificationTime}`;
+  return undefined;
+}
+
+async function readBackupText(uri: string, info: FileInfo | undefined) {
+  const tooLarge = () => new Error('This file is too large to be a Yume backup.');
+  if (isTooLargeForBackup(info?.size)) throw tooLarge();
+  const content = await StorageAccessFramework.readAsStringAsync(uri);
+  if (isTooLargeForBackup(content.length)) throw tooLarge();
+  const sizeBytes = byteLength(content);
+  if (isTooLargeForBackup(sizeBytes)) throw tooLarge();
+  return { content, sizeBytes };
+}
 
 /**
  * Retention uses filename dates after the writer verifies the existing managed files.
@@ -213,13 +240,7 @@ async function backUpIfDue(): Promise<void> {
     const files = await listLocalBackups(directoryUri, Infinity);
     const latest = files.find((file) => file.summary);
     // A newer file may belong to another install. Never overwrite it automatically.
-    if (
-      latest &&
-      (!latest.exportedAt ||
-        !lastBackup ||
-        !Number.isFinite(Date.parse(lastBackup)) ||
-        Date.parse(latest.exportedAt) > Date.parse(lastBackup))
-    ) {
+    if (localBackupNeedsReview(latest, lastBackup)) {
       throw new Error(
         'Existing backups need review. Open Backup & restore and review the latest backup before backing up this app’s data.'
       );
@@ -249,14 +270,25 @@ export interface LocalBackupFile {
   summary: BackupSummary | null;
 }
 
-/** Scan fresh contents: external storage can replace a file while retaining its URI. */
+export function localBackupNeedsReview(latest: LocalBackupFile | undefined, lastBackup: string | null) {
+  return (
+    !!latest &&
+    (!latest.exportedAt ||
+      !lastBackup ||
+      !Number.isFinite(Date.parse(lastBackup)) ||
+      Date.parse(latest.exportedAt) > Date.parse(lastBackup))
+  );
+}
+
+/** Display scans can reuse unchanged summaries. Restore and overwrite decisions inspect fresh contents. */
 export async function listLocalBackups(
   directoryUri: string,
-  limit = KEEP_DAILY_BACKUPS
+  limit = KEEP_DAILY_BACKUPS,
+  { reuseSummaries = false }: { reuseSummaries?: boolean } = {}
 ): Promise<LocalBackupFile[]> {
   // An inaccessible folder is an error, not an empty folder that is safe to overwrite.
   const uris = await StorageAccessFramework.readDirectoryAsync(directoryUri);
-  const files = await scanLocalBackups(uris);
+  const files = await scanLocalBackups(uris, reuseSummaries);
   // Valid snapshots come first. Apply the display limit only after inspecting every candidate.
   return files
     .sort((a, b) => {
@@ -268,15 +300,22 @@ export async function listLocalBackups(
     .slice(0, limit);
 }
 
-async function scanLocalBackups(uris: string[]): Promise<LocalBackupFile[]> {
+async function scanLocalBackups(uris: string[], reuseSummaries = false): Promise<LocalBackupFile[]> {
   const backups = backupFilesOldestFirst(uris).reverse();
   const files: LocalBackupFile[] = [];
-  for (const uri of backups) {
+  const previousCache = summaryCache;
+  const nextCache: typeof summaryCache = new Map();
+  for (const [index, uri] of backups.entries()) {
     try {
-      const content = await StorageAccessFramework.readAsStringAsync(uri);
-      if (isTooLargeForBackup(content.length)) throw new Error('Backup is too large');
-      const sizeBytes = byteLength(content);
-      if (isTooLargeForBackup(sizeBytes)) throw new Error('Backup is too large');
+      const info = backupFileInfo(uri);
+      const fingerprint = reuseSummaries && index < KEEP_DAILY_BACKUPS ? backupFingerprint(info) : undefined;
+      const cached = fingerprint ? previousCache.get(uri) : undefined;
+      if (cached && cached.fingerprint === fingerprint) {
+        nextCache.set(uri, cached);
+        files.push(cached.file);
+        continue;
+      }
+      const { content, sizeBytes } = await readBackupText(uri, info);
       const snapshot = JSON.parse(content);
       const summary = summarizeSnapshot(snapshot);
       const exportedAt =
@@ -285,12 +324,21 @@ async function scanLocalBackups(uris: string[]): Promise<LocalBackupFile[]> {
         Number.isFinite(Date.parse(snapshot.exportedAt))
           ? snapshot.exportedAt
           : null;
-      const info = { exportedAt, sizeBytes, summary };
-      files.push({ uri, ...info });
+      const file = { uri, exportedAt, sizeBytes, summary };
+      files.push(file);
+      if (
+        summary &&
+        fingerprint &&
+        sizeBytes === info?.size &&
+        fingerprint === backupFingerprint(backupFileInfo(uri))
+      ) {
+        nextCache.set(uri, { file, fingerprint });
+      }
     } catch {
       files.push({ uri, exportedAt: null, sizeBytes: 0, summary: null });
     }
   }
+  if (reuseSummaries) summaryCache = nextCache;
   return files;
 }
 
@@ -299,10 +347,7 @@ async function scanLocalBackups(uris: string[]): Promise<LocalBackupFile[]> {
  * the user (the restore preview) before calling restoreFromSnapshot.
  */
 export async function readLocalBackup(uri: string): Promise<BackupSnapshot> {
-  const content = await StorageAccessFramework.readAsStringAsync(uri);
-  // Same ceiling the file picker applies: parsing something this large could exhaust memory.
-  if (isTooLargeForBackup(content.length) || isTooLargeForBackup(byteLength(content)))
-    throw new Error('This file is too large to be a Yume backup.');
+  const { content } = await readBackupText(uri, backupFileInfo(uri));
   try {
     return JSON.parse(content);
   } catch {

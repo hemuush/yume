@@ -1,5 +1,12 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { Animated, Easing, NativeScrollEvent, NativeSyntheticEvent, PanResponder } from 'react-native';
+import {
+  Animated,
+  Easing,
+  type LayoutChangeEvent,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  PanResponder,
+} from 'react-native';
 import { DURATIONS, EASE_OUT } from '@/lib/motionTimings';
 import { useReduceMotion } from './useReduceMotion';
 
@@ -36,6 +43,7 @@ export function useSwipeToClose({
   const reduce = useReduceMotion();
   const latest = useRef({ enabled, onClose, reduce });
   const scrollY = useRef(0);
+  const sheetHeight = useRef(0);
   const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dismissal = useRef(0);
   const invalidateDismissal = useCallback(() => {
@@ -99,7 +107,7 @@ export function useSwipeToClose({
         } else {
           const release = ++dismissal.current;
           Animated.timing(drag, {
-            toValue: 700,
+            toValue: Math.max(700, sheetHeight.current + 24, g.dy),
             duration: DURATIONS.quick,
             easing: Easing.in(Easing.cubic),
             useNativeDriver: true,
@@ -115,6 +123,9 @@ export function useSwipeToClose({
   return {
     drag,
     panHandlers: responder.panHandlers,
+    onLayout: (e: LayoutChangeEvent) => {
+      if (e.nativeEvent.layout.height > 0) sheetHeight.current = e.nativeEvent.layout.height;
+    },
     onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       scrollY.current = e.nativeEvent.contentOffset.y;
     },

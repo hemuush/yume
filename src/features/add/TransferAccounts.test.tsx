@@ -64,15 +64,17 @@ describe('transfer account cards', () => {
   it('opens the To sheet without the From account, and picks from it', () => {
     const { r, onPickTo } = render('SBI', null);
     press(r, 'To, pick an account. Change');
-    expect(r.root.findAll((n) => n.props.accessibilityLabel === 'SBI' && n.props.onPress)).toHaveLength(0);
-    press(r, 'HDFC');
+    expect(r.root.findAll((n) => n.props.accessibilityLabel === 'SBI, bank' && n.props.onPress)).toHaveLength(
+      0
+    );
+    press(r, 'HDFC, bank');
     expect(onPickTo).toHaveBeenCalledWith('HDFC');
   });
 
   it('changes From from its own sheet', () => {
     const { r, onPickFrom } = render('SBI', 'HDFC');
     press(r, 'From, SBI. Change');
-    press(r, 'HDFC');
+    press(r, 'HDFC, bank');
     expect(onPickFrom).toHaveBeenCalledWith('HDFC');
   });
 });

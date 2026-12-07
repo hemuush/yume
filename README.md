@@ -29,10 +29,10 @@ and India-friendly dates.
 
 | Screen       | What you can do                                                                                                                                               |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Home**     | Review free-to-use money, today's spending allowance, interactive spending bars, account balances, the largest upcoming outgoings and the latest entries.    |
+| **Home**     | Review free-to-use money, today's spending allowance, spending trends, upcoming payments and account balances. Open money tools from the Home shortcuts. |
 | **Activity** | Browse entries by day, switch periods, search words or amounts, filter transactions and open entry details.                                                   |
 | **Add**      | Record expenses, income, transfers and friend entries with a calculator pad, usual entries, reusable labels, splits, staged entries and local draft recovery. A category can be added from the picker without leaving the screen. Settings can switch the + button to **Add by chat**: Suu asks one thing at a time and you tap your answer, then check it before it is saved. |
-| **Plan**     | Review a 14-day forecast, budget limits, debt progress, savings goals, people balances, habits and scheduled payments.                                        |
+| **You**      | Manage accounts and settings, and open Reports and other money tools. Budgets, Goals, Loans, Friends and Scheduled each have their own screen. |
 | **Reports**  | Explore daily spending, category or account breakdowns, income, trends, comparisons and custom date ranges.                                                   |
 
 ### How it fits together
@@ -42,7 +42,7 @@ flowchart LR
   A[Add entry] --> B[(On-device SQLite)]
   B --> C[Home]
   B --> D[Activity]
-  B --> E[Plan]
+  B --> E[Budgets and goals]
   B --> F[Reports]
   B --> G[Widgets]
   B --> H[Reminders]
@@ -66,7 +66,6 @@ database, and nothing is sent anywhere unless you export or back up.
 | **Loans**                 | EMI schedules and amortization, prepayments, rate changes, payment tracking and linked assets.                                                      |
 | **Budgets & goals**       | Monthly limits, rollover, goal contributions, whole-account tracking and shared goal reservations without moving money.                             |
 | **Recurring payments**    | Scheduled expenses, income and transfers, subscription suggestions, and monthly/yearly totals.                                                      |
-| **Planning insights**     | Pending refunds and partial receipts, reservation-aware purchase checks, annual-bill preparation goals, and matched-period spending explanations.   |
 | **Friends & family**      | Money owed in either direction, settlement history, and a choice between balance adjustments and actual account movements.                          |
 | **Wrap & Suu**            | Weekly/monthly stories, selectable chapters, day and category exploration, replay, share cards and Suu's spending nudges.                           |
 | **Personalization**       | One theme in a light, dark or follow-the-phone mode, app amount hiding, a separate widget-privacy setting, and app lock using the phone's authentication.                                   |
@@ -215,7 +214,7 @@ back gestures, enlarged text, scrolling, app-resume behavior and widgets are dev
 
 ```text
 app/                  Expo Router screens and navigation
-  (tabs)/             Home, Activity, Plan, Reports and the Add entry route
+  (tabs)/             Home, Activity, You, the Add entry route and the legacy Plan redirect
 src/
   components/         Shared controls, cards, sheets and dialogs
   features/           Screen-specific UI, styles and helpers

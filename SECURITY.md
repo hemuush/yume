@@ -14,7 +14,7 @@ Amount hiding, app lock and widget-detail hiding are separate controls. Financia
 
 - Database APIs bind data values; dynamic table/column names come from internal allowlists or the real schema. Money writes validate integer minor units. Currency and linked-record checks belong to database boundaries, alongside the UI checks.
 - Backup imports are untrusted JSON. Restore checks format, table/row shape, dates, amounts and supported cross-record links, then replaces data transactionally and checks foreign keys before commit. Unsupported future formats are rejected. Unknown columns and omitted tables are reported.
-- File-picker imports check the reported size, falling back to the actual file size when absent, before reading. The 150 MiB ceiling limits accidental oversized imports; it is not a guarantee against memory exhaustion on every phone. Local-folder reads use the existing SAF path and check size after reading.
+- File-picker and local-folder imports check the reported size before reading when available. Local-folder reads use Android's Storage Access Framework and check the actual content size before parsing. The 150 MiB ceiling limits accidental oversized imports. An inaccurate or missing size can still require a full read.
 - Notifications accept only the predefined internal routes. External links can prefill supported forms; database validation and the normal save/confirmation flow still apply. No link directly commits a financial write.
 - PDF text is escaped and theme colors are validated. Workbook text uses string cells; user text does not become an Excel formula. Exported reports and backup copies can contain sensitive data.
 

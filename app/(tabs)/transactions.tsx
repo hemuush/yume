@@ -173,8 +173,8 @@ export default function TransactionsScreen() {
 
   // Shared by the nav row's own chevron buttons and the swipe gesture below,
   // so stepping the period is one piece of logic instead of two copies.
-  const stepBack = () => {
-    haptics.tap();
+  const stepBack = (feedback = true) => {
+    if (feedback) haptics.tap();
     setDirection(-1);
     setAnchor((a) =>
       viewScope === 'month'
@@ -182,8 +182,8 @@ export default function TransactionsScreen() {
         : stepWeekAnchor(a, -1, todayDate)
     );
   };
-  const stepForward = () => {
-    haptics.tap();
+  const stepForward = (feedback = true) => {
+    if (feedback) haptics.tap();
     setDirection(1);
     setAnchor((a) => {
       if (viewScope === 'week') return stepWeekAnchor(a, 1, todayDate);
@@ -194,7 +194,13 @@ export default function TransactionsScreen() {
   // A drag on the period pill or the Spent card moves it with the finger and steps the period like the
   // chevrons; `atCurrent` mirrors the forward button's guard, so swiping past the current week/month bounces back.
   const atCurrent = viewScope === 'month' ? isCurrentMonth : isCurrentWeek;
-  const periodSwipe = useSwipeDrag((dir) => (dir < 0 ? stepBack() : stepForward()), !atCurrent);
+  const periodSwipeKey = `${viewScope}:${toLocalIsoDate(anchor)}:${searching}`;
+  const periodSwipe = useSwipeDrag(
+    (dir) => (dir < 0 ? stepBack(false) : stepForward(false)),
+    !atCurrent,
+    true,
+    periodSwipeKey
+  );
 
   const monthRange = useMemo(() => {
     const y = anchor.getFullYear();
@@ -378,15 +384,17 @@ export default function TransactionsScreen() {
   const entryDays = useMemo(() => new Set(groupedDays.map((group) => group.date)), [groupedDays]);
   const [pickedDay, setPickedDay] = useState<string | null>(null);
   const [showWholePeriod, setShowWholePeriod] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const { fromDate: loadedFrom, toDate: loadedTo, scope: loadedScope } = loadedPeriod;
   useEffect(() => {
     setPickedDay(null);
     setShowWholePeriod(false);
   }, [loadedFrom, loadedTo, loadedScope]);
+  const lastDay = loadedTo && loadedTo < today ? loadedTo : today;
   const selectedDay =
     searching || showWholePeriod || !loadedFrom
       ? null
-      : pickedDay && pickedDay >= loadedFrom && pickedDay <= loadedTo
+      : pickedDay && pickedDay >= loadedFrom && pickedDay <= lastDay
         ? pickedDay
         : defaultSelectedDay(loadedFrom, loadedTo, today, entryDays);
   const displayedGroups: { date: string; items: Transaction[]; notes?: ValueNote[] }[] = searching
@@ -397,7 +405,6 @@ export default function TransactionsScreen() {
 
   // Two swipes: the top block (header, hero card, week strip or calendar) steps the week or month; the list below steps
   // one day at a time, inside the period on show (at its first or last day it springs back).
-  const lastDay = loadedTo && loadedTo < today ? loadedTo : today;
   const canStepDayForward = !!selectedDay && selectedDay < lastDay;
   const canStepDayBack = !!selectedDay && selectedDay > loadedFrom;
   const stepDay = (dir: -1 | 1) => {
@@ -407,14 +414,18 @@ export default function TransactionsScreen() {
     setShowWholePeriod(false);
     setPickedDay(next);
   };
-  const listSwipe = useSwipeDrag(stepDay, canStepDayForward, canStepDayBack);
+  const listSwipe = useSwipeDrag(
+    stepDay,
+    canStepDayForward,
+    canStepDayBack,
+    `${periodSwipeKey}:${selectedDay}:${dragging}`
+  );
 
   // Days can be arranged by hand, but only on the plain list: a search or filter shows
   // part of a day, and its order would be saved over the whole day.
   const noFilter =
     !filterLabel && filterType === 'all' && filterCategoryIds.length === 0 && filterAccountIds.length === 0;
   const canReorder = !searching && !periodPending && noFilter;
-  const [dragging, setDragging] = useState(false);
   // Reads the period at the time of the call, so this stays the same function as the period changes: a new one
   // would make every day of the list redraw.
   const shown = useRef({ fromDate: rangeFromDate, toDate: rangeToDate, scope: viewScope });
@@ -638,7 +649,10 @@ export default function TransactionsScreen() {
           // The first load clears a light cover while keeping the list in place.
           // The day swipe listens here (below the week block, whose own swipe is asked first), but only the entries move:
           // see `listSwipe.dragStyle` on the entries below. Nothing else on the screen follows this finger.
-          <View style={styles.listFill} {...(searching || !selectedDay ? {} : listSwipe.panHandlers)}>
+          <View
+            style={styles.listFill}
+            {...(searching || !selectedDay || dragging ? {} : listSwipe.panHandlers)}
+          >
             <SolidFade style={styles.listFill}>
               <ReanimatedAnimated.FlatList
                 // A search result opens on the first tap, even with the keyboard up.
@@ -653,6 +667,7 @@ export default function TransactionsScreen() {
                 refreshControl={
                   searching ? undefined : (
                     <RefreshControl
+                      enabled={!dragging}
                       refreshing={refreshing}
                       onRefresh={refresh}
                       {...pullRefreshColors()}
@@ -733,7 +748,7 @@ export default function TransactionsScreen() {
                                 setShowWholePeriod(false);
                                 setPickedDay(date);
                               }}
-                              onStep={(dir) => (dir < 0 ? stepBack() : stepForward())}
+                              onStep={(dir) => (dir < 0 ? stepBack(false) : stepForward(false))}
                               canForward={!atCurrent}
                             />
                           </ActivityHero>
@@ -964,8 +979,8 @@ export default function TransactionsScreen() {
             scope={viewScope}
             atCurrent={atCurrent}
             swipe={periodSwipe}
-            onStepBack={stepBack}
-            onStepForward={stepForward}
+            onStepBack={() => stepBack()}
+            onStepForward={() => stepForward()}
             onPickMonth={() => setMonthPickerVisible(true)}
             onScope={onChangeViewScope}
           />

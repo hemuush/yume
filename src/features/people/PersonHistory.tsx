@@ -17,23 +17,22 @@ const HistoryRow = memo(function HistoryRow({
   entry,
   amountMinor,
   saving,
-  onDelete,
   onMenu,
 }: {
   entry: PersonLedgerEntry;
   /** The amount as shown (rounded so the list adds up to the balance), unsigned. */
   amountMinor: number;
   saving: boolean;
-  onDelete: (entry: PersonLedgerEntry) => void;
   onMenu: (entry: PersonLedgerEntry) => void;
 }) {
   return (
     <Pressable
       style={withPressed(styles.row)}
-      onLongPress={() => onDelete(entry)}
+      onPress={() => onMenu(entry)}
+      onLongPress={() => onMenu(entry)}
       accessibilityRole="button"
       accessibilityLabel={`${entryLabel(entry)}, ${formatMoney(Math.abs(amountMinor), entry.currency)}, ${dayMonthYear(entry.date)}`}
-      accessibilityHint="Double tap and hold to delete"
+      accessibilityHint="Opens entry actions"
       disabled={saving}
     >
       <View
@@ -116,7 +115,6 @@ export const PersonHistory = memo(function PersonHistory({
             entry={entry}
             amountMinor={amounts[i]}
             saving={saving}
-            onDelete={onDelete}
             onMenu={setMenuEntry}
           />
         ))

@@ -109,6 +109,16 @@ describe('WrapPlayer', () => {
     act(() => r.unmount());
   });
 
+  it('pauses while browsing the chapter strip', async () => {
+    const r = await render();
+    const strip = r.root.findAll((node) => node.props.horizontal === true && node.props.onScrollBeginDrag)[0];
+    act(() => strip.props.onScrollBeginDrag());
+    act(() => jest.advanceTimersByTime(BEAT_MS.hook + 50));
+    expect(has(r, 'went out.')).toBe(true);
+    expect(has(r, 'What you kept')).toBe(false);
+    act(() => r.unmount());
+  });
+
   it('a tap on the right skips ahead; a tap on the left goes back', async () => {
     const r = await render();
     tap(r, 300);

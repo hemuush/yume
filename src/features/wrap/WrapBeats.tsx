@@ -22,6 +22,7 @@ import { styles } from './wrap.styles';
 import { Rise, Kicker } from './WrapBeatPrimitives';
 import { BarsBeat, DaysBeat, WeekDaysBeat } from './WrapCharts';
 import { withPressed } from '@/lib/pressed';
+import { useStacked } from '@/hooks/useStacked';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const EASE = Easing.out(Easing.cubic);
@@ -50,13 +51,9 @@ function CountUpPct({ to, still, style }: { to: number; still: boolean; style: S
 }
 
 /** One letter of the hook's title, snapping up into place after the ones before it. */
-function Letter({ ch, index, still }: { ch: string; index: number; still: boolean }) {
-  const [v] = useState(() => new Animated.Value(still ? 1 : 0));
+function Letter({ ch, index }: { ch: string; index: number }) {
+  const [v] = useState(() => new Animated.Value(0));
   useEffect(() => {
-    if (still) {
-      v.setValue(1);
-      return;
-    }
     const a = Animated.timing(v, {
       toValue: 1,
       duration: 320,
@@ -66,7 +63,7 @@ function Letter({ ch, index, still }: { ch: string; index: number; still: boolea
     });
     a.start();
     return () => a.stop();
-  }, [v, index, still]);
+  }, [v, index]);
   const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [22, 0] });
   const rotate = v.interpolate({ inputRange: [0, 1], outputRange: ['8deg', '0deg'] });
   return (
@@ -77,17 +74,22 @@ function Letter({ ch, index, still }: { ch: string; index: number; still: boolea
 }
 
 function HookBeat({ beat, still }: { beat: BeatOf<'hook'>; still: boolean }) {
+  const stacked = useStacked();
   return (
     <View style={styles.beat}>
       <Rise still={still}>
         <Kicker kind="hook">{beat.kicker}</Kicker>
       </Rise>
       <View style={styles.middle}>
-        <View style={styles.lettersRow} accessible accessibilityLabel={beat.title}>
-          {[...beat.title].map((ch, i) => (
-            <Letter key={i} ch={ch} index={i} still={still} />
-          ))}
-        </View>
+        {stacked || still ? (
+          <Text style={styles.title}>{beat.title}</Text>
+        ) : (
+          <View style={styles.lettersRow} accessible accessibilityLabel={beat.title}>
+            {[...beat.title].map((ch, i) => (
+              <Letter key={i} ch={ch} index={i} />
+            ))}
+          </View>
+        )}
         <CountUpAmount
           minor={beat.spentMinor}
           style={[styles.huge, styles.gapM]}

@@ -8,6 +8,7 @@ import { withPressed } from '@/lib/pressed';
 import { formatMaskableMoney } from '@/lib/money';
 import { homeInk } from '@/features/home/homeInk';
 import { themedStyles } from '@/theme/themedStyles';
+import { useStacked } from '@/hooks/useStacked';
 
 /**
  * Under the calendar: which day the list below shows, with what it spent at the right (the card under it no longer
@@ -32,6 +33,8 @@ export function ActivityDayBar({
   onPrev?: () => void;
   onNext?: () => void;
 }) {
+  const stacked = useStacked();
+  const showSpent = spentMinor != null && spentMinor > 0;
   const step = (label: string, icon: 'chevron-left' | 'chevron-right', on?: () => void) => (
     <Pressable
       onPress={() => {
@@ -39,35 +42,40 @@ export function ActivityDayBar({
         on?.();
       }}
       disabled={!on}
-      hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !on }}
       style={withPressed([styles.step, !on && styles.stepOff])}
     >
-      <Feather name={icon} size={18} color={homeInk.link} />
+      <View style={styles.stepDisc}>
+        <Feather name={icon} size={17} color={homeInk.link} />
+      </View>
     </Pressable>
   );
   return (
     <View style={styles.bar}>
       {step('Previous day', 'chevron-left', onPrev)}
-      <View style={styles.copy}>
-        <Text
-          style={styles.label}
-          accessibilityRole="header"
-          accessibilityLabel={
-            spentMinor != null && spentMinor > 0 && !hideAmounts
-              ? `${label}, spent ${formatMaskableMoney(spentMinor, { masked: false })}`
-              : undefined
-          }
-        >
-          {label}
-        </Text>
-        {empty && <Text style={styles.empty}>Nothing logged this day</Text>}
+      <View style={[styles.summary, stacked && styles.summaryStacked]}>
+        <View style={styles.copy}>
+          <Text
+            style={styles.label}
+            accessibilityRole="header"
+            accessibilityLabel={
+              showSpent && !hideAmounts
+                ? `${label}, spent ${formatMaskableMoney(spentMinor, { masked: false })}`
+                : undefined
+            }
+          >
+            {label}
+          </Text>
+          {empty && <Text style={styles.empty}>Nothing logged this day</Text>}
+        </View>
+        {showSpent && (
+          <Text accessible={false} style={[styles.total, stacked && styles.totalStacked]}>
+            {formatMaskableMoney(spentMinor, { masked: hideAmounts })}
+          </Text>
+        )}
       </View>
-      {spentMinor != null && spentMinor > 0 && (
-        <Text style={styles.total}>{formatMaskableMoney(spentMinor, { masked: hideAmounts })}</Text>
-      )}
       {step('Next day', 'chevron-right', onNext)}
     </View>
   );
@@ -97,13 +105,22 @@ const styles = themedStyles(() =>
       minHeight: 44,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 10,
+      gap: 6,
     },
-    copy: { flex: 1, minWidth: 0 },
+    summary: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
+    summaryStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 2 },
+    copy: { flexGrow: 1, flexShrink: 1, minWidth: 0 },
     step: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    stepDisc: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: homeInk.chip,
@@ -117,6 +134,7 @@ const styles = themedStyles(() =>
       color: homeInk.text,
       fontVariant: ['tabular-nums'],
     },
+    totalStacked: { color: homeInk.secondary },
     link: { minHeight: 44, alignItems: 'center', justifyContent: 'center', marginHorizontal: SCREEN.gutter },
     linkText: { fontFamily: theme.font.bodyMedium, fontSize: 13.5, color: homeInk.link },
   })

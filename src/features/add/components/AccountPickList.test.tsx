@@ -8,6 +8,7 @@ jest.mock('@/theme/AccentContext', () => ({
 }));
 jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn() } }));
 jest.mock('@/components/Amount', () => ({ Amount: () => null }));
+jest.mock('@/hooks/useStacked', () => ({ useStacked: () => true }));
 jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => 'MaterialCommunityIcons');
 jest.mock('@expo/vector-icons/Feather', () => 'Feather');
 
@@ -49,5 +50,15 @@ describe('AccountPickList', () => {
     const tree = render([account({ name: 'HDFC Savings' })]);
     expect(subs(tree)[0]).toMatch(/^savings/);
     expect(icons(tree)).toEqual(['piggy-bank']);
+  });
+
+  it('speaks the account type and lets a long name wrap on a stacked layout', () => {
+    const name = 'Emergency savings and home repairs';
+    const tree = render([account({ name })]);
+    expect(tree.root.findAllByProps({ accessibilityLabel: `${name}, savings` }).length).toBeGreaterThan(0);
+    expect(
+      tree.root.findAllByType(Text).find((text) => text.props.children === name)?.props.numberOfLines
+    ).toBeUndefined();
+    act(() => tree.unmount());
   });
 });

@@ -98,14 +98,14 @@ export function useDayReorder({
     },
     [onReorder, date, transfers, setArranged, items]
   );
-  const drop = () => {
+  const finishDrag = (save: boolean) => {
     const cur = dragRef.current;
     if (!cur) return;
     dragRef.current = null;
     setDrag(null);
     dy.setValue(0);
     onDragActive?.(false);
-    if (cur.to !== cur.from) {
+    if (save && cur.to !== cur.from) {
       // Lift and each place passed over tick; landing in a new place confirms, so the drop is felt as well as seen.
       haptics.confirm();
       void reorder(moveLine(shown, cur.from, cur.to));
@@ -124,11 +124,17 @@ export function useDayReorder({
           onLongPress: () => lift(index),
           delayLongPress: 350,
           accessibilityActions: [
-            { name: 'moveUp', label: 'Move up' },
-            { name: 'moveDown', label: 'Move down' },
+            ...(index > 0 ? [{ name: 'moveUp', label: 'Move up' }] : []),
+            ...(index < shown.length - 1 ? [{ name: 'moveDown', label: 'Move down' }] : []),
           ],
-          onAccessibilityAction: (e: { nativeEvent: { actionName: string } }) =>
-            a11yMove(index, e.nativeEvent.actionName === 'moveUp' ? -1 : 1),
+          onAccessibilityAction: ({
+            nativeEvent: { actionName },
+          }: {
+            nativeEvent: { actionName: string };
+          }) => {
+            if (actionName === 'moveUp') a11yMove(index, -1);
+            if (actionName === 'moveDown') a11yMove(index, 1);
+          },
         }
       : {};
   // How far line `i` makes room for the lifted one.
@@ -151,6 +157,7 @@ export function useDayReorder({
     /** A line reports its height, which sets how far the others make room and where a drop lands. */
     rememberHeight: (line: LaneLine, height: number) => heights.current.set(laneKey(line), height),
     moveTo,
-    drop,
+    drop: () => finishDrag(true),
+    cancelDrag: () => finishDrag(false),
   };
 }

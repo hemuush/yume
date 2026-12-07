@@ -1,4 +1,4 @@
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { ActivityCalendar, heatShare } from './ActivityCalendar';
 
@@ -60,10 +60,21 @@ describe('ActivityCalendar', () => {
   it('marks the picked day and reports a tap', () => {
     const onSelect = jest.fn();
     const r = render({ onSelect });
-    expect(days(r)[13].props.accessibilityState).toEqual({ selected: true });
-    expect(days(r)[12].props.accessibilityState).toEqual({ selected: false });
+    expect(days(r)[13].props.accessibilityState).toEqual({ selected: true, disabled: false });
+    expect(days(r)[12].props.accessibilityState).toEqual({ selected: false, disabled: false });
     act(() => days(r)[2].props.onPress());
     expect(onSelect).toHaveBeenCalledWith('2026-12-03');
+    act(() => r.unmount());
+  });
+
+  it('keeps future dates visible but unavailable, and gives day rows a 44 dp minimum', () => {
+    const onSelect = jest.fn();
+    const r = render({ selected: '2026-12-20', onSelect });
+    const future = days(r)[19];
+    expect(future.props.accessibilityState).toEqual({ selected: false, disabled: true });
+    act(() => future.props.onPress());
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(StyleSheet.flatten(days(r)[13].props.style).minHeight).toBe(44);
     act(() => r.unmount());
   });
 
@@ -82,7 +93,6 @@ describe('ActivityCalendar', () => {
 });
 
 describe('round days on Android', () => {
-  const { StyleSheet } = require('react-native');
   // A rounded view that only gets its first background after it was drawn shows square on Android, so every day's
   // circle owns a background from its first render (a day to come has a barely-there tint, not none).
   const circles = (r: ReactTestRenderer) =>

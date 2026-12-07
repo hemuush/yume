@@ -22,9 +22,12 @@ import { daysLeftInMonth, toLocalIsoDate } from '@/lib/date';
 
 /**
  * After an expense, checks its category's budget (80%/over) and month-over-month spend jump. Alerts are queued
- * for the next notification time, not sent immediately (see planNotifications); always rebuilds notifications.
+ * for the next notification time (see planNotifications). A split defers the rebuild until every part is queued.
  */
-export async function queueSpendAlerts(categoryId: string): Promise<void> {
+export async function queueSpendAlerts(
+  categoryId: string,
+  { deferRebuild = false }: { deferRebuild?: boolean } = {}
+): Promise<void> {
   try {
     const prefs = await getNotificationPrefs();
     if (!prefs.overspendAlerts) return;
@@ -54,7 +57,7 @@ export async function queueSpendAlerts(categoryId: string): Promise<void> {
     if (spike) await addSpendSpikeSent(spike.monthKey).catch(() => {});
   } finally {
     // Never lets a notification-scheduler failure replace (or mask) the real outcome of the check.
-    await rebuildNotificationsAfterCommit();
+    if (!deferRebuild) await rebuildNotificationsAfterCommit();
   }
 }
 

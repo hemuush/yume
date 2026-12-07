@@ -112,7 +112,7 @@ describe('related tasks in one native sheet', () => {
     const secondSurface = tree.root.findAllByProps({ testID: 'sheet-surface' })[1];
     act(() =>
       secondSurface
-        .findAll((node) => node !== secondSurface && !!node.props.onLayout)[0]
+        .findAll((node) => node.props.testID !== 'sheet-surface' && !!node.props.onLayout)[0]
         .props.onLayout({ nativeEvent: { layout: { height: 80 } } })
     );
     act(() => secondSurface.findByType(KeyboardAwareScrollView).props.onContentSizeChange(0, 470));
@@ -159,14 +159,14 @@ describe('related tasks in one native sheet', () => {
     act(() => surfaces(tree)[0].props.onLayout({ nativeEvent: { layout: { height: 500 } } }));
     // Switched to its long view, it keeps its own height and says nothing to the flow.
     act(() => tree.update(<Pages tall second={false} />));
-    expect(surfaces(tree)[0].props.onLayout).toBeUndefined();
+    act(() => surfaces(tree)[0].props.onLayout({ nativeEvent: { layout: { height: 850 } } }));
     expect(StyleSheet.flatten(surfaces(tree)[0].props.style).minHeight).toBeUndefined();
     // The next page opens at the short view's 500, not at anything the long view might have measured.
     act(() => tree.update(<Pages tall second />));
     const next = surfaces(tree).at(-1)!;
     act(() =>
       next
-        .findAll((node) => node !== next && !!node.props.onLayout)[0]
+        .findAll((node) => node.props.testID !== 'sheet-surface' && !!node.props.onLayout)[0]
         .props.onLayout({ nativeEvent: { layout: { height: 80 } } })
     );
     act(() => next.findByType(KeyboardAwareScrollView).props.onContentSizeChange(0, 420));

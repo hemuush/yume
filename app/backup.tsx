@@ -33,6 +33,7 @@ import {
   forgetBackupFolder,
   writeLocalBackupNow,
   listLocalBackups,
+  localBackupNeedsReview,
   readLocalBackup,
   LocalBackupFile,
 } from '@/lib/localBackup';
@@ -131,7 +132,7 @@ export default function BackupScreen() {
     let scanError: string | null = null;
     if (folder) {
       try {
-        list = await listLocalBackups(folder);
+        list = await listLocalBackups(folder, undefined, { reuseSummaries: true });
       } catch (error) {
         scanError = errorMessage(error);
       }
@@ -146,13 +147,7 @@ export default function BackupScreen() {
     setLocalResult(
       latest && result?.ok ? { ...result, sizeBytes: latest.sizeBytes } : result?.ok ? null : result
     );
-    setFolderNeedsReview(
-      !!latest &&
-        (!latest.exportedAt ||
-          !lastAt ||
-          !Number.isFinite(Date.parse(lastAt)) ||
-          Date.parse(latest.exportedAt) > Date.parse(lastAt))
-    );
+    setFolderNeedsReview(localBackupNeedsReview(latest, lastAt));
     setFrequency(freq);
   }, []);
   // `loaded` keeps the unloaded default `!localFolderUri` from briefly showing the "choose a folder"
@@ -413,8 +408,11 @@ Restore anyway? Your current data would be replaced with no way back.`,
       async () => {
         if (!localFolderUri) return;
         try {
+          const scannedFiles = await listLocalBackups(localFolderUri, Infinity);
+          const latest = scannedFiles.find((file) => file.summary);
           const { sizeBytes } = await writeLocalBackupNow(localFolderUri, {
-            preserveExisting: folderNeedsReview,
+            preserveExisting: localBackupNeedsReview(latest, await getLastLocalBackupAt()),
+            scannedFiles,
           });
           await setLastLocalBackupResult({ at: new Date().toISOString(), ok: true, sizeBytes });
         } catch (e) {

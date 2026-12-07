@@ -35,6 +35,7 @@ jest.mock('@/components/CategoryPicker', () => ({
 }));
 
 import { router } from 'expo-router';
+import { ModalSheet } from '@/components/ModalSheet';
 import { SplitScreen } from './SplitScreen';
 import { openSplitSession, takeSplitResult, finishSplitSession, getSplitSession } from './splitSession';
 import { Category } from '@/types';
@@ -84,6 +85,17 @@ beforeEach(() => {
 });
 
 describe('split page', () => {
+  it('reserves the category sheet swipe for the header so the list can scroll', async () => {
+    const tree = open();
+    await addCategory(tree);
+    expect(tree.root.findByType(ModalSheet).props).toMatchObject({
+      visible: true,
+      scrollable: false,
+      swipeFromHeader: true,
+    });
+    act(() => tree.unmount());
+  });
+
   it('hands the split back only once when Done is tapped twice', () => {
     const tree = open([
       { key: 'first', categoryId: 'groceries', amountText: '' },

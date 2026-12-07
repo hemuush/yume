@@ -71,7 +71,7 @@ jest.mock('@/db/loans', () => ({ listLoansForPerson: jest.fn(async () => []) }))
 import { PersonDetailModal } from './PersonDetailModal';
 import { SheetTabs } from '@/components/SheetTabs';
 import { Chip } from '@/components/Chip';
-import { getPersonLedger } from '@/db/people';
+import { deleteLedgerEntry, getPersonLedger } from '@/db/people';
 
 const entry = (id: string, amountMinor: number, date: string) => ({
   id,
@@ -154,6 +154,16 @@ describe('the history page', () => {
     act(() => menuButtons(tree)[0].props.onPress({ stopPropagation: () => {} }));
     expect(mockMenu.visible).toBe(true);
     expect(mockDrawn.rows).toBe(3);
+  });
+
+  it('opens entry actions on hold without deleting a balance-only entry', async () => {
+    const tree = await openHistory();
+    const row = tree.root.findAll(
+      (node) => node.props.accessibilityLabel?.startsWith('Dinner,') && node.props.onLongPress
+    )[0];
+    act(() => row.props.onLongPress());
+    expect(mockMenu.visible).toBe(true);
+    expect(deleteLedgerEntry).not.toHaveBeenCalled();
   });
 
   it('keeps what was typed while looking at the history, and back', async () => {

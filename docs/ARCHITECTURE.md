@@ -589,6 +589,12 @@ Audit fixes: Reports loads Trends in their own effect (read again with each load
 
 Activity's two swipes are separate: the week block (hero strip or month calendar) steps the week or month and keeps hold of its drag; the day swipe listens on the list area but only the entries slide and fade (the day bar, chips and week block stay still). The day swipe is off in search and in the whole-period view.
 
+Changing the Activity period, scope or selected day cancels a pending swipe from the previous view. The month calendar and week strip both disable future dates for the single-day list. The calendar keeps its small circles inside 44 dp rows. In Wrap, scrolling either the chapter strip or the story pauses playback. Wrap titles use ordinary wrapping text on narrow screens, at enlarged text sizes or with motion disabled. A dismissed sheet slides at least its measured height before closing.
+
+The Activity summary places Insights alongside the spending figure and shows the comparison only when there is a change. The summary and day amounts stack on narrow screens or at enlarged text sizes. On an unfiltered day, holding an entry row or category stack lifts it. The original touch drives the vertical drag while scrolling and the horizontal day swipe are paused. Releasing saves the new order within that day. Cancelling returns the row to its original position, and the accessibility actions can move rows up or down.
+
+Add and Transfer account pickers let names wrap on narrow screens or at enlarged text sizes, and their spoken labels include the account type. The Split category picker reserves swipe-to-dismiss for its header so the category list can scroll independently. Tapping or holding a Friends & Family history row opens its entry actions. A current-month split checks spending alerts for each distinct category after saving, then rebuilds reminders once.
+
 Activity's calendar and week strip give every rounded day a background from its first draw (a day to come has a 1 % tint) and the calendar keys its day cells by date: on Android a view that got its first background after it was drawn showed a square, so a month change showed squares for reused cells and circles for new ones.
 Rounded views that get their background only on some state (a picked day in the date sheets, a ticked box in onboarding, a pressed tint, a segmented pill) start with `FIRST_FILL` (`lib/color.ts`), a background nobody can see, so Android keeps their rounded corners when the real colour arrives.
 

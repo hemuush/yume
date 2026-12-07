@@ -12,7 +12,7 @@ jest.mock('@/db/client', () => ({
   ...jest.requireActual('@/db/client'),
   getDb: async () => mockTestDb,
 }));
-jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => {} }));
+jest.mock('@/lib/notifications', () => ({ rebuildNotifications: jest.fn(async () => true) }));
 
 import { CREATE_TABLES_SQL } from '@/db/schema';
 import { runMigrations } from '@/db/client';
@@ -28,6 +28,8 @@ import { saveSplit, getSplitParts, deleteSplit, restoreSplit, splitProblem } fro
 import { countDeletedEntries } from './recentlyDeleted';
 import { getTidyUpReport } from './tidyUp';
 import { expectRefund, receiveRefund, getExpectedRefund } from './refundTracking';
+import { rebuildNotifications } from '@/lib/notifications';
+import { toLocalIsoDate } from '@/lib/date';
 
 let bank: string;
 let groceries: string;
@@ -63,6 +65,20 @@ const dmart = (
 ) => saveSplit({ accountId: bank, date: '2026-09-27', note: 'DMart', parts });
 
 describe('split payments', () => {
+  it('rebuilds reminders once after saving a current-month split for multiple categories', async () => {
+    jest.mocked(rebuildNotifications).mockClear();
+    await saveSplit({
+      accountId: bank,
+      date: toLocalIsoDate(new Date()),
+      parts: [
+        { categoryId: groceries, amountMinor: 300 },
+        { categoryId: household, amountMinor: 400 },
+        { categoryId: groceries, amountMinor: 500 },
+      ],
+    });
+    expect(rebuildNotifications).toHaveBeenCalledTimes(1);
+  });
+
   it('puts each part in its own category, sharing one id, with the whole total on each', async () => {
     const splitId = await dmart();
     const rows = await listTransactions();

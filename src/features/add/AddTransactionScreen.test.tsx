@@ -448,7 +448,7 @@ describe('Add screen', () => {
         .props.onPress();
     });
     await act(async () => {
-      tree.root.find((n) => n.props.accessibilityLabel === 'Cash' && n.props.onPress).props.onPress();
+      tree.root.find((n) => n.props.accessibilityLabel === 'Cash, cash' && n.props.onPress).props.onPress();
     });
     await act(async () => {
       finish('bank');
@@ -851,7 +851,7 @@ describe('Add screen', () => {
     // The row in the Pay from sheet (the account chip on the detail bar can say "Bank" too).
     await act(async () => {
       tree2.root
-        .find((n) => n.props.accessibilityLabel === 'Bank' && typeof n.props.onPress === 'function')
+        .find((n) => n.props.accessibilityLabel === 'Bank, bank' && typeof n.props.onPress === 'function')
         .props.onPress();
       await settle();
     });

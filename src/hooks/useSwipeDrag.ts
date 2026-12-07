@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { PanResponder, PanResponderInstance } from 'react-native';
 import { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { haptics } from '@/lib/haptics';
@@ -22,7 +22,8 @@ const SLIDE_OUT_MS = 110;
 export function useSwipeDrag(
   onStep: (direction: -1 | 1) => void,
   canStepForward: boolean,
-  canStepBack = true
+  canStepBack = true,
+  contextKey?: string
 ) {
   const dragX = useSharedValue(0);
   const reduce = useReduceMotion();
@@ -31,11 +32,14 @@ export function useSwipeDrag(
     live.current = { onStep, canStepForward, canStepBack, reduce };
   });
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
+  useLayoutEffect(
     () => () => {
-      if (timer.current) clearTimeout(timer.current);
+      if (timer.current === null) return;
+      clearTimeout(timer.current);
+      timer.current = null;
+      dragX.value = 0;
     },
-    []
+    [contextKey, dragX, reduce]
   );
 
   // The ref is only read inside gesture callbacks (see useSwipeStep).

@@ -368,6 +368,7 @@ export function SplitScreen() {
         onClose={() => setPicking(null)}
         title={picking?.mode === 'add' ? 'Add a category' : 'Change category'}
         scrollable={false}
+        swipeFromHeader
       >
         {pickNote && <Text style={[styles.pickNote, styles.bad]}>{pickNote}</Text>}
         <ScrollView

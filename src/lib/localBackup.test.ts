@@ -2,6 +2,20 @@
  * writeLocalBackupNow keeps one file per day: SAF createFileAsync never overwrites (Android appends "(1)"),
  * so without an explicit delete-then-create, repeated same-day backups piled up duplicate files.
  */
+const mockFileInfo = jest.fn();
+jest.mock('expo-file-system', () => ({
+  File: class {
+    private readonly uri: string;
+
+    constructor(uri: string) {
+      this.uri = uri;
+    }
+
+    info() {
+      return mockFileInfo(this.uri);
+    }
+  },
+}));
 jest.mock('expo-file-system/legacy', () => ({
   StorageAccessFramework: {
     readDirectoryAsync: jest.fn(),
@@ -44,6 +58,10 @@ import { toLocalIsoDate } from './date';
 const readableBackup = JSON.stringify({
   exportedAt: '2025-01-01T00:00:00Z',
   tables: { transactions: [] },
+});
+
+afterEach(() => {
+  mockFileInfo.mockReset();
 });
 
 describe('isLocalBackupDue', () => {
@@ -208,6 +226,23 @@ describe('listLocalBackups', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  it('reuses a display summary only with matching metadata and reads fresh for backup decisions', async () => {
+    const uri = file('2026-10-07');
+    const read = jest.mocked(StorageAccessFramework.readAsStringAsync);
+    jest.mocked(StorageAccessFramework.readDirectoryAsync).mockResolvedValue([uri]);
+    read.mockResolvedValue(readableBackup);
+    mockFileInfo.mockReturnValue({ exists: true, size: readableBackup.length, modificationTime: 100 });
+    const options = { reuseSummaries: true };
+    await listLocalBackups(folder, undefined, options);
+    await listLocalBackups(folder, undefined, options);
+    expect(read).toHaveBeenCalledTimes(1);
+    await listLocalBackups(folder);
+    expect(read).toHaveBeenCalledTimes(2);
+    mockFileInfo.mockReturnValue({ exists: true, size: readableBackup.length, modificationTime: 200 });
+    await listLocalBackups(folder, undefined, options);
+    expect(read).toHaveBeenCalledTimes(3);
   });
 
   it('lists backup files newest first, each with what is inside', async () => {
@@ -495,6 +530,13 @@ describe('folder discovery and automatic backup protection', () => {
 
 describe('readLocalBackup', () => {
   const read = StorageAccessFramework.readAsStringAsync as jest.Mock;
+
+  it('rejects a provider-reported oversized file without reading the content', async () => {
+    read.mockClear();
+    mockFileInfo.mockReturnValue({ exists: true, size: 150 * 1024 * 1024 + 1 });
+    await expect(readLocalBackup('content://folder/huge.json')).rejects.toThrow(/too large/);
+    expect(read).not.toHaveBeenCalled();
+  });
 
   it('reads a backup file as it is', async () => {
     read.mockResolvedValueOnce(

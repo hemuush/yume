@@ -419,9 +419,10 @@ function ModalSheetBody({
             <Animated.View
               testID="sheet-surface"
               {...swipe.panHandlers}
-              onLayout={
-                sharesHeight && visible ? (event) => flow.measure(event.nativeEvent.layout.height) : undefined
-              }
+              onLayout={(event) => {
+                swipe.onLayout(event);
+                if (sharesHeight && visible) flow.measure(event.nativeEvent.layout.height);
+              }}
               style={[
                 styles.framedSheet,
                 sheetWidth,
@@ -495,6 +496,7 @@ function ModalSheetBody({
   const body = (
     <Animated.View
       {...(isSheet && !swipeFromHeader ? swipe.panHandlers : {})}
+      onLayout={isSheet ? swipe.onLayout : undefined}
       style={[
         isSheet ? [styles.sheet, sheetWidth] : [styles.dialog, dialogWidth],
         ledgerStyle && styles.ledgerSurface,

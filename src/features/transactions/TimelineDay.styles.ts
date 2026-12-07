@@ -22,7 +22,7 @@ export const ROW_H = 48;
 export const styles = themedStyles(() =>
   StyleSheet.create({
     // A day is one cell of the list: its card, with the day named inside it.
-    day: { marginTop: 8 },
+    day: { marginTop: 5 },
     // Home’s list card (its Coming up and Recent activity). It does not clip (Home’s does): a held line is lifted out
     // of the card with a shadow, and a clipped card would cut that off; the rows round their own pressed tint instead.
     lane: {
@@ -61,7 +61,7 @@ export const styles = themedStyles(() =>
     line: {
       ...h.row,
       minHeight: ROW_H,
-      paddingVertical: 8,
+      paddingVertical: 6,
       paddingHorizontal: INSET,
       gap: GAP,
       // The pressed tint is a rounded tile, never a square corner over the card's curve.
@@ -90,7 +90,7 @@ export const styles = themedStyles(() =>
       fontFamily: theme.font.body,
       fontSize: 12,
       lineHeight: 16,
-      marginTop: 2,
+      marginTop: 1,
       color: theme.colors.home.secondaryText,
     },
     // Spending reads in ink with its minus; only money in is green. Never shrunk to fit: an amount that shrinks inside

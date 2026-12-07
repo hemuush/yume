@@ -2,11 +2,12 @@ import { rebuildNotificationsAfterCommit } from './afterCommit';
 import { getDb, type AppDb } from './client';
 import { MIN_SPLIT_PARTS, MAX_SPLIT_PARTS } from '@/lib/splitLimits';
 import { newId } from '@/lib/id';
+import { toLocalIsoDate } from '@/lib/date';
+import { queueSpendAlerts } from './spendAlerts';
 import {
   assertEditableTransactionOn,
   assertValidTransactionInput,
   insertTransactionRow,
-  checkOverspendForNewTransaction,
   rowToTransaction,
 } from './transactions';
 import { captureRows, restoreRows, RowSnapshot } from './undoSnapshot';
@@ -85,13 +86,12 @@ export async function saveSplit(input: SaveSplitInput): Promise<string> {
     for (const e of entries) await insertTransactionRow(tx, e);
     await input.afterWrite?.(tx);
   });
-  // The check reads only type, category and date, so parts sharing them need it once.
-  const checked = new Set<string>();
-  for (const e of entries) {
-    const key = `${e.type}|${e.categoryId ?? ''}|${e.date}`;
-    if (checked.has(key)) continue;
-    checked.add(key);
-    await checkOverspendForNewTransaction(e);
+  // Check each category in order so parts under the same parent share the saved alert suppression.
+  if (input.date.slice(0, 7) === toLocalIsoDate(new Date()).slice(0, 7)) {
+    for (const categoryId of new Set(input.parts.map((part) => part.categoryId))) {
+      await queueSpendAlerts(categoryId, { deferRebuild: true }).catch(() => {});
+    }
+    await rebuildNotificationsAfterCommit();
   }
   return splitId;
 }

@@ -253,6 +253,7 @@ export function WrapPlayer({
         <ScrollView
           ref={chapterScroll}
           horizontal
+          onScrollBeginDrag={() => setPaused(true)}
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.chapters}
         >

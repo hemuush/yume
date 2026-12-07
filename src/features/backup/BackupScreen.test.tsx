@@ -69,6 +69,7 @@ const mockState = {
   result: null as null | { at: string; ok: boolean; sizeBytes?: number; error?: string },
 };
 jest.mock('@/lib/localBackup', () => ({
+  localBackupNeedsReview: jest.requireActual('@/lib/localBackup').localBackupNeedsReview,
   pickBackupFolder: jest.fn(),
   forgetBackupFolder: jest.fn(),
   writeLocalBackupNow: jest.fn(),
@@ -418,5 +419,25 @@ it('keeps recovery controls when the saved folder grant is revoked', async () =>
   expect(shown).toContain('Restore from file');
   expect(shown).not.toContain('No backups yet');
   expect(buttons(tree, 'Choose another folder')).toHaveLength(1);
+  act(() => tree.unmount());
+});
+
+it('preserves a newer backup found after the displayed list loaded', async () => {
+  mockState.folder = 'content://folder';
+  mockState.lastAt = '2026-12-01T10:00:00Z';
+  mockState.files = [{ ...file(1), exportedAt: mockState.lastAt }];
+  const tree = await render();
+  const newer = { ...file(2), exportedAt: '2026-12-02T10:00:00Z' };
+  const { listLocalBackups, writeLocalBackupNow } = jest.requireMock('@/lib/localBackup');
+  listLocalBackups.mockResolvedValueOnce([newer]);
+  writeLocalBackupNow.mockResolvedValueOnce({ sizeBytes: 200 });
+
+  await act(async () => buttons(tree, 'Back up now')[0].props.onPress());
+
+  expect(listLocalBackups).toHaveBeenCalledWith(mockState.folder, Infinity);
+  expect(writeLocalBackupNow).toHaveBeenCalledWith(mockState.folder, {
+    preserveExisting: true,
+    scannedFiles: [newer],
+  });
   act(() => tree.unmount());
 });

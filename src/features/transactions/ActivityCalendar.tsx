@@ -63,7 +63,7 @@ export function ActivityCalendar({
   const days: string[] = [];
   for (let d = monthStart; d <= monthEnd; d = addDaysToIsoDate(d, 1)) days.push(d);
   let peak = 0;
-  for (const d of days) peak = Math.max(peak, daily.get(d) ?? 0);
+  for (const d of days) if (d <= today) peak = Math.max(peak, daily.get(d) ?? 0);
   const cells: (string | null)[] = [...Array<null>(lead).fill(null), ...days];
   while (cells.length % 7) cells.push(null);
   const rows: (string | null)[][] = [];
@@ -83,7 +83,8 @@ export function ActivityCalendar({
             if (!date) return <View key={`blank-${r}-${c}`} style={styles.cell} />;
             const minor = daily.get(date) ?? 0;
             const future = date > today;
-            const isSelected = date === selected;
+            const disabled = future || inert;
+            const isSelected = !disabled && date === selected;
             const share = hideAmounts ? (future ? 0 : 0.3) : future ? 0 : heatShare(minor, peak);
             const dt = parseLocalIsoDate(date);
             const name = `${LONG_DAY[dt.getDay()]} ${dt.getDate()} ${LONG_MONTH[dt.getMonth()]}`;
@@ -94,8 +95,10 @@ export function ActivityCalendar({
                 style={styles.cell}
                 accessibilityRole="button"
                 accessibilityLabel={spoken}
-                accessibilityState={{ selected: isSelected }}
+                accessibilityState={{ selected: isSelected, disabled }}
+                disabled={disabled}
                 onPress={() => {
+                  if (disabled) return;
                   haptics.tap();
                   onSelect(date);
                 }}
@@ -145,7 +148,7 @@ const styles = themedStyles(() =>
       paddingBottom: 2,
       color: homeInk.secondary,
     },
-    cell: { flex: 1, height: 34, alignItems: 'center', justifyContent: 'center' },
+    cell: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
     circle: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
     // The picked day lifts a little, with a soft shadow under it.
     circleSelected: {

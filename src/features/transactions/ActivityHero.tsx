@@ -3,6 +3,7 @@ import ReanimatedAnimated from 'react-native-reanimated';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { CountUpAmount } from '@/components/CountUpAmount';
+import { useStacked } from '@/hooks/useStacked';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
 import { withPressed } from '@/lib/pressed';
@@ -45,6 +46,7 @@ export function ActivityHero({
   children?: React.ReactNode;
 }) {
   const slideStyle = usePeriodSlide(periodKey, direction);
+  const stacked = useStacked();
   const kicker = narrowedTo
     ? `${narrowedTo === 'matching entries' ? 'Spent in' : 'Spent on'} ${narrowedTo}${current ? ` this ${viewScope}` : ''}`
     : current
@@ -55,30 +57,17 @@ export function ActivityHero({
   return (
     <View style={styles.hero}>
       <ReanimatedAnimated.View style={slideStyle}>
-        <Text style={styles.kicker}>{kicker}</Text>
-        <CountUpAmount
-          key={`${periodKey}:${narrowedTo ?? ''}`}
-          minor={spentMinor}
-          style={styles.figure}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.75}
-        />
-        <View style={styles.changeRow}>
-          <View style={styles.changeLeft}>
-            {change != null && change !== 0 && (
-              <>
-                <View style={[styles.pill, more ? styles.pillMore : styles.pillLess]}>
-                  <Text style={[styles.pillText, more ? styles.more : styles.less]}>
-                    {more ? '↑ ' : '↓ '}
-                    {formatMoney(Math.abs(change))}
-                  </Text>
-                </View>
-                <Text style={styles.changeText} numberOfLines={2}>
-                  vs {compareLabel}
-                </Text>
-              </>
-            )}
+        <View style={[styles.summary, stacked && styles.summaryStacked]}>
+          <View style={styles.metrics}>
+            <Text style={styles.kicker}>{kicker}</Text>
+            <CountUpAmount
+              key={`${periodKey}:${narrowedTo ?? ''}`}
+              minor={spentMinor}
+              style={styles.figure}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+            />
           </View>
           <Pressable
             onPress={onInsights}
@@ -90,6 +79,17 @@ export function ActivityHero({
             <Feather name="chevron-right" size={14} color={homeInk.link} />
           </Pressable>
         </View>
+        {change != null && change !== 0 && (
+          <View style={styles.changeRow}>
+            <View style={styles.pill}>
+              <Text style={styles.pillText}>
+                {more ? '↑ ' : '↓ '}
+                {formatMoney(Math.abs(change))}
+              </Text>
+            </View>
+            <Text style={styles.changeText}>vs {compareLabel}</Text>
+          </View>
+        )}
         {children}
       </ReanimatedAnimated.View>
     </View>
@@ -99,11 +99,14 @@ export function ActivityHero({
 const styles = themedStyles(() =>
   StyleSheet.create({
     hero: { marginHorizontal: SCREEN.gutter, marginTop: theme.layout.screenTopGap },
+    summary: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    summaryStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 4 },
+    metrics: { flexGrow: 1, flexShrink: 1, minWidth: 0 },
     kicker: { fontFamily: theme.font.body, fontSize: 13.5, color: homeInk.secondary },
     figure: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 28,
-      lineHeight: 42,
+      lineHeight: 37,
       letterSpacing: -1.6,
       fontVariant: ['tabular-nums'],
       color: homeInk.text,
@@ -111,26 +114,26 @@ const styles = themedStyles(() =>
     changeRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 8,
-      minHeight: 44,
+      flexWrap: 'wrap',
+      gap: 6,
+      marginBottom: 4,
     },
-    changeLeft: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
-    pill: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 12 },
-    pillMore: { backgroundColor: homeInk.chip },
-    pillLess: { backgroundColor: homeInk.chip },
-    pillText: { fontFamily: theme.font.bodyBold, fontSize: 12.5, fontVariant: ['tabular-nums'] },
+    pill: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 12, backgroundColor: homeInk.chip },
+    pillText: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 12.5,
+      fontVariant: ['tabular-nums'],
+      color: homeInk.secondary,
+    },
     changeText: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 13, color: homeInk.secondary },
-    // A routine comparison, not an alarm: both directions are the quiet ink, the arrow says which way.
-    more: { color: homeInk.secondary },
-    less: { color: homeInk.secondary },
     insights: {
-      minHeight: 34,
+      alignSelf: 'flex-start',
+      minHeight: 44,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 2,
       paddingHorizontal: 12,
-      borderRadius: 17,
+      borderRadius: theme.radius.pill,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: homeInk.divider,
       backgroundColor: theme.colors.home.surface,
