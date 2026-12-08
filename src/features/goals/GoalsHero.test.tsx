@@ -46,7 +46,7 @@ describe('GoalsHero', () => {
   it('shows what is saved, the share saved, the target and the monthly pace', () => {
     const shown = texts(render());
     expect(shown).toEqual(expect.arrayContaining(['Saved toward goals', '₹50,000']));
-    expect(shown.find((t) => t.startsWith('25%'))).toBe('25% of ₹2,00,000');
+    expect(shown).toEqual(expect.arrayContaining(['25% saved', '₹2,00,000 total target']));
     const note = shown.find((t) => t.includes('goals') && !t.startsWith('Saved'));
     expect(note).toContain('₹3,000 a month to stay on pace');
     expect(note).toContain('2 goals');
@@ -66,6 +66,7 @@ describe('GoalsHero', () => {
     expect(shown.some((t) => t.includes('••••'))).toBe(true);
     expect(shown.some((t) => t.includes('25%'))).toBe(false);
     expect(shown).not.toContain('₹50,000');
+    expect(shown.join(' ')).not.toContain('₹2,00,000');
     expect(shown.some((t) => t.includes('a month'))).toBe(false);
   });
 });

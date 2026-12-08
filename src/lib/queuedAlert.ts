@@ -12,6 +12,7 @@ export const NOTIFICATION_ROUTES = [
   '/wrap?period=week',
 ] as const;
 export type NotificationRoute = (typeof NOTIFICATION_ROUTES)[number];
+export type NotificationDestination = NotificationRoute | `/wrap?period=week&date=${string}`;
 
 /** A topic accepted for a slot; retained briefly so rebuilding later that day cannot repeat it. */
 export interface ScheduledReminder {

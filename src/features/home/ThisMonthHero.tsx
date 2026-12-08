@@ -31,8 +31,7 @@ import { QuickIcons } from './QuickIcons';
 import { weekBars, monthBars } from './spendBarData';
 import { withPressed } from '@/lib/pressed';
 
-/** The month dial's size beside its metrics: small enough that the card is about half as tall as with a dial on top. */
-const DIAL_SIZE = 132;
+const DIAL_SIZE = 104;
 
 type SliceKey = 'spent' | 'saved' | 'due';
 
@@ -267,13 +266,13 @@ export function ThisMonthHero({
 
   const dial = displayed.spendingTrend != null;
   const dayOf = displayed.spendingTrend ? Number(displayed.spendingTrend.today.slice(8, 10)) : 0;
-  const dialLabel = `${headLabel}, ${slices.hasIncome ? formatMoney(headMinor) : 'no income yet'}, day ${dayOf}`;
-  // The figure: what is left after bills. It is the dial's middle, or the card's headline when there is no dial.
+  const monthDays = displayed.spendingTrend ? daysInMonthOf(displayed.spendingTrend.today) : 0;
+  const monthProgress = isCurrentMonth ? `Day ${dayOf} of ${monthDays}` : 'Whole month';
   const figure = (
     <Pressable
       disabled={!slices.hasIncome}
       onPress={toggleWorking}
-      style={withPressed(dial ? styles.dialValue : styles.figureValue)}
+      style={withPressed([styles.figureValue, dial && styles.balanceValue])}
       accessible
       accessibilityRole={slices.hasIncome ? 'button' : undefined}
       accessibilityState={slices.hasIncome ? { expanded: showWorking } : undefined}
@@ -291,12 +290,12 @@ export function ThisMonthHero({
         else if (e.nativeEvent.actionName === 'increment' && canStepForward) onStep(1);
       }}
     >
-      {dial && <Text style={styles.dialLabel}>{headLabel}</Text>}
+      {dial && <Text style={styles.balanceLabel}>{headLabel}</Text>}
       {slices.hasIncome ? (
         <CountUpAmount
           key={displayed.periodKey}
           minor={headMinor}
-          style={[styles.headValue, dial && styles.headValueDial, headNeg && styles.headValueNeg]}
+          style={[styles.headValue, headNeg && styles.headValueNeg]}
           numberOfLines={stacked ? undefined : 1}
           adjustsFontSizeToFit={!stacked}
           minimumFontScale={0.75}
@@ -353,7 +352,7 @@ export function ThisMonthHero({
           style={withPressed(styles.linkChip)}
         >
           <Feather name="bar-chart-2" size={14} color={summaryInk.link} />
-          <Text style={styles.linkChipText}>{weekMode ? '7 days' : 'By week'}</Text>
+          <Text style={styles.linkChipText}>{weekMode ? 'Last 7 days' : 'By week'}</Text>
         </Pressable>
       )}
       {slices.hasIncome && (
@@ -367,7 +366,7 @@ export function ThisMonthHero({
           <ReanimatedAnimated.View style={chevronStyle}>
             <Feather name="chevron-down" size={15} color={summaryInk.link} />
           </ReanimatedAnimated.View>
-          <Text style={styles.linkChipText}>The sum</Text>
+          <Text style={styles.linkChipText}>Breakdown</Text>
         </Pressable>
       )}
       {onSeeInsights && (
@@ -399,18 +398,10 @@ export function ThisMonthHero({
         <View style={styles.bar}>
           <Text
             style={[styles.headLabel, !showingWeek && styles.headLabelSky]}
-            accessibilityElementsHidden={!showingWeek}
-            importantForAccessibility={showingWeek ? 'auto' : 'no'}
+            accessibilityElementsHidden={!showingWeek && !dial}
+            importantForAccessibility={showingWeek || dial ? 'auto' : 'no'}
           >
-            {showingWeek
-              ? weekMode
-                ? 'Last 7 days'
-                : 'Spending by week'
-              : dial
-                ? isCurrentMonth
-                  ? `Day ${dayOf} of ${daysInMonthOf(displayed.spendingTrend!.today)}`
-                  : 'Whole month'
-                : headLabel}
+            {showingWeek ? (weekMode ? 'Last 7 days' : 'Spending by week') : dial ? monthProgress : headLabel}
           </Text>
           {renderPeriod ? renderPeriod(displayed.periodKey, !showingWeek) : period}
         </View>
@@ -425,22 +416,23 @@ export function ThisMonthHero({
               <View style={dial ? styles.dialFigure : styles.figure}>
                 {savedExpenseIds && <JustAddedGlow ids={savedExpenseIds} surface="homeBalance" />}
                 {dial ? (
-                  <View style={styles.dialTop}>
-                    <MonthDial
-                      size={DIAL_SIZE}
-                      daily={displayed.spendingTrend!.daily}
-                      today={displayed.spendingTrend!.today}
-                      billDays={billDays}
-                      label={`${dialLabel}. Each tick is a day; a taller tick means more spent that day.`}
-                    >
+                  <>
+                    <View style={styles.dialTop}>
                       {figure}
-                    </MonthDial>
-                    {legend.length > 0 && (
-                      <View style={styles.dialSide}>
-                        <HeroLegend items={legend} side />
-                      </View>
-                    )}
-                  </View>
+                      {!stacked && (
+                        <MonthDial
+                          size={DIAL_SIZE}
+                          daily={displayed.spendingTrend!.daily}
+                          today={displayed.spendingTrend!.today}
+                          billDays={billDays}
+                          label="Monthly spending. Each tick is a day. Taller ticks show higher spending."
+                        >
+                          <Feather name="calendar" size={20} color={summaryInk.link} />
+                        </MonthDial>
+                      )}
+                    </View>
+                    {legend.length > 0 && <HeroLegend items={legend} />}
+                  </>
                 ) : (
                   <View style={[styles.figureTop, stacked && styles.figureTopStacked]}>{figure}</View>
                 )}

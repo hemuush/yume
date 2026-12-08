@@ -2,12 +2,11 @@ import { getSchemeVersion } from './scheme';
 
 /**
  * How compact the whole app is, in one place. Every `themedStyles` sheet (nearly all of them) is scaled as it is made:
- * text sizes and line heights by `text`, vertical paddings and margins and gaps by `space`. Heights that are touch targets (48 and
- * under) and sizes of icons, avatars and bars are left as drawn; text never goes under 11 sp.
+ * vertical paddings, margins and gaps by `space`. Font sizes and line heights retain their authored values
+ * so the OS applies its font scale directly. Touch targets of 48 dp and under keep their original height.
  */
-export const DENSITY = { text: 0.92, space: 0.85 } as const;
+export const DENSITY = { space: 0.85 } as const;
 
-const TEXT_KEYS = new Set(['fontSize', 'lineHeight']);
 // Vertical spacing and gaps only: the side gutters stay as drawn, so headings, cards and lists keep one left edge.
 const SPACE_KEYS = new Set([
   'paddingVertical',
@@ -27,8 +26,7 @@ function scaleStyle(style: Record<string, unknown>): Record<string, unknown> {
   const next: Record<string, unknown> = { ...style };
   for (const [key, value] of Object.entries(next)) {
     if (typeof value !== 'number') continue;
-    if (TEXT_KEYS.has(key)) next[key] = value <= 11 ? value : Math.max(11, half(value * DENSITY.text));
-    else if (SPACE_KEYS.has(key)) next[key] = half(value * DENSITY.space);
+    if (SPACE_KEYS.has(key)) next[key] = half(value * DENSITY.space);
     else if (key === 'minHeight' && value > 48) next[key] = Math.max(48, Math.round(value * DENSITY.space));
   }
   return next;
@@ -47,7 +45,7 @@ function densify<T extends object>(sheet: T): T {
   const out: Record<string, unknown> = {};
   for (const [name, value] of Object.entries(sheet)) {
     if (isPlainObject(value)) out[name] = scaleStyle(value);
-    else if (typeof value === 'number' && (TEXT_KEYS.has(name) || SPACE_KEYS.has(name))) {
+    else if (typeof value === 'number' && SPACE_KEYS.has(name)) {
       out[name] = scaleStyle({ [name]: value })[name];
     } else out[name] = value;
   }
@@ -92,8 +90,7 @@ function themed<T extends object>(factory: () => T, prepare: (value: T) => T): T
  * The same idea for a constant that is not a style sheet: a map of tone colours, a text style, a shadow. Written
  * as `themedValue(() => ({ ... theme.colors.x ... }))` it is evaluated again after a change of mode, so it never
  * keeps the colours of the mode it was loaded in. Use it for objects; for a list, build the list inside the
- * function that needs it. It is not scaled by `DENSITY`: a flat text style is spread into sheets that are scaled, so
- * scaling it here too would shrink it twice. A flat style used directly (`style={summaryFigure}`) is made with
+ * function that needs it. A flat style used directly (`style={summaryFigure}`) is made with
  * `themedStyles` instead.
  */
 export function themedValue<T extends object>(factory: () => T): T {

@@ -1,36 +1,19 @@
-import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useContext, useEffect, useMemo, useRef } from 'react';
 import { Tabs, router, usePathname } from 'expo-router';
 import { theme } from '@/constants/theme';
 import { PillTabBar } from '@/components/PillTabBar';
 import { HomeStartupContext } from '@/lib/HomeStartupContext';
 import { runWhenIdle } from '@/lib/runWhenIdle';
-import { SchemeBoundary, useSchemeVersion } from '@/theme/SchemeBoundary';
-import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { DURATIONS } from '@/lib/motionTimings';
-import { SolidFade } from '@/components/SolidFade';
+import { schemeScreenLayout, useSchemeVersion } from '@/theme/SchemeBoundary';
 
 /** The tabs built in the background once Home has settled, so the first tap on each is instant. */
 const PRELOADED_TABS = ['/transactions', '/you'] as const;
 
-const TAB_PATHS = {
-  '/': 'index',
-  '/transactions': 'transactions',
-  '/you': 'you',
-} as const;
-
 export default function TabsLayout() {
   // Draws the tabs again when the colour mode changes (their scene colour is read here).
   useSchemeVersion();
-  const reduceMotion = useReduceMotion();
   const sceneColor = theme.colors.background;
   const pathname = usePathname();
-  const tab = TAB_PATHS[pathname as keyof typeof TAB_PATHS];
-  const [arrival, setArrival] = useState({ tab, sequence: 0 });
-  if (tab && tab !== arrival.tab) {
-    // Pushed pages do not change the selected tab, so returning to it does not replay the reveal.
-    setArrival({ tab, sequence: arrival.sequence + (arrival.tab ? 1 : 0) });
-  }
   const screenOptions = useMemo(
     () => ({
       headerShown: false,
@@ -38,28 +21,6 @@ export default function TabsLayout() {
       animation: 'none' as const,
     }),
     [sceneColor]
-  );
-  const screenLayout = useMemo(
-    () =>
-      function TabSceneLayout({ route, children }: { route: { name: string }; children: ReactNode }) {
-        return (
-          <View style={{ flex: 1 }}>
-            <SchemeBoundary>{children}</SchemeBoundary>
-            {arrival.sequence > 0 && arrival.tab === route.name && (
-              <SolidFade
-                key={arrival.sequence}
-                play={!reduceMotion}
-                style={StyleSheet.absoluteFill}
-                pointerEvents="none"
-                coverColor={sceneColor}
-                coverOpacity={0.65}
-                duration={DURATIONS.tabSwitch}
-              />
-            )}
-          </View>
-        );
-      },
-    [arrival, reduceMotion, sceneColor]
   );
   const { homeReady } = useContext(HomeStartupContext);
   const initialTabReady = pathname !== '/' || homeReady;
@@ -87,7 +48,7 @@ export default function TabsLayout() {
   return (
     <Tabs
       // Each tab is drawn again when the colour mode changes; the bar above does so itself.
-      screenLayout={screenLayout}
+      screenLayout={schemeScreenLayout}
       // Plain views, not native screens: Android's native screen container cross-faded tabs (~100 ms) even with
       // animation 'none', showing both screens and every card's shadow through them (seen frame by frame).
       detachInactiveScreens={false}

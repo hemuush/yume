@@ -77,6 +77,15 @@ describe('CalendarSheet', () => {
     expect(tree.root.findAllByType(Text).map(textOf)).toContain('March 2025');
   });
 
+  it('selects the first day of a completed month directly and disables later months', async () => {
+    const { tree, onPick } = await renderCalendar({ monthOnly: true, maxDate: '2026-10-31' });
+    expect(byLabel(tree, 'October 2026').props.accessibilityState.selected).toBe(true);
+    expect(byLabel(tree, 'November 2026').props.disabled).toBe(true);
+    act(() => byLabel(tree, 'September 2026').props.onPress());
+    expect(onPick).toHaveBeenCalledWith('2026-09-01');
+    act(() => tree.unmount());
+  });
+
   it('offers Today and Yesterday as one tap when asked', async () => {
     const { tree, onPick } = await renderCalendar({ quickPicks: true });
     const yesterday = tree.root.find(

@@ -80,9 +80,8 @@ describe('LoanCard', () => {
   it('Pay opens the pay sheet and does not open the loan', () => {
     const { r, onPress, onPay } = render(loan(), progress);
     const pay = r.root.find((n) => /^Pay next EMI for/.test(n.props.accessibilityLabel ?? ''));
-    const stopPropagation = jest.fn();
-    act(() => pay.props.onPress({ stopPropagation }));
-    expect(stopPropagation).toHaveBeenCalledTimes(1);
+    expect(pay.parent?.props.accessibilityRole).not.toBe('button');
+    act(() => pay.props.onPress());
     expect(onPay).toHaveBeenCalledTimes(1);
     expect(onPress).not.toHaveBeenCalled();
   });
@@ -98,7 +97,7 @@ describe('LoanCard', () => {
   it('opens the loan when tapped', () => {
     const { r, onPress } = render(loan(), progress);
     const card = r.root.find(
-      (n) => n.props.accessibilityRole === 'button' && typeof n.props.onPress === 'function'
+      (n) => n.props.accessibilityHint === 'Opens loan details' && typeof n.props.onPress === 'function'
     );
     act(() => card.props.onPress());
     expect(onPress).toHaveBeenCalledTimes(1);

@@ -28,8 +28,9 @@ describe('PeopleNet', () => {
     const shown = texts(render());
     expect(shown).toContain('Net, in your favour');
     expect(shown).toContain('+₹4,350');
-    expect(shown).toContain('4 people');
-    expect(shown).toContain('3 owe you · you owe 1');
+    expect(shown).toContain('4 open balances');
+    expect(shown).toContain('3 people');
+    expect(shown).toContain('1 person');
   });
 
   it('shows what is owed to you and what you owe as facts', () => {

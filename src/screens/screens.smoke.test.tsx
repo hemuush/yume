@@ -722,7 +722,7 @@ describe('Home, stepping between months on a lived-in phone', () => {
           .find(
             (n) =>
               typeof n.props.onAccessibilityAction === 'function' &&
-              Array.isArray(n.props.accessibilityActions)
+              n.props.accessibilityActions?.some((action: { name: string }) => action.name === 'decrement')
           )
           .props.onAccessibilityAction({ nativeEvent: { actionName: 'decrement' } });
       }
@@ -818,7 +818,7 @@ describe('Home when the data cannot be read', () => {
     const tree = await open(SCREENS[0][1]);
     const shown = textOf(tree);
     expect(shown).toContain('Couldn’t load your data');
-    expect(shown).not.toContain('A fresh start');
+    expect(shown).not.toContain('Add your first account');
     const retry = tree.root.findAllByType(PrimaryButton).find((b) => b.props.title === 'Try again');
     expect(retry).toBeDefined();
     // The data comes back: trying again shows it and clears the notice.

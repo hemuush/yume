@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { View, Pressable, StyleSheet, Keyboard, I18nManager, Animated as RNAnimated } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { DURATIONS } from '@/lib/motionTimings';
 import { CONTENT_ENTER, timing } from '@/lib/animation';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -50,13 +50,13 @@ function Tab({
 }) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale();
   const reduce = useReduceMotion();
-  // The chosen tab's icon springs up and grows a little, so a switch is felt as well as seen.
   const lift = useSharedValue(focused ? 1 : 0);
   useEffect(() => {
-    lift.set(reduce ? (focused ? 1 : 0) : withSpring(focused ? 1 : 0, { damping: 9, stiffness: 240 }));
+    const target = focused ? 1 : 0;
+    lift.set(reduce ? target : withTiming(target, PILL_TIMING));
   }, [focused, reduce, lift]);
   const iconStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: -2 * lift.get() }, { scale: 1 + 0.18 * lift.get() }],
+    transform: [{ translateY: -1 * lift.get() }, { scale: 1 + 0.08 * lift.get() }],
   }));
   return (
     <Pressable
@@ -233,7 +233,7 @@ const styles = themedStyles(() =>
     indicator: { position: 'absolute', start: 3, top: 0, borderWidth: StyleSheet.hairlineWidth },
     tabSlot: { flex: 1, minWidth: theme.accessibility.minTouchTarget },
     tab: { alignItems: 'center', justifyContent: 'center', gap: 2 },
-    label: { fontFamily: theme.font.bodyMedium, fontSize: 11, color: theme.colors.inkSoft, lineHeight: 14 },
+    label: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.inkSoft, lineHeight: 16 },
     labelSelected: { fontFamily: theme.font.bodyBold, color: theme.colors.ink },
   })
 );

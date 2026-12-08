@@ -174,7 +174,7 @@ export default function BudgetsWorkspace({
       ) : budgets.length === 0 && lapsed.length === 0 ? (
         <EmptyState
           title="No budgets yet"
-          subtitle="Set a monthly limit for a category to see how close you are, right from Home."
+          subtitle="Set a monthly category limit and see how much you have left as you spend."
         >
           <PrimaryButton title="Create a budget" onPress={openForm} />
         </EmptyState>

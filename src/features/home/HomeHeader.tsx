@@ -25,6 +25,8 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useStacked } from '@/hooks/useStacked';
 import { withPressed } from '@/lib/pressed';
 import { themedStyles } from '@/theme/themedStyles';
+import { toLocalIsoDate } from '@/lib/date';
+import { weekdayDayMonth } from '@/lib/dateLabels';
 
 function greetingWord(): string {
   const h = new Date().getHours();
@@ -50,7 +52,9 @@ export function HomeHeader({
   onHeight,
   wraps = [],
   onPlayWrap,
+  onBrowseWrap,
   onBrandPress,
+  today = toLocalIsoDate(new Date()),
 }: {
   cursor: PeriodCursor;
   onChange: (next: PeriodCursor) => void;
@@ -61,11 +65,13 @@ export function HomeHeader({
   scrollY: SharedValue<number>;
   /** The header's full (expanded) height, for the ScrollView's top padding. */
   onHeight: (height: number) => void;
-  /** The Wraps ready today (wrapWindow.ts); the Wrap button shows only while there's one. */
+  /** The recaps currently announced on Home. */
   wraps?: ReadyWrap[];
   onPlayWrap?: (wrap: ReadyWrap) => void;
+  onBrowseWrap?: () => void;
   /** Tapping the Yume logo (Home scrolls back to the top). Without it the logo is only a picture. */
   onBrandPress?: () => void;
+  today?: string;
 }) {
   const reduce = useReduceMotion();
   const stacked = useStacked();
@@ -175,7 +181,7 @@ export function HomeHeader({
               size={HEADER.actionSize}
               glass
             />
-            {onPlayWrap && <WrapButton wraps={wraps} onPlay={onPlayWrap} />}
+            {onPlayWrap && <WrapButton wraps={wraps} onPlay={onPlayWrap} onBrowse={onBrowseWrap} />}
           </View>
         </ReanimatedAnimated.View>
 
@@ -187,7 +193,7 @@ export function HomeHeader({
           importantForAccessibility={collapsed ? 'no-hide-descendants' : 'auto'}
         >
           <View style={[styles.greetRow, stacked && styles.greetStacked]}>
-            <Text style={styles.greet} numberOfLines={stacked ? undefined : 1}>
+            <Text style={styles.greet}>
               Good {greetingWord()}
               {userName ? (
                 <>
@@ -196,13 +202,7 @@ export function HomeHeader({
               ) : null}
               .
             </Text>
-            <Text style={styles.date} numberOfLines={stacked ? undefined : 1}>
-              {new Date().toLocaleDateString(undefined, {
-                weekday: 'short',
-                day: 'numeric',
-                month: 'short',
-              })}
-            </Text>
+            <Text style={styles.date}>{weekdayDayMonth(today)}</Text>
           </View>
         </ReanimatedAnimated.View>
       </View>
@@ -227,19 +227,19 @@ const styles = themedStyles(() =>
     brand: { fontFamily: theme.font.roundedBold, fontSize: 22, letterSpacing: 0.2, color: theme.colors.ink },
     actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     greetRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
-    greetStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 2 },
+    greetStacked: { flexDirection: 'column', alignItems: 'flex-start', gap: 4 },
     date: {
       flexShrink: 0,
       fontFamily: theme.font.body,
-      fontSize: 12,
-      lineHeight: 16,
+      fontSize: 13,
+      lineHeight: 17,
       color: theme.colors.home.secondaryText,
     },
     greet: {
       flexShrink: 1,
       fontFamily: theme.font.bodyMedium,
-      fontSize: 17,
-      lineHeight: 22,
+      fontSize: 19,
+      lineHeight: 24,
       color: theme.colors.ink,
     },
     greetName: { fontFamily: theme.font.bodyBold },

@@ -100,7 +100,7 @@ it('shows bars at their height at once, glides a changed one with the native dri
     root.update(chart(8000));
   });
   expect(configs).toHaveLength(1);
-  expect(configs[0]).toMatchObject({ useNativeDriver: true, toValue: 80, duration: 200 });
+  expect(configs[0]).toMatchObject({ useNativeDriver: true, toValue: 80, duration: 180 });
   // Interrupted (here by reduce-motion): the running glide is stopped.
   mockReduce = true;
   act(() => {

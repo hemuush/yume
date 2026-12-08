@@ -11,6 +11,7 @@ import { CategoryIcon } from '@/components/CategoryIcon';
 import { useAccent } from '@/theme/AccentContext';
 import { usePressScale } from '@/hooks/usePressScale';
 import { useStableCallback } from '@/hooks/useStableCallback';
+import { useStacked } from '@/hooks/useStacked';
 import { styles } from './categories.styles';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -41,6 +42,13 @@ export function CategoryTile({
 }) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale();
   const { accent } = useAccent();
+  const stacked = useStacked();
+  const usage =
+    uses === undefined || category.archived
+      ? null
+      : uses === 0
+        ? 'Unused'
+        : `${uses} ${uses === 1 ? 'entry' : 'entries'}`;
   return (
     <View style={styles.categoryRowShell}>
       <AnimatedPressable
@@ -73,12 +81,9 @@ export function CategoryTile({
         <View style={styles.tileText}>
           <Text style={styles.tileName}>{category.name}</Text>
           {context && <Text style={styles.tileCount}>{context}</Text>}
+          {stacked && usage && <Text style={styles.tileUses}>{usage}</Text>}
         </View>
-        {uses !== undefined && !category.archived && (
-          <Text style={styles.tileUses}>
-            {uses === 0 ? 'Unused' : `${uses} ${uses === 1 ? 'entry' : 'entries'}`}
-          </Text>
-        )}
+        {!stacked && usage && <Text style={styles.tileUses}>{usage}</Text>}
         {!!count && <Text style={styles.tileBadge}>{count}</Text>}
         {/* A row that only edits has no icon: the whole row is the button, and ⋯ carries the rest. */}
         {(count || category.archived) && (

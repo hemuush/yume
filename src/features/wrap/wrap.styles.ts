@@ -23,24 +23,32 @@ export function kickerTone(kind: WrapBeat['kind']): string {
 export const styles = themedStyles(() =>
   StyleSheet.create({
     root: { flex: 1, overflow: 'hidden' },
-    segs: { flexDirection: 'row', gap: 4, marginHorizontal: 14 },
-    seg: { flex: 1, height: 4, borderRadius: 2, backgroundColor: 'rgba(16,32,51,0.12)', overflow: 'hidden' },
-    segFill: { height: '100%', backgroundColor: theme.colors.action },
+    segs: { flexDirection: 'row', gap: 4, marginHorizontal: 18 },
+    seg: {
+      flex: 1,
+      height: 3,
+      borderRadius: 2,
+      backgroundColor: theme.colors.borderSoft,
+      overflow: 'hidden',
+    },
+    segFill: { height: '100%', transformOrigin: 'left center', backgroundColor: theme.colors.action },
     topBar: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       marginTop: 8,
-      marginHorizontal: 14,
+      marginHorizontal: 18,
+      gap: 8,
     },
     topEyebrow: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textSecondary },
     topLabel: {
       fontFamily: theme.font.roundedBold,
-      fontSize: 22,
+      fontSize: 28,
       color: theme.colors.textPrimary,
       marginTop: 3,
     },
-    chapters: { gap: 8, paddingHorizontal: 14, paddingTop: 14, paddingBottom: 4 },
+    periodRow: { marginHorizontal: 18, marginTop: 6 },
+    chapters: { gap: 8, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 4 },
     chapter: {
       minHeight: 44,
       borderRadius: 22,
@@ -61,16 +69,27 @@ export const styles = themedStyles(() =>
       justifyContent: 'center',
     },
     tapArea: { flex: 1 },
-    controls: { flexDirection: 'row', justifyContent: 'space-between', gap: 4, marginHorizontal: 14 },
+    controls: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      gap: 6,
+      paddingHorizontal: 18,
+      paddingTop: 4,
+      backgroundColor: theme.colors.background,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: theme.colors.borderSoft,
+    },
     control: {
       minHeight: 44,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
       gap: 4,
-      paddingHorizontal: 6,
+      paddingHorizontal: 10,
       borderRadius: 22,
     },
+    controlDisabled: { opacity: theme.opacity.disabled },
     controlText: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 12,
@@ -79,19 +98,32 @@ export const styles = themedStyles(() =>
     },
 
     // A beat fills the space under the bar: kicker at the top, the story centred below it.
-    beat: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 18, paddingBottom: 28 },
+    beat: { flexGrow: 1, paddingHorizontal: 18, paddingTop: 18, paddingBottom: 22 },
+    overview: { gap: 14, marginTop: 12 },
+    summaryCard: {
+      padding: 20,
+      gap: 4,
+      backgroundColor: theme.colors.home.control,
+      borderColor: theme.colors.home.edge,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderRadius: 24,
+    },
+    summaryFacts: {
+      gap: 10,
+      padding: 16,
+      borderColor: theme.colors.borderSoft,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderRadius: 20,
+      backgroundColor: theme.colors.surface,
+    },
+    factLabel: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textSecondary },
+    factValue: { fontFamily: theme.font.bodyBold, fontSize: 17, color: theme.colors.textPrimary },
     kickerRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     kicker: { ...EYEBROW, flexShrink: 1, color: theme.colors.textSecondary, letterSpacing: 1.2 },
     // The glass card that holds a beat's chart.
     chartCard: { marginHorizontal: -4 },
     chartBody: { paddingHorizontal: 16, paddingTop: 20, paddingBottom: 16 },
     middle: { flexGrow: 1, justifyContent: 'center' },
-    title: {
-      fontFamily: theme.font.roundedBold,
-      fontSize: 40,
-      lineHeight: 46,
-      color: theme.colors.textPrimary,
-    },
     display: {
       fontFamily: theme.font.roundedBold,
       fontSize: 28,
@@ -110,7 +142,6 @@ export const styles = themedStyles(() =>
     center: { textAlign: 'center' },
     gapS: { marginTop: 6 },
     gapM: { marginTop: 14 },
-    lettersRow: { flexDirection: 'row', flexWrap: 'wrap' },
 
     ringWrap: { alignItems: 'center', marginBottom: 18 },
 
@@ -162,7 +193,7 @@ export const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
     barTrack: { height: 14, borderRadius: 7, backgroundColor: theme.colors.surfaceAlt, overflow: 'hidden' },
-    barFill: { height: '100%', borderRadius: 7 },
+    barFill: { height: '100%', borderRadius: 7, transformOrigin: 'left center' },
 
     cal: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -3 },
     calSlot: { width: `${100 / 7}%`, padding: 3 },
@@ -182,7 +213,7 @@ export const styles = themedStyles(() =>
 
     week: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 170 },
     weekCol: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 6, height: '100%' },
-    weekBar: { width: '100%', borderRadius: 8 },
+    weekBar: { width: '100%', flex: 1, borderRadius: 8, transformOrigin: 'center bottom' },
     weekDay: { fontFamily: theme.font.mono, fontSize: 11, color: theme.colors.textSecondary },
 
     // The closing card: the period in short, made to be shared as an image.

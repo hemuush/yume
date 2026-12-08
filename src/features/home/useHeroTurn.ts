@@ -217,6 +217,7 @@ export function useHeroTurn({
       // Mostly-horizontal drags only — a vertical one is Home scrolling.
       onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
       onPanResponderMove: (_, g) => {
+        if (reduceRef.current) return;
         const pastNewest = g.dx < 0 && !canForwardRef.current;
         dragX.value = g.dx * (pastNewest ? 0.22 : 0.9);
       },

@@ -50,7 +50,7 @@ afterEach(() => {
 it('offers a direct action to add the first account', () => {
   const add = jest.fn();
   const tree = render({ onAddAccount: add });
-  expect(texts(tree)).toContain('A fresh start');
+  expect(texts(tree)).toContain('Add your first account');
   act(() =>
     tree.root.find((n) => n.props.onPress && n.props.accessibilityLabel === 'Add an account').props.onPress()
   );
@@ -176,7 +176,7 @@ it('sizes the tiles so two and a half show, widening with the text size so a bal
     }
   };
   expect(widthOf(1)).toBe(136);
-  expect(widthOf(1.5)).toBe(177);
+  expect(widthOf(1.5)).toBe(204);
 });
 
 it('ends the row with an Add account tile', () => {
@@ -197,27 +197,27 @@ it('sits the tiles flush under the section heading, with no extra vertical paddi
   act(() => tree.unmount());
 });
 
-it('shows an account as its name over its balance, and keeps the full kind in the label for a screen reader', () => {
+it('shows the account kind and keeps a masked balance out of the spoken label', () => {
   const fund = {
     ...account('Index fund', 'savings', 1_720_000),
     investment: { kind: 'mutual_fund', investedMinor: 1_500_000, takenOutMinor: 0, gainMinor: 220_000 },
   } as unknown as Account;
   const tree = render({ accounts: [fund], currency: 'INR' });
-  // The quiet look has no icon or caption on the column; the kind is only in the spoken label.
   expect(texts(tree)).toContain('Index fund');
-  expect(texts(tree)).not.toContain('mutual fund');
-  expect(texts(tree)).not.toContain('investment · mutual fund');
+  expect(texts(tree)).toContain('investment · mutual fund');
   const tile = tree.root.find(
     (n) =>
       n.props.onPress &&
       typeof n.props.accessibilityLabel === 'string' &&
       n.props.accessibilityLabel.startsWith('Index fund,')
   );
-  expect(tile.props.accessibilityLabel).toBe('Index fund, investment · mutual fund. Open summary');
+  expect(tile.props.accessibilityLabel).toBe(
+    'Index fund, investment · mutual fund, Balance hidden. Open summary'
+  );
   act(() => tree.unmount());
 });
 
-it('treats a balance of a few paise as empty: no tile, and not counted as an account in hand', () => {
+it('treats a balance of a few paise as empty: no tile, and not counted as an account in everyday', () => {
   mockHideAmounts = false;
   const tree = render({
     currency: 'INR',
@@ -225,5 +225,8 @@ it('treats a balance of a few paise as empty: no tile, and not counted as an acc
   });
   const copy = texts(tree).join(' ');
   expect(copy).not.toContain('Dust');
-  expect(copy).toContain('across 1 account');
+  expect(copy).toContain('₹924 in everyday accounts');
+  expect(
+    tree.root.findAll((node) => String(node.props.accessibilityLabel).startsWith('Main, bank, ₹924')).length
+  ).toBeGreaterThan(0);
 });

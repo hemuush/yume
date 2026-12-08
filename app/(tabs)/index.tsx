@@ -41,6 +41,8 @@ import { useHomeData } from '@/features/home/useHomeData';
 import { useOpenRefund } from '@/features/home/useOpenRefund';
 import { buildLoansSummary } from '@/features/plan/planOverview';
 import type { ReadyWrap } from '@/features/wrap/wrapWindow';
+import { wrapRange } from '@/features/wrap/wrapData';
+import { wrapDateLabel } from '@/lib/wrapPeriods';
 import { themedStyles } from '@/theme/themedStyles';
 
 /** Scrolled past this, the month card's own period pill is under the header: the change came from the header's chip. */
@@ -263,14 +265,18 @@ export default function DashboardScreen() {
         : null,
     [loadedCursor, dailySpend, todayIso]
   );
+  const playWrap = useCallback((w: ReadyWrap) => {
+    const date = w.period === 'month' ? `${w.key}-01` : w.key;
+    router.push({ pathname: '/wrap', params: { period: w.period, date } });
+  }, []);
   const recaps = useMemo(
     () =>
       readyWraps.map((w) => ({
         key: `${w.period}:${w.key}`,
-        label: w.label,
-        onPress: () => router.push(`/wrap?period=${w.period}`),
+        label: wrapDateLabel(wrapRange(w)),
+        onPress: () => playWrap(w),
       })),
-    [readyWraps]
+    [readyWraps, playWrap]
   );
   const todayGoal = useMemo(
     () =>
@@ -336,7 +342,7 @@ export default function DashboardScreen() {
   const openGoalSheet = useCallback((paceMinor: number | null) => setGoalSheet({ paceMinor }), []);
   const closeGoalSheet = useCallback(() => setGoalSheet(null), []);
   const openGarden = useCallback(() => pushOnce('/garden'), []);
-  const playWrap = useCallback((w: ReadyWrap) => router.push(`/wrap?period=${w.period}`), []);
+  const browseWrap = useCallback(() => pushOnce('/wrap'), []);
   const retryLoad = useCallback(() => void reload(), [reload]);
   const openRefundById = useCallback((id: string) => void openRefundPurchase(id), [openRefundPurchase]);
 
@@ -417,7 +423,7 @@ export default function DashboardScreen() {
         {!loaded && (
           <>
             <Section title="Upcoming">
-              <CardRowsSkeleton rows={3} subtitle />
+              <CardRowsSkeleton rows={1} subtitle />
             </Section>
             <View style={{ marginTop: SCREEN.sectionGap }}>
               <AccountTilesSkeleton />
@@ -428,7 +434,7 @@ export default function DashboardScreen() {
         {/* Next payments and pending refunds stay visible without tabs. */}
         {loaded && historyAccounts.length > 0 && !comingUpReady && (
           <Section title="Upcoming">
-            <CardRowsSkeleton rows={3} subtitle />
+            <CardRowsSkeleton rows={1} subtitle />
           </Section>
         )}
         {loaded && historyAccounts.length > 0 && comingUpReady && (
@@ -467,10 +473,12 @@ export default function DashboardScreen() {
         cursor={displayedCursor}
         onChange={handleCursorChange}
         userName={userName}
+        today={todayIso}
         alertCount={needsYouCount}
         // A ready recap shows in the header, not only inside "How it adds up".
         wraps={readyWraps}
         onPlayWrap={playWrap}
+        onBrowseWrap={browseWrap}
         scrollY={scrollY}
         onHeight={setHeaderHeight}
         onBrandPress={scrollToTop}

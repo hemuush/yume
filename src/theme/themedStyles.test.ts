@@ -75,7 +75,7 @@ describe('themedStyles', () => {
     expect({ ...text }).toEqual({ fontSize: 12, color: 'ink-dark' });
   });
 
-  it('makes the app compact in one place: text and vertical spacing shrink, side gutters and touch targets do not', () => {
+  it('compacts vertical spacing and preserves text sizes, side gutters and touch targets', () => {
     const styles = themedStyles(() =>
       StyleSheet.create({
         a: {
@@ -90,8 +90,8 @@ describe('themedStyles', () => {
       })
     );
     expect(styles.a).toEqual({
-      fontSize: 18.5,
-      lineHeight: 26,
+      fontSize: 20,
+      lineHeight: 28,
       paddingVertical: 10,
       paddingHorizontal: 16,
       gap: 8.5,
@@ -109,7 +109,7 @@ describe('themedStyles', () => {
     }));
     expect(Array.isArray(flat.fontVariant)).toBe(true);
     expect(flat.fontVariant).toEqual(['tabular-nums']);
-    expect(flat.fontSize).toBe(18.5);
+    expect(flat.fontSize).toBe(20);
     const sheet = themedStyles(() =>
       StyleSheet.create({
         a: {

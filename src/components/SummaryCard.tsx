@@ -5,6 +5,7 @@ import { Text } from '@/components/Text';
 import { groupedSurface, SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import { themedStyles, themedValue } from '@/theme/themedStyles';
+import { useStacked } from '@/hooks/useStacked';
 
 /**
  * The flat summary card a screen leads with (Home, Activity, Reports, Loans, and now Budgets, Recurring,
@@ -64,8 +65,9 @@ export function SummaryTop({
   figure: React.ReactNode;
   side?: React.ReactNode;
 }) {
+  const stacked = useStacked();
   return (
-    <View style={styles.top}>
+    <View style={[styles.top, stacked && styles.topStacked]}>
       <View style={styles.topMain}>
         <Text style={styles.label}>{label}</Text>
         {figure}
@@ -77,16 +79,13 @@ export function SummaryTop({
 
 /** A bold line over a muted one, right-aligned beside the figure. */
 export function SummarySide({ main, note, tone }: { main: string; note?: string; tone?: FactTone }) {
+  const stacked = useStacked();
   return (
-    <View style={styles.side}>
-      <Text style={[styles.sideMain, !!tone && { color: TONE[tone] }]} numberOfLines={2}>
+    <View style={[styles.side, stacked && styles.sideStacked]}>
+      <Text style={[styles.sideMain, stacked && styles.sideTextStacked, !!tone && { color: TONE[tone] }]}>
         {main}
       </Text>
-      {!!note && (
-        <Text style={styles.sideNote} numberOfLines={2}>
-          {note}
-        </Text>
-      )}
+      {!!note && <Text style={[styles.sideNote, stacked && styles.sideTextStacked]}>{note}</Text>}
     </View>
   );
 }
@@ -133,9 +132,9 @@ export const summaryFigure = themedStyles(() => ({
 
 /** The figure on a washed card: larger, as on Home's month card. */
 export const summaryFigureBig = themedStyles(() => ({
-  fontFamily: theme.font.bodyMedium,
-  fontSize: 26,
-  lineHeight: 31,
+  fontFamily: theme.font.bodyBold,
+  fontSize: 30,
+  lineHeight: 36,
   letterSpacing: -0.6,
   fontVariant: ['tabular-nums'] as 'tabular-nums'[],
   color: theme.colors.textPrimary,
@@ -181,8 +180,11 @@ const styles = themedStyles(() =>
       paddingHorizontal: 0,
     },
     topMain: { flexShrink: 1, minWidth: 0 },
-    label: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
+    topStacked: { flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'stretch' },
+    label: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textSecondary },
     side: { flexShrink: 1, alignItems: 'flex-end' },
+    sideStacked: { alignItems: 'flex-start' },
+    sideTextStacked: { textAlign: 'left' },
     sideMain: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 13,
@@ -191,8 +193,8 @@ const styles = themedStyles(() =>
     },
     sideNote: {
       fontFamily: theme.font.body,
-      fontSize: 11,
-      color: theme.colors.textMuted,
+      fontSize: 12,
+      color: theme.colors.textSecondary,
       textAlign: 'right',
     },
     facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 8, paddingHorizontal: 0 },

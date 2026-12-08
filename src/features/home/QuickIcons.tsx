@@ -8,6 +8,8 @@ import { SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 import { withPressed } from '@/lib/pressed';
 import { homeInk } from './homeInk';
+import { useStacked } from '@/hooks/useStacked';
+import { Skeleton } from '@/components/Skeleton';
 
 type Shortcut = {
   key: string;
@@ -35,14 +37,32 @@ export const SHORTCUTS: Shortcut[] = [
   { key: 'reports', label: 'Reports', icon: 'bar-chart-2', route: '/reports' },
   { key: 'categories', label: 'Categories', icon: 'tag', route: '/categories' },
 ];
-const PER_ROW = 4;
-
-export function QuickIcons({ badges = {} }: { badges?: Partial<Record<string, number>> }) {
+export function QuickIcons({
+  badges = {},
+  loading = false,
+}: {
+  badges?: Partial<Record<string, number>>;
+  loading?: boolean;
+}) {
+  const columns = useStacked() ? 2 : 4;
   return (
-    <View style={styles.card} accessibilityRole="toolbar">
-      {[SHORTCUTS.slice(0, PER_ROW), SHORTCUTS.slice(PER_ROW)].map((line, i) => (
-        <View key={i} style={styles.row}>
-          {line.map((s) => {
+    <View
+      style={styles.card}
+      accessibilityRole="toolbar"
+      accessibilityLabel="Home shortcuts"
+      accessibilityElementsHidden={loading}
+      importantForAccessibility={loading ? 'no-hide-descendants' : 'auto'}
+    >
+      {Array.from({ length: SHORTCUTS.length / columns }, (_, row) => (
+        <View key={row} style={styles.row}>
+          {SHORTCUTS.slice(row * columns, (row + 1) * columns).map((s) => {
+            if (loading)
+              return (
+                <View key={s.key} style={styles.item}>
+                  <Skeleton width={38} height={38} radius={13} />
+                  <Skeleton width={45} height={14} />
+                </View>
+              );
             const badge = badges[s.key] ?? 0;
             return (
               <Pressable
@@ -63,9 +83,7 @@ export function QuickIcons({ badges = {} }: { badges?: Partial<Record<string, nu
                     </View>
                   )}
                 </View>
-                <Text style={styles.label} numberOfLines={1}>
-                  {s.label}
-                </Text>
+                <Text style={styles.label}>{s.label}</Text>
               </Pressable>
             );
           })}
@@ -82,16 +100,26 @@ const styles = themedStyles(() =>
       marginTop: 10,
       paddingVertical: 8,
       paddingHorizontal: 4,
-      gap: 8,
+      gap: 4,
       borderRadius: 20,
       backgroundColor: theme.colors.home.surface,
+      borderColor: theme.colors.home.edge,
+      borderWidth: StyleSheet.hairlineWidth,
     },
     row: { flexDirection: 'row' },
-    item: { flex: 1, minHeight: 44, alignItems: 'center', gap: 6 },
+    item: {
+      flex: 1,
+      minWidth: 0,
+      minHeight: 56,
+      paddingVertical: 2,
+      paddingHorizontal: 3,
+      alignItems: 'center',
+      gap: 4,
+    },
     tile: {
-      width: 40,
-      height: 40,
-      borderRadius: 14,
+      width: 38,
+      height: 38,
+      borderRadius: 13,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: homeInk.chip,
@@ -109,6 +137,11 @@ const styles = themedStyles(() =>
       backgroundColor: theme.colors.coral,
     },
     badgeText: { fontFamily: theme.font.bodyBold, fontSize: 10, lineHeight: 12, color: theme.colors.onCoral },
-    label: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textPrimary },
+    label: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 13,
+      textAlign: 'center',
+      color: theme.colors.textPrimary,
+    },
   })
 );

@@ -2,7 +2,7 @@ import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { CountUpAmount } from '@/components/CountUpAmount';
 import { GrowFill } from '@/components/GrowFill';
-import { SummaryCard } from '@/components/SummaryCard';
+import { SummaryCard, SummaryTop, SummarySide, summaryFigureBig } from '@/components/SummaryCard';
 import { theme } from '@/constants/theme';
 import { formatMoney, formatMaskableMoney } from '@/lib/money';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -20,25 +20,29 @@ export function GoalsHero({ totals, ledgerStyle }: { totals: GoalsTotals; ledger
   const goals = `${totals.goalCount} ${totals.goalCount === 1 ? 'goal' : 'goals'}`;
   return (
     <SummaryCard wash={!ledgerStyle} style={ledgerStyle ? planWorkspaceCard : styles.hero}>
-      <View style={styles.top}>
-        <View style={styles.topMain}>
-          <Text style={styles.label}>Saved toward goals</Text>
-          {hideAmounts ? (
-            <Text style={styles.figure}>{formatMaskableMoney(totals.savedMinor, { masked: true })}</Text>
+      <SummaryTop
+        label="Saved toward goals"
+        figure={
+          hideAmounts ? (
+            <Text style={summaryFigureBig}>{formatMaskableMoney(totals.savedMinor, { masked: true })}</Text>
           ) : (
             <CountUpAmount
               minor={totals.savedMinor}
-              style={styles.figure}
+              style={summaryFigureBig}
               numberOfLines={1}
               adjustsFontSizeToFit
             />
-          )}
-        </View>
-        <Text style={styles.side}>
-          {!hideAmounts && <Text style={styles.bold}>{Math.round(totals.percent)}%</Text>}
-          {!hideAmounts && ' '}of {formatMoney(totals.targetMinor)}
-        </Text>
-      </View>
+          )
+        }
+        side={
+          !hideAmounts ? (
+            <SummarySide
+              main={`${Math.round(totals.percent)}% saved`}
+              note={`${formatMoney(totals.targetMinor)} total target`}
+            />
+          ) : undefined
+        }
+      />
       {!hideAmounts && (
         <View style={styles.track}>
           <GrowFill
@@ -64,25 +68,6 @@ export function GoalsHero({ totals, ledgerStyle }: { totals: GoalsTotals; ledger
 const styles = themedStyles(() =>
   StyleSheet.create({
     hero: { marginBottom: 12 },
-    top: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      alignItems: 'flex-end',
-      justifyContent: 'space-between',
-      columnGap: 12,
-      rowGap: 2,
-    },
-    topMain: { flexShrink: 1, minWidth: 0 },
-    label: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
-    figure: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 26,
-      lineHeight: 31,
-      letterSpacing: -0.6,
-      fontVariant: ['tabular-nums'],
-      color: theme.colors.textPrimary,
-    },
-    side: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted, flexShrink: 1 },
     bold: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
     track: { height: 10, borderRadius: 5, backgroundColor: theme.colors.trayTrack, overflow: 'hidden' },
     fill: { height: '100%', borderRadius: 5, backgroundColor: theme.colors.action },

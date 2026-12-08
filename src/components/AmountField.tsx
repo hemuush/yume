@@ -31,6 +31,7 @@ import { theme } from '@/constants/theme';
 import { PadButton } from '@/components/AmountPad';
 import { applyPadKey, type PadKey } from '@/lib/padMath';
 import { themedStyles } from '@/theme/themedStyles';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 
 /** What the docked pad edits: the focused field's current text and how to change it. */
 interface AmountSlot {
@@ -67,6 +68,7 @@ const ROWS: PadKey[][] = [
  * where the keyboard would be, spread `scrollProps` on the scroll view (it scrolls the field clear).
  */
 export function useAmountPadHost() {
+  const reduceMotion = useReduceMotion();
   const [active, setActive] = useState<{ id: string; slot: MutableRefObject<AmountSlot> } | null>(null);
   const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
   // Every amount field on this page, in the order they mounted (the fallback order for Next).
@@ -99,9 +101,15 @@ export function useAmountPadHost() {
           node.measureInWindow((_fx, fy, _fw, fh) => {
             const margin = 16;
             if (fy < sy + margin) {
-              scroll.scrollTo({ y: Math.max(0, scrollOffset.current - (sy + margin - fy)), animated: true });
+              scroll.scrollTo({
+                y: Math.max(0, scrollOffset.current - (sy + margin - fy)),
+                animated: !reduceMotion,
+              });
             } else if (fy + fh > sy + sh - margin) {
-              scroll.scrollTo({ y: scrollOffset.current + (fy + fh - (sy + sh) + margin), animated: true });
+              scroll.scrollTo({
+                y: scrollOffset.current + (fy + fh - (sy + sh) + margin),
+                animated: !reduceMotion,
+              });
             }
           });
         });
@@ -122,7 +130,7 @@ export function useAmountPadHost() {
         };
       },
     };
-  }, []);
+  }, [reduceMotion]);
 
   /**
    * Moves to the amount field after `id` (by where they sit on screen, top to bottom, left to right), or closes the

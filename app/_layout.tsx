@@ -39,7 +39,7 @@ import {
   ensureAndroidChannel,
   cancelLegacyScheduledNotifications,
   subscribeToNotificationTaps,
-  NotificationRoute,
+  NotificationDestination,
 } from '@/lib/notifications';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { refreshAllWidgets } from '@/widgets/notifyWidgets';
@@ -190,7 +190,7 @@ function AppGate({ needsOnboarding, initialLocked }: { needsOnboarding: boolean;
   // onboarding, navigator mounted (not while the lock screen replaces the tree); earlier is lost or hidden.
   const navState = useRootNavigationState();
   const navReady = !!navState?.key;
-  const [pendingRoute, setPendingRoute] = useState<NotificationRoute | null>(null);
+  const [pendingRoute, setPendingRoute] = useState<NotificationDestination | null>(null);
   useEffect(() => subscribeToNotificationTaps(setPendingRoute), []);
   useEffect(() => {
     if (!pendingRoute || isLocked || showOnboarding || !navReady || capture.isBlocked) return;
@@ -371,7 +371,7 @@ function AppGate({ needsOnboarding, initialLocked }: { needsOnboarding: boolean;
                 // The page colour behind every pushed screen: without it the navigator's own light theme shows through
                 // a slide or a swipe back, a flash that dark mode makes obvious.
                 contentStyle: { backgroundColor: theme.colors.background },
-                animation: reduceMotion ? 'none' : 'fade_from_bottom',
+                animation: reduceMotion ? 'none' : Platform.OS === 'android' ? 'fade' : 'fade_from_bottom',
                 animationDuration: Platform.OS === 'ios' ? DURATIONS.screen : undefined,
                 freezeOnBlur: false,
               }}

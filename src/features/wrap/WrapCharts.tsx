@@ -25,18 +25,18 @@ function Bar({ pct, color, index, still }: { pct: number; color: string; index: 
     }
     const a = Animated.timing(v, {
       toValue: pct,
-      duration: 700,
-      delay: 150 + index * 160,
+      duration: 320,
+      delay: index * 60,
       easing: EASE,
-      useNativeDriver: false,
+      useNativeDriver: true,
     });
     a.start();
     return () => a.stop();
   }, [v, pct, index, still]);
-  const width = v.interpolate({ inputRange: [0, 100], outputRange: ['0%', '100%'], extrapolate: 'clamp' });
+  const scaleX = v.interpolate({ inputRange: [0, 100], outputRange: [0, 1], extrapolate: 'clamp' });
   return (
     <View style={styles.barTrack}>
-      <Animated.View style={[styles.barFill, { width, backgroundColor: color }]} />
+      <Animated.View style={[styles.barFill, { backgroundColor: color, transform: [{ scaleX }] }]} />
     </View>
   );
 }
@@ -68,7 +68,7 @@ export function BarsBeat({
         <Glass radius={24} tone="strong" style={styles.chartCard}>
           <View style={[styles.bars, styles.chartBody]}>
             {beat.items.map((c, i) => (
-              <Rise key={c.categoryId} delay={i * 160} still={still}>
+              <Rise key={c.categoryId} delay={i * 60} still={still}>
                 <Pressable
                   onPress={() => {
                     setSelectedId(c.categoryId);
@@ -269,12 +269,12 @@ export function DaysBeat({
         </Glass>
         <Text style={[styles.hint, styles.gapS]}>Tap any day. The outlined day had the most spending.</Text>
         <DayDetail day={selected} onOpenDay={onOpenDay} />
-        <Rise delay={1500} still={still}>
+        <Rise delay={180} still={still}>
           <Text style={[styles.displaySmall, styles.gapM]}>
             {dayMonth(beat.heaviest.date)} was the heaviest day.
           </Text>
         </Rise>
-        <Rise delay={1700} still={still}>
+        <Rise delay={240} still={still}>
           <Text style={[styles.body, styles.gapS]}>
             <Text style={styles.bodyStrong}>{formatMoney(beat.heaviest.totalMinor)}</Text> went out.{' '}
             {quietLine(beat.quietDays, 'month')}
@@ -307,16 +307,16 @@ function WeekBar({
     }
     const a = Animated.timing(v, {
       toValue: pct,
-      duration: 500,
-      delay: index * 110,
+      duration: 300,
+      delay: index * 40,
       easing: EASE,
-      useNativeDriver: false,
+      useNativeDriver: true,
     });
     a.start();
     return () => a.stop();
   }, [v, pct, index, still]);
-  const height = v.interpolate({ inputRange: [0, 100], outputRange: ['0%', '100%'], extrapolate: 'clamp' });
-  return <Animated.View style={[styles.weekBar, { height, backgroundColor: color }]} />;
+  const scaleY = v.interpolate({ inputRange: [0, 100], outputRange: [0, 1], extrapolate: 'clamp' });
+  return <Animated.View style={[styles.weekBar, { backgroundColor: color, transform: [{ scaleY }] }]} />;
 }
 
 export function WeekDaysBeat({
@@ -375,12 +375,12 @@ export function WeekDaysBeat({
         </Glass>
         <Text style={[styles.hint, styles.gapS]}>Tap a day to see what went out.</Text>
         <DayDetail day={selected} onOpenDay={onOpenDay} />
-        <Rise delay={900} still={still}>
+        <Rise delay={180} still={still}>
           <Text style={[styles.displaySmall, styles.gapM]}>
             {longWeekday(beat.heaviest.date)} did the most.
           </Text>
         </Rise>
-        <Rise delay={1050} still={still}>
+        <Rise delay={240} still={still}>
           <Text style={[styles.body, styles.gapS]}>
             <Text style={styles.bodyStrong}>{formatMoney(beat.heaviest.totalMinor)}</Text> went out.{' '}
             {quietLine(beat.quietDays, 'week')}

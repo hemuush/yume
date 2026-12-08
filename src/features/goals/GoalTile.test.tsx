@@ -54,6 +54,9 @@ it('adds money through its button', () => {
   const onContribute = jest.fn();
   const tree = render(goal(), undefined, onContribute);
   const button = tree.root.find((n) => n.props.accessibilityLabel === 'Add money to Goa trip');
+  for (let parent = button.parent; parent; parent = parent.parent) {
+    expect(parent.props.testID).not.toBe('goal-card');
+  }
   act(() => button.props.onPress({ stopPropagation: jest.fn() }));
   expect(onContribute).toHaveBeenCalledTimes(1);
 });

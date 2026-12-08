@@ -19,6 +19,7 @@ import { formatReturnPct, returnSpanLabel } from '@/lib/investment';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import type { Portfolio } from '@/lib/portfolio';
 import { themedStyles } from '@/theme/themedStyles';
+import { useStacked } from '@/hooks/useStacked';
 
 /**
  * The first card of the Investments page: what the holdings are worth, the return, the gain and the yearly
@@ -37,6 +38,7 @@ export const InvestmentsHero = memo(function InvestmentsHero({
   sipMonthly: number;
 }) {
   const { hideAmounts } = usePrivacy();
+  const stacked = useStacked();
   const money = (minor: number) => formatMaskableMoney(minor, { currency, masked: hideAmounts });
   const gain = portfolio.gainMinor;
   const returnTone = hideAmounts || gain == null || gain === 0 ? undefined : gain > 0 ? 'good' : 'bad';
@@ -68,8 +70,8 @@ export const InvestmentsHero = memo(function InvestmentsHero({
               minor={portfolio.valueMinor}
               currency={currency}
               style={summaryFigureBig}
-              numberOfLines={1}
-              adjustsFontSizeToFit
+              numberOfLines={stacked ? undefined : 1}
+              adjustsFontSizeToFit={!stacked}
             />
           )
         }

@@ -38,7 +38,7 @@ it.each([
     .findAllByType(View)
     .find(
       (n) =>
-        n.findAllByType(Text).some((t) => t.props.children === 'Kept') &&
+        n.findAllByType(Text).some((t) => t.props.children === 'Shortfall') &&
         !n.findAllByType(Text).some((t) => t.props.children === 'Income')
     )!;
   const group = tree.root
@@ -46,12 +46,12 @@ it.each([
     .find(
       (n) =>
         StyleSheet.flatten(n.props.style)?.flexDirection &&
-        n.findAllByType(Text).some((t) => t.props.children === 'Kept') &&
+        n.findAllByType(Text).some((t) => t.props.children === 'Shortfall') &&
         n.findAllByType(Text).some((t) => t.props.children === 'Income')
     )!;
   expect(StyleSheet.flatten(group.props.style).flexDirection).toBe(direction);
   const keptText = metric.findAllByType(Text).map((n) => [].concat(n.props.children).join(''));
-  expect(keptText).toEqual(expect.arrayContaining(['Kept', '−₹50', '-50% of income']));
+  expect(keptText).toEqual(expect.arrayContaining(['Shortfall', '−₹50', '50% of income']));
   act(() => tree.unmount());
 });
 
@@ -124,7 +124,7 @@ it('gives the income comparison more room in the supporting row at 360 dp', () =
           !n.findAllByType(View).some((m) => m !== n && StyleSheet.flatten(m.props.style)?.flexBasis === 0)
       )!;
   const grow = (label: string) => StyleSheet.flatten(columnOf(label).props.style).flexGrow as number;
-  expect(grow('Income')).toBeGreaterThan(grow('Kept'));
+  expect(grow('Income')).toBeGreaterThan(grow('Shortfall'));
   act(() => tree.unmount());
 });
 
@@ -160,7 +160,7 @@ it.each([
     const columns = tree.root.findAllByType(View).filter((n) => {
       const labels = n.findAllByType(Text).map((t) => t.props.children);
       return (
-        ['Spent so far', 'Income', 'Kept'].filter((l) => labels.includes(l)).length === 1 &&
+        ['Spent so far', 'Income', 'Shortfall'].filter((l) => labels.includes(l)).length === 1 &&
         StyleSheet.flatten(n.props.style)?.minWidth === 0
       );
     });

@@ -15,6 +15,7 @@ import { useAccent } from '@/theme/AccentContext';
 import { Section } from '@/components/Section';
 import type { Account } from '@/types';
 import { themedStyles } from '@/theme/themedStyles';
+import { useContentWidth } from '@/components/ColumnFrame';
 
 /** Accounts shown in the row; the rest are one tap away under "View all". */
 const PREVIEW_ACCOUNTS = 8;
@@ -45,7 +46,8 @@ export function HomeAccounts({
 }) {
   const { accent } = useAccent();
   const { hideAmounts } = usePrivacy();
-  const { fontScale, width: screenWidth } = useWindowDimensions();
+  const { fontScale } = useWindowDimensions();
+  const screenWidth = useContentWidth();
   if (accounts.length === 0) {
     return (
       <Pressable
@@ -69,8 +71,8 @@ export function HomeAccounts({
               <Feather name="plus" size={14} color={theme.colors.textSecondary} />
             </View>
           </View>
-          <Text style={styles.freshBig}>A fresh start</Text>
-          <Text style={styles.freshSub}>Add a bank account, cash or wallet to get started.</Text>
+          <Text style={styles.freshBig}>Add your first account</Text>
+          <Text style={styles.freshSub}>Start with a bank account, cash or a wallet.</Text>
         </View>
       </Pressable>
     );
@@ -94,12 +96,12 @@ export function HomeAccounts({
       ? `${formatMoney(
           inHand.reduce((sum, a) => sum + a.currentBalanceMinor, 0),
           currency
-        )} in hand across ${inHand.length} ${inHand.length === 1 ? 'account' : 'accounts'}`
+        )} in everyday accounts`
       : undefined;
   // Bigger text needs a wider tile for a balance to stay on one line.
   const fit = (screenWidth - 16 - TILE_GAP * 2) / VISIBLE_TILES;
   const baseWidth = Math.min(MAX_TILE_WIDTH, Math.max(MIN_TILE_WIDTH, fit));
-  const width = Math.round(baseWidth * Math.min(1.3, Math.max(1, fontScale)));
+  const width = Math.round(baseWidth * Math.min(1.5, Math.max(1, fontScale)));
   return (
     <Section
       compact
@@ -134,7 +136,7 @@ export function HomeAccounts({
           <View style={styles.addIconCircle}>
             <Feather name="plus" size={15} color={theme.colors.textPrimary} />
           </View>
-          <Text style={styles.addText}>Add</Text>
+          <Text style={styles.addText}>Add account</Text>
         </Pressable>
       </ScrollView>
     </Section>
@@ -158,7 +160,11 @@ const AccountTile = memo(function AccountTile({
   // A pale wash with a deep glyph of the same hue, as on the category tiles: the bare hue was too faint to see on white.
   const tone = categoryTone(hue);
   const { hideAmounts } = usePrivacy();
-  const isOwed = a.currentBalanceMinor < 0 && !(hideAmounts && a.type === 'savings');
+  const typeLabel = accountTypeLabel(a);
+  const sensitive = a.type === 'savings';
+  const masked = hideAmounts && sensitive;
+  const isOwed = a.currentBalanceMinor < 0 && !masked;
+  const balanceLabel = masked ? 'Balance hidden' : formatMoney(a.currentBalanceMinor, a.currency);
 
   return (
     <Pressable
@@ -167,21 +173,24 @@ const AccountTile = memo(function AccountTile({
         onOpen(a);
       }}
       accessibilityRole="button"
-      accessibilityLabel={`${a.name}, ${accountTypeLabel(a)}. Open summary`}
+      accessibilityLabel={`${a.name}, ${typeLabel}, ${balanceLabel}. Open summary`}
       style={withPressedTint(accent, [styles.tile, { width }])}
     >
       <View style={styles.tileHead}>
         <View style={[styles.iconChip, tone && { backgroundColor: tone.fill }]}>
           <CategoryGlyph name={icon} size={13} color={tone?.glyph ?? hue} />
         </View>
-        <Text style={styles.name} numberOfLines={1}>
+        <Text style={styles.name} numberOfLines={2}>
           {a.name}
         </Text>
       </View>
+      <Text style={styles.type} numberOfLines={1}>
+        {typeLabel}
+      </Text>
       <Amount
         minor={a.currentBalanceMinor}
         currency={a.currency}
-        sensitive={a.type === 'savings'}
+        sensitive={sensitive}
         style={[styles.balance, isOwed && styles.balanceOwed]}
         numberOfLines={1}
         adjustsFontSizeToFit
@@ -196,8 +205,8 @@ const styles = themedStyles(() =>
     strip: { overflow: 'visible' },
     row: { paddingHorizontal: 16, gap: TILE_GAP },
     tile: {
-      minHeight: 60,
-      paddingVertical: 8,
+      minHeight: 76,
+      paddingVertical: 10,
       paddingHorizontal: 12,
       justifyContent: 'center',
       gap: 4,
@@ -222,16 +231,22 @@ const styles = themedStyles(() =>
     name: {
       flex: 1,
       minWidth: 0,
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 12,
+      fontFamily: theme.font.bodyBold,
+      fontSize: 13,
       lineHeight: 16,
       letterSpacing: 0.1,
+      color: theme.colors.textPrimary,
+    },
+    type: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 11,
+      textTransform: 'capitalize',
       color: theme.colors.textSecondary,
     },
     balance: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 17,
-      lineHeight: 22,
+      fontSize: 19,
+      lineHeight: 24,
       letterSpacing: -0.3,
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,
@@ -259,6 +274,7 @@ const styles = themedStyles(() =>
       fontFamily: theme.font.bodyMedium,
       fontSize: 12,
       color: theme.colors.textSecondary,
+      textAlign: 'center',
     },
     wrap: { marginHorizontal: 16 },
     fresh: {

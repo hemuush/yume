@@ -244,7 +244,7 @@ it('shows the balance and accounts before Upcoming loan data is ready', async ()
 
 it('withholds the previous financial snapshot when privacy changes', async () => {
   const tree = await openHome();
-  expect(texts(tree).join(' ')).toContain('in hand across');
+  expect(texts(tree).join(' ')).toContain('in everyday');
   let release!: () => void;
   const pending = new Promise<void>((resolve) => {
     release = resolve;
@@ -263,12 +263,12 @@ it('withholds the previous financial snapshot when privacy changes', async () =>
         </UndoToastProvider>
       );
     });
-    expect(texts(tree).join(' ')).not.toContain('in hand across');
+    expect(texts(tree).join(' ')).not.toContain('in everyday');
   } finally {
     await act(async () => release());
     mockDb.getFirstAsync = read;
   }
-  expect(texts(tree).join(' ')).toContain('in hand across');
+  expect(texts(tree).join(' ')).toContain('in everyday');
 });
 
 it('opens an account’s summary from its tile', async () => {
@@ -296,7 +296,7 @@ it('does not redraw the page when the opening fade has played, or when the same 
 
 it('picks up an entry saved elsewhere without a visit to another screen', async () => {
   const tree = await openHome();
-  expect(texts(tree).join(' ')).not.toContain('₹51,651 in hand');
+  expect(texts(tree).join(' ')).not.toContain('₹51,651 in everyday');
   await createTransaction({
     type: 'expense',
     accountId: bank,
@@ -311,7 +311,7 @@ it('picks up an entry saved elsewhere without a visit to another screen', async 
   });
   await settle(100);
   await settle(100);
-  expect(texts(tree).join(' ')).toContain('₹51,651 in hand');
+  expect(texts(tree).join(' ')).toContain('₹51,651 in everyday');
 });
 
 describe('what a reload or a step redraws', () => {

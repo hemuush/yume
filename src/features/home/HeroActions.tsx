@@ -33,7 +33,7 @@ function Action({
   stacked,
   onLongPress,
 }: (typeof ACTIONS)[number] & { stacked: boolean; onLongPress?: () => void }) {
-  const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.96);
+  const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.98);
   const tone =
     type === 'expense' ? theme.colors.onCoral : type === 'income' ? theme.colors.incomeText : homeInk.link;
   return (
@@ -54,6 +54,14 @@ function Action({
       accessibilityRole="button"
       accessibilityLabel={type === 'expense' ? 'Add expense' : `Add ${label.toLowerCase()}`}
       accessibilityHint={onLongPress ? 'Long-press to log a recent entry again' : undefined}
+      accessibilityActions={onLongPress ? [{ name: 'logAgain', label: 'Log again' }] : undefined}
+      onAccessibilityAction={
+        onLongPress
+          ? (event) => {
+              if (event.nativeEvent.actionName === 'logAgain') onLongPress();
+            }
+          : undefined
+      }
     >
       <Animated.View style={[styles.action, animatedStyle]}>
         <Feather name={icon} size={18} color={tone} />
@@ -117,13 +125,11 @@ const styles = themedStyles(() =>
     row: { marginHorizontal: SCREEN.gutter, marginTop: 12, flexDirection: 'row', gap: 8 },
     stacked: { flexDirection: 'column' },
     // Three filled pills: the coral of the logo for spending, a green wash for income, the sky for transfers.
-    wrap: { minWidth: 0, borderRadius: 25 },
+    wrap: { minWidth: 0, borderRadius: 18 },
     fillExpense: { backgroundColor: theme.colors.coral },
     fillIncome: { backgroundColor: theme.colors.incomeTint },
     fillTransfer: { backgroundColor: homeInk.chip },
     equalWidth: { flex: 1 },
-    chipCoral: { backgroundColor: theme.colors.coral },
-    chipIncome: { backgroundColor: theme.colors.incomeTint },
     chip: {
       width: 30,
       height: 30,
@@ -141,7 +147,7 @@ const styles = themedStyles(() =>
     },
     // One slim line, icon beside its name, so the three shortcuts take less of the first screen.
     action: {
-      minHeight: 44,
+      minHeight: 48,
       paddingHorizontal: 6,
       paddingVertical: 6,
       flexDirection: 'row',
@@ -150,7 +156,7 @@ const styles = themedStyles(() =>
       gap: 8,
     },
     label: {
-      fontFamily: theme.font.bodyMedium,
+      fontFamily: theme.font.bodyBold,
       flexShrink: 1,
       fontSize: 14,
     },

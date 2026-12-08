@@ -32,13 +32,20 @@ export function Rise({
       shown.current?.();
       return;
     }
-    const a = Animated.timing(v, { toValue: 1, duration: 380, delay, easing: EASE, useNativeDriver: true });
+    const a = Animated.timing(v, {
+      toValue: 1,
+      duration: 230,
+      delay,
+      easing: EASE,
+      useNativeDriver: true,
+      isInteraction: false,
+    });
     a.start(({ finished }) => {
       if (finished) shown.current?.();
     });
     return () => a.stop();
   }, [v, delay, still]);
-  const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [14, 0] });
+  const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [8, 0] });
   return (
     <Animated.View style={[style, { opacity: v, transform: [{ translateY }] }]}>{children}</Animated.View>
   );

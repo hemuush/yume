@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { View, Animated, Easing, StyleProp, TextStyle, Pressable, ViewInstance } from 'react-native';
+import { View, Animated, Easing, Pressable, ViewInstance } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import { File } from 'expo-file-system';
@@ -7,14 +7,15 @@ import Svg, { Circle } from 'react-native-svg';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { Amount } from '@/components/Amount';
-import { CountUpAmount } from '@/components/CountUpAmount';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { showAlert } from '@/components/AppDialog';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
+import { weekdayDayMonth } from '@/lib/dateLabels';
+import { wrapDateLabel } from '@/lib/wrapPeriods';
 import { withoutRelock } from '@/lib/appLock';
 import { errorMessage } from '@/lib/errorMessage';
-import { Wrap, WrapBeat, USUAL_BAND_PCT } from './wrapData';
+import { Wrap, WrapBeat, USUAL_BAND_PCT, wrapRange } from './wrapData';
 import { Glass } from '@/components/Glass';
 import { HomeWallpaper } from '@/features/home/HomeWallpaper';
 import { YumeLogo } from '@/components/YumeLogo';
@@ -22,83 +23,41 @@ import { styles } from './wrap.styles';
 import { Rise, Kicker } from './WrapBeatPrimitives';
 import { BarsBeat, DaysBeat, WeekDaysBeat } from './WrapCharts';
 import { withPressed } from '@/lib/pressed';
-import { useStacked } from '@/hooks/useStacked';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const EASE = Easing.out(Easing.cubic);
 
 type BeatOf<K extends WrapBeat['kind']> = Extract<WrapBeat, { kind: K }>;
 
-/** A 0→`to` number that counts up once, for percentages. */
-function CountUpPct({ to, still, style }: { to: number; still: boolean; style: StyleProp<TextStyle> }) {
-  const [shown, setShown] = useState(still ? to : 0);
-  useEffect(() => {
-    if (still) {
-      setShown(to);
-      return;
-    }
-    const v = new Animated.Value(0);
-    // Whole percents: frames that land on the same number bail out of the re-render.
-    const id = v.addListener(({ value }) => setShown(Math.round(value)));
-    const a = Animated.timing(v, { toValue: to, duration: 900, easing: EASE, useNativeDriver: false });
-    a.start();
-    return () => {
-      a.stop();
-      v.removeListener(id);
-    };
-  }, [to, still]);
-  return <Text style={style}>{Math.round(shown)}%</Text>;
-}
-
-/** One letter of the hook's title, snapping up into place after the ones before it. */
-function Letter({ ch, index }: { ch: string; index: number }) {
-  const [v] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    const a = Animated.timing(v, {
-      toValue: 1,
-      duration: 320,
-      delay: index * 45,
-      easing: EASE,
-      useNativeDriver: true,
-    });
-    a.start();
-    return () => a.stop();
-  }, [v, index]);
-  const translateY = v.interpolate({ inputRange: [0, 1], outputRange: [22, 0] });
-  const rotate = v.interpolate({ inputRange: [0, 1], outputRange: ['8deg', '0deg'] });
-  return (
-    <Animated.View style={{ opacity: v, transform: [{ translateY }, { rotate }] }}>
-      <Text style={styles.title}>{ch === ' ' ? ' ' : ch}</Text>
-    </Animated.View>
-  );
-}
-
-function HookBeat({ beat, still }: { beat: BeatOf<'hook'>; still: boolean }) {
-  const stacked = useStacked();
+function HookBeat({ wrap, beat, still }: { wrap: Wrap; beat: BeatOf<'hook'>; still: boolean }) {
+  const top = wrap.beats.find((part) => part.kind === 'bars')?.items[0];
+  const busiest = wrap.beats.find((part) => part.kind === 'days' || part.kind === 'weekDays')?.heaviest;
   return (
     <View style={styles.beat}>
       <Rise still={still}>
         <Kicker kind="hook">{beat.kicker}</Kicker>
       </Rise>
-      <View style={styles.middle}>
-        {stacked || still ? (
-          <Text style={styles.title}>{beat.title}</Text>
-        ) : (
-          <View style={styles.lettersRow} accessible accessibilityLabel={beat.title}>
-            {[...beat.title].map((ch, i) => (
-              <Letter key={i} ch={ch} index={i} />
-            ))}
+      <View style={styles.overview}>
+        <Rise still={still} style={styles.summaryCard}>
+          <Text style={styles.factLabel}>Total spent</Text>
+          <Amount minor={beat.spentMinor} style={styles.huge} numberOfLines={1} adjustsFontSizeToFit />
+        </Rise>
+        {(top || (busiest && busiest.totalMinor > 0)) && (
+          <View style={styles.summaryFacts}>
+            {top && (
+              <View>
+                <Text style={styles.factLabel}>Top spending category</Text>
+                <Text style={styles.factValue}>{top.name}</Text>
+              </View>
+            )}
+            {busiest && busiest.totalMinor > 0 && (
+              <View>
+                <Text style={styles.factLabel}>Highest-spend day</Text>
+                <Text style={styles.factValue}>{weekdayDayMonth(busiest.date)}</Text>
+              </View>
+            )}
           </View>
         )}
-        <CountUpAmount
-          minor={beat.spentMinor}
-          style={[styles.huge, styles.gapM]}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-        />
-        <Rise delay={700} still={still}>
-          <Text style={[styles.body, styles.gapS]}>went out.</Text>
-        </Rise>
       </View>
     </View>
   );
@@ -162,13 +121,9 @@ function KeptBeat({ beat, still }: { beat: BeatOf<'kept'>; still: boolean }) {
             <Ring pct={beat.keptPct} color={theme.colors.income} still={still} />
             <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'baseline', gap: 8 }}>
               <Text style={styles.display}>You kept</Text>
-              <CountUpPct
-                to={Math.round(beat.keptPct)}
-                still={still}
-                style={[styles.huge, { fontSize: 34, lineHeight: 38 }]}
-              />
+              <Text style={[styles.huge, { fontSize: 34, lineHeight: 38 }]}>{Math.round(beat.keptPct)}%</Text>
             </View>
-            <Rise delay={600} still={still}>
+            <Rise delay={180} still={still}>
               <Text style={[styles.body, styles.center, styles.gapS]}>
                 <Text style={styles.bodyStrong}>{formatMoney(beat.keptMinor)}</Text> of{' '}
                 <Text style={styles.bodyStrong}>{formatMoney(beat.incomeMinor)}</Text> that came in.
@@ -180,7 +135,7 @@ function KeptBeat({ beat, still }: { beat: BeatOf<'kept'>; still: boolean }) {
             <Rise still={still}>
               <Text style={styles.display}>Everything that came in went out.</Text>
             </Rise>
-            <Rise delay={300} still={still}>
+            <Rise delay={120} still={still}>
               <Text style={[styles.body, styles.gapM]}>
                 <Text style={styles.bodyStrong}>{formatMoney(beat.incomeMinor)}</Text> in, the same out.
               </Text>
@@ -191,7 +146,7 @@ function KeptBeat({ beat, still }: { beat: BeatOf<'kept'>; still: boolean }) {
             <Rise still={still}>
               <Text style={styles.display}>More went out than came in.</Text>
             </Rise>
-            <Rise delay={300} still={still}>
+            <Rise delay={120} still={still}>
               <Text style={[styles.body, styles.gapM]}>
                 <Text style={styles.bodyStrong}>{formatMoney(-beat.keptMinor)}</Text> more than the{' '}
                 <Text style={styles.bodyStrong}>{formatMoney(beat.incomeMinor)}</Text> that came in.
@@ -229,13 +184,9 @@ function MoverBeat({ beat, still }: { beat: BeatOf<'mover'>; still: boolean }) {
           <Rise delay={200} still={still}>
             <Feather name="arrow-up" size={40} color={theme.colors.expense} />
           </Rise>
-          <CountUpPct
-            to={Math.round(beat.pctChange)}
-            still={still}
-            style={[styles.huge, { color: theme.colors.expense }]}
-          />
+          <Text style={[styles.huge, { color: theme.colors.expense }]}>{Math.round(beat.pctChange)}%</Text>
         </View>
-        <Rise delay={500} still={still}>
+        <Rise delay={180} still={still}>
           <Text style={[styles.body, styles.gapS]}>
             more than {beat.comparedTo}.{' '}
             <Amount
@@ -269,18 +220,16 @@ function UsualBeat({ beat, still }: { beat: BeatOf<'usual'>; still: boolean }) {
               color={less ? theme.colors.income : theme.colors.ink}
               still={still}
             />
-            <CountUpPct
-              to={Math.round(Math.abs(beat.changePct))}
-              still={still}
-              style={[styles.huge, { color: less ? theme.colors.income : theme.colors.expense }]}
-            />
+            <Text style={[styles.huge, { color: less ? theme.colors.income : theme.colors.expense }]}>
+              {Math.round(Math.abs(beat.changePct))}%
+            </Text>
             <Rise delay={200} still={still}>
               <Text style={styles.displaySmall}>{less ? 'less' : 'more'} than a usual week.</Text>
             </Rise>
           </>
         )}
         {beat.top && (
-          <Rise delay={500} still={still}>
+          <Rise delay={180} still={still}>
             <Text style={[styles.body, styles.gapM]}>
               {beat.top.name} led, at{' '}
               <Amount
@@ -383,7 +332,7 @@ function FinalBeat({
                     <YumeLogo size={16} />
                     <Text style={styles.cardBrandText}>Yume</Text>
                   </View>
-                  <Text style={styles.cardKicker}>{wrap.label}</Text>
+                  <Text style={styles.cardKicker}>{wrapDateLabel(wrapRange(wrap))}</Text>
                 </View>
                 <Amount
                   minor={hook?.spentMinor ?? 0}
@@ -421,7 +370,7 @@ function FinalBeat({
           <Text style={styles.controlText}>Watch again</Text>
         </Pressable>
       )}
-      <Rise delay={450} still={still} style={styles.actions}>
+      <Rise delay={180} still={still} style={styles.actions}>
         <PrimaryButton
           title="See the full report"
           variant="secondary"
@@ -459,7 +408,7 @@ export function Beat({
 }) {
   switch (beat.kind) {
     case 'hook':
-      return <HookBeat beat={beat} still={still} />;
+      return <HookBeat wrap={wrap} beat={beat} still={still} />;
     case 'kept':
       return <KeptBeat beat={beat} still={still} />;
     case 'bars':

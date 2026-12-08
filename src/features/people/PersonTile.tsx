@@ -11,6 +11,7 @@ import { useAccent } from '@/theme/AccentContext';
 import { ROW_LAYOUT, ROW_EXIT } from '@/lib/animation';
 import { lastActivityShort, personInitials } from './people.helpers';
 import { styles } from './people.styles';
+import { useStacked } from '@/hooks/useStacked';
 
 /**
  * One person with an open balance on Friends & Family, as a row in the card of their side: initials, name with
@@ -31,6 +32,7 @@ export const PersonTile = memo(function PersonTile({
   onOpen: (person: PersonWithBalance) => void;
 }) {
   const { accent } = useAccent();
+  const stacked = useStacked();
   const dispBalanceMinor = roundedMinor(person.balanceMinor);
   const owed = dispBalanceMinor > 0;
   return (
@@ -44,19 +46,23 @@ export const PersonTile = memo(function PersonTile({
         <View style={[styles.tileAvatar, { backgroundColor: color }]}>
           <Text style={styles.tileInitial}>{personInitials(person.name)}</Text>
         </View>
-        <View style={styles.personCopy}>
-          <Text style={styles.tileName} numberOfLines={1}>
-            {person.name}
+        <View style={[styles.personDetails, stacked && styles.personDetailsStacked]}>
+          <View style={[styles.personCopy, stacked && styles.personCopyStacked]}>
+            <Text style={styles.tileName}>{person.name}</Text>
+            <Text style={styles.tileMeta}>{lastActivityShort(person.lastActivityDate)}</Text>
+          </View>
+          <Text
+            style={[
+              styles.personAmount,
+              { color: owed ? theme.colors.incomeText : theme.colors.expenseText },
+            ]}
+            numberOfLines={stacked ? undefined : 1}
+            adjustsFontSizeToFit={!stacked}
+          >
+            {owed ? '+' : '−'}
+            {formatMoney(Math.abs(dispBalanceMinor))}
           </Text>
-          <Text style={styles.tileMeta}>{lastActivityShort(person.lastActivityDate)}</Text>
         </View>
-        <Text
-          style={[styles.personAmount, { color: owed ? theme.colors.incomeText : theme.colors.expenseText }]}
-          numberOfLines={1}
-        >
-          {owed ? '+' : '−'}
-          {formatMoney(Math.abs(dispBalanceMinor))}
-        </Text>
       </Pressable>
     </ReanimatedAnimated.View>
   );

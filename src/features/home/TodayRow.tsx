@@ -10,6 +10,7 @@ import { withPressed } from '@/lib/pressed';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { themedStyles } from '@/theme/themedStyles';
 import { homeInk } from './homeInk';
+import { useStacked } from '@/hooks/useStacked';
 
 /** Share of the goal at which the ring turns amber: close, but not over. */
 const NEAR = 0.85;
@@ -36,6 +37,7 @@ export const TodayRow = memo(function TodayRow({
   onOpenGarden: () => void;
 }) {
   const { hideAmounts } = usePrivacy();
+  const stacked = useStacked();
   const money = (minor: number) => formatMaskableMoney(minor, { masked: hideAmounts });
   const hasGoal = goalMinor != null && goalMinor > 0;
   const share = hasGoal ? spentMinor / goalMinor : 0;
@@ -48,14 +50,14 @@ export const TodayRow = memo(function TodayRow({
       : `${money(goalMinor - spentMinor)} left today`;
   const sub = hasGoal ? `of ${money(goalMinor)} daily goal` : 'A plant for each day under it';
   const streak = streakDays ?? 0;
-  const gardenLabel = hasGoal ? `${streak} ${streak === 1 ? 'day' : 'days'}` : 'Garden';
+  const gardenLabel = hasGoal && streakDays != null ? `${streak} ${streak === 1 ? 'day' : 'days'}` : 'Garden';
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, stacked && styles.stacked]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={hasGoal ? `${title}, ${sub}. Edit daily goal` : 'Set a daily spending goal'}
         onPress={onEditGoal}
-        style={withPressed(styles.main)}
+        style={withPressed([styles.main, stacked && styles.mainStacked])}
       >
         <View style={styles.ring}>
           <GoalRing percent={hasGoal ? Math.min(100, share * 100) : 0} color={ringColor} size={40} />
@@ -64,13 +66,9 @@ export const TodayRow = memo(function TodayRow({
           </View>
         </View>
         <View style={styles.copy}>
-          <Text style={[styles.title, over && styles.over]} numberOfLines={1}>
-            {title}
-          </Text>
+          <Text style={[styles.title, over && styles.over]}>{title}</Text>
           <View style={styles.subRow}>
-            <Text style={styles.sub} numberOfLines={1}>
-              {sub}
-            </Text>
+            <Text style={styles.sub}>{sub}</Text>
             {hasGoal && <Feather name="edit-2" size={11} color={homeInk.faint} />}
           </View>
         </View>
@@ -78,12 +76,12 @@ export const TodayRow = memo(function TodayRow({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={
-          hasGoal
+          hasGoal && streakDays != null
             ? `Suu’s Garden, ${streak} ${streak === 1 ? 'day' : 'days'} under your goal`
             : 'Suu’s Garden'
         }
         onPress={onOpenGarden}
-        style={withPressed(styles.garden)}
+        style={withPressed([styles.garden, stacked && styles.gardenStacked])}
       >
         <MaterialCommunityIcons name="sprout" size={15} color={homeInk.positive} />
         <Text style={styles.gardenText}>{gardenLabel}</Text>
@@ -103,7 +101,9 @@ const styles = themedStyles(() =>
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: homeInk.divider,
     },
+    stacked: { flexDirection: 'column', alignItems: 'stretch' },
     main: { flex: 1, minWidth: 0, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 },
+    mainStacked: { flex: 0 },
     ring: { width: 40, height: 40 },
     suu: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
     copy: { flex: 1, minWidth: 0 },
@@ -119,7 +119,7 @@ const styles = themedStyles(() =>
     subRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
     sub: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
     garden: {
-      minHeight: 40,
+      minHeight: 44,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 5,
@@ -128,6 +128,7 @@ const styles = themedStyles(() =>
       borderRadius: 20,
       backgroundColor: theme.colors.incomeTint,
     },
+    gardenStacked: { alignSelf: 'flex-start' },
     gardenText: { fontFamily: theme.font.bodyBold, fontSize: 12.5, color: homeInk.positive },
   })
 );

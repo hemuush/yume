@@ -56,11 +56,6 @@ function PaymentRow({
   );
 }
 
-/** The name a row goes by, for the "+N more" line. */
-function entryTitle(entry: ComingUpItem): string {
-  return entry.kind === 'payment' ? entry.item.title : '';
-}
-
 function sameDayAsPrev(list: ComingUpItem[], i: number) {
   const prev = list[i - 1];
   const cur = list[i];
@@ -147,7 +142,6 @@ export function HomeComingUp({
               </View>
               <View style={styles.copy}>
                 <Text style={styles.emptyTitle}>Nothing due in the next 10 days</Text>
-                <Text style={styles.emptyHint}>Bills, EMIs and subscriptions show up here as they near.</Text>
               </View>
               <Feather
                 name="chevron-right"
@@ -171,9 +165,7 @@ export function HomeComingUp({
               <View style={styles.moreCount}>
                 <Text style={styles.moreCountText}>{`+${rest.length}`}</Text>
               </View>
-              <Text style={styles.moreText} numberOfLines={1}>
-                more · {rest.slice(0, 2).map(entryTitle).join(', ')}
-              </Text>
+              <Text style={styles.moreText}>More payments</Text>
               <Feather name="chevron-down" size={16} color={theme.colors.link} />
             </Pressable>
           )}
@@ -252,7 +244,7 @@ const styles = themedStyles(() =>
       backgroundColor: theme.colors.home.surface,
     },
     empty: {
-      minHeight: 84,
+      minHeight: 64,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 14,
@@ -278,12 +270,6 @@ const styles = themedStyles(() =>
       fontSize: 14,
       color: theme.colors.textPrimary,
       letterSpacing: -0.1,
-    },
-    emptyHint: {
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      lineHeight: 17,
-      color: theme.colors.textSecondary,
     },
   })
 );

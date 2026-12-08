@@ -20,6 +20,7 @@ import { DUE_SOON_DAYS } from '@/lib/dueDate';
 import { daysUntilIsoDate, toLocalIsoDate } from '@/lib/date';
 
 import { withPressed } from '@/lib/pressed';
+import { useStacked } from '@/hooks/useStacked';
 import { useAccent } from '@/theme/AccentContext';
 import { themeInk } from '@/theme/interactionColors';
 import { themedStyles } from '@/theme/themedStyles';
@@ -54,6 +55,7 @@ export function LoanCard({
 }) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.98);
   const { accent } = useAccent();
+  const stacked = useStacked();
   const ink = themeInk(accent);
   const isClosed = loan.status === 'closed';
   const isBorrowed = loan.direction === 'borrowed';
@@ -85,7 +87,7 @@ export function LoanCard({
       ]}
     >
       {compact && !nextPayment ? (
-        <Text style={[styles.compactDate, styles.compactLine, lateDays > 0 && styles.late]} numberOfLines={1}>
+        <Text style={[styles.compactDate, styles.compactLine, lateDays > 0 && styles.late]}>
           {`EMI ${formatMoney(nextEmiMinor)} · ${nextWhen}`}
         </Text>
       ) : compact ? (
@@ -105,14 +107,10 @@ export function LoanCard({
         </View>
       )}
       <Pressable
-        onPress={(event) => {
-          event?.stopPropagation();
-          onPay();
-        }}
+        onPress={onPay}
         accessibilityRole="button"
         accessibilityLabel={`${isBorrowed ? 'Pay' : 'Mark received'} next EMI for ${loan.counterparty}`}
-        accessibilityHint={compact ? `${formatMoney(nextEmiMinor)}, ${nextWhen}` : undefined}
-        hitSlop={compact ? 12 : 8}
+        accessibilityHint={`${formatMoney(nextEmiMinor)}, ${nextWhen}`}
         style={({ pressed }) => [
           styles.pill,
           compact ? styles.compactPay : { backgroundColor: ink },
@@ -189,14 +187,14 @@ export function LoanCard({
   }
 
   return (
-    <Animated.View style={fadeStyle}>
+    <Animated.View style={[fadeStyle, styles.card]}>
       <Animated.View style={animatedStyle}>
         <Pressable
           onPress={onPress}
           onPressIn={onPressIn}
           onPressOut={onPressOut}
           accessibilityRole="button"
-          style={styles.card}
+          accessibilityHint="Opens loan details"
         >
           <View style={styles.head}>
             <View
@@ -227,8 +225,8 @@ export function LoanCard({
                 <CountUpAmount
                   minor={roundedMinor(loan.outstandingPrincipalMinor)}
                   style={styles.outstanding}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
+                  numberOfLines={stacked ? undefined : 1}
+                  adjustsFontSizeToFit={!stacked}
                 />
               </>
             )}
@@ -254,10 +252,9 @@ export function LoanCard({
               <Text style={styles.captionText}>Payoff date unavailable</Text>
             ) : null}
           </View>
-
-          {payment}
         </Pressable>
       </Animated.View>
+      {payment}
     </Animated.View>
   );
 }
@@ -309,7 +306,7 @@ const styles = themedStyles(() =>
     compactPay: {
       backgroundColor: 'transparent',
       minWidth: 44,
-      minHeight: 34,
+      minHeight: 44,
       alignItems: 'center',
       paddingHorizontal: 6,
     },

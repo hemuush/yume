@@ -75,8 +75,6 @@ export function UpcomingDates({
               onPress={() => {
                 if (value !== mode) update({ ...current, mode: value });
               }}
-              // The pill is 36dp tall; the slop lifts the touch target to 48dp.
-              hitSlop={{ top: 6, bottom: 6 }}
               style={withPressedTint(accent, [s.mode, mode === value && s.modeOn])}
             >
               <Text style={[s.modeLabel, mode === value && s.activeText]}>
@@ -145,7 +143,9 @@ export function UpcomingDates({
       {dates.length > 0 ? (
         <>
           <View style={s.total}>
-            <Text style={s.caption}>{selected ? 'Selected day' : 'All scheduled dates'}</Text>
+            <Text style={s.caption}>
+              {selected ? weekdayDayMonthMaybeYear(selected.date, reference) : 'All scheduled dates'}
+            </Text>
             <Text style={s.totalValue} accessibilityLiveRegion="polite">
               {formatMoney(total, currency)} {mode === 'income' ? 'expected' : 'due'}
             </Text>
@@ -199,8 +199,9 @@ const s = themedStyles(() =>
     mode: {
       flex: 1,
       minWidth: 0,
-      minHeight: 36,
+      minHeight: 44,
       paddingHorizontal: 4,
+      paddingVertical: 4,
       justifyContent: 'center',
       alignItems: 'center',
       borderRadius: theme.radius.pill,

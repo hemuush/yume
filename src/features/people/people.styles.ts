@@ -58,9 +58,12 @@ export const styles = themedStyles(() =>
       paddingVertical: 10,
       minHeight: 60,
     },
+    personDetails: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
+    personDetailsStacked: { flexDirection: 'column', alignItems: 'flex-start', gap: 4 },
     personCopy: { flex: 1, minWidth: 0 },
+    personCopyStacked: { flex: 0 },
     personAmount: {
-      flexShrink: 0,
+      flexShrink: 1,
       fontVariant: ['tabular-nums'],
       fontFamily: theme.font.bodyBold,
       fontSize: 15.5,

@@ -10,7 +10,7 @@ const CENTER = VIEW / 2;
 
 /**
  * A small ring of day ticks, as on Home's month card: the days gone are dark, today is coral and the days to come are
- * pale. The days left sit in the middle. Decorative: the figure beside it says the same in words.
+ * pale. The days left sit in the middle, and screen readers receive the remaining time as one label.
  */
 export function DaysDial({
   total,
@@ -27,8 +27,8 @@ export function DaysDial({
   return (
     <View
       style={{ width: size, height: size }}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
+      accessible
+      accessibilityLabel={daysLeft === 0 ? 'Last day' : `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left`}
     >
       <Svg width={size} height={size} viewBox={`0 0 ${VIEW} ${VIEW}`}>
         {Array.from({ length: total }, (_, i) => {

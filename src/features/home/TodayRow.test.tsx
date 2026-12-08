@@ -54,6 +54,12 @@ it('invites a goal when there is none, and the garden pill shows no count', () =
   expect(shown).toEqual(expect.arrayContaining(['Set a daily goal', 'Garden']));
 });
 
+it('shows Garden while the streak is still loading', () => {
+  const shown = texts(render({ streakDays: null }).tree);
+  expect(shown).toContain('Garden');
+  expect(shown).not.toContain('0 days');
+});
+
 it('opens the goal sheet from the left and the garden from the right', () => {
   const { tree, onEditGoal, onOpenGarden } = render();
   press(tree, /Edit daily goal/);

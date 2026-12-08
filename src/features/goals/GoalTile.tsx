@@ -27,12 +27,14 @@ export const GoalTile = memo(function GoalTile({
   color,
   onOpen,
   onContribute,
+  fullWidth = false,
 }: {
   goal: SavingsGoal;
   account?: Account;
   color: string;
   onOpen: (goal: SavingsGoal) => void;
   onContribute: (goal: SavingsGoal) => void;
+  fullWidth?: boolean;
 }) {
   const { hideAmounts } = usePrivacy();
   const following = goal.tracksAccount && !!goal.linkedAccountId;
@@ -61,41 +63,40 @@ export const GoalTile = memo(function GoalTile({
     : formatMoney(goal.currentAmountMinor);
   const target = hideAmounts ? '' : ` of ${formatMoney(goal.targetAmountMinor)}`;
   return (
-    <Pressable
-      testID="goal-card"
-      accessibilityRole="button"
-      accessibilityLabel={`${goal.name}. ${saved}${target}. ${chip}`}
-      onPress={() => onOpen(goal)}
-      style={withPressed(styles.tile)}
-    >
-      <GoalRing
-        percent={hideAmounts ? 0 : percent}
-        color={color}
-        size={48}
-        label={hideAmounts ? '' : `${Math.round(percent)}%`}
-      />
-      <View>
-        <Text style={styles.name} numberOfLines={2}>
-          {goal.name}
-        </Text>
-        <Text style={styles.amounts} numberOfLines={2}>
-          {saved}
-          {target}
-        </Text>
-      </View>
-      <View style={[styles.chip, behind && styles.chipBehind]}>
-        <Text style={[styles.chipText, behind && styles.chipBehindText]} numberOfLines={1}>
-          {chip}
-        </Text>
-      </View>
+    <View style={[styles.tile, fullWidth && styles.fullWidth]}>
+      <Pressable
+        testID="goal-card"
+        accessibilityRole="button"
+        accessibilityLabel={`${goal.name}. ${hideAmounts ? 'Amounts hidden' : `${saved}${target}`}. ${chip}`}
+        onPress={() => onOpen(goal)}
+        style={withPressed(styles.details)}
+      >
+        <View style={[styles.detailsHead, fullWidth && styles.detailsWide]}>
+          <GoalRing
+            percent={hideAmounts ? 0 : percent}
+            color={color}
+            size={48}
+            label={hideAmounts ? '' : `${Math.round(percent)}%`}
+          />
+          <View style={styles.copy}>
+            <Text style={styles.name}>{goal.name}</Text>
+            <Text style={styles.amounts}>
+              <Text style={styles.saved}>{saved}</Text>
+              {target}
+            </Text>
+          </View>
+        </View>
+        <View style={[styles.chip, behind && styles.chipBehind]}>
+          <Text style={[styles.chipText, behind && styles.chipBehindText]}>{chip}</Text>
+        </View>
+      </Pressable>
       {!goal.archived && (
         <Pressable
           disabled={blocked}
           accessibilityState={{ disabled: blocked }}
           accessibilityRole="button"
           accessibilityLabel={label}
-          onPress={(event) => {
-            event?.stopPropagation();
+          onPress={() => {
             if (blocked) return;
             if (following) router.push(`/add-transaction?type=transfer&toAccountId=${goal.linkedAccountId}`);
             else onContribute(goal);
@@ -105,7 +106,7 @@ export const GoalTile = memo(function GoalTile({
           <Text style={styles.buttonText}>{action}</Text>
         </Pressable>
       )}
-    </Pressable>
+    </View>
   );
 });
 
@@ -119,8 +120,16 @@ const styles = themedStyles(() =>
       padding: 12,
       borderRadius: 20,
       backgroundColor: theme.colors.home.surface,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.home.edge,
     },
-    name: { fontFamily: theme.font.bodyBold, fontSize: 14, lineHeight: 18, color: theme.colors.textPrimary },
+    fullWidth: { flexBasis: '100%' },
+    details: { flexGrow: 1, gap: 8 },
+    detailsHead: { gap: 8 },
+    detailsWide: { flexDirection: 'row', alignItems: 'center' },
+    copy: { flexShrink: 1, minWidth: 0, gap: 2 },
+    name: { fontFamily: theme.font.bodyBold, fontSize: 15, lineHeight: 20, color: theme.colors.textPrimary },
+    saved: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
     amounts: {
       fontFamily: theme.font.body,
       fontSize: 12.5,
@@ -140,13 +149,15 @@ const styles = themedStyles(() =>
     chipBehind: { backgroundColor: theme.colors.goldTint },
     chipBehindText: { color: theme.colors.warnInk },
     button: {
-      minHeight: 40,
-      borderRadius: 20,
+      minHeight: 44,
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: 14,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: homeInk.chip,
     },
-    buttonText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: homeInk.link },
+    buttonText: { fontFamily: theme.font.bodyBold, fontSize: 13, textAlign: 'center', color: homeInk.link },
     blocked: { opacity: theme.opacity.disabled },
   })
 );

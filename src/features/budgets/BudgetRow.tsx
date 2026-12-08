@@ -63,7 +63,7 @@ export function BudgetRow({
   ].join(', ');
 
   const name = (
-    <View style={styles.rowNameBlock}>
+    <View style={stacked ? styles.rowNameStacked : styles.rowNameBlock}>
       <Text style={styles.rowName}>{progress.categoryName}</Text>
       {!!progress.parentName && <Text style={styles.rowParent}>{inParent(progress.parentName)}</Text>}
     </View>
@@ -74,7 +74,6 @@ export function BudgetRow({
         event?.stopPropagation();
         onMore();
       }}
-      hitSlop={10}
       style={withPressedTint(accent, styles.moreBtn)}
       accessibilityRole="button"
       accessibilityLabel={`More for ${categorySentence(progress.categoryName, progress.parentName)} budget`}
@@ -85,36 +84,23 @@ export function BudgetRow({
   // What matters sits beside the name; the caption carries the rest once: spent of limit, a day, pace.
   const head = (
     <Text
-      style={[styles.rowHead, compact && styles.compactValue, progress.overBudget && styles.rowHeadOver]}
-      numberOfLines={compact ? undefined : 1}
+      style={[styles.rowHead, stacked && styles.rowHeadStacked, progress.overBudget && styles.rowHeadOver]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
       {formatMoney(progress.overBudget ? Math.abs(progress.remainingMinor) : progress.remainingMinor)}
-      {!compact && (progress.overBudget ? ' over' : ' left')}
+      {progress.overBudget ? ' over' : ' left'}
     </Text>
-  );
-  const compactMetric = (
-    <View
-      style={[styles.compactMetric, stacked && styles.compactMetricStacked]}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      {head}
-      <Text style={[styles.rowParent, progress.overBudget && styles.rowHeadOver]}>
-        {progress.overBudget ? 'Over budget' : 'Remaining'}
-      </Text>
-    </View>
   );
   const caption = (
     <Text
-      style={[styles.rowCaption, compact && styles.compactCaption]}
+      style={styles.rowCaption}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
       {`${formatMoney(progress.spentMinor)} of ${formatMoney(progress.effectiveLimitMinor)}`}
-      {!compact && perDayMinor != null ? ` · ${formatMoney(perDayMinor)} a day` : ''}
-      {!compact && pace && !progress.overBudget && (
+      {perDayMinor != null ? ` · ${formatMoney(perDayMinor)} a day` : ''}
+      {pace && !progress.overBudget && (
         <Text style={pace.state === 'ahead' ? styles.rowPaceAhead : styles.rowPace}>
           {` · ${BUDGET_PACE_LABEL[pace.state]}`}
         </Text>
@@ -165,61 +151,40 @@ export function BudgetRow({
       />
     );
   return (
-    <AnimatedPressable
-      style={[styles.row, compact && styles.compactRow, divider && styles.rowDivider, animatedStyle]}
-      onPress={onPress}
-      onPressIn={onPressIn}
-      onPressOut={onPressOut}
-      onLongPress={onMore}
-      accessibilityRole="button"
-      accessibilityLabel={rowLabel}
-      accessibilityHint={onMore ? 'Press and hold for more options' : undefined}
-    >
-      <>
-        <View style={styles.rowTop}>
-          <CategoryIcon
-            name={progress.categoryIcon}
-            color={progress.categoryColor}
-            square={compact ? 32 : 38}
-            size={compact ? 15 : 17}
-          />
-          {compact ? (
-            <View style={styles.rowNameBlock}>
-              {name}
-              {caption}
-              <View
-                style={styles.compactTrack}
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
-              >
-                <View
-                  style={[
-                    styles.compactFill,
-                    {
-                      width: `${Math.max(0, barPct)}%`,
-                      backgroundColor: progress.overBudget ? theme.colors.expenseText : theme.colors.ink,
-                    },
-                  ]}
-                />
+    <View style={[styles.rowContainer, divider && styles.rowDivider]}>
+      <AnimatedPressable
+        style={[styles.row, onMore != null && styles.rowWithMenu, animatedStyle]}
+        onPress={onPress}
+        onPressIn={onPressIn}
+        onPressOut={onPressOut}
+        onLongPress={onMore}
+        accessibilityRole="button"
+        accessibilityLabel={rowLabel}
+        accessibilityHint={onMore ? 'Press and hold for more options' : undefined}
+      >
+        <>
+          <View style={styles.rowTop}>
+            <CategoryIcon name={progress.categoryIcon} color={progress.categoryColor} square={38} size={17} />
+            {stacked ? (
+              <View style={styles.rowNameBlock}>
+                {name}
+                {head}
               </View>
-              {stacked && compactMetric}
-            </View>
-          ) : (
-            name
-          )}
-          {compact ? !stacked && compactMetric : head}
-          {more}
-        </View>
-        {!compact && (
+            ) : (
+              name
+            )}
+            {!stacked && head}
+          </View>
           <LimitMeter
             pct={barPct}
             tone={tone}
             marker={pace ? pace.expectedFraction * 100 : undefined}
             animKey={`budget:${progress.budget.id}`}
           />
-        )}
-        {!compact && caption}
-      </>
-    </AnimatedPressable>
+          {caption}
+        </>
+      </AnimatedPressable>
+      {more}
+    </View>
   );
 }

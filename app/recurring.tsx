@@ -136,7 +136,7 @@ export default function PlanScreen() {
       >
         {loadError && (
           <Appear style={styles.errorBanner}>
-            <Text style={styles.errorTitle}>Couldn’t load your bills</Text>
+            <Text style={styles.errorTitle}>Couldn’t load your schedule</Text>
             <Text style={styles.errorDetail}>{loadError}</Text>
             <PrimaryButton title="Try again" onPress={() => void reload()} />
           </Appear>

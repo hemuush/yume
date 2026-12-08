@@ -21,12 +21,10 @@ export interface LegendItem {
 }
 
 /** Compact metrics under the balance, with a stacked list at larger text sizes. */
-export function HeroLegend({ items, side = false }: { items: LegendItem[]; side?: boolean }) {
+export function HeroLegend({ items }: { items: LegendItem[] }) {
   const stacked = useStacked();
-  // Two figures fit label-and-amount on one line each; three keep the label above its amount.
-  const inline = !stacked && items.length <= 2;
   return (
-    <View style={[styles.list, (stacked || side) && styles.listStacked, side && styles.listSide]}>
+    <View style={[styles.list, stacked && styles.listStacked]}>
       {items.map((it) => {
         const Container = it.onPress ? Pressable : View;
         const amount = formatMoney(it.minor);
@@ -43,30 +41,19 @@ export function HeroLegend({ items, side = false }: { items: LegendItem[]; side?
               it.onPress
                 ? ({ pressed }) => [
                     styles.metric,
-                    inline && styles.metricInline,
                     stacked && styles.metricStacked,
-                    side && styles.metricSide,
                     it.selected && styles.selected,
                     pressed && styles.pressed,
                   ]
-                : [
-                    styles.metric,
-                    inline && styles.metricInline,
-                    stacked && styles.metricStacked,
-                    side && styles.metricSide,
-                  ]
+                : [styles.metric, stacked && styles.metricStacked]
             }
           >
-            <View style={[styles.labelRow, stacked && !side && styles.labelRowStacked]}>
+            <View style={[styles.labelRow, stacked && styles.labelRowStacked]}>
               <View style={[styles.dot, { backgroundColor: it.color }]} />
               <Text style={[styles.label, it.selected && styles.labelSelected]}>{it.label}</Text>
             </View>
             <Text
-              style={[
-                styles.amount,
-                stacked && !side && styles.amountStacked,
-                it.selected && styles.amountOn,
-              ]}
+              style={[styles.amount, stacked && styles.amountStacked, it.selected && styles.amountOn]}
               numberOfLines={stacked ? undefined : 1}
               adjustsFontSizeToFit={!stacked}
               minimumFontScale={0.75}
@@ -84,23 +71,17 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     list: {
       flexDirection: 'row',
-      gap: 12,
-      marginTop: 2,
+      gap: 4,
+      padding: 4,
+      borderRadius: theme.radius.lg,
+      backgroundColor: theme.colors.home.control,
     },
     listStacked: { flexDirection: 'column', gap: 0 },
-    // Beside the dial: one line a metric, the name at the left and the amount at the right.
-    listSide: { marginTop: 0 },
-    metricSide: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 8,
-      minHeight: 40,
-    },
     metric: {
       flex: 1,
       minWidth: 0,
       minHeight: 44,
+      paddingVertical: 4,
       justifyContent: 'center',
       gap: 3,
       paddingHorizontal: 6,
@@ -108,12 +89,6 @@ const styles = themedStyles(() =>
     },
     selected: { backgroundColor: theme.colors.home.selected },
     pressed: { backgroundColor: theme.colors.home.pressed },
-    metricInline: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'flex-start',
-      gap: 8,
-    },
     metricStacked: {
       flex: 0,
       flexDirection: 'row',

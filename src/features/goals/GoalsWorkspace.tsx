@@ -41,6 +41,7 @@ import { ModalSheet } from '@/components/ModalSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { styles } from '@/features/goals/goals.styles';
 import { showAlert } from '@/components/AppDialog';
+import { useStacked } from '@/hooks/useStacked';
 
 // The totals card is drawn again only when the totals change, not for a sheet opening.
 const Totals = memo(GoalsHero);
@@ -57,6 +58,7 @@ export default function GoalsWorkspace({
   fallback?: React.ReactNode;
 } = {}) {
   const insets = useSafeAreaInsets();
+  const stacked = useStacked();
   const { hideAmounts } = usePrivacy();
   // The header sits over the page and shrinks as it scrolls.
   const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('goals');
@@ -278,6 +280,7 @@ export default function GoalsWorkspace({
               {visibleGoals.map((goal) => (
                 <GoalTile
                   key={goal.id}
+                  fullWidth={stacked}
                   goal={goal}
                   account={accountsById.get(goal.linkedAccountId ?? '')}
                   color={

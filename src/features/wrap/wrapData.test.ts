@@ -153,11 +153,11 @@ describe('lastFullWeek', () => {
 });
 
 describe('weekLabel', () => {
-  it('shares the month when it can', () => {
-    expect(weekLabel('2026-09-20', '2026-09-26')).toMatch(/^20–26 Sept?$/);
+  it('labels both dates and the year for a week within a month', () => {
+    expect(weekLabel('2026-09-20', '2026-09-26')).toMatch(/^20 Sept? – 26 Sept? 2026$/);
   });
   it('names both months across a month end', () => {
-    expect(weekLabel('2026-09-27', '2026-10-03')).toMatch(/^27 Sept? – 3 Oct$/);
+    expect(weekLabel('2026-09-27', '2026-10-03')).toMatch(/^27 Sept? – 3 Oct 2026$/);
   });
 });
 

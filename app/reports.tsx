@@ -22,6 +22,7 @@ import { useReportsData } from '@/features/reports/useReportsData';
 import type { StoryAction } from '@/features/reports/reportsInsights';
 import { styles } from '@/features/reports/reports.styles';
 import type { CategoryBreakdownItem } from '@/db/reports';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 
 /** Rows shown before "N more" in Categories (CategoryList's own limit). */
 const CATEGORIES_COLLAPSED = 5;
@@ -30,6 +31,7 @@ const Header = memo(ReportsHeader);
 
 export default function ReportsScreen() {
   const insets = useSafeAreaInsets();
+  const reduceMotion = useReduceMotion();
   const [cursor, setCursor] = useState<ReportWindow>(CURRENT_PERIOD);
   // "Where it went" (spending) or "Where it came from" (income).
   const [flow, setFlow] = useState<'expense' | 'income'>('expense');
@@ -82,9 +84,9 @@ export default function ReportsScreen() {
     (name: 'cats' | 'days') =>
       scrollRef.current?.scrollTo({
         y: Math.max(0, sectionY.current.base + sectionY.current[name] - 8),
-        animated: true,
+        animated: !reduceMotion,
       }),
-    []
+    [reduceMotion]
   );
   const resetScroll = useCallback(() => scrollRef.current?.scrollTo({ y: 0, animated: false }), []);
 

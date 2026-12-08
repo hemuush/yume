@@ -10,7 +10,11 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => true }));
-const mockParams = { current: { period: 'month' } as { period?: string } };
+jest.mock('@/components/ModalSheet', () => ({
+  ModalSheet: ({ visible, children }: { visible: boolean; children: React.ReactNode }) =>
+    visible ? children : null,
+}));
+const mockParams = { current: { period: 'month' } as { period?: string; date?: string } };
 jest.mock('expo-router', () => ({
   router: { back: jest.fn(), navigate: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) },
   useLocalSearchParams: () => mockParams.current,
@@ -37,6 +41,9 @@ jest.mock('@/features/wrap/wrapData', () => {
 import WrapScreen from '../../../app/wrap';
 import { router } from 'expo-router';
 import { markWrapSeen } from '@/db/settings';
+import { CalendarSheet } from '@/components/CalendarSheet';
+import { loadMonthWrap, loadWeekWrap } from '@/features/wrap/wrapData';
+import { resolveWrapPeriod, wrapDateLabel } from '@/lib/wrapPeriods';
 
 const finalOnly = (title: string) => [{ kind: 'final' as const, title }];
 
@@ -101,6 +108,28 @@ describe('Wrap screen', () => {
     act(() => r.unmount());
   });
 
+  it('keeps the linked month until the user picks a different period', async () => {
+    mockParams.current = { period: 'month', date: '2024-02-29' };
+    const r = await render();
+    expect(loadMonthWrap).toHaveBeenLastCalledWith(expect.any(Date), '2024-02-01', false);
+    expect(texts(r)).toContain(wrapDateLabel({ start: '2024-02-01', end: '2024-02-29' }));
+    const pick = r.root.find(
+      (n) => n.props.accessibilityLabel?.startsWith('Change Wrap period') && n.props.onPress
+    );
+    await act(async () => pick.props.onPress());
+    const picker = () => r.root.findByType(CalendarSheet).props;
+    expect(picker().monthOnly).toBe(true);
+    await act(async () => picker().headerContent.props.onChange('week'));
+    expect(picker().monthOnly).toBe(false);
+    await act(async () => {
+      picker().onPick('2024-01-02');
+      picker().onClose();
+    });
+    expect(loadWeekWrap).toHaveBeenLastCalledWith(expect.any(Date), '2023-12-31', false);
+    expect(texts(r)).toContain(wrapDateLabel({ start: '2023-12-31', end: '2024-01-06' }));
+    act(() => r.unmount());
+  });
+
   it('✕ goes back', async () => {
     const r = await render();
     act(() => r.root.find((n) => n.props.accessibilityLabel === 'Close' && n.props.onPress).props.onPress());
@@ -124,6 +153,14 @@ describe('Wrap screen', () => {
     expect(texts(r)).toContain('Database is busy');
     act(() => r.unmount());
   });
+});
+
+it('rejects in-progress periods and handles a completed week across New Year', () => {
+  const today = new Date(2027, 0, 2, 20);
+  expect(resolveWrapPeriod('week', '2027-01-02', today)).toEqual({ start: '2026-12-20', end: '2026-12-26' });
+  const completed = resolveWrapPeriod('week', '2027-01-01', new Date(2027, 0, 3));
+  expect(completed).toEqual({ start: '2026-12-27', end: '2027-01-02' });
+  expect(wrapDateLabel(completed)).toMatch(/2026.*2027/);
 });
 
 it('can retry a failed load without leaving the wrap screen', async () => {

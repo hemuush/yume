@@ -12,14 +12,16 @@ import {
 import { hasLoggedOn, listLoansDue, listReminderAttention } from '@/db/notificationData';
 import { resolveQueuedSpendAlerts } from '@/db/queuedSpendAlerts';
 import { theme } from '@/constants/theme';
-import { toLocalIsoDate } from './date';
+import { isIsoDate, parseLocalIsoDate, toLocalIsoDate } from './date';
 import { recordRebuild } from './rebuildState';
 import { errorMessage } from './errorMessage';
 import { NOTIFICATION_ROUTES, NotificationRoute, planNotifications } from './notificationPlan';
 import { logCopy } from './notificationCopy';
+import { lastCompletedWrap } from './wrapPeriods';
+import type { NotificationDestination } from './queuedAlert';
 
 export { NOTIFICATION_ROUTES };
-export type { NotificationRoute };
+export type { NotificationRoute, NotificationDestination };
 
 /** Kept as 'default' so a phone that already has the channel keeps its sound/importance settings. */
 const NOTIFICATION_CHANNEL_ID = 'default';
@@ -186,11 +188,18 @@ export async function cancelLegacyScheduledNotifications(): Promise<void> {
 /** The screen a tapped notification asks for, or null if it carries none this app knows. */
 export function notificationRoute(
   response: Notifications.NotificationResponse | null
-): NotificationRoute | null {
-  const url = response?.notification.request.content.data?.url;
-  return typeof url === 'string' && (NOTIFICATION_ROUTES as readonly string[]).includes(url)
-    ? (url as NotificationRoute)
-    : null;
+): NotificationDestination | null {
+  const request = response?.notification.request;
+  const url = request?.content.data?.url;
+  if (typeof url !== 'string' || !(NOTIFICATION_ROUTES as readonly string[]).includes(url)) return null;
+  if (url === '/wrap?period=week') {
+    // Planner IDs carry the scheduled local day even when an old notification is opened much later.
+    const date = request?.identifier?.match(/^yume-(\d{4}-\d{2}-\d{2})-/)?.[1];
+    if (isIsoDate(date) && parseLocalIsoDate(date).getDay() === 1) {
+      return `/wrap?period=week&date=${lastCompletedWrap('week', parseLocalIsoDate(date)).start}`;
+    }
+  }
+  return url as NotificationRoute;
 }
 
 let rebuildChain: Promise<unknown> = Promise.resolve();
@@ -420,7 +429,7 @@ async function doRebuild(): Promise<boolean> {
  * Calls `onRoute` whenever the user taps a Yume notification, including the tap that cold-started the app.
  * That launch response is cleared once read (else re-delivered every launch). Returns the unsubscribe function.
  */
-export function subscribeToNotificationTaps(onRoute: (route: NotificationRoute) => void): () => void {
+export function subscribeToNotificationTaps(onRoute: (route: NotificationDestination) => void): () => void {
   let active = true;
   const take = (response: Notifications.NotificationResponse | null) => {
     if (!response) return;

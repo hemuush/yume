@@ -1,4 +1,4 @@
-import { View, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { CountUpAmount } from '@/components/CountUpAmount';
 import { Skeleton } from '@/components/Skeleton';
@@ -6,8 +6,14 @@ import { GLASS } from '@/components/Glass';
 import { InsightDisclosure } from '@/components/InsightCard';
 import { GrowFill } from '@/components/GrowFill';
 import { Kicker } from '@/components/Frost';
-import { SummaryCard } from '@/components/SummaryCard';
-import { SCREEN } from '@/components/screenStyles';
+import {
+  SummaryCard,
+  SummaryFacts,
+  SummarySide,
+  SummaryTop,
+  summaryFigureBig,
+  type SummaryFact,
+} from '@/components/SummaryCard';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
 import { formatRatioPct } from '@/lib/format';
@@ -17,12 +23,7 @@ import type { DebtShare, LoanTotals } from './loanTotals';
 import type { Timeline } from './timelineLayout';
 import { themedStyles } from '@/theme/themedStyles';
 import { planWorkspaceCard } from '@/features/plan/plan.styles';
-
-interface Fact {
-  label: string;
-  value: string;
-  good?: boolean;
-}
+import { useStacked } from '@/hooks/useStacked';
 
 /**
  * First card on Loans, the same flat summary card as Home, Activity and Reports. What you owe, with the
@@ -46,7 +47,7 @@ export function LoansHero({
   loading?: boolean;
   ledgerStyle?: boolean;
 }) {
-  const { fontScale } = useWindowDimensions();
+  const stacked = useStacked();
   if (loading) {
     return (
       <SummaryCard wash={!ledgerStyle} style={ledgerStyle ? [planWorkspaceCard, styles.planHero] : undefined}>
@@ -61,14 +62,14 @@ export function LoansHero({
   const onlyLent = !owes && totals.owedToYouMinor > 0;
   const allClear = !owes && !onlyLent;
   const tone = (id: string) => loanBarTone(hues[id] ?? theme.colors.idGold);
-  const facts: Fact[] = owes
+  const facts: SummaryFact[] = owes
     ? [
         { label: 'EMIs a month', value: formatMoney(totals.emiPerMonthMinor) },
         ...(totals.interestLeftMinor > 0
           ? [{ label: 'Interest to go', value: formatMoney(totals.interestLeftMinor) }]
           : []),
         ...(totals.owedToYouMinor > 0
-          ? [{ label: 'Owed to you', value: formatMoney(totals.owedToYouMinor), good: true }]
+          ? [{ label: 'Owed to you', value: formatMoney(totals.owedToYouMinor), tone: 'good' as const }]
           : []),
       ]
     : onlyLent
@@ -79,8 +80,6 @@ export function LoansHero({
           },
         ]
       : [];
-  // A fact's column grows with the text size, so a figure keeps its width and the facts wrap instead.
-  const factBasis = Math.round(84 * Math.min(2, Math.max(1, fontScale)));
 
   return (
     <SummaryCard wash={!ledgerStyle} style={ledgerStyle ? [planWorkspaceCard, styles.planHero] : undefined}>
@@ -94,33 +93,31 @@ export function LoansHero({
         </View>
       ) : (
         <>
-          <View style={styles.top}>
-            <View style={styles.topMain}>
-              <Text style={styles.label}>
-                {onlyLent ? 'Owed to you' : ledgerStyle ? 'Principal remaining' : 'You owe'}
-              </Text>
+          <SummaryTop
+            label={onlyLent ? 'Owed to you' : ledgerStyle ? 'Principal remaining' : 'You owe'}
+            figure={
               <CountUpAmount
                 minor={onlyLent ? totals.owedToYouMinor : totals.youOweMinor}
                 style={[
-                  styles.figure,
-                  ledgerStyle ? styles.planFigure : styles.bigFigure,
+                  summaryFigureBig,
+                  ledgerStyle && styles.planFigure,
                   onlyLent && { color: theme.colors.incomeText },
                 ]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
+                numberOfLines={stacked ? undefined : 1}
+                adjustsFontSizeToFit={!stacked}
               />
-            </View>
-            {owes && (
-              <View style={styles.side}>
-                {totals.debtFreeDate && (
-                  <Text style={styles.sideMain}>Debt-free {payoffMonthShort(totals.debtFreeDate)}</Text>
-                )}
-                <Text style={styles.sideNote} numberOfLines={1}>
-                  <Text style={styles.sideBold}>{formatRatioPct(totals.repaidFraction)}</Text> repaid so far
-                </Text>
-              </View>
-            )}
-          </View>
+            }
+            side={
+              owes ? (
+                <SummarySide
+                  main={`${formatRatioPct(totals.repaidFraction)} repaid so far`}
+                  note={
+                    totals.debtFreeDate ? `Debt-free ${payoffMonthShort(totals.debtFreeDate)}` : undefined
+                  }
+                />
+              ) : undefined
+            }
+          />
 
           {owes && ledgerStyle && (
             <View
@@ -151,16 +148,7 @@ export function LoansHero({
             </View>
           )}
 
-          {facts.length > 0 && (
-            <View style={[styles.facts, ledgerStyle && styles.planFacts]}>
-              {facts.map((fact) => (
-                <View key={fact.label} style={[styles.fact, { flexBasis: factBasis }]}>
-                  <Text style={styles.factLabel}>{fact.label}</Text>
-                  <Text style={[styles.factValue, fact.good && styles.good]}>{fact.value}</Text>
-                </View>
-              ))}
-            </View>
-          )}
+          <SummaryFacts facts={facts} />
           {owes && !totals.debtFreeDate && (
             <Text style={styles.note}>A complete payoff schedule is not available for every loan.</Text>
           )}
@@ -228,24 +216,12 @@ export function LoanPayoffTools({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    // The flat card the other screens lead with; one lifted element over a list of flat ones.
-    hero: {
-      marginHorizontal: SCREEN.gutter - SCREEN.rowInset,
-      marginTop: theme.layout.screenTopGap,
-      paddingHorizontal: 14,
-      paddingTop: 14,
-      paddingBottom: 4,
-      gap: 12,
-      overflow: 'visible',
-    },
     planHero: {
       marginTop: 4,
       paddingHorizontal: 14,
       paddingVertical: 14,
       gap: 10,
     },
-    planFacts: { paddingTop: 2 },
-    bigFigure: { fontFamily: theme.font.bodyMedium, fontSize: 26, lineHeight: 31, letterSpacing: -0.6 },
     planTools: { marginTop: 16, paddingHorizontal: 14, paddingVertical: 4 },
     planFigure: { fontFamily: theme.font.bodyBold, fontSize: 28, lineHeight: 34, letterSpacing: -0.6 },
     repaidTrack: {
@@ -255,41 +231,8 @@ const styles = themedStyles(() =>
       overflow: 'hidden',
     },
     repaidFill: { height: '100%', borderRadius: 4, backgroundColor: theme.colors.link },
-    top: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      alignItems: 'flex-end',
-      justifyContent: 'space-between',
-      columnGap: 12,
-      rowGap: 4,
-      paddingHorizontal: 0,
-    },
-    topMain: { flexShrink: 1, minWidth: 0 },
-    label: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
-    figure: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 22,
-      lineHeight: 26,
-      letterSpacing: -0.2,
-      fontVariant: ['tabular-nums'],
-      color: theme.colors.textPrimary,
-    },
-    side: { flexShrink: 1, alignItems: 'flex-end' },
-    sideMain: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
-    sideNote: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textMuted },
-    sideBold: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
     share: { flexDirection: 'row', gap: 3, height: 12, borderRadius: 6, overflow: 'hidden' },
     segment: { flexBasis: 0, minWidth: 6, height: 12, borderRadius: 6 },
-    facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 8, paddingHorizontal: 0 },
-    fact: { flexGrow: 1, minWidth: 0 },
-    factLabel: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
-    factValue: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 15,
-      fontVariant: ['tabular-nums'],
-      color: theme.colors.textPrimary,
-    },
-    good: { color: theme.colors.incomeText },
     note: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textSecondary },
     clear: { gap: 8, paddingBottom: 10 },
     clearSub: {

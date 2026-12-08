@@ -13,31 +13,43 @@ import { haptics } from '@/lib/haptics';
 import { screenStyles as h } from '@/components/screenStyles';
 import type { ReadyWrap } from '@/features/wrap/wrapWindow';
 import { themedStyles } from '@/theme/themedStyles';
+import { wrapRange } from '@/features/wrap/wrapData';
+import { wrapDateLabel } from '@/lib/wrapPeriods';
 
 const SIZE = 34;
 
 /**
- * Play button between bell and avatar, shown only while a Wrap is ready (wrapWindow.ts: Mondays, 1st-7th).
+ * Open Wrap from Home. A ready recap is highlighted during its announcement window.
  * Pastel ring = unwatched, plain once seen; with both ready it shows a 2 and asks which to play.
  */
-export function WrapButton({ wraps, onPlay }: { wraps: ReadyWrap[]; onPlay: (wrap: ReadyWrap) => void }) {
+export function WrapButton({
+  wraps,
+  onPlay,
+  onBrowse,
+}: {
+  wraps: ReadyWrap[];
+  onPlay: (wrap: ReadyWrap) => void;
+  onBrowse?: () => void;
+}) {
   const { accent, secondary } = useAccent();
   const ink = themeInk(accent);
   const [choosing, setChoosing] = useState(false);
-  if (wraps.length === 0) return null;
+  if (wraps.length === 0 && !onBrowse) return null;
 
   const fresh = wraps.some((w) => !w.seen);
-  const nameOf = (w: ReadyWrap) => (w.period === 'month' ? `${w.label}’s Wrap` : 'last week’s Wrap');
+  const nameOf = (w: ReadyWrap) =>
+    `${w.period === 'month' ? 'monthly' : 'weekly'} Wrap, ${wrapDateLabel(wrapRange(w))}`;
   const onPress = () => {
     haptics.tap();
-    if (wraps.length === 1) onPlay(wraps[0]);
+    if (wraps.length === 0) onBrowse?.();
+    else if (wraps.length === 1) onPlay(wraps[0]);
     else setChoosing(true);
   };
   const disc = (
     <View style={styles.inner}>
       <View style={[styles.play, { backgroundColor: ink }, !fresh && styles.playSeen]}>
         <MaterialCommunityIcons
-          name="play"
+          name={wraps.length === 0 ? 'chart-box-outline' : 'play'}
           size={16}
           color={fresh ? theme.colors.surface : ink}
           style={styles.playIcon}
@@ -54,7 +66,11 @@ export function WrapButton({ wraps, onPlay }: { wraps: ReadyWrap[]; onPlay: (wra
         style={withPressed(styles.hit)}
         accessibilityRole="button"
         accessibilityLabel={
-          wraps.length === 1 ? `Play ${nameOf(wraps[0])}` : `Play a Wrap, ${wraps.length} ready`
+          wraps.length === 0
+            ? 'Browse Wraps'
+            : wraps.length === 1
+              ? `Play ${nameOf(wraps[0])}`
+              : `Play a Wrap, ${wraps.length} ready`
         }
       >
         {fresh ? (
@@ -99,11 +115,9 @@ export function WrapButton({ wraps, onPlay }: { wraps: ReadyWrap[]; onPlay: (wra
               </View>
               <View style={h.mid}>
                 <Text style={h.title} numberOfLines={1}>
-                  {w.label}
+                  {wrapDateLabel(wrapRange(w))}
                 </Text>
-                <Text style={h.sub}>
-                  {w.period === 'month' ? 'Your month · 15 sec' : 'Your week · 8 sec'}
-                </Text>
+                <Text style={h.sub}>{w.period === 'month' ? 'Monthly recap' : 'Weekly recap'}</Text>
               </View>
               <Text style={h.amount}>{formatMoney(w.spentMinor)}</Text>
             </Pressable>

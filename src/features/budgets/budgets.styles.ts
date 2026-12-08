@@ -64,7 +64,9 @@ export const styles = themedStyles(() =>
     },
     // Self-padded like RecentTransactionRow: BudgetRow renders in this listCard on Profile's "You" tab but
     // also in Home's unpadded card, so it can't rely on a container for its horizontal inset.
-    row: { paddingVertical: 12, paddingHorizontal: 14 },
+    rowContainer: { flexDirection: 'row', alignItems: 'flex-start', paddingRight: 4 },
+    row: { flex: 1, minWidth: 0, paddingVertical: 12, paddingHorizontal: 14 },
+    rowWithMenu: { paddingRight: 4 },
     rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
     rowTop: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2 },
     rowHead: {
@@ -76,6 +78,7 @@ export const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
     rowHeadOver: { color: theme.colors.expenseText },
+    rowHeadStacked: { maxWidth: '100%', marginTop: 4 },
     rowCaption: {
       marginTop: 8,
       fontVariant: ['tabular-nums'],
@@ -94,20 +97,8 @@ export const styles = themedStyles(() =>
       borderColor: theme.colors.borderSoft,
       backgroundColor: 'transparent',
     },
-    compactRow: { paddingVertical: 9 },
-    compactCaption: { marginTop: 2, fontFamily: theme.font.body },
-    compactMetric: { alignItems: 'flex-end', flexShrink: 1, maxWidth: '46%' },
-    compactMetricStacked: { alignItems: 'flex-start', maxWidth: '100%', marginTop: 4 },
-    compactValue: { maxWidth: '100%', textAlign: 'right' },
-    compactTrack: {
-      height: 3,
-      borderRadius: 2,
-      marginTop: 4,
-      backgroundColor: theme.colors.inkHairline,
-      overflow: 'hidden',
-    },
-    compactFill: { height: '100%', borderRadius: 2 },
     rowNameBlock: { flex: 1, minWidth: 0 },
+    rowNameStacked: { minWidth: 0 },
     rowName: { fontSize: 15, fontFamily: theme.font.bodyMedium, color: theme.colors.textPrimary },
     rowParent: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted, marginTop: 1 },
     rowPace: { fontFamily: theme.font.bodyBold, fontSize: 11, color: theme.colors.incomeText },

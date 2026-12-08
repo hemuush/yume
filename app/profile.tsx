@@ -26,6 +26,7 @@ import { ProfileIdentity } from '@/features/profile/ProfileIdentity';
 import { errorMessage } from '@/lib/errorMessage';
 import { showAlert } from '@/components/AppDialog';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
+import { useTabScrollPad } from '@/lib/uiScale';
 
 // Neither section takes anything from the page, so editing the name or any other change here does not draw them.
 const You = memo(YouSection);
@@ -38,6 +39,7 @@ const Settings = memo(SettingsSection);
 /** The Profile page, as its own screen (with a back button) or as the You tab (`asTab`, none). */
 export function ProfileScreenBody({ asTab = false }: { asTab?: boolean }) {
   const insets = useSafeAreaInsets();
+  const tabScrollPad = useTabScrollPad();
   // The header sits over the page and shrinks as it scrolls; the amount pad's scroll tracking feeds it.
   const { collapse, headerHeight, onJsScroll, onJsScrollEnd } = useCollapsingHeader('profile');
   const [name, setName] = useState<string | null>(null);
@@ -108,7 +110,7 @@ export function ProfileScreenBody({ asTab = false }: { asTab?: boolean }) {
               onMomentumScrollEnd={onJsScrollEnd}
               contentContainerStyle={{
                 paddingTop: headerHeight,
-                paddingBottom: theme.layout.screenScrollPad + insets.bottom,
+                paddingBottom: (asTab ? tabScrollPad : theme.layout.screenScrollPad) + insets.bottom,
               }}
               keyboardShouldPersistTaps="handled"
               bottomOffset={20}

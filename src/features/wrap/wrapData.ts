@@ -9,9 +9,16 @@ import {
 } from '@/db/reports';
 import { getCachedHideSensitiveAmounts } from '@/db/settings';
 import { privateComparison, privateSummary } from '@/lib/privateSummary';
-import { periodRange, previousPeriodRange } from '@/lib/period';
-import { addDaysToIsoDate, isoDatesInRange, parseLocalIsoDate, toLocalIsoDate } from '@/lib/date';
-import { dayMonth, longMonth } from '@/lib/dateLabels';
+import { previousPeriodRange } from '@/lib/period';
+import { addDaysToIsoDate, isoDatesInRange, parseLocalIsoDate } from '@/lib/date';
+import {
+  lastCompletedWrap,
+  resolveWrapPeriod,
+  wrapDateLabel,
+  wrapPeriodContaining,
+  type WrapPeriod,
+} from '@/lib/wrapPeriods';
+import { longMonth } from '@/lib/dateLabels';
 import { roundedMinor } from '@/lib/round';
 import { savingsRatePct } from '@/lib/savingsRate';
 
@@ -20,7 +27,7 @@ import { savingsRatePct } from '@/lib/savingsRate';
  * builders decide which beats exist (one with nothing true to say is left out); loaders fetch; nothing stored.
  */
 
-export type WrapPeriod = 'month' | 'week';
+export type { WrapPeriod } from '@/lib/wrapPeriods';
 
 interface WrapCategory {
   categoryId: string;
@@ -159,16 +166,11 @@ export function buildMonthWrap(input: {
 
 /** The last full Sunday–Saturday week before `today` (the week starts on Sunday in Yume). */
 export function lastFullWeek(today: Date): { start: string; end: string } {
-  const back = today.getDay() + 1; // Sunday → yesterday (Saturday); Saturday → the Saturday before
-  const end = toLocalIsoDate(new Date(today.getFullYear(), today.getMonth(), today.getDate() - back));
-  return { start: addDaysToIsoDate(end, -6), end };
+  return lastCompletedWrap('week', today);
 }
 
-/** "21–27 Sept", or "28 Sept – 4 Oct" across a month's end. */
 export function weekLabel(start: string, end: string): string {
-  return start.slice(0, 7) === end.slice(0, 7)
-    ? `${parseLocalIsoDate(start).getDate()}–${dayMonth(end)}`
-    : `${dayMonth(start)} – ${dayMonth(end)}`;
+  return wrapDateLabel({ start, end });
 }
 
 /**
@@ -232,13 +234,16 @@ export function usualWeekFrom(start: string, daily: DailyExpensePoint[]): number
 }
 
 /** Last month's Wrap — what Home's Wrap button plays on the 1st–7th. */
-export async function loadMonthWrap(today: Date = new Date()): Promise<Wrap | null> {
-  const cursor = { granularity: 'month' as const, offset: -1 };
-  const range = periodRange(cursor, today);
+export async function loadMonthWrap(
+  today: Date = new Date(),
+  date?: string,
+  hide = getCachedHideSensitiveAmounts()
+): Promise<Wrap | null> {
+  const range = resolveWrapPeriod('month', date, today);
+  const previous = previousPeriodRange({ granularity: 'month', offset: 0 }, parseLocalIsoDate(range.start));
   // A Wrap is made to be shown (and shared), so it follows "hide savings & investment amounts".
-  const hide = getCachedHideSensitiveAmounts();
   const [rawComparison, daily] = await Promise.all([
-    getRangeComparison(range, previousPeriodRange(cursor, today), 'month'),
+    getRangeComparison(range, previous, 'month'),
     getDailyExpenseTotals(range, hide),
   ]);
   const comparison = privateComparison(rawComparison, hide);
@@ -246,10 +251,13 @@ export async function loadMonthWrap(today: Date = new Date()): Promise<Wrap | nu
 }
 
 /** The last full week's Wrap — what Home's Wrap button and the Monday notification play. */
-export async function loadWeekWrap(today: Date = new Date()): Promise<Wrap> {
-  const { start, end } = lastFullWeek(today);
+export async function loadWeekWrap(
+  today: Date = new Date(),
+  date?: string,
+  hide = getCachedHideSensitiveAmounts()
+): Promise<Wrap> {
+  const { start, end } = resolveWrapPeriod('week', date, today);
   const historyStart = addDaysToIsoDate(start, -7 * USUAL_WEEKS);
-  const hide = getCachedHideSensitiveAmounts();
   const [rawSummary, daily] = await Promise.all([
     getPeriodSummary({ start, end }),
     getDailyExpenseTotals({ start: historyStart, end }, hide),
@@ -265,11 +273,9 @@ export async function loadWeekWrap(today: Date = new Date()): Promise<Wrap> {
 }
 
 /** Stable period bounds: opening Reports later must still show the wrap being read. */
-export function wrapRange(wrap: Wrap): { start: string; end: string } {
+export function wrapRange(wrap: Pick<Wrap, 'period' | 'key'>): { start: string; end: string } {
   if (wrap.period === 'week') return { start: wrap.key, end: addDaysToIsoDate(wrap.key, 6) };
-  const start = `${wrap.key}-01`;
-  const date = parseLocalIsoDate(start);
-  return { start, end: toLocalIsoDate(new Date(date.getFullYear(), date.getMonth() + 1, 0)) };
+  return wrapPeriodContaining('month', parseLocalIsoDate(`${wrap.key}-01`));
 }
 
 export const CHAPTER_LABELS: Record<WrapBeat['kind'], string> = {

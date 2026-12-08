@@ -17,6 +17,7 @@ import { formatMoney } from '@/lib/money';
 import type { BudgetsHeroFigures, BudgetsTone } from './budgetsOverview';
 import { themedStyles, themedValue } from '@/theme/themedStyles';
 import { planWorkspaceCard } from '@/features/plan/plan.styles';
+import { useStacked } from '@/hooks/useStacked';
 
 /** The bar's fill takes the month's tone: calm green, amber once ahead of pace, coral once over. */
 const FILL = themedValue<Record<BudgetsTone, string>>(() => ({
@@ -47,6 +48,7 @@ export function BudgetsHero({
   figures: BudgetsHeroFigures;
   ledgerStyle?: boolean;
 }) {
+  const stacked = useStacked();
   const over = h.spentMinor > h.limitMinor;
   const daysLeft = h.daysLeft === 0 ? 'Last day' : `${h.daysLeft} ${h.daysLeft === 1 ? 'day' : 'days'} left`;
   const evenPaceMinor = Math.round((h.limitMinor * h.expectedPct) / 100);
@@ -61,8 +63,8 @@ export function BudgetsHero({
           <CountUpAmount
             minor={over ? h.overMinor : h.leftMinor}
             style={[summaryFigureBig, over && { color: theme.colors.expenseText }]}
-            numberOfLines={1}
-            adjustsFontSizeToFit
+            numberOfLines={stacked ? undefined : 1}
+            adjustsFontSizeToFit={!stacked}
           />
         }
         side={
@@ -72,6 +74,8 @@ export function BudgetsHero({
             ) : (
               <SummarySide main={daysLeft} />
             )
+          ) : stacked ? (
+            <SummarySide main={daysLeft} />
           ) : (
             <DaysDial total={h.daysInMonth} done={h.daysInMonth - h.daysLeft} daysLeft={h.daysLeft} />
           )
@@ -101,7 +105,7 @@ export function BudgetsHero({
           { label: 'Spent', value: formatMoney(h.spentMinor) },
           { label: 'Limit', value: formatMoney(h.limitMinor) },
           ...(h.perDayMinor != null && !ledgerStyle
-            ? [{ label: 'A day to go', value: formatMoney(h.perDayMinor) }]
+            ? [{ label: 'Left per day', value: formatMoney(h.perDayMinor) }]
             : []),
           lookFact(h),
         ]}
@@ -116,8 +120,14 @@ export function BudgetsHero({
 const styles = themedStyles(() =>
   StyleSheet.create({
     bar: { marginTop: 0 },
-    barCaption: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, marginTop: 6 },
-    captionText: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textMuted },
+    barCaption: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+      gap: 8,
+      marginTop: 6,
+    },
+    captionText: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     note: summaryNote,
   })
 );

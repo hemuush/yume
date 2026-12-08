@@ -64,8 +64,13 @@ const byLabel = (r: ReactTestRenderer, start: string) =>
       n.props.accessibilityLabel.startsWith(start) &&
       typeof n.props.onPress === 'function'
   );
-const headline = (r: ReactTestRenderer) =>
-  r.root.find((n) => typeof n.props.onAccessibilityAction === 'function').props.accessibilityLabel;
+const balanceControl = (r: ReactTestRenderer) =>
+  r.root.find(
+    (n) =>
+      typeof n.props.onAccessibilityAction === 'function' &&
+      n.props.accessibilityActions?.some((action: { name: string }) => action.name === 'decrement')
+  );
+const headline = (r: ReactTestRenderer) => balanceControl(r).props.accessibilityLabel;
 const disclosure = (r: ReactTestRenderer) =>
   r.root.find((n) => n.props.accessibilityHint === 'How it adds up' && typeof n.props.onPress === 'function');
 
@@ -135,7 +140,7 @@ describe('month card', () => {
     expect(all).not.toContain('49%');
     expect(all).not.toContain('Bills left');
     expect(all).toContain('₹2,955 left');
-    expect(all).toContain('The sum');
+    expect(all).toContain('Breakdown');
     expect(disclosure(r)).toBe(byLabel(r, 'Left to spend, ₹794'));
     // Left to spend is said once, as the headline.
     expect(all.filter((t) => t === 'Left to spend')).toHaveLength(1);
@@ -209,7 +214,7 @@ describe('month card', () => {
   it('steps the period from a screen reader, never past the newest', () => {
     const onStep = jest.fn();
     const r = render({ onStep });
-    const figure = r.root.find((n) => typeof n.props.onAccessibilityAction === 'function');
+    const figure = balanceControl(r);
     expect(figure.props.accessibilityActions.map((a: { name: string }) => a.name)).toEqual(['decrement']);
     act(() => figure.props.onAccessibilityAction({ nativeEvent: { actionName: 'decrement' } }));
     act(() => figure.props.onAccessibilityAction({ nativeEvent: { actionName: 'increment' } }));
@@ -706,14 +711,17 @@ describe('the allocation breakdown', () => {
     }
   };
 
-  it('lists the three metrics one a line, beside the dial, on a standard phone', () =>
+  it('puts the balance first and gives the three metrics one row on a standard phone', () =>
     withScreen({ width: 392, fontScale: 1 }, () => {
       const r = render({ dueMinor: 10_000 });
       const legends = r.root.findAllByType(HeroLegend);
       expect(legends).toHaveLength(1);
       expect((legends[0].props.items as unknown[]).length).toBe(3);
-      expect(legends[0].props.side).toBe(true);
-      expect(StyleSheet.flatten(legends[0].findAllByType(View)[0].props.style)?.flexDirection).toBe('column');
+      expect(StyleSheet.flatten(legends[0].findAllByType(View)[0].props.style)?.flexDirection).toBe('row');
+      const nodes = r.root.findAll(() => true);
+      expect(nodes.findIndex((node) => node.props.accessibilityHint === 'How it adds up')).toBeLessThan(
+        nodes.indexOf(legends[0])
+      );
       const labels = legends[0]
         .findAllByType(Text)
         .filter((node) => ['Spent', 'Saved', 'Bills left'].includes(node.props.children));
@@ -755,6 +763,13 @@ describe('the allocation breakdown', () => {
       expect(StyleSheet.flatten(shortcuts.findAllByType(View)[0].props.style).flexDirection).toBe('column');
       for (const label of ['Add expense', 'Add income', 'Add transfer'])
         expect(byLabel(r, label)).toBeTruthy();
+      const { QuickIcons, SHORTCUTS } = require('./QuickIcons');
+      const toolbar = r.root.findByType(QuickIcons).findByProps({ accessibilityRole: 'toolbar' });
+      const rows = toolbar
+        .findAllByType(View)
+        .filter((node) => StyleSheet.flatten(node.props.style)?.flexDirection === 'row');
+      expect(rows).toHaveLength(4);
+      for (const { label } of SHORTCUTS) expect(byLabel(r, label)).toBeTruthy();
       act(() => r.unmount());
     }));
 

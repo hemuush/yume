@@ -98,7 +98,7 @@ describe('WrapPlayer', () => {
   it('opens on the hook', async () => {
     const r = await render();
     expect(has(r, 'Your month, wrapped')).toBe(true);
-    expect(has(r, 'went out.')).toBe(true);
+    expect(has(r, 'Total spent')).toBe(true);
     act(() => r.unmount());
   });
 
@@ -114,7 +114,7 @@ describe('WrapPlayer', () => {
     const strip = r.root.findAll((node) => node.props.horizontal === true && node.props.onScrollBeginDrag)[0];
     act(() => strip.props.onScrollBeginDrag());
     act(() => jest.advanceTimersByTime(BEAT_MS.hook + 50));
-    expect(has(r, 'went out.')).toBe(true);
+    expect(has(r, 'Total spent')).toBe(true);
     expect(has(r, 'What you kept')).toBe(false);
     act(() => r.unmount());
   });
@@ -224,6 +224,7 @@ it('holding and releasing does not undo an explicit pause or navigate', async ()
 });
 
 it('backgrounding pauses the current chapter until the app becomes active again', async () => {
+  const clock = jest.spyOn(performance, 'now').mockImplementation(() => jest.now());
   let change!: (state: string) => void;
   const appStateListenerMock = AppState.addEventListener as jest.MockedFunction<
     typeof AppState.addEventListener
@@ -236,13 +237,17 @@ it('backgrounding pauses the current chapter until the app becomes active again'
     return { remove: jest.fn() };
   });
   const r = await render();
+  act(() => jest.advanceTimersByTime(BEAT_MS.hook / 2));
   act(() => change('background'));
   act(() => jest.advanceTimersByTime(BEAT_MS.hook * 2));
   expect(has(r, 'Your month, wrapped')).toBe(true);
   act(() => change('active'));
-  act(() => jest.advanceTimersByTime(BEAT_MS.hook + 50));
+  act(() => jest.advanceTimersByTime(BEAT_MS.hook / 2 - 100));
+  expect(has(r, 'Your month, wrapped')).toBe(true);
+  act(() => jest.advanceTimersByTime(150));
   expect(has(r, 'What you kept')).toBe(true);
   act(() => r.unmount());
+  clock.mockRestore();
   listener.mockRestore();
   if (originalImplementation && jest.isMockFunction(AppState.addEventListener))
     appStateListenerMock.mockImplementation(originalImplementation);

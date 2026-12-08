@@ -1,5 +1,5 @@
 import { themeInk } from '@/theme/interactionColors';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   View,
   Pressable,
@@ -20,10 +20,11 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { haptics } from '@/lib/haptics';
 import { withPressed } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
-import { Wrap, BEAT_MS, CHAPTER_LABELS } from './wrapData';
+import { Wrap, BEAT_MS, CHAPTER_LABELS, wrapRange } from './wrapData';
 import { Beat } from './WrapBeats';
 import { styles } from './wrap.styles';
 import { HomeWallpaper } from '@/features/home/HomeWallpaper';
+import { wrapDateLabel } from '@/lib/wrapPeriods';
 
 /** Holding a finger down this long pauses instead of stepping. */
 export const HOLD_MS = 220;
@@ -56,11 +57,15 @@ export function WrapPlayer({
   onClose,
   onOpenReport,
   onOpenDay,
+  periodControl,
+  periodPickerOpen = false,
 }: {
   wrap: Wrap;
   onClose: () => void;
   onOpenReport: () => void;
   onOpenDay?: (date: string) => void;
+  periodControl?: ReactNode;
+  periodPickerOpen?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const reduce = useReduceMotion();
@@ -74,13 +79,12 @@ export function WrapPlayer({
   const [active, setActive] = useState(
     AppState.currentState !== 'background' && AppState.currentState !== 'inactive'
   );
-  const [headerHeight, setHeaderHeight] = useState(180);
   const chapterScroll = useRef<ScrollViewInstance>(null);
   const storyScroll = useRef<ScrollViewInstance>(null);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const held = useRef(false);
   const chapterPositions = useRef<number[]>([]);
-  const stopped = paused || holding || !active;
+  const stopped = paused || holding || !active || periodPickerOpen;
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
       setActive(state === 'active');
@@ -104,16 +108,14 @@ export function WrapPlayer({
     storyScroll.current?.scrollTo({ y: 0, animated: false });
   }, [index, replay]);
   const [progress] = useState(() => wrap.beats.map(() => new Animated.Value(0)));
-  // Where the current beat's bar had got to when it was paused.
-  const from = useRef(0);
   const shown = useRef<string>('');
+  const elapsed = useRef(0);
 
   useEffect(() => {
     const key = `${index}:${replay}`;
-    if (shown.current !== key) {
-      shown.current = key;
-      from.current = 0;
-    }
+    const fresh = shown.current !== key;
+    shown.current = still ? '' : key;
+    if (fresh) elapsed.current = 0;
     progress.forEach((p, k) => {
       if (k < index) p.setValue(1);
       else if (k > index) p.setValue(0);
@@ -123,23 +125,31 @@ export function WrapPlayer({
       bar.setValue(1);
       return;
     }
-    bar.setValue(from.current);
+    const duration = BEAT_MS[wrap.beats[index].kind];
+    const alreadyPlayed = elapsed.current;
+    bar.setValue(alreadyPlayed / duration);
     if (stopped) return;
-    const a = Animated.timing(bar, {
+    const startedAt = performance.now();
+    const remaining = duration - alreadyPlayed;
+    const animation = Animated.timing(bar, {
       toValue: 1,
-      duration: BEAT_MS[wrap.beats[index].kind] * (1 - from.current),
+      duration: remaining,
       easing: Easing.linear,
-      useNativeDriver: false,
+      useNativeDriver: true,
+      isInteraction: false,
     });
-    a.start(({ finished }) => {
-      if (finished && index < last) setIndex(index + 1);
-    });
-    return () => bar.stopAnimation((v) => (from.current = v));
+    animation.start();
+    const advance = setTimeout(() => setIndex(index + 1), remaining);
+    return () => {
+      clearTimeout(advance);
+      elapsed.current = Math.min(duration, alreadyPlayed + performance.now() - startedAt);
+      animation.stop();
+    };
   }, [index, replay, stopped, still, progress, wrap.beats, last]);
 
   const { accent } = useAccent();
 
-  const [size, setSize] = useState({ w: 0, h: 0 });
+  const [width, setWidth] = useState(0);
 
   const step = (dir: -1 | 1) => {
     if (dir > 0) {
@@ -174,7 +184,7 @@ export function WrapPlayer({
   };
   const onPress = (e: GestureResponderEvent) => {
     if (held.current) return;
-    step(e.nativeEvent.pageX < size.w / 3 ? -1 : 1);
+    step(e.nativeEvent.pageX < width / 3 ? -1 : 1);
   };
   const replayWrap = () => {
     setIndex(0);
@@ -183,28 +193,20 @@ export function WrapPlayer({
   };
 
   const onLayout = (e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
-    setSize({ w: width, h: height });
+    setWidth(e.nativeEvent.layout.width);
   };
   const beat = wrap.beats[index];
+  const dateLabel = wrapDateLabel(wrapRange(wrap));
 
   return (
     <View style={styles.root} onLayout={onLayout}>
       <HomeWallpaper />
 
-      <View
-        style={{ paddingTop: insets.top + 10 }}
-        onLayout={(event) => setHeaderHeight(event.nativeEvent.layout.height)}
-      >
+      <View style={{ paddingTop: insets.top + 8 }}>
         <View style={styles.segs} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {progress.map((p, k) => (
             <View key={k} style={styles.seg}>
-              <Animated.View
-                style={[
-                  styles.segFill,
-                  { width: p.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) },
-                ]}
-              />
+              <Animated.View style={[styles.segFill, { transform: [{ scaleX: p }] }]} />
             </View>
           ))}
         </View>
@@ -214,7 +216,7 @@ export function WrapPlayer({
             style={{ flex: 1 }}
             accessible
             accessibilityRole="adjustable"
-            accessibilityLabel={`Your ${wrap.period}, wrapped, ${wrap.label}`}
+            accessibilityLabel={`${wrap.period === 'month' ? 'Monthly' : 'Weekly'} Wrap, ${dateLabel}`}
             accessibilityValue={{
               text: `Part ${index + 1} of ${wrap.beats.length}, ${CHAPTER_LABELS[beat.kind]}`,
             }}
@@ -224,10 +226,7 @@ export function WrapPlayer({
               else if (event.nativeEvent.actionName === 'decrement') step(-1);
             }}
           >
-            <Text style={styles.topEyebrow}>
-              Your {wrap.period}, wrapped · {index + 1} / {wrap.beats.length}
-            </Text>
-            <Text style={styles.topLabel}>{wrap.label}</Text>
+            <Text style={styles.topLabel}>Wrap</Text>
           </View>
           {!still && index < last && (
             <Pressable
@@ -249,6 +248,9 @@ export function WrapPlayer({
           >
             <Feather name="x" size={16} color={theme.colors.ink} />
           </Pressable>
+        </View>
+        <View style={styles.periodRow}>
+          {periodControl ?? <Text style={styles.topEyebrow}>{dateLabel}</Text>}
         </View>
         <ScrollView
           ref={chapterScroll}
@@ -286,32 +288,6 @@ export function WrapPlayer({
             </Pressable>
           ))}
         </ScrollView>
-        {still && (
-          <View style={styles.controls}>
-            <Pressable
-              style={withPressed(styles.control)}
-              onPress={() => step(-1)}
-              accessibilityRole="button"
-              accessibilityLabel="Previous part"
-            >
-              <Feather name="chevron-left" size={18} color={theme.colors.ink} />
-              <Text style={styles.controlText}>Previous</Text>
-            </Pressable>
-            <Pressable
-              style={withPressed(styles.control)}
-              onPress={() => step(1)}
-              disabled={index === last}
-              accessibilityRole="button"
-              accessibilityLabel="Next part"
-              accessibilityState={{ disabled: index === last }}
-            >
-              <Text style={[styles.controlText, index === last && { opacity: theme.opacity.disabled }]}>
-                Next
-              </Text>
-              <Feather name="chevron-right" size={18} color={theme.colors.ink} />
-            </Pressable>
-          </View>
-        )}
       </View>
 
       <ScrollView
@@ -322,7 +298,7 @@ export function WrapPlayer({
         onScrollBeginDrag={() => setPaused(true)}
       >
         <Pressable
-          style={{ flexGrow: 1, minHeight: Math.max(0, size.h - headerHeight), paddingBottom: insets.bottom }}
+          style={{ flexGrow: 1, paddingBottom: last === 0 ? insets.bottom : 0 }}
           onPressIn={onPressIn}
           onPressOut={onPressOut}
           onPress={onPress}
@@ -341,6 +317,35 @@ export function WrapPlayer({
           />
         </Pressable>
       </ScrollView>
+      {last > 0 && (
+        <View style={[styles.controls, { paddingBottom: insets.bottom + 8 }]}>
+          <Pressable
+            style={withPressed([styles.control, index === 0 && styles.controlDisabled])}
+            onPress={() => step(-1)}
+            disabled={index === 0}
+            accessibilityRole="button"
+            accessibilityLabel="Previous part"
+            accessibilityState={{ disabled: index === 0 }}
+          >
+            <Feather name="chevron-left" size={18} color={theme.colors.ink} />
+            <Text style={styles.controlText}>Previous</Text>
+          </Pressable>
+          <Text style={styles.topEyebrow}>
+            {index + 1} / {wrap.beats.length}
+          </Text>
+          <Pressable
+            style={withPressed([styles.control, index === last && styles.controlDisabled])}
+            onPress={() => step(1)}
+            disabled={index === last}
+            accessibilityRole="button"
+            accessibilityLabel="Next part"
+            accessibilityState={{ disabled: index === last }}
+          >
+            <Text style={styles.controlText}>Next</Text>
+            <Feather name="chevron-right" size={18} color={theme.colors.ink} />
+          </Pressable>
+        </View>
+      )}
     </View>
   );
 }

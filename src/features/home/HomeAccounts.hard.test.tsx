@@ -44,7 +44,7 @@ function render(accounts: Account[]) {
 }
 
 it('renders with no accounts and offers a first one', () => {
-  expect(all(render([]))).toContain('A fresh start');
+  expect(all(render([]))).toContain('Add your first account');
 });
 
 it('renders fifty accounts, showing at most eight', () => {

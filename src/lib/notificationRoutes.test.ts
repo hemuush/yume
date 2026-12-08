@@ -51,8 +51,10 @@ it('permits foreground notification presentation without suppressing Android ale
     shouldPlaySound: true,
   });
 });
-const response = (data: Record<string, unknown> | undefined) =>
-  ({ notification: { request: { content: { data } } } }) as unknown as Notifications.NotificationResponse;
+const response = (data: Record<string, unknown> | undefined, identifier?: string) =>
+  ({
+    notification: { request: { identifier, content: { data } } },
+  }) as unknown as Notifications.NotificationResponse;
 
 describe('notificationRoute', () => {
   it('returns a known route from the payload', () => {
@@ -65,6 +67,14 @@ describe('notificationRoute', () => {
     expect(notificationRoute(response({ url: 42 }))).toBeNull();
     expect(notificationRoute(response(undefined))).toBeNull();
     expect(notificationRoute(null)).toBeNull();
+  });
+
+  it('opens the original completed week when an older Monday notification is tapped', () => {
+    const data = { url: '/wrap?period=week' };
+    expect(notificationRoute(response(data, 'yume-2027-01-04-morning'))).toBe(
+      '/wrap?period=week&date=2026-12-27'
+    );
+    expect(notificationRoute(response(data, 'yume-2027-02-30-morning'))).toBe('/wrap?period=week');
   });
 });
 

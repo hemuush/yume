@@ -11,6 +11,7 @@ import { SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
 import { themedStyles } from '@/theme/themedStyles';
+import { useStacked } from '@/hooks/useStacked';
 
 /**
  * Friends & Family's first card: the net of what you're owed against what you owe, then a bar split between
@@ -29,6 +30,7 @@ export function PeopleNet({
   owedCount: number;
   oweCount: number;
 }) {
+  const stacked = useStacked();
   const color =
     netMinor > 0
       ? theme.colors.incomeText
@@ -42,17 +44,16 @@ export function PeopleNet({
         <SummaryTop
           label={netMinor > 0 ? 'Net, in your favour' : netMinor < 0 ? 'Net, against you' : 'Net, even'}
           figure={
-            <Text style={[summaryFigureBig, { color }]} numberOfLines={1} adjustsFontSizeToFit>
+            <Text
+              style={[summaryFigureBig, { color }]}
+              numberOfLines={stacked ? undefined : 1}
+              adjustsFontSizeToFit={!stacked}
+            >
               {netMinor > 0 ? '+' : netMinor < 0 ? '−' : ''}
               {formatMoney(Math.abs(netMinor))}
             </Text>
           }
-          side={
-            <SummarySide
-              main={`${people} ${people === 1 ? 'person' : 'people'}`}
-              note={`${owedCount} owe you · you owe ${oweCount}`}
-            />
-          }
+          side={<SummarySide main={`${people} ${people === 1 ? 'open balance' : 'open balances'}`} />}
         />
         <SummarySplit
           parts={[
@@ -61,30 +62,30 @@ export function PeopleNet({
           ]}
         />
       </SummaryCard>
-      <View style={styles.sides}>
-        <View style={styles.side}>
+      <View style={[styles.sides, stacked && styles.stacked]}>
+        <View style={[styles.side, stacked && styles.sideStacked]}>
           <View style={styles.sideHead}>
             <View style={[styles.dot, { backgroundColor: theme.colors.slice.saved }]} />
             <Text style={styles.sideLabel}>Owed to you</Text>
           </View>
           <Text
             style={[styles.sideFigure, { color: theme.colors.incomeText }]}
-            numberOfLines={1}
-            adjustsFontSizeToFit
+            numberOfLines={stacked ? undefined : 1}
+            adjustsFontSizeToFit={!stacked}
           >
             +{formatMoney(owedToYouMinor)}
           </Text>
           <Text style={styles.sideNote}>{`${owedCount} ${owedCount === 1 ? 'person' : 'people'}`}</Text>
         </View>
-        <View style={styles.side}>
+        <View style={[styles.side, stacked && styles.sideStacked]}>
           <View style={styles.sideHead}>
             <View style={[styles.dot, { backgroundColor: theme.colors.slice.spent }]} />
             <Text style={styles.sideLabel}>You owe</Text>
           </View>
           <Text
             style={[styles.sideFigure, { color: theme.colors.expenseText }]}
-            numberOfLines={1}
-            adjustsFontSizeToFit
+            numberOfLines={stacked ? undefined : 1}
+            adjustsFontSizeToFit={!stacked}
           >
             {formatMoney(youOweMinor)}
           </Text>
@@ -100,10 +101,26 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     card: { marginTop: 0, marginBottom: 10 },
     sides: { flexDirection: 'row', gap: 10, marginHorizontal: SCREEN.gutter, marginBottom: 6 },
-    side: { flex: 1, padding: 10, borderRadius: 18, backgroundColor: theme.colors.home.surface },
+    stacked: { flexDirection: 'column' },
+    sideStacked: { flexGrow: 0, flexBasis: 'auto' },
+    side: {
+      flexGrow: 1,
+      flexBasis: 0,
+      minWidth: 0,
+      padding: 12,
+      borderRadius: 18,
+      borderColor: theme.colors.home.edge,
+      borderWidth: StyleSheet.hairlineWidth,
+      backgroundColor: theme.colors.home.surface,
+    },
     sideHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     dot: { width: 8, height: 8, borderRadius: 4 },
-    sideLabel: { fontFamily: theme.font.body, fontSize: 12.5, color: theme.colors.textSecondary },
+    sideLabel: {
+      flexShrink: 1,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 13,
+      color: theme.colors.textSecondary,
+    },
     sideFigure: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 20,

@@ -23,6 +23,7 @@ jest.mock('@/components/ModalSheet', () => ({
 
 import { WrapButton } from './WrapButton';
 import type { ReadyWrap } from '@/features/wrap/wrapWindow';
+import { wrapDateLabel } from '@/lib/wrapPeriods';
 
 const month: ReadyWrap = {
   period: 'month',
@@ -38,11 +39,12 @@ const week: ReadyWrap = {
   spentMinor: 615_000,
   seen: false,
 };
+const weekDates = wrapDateLabel({ start: '2026-09-27', end: '2026-10-03' });
 
-function render(wraps: ReadyWrap[], onPlay = jest.fn()) {
+function render(wraps: ReadyWrap[], onPlay = jest.fn(), onBrowse?: () => void) {
   let tree!: ReactTestRenderer;
   act(() => {
-    tree = create(<WrapButton wraps={wraps} onPlay={onPlay} />);
+    tree = create(<WrapButton wraps={wraps} onPlay={onPlay} onBrowse={onBrowse} />);
   });
   return tree;
 }
@@ -61,8 +63,15 @@ describe('Wrap button', () => {
   it('plays the one ready Wrap in a tap', () => {
     const onPlay = jest.fn();
     const tree = render([week], onPlay);
-    act(() => byLabel(tree, 'Play last week’s Wrap').props.onPress());
+    act(() => byLabel(tree, `Play weekly Wrap, ${weekDates}`).props.onPress());
     expect(onPlay).toHaveBeenCalledWith(week);
+  });
+
+  it('opens browsing when there is no recap announcement', () => {
+    const onBrowse = jest.fn();
+    const tree = render([], jest.fn(), onBrowse);
+    act(() => byLabel(tree, 'Browse Wraps').props.onPress());
+    expect(onBrowse).toHaveBeenCalledTimes(1);
   });
 
   it('keeps its pastel ring until the Wrap is watched', () => {
@@ -77,9 +86,14 @@ describe('Wrap button', () => {
     act(() => byLabel(tree, 'Play a Wrap, 2 ready').props.onPress());
     expect(onPlay).not.toHaveBeenCalled();
     expect(texts(tree)).toEqual(
-      expect.arrayContaining(['September', 'Your month · 15 sec', 'Your week · 8 sec'])
+      expect.arrayContaining([
+        wrapDateLabel({ start: '2026-09-01', end: '2026-09-30' }),
+        weekDates,
+        'Monthly recap',
+        'Weekly recap',
+      ])
     );
-    act(() => byLabel(tree, 'Play last week’s Wrap, ₹6,150 spent').props.onPress());
+    act(() => byLabel(tree, `Play weekly Wrap, ${weekDates}, ₹6,150 spent`).props.onPress());
     expect(onPlay).toHaveBeenCalledWith(week);
   });
 });

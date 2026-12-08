@@ -102,7 +102,7 @@ export function ReportHero({
           )}
         </View>
         <View style={[styles.kpi, share(1)]}>
-          <Text style={styles.kpiLabel}>Kept</Text>
+          <Text style={styles.kpiLabel}>{kept < 0 ? 'Shortfall' : 'Kept'}</Text>
           <Text
             style={[styles.kpiValue, kept < 0 ? styles.bad : styles.good]}
             numberOfLines={stacked ? undefined : 1}
@@ -112,7 +112,7 @@ export function ReportHero({
             {money(Math.abs(kept))}
           </Text>
           <Text style={styles.kpiSub}>
-            {keptPct != null ? `${keptPct}% of income` : 'income minus spending'}
+            {keptPct != null ? `${Math.abs(keptPct)}% of income` : 'No income recorded'}
           </Text>
         </View>
       </View>
@@ -153,8 +153,8 @@ const styles = themedStyles(() =>
     lead: { marginBottom: 8 },
     figure: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 26,
-      lineHeight: 31,
+      fontSize: 30,
+      lineHeight: 36,
       letterSpacing: -0.6,
       color: homeInk.text,
       fontVariant: ['tabular-nums'],
