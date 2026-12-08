@@ -13,6 +13,7 @@ import {
   SummarySplit,
   SummaryTop,
   summaryFigure,
+  summaryFigureBig,
 } from './SummaryCard';
 
 const texts = (tree: ReactTestRenderer) =>
@@ -44,8 +45,9 @@ describe('SummaryCard pieces', () => {
     expect(texts(tree)).toEqual(['Left this month', '₹14,820', '₹690 a day', '13 days left']);
   });
 
-  it('keeps the lead figure at 20 px', () => {
-    expect(summaryFigure.fontSize).toBe(20);
+  it('uses the authored figure sizes before applying the system text scale', () => {
+    expect(summaryFigure.fontSize).toBe(22);
+    expect(summaryFigureBig.fontSize).toBe(30);
   });
 
   it('colours a fact or the side line by tone, and leaves the rest neutral', () => {

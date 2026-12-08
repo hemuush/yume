@@ -152,6 +152,10 @@ it('lists payments in Upcoming and keeps the full schedule reachable', () => {
     />
   );
   expect(texts(tree)).toContain('First');
+  expect(texts(tree)).not.toContain('Second');
+  expect(texts(tree)).not.toContain('Third');
+  expect(texts(tree)).toContain('+2 More payments');
+  press(tree, '2 more coming up. Show them');
   expect(texts(tree)).toContain('Second');
   expect(texts(tree)).toContain('Third');
   const { UpcomingRow } = require('./UpcomingRow');
