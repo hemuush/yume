@@ -90,7 +90,7 @@ export const styles = themedStyles(() =>
     planLinkText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.link },
 
     // ---- Settings: rows ----
-    settingsCard: { overflow: 'hidden' },
+    settingsCard: { overflow: 'hidden', ...theme.shadow.card },
     modeRow: { paddingHorizontal: 14, paddingTop: 12 },
     appearanceTitle: { fontFamily: theme.font.bodyMedium, fontSize: 14, color: theme.colors.textPrimary },
     // Opens in place under the row that opened it, inside the same card.

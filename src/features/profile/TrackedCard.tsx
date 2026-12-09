@@ -142,7 +142,7 @@ export function TrackedCard({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: { marginTop: 8, paddingBottom: 4, overflow: 'hidden' },
+    card: { marginTop: 8, paddingBottom: 4, overflow: 'hidden', ...theme.shadow.card },
     // At the foot of the money map, which draws the glass and the padding.
     head: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, minHeight: 44 },
     headText: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', columnGap: 6 },

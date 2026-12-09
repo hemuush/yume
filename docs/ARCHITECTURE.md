@@ -603,3 +603,5 @@ Activity's calendar and week strip give every rounded day a background from its 
 Rounded views that get their background only on some state (a picked day in the date sheets, a ticked box in onboarding, a pressed tint, a segmented pill) start with `FIRST_FILL` (`lib/color.ts`), a background nobody can see, so Android keeps their rounded corners when the real colour arrives.
 
 Audit: `UnderlineTabs` was deleted with the Reports tabs it served.
+
+You (the Profile page) uses Home's faint card lift on the identity card, the cash hero, account tiles (radius 20), the Tracked balance card, the Entries/Loans/Friends strip and the settings cards; the cash figure is 30 and the strip's counts 18.

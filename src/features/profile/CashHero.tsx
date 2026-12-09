@@ -44,6 +44,9 @@ const styles = themedStyles(() =>
       borderRadius: 24,
       overflow: 'hidden',
       marginTop: 4,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.home.edge,
+      ...theme.shadow.card,
     },
     top: {
       gap: 3,
@@ -55,8 +58,8 @@ const styles = themedStyles(() =>
     label: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
     figure: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 27,
-      lineHeight: 32,
+      fontSize: 30,
+      lineHeight: 35,
       letterSpacing: -0.2,
       fontVariant: ['tabular-nums'],
       color: homeInk.text,
