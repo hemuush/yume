@@ -44,6 +44,8 @@ jest.mock('@/db/budgets', () => ({
     {
       budget: { id: 'b1', categoryId: 'food', periodMonth: '2026-10' },
       categoryName: 'Food',
+      categoryIcon: 'utensils',
+      categoryColor: '#E07A5F',
       spentMinor: 10000,
       effectiveLimitMinor: 100000,
       remainingMinor: 90000,
@@ -65,6 +67,7 @@ function mockStub(testID: string) {
   return (props: object) =>
     require('react').createElement(require('react-native').View, { ...props, testID });
 }
+jest.mock('@/features/budgets/BudgetTile', () => ({ BudgetTile: mockStub('budget-tile') }));
 jest.mock('@/features/budgets/BudgetRow', () => ({ BudgetRow: mockStub('budget-row') }));
 jest.mock('@/features/budgets/BudgetDetailModal', () => ({ BudgetDetailModal: mockStub('budget-overview') }));
 jest.mock('@/features/budgets/AddBudgetModal', () => ({ AddBudgetModal: () => null }));
@@ -125,7 +128,7 @@ afterEach(() => act(() => roots.splice(0).forEach((tree) => tree.unmount())));
 
 it('opens a budget overview rather than pushing to a different screen', async () => {
   const tree = await render(<BudgetsScreen />);
-  act(() => tree.root.findByProps({ testID: 'budget-row' }).props.onPress());
+  act(() => tree.root.findByProps({ testID: 'budget-tile' }).props.onOpen('b1'));
   expect(tree.root.findByProps({ testID: 'budget-overview' }).props.progress.budget.id).toBe('b1');
   expect(router.push).not.toHaveBeenCalled();
 });

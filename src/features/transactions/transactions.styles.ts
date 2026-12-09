@@ -136,7 +136,13 @@ export const styles = themedStyles(() =>
     // The sheet's own look: a centred 40 dp figure, a pill for the change, the bars in a raised card, and Money in
     // and Left as two cells.
     sumLeadBare: { alignItems: 'center' },
-    headlineAmtBare: { fontSize: 40, lineHeight: 46, letterSpacing: -1, textAlign: 'center' },
+    headlineAmtBare: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 40,
+      lineHeight: 46,
+      letterSpacing: -1,
+      textAlign: 'center',
+    },
     sumChangeBare: {
       alignSelf: 'center',
       justifyContent: 'center',

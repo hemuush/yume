@@ -58,13 +58,14 @@ const mockSheet: {
   form: { visible: false, editing: null },
   menu: { visible: false, items: [] },
 };
-jest.mock('@/features/budgets/BudgetRow', () => {
-  const actual = jest.requireActual('@/features/budgets/BudgetRow');
+jest.mock('@/features/budgets/BudgetTile', () => {
+  const { memo, createElement } = require('react');
+  const actual = jest.requireActual('@/features/budgets/BudgetTile');
   return {
-    BudgetRow: (props: { progress: { budget: { id: string } } }) => {
+    BudgetTile: memo(function DrawnBudgetTile(props: { progress: { budget: { id: string } } }) {
       mockDrawn.rows.push(props.progress.budget.id);
-      return actual.BudgetRow(props);
-    },
+      return createElement(actual.BudgetTile, props);
+    }),
   };
 });
 jest.mock('@/features/budgets/BudgetsHero', () => {
@@ -104,7 +105,7 @@ import { clearReadCache } from '@/db/readCache';
 import { resetSettingsCache, setDefaultCurrency, setHasOnboarded, setUserName } from '@/db/settings';
 import { createTransaction } from '@/db/transactions';
 import { toLocalIsoDate } from '@/lib/date';
-import { BudgetRow } from '@/features/budgets/BudgetRow';
+import { BudgetTile } from '@/features/budgets/BudgetTile';
 import BudgetsScreen from '@/features/budgets/BudgetsWorkspace';
 
 const today = toLocalIsoDate(new Date());
@@ -144,7 +145,8 @@ async function openBudgets() {
 }
 const texts = (tree: ReactTestRenderer) =>
   tree.root.findAllByType(Text).map((t) => [t.props.children].flat(5).join(''));
-const rows = (tree: ReactTestRenderer) => tree.root.findAllByType(BudgetRow);
+const rows = (tree: ReactTestRenderer) =>
+  tree.root.findAllByType((BudgetTile as unknown as { type: React.ComponentType }).type);
 const showAgain = () =>
   act(async () => {
     mockFocus.forEach((cb) => {
@@ -173,9 +175,9 @@ afterEach(() => {
   mockUndo.splice(0).forEach((undo) => undo());
 });
 
-it('lists each budget under "This month"', async () => {
+it('lists each budget as a tile under the All | Watch | On track tray', async () => {
   const tree = await openBudgets();
-  expect(texts(tree)).toContain('This month');
+  expect(texts(tree)).toContain('All 2');
   expect(rows(tree)).toHaveLength(2);
   expect(mockDrawn.hero).toBeGreaterThan(0);
 });
@@ -183,7 +185,7 @@ it('lists each budget under "This month"', async () => {
 it('opens a budget’s detail from its row', async () => {
   const tree = await openBudgets();
   const first = rows(tree)[0];
-  act(() => first.props.onPress());
+  act(() => first.props.onOpen(first.props.progress.budget.id));
   expect(mockSheet.detail).toBe(first.props.progress.budget.id);
   act(() => mockSheet.closeDetail!());
 });
@@ -191,7 +193,7 @@ it('opens a budget’s detail from its row', async () => {
 it('opens the "Edit limit / Delete" menu from a row, and Edit limit opens the form on that budget', async () => {
   const tree = await openBudgets();
   const second = rows(tree)[1];
-  act(() => second.props.onMore());
+  act(() => second.props.onMore(second.props.progress));
   expect(mockSheet.menu.visible).toBe(true);
   expect(mockSheet.menu.items.map((i) => i.key)).toEqual(['edit', 'delete']);
   act(() => mockSheet.menu.items[0].onPress());
@@ -208,9 +210,9 @@ it('does not redraw the rows or the hero when a sheet opens or closes', async ()
   const tree = await openBudgets();
   await settle(200);
   const drawn = { rows: mockDrawn.rows.length, hero: mockDrawn.hero };
-  act(() => rows(tree)[0].props.onPress());
+  act(() => rows(tree)[0].props.onOpen(rows(tree)[0].props.progress.budget.id));
   act(() => mockSheet.closeDetail!());
-  act(() => rows(tree)[1].props.onMore());
+  act(() => rows(tree)[1].props.onMore(rows(tree)[1].props.progress));
   act(() => addButton(tree).props.onPress());
   expect(mockDrawn.rows.length).toBe(drawn.rows);
   expect(mockDrawn.hero).toBe(drawn.hero);

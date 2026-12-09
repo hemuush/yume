@@ -1,10 +1,8 @@
 /**
- * The top card of Budgets: what is left (or over) across all limits, the daily allowance and days left, the pace
- * bar, and what needs a look. Made-up figures.
+ * The top card of Budgets: what is left (or over) across all limits, how much is used, the month's state and the daily allowance. Made-up figures.
  */
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
-import { StyleSheet, Text } from 'react-native';
-import { theme } from '@/constants/theme';
+import { Text } from 'react-native';
 import { BudgetsHero } from './BudgetsHero';
 import type { BudgetsHeroFigures } from './budgetsOverview';
 
@@ -45,68 +43,47 @@ describe('BudgetsHero', () => {
       .mockReturnValue({ width: 390, height: 800, scale: 2, fontScale: 1 });
   });
   afterEach(() => jest.restoreAllMocks());
-  it('leads with what is left, the daily allowance and the days left', () => {
+
+  it('leads with what is left, how much is used, the allowance and the days left', () => {
     const shown = texts(render());
-    expect(shown).toContain('Left this month');
-    // The days left sit in the middle of the month ring; the allowance is a fact beside Spent and Limit.
-    expect(shown).toEqual(expect.arrayContaining(['13', 'days left', 'Left per day', '₹690']));
-    expect(shown).toEqual(expect.arrayContaining(['Spent', 'Limit']));
+    expect(shown).toEqual(
+      expect.arrayContaining(['Left this month', '62% of ₹39,000 used', '₹690 a day', '13 days left'])
+    );
   });
 
-  it('shows the pace under the bar, and reads the bar out in words', () => {
+  it('reads the card out in words, with the even pace', () => {
     const tree = render();
-    expect(texts(tree)).toEqual(expect.arrayContaining(['62% used', 'Even pace 42%']));
-    const bar = tree.root.find(
+    const card = tree.root.find(
       (n) =>
         typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.includes('even month')
     );
-    expect(bar.props.accessibilityLabel).toContain('₹24,180 spent of ₹39,000');
+    expect(card.props.accessibilityLabel).toContain('₹24,180 spent of ₹39,000');
+    expect(card.props.accessibilityLabel).toContain('On pace');
   });
 
-  it('says on track when nothing is over or ahead', () => {
-    const shown = texts(render());
-    expect(shown).toContain('On track');
-    expect(shown).not.toContain('Needs a look');
-  });
-
-  it('names what is over and what is ahead of pace in one fact, red once anything is over', () => {
-    const tree = render({ overCount: 1, aheadCount: 1, tone: 'over' });
-    expect(texts(tree)).toEqual(expect.arrayContaining(['Needs a look', '1 over · 1 ahead']));
-    const value = tree.root
-      .findAllByType(Text)
-      .find((t) => [t.props.children].flat().join('') === '1 over · 1 ahead')!;
-    expect((StyleSheet.flatten(value.props.style) as { color?: string }).color).toBe(
-      theme.colors.expenseText
-    );
+  it('names the month on pace, ahead of pace or over budget in one pill', () => {
+    expect(texts(render())).toContain('On pace');
+    expect(texts(render({ aheadCount: 1, tone: 'ahead' }))).toContain('Ahead of pace');
+    expect(texts(render({ overCount: 1, tone: 'over' }))).toContain('Over budget');
   });
 
   it('turns to what is over once spending passes the limits', () => {
-    const shown = texts(
-      render({
-        spentMinor: 4_100_000,
-        leftMinor: 0,
-        overMinor: 200_000,
-        perDayMinor: null,
-        usedPct: 100,
-        tone: 'over',
-      })
-    );
+    const tree = render({
+      spentMinor: 4_100_000,
+      leftMinor: 0,
+      overMinor: 200_000,
+      perDayMinor: null,
+      usedPct: 100,
+      tone: 'over',
+    });
+    const shown = texts(tree);
     expect(shown).toContain('Over this month');
-    // The bar stops at 100, but the words say how far past the limit it is.
-    expect(shown).toContain('105% used');
-    expect(shown).not.toContain('Left per day');
-    expect(shown).toEqual(expect.arrayContaining(['13', 'days left']));
-  });
-
-  it('draws one tick per day of the real month, 30 here, with the last day filled', () => {
-    const tree = render({ daysLeft: 0, daysInMonth: 30, perDayMinor: null });
-    expect(tree.root.findAllByType(require('react-native-svg').Line)).toHaveLength(30);
+    // The words say how far past the limit it is.
+    expect(shown).toContain('105% of ₹39,000 used');
+    expect(shown.some((t) => t.endsWith('a day'))).toBe(false);
   });
 
   it('says last day, and explains nested limits when there are some', () => {
-    jest
-      .spyOn(require('react-native'), 'useWindowDimensions')
-      .mockReturnValue({ width: 390, height: 800, scale: 2, fontScale: 2 });
     const shown = texts(render({ daysLeft: 0, perDayMinor: null, nestedCount: 2 }));
     expect(shown).toContain('Last day');
     expect(shown.some((t) => t.startsWith('Subcategory limits are included'))).toBe(true);

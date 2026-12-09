@@ -57,7 +57,7 @@ export function ActivityHero({
   const more = change != null && change > 0;
   return (
     <View style={styles.hero}>
-      {/* The same sky wash as Home's month card, kept inside the card's own corners. */}
+      {/* The same sky wash as Home’s month card, kept inside the card’s own corners. */}
       <LinearGradient
         pointerEvents="none"
         colors={[homeInk.panelTop, homeInk.panelBottom]}
