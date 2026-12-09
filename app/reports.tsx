@@ -13,6 +13,7 @@ import { HomeWallpaper } from '@/features/home/HomeWallpaper';
 import { BreakdownTab } from '@/features/reports/BreakdownTab';
 import { OverviewTab } from '@/features/reports/OverviewTab';
 import { periodModel } from '@/features/reports/periodModel';
+import { PeriodStepper } from '@/features/reports/PeriodRow';
 import { ReportsHeader } from '@/features/reports/ReportsHeader';
 import { ReportsSkeleton } from '@/features/reports/ReportsSkeleton';
 import { TrendsTab } from '@/features/reports/TrendsTab';
@@ -246,11 +247,18 @@ export default function ReportsScreen() {
 
   // Use the same stable header in loading, error and ready states.
   const header = <Header cursor={cursor} onChange={setCursor} />;
+  // While there is no card to carry it, the stepper stands alone so the period can still be changed.
+  const loneStepper = (
+    <View style={styles.loneStepper}>
+      <PeriodStepper cursor={cursor} onChange={setCursor} />
+    </View>
+  );
   if (status === 'error' && !ready) {
     return (
       <View style={styles.container}>
         <HomeWallpaper />
         {header}
+        {loneStepper}
         <View style={styles.center}>
           <Text style={styles.errTitle}>Couldn&rsquo;t build your report</Text>
           <Text style={styles.errDetail}>{errorText}</Text>
@@ -269,6 +277,7 @@ export default function ReportsScreen() {
       <View style={styles.container}>
         <HomeWallpaper />
         {header}
+        {loneStepper}
         {/* The loading header is in normal flow and already reserves its height. */}
         <View>
           <ReportsSkeleton tab="days" />
@@ -318,6 +327,7 @@ export default function ReportsScreen() {
             {/* The page reads top to bottom: how the period went, what is worth a look, where the money went, which
               days and which spends, then the longer trends. */}
             <OverviewTab
+              onPeriodChange={setCursor}
               part="summary"
               cursor={cursor}
               range={range}
@@ -384,6 +394,7 @@ export default function ReportsScreen() {
             </View>
             <View onLayout={(e) => (sectionY.current.days = e.nativeEvent.layout.y)}>
               <OverviewTab
+                onPeriodChange={setCursor}
                 part="days"
                 cursor={cursor}
                 range={range}

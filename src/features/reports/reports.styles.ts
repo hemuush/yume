@@ -102,7 +102,6 @@ export const styles = themedStyles(() =>
       borderColor: GLASS.edge,
       backgroundColor: GLASS.fillStrong,
       borderRadius: theme.radius.pill,
-      ...theme.shadow.tray,
     },
     periodArrow: {
       width: 44,
@@ -114,10 +113,16 @@ export const styles = themedStyles(() =>
       backgroundColor: theme.colors.surface,
     },
     periodArrowOff: { opacity: theme.opacity.limit },
-    // Reports' own header: a slimmer row; the arrows keep their 44 touch size.
-    periodPillCompact: { minHeight: 44, paddingHorizontal: 0 },
-    granChipCompact: { minHeight: 44, paddingHorizontal: 13 },
-    granChipTextCompact: { fontFamily: theme.font.bodyMedium, fontSize: 13 },
+    stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
+    loneStepper: { paddingHorizontal: 16 },
+    stepperArrow: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+    stepperLabel: {
+      flex: 1,
+      textAlign: 'center',
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
+      color: theme.colors.textPrimary,
+    },
     // Shrinks and wraps rather than clipping a long custom range ("20 Dec 2025 – 4 Jan 2026").
     periodLabel: {
       flexShrink: 1,

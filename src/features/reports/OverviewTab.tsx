@@ -12,6 +12,7 @@ import type { Category, DateRange, Transaction } from '@/types';
 import { BiggestSpends } from './BiggestSpends';
 import { DayCard } from './DayCard';
 import { ReportHero } from './ReportHero';
+import { PeriodStepper } from './PeriodRow';
 import { ReportInsights } from './ReportInsights';
 import { CardRowsSkeleton } from '@/features/home/HomeSkeleton';
 import {
@@ -66,6 +67,7 @@ export const OverviewTab = memo(function OverviewTab({
   onStoryAction,
   onShowBiggestDay,
   onRetryDay,
+  onPeriodChange,
   part,
 }: {
   cursor: ReportWindow;
@@ -98,6 +100,7 @@ export const OverviewTab = memo(function OverviewTab({
   largestKey: string;
   largestError: string | undefined;
   onCloseSheet: () => void;
+  onPeriodChange: (c: ReportWindow) => void;
   onStoryAction: (action: StoryAction) => void;
   onShowBiggestDay: (iso: string) => void;
   onRetryDay: () => void;
@@ -143,6 +146,7 @@ export const OverviewTab = memo(function OverviewTab({
   const summary = (
     <Hero
       animKey={cursorKey}
+      stepper={<PeriodStepper cursor={cursor} onChange={onPeriodChange} />}
       periodName={periodName}
       inProgress={inProgress}
       spentMinor={dispExpense}

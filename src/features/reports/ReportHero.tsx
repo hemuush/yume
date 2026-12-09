@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { Amount } from '@/components/Amount';
@@ -5,7 +6,6 @@ import { CountUpAmount } from '@/components/CountUpAmount';
 import { theme } from '@/constants/theme';
 import { formatMoneyDisplay } from '@/lib/money';
 import { roundedMinor } from '@/lib/round';
-import { LinearGradient } from 'expo-linear-gradient';
 import { homeInk } from '@/features/home/homeInk';
 import type { BudgetCover } from './reportsInsights';
 import { useStacked } from '@/hooks/useStacked';
@@ -32,6 +32,7 @@ export function ReportHero({
   previousIncomeMinor,
   comparedTo,
   animKey,
+  stepper,
 }: {
   periodName: string;
   inProgress: boolean;
@@ -43,6 +44,8 @@ export function ReportHero({
   previousIncomeMinor: number;
   comparedTo: string;
   animKey: string;
+  /** The ‹ period › row at the top of the card. */
+  stepper?: ReactNode;
 }) {
   const stacked = useStacked();
   const used = budget ? budget.spentMinor / budget.limitMinor : 0;
@@ -62,11 +65,7 @@ export function ReportHero({
   }`;
   return (
     <View style={styles.card}>
-      <LinearGradient
-        colors={[homeInk.panelTop, homeInk.panelBottom]}
-        style={StyleSheet.absoluteFill}
-        pointerEvents="none"
-      />
+      {stepper}
       <View style={styles.lead}>
         <View style={styles.kpi} accessible accessibilityLabel={spentSpoken}>
           <Text style={styles.kpiLabel}>{`Spent${inProgress ? ' so far' : ''}`}</Text>
@@ -143,7 +142,7 @@ const budgetSpoken = (b: BudgetCover) =>
 const styles = themedStyles(() =>
   StyleSheet.create({
     card: {
-      backgroundColor: homeInk.background,
+      backgroundColor: theme.colors.surface,
       overflow: 'hidden',
       borderRadius: 28,
       marginBottom: 12,
