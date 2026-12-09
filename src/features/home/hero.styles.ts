@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { summaryInk } from '@/components/SummaryGradient';
+import { homeInk as summaryInk } from './homeInk';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -117,8 +117,6 @@ export const styles = themedStyles(() =>
       gap: 4,
     },
     insightsText: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.link },
-    link: { minHeight: 44, justifyContent: 'center' },
-    linkText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
 
     workingLast: { marginBottom: 2 },
     working: {

@@ -88,7 +88,15 @@ export function ActivityWeekStrip({
                 style={[
                   styles.bar,
                   { height: bar },
-                  { backgroundColor: isSelected ? homeInk.today : isPeak ? homeInk.tick : homeInk.rest },
+                  {
+                    backgroundColor: day.future
+                      ? homeInk.rest
+                      : isSelected
+                        ? homeInk.today
+                        : isPeak
+                          ? homeInk.tick
+                          : hexToRgba(homeInk.tick, 0.68),
+                  },
                   day.future && styles.barFuture,
                 ]}
               />

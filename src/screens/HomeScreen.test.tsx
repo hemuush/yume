@@ -3,7 +3,7 @@
  * redraw. The sections are counted through wrappers that render the real ones.
  */
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Amount } from '@/components/Amount';
 import { createRealDataTestDb, type AsyncDb } from '@/test-support/realDataTestDb';
 
@@ -106,10 +106,6 @@ jest.mock('@/features/transactions/TransactionDetailModal', () => ({
 }));
 jest.mock('@/features/profile/AccountDetailModal', () => ({ AccountDetailModal: () => null }));
 jest.mock('@/features/profile/AddAccountModal', () => ({ AddAccountModal: () => null }));
-jest.mock('@/features/wrap/wrapWindow', () => {
-  const actual = jest.requireActual('@/features/wrap/wrapWindow');
-  return { ...actual, loadReadyWraps: jest.fn(actual.loadReadyWraps) };
-});
 jest.mock('@/db/loans', () => {
   const actual = jest.requireActual('@/db/loans');
   return { ...actual, getLoanProgress: jest.fn(actual.getLoanProgress) };
@@ -123,7 +119,7 @@ import { emitTransactionsChanged } from '@/lib/dataEvents';
 import { toLocalIsoDate } from '@/lib/date';
 import { clearReadCache } from '@/db/readCache';
 import { UndoToastProvider } from '@/components/UndoToast';
-import { loadReadyWraps } from '@/features/wrap/wrapWindow';
+import { SHORTCUTS } from '@/features/home/QuickIcons';
 import HomeScreen from '../../app/(tabs)/index';
 
 const today = toLocalIsoDate(new Date());
@@ -214,16 +210,25 @@ it('gives empty and overdrawn savings tiles the same masked appearance', async (
   expect(StyleSheet.flatten(overdrawn.props.style)).toEqual(StyleSheet.flatten(empty.props.style));
 });
 
-it('shows the balance and accounts while the optional recap is still loading', async () => {
-  let finish!: (wraps: Awaited<ReturnType<typeof loadReadyWraps>>) => void;
-  jest.mocked(loadReadyWraps).mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+it('places Upcoming before shortcuts and keeps tools reachable at large text sizes', async () => {
+  const dimensions = jest
+    .spyOn(require('react-native'), 'useWindowDimensions')
+    .mockReturnValue({ width: 360, height: 800, scale: 3, fontScale: 2 });
   try {
     const tree = await openHome();
-    expect(finish).toBeDefined();
-    expect(mockDrawn.hero).toBeGreaterThan(0);
-    expect(texts(tree).join(' ')).toContain('Your accounts');
+    const labels = texts(tree);
+    expect(labels.indexOf('Upcoming')).toBeGreaterThanOrEqual(0);
+    expect(labels.indexOf('Shortcuts')).toBeGreaterThan(labels.indexOf('Upcoming'));
+    expect(labels.indexOf('Your accounts')).toBeGreaterThan(labels.indexOf('Shortcuts'));
+    const toolbar = tree.root.findAllByProps({ accessibilityRole: 'toolbar' })[0];
+    expect(
+      toolbar
+        .findAllByType(View)
+        .filter((node) => StyleSheet.flatten(node.props.style)?.flexDirection === 'row')
+    ).toHaveLength(4);
+    for (const { label } of SHORTCUTS) expect(press(tree, label)).toBeTruthy();
   } finally {
-    await act(async () => finish?.([]));
+    dimensions.mockRestore();
   }
 });
 

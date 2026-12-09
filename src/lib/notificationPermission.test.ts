@@ -39,7 +39,6 @@ const prefs = (over: object = {}) => ({
   eveningMinute: 0,
   overspendAlerts: false,
   billAlerts: false,
-  weeklySummary: false,
   ...over,
 });
 const permission = (over: object) => ({ granted: false, canAskAgain: true, status: 'undetermined', ...over });

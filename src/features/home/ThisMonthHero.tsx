@@ -27,7 +27,6 @@ import { useHeroTurn, type HeroContent } from './useHeroTurn';
 import { WorkingRow } from './WorkingRow';
 import { SpendBars } from './SpendBars';
 import { HeroActions } from './HeroActions';
-import { QuickIcons } from './QuickIcons';
 import { weekBars, monthBars } from './spendBarData';
 import { withPressed } from '@/lib/pressed';
 
@@ -35,7 +34,7 @@ type SliceKey = 'spent' | 'saved' | 'due';
 
 /**
  * Home's compact month card: available money, an inline period footer and calculation disclosure,
- * with entry shortcuts below. Daily allowance and recent spending remain visible; recaps stay in the disclosure. Swipe it sideways
+ * with entry shortcuts below. Daily allowance and recent spending remain visible. Swipe it sideways
  * to step the period. `displayed` lags `periodKey` so the old figures slide out first; a `runId` guard stops
  * a stale slide overwriting a newer one.
  */
@@ -56,12 +55,10 @@ export function ThisMonthHero({
   today = null,
   todaySpentMinor = null,
   pace = null,
-  recaps = [],
   spendingTrend = null,
   onSeeInsights,
   savedExpenseIds,
   billDays = [],
-  billsDue = 0,
   streakDays = null,
   onEditGoal,
   onOpenGarden,
@@ -70,8 +67,6 @@ export function ThisMonthHero({
   savedExpenseIds?: string[];
   /** Day numbers of this month with a bill due, marked around the dial. */
   billDays?: number[];
-  /** How many bills are due in Upcoming's window: the count on the Bills shortcut. */
-  billsDue?: number;
   /** The days in a row under the daily goal, for the garden pill. */
   streakDays?: number | null;
   /** Opens the daily goal sheet; handed what the month allows a day, which the sheet mentions. */
@@ -93,7 +88,6 @@ export function ThisMonthHero({
   today?: { spentMinor: number; goalMinor: number } | null;
   /** What went out today (the current period only), shown against the daily figure under the headline. */
   todaySpentMinor?: number | null;
-  recaps?: { key: string; label: string; onPress: () => void }[];
   /** Where this month's spending is heading (monthPace) — the current month only, from the 5th. */
   pace?: { projectedMinor: number; byLabel: string } | null;
 }) {
@@ -486,17 +480,6 @@ export function ThisMonthHero({
                       value={`about ${formatMoney(Math.round(shownPace.projectedMinor / 10000) * 10000)}`}
                     />
                   )}
-                  {recaps.map((recap) => (
-                    <Pressable
-                      key={recap.key}
-                      onPress={recap.onPress}
-                      accessibilityRole="button"
-                      accessibilityLabel={`View ${recap.label} recap`}
-                      style={withPressed(styles.link)}
-                    >
-                      <Text style={styles.linkText}>View {recap.label} recap →</Text>
-                    </Pressable>
-                  ))}
                 </ReanimatedAnimated.View>
               )}
             </ReanimatedAnimated.View>
@@ -555,7 +538,6 @@ export function ThisMonthHero({
         </View>
       </ReanimatedAnimated.View>
       <HeroActions />
-      <QuickIcons badges={{ bills: billsDue }} />
     </ReanimatedAnimated.View>
   );
 }

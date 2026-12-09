@@ -59,7 +59,6 @@ const ALERT_KEYS = [
   'eveningEnabled',
   'overspendAlerts',
   'billAlerts',
-  'weeklySummary',
   'suuCheckins',
   'recurringAlerts',
   'refundAlerts',

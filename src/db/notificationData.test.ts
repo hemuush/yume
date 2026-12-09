@@ -101,12 +101,12 @@ it('malformed restored notification fields fall back safely instead of schedulin
 it('merges overlapping preference patches atomically and rolls back a failed write', async () => {
   await Promise.all([
     updateNotificationPrefs({ morningHour: 10, morningMinute: 30 }),
-    updateNotificationPrefs({ weeklySummary: true }),
+    updateNotificationPrefs({ refundAlerts: true }),
   ]);
   expect(await getNotificationPrefs()).toMatchObject({
     morningHour: 10,
     morningMinute: 30,
-    weeklySummary: true,
+    refundAlerts: true,
   });
   const write = jest.spyOn(mockDb, 'runAsync').mockRejectedValueOnce(new Error('Write failed'));
   await expect(updateNotificationPrefs({ morningHour: 11 })).rejects.toThrow('Write failed');
@@ -114,6 +114,6 @@ it('merges overlapping preference patches atomically and rolls back a failed wri
   expect(await getNotificationPrefs()).toMatchObject({
     morningHour: 10,
     morningMinute: 30,
-    weeklySummary: true,
+    refundAlerts: true,
   });
 });

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
@@ -26,7 +27,7 @@ type Shortcut = {
     | '/categories';
 };
 
-/** The screens people reach from Home, one tap each, in two rows under the three entry buttons. */
+/** The screens people can reach directly from Home. */
 export const SHORTCUTS: Shortcut[] = [
   { key: 'bills', label: 'Scheduled', icon: 'calendar', route: '/recurring' },
   { key: 'budgets', label: 'Budgets', icon: 'pie-chart', route: '/budgets' },
@@ -37,11 +38,11 @@ export const SHORTCUTS: Shortcut[] = [
   { key: 'reports', label: 'Reports', icon: 'bar-chart-2', route: '/reports' },
   { key: 'categories', label: 'Categories', icon: 'tag', route: '/categories' },
 ];
-export function QuickIcons({
-  badges = {},
+export const QuickIcons = memo(function QuickIcons({
+  billsDue = 0,
   loading = false,
 }: {
-  badges?: Partial<Record<string, number>>;
+  billsDue?: number;
   loading?: boolean;
 }) {
   const columns = useStacked() ? 2 : 4;
@@ -63,7 +64,7 @@ export function QuickIcons({
                   <Skeleton width={45} height={14} />
                 </View>
               );
-            const badge = badges[s.key] ?? 0;
+            const badge = s.key === 'bills' ? billsDue : 0;
             return (
               <Pressable
                 key={s.key}
@@ -91,13 +92,12 @@ export function QuickIcons({
       ))}
     </View>
   );
-}
+});
 
 const styles = themedStyles(() =>
   StyleSheet.create({
     card: {
       marginHorizontal: SCREEN.gutter,
-      marginTop: 10,
       paddingVertical: 8,
       paddingHorizontal: 4,
       gap: 4,

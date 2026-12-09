@@ -1,6 +1,7 @@
 import { PALETTES, getPalette } from './palette';
 import { applyScheme } from './scheme';
 import { theme } from '@/constants/theme';
+import { BRAND } from './brand';
 
 afterEach(() => {
   applyScheme('light');
@@ -18,6 +19,11 @@ function shape(value: unknown, prefix = ''): string[] {
 }
 
 describe('palettes', () => {
+  it.each(['light', 'dark'] as const)('uses the logo colors for the %s brand roles', (mode) => {
+    const { primary, secondary, coral } = PALETTES[mode];
+    expect({ primary, secondary, dot: coral }).toEqual(BRAND);
+  });
+
   it('give light and dark the same tokens, so a screen never reads a missing one', () => {
     expect(shape(PALETTES.dark)).toEqual(shape(PALETTES.light));
   });

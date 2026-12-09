@@ -70,7 +70,6 @@ import {
 import { getTidyUpReport, findRepeatGroups, findStartingBalances } from '@/db/tidyUp';
 import { findMonthlyPatterns } from '@/db/subscriptions';
 import { loadNeedsYou } from '@/features/home/needsYouData';
-import { loadReadyWraps } from '@/features/wrap/wrapWindow';
 import { buildBackupSnapshot } from '@/lib/backup';
 import { periodRange, previousPeriodRange, CURRENT_PERIOD } from '@/lib/period';
 import { toLocalIsoDate } from '@/lib/date';
@@ -122,7 +121,6 @@ const homeLoad = async () => {
     listSavingsGoals(),
     listExpectedRefunds(),
     getMonthPaceInputs(),
-    loadReadyWraps(),
   ]);
 };
 const activityEntries = () =>
@@ -224,7 +222,6 @@ run('load performance', () => {
       ['getMonthPaceInputs', () => getMonthPaceInputs()],
       ['getStillToPayThisMonth', () => getStillToPayThisMonth()],
       ['getNextDueInstallment', () => getNextDueInstallment()],
-      ['loadReadyWraps', () => loadReadyWraps()],
       ['getMonthlyCashFlow', () => getMonthlyCashFlow(7, new Date(), false)],
       ['getCategoryMonthlyTotals', () => getCategoryMonthlyTotals(7, new Date(), false)],
       ['getDailyExpenseTotals', () => getDailyExpenseTotals(range, false)],

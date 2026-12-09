@@ -3,8 +3,7 @@ import { SettingsRow } from '@/components/SettingsRow';
 import { ToggleSwitch } from '@/components/ToggleSwitch';
 
 /** The on/off notification settings listed as rows. */
-export type AlertKey =
-  'billAlerts' | 'overspendAlerts' | 'recurringAlerts' | 'refundAlerts' | 'weeklySummary' | 'suuCheckins';
+export type AlertKey = 'billAlerts' | 'overspendAlerts' | 'recurringAlerts' | 'refundAlerts' | 'suuCheckins';
 
 const ROWS: Record<AlertKey, { icon: string; label: string; sub: string }> = {
   billAlerts: {
@@ -27,7 +26,6 @@ const ROWS: Record<AlertKey, { icon: string; label: string; sub: string }> = {
     label: 'Refund follow-ups',
     sub: 'Expected date, then 3 days later',
   },
-  weeklySummary: { icon: 'chart-bar', label: 'Weekly wrap', sub: 'Mondays' },
   suuCheckins: { icon: 'sprout', label: 'Suu’s check-ins', sub: 'Two lines on the bell screen' },
 };
 

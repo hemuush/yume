@@ -41,22 +41,10 @@ import { DayArc } from '@/features/notifications/DayArc';
 import { themedStyles } from '@/theme/themedStyles';
 
 type SwitchKey =
-  | 'morningEnabled'
-  | 'eveningEnabled'
-  | 'billAlerts'
-  | 'overspendAlerts'
-  | 'weeklySummary'
-  | 'recurringAlerts'
-  | 'refundAlerts';
+  'morningEnabled' | 'eveningEnabled' | 'billAlerts' | 'overspendAlerts' | 'recurringAlerts' | 'refundAlerts';
 
 const noTimesEarly = (p: NotificationPrefs) => !p.morningEnabled && !p.eveningEnabled;
-const MENTION_KEYS = [
-  'billAlerts',
-  'overspendAlerts',
-  'recurringAlerts',
-  'refundAlerts',
-  'weeklySummary',
-] as const;
+const MENTION_KEYS = ['billAlerts', 'overspendAlerts', 'recurringAlerts', 'refundAlerts'] as const;
 
 export default function NotificationSettingsScreen() {
   const insets = useSafeAreaInsets();
@@ -263,6 +251,94 @@ export default function NotificationSettingsScreen() {
           contentContainerStyle={{ paddingTop: headerHeight }}
         >
           {settingsError}
+          {delivery && (!delivery.permitted || delivery.channelBlocked) && (
+            <View style={styles.permissionBanner}>
+              <View style={styles.permissionCopy}>
+                <Text style={styles.permissionTitle}>
+                  {delivery.permitted ? 'Yume reminders category is off' : 'Notifications are off for Yume'}
+                </Text>
+                <Text style={styles.permissionSub}>Turn on reminders in your phone settings.</Text>
+              </View>
+              <PrimaryButton
+                title="Phone settings"
+                compact
+                onPress={() => {
+                  void Linking.openSettings().catch((e) => showAlert('Phone settings', errorMessage(e)));
+                }}
+              />
+            </View>
+          )}
+          <Section compact first title="Reminder times">
+            <View style={styles.slots}>
+              <SlotCard
+                kind="morning"
+                sub="Only when something is due"
+                on={prefs.morningEnabled}
+                minutes={morningMinutes}
+                onToggle={toggleMorning}
+                onChange={changeMorning}
+              />
+              <SlotCard
+                kind="evening"
+                sub="Logging reminder only if you haven’t logged today"
+                on={prefs.eveningEnabled}
+                minutes={eveningMinutes}
+                onToggle={toggleEvening}
+                onChange={changeEvening}
+              />
+            </View>
+          </Section>
+          <DayArc
+            morning={{ on: prefs.morningEnabled, minutes: morningMinutes }}
+            evening={{ on: prefs.eveningEnabled, minutes: eveningMinutes }}
+          />
+          {noTimes ? (
+            <Text style={styles.warn}>Topics arrive at your morning and evening times. Turn one on.</Text>
+          ) : (
+            <Text style={styles.footNote}>At most one notification per time. Nothing leaves your phone.</Text>
+          )}
+
+          <Section
+            compact
+            title="Reminder topics"
+            right={
+              <Text style={styles.count}>
+                {onCount} of {MENTION_KEYS.length} on
+              </Text>
+            }
+          >
+            <ListCard>
+              <AlertRow rowKey="billAlerts" value={prefs.billAlerts} dimmed={noTimes} onToggle={onAlert} />
+              <AlertRow
+                rowKey="overspendAlerts"
+                value={prefs.overspendAlerts}
+                dimmed={noTimes}
+                divider
+                onToggle={onAlert}
+              />
+              <AlertRow
+                rowKey="recurringAlerts"
+                value={prefs.recurringAlerts === true}
+                dimmed={noTimes}
+                divider
+                onToggle={onAlert}
+              />
+              <AlertRow
+                rowKey="refundAlerts"
+                value={prefs.refundAlerts === true}
+                dimmed={noTimes}
+                divider
+                onToggle={onAlert}
+              />
+            </ListCard>
+          </Section>
+
+          <Section compact title="In the app">
+            <ListCard>
+              <AlertRow rowKey="suuCheckins" value={prefs.suuCheckins} onToggle={onAlert} />
+            </ListCard>
+          </Section>
+
           <ListCard style={styles.statusCard}>
             <Pressable
               onPress={() => setTroubleOpen((v) => !v)}
@@ -354,98 +430,6 @@ export default function NotificationSettingsScreen() {
               </View>
             )}
           </ListCard>
-          <DayArc
-            morning={{ on: prefs.morningEnabled, minutes: morningMinutes }}
-            evening={{ on: prefs.eveningEnabled, minutes: eveningMinutes }}
-          />
-          {delivery && (!delivery.permitted || delivery.channelBlocked) && (
-            <View style={styles.permissionBanner}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.permissionTitle}>
-                  {delivery.permitted ? 'Yume reminders category is off' : 'Notifications are off for Yume'}
-                </Text>
-                <Text style={styles.permissionSub}>Turn on reminders in your phone settings.</Text>
-              </View>
-              <PrimaryButton
-                title="Phone settings"
-                compact
-                onPress={() => {
-                  void Linking.openSettings().catch((e) => showAlert('Phone settings', errorMessage(e)));
-                }}
-              />
-            </View>
-          )}
-          <View style={styles.slots}>
-            <SlotCard
-              kind="morning"
-              sub="Only when something is due"
-              on={prefs.morningEnabled}
-              minutes={morningMinutes}
-              onToggle={toggleMorning}
-              onChange={changeMorning}
-            />
-            <SlotCard
-              kind="evening"
-              sub="Logging reminder only if you haven’t logged today"
-              on={prefs.eveningEnabled}
-              minutes={eveningMinutes}
-              onToggle={toggleEvening}
-              onChange={changeEvening}
-            />
-          </View>
-          {noTimes ? (
-            <Text style={styles.warn}>Topics arrive at your morning and evening times. Turn one on.</Text>
-          ) : (
-            <Text style={styles.footNote}>At most one notification per time. Nothing leaves your phone.</Text>
-          )}
-
-          <Section
-            compact
-            title="Reminder topics"
-            right={
-              <Text style={styles.count}>
-                {onCount} of {MENTION_KEYS.length} on
-              </Text>
-            }
-          >
-            <ListCard>
-              <AlertRow rowKey="billAlerts" value={prefs.billAlerts} dimmed={noTimes} onToggle={onAlert} />
-              <AlertRow
-                rowKey="overspendAlerts"
-                value={prefs.overspendAlerts}
-                dimmed={noTimes}
-                divider
-                onToggle={onAlert}
-              />
-              <AlertRow
-                rowKey="recurringAlerts"
-                value={prefs.recurringAlerts === true}
-                dimmed={noTimes}
-                divider
-                onToggle={onAlert}
-              />
-              <AlertRow
-                rowKey="refundAlerts"
-                value={prefs.refundAlerts === true}
-                dimmed={noTimes}
-                divider
-                onToggle={onAlert}
-              />
-              <AlertRow
-                rowKey="weeklySummary"
-                value={prefs.weeklySummary}
-                dimmed={noTimes}
-                divider
-                onToggle={onAlert}
-              />
-            </ListCard>
-          </Section>
-
-          <Section compact title="In the app">
-            <ListCard>
-              <AlertRow rowKey="suuCheckins" value={prefs.suuCheckins} onToggle={onAlert} />
-            </ListCard>
-          </Section>
 
           <View style={{ height: theme.layout.screenScrollPad + insets.bottom }} />
         </ReanimatedAnimated.ScrollView>
@@ -467,7 +451,9 @@ const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
+      flexWrap: 'wrap',
     },
+    permissionCopy: { flexGrow: 1, flexShrink: 1, flexBasis: 168 },
     permissionTitle: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.expenseText },
     permissionSub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.expenseText },
     slots: {
@@ -475,7 +461,6 @@ const styles = themedStyles(() =>
       flexWrap: 'wrap',
       gap: 12,
       marginHorizontal: SCREEN.gutter,
-      marginTop: 12,
     },
     count: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textMuted },
     statusCard: { marginHorizontal: SCREEN.gutter, marginTop: 12 },

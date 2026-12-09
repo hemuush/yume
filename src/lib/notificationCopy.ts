@@ -44,14 +44,6 @@ export function keepGoingCopy(): NotificationText {
   };
 }
 
-export function wrapCopy(): NotificationText {
-  return {
-    title: 'Your week, wrapped',
-    body: 'See where your money went and what stood out last week.',
-    extra: 'Your week, wrapped',
-  };
-}
-
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** One or more EMIs due the same day, as one entry. */

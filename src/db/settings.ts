@@ -655,60 +655,6 @@ export async function setBackupNudgeSnoozedUntil(iso: string): Promise<void> {
   );
 }
 
-/**
- * Wraps already played (a month's "YYYY-MM", a week's first day); Home's Wrap ring goes plain once present.
- * Only the latest few are kept: the button only ever offers last week and last month.
- */
-const WRAPS_SEEN_KEY = 'wraps_seen';
-const WRAPS_SEEN_KEEP = 12;
-/** Before the Wrap button, a month's Wrap marked itself seen here (Home's old review row). */
-const LEGACY_MONTH_REVIEW_KEY = 'month_review_dismissed';
-
-export async function getSeenWraps(): Promise<string[]> {
-  const db = await getDb();
-  const rows = await db.getAllAsync<{ key: string; value: string }>(
-    'SELECT key, value FROM settings WHERE key IN (?, ?)',
-    [WRAPS_SEEN_KEY, LEGACY_MONTH_REVIEW_KEY]
-  );
-  const seen: string[] = [];
-  for (const row of rows) {
-    if (row.key === LEGACY_MONTH_REVIEW_KEY) {
-      seen.push(row.value);
-      continue;
-    }
-    try {
-      const parsed: unknown = JSON.parse(row.value);
-      if (Array.isArray(parsed)) seen.push(...parsed.filter((k): k is string => typeof k === 'string'));
-    } catch {
-      // A damaged value only means a ring shows in colour again.
-    }
-  }
-  return seen;
-}
-
-export async function markWrapSeen(key: string): Promise<void> {
-  await withSettingsLock(async () => {
-    const db = await getDb();
-    const row = await db.getFirstAsync<{ value: string }>('SELECT value FROM settings WHERE key = ?', [
-      WRAPS_SEEN_KEY,
-    ]);
-    let seen: string[] = [];
-    try {
-      const parsed: unknown = row ? JSON.parse(row.value) : [];
-      if (Array.isArray(parsed)) seen = parsed.filter((k): k is string => typeof k === 'string');
-    } catch {
-      seen = [];
-    }
-    if (seen.includes(key)) return;
-    const next = [...seen, key].slice(-WRAPS_SEEN_KEEP);
-    await db.runAsync(
-      `INSERT INTO settings (key, value) VALUES (?, ?)
-       ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
-      [WRAPS_SEEN_KEY, JSON.stringify(next)]
-    );
-  });
-}
-
 const RECENT_SEARCHES_KEY = 'recent_searches';
 /** How many past Activity searches are kept, newest first. */
 export const RECENT_SEARCHES_KEPT = 5;

@@ -661,23 +661,6 @@ it('omits Bills left when a period has no current bill estimate', () => {
   act(() => r.unmount());
 });
 
-it('keeps every ready recap available from the calculation disclosure', () => {
-  const month = jest.fn(),
-    week = jest.fn();
-  const r = render({
-    recaps: [
-      { key: 'month', label: 'September', onPress: month },
-      { key: 'week', label: '12–18 Oct', onPress: week },
-    ],
-  });
-  expect(r.root.findAll((n) => n.props.accessibilityLabel === 'View September recap')).toHaveLength(0);
-  act(() => disclosure(r).props.onPress());
-  act(() => byLabel(r, 'View September recap').props.onPress());
-  act(() => byLabel(r, 'View 12–18 Oct recap').props.onPress());
-  expect(month).toHaveBeenCalledTimes(1);
-  expect(week).toHaveBeenCalledTimes(1);
-});
-
 it('keeps the week card and insights attached to the displayed period', () => {
   const onSeeInsights = jest.fn();
   const r = render({ spendingTrend: { daily: [], today: '2026-10-20' }, onSeeInsights });
@@ -767,13 +750,6 @@ describe('the allocation breakdown', () => {
       expect(StyleSheet.flatten(shortcuts.findAllByType(View)[0].props.style).flexDirection).toBe('column');
       for (const label of ['Add expense', 'Add income', 'Add transfer'])
         expect(byLabel(r, label)).toBeTruthy();
-      const { QuickIcons, SHORTCUTS } = require('./QuickIcons');
-      const toolbar = r.root.findByType(QuickIcons).findByProps({ accessibilityRole: 'toolbar' });
-      const rows = toolbar
-        .findAllByType(View)
-        .filter((node) => StyleSheet.flatten(node.props.style)?.flexDirection === 'row');
-      expect(rows).toHaveLength(4);
-      for (const { label } of SHORTCUTS) expect(byLabel(r, label)).toBeTruthy();
       act(() => r.unmount());
     }));
 

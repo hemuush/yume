@@ -73,9 +73,23 @@ export function GardenMonthCard({ month, today }: { month: GardenMonth; today: s
                   }`}
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-                    <Text style={[styles.day, d.state === 'kept' && styles.dayKept]}>{d.day}</Text>
+                    <Text
+                      style={[
+                        styles.day,
+                        d.state === 'kept' &&
+                          (d.streakDays >= DEEP_STREAK ? styles.dayStreak : styles.dayKept),
+                      ]}
+                    >
+                      {d.day}
+                    </Text>
                     {d.state === 'kept' && showTick && (
-                      <Text style={styles.stateMark} accessible={false}>
+                      <Text
+                        style={[
+                          styles.stateMark,
+                          d.streakDays >= DEEP_STREAK ? styles.dayStreak : styles.dayKept,
+                        ]}
+                        accessible={false}
+                      >
                         ✓
                       </Text>
                     )}
@@ -139,8 +153,8 @@ const styles = themedStyles(() =>
       borderColor: GLASS.edge,
     },
     blank: { backgroundColor: 'transparent', borderColor: 'transparent' },
-    kept: { backgroundColor: '#B6E3C6', borderColor: '#B6E3C6' },
-    keptDeep: { backgroundColor: '#6FC290', borderColor: '#6FC290' },
+    kept: { backgroundColor: theme.colors.incomeTint, borderColor: theme.colors.incomeTint },
+    keptDeep: { backgroundColor: theme.colors.flatMint, borderColor: theme.colors.flatMint },
     missed: { backgroundColor: theme.colors.surfaceAlt, borderColor: theme.colors.borderSoft },
     untracked: { backgroundColor: 'transparent', borderStyle: 'dashed', borderColor: theme.colors.textMuted },
     legend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, marginTop: 6 },
@@ -151,7 +165,8 @@ const styles = themedStyles(() =>
     faint: { opacity: theme.opacity.disabled },
     today: { borderWidth: 2, borderColor: theme.colors.ink },
     day: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textSecondary },
-    stateMark: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textPrimary },
-    dayKept: { color: theme.colors.ink },
+    stateMark: { fontFamily: theme.font.body, fontSize: 11 },
+    dayKept: { color: theme.colors.incomeText },
+    dayStreak: { color: theme.colors.onFlat },
   })
 );

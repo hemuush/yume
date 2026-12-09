@@ -24,7 +24,7 @@ const initialPrefs = () => ({
   eveningEnabled: true,
   overspendAlerts: true,
   billAlerts: true,
-  weeklySummary: false,
+  refundAlerts: false,
   suuCheckins: true,
   recurringAlerts: true,
   morningHour: 9,
@@ -128,7 +128,7 @@ describe('Notification settings', () => {
   it('steps a time by 30 minutes from its card, and shows how many of the mentions are on', async () => {
     const { updateNotificationPrefs } = require('@/db/settings');
     const tree = await render();
-    expect(texts(tree)).toContain('3 of 5 on');
+    expect(texts(tree)).toContain('3 of 4 on');
     await act(async () => {
       tree.root
         .find((n) => n.props.accessibilityLabel === 'Morning time 30 minutes later' && n.props.onPress)
@@ -200,16 +200,17 @@ describe('Notification settings', () => {
     });
     await act(async () => {
       tree.root
-        .find((n) => n.props.accessibilityLabel === 'Weekly wrap' && n.props.onChange)
+        .find((n) => n.props.accessibilityLabel === 'Refund follow-ups' && n.props.onChange)
         .props.onChange(true);
     });
     expect(updateNotificationPrefs).toHaveBeenCalledTimes(1);
     await act(async () => rejectFirst(new Error('Disk unavailable')));
-    expect(updateNotificationPrefs).toHaveBeenNthCalledWith(2, { weeklySummary: true });
-    expect(mockPrefs).toMatchObject({ morningHour: 9, morningMinute: 0, weeklySummary: true });
+    expect(updateNotificationPrefs).toHaveBeenNthCalledWith(2, { refundAlerts: true });
+    expect(mockPrefs).toMatchObject({ morningHour: 9, morningMinute: 0, refundAlerts: true });
     expect(texts(tree)).toContain('9:00 AM');
     expect(
-      tree.root.find((n) => n.props.accessibilityLabel === 'Weekly wrap' && n.props.onChange).props.value
+      tree.root.find((n) => n.props.accessibilityLabel === 'Refund follow-ups' && n.props.onChange).props
+        .value
     ).toBe(true);
   });
 
@@ -223,17 +224,17 @@ describe('Notification settings', () => {
         })
     );
     const tree = await render();
-    const weekly = () =>
-      tree.root.find((n) => n.props.accessibilityLabel === 'Weekly wrap' && n.props.onChange);
+    const refund = () =>
+      tree.root.find((n) => n.props.accessibilityLabel === 'Refund follow-ups' && n.props.onChange);
     act(() => {
-      void weekly().props.onChange(true);
+      void refund().props.onChange(true);
     });
     await act(async () => {
-      await weekly().props.onChange(false);
+      await refund().props.onChange(false);
     });
     await act(async () => allow(true));
-    expect(mockPrefs.weeklySummary).toBe(false);
-    expect(weekly().props.value).toBe(false);
+    expect(mockPrefs.refundAlerts).toBe(false);
+    expect(refund().props.value).toBe(false);
   });
 
   it('opens the delivery check on tap', async () => {

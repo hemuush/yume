@@ -11,7 +11,6 @@ jest.mock('@/theme/AccentContext', () => ({
 jest.mock('@/components/AppHeader', () => ({ HeaderIconButton: () => null, HeaderUserButton: () => null }));
 jest.mock('./SkyBackdrop', () => ({ SkyBackdrop: () => null }));
 jest.mock('./MonthPill', () => ({ MonthPill: () => null }));
-jest.mock('./WrapButton', () => ({ WrapButton: () => null }));
 jest.mock('@/components/YumeLogo', () => ({ YumeLogo: () => null }));
 
 import { HomeHeader } from './HomeHeader';

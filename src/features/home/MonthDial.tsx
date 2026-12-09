@@ -1,6 +1,7 @@
 import { View, StyleSheet } from 'react-native';
 import { themedStyles } from '@/theme/themedStyles';
 import Svg, { Circle, Line } from 'react-native-svg';
+import { theme } from '@/constants/theme';
 import { homeInk } from './homeInk';
 import { daysInMonthOf, dialTicks } from './dialTicks';
 
@@ -77,7 +78,7 @@ export function MonthDial({
                 cx={CENTER + Math.cos(angle) * (RADIUS + 9)}
                 cy={CENTER + Math.sin(angle) * (RADIUS + 9)}
                 r={3.5}
-                fill={ink.tick}
+                fill={theme.colors.dueInk}
               />
             );
           })}

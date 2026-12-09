@@ -54,7 +54,6 @@ import {
 } from '@/db/reports';
 import { getTidyUpReport } from '@/db/tidyUp';
 import { loadNeedsYou } from '@/features/home/needsYouData';
-import { loadReadyWraps } from '@/features/wrap/wrapWindow';
 import { INCOME_ROWS, SPEND_AMOUNT, SPEND_ROWS } from '@/db/spendSql';
 import { periodRange, previousPeriodRange, CURRENT_PERIOD } from '@/lib/period';
 import { addDaysToIsoDate, toLocalIsoDate } from '@/lib/date';
@@ -203,7 +202,6 @@ describe(`a ${ENTRIES.toLocaleString('en-US')}-entry ledger`, () => {
             getMonthPaceInputs(),
             getStillToPayThisMonth(),
             loadNeedsYou(),
-            loadReadyWraps(),
           ]),
         60,
         2000,

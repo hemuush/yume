@@ -15,7 +15,6 @@ const HEIGHT = 112;
 const BASE = 92;
 const RISE = 54;
 const MARK = 15;
-const SUN = '#C98A1E';
 /** Half the Noon label's box, so it centres on noon's place on the arc (not the middle of the row). */
 const NOON_HALF = 30;
 
@@ -34,7 +33,7 @@ export function DayArc({ morning, evening }: { morning: Slot; evening: Slot }) {
   let arc = '';
   if (width > 0) for (let m = START; m <= END; m += 20) arc += `${m === START ? 'M' : 'L'}${x(m)},${y(m)}`;
   const marks = [
-    { key: 'morning', ...morning, icon: 'sun' as const, color: SUN },
+    { key: 'morning', ...morning, icon: 'sun' as const, color: theme.colors.warnInk },
     { key: 'evening', ...evening, icon: 'moon' as const, color: theme.colors.link },
   ].filter((s) => s.on);
   const caption = marks.length

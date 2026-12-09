@@ -305,7 +305,6 @@ describe('notification slot planning', () => {
     eveningMinute: 0,
     overspendAlerts: true,
     billAlerts: true,
-    weeklySummary: true,
   };
   const original = process.env.TZ;
   afterEach(() => {
@@ -408,19 +407,6 @@ describe('notification slot planning', () => {
       ] as never,
     });
     expect(again.notifications.some((n) => n.reminderKeys.includes('2026-02-28:bill:r1'))).toBe(false);
-  });
-
-  it('weekly summary only on Mondays, once per Monday', () => {
-    const { notifications } = planNotifications({
-      prefs,
-      loans: [],
-      alerts: [],
-      loggedToday: true,
-      now: new Date(2026, 5, 10, 6, 0),
-    });
-    const wraps = notifications.filter((n) => n.route === '/wrap?period=week');
-    expect(wraps.length).toBe(2);
-    wraps.forEach((n) => expect(n.at.getDay()).toBe(1));
   });
 
   it('an overspend alert queued after both slots waits for the next slot and expires after three days', () => {

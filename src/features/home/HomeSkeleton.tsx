@@ -5,7 +5,6 @@ import { useStacked } from '@/hooks/useStacked';
 import { styles as hero } from './hero.styles';
 import { BALANCE_DIAL_SIZE, MONTH_DIAL_SIZE } from './MonthDial';
 import { HeroActionsSkeleton } from './HeroActions';
-import { QuickIcons } from './QuickIcons';
 
 export { CardRowsSkeleton } from '@/components/ListSkeleton';
 
@@ -55,7 +54,6 @@ export function ThisMonthHeroSkeleton() {
         </View>
       </View>
       <HeroActionsSkeleton />
-      <QuickIcons loading />
     </>
   );
 }

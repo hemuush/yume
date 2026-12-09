@@ -29,7 +29,6 @@ import { runWhenIdle } from '@/lib/runWhenIdle';
 import { errorMessage } from '@/lib/errorMessage';
 import { keepFieldsIfEqual, keepIfEqual, reuseUnchanged } from '@/lib/stableData';
 import { usePrivacy } from '@/theme/PrivacyContext';
-import { loadReadyWraps, type ReadyWrap } from '@/features/wrap/wrapWindow';
 import { loadNeedsYou } from './needsYouData';
 import { spendBarsStart } from './spendBarData';
 
@@ -37,7 +36,6 @@ import { spendBarsStart } from './spendBarData';
 const RECENT_ROWS = 5;
 
 const NO_DAILY: { date: string; totalMinor: number }[] = [];
-const NO_WRAPS: ReadyWrap[] = [];
 
 /**
  * What Home shows of the ledger, and keeping it current: everything the page reads, loaded for the period the cursor
@@ -77,7 +75,6 @@ export function useHomeData(cursor: PeriodCursor) {
   const [extras, setExtras] = useState<{
     hideAmounts: boolean;
     paceInputs: Awaited<ReturnType<typeof getMonthPaceInputs>> | null;
-    readyWraps: ReadyWrap[];
   } | null>(null);
   const scopedExtras = extras?.hideAmounts === hideAmounts ? extras : null;
   // Unpaid EMIs and bills left this month, for the card's "Left after bills".
@@ -237,15 +234,14 @@ export function useHomeData(cursor: PeriodCursor) {
         ]);
         const supplemental = Promise.all([
           getMonthPaceInputs(undefined, hideAmounts).catch(() => null),
-          loadReadyWraps(undefined, hideAmounts).catch(() => []),
           dailyGoal == null
             ? Promise.resolve(null)
             : getDailyGoalStreakSeries(dailyGoal, 1)
                 .then((series) => series[series.length - 1]?.streakDays ?? 0)
                 .catch(() => null),
-        ]).then(([paceInputs, readyWraps, streak]) => {
+        ]).then(([paceInputs, streak]) => {
           if (fSeq === fullSeq.current) {
-            setExtras((prev) => keepFieldsIfEqual(prev, { hideAmounts, paceInputs, readyWraps }));
+            setExtras((prev) => keepFieldsIfEqual(prev, { hideAmounts, paceInputs }));
             setStreakDays(streak);
           }
         });
@@ -375,7 +371,6 @@ export function useHomeData(cursor: PeriodCursor) {
     paceInputs: scopedExtras?.paceInputs ?? null,
     stillToPayMinor,
     needsYouCount,
-    readyWraps: scopedExtras?.readyWraps ?? NO_WRAPS,
     userName,
     loadedCursor,
     loadError,

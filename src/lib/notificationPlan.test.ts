@@ -1,6 +1,6 @@
 /**
  * The notification plan: at most one notification per time; several things due at a time merge into one;
- * and every rule (EMIs, Monday wrap, evening nudge, waiting spending alerts) lands at the right time.
+ * and every rule (EMIs, evening nudge, waiting spending alerts) lands at the right time.
  */
 import { PLAN_DAYS, PlanLoan, PlanPrefs, QueuedAlert, planNotifications } from './notificationPlan';
 
@@ -15,7 +15,6 @@ const prefs: PlanPrefs = {
   eveningMinute: 0,
   overspendAlerts: true,
   billAlerts: true,
-  weeklySummary: false,
 };
 
 // Saturday 3 October 2026, 7:00 AM: before the Morning time.
@@ -129,7 +128,6 @@ describe('planNotifications', () => {
 
   it('never puts two notifications at the same time, whatever is due', () => {
     const { notifications } = plan({
-      prefs: { ...prefs, weeklySummary: true },
       loans: [
         loan(),
         loan({ id: 'l2', counterparty: 'Ravi', dueDate: '2026-10-05' }),
@@ -239,42 +237,6 @@ describe('planNotifications', () => {
     });
   });
 
-  describe('weekly wrap', () => {
-    const wrapPrefs = { ...prefs, weeklySummary: true };
-
-    it('goes out on Mondays only, at the Morning time', () => {
-      const { notifications } = plan({ prefs: wrapPrefs });
-      const wraps = notifications.filter((n) => n.title === 'Your week, wrapped');
-      expect(wraps.map((n) => n.id)).toEqual(['yume-2026-10-05-morning', 'yume-2026-10-12-morning']);
-      expect(wraps[0]).toMatchObject({
-        body: 'See where your money went and what stood out last week.',
-        route: '/wrap?period=week',
-      });
-    });
-
-    it('is not sent when off', () => {
-      expect(plan().notifications.filter((n) => n.title === 'Your week, wrapped')).toHaveLength(0);
-    });
-
-    it('shares Monday evening with the nudge when the Morning is off', () => {
-      const { notifications } = plan({ prefs: { ...wrapPrefs, morningEnabled: false } });
-      expect(find(notifications, at(5, 20))).toMatchObject({
-        title: 'Your week, wrapped',
-        body: 'See where your money went and what stood out last week.\nLog today before you forget',
-        route: '/wrap?period=week',
-      });
-    });
-
-    it('comes after an EMI due the same Monday', () => {
-      const { notifications } = plan({ prefs: wrapPrefs, loans: [loan()] });
-      expect(find(notifications, at(5, 9))).toMatchObject({
-        title: 'Test Person Bank EMI ₹12,500 is due today',
-        body: 'Paid on time, it stays off your late list.\nYour week, wrapped',
-        route: '/loans',
-      });
-    });
-  });
-
   describe('the evening nudge', () => {
     it('skips today when something is already logged, but not the days after', () => {
       const { notifications } = plan({ loggedToday: true });
@@ -315,9 +277,8 @@ describe('planNotifications', () => {
       expect(find(notifications, at(3, 9))).toMatchObject({ title: 'Food is over budget' });
     });
 
-    it('lead over the evening nudge and the wrap, and merge several into one', () => {
+    it('lead over the evening nudge and merge several into one', () => {
       const { notifications } = plan({
-        prefs: { ...prefs, weeklySummary: true },
         now: new Date(2026, 9, 5, 7, 0),
         alerts: [
           alert({ queuedAt: new Date(2026, 9, 5, 6, 0).toISOString() }),
@@ -333,9 +294,7 @@ describe('planNotifications', () => {
       });
       const morning = find(notifications, new Date(2026, 9, 5, 9));
       expect(morning?.title).toBe('Food is over budget');
-      expect(morning?.body).toBe(
-        '₹1,050 of ₹1,000 this month.\nDining is up 40% on last month\nYour week, wrapped'
-      );
+      expect(morning?.body).toBe('₹1,050 of ₹1,000 this month.\nDining is up 40% on last month');
     });
 
     it('consume an accepted alert once its slot has passed', () => {
@@ -389,9 +348,9 @@ describe('planNotifications', () => {
     });
   });
 
-  it('does not repeat elapsed EMI, bill, refund or weekly topics at Evening after a rebuild', () => {
+  it('does not repeat elapsed EMI, bill or refund topics at Evening after a rebuild', () => {
     const input = {
-      prefs: { ...prefs, recurringAlerts: true, refundAlerts: true, weeklySummary: true },
+      prefs: { ...prefs, recurringAlerts: true, refundAlerts: true },
       now: at(5, 7),
       loans: [loan()],
       attention: [

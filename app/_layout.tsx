@@ -39,7 +39,7 @@ import {
   ensureAndroidChannel,
   cancelLegacyScheduledNotifications,
   subscribeToNotificationTaps,
-  NotificationDestination,
+  NotificationRoute,
 } from '@/lib/notifications';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { refreshAllWidgets } from '@/widgets/notifyWidgets';
@@ -190,7 +190,7 @@ function AppGate({ needsOnboarding, initialLocked }: { needsOnboarding: boolean;
   // onboarding, navigator mounted (not while the lock screen replaces the tree); earlier is lost or hidden.
   const navState = useRootNavigationState();
   const navReady = !!navState?.key;
-  const [pendingRoute, setPendingRoute] = useState<NotificationDestination | null>(null);
+  const [pendingRoute, setPendingRoute] = useState<NotificationRoute | null>(null);
   useEffect(() => subscribeToNotificationTaps(setPendingRoute), []);
   useEffect(() => {
     if (!pendingRoute || isLocked || showOnboarding || !navReady || capture.isBlocked) return;
@@ -400,7 +400,6 @@ function AppGate({ needsOnboarding, initialLocked }: { needsOnboarding: boolean;
               <Stack.Screen name="category/[id]" />
               <Stack.Screen name="loans" />
               <Stack.Screen name="recently-deleted" />
-              <Stack.Screen name="wrap" options={{ animation: reduceMotion ? 'none' : 'fade' }} />
             </Stack>
           </HomeStartupContext.Provider>
           <BudgetMonthWatcher />

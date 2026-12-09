@@ -63,8 +63,8 @@ it('draws the capsules in the accent, without changing spending heights', () => 
     return StyleSheet.flatten(inner.props.style).backgroundColor;
   });
   expect(colours).toHaveLength(7);
-  expect(colours.filter((c) => c === pack.primary)).toHaveLength(6);
-  expect(colours.filter((c) => c === theme.colors.slice.saved)).toHaveLength(1);
+  expect(colours.filter((c) => c === hexToRgba(pack.primary, 0.6))).toHaveLength(6);
+  expect(colours.filter((c) => c === theme.colors.link)).toHaveLength(1);
   const tracks = tree.root.findAll(
     (n) => String(n.type) === 'View' && StyleSheet.flatten(n.props.style)?.maxWidth === 28
   );

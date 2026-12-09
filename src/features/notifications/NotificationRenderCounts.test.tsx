@@ -46,10 +46,9 @@ const initialPrefs = () => ({
   eveningEnabled: true,
   overspendAlerts: true,
   billAlerts: true,
-  weeklySummary: false,
+  refundAlerts: false,
   suuCheckins: true,
   recurringAlerts: true,
-  refundAlerts: true,
   morningHour: 9,
   morningMinute: 0,
   eveningHour: 21,
@@ -110,14 +109,14 @@ it('shows each choice at once and keeps it once saved', async () => {
   const valueOf = (label: string) =>
     tree.root.find((n) => n.props.accessibilityLabel === label && typeof n.props.onChange === 'function')
       .props.value;
-  expect(valueOf('Weekly wrap')).toBe(false);
-  await flip(tree, 'Weekly wrap');
+  expect(valueOf('Refund follow-ups')).toBe(false);
+  await flip(tree, 'Refund follow-ups');
   await settle(5);
-  expect(valueOf('Weekly wrap')).toBe(true);
+  expect(valueOf('Refund follow-ups')).toBe(true);
   await settle(50);
   await settle(50);
-  expect(valueOf('Weekly wrap')).toBe(true);
-  expect(mockPrefs.weeklySummary).toBe(true);
+  expect(valueOf('Refund follow-ups')).toBe(true);
+  expect(mockPrefs.refundAlerts).toBe(true);
   expect(tree.root.findAllByType(Text).length).toBeGreaterThan(0);
 });
 
@@ -125,7 +124,7 @@ it('draws the page once for a switch, however many answers come back', async () 
   const tree = await render();
   await settle(100);
   const drawn = mockDrawn.page;
-  await flip(tree, 'Weekly wrap');
+  await flip(tree, 'Refund follow-ups');
   await settle(50);
   await settle(50);
   await settle(50);
@@ -136,9 +135,9 @@ it('draws only the row of the switch that changed', async () => {
   const tree = await render();
   await settle(100);
   const drawn = mockDrawn.rows.length;
-  await flip(tree, 'Weekly wrap');
+  await flip(tree, 'Refund follow-ups');
   await settle(50);
   await settle(50);
   await settle(50);
-  expect(mockDrawn.rows.slice(drawn)).toEqual(['Weekly wrap']);
+  expect(mockDrawn.rows.slice(drawn)).toEqual(['Refund follow-ups']);
 });

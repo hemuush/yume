@@ -17,7 +17,6 @@ export interface NotificationPrefs {
   eveningMinute: number;
   overspendAlerts: boolean;
   billAlerts: boolean;
-  weeklySummary: boolean;
   suuCheckins: boolean;
 }
 
@@ -32,7 +31,6 @@ const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
   eveningMinute: 0,
   overspendAlerts: true,
   billAlerts: true,
-  weeklySummary: false,
   suuCheckins: true,
 };
 
@@ -48,7 +46,6 @@ function clampPrefTimes(prefs: NotificationPrefs): NotificationPrefs {
     'eveningEnabled',
     'billAlerts',
     'overspendAlerts',
-    'weeklySummary',
     'suuCheckins',
   ] as const) {
     valid[key] = typeof prefs[key] === 'boolean' ? prefs[key] : DEFAULT_NOTIFICATION_PREFS[key];

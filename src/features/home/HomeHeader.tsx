@@ -18,8 +18,6 @@ import { HEADER } from '@/components/headerMetrics';
 import { HeaderIconButton } from '@/components/AppHeader';
 import { PeriodCursor } from '@/lib/period';
 import { MonthPill } from './MonthPill';
-import { WrapButton } from './WrapButton';
-import type { ReadyWrap } from '@/features/wrap/wrapWindow';
 import { headerIsCollapsed } from './headerMotion';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useStacked } from '@/hooks/useStacked';
@@ -51,9 +49,6 @@ export function HomeHeader({
   alertCount,
   scrollY,
   onHeight,
-  wraps = [],
-  onPlayWrap,
-  onBrowseWrap,
   onBrandPress,
   today = toLocalIsoDate(new Date()),
 }: {
@@ -66,10 +61,6 @@ export function HomeHeader({
   scrollY: SharedValue<number>;
   /** The header's full (expanded) height, for the ScrollView's top padding. */
   onHeight: (height: number) => void;
-  /** The recaps currently announced on Home. */
-  wraps?: ReadyWrap[];
-  onPlayWrap?: (wrap: ReadyWrap) => void;
-  onBrowseWrap?: () => void;
   /** Tapping the Yume logo (Home scrolls back to the top). Without it the logo is only a picture. */
   onBrandPress?: () => void;
   today?: string;
@@ -181,17 +172,14 @@ export function HomeHeader({
           >
             <MonthPill cursor={cursor} onChange={onChange} compact />
           </ReanimatedAnimated.View>
-          <View style={styles.actions}>
-            <HeaderIconButton
-              icon="bell"
-              onPress={() => router.push('/notifications')}
-              label={alertCount > 0 ? `Alerts, ${alertCount}` : 'Alerts'}
-              count={alertCount}
-              size={HEADER.actionSize}
-              glass
-            />
-            {onPlayWrap && <WrapButton wraps={wraps} onPlay={onPlayWrap} onBrowse={onBrowseWrap} />}
-          </View>
+          <HeaderIconButton
+            icon="bell"
+            onPress={() => router.push('/notifications')}
+            label={alertCount > 0 ? `Alerts, ${alertCount}` : 'Alerts'}
+            count={alertCount}
+            size={HEADER.actionSize}
+            glass
+          />
         </ReanimatedAnimated.View>
 
         {/* The greeting scrolls away under the brand row. */}
@@ -234,7 +222,6 @@ const styles = themedStyles(() =>
     },
     brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     brand: { fontFamily: theme.font.roundedBold, fontSize: 22, letterSpacing: 0.2, color: theme.colors.ink },
-    actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     greetRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
     greetStacked: { flexDirection: 'column', alignItems: 'flex-start', gap: 4 },
     date: {

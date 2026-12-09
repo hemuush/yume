@@ -49,7 +49,6 @@ jest.mock('@/db/settings', () => ({
     eveningEnabled: false,
     overspendAlerts: true,
     billAlerts: false,
-    weeklySummary: true,
     suuCheckins: true,
   }),
   getLastLocalBackupResult: async () => ({ at: new Date().toISOString(), ok: true, sizeBytes: 1000 }),

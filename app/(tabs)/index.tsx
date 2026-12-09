@@ -36,13 +36,11 @@ import { HomeComingUp } from '@/features/home/HomeComingUp';
 import { HomeSheets } from '@/features/home/HomeSheets';
 import { createHomeSheets } from '@/features/home/homeSheetsStore';
 import { SuuRefreshBadge } from '@/features/home/SuuRefreshBadge';
+import { QuickIcons } from '@/features/home/QuickIcons';
 import { buildUpcomingItems } from '@/features/home/upcomingItems';
 import { useHomeData } from '@/features/home/useHomeData';
 import { useOpenRefund } from '@/features/home/useOpenRefund';
 import { buildLoansSummary } from '@/features/plan/planOverview';
-import type { ReadyWrap } from '@/features/wrap/wrapWindow';
-import { wrapRange } from '@/features/wrap/wrapData';
-import { wrapDateLabel } from '@/lib/wrapPeriods';
 import { themedStyles } from '@/theme/themedStyles';
 
 /** Scrolled past this, the month card's own period pill is under the header: the change came from the header's chip. */
@@ -110,7 +108,6 @@ export default function DashboardScreen() {
     paceInputs,
     stillToPayMinor,
     needsYouCount,
-    readyWraps,
     userName,
     loadedCursor,
     loadError,
@@ -265,19 +262,6 @@ export default function DashboardScreen() {
         : null,
     [loadedCursor, dailySpend, todayIso]
   );
-  const playWrap = useCallback((w: ReadyWrap) => {
-    const date = w.period === 'month' ? `${w.key}-01` : w.key;
-    router.push({ pathname: '/wrap', params: { period: w.period, date } });
-  }, []);
-  const recaps = useMemo(
-    () =>
-      readyWraps.map((w) => ({
-        key: `${w.period}:${w.key}`,
-        label: wrapDateLabel(wrapRange(w)),
-        onPress: () => playWrap(w),
-      })),
-    [readyWraps, playWrap]
-  );
   const todayGoal = useMemo(
     () =>
       dailyGoalMinor != null && loadedCursor.offset === 0
@@ -342,7 +326,6 @@ export default function DashboardScreen() {
   const openGoalSheet = useCallback((paceMinor: number | null) => setGoalSheet({ paceMinor }), []);
   const closeGoalSheet = useCallback(() => setGoalSheet(null), []);
   const openGarden = useCallback(() => pushOnce('/garden'), []);
-  const browseWrap = useCallback(() => pushOnce('/wrap'), []);
   const retryLoad = useCallback(() => void reload(), [reload]);
   const openRefundById = useCallback((id: string) => void openRefundPurchase(id), [openRefundPurchase]);
 
@@ -402,13 +385,11 @@ export default function DashboardScreen() {
                 surplusMinor={surplusInPeriod}
                 carryMinor={carryIn}
                 dueMinor={isThisMonth ? roundedMinor(stillToPayMinor) : null}
-                recaps={recaps}
                 // Today is always about today — only alongside the current period.
                 today={todayGoal}
                 todaySpentMinor={isThisMonth ? todayEverydayMinor : null}
                 pace={pace}
                 billDays={billDays}
-                billsDue={upcoming.items.filter((i) => i.payable || i.urgent).length}
                 streakDays={streakDays}
                 onEditGoal={openGoalSheet}
                 onOpenGarden={openGarden}
@@ -424,6 +405,9 @@ export default function DashboardScreen() {
           <>
             <Section title="Upcoming">
               <CardRowsSkeleton rows={1} subtitle />
+            </Section>
+            <Section compact title="Shortcuts">
+              <QuickIcons loading />
             </Section>
             <View style={{ marginTop: SCREEN.sectionGap }}>
               <AccountTilesSkeleton />
@@ -454,7 +438,12 @@ export default function DashboardScreen() {
             />
           </SolidFade>
         )}
-        {/* Accounts come last, after Upcoming. After a failed first load nothing is known yet, so
+        {loaded && historyAccounts.length > 0 && (
+          <Section compact title="Shortcuts">
+            <QuickIcons billsDue={upcoming.items.filter((item) => item.payable || item.urgent).length} />
+          </Section>
+        )}
+        {/* After a failed first load nothing is known yet, so
             the "fresh start" card would tell someone with accounts that they have none. */}
         {loaded && !(loadError && historyAccounts.length === 0) && (
           <SolidFade>
@@ -475,10 +464,6 @@ export default function DashboardScreen() {
         userName={userName}
         today={todayIso}
         alertCount={needsYouCount}
-        // A ready recap shows in the header, not only inside "How it adds up".
-        wraps={readyWraps}
-        onPlayWrap={playWrap}
-        onBrowseWrap={browseWrap}
         scrollY={scrollY}
         onHeight={setHeaderHeight}
         onBrandPress={scrollToTop}

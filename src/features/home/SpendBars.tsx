@@ -96,7 +96,7 @@ function Capsule({
           <View
             style={[
               StyleSheet.absoluteFill,
-              { backgroundColor: selected ? theme.colors.slice.saved : accent },
+              { backgroundColor: selected ? theme.colors.link : hexToRgba(accent, 0.6) },
             ]}
           />
         </Animated.View>

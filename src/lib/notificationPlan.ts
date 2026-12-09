@@ -1,12 +1,4 @@
-import {
-  billCopy,
-  emiCopy,
-  emiOverdueCopy,
-  keepGoingCopy,
-  logCopy,
-  refundCopy,
-  wrapCopy,
-} from './notificationCopy';
+import { billCopy, emiCopy, emiOverdueCopy, keepGoingCopy, logCopy, refundCopy } from './notificationCopy';
 import { formatMoney } from './money';
 import { dayMonth } from './dateLabels';
 import { clampSlotMinutes, TimeSlotKind } from './notificationTimes';
@@ -54,7 +46,6 @@ export interface PlanPrefs {
   eveningMinute: number;
   overspendAlerts: boolean;
   billAlerts: boolean;
-  weeklySummary: boolean;
 }
 
 interface PlannedNotification {
@@ -226,11 +217,6 @@ export function planNotifications(input: {
 
   for (let i = 0; i < PLAN_DAYS; i++) {
     const day = startOfDay(today, i);
-    if (prefs.weeklySummary && day.getDay() === 1 && !elapsedTopics.has(topicKey(day, 'wrap'))) {
-      const slot = firstSlotOn(day);
-      if (slot)
-        add(day, slot, { ...wrapCopy(), route: '/wrap?period=week', reminderKeys: [topicKey(day, 'wrap')] });
-    }
     // The nudge to log goes at the Evening time only, and not on a day something is already logged.
     const evening = slots.find((s) => s.kind === 'evening');
     if (evening && slotTime(day, evening) > now && !(i === 0 && loggedToday)) {
@@ -287,7 +273,7 @@ export function planNotifications(input: {
 
   const notifications = [...due.entries()]
     .map(([id, { day, slot, entries }]): PlannedNotification => {
-      // EMIs lead, then bills/spending alerts, refunds, the wrap and the logging nudge.
+      // EMIs lead, then bills/spending alerts, refunds and the logging nudge.
       const lead = [...entries].sort((a, b) => priority(a) - priority(b))[0];
       const rest = entries.filter((e) => e !== lead).sort((a, b) => priority(a) - priority(b));
       return {
@@ -314,8 +300,6 @@ function priority(entry: Entry): number {
       return 1;
     case '/(tabs)/plan':
       return 2;
-    case '/wrap?period=week':
-      return 3;
     default:
       return 4;
   }

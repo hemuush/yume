@@ -67,7 +67,7 @@ database, and nothing is sent anywhere unless you export or back up.
 | **Budgets & goals**       | Monthly limits, rollover, goal contributions, whole-account tracking and shared goal reservations without moving money.                             |
 | **Recurring payments**    | Scheduled expenses, income and transfers, subscription suggestions, and monthly/yearly totals.                                                      |
 | **Friends & family**      | Money owed in either direction, settlement history, and a choice between balance adjustments and actual account movements.                          |
-| **Wrap & Suu**            | Weekly/monthly stories, selectable chapters, day and category exploration, replay, share cards and Suu's spending nudges.                           |
+| **Suu** | Daily spending goals, streaks and spending nudges. |
 | **Personalization**       | One theme in a light, dark or follow-the-phone mode, app amount hiding, a separate widget-privacy setting, and app lock using the phone's authentication.                                   |
 | **Reminders**             | Morning and evening check-ins, bill, overspend and recurring-payment alerts, all scheduled on the phone for the next 14 days and rebuilt whenever Yume opens. |
 | **Everyday housekeeping** | Needs you alerts, duplicate/starting-balance checks, undoable tidy-up actions and recently deleted entries.                                         |

@@ -68,14 +68,6 @@ describe('notificationRoute', () => {
     expect(notificationRoute(response(undefined))).toBeNull();
     expect(notificationRoute(null)).toBeNull();
   });
-
-  it('opens the original completed week when an older Monday notification is tapped', () => {
-    const data = { url: '/wrap?period=week' };
-    expect(notificationRoute(response(data, 'yume-2027-01-04-morning'))).toBe(
-      '/wrap?period=week&date=2026-12-27'
-    );
-    expect(notificationRoute(response(data, 'yume-2027-02-30-morning'))).toBe('/wrap?period=week');
-  });
 });
 
 describe('subscribeToNotificationTaps', () => {
@@ -131,7 +123,6 @@ describe('rebuildNotifications', () => {
     eveningMinute: 0,
     overspendAlerts: true,
     billAlerts: true,
-    weeklySummary: false,
     suuCheckins: true,
   };
   const scheduled = (identifier: string) => ({ identifier }) as Notifications.NotificationRequest;
@@ -601,7 +592,6 @@ describe('notification delivery checks', () => {
       eveningMinute: 0,
       overspendAlerts: true,
       billAlerts: true,
-      weeklySummary: false,
       suuCheckins: true,
     });
     jest.mocked(getAlertQueue).mockResolvedValue([

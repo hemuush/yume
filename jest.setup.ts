@@ -37,7 +37,6 @@ jest.mock('@/components/SheetFlow', () => ({
 }));
 
 // Wrap's share card is captured as a picture by a native module tests don't have.
-jest.mock('react-native-view-shot', () => ({ captureRef: jest.fn(async () => 'file:///wrap.png') }));
 
 // react-test-renderer has no automatic cleanup. Dispose mounted trees after each test so real animation
 // timers, keyboard/app-state listeners and date refresh timers cannot outlive their test environment.

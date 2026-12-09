@@ -17,7 +17,7 @@ import type { Transaction, PaymentMode } from '@/types';
 
 /**
  * Split payments: one bill (one account, date, note) spread across 2–6 expense categories. Each part is a real
- * entry in its category (budgets, Reports, Wrap count it) and shares a `split_id` so Activity groups them.
+ * entry in its category (budgets and Reports count it) and shares a `split_id` so Activity groups them.
  */
 
 export interface SplitPart {
