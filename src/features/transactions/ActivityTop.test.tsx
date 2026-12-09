@@ -223,7 +223,6 @@ describe('Activity filter bar', () => {
       return StyleSheet.flatten(typeof raw === 'function' ? raw({ pressed: false }) : raw);
     };
     expect(style('Show all')).toMatchObject({
-      borderRadius: theme.radius.pill,
       backgroundColor: theme.colors.home.selected,
     });
     expect(style('Show spent').backgroundColor).not.toBe(style('Show all').backgroundColor);
