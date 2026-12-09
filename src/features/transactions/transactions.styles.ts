@@ -133,6 +133,37 @@ export const styles = themedStyles(() =>
     },
     // The same content inside Insights: the sheet is the surface, so no card of its own.
     sumBare: { paddingBottom: 6 },
+    // The sheet's own look: a centred 40 dp figure, a pill for the change, the bars in a raised card, and Money in
+    // and Left as two cells.
+    sumLeadBare: { alignItems: 'center' },
+    headlineAmtBare: { fontSize: 40, lineHeight: 46, letterSpacing: -1, textAlign: 'center' },
+    sumChangeBare: {
+      alignSelf: 'center',
+      justifyContent: 'center',
+      marginTop: 4,
+      paddingHorizontal: 10,
+      minHeight: 26,
+      borderRadius: 13,
+      backgroundColor: theme.colors.home.control,
+    },
+    sumChangeGood: { backgroundColor: theme.colors.incomeTint },
+    sumChartBare: {
+      marginTop: 14,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      borderRadius: 26,
+      backgroundColor: theme.colors.home.surface,
+      ...theme.shadow.card,
+    },
+    sumCashBare: {
+      flexWrap: 'nowrap',
+      columnGap: 0,
+      marginTop: 10,
+      borderRadius: 22,
+      backgroundColor: theme.colors.home.surface,
+      ...theme.shadow.card,
+    },
+    sumMetricBare: { flex: 1, flexDirection: 'column', alignItems: 'center', gap: 0, paddingVertical: 10 },
     sumKicker: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     headlineAmt: {
       fontFamily: theme.font.bodyMedium,

@@ -85,18 +85,22 @@ export function TransactionsHeadline({
   return (
     <View style={bare ? styles.sumBare : [screenStyles.card, styles.sumCard]}>
       <ReanimatedAnimated.View style={slideStyle}>
-        <View style={styles.sumLead}>
+        <View style={bare ? [styles.sumLead, styles.sumLeadBare] : styles.sumLead}>
           <Text style={styles.sumKicker}>{kicker}</Text>
           <CountUpAmount
             key={`${periodKey}:${narrowedTo ?? ''}`}
             minor={shownMinor}
-            style={styles.headlineAmt}
+            style={bare ? [styles.headlineAmt, styles.headlineAmtBare] : styles.headlineAmt}
             numberOfLines={1}
             adjustsFontSizeToFit
           />
           {!narrowed && change != null && change !== 0 && (
             <View
-              style={styles.sumChangeRow}
+              style={
+                bare
+                  ? [styles.sumChangeRow, styles.sumChangeBare, change < 0 && styles.sumChangeGood]
+                  : styles.sumChangeRow
+              }
               accessible
               accessibilityLabel={`${formatMoney(Math.abs(change))} ${change > 0 ? 'more' : 'less'} than ${compareTo}`}
             >
@@ -114,7 +118,7 @@ export function TransactionsHeadline({
             </View>
           )}
         </View>
-        <View style={styles.sumChart}>
+        <View style={bare ? [styles.sumChart, styles.sumChartBare] : styles.sumChart}>
           <SpendBarChart
             bars={displayed.bars}
             onPressDay={onPressDay}
@@ -125,14 +129,14 @@ export function TransactionsHeadline({
           />
         </View>
         {!narrowed && displayed.incomeMinor > 0 && (
-          <View style={styles.sumCashflow}>
-            <View style={styles.sumMetric}>
+          <View style={bare ? [styles.sumCashflow, styles.sumCashBare] : styles.sumCashflow}>
+            <View style={bare ? [styles.sumMetric, styles.sumMetricBare] : styles.sumMetric}>
               <Text style={styles.sumKicker}>Money in</Text>
               <Text style={[styles.sumMetricAmount, styles.income]}>
                 {formatMoney(displayed.incomeMinor)}
               </Text>
             </View>
-            <View style={styles.sumMetric}>
+            <View style={bare ? [styles.sumMetric, styles.sumMetricBare] : styles.sumMetric}>
               <Text style={styles.sumKicker}>Left</Text>
               <Text style={[styles.sumMetricAmount, net > 0 && styles.income, net < 0 && styles.expense]}>
                 {net > 0 ? '+' : net < 0 ? '−' : ''}
