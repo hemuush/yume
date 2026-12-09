@@ -1,6 +1,5 @@
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
-import { SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
 import { listScreenStyles } from '@/features/shared/listScreenStyles';
 import { SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
