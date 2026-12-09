@@ -102,6 +102,7 @@ export const styles = themedStyles(() =>
       borderColor: GLASS.edge,
       backgroundColor: GLASS.fillStrong,
       borderRadius: theme.radius.pill,
+      ...theme.shadow.tray,
     },
     periodArrow: {
       width: 44,

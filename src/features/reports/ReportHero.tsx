@@ -81,6 +81,23 @@ export function ReportHero({
           )}
         </View>
       </View>
+      {budget && (
+        <View style={styles.budget} accessible accessibilityLabel={budgetSpoken(budget)}>
+          <View style={styles.track}>
+            <View
+              key={animKey}
+              style={[
+                styles.fill,
+                { width: `${Math.max(0, Math.min(100, used * 100))}%`, backgroundColor: barColor },
+              ]}
+            />
+          </View>
+          <Text style={[styles.budgetText, over && styles.bad]}>
+            {`${budget.count} budget${budget.count === 1 ? '' : 's'}: ${money(budget.spentMinor)} of ${money(budget.limitMinor)}`}
+            {over ? ` · ${money(budget.spentMinor - budget.limitMinor)} over` : ''}
+          </Text>
+        </View>
+      )}
       <View style={[styles.kpis, stacked && styles.kpisStacked]}>
         <View style={[styles.kpi, share(1.25)]}>
           <Text style={styles.kpiLabel}>Income</Text>
@@ -116,23 +133,6 @@ export function ReportHero({
           </Text>
         </View>
       </View>
-      {budget && (
-        <View style={styles.budget} accessible accessibilityLabel={budgetSpoken(budget)}>
-          <View style={styles.track}>
-            <View
-              key={animKey}
-              style={[
-                styles.fill,
-                { width: `${Math.max(0, Math.min(100, used * 100))}%`, backgroundColor: barColor },
-              ]}
-            />
-          </View>
-          <Text style={[styles.budgetText, over && styles.bad]}>
-            {`${budget.count} budget${budget.count === 1 ? '' : 's'}: ${money(budget.spentMinor)} of ${money(budget.limitMinor)}`}
-            {over ? ` · ${money(budget.spentMinor - budget.limitMinor)} over` : ''}
-          </Text>
-        </View>
-      )}
     </View>
   );
 }
@@ -145,36 +145,43 @@ const styles = themedStyles(() =>
     card: {
       backgroundColor: homeInk.background,
       overflow: 'hidden',
-      borderRadius: 24,
-      marginBottom: 10,
-      paddingHorizontal: 14,
-      paddingVertical: 12,
+      borderRadius: 28,
+      marginBottom: 12,
+      paddingHorizontal: 16,
+      paddingVertical: 16,
+      ...theme.shadow.card,
     },
-    lead: { marginBottom: 8 },
+    lead: { marginBottom: 4, alignItems: 'center' },
     figure: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 30,
-      lineHeight: 36,
-      letterSpacing: -0.6,
+      fontSize: 40,
+      lineHeight: 46,
+      letterSpacing: -1,
+      textAlign: 'center',
       color: homeInk.text,
       fontVariant: ['tabular-nums'],
     },
-    budget: { marginTop: 8, gap: 5 },
-    track: { backgroundColor: homeInk.divider, height: 6, borderRadius: 3, overflow: 'hidden' },
-    fill: { height: 6, borderRadius: 3 },
-    budgetText: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: homeInk.secondary },
+    budget: { marginTop: 6, marginBottom: 10, gap: 6 },
+    track: { backgroundColor: homeInk.divider, height: 8, borderRadius: 4, overflow: 'hidden' },
+    fill: { height: 8, borderRadius: 4 },
+    budgetText: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 12,
+      color: homeInk.secondary,
+      textAlign: 'center',
+    },
     kpis: {
       flexDirection: 'row',
       alignItems: 'flex-start',
       gap: 12,
-      paddingTop: 8,
+      paddingTop: 12,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: homeInk.divider,
     },
     kpisStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 8 },
     // Income gets the most room (1.25): it carries the long line ("↑ 8% so far vs the month before"), which needs that
     // width to stay on two lines at 360 dp; Spent leads (1.1). See `share`.
-    kpi: { minWidth: 0 },
+    kpi: { minWidth: 0, alignItems: 'center' },
     kpiLabel: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
     kpiValue: {
       fontFamily: theme.font.bodyMedium,
@@ -183,7 +190,13 @@ const styles = themedStyles(() =>
       color: homeInk.text,
       fontVariant: ['tabular-nums'],
     },
-    kpiSub: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: homeInk.secondary },
+    kpiSub: {
+      fontFamily: theme.font.body,
+      fontSize: 12,
+      lineHeight: 17,
+      color: homeInk.secondary,
+      textAlign: 'center',
+    },
     good: { color: homeInk.positive },
     bad: { color: homeInk.negative },
   })

@@ -605,3 +605,5 @@ Rounded views that get their background only on some state (a picked day in the 
 Audit: `UnderlineTabs` was deleted with the Reports tabs it served.
 
 You (the Profile page) uses Home's faint card lift on the identity card, the cash hero, account tiles (radius 20), the Tracked balance card, the Entries/Loans/Friends strip and the settings cards; the cash figure is 30 and the strip's counts 18.
+
+Reports hero restyle (9 December 2026): `ReportHero` centres the Spent figure at 40 dp, moves the budget bar (8 dp) directly under it, and puts Income and Kept side by side under a hairline, on the sky wash with `shadow.card` and a 28 dp radius; the period pill carries `shadow.tray`. Values, comparisons and budget logic are unchanged.
