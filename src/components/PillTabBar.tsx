@@ -104,6 +104,7 @@ export function PillTabBar({ state, descriptors, emitter, navigateToTab, insets 
   const chosen = visible.findIndex((route) => route.name === activeTab);
   const [rowWidth, setRowWidth] = useState(0);
   const slot = visible.length ? rowWidth / visible.length : 0;
+  const indicatorWidth = Math.min(stackedLabel ? slot : 96, Math.max(0, slot - 6));
   // Animate in slots so a resize immediately uses the new width, even mid-transition.
   const pillIndex = useSharedValue(Math.max(0, chosen));
   useEffect(() => {
@@ -159,7 +160,8 @@ export function PillTabBar({ state, descriptors, emitter, navigateToTab, insets 
               style={[
                 styles.indicator,
                 {
-                  width: Math.max(0, slot - 6),
+                  start: (slot - indicatorWidth) / 2,
+                  width: indicatorWidth,
                   height: inner,
                   borderRadius: inner / 2,
                   backgroundColor: selectedFill(accent),
@@ -230,7 +232,7 @@ const styles = themedStyles(() =>
       color: theme.colors.ink,
       textAlign: 'center',
     },
-    indicator: { position: 'absolute', start: 3, top: 0, borderWidth: StyleSheet.hairlineWidth },
+    indicator: { position: 'absolute', top: 0, borderWidth: StyleSheet.hairlineWidth },
     tabSlot: { flex: 1, minWidth: theme.accessibility.minTouchTarget },
     tab: { alignItems: 'center', justifyContent: 'center', gap: 2 },
     label: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.inkSoft, lineHeight: 16 },

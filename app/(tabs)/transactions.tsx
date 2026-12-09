@@ -677,11 +677,6 @@ export default function TransactionsScreen() {
                   )
                 }
                 data={displayedGroups}
-                ListFooterComponent={
-                  selectedDay ? (
-                    <ActivityShowAll periodTitle={heading.title} onShowAll={() => setShowWholePeriod(true)} />
-                  ) : undefined
-                }
                 keyExtractor={(group) => group.date}
                 // Each row is a whole day, so mount only a few at first and keep the window small. A short batch every
                 // 50 ms keeps each frame light while scrolling.
@@ -783,14 +778,22 @@ export default function TransactionsScreen() {
                       />
 
                       {selectedDay && (
-                        <ActivityDayBar
-                          label={weekdayDayMonth(selectedDay)}
-                          empty={displayedGroups.length === 0 && transactions.length > 0}
-                          spentMinor={dailyTotals.get(selectedDay) ?? null}
-                          hideAmounts={hideAmounts}
-                          onPrev={canStepDayBack ? () => stepDay(-1) : undefined}
-                          onNext={canStepDayForward ? () => stepDay(1) : undefined}
-                        />
+                        <>
+                          <ActivityDayBar
+                            label={weekdayDayMonth(selectedDay)}
+                            empty={displayedGroups.length === 0 && groupedDays.length > 0}
+                            filtered={!noFilter}
+                            spentMinor={dailyTotals.get(selectedDay) ?? null}
+                            hideAmounts={hideAmounts}
+                            onPrev={canStepDayBack ? () => stepDay(-1) : undefined}
+                            onNext={canStepDayForward ? () => stepDay(1) : undefined}
+                          />
+                          <ActivityShowAll
+                            scope={loadedPeriod.scope}
+                            periodTitle={heading.title}
+                            onShowAll={() => setShowWholePeriod(true)}
+                          />
+                        </>
                       )}
 
                       {/* The same Suu empty state as every other screen, not a bare line of grey text. */}

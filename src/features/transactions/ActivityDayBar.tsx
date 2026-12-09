@@ -8,16 +8,16 @@ import { withPressed } from '@/lib/pressed';
 import { formatMaskableMoney } from '@/lib/money';
 import { homeInk } from '@/features/home/homeInk';
 import { themedStyles } from '@/theme/themedStyles';
-import { useStacked } from '@/hooks/useStacked';
 
 /**
  * Under the calendar: which day the list below shows, with what it spent at the right (the card under it no longer
  * repeats the day's name). A day with nothing on it says so here, so the list is never just blank. The way to see the
- * whole period instead is `ActivityShowAll`, under the list.
+ * whole period instead is `ActivityShowAll`, above the list.
  */
 export function ActivityDayBar({
   label,
   empty,
+  filtered = false,
   spentMinor,
   hideAmounts,
   onPrev,
@@ -26,6 +26,7 @@ export function ActivityDayBar({
   /** "Mon 14 Dec". */
   label: string;
   empty: boolean;
+  filtered?: boolean;
   /** What the day spent; null or 0 shows nothing. */
   spentMinor: number | null;
   hideAmounts: boolean;
@@ -33,7 +34,6 @@ export function ActivityDayBar({
   onPrev?: () => void;
   onNext?: () => void;
 }) {
-  const stacked = useStacked();
   const showSpent = spentMinor != null && spentMinor > 0;
   const step = (label: string, icon: 'chevron-left' | 'chevron-right', on?: () => void) => (
     <Pressable
@@ -54,8 +54,7 @@ export function ActivityDayBar({
   );
   return (
     <View style={styles.bar}>
-      {step('Previous day', 'chevron-left', onPrev)}
-      <View style={[styles.summary, stacked && styles.summaryStacked]}>
+      <View style={styles.summary}>
         <View style={styles.copy}>
           <Text
             style={styles.label}
@@ -68,31 +67,45 @@ export function ActivityDayBar({
           >
             {label}
           </Text>
-          {empty && <Text style={styles.empty}>Nothing logged this day</Text>}
+          {empty && (
+            <Text style={styles.empty}>
+              {filtered ? 'No entries match these filters' : 'Nothing logged this day'}
+            </Text>
+          )}
         </View>
         {showSpent && (
-          <Text accessible={false} style={[styles.total, stacked && styles.totalStacked]}>
-            {formatMaskableMoney(spentMinor, { masked: hideAmounts })}
+          <Text accessible={false} style={styles.total}>
+            {`${formatMaskableMoney(spentMinor, { masked: hideAmounts })} spent`}
           </Text>
         )}
       </View>
-      {step('Next day', 'chevron-right', onNext)}
+      <View style={styles.steps}>
+        {step('Previous day', 'chevron-left', onPrev)}
+        {step('Next day', 'chevron-right', onNext)}
+      </View>
     </View>
   );
 }
 
-/** Under a single day's list: the link that shows the whole period's entries instead. */
-export function ActivityShowAll({ periodTitle, onShowAll }: { periodTitle: string; onShowAll: () => void }) {
+/** The link that switches the list from a single day to the whole period. */
+export function ActivityShowAll({
+  scope,
+  periodTitle,
+  onShowAll,
+}: {
+  scope: 'week' | 'month';
+  periodTitle: string;
+  onShowAll: () => void;
+}) {
   return (
     <Pressable
       onPress={onShowAll}
       style={withPressed(styles.link)}
       accessibilityRole="button"
-      accessibilityLabel={`Show all of ${periodTitle}`}
+      accessibilityLabel={`Show all entries for ${periodTitle}`}
     >
-      <Text style={styles.linkText} numberOfLines={1}>
-        See all of {periodTitle}
-      </Text>
+      <Text style={styles.linkText}>Show full {scope}</Text>
+      <Feather name="arrow-right" size={14} color={homeInk.link} />
     </Pressable>
   );
 }
@@ -107,9 +120,9 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       gap: 6,
     },
-    summary: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
-    summaryStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 2 },
+    summary: { flex: 1, minWidth: 0, gap: 2 },
     copy: { flexGrow: 1, flexShrink: 1, minWidth: 0 },
+    steps: { flexDirection: 'row', alignItems: 'center' },
     step: {
       width: 44,
       height: 44,
@@ -123,19 +136,25 @@ const styles = themedStyles(() =>
       borderRadius: 16,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: homeInk.chip,
+      backgroundColor: theme.colors.home.surface,
     },
     stepOff: { opacity: theme.opacity.disabled },
     label: { fontFamily: theme.font.bodyBold, fontSize: 17, letterSpacing: -0.3, color: homeInk.text },
     empty: { fontFamily: theme.font.body, fontSize: 13, color: homeInk.secondary },
     total: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 15,
-      color: homeInk.text,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 13,
+      color: homeInk.secondary,
       fontVariant: ['tabular-nums'],
     },
-    totalStacked: { color: homeInk.secondary },
-    link: { minHeight: 44, alignItems: 'center', justifyContent: 'center', marginHorizontal: SCREEN.gutter },
+    link: {
+      minHeight: 44,
+      flexDirection: 'row',
+      gap: 6,
+      alignItems: 'center',
+      justifyContent: 'flex-start',
+      marginHorizontal: SCREEN.gutter,
+    },
     linkText: { fontFamily: theme.font.bodyMedium, fontSize: 13.5, color: homeInk.link },
   })
 );

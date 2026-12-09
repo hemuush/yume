@@ -21,10 +21,11 @@ export interface LegendItem {
 }
 
 /** Compact metrics under the balance, with a stacked list at larger text sizes. */
-export function HeroLegend({ items }: { items: LegendItem[] }) {
+export function HeroLegend({ items, besideDial = false }: { items: LegendItem[]; besideDial?: boolean }) {
   const stacked = useStacked();
+  const vertical = stacked || besideDial;
   return (
-    <View style={[styles.list, stacked && styles.listStacked]}>
+    <View style={[styles.list, vertical && styles.listStacked, besideDial && styles.listBesideDial]}>
       {items.map((it) => {
         const Container = it.onPress ? Pressable : View;
         const amount = formatMoney(it.minor);
@@ -42,10 +43,11 @@ export function HeroLegend({ items }: { items: LegendItem[] }) {
                 ? ({ pressed }) => [
                     styles.metric,
                     stacked && styles.metricStacked,
+                    besideDial && styles.metricBesideDial,
                     it.selected && styles.selected,
                     pressed && styles.pressed,
                   ]
-                : [styles.metric, stacked && styles.metricStacked]
+                : [styles.metric, stacked && styles.metricStacked, besideDial && styles.metricBesideDial]
             }
           >
             <View style={[styles.labelRow, stacked && styles.labelRowStacked]}>
@@ -72,11 +74,13 @@ const styles = themedStyles(() =>
     list: {
       flexDirection: 'row',
       gap: 4,
-      padding: 4,
-      borderRadius: theme.radius.lg,
-      backgroundColor: theme.colors.home.control,
+      paddingVertical: 4,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: theme.colors.home.edge,
     },
     listStacked: { flexDirection: 'column', gap: 0 },
+    listBesideDial: { flex: 1, minWidth: 0, borderTopWidth: 0 },
+    metricBesideDial: { flex: 0, minHeight: 48, paddingHorizontal: 8 },
     metric: {
       flex: 1,
       minWidth: 0,
@@ -84,7 +88,7 @@ const styles = themedStyles(() =>
       paddingVertical: 4,
       justifyContent: 'center',
       gap: 3,
-      paddingHorizontal: 6,
+      paddingHorizontal: 4,
       borderRadius: theme.radius.md,
     },
     selected: { backgroundColor: theme.colors.home.selected },

@@ -156,7 +156,7 @@ it.each([
   }
 });
 
-it('sizes the tiles so two and a half show, widening with the text size so a balance keeps one line', () => {
+it('shows two complete tiles with a peek of the next, and widens for larger text', () => {
   const widthOf = (fontScale: number) => {
     const dimensions = jest
       .spyOn(require('react-native'), 'useWindowDimensions')
@@ -175,8 +175,8 @@ it('sizes the tiles so two and a half show, widening with the text size so a bal
       dimensions.mockRestore();
     }
   };
-  expect(widthOf(1)).toBe(136);
-  expect(widthOf(1.5)).toBe(204);
+  expect(widthOf(1)).toBe(161);
+  expect(widthOf(1.5)).toBe(241);
 });
 
 it('ends the row with an Add account tile', () => {

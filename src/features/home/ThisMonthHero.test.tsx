@@ -700,6 +700,7 @@ it('keeps the week card and insights attached to the displayed period', () => {
 
 describe('the allocation breakdown', () => {
   const { HeroLegend } = require('./HeroLegend');
+  const { MonthDial } = require('./MonthDial');
   const withScreen = (size: { width: number; fontScale: number }, fn: () => void) => {
     const spy = jest
       .spyOn(require('react-native'), 'useWindowDimensions')
@@ -711,13 +712,16 @@ describe('the allocation breakdown', () => {
     }
   };
 
-  it('puts the balance first and gives the three metrics one row on a standard phone', () =>
+  it('centers the balance in the dial and puts the three metrics beside it on a standard phone', () =>
     withScreen({ width: 392, fontScale: 1 }, () => {
       const r = render({ dueMinor: 10_000 });
       const legends = r.root.findAllByType(HeroLegend);
       expect(legends).toHaveLength(1);
       expect((legends[0].props.items as unknown[]).length).toBe(3);
-      expect(StyleSheet.flatten(legends[0].findAllByType(View)[0].props.style)?.flexDirection).toBe('row');
+      expect(legends[0].props.besideDial).toBe(true);
+      expect(StyleSheet.flatten(legends[0].findAllByType(View)[0].props.style)?.flexDirection).toBe('column');
+      const dial = r.root.findByType(MonthDial);
+      expect(dial.findAllByProps({ accessibilityHint: 'How it adds up' }).length).toBeGreaterThan(0);
       const nodes = r.root.findAll(() => true);
       expect(nodes.findIndex((node) => node.props.accessibilityHint === 'How it adds up')).toBeLessThan(
         nodes.indexOf(legends[0])

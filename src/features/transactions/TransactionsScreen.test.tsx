@@ -774,7 +774,9 @@ describe('Activity lists one day at a time', () => {
 
   it('shows the whole period from the day bar', async () => {
     const { tree } = await setup();
-    const showAll = tree.root.find((n) => /^Show all of /.test(String(n.props.accessibilityLabel ?? '')));
+    const showAll = tree.root.find((n) =>
+      /^Show all entries for /.test(String(n.props.accessibilityLabel ?? ''))
+    );
     await act(async () => showAll.props.onPress());
     expect(texts(tree).join(' ')).toContain('Late dinner');
     expect(texts(tree).join(' ')).toContain('Early chai');

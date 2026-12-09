@@ -76,27 +76,23 @@ export function ActivityWeekStrip({
             }`}
           >
             <Text style={[styles.initial, day.future && styles.faint]}>{INITIAL[dt.getDay()]}</Text>
-            <View
-              style={[
-                styles.num,
-                isSelected && styles.numSelected,
-                day.today && !isSelected && styles.numToday,
-              ]}
-            >
+            <View style={[styles.num, day.today && !isSelected && styles.numToday]}>
               <Text
                 style={[styles.numText, day.future && styles.faint, isSelected && styles.numTextSelected]}
               >
                 {dt.getDate()}
               </Text>
             </View>
-            <View
-              style={[
-                styles.bar,
-                { height: bar },
-                { backgroundColor: isSelected ? homeInk.today : isPeak ? homeInk.tick : homeInk.rest },
-                day.future && styles.barFuture,
-              ]}
-            />
+            <View style={styles.barTrack}>
+              <View
+                style={[
+                  styles.bar,
+                  { height: bar },
+                  { backgroundColor: isSelected ? homeInk.today : isPeak ? homeInk.tick : homeInk.rest },
+                  day.future && styles.barFuture,
+                ]}
+              />
+            </View>
           </Pressable>
         );
       })}
@@ -109,12 +105,13 @@ const styles = themedStyles(() =>
     row: { flexDirection: 'row', gap: 4, paddingTop: 6 },
     day: {
       flex: 1,
-      minHeight: 78,
+      minHeight: 70,
       alignItems: 'center',
       justifyContent: 'flex-start',
       gap: 4,
-      paddingTop: 9,
-      borderRadius: 16,
+      paddingTop: 6,
+      paddingBottom: 4,
+      borderRadius: 12,
       // Always a background (a 1 % tint): a rounded view that only gets its first background later shows square on Android.
       backgroundColor: hexToRgba(homeInk.tick, 0.01),
     },
@@ -122,18 +119,18 @@ const styles = themedStyles(() =>
     initial: { fontFamily: theme.font.bodyMedium, fontSize: 11, color: homeInk.secondary },
     faint: { color: homeInk.faint },
     num: {
-      width: 28,
-      height: 28,
+      minWidth: 24,
+      minHeight: 24,
       borderRadius: 14,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: hexToRgba(homeInk.tick, 0.01),
     },
-    numSelected: { backgroundColor: homeInk.text },
     numToday: { borderWidth: 1.5, borderColor: homeInk.today },
     numText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.text },
-    numTextSelected: { color: homeInk.background, fontFamily: theme.font.bodyBold },
-    bar: { width: '70%', maxWidth: 26, borderRadius: 4 },
+    numTextSelected: { color: homeInk.text, fontFamily: theme.font.bodyBold },
+    barTrack: { width: '100%', height: BAR_MAX, justifyContent: 'flex-end', alignItems: 'center' },
+    bar: { width: '65%', maxWidth: 24, borderRadius: 4 },
     barFuture: { opacity: 0.5 },
   })
 );

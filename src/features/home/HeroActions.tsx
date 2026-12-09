@@ -47,7 +47,7 @@ function Action({
       onPressOut={onPressOut}
       style={({ pressed }) => [
         styles.wrap,
-        type === 'expense' ? styles.fillExpense : type === 'income' ? styles.fillIncome : styles.fillTransfer,
+        type === 'expense' ? styles.fillExpense : styles.fillSecondary,
         !stacked && styles.equalWidth,
         pressed && styles.pressed,
       ]}
@@ -127,8 +127,11 @@ const styles = themedStyles(() =>
     // Three filled pills: the coral of the logo for spending, a green wash for income, the sky for transfers.
     wrap: { minWidth: 0, borderRadius: 18 },
     fillExpense: { backgroundColor: theme.colors.coral },
-    fillIncome: { backgroundColor: theme.colors.incomeTint },
-    fillTransfer: { backgroundColor: homeInk.chip },
+    fillSecondary: {
+      backgroundColor: theme.colors.home.surface,
+      borderColor: theme.colors.home.edge,
+      borderWidth: StyleSheet.hairlineWidth,
+    },
     equalWidth: { flex: 1 },
     chip: {
       width: 30,

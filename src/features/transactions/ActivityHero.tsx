@@ -80,17 +80,14 @@ export function ActivityHero({
           </Pressable>
         </View>
         {change != null && change !== 0 && (
-          <View style={styles.changeRow}>
-            <View style={styles.pill}>
-              <Text style={styles.pillText}>
-                {more ? '↑ ' : '↓ '}
-                {formatMoney(Math.abs(change))}
-              </Text>
-            </View>
-            <Text style={styles.changeText}>vs {compareLabel}</Text>
-          </View>
+          <Text style={styles.changeText}>
+            <Text style={styles.changeAmount}>
+              {formatMoney(Math.abs(change))} {more ? 'more' : 'less'}
+            </Text>{' '}
+            than {compareLabel}
+          </Text>
         )}
-        {children}
+        {children && <View style={styles.calendar}>{children}</View>}
       </ReanimatedAnimated.View>
     </View>
   );
@@ -98,45 +95,52 @@ export function ActivityHero({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    hero: { marginHorizontal: SCREEN.gutter, marginTop: theme.layout.screenTopGap },
+    hero: {
+      marginHorizontal: SCREEN.gutter,
+      marginTop: theme.layout.screenTopGap,
+      paddingHorizontal: 12,
+      paddingTop: 12,
+      paddingBottom: 8,
+      borderRadius: 20,
+      backgroundColor: theme.colors.home.surface,
+      borderColor: theme.colors.home.edge,
+      borderWidth: StyleSheet.hairlineWidth,
+    },
+    calendar: {
+      marginTop: 6,
+      paddingTop: 4,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: homeInk.divider,
+    },
     summary: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     summaryStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 4 },
     metrics: { flexGrow: 1, flexShrink: 1, minWidth: 0 },
     kicker: { fontFamily: theme.font.body, fontSize: 13.5, color: homeInk.secondary },
     figure: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 28,
-      lineHeight: 37,
+      fontFamily: theme.font.bodyBold,
+      fontSize: 32,
+      lineHeight: 39,
       letterSpacing: -1.6,
       fontVariant: ['tabular-nums'],
       color: homeInk.text,
     },
-    changeRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      flexWrap: 'wrap',
-      gap: 6,
+    changeText: {
+      fontFamily: theme.font.body,
+      fontSize: 13,
+      color: homeInk.secondary,
       marginBottom: 4,
     },
-    pill: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 12, backgroundColor: homeInk.chip },
-    pillText: {
+    changeAmount: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 12.5,
       fontVariant: ['tabular-nums'],
-      color: homeInk.secondary,
     },
-    changeText: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 13, color: homeInk.secondary },
     insights: {
       alignSelf: 'flex-start',
       minHeight: 44,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 2,
-      paddingHorizontal: 12,
-      borderRadius: theme.radius.pill,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: homeInk.divider,
-      backgroundColor: theme.colors.home.surface,
+      paddingHorizontal: 4,
     },
     insightsText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.link },
   })

@@ -19,10 +19,10 @@ import { useContentWidth } from '@/components/ColumnFrame';
 
 /** Accounts shown in the row; the rest are one tap away under "View all". */
 const PREVIEW_ACCOUNTS = 8;
-// Two and a half tiles show at any screen width, so the next one always peeks in and the strip reads as scrollable.
-const VISIBLE_TILES = 2.6;
+// Keep two account names readable on phones and leave a small peek of the next tile.
+const VISIBLE_TILES = 2.2;
 const MIN_TILE_WIDTH = 124;
-const MAX_TILE_WIDTH = 164;
+const MAX_TILE_WIDTH = 180;
 const IN_HAND_TYPES = new Set<Account['type']>(['bank', 'cash', 'wallet']);
 const TILE_GAP = 10;
 

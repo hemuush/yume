@@ -326,7 +326,7 @@ export default function DashboardScreen() {
     currency,
   ]);
 
-  // The days of this month a bill falls due, for the rings on the month dial.
+  // Mark bill dates beneath the spending strip.
   const billDays = useMemo(() => {
     if (!isThisMonth) return [];
     const month = todayIso.slice(0, 7);

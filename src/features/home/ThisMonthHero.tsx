@@ -31,8 +31,6 @@ import { QuickIcons } from './QuickIcons';
 import { weekBars, monthBars } from './spendBarData';
 import { withPressed } from '@/lib/pressed';
 
-const DIAL_SIZE = 104;
-
 type SliceKey = 'spent' | 'saved' | 'due';
 
 /**
@@ -70,7 +68,7 @@ export function ThisMonthHero({
 }: Omit<HeroContent, 'dueMinor' | 'carryMinor'> & {
   onSeeInsights?: (periodKey: string) => void;
   savedExpenseIds?: string[];
-  /** Day numbers of this month with a bill due, drawn as rings on the dial. */
+  /** Day numbers of this month with a bill due, marked around the dial. */
   billDays?: number[];
   /** How many bills are due in Upcoming's window: the count on the Bills shortcut. */
   billsDue?: number;
@@ -265,6 +263,7 @@ export function ThisMonthHero({
       ];
 
   const dial = displayed.spendingTrend != null;
+  const balanceInDial = dial && !stacked && legend.length > 0;
   const dayOf = displayed.spendingTrend ? Number(displayed.spendingTrend.today.slice(8, 10)) : 0;
   const monthDays = displayed.spendingTrend ? daysInMonthOf(displayed.spendingTrend.today) : 0;
   const monthProgress = isCurrentMonth ? `Day ${dayOf} of ${monthDays}` : 'Whole month';
@@ -272,7 +271,11 @@ export function ThisMonthHero({
     <Pressable
       disabled={!slices.hasIncome}
       onPress={toggleWorking}
-      style={withPressed([styles.figureValue, dial && styles.balanceValue])}
+      style={withPressed([
+        styles.figureValue,
+        dial && styles.balanceValue,
+        balanceInDial && styles.dialBalance,
+      ])}
       accessible
       accessibilityRole={slices.hasIncome ? 'button' : undefined}
       accessibilityState={slices.hasIncome ? { expanded: showWorking } : undefined}
@@ -290,12 +293,12 @@ export function ThisMonthHero({
         else if (e.nativeEvent.actionName === 'increment' && canStepForward) onStep(1);
       }}
     >
-      {dial && <Text style={styles.balanceLabel}>{headLabel}</Text>}
+      {dial && <Text style={[styles.balanceLabel, balanceInDial && styles.dialLabel]}>{headLabel}</Text>}
       {slices.hasIncome ? (
         <CountUpAmount
           key={displayed.periodKey}
           minor={headMinor}
-          style={[styles.headValue, headNeg && styles.headValueNeg]}
+          style={[styles.headValue, balanceInDial && styles.dialAmount, headNeg && styles.headValueNeg]}
           numberOfLines={stacked ? undefined : 1}
           adjustsFontSizeToFit={!stacked}
           minimumFontScale={0.75}
@@ -415,23 +418,21 @@ export function ThisMonthHero({
             <ReanimatedAnimated.View style={[styles.body, slideStyle]} {...panHandlers}>
               <View style={dial ? styles.dialFigure : styles.figure}>
                 {savedExpenseIds && <JustAddedGlow ids={savedExpenseIds} surface="homeBalance" />}
-                {dial ? (
+                {dial && displayed.spendingTrend ? (
                   <>
-                    <View style={styles.dialTop}>
-                      {figure}
-                      {!stacked && (
-                        <MonthDial
-                          size={DIAL_SIZE}
-                          daily={displayed.spendingTrend!.daily}
-                          today={displayed.spendingTrend!.today}
-                          billDays={billDays}
-                          label="Monthly spending. Each tick is a day. Taller ticks show higher spending."
-                        >
-                          <Feather name="calendar" size={20} color={summaryInk.link} />
-                        </MonthDial>
-                      )}
+                    <View style={[styles.dialTop, stacked && styles.dialTopStacked]}>
+                      {!balanceInDial && figure}
+                      <MonthDial
+                        daily={displayed.spendingTrend.daily}
+                        today={displayed.spendingTrend.today}
+                        billDays={billDays}
+                        currentMonth={isCurrentMonth}
+                        progressLabel={monthProgress}
+                        balance={balanceInDial ? figure : undefined}
+                      />
+                      {balanceInDial && <HeroLegend items={legend} besideDial />}
                     </View>
-                    {legend.length > 0 && <HeroLegend items={legend} />}
+                    {!balanceInDial && legend.length > 0 && <HeroLegend items={legend} />}
                   </>
                 ) : (
                   <View style={[styles.figureTop, stacked && styles.figureTopStacked]}>{figure}</View>

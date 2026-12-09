@@ -59,7 +59,7 @@ export function QuickIcons({
             if (loading)
               return (
                 <View key={s.key} style={styles.item}>
-                  <Skeleton width={38} height={38} radius={13} />
+                  <Skeleton width={32} height={32} radius={10} />
                   <Skeleton width={45} height={14} />
                 </View>
               );
@@ -117,12 +117,11 @@ const styles = themedStyles(() =>
       gap: 4,
     },
     tile: {
-      width: 38,
-      height: 38,
-      borderRadius: 13,
+      width: 32,
+      height: 32,
+      borderRadius: 10,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: homeInk.chip,
     },
     badge: {
       position: 'absolute',

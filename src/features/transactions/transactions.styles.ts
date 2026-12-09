@@ -276,16 +276,14 @@ export const styles = themedStyles(() =>
       minHeight: theme.accessibility.minTouchTarget,
       paddingHorizontal: 10,
       // A pill, like the Week | Month switch above and the picked-filter chips beside it.
-      borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.home.control,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
+      borderRadius: 12,
+      backgroundColor: 'transparent',
     },
     // The same weight picked or not, so picking a type never changes the width of the pills beside it.
     typeText: {
       textAlign: 'center',
       fontFamily: theme.font.bodyMedium,
-      fontSize: 12,
+      fontSize: 13,
       color: theme.colors.textSecondary,
     },
     typeTextOn: { color: theme.colors.textPrimary },

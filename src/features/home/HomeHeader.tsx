@@ -37,6 +37,7 @@ function greetingWord(): string {
 
 // The collapsed band keeps just the brand row plus this much padding under it.
 const COLLAPSED_BOTTOM_PAD = 10;
+const MONTH_PICKER_HANDOFF = 96;
 
 /**
  * Home header over the ScrollView (absolute; content padded by `onHeight`): the page colour with a faint theme
@@ -89,22 +90,31 @@ export function HomeHeader({
       bandHeight > 0 && rowBottom > 0 ? Math.max(0, bandHeight - rowBottom - COLLAPSED_BOTTOM_PAD) : 0;
   }, [bandHeight, rowBottom, distance]);
 
-  // Which month pill takes touches and screen-reader focus — the full one in
-  // the greeting row, or the compact one in the brand row once collapsed.
-  const [collapsed, setCollapsed] = useState(false);
-  const collapsedMotion = useSharedValue(false);
+  const [showCompactMonth, setShowCompactMonth] = useState(false);
+  const [hideGreeting, setHideGreeting] = useState(false);
+  const compactMonthVisible = useSharedValue(false);
   const shift = useDerivedValue(() => Math.min(Math.max(0, distance.value), Math.max(0, scrollY.value)));
   const progress = useDerivedValue(() => (distance.value > 0 ? shift.value / distance.value : 0));
+  const miniProgress = useDerivedValue(() => {
+    const start = Math.max(distance.value, MONTH_PICKER_HANDOFF);
+    return Math.min(1, Math.max(0, (scrollY.value - start) / 24));
+  });
   useAnimatedReaction(
     () => {
-      const p = progress.value;
-      return headerIsCollapsed(p, collapsedMotion.value);
+      return headerIsCollapsed(miniProgress.value, compactMonthVisible.value);
     },
     (now, prev) => {
       if (now !== prev) {
-        collapsedMotion.value = now;
-        runOnJS(setCollapsed)(now);
+        compactMonthVisible.value = now;
+        runOnJS(setShowCompactMonth)(now);
       }
+    }
+  );
+
+  useAnimatedReaction(
+    () => progress.value >= 0.625,
+    (hidden, previous) => {
+      if (hidden !== previous) runOnJS(setHideGreeting)(hidden);
     }
   );
 
@@ -119,8 +129,7 @@ export function HomeHeader({
     return { opacity: 1 - Math.min(1, p * 1.6), transform: [{ translateY: reduce ? 0 : -p * 8 }] };
   });
   const miniStyle = useAnimatedStyle(() => {
-    const p = progress.value;
-    const t = Math.min(1, Math.max(0, (p - 0.4) / 0.6));
+    const t = miniProgress.value;
     return { opacity: t, transform: [{ scale: reduce ? 1 : 0.92 + 0.08 * t }] };
   });
 
@@ -166,9 +175,9 @@ export function HomeHeader({
           )}
           <ReanimatedAnimated.View
             style={[styles.miniSlot, miniStyle]}
-            pointerEvents={collapsed ? 'auto' : 'none'}
-            accessibilityElementsHidden={!collapsed}
-            importantForAccessibility={collapsed ? 'auto' : 'no-hide-descendants'}
+            pointerEvents={showCompactMonth ? 'auto' : 'none'}
+            accessibilityElementsHidden={!showCompactMonth}
+            importantForAccessibility={showCompactMonth ? 'auto' : 'no-hide-descendants'}
           >
             <MonthPill cursor={cursor} onChange={onChange} compact />
           </ReanimatedAnimated.View>
@@ -188,9 +197,9 @@ export function HomeHeader({
         {/* The greeting scrolls away under the brand row. */}
         <ReanimatedAnimated.View
           style={[styles.fading, fadeStyle]}
-          pointerEvents={collapsed ? 'none' : 'auto'}
-          accessibilityElementsHidden={collapsed}
-          importantForAccessibility={collapsed ? 'no-hide-descendants' : 'auto'}
+          pointerEvents={hideGreeting ? 'none' : 'auto'}
+          accessibilityElementsHidden={hideGreeting}
+          importantForAccessibility={hideGreeting ? 'no-hide-descendants' : 'auto'}
         >
           <View style={[styles.greetRow, stacked && styles.greetStacked]}>
             <Text style={styles.greet}>
