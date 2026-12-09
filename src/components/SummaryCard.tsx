@@ -153,6 +153,7 @@ const styles = themedStyles(() =>
     frame: {
       marginHorizontal: SCREEN.gutter,
       ...groupedSurface.frame,
+      ...theme.shadow.card,
       borderRadius: theme.radius.xl,
     },
     card: {

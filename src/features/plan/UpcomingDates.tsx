@@ -1,14 +1,16 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
-import { dayMonth, weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
-import { parseLocalIsoDate } from '@/lib/date';
+import { weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
+import { addDaysToIsoDate, parseLocalIsoDate } from '@/lib/date';
+import { homeInk } from '@/features/home/homeInk';
 import { formatMoney } from '@/lib/money';
 import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
 import type { Runway, RunwayDay } from './runway';
-import { dueTone } from './planOverview';
+import { PLAN_DAYS } from './planOverview';
 import { themedStyles } from '@/theme/themedStyles';
 
 type Mode = 'outgoing' | 'income';
@@ -58,98 +60,112 @@ export function UpcomingDates({
   const amount = (day: RunwayDay) => (mode === 'income' ? day.inMinor : day.outMinor);
   const total = shownDays.reduce((sum, day) => sum + amount(day), 0);
   const reference = today ? parseLocalIsoDate(today) : undefined;
-  const toneOf = (day: RunwayDay) => {
-    if (!today || mode === 'income') return null;
-    const tones = day.items.map((item) => dueTone(item, today));
-    return tones.includes('urgent') ? 'urgent' : tones.includes('soon') ? 'soon' : null;
-  };
+  // The hero counts the whole window for the picked mode, whichever date is shown below.
+  const outgoing = (item: RunwayDay['items'][number]) =>
+    mode === 'income'
+      ? item.kind === 'income' || item.transfer?.flow === 'in'
+      : item.kind === 'bill' || item.kind === 'emi' || item.transfer?.flow === 'out';
+  const windowItems = dates.flatMap((day) => day.items.filter(outgoing));
+  const windowTotal = dates.reduce((sum, day) => sum + amount(day), 0);
+  const windowCount = windowItems.length;
+  const overdueMinor =
+    mode === 'income' || !today
+      ? 0
+      : windowItems.filter((item) => item.dueDate < today).reduce((sum, item) => sum + item.amountMinor, 0);
+  const maxDay = Math.max(1, ...dates.map(amount));
+  const bars = Array.from({ length: PLAN_DAYS + 1 }, (_, i) => {
+    const date = today ? addDaysToIsoDate(today, i) : '';
+    const day = dates.find((d) => d.date === date);
+    const value = day ? amount(day) : 0;
+    return {
+      amount: value,
+      late: i === 0 && overdueMinor > 0,
+      height: value ? Math.max(8, Math.round((value / maxDay) * 44)) : 3,
+    };
+  });
   return (
     <View testID="runway" style={s.root}>
-      <View style={s.filters}>
-        <View style={s.modeRow} accessibilityRole="radiogroup" accessibilityLabel="Schedule direction">
-          {(['outgoing', 'income'] as const).map((value) => (
-            <Pressable
-              key={value}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: mode === value }}
-              onPress={() => {
-                if (value !== mode) update({ ...current, mode: value });
-              }}
-              style={withPressedTint(accent, [s.mode, mode === value && s.modeOn])}
-            >
-              <Text style={[s.modeLabel, mode === value && s.activeText]}>
-                {value === 'outgoing' ? 'Money out' : 'Money in'}
+      {today && (
+        <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={s.hero}>
+          <Text style={s.heroLabel}>
+            {mode === 'income'
+              ? `Expected in the next ${PLAN_DAYS} days`
+              : `Due in the next ${PLAN_DAYS} days`}
+          </Text>
+          <Text style={s.heroFigure} accessibilityLiveRegion="polite">
+            {formatMoney(windowTotal, currency)}
+          </Text>
+          <Text style={[s.heroSub, overdueMinor > 0 && s.heroSubLate]}>
+            {windowCount === 0
+              ? mode === 'income'
+                ? 'Nothing expected'
+                : 'Nothing due'
+              : overdueMinor > 0
+                ? `${formatMoney(overdueMinor, currency)} overdue · ${windowCount} payments`
+                : `${windowCount} ${windowCount === 1 ? 'entry' : 'entries'}`}
+          </Text>
+          <View style={s.bars} accessible={false} importantForAccessibility="no-hide-descendants">
+            {bars.map((bar, i) => (
+              <View
+                key={i}
+                style={[
+                  s.bar,
+                  {
+                    height: bar.height,
+                    backgroundColor: bar.amount
+                      ? bar.late
+                        ? theme.colors.expense
+                        : theme.colors.link
+                      : theme.colors.home.edge,
+                  },
+                ]}
+              />
+            ))}
+          </View>
+          <View style={s.barLabels} accessible={false} importantForAccessibility="no-hide-descendants">
+            {['Today', '+10 days', '+20 days', '+30 days'].map((label) => (
+              <Text key={label} style={s.barLabel}>
+                {label}
               </Text>
-            </Pressable>
-          ))}
-        </View>
-        {dates.length > 0 ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={s.dates}
-            accessibilityLabel={
-              mode === 'income' ? 'Scheduled income dates' : 'Upcoming outgoing payment dates'
-            }
+            ))}
+          </View>
+        </LinearGradient>
+      )}
+      <View style={s.modeRow} accessibilityRole="radiogroup" accessibilityLabel="Schedule direction">
+        {(['outgoing', 'income'] as const).map((value) => (
+          <Pressable
+            key={value}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: mode === value }}
+            onPress={() => {
+              if (value !== mode) update({ ...current, mode: value });
+            }}
+            style={withPressedTint(accent, [s.mode, mode === value && s.modeOn])}
           >
-            {[null, ...dates].map((day) => {
-              const key = day?.date ?? ALL;
-              const active = day ? selected?.date === key : !selected;
-              const tone = day ? toneOf(day) : null;
-              return (
-                <Pressable
-                  key={key}
-                  testID={`${mode}-day-${key}`}
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    day
-                      ? `${weekdayDayMonthMaybeYear(day.date, reference)}, scheduled ${mode === 'income' ? 'income' : 'outgoing'} ${formatMoney(amount(day), currency)}${
-                          tone === 'urgent'
-                            ? ', has payments due now or late'
-                            : tone === 'soon'
-                              ? ', has payments due soon'
-                              : ''
-                        }`
-                      : 'All dates'
-                  }
-                  accessibilityState={{ selected: active }}
-                  onPress={() => update({ ...current, dates: { ...current.dates, [mode]: key } })}
-                  style={s.pillHit}
-                >
-                  {({ pressed }) => (
-                    <View style={[s.pill, active && s.pillOn, pressed && !active && s.pillPressed]}>
-                      <Text style={[s.pillText, active && s.activeText]}>
-                        {day ? (day.date === today ? 'Today' : dayMonth(day.date)) : 'All'}
-                      </Text>
-                      {tone && (
-                        <View
-                          style={[
-                            s.dot,
-                            {
-                              backgroundColor:
-                                tone === 'urgent' ? theme.colors.expense : theme.colors.slice.due,
-                            },
-                          ]}
-                        />
-                      )}
-                    </View>
-                  )}
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        ) : null}
+            <Text style={[s.modeLabel, mode === value && s.modeLabelOn]}>
+              {value === 'outgoing' ? 'Money out' : 'Money in'}
+            </Text>
+          </Pressable>
+        ))}
       </View>
+      {selected && (
+        <View style={s.total}>
+          <Text style={s.caption}>
+            {weekdayDayMonthMaybeYear(selected.date, reference)} · {formatMoney(total, currency)}
+          </Text>
+          <Pressable
+            testID={`${mode}-day-all`}
+            accessibilityRole="button"
+            accessibilityLabel="Show all dates"
+            onPress={() => update({ ...current, dates: { ...current.dates, [mode]: ALL } })}
+            style={s.showAll}
+          >
+            <Text style={s.showAllText}>Show all</Text>
+          </Pressable>
+        </View>
+      )}
       {dates.length > 0 ? (
         <>
-          <View style={s.total}>
-            <Text style={s.caption}>
-              {selected ? weekdayDayMonthMaybeYear(selected.date, reference) : 'All scheduled dates'}
-            </Text>
-            <Text style={s.totalValue} accessibilityLiveRegion="polite">
-              {formatMoney(total, currency)} {mode === 'income' ? 'expected' : 'due'}
-            </Text>
-          </View>
           {renderDays ? (
             renderDays(shownDays, mode)
           ) : (
@@ -192,65 +208,68 @@ export function UpcomingDates({
 }
 const s = themedStyles(() =>
   StyleSheet.create({
-    root: { gap: 8 },
-    // No box around the controls: the total, the two switches and the dates sit on the page, like Plan's own tabs.
-    filters: { gap: 4 },
-    modeRow: { marginHorizontal: 16, flexDirection: 'row', gap: 6 },
+    root: { gap: 10 },
+    hero: {
+      marginHorizontal: 16,
+      paddingHorizontal: 16,
+      paddingTop: 14,
+      paddingBottom: 12,
+      borderRadius: 26,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.home.edge,
+      ...theme.shadow.card,
+    },
+    heroLabel: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textSecondary },
+    heroFigure: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 34,
+      lineHeight: 40,
+      letterSpacing: -1.2,
+      fontVariant: ['tabular-nums'],
+      color: theme.colors.ink,
+    },
+    heroSub: { fontFamily: theme.font.body, fontSize: 12.5, color: theme.colors.textSecondary },
+    heroSubLate: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
+    bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 44, marginTop: 14 },
+    bar: { flex: 1, borderRadius: 3 },
+    barLabels: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 5 },
+    barLabel: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.home.secondaryText },
+    // A raised-pill tray, like Activity's Week/Month switch.
+    modeRow: {
+      marginHorizontal: 16,
+      flexDirection: 'row',
+      padding: 2,
+      borderRadius: theme.radius.pill,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.home.edge,
+      backgroundColor: theme.colors.home.control,
+    },
     mode: {
       flex: 1,
       minWidth: 0,
       minHeight: 44,
       paddingHorizontal: 4,
-      paddingVertical: 4,
       justifyContent: 'center',
       alignItems: 'center',
       borderRadius: theme.radius.pill,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      backgroundColor: theme.colors.home.surface,
     },
-    modeOn: { backgroundColor: theme.colors.action, borderColor: theme.colors.ink },
-    pillOn: { backgroundColor: theme.colors.action, borderColor: theme.colors.ink },
-    total: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      alignItems: 'baseline',
-      justifyContent: 'space-between',
-      columnGap: 8,
-      rowGap: 4,
-      marginHorizontal: 16,
-    },
-    totalValue: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 14,
-      fontVariant: ['tabular-nums'],
-      color: theme.colors.ink,
-    },
+    modeOn: { backgroundColor: theme.colors.home.surface, ...theme.shadow.tray },
     modeLabel: {
       fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
+      fontSize: 13.5,
       color: theme.colors.home.secondaryText,
       textAlign: 'center',
     },
-    dates: { paddingHorizontal: 16, gap: 6 },
-    // A 44 dp touch area around a 32 dp pill.
-    pillHit: { minHeight: 44, justifyContent: 'center' },
-    pill: {
-      minHeight: 32,
-      paddingHorizontal: 12,
+    modeLabelOn: { color: theme.colors.ink },
+    total: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 6,
-      borderRadius: 999,
-      borderWidth: 1,
-      borderColor: theme.colors.home.edge,
-      backgroundColor: theme.colors.home.surface,
+      justifyContent: 'space-between',
+      columnGap: 8,
+      marginHorizontal: 20,
     },
-    pillPressed: { backgroundColor: theme.colors.home.pressed },
-    // The same weight picked or not, so picking a date never changes the width of the pills beside it.
-    pillText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
-    dot: { width: 7, height: 7, borderRadius: 4 },
-    activeText: { color: theme.colors.onInk },
+    showAll: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+    showAllText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
     dateLabel: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
     summary: {
       marginHorizontal: 16,

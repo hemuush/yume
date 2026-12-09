@@ -149,24 +149,24 @@ describe('Runway card', () => {
     ];
     const { UpcomingDates } = require('./UpcomingDates');
     const runway = buildRunway(10000, items, '2026-10-09', 30);
-    const tree = render(<UpcomingDates runway={runway} />);
-    expect(tree.root.findAll((n) => n.props.horizontal === true).length).toBeGreaterThan(0);
-    expect(tree.root.findAllByProps({ testID: 'outgoing-day-2026-10-11' })).toHaveLength(0);
-    expect(tree.root.findAllByProps({ testID: 'outgoing-day-2026-10-09' })).toHaveLength(0);
-    expect(texts(tree)).toContain('Bill');
-    act(() => tree.root.findByProps({ testID: 'outgoing-day-2026-11-07' }).props.onPress());
-    expect(texts(tree)).toContain('Later bill');
-    act(() => tree.update(<UpcomingDates runway={buildRunway(999999, items, '2026-10-09', 30)} />));
-    expect(
-      tree.root.findByProps({ testID: 'outgoing-day-2026-11-07' }).props.accessibilityState.selected
-    ).toBe(true);
+    const tree = render(<UpcomingDates runway={runway} initialDate="2026-11-07" />);
+    // A picked date (a link from Home) shows alone, with one way back to every date.
+    expect(texts(tree)).toContain('Show all');
+    act(() =>
+      tree.update(
+        <UpcomingDates runway={buildRunway(999999, items, '2026-10-09', 30)} initialDate="2026-11-07" />
+      )
+    );
+    expect(tree.root.findAllByProps({ testID: 'outgoing-day-all' }).length).toBeGreaterThan(0);
+    act(() => tree.root.findByProps({ testID: 'outgoing-day-all' }).props.onPress());
+    expect(tree.root.findAllByProps({ testID: 'outgoing-day-all' })).toHaveLength(0);
     act(() => tree.update(<UpcomingDates runway={buildRunway(0, items.slice(0, 2), '2026-10-09', 30)} />));
     expect(texts(tree)).toContain('Bill');
     expect(texts(tree)).not.toContain('Salary');
     act(() => tree.unmount());
   });
 
-  it('starts on All, lists every day under its heading, and marks late or close dates with a dot', () => {
+  it('lists every day under its heading, or just the one date a link picked', () => {
     const { UpcomingDates } = require('./UpcomingDates');
     const { ComingUpSection } = require('./ComingUpSection');
     const item = (key: string, title: string, dueDate: string, kind: 'emi' | 'bill' = 'bill') => ({
@@ -187,6 +187,7 @@ describe('Runway card', () => {
       <UpcomingDates
         runway={runway}
         today="2026-10-09"
+        initialDate="2026-10-20"
         renderDays={(days: typeof runway.days) => (
           <ComingUpSection
             today="2026-10-09"
@@ -196,26 +197,18 @@ describe('Runway card', () => {
         )}
       />
     );
-    // Every date's payments show at once, with a heading and total per day.
-    expect(texts(tree)).toEqual(expect.arrayContaining(['Rent', 'Gym', 'Streaming']));
-    expect(texts(tree).some((t) => t.startsWith('Today · '))).toBe(true);
-    expect(texts(tree).filter((t) => t === '₹100 out')).toHaveLength(3);
-    const chip = (date: string) => tree.root.findByProps({ testID: `outgoing-day-${date}` });
-    expect(tree.root.findByProps({ testID: 'outgoing-day-all' }).props.accessibilityState.selected).toBe(
-      true
-    );
-    // Rent is due today, so its date says so; the others carry no warning.
-    expect(chip('2026-10-09').props.accessibilityLabel).toContain('due now or late');
-    expect(chip('2026-10-20').props.accessibilityLabel).not.toContain('due');
-    act(() => chip('2026-10-20').props.onPress());
+    // A date picked from a link lists only its own day, with a way back to all of them.
     expect(texts(tree)).toContain('Gym');
     expect(texts(tree)).not.toContain('Rent');
     act(() => tree.root.findByProps({ testID: 'outgoing-day-all' }).props.onPress());
-    expect(texts(tree)).toEqual(expect.arrayContaining(['Rent', 'Gym']));
+    // Every date's payments then show at once, with a heading and a plain total per day.
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Rent', 'Gym', 'Streaming']));
+    expect(texts(tree).some((t) => t.startsWith('Today · '))).toBe(true);
+    expect(texts(tree).filter((t) => t === '₹100')).toHaveLength(3);
     act(() => tree.unmount());
   });
 
-  it('notes overdue payments in the day heading that counts them', () => {
+  it('notes overdue payments on their own row, not in the day heading', () => {
     const { ComingUpSection } = require('./ComingUpSection');
     const tree = render(
       <ComingUpSection
@@ -239,7 +232,7 @@ describe('Runway card', () => {
         ]}
       />
     );
-    expect(texts(tree).some((t) => t.includes('incl. overdue'))).toBe(true);
+    expect(texts(tree).some((t) => t.includes('incl. overdue'))).toBe(false);
     expect(texts(tree).some((t) => t.includes('Overdue by 2 days'))).toBe(true);
     act(() => tree.unmount());
   });
@@ -273,7 +266,6 @@ describe('Runway card', () => {
     expect(texts(tree).some((t) => t.includes('₹100'))).toBe(true);
     expect(texts(tree)).toContain('Rent');
     expect(texts(tree)).not.toContain('Salary');
-    act(() => tree.root.findByProps({ testID: 'outgoing-day-2026-10-09' }).props.onPress());
     const income = tree.root.findAll(
       (node) =>
         node.props.accessibilityRole === 'radio' &&
@@ -281,9 +273,7 @@ describe('Runway card', () => {
         node.findAllByType(Text).some((label) => label.props.children === 'Money in')
     )[0];
     act(() => income.props.onPress());
-    expect(tree.root.findByProps({ testID: 'income-day-2026-10-09' }).props.accessibilityLabel).not.toContain(
-      'due now or late'
-    );
+    expect(texts(tree)).not.toContain('Rent');
     const outgoing = tree.root.findAll(
       (node) =>
         node.props.accessibilityRole === 'radio' &&
@@ -291,9 +281,7 @@ describe('Runway card', () => {
         node.findAllByType(Text).some((label) => label.props.children === 'Money out')
     )[0];
     act(() => outgoing.props.onPress());
-    expect(
-      tree.root.findByProps({ testID: 'outgoing-day-2026-10-09' }).props.accessibilityState.selected
-    ).toBe(true);
+    expect(texts(tree)).toContain('Rent');
     act(() => tree.unmount());
   });
 

@@ -56,9 +56,6 @@ it('reveals income-only dates and passes only the selected mode to its detail re
   expect(texts(tree)).toContain('No upcoming outgoing payments');
   const income = tree.root.findAll((n) => n.props.accessibilityRole === 'radio' && n.props.onPress)[1];
   act(() => income.props.onPress());
-  expect(
-    tree.root.findAll((n) => n.props.testID === 'income-day-2026-10-22' && n.props.onPress)
-  ).toHaveLength(1);
   expect(detail.mock.calls.at(-1)?.[1]).toBe('income');
   expect(detail.mock.calls.at(-1)?.[0][0].inMinor).toBe(500000);
   act(() => tree.unmount());
