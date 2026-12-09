@@ -72,7 +72,7 @@ function Tab({
       <RNAnimated.View style={animatedStyle}>
         <View style={[styles.tab, { height }]}>
           <Animated.View style={iconStyle}>
-            <Icon color={focused ? theme.colors.ink : theme.colors.inkSoft} size={20} active={focused} />
+            <Icon color={focused ? theme.colors.link : theme.colors.inkSoft} size={20} active={focused} />
           </Animated.View>
           {showLabel && (
             <Text style={[styles.label, focused && styles.labelSelected]} numberOfLines={1}>
@@ -165,7 +165,7 @@ export function PillTabBar({ state, descriptors, emitter, navigateToTab, insets 
                   height: inner,
                   borderRadius: inner / 2,
                   backgroundColor: selectedFill(accent),
-                  borderColor: hexToRgba(theme.colors.ink, 0.18),
+                  borderColor: hexToRgba(theme.colors.link, 0.22),
                 },
                 pillStyle,
               ]}
@@ -221,7 +221,7 @@ const styles = themedStyles(() =>
       backgroundColor: theme.colors.surface,
       borderWidth: 1,
       borderColor: theme.colors.borderSoft,
-      boxShadow: '0px 1px 2px rgba(60,50,20,0.04), 0px 10px 28px rgba(60,50,20,0.08)',
+      boxShadow: '0px 1px 2px rgba(22,27,51,0.04), 0px 10px 28px rgba(22,27,51,0.10)',
     },
     tabs: { width: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     pillStacked: { paddingVertical: theme.space.sm, gap: theme.space.xs },
@@ -236,6 +236,6 @@ const styles = themedStyles(() =>
     tabSlot: { flex: 1, minWidth: theme.accessibility.minTouchTarget },
     tab: { alignItems: 'center', justifyContent: 'center', gap: 2 },
     label: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.inkSoft, lineHeight: 16 },
-    labelSelected: { fontFamily: theme.font.bodyBold, color: theme.colors.ink },
+    labelSelected: { fontFamily: theme.font.bodyBold, color: theme.colors.link },
   })
 );
