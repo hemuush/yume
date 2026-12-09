@@ -11,7 +11,6 @@ import { CategoryIcon } from '@/components/CategoryIcon';
 import { useAccent } from '@/theme/AccentContext';
 import { usePressScale } from '@/hooks/usePressScale';
 import { useStableCallback } from '@/hooks/useStableCallback';
-import { useStacked } from '@/hooks/useStacked';
 import { styles } from './categories.styles';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -42,13 +41,16 @@ export function CategoryTile({
 }) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale();
   const { accent } = useAccent();
-  const stacked = useStacked();
   const usage =
     uses === undefined || category.archived
       ? null
       : uses === 0
         ? 'Unused'
         : `${uses} ${uses === 1 ? 'entry' : 'entries'}`;
+  const countLabel = count ? `${count} ${count === 1 ? 'subcategory' : 'subcategories'}` : null;
+  const subline = nested
+    ? null
+    : [context ?? countLabel, context ? null : usage].filter(Boolean).join(' · ') || (context ? null : usage);
   return (
     <View style={styles.categoryRowShell}>
       <AnimatedPressable
@@ -77,14 +79,13 @@ export function CategoryTile({
         }
       >
         {/* A subcategory has no icon of its own to show here: it would only repeat its parent’s. */}
-        {!nested && <CategoryIcon name={category.icon} color={category.color} square={34} size={16} />}
+        {!nested && <CategoryIcon name={category.icon} color={category.color} square={40} size={18} />}
         <View style={styles.tileText}>
           <Text style={styles.tileName}>{category.name}</Text>
-          {context && <Text style={styles.tileCount}>{context}</Text>}
-          {stacked && usage && <Text style={styles.tileUses}>{usage}</Text>}
+          {/* One quiet line under the name: what it holds, then how often it is used. */}
+          {subline && <Text style={styles.tileCount}>{subline}</Text>}
         </View>
-        {!stacked && usage && <Text style={styles.tileUses}>{usage}</Text>}
-        {!!count && <Text style={styles.tileBadge}>{count}</Text>}
+        {nested && usage && <Text style={styles.tileUses}>{usage}</Text>}
         {/* A row that only edits has no icon: the whole row is the button, and ⋯ carries the rest. */}
         {(count || category.archived) && (
           <Feather
@@ -181,7 +182,7 @@ export function CategorySection({
         const kids = childrenOf(cats, parent.id);
         return (
           <View style={styles.panelWrap}>
-            <View style={styles.panel}>
+            <View>
               {kids.map((child, index) => (
                 <View key={child.id} style={index > 0 ? styles.categoryDivider : undefined}>
                   <MemoCategoryTile
@@ -193,10 +194,12 @@ export function CategorySection({
                   />
                 </View>
               ))}
-              <PanelAction icon="edit-2" label={`Edit ${parent.name}`} onPress={() => onEdit(parent)} />
-              {onAddSub && (
-                <PanelAction icon="plus" label="Add subcategory" onPress={() => onAddSub(parent)} />
-              )}
+              <View style={styles.panelActions}>
+                <PanelAction icon="edit-2" label={`Edit ${parent.name}`} onPress={() => onEdit(parent)} />
+                {onAddSub && (
+                  <PanelAction icon="plus" label="Add subcategory" onPress={() => onAddSub(parent)} />
+                )}
+              </View>
             </View>
           </View>
         );

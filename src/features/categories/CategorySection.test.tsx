@@ -69,7 +69,7 @@ describe('Categories · tile grid', () => {
   it('labels a parent with its subcategory count and edits a childless tile on tap', async () => {
     const { tree, onEdit } = await render();
     expect(pressable(tree, 'Food & Dining, 2 subcategories')).toBeTruthy();
-    expect(texts(tree)).toContain('2'); // the badge
+    expect(texts(tree)).toContain('2 subcategories'); // one quiet line, no separate badge
     act(() => pressable(tree, 'Rent').props.onPress());
     expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({ id: 'rent' }));
   });
@@ -145,7 +145,7 @@ describe('Categories · use and adding under a parent', () => {
   ]);
   it('says how many entries each row has, a parent with its subcategories, and Unused for none', async () => {
     const { tree } = await render(jest.fn(), jest.fn(), { useCounts: counts });
-    expect(texts(tree)).toEqual(expect.arrayContaining(['7 entries', '1 entry', 'Unused']));
+    expect(texts(tree)).toEqual(expect.arrayContaining(['2 subcategories · 7 entries', '1 entry', 'Unused']));
   });
   it('says nothing about use when the counts could not be read', async () => {
     const { tree } = await render();
