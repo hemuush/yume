@@ -109,18 +109,6 @@ export const styles = themedStyles(() =>
       marginTop: 1,
     },
     tileUses: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
-    tileBadge: {
-      minWidth: 20,
-      paddingHorizontal: 6,
-      borderRadius: 10,
-      overflow: 'hidden',
-      textAlign: 'center',
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 11,
-      lineHeight: 20,
-      color: theme.colors.textSecondary,
-      backgroundColor: theme.colors.home.control,
-    },
     tileName: {
       fontSize: 14,
       lineHeight: 19,

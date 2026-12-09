@@ -187,32 +187,7 @@ export const styles = themedStyles(() =>
       ...theme.shadow.card,
     },
     recentRow: { flexDirection: 'row', gap: 6, paddingRight: 12, paddingBottom: 6 },
-    recentChip: {
-      minHeight: 44,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 6,
-      paddingLeft: 6,
-      paddingRight: 12,
-      paddingVertical: 4,
-      borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.home.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      maxWidth: '100%',
-    },
-    recentChipText: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 12,
-      color: theme.colors.textPrimary,
-      flexShrink: 1,
-    },
     // Its own Text so a long category name is what gets cut at large text sizes, never the amount.
-    recentChipAmount: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 12,
-      color: theme.colors.textPrimary,
-    },
     noAccountCard: { marginBottom: 18 },
     noAccountTitle: { fontFamily: theme.font.roundedBold, fontSize: 15, color: theme.colors.textPrimary },
     noAccountText: {
