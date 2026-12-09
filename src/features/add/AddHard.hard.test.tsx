@@ -231,6 +231,7 @@ describe('Add hard cases', () => {
   it('adds a category from the grid, picks it and saves the entry under it', async () => {
     const tree = await render();
     await typeAmount(tree, '75');
+    await press(tree, 'All');
     await press(tree, 'New');
     expect(mockCategoryForm.current).toMatchObject({ visible: true, initialKind: 'expense' });
     const created = await createCategory({ name: 'Pets', kind: 'expense' });
@@ -249,6 +250,7 @@ describe('Add hard cases', () => {
     const tree = await render();
     await typeAmount(tree, '75');
     await press(tree, 'Food');
+    await press(tree, 'All');
     await press(tree, 'New');
     const created = await createCategory({ name: 'Bonus', kind: 'income' });
     await act(async () => {

@@ -1,6 +1,5 @@
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
-import { SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
 import { listScreenStyles } from '@/features/shared/listScreenStyles';
 import { SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
@@ -55,13 +54,6 @@ export const styles = themedStyles(() =>
     },
     continueBtnText: { fontSize: 13, fontFamily: theme.font.roundedBold, color: theme.colors.surface },
 
-    // Budgets' own list sits under a "This month" heading; Profile's use of the card has none.
-    listTitle: {
-      ...SECTION_TITLE,
-      marginHorizontal: SCREEN.gutter,
-      marginTop: SECTION_GAP.top,
-      marginBottom: SECTION_GAP.bottom,
-    },
     // Self-padded like RecentTransactionRow: BudgetRow renders in this listCard on Profile's "You" tab but
     // also in Home's unpadded card, so it can't rely on a container for its horizontal inset.
     rowContainer: { flexDirection: 'row', alignItems: 'flex-start', paddingRight: 4 },

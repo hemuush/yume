@@ -9,6 +9,7 @@ import { useSwipeStep } from '@/hooks/useSwipeStep';
 import { haptics } from '@/lib/haptics';
 import { styles } from './reports.styles';
 import { RangeSheet } from './RangeSheet';
+import { SheetTabs } from '@/components/SheetTabs';
 import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
 import { useStacked } from '@/hooks/useStacked';
@@ -28,13 +29,11 @@ export function PeriodRow({
   cursor,
   onChange,
   style,
-  compact = false,
 }: {
   cursor: ReportWindow;
   onChange: (c: ReportWindow) => void;
   /** Placement: a category page adds its side padding here; Reports' header has its own. */
   style?: StyleProp<ViewStyle>;
-  compact?: boolean;
 }) {
   const { accent } = useAccent();
   const narrow = useStacked();
@@ -62,14 +61,11 @@ export function PeriodRow({
   const granLabel = GRANULARITIES.find((g) => g.key === cursor.granularity)?.label ?? 'Month';
   return (
     <View style={[styles.periodRow, stacked && { flexDirection: 'column', alignItems: 'stretch' }, style]}>
-      <View
-        style={[styles.periodPill, compact && styles.periodPillCompact, stacked && { flex: 0 }]}
-        {...swipe.panHandlers}
-      >
+      <View style={[styles.periodPill, stacked && { flex: 0 }]} {...swipe.panHandlers}>
         <Pressable
           onPress={() => change(stepWindow(cursor, -1))}
           hitSlop={4}
-          style={withPressedTint(accent, [styles.periodArrow, compact && { backgroundColor: 'transparent' }])}
+          style={withPressedTint(accent, [styles.periodArrow])}
           accessibilityRole="button"
           accessibilityLabel="Previous period"
         >
@@ -82,11 +78,7 @@ export function PeriodRow({
           onPress={() => change(stepWindow(cursor, 1))}
           disabled={!fwd}
           hitSlop={4}
-          style={withPressedTint(accent, [
-            styles.periodArrow,
-            !fwd && styles.periodArrowOff,
-            compact && { backgroundColor: 'transparent' },
-          ])}
+          style={withPressedTint(accent, [styles.periodArrow, !fwd && styles.periodArrowOff])}
           accessibilityRole="button"
           accessibilityLabel="Next period"
           accessibilityState={{ disabled: !fwd }}
@@ -100,15 +92,11 @@ export function PeriodRow({
           haptics.tap();
           setMenuOpen(true);
         }}
-        style={withPressedTint(accent, [
-          styles.granChip,
-          compact && styles.granChipCompact,
-          stacked && { justifyContent: 'center' },
-        ])}
+        style={withPressedTint(accent, [styles.granChip, stacked && { justifyContent: 'center' }])}
         accessibilityRole="button"
         accessibilityLabel={`Period type: ${granLabel}. Change`}
       >
-        <Text style={[styles.granChipText, compact && styles.granChipTextCompact]}>{granLabel}</Text>
+        <Text style={styles.granChipText}>{granLabel}</Text>
         <Feather name="chevron-down" size={14} color={theme.colors.ink} />
       </Pressable>
       <ActionSheet
@@ -131,6 +119,92 @@ export function PeriodRow({
           onChange({ granularity: 'custom', ...range });
         }}
       />
+    </View>
+  );
+}
+
+/**
+ * Reports' period type as one raised-pill tray (Month | Year | Custom). Custom opens the range sheet; Month and Year
+ * return to the current month or year.
+ */
+export function GranularityTray({
+  cursor,
+  onChange,
+}: {
+  cursor: ReportWindow;
+  onChange: (c: ReportWindow) => void;
+}) {
+  const [rangeOpen, setRangeOpen] = useState(false);
+  const value = cursor.granularity;
+  return (
+    <>
+      <SheetTabs
+        ledgerStyle
+        options={[
+          { label: 'Month', value: 'month' },
+          { label: 'Year', value: 'year' },
+          { label: 'Custom', value: 'custom' },
+        ]}
+        value={value}
+        onChange={(g) => {
+          if (g === 'custom') setRangeOpen(true);
+          else onChange({ granularity: g, offset: 0 });
+        }}
+      />
+      <RangeSheet
+        visible={rangeOpen}
+        initial={windowRange(cursor)}
+        onClose={() => setRangeOpen(false)}
+        onApply={(range) => {
+          setRangeOpen(false);
+          onChange({ granularity: 'custom', ...range });
+        }}
+      />
+    </>
+  );
+}
+
+/** ‹ December 2026 › inside the hero card: tap the arrows or swipe to step the period. */
+export function PeriodStepper({
+  cursor,
+  onChange,
+}: {
+  cursor: ReportWindow;
+  onChange: (c: ReportWindow) => void;
+}) {
+  const { accent } = useAccent();
+  const fwd = canStepWindowForward(cursor);
+  const change = (next: ReportWindow) => {
+    haptics.tap();
+    onChange(next);
+  };
+  const swipe = useSwipeStep(
+    () => change(stepWindow(cursor, -1)),
+    () => fwd && change(stepWindow(cursor, 1))
+  );
+  return (
+    <View style={styles.stepper} {...swipe.panHandlers}>
+      <Pressable
+        onPress={() => change(stepWindow(cursor, -1))}
+        hitSlop={4}
+        style={withPressedTint(accent, styles.stepperArrow)}
+        accessibilityRole="button"
+        accessibilityLabel="Previous period"
+      >
+        <Feather name="chevron-left" size={18} color={theme.colors.ink} />
+      </Pressable>
+      <Text style={styles.stepperLabel}>{windowLabel(cursor)}</Text>
+      <Pressable
+        onPress={() => change(stepWindow(cursor, 1))}
+        disabled={!fwd}
+        hitSlop={4}
+        style={withPressedTint(accent, [styles.stepperArrow, !fwd && styles.periodArrowOff])}
+        accessibilityRole="button"
+        accessibilityLabel="Next period"
+        accessibilityState={{ disabled: !fwd }}
+      >
+        <Feather name="chevron-right" size={18} color={theme.colors.ink} />
+      </Pressable>
     </View>
   );
 }

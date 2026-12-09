@@ -332,9 +332,8 @@ it('keeps the selected Cash flow chart during a same-period refresh', async () =
   }
   expect(tree.root.findAllByType(CashFlowCard)).toHaveLength(1);
 });
-/** Month / Year / Custom sit in the period button's menu: open it, then pick. */
+/** Month / Year / Custom sit in the header's tray. */
 const pickPeriodType = async (tree: ReactTestRenderer, label: string) => {
-  await pressText(tree, 'Month');
   await pressText(tree, label);
 };
 const lastPush = () => (require('expo-router').router.push as jest.Mock).mock.calls.at(-1)[0];
@@ -455,7 +454,7 @@ describe('Reports screen', () => {
   });
   it('shows a custom range and carries it to the category page', async () => {
     const tree = await render();
-    await pickPeriodType(tree, 'Custom range');
+    await pickPeriodType(tree, 'Custom');
     expect(texts(tree)).toContain('Pick a range');
     await pressText(tree, 'Last 30 days');
     const show = texts(tree).find((t) => t.startsWith('Show '))!;

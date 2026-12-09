@@ -76,11 +76,11 @@ export function ComingUpSection({
     { rows: [], used: 0 }
   ).rows;
   return (
-    <View style={s.card}>
+    <View style={preview ? s.card : s.stack}>
       {shown.length === 0 ? (
         <Pressable
           onPress={onAddRule ?? (() => onOpen('/recurring'))}
-          style={withPressed(s.emptyRow)}
+          style={withPressed([s.emptyRow, !preview && s.card])}
           accessibilityRole="button"
           accessibilityLabel="Add a recurring entry"
         >
@@ -97,139 +97,139 @@ export function ComingUpSection({
         shown.map((g, groupIndex) => {
           const late = g.items.some((item) => item.dueDate < g.date);
           return (
-            <View key={g.date} style={!preview && groupIndex > 0 ? s.rowDivider : undefined}>
+            <View key={g.date} style={preview ? (groupIndex > 0 ? s.rowDivider : undefined) : s.dayBlock}>
               {!preview && (
-                <View
-                  style={[
-                    s.dayHead,
-                    {
-                      backgroundColor: late
-                        ? theme.colors.expenseTint
-                        : g.date === today
-                          ? theme.colors.home.selected
-                          : theme.colors.home.control,
-                    },
-                  ]}
-                >
-                  <Text style={[s.dayHeadText, late && s.dayHeadLate]} accessibilityRole="header">
-                    {g.date === today ? 'Today · ' : ''}
-                    {weekdayDayMonthMaybeYear(g.date, reference)}
-                    {late ? <Text style={s.dayHeadNote}> · incl. overdue</Text> : null}
-                  </Text>
-                  {g.outMinor > 0 && (
-                    <Text style={s.dayTotal}>
-                      {formatMoney(g.outMinor)} {flow}
+                <View style={s.dayHead}>
+                  <View style={s.dayHeadMain}>
+                    <View
+                      style={[
+                        s.dayDot,
+                        {
+                          backgroundColor: late
+                            ? theme.colors.expense
+                            : g.date === today
+                              ? theme.colors.link
+                              : theme.colors.home.secondaryText,
+                        },
+                      ]}
+                    />
+                    <Text style={[s.dayHeadText, late && s.dayHeadLate]} accessibilityRole="header">
+                      {g.date === today ? 'Today · ' : ''}
+                      {weekdayDayMonthMaybeYear(g.date, reference)}
                     </Text>
-                  )}
+                  </View>
+                  {g.outMinor > 0 && <Text style={s.dayTotal}>{formatMoney(g.outMinor)}</Text>}
                 </View>
               )}
-              {g.items.map((item, itemIndex) => {
-                const tone = dueTone(item, today);
-                const payable = !!item.loanId && item.nextInstallment !== false && !!onPay && tone != null;
-                const editable = !preview && !!item.ruleId && !!onRule;
-                const incoming = item.kind === 'income' || item.transfer?.flow === 'in';
-                // A preview sits under a heading that already names the day, so each row says what it is.
-                const subtitle = preview
-                  ? item.dueDate === today
-                    ? 'Due today'
-                    : KIND_LABEL[item.kind]
-                  : item.transfer
-                    ? item.transfer.sub
-                    : tone
-                      ? `${KIND_LABEL[item.kind]} · ${dueDateLabel(item.dueDate)}`
-                      : KIND_LABEL[item.kind];
-                // The true minus sign on screen, as Home's rows show it.
-                const money = `${incoming ? '+' : '−'}${formatMoney(item.amountMinor)}`;
-                return (
-                  <Pressable
-                    key={item.key}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${item.title}, ${subtitle}, ${money}${payable ? ', Pay' : ''}`}
-                    accessibilityHint={
-                      editable ? 'Opens options to edit or pause this recurring entry' : undefined
-                    }
-                    onPress={() => {
-                      if (payable) onPay!(item.loanId!);
-                      else if (item.loanId && onLoan) onLoan(item.loanId);
-                      else if (item.ruleId && onRule) onRule(item.ruleId);
-                      else onOpen(item.route);
-                    }}
-                    style={withPressedTint(accent, [
-                      s.row,
-                      preview && s.previewRow,
-                      (itemIndex > 0 || (preview && groupIndex > 0)) && s.rowDivider,
-                    ])}
-                  >
-                    {preview && (
-                      <View
-                        style={[
-                          s.icon,
-                          {
-                            // One neutral theme tint for every payment; only late (red) and income (green) differ.
-                            backgroundColor:
+              <View style={preview ? undefined : s.card}>
+                {g.items.map((item, itemIndex) => {
+                  const tone = dueTone(item, today);
+                  const payable = !!item.loanId && item.nextInstallment !== false && !!onPay && tone != null;
+                  const editable = !preview && !!item.ruleId && !!onRule;
+                  const incoming = item.kind === 'income' || item.transfer?.flow === 'in';
+                  // A preview sits under a heading that already names the day, so each row says what it is.
+                  const subtitle = preview
+                    ? item.dueDate === today
+                      ? 'Due today'
+                      : KIND_LABEL[item.kind]
+                    : item.transfer
+                      ? item.transfer.sub
+                      : tone
+                        ? dueDateLabel(item.dueDate)
+                        : KIND_LABEL[item.kind];
+                  // The true minus sign on screen, as Home's rows show it.
+                  const money = `${incoming ? '+' : '−'}${formatMoney(item.amountMinor)}`;
+                  return (
+                    <Pressable
+                      key={item.key}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${item.title}, ${subtitle}, ${money}${payable ? ', Pay' : ''}`}
+                      accessibilityHint={
+                        editable ? 'Opens options to edit or pause this recurring entry' : undefined
+                      }
+                      onPress={() => {
+                        if (payable) onPay!(item.loanId!);
+                        else if (item.loanId && onLoan) onLoan(item.loanId);
+                        else if (item.ruleId && onRule) onRule(item.ruleId);
+                        else onOpen(item.route);
+                      }}
+                      style={withPressedTint(accent, [
+                        s.row,
+                        preview && s.previewRow,
+                        (itemIndex > 0 || (preview && groupIndex > 0)) && s.rowDivider,
+                      ])}
+                    >
+                      {preview && (
+                        <View
+                          style={[
+                            s.icon,
+                            {
+                              // One neutral theme tint for every payment; only late (red) and income (green) differ.
+                              backgroundColor:
+                                tone === 'urgent'
+                                  ? theme.colors.expenseTint
+                                  : incoming
+                                    ? theme.colors.incomeTint
+                                    : theme.colors.home.control,
+                            },
+                          ]}
+                        >
+                          <Feather
+                            name={kindIcon(item)}
+                            size={15}
+                            color={
                               tone === 'urgent'
-                                ? theme.colors.expenseTint
+                                ? theme.colors.expenseText
                                 : incoming
-                                  ? theme.colors.incomeTint
-                                  : theme.colors.home.control,
-                          },
-                        ]}
-                      >
-                        <Feather
-                          name={kindIcon(item)}
-                          size={15}
-                          color={
-                            tone === 'urgent'
-                              ? theme.colors.expenseText
-                              : incoming
-                                ? theme.colors.incomeText
-                                : theme.colors.ink
-                          }
-                        />
+                                  ? theme.colors.incomeText
+                                  : theme.colors.ink
+                            }
+                          />
+                        </View>
+                      )}
+                      <View style={[s.entry, stacked && s.entryStacked]}>
+                        <View style={s.mid}>
+                          <Text style={s.title} numberOfLines={stacked ? undefined : 2}>
+                            {item.title}
+                          </Text>
+                          <Text
+                            style={[s.sub, tone === 'urgent' && s.subUrgent, tone === 'soon' && s.subSoon]}
+                            numberOfLines={stacked ? undefined : 2}
+                          >
+                            {subtitle}
+                          </Text>
+                        </View>
+                        <View style={[s.end, stacked && s.endStacked]}>
+                          <Text
+                            style={[s.amount, incoming && s.income]}
+                            numberOfLines={stacked ? undefined : 1}
+                          >
+                            {money}
+                          </Text>
+                          {payable && (
+                            <View style={[s.rowAction, preview && { backgroundColor: themeInk(accent) }]}>
+                              <Text style={[s.payText, preview && s.previewPayText]}>Pay</Text>
+                            </View>
+                          )}
+                          {!payable && (
+                            <View style={s.rowAction}>
+                              {editable ? (
+                                <Text style={s.actionText}>Edit</Text>
+                              ) : (
+                                <Feather
+                                  name="chevron-right"
+                                  size={14}
+                                  color={theme.colors.home.secondaryText}
+                                />
+                              )}
+                            </View>
+                          )}
+                        </View>
                       </View>
-                    )}
-                    <View style={[s.entry, stacked && s.entryStacked]}>
-                      <View style={s.mid}>
-                        <Text style={s.title} numberOfLines={stacked ? undefined : 2}>
-                          {item.title}
-                        </Text>
-                        <Text
-                          style={[s.sub, tone === 'urgent' && s.subUrgent, tone === 'soon' && s.subSoon]}
-                          numberOfLines={stacked ? undefined : 2}
-                        >
-                          {subtitle}
-                        </Text>
-                      </View>
-                      <View style={[s.end, stacked && s.endStacked]}>
-                        <Text
-                          style={[s.amount, incoming && s.income]}
-                          numberOfLines={stacked ? undefined : 1}
-                        >
-                          {money}
-                        </Text>
-                        {payable && (
-                          <View style={[s.rowAction, preview && { backgroundColor: themeInk(accent) }]}>
-                            <Text style={[s.payText, preview && s.previewPayText]}>Pay</Text>
-                          </View>
-                        )}
-                        {!payable && (
-                          <View style={s.rowAction}>
-                            {editable ? (
-                              <Text style={s.actionText}>Edit</Text>
-                            ) : (
-                              <Feather
-                                name="chevron-right"
-                                size={14}
-                                color={theme.colors.home.secondaryText}
-                              />
-                            )}
-                          </View>
-                        )}
-                      </View>
-                    </View>
-                  </Pressable>
-                );
-              })}
+                    </Pressable>
+                  );
+                })}
+              </View>
             </View>
           );
         })
@@ -242,10 +242,13 @@ const s = themedStyles(() =>
   StyleSheet.create({
     previewRow: { minHeight: 48, paddingVertical: 5 },
     rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.home.edge },
+    stack: { gap: 0 },
+    dayBlock: { marginTop: 14 },
     card: {
       marginHorizontal: 16,
       overflow: 'hidden',
       borderRadius: theme.radius.xl,
+      ...theme.shadow.card,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
       backgroundColor: theme.colors.home.surface,
@@ -256,19 +259,18 @@ const s = themedStyles(() =>
       alignItems: 'baseline',
       justifyContent: 'space-between',
       columnGap: 8,
-      paddingHorizontal: 14,
-      paddingVertical: 8,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: theme.colors.home.edge,
+      marginHorizontal: 26,
+      marginBottom: 6,
     },
+    dayHeadMain: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 7 },
+    dayDot: { width: 7, height: 7, borderRadius: 4 },
     dayHeadText: {
       flexShrink: 1,
       fontFamily: theme.font.bodyBold,
-      fontSize: 12,
+      fontSize: 13,
       color: theme.colors.textPrimary,
     },
     dayHeadLate: { color: theme.colors.expenseText },
-    dayHeadNote: { fontFamily: theme.font.body, color: theme.colors.textSecondary },
     dayTotal: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 12,

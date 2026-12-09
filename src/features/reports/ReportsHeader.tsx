@@ -1,6 +1,6 @@
 import { SkyHeader } from '@/features/home/SkyHeader';
 import type { ReportWindow } from '@/lib/period';
-import { PeriodRow } from './PeriodRow';
+import { GranularityTray } from './PeriodRow';
 /** A stable header in normal layout; period controls never collapse over report content. */
 export function ReportsHeader({
   cursor,
@@ -11,7 +11,7 @@ export function ReportsHeader({
 }) {
   return (
     <SkyHeader title="Reports" showBack hideUser wallpaper>
-      <PeriodRow cursor={cursor} onChange={onChange} compact />
+      <GranularityTray cursor={cursor} onChange={onChange} />
     </SkyHeader>
   );
 }

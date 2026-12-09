@@ -16,6 +16,7 @@ import { CategoryIcon } from './CategoryIcon';
 import Reanimated from 'react-native-reanimated';
 import { CONTENT_ENTER } from '@/lib/animation';
 import { Chip } from './Chip';
+import { ModalSheet } from './ModalSheet';
 import { topLevelOnly, childrenOf, searchCategories } from '@/lib/categoryTree';
 import { usePressScale } from '@/hooks/usePressScale';
 import { haptics } from '@/lib/haptics';
@@ -47,6 +48,11 @@ interface Props {
   minColumnWidth?: number;
   /** Tighter medal spacing for Add, without changing names or touch targets. */
   compact?: boolean;
+  /**
+   * Add's calm layout: one row of the first few categories and an "All" tile that opens the whole picker (search, subcategories,
+   * New) in a sheet. The picked category shows in the row even when it is not one of the first.
+   */
+  quick?: boolean;
   /** Adds a "New" tile at the end of the medal grid (and under an empty search) that opens the host's add-category form. */
   onAddCategory?: () => void;
 }
@@ -65,6 +71,7 @@ export function CategoryPicker({
   dimmedIds,
   minColumnWidth = MEDAL_MIN_WIDTH,
   compact = false,
+  quick = false,
   onAddCategory,
 }: Props) {
   const topLevel = topLevelOnly(categories);
@@ -91,6 +98,7 @@ export function CategoryPicker({
   };
   const dimmed = (id: string) => !!dimmedIds?.includes(id);
   const [query, setQuery] = useState('');
+  const [allOpen, setAllOpen] = useState(false);
   const matches = searchCategories(categories, query);
   const [expandedParentId, setExpandedParentId] = useState<string | null>(() => {
     const selected = categories.find((c) => c.id === selectedId);
@@ -161,6 +169,100 @@ export function CategoryPicker({
             </View>
           </View>
         )}
+      </View>
+    );
+  }
+
+  if (quick && variant === 'medal') {
+    const QUICK_COUNT = 4;
+    const owner = (id: string | null) => {
+      const c = categories.find((x) => x.id === id);
+      return c ? (c.parentId ?? c.id) : null;
+    };
+    const pickedTop = topLevel.find((c) => c.id === owner(selectedId));
+    let row = topLevel.slice(0, QUICK_COUNT);
+    if (pickedTop && !row.some((c) => c.id === pickedTop.id))
+      row = [...row.slice(0, QUICK_COUNT - 1), pickedTop];
+    const share = gridWidth > 0 ? Math.floor(gridWidth / (QUICK_COUNT + 1)) : undefined;
+    const pickedName = categories.find((c) => c.id === selectedId)?.name;
+    const subs = expandedChildren.length > 0 && (
+      <Reanimated.View entering={CONTENT_ENTER} style={[styles.subGroup, styles.inlineSubGroup]}>
+        <Text style={styles.subGroupLabel}>{expandedParent?.name}</Text>
+        <View style={styles.inlineSubChips}>
+          {expandedChildren.map((cat) => (
+            <Chip
+              key={cat.id}
+              ledgerStyle
+              label={cat.name}
+              active={selectedId === cat.id}
+              onPress={() => select(cat.id)}
+            />
+          ))}
+        </View>
+      </Reanimated.View>
+    );
+    const pickInSheet = (id: string) => {
+      select(id);
+      if (!childrenOf(categories, id).length) setAllOpen(false);
+    };
+    return (
+      <View>
+        <View style={styles.quickHead}>
+          <Text style={styles.quickLabel}>CATEGORY</Text>
+          {pickedName ? (
+            <Text style={styles.quickPicked} numberOfLines={1}>
+              {pickedName}
+            </Text>
+          ) : null}
+        </View>
+        <View style={styles.quickRow} onLayout={onGridLayout}>
+          {row.map((cat) => (
+            <MedalTile
+              key={cat.id}
+              compact
+              quick
+              width={share}
+              dimmed={dimmed(cat.id)}
+              active={owner(selectedId) === cat.id}
+              name={cat.name}
+              icon={cat.icon}
+              color={cat.color}
+              onPress={() => onPressTopLevel(cat)}
+            />
+          ))}
+          <MedalTile
+            compact
+            quick
+            width={share}
+            active={false}
+            name="All"
+            hintLabel="All categories"
+            icon="view-grid-outline"
+            color={theme.colors.textSecondary}
+            onPress={() => setAllOpen(true)}
+          />
+        </View>
+        {subs}
+        <ModalSheet visible={allOpen} onClose={() => setAllOpen(false)} title="All categories">
+          <CategoryPicker
+            categories={categories}
+            selectedId={selectedId}
+            onSelect={pickInSheet}
+            variant="medal"
+            searchable
+            compact
+            dimmedIds={dimmedIds}
+            onSearchFocusChange={onSearchFocusChange}
+            onAddCategory={
+              onAddCategory
+                ? () => {
+                    setAllOpen(false);
+                    onAddCategory();
+                  }
+                : undefined
+            }
+          />
+        </ModalSheet>
       </View>
     );
   }
@@ -334,6 +436,8 @@ function MedalTile({
   width,
   dimmed,
   compact,
+  quick,
+  hintLabel,
 }: {
   active: boolean;
   name: string;
@@ -347,6 +451,10 @@ function MedalTile({
   width?: number;
   dimmed?: boolean;
   compact?: boolean;
+  /** Add's quick row: a larger tile with a one-line name. */
+  quick?: boolean;
+  /** The spoken name where the visible one is short ("All" → "All categories"). */
+  hintLabel?: string;
 }) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.92);
   const { accent } = useAccent();
@@ -357,7 +465,7 @@ function MedalTile({
       onPressIn={onPressIn}
       onPressOut={onPressOut}
       accessibilityRole="button"
-      accessibilityLabel={hint ? `${name}, ${hint}` : name}
+      accessibilityLabel={hintLabel ?? (hint ? `${name}, ${hint}` : name)}
       accessibilityState={{ selected: active }}
     >
       {/* The fade sits on the contents, not the pressable: the press animation drives the pressable’s own opacity. */}
@@ -378,8 +486,8 @@ function MedalTile({
           <CategoryIcon
             name={icon}
             color={color}
-            size={sub ? 15 : compact ? 17 : 20}
-            square={compact ? 34 : sub ? 38 : 48}
+            size={sub ? 15 : quick ? 20 : compact ? 17 : 20}
+            square={quick ? 46 : compact ? 34 : sub ? 38 : 48}
             round={!compact}
             ledgerStyle={compact}
           />
@@ -387,7 +495,7 @@ function MedalTile({
         {/* A single long word shrinks a little rather than splitting mid-word (larger text sizes, narrow phones). */}
         <Text
           style={[styles.medalName, active && styles.medalNameActive]}
-          numberOfLines={2}
+          numberOfLines={quick ? 1 : 2}
           adjustsFontSizeToFit
           minimumFontScale={0.8}
         >
@@ -405,6 +513,22 @@ function MedalTile({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
+    quickHead: {
+      flexDirection: 'row',
+      alignItems: 'baseline',
+      justifyContent: 'space-between',
+      gap: 8,
+      marginHorizontal: 8,
+      marginBottom: 4,
+    },
+    quickLabel: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 12,
+      letterSpacing: 0.7,
+      color: theme.colors.textSecondary,
+    },
+    quickPicked: { flexShrink: 1, fontFamily: theme.font.bodyBold, fontSize: 12.5, color: theme.colors.link },
+    quickRow: { flexDirection: 'row' },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     // Columns are an equal share of the width (see `cols` above), so only rows need a gap.
     medalGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 },

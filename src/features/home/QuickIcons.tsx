@@ -8,7 +8,6 @@ import { theme } from '@/constants/theme';
 import { SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 import { withPressed } from '@/lib/pressed';
-import { homeInk } from './homeInk';
 import { useStacked } from '@/hooks/useStacked';
 import { Skeleton } from '@/components/Skeleton';
 
@@ -38,6 +37,14 @@ export const SHORTCUTS: Shortcut[] = [
   { key: 'reports', label: 'Reports', icon: 'bar-chart-2', route: '/reports' },
   { key: 'categories', label: 'Categories', icon: 'tag', route: '/categories' },
 ];
+/** Each shortcut's tile takes one of four soft tints in turn, with a deep glyph of the same hue. */
+const TONES = [
+  { fill: 'primaryTint', glyph: 'link' },
+  { fill: 'secondaryTint', glyph: 'incomeText' },
+  { fill: 'goldTint', glyph: 'dueInk' },
+  { fill: 'accentTint', glyph: 'link' },
+] as const;
+
 export const QuickIcons = memo(function QuickIcons({
   billsDue = 0,
   loading = false,
@@ -56,7 +63,8 @@ export const QuickIcons = memo(function QuickIcons({
     >
       {Array.from({ length: SHORTCUTS.length / columns }, (_, row) => (
         <View key={row} style={styles.row}>
-          {SHORTCUTS.slice(row * columns, (row + 1) * columns).map((s) => {
+          {SHORTCUTS.slice(row * columns, (row + 1) * columns).map((s, col) => {
+            const tone = TONES[(row * columns + col) % TONES.length];
             if (loading)
               return (
                 <View key={s.key} style={styles.item}>
@@ -76,8 +84,8 @@ export const QuickIcons = memo(function QuickIcons({
                 }}
                 style={withPressed(styles.item)}
               >
-                <View style={styles.tile}>
-                  <Feather name={s.icon} size={19} color={homeInk.link} />
+                <View style={[styles.tile, { backgroundColor: theme.colors[tone.fill] }]}>
+                  <Feather name={s.icon} size={19} color={theme.colors[tone.glyph]} />
                   {badge > 0 && (
                     <View style={styles.badge}>
                       <Text style={styles.badgeText}>{badge}</Text>
@@ -105,6 +113,7 @@ const styles = themedStyles(() =>
       backgroundColor: theme.colors.home.surface,
       borderColor: theme.colors.home.edge,
       borderWidth: StyleSheet.hairlineWidth,
+      ...theme.shadow.card,
     },
     row: { flexDirection: 'row' },
     item: {

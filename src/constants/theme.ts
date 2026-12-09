@@ -25,6 +25,32 @@ export const theme = {
     xl2: 28,
     pill: 999,
   },
+  // Two lifts and no more: a coloured glow under the one primary action, and a barely-there rise for cards on the page.
+  // Android draws only `elevation`, iOS only the shadow props, so each carries both.
+  shadow: {
+    coral: {
+      shadowColor: '#FC7B5E',
+      shadowOpacity: 0.38,
+      shadowRadius: 12,
+      shadowOffset: { width: 0, height: 6 },
+      elevation: 4,
+    },
+    // The raised pill of a segmented tray (the picked Week/Month or type).
+    tray: {
+      shadowColor: '#161B33',
+      shadowOpacity: 0.12,
+      shadowRadius: 3,
+      shadowOffset: { width: 0, height: 1 },
+      elevation: 1,
+    },
+    card: {
+      shadowColor: '#161B33',
+      shadowOpacity: 0.06,
+      shadowRadius: 14,
+      shadowOffset: { width: 0, height: 6 },
+      elevation: 1,
+    },
+  },
   // A deliberate, coloured emphasis border (an error banner, an EMI
   // preview). Everything else uses a hairline.
   border: {

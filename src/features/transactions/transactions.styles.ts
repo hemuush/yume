@@ -133,6 +133,43 @@ export const styles = themedStyles(() =>
     },
     // The same content inside Insights: the sheet is the surface, so no card of its own.
     sumBare: { paddingBottom: 6 },
+    // The sheet's own look: a centred 40 dp figure, a pill for the change, the bars in a raised card, and Money in
+    // and Left as two cells.
+    sumLeadBare: { alignItems: 'center' },
+    headlineAmtBare: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 40,
+      lineHeight: 46,
+      letterSpacing: -1,
+      textAlign: 'center',
+    },
+    sumChangeBare: {
+      alignSelf: 'center',
+      justifyContent: 'center',
+      marginTop: 4,
+      paddingHorizontal: 10,
+      minHeight: 26,
+      borderRadius: 13,
+      backgroundColor: theme.colors.home.control,
+    },
+    sumChangeGood: { backgroundColor: theme.colors.incomeTint },
+    sumChartBare: {
+      marginTop: 14,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      borderRadius: 26,
+      backgroundColor: theme.colors.home.surface,
+      ...theme.shadow.card,
+    },
+    sumCashBare: {
+      flexWrap: 'nowrap',
+      columnGap: 0,
+      marginTop: 10,
+      borderRadius: 22,
+      backgroundColor: theme.colors.home.surface,
+      ...theme.shadow.card,
+    },
+    sumMetricBare: { flex: 1, flexDirection: 'column', alignItems: 'center', gap: 0, paddingVertical: 10 },
     sumKicker: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     headlineAmt: {
       fontFamily: theme.font.bodyMedium,
@@ -262,7 +299,17 @@ export const styles = themedStyles(() =>
 
     // The one row of filters: it scrolls sideways, or wraps at large text.
     typeFilterRow: { flexDirection: 'row', alignItems: 'center', marginTop: 8, marginHorizontal: 16, gap: 6 },
-    pillGroup: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    // The types sit in a tray like the Week | Month switch, so the two controls read as one family.
+    pillGroup: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 2,
+      padding: 3,
+      borderRadius: theme.radius.pill,
+      backgroundColor: theme.colors.home.control,
+      borderWidth: 1,
+      borderColor: theme.colors.home.edge,
+    },
     typeScrollContent: { minHeight: 44, alignItems: 'center' },
     pillWrap: { flex: 1, flexWrap: 'wrap' },
     // The category shortcuts after the type pills: a little more air than between pills, so the two groups read apart.
@@ -274,9 +321,9 @@ export const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'center',
       minHeight: theme.accessibility.minTouchTarget,
-      paddingHorizontal: 10,
-      // A pill, like the Week | Month switch above and the picked-filter chips beside it.
-      borderRadius: 12,
+      paddingHorizontal: 12,
+      // A pill, like the Week | Month switch above.
+      borderRadius: theme.radius.pill,
       backgroundColor: 'transparent',
     },
     // The same weight picked or not, so picking a type never changes the width of the pills beside it.
@@ -287,7 +334,8 @@ export const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
     },
     typeTextOn: { color: theme.colors.textPrimary },
-    filterSelected: { backgroundColor: theme.colors.home.selected, borderColor: theme.colors.home.selected },
+    // The picked pill of a tray (Week | Month, the entry types): raised and white on paper, a lighter slate on the dark.
+    filterSelected: { backgroundColor: theme.colors.pill, ...theme.shadow.tray },
     filterPressed: { backgroundColor: theme.colors.home.pressed },
     filterGap: { height: 4 },
     chip: {

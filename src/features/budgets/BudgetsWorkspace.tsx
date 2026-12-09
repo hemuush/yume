@@ -18,6 +18,7 @@ import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { AddButton } from '@/components/AddButton';
 import { EmptyState } from '@/components/EmptyState';
 import { CardRowsSkeleton, SummarySkeleton } from '@/components/ListSkeleton';
+import { BudgetGrid } from '@/features/budgets/BudgetGrid';
 import { BudgetListRow } from '@/features/budgets/BudgetListRow';
 import { BudgetsHero } from '@/features/budgets/BudgetsHero';
 import { BudgetsSheets } from '@/features/budgets/BudgetsSheets';
@@ -154,7 +155,7 @@ export default function BudgetsWorkspace({
         </Appear>
       )}
 
-      {!embedded && budgets.length > 0 && <Hero ledgerStyle={embedded} figures={hero} />}
+      {!embedded && budgets.length > 0 && <Hero figures={hero} />}
 
       {lapsed.length > 0 && (
         <Lapsed
@@ -179,23 +180,29 @@ export default function BudgetsWorkspace({
           <PrimaryButton title="Create a budget" onPress={openForm} />
         </EmptyState>
       ) : (
-        budgets.length > 0 && (
-          <>
-            {!embedded && <Text style={styles.listTitle}>This month</Text>}
-            <ListCard style={embedded ? planMoneyList : undefined}>
-              {budgets.map((progress, i) => (
-                <BudgetListRow
-                  compact={embedded}
-                  key={progress.budget.id}
-                  progress={progress}
-                  divider={i > 0}
-                  onOpen={openBudget}
-                  onMore={openManage}
-                />
-              ))}
-            </ListCard>
-          </>
-        )
+        budgets.length > 0 &&
+        (embedded ? (
+          <ListCard style={planMoneyList}>
+            {budgets.map((progress, i) => (
+              <BudgetListRow
+                compact
+                key={progress.budget.id}
+                progress={progress}
+                divider={i > 0}
+                onOpen={openBudget}
+                onMore={openManage}
+              />
+            ))}
+          </ListCard>
+        ) : (
+          <BudgetGrid
+            budgets={budgets}
+            onOpen={openBudget}
+            onMore={openManage}
+            onAdd={openForm}
+            addDisabled={busy}
+          />
+        ))
       )}
     </>
   );

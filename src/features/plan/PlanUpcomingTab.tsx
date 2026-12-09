@@ -1,10 +1,8 @@
 import { memo, useCallback, useMemo, type RefObject } from 'react';
-import { Section } from '@/components/Section';
 import RecurringWorkspace from '@/features/recurring/RecurringWorkspace';
 import { ComingUpSection } from './ComingUpSection';
 import type { PlanActions } from './planActions';
 import type { PlanData } from './planData';
-import { PLAN_DAYS } from './planOverview';
 import { UpcomingDates, type UpcomingSelection } from './UpcomingDates';
 
 /** Shows the dated schedule, followed by rules and suggestions that have no row in it. */
@@ -59,16 +57,14 @@ export const PlanUpcomingTab = memo(function PlanUpcomingTab({
   );
   return (
     <>
-      <Section compact title="Upcoming payments" subtitle={`Next ${PLAN_DAYS} days`}>
-        <UpcomingDates
-          runway={schedule}
-          currency={data.currency}
-          today={today}
-          renderDays={renderDays}
-          selection={selection}
-          onSelectionChange={onSelectionChange}
-        />
-      </Section>
+      <UpcomingDates
+        runway={schedule}
+        currency={data.currency}
+        today={today}
+        renderDays={renderDays}
+        selection={selection}
+        onSelectionChange={onSelectionChange}
+      />
       <RecurringWorkspace
         scheduledRuleIds={scheduledRuleIds}
         onChanged={reload}

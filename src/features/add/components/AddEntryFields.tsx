@@ -163,6 +163,7 @@ export function AddEntryFields({ model }: Props): ReactElement {
                   onSelect={setCategoryId}
                   variant="medal"
                   compact
+                  quick
                   searchable
                   onSearchFocusChange={setSearchFocused}
                   onAddCategory={openAddCategory}

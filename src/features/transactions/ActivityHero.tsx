@@ -1,4 +1,5 @@
 import { View, Pressable, StyleSheet } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import ReanimatedAnimated from 'react-native-reanimated';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
@@ -56,6 +57,14 @@ export function ActivityHero({
   const more = change != null && change > 0;
   return (
     <View style={styles.hero}>
+      {/* The same sky wash as Home’s month card, kept inside the card’s own corners. */}
+      <LinearGradient
+        pointerEvents="none"
+        colors={[homeInk.panelTop, homeInk.panelBottom]}
+        start={{ x: 0.2, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+        style={styles.heroWash}
+      />
       <ReanimatedAnimated.View style={slideStyle}>
         <View style={[styles.summary, stacked && styles.summaryStacked]}>
           <View style={styles.metrics}>
@@ -101,11 +110,13 @@ const styles = themedStyles(() =>
       paddingHorizontal: 12,
       paddingTop: 12,
       paddingBottom: 8,
-      borderRadius: 20,
+      borderRadius: 26,
       backgroundColor: theme.colors.home.surface,
       borderColor: theme.colors.home.edge,
       borderWidth: StyleSheet.hairlineWidth,
+      ...theme.shadow.card,
     },
+    heroWash: { ...StyleSheet.absoluteFill, borderRadius: 26 },
     calendar: {
       marginTop: 6,
       paddingTop: 4,

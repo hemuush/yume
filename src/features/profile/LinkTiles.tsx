@@ -87,7 +87,10 @@ const styles = themedStyles(() =>
       marginHorizontal: SCREEN.gutter,
       borderRadius: 20,
       backgroundColor: theme.colors.home.surface,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.home.edge,
       overflow: 'hidden',
+      ...theme.shadow.card,
     },
     stripStacked: { flexDirection: 'column' },
     stat: {
@@ -104,7 +107,7 @@ const styles = themedStyles(() =>
     dividerTop: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.divider },
     value: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 17,
+      fontSize: 18,
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,
     },

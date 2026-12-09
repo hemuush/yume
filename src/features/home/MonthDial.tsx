@@ -1,6 +1,6 @@
 import { View, StyleSheet } from 'react-native';
 import { themedStyles } from '@/theme/themedStyles';
-import Svg, { Circle, Line } from 'react-native-svg';
+import Svg, { Circle, Defs, Line, RadialGradient, Stop } from 'react-native-svg';
 import { theme } from '@/constants/theme';
 import { homeInk } from './homeInk';
 import { daysInMonthOf, dialTicks } from './dialTicks';
@@ -49,6 +49,13 @@ export function MonthDial({
         accessibilityRole="image"
         accessibilityLabel={`${progressLabel}. Longer ticks show higher daily spending.${bills.size ? ' Dots mark bills due.' : ''}`}
       >
+        <Defs>
+          <RadialGradient id="dialGlow" cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor={ink.glow} stopOpacity={ink.glowOpacity} />
+            <Stop offset="1" stopColor={ink.glow} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Circle cx={CENTER} cy={CENTER} r={CENTER} fill="url(#dialGlow)" />
         {ticks.map((t) => {
           const isToday = currentMonth && t.state === 'today';
           const angle = -Math.PI / 2 + ((t.day - 1) / total) * 2 * Math.PI;
