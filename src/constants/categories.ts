@@ -15,15 +15,15 @@ interface DefaultCategory {
 // Seeded on first launch and user-editable, EXCEPT the five `system: true` ones, matched by name at runtime
 // (src/features/loans, src/features/people, app/add-transaction.tsx), so protected. Colours: theme.ts palette.
 export const DEFAULT_CATEGORIES: DefaultCategory[] = [
-  { name: 'Salary', kind: 'income', icon: 'briefcase', color: '#7FE0A8', sortOrder: 0 },
+  { name: 'Salary', kind: 'income', icon: 'briefcase-account', color: '#7FE0A8', sortOrder: 0 },
   { name: 'Business', kind: 'income', icon: 'storefront', color: '#8FE8C8', sortOrder: 1 },
   { name: 'Interest & Dividends', kind: 'income', icon: 'percent', color: '#C5E0A0', sortOrder: 2 },
-  { name: 'Gifts Received', kind: 'income', icon: 'gift', color: '#FFEA9E', sortOrder: 3 },
-  { name: 'Other Income', kind: 'income', icon: 'plus-circle', color: '#A8D8FF', sortOrder: 4 },
+  { name: 'Gifts Received', kind: 'income', icon: 'gift-open', color: '#FFEA9E', sortOrder: 3 },
+  { name: 'Other Income', kind: 'income', icon: 'cash-plus', color: '#A8D8FF', sortOrder: 4 },
   {
     name: 'Loan Repayment',
     kind: 'income',
-    icon: 'cash-refund',
+    icon: 'hand-coin',
     color: '#8FE0DC',
     sortOrder: 5,
     system: true,
@@ -31,15 +31,15 @@ export const DEFAULT_CATEGORIES: DefaultCategory[] = [
   {
     name: 'Friends & Family',
     kind: 'income',
-    icon: 'account-multiple',
+    icon: 'account-heart',
     color: '#D8B8FF',
     sortOrder: 6,
     system: true,
   },
 
   { name: 'Food & Dining', kind: 'expense', icon: 'silverware-fork-knife', color: '#FF9E7D', sortOrder: 10 },
-  { name: 'Groceries', kind: 'expense', icon: 'cart', color: '#FFC24D', sortOrder: 11 },
-  { name: 'Rent', kind: 'expense', icon: 'home', color: '#FF8FA3', sortOrder: 12 },
+  { name: 'Groceries', kind: 'expense', icon: 'basket', color: '#FFC24D', sortOrder: 11 },
+  { name: 'Rent', kind: 'expense', icon: 'key-variant', color: '#FF8FA3', sortOrder: 12 },
   { name: 'Utilities', kind: 'expense', icon: 'flash', color: '#8FE0F0', sortOrder: 13 },
   { name: 'Transport', kind: 'expense', icon: 'car', color: '#8FCBFF', sortOrder: 14 },
   { name: 'Fuel', kind: 'expense', icon: 'gas-station', color: '#A8B8FF', sortOrder: 15 },
@@ -80,8 +80,8 @@ export const DEFAULT_CATEGORIES: DefaultCategory[] = [
     sortOrder: 25,
     sensitive: true,
   },
-  { name: 'Gifts & Donations', kind: 'expense', icon: 'gift', color: '#FFEA9E', sortOrder: 26 },
-  { name: 'Travel', kind: 'expense', icon: 'airplane', color: '#8FE0F0', sortOrder: 27 },
+  { name: 'Gifts & Donations', kind: 'expense', icon: 'hand-heart', color: '#FFEA9E', sortOrder: 26 },
+  { name: 'Travel', kind: 'expense', icon: 'airplane-takeoff', color: '#8FE0F0', sortOrder: 27 },
   {
     name: 'Fees & Charges',
     kind: 'expense',
@@ -93,7 +93,7 @@ export const DEFAULT_CATEGORIES: DefaultCategory[] = [
   {
     name: 'Friends & Family',
     kind: 'expense',
-    icon: 'account-multiple',
+    icon: 'account-heart',
     color: '#D8B8FF',
     sortOrder: 29,
     system: true,
@@ -275,4 +275,14 @@ export const BUILT_IN_ICON_UPGRADES: { name: string; kind: CategoryKind; from: s
   { name: 'Credit Card Payment', kind: 'expense', from: 'credit-card', to: 'credit-card-check' },
   { name: 'Investments', kind: 'expense', from: 'chart-bar', to: 'chart-line' },
   { name: 'Fees & Charges', kind: 'expense', from: 'file-document', to: 'receipt-text' },
+  { name: 'Salary', kind: 'income', from: 'briefcase', to: 'briefcase-account' },
+  { name: 'Gifts Received', kind: 'income', from: 'gift', to: 'gift-open' },
+  { name: 'Other Income', kind: 'income', from: 'plus-circle', to: 'cash-plus' },
+  { name: 'Loan Repayment', kind: 'income', from: 'cash-refund', to: 'hand-coin' },
+  { name: 'Friends & Family', kind: 'income', from: 'account-multiple', to: 'account-heart' },
+  { name: 'Groceries', kind: 'expense', from: 'cart', to: 'basket' },
+  { name: 'Rent', kind: 'expense', from: 'home', to: 'key-variant' },
+  { name: 'Gifts & Donations', kind: 'expense', from: 'gift', to: 'hand-heart' },
+  { name: 'Travel', kind: 'expense', from: 'airplane', to: 'airplane-takeoff' },
+  { name: 'Friends & Family', kind: 'expense', from: 'account-multiple', to: 'account-heart' },
 ];
