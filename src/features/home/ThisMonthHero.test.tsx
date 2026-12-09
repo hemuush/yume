@@ -46,8 +46,6 @@ jest.mock('@/components/CountUpAmount', () => {
 });
 jest.mock('@/components/LimitMeter', () => ({ LimitMeter: () => null }));
 
-// The Log again sheet (long-press Expense) brings in the keyboard controller's native module, which tests do not link.
-jest.mock('./RepeatEntrySheet', () => ({ RepeatEntrySheet: () => null }));
 import { ThisMonthHero } from './ThisMonthHero';
 
 const texts = (r: ReactTestRenderer) =>
@@ -126,7 +124,7 @@ describe('month card', () => {
   it('leads with what is free to use, what it is out of, and what is left today as a chip', () => {
     const r = render();
     const all = texts(r);
-    expect(all).toEqual(expect.arrayContaining(['Left to spend', '₹794', 'Expense', 'Income', 'Transfer']));
+    expect(all).toEqual(expect.arrayContaining(['Left to spend', '₹794', 'Add expense', 'Income', 'Transfer']));
     // The money-bar legend stays scoped to this month.
     expect(all).toEqual(expect.arrayContaining(['Spent', 'Saved', '₹95,762', '₹99,500']));
     expect(all).not.toContain('Free');

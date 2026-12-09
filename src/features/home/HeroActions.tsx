@@ -1,10 +1,7 @@
 import { View, Pressable, StyleSheet, Animated } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
-import { useState } from 'react';
 import { openAddOfType } from '@/lib/openAdd';
-import { RepeatEntrySheet } from './RepeatEntrySheet';
-import { useSchemeVersion } from '@/theme/SchemeBoundary';
 import { theme } from '@/constants/theme';
 import { usePressScale } from '@/hooks/usePressScale';
 import { haptics } from '@/lib/haptics';
@@ -18,7 +15,7 @@ const ACTIONS: {
   label: string;
   icon: React.ComponentProps<typeof Feather>['name'];
 }[] = [
-  { type: 'expense', label: 'Expense', icon: 'arrow-up-right' },
+  { type: 'expense', label: 'Add expense', icon: 'plus' },
   { type: 'income', label: 'Income', icon: 'arrow-down-left' },
   { type: 'transfer', label: 'Transfer', icon: 'repeat' },
 ];
@@ -26,13 +23,7 @@ const ACTIONS: {
 /**
  * Quick entry shortcuts. Each opens Add with its entry type selected.
  */
-function Action({
-  type,
-  label,
-  icon,
-  stacked,
-  onLongPress,
-}: (typeof ACTIONS)[number] & { stacked: boolean; onLongPress?: () => void }) {
+function Action({ type, label, icon, stacked }: (typeof ACTIONS)[number] & { stacked: boolean }) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.98);
   const tone =
     type === 'expense' ? theme.colors.onCoral : type === 'income' ? theme.colors.incomeText : homeInk.link;
@@ -42,26 +33,17 @@ function Action({
         haptics.tap();
         void openAddOfType(type);
       }}
-      onLongPress={onLongPress}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
       style={({ pressed }) => [
         styles.wrap,
         type === 'expense' ? styles.fillExpense : styles.fillSecondary,
-        !stacked && styles.equalWidth,
+        !stacked && type === 'expense' && styles.expenseWide,
+        !stacked && type !== 'expense' && styles.equalWidth,
         pressed && styles.pressed,
       ]}
       accessibilityRole="button"
       accessibilityLabel={type === 'expense' ? 'Add expense' : `Add ${label.toLowerCase()}`}
-      accessibilityHint={onLongPress ? 'Long-press to log a recent entry again' : undefined}
-      accessibilityActions={onLongPress ? [{ name: 'logAgain', label: 'Log again' }] : undefined}
-      onAccessibilityAction={
-        onLongPress
-          ? (event) => {
-              if (event.nativeEvent.actionName === 'logAgain') onLongPress();
-            }
-          : undefined
-      }
     >
       <Animated.View style={[styles.action, animatedStyle]}>
         <Feather name={icon} size={18} color={tone} />
@@ -73,30 +55,12 @@ function Action({
 
 export function HeroActions() {
   const stacked = useStacked();
-  const schemeVersion = useSchemeVersion();
-  // Long-press Expense: the "Log again" sheet, the person's most repeated entries saved for today in one tap.
-  const [repeatVisible, setRepeatVisible] = useState(false);
   return (
-    <>
-      <View style={[styles.row, stacked && styles.stacked]}>
-        {ACTIONS.map((a) => (
-          <Action
-            key={a.type}
-            {...a}
-            stacked={stacked}
-            onLongPress={
-              a.type === 'expense'
-                ? () => {
-                    haptics.tap();
-                    setRepeatVisible(true);
-                  }
-                : undefined
-            }
-          />
-        ))}
-      </View>
-      <RepeatEntrySheet key={schemeVersion} visible={repeatVisible} onClose={() => setRepeatVisible(false)} />
-    </>
+    <View style={[styles.row, stacked && styles.stacked]}>
+      {ACTIONS.map((a) => (
+        <Action key={a.type} {...a} stacked={stacked} />
+      ))}
+    </View>
   );
 }
 
@@ -126,7 +90,12 @@ const styles = themedStyles(() =>
     stacked: { flexDirection: 'column' },
     // Three filled pills: the coral of the logo for spending, a green wash for income, the sky for transfers.
     wrap: { minWidth: 0, borderRadius: 18 },
-    fillExpense: { backgroundColor: theme.colors.coral },
+    fillExpense: {
+      backgroundColor: theme.colors.coral,
+      ...theme.shadow.coral,
+    },
+    // The main action is the widest: 1.5 parts to the others' 1.
+    expenseWide: { flex: 1.5 },
     fillSecondary: {
       backgroundColor: theme.colors.home.surface,
       borderColor: theme.colors.home.edge,

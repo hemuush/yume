@@ -5,10 +5,13 @@ import { PALETTES } from '@/theme/palette';
 // The month card's colours, taken from the logo: its sky blue for the ticks and links, its coral dot for today. Same
 // shape as the sky's summaryInk (which Activity, Reports and onboarding still use) so the card can swap one for the other.
 const LIGHT = {
-  background: '#EDF2F9',
-  panelTop: '#E4EDF9',
-  panelBottom: '#F7F9FC',
+  background: '#EDF0FA',
+  panelTop: '#E1E8FB',
+  panelBottom: '#F6F8FD',
   disc: '#FFFFFFD9',
+  // The soft light behind the ring: indigo wash, stronger on dark.
+  glow: '#6E8CFF',
+  glowOpacity: 0.26,
   text: PALETTES.light.textPrimary,
   secondary: PALETTES.light.textSecondary,
   positive: PALETTES.light.incomeText,
@@ -26,6 +29,8 @@ const DARK = {
   panelTop: '#22334B',
   panelBottom: '#191F2B',
   disc: '#101722CC',
+  glow: '#829FFF',
+  glowOpacity: 0.3,
   text: PALETTES.dark.textPrimary,
   secondary: PALETTES.dark.textSecondary,
   positive: PALETTES.dark.incomeText,

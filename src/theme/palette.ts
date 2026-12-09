@@ -8,16 +8,16 @@ import { BRAND } from './brand';
 const brand: Record<keyof typeof BRAND, string> = BRAND;
 
 const LIGHT = {
-  background: '#F7F6F2',
+  background: '#F4F5FA',
   surface: '#FFFFFF',
   surfaceAlt: '#EBEDF0',
   home: {
-    background: '#F7F6F2',
+    background: '#F4F5FA',
     surface: '#FFFFFF',
-    control: '#EBEEF3',
-    selected: '#DCE8F9',
+    control: '#E8EBF5',
+    selected: '#DDE6FB',
     pressed: '#CCDDF3',
-    edge: '#DBDEE5',
+    edge: '#DEE1EC',
     secondaryText: '#475268',
   },
 

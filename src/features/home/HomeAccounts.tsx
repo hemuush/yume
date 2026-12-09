@@ -214,6 +214,7 @@ const styles = themedStyles(() =>
       borderRadius: theme.radius.xl,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
+      ...theme.shadow.card,
     },
     tileHead: {
       flexDirection: 'row',
