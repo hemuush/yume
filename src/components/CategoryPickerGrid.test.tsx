@@ -7,6 +7,12 @@ import { create, act, ReactTestRenderer } from 'react-test-renderer';
 
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn() } }));
+jest.mock('react-native-keyboard-controller', () => ({
+  KeyboardAvoidingView: ({ children }: { children: React.ReactNode }) => children,
+  KeyboardAwareScrollView: ({ children }: { children: React.ReactNode }) => children,
+  KeyboardEvents: { addListener: () => ({ remove: () => {} }) },
+  useKeyboardState: () => false,
+}));
 
 import { CategoryPicker } from './CategoryPicker';
 import { Category } from '@/types';
@@ -137,5 +143,38 @@ describe('category grid', () => {
       );
     expect(body('Groceries').opacity).toBe(0.35);
     expect(body('Food').opacity).toBeUndefined();
+  });
+
+  it('in quick mode shows a short row with an All tile, keeps the picked category in the row, and opens the rest in a sheet', () => {
+    const onSelect = jest.fn();
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = create(
+        <CategoryPicker
+          categories={cats}
+          selectedId="c6"
+          onSelect={onSelect}
+          variant="medal"
+          compact
+          quick
+          searchable
+        />
+      );
+    });
+    const labels = () =>
+      tree.root
+        .findAll(
+          (n) => n.props.accessibilityRole === 'button' && typeof n.props.accessibilityLabel === 'string'
+        )
+        .map((n) => n.props.accessibilityLabel);
+    // Rent is the seventh category yet stays visible because it is picked; the second-to-last of the first four makes room.
+    expect(labels()).toEqual(
+      expect.arrayContaining(['Food', 'Groceries', 'Transport', 'Rent', 'All categories'])
+    );
+    expect(labels()).not.toContain('Shopping');
+    const all = tree.root.find((n) => n.props.accessibilityLabel === 'All categories' && n.props.onPress);
+    act(() => all.props.onPress());
+    expect(tree.root.find((n) => n.props.title === 'All categories').props.visible).toBe(true);
+    act(() => tree.unmount());
   });
 });

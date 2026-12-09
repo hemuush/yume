@@ -497,9 +497,10 @@ describe('Add screen', () => {
     const tree = await render();
     await typeAmount(tree, '120');
     const categoryScroll = tree.root.findAll((n) => typeof n.props.bottomOffset === 'number')[0];
-    expect(categoryScroll.findAll((n) => n.props.placeholder === 'Find a category').length).toBeGreaterThan(
-      0
-    );
+    // The category row ends in an All tile that opens the whole picker (and its search) in a sheet.
+    expect(
+      categoryScroll.findAll((n) => n.props.accessibilityLabel === 'All categories').length
+    ).toBeGreaterThan(0);
     expect(
       categoryScroll.findAll((n) => String(n.props.accessibilityLabel).startsWith('Amount,'))
     ).toHaveLength(0);
@@ -894,6 +895,7 @@ describe('Add screen', () => {
   it('finds a subcategory by name without opening its parent', async () => {
     const tree = await render();
     expect(texts(tree)).not.toContain('Rapido');
+    await pressLabelled(tree, 'All categories');
     await act(async () => {
       tree.root
         .find((n) => n.props.accessibilityLabel === 'Find a category' && n.props.onChangeText)
@@ -919,6 +921,7 @@ describe('Add screen', () => {
       const padKey = () => tree.root.findAll((n) => n.props.accessibilityLabel === '7' && n.props.onPress);
       expect(padKey().length).toBeGreaterThan(0);
 
+      await pressLabelled(tree, 'All categories');
       const search = tree.root.find(
         (n) => n.props.accessibilityLabel === 'Find a category' && n.props.onFocus
       );
