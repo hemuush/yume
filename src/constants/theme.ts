@@ -35,6 +35,14 @@ export const theme = {
       shadowOffset: { width: 0, height: 6 },
       elevation: 4,
     },
+    // The raised pill of a segmented tray (the picked Week/Month or type).
+    tray: {
+      shadowColor: '#161B33',
+      shadowOpacity: 0.12,
+      shadowRadius: 3,
+      shadowOffset: { width: 0, height: 1 },
+      elevation: 1,
+    },
     card: {
       shadowColor: '#161B33',
       shadowOpacity: 0.06,

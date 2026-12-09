@@ -32,6 +32,7 @@ export const styles = themedStyles(() =>
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
       overflow: 'visible',
+      ...theme.shadow.card,
     },
     dayHead: { ...h.dayHead, paddingHorizontal: INSET, alignItems: 'baseline', rowGap: 3 },
     dayHeadStacked: { flexDirection: 'column', alignItems: 'flex-start' },

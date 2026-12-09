@@ -247,7 +247,7 @@ describe('Activity period controls', () => {
       ['Week', 'Month'].filter((word) => {
         const raw = radio(word).props.style;
         const style = StyleSheet.flatten(typeof raw === 'function' ? raw({ pressed: false }) : raw);
-        return style?.backgroundColor === theme.colors.home.selected;
+        return style?.backgroundColor === theme.colors.pill;
       });
     expect(filled()).toEqual(['Week']);
     await act(async () => radio('Month').props.onPress());
@@ -463,12 +463,14 @@ it('keeps the period pill and the Week | Month switch on the 16 dp gutters, side
     }).length;
   const switchStyle = (tree: ReactTestRenderer) =>
     StyleSheet.flatten(
-      tree.root.find(
+      // The Week | Month switch: the radio group holding "Week" (the entry types sit in a tray of their own).
+      tree.root.findAll(
         (n) =>
           typeof n.type === 'string' &&
           n.props.accessibilityRole === 'radiogroup' &&
-          !!StyleSheet.flatten(n.props.style)?.borderRadius
-      ).props.style
+          !!StyleSheet.flatten(n.props.style)?.borderRadius &&
+          n.findAll((m) => m.children.includes('Week')).length > 0
+      )[0].props.style
     );
   const wide = jest
     .spyOn(require('react-native'), 'useWindowDimensions')

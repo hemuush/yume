@@ -262,7 +262,17 @@ export const styles = themedStyles(() =>
 
     // The one row of filters: it scrolls sideways, or wraps at large text.
     typeFilterRow: { flexDirection: 'row', alignItems: 'center', marginTop: 8, marginHorizontal: 16, gap: 6 },
-    pillGroup: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    // The types sit in a tray like the Week | Month switch, so the two controls read as one family.
+    pillGroup: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 2,
+      padding: 3,
+      borderRadius: theme.radius.pill,
+      backgroundColor: theme.colors.home.control,
+      borderWidth: 1,
+      borderColor: theme.colors.home.edge,
+    },
     typeScrollContent: { minHeight: 44, alignItems: 'center' },
     pillWrap: { flex: 1, flexWrap: 'wrap' },
     // The category shortcuts after the type pills: a little more air than between pills, so the two groups read apart.
@@ -274,9 +284,9 @@ export const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'center',
       minHeight: theme.accessibility.minTouchTarget,
-      paddingHorizontal: 10,
-      // A pill, like the Week | Month switch above and the picked-filter chips beside it.
-      borderRadius: 12,
+      paddingHorizontal: 12,
+      // A pill, like the Week | Month switch above.
+      borderRadius: theme.radius.pill,
       backgroundColor: 'transparent',
     },
     // The same weight picked or not, so picking a type never changes the width of the pills beside it.
@@ -287,7 +297,8 @@ export const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
     },
     typeTextOn: { color: theme.colors.textPrimary },
-    filterSelected: { backgroundColor: theme.colors.home.selected, borderColor: theme.colors.home.selected },
+    // The picked pill of a tray (Week | Month, the entry types): raised and white on paper, a lighter slate on the dark.
+    filterSelected: { backgroundColor: theme.colors.pill, ...theme.shadow.tray },
     filterPressed: { backgroundColor: theme.colors.home.pressed },
     filterGap: { height: 4 },
     chip: {
