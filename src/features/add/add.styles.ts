@@ -54,12 +54,12 @@ export const styles = themedStyles(() =>
     transferMid: { flex: 1, minWidth: 0 },
     transferLabel: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 11,
+      fontSize: 11.5,
       letterSpacing: 0.5,
       textTransform: 'uppercase',
       color: theme.colors.textMuted,
     },
-    transferName: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
+    transferName: { fontFamily: theme.font.bodyBold, fontSize: 14.5, color: theme.colors.textPrimary },
     transferBal: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
     swapBtn: {
       width: theme.accessibility.minTouchTarget,
@@ -105,8 +105,8 @@ export const styles = themedStyles(() =>
       justifyContent: 'center',
       gap: 5,
     },
-    heroDot: { width: 6, height: 6, borderRadius: 3 },
-    heroLabel: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.home.secondaryText },
+    heroDot: { width: 8, height: 8, borderRadius: 4 },
+    heroLabel: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.home.secondaryText },
     padToggle: {
       minWidth: 44,
       minHeight: 44,
@@ -155,9 +155,9 @@ export const styles = themedStyles(() =>
     },
     amountText: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 52,
-      lineHeight: 60,
-      letterSpacing: -2,
+      fontSize: 56,
+      lineHeight: 62,
+      letterSpacing: -2.2,
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,
       flexShrink: 1,
@@ -165,7 +165,7 @@ export const styles = themedStyles(() =>
     amountError: { color: theme.colors.expenseText, fontFamily: theme.font.bodyMedium },
     amountPlaceholder: { color: theme.colors.home.secondaryText },
     // A blinking-free caret: shows the pad is typing into this amount.
-    caret: { width: 2, height: 40, borderRadius: 1, backgroundColor: theme.colors.action, marginLeft: 2 },
+    caret: { width: 2, height: 42, borderRadius: 1, backgroundColor: theme.colors.action, marginLeft: 2 },
     expression: {
       fontFamily: theme.font.body,
       fontSize: 13,
