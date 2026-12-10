@@ -12,6 +12,18 @@ import type { Account } from '@/types';
 import { GainBadge } from './GainPill';
 import { themedStyles } from '@/theme/themedStyles';
 
+const KIND_ICON: Record<
+  NonNullable<Holding['kind']>,
+  'bar-chart-2' | 'trending-up' | 'hexagon' | 'briefcase' | 'shield'
+> = {
+  mutual_fund: 'bar-chart-2',
+  stocks: 'trending-up',
+  gold: 'hexagon',
+  fixed_deposit: 'briefcase',
+  ppf_epf: 'shield',
+  other: 'briefcase',
+};
+
 /**
  * One holding in a list: its name, kind and how old its value is, the estimate and maturity for a deposit,
  * the value and the gain. Opens the holding's sheet.
@@ -47,7 +59,7 @@ export const HoldingRow = memo(function HoldingRow({
     <PlanMoneyRow
       icon={
         <View style={styles.disc}>
-          <Feather name="trending-up" size={17} color={theme.colors.onFlat} />
+          <Feather name={KIND_ICON[holding.kind ?? 'other']} size={17} color={theme.colors.link} />
         </View>
       }
       title={holding.name}
@@ -81,7 +93,7 @@ const styles = themedStyles(() =>
       borderRadius: theme.radius.lg,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: theme.colors.flatBlue,
+      backgroundColor: theme.colors.home.selected,
     },
   })
 );

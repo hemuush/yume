@@ -79,6 +79,11 @@ export default function InvestmentsWorkspace({
   const split = useMemo(() => splitOf(portfolio.holdings), [portfolio]);
   const sips = useMemo(() => sipsOf(rules, accounts), [rules, accounts]);
   const sipMonthly = useMemo(() => monthlySipTotal(sips, accounts, currency), [sips, accounts, currency]);
+  // One element for the hero's trend (the hero compares its props by identity), so switching the range draws only the chart.
+  const trend = useMemo(
+    () => <PortfolioCard series={series} today={today} currency={currency} masked={hideAmounts} bare />,
+    [series, today, currency, hideAmounts]
+  );
   const money = (minor: number, cur = currency) =>
     formatMaskableMoney(minor, { currency: cur, masked: hideAmounts });
 
@@ -271,6 +276,7 @@ export default function InvestmentsWorkspace({
                   rate={rate}
                   currency={currency}
                   sipMonthly={sipMonthly}
+                  trend={trend}
                 />
 
                 <View style={styles.mainActions}>
@@ -287,11 +293,9 @@ export default function InvestmentsWorkspace({
                   />
                 </View>
 
-                <PortfolioCard series={series} today={today} currency={currency} masked={hideAmounts} />
+                {split.length > 1 && <SplitCard parts={split} compact />}
 
-                {split.length > 1 && <SplitCard parts={split} />}
-
-                <Section compact title="Holdings">
+                <Section compact title={`Holdings · ${portfolio.holdings.length}`}>
                   <ListCard>
                     {portfolio.holdings.map((holding, i) => (
                       <HoldingRow
@@ -324,7 +328,10 @@ export default function InvestmentsWorkspace({
                   </Section>
                 )}
 
-                <Section compact title="Monthly SIPs">
+                <Section
+                  compact
+                  title={sipMonthly > 0 ? `Monthly SIPs · ${money(sipMonthly)}/mo` : 'Monthly SIPs'}
+                >
                   <ListCard>
                     {sips.map((sip, i) => (
                       <SipRow
