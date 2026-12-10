@@ -1,4 +1,4 @@
-import { Keyboard, StyleSheet, Text } from 'react-native';
+import { Keyboard, Text } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { PillTabBar } from './PillTabBar';
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
@@ -108,34 +108,25 @@ it('restores the selected tab when the keyboard closes', () => {
   }
 });
 
-it('draws one gliding fill, labelled for the chosen tab only', () => {
+it('fills the chosen tab only', () => {
   const { tree } = render(1);
-  const row = tree.root.findAll((n) => typeof n.props.onLayout === 'function')[0];
-  act(() => row.props.onLayout({ nativeEvent: { layout: { width: 300, height: 48, x: 0, y: 0 } } }));
   const has = (label: string) => tree.root.findAllByProps({ testID: `tab-fill-${label}` }).length > 0;
-  const offset = () =>
-    StyleSheet.flatten(tree.root.findAllByProps({ testID: 'tab-fill-Activity' })[0].props.style).transform;
   expect(has('Activity')).toBe(true);
   expect(has('Home')).toBe(false);
   expect(has('You')).toBe(false);
-  expect(offset()).toEqual([{ translateX: 100 }]);
-  act(() => row.props.onLayout({ nativeEvent: { layout: { width: 360, height: 48, x: 0, y: 0 } } }));
-  expect(offset()).toEqual([{ translateX: 120 }]);
   act(() => tree.unmount());
 });
 
-it('shows every destination label at normal text size on each tab', () => {
+it('names only the chosen tab at normal text size', () => {
   const dimensions = jest
     .spyOn(require('react-native'), 'useWindowDimensions')
     .mockReturnValue({ width: 390, height: 800, scale: 1, fontScale: 1 });
   try {
+    // Reports is a route without a tab of its own, so no tab is named there.
+    const chosen: Record<number, string[]> = { 0: ['Home'], 1: ['Activity'], 2: ['You'], 4: ['You'], 5: [] };
     for (const index of [0, 1, 2, 4, 5]) {
       const { tree } = render(index);
-      expect(tree.root.findAllByType(Text).map((node) => node.props.children)).toEqual([
-        'Home',
-        'Activity',
-        'You',
-      ]);
+      expect(tree.root.findAllByType(Text).map((node) => node.props.children)).toEqual(chosen[index]);
       act(() => tree.unmount());
     }
   } finally {

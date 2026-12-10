@@ -114,7 +114,7 @@ export function ActivityFilterChips({
           accessibilityLabel={`Remove the ${categoryName(id)} filter`}
         >
           <Text style={styles.chipText}>{categoryName(id)}</Text>
-          <Feather name="x" size={12} color={theme.colors.textSecondary} />
+          <Feather name="x" size={13} color={theme.colors.link} />
         </Pressable>
       ))}
       {accountIds.map((id) => (
@@ -126,9 +126,9 @@ export function ActivityFilterChips({
           accessibilityRole="button"
           accessibilityLabel={`Remove the ${accountName(id)} filter`}
         >
-          <Feather name="credit-card" size={11} color={theme.colors.textSecondary} />
+          <Feather name="credit-card" size={11} color={theme.colors.link} />
           <Text style={styles.chipText}>{accountName(id)}</Text>
-          <Feather name="x" size={12} color={theme.colors.textSecondary} />
+          <Feather name="x" size={13} color={theme.colors.link} />
         </Pressable>
       ))}
       {!!expenseLabel && (
@@ -140,7 +140,7 @@ export function ActivityFilterChips({
           accessibilityLabel="Remove expense label filter"
         >
           <Text style={styles.chipText}>Label: {expenseLabel}</Text>
-          <Feather name="x" size={12} color={theme.colors.textSecondary} />
+          <Feather name="x" size={13} color={theme.colors.link} />
         </Pressable>
       )}
     </>
@@ -159,7 +159,7 @@ export function ActivityFilterChips({
   const filterButton = onOpenFilters && (
     <HeaderIconButton
       icon="sliders"
-      size={40}
+      size={50}
       glass
       onPress={onOpenFilters}
       label={filterCount > 0 ? `Filters, ${filterCount} on` : 'Filters'}

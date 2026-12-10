@@ -205,16 +205,15 @@ export const styles = themedStyles(() =>
     scopeSwitch: {
       flexDirection: 'row',
       alignItems: 'center',
+      minHeight: 50,
       padding: 3,
       borderRadius: theme.radius.pill,
       backgroundColor: theme.colors.home.control,
-      borderWidth: 1,
-      borderColor: theme.colors.home.edge,
     },
     scopeSwitchStacked: { alignSelf: 'stretch' },
     scopeBtn: {
-      minHeight: 36,
-      paddingHorizontal: 16,
+      minHeight: 44,
+      paddingHorizontal: 13,
       borderRadius: theme.radius.pill,
       alignItems: 'center',
       justifyContent: 'center',
@@ -222,7 +221,7 @@ export const styles = themedStyles(() =>
     scopeBtnStacked: { flex: 1 },
     // One weight picked or not: the fill and the light text show the pick, so switching never changes the width of
     // either word.
-    scopeText: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textPrimary },
+    scopeText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textSecondary },
     scopeTextOn: { color: theme.colors.textPrimary },
 
     // ‹ This week 9–15 Nov ▾ › in one pill, Week | Month at its right end.
@@ -230,7 +229,7 @@ export const styles = themedStyles(() =>
     periodBarStacked: { flexDirection: 'column', alignItems: 'stretch' },
     periodPill: {
       flexShrink: 1,
-      minHeight: 44,
+      minHeight: 50,
       justifyContent: 'center',
       overflow: 'hidden',
       borderRadius: theme.radius.pill,
@@ -242,7 +241,7 @@ export const styles = themedStyles(() =>
     periodInner: { flexShrink: 1, flexDirection: 'row', alignItems: 'center' },
     // Stacked above the switch, the pill is the full width: the arrows go to its ends and the name between them.
     periodInnerStacked: { flexGrow: 1, flexShrink: 0 },
-    periodNav: { width: 36, minHeight: 42, alignItems: 'center', justifyContent: 'center' },
+    periodNav: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
     periodNavOff: { opacity: theme.opacity.limit },
     // The period: its name (with "Week 1 of 5" under it when that is useful) and a chevron that says it opens the picker.
     periodTitleBtn: {
@@ -257,8 +256,8 @@ export const styles = themedStyles(() =>
     periodTitleCol: { flexShrink: 1, minWidth: 0 },
     periodTitle: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 13,
-      lineHeight: 18,
+      fontSize: 14.5,
+      lineHeight: 19,
       color: theme.colors.textPrimary,
     },
     periodSub: {
@@ -304,13 +303,12 @@ export const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 2,
+      minHeight: 50,
       padding: 3,
       borderRadius: theme.radius.pill,
       backgroundColor: theme.colors.home.control,
-      borderWidth: 1,
-      borderColor: theme.colors.home.edge,
     },
-    typeScrollContent: { minHeight: 44, alignItems: 'center' },
+    typeScrollContent: { minHeight: 50, alignItems: 'center' },
     pillWrap: { flex: 1, flexWrap: 'wrap' },
     // The category shortcuts after the type pills: a little more air than between pills, so the two groups read apart.
     quickGroup: { marginLeft: 10 },
@@ -330,7 +328,7 @@ export const styles = themedStyles(() =>
     typeText: {
       textAlign: 'center',
       fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
+      fontSize: 12.5,
       color: theme.colors.textSecondary,
     },
     typeTextOn: { color: theme.colors.textPrimary },
@@ -347,16 +345,14 @@ export const styles = themedStyles(() =>
       maxWidth: '100%',
       paddingHorizontal: 12,
       borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.home.selected,
     },
     // flexShrink: a long label or category name wraps inside the chip instead of pushing it past the screen.
     chipText: {
       flexShrink: 1,
-      fontFamily: theme.font.bodyBold,
-      fontSize: 12,
-      color: theme.colors.textSecondary,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 12.5,
+      color: theme.colors.link,
     },
     // What a top category came to, after its name, in the darker ink so it reads at a glance.
     chipAmount: { color: theme.colors.textPrimary, fontVariant: ['tabular-nums'] },
