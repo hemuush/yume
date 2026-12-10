@@ -1,4 +1,4 @@
-import { View, StyleSheet } from 'react-native';
+import { View, Pressable, StyleSheet } from 'react-native';
 import { themedStyles } from '@/theme/themedStyles';
 import Svg, { Circle, Defs, Line, RadialGradient, Stop } from 'react-native-svg';
 import { theme } from '@/constants/theme';
@@ -9,10 +9,10 @@ const VIEW = 290;
 const CENTER = VIEW / 2;
 const RADIUS = 122;
 export const MONTH_DIAL_SIZE = 132;
-export const BALANCE_DIAL_SIZE = 168;
+export const BALANCE_DIAL_SIZE = 236;
 
 /**
- * The month as a ring of ticks, one per day starting at the top and running clockwise. A tick's length is what was
+ * The month as a ring of ticks (tap a day to read it), one per day starting at the top and running clockwise. A tick's length is what was
  * spent that day, today's is coral, days still to come are short and faint, and a small ring outside marks each day a
  * bill falls due. At larger text sizes the balance moves out of the ring.
  */
@@ -23,6 +23,9 @@ export function MonthDial({
   currentMonth,
   progressLabel,
   balance,
+  selectedDay = null,
+  onSelectDay,
+  dayLabel,
 }: {
   daily: { date: string; totalMinor: number }[];
   /** The day the ring counts up to: today, or the month's last day for a past month. */
@@ -32,6 +35,12 @@ export function MonthDial({
   currentMonth: boolean;
   progressLabel: string;
   balance?: React.ReactNode;
+  /** The day picked on the ring; its tick is drawn dark and the figure in the middle speaks for it. */
+  selectedDay?: number | null;
+  /** Tapping a day (a day already spent, not one to come) picks it, tapping it again clears it. */
+  onSelectDay?: (day: number) => void;
+  /** What a screen reader says for a day ("Wed 9 Dec, ₹1,200 spent"). */
+  dayLabel?: (day: number) => string;
 }) {
   const size = balance ? BALANCE_DIAL_SIZE : MONTH_DIAL_SIZE;
   const ink = homeInk;
@@ -40,7 +49,6 @@ export function MonthDial({
   const bills = new Set(billDays);
   return (
     <View style={[styles.dial, { width: size, height: size }]}>
-      <View pointerEvents="none" style={[styles.disc, { backgroundColor: ink.disc }]} />
       <Svg
         width={size}
         height={size}
@@ -69,8 +77,16 @@ export function MonthDial({
               y1={CENTER + sin * inner}
               x2={CENTER + cos * RADIUS}
               y2={CENTER + sin * RADIUS}
-              stroke={isToday ? ink.today : t.state === 'future' ? ink.rest : ink.tick}
-              strokeWidth={isToday ? 4 : 2.6}
+              stroke={
+                t.day === selectedDay
+                  ? ink.text
+                  : isToday
+                    ? ink.today
+                    : t.state === 'future'
+                      ? ink.rest
+                      : ink.tick
+              }
+              strokeWidth={isToday || t.day === selectedDay ? 5 : 3.4}
               strokeLinecap="round"
             />
           );
@@ -90,6 +106,28 @@ export function MonthDial({
             );
           })}
       </Svg>
+      {onSelectDay &&
+        ticks
+          .filter((t) => t.state !== 'future')
+          .map((t) => (
+            <View
+              key={`p${t.day}`}
+              pointerEvents="box-none"
+              style={[
+                StyleSheet.absoluteFill,
+                { transform: [{ rotate: `${((t.day - 1) / total) * 360}deg` }], alignItems: 'center' },
+              ]}
+            >
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected: t.day === selectedDay }}
+                accessibilityLabel={dayLabel ? dayLabel(t.day) : `Day ${t.day}`}
+                hitSlop={{ left: 4, right: 4 }}
+                onPress={() => onSelectDay(t.day)}
+                style={styles.hit}
+              />
+            </View>
+          ))}
       {balance && (
         <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, styles.center]}>
           {balance}
@@ -102,7 +140,7 @@ export function MonthDial({
 const styles = themedStyles(() =>
   StyleSheet.create({
     dial: { alignSelf: 'center' },
-    disc: { position: 'absolute', left: '19%', right: '19%', top: '19%', bottom: '19%', borderRadius: 999 },
-    center: { justifyContent: 'center', paddingHorizontal: 24 },
+    hit: { width: 14, height: 44, marginTop: 12 },
+    center: { justifyContent: 'center', alignItems: 'center', paddingHorizontal: 44 },
   })
 );

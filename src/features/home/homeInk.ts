@@ -8,7 +8,6 @@ const LIGHT = {
   background: '#EDF0FA',
   panelTop: '#E1E8FB',
   panelBottom: '#F6F8FD',
-  disc: '#FFFFFFD9',
   // The soft light behind the ring: indigo wash, stronger on dark.
   glow: '#6E8CFF',
   glowOpacity: 0.26,
@@ -28,7 +27,6 @@ const DARK = {
   background: '#181F2A',
   panelTop: '#22334B',
   panelBottom: '#191F2B',
-  disc: '#101722CC',
   glow: '#829FFF',
   glowOpacity: 0.3,
   text: PALETTES.dark.textPrimary,

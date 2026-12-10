@@ -60,9 +60,9 @@ export const TodayRow = memo(function TodayRow({
         style={withPressed([styles.main, stacked && styles.mainStacked])}
       >
         <View style={styles.ring}>
-          <GoalRing percent={hasGoal ? Math.min(100, share * 100) : 0} color={ringColor} size={40} />
+          <GoalRing percent={hasGoal ? Math.min(100, share * 100) : 0} color={ringColor} size={36} />
           <View style={styles.suu} pointerEvents="none">
-            <Feather name="sun" size={16} color={homeInk.link} />
+            <Feather name="sun" size={14} color={homeInk.link} />
           </View>
         </View>
         <View style={styles.copy}>
@@ -85,7 +85,6 @@ export const TodayRow = memo(function TodayRow({
       >
         <MaterialCommunityIcons name="sprout" size={15} color={homeInk.positive} />
         <Text style={styles.gardenText}>{gardenLabel}</Text>
-        <Feather name="chevron-right" size={14} color={homeInk.positive} />
       </Pressable>
     </View>
   );
@@ -97,14 +96,19 @@ const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
-      paddingTop: 6,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: homeInk.divider,
+      marginTop: 12,
+      paddingHorizontal: 12,
+      paddingVertical: 4,
+      borderRadius: 22,
+      backgroundColor: theme.colors.home.surface,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.home.edge,
+      ...theme.shadow.card,
     },
     stacked: { flexDirection: 'column', alignItems: 'stretch' },
-    main: { flex: 1, minWidth: 0, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 },
+    main: { flex: 1, minWidth: 0, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 },
     mainStacked: { flex: 0 },
-    ring: { width: 40, height: 40 },
+    ring: { width: 36, height: 36 },
     suu: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
     copy: { flex: 1, minWidth: 0 },
     title: {
@@ -123,10 +127,7 @@ const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 5,
-      paddingLeft: 11,
-      paddingRight: 8,
-      borderRadius: 20,
-      backgroundColor: theme.colors.incomeTint,
+      paddingHorizontal: 4,
     },
     gardenStacked: { alignSelf: 'flex-start' },
     gardenText: { fontFamily: theme.font.bodyBold, fontSize: 12.5, color: homeInk.positive },

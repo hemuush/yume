@@ -619,3 +619,7 @@ Budgets restyle (9 December 2026): the Budgets screen's top card (`BudgetsHero`)
 ### Settings tab
 
 `SettingsSection` opens with `SettingsSafety`: a raised card saying whether the data is safe (from the last backup result), a Back up button that opens `/backup` (coral "Back up now" on an amber card when a backup is stale, failed or missing), and chips for unlock, hidden amounts and alerts on. Colour mode is one row with a System | Light | Dark `SheetTabs` tray; the picture picker (`AppearancePicker`) is gone. Currency still expands in place.
+
+### Home month card (matches the approved board)
+
+The month sits on the page with no card: a `‹ December 2026 · Day 9 of 31 ›` stepper (the label opens the period picker through `MonthPill line`), a 236 dp `MonthDial` with the balance, a per-day caption and the glow inside it, and the three metrics (`HeroLegend`) centred under it. Days on the ring are tappable: the centre then reads that day's spend until tapped again. Plain text links (How it adds up, Last 7 days or By week, Insights) are spread across the width. `TodayRow` is its own raised card with the garden streak as a green link. Add expense is coral; Income and Transfer share the page's soft indigo. Home then runs Upcoming, Accounts (148 dp tiles, icon above the name) and the Shortcuts grid (no card, 42 dp tiles).

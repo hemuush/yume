@@ -19,8 +19,9 @@ export function ThisMonthHeroSkeleton() {
     <>
       <View style={hero.card}>
         <View style={hero.bar}>
-          <Skeleton width={78} height={14} radius={4} />
-          <Skeleton width={96} height={44} radius={22} />
+          <View style={styles.stepSlot} />
+          <Skeleton width={Math.min(170, innerWidth)} height={16} radius={4} />
+          <View style={styles.stepSlot} />
         </View>
         <View style={hero.body}>
           <View style={[hero.dialTop, stacked && hero.dialTopStacked]}>
@@ -33,24 +34,21 @@ export function ThisMonthHeroSkeleton() {
             <View style={styles.dial}>
               <Skeleton width={dialSize} height={dialSize} radius={dialSize / 2} />
             </View>
-            <View style={[styles.metrics, stacked && styles.metricsStacked]}>
-              {[0, 1, 2].map((i) => (
-                <View key={i} style={[styles.metric, stacked && styles.metricStacked]}>
-                  <Skeleton width={46} height={12} radius={4} />
-                  <Skeleton width={65} height={17} radius={4} />
-                </View>
-              ))}
-            </View>
           </View>
-          <View style={styles.allowanceRow}>
-            <Skeleton width={Math.min(130, innerWidth * 0.56)} height={36} radius={8} />
-            <Skeleton width={Math.min(72, innerWidth * 0.34)} height={36} radius={18} />
+          <View style={[styles.metrics, stacked && styles.metricsStacked]}>
+            {[0, 1, 2].map((i) => (
+              <View key={i} style={[styles.metric, stacked && styles.metricStacked]}>
+                <Skeleton width={46} height={12} radius={4} />
+                <Skeleton width={65} height={17} radius={4} />
+              </View>
+            ))}
           </View>
           <View style={[hero.linkRow, styles.links]}>
             {[0, 1, 2].map((i) => (
-              <Skeleton key={i} width={Math.min(65, innerWidth / 4)} height={14} />
+              <Skeleton key={i} width={Math.min(75, innerWidth / 3)} height={14} />
             ))}
           </View>
+          <View style={styles.todayCard} />
         </View>
       </View>
       <HeroActionsSkeleton />
@@ -62,7 +60,7 @@ export function AccountTilesSkeleton() {
   return (
     <View style={styles.accountTiles}>
       {[0, 1, 2].map((i) => (
-        <Skeleton key={i} width={148} height={76} radius={22} />
+        <Skeleton key={i} width={148} height={124} radius={22} />
       ))}
     </View>
   );
@@ -70,16 +68,12 @@ export function AccountTilesSkeleton() {
 
 const styles = {
   dial: { alignSelf: 'center' },
-  metric: { gap: 4, minHeight: 48, justifyContent: 'center' },
+  stepSlot: { width: 44, height: 44 },
+  todayCard: { height: 60, marginTop: 12, borderRadius: 22, backgroundColor: 'rgba(120,130,160,0.12)' },
+  metric: { flex: 1, gap: 4, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   metricStacked: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  metrics: { flexGrow: 1, paddingHorizontal: 8 },
-  metricsStacked: { flexGrow: 0, paddingHorizontal: 4 },
-  allowanceRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    minHeight: 48,
-  },
+  metrics: { flexDirection: 'row', marginTop: 6 },
+  metricsStacked: { flexDirection: 'column', paddingHorizontal: 4 },
   links: { minHeight: 44, alignItems: 'center' },
   accountTiles: { marginHorizontal: 16, flexDirection: 'row', gap: 8, overflow: 'hidden' },
 } as const;

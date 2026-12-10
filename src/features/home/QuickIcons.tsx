@@ -68,7 +68,7 @@ export const QuickIcons = memo(function QuickIcons({
             if (loading)
               return (
                 <View key={s.key} style={styles.item}>
-                  <Skeleton width={32} height={32} radius={10} />
+                  <Skeleton width={42} height={42} radius={14} />
                   <Skeleton width={45} height={14} />
                 </View>
               );
@@ -104,40 +104,31 @@ export const QuickIcons = memo(function QuickIcons({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: {
-      marginHorizontal: SCREEN.gutter,
-      paddingVertical: 8,
-      paddingHorizontal: 4,
-      gap: 4,
-      borderRadius: 20,
-      backgroundColor: theme.colors.home.surface,
-      borderColor: theme.colors.home.edge,
-      borderWidth: StyleSheet.hairlineWidth,
-      ...theme.shadow.card,
-    },
+    // Eight tinted tiles straight on the page, no card behind them.
+    card: { marginHorizontal: SCREEN.gutter, gap: 2 },
     row: { flexDirection: 'row' },
     item: {
       flex: 1,
       minWidth: 0,
-      minHeight: 56,
+      minHeight: 70,
       paddingVertical: 2,
       paddingHorizontal: 3,
       alignItems: 'center',
-      gap: 4,
+      gap: 6,
     },
     tile: {
-      width: 32,
-      height: 32,
-      borderRadius: 10,
+      width: 42,
+      height: 42,
+      borderRadius: 14,
       alignItems: 'center',
       justifyContent: 'center',
     },
     badge: {
       position: 'absolute',
-      top: -3,
-      right: -3,
-      minWidth: 16,
-      height: 16,
+      top: -4,
+      right: -4,
+      minWidth: 17,
+      height: 17,
       paddingHorizontal: 4,
       borderRadius: 8,
       alignItems: 'center',
@@ -147,9 +138,9 @@ const styles = themedStyles(() =>
     badgeText: { fontFamily: theme.font.bodyBold, fontSize: 10, lineHeight: 12, color: theme.colors.onCoral },
     label: {
       fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
+      fontSize: 12,
       textAlign: 'center',
-      color: theme.colors.textPrimary,
+      color: theme.colors.textSecondary,
     },
   })
 );
