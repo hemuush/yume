@@ -40,7 +40,9 @@ import { categoryPath } from '@/lib/categoryLabel';
 import { showAlert } from '@/components/AppDialog';
 import { useAccent } from '@/theme/AccentContext';
 import Feather from '@expo/vector-icons/Feather';
-import { ListCard, SummaryCard, SummaryTop, summaryFigure } from '@/components/SummaryCard';
+import { LinearGradient } from 'expo-linear-gradient';
+import { ListCard } from '@/components/SummaryCard';
+import { homeInk } from '@/features/home/homeInk';
 import { HomeWallpaper } from '@/features/home/HomeWallpaper';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -68,7 +70,7 @@ function Check({ label, found }: { label: string; found: string | null }) {
         />
       </View>
       <Text style={styles.checkLabel}>{label}</Text>
-      <Text style={styles.checkFound}>{found ?? 'None'}</Text>
+      <Text style={[styles.checkFound, !!found && styles.checkFoundTodo]}>{found ?? 'None'}</Text>
     </View>
   );
 }
@@ -203,27 +205,29 @@ export default function TidyUpScreen() {
                 <CardRowsSkeleton rows={3} />
               </View>
             </>
-          ) : allTidy ? (
-            <SummaryCard>
-              <SummaryTop label="All tidy" figure={<Text style={summaryFigure}>Nothing to fix</Text>} />
-              {checklist}
-              <Text style={styles.intro}>Nothing looks off. Suu checks again whenever you open this.</Text>
-            </SummaryCard>
           ) : (
             <>
-              <SummaryCard>
-                <SummaryTop
-                  label="Tidy up"
-                  figure={
-                    <Text style={summaryFigure}>
-                      {toLook} {toLook === 1 ? 'thing' : 'things'}
+              <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={styles.hero}>
+                <View style={styles.heroLead}>
+                  <View style={styles.heroText}>
+                    <Text style={styles.heroLabel}>{allTidy ? 'All tidy' : 'To look at'}</Text>
+                    <Text style={styles.heroFigure} numberOfLines={1} adjustsFontSizeToFit>
+                      {allTidy ? 'Nothing to fix' : `${toLook} ${toLook === 1 ? 'thing' : 'things'}`}
                     </Text>
-                  }
-                />
-                <Text style={styles.headline}>might not be what you meant</Text>
+                  </View>
+                  <View style={[styles.pill, allTidy && styles.pillOk]}>
+                    <Text style={[styles.pillText, allTidy && styles.pillTextOk]}>
+                      {allTidy ? 'All clear' : 'Fixes can be undone'}
+                    </Text>
+                  </View>
+                </View>
+                <Text style={styles.heroLine}>
+                  {allTidy
+                    ? 'Nothing looks off. Suu checks again whenever you open this.'
+                    : 'might not be what you meant'}
+                </Text>
                 {checklist}
-                <Text style={styles.intro}>Each fix can be undone straight after.</Text>
-              </SummaryCard>
+              </LinearGradient>
 
               {report.repeats.length > 0 && (
                 <Section compact title="Same entry twice?">
@@ -289,20 +293,22 @@ export default function TidyUpScreen() {
                               </Text>
                               <Text style={h.sub}>
                                 {when}. If {one ? 'this is' : 'these are'} money {g.accountName} already had,
-                                move {one ? 'it' : 'them'} to its opening balance: the balance stays the same,
-                                and income drops by {money(g.totalMinor, g.isSavings, g.currency)}
-                                {one ? ` in ${longMonth(g.firstDate)}` : ' across those months'}.
+                                move {one ? 'it' : 'them'} to its opening balance.
                               </Text>
                             </View>
                           </View>
-                          <View style={styles.after}>
-                            <Feather name="bar-chart-2" size={13} color={theme.colors.textMuted} />
+                          <View style={styles.afterPane}>
                             <Text style={styles.afterText}>
-                              Income {one ? `in ${longMonth(g.firstDate)}` : 'across those months'}{' '}
-                              <Text style={styles.afterBold}>
-                                −{money(g.totalMinor, g.isSavings, g.currency)}
-                              </Text>{' '}
-                              · {g.accountName}’s balance <Text style={styles.afterBold}>stays the same</Text>
+                              Income {one ? `in ${longMonth(g.firstDate)}` : 'across those months'}
+                            </Text>
+                            <Text style={styles.afterBold}>
+                              −{money(g.totalMinor, g.isSavings, g.currency)}
+                            </Text>
+                          </View>
+                          <View style={styles.afterPane}>
+                            <Text style={styles.afterText}>{g.accountName}’s balance</Text>
+                            <Text style={[styles.afterBold, { color: theme.colors.incomeText }]}>
+                              Stays the same
                             </Text>
                           </View>
                           <View style={styles.actions}>
@@ -338,45 +344,72 @@ export default function TidyUpScreen() {
 const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
-    intro: {
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      lineHeight: 17,
-      color: theme.colors.textSecondary,
+    hero: {
+      marginHorizontal: SCREEN.gutter,
+      marginTop: theme.layout.screenTopGap,
+      paddingHorizontal: 16,
+      paddingTop: 12,
+      paddingBottom: 8,
+      borderRadius: 24,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.home.edge,
+      ...theme.shadow.card,
     },
-    headline: {
-      fontFamily: theme.font.body,
-      fontSize: 13,
-      color: theme.colors.textSecondary,
+    heroLead: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
+    heroText: { flexShrink: 1, minWidth: 0 },
+    heroLabel: { fontFamily: theme.font.body, fontSize: 13, color: homeInk.secondary },
+    heroFigure: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 32,
+      lineHeight: 38,
+      letterSpacing: -1,
+      color: homeInk.text,
     },
-    checks: { gap: 2 },
-    check: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36 },
+    heroLine: { fontFamily: theme.font.body, fontSize: 12.5, color: homeInk.secondary },
+    pill: {
+      marginTop: 2,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: 14,
+      backgroundColor: homeInk.chip,
+    },
+    pillOk: { backgroundColor: theme.colors.incomeTint },
+    pillText: { fontFamily: theme.font.bodyBold, fontSize: 12.5, color: homeInk.link },
+    pillTextOk: { color: theme.colors.incomeText },
+    checks: {
+      marginTop: 8,
+      paddingTop: 4,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: homeInk.divider,
+    },
+    check: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 36 },
     checkMark: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
     checkOk: { backgroundColor: theme.colors.incomeTint },
     checkTodo: { backgroundColor: theme.colors.expenseTint },
-    checkLabel: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
-    checkFound: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textMuted },
-    // What a fix changes, on a brighter pane under the item.
-    after: {
+    checkLabel: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.text },
+    checkFoundTodo: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
+    checkFound: { fontFamily: theme.font.bodyMedium, fontSize: 12.5, color: homeInk.secondary },
+    // What a fix changes: one small pane per line under the item.
+    afterPane: {
       flexDirection: 'row',
-      alignItems: 'flex-start',
+      alignItems: 'center',
+      justifyContent: 'space-between',
       gap: 8,
       marginLeft: 50,
       paddingHorizontal: 10,
       paddingVertical: 8,
-      borderRadius: theme.radius.lg,
+      borderRadius: 14,
       backgroundColor: theme.colors.tray,
-      boxShadow: `inset 0 0 0 1px ${theme.colors.inkHairline}`,
     },
     afterText: {
-      flex: 1,
+      flexShrink: 1,
       fontFamily: theme.font.body,
       fontSize: 12,
       lineHeight: 17,
       color: theme.colors.textSecondary,
     },
-    afterBold: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
-    item: { paddingHorizontal: 14, paddingVertical: 12, gap: 8 },
+    afterBold: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.textPrimary },
+    item: { paddingHorizontal: 14, paddingVertical: 12, gap: 6 },
     itemTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
     actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8 },
     action: { flexShrink: 1 },

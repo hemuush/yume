@@ -647,3 +647,7 @@ Export is opened from the share icon in the Reports header (`ReportsHeader`), no
 ### Export
 
 `app/export.tsx` opens with a washed period card: the Month / Year / All time control, the large period title with earlier/later steppers, a strip of the six newest months with entries (month mode only), and two facts, entries included and spent, from `previewFor`. PDF report and Excel spreadsheet are side-by-side selectable tiles. The Create button is pinned at the bottom and carries the entry count; with no entries it is disabled and the footer says so. Generation, the app-lock check and sharing are unchanged.
+
+### Tidy up
+
+`app/tidy-up.tsx` opens with a washed card: "To look at" over the count of things to check (or "All tidy / Nothing to fix" with an All clear pill), and the two checks as rows, flagged amber with their group count or ticked with "None". Each repeat group and each old-balance group is a slim row with its fix pills (the recommended fix is the coral one); an old-balance row shows two small panes, the income it removes and "balance stays the same". Fixes, undo toasts and the remembered "keep" choices are unchanged.
