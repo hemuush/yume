@@ -192,13 +192,12 @@ describe('Backup & restore · status', () => {
     expect(shown.some((t) => t.includes('278.8 KB'))).toBe(true);
     expect(shown).toContain('Next backup tomorrow');
     expect(buttons(tree, 'Back up now')).toHaveLength(1);
-    act(() =>
-      tree.root
-        .find(
-          (n) => n.props.accessibilityLabel === 'Backup schedule' && typeof n.props.onPress === 'function'
-        )
-        .props.onPress()
+    // The schedule sits on the card itself: three chips, with the current one selected.
+    const chips = tree.root.findAll(
+      (n) => n.props.accessibilityRole === 'radio' && typeof n.props.onPress === 'function'
     );
+    expect(chips).toHaveLength(3);
+    expect(chips.filter((c) => c.props.accessibilityState.selected)).toHaveLength(1);
     expect(texts(tree)).toContain('Forget folder');
   });
 
