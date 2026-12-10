@@ -137,7 +137,7 @@ export const styles = themedStyles(() =>
     // and Left as two cells.
     sumLeadBare: { alignItems: 'center' },
     headlineAmtBare: {
-      fontFamily: theme.font.bodyMedium,
+      fontFamily: theme.font.bodyBold,
       fontSize: 40,
       lineHeight: 46,
       letterSpacing: -1,
@@ -169,6 +169,7 @@ export const styles = themedStyles(() =>
       backgroundColor: theme.colors.home.surface,
       ...theme.shadow.card,
     },
+    sumMetricAmountBare: { fontFamily: theme.font.bodyBold, fontSize: 17 },
     sumMetricBare: { flex: 1, flexDirection: 'column', alignItems: 'center', gap: 0, paddingVertical: 10 },
     sumKicker: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     headlineAmt: {
