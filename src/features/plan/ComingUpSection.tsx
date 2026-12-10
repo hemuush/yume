@@ -176,7 +176,7 @@ export function ComingUpSection({
                         >
                           <Feather
                             name={kindIcon(item)}
-                            size={15}
+                            size={18}
                             color={
                               tone === 'urgent'
                                 ? theme.colors.expenseText
@@ -240,7 +240,7 @@ export function ComingUpSection({
 
 const s = themedStyles(() =>
   StyleSheet.create({
-    previewRow: { minHeight: 48, paddingVertical: 5 },
+    previewRow: { minHeight: 58, paddingVertical: 8 },
     rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.home.edge },
     stack: { gap: 0 },
     dayBlock: { marginTop: 14 },
@@ -280,12 +280,12 @@ const s = themedStyles(() =>
     row: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
+      gap: 12,
       minHeight: 52,
       paddingVertical: 6,
       paddingHorizontal: 14,
     },
-    icon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+    icon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
     mid: { flex: 1, minWidth: 0 },
     entry: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
     entryStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 4 },
@@ -293,13 +293,13 @@ const s = themedStyles(() =>
     endStacked: { flexWrap: 'wrap', justifyContent: 'flex-end' },
     title: {
       fontFamily: theme.font.bodyMedium,
-      fontSize: 14,
+      fontSize: 14.5,
       lineHeight: 19,
       color: theme.colors.textPrimary,
     },
     sub: {
       fontFamily: theme.font.body,
-      fontSize: 12,
+      fontSize: 12.5,
       lineHeight: 16,
       color: theme.colors.home.secondaryText,
     },
@@ -308,7 +308,7 @@ const s = themedStyles(() =>
     amount: {
       flexShrink: 1,
       fontFamily: theme.font.bodyBold,
-      fontSize: 14,
+      fontSize: 15,
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,
     },
@@ -317,11 +317,12 @@ const s = themedStyles(() =>
     rowAction: {
       minWidth: 34,
       minHeight: 30,
+      paddingHorizontal: 4,
       justifyContent: 'center',
       alignItems: 'center',
       borderRadius: theme.radius.pill,
     },
-    payText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.link },
+    payText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
     actionText: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.link },
     previewPayText: { color: theme.colors.onInk },
     emptyRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 64, paddingHorizontal: 14 },
