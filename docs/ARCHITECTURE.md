@@ -74,7 +74,7 @@ Draft reference validation lives in [draftReferences.ts](../src/features/add/dra
 
 ## Layered overview presentation
 
-Supporting rows and charts use the active light or dark surface. Home and Activity use the same grouped surface for day rows. Add emphasizes the amount and entry type, and Split keeps the allocation and first part’s remainder beside the total. Sheets with pinned actions distinguish the footer from the body. Financial and privacy rules continue to live with their existing data owners.
+Supporting rows and charts use the active light or dark surface. Home and Activity use the same grouped surface for day rows. Add emphasizes the amount and entry type, and Split keeps the total in the header and the status line above Done. Sheets with pinned actions distinguish the footer from the body. Financial and privacy rules continue to live with their existing data owners.
 
 ## Startup safe areas and launch branding
 
@@ -659,3 +659,7 @@ Export is opened from the share icon in the Reports header (`ReportsHeader`), no
 ### Garden
 
 `app/garden.tsx` opens with `GardenScene`, a sky with two hills and the last five days' plants on the soil (today's tallest, with each day's streak under it), Suu's note as a bubble in the sky and a sun whose ring is today's share of the daily goal (left out while amounts are hidden). Below it, today's remaining or over amount with Edit goal, then `GardenMonthCard`: the month as a garden, each day showing the plant its streak had grown (a missed day is a seed). The goal sheet, first-run goal form, provisional-today wording and growth animation are unchanged.
+
+### Split
+
+`SplitScreen` opens straight on the parts: the header's subtitle carries the amount to split and the entry's note, with no summary card, ring or legend above the list. Each row has its category, a thin share bar with the percentage, and an amount box (the first row is the green "The rest" pill, red when nothing is left); × takes a part out, and "Add a category" adds up to six. One status line above Done says what stays in the first category, or by how much the parts run over; Done still names what blocks it. The keypad appears under "Typing into …" for a focused part, and the category sheet is unchanged. The donut component was removed.

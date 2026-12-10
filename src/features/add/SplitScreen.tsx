@@ -14,7 +14,7 @@ import { ModalSheet } from '@/components/ModalSheet';
 import { theme } from '@/constants/theme';
 import { screenStyles as h } from '@/components/screenStyles';
 import { childrenOf } from '@/lib/categoryTree';
-import { categorySentence, categorySpoken, inParent, joinSub, parentNameOf } from '@/lib/categoryLabel';
+import { categorySentence, categorySpoken, inParent, parentNameOf } from '@/lib/categoryLabel';
 import { formatMoneyExact } from '@/lib/money';
 import { withPressed } from '@/lib/pressed';
 import { haptics } from '@/lib/haptics';
@@ -22,8 +22,7 @@ import { shade } from '@/lib/color';
 import { useAccent } from '@/theme/AccentContext';
 import { AmountPad } from '@/components/AmountPad';
 import { applyPadKey, PadKey } from '@/lib/padMath';
-import { SplitDonut } from './SplitDonut';
-import { ListCard, SummaryCard } from '@/components/SummaryCard';
+import { ListCard } from '@/components/SummaryCard';
 import { getSplitSession, finishSplitSession, cancelSplitSession } from './splitSession';
 import {
   DraftPart,
@@ -151,6 +150,19 @@ export function SplitScreen() {
         : `That leaves nothing for ${nameOf(parts[0]?.key ?? '')}.`
       : null;
 
+  const firstName = nameOf(parts[0]?.key ?? '');
+  const status = overLine
+    ? { text: overLine, bad: true }
+    : parts.length < 2
+      ? {
+          text: 'The first category holds whatever the others don’t, so the split adds up on its own.',
+          bad: false,
+        }
+      : {
+          text: `${money(Math.max(0, rest))} stays in ${firstName} · all of ${money(totalMinor)} is split`,
+          bad: false,
+        };
+
   const pickingKey = picking?.mode === 'change' ? picking.key : null;
   const doneButton = (
     <PrimaryButton
@@ -160,19 +172,6 @@ export function SplitScreen() {
       style={styles.done}
     />
   );
-
-  // The ring's legend: each part with a category and money in it, as a share of what's split so far (the
-  // ring's own measure, so the two agree even while the parts run over the payment).
-  const splitSoFar = amounts.reduce((a, m) => a + Math.max(0, m), 0);
-  const legend = parts
-    .map((p, i) => {
-      const cat = categories.find((c) => c.id === p.categoryId);
-      const pct = splitSoFar > 0 ? (amounts[i] / splitSoFar) * 100 : 0;
-      return cat && amounts[i] > 0
-        ? { key: p.key, name: cat.name, color: cat.color, pct: pct < 1 ? '<1' : String(Math.round(pct)) }
-        : null;
-    })
-    .filter((l): l is NonNullable<typeof l> => l !== null);
 
   return (
     <View style={styles.container}>
@@ -187,54 +186,15 @@ export function SplitScreen() {
         ]}
         keyboardShouldPersistTaps="handled"
       >
-        <SummaryCard style={styles.summary}>
-          <View style={styles.summaryTop}>
-            <SplitDonut parts={parts} amounts={amounts} categories={categories} />
-            <View style={styles.summaryText}>
-              <Text style={styles.toSplit}>To split</Text>
-              <Text style={styles.total} numberOfLines={1} adjustsFontSizeToFit>
-                {money(totalMinor)}
-              </Text>
-              {session.meta ? (
-                <Text style={styles.meta} numberOfLines={2}>
-                  {session.meta}
-                </Text>
-              ) : null}
-            </View>
-          </View>
-          {parts.length > 1 && (
-            <View style={styles.splitProgress}>
-              <View style={styles.splitMetric}>
-                <Text style={styles.meta}>Allocated to other parts</Text>
-                <Text style={h.amount}>{money(totalMinor - rest)}</Text>
-              </View>
-              <View style={styles.splitMetric}>
-                <Text style={styles.meta}>{rest < 0 ? 'Over the total' : 'Remainder for first part'}</Text>
-                <Text style={[h.amount, rest < 0 && h.expense]}>{money(Math.abs(rest))}</Text>
-              </View>
-            </View>
-          )}
-          {legend.length > 1 && (
-            <View style={styles.legend}>
-              {legend.map((l) => (
-                <View key={l.key} style={styles.legendItem}>
-                  <View style={[styles.legendKey, { backgroundColor: l.color }]} />
-                  <Text style={styles.legendText} numberOfLines={2}>
-                    {l.name} {l.pct}%
-                  </Text>
-                </View>
-              ))}
-            </View>
-          )}
-        </SummaryCard>
-
         <ListCard style={styles.parts}>
           {parts.map((p, i) => {
             const cat = catOf(p);
             const amount = amounts[i];
             const first = i === 0;
             const live = targetPart?.key === p.key;
-            const share = amount > 0 && totalMinor > 0 ? `${Math.round((amount / totalMinor) * 100)}%` : null;
+            const pct = amount > 0 && totalMinor > 0 ? (amount / totalMinor) * 100 : 0;
+            const barPct = Math.min(100, Math.round(pct));
+            const share = pct > 0 ? `${pct < 1 ? '<1' : Math.round(pct)}%` : null;
             return (
               <View key={p.key} style={[h.row, i > 0 && h.divider]}>
                 <Pressable
@@ -251,11 +211,22 @@ export function SplitScreen() {
                     <Text style={[h.title, !cat && styles.placeholder]} numberOfLines={2}>
                       {cat ? cat.name : 'Pick a category'}
                     </Text>
-                    {(cat && parentOf(p)) || share ? (
+                    {cat && parentOf(p) ? (
                       <Text style={h.sub} numberOfLines={1}>
-                        {joinSub([inParent(parentOf(p)), share])}
+                        {inParent(parentOf(p))}
                       </Text>
                     ) : null}
+                    <View style={styles.shareRow}>
+                      <View style={styles.shareTrack}>
+                        <View
+                          style={[
+                            styles.shareFill,
+                            { width: `${barPct}%`, backgroundColor: cat?.color ?? theme.colors.inkHairline },
+                          ]}
+                        />
+                      </View>
+                      <Text style={styles.sharePct}>{share ?? '0%'}</Text>
+                    </View>
                   </View>
                 </Pressable>
                 {first ? (
@@ -324,19 +295,12 @@ export function SplitScreen() {
             </Pressable>
           )}
         </ListCard>
-
-        {overLine ? (
-          <Text style={[styles.hint, styles.bad]}>{overLine}</Text>
-        ) : parts.length < 2 ? (
-          <Text style={styles.hint}>
-            The first category always holds whatever the others don&rsquo;t, so the split adds up on its own.
-          </Text>
-        ) : null}
       </ReanimatedAnimated.ScrollView>
       <SkyHeader
         collapse={collapse}
         summary={<HeaderSummary figure={money(totalMinor)} rest="to split" dot={theme.colors.slice.spent} />}
         title="Split payment"
+        subtitle={[`${money(totalMinor)} to split`, session.meta].filter(Boolean).join(' · ')}
         expandedTitleSize={24}
         backdropColor={theme.colors.home.background}
         showBack
@@ -346,6 +310,7 @@ export function SplitScreen() {
       />
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+        <Text style={[styles.status, status.bad && styles.bad]}>{status.text}</Text>
         {targetPart ? (
           <>
             <Text style={styles.typing} numberOfLines={2}>
@@ -397,26 +362,17 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.home.background },
     content: { paddingTop: theme.layout.screenTopGap },
-    summary: { marginTop: 0, padding: 16 },
-    toSplit: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
-    summaryTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-    summaryText: { flex: 1, minWidth: 0, gap: 4 },
-    legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 6 },
-    legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%' },
-    legendKey: { width: 9, height: 9, borderRadius: 5 },
-    legendText: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textSecondary },
-    splitProgress: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: 8,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: theme.colors.borderSoft,
-      paddingTop: 8,
+    parts: { marginTop: 0 },
+    shareRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
+    shareTrack: {
+      width: 90,
+      height: 4,
+      borderRadius: 2,
+      overflow: 'hidden',
+      backgroundColor: theme.colors.surfaceAlt,
     },
-    splitMetric: { flexGrow: 1, flexBasis: 120, minWidth: 0, gap: 2 },
-    total: { fontFamily: theme.font.bodyBold, fontSize: 22, color: theme.colors.textPrimary },
-    meta: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted, marginTop: 4 },
-    parts: { marginTop: 14 },
+    shareFill: { height: 4, borderRadius: 2 },
+    sharePct: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textMuted },
     pickArea: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minWidth: 0 },
     placeholder: { color: theme.colors.textMuted, fontFamily: theme.font.body },
     box: {
@@ -454,13 +410,13 @@ const styles = themedStyles(() =>
     addRow: { minHeight: 52, gap: 8 },
     addText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textSecondary },
     addTextLead: { color: theme.colors.textPrimary },
-    hint: {
+    status: {
       fontFamily: theme.font.body,
       fontSize: 12,
       lineHeight: 17,
-      color: theme.colors.textMuted,
-      marginTop: 12,
-      marginHorizontal: 16,
+      color: theme.colors.textSecondary,
+      textAlign: 'center',
+      marginBottom: 8,
     },
     // A glass dock over the wallpaper.
     footer: {
