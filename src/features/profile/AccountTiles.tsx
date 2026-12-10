@@ -112,8 +112,8 @@ const AccountTile = memo(function AccountTile({
         <CategoryIcon
           name={accountIcon(account.type, account.investment)}
           color={quiet ? theme.colors.textMuted : accountBadgeColor(account.type, accent)}
-          square={28}
-          size={14}
+          square={26}
+          size={15}
           round
         />
         <Text style={styles.kind} numberOfLines={1}>
@@ -151,9 +151,10 @@ const styles = themedStyles(() =>
     tile: {
       flex: 1,
       minWidth: 0,
+      minHeight: 92,
       paddingVertical: 10,
-      paddingHorizontal: 10,
-      gap: 6,
+      paddingHorizontal: 12,
+      gap: 3,
       backgroundColor: theme.colors.surface,
       borderRadius: 20,
       borderWidth: StyleSheet.hairlineWidth,
@@ -161,10 +162,10 @@ const styles = themedStyles(() =>
       ...theme.shadow.card,
     },
     head: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    kind: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textMuted },
+    kind: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
     name: {
       fontFamily: theme.font.bodyMedium,
-      fontSize: 15,
+      fontSize: 14,
       lineHeight: 18,
       color: theme.colors.textPrimary,
     },
@@ -174,11 +175,12 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: 6,
+      marginTop: 'auto',
     },
     amount: {
       flexShrink: 1,
       fontFamily: theme.font.bodyBold,
-      fontSize: 15,
+      fontSize: 17,
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,
     },

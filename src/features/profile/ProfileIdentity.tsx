@@ -140,8 +140,8 @@ const local = themedStyles(() =>
     avatarInitial: { fontFamily: theme.font.roundedBold, fontSize: 20 },
     text: { flex: 1, minWidth: 0, justifyContent: 'center', gap: 2 },
     textStacked: { flexBasis: '65%' },
-    name: { fontFamily: theme.font.bodyBold, fontSize: 18, color: theme.colors.textPrimary },
-    sub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
+    name: { fontFamily: theme.font.bodyBold, fontSize: 17, color: theme.colors.textPrimary },
+    sub: { fontFamily: theme.font.body, fontSize: 12.5, color: theme.colors.textMuted },
     editPill: {
       minHeight: theme.accessibility.minTouchTarget,
       flexDirection: 'row',
