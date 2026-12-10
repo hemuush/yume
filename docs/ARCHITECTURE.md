@@ -615,3 +615,7 @@ Budgets restyle (9 December 2026): the Budgets screen's top card (`BudgetsHero`)
 ### Savings goals (standalone screen)
 
 `GoalsHero` is a raised surface card (`theme.shadow.card`) with a slim bar carrying ticks at 25, 50 and 75%. `GoalTile` colours its ring by state (amber when behind, green when reached, indigo otherwise); a reached goal is a green tile with no Add money button. `GoalsWorkspace` orders the grid through `orderGoalsForGrid` in `goalPlan.ts`: behind first, then the rest as stored, reached last. The embedded Plan-tab list (`GoalListRow`) is unchanged.
+
+### Settings tab
+
+`SettingsSection` opens with `SettingsSafety`: a raised card saying whether the data is safe (from the last backup result), a Back up button that opens `/backup` (coral "Back up now" on an amber card when a backup is stale, failed or missing), and chips for unlock, hidden amounts and alerts on. Colour mode is one row with a System | Light | Dark `SheetTabs` tray; the picture picker (`AppearancePicker`) is gone. Currency still expands in place.

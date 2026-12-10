@@ -1,13 +1,16 @@
-import { memo, useState } from 'react';
-import ReanimatedAnimated from 'react-native-reanimated';
+import { memo } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { SettingsRow } from '@/components/SettingsRow';
-import { PANEL_ENTER, ROW_EXIT } from '@/lib/animation';
+import { SheetTabs } from '@/components/SheetTabs';
 import type { AppearancePreference } from '@/theme/scheme';
-import { AppearancePicker } from './AppearancePicker';
 
-const LABEL: Record<AppearancePreference, string> = { system: 'System', light: 'Light', dark: 'Dark' };
+const OPTIONS: { label: string; value: AppearancePreference }[] = [
+  { label: 'System', value: 'system' },
+  { label: 'Light', value: 'light' },
+  { label: 'Dark', value: 'dark' },
+];
 
-/** The colour mode row: its value shows the choice, and the three pictures open in place under it. */
+/** The colour mode row: the label and, on the same row, System | Light | Dark in the raised-pill tray. */
 export const ColourModeSetting = memo(function ColourModeSetting({
   value,
   onChange,
@@ -15,23 +18,19 @@ export const ColourModeSetting = memo(function ColourModeSetting({
   value: AppearancePreference;
   onChange: (next: AppearancePreference) => void;
 }) {
-  const [open, setOpen] = useState(false);
   return (
-    <>
-      <SettingsRow
-        compact
-        icon="theme-light-dark"
-        tone="coral"
-        label="Colour mode"
-        value={LABEL[value]}
-        onPress={() => setOpen((v) => !v)}
-        expanded={open}
-      />
-      {open && (
-        <ReanimatedAnimated.View entering={PANEL_ENTER} exiting={ROW_EXIT}>
-          <AppearancePicker value={value} onChange={onChange} />
-        </ReanimatedAnimated.View>
-      )}
-    </>
+    <SettingsRow
+      compact
+      icon="theme-light-dark"
+      tone="coral"
+      label="Colour mode"
+      right={
+        <View style={styles.tray}>
+          <SheetTabs ledgerStyle options={OPTIONS} value={value} onChange={onChange} />
+        </View>
+      }
+    />
   );
 });
+
+const styles = StyleSheet.create({ tray: { flex: 1, minWidth: 190, maxWidth: 230 } });
