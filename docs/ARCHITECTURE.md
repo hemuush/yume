@@ -651,3 +651,7 @@ Export is opened from the share icon in the Reports header (`ReportsHeader`), no
 ### Tidy up
 
 `app/tidy-up.tsx` opens with a washed card: "To look at" over the count of things to check (or "All tidy / Nothing to fix" with an All clear pill), and the two checks as rows, flagged amber with their group count or ticked with "None". Each repeat group and each old-balance group is a slim row with its fix pills (the recommended fix is the coral one); an old-balance row shows two small panes, the income it removes and "balance stays the same". Fixes, undo toasts and the remembered "keep" choices are unchanged.
+
+### Recently deleted
+
+`app/recently-deleted.tsx` has no summary card. It opens with one plain line (kept for 30 days, restored entries go back where they were) with a red Delete all link, then All / Leaving soon chips with counts. Entries are grouped by when they leave, soonest first: "Leaving this week" (7 days or fewer) and "Later". Rows keep the days-left ring and a soft Restore pill; an entry that cannot come back shows its reason and no pill. Delete all asks first; Show more still draws a hundred rows at a time and the chip counts and Delete all cover every entry.

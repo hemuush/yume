@@ -100,7 +100,7 @@ describe('Recently deleted screen', () => {
     act(() => r.unmount());
   });
 
-  it('counts what is waiting and says when the oldest one leaves', async () => {
+  it('says how long entries are kept, counts them in chips, and groups them by when they leave', async () => {
     mockEntries.current = [
       entry({ id: 't1', daysLeft: 30 }),
       entry({ id: 't2', daysLeft: 4 }),
@@ -108,19 +108,29 @@ describe('Recently deleted screen', () => {
     ];
     const r = await render();
     const shown = texts(r);
-    expect(shown).toContain('Waiting to be restored');
-    expect(shown).toContain('entries');
-    expect(shown).toContain('Oldest leaves in 4 days');
-    expect(shown).toContain('then gone for good');
+    expect(shown).toContain(
+      'Kept for 30 days, then gone for good. Restored entries go back where they were.'
+    );
+    expect(shown).toContain('All 3');
+    expect(shown).toContain('Leaving soon 1');
+    expect(shown).toContain('Leaving this week · 1');
+    expect(shown).toContain('Later · 2');
+    // No summary card above the list.
+    expect(shown).not.toContain('Waiting to be restored');
     act(() => r.unmount());
   });
 
-  it('says day, not days, for a single day left, and entry for a single entry', async () => {
-    mockEntries.current = [entry({ daysLeft: 1 })];
+  it('shows only what leaves this week from the Leaving soon chip', async () => {
+    mockEntries.current = [entry({ id: 't1', daysLeft: 30 }), entry({ id: 't2', daysLeft: 4 })];
     const r = await render();
-    const shown = texts(r);
-    expect(shown).toContain('Oldest leaves in 1 day');
-    expect(shown).toMatch(/\| 1 \| entry \|/);
+    const chip = r.root.find(
+      (n) =>
+        n.props.accessibilityRole === 'radio' &&
+        n.findAllByType(Text).some((t) => /^Leaving soon/.test(String(t.props.children)))
+    );
+    act(() => chip.props.onPress());
+    expect(texts(r)).toContain('Leaving this week · 1');
+    expect(texts(r)).not.toContain('Later · 1');
     act(() => r.unmount());
   });
 
@@ -144,9 +154,7 @@ describe('Recently deleted screen', () => {
     const all = r.root.findAll(
       (n) => n.props.accessibilityRole === 'button' && typeof n.props.onPress === 'function'
     );
-    const emptyButton = all.find((n) =>
-      n.findAllByType(Text).some((t) => t.props.children === 'Delete all for good')
-    )!;
+    const emptyButton = all.find((n) => n.props.accessibilityLabel === 'Delete all for good')!;
     act(() => emptyButton.props.onPress());
     expect(alert).toHaveBeenCalledWith(
       'Delete all for good?',
@@ -173,7 +181,7 @@ describe('a big tidy-up', () => {
     mockEntries.current = Array.from({ length: 250 }, (_, i) => entry({ id: `bulk${i}`, daysLeft: 30 }));
     const r = await render();
     expect(restoreButtons(r)).toHaveLength(100);
-    expect(texts(r)).toContain('250');
+    expect(texts(r)).toContain('All 250');
     const more = () =>
       r.root.find(
         (n) =>
