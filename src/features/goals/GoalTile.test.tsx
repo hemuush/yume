@@ -32,9 +32,7 @@ const texts = (r: ReactTestRenderer) =>
 function render(g: SavingsGoal, account?: Account, onContribute = jest.fn()) {
   let r!: ReactTestRenderer;
   act(() => {
-    r = create(
-      <GoalTile goal={g} account={account} color="#2A5FC4" onOpen={jest.fn()} onContribute={onContribute} />
-    );
+    r = create(<GoalTile goal={g} account={account} onOpen={jest.fn()} onContribute={onContribute} />);
   });
   return r;
 }

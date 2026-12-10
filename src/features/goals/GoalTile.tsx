@@ -16,7 +16,7 @@ import type { Account, SavingsGoal } from '@/types';
 import { goalPlan, GOAL_PACE_LABEL } from './goalPlan';
 
 /**
- * One goal as a card in the goals grid: a progress ring in the goal's own colour, the name, saved of target, one
+ * One goal as a card in the goals grid: a progress ring coloured by state (amber behind, green reached, indigo otherwise), the name, saved of target, one
  * status chip (the date, or how far behind it is) and an Add money button, which for a followed account moves money
  * into it instead (the only way its progress moves). Savings amounts, the ring and the pace are withheld while
  * amounts are hidden, as on the old rows. Tapping the card opens the goal.
@@ -24,14 +24,12 @@ import { goalPlan, GOAL_PACE_LABEL } from './goalPlan';
 export const GoalTile = memo(function GoalTile({
   goal,
   account,
-  color,
   onOpen,
   onContribute,
   fullWidth = false,
 }: {
   goal: SavingsGoal;
   account?: Account;
-  color: string;
   onOpen: (goal: SavingsGoal) => void;
   onContribute: (goal: SavingsGoal) => void;
   fullWidth?: boolean;
@@ -56,6 +54,7 @@ export const GoalTile = memo(function GoalTile({
           : goal.targetDate
             ? `By ${dayMonthYear(goal.targetDate)}`
             : 'No target date';
+  const ring = reached ? theme.colors.incomeText : behind ? theme.colors.warnInk : theme.colors.slice.saved;
   const action = following ? 'Move money' : goal.reservesAccount ? 'Manage' : 'Add money';
   const label = `${following ? 'Move money to' : goal.reservesAccount ? 'Manage reservation for' : 'Add money to'} ${goal.name}`;
   const saved = hideAmounts
@@ -63,7 +62,7 @@ export const GoalTile = memo(function GoalTile({
     : formatMoney(goal.currentAmountMinor);
   const target = hideAmounts ? '' : ` of ${formatMoney(goal.targetAmountMinor)}`;
   return (
-    <View style={[styles.tile, fullWidth && styles.fullWidth]}>
+    <View style={[styles.tile, fullWidth && styles.fullWidth, reached && styles.tileDone]}>
       <Pressable
         testID="goal-card"
         accessibilityRole="button"
@@ -74,8 +73,8 @@ export const GoalTile = memo(function GoalTile({
         <View style={[styles.detailsHead, fullWidth && styles.detailsWide]}>
           <GoalRing
             percent={hideAmounts ? 0 : percent}
-            color={color}
-            size={48}
+            color={ring}
+            size={52}
             label={hideAmounts ? '' : `${Math.round(percent)}%`}
           />
           <View style={styles.copy}>
@@ -86,11 +85,13 @@ export const GoalTile = memo(function GoalTile({
             </Text>
           </View>
         </View>
-        <View style={[styles.chip, behind && styles.chipBehind]}>
-          <Text style={[styles.chipText, behind && styles.chipBehindText]}>{chip}</Text>
+        <View style={[styles.chip, behind && styles.chipBehind, reached && styles.chipDone]}>
+          <Text style={[styles.chipText, behind && styles.chipBehindText, reached && styles.chipDoneText]}>
+            {chip}
+          </Text>
         </View>
       </Pressable>
-      {!goal.archived && (
+      {!goal.archived && !reached && (
         <Pressable
           disabled={blocked}
           accessibilityState={{ disabled: blocked }}
@@ -118,11 +119,11 @@ const styles = themedStyles(() =>
       minWidth: 140,
       gap: 6,
       padding: 12,
-      borderRadius: 20,
+      borderRadius: 22,
       backgroundColor: theme.colors.home.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
+      ...theme.shadow.card,
     },
+    tileDone: { backgroundColor: theme.colors.incomeTint },
     fullWidth: { flexBasis: '100%' },
     details: { flexGrow: 1, gap: 8 },
     detailsHead: { gap: 8 },
@@ -148,6 +149,8 @@ const styles = themedStyles(() =>
     chipText: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: homeInk.link },
     chipBehind: { backgroundColor: theme.colors.goldTint },
     chipBehindText: { color: theme.colors.warnInk },
+    chipDone: { backgroundColor: 'transparent', paddingHorizontal: 0 },
+    chipDoneText: { color: theme.colors.incomeText },
     button: {
       minHeight: 44,
       paddingHorizontal: 8,

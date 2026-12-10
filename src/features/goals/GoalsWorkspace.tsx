@@ -26,11 +26,10 @@ import { GoalListRow } from '@/features/goals/GoalListRow';
 import { GoalTile } from '@/features/goals/GoalTile';
 import Feather from '@expo/vector-icons/Feather';
 import { homeInk } from '@/features/home/homeInk';
-import { stableIndexFromId } from '@/lib/color';
 import { reuseUnchanged } from '@/lib/stableData';
 import { HomeWallpaper } from '@/features/home/HomeWallpaper';
+import { orderGoalsForGrid, summarizeGoals } from '@/features/goals/goalPlan';
 import { GoalsHero } from '@/features/goals/GoalsHero';
-import { summarizeGoals } from '@/features/goals/goalPlan';
 import { useToday } from '@/features/budgets/useToday';
 import { errorMessage } from '@/lib/errorMessage';
 import { AddGoalModal } from '@/features/goals/AddGoalModal';
@@ -188,6 +187,7 @@ export default function GoalsWorkspace({
   const archivedGoals = useMemo(() => allGoals.filter((g) => g.archived), [allGoals]);
   const visibleGoals = showArchived ? archivedGoals : activeGoals;
   const today = useToday();
+  const tileGoals = useMemo(() => orderGoalsForGrid(visibleGoals, today), [visibleGoals, today]);
   const totals = useMemo(() => summarizeGoals(activeGoals, today), [activeGoals, today]);
   const accountsById = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
   const selectedGoal = allGoals.find((g) => g.id === editingGoal?.id);
@@ -277,17 +277,12 @@ export default function GoalsWorkspace({
             </View>
           ) : (
             <View style={styles.grid}>
-              {visibleGoals.map((goal) => (
+              {tileGoals.map((goal) => (
                 <GoalTile
                   key={goal.id}
                   fullWidth={stacked}
                   goal={goal}
                   account={accountsById.get(goal.linkedAccountId ?? '')}
-                  color={
-                    [homeInk.tick, theme.colors.slice.due, theme.colors.slice.saved][
-                      stableIndexFromId(goal.id, 3)
-                    ]
-                  }
                   onOpen={setEditingGoal}
                   onContribute={setContributingGoal}
                 />
