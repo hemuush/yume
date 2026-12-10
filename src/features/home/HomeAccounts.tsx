@@ -9,7 +9,7 @@ import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
 import { accountTypeLabel, accountIcon, accountHue } from '@/lib/account';
 import { categoryTone } from '@/lib/categoryTone';
-import { withPressed, withPressedTint } from '@/lib/pressed';
+import { withPressed, withPressedSurface } from '@/lib/pressed';
 import { haptics } from '@/lib/haptics';
 import { useAccent } from '@/theme/AccentContext';
 import { Section } from '@/components/Section';
@@ -174,7 +174,7 @@ const AccountTile = memo(function AccountTile({
       }}
       accessibilityRole="button"
       accessibilityLabel={`${a.name}, ${typeLabel}, ${balanceLabel}. Open summary`}
-      style={withPressedTint(accent, [styles.tile, { width }])}
+      style={withPressedSurface(accent, theme.colors.home.surface, [styles.tile, { width }])}
     >
       <View style={[styles.iconChip, tone && { backgroundColor: tone.fill }]}>
         <CategoryGlyph name={icon} size={16} color={tone?.glyph ?? hue} />

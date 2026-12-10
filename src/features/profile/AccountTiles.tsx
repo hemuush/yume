@@ -9,7 +9,7 @@ import { cardUsage } from '@/lib/cardUsage';
 import { accountBadgeColor, accountIcon } from '@/lib/account';
 import { INVESTMENT_KIND_LABEL, investmentLabel } from '@/lib/investment';
 import { formatMaskableMoney } from '@/lib/money';
-import { withPressedTint } from '@/lib/pressed';
+import { withPressedSurface } from '@/lib/pressed';
 import { roundedMinor } from '@/lib/round';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { useAccent } from '@/theme/AccentContext';
@@ -106,7 +106,7 @@ const AccountTile = memo(function AccountTile({
       accessibilityRole="button"
       accessibilityLabel={`${account.name}, ${kindFull}${archived ? ', archived' : ''}, ${balance}`}
       accessibilityHint="Edit account"
-      style={withPressedTint(accent, styles.tile)}
+      style={withPressedSurface(accent, theme.colors.surface, styles.tile)}
     >
       <View style={styles.head}>
         <CategoryIcon

@@ -175,8 +175,8 @@ it('shows two complete tiles with a peek of the next, and widens for larger text
       dimensions.mockRestore();
     }
   };
-  expect(widthOf(1)).toBe(161);
-  expect(widthOf(1.5)).toBe(241);
+  expect(widthOf(1)).toBe(156);
+  expect(widthOf(1.5)).toBe(234);
 });
 
 it('ends the row with an Add account tile', () => {

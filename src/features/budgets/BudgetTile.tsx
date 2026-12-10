@@ -5,7 +5,7 @@ import { Text } from '@/components/Text';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
-import { withPressedTint } from '@/lib/pressed';
+import { withPressedSurface } from '@/lib/pressed';
 import { budgetPace, BUDGET_PACE_LABEL } from '@/lib/pace';
 import { categorySentence } from '@/lib/categoryLabel';
 import { useAccent } from '@/theme/AccentContext';
@@ -57,7 +57,11 @@ export const BudgetTile = memo(function BudgetTile({
     <Pressable
       onPress={() => onOpen(progress.budget.id)}
       onLongPress={() => onMore(progress)}
-      style={withPressedTint(accent, [styles.tile, { width: width as number }, over && styles.tileOver])}
+      style={withPressedSurface(accent, theme.colors.home.surface, [
+        styles.tile,
+        { width: width as number },
+        over && styles.tileOver,
+      ])}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint="Press and hold for more options"
