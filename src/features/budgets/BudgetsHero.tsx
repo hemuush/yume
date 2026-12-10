@@ -70,7 +70,7 @@ const styles = themedStyles(() =>
     },
     cardStacked: { flexDirection: 'column', alignItems: 'stretch' },
     lead: { flexShrink: 1, minWidth: 0 },
-    label: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
+    label: { fontFamily: theme.font.body, fontSize: 12.5, color: homeInk.secondary },
     figure: {
       fontFamily: theme.font.bodyBold,
       fontSize: 32,
