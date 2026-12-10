@@ -20,12 +20,13 @@ import { useStacked } from '@/hooks/useStacked';
  */
 export const PersonTile = memo(function PersonTile({
   person,
-  color,
+  share,
   divider = false,
   onOpen,
 }: {
   person: PersonWithBalance;
-  color: string;
+  /** 0–1: this balance against the biggest on its side, drawn as the thin bar under the name. */
+  share: number;
   /** Every row after the first has a line above it. */
   divider?: boolean;
   /** One function for every row (it is handed the person), so a row is drawn again only when its own person changes. */
@@ -43,12 +44,27 @@ export const PersonTile = memo(function PersonTile({
         accessibilityRole="button"
         accessibilityLabel={`${person.name}, ${owed ? 'Owes you' : 'You owe'} ${formatMoney(Math.abs(dispBalanceMinor))}`}
       >
-        <View style={[styles.tileAvatar, { backgroundColor: color }]}>
+        <View style={styles.tileAvatar}>
           <Text style={styles.tileInitial}>{personInitials(person.name)}</Text>
         </View>
         <View style={[styles.personDetails, stacked && styles.personDetailsStacked]}>
           <View style={[styles.personCopy, stacked && styles.personCopyStacked]}>
             <Text style={styles.tileName}>{person.name}</Text>
+            <View
+              style={styles.shareTrack}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            >
+              <View
+                style={[
+                  styles.shareFill,
+                  {
+                    width: `${Math.max(0, Math.min(1, share)) * 100}%`,
+                    backgroundColor: owed ? theme.colors.slice.saved : theme.colors.slice.spent,
+                  },
+                ]}
+              />
+            </View>
             <Text style={styles.tileMeta}>{lastActivityShort(person.lastActivityDate)}</Text>
           </View>
           <Text

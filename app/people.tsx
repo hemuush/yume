@@ -3,12 +3,11 @@ import { Appear } from '@/components/Appear';
 import { LoadFade } from '@/components/LoadFade';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { PersonWithBalance } from '@/db/people';
-import { theme, flatPalette } from '@/constants/theme';
-import { stableIndexFromId } from '@/lib/color';
+import { theme } from '@/constants/theme';
 import { SkyHeader, HeaderSummary } from '@/features/home/SkyHeader';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
@@ -27,9 +26,6 @@ import { createPeopleSheets } from '@/features/people/peopleSheetsStore';
 import { usePeopleData } from '@/features/people/usePeopleData';
 import { styles } from '@/features/people/people.styles';
 
-// Hashed from the person's own id, not list position, so a rename or a new person never swaps anyone's colour.
-const colorOf = (p: PersonWithBalance) => flatPalette()[stableIndexFromId(p.id, 4)];
-
 /**
  * Friends & Family: informal, interest-free IOUs. Reached from the Plan tab's
  * own tile; formal loans with a schedule live on the Loans screen.
@@ -41,6 +37,7 @@ export default function PeopleScreen() {
   // Which sheet is open lives outside React state: opening or closing one does not redraw the page behind it.
   const [sheets] = useState(createPeopleSheets);
   const { people, loaded, hasData, loadError, reload } = usePeopleData();
+  const [settledOpen, setSettledOpen] = useState(false);
   const loading = !loaded && !loadError;
   const { owed, owe, settled, owedToYouMinor, youOweMinor, netMinor } = groupPeople(people);
   const summary = showPeopleSummary(owed.length + owe.length);
@@ -124,7 +121,7 @@ export default function PeopleScreen() {
                           <PersonTile
                             key={p.id}
                             person={p}
-                            color={colorOf(p)}
+                            share={Math.abs(p.balanceMinor) / Math.abs(group.list[0].balanceMinor)}
                             divider={i > 0}
                             onOpen={sheets.openPerson}
                           />
@@ -135,18 +132,31 @@ export default function PeopleScreen() {
               )}
               {settled.length > 0 && (
                 <>
-                  <Text style={styles.settledTitle}>Settled</Text>
-                  <ListCard>
-                    {settled.map((p, i) => (
-                      <PersonQuietRow
-                        key={p.id}
-                        person={p}
-                        color={colorOf(p)}
-                        divider={i > 0}
-                        onOpen={sheets.openPerson}
+                  {/* With nobody open the settled people are the whole list; otherwise they fold away. */}
+                  {owed.length + owe.length > 0 ? (
+                    <Pressable
+                      onPress={() => setSettledOpen((v) => !v)}
+                      accessibilityRole="button"
+                      accessibilityState={{ expanded: settledOpen }}
+                      style={styles.settledHeader}
+                    >
+                      <Text style={styles.groupTitle}>Settled · {settled.length}</Text>
+                      <MaterialCommunityIcons
+                        name={settledOpen ? 'chevron-up' : 'chevron-down'}
+                        size={18}
+                        color={theme.colors.textMuted}
                       />
-                    ))}
-                  </ListCard>
+                    </Pressable>
+                  ) : (
+                    <Text style={styles.settledTitle}>Settled</Text>
+                  )}
+                  {(settledOpen || owed.length + owe.length === 0) && (
+                    <ListCard>
+                      {settled.map((p, i) => (
+                        <PersonQuietRow key={p.id} person={p} divider={i > 0} onOpen={sheets.openPerson} />
+                      ))}
+                    </ListCard>
+                  )}
                 </>
               )}
             </>

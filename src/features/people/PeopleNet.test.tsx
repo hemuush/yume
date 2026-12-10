@@ -29,13 +29,13 @@ describe('PeopleNet', () => {
     expect(shown).toContain('Net, in your favour');
     expect(shown).toContain('+₹4,350');
     expect(shown).toContain('4 open balances');
-    expect(shown).toContain('3 people');
-    expect(shown).toContain('1 person');
+    expect(shown).toContain('Owed to you · 3 people');
+    expect(shown).toContain('You owe · 1 person');
   });
 
   it('shows what is owed to you and what you owe as facts', () => {
     const shown = texts(render());
-    expect(shown).toEqual(expect.arrayContaining(['Owed to you', '+₹9,350', 'You owe', '₹5,000']));
+    expect(shown).toEqual(expect.arrayContaining(['+₹9,350', '₹5,000']));
   });
 
   it('reads against you with a minus, and a single person in the singular', () => {
@@ -44,6 +44,6 @@ describe('PeopleNet', () => {
     );
     expect(shown).toContain('Net, against you');
     expect(shown).toContain('−₹5,000');
-    expect(shown).toContain('1 person');
+    expect(shown).toContain('You owe · 1 person');
   });
 });
