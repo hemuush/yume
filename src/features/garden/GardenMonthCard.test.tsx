@@ -2,12 +2,7 @@ import { create, act, ReactTestRenderer } from 'react-test-renderer';
 import { Text } from 'react-native';
 import { GardenMonthCard } from './GardenMonthCard';
 import { buildGardenMonth } from './gardenMonth';
-
-let mockFontScale = 2;
-jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
-  __esModule: true,
-  default: () => ({ width: 390, height: 800, scale: 2, fontScale: mockFontScale }),
-}));
+import { GardenPlant } from './GardenPlant';
 
 const point = (date: string, streakDays: number, tracked = true) => ({ date, streakDays, tracked });
 
@@ -48,22 +43,22 @@ describe('GardenMonthCard', () => {
     expect(tree.root.findAll((n) => n.props.horizontal === true)).toHaveLength(0);
     const shown = tree.root.findAllByType(Text).map((t) => [].concat(t.props.children).join(''));
     expect(shown.filter((t) => t.includes('can change until the day ends'))).toHaveLength(0);
-    expect(shown).toEqual(expect.arrayContaining(['Kept', 'Over goal', 'Not tracked']));
-    // The jest window reports a large font scale, so the tick is dropped here rather than the grid scrolling.
-    expect(shown.filter((t) => t === '✓')).toHaveLength(0);
-    expect(shown).not.toContain('●');
+    expect(shown).toContain(
+      'Each day grows from the streak it ended on. A day over the goal starts again from a seed.'
+    );
+    expect(shown).not.toContain('✓');
     act(() => tree.unmount());
   });
 
-  it('ticks kept days at normal text size', () => {
-    mockFontScale = 1;
-    const month = buildGardenMonth([point('2026-10-02', 1), point('2026-10-03', 0)], '2026-10-04');
+  it('draws a plant for each tracked day, a seed after a missed one, and none for days still to come', () => {
+    const month = buildGardenMonth([point('2026-10-02', 3), point('2026-10-03', 0)], '2026-10-04');
     let tree!: ReactTestRenderer;
     act(() => {
       tree = create(<GardenMonthCard month={month} today="2026-10-04" />);
     });
-    const shown = tree.root.findAllByType(Text).map((t) => [].concat(t.props.children).join(''));
-    expect(shown.filter((t) => t === '✓')).toHaveLength(1);
+    // Two tracked days (kept, then missed) and today, which has no point yet and so reads as not tracked.
+    expect(tree.root.findAllByType(GardenPlant)).toHaveLength(2);
+    expect(tree.root.findAllByType(GardenPlant).map((n) => n.props.stage)).toEqual(['sapling', 'seed']);
     act(() => tree.unmount());
   });
 });

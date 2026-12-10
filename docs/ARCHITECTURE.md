@@ -655,3 +655,7 @@ Export is opened from the share icon in the Reports header (`ReportsHeader`), no
 ### Recently deleted
 
 `app/recently-deleted.tsx` has no summary card. It opens with one plain line (kept for 30 days, restored entries go back where they were) with a red Delete all link, then All / Leaving soon chips with counts. Entries are grouped by when they leave, soonest first: "Leaving this week" (7 days or fewer) and "Later". Rows keep the days-left ring and a soft Restore pill; an entry that cannot come back shows its reason and no pill. Delete all asks first; Show more still draws a hundred rows at a time and the chip counts and Delete all cover every entry.
+
+### Garden
+
+`app/garden.tsx` opens with `GardenScene`, a sky with two hills and the last five days' plants on the soil (today's tallest, with each day's streak under it), Suu's note as a bubble in the sky and a sun whose ring is today's share of the daily goal (left out while amounts are hidden). Below it, today's remaining or over amount with Edit goal, then `GardenMonthCard`: the month as a garden, each day showing the plant its streak had grown (a missed day is a seed). The goal sheet, first-run goal form, provisional-today wording and growth animation are unchanged.
