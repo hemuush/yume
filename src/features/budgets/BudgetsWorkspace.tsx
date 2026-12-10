@@ -24,6 +24,7 @@ import { BudgetsHero } from '@/features/budgets/BudgetsHero';
 import { BudgetsSheets } from '@/features/budgets/BudgetsSheets';
 import { LapsedBudgetsCard } from '@/features/budgets/LapsedBudgetsCard';
 import { budgetsOverview } from '@/features/budgets/budgetsOverview';
+import { nonOverlappingBudgets } from '@/lib/budgetScope';
 import { createBudgetsSheets } from '@/features/budgets/budgetsSheetsStore';
 import { styles } from '@/features/budgets/budgets.styles';
 import { useBudgetActions } from '@/features/budgets/useBudgetActions';
@@ -106,6 +107,16 @@ export default function BudgetsWorkspace({
   }, [embedded, loaded, loadError, budgetId, add, budgets, sheets]);
 
   const hero = useMemo(() => budgetsOverview(budgets, today), [budgets, today]);
+  // The hero bar: each budget's spending in its own colour, never counting a parent and its subcategory twice.
+  const segments = useMemo(
+    () =>
+      nonOverlappingBudgets(budgets).map((b) => ({
+        id: b.budget.id,
+        spentMinor: b.spentMinor,
+        color: b.categoryColor,
+      })),
+    [budgets]
+  );
   const openBudget = useCallback(
     (id: string) => {
       if (!isBusy()) sheets.openDetail(id);
@@ -155,7 +166,7 @@ export default function BudgetsWorkspace({
         </Appear>
       )}
 
-      {!embedded && budgets.length > 0 && <Hero figures={hero} />}
+      {!embedded && budgets.length > 0 && <Hero figures={hero} segments={segments} />}
 
       {lapsed.length > 0 && (
         <Lapsed

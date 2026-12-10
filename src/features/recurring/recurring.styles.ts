@@ -84,7 +84,7 @@ export const styles = themedStyles(() =>
     hide: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
     ruleSide: { flexDirection: 'row', alignItems: 'center', gap: 16 },
     ruleAmount: {
-      fontFamily: theme.font.bodyBold,
+      fontFamily: theme.font.bodyMedium,
       fontVariant: ['tabular-nums'],
       fontSize: 15,
       color: theme.colors.textPrimary,

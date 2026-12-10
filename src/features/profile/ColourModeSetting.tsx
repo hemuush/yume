@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { SettingsRow } from '@/components/SettingsRow';
 import { SheetTabs } from '@/components/SheetTabs';
 import type { AppearancePreference } from '@/theme/scheme';
+import { themedStyles } from '@/theme/themedStyles';
 
 const OPTIONS: { label: string; value: AppearancePreference }[] = [
   { label: 'System', value: 'system' },
@@ -33,4 +34,4 @@ export const ColourModeSetting = memo(function ColourModeSetting({
   );
 });
 
-const styles = StyleSheet.create({ tray: { flex: 1, minWidth: 190, maxWidth: 230 } });
+const styles = themedStyles(() => StyleSheet.create({ tray: { flex: 1, minWidth: 190, maxWidth: 230 } }));

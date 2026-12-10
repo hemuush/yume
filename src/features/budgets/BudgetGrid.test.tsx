@@ -1,4 +1,4 @@
-/** The Budgets grid: the filter tray, what counts as "Watch", and the New budget tile. Made-up budgets. */
+/** The Budgets grid: the two groups, what counts as "Needs a look", and the New budget row. Made-up budgets. */
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { Text } from 'react-native';
 import type { BudgetProgress } from '@/db/budgets';
@@ -35,36 +35,28 @@ function render() {
   return { tree, onOpen };
 }
 
-const pressTab = (tree: ReactTestRenderer, label: string) =>
-  act(() => {
-    tree.root
-      .findAll((n) => n.props.accessibilityRole === 'tab')
-      .find((n) => n.findAllByType(Text).some((t) => [t.props.children].flat().join('') === label))!
-      .props.onPress();
-  });
-
 describe('BudgetGrid', () => {
-  it('counts what needs a look, and ends in a New budget tile under All', () => {
+  it('groups what needs a look apart from what is on track, and ends in a New budget row', () => {
     const { tree } = render();
-    expect(texts(tree)).toEqual(expect.arrayContaining(['All 3', 'Watch 2', 'On track 1', 'New budget']));
+    const shown = texts(tree);
+    expect(shown).toEqual(expect.arrayContaining(['Needs a look', 'On track', 'New budget']));
+    // Needs a look (Rent, Food) comes before On track (Fun).
+    expect(shown.indexOf('Rent')).toBeLessThan(shown.indexOf('On track'));
+    expect(shown.indexOf('On track')).toBeLessThan(shown.indexOf('Fun'));
     expect(tree.root.findAll((n) => n.props.accessibilityLabel === 'New budget')).not.toHaveLength(0);
   });
 
-  it('shows only the budgets that are over or ahead under Watch, and no New budget tile', () => {
-    const { tree } = render();
-    pressTab(tree, 'Watch 2');
-    const shown = texts(tree);
-    expect(shown).toEqual(expect.arrayContaining(['Rent', 'Food']));
-    expect(shown).not.toContain('Fun');
-    expect(shown).not.toContain('New budget');
-  });
-
-  it('shows the rest under On track', () => {
-    const { tree } = render();
-    pressTab(tree, 'On track 1');
+  it('shows no group heading when every budget is in one group', () => {
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = create(
+        <BudgetGrid budgets={[BUDGETS[2]]} onOpen={jest.fn()} onMore={jest.fn()} onAdd={jest.fn()} />
+      );
+    });
     const shown = texts(tree);
     expect(shown).toContain('Fun');
-    expect(shown).not.toContain('Rent');
+    expect(shown).not.toContain('On track');
+    expect(shown).not.toContain('Needs a look');
   });
 
   it('opens a tile by its budget id', () => {

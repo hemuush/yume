@@ -627,3 +627,5 @@ The month sits on the page with no card: a `‹ December 2026 · Day 9 of 31 ›
 ### Tab bar and Activity controls (match the approved boards)
 
 `PillTabBar` is a compact centred pill (272 dp, full width at large text): only the chosen tab shows its name, on the soft indigo fill; the others are icons. Activity's period pill, Week | Month tray, filter button and type tray are all 50 dp tall; picked filter chips are soft indigo with link ink.
+
+Budgets and Savings goals tiles: both screens open on a washed hero card (the headline figure and a pill, a bar, then three facts) over two-column tiles. Budgets' bar is one segment per budget in its own colour with the grey remainder as what is left, and its tiles sit in two groups, "Needs a look" and "On track" (no filter tray); each tile shows its icon and name, what is left in bold, a slim bar with a pace tick, and a caption. Goals' bar is four quarters; each tile shows the name, a round Add money button (a tick once reached), the share in bold with one status word, a slim bar, and saved of target. A budget that is over is a pale red tile and a reached goal a pale green one.
