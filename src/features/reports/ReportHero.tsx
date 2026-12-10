@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { View, StyleSheet } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@/components/Text';
 import { Amount } from '@/components/Amount';
 import { CountUpAmount } from '@/components/CountUpAmount';
@@ -64,7 +65,7 @@ export function ReportHero({
     perDayMinor != null && perDayMinor > 0 ? `, ${money(perDayMinor)} a day` : ''
   }`;
   return (
-    <View style={styles.card}>
+    <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={styles.card}>
       {stepper}
       <View style={styles.lead}>
         <View style={styles.kpi} accessible accessibilityLabel={spentSpoken}>
@@ -132,7 +133,7 @@ export function ReportHero({
           </Text>
         </View>
       </View>
-    </View>
+    </LinearGradient>
   );
 }
 
@@ -142,7 +143,8 @@ const budgetSpoken = (b: BudgetCover) =>
 const styles = themedStyles(() =>
   StyleSheet.create({
     card: {
-      backgroundColor: theme.colors.surface,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.home.edge,
       overflow: 'hidden',
       borderRadius: 28,
       marginBottom: 12,
@@ -153,9 +155,9 @@ const styles = themedStyles(() =>
     lead: { marginBottom: 4, alignItems: 'center' },
     figure: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 40,
-      lineHeight: 46,
-      letterSpacing: -1,
+      fontSize: 42,
+      lineHeight: 48,
+      letterSpacing: -1.6,
       textAlign: 'center',
       color: homeInk.text,
       fontVariant: ['tabular-nums'],
@@ -183,8 +185,8 @@ const styles = themedStyles(() =>
     kpi: { minWidth: 0, alignItems: 'center' },
     kpiLabel: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
     kpiValue: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 15,
+      fontFamily: theme.font.bodyBold,
+      fontSize: 16,
       lineHeight: 26,
       color: homeInk.text,
       fontVariant: ['tabular-nums'],
