@@ -43,12 +43,12 @@ const mockSheet: {
   adding: boolean;
   closeAdd: (() => void) | null;
 } = { loan: null, pay: false, close: null, adding: false, closeAdd: null };
-jest.mock('@/features/loans/LoanCard', () => {
-  const actual = jest.requireActual('@/features/loans/LoanCard');
+jest.mock('@/features/loans/LoanTile', () => {
+  const actual = jest.requireActual('@/features/loans/LoanTile');
   return {
-    LoanCard: (props: { loan: { id: string } }) => {
+    LoanTile: (props: { loan: { id: string } }) => {
       mockDrawn.cards.push(props.loan.id);
-      return actual.LoanCard(props);
+      return actual.LoanTile(props);
     },
   };
 });
@@ -84,7 +84,7 @@ import { createLoan, getLoanSchedule, payInstallment } from '@/db/loans';
 import { clearReadCache } from '@/db/readCache';
 import { resetSettingsCache, setDefaultCurrency, setHasOnboarded, setUserName } from '@/db/settings';
 import { toLocalIsoDate } from '@/lib/date';
-import { LoanCard } from '@/features/loans/LoanCard';
+import { LoanTile } from '@/features/loans/LoanTile';
 import LoansScreen from '@/features/loans/LoansWorkspace';
 
 const today = toLocalIsoDate(new Date());
@@ -141,7 +141,7 @@ async function openLoans() {
 }
 const texts = (tree: ReactTestRenderer) =>
   tree.root.findAllByType(Text).map((t) => [t.props.children].flat(5).join(''));
-const cards = (tree: ReactTestRenderer) => tree.root.findAllByType(LoanCard);
+const cards = (tree: ReactTestRenderer) => tree.root.findAllByType(LoanTile);
 const showAgain = () =>
   act(async () => {
     mockFocus.forEach((cb) => {
@@ -163,9 +163,10 @@ afterEach(() => {
   mockUndo.splice(0).forEach((undo) => undo());
 });
 
-it('lists each loan once, under "Your loans"', async () => {
+it('lists each loan once, with the late EMIs under "Needs paying" and a Pay strip in the hero', async () => {
   const tree = await openLoans();
-  expect(texts(tree)).toContain('Your loans');
+  expect(texts(tree)).toContain('Needs paying');
+  expect(texts(tree).some((t) => t.startsWith('Overdue'))).toBe(true);
   expect(new Set(mockDrawn.cards)).toEqual(new Set(await loanIds()));
   expect(cards(tree)).toHaveLength(2);
   expect(mockDrawn.hero).toBeGreaterThan(0);

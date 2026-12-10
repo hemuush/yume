@@ -1,4 +1,4 @@
-import { View, StyleSheet } from 'react-native';
+import { Pressable, View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { CountUpAmount } from '@/components/CountUpAmount';
 import { Skeleton } from '@/components/Skeleton';
@@ -19,7 +19,17 @@ import { formatMoney } from '@/lib/money';
 import { formatRatioPct } from '@/lib/format';
 import { payoffMonthShort } from '@/lib/loanPayoff';
 import { loanBarTone } from './loanIdentity';
-import type { DebtShare, LoanTotals } from './loanTotals';
+import {
+  LOAN_ATTENTION_DAYS,
+  type DebtShare,
+  type LoanSegment,
+  type LoanTotals,
+  type NextPayment,
+} from './loanTotals';
+import type { Loan } from '@/types';
+import { daysUntilIsoDate } from '@/lib/date';
+import { weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
+import { homeInk } from '@/features/home/homeInk';
 import type { Timeline } from './timelineLayout';
 import { themedStyles } from '@/theme/themedStyles';
 import { planWorkspaceCard } from '@/features/plan/plan.styles';
@@ -34,6 +44,9 @@ import { useStacked } from '@/hooks/useStacked';
 export function LoansHero({
   totals,
   shares,
+  segments,
+  next,
+  onPay,
   hues,
   timeline,
   loading,
@@ -41,6 +54,11 @@ export function LoansHero({
 }: {
   totals: LoanTotals;
   shares: DebtShare[];
+  /** One bar segment per open loan, filled by what is repaid; without it the bar splits what is still owed. */
+  segments?: LoanSegment[];
+  /** The loan to pay first; with `onPay` the card ends in a strip that pays it. */
+  next?: NextPayment | null;
+  onPay?: (loan: Loan) => void;
   hues: Record<string, string>;
   /** Borrowed loans laid out from today to the last EMI; null when none has an end date. */
   timeline?: Timeline | null;
@@ -133,22 +151,50 @@ export function LoansHero({
               />
             </View>
           )}
-          {owes && !ledgerStyle && shares.length > 0 && (
+          {owes && !ledgerStyle && segments && segments.length > 0 ? (
             <View
               style={styles.share}
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
             >
-              {shares.map((s) => (
-                <View
-                  key={s.id}
-                  style={[styles.segment, { flexGrow: s.fraction, backgroundColor: tone(s.id) }]}
-                />
+              {segments.map((s) => (
+                <View key={s.id} style={[styles.segment, styles.segmentRest, { flexGrow: s.principalMinor }]}>
+                  <View
+                    style={[
+                      styles.segmentFill,
+                      {
+                        width: `${Math.max(0, Math.min(1, s.repaidFraction)) * 100}%`,
+                        backgroundColor: tone(s.id),
+                      },
+                    ]}
+                  />
+                </View>
               ))}
             </View>
+          ) : (
+            owes &&
+            !ledgerStyle &&
+            shares.length > 0 && (
+              <View
+                style={styles.share}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+              >
+                {shares.map((s) => (
+                  <View
+                    key={s.id}
+                    style={[styles.segment, { flexGrow: s.fraction, backgroundColor: tone(s.id) }]}
+                  />
+                ))}
+              </View>
+            )
           )}
 
-          <SummaryFacts facts={facts} />
+          {owes && !ledgerStyle && next && onPay ? (
+            <NextStrip next={next} onPay={onPay} />
+          ) : (
+            <SummaryFacts facts={facts} />
+          )}
           {owes && !totals.debtFreeDate && (
             <Text style={styles.note}>A complete payoff schedule is not available for every loan.</Text>
           )}
@@ -157,6 +203,36 @@ export function LoansHero({
         </>
       )}
     </SummaryCard>
+  );
+}
+
+/** The loan to pay first: what is due (late, soon, or next), its EMI and date, and the Pay button. */
+function NextStrip({ next, onPay }: { next: NextPayment; onPay: (loan: Loan) => void }) {
+  const days = daysUntilIsoDate(next.dueDate);
+  const late = days < 0;
+  const soon = !late && days <= LOAN_ATTENTION_DAYS;
+  const tag = late ? `Overdue ${-days} ${days === -1 ? 'day' : 'days'}` : soon ? 'Due soon' : 'Next payment';
+  const text = `${next.loan.counterparty} · ${formatMoney(next.emiMinor)} · ${late ? 'was ' : ''}${weekdayDayMonthMaybeYear(next.dueDate)}`;
+  return (
+    <View style={styles.strip}>
+      <View style={styles.stripCopy}>
+        <Text style={[styles.stripTag, late && styles.stripLate, soon && styles.stripSoon]}>{tag}</Text>
+        <Text style={styles.stripText} numberOfLines={1}>
+          {text}
+        </Text>
+      </View>
+      <Pressable
+        onPress={() => onPay(next.loan)}
+        accessibilityRole="button"
+        accessibilityLabel={`Pay next EMI for ${next.loan.counterparty}`}
+        accessibilityHint={`${formatMoney(next.emiMinor)}, ${weekdayDayMonthMaybeYear(next.dueDate)}`}
+        style={({ pressed }) => [styles.stripHit, pressed && { opacity: theme.opacity.pressed }]}
+      >
+        <View style={styles.stripPay}>
+          <Text style={styles.stripPayText}>Pay</Text>
+        </View>
+      </Pressable>
+    </View>
   );
 }
 
@@ -233,6 +309,33 @@ const styles = themedStyles(() =>
     repaidFill: { height: '100%', borderRadius: 4, backgroundColor: theme.colors.link },
     share: { flexDirection: 'row', gap: 3, height: 12, borderRadius: 6, overflow: 'hidden' },
     segment: { flexBasis: 0, minWidth: 6, height: 12, borderRadius: 6 },
+    segmentRest: { backgroundColor: homeInk.rest, overflow: 'hidden' },
+    segmentFill: { height: '100%' },
+    strip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      paddingStart: 12,
+      paddingEnd: 2,
+      minHeight: 48,
+      borderRadius: 22,
+      backgroundColor: theme.colors.home.surface,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.home.edge,
+    },
+    stripCopy: { flex: 1, minWidth: 0 },
+    stripTag: { fontFamily: theme.font.bodyBold, fontSize: 11.5, color: homeInk.secondary },
+    stripSoon: { color: theme.colors.warnInk },
+    stripLate: { color: theme.colors.expenseText },
+    stripText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.text },
+    stripHit: { minHeight: 46, minWidth: 44, justifyContent: 'center', paddingHorizontal: 6 },
+    stripPay: {
+      paddingHorizontal: 18,
+      paddingVertical: 7,
+      borderRadius: 17,
+      backgroundColor: theme.colors.coral,
+    },
+    stripPayText: { fontFamily: theme.font.bodyBold, fontSize: 13.5, color: theme.colors.onCoral },
     note: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textSecondary },
     clear: { gap: 8, paddingBottom: 10 },
     clearSub: {

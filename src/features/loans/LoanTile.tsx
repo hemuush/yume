@@ -1,0 +1,209 @@
+import { Pressable, StyleSheet, View } from 'react-native';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { Text } from '@/components/Text';
+import { CountUpAmount } from '@/components/CountUpAmount';
+import type { McIconName } from '@/components/iconName';
+import { theme } from '@/constants/theme';
+import type { LoanProgress } from '@/db/loans';
+import { weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
+import { daysUntilIsoDate } from '@/lib/date';
+import { formatRatioPct } from '@/lib/format';
+import { payoffFraction } from '@/lib/loan';
+import { formatMoney } from '@/lib/money';
+import { withPressed } from '@/lib/pressed';
+import { roundedMinor } from '@/lib/round';
+import { themedStyles } from '@/theme/themedStyles';
+import type { Loan } from '@/types';
+import { homeInk } from '@/features/home/homeInk';
+import { loanBarTone, loanGlyph, loanIcon, loanTint } from './loanIdentity';
+
+/**
+ * One open loan on the Loans screen, in the two shapes the page uses. "card" is a loan that needs attention
+ * (an EMI due within a week or late) or money you lent: icon, name, what is left, a thin bar, then the next EMI
+ * with its Pay pill. "row" is a loan on schedule: one slim line with the bar under the name, no Pay pill (the
+ * hero's strip and the detail sheet carry it), stacked with its neighbours in a single surface.
+ */
+export function LoanTile({
+  loan,
+  hue,
+  progress,
+  variant,
+  divider,
+  onPress,
+  onPay,
+}: {
+  loan: Loan;
+  hue: string;
+  progress: LoanProgress | undefined;
+  variant: 'card' | 'row';
+  divider?: boolean;
+  onPress: () => void;
+  onPay: () => void;
+}) {
+  const borrowed = loan.direction === 'borrowed';
+  const fraction = payoffFraction(loan.principalMinor, loan.outstandingPrincipalMinor);
+  const left = roundedMinor(loan.outstandingPrincipalMinor);
+  const dueDate = progress ? progress.nextDueDate : loan.nextDueDate;
+  const emi = progress?.nextEmiMinor ?? loan.emiAmountMinor;
+  const lateDays = dueDate ? -daysUntilIsoDate(dueDate) : 0;
+  const late = lateDays > 0;
+  const soon = !!dueDate && !late && daysUntilIsoDate(dueDate) <= 7;
+  const when = !dueDate
+    ? ''
+    : late
+      ? `Overdue ${lateDays}d`
+      : daysUntilIsoDate(dueDate) === 0
+        ? 'today'
+        : weekdayDayMonthMaybeYear(dueDate);
+  const count = progress ? `${progress.paidCount}/${progress.totalCount}` : '';
+  const foot = !dueDate
+    ? ''
+    : `${late ? `${when} · ${formatMoney(emi)}` : `${borrowed ? 'EMI' : 'Next'} ${formatMoney(emi)} · ${when}`}${borrowed && count && !late ? ` · ${count}` : ''}`;
+  const footStyle = late ? styles.footLate : soon ? styles.footSoon : styles.foot;
+  const label = `${loan.counterparty}, ${formatMoney(left)} ${borrowed ? 'left to repay' : 'owed to you'}`;
+  const icon = (size: number, glyph: number) => (
+    <View style={[styles.icon, { width: size, height: size, backgroundColor: loanTint(hue) }]}>
+      <MaterialCommunityIcons name={loanIcon(loan) as McIconName} size={glyph} color={loanGlyph(hue)} />
+    </View>
+  );
+  const bar = (height: number) => (
+    <View
+      style={[styles.track, { height }]}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <View
+        style={{
+          height,
+          width: `${Math.max(0, Math.min(1, fraction)) * 100}%`,
+          backgroundColor: loanBarTone(hue),
+        }}
+      />
+    </View>
+  );
+
+  if (variant === 'row')
+    return (
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityHint="Opens loan details"
+        style={withPressed([styles.row, divider && styles.divider])}
+      >
+        {icon(32, 16)}
+        <View style={styles.rowBody}>
+          <View style={styles.rowTop}>
+            <Text style={styles.rowName} numberOfLines={1}>
+              {loan.counterparty}
+            </Text>
+            <Text style={styles.rowAmount}>{formatMoney(left)}</Text>
+          </View>
+          {bar(4)}
+          {!!foot && (
+            <Text style={styles.rowFoot} numberOfLines={1}>
+              {foot}
+            </Text>
+          )}
+        </View>
+      </Pressable>
+    );
+
+  return (
+    <View style={styles.card}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityHint="Opens loan details"
+        style={withPressed(styles.cardBody)}
+      >
+        <View style={styles.cardTop}>
+          {icon(36, 17)}
+          <View style={styles.cardCopy}>
+            <Text style={styles.name} numberOfLines={1}>
+              {loan.counterparty}
+            </Text>
+            <Text style={styles.sub} numberOfLines={1}>
+              {borrowed ? `${(loan.interestRateAnnualBp / 100).toFixed(1)}% · ` : 'Lent · '}
+              {formatRatioPct(fraction)} repaid
+            </Text>
+          </View>
+          <CountUpAmount minor={left} style={styles.amount} />
+        </View>
+        {bar(5)}
+      </Pressable>
+      {!!dueDate && (
+        <View style={styles.cardFoot}>
+          <Text style={footStyle} numberOfLines={1}>
+            {foot}
+          </Text>
+          <Pressable
+            onPress={onPay}
+            accessibilityRole="button"
+            accessibilityLabel={`${borrowed ? 'Pay' : 'Mark received'} next EMI for ${loan.counterparty}`}
+            accessibilityHint={`${formatMoney(emi)}, ${when}`}
+            style={({ pressed }) => [styles.payHit, pressed && styles.pressed]}
+          >
+            <View style={styles.pay}>
+              <Text style={styles.payText}>{borrowed ? 'Pay' : 'Received'}</Text>
+            </View>
+          </Pressable>
+        </View>
+      )}
+    </View>
+  );
+}
+
+const styles = themedStyles(() =>
+  StyleSheet.create({
+    icon: { borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+    track: { borderRadius: 3, overflow: 'hidden', backgroundColor: theme.colors.inkHairline },
+    pressed: { opacity: theme.opacity.pressed },
+    card: {
+      borderRadius: 20,
+      backgroundColor: theme.colors.home.surface,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.home.edge,
+      paddingStart: 12,
+      paddingEnd: 8,
+      paddingTop: 10,
+      ...theme.shadow.card,
+    },
+    cardBody: { paddingEnd: 4, gap: 8 },
+    cardTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    cardCopy: { flex: 1, minWidth: 0 },
+    name: { fontFamily: theme.font.bodyBold, fontSize: 14.5, color: homeInk.text },
+    sub: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
+    amount: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 16,
+      color: homeInk.text,
+      fontVariant: ['tabular-nums'],
+    },
+    cardFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+    foot: { flex: 1, fontFamily: theme.font.body, fontSize: 12.5, color: homeInk.secondary },
+    footSoon: { flex: 1, fontFamily: theme.font.bodyBold, fontSize: 12.5, color: theme.colors.warnInk },
+    footLate: { flex: 1, fontFamily: theme.font.bodyBold, fontSize: 12.5, color: theme.colors.expenseText },
+    payHit: { minHeight: 46, minWidth: 44, justifyContent: 'center', paddingHorizontal: 2 },
+    pay: {
+      paddingHorizontal: 16,
+      paddingVertical: 6,
+      borderRadius: 16,
+      backgroundColor: theme.colors.action,
+    },
+    payText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.onInk },
+    row: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
+    divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: homeInk.divider },
+    rowBody: { flex: 1, minWidth: 0, gap: 4, paddingVertical: 6 },
+    rowTop: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
+    rowName: { flex: 1, fontFamily: theme.font.bodyBold, fontSize: 14, color: homeInk.text },
+    rowAmount: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 14,
+      color: homeInk.text,
+      fontVariant: ['tabular-nums'],
+    },
+    rowFoot: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
+  })
+);
