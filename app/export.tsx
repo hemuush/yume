@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
-import { SECTION_TITLE } from '@/constants/textStyles';
-import { View, Pressable, StyleSheet } from 'react-native';
+import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
 import ReanimatedAnimated from 'react-native-reanimated';
@@ -28,9 +28,12 @@ import { getDefaultCurrency } from '@/db/settings';
 import { EntryMonth, listEntryMonths } from '@/db/exportSummary';
 import { openPeriod, previewFor, stepPeriod } from '@/features/export/exportChoice';
 import { withPressed } from '@/lib/pressed';
+import { formatMoney } from '@/lib/money';
+import { homeInk } from '@/features/home/homeInk';
 import { themedStyles } from '@/theme/themedStyles';
 
 type Format = 'pdf' | 'excel';
+const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /**
  * Settings › Export: one month, one year or everything, as a themed PDF report or an
@@ -94,6 +97,17 @@ export default function ExportScreen() {
     }
   });
 
+  // The six newest months with entries, as chips to jump straight to one.
+  const recent = useMemo(
+    () =>
+      months
+        .map((m) => m.month)
+        .sort()
+        .reverse()
+        .slice(0, 6)
+        .map((m) => ({ year: Number(m.slice(0, 4)), month: Number(m.slice(5)) })),
+    [months]
+  );
   if (loadError && !hasData) {
     return <ScreenLoadError title="Export" message={loadError} onRetry={() => void reload()} />;
   }
@@ -138,8 +152,7 @@ export default function ExportScreen() {
         {loadError && (
           <ScreenLoadError title="Export" message={loadError} onRetry={() => void reload()} embedded />
         )}
-        <Text style={styles.label}>Period</Text>
-        <View style={styles.card}>
+        <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={styles.card}>
           <SegmentedControl
             options={[
               { label: 'Month', value: 'month' },
@@ -159,16 +172,50 @@ export default function ExportScreen() {
               {stepper(1, newer)}
             </View>
           ) : (
-            <Text style={styles.period}>Everything you have recorded</Text>
+            <Text style={styles.periodAll}>Everything you have recorded</Text>
           )}
-          <Text style={styles.preview}>
-            {!loaded
-              ? 'Loading entries…'
-              : empty
-                ? 'There are no entries to export yet.'
-                : `${preview.count.toLocaleString('en-US')} ${preview.count === 1 ? 'entry' : 'entries'} included`}
-          </Text>
-        </View>
+          {kind === 'month' && recent.length > 1 && (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.strip}
+              accessibilityRole="radiogroup"
+            >
+              {recent.map((m) => {
+                const on = period?.kind === 'month' && period.year === m.year && period.month === m.month;
+                return (
+                  <Pressable
+                    key={`${m.year}-${m.month}`}
+                    onPress={() => !busy && setPeriod({ kind: 'month', year: m.year, month: m.month })}
+                    disabled={busy}
+                    accessibilityRole="radio"
+                    accessibilityLabel={`${MONTH_SHORT[m.month - 1]} ${m.year}`}
+                    accessibilityState={{ checked: on, selected: on, disabled: busy }}
+                    style={withPressed([styles.stripChip, on && styles.stripChipOn])}
+                  >
+                    <Text style={[styles.stripText, on && styles.stripTextOn]}>
+                      {MONTH_SHORT[m.month - 1]}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          )}
+          <View style={styles.facts}>
+            <View style={styles.fact}>
+              <Text style={styles.factLabel}>Entries included</Text>
+              <Text style={styles.factValue}>
+                {loaded && !empty ? preview.count.toLocaleString('en-US') : '—'}
+              </Text>
+            </View>
+            <View style={[styles.fact, styles.factDivider]}>
+              <Text style={styles.factLabel}>Spent</Text>
+              <Text style={styles.factValue} numberOfLines={1} adjustsFontSizeToFit>
+                {loaded && !empty ? formatMoney(preview.spentMinor) : '—'}
+              </Text>
+            </View>
+          </View>
+        </LinearGradient>
 
         <Text style={styles.label}>File type</Text>
         <View style={styles.formats} accessibilityRole="radiogroup">
@@ -182,47 +229,51 @@ export default function ExportScreen() {
                 icon: 'grid',
               },
             ] as const
-          ).map((choice) => (
-            <Pressable
-              key={choice.value}
-              onPress={() => setFormat(choice.value)}
-              disabled={busy}
-              accessibilityRole="radio"
-              accessibilityLabel={choice.title}
-              accessibilityState={{
-                checked: format === choice.value,
-                selected: format === choice.value,
-                disabled: busy,
-              }}
-              style={withPressed([styles.format, format === choice.value && styles.formatSelected])}
-            >
-              <View
-                style={[
-                  styles.formatIcon,
-                  { backgroundColor: choice.value === 'pdf' ? theme.colors.idCoral : theme.colors.idTeal },
-                ]}
+          ).map((choice) => {
+            const on = format === choice.value;
+            return (
+              <Pressable
+                key={choice.value}
+                onPress={() => setFormat(choice.value)}
+                disabled={busy}
+                accessibilityRole="radio"
+                accessibilityLabel={choice.title}
+                accessibilityState={{ checked: on, selected: on, disabled: busy }}
+                style={withPressed([styles.format, on && styles.formatSelected])}
               >
-                <Feather name={choice.icon} size={22} color={theme.colors.ink} />
-              </View>
-              <View style={styles.formatText}>
+                <View
+                  style={[
+                    styles.formatIcon,
+                    { backgroundColor: choice.value === 'pdf' ? theme.colors.idCoral : theme.colors.idSage },
+                  ]}
+                >
+                  <Feather name={choice.icon} size={18} color={theme.colors.ink} />
+                </View>
                 <Text style={styles.formatTitle}>{choice.title}</Text>
                 <Text style={styles.hint}>{choice.hint}</Text>
-              </View>
-              <View style={[styles.radio, format === choice.value && styles.radioOn]}>
-                {format === choice.value && <Feather name="check" size={13} color={theme.colors.surface} />}
-              </View>
-            </Pressable>
-          ))}
+                <View style={[styles.radio, on && styles.radioOn]}>
+                  {on && <Feather name="check" size={13} color={theme.colors.surface} />}
+                </View>
+              </Pressable>
+            );
+          })}
         </View>
+        <Text style={styles.note}>Built on your phone from your own entries. Nothing is uploaded.</Text>
       </ReanimatedAnimated.ScrollView>
       <View style={[styles.footer, { paddingBottom: 12 + insets.bottom }]}>
         <PrimaryButton
-          title={format === 'pdf' ? 'Create PDF' : 'Create Excel file'}
+          title={`${format === 'pdf' ? 'Create PDF' : 'Create Excel file'}${
+            loaded && !empty
+              ? ` · ${preview.count.toLocaleString('en-US')} ${preview.count === 1 ? 'entry' : 'entries'}`
+              : ''
+          }`}
           loading={busy}
           disabled={busy || empty || preview.count === 0}
           onPress={() => void create()}
         />
-        <Text style={styles.foot}>Choose where to save or share. Nothing is uploaded automatically.</Text>
+        <Text style={styles.foot}>
+          {empty ? 'There are no entries to export yet.' : 'Choose where to save or share.'}
+        </Text>
       </View>
       <SkyHeader collapse={collapse} title="Export" showBack hideUser wallpaper />
     </View>
@@ -234,44 +285,89 @@ const styles = themedStyles(() =>
     container: { flex: 1, backgroundColor: theme.colors.background },
     scroll: { flex: 1 },
     content: { paddingHorizontal: 16, gap: 12 },
-    // A white rounded card like the file types below it, not rules above and below.
     card: {
-      backgroundColor: theme.colors.surface,
-      borderRadius: theme.radius.xl,
+      padding: 14,
+      gap: 8,
+      borderRadius: 24,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
-      padding: 14,
-      gap: 14,
+      borderColor: theme.colors.home.edge,
+      ...theme.shadow.card,
     },
-    // A step's heading above its block, in the same type as every other section heading.
-    label: SECTION_TITLE,
-    formats: { gap: 6 },
+    label: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 12.5,
+      color: theme.colors.textSecondary,
+      marginTop: 4,
+      marginHorizontal: 6,
+    },
+    formats: { flexDirection: 'row', gap: 10 },
     format: {
+      flex: 1,
+      minHeight: 112,
+      padding: 12,
+      gap: 2,
+      borderRadius: 20,
       backgroundColor: theme.colors.surface,
-      borderRadius: theme.radius.xl,
-      // The same 1 dp edge chosen or not, so picking a type never moves the content: the pick turns it ink.
-      borderWidth: 1,
+      // The same edge chosen or not, so picking a type never moves the content.
+      borderWidth: 1.5,
       borderColor: theme.colors.borderSoft,
-      flexDirection: 'row',
-      alignItems: 'center',
-      padding: 14,
-      gap: 12,
-      minHeight: 64,
+      ...theme.shadow.card,
     },
-    formatSelected: { borderColor: theme.colors.ink },
-    formatIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-    formatText: { flex: 1, minWidth: 0, gap: 4 },
-    formatTitle: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
+    formatSelected: { borderColor: homeInk.link },
+    formatIcon: {
+      width: 34,
+      height: 34,
+      borderRadius: 11,
+      marginBottom: 6,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    formatTitle: { fontFamily: theme.font.bodyBold, fontSize: 14.5, color: theme.colors.textPrimary },
     radio: {
+      position: 'absolute',
+      top: 12,
+      right: 12,
       width: 22,
       height: 22,
       borderRadius: 11,
-      borderWidth: 1,
+      borderWidth: 1.5,
       borderColor: theme.colors.inkOff,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    radioOn: { backgroundColor: theme.colors.action, borderColor: theme.colors.ink },
+    radioOn: { backgroundColor: homeInk.link, borderColor: homeInk.link },
+    note: {
+      fontFamily: theme.font.body,
+      fontSize: 12,
+      color: theme.colors.textMuted,
+      marginHorizontal: 6,
+    },
+    strip: { gap: 6, paddingVertical: 2 },
+    stripChip: {
+      minHeight: 36,
+      paddingHorizontal: 13,
+      justifyContent: 'center',
+      borderRadius: 18,
+      backgroundColor: homeInk.chip,
+    },
+    stripChipOn: { backgroundColor: homeInk.link },
+    stripText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.link },
+    stripTextOn: { color: theme.colors.surface },
+    facts: {
+      flexDirection: 'row',
+      paddingTop: 10,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: homeInk.divider,
+    },
+    fact: { flex: 1, minWidth: 0, alignItems: 'center' },
+    factDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: homeInk.divider },
+    factLabel: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
+    factValue: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 16,
+      color: homeInk.text,
+      fontVariant: ['tabular-nums'],
+    },
     footer: {
       padding: 16,
       paddingTop: 12,
@@ -287,23 +383,23 @@ const styles = themedStyles(() =>
       borderRadius: 22,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: theme.colors.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
+      backgroundColor: 'transparent',
     },
     stepOff: { opacity: theme.opacity.limit },
     period: {
       flex: 1,
       textAlign: 'center',
       fontFamily: theme.font.roundedBold,
-      fontSize: 22,
-      color: theme.colors.textPrimary,
+      fontSize: 28,
+      letterSpacing: -0.4,
+      color: homeInk.text,
     },
-    preview: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
-      color: theme.colors.textPrimary,
+    periodAll: {
       textAlign: 'center',
+      fontFamily: theme.font.roundedBold,
+      fontSize: 20,
+      color: homeInk.text,
+      paddingVertical: 8,
     },
     hint: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textMuted },
     foot: {

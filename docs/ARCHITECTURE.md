@@ -643,3 +643,7 @@ Alerts (the bell's screen, `app/notifications.tsx`): no summary card; the groups
 `app/backup.tsx` opens with `BackupStatusCard` (the washed card used on Home and Loans): the shield and status from `backupStatus()`, one coral action (Back up now, Choose folder, or Choose another folder after a folder error), and the schedule as Day/Week/Month chips with Forget folder beside them. Save backup file and Restore from file are two side-by-side tiles. Saved backups and the recovery snapshot are slim `BackupRow`s in one card (the snapshot has the amber tile and a Put back pill). Restore preview, safety copy, lock-gated export and folder-error behaviour are unchanged; the timeline rail (`TimelineNode`) was removed.
 
 Export is opened from the share icon in the Reports header (`ReportsHeader`), not from a Settings row.
+
+### Export
+
+`app/export.tsx` opens with a washed period card: the Month / Year / All time control, the large period title with earlier/later steppers, a strip of the six newest months with entries (month mode only), and two facts, entries included and spent, from `previewFor`. PDF report and Excel spreadsheet are side-by-side selectable tiles. The Create button is pinned at the bottom and carries the entry count; with no entries it is disabled and the footer says so. Generation, the app-lock check and sharing are unchanged.
