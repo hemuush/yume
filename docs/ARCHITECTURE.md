@@ -641,3 +641,5 @@ Alerts (the bell's screen, `app/notifications.tsx`): no summary card; the groups
 ### Backup & restore
 
 `app/backup.tsx` opens with `BackupStatusCard` (the washed card used on Home and Loans): the shield and status from `backupStatus()`, one coral action (Back up now, Choose folder, or Choose another folder after a folder error), and the schedule as Day/Week/Month chips with Forget folder beside them. Save backup file and Restore from file are two side-by-side tiles. Saved backups and the recovery snapshot are slim `BackupRow`s in one card (the snapshot has the amber tile and a Put back pill). Restore preview, safety copy, lock-gated export and folder-error behaviour are unchanged; the timeline rail (`TimelineNode`) was removed.
+
+Export is opened from the share icon in the Reports header (`ReportsHeader`), not from a Settings row.

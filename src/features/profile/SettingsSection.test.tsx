@@ -235,7 +235,6 @@ describe('Profile · Settings section', () => {
     const links = [
       ['Notifications', '/notification-settings'],
       ['Backup & restore', '/backup'],
-      ['Export', '/export'],
       ['Recently deleted', '/recently-deleted'],
       ['Tidy up', '/tidy-up'],
     ];

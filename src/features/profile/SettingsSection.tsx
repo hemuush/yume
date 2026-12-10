@@ -254,15 +254,6 @@ export function SettingsSection() {
           />
           <SettingsRow
             compact
-            icon="file-export-outline"
-            tone="mint"
-            label="Export"
-            sub="PDF reports and Excel spreadsheets"
-            onPress={() => router.push('/export')}
-            divider
-          />
-          <SettingsRow
-            compact
             icon="delete-restore"
             tone="mint"
             label="Recently deleted"
