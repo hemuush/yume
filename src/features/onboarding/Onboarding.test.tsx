@@ -23,7 +23,6 @@ let mockBottomInset = 0;
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: mockBottomInset, left: 0, right: 0 }),
 }));
-jest.mock('@/components/SuuIllustration', () => ({ SuuIllustration: () => null }));
 jest.mock('@/db/ledger', () => ({ createAccount: jest.fn() }));
 jest.mock('./starterMonth', () => ({
   ...jest.requireActual('./starterMonth'),
@@ -103,7 +102,6 @@ it('keeps first-install actions above three-button navigation and lets the numbe
     );
   try {
     expect(avoidingStyle().marginBottom).toBe(48);
-    await goToAccountStep(tree);
     expect(avoidingStyle().marginBottom).toBe(48);
     await act(async () =>
       tree.root
@@ -135,9 +133,8 @@ async function press(node: ReactTestInstance) {
   });
 }
 
-async function goToAccountStep(tree: ReactTestRenderer) {
-  for (let i = 0; i < 4; i++) await press(cta(tree)); // 3 intro slides + the name step
-}
+// Everything is on one page now: nothing to step through.
+async function goToAccountStep(_tree: ReactTestRenderer) {}
 
 // Loads RN's lazily-required components once up front with a generous budget: a cold parallel run can outlast
 // a test's limit. Walks to the account step, whose inputs only render there; loading in-test timed out.
@@ -173,17 +170,15 @@ describe('Onboarding account step', () => {
   it('saves pay and rent with their days, shows what is left, then finishes', async () => {
     const onDone = jest.fn();
     const tree = await render(onDone);
-    await goToAccountStep(tree);
-    await press(cta(tree));
     await act(async () => {
       byLabel(tree, 'Take-home pay a month').props.onChangeText('60000');
       byLabel(tree, 'Rent a month').props.onChangeText('18000');
     });
-    await press(byLabel(tree, 'Rent on the 7th'));
+    await press(byLabel(tree, 'Later rent day'));
+    await press(byLabel(tree, 'Later rent day'));
     const text = shownText(tree);
-    expect(text).toContain('Left after rent');
-    expect(text.some((t) => t.includes('₹42,000'))).toBe(true);
-    expect(text.some((t) => t.includes('About ₹1,400 a day · pay on the 1st, rent on the 7th'))).toBe(true);
+    expect(text.some((t) => t.includes('₹42,000 left after rent · about ₹1,400 a day'))).toBe(true);
+    expect(text.some((t) => t.includes('Pay on the 1st, rent on the 7th'))).toBe(true);
     await press(cta(tree));
     expect(saveMonthMock).toHaveBeenCalledWith({
       payMinor: 6000000,
@@ -196,8 +191,6 @@ describe('Onboarding account step', () => {
 
   it('before any pay is typed, the result card asks for it', async () => {
     const tree = await render();
-    await goToAccountStep(tree);
-    await press(cta(tree));
     expect(shownText(tree)).toContain('Add your pay to see what is yours to spend each month.');
   });
 
@@ -205,15 +198,13 @@ describe('Onboarding account step', () => {
     const onDone = jest.fn();
     saveMonthMock.mockRejectedValueOnce(new Error('disk full.'));
     const tree = await render(onDone);
-    await goToAccountStep(tree);
-    await press(cta(tree));
     await act(async () => {
       byLabel(tree, 'Take-home pay a month').props.onChangeText('60000');
     });
     await press(cta(tree));
     expect(onDone).not.toHaveBeenCalled();
     expect(shownText(tree).some((t) => t.startsWith('Couldn’t save that'))).toBe(true);
-    await press(byLabel(tree, 'Skip this step'));
+    await press(byLabel(tree, 'Skip setup'));
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
@@ -238,13 +229,11 @@ describe('Onboarding account step', () => {
       release();
     });
     expect(createAccountMock.mock.calls.map((call) => call[0].name)).toEqual(['Bank account', 'Cash']);
-    expect(shownText(tree)).toContain('Your month');
-    await press(cta(tree));
     expect(onDone).toHaveBeenCalledTimes(1);
     act(() => tree.unmount());
   });
 
-  it('creates the picked accounts with their typed balance, then moves on to the month', async () => {
+  it('creates the picked accounts with their typed balance, then finishes', async () => {
     const onDone = jest.fn();
     const tree = await render(onDone);
     await goToAccountStep(tree);
@@ -260,10 +249,7 @@ describe('Onboarding account step', () => {
       { name: 'Cash', type: 'cash', openingBalanceMinor: 0 },
       { name: 'UPI wallet', type: 'wallet', openingBalanceMinor: 0 },
     ]);
-    expect(onDone).not.toHaveBeenCalled();
-    expect(shownText(tree)).toContain('Your month');
-    await press(cta(tree)); // left blank: nothing to save
-    expect(saveMonthMock).not.toHaveBeenCalled();
+    expect(saveMonthMock).not.toHaveBeenCalled(); // month left blank: nothing to save
     expect(setHasOnboarded).toHaveBeenCalledWith(true);
     expect(onDone).toHaveBeenCalledTimes(1);
   });
@@ -289,23 +275,14 @@ describe('Onboarding account step', () => {
 
     await press(cta(tree)); // retry
     expect(createAccountMock.mock.calls.map((c) => c[0].name)).toEqual(['Bank account', 'Cash', 'Cash']);
-    await press(cta(tree)); // the month step, left blank
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
-  it('Skip on an intro slide jumps to the accounts step instead of finishing', async () => {
-    const onDone = jest.fn();
-    const tree = await render(onDone);
-    await press(byLabel(tree, 'Skip to accounts'));
-    expect(onDone).not.toHaveBeenCalled();
-    expect(byLabel(tree, 'Skip accounts')).toBeTruthy();
-  });
-
-  it('Skip accounts always finishes without creating anything', async () => {
+  it('Skip setup always finishes without creating anything', async () => {
     const onDone = jest.fn();
     const tree = await render(onDone);
     await goToAccountStep(tree);
-    await press(byLabel(tree, 'Skip accounts'));
+    await press(byLabel(tree, 'Skip setup'));
     expect(createAccountMock).not.toHaveBeenCalled();
     expect(onDone).toHaveBeenCalledTimes(1);
   });
@@ -413,9 +390,8 @@ describe('Onboarding restore from a backup', () => {
     }
   });
 
-  it('only offers it on the first slide', async () => {
+  it('is offered under Get started', async () => {
     const tree = await render();
-    await press(cta(tree));
-    expect(tree.root.findAll((n) => n.props.accessibilityLabel === 'I have a Yume backup')).toHaveLength(0);
+    expect(byLabel(tree, 'I have a Yume backup')).toBeTruthy();
   });
 });

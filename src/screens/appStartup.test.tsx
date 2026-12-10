@@ -99,7 +99,7 @@ it('opens on the welcome screen on a fresh install, without asking for notificat
   const { path, text, errors } = await start();
   expect(mockAskPermission).not.toHaveBeenCalled();
   expect(path).toBe('/');
-  expect(text).toContain('Welcome');
+  expect(text).toContain('Welcome to Yume');
   expect(text).not.toContain('Something went wrong');
   expect(errors).toEqual([]);
 });

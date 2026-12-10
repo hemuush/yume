@@ -4,7 +4,6 @@ import { LoadFade } from '@/components/LoadFade';
 import { useCallback, useState } from 'react';
 import { View, StyleSheet, Pressable } from 'react-native';
 import { Text } from '@/components/Text';
-import Feather from '@expo/vector-icons/Feather';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getMonthToDateComparison } from '@/db/reports';
@@ -224,14 +223,6 @@ export default function NeedsYouScreen() {
             )
           ) : (
             <>
-              <View style={styles.inboxSummary}>
-                <View style={styles.inboxIcon}>
-                  <Feather name="bell" size={17} color={theme.colors.link} />
-                </View>
-                <Text style={styles.inboxCount}>
-                  {shown.length} {shown.length === 1 ? 'item to review' : 'items to review'}
-                </Text>
-              </View>
               {TONES.map((t) => {
                 const group = shown.filter((i) => i.tone === t);
                 return group.length > 0 ? (
@@ -352,26 +343,6 @@ const styles = themedStyles(() =>
       marginTop: 3,
       lineHeight: 16,
     },
-    inboxSummary: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 8,
-      marginHorizontal: SCREEN.gutter,
-      marginTop: 6,
-      paddingHorizontal: 12,
-      paddingVertical: 8,
-      backgroundColor: theme.colors.home.control,
-      borderRadius: theme.radius.md,
-    },
-    inboxIcon: {
-      width: 32,
-      height: 32,
-      borderRadius: theme.radius.lg,
-      backgroundColor: theme.colors.surface,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    inboxCount: { flex: 1, fontFamily: theme.font.bodyBold, fontSize: 14, color: theme.colors.textPrimary },
     // Suu, then its lines in a bubble whose corner points back at it.
     suu: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginHorizontal: SCREEN.gutter },
     suuFace: { width: 38, height: 38 },

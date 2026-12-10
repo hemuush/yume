@@ -217,12 +217,17 @@ describe('Profile · Settings section', () => {
   it('offers the colour mode as System, Light and Dark, and saves the one picked', async () => {
     mockPreference = 'system';
     const tree = await render();
-    expect(texts(tree)).toEqual(expect.arrayContaining(['Colour mode', 'System']));
-    expect(texts(tree)).not.toContain('Dark');
-    await press(tree, 'Colour mode');
-    expect(texts(tree)).toEqual(expect.arrayContaining(['Light', 'Dark']));
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Colour mode', 'System', 'Light', 'Dark']));
     await press(tree, 'Dark');
     expect(mockSetPreference).toHaveBeenCalledWith('dark');
+  });
+
+  it('opens with a safety card that says the data is safe and offers a backup', async () => {
+    mockBackupResult.mockReturnValue({ ok: true, at: new Date().toISOString() });
+    const tree = await render();
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Your data is safe', 'Back up', 'Unlock on']));
+    await press(tree, 'Back up');
+    expect(router.push).toHaveBeenLastCalledWith('/backup');
   });
 
   it('opens each linked tool from its own settings row', async () => {
@@ -230,7 +235,6 @@ describe('Profile · Settings section', () => {
     const links = [
       ['Notifications', '/notification-settings'],
       ['Backup & restore', '/backup'],
-      ['Export', '/export'],
       ['Recently deleted', '/recently-deleted'],
       ['Tidy up', '/tidy-up'],
     ];

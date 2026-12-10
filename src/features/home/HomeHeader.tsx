@@ -20,11 +20,8 @@ import { PeriodCursor } from '@/lib/period';
 import { MonthPill } from './MonthPill';
 import { headerIsCollapsed } from './headerMotion';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { useStacked } from '@/hooks/useStacked';
 import { withPressed } from '@/lib/pressed';
 import { themedStyles } from '@/theme/themedStyles';
-import { toLocalIsoDate } from '@/lib/date';
-import { weekdayDayMonth } from '@/lib/dateLabels';
 
 function greetingWord(): string {
   const h = new Date().getHours();
@@ -50,7 +47,6 @@ export function HomeHeader({
   scrollY,
   onHeight,
   onBrandPress,
-  today = toLocalIsoDate(new Date()),
 }: {
   cursor: PeriodCursor;
   onChange: (next: PeriodCursor) => void;
@@ -63,10 +59,8 @@ export function HomeHeader({
   onHeight: (height: number) => void;
   /** Tapping the Yume logo (Home scrolls back to the top). Without it the logo is only a picture. */
   onBrandPress?: () => void;
-  today?: string;
 }) {
   const reduce = useReduceMotion();
-  const stacked = useStacked();
   const insets = useSafeAreaInsets();
   // The same top spacing as every other screen's SkyHeader.
   const contentTop = insets.top + HEADER.topGap;
@@ -189,7 +183,7 @@ export function HomeHeader({
           accessibilityElementsHidden={hideGreeting}
           importantForAccessibility={hideGreeting ? 'no-hide-descendants' : 'auto'}
         >
-          <View style={[styles.greetRow, stacked && styles.greetStacked]}>
+          <View style={styles.greetRow}>
             <Text style={styles.greet}>
               Good {greetingWord()}
               {userName ? (
@@ -199,7 +193,6 @@ export function HomeHeader({
               ) : null}
               .
             </Text>
-            <Text style={styles.date}>{weekdayDayMonth(today)}</Text>
           </View>
         </ReanimatedAnimated.View>
       </View>
@@ -222,22 +215,15 @@ const styles = themedStyles(() =>
     },
     brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     brand: { fontFamily: theme.font.roundedBold, fontSize: 22, letterSpacing: 0.2, color: theme.colors.ink },
-    greetRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
-    greetStacked: { flexDirection: 'column', alignItems: 'flex-start', gap: 4 },
-    date: {
-      flexShrink: 0,
-      fontFamily: theme.font.body,
-      fontSize: 13,
-      lineHeight: 17,
-      color: theme.colors.home.secondaryText,
-    },
+    greetRow: { flexDirection: 'row', alignItems: 'baseline' },
     greet: {
       flexShrink: 1,
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 19,
-      lineHeight: 24,
+      fontFamily: theme.font.roundedBold,
+      fontSize: 24,
+      lineHeight: 30,
+      letterSpacing: -0.2,
       color: theme.colors.ink,
     },
-    greetName: { fontFamily: theme.font.bodyBold },
+    greetName: { fontFamily: theme.font.roundedBold },
   })
 );

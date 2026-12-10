@@ -10,6 +10,7 @@ jest.mock('@/theme/PrivacyContext', () => ({
 }));
 
 import { router } from 'expo-router';
+import { formatMoney } from '@/lib/money';
 import { GoalTile } from './GoalTile';
 import type { Account, SavingsGoal } from '@/types';
 
@@ -32,9 +33,7 @@ const texts = (r: ReactTestRenderer) =>
 function render(g: SavingsGoal, account?: Account, onContribute = jest.fn()) {
   let r!: ReactTestRenderer;
   act(() => {
-    r = create(
-      <GoalTile goal={g} account={account} color="#2A5FC4" onOpen={jest.fn()} onContribute={onContribute} />
-    );
+    r = create(<GoalTile goal={g} account={account} onOpen={jest.fn()} onContribute={onContribute} />);
   });
   return r;
 }
@@ -45,7 +44,8 @@ beforeEach(() => {
 
 it('shows the name, the saved of target, the share and its date', () => {
   const shown = texts(render(goal()));
-  expect(shown).toEqual(expect.arrayContaining(['Goa trip', 'Add money']));
+  expect(shown).toContain('Goa trip');
+  expect(shown).toContain(`${formatMoney(4000000)} of ${formatMoney(10000000)}`);
   expect(shown.some((t) => t.startsWith('By ') && t.includes('2999'))).toBe(true);
   expect(shown).toContain('40%');
 });
@@ -64,7 +64,7 @@ it('adds money through its button', () => {
 it('moves money into the followed account instead, and says so', () => {
   const account = { id: 'a1', name: 'HDFC', archived: false } as Account;
   const tree = render(goal({ tracksAccount: true, linkedAccountId: 'a1' }), account);
-  expect(texts(tree)).toEqual(expect.arrayContaining(['Following HDFC', 'Move money']));
+  expect(texts(tree)).toContain('Following HDFC');
   const button = tree.root.find((n) => n.props.accessibilityLabel === 'Move money to Goa trip');
   act(() => button.props.onPress({ stopPropagation: jest.fn() }));
   expect(router.push).toHaveBeenCalledWith('/add-transaction?type=transfer&toAccountId=a1');

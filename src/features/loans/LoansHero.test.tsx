@@ -40,6 +40,36 @@ function render(t: LoanTotals, loading = false) {
 
 afterAll(() => new Promise((resolve) => setTimeout(resolve, 800)));
 
+describe('LoansHero next payment', () => {
+  it('ends in a strip that pays the loan due first, in place of the facts', () => {
+    const onPay = jest.fn();
+    const next = {
+      loan: { id: 'a', counterparty: 'Sample Bank' } as never,
+      dueDate: '2020-01-05',
+      emiMinor: 180700,
+    };
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = create(
+        <LoansHero
+          totals={totals()}
+          shares={[{ id: 'a', fraction: 1 }]}
+          segments={[{ id: 'a', principalMinor: 1000, repaidFraction: 0.5 }]}
+          next={next}
+          onPay={onPay}
+          hues={{ a: '#FFE3D6' }}
+        />
+      );
+    });
+    const shown = texts(tree);
+    expect(shown.some((t) => t.startsWith('Overdue'))).toBe(true);
+    expect(shown.some((t) => t.startsWith('Sample Bank ·'))).toBe(true);
+    expect(shown).not.toContain('EMIs a month');
+    act(() => tree.root.findByProps({ accessibilityLabel: 'Pay next EMI for Sample Bank' }).props.onPress());
+    expect(onPay).toHaveBeenCalledWith(next.loan);
+  });
+});
+
 describe('LoansHero', () => {
   it('shows the debt, the debt-free month and the repaid share while you owe', () => {
     const shown = texts(render(totals()));

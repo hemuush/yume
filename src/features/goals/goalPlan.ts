@@ -103,3 +103,13 @@ export function summarizeGoals(goals: PlanGoal[], today: string): GoalsTotals {
   const percent = targetMinor > 0 ? Math.min(100, (savedMinor / targetMinor) * 100) : 0;
   return { savedMinor, targetMinor, percent, goalCount: goals.length, perMonthMinor };
 }
+
+/** Grid order: goals behind their pace first, then the rest as stored, reached goals last. */
+export function orderGoalsForGrid(goals: SavingsGoal[], today: string): SavingsGoal[] {
+  const rank = (g: SavingsGoal) =>
+    g.currentAmountMinor >= g.targetAmountMinor ? 2 : goalPlan(g, today).pace === 'behind' ? 0 : 1;
+  return goals
+    .map((g, i) => ({ g, i, r: rank(g) }))
+    .sort((a, b) => a.r - b.r || a.i - b.i)
+    .map((x) => x.g);
+}

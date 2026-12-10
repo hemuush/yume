@@ -140,7 +140,7 @@ describe('month card', () => {
     expect(all).not.toContain('49%');
     expect(all).not.toContain('Bills left');
     expect(all).toContain('₹2,955 left');
-    expect(all).toContain('Breakdown');
+    expect(all).toContain('How it adds up');
     expect(disclosure(r)).toBe(byLabel(r, 'Left to spend, ₹794'));
     // Left to spend is said once, as the headline.
     expect(all.filter((t) => t === 'Left to spend')).toHaveLength(1);
@@ -695,14 +695,13 @@ describe('the allocation breakdown', () => {
     }
   };
 
-  it('centers the balance in the dial and puts the three metrics beside it on a standard phone', () =>
+  it('centres the balance in the dial and puts the three metrics under it on a standard phone', () =>
     withScreen({ width: 392, fontScale: 1 }, () => {
       const r = render({ dueMinor: 10_000 });
       const legends = r.root.findAllByType(HeroLegend);
       expect(legends).toHaveLength(1);
       expect((legends[0].props.items as unknown[]).length).toBe(3);
-      expect(legends[0].props.besideDial).toBe(true);
-      expect(StyleSheet.flatten(legends[0].findAllByType(View)[0].props.style)?.flexDirection).toBe('column');
+      expect(StyleSheet.flatten(legends[0].findAllByType(View)[0].props.style)?.flexDirection).toBe('row');
       const dial = r.root.findByType(MonthDial);
       expect(dial.findAllByProps({ accessibilityHint: 'How it adds up' }).length).toBeGreaterThan(0);
       const nodes = r.root.findAll(() => true);
@@ -741,6 +740,25 @@ describe('the allocation breakdown', () => {
       });
     }
   });
+
+  it('reads a day from the dial when it is tapped, and goes back when the figure is tapped', () =>
+    withScreen({ width: 392, fontScale: 1 }, () => {
+      const r = render({});
+      const dial = r.root.findByType(MonthDial);
+      const days = dial.findAll(
+        (n) => n.props.accessibilityRole === 'button' && /spent$/.test(n.props.accessibilityLabel ?? '')
+      );
+      expect(days.length).toBeGreaterThan(0);
+      act(() => days[0].props.onPress());
+      expect(texts(r).some((t) => t.endsWith('tap to go back'))).toBe(true);
+      act(() =>
+        r.root
+          .find((n) => /Tap to go back$/.test(n.props.accessibilityLabel ?? '') && n.props.onPress)
+          .props.onPress()
+      );
+      expect(texts(r).some((t) => t.endsWith('tap to go back'))).toBe(false);
+      act(() => r.unmount());
+    }));
 
   it('keeps the entry shortcuts visible at large text sizes', () =>
     withScreen({ width: 360, fontScale: 2 }, () => {

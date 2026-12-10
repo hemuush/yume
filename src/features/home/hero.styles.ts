@@ -5,33 +5,32 @@ import { themedStyles } from '@/theme/themedStyles';
 
 export const styles = themedStyles(() =>
   StyleSheet.create({
-    card: {
-      marginHorizontal: 16,
-      backgroundColor: theme.colors.home.surface,
-      borderRadius: theme.radius.xl2,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      overflow: 'hidden',
-      paddingHorizontal: 16,
-      paddingTop: 8,
-      paddingBottom: 0,
-    },
-    cardDial: { borderRadius: 26, backgroundColor: 'transparent' },
-    dialFigure: { alignItems: 'stretch', gap: 10 },
-    dialTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+    // The month sits on the page itself, with no card behind it.
+    card: { marginHorizontal: 16, paddingBottom: 0 },
+    dialFigure: { alignItems: 'stretch', gap: 4 },
+    dialTop: { alignItems: 'center', justifyContent: 'center' },
     dialTopStacked: { flexDirection: 'column', alignItems: 'stretch' },
     balanceValue: { flexGrow: 1, alignItems: 'stretch', gap: 2 },
     dialBalance: { flexGrow: 0 },
-    dialLabel: { fontFamily: theme.font.bodyMedium, fontSize: 12, textAlign: 'center' },
+    dialLabel: { fontFamily: theme.font.bodyMedium, fontSize: 11.5, textAlign: 'center' },
     dialAmount: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 26,
-      lineHeight: 31,
-      letterSpacing: -0.5,
+      fontSize: 30,
+      lineHeight: 33,
+      letterSpacing: -0.8,
       textAlign: 'center',
     },
+    dialCaption: {
+      fontFamily: theme.font.body,
+      fontSize: 11,
+      lineHeight: 14,
+      textAlign: 'center',
+      color: summaryInk.secondary,
+    },
+    step: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+    stepOff: { opacity: theme.opacity.disabled },
     balanceLabel: { fontFamily: theme.font.bodyMedium, fontSize: 14, color: summaryInk.secondary },
-    linkRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+    linkRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
     linkChip: {
       minHeight: 44,
       flexDirection: 'row',
@@ -39,7 +38,7 @@ export const styles = themedStyles(() =>
       gap: 5,
       paddingHorizontal: 4,
     },
-    linkChipText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: summaryInk.link },
+    linkChipText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: summaryInk.link },
     footer: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -76,15 +75,6 @@ export const styles = themedStyles(() =>
       marginBottom: 12,
     },
 
-    headLabel: {
-      flex: 1,
-      minWidth: 0,
-      fontFamily: theme.font.bodyBold,
-      fontSize: 14,
-      color: theme.colors.textPrimary,
-    },
-    // On the sky the label names the figure under it: quieter than the figure, in the sky's own ink.
-    headLabelSky: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: summaryInk.secondary },
     headValue: {
       fontFamily: theme.font.bodyBold,
       fontSize: 36,

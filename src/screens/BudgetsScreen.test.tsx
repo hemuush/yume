@@ -175,9 +175,9 @@ afterEach(() => {
   mockUndo.splice(0).forEach((undo) => undo());
 });
 
-it('lists each budget as a tile under the All | Watch | On track tray', async () => {
+it('lists each budget as a tile, with the New budget row at the end', async () => {
   const tree = await openBudgets();
-  expect(texts(tree)).toContain('All 2');
+  expect(texts(tree)).toContain('New budget');
   expect(rows(tree)).toHaveLength(2);
   expect(mockDrawn.hero).toBeGreaterThan(0);
 });

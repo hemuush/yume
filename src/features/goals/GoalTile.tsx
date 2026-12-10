@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Text } from '@/components/Text';
-import { GoalRing } from '@/components/GoalRing';
+import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
 import { formatMoney, formatMaskableMoney } from '@/lib/money';
 import { goalProgress } from '@/lib/savingsGoalProgress';
@@ -16,22 +16,20 @@ import type { Account, SavingsGoal } from '@/types';
 import { goalPlan, GOAL_PACE_LABEL } from './goalPlan';
 
 /**
- * One goal as a card in the goals grid: a progress ring in the goal's own colour, the name, saved of target, one
- * status chip (the date, or how far behind it is) and an Add money button, which for a followed account moves money
- * into it instead (the only way its progress moves). Savings amounts, the ring and the pace are withheld while
- * amounts are hidden, as on the old rows. Tapping the card opens the goal.
+ * One goal as a tile in the goals grid: its name with a round button in the corner (Add money, or for a followed
+ * account Move money, the only way its progress moves; a tick once it is reached), the share saved in bold with one
+ * status word beside it (the date, or Behind in amber), a slim bar, and saved of target. Savings amounts, the bar and
+ * the share are withheld while amounts are hidden. Tapping the tile opens the goal.
  */
 export const GoalTile = memo(function GoalTile({
   goal,
   account,
-  color,
   onOpen,
   onContribute,
   fullWidth = false,
 }: {
   goal: SavingsGoal;
   account?: Account;
-  color: string;
   onOpen: (goal: SavingsGoal) => void;
   onContribute: (goal: SavingsGoal) => void;
   fullWidth?: boolean;
@@ -43,12 +41,10 @@ export const GoalTile = memo(function GoalTile({
   const plan = goalPlan(goal, toLocalIsoDate(new Date()));
   const reached = done && !hideAmounts;
   const behind = !hideAmounts && !reached && plan.pace === 'behind';
-  const chip = reached
+  const status = reached
     ? 'Reached'
     : behind
-      ? plan.perMonthMinor != null
-        ? `${GOAL_PACE_LABEL.behind} · ${formatMoney(plan.perMonthMinor)}/mo`
-        : GOAL_PACE_LABEL.behind
+      ? GOAL_PACE_LABEL.behind
       : goal.reservesAccount
         ? `Reserved in ${account?.name ?? 'its account'}`
         : following
@@ -56,46 +52,66 @@ export const GoalTile = memo(function GoalTile({
           : goal.targetDate
             ? `By ${dayMonthYear(goal.targetDate)}`
             : 'No target date';
+  const spoken =
+    behind && plan.perMonthMinor != null
+      ? `${status}, ${formatMoney(plan.perMonthMinor)} a month to catch up`
+      : status;
+  const tone = reached ? theme.colors.incomeText : behind ? theme.colors.warnInk : theme.colors.slice.saved;
   const action = following ? 'Move money' : goal.reservesAccount ? 'Manage' : 'Add money';
   const label = `${following ? 'Move money to' : goal.reservesAccount ? 'Manage reservation for' : 'Add money to'} ${goal.name}`;
   const saved = hideAmounts
     ? formatMaskableMoney(goal.currentAmountMinor, { masked: true })
     : formatMoney(goal.currentAmountMinor);
   const target = hideAmounts ? '' : ` of ${formatMoney(goal.targetAmountMinor)}`;
+  const share = hideAmounts ? 0 : Math.max(0, Math.min(100, percent));
+  const showAction = !goal.archived && !reached;
   return (
-    <View style={[styles.tile, fullWidth && styles.fullWidth]}>
+    <View style={[styles.tile, fullWidth && styles.fullWidth, reached && styles.tileDone]}>
       <Pressable
         testID="goal-card"
         accessibilityRole="button"
-        accessibilityLabel={`${goal.name}. ${hideAmounts ? 'Amounts hidden' : `${saved}${target}`}. ${chip}`}
+        accessibilityLabel={`${goal.name}. ${hideAmounts ? 'Amounts hidden' : `${saved}${target}`}. ${spoken}`}
         onPress={() => onOpen(goal)}
         style={withPressed(styles.details)}
       >
-        <View style={[styles.detailsHead, fullWidth && styles.detailsWide]}>
-          <GoalRing
-            percent={hideAmounts ? 0 : percent}
-            color={color}
-            size={48}
-            label={hideAmounts ? '' : `${Math.round(percent)}%`}
-          />
-          <View style={styles.copy}>
-            <Text style={styles.name}>{goal.name}</Text>
-            <Text style={styles.amounts}>
-              <Text style={styles.saved}>{saved}</Text>
-              {target}
+        <Text style={[styles.name, (showAction || reached) && styles.nameClear]} numberOfLines={2}>
+          {goal.name}
+        </Text>
+        <View style={styles.lower}>
+          <View style={styles.shareRow}>
+            {!hideAmounts && (
+              <Text style={[styles.share, { color: reached || behind ? tone : theme.colors.textPrimary }]}>
+                {`${Math.round(percent)}%`}
+              </Text>
+            )}
+            <Text
+              style={[styles.status, behind && styles.statusBehind, reached && styles.statusDone]}
+              numberOfLines={1}
+            >
+              {status}
             </Text>
           </View>
-        </View>
-        <View style={[styles.chip, behind && styles.chipBehind]}>
-          <Text style={[styles.chipText, behind && styles.chipBehindText]}>{chip}</Text>
+          <View style={[styles.track, reached && styles.trackDone]}>
+            <View style={[styles.fill, { width: `${share}%`, backgroundColor: tone }]} />
+          </View>
+          <Text style={styles.amounts} numberOfLines={1}>
+            {saved}
+            {target}
+          </Text>
         </View>
       </Pressable>
-      {!goal.archived && (
+      {reached && (
+        <View style={styles.tick} accessible={false} importantForAccessibility="no-hide-descendants">
+          <Feather name="check" size={15} color={theme.colors.home.surface} />
+        </View>
+      )}
+      {showAction && (
         <Pressable
           disabled={blocked}
           accessibilityState={{ disabled: blocked }}
           accessibilityRole="button"
           accessibilityLabel={label}
+          accessibilityHint={action}
           onPress={() => {
             if (blocked) return;
             if (following) router.push(`/add-transaction?type=transfer&toAccountId=${goal.linkedAccountId}`);
@@ -103,7 +119,9 @@ export const GoalTile = memo(function GoalTile({
           }}
           style={withPressed([styles.button, blocked && styles.blocked])}
         >
-          <Text style={styles.buttonText}>{action}</Text>
+          <View style={styles.buttonDisc}>
+            <Feather name={following ? 'arrow-right' : 'plus'} size={16} color={homeInk.link} />
+          </View>
         </Pressable>
       )}
     </View>
@@ -116,48 +134,65 @@ const styles = themedStyles(() =>
       flexGrow: 1,
       flexBasis: '47%',
       minWidth: 140,
-      gap: 6,
-      padding: 12,
-      borderRadius: 20,
+      minHeight: 128,
+      borderRadius: 22,
       backgroundColor: theme.colors.home.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
+      ...theme.shadow.card,
     },
+    tileDone: { backgroundColor: theme.colors.incomeTint },
     fullWidth: { flexBasis: '100%' },
-    details: { flexGrow: 1, gap: 8 },
-    detailsHead: { gap: 8 },
-    detailsWide: { flexDirection: 'row', alignItems: 'center' },
-    copy: { flexShrink: 1, minWidth: 0, gap: 2 },
-    name: { fontFamily: theme.font.bodyBold, fontSize: 15, lineHeight: 20, color: theme.colors.textPrimary },
-    saved: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
-    amounts: {
-      fontFamily: theme.font.body,
-      fontSize: 12.5,
-      lineHeight: 17,
-      color: theme.colors.textMuted,
+    details: { flexGrow: 1, justifyContent: 'space-between', gap: 10, padding: 12 },
+    name: { fontFamily: theme.font.bodyBold, fontSize: 14, lineHeight: 19, color: theme.colors.textPrimary },
+    // Room for the corner button, which is 30 dp wide at 14 dp from the edge.
+    nameClear: { paddingRight: 34 },
+    lower: { gap: 0 },
+    shareRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 6 },
+    share: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 19,
+      letterSpacing: -0.4,
       fontVariant: ['tabular-nums'],
     },
-    chip: {
-      alignSelf: 'flex-start',
-      maxWidth: '100%',
-      paddingHorizontal: 10,
-      paddingVertical: 3,
-      borderRadius: 11,
-      backgroundColor: homeInk.chip,
+    status: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
+    statusBehind: { fontFamily: theme.font.bodyBold, color: theme.colors.warnInk },
+    statusDone: { fontFamily: theme.font.bodyBold, color: theme.colors.incomeText },
+    track: { height: 6, borderRadius: 3, marginTop: 7, marginBottom: 6, backgroundColor: homeInk.rest },
+    trackDone: { backgroundColor: theme.colors.incomeTint },
+    fill: { height: 6, borderRadius: 3 },
+    amounts: {
+      fontFamily: theme.font.body,
+      fontSize: 12,
+      color: theme.colors.textSecondary,
+      fontVariant: ['tabular-nums'],
     },
-    chipText: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: homeInk.link },
-    chipBehind: { backgroundColor: theme.colors.goldTint },
-    chipBehindText: { color: theme.colors.warnInk },
+    tick: {
+      position: 'absolute',
+      top: 12,
+      right: 12,
+      width: 30,
+      height: 30,
+      borderRadius: 15,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: theme.colors.incomeText,
+    },
     button: {
-      minHeight: 44,
-      paddingHorizontal: 8,
-      paddingVertical: 4,
-      borderRadius: 14,
+      position: 'absolute',
+      top: 4,
+      right: 4,
+      width: theme.accessibility.minTouchTarget,
+      height: theme.accessibility.minTouchTarget,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    buttonDisc: {
+      width: 30,
+      height: 30,
+      borderRadius: 15,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: homeInk.chip,
     },
-    buttonText: { fontFamily: theme.font.bodyBold, fontSize: 13, textAlign: 'center', color: homeInk.link },
     blocked: { opacity: theme.opacity.disabled },
   })
 );

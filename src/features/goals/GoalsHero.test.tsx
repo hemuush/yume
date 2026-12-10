@@ -13,6 +13,7 @@ jest.mock('@/components/CountUpAmount', () => {
   return { CountUpAmount: ({ minor }: { minor: number }) => <RNText>{formatMoney(minor)}</RNText> };
 });
 
+import { formatMoney } from '@/lib/money';
 import { GoalsHero } from './GoalsHero';
 
 const flat = (n: ReactTestInstance | string): string =>
@@ -43,20 +44,25 @@ describe('GoalsHero', () => {
     mockHide = false;
   });
 
-  it('shows what is saved, the share saved, the target and the monthly pace', () => {
+  it('shows what is saved, the share saved, the target, what is left and the monthly pace', () => {
     const shown = texts(render());
-    expect(shown).toEqual(expect.arrayContaining(['Saved toward goals', '₹50,000']));
-    expect(shown).toEqual(expect.arrayContaining(['25% saved', '₹2,00,000 total target']));
-    const note = shown.find((t) => t.includes('goals') && !t.startsWith('Saved'));
-    expect(note).toContain('₹3,000 a month to stay on pace');
-    expect(note).toContain('2 goals');
+    expect(shown).toEqual(expect.arrayContaining(['Saved toward goals', '₹50,000', '25% saved']));
+    expect(shown).toEqual(
+      expect.arrayContaining([
+        'Target',
+        formatMoney(20000000),
+        'Still to save',
+        formatMoney(15000000),
+        'A month · 2 goals',
+        '₹3,000',
+      ])
+    );
   });
 
-  it('leaves the pace out when no goal needs a monthly amount', () => {
-    const note = texts(render({ perMonthMinor: 0, goalCount: 1 })).find(
-      (t) => t.includes('goal') && !t.startsWith('Saved')
-    );
-    expect(note).toBe('1 goal');
+  it('shows a dash for the monthly amount when no goal needs one', () => {
+    const shown = texts(render({ perMonthMinor: 0, goalCount: 1 }));
+    expect(shown).toContain('A month · 1 goal');
+    expect(shown).toContain('—');
   });
 
   it('withholds the figures, the share and the pace with amounts hidden', () => {
@@ -66,7 +72,7 @@ describe('GoalsHero', () => {
     expect(shown.some((t) => t.includes('••••'))).toBe(true);
     expect(shown.some((t) => t.includes('25%'))).toBe(false);
     expect(shown).not.toContain('₹50,000');
-    expect(shown.join(' ')).not.toContain('₹2,00,000');
+    expect(shown.join(' ')).not.toContain(formatMoney(20000000));
     expect(shown.some((t) => t.includes('a month'))).toBe(false);
   });
 });

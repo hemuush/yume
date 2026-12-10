@@ -54,9 +54,7 @@ describe('Friends & Family screen', () => {
       { id: 'p3', name: 'Riya', balanceMinor: 0, lastActivityDate: null },
     ];
     const shown = texts(await render());
-    expect(shown).toEqual(
-      expect.arrayContaining(['Aarav', 'Owes you', 'Meera', 'You owe', 'Riya', 'Settled'])
-    );
+    expect(shown).toEqual(expect.arrayContaining(['Aarav', 'Owes you', 'Meera', 'You owe', 'Settled · 1']));
   });
 
   it('puts the biggest open balances first, and settled people in their own list', async () => {
@@ -66,6 +64,14 @@ describe('Friends & Family screen', () => {
       { id: 'p1', name: 'Aarav', balanceMinor: 90000, lastActivityDate: null },
     ];
     const tree = await render();
+    // Settled people fold away under their own row while others are open; opening it lists them.
+    expect(texts(tree)).not.toContain('Riya');
+    act(() =>
+      tree.root
+        .findAllByProps({ accessibilityRole: 'button' })
+        .find((n) => n.props.accessibilityState?.expanded === false)!
+        .props.onPress()
+    );
     const shown = texts(tree);
     expect(shown.indexOf('Aarav')).toBeLessThan(shown.indexOf('Meera'));
     expect(shown.indexOf('Meera')).toBeLessThan(shown.indexOf('Riya'));

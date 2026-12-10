@@ -12,11 +12,10 @@ import { SkyHeader, HeaderSummary } from '@/features/home/SkyHeader';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { EmptyState } from '@/components/EmptyState';
-import { CardRowsSkeleton, SummarySkeleton } from '@/components/ListSkeleton';
+import { CardRowsSkeleton } from '@/components/ListSkeleton';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { Amount } from '@/components/Amount';
 import { theme } from '@/constants/theme';
-import { Section } from '@/components/Section';
 import { screenStyles as h, SCREEN } from '@/components/screenStyles';
 import { listCategories } from '@/db/categories';
 import { inParent } from '@/lib/categoryLabel';
@@ -33,19 +32,22 @@ import { errorMessage } from '@/lib/errorMessage';
 import { haptics } from '@/lib/haptics';
 import { withPressed } from '@/lib/pressed';
 import { dayMonthMaybeYear } from '@/lib/dateLabels';
-import { toLocalIsoDate } from '@/lib/date';
 import { Category, Account } from '@/types';
 import { showAlert } from '@/components/AppDialog';
 import { isSavingsEntry } from '@/lib/privateSummary';
 import { savingsAccountIdsOf } from '@/lib/account';
 import { useAccent } from '@/theme/AccentContext';
-import { ListCard, SummaryCard, SummarySide, SummaryTop, summaryFigure } from '@/components/SummaryCard';
+import { ListCard } from '@/components/SummaryCard';
+import Feather from '@expo/vector-icons/Feather';
+import { homeInk } from '@/features/home/homeInk';
 import { HomeWallpaper } from '@/features/home/HomeWallpaper';
 import { DaysLeftRing } from '@/features/profile/DaysLeftRing';
 import { themedStyles } from '@/theme/themedStyles';
 
 /** Rows drawn at a time; "Show more" adds another page. The count and Delete all still cover every entry. */
 const PAGE = 100;
+/** An entry with this many days or fewer left is leaving soon. */
+const LAST_WEEK = 7;
 
 /**
  * Entries deleted in the last 30 days, newest first, each with a Restore button that puts it back exactly
@@ -75,19 +77,33 @@ export default function RecentlyDeletedScreen() {
   }, []);
   const { loaded, hasData, loadError, reload } = useScreenLoad(load);
 
-  const today = toLocalIsoDate(new Date());
+  const [filter, setFilter] = useState<'all' | 'soon'>('all');
+  // Grouped by when they leave, soonest first: that is the thing to act on, not when they were deleted.
+  const soonCount = useMemo(() => entries.filter((e) => e.daysLeft <= LAST_WEEK).length, [entries]);
   const groups = useMemo(() => {
-    const visible = entries.slice(0, shown);
-    const todays = visible.filter((e) => toLocalIsoDate(new Date(e.deletedAt)) === today);
-    const earlier = visible.filter((e) => toLocalIsoDate(new Date(e.deletedAt)) !== today);
-    return [
-      { title: 'Today', items: todays },
-      { title: 'Earlier', items: earlier },
-    ].filter((g) => g.items.length > 0);
-  }, [entries, shown, today]);
-
-  // The entry closest to its 30 days running out.
-  const soonest = useMemo(() => Math.min(...entries.map((e) => e.daysLeft)), [entries]);
+    const sorted = [...entries].sort((a, b) => a.daysLeft - b.daysLeft);
+    const listed = filter === 'soon' ? sorted.filter((e) => e.daysLeft <= LAST_WEEK) : sorted;
+    const visible = listed.slice(0, shown);
+    const soon = visible.filter((e) => e.daysLeft <= LAST_WEEK);
+    const later = visible.filter((e) => e.daysLeft > LAST_WEEK);
+    return {
+      total: listed.length,
+      list: [
+        {
+          title: 'Leaving this week',
+          soon: true,
+          items: soon,
+          count: listed.filter((e) => e.daysLeft <= LAST_WEEK).length,
+        },
+        {
+          title: 'Later',
+          soon: false,
+          items: later,
+          count: listed.filter((e) => e.daysLeft > LAST_WEEK).length,
+        },
+      ].filter((g) => g.items.length > 0),
+    };
+  }, [entries, shown, filter]);
 
   const restore = (entry: DeletedEntry) =>
     runAction(async () => {
@@ -173,12 +189,9 @@ export default function RecentlyDeletedScreen() {
             </Appear>
           )}
           {!loaded ? (
-            <>
-              <SummarySkeleton />
-              <View style={{ marginTop: 16 }}>
-                <CardRowsSkeleton rows={3} />
-              </View>
-            </>
+            <View style={{ marginTop: theme.layout.screenTopGap }}>
+              <CardRowsSkeleton rows={3} />
+            </View>
           ) : entries.length === 0 ? (
             <EmptyState
               title="Nothing here"
@@ -186,28 +199,56 @@ export default function RecentlyDeletedScreen() {
             />
           ) : (
             <>
-              <SummaryCard>
-                <SummaryTop
-                  label="Waiting to be restored"
-                  figure={
-                    <View style={styles.figureRow}>
-                      <Text style={summaryFigure}>{entries.length}</Text>
-                      <Text style={styles.figureNote}>{entries.length === 1 ? 'entry' : 'entries'}</Text>
-                    </View>
-                  }
-                  side={
-                    <SummarySide
-                      main={`Oldest leaves in ${soonest} ${soonest === 1 ? 'day' : 'days'}`}
-                      note="then gone for good"
-                    />
-                  }
-                />
-                <Text style={styles.hint}>
-                  Entries you delete wait here for 30 days. Each ring is the time left.
+              <View style={styles.info}>
+                <Feather name="clock" size={17} color={theme.colors.textMuted} />
+                <Text style={styles.infoText}>
+                  Kept for 30 days, then gone for good. Restored entries go back where they were.
                 </Text>
-              </SummaryCard>
-              {groups.map((g) => (
-                <Section compact key={g.title} title={g.title}>
+                <Pressable
+                  onPress={emptyAll}
+                  disabled={busyId != null}
+                  accessibilityRole="button"
+                  accessibilityLabel="Delete all for good"
+                  accessibilityState={{ disabled: busyId != null }}
+                  hitSlop={8}
+                  style={withPressed(styles.deleteAll)}
+                >
+                  <Text style={styles.deleteAllText}>Delete all</Text>
+                </Pressable>
+              </View>
+              <View style={styles.chips} accessibilityRole="radiogroup">
+                {(
+                  [
+                    { value: 'all', label: `All ${entries.length}` },
+                    { value: 'soon', label: `Leaving soon ${soonCount}` },
+                  ] as const
+                ).map((chip) => {
+                  const on = filter === chip.value;
+                  return (
+                    <Pressable
+                      key={chip.value}
+                      onPress={() => {
+                        setFilter(chip.value);
+                        setShown(PAGE);
+                      }}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: on, selected: on }}
+                      style={withPressed([styles.chip, on && styles.chipOn])}
+                    >
+                      <Text style={[styles.chipText, on && styles.chipTextOn]}>{chip.label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              {groups.total === 0 && <Text style={styles.noneSoon}>Nothing is leaving this week.</Text>}
+              {groups.list.map((g) => (
+                <View key={g.title}>
+                  <View style={styles.groupHead}>
+                    <View style={[styles.groupDot, g.soon && styles.groupDotSoon]} />
+                    <Text style={[styles.groupTitle, g.soon && styles.groupTitleSoon]}>
+                      {g.title} · {g.count}
+                    </Text>
+                  </View>
                   <ListCard>
                     {g.items.map((entry, i) => {
                       const cat = categoryOf(entry.categoryId);
@@ -281,28 +322,18 @@ export default function RecentlyDeletedScreen() {
                       );
                     })}
                   </ListCard>
-                </Section>
+                </View>
               ))}
-              {entries.length > shown && (
+              {groups.total > shown && (
                 <Pressable
                   onPress={() => setShown((n) => n + PAGE)}
                   accessibilityRole="button"
                   style={withPressed(styles.more)}
                   hitSlop={8}
                 >
-                  <Text style={styles.moreText}>{`Show ${Math.min(PAGE, entries.length - shown)} more`}</Text>
+                  <Text style={styles.moreText}>{`Show ${Math.min(PAGE, groups.total - shown)} more`}</Text>
                 </Pressable>
               )}
-              <Pressable
-                onPress={emptyAll}
-                disabled={busyId != null}
-                accessibilityState={{ disabled: busyId != null }}
-                accessibilityRole="button"
-                style={withPressed(styles.emptyAll)}
-                hitSlop={8}
-              >
-                <Text style={styles.emptyAllText}>Delete all for good</Text>
-              </Pressable>
             </>
           )}
         </LoadFade>
@@ -330,39 +361,59 @@ export default function RecentlyDeletedScreen() {
 const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
-    hint: {
+    info: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      marginHorizontal: SCREEN.gutter + 6,
+      marginTop: 2,
+    },
+    infoText: {
+      flex: 1,
       fontFamily: theme.font.body,
-      fontSize: 12,
+      fontSize: 12.5,
       lineHeight: 17,
       color: theme.colors.textSecondary,
     },
-    figureRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6, flexWrap: 'wrap' },
-    figureNote: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
+    deleteAll: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
+    deleteAllText: { fontFamily: theme.font.bodyBold, fontSize: 12.5, color: theme.colors.expenseText },
+    chips: { flexDirection: 'row', gap: 6, marginHorizontal: SCREEN.gutter, marginTop: 2 },
+    chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 22 },
+    chipOn: { backgroundColor: homeInk.chip },
+    chipText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textSecondary },
+    chipTextOn: { color: homeInk.link },
+    noneSoon: {
+      fontFamily: theme.font.body,
+      fontSize: 13,
+      color: theme.colors.textMuted,
+      textAlign: 'center',
+      marginTop: 24,
+    },
+    groupHead: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      marginHorizontal: SCREEN.gutter + 6,
+      marginTop: 12,
+      marginBottom: 5,
+    },
+    groupDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: theme.colors.link },
+    groupDotSoon: { backgroundColor: theme.colors.warnInk },
+    groupTitle: { fontFamily: theme.font.bodyBold, fontSize: 12.5, color: theme.colors.textSecondary },
+    groupTitleSoon: { color: theme.colors.warnInk },
     restore: {
       minHeight: 44,
       justifyContent: 'center',
       paddingHorizontal: 12,
       paddingVertical: 6,
       borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.action,
+      backgroundColor: homeInk.chip,
     },
     /** The second line under an entry's title sits right under the first. */
     subNext: { marginTop: 0 },
-    restoreText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.onInk },
-    emptyAll: {
-      alignSelf: 'stretch',
-      alignItems: 'center',
-      marginHorizontal: SCREEN.gutter,
-      marginTop: 24,
-      paddingVertical: 13,
-      borderRadius: theme.radius.pill,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
-      backgroundColor: theme.colors.surface,
-    },
+    restoreText: { fontFamily: theme.font.bodyBold, fontSize: 12.5, color: homeInk.link },
     more: { alignSelf: 'center', marginTop: 16, paddingVertical: 10, paddingHorizontal: 16 },
     moreText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
-    emptyAllText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.expenseText },
     errorBanner: {
       marginHorizontal: SCREEN.gutter,
       marginTop: theme.layout.screenTopGap,

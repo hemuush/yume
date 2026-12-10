@@ -1,6 +1,7 @@
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { Appear } from '@/components/Appear';
 import { LoadFade } from '@/components/LoadFade';
+import { Skeleton } from '@/components/Skeleton';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { useCallback, useState } from 'react';
 import { View, Pressable } from 'react-native';
@@ -52,35 +53,24 @@ import {
 import { resyncAfterRestore } from '@/lib/restoreSync';
 import { authenticate, withoutRelock } from '@/lib/appLock';
 import { SkyHeader, HeaderSummary } from '@/features/home/SkyHeader';
-import { ListCard, SummaryCard } from '@/components/SummaryCard';
+import { ListCard } from '@/components/SummaryCard';
 import { HomeWallpaper } from '@/features/home/HomeWallpaper';
-import { BackupShield } from '@/features/backup/BackupShield';
-import { shade } from '@/lib/color';
+import { BackupStatusCard } from '@/features/backup/BackupStatusCard';
+import { BackupRow } from '@/features/backup/BackupRow';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { SegmentedControl } from '@/components/SegmentedControl';
-import { Skeleton } from '@/components/Skeleton';
 import { theme } from '@/constants/theme';
 import { errorMessage } from '@/lib/errorMessage';
-import { screenStyles as h } from '@/components/screenStyles';
-import { SettingsRow } from '@/components/SettingsRow';
-import { withPressedTint } from '@/lib/pressed';
+import { withPressed, withPressedTint } from '@/lib/pressed';
+import { homeInk } from '@/features/home/homeInk';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { listScreenStyles } from '@/features/shared/listScreenStyles';
 import { showAlert } from '@/components/AppDialog';
 import { styles } from '@/features/backup/backup.styles';
-import { TimelineNode } from '@/features/backup/TimelineNode';
 import { backupStatus, formatBytes, formatWhen } from '@/features/backup/backupStatus';
 import { useAccent } from '@/theme/AccentContext';
 import { useAppLock } from '@/lib/AppLockContext';
-import { InsightDisclosure } from '@/components/InsightCard';
-
-const FREQUENCIES: { label: string; value: BackupFrequency }[] = [
-  { label: 'Daily', value: 'daily' },
-  { label: 'Weekly', value: 'weekly' },
-  { label: 'Monthly', value: 'monthly' },
-];
 
 /** How many backups the timeline shows before "See all". */
 const COLLAPSED_FILES = 3;
@@ -485,104 +475,56 @@ Restore anyway? Your current data would be replaced with no way back.`,
             <PrimaryButton title="Retry" compact variant="secondary" onPress={() => void load()} />
           </Appear>
         )}
-        {/* The summary card, with a shield in the status’s colour (green when safe, amber or red when it needs you). */}
-        <SummaryCard style={styles.statusCard}>
-          <LoadFade loaded={loaded}>
-            {!loaded ? (
-              <>
-                <Skeleton width={200} height={16} radius={4} />
-                <Skeleton width={240} height={12} radius={4} style={{ marginTop: 8 }} />
-                <Skeleton width={240} height={44} radius={999} style={{ marginTop: 14 }} />
-              </>
-            ) : (
-              <>
-                <View style={styles.statusHead}>
-                  <BackupShield icon={status.icon} tone={status.tone} />
-                  <View style={h.mid}>
-                    <Text style={styles.statusTitle}>{status.title}</Text>
-                    {status.lines.map((line) => (
-                      <Text key={line} style={[h.sub, status.failed && styles.errorLine]}>
-                        {line}
-                      </Text>
-                    ))}
-                  </View>
-                </View>
-                {hasFolder ? (
-                  <PrimaryButton
-                    title={
-                      folderError
-                        ? busy === 'pick-folder'
-                          ? 'Choosing…'
-                          : 'Choose another folder'
-                        : busy === 'backup-now-local'
-                          ? 'Backing up…'
-                          : 'Back up now'
-                    }
-                    done={doneLabel === 'backup-now-local'}
-                    onPress={folderError ? choosePickFolder : backupNowLocal}
-                    disabled={!!busy}
-                    style={styles.mainAction}
-                  />
-                ) : (
-                  <PrimaryButton
-                    title={busy === 'pick-folder' ? 'Choosing…' : 'Choose folder'}
-                    onPress={choosePickFolder}
-                    disabled={!!busy}
-                    style={styles.mainAction}
-                  />
-                )}
-                <View style={styles.scheduleBlock}>
-                  <InsightDisclosure title="Backup schedule">
-                    <Text style={styles.scheduleHint}>Choose how often Yume saves to your folder.</Text>
-                    <SegmentedControl
-                      options={FREQUENCIES}
-                      value={frequency}
-                      onChange={onChangeFrequency}
-                      disabled={!!busy}
-                    />
-                    <View style={styles.scheduleFoot}>
-                      <Text style={styles.scheduleHint}>
-                        Runs while Yume is open. Nothing leaves your phone.
-                      </Text>
-                      {hasFolder && (
-                        <Pressable
-                          onPress={forgetFolder}
-                          disabled={!!busy}
-                          hitSlop={8}
-                          accessibilityRole="button"
-                          style={withPressedTint(accent, [styles.linkAction, busy && styles.linkDisabled])}
-                        >
-                          <Text style={styles.link}>Forget folder</Text>
-                        </Pressable>
-                      )}
-                    </View>
-                  </InsightDisclosure>
-                </View>
-              </>
-            )}
-          </LoadFade>
-        </SummaryCard>
+        <LoadFade loaded={loaded}>
+          {!loaded ? (
+            <View style={styles.statusSkeleton}>
+              <Skeleton width={200} height={16} radius={4} />
+              <Skeleton width={240} height={12} radius={4} style={{ marginTop: 8 }} />
+              <Skeleton width={240} height={44} radius={999} style={{ marginTop: 14 }} />
+            </View>
+          ) : (
+            <BackupStatusCard
+              status={status}
+              hasFolder={hasFolder}
+              actionTitle={
+                !hasFolder
+                  ? busy === 'pick-folder'
+                    ? 'Choosing…'
+                    : 'Choose folder'
+                  : folderError
+                    ? busy === 'pick-folder'
+                      ? 'Choosing…'
+                      : 'Choose another folder'
+                    : busy === 'backup-now-local'
+                      ? 'Backing up…'
+                      : 'Back up now'
+              }
+              done={doneLabel === 'backup-now-local'}
+              busy={!!busy}
+              onAction={!hasFolder || folderError ? choosePickFolder : backupNowLocal}
+              frequency={frequency}
+              onChangeFrequency={onChangeFrequency}
+              onForget={forgetFolder}
+            />
+          )}
+        </LoadFade>
 
-        <ListCard style={styles.fileActions}>
-          <SettingsRow
-            compact
-            icon="download-outline"
+        <View style={styles.fileTiles}>
+          <FileTile
+            icon="download"
             label="Save backup file"
-            sub={busy === 'export-json' ? 'Saving…' : 'A complete copy for restoring or moving phones'}
+            sub={busy === 'export-json' ? 'Saving…' : 'To restore or move phones'}
             onPress={busy ? undefined : exportJsonLocally}
-            right={<Feather name="download" size={18} color={theme.colors.textMuted} />}
             dimmed={!!busy && busy !== 'export-json'}
           />
-          <SettingsRow
-            compact
-            icon="file-restore-outline"
+          <FileTile
+            icon="upload"
             label="Restore from file"
-            sub={busy === 'restore-file' ? 'Opening…' : 'Choose a Yume backup to recover your data'}
+            sub={busy === 'restore-file' ? 'Opening…' : 'Pick a Yume backup'}
             onPress={busy ? undefined : restoreFromFile}
             dimmed={!!busy && busy !== 'restore-file'}
-            divider
           />
-        </ListCard>
+        </View>
 
         {(hasFolder || safetyInfo || safetyUnavailable) && (
           <View style={styles.titleRow}>
@@ -604,70 +546,48 @@ Restore anyway? Your current data would be replaced with no way back.`,
         {(safetyInfo || safetyUnavailable || shownFiles.length > 0) && (
           <ListCard style={styles.timeline}>
             {safetyInfo && (
-              <TimelineNode first last={shownFiles.length === 0} copy>
-                <View style={[h.mid, styles.nodeDetails]}>
-                  <Text style={h.title}>Saved recovery snapshot</Text>
-                  <Text style={[h.sub, styles.copySub]}>
-                    {formatWhen(safetyInfo.savedAt)} · {safetyInfo.transactions}{' '}
-                    {safetyInfo.transactions === 1 ? 'entry' : 'entries'}, {safetyInfo.accounts}{' '}
-                    {safetyInfo.accounts === 1 ? 'account' : 'accounts'}
-                  </Text>
-                  <Text style={h.sub}>Kept before a restore · separate from folder backups</Text>
-                </View>
-                <PrimaryButton
-                  compact
-                  title={busy === 'undo-restore' ? 'Putting back…' : 'Put back'}
-                  accessibilityLabel="Put back the saved recovery snapshot"
-                  onPress={confirmUndo}
-                  disabled={!!busy}
-                />
-              </TimelineNode>
+              <BackupRow
+                recovery
+                title="Saved recovery snapshot"
+                sub={`${formatWhen(safetyInfo.savedAt)} · ${safetyInfo.transactions} ${
+                  safetyInfo.transactions === 1 ? 'entry' : 'entries'
+                }, ${safetyInfo.accounts} ${safetyInfo.accounts === 1 ? 'account' : 'accounts'}`}
+                note="Kept before a restore · separate from folder backups"
+                action="Put back"
+                actionLabel="Putting back…"
+                busy={busy === 'undo-restore'}
+                accessibilityLabel="Put back the saved recovery snapshot"
+                onPress={confirmUndo}
+                disabled={!!busy}
+              />
             )}
             {safetyUnavailable && (
-              <TimelineNode first last={shownFiles.length === 0} copy>
-                <View style={[h.mid, styles.nodeDetails]}>
-                  <Text style={h.title}>Recovery snapshot unavailable</Text>
-                  <Text style={h.sub}>
-                    Couldn’t read the recovery snapshot. Try opening Backup & restore again.
-                  </Text>
-                </View>
-              </TimelineNode>
+              <BackupRow
+                recovery
+                title="Recovery snapshot unavailable"
+                sub="Couldn’t read the recovery snapshot. Try opening Backup & restore again."
+                action=""
+                accessibilityLabel="Recovery snapshot unavailable"
+              />
             )}
             {shownFiles.map((file, i) => (
-              <TimelineNode
+              <BackupRow
                 key={file.uri}
-                first={!safetyInfo && !safetyUnavailable && i === 0}
-                last={i === shownFiles.length - 1}
+                divider={i > 0 || !!safetyInfo || safetyUnavailable}
                 latest={i === 0 && !!file.summary}
-              >
-                <View style={[h.mid, styles.nodeDetails]}>
-                  <View style={styles.whenRow}>
-                    <Text style={h.title}>
-                      {file.exportedAt ? formatWhen(file.exportedAt) : 'Backup file'}
-                    </Text>
-                    {i === 0 && file.summary && (
-                      <View style={[styles.latestChip, { backgroundColor: shade(accent, 95) }]}>
-                        <Text style={styles.latestText}>Latest</Text>
-                      </View>
-                    )}
-                  </View>
-                  <Text style={h.sub}>
-                    {file.summary
-                      ? `${file.summary.entries} ${file.summary.entries === 1 ? 'entry' : 'entries'} · ${formatBytes(file.sizeBytes)}`
-                      : 'Couldn’t read this file'}
-                  </Text>
-                </View>
-                <PrimaryButton
-                  compact
-                  title="Restore"
-                  variant="secondary"
-                  accessibilityLabel={`Restore the backup from ${
-                    file.exportedAt ? formatWhen(file.exportedAt) : 'this file'
-                  }`}
-                  onPress={() => restoreFile(file)}
-                  disabled={!!busy || !file.summary}
-                />
-              </TimelineNode>
+                title={file.exportedAt ? formatWhen(file.exportedAt) : 'Backup file'}
+                sub={
+                  file.summary
+                    ? `${file.summary.entries} ${file.summary.entries === 1 ? 'entry' : 'entries'} · ${formatBytes(file.sizeBytes)}`
+                    : 'Couldn’t read this file'
+                }
+                action="Restore"
+                accessibilityLabel={`Restore the backup from ${
+                  file.exportedAt ? formatWhen(file.exportedAt) : 'this file'
+                }`}
+                onPress={() => restoreFile(file)}
+                disabled={!!busy || !file.summary}
+              />
             ))}
           </ListCard>
         )}
@@ -695,5 +615,40 @@ Restore anyway? Your current data would be replaced with no way back.`,
         onRestore={() => void restorePending()}
       />
     </View>
+  );
+}
+
+/** One of the two file actions, side by side under the status card. */
+function FileTile({
+  icon,
+  label,
+  sub,
+  onPress,
+  dimmed,
+}: {
+  icon: 'download' | 'upload';
+  label: string;
+  sub: string;
+  onPress?: () => void;
+  dimmed?: boolean;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={withPressed([styles.fileTile, dimmed && styles.tileDimmed])}
+    >
+      <View style={styles.fileIcon}>
+        <Feather name={icon} size={17} color={homeInk.link} />
+      </View>
+      <Text style={styles.fileLabel} numberOfLines={1}>
+        {label}
+      </Text>
+      <Text style={styles.fileSub} numberOfLines={2}>
+        {sub}
+      </Text>
+    </Pressable>
   );
 }

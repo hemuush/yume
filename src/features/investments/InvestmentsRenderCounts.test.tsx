@@ -94,7 +94,6 @@ jest.mock('@/db/investmentHistory', () => ({ listInvestmentHistory: () => mockHi
 
 import InvestmentsScreen from '@/features/investments/InvestmentsWorkspace';
 jest.mock('@/components/ModalSheet', () => ({ ModalSheet: () => null }));
-import { SegmentedControl } from '@/components/SegmentedControl';
 import type { Account } from '@/types';
 
 const today = new Date();
@@ -216,7 +215,11 @@ it('draws only the trend when its stretch changes', async () => {
   const tree = await render();
   await settle(100);
   const drawn = { hero: mockDrawn.hero, rows: mockDrawn.rows.length, chart: mockDrawn.chart };
-  act(() => tree.root.findByType(SegmentedControl).props.onChange('all'));
+  act(() =>
+    tree.root
+      .find((n) => typeof n.props.onPress === 'function' && n.props.accessibilityLabel === 'All')
+      .props.onPress()
+  );
   expect(mockDrawn.chart).toBeGreaterThan(drawn.chart);
   expect(mockDrawn.hero).toBe(drawn.hero);
   expect(mockDrawn.rows.length).toBe(drawn.rows);

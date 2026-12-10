@@ -65,3 +65,48 @@ export function debtShares(loans: Loan[]): DebtShare[] {
   if (total <= 0) return [];
   return open.sort((a, b) => b.minor - a.minor).map((l) => ({ id: l.id, fraction: l.minor / total }));
 }
+
+/** A borrowed loan counts as "needs paying" when its next EMI is this many days away or less, or already late. */
+export const LOAN_ATTENTION_DAYS = 7;
+
+export interface LoanSegment {
+  id: string;
+  /** What the loan started at: the segment's width in the hero's bar. */
+  principalMinor: number;
+  /** 0–1: the part of the segment drawn in the loan's colour. */
+  repaidFraction: number;
+}
+
+/** The hero bar: one segment per open borrowed loan, sized by what it started at and filled by what is repaid. */
+export function loanSegments(loans: Loan[]): LoanSegment[] {
+  return loans
+    .filter((l) => l.status !== 'closed' && l.direction === 'borrowed' && l.principalMinor > 0)
+    .map((l) => ({
+      id: l.id,
+      principalMinor: l.principalMinor,
+      repaidFraction: payoffFraction(l.principalMinor, l.outstandingPrincipalMinor),
+    }));
+}
+
+export interface NextPayment {
+  loan: Loan;
+  dueDate: string;
+  emiMinor: number;
+}
+
+/** The borrowed loan whose next EMI comes first (a late one first of all), for the hero's Pay strip. */
+export function nextPayment(
+  loans: Loan[],
+  progress: Record<string, LoanProgress | undefined>
+): NextPayment | null {
+  let best: NextPayment | null = null;
+  for (const loan of loans) {
+    if (loan.status === 'closed' || loan.direction !== 'borrowed') continue;
+    const p = progress[loan.id];
+    const dueDate = p ? p.nextDueDate : loan.nextDueDate;
+    if (!dueDate) continue;
+    if (!best || dueDate < best.dueDate)
+      best = { loan, dueDate, emiMinor: p?.nextEmiMinor ?? loan.emiAmountMinor };
+  }
+  return best;
+}

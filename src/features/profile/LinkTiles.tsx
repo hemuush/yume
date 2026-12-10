@@ -96,7 +96,7 @@ const styles = themedStyles(() =>
     stat: {
       flex: 1,
       minWidth: 0,
-      minHeight: 52,
+      minHeight: 56,
       paddingHorizontal: 6,
       paddingVertical: 8,
       alignItems: 'center',
@@ -111,6 +111,6 @@ const styles = themedStyles(() =>
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,
     },
-    label: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
+    label: { fontFamily: theme.font.body, fontSize: 12.5, color: theme.colors.textMuted },
   })
 );

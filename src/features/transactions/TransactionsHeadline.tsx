@@ -132,13 +132,20 @@ export function TransactionsHeadline({
           <View style={bare ? [styles.sumCashflow, styles.sumCashBare] : styles.sumCashflow}>
             <View style={bare ? [styles.sumMetric, styles.sumMetricBare] : styles.sumMetric}>
               <Text style={styles.sumKicker}>Money in</Text>
-              <Text style={[styles.sumMetricAmount, styles.income]}>
+              <Text style={[styles.sumMetricAmount, bare && styles.sumMetricAmountBare, styles.income]}>
                 {formatMoney(displayed.incomeMinor)}
               </Text>
             </View>
             <View style={bare ? [styles.sumMetric, styles.sumMetricBare] : styles.sumMetric}>
               <Text style={styles.sumKicker}>Left</Text>
-              <Text style={[styles.sumMetricAmount, net > 0 && styles.income, net < 0 && styles.expense]}>
+              <Text
+                style={[
+                  styles.sumMetricAmount,
+                  bare && styles.sumMetricAmountBare,
+                  net > 0 && styles.income,
+                  net < 0 && styles.expense,
+                ]}
+              >
                 {net > 0 ? '+' : net < 0 ? '−' : ''}
                 {formatMoney(Math.abs(net))}
               </Text>

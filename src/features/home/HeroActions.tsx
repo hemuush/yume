@@ -6,7 +6,6 @@ import { theme } from '@/constants/theme';
 import { usePressScale } from '@/hooks/usePressScale';
 import { haptics } from '@/lib/haptics';
 import { themedStyles } from '@/theme/themedStyles';
-import { homeInk } from './homeInk';
 import { SCREEN } from '@/components/screenStyles';
 import { useStacked } from '@/hooks/useStacked';
 
@@ -25,8 +24,7 @@ const ACTIONS: {
  */
 function Action({ type, label, icon, stacked }: (typeof ACTIONS)[number] & { stacked: boolean }) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.98);
-  const tone =
-    type === 'expense' ? theme.colors.onCoral : type === 'income' ? theme.colors.incomeText : homeInk.link;
+  const tone = type === 'expense' ? theme.colors.onCoral : theme.colors.textPrimary;
   return (
     <Pressable
       onPress={() => {
@@ -46,8 +44,8 @@ function Action({ type, label, icon, stacked }: (typeof ACTIONS)[number] & { sta
       accessibilityLabel={type === 'expense' ? 'Add expense' : `Add ${label.toLowerCase()}`}
     >
       <Animated.View style={[styles.action, animatedStyle]}>
-        <Feather name={icon} size={18} color={tone} />
-        <Text style={[styles.label, { color: tone }]}>{label}</Text>
+        {type === 'expense' && <Feather name={icon} size={19} color={tone} />}
+        <Text style={[styles.label, type === 'expense' && styles.labelMain, { color: tone }]}>{label}</Text>
       </Animated.View>
     </Pressable>
   );
@@ -86,9 +84,9 @@ export function HeroActionsSkeleton() {
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    row: { marginHorizontal: SCREEN.gutter, marginTop: 12, flexDirection: 'row', gap: 8 },
+    row: { marginHorizontal: SCREEN.gutter, marginTop: 14, flexDirection: 'row', gap: 8 },
     stacked: { flexDirection: 'column' },
-    // Three filled pills: the coral of the logo for spending, a green wash for income, the sky for transfers.
+    // Three filled pills: the coral of the logo for spending, the page's soft indigo for income and transfers.
     wrap: { minWidth: 0, borderRadius: 18 },
     fillExpense: {
       backgroundColor: theme.colors.coral,
@@ -96,11 +94,7 @@ const styles = themedStyles(() =>
     },
     // The main action is the widest: 1.5 parts to the others' 1.
     expenseWide: { flex: 1.5 },
-    fillSecondary: {
-      backgroundColor: theme.colors.home.surface,
-      borderColor: theme.colors.home.edge,
-      borderWidth: StyleSheet.hairlineWidth,
-    },
+    fillSecondary: { backgroundColor: theme.colors.home.control },
     equalWidth: { flex: 1 },
     chip: {
       width: 30,
@@ -119,7 +113,7 @@ const styles = themedStyles(() =>
     },
     // One slim line, icon beside its name, so the three shortcuts take less of the first screen.
     action: {
-      minHeight: 48,
+      minHeight: 50,
       paddingHorizontal: 6,
       paddingVertical: 6,
       flexDirection: 'row',
@@ -128,9 +122,10 @@ const styles = themedStyles(() =>
       gap: 8,
     },
     label: {
-      fontFamily: theme.font.bodyBold,
+      fontFamily: theme.font.bodyMedium,
       flexShrink: 1,
       fontSize: 14,
     },
+    labelMain: { fontFamily: theme.font.bodyBold, fontSize: 15 },
   })
 );

@@ -3,7 +3,6 @@ import { Pressable, Animated, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
-import { homeInk as summaryInk } from './homeInk';
 import { usePressScale } from '@/hooks/usePressScale';
 import { PeriodPicker } from '@/components/PeriodPicker';
 import { PeriodCursor, periodLabel, periodRange, periodShortLabel } from '@/lib/period';
@@ -14,18 +13,19 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 /**
  * Home's period control ("September ▾"): opens the period picker (Month | Year, a month grid, "This month").
  * `compact` is the smaller copy in the collapsed brand row: no calendar icon, shorter max width, same menu.
- * `onSky` is the copy on the month card's sky: a soft chip in the sky's own ink, like the card's other chip.
+ * `line` is Home's month card: the period as a plain centred line between the card's arrows.
  */
 export function MonthPill({
   cursor,
   onChange,
   compact,
-  onSky,
+  line,
 }: {
   cursor: PeriodCursor;
   onChange: (next: PeriodCursor) => void;
   compact?: boolean;
-  onSky?: boolean;
+  /** Home's month card: the period as a plain centred line ("December 2026 · Day 9 of 31"), no chip, no chevron. */
+  line?: string;
 }) {
   const [open, setOpen] = useState(false);
   const start = periodRange(cursor).start;
@@ -44,18 +44,20 @@ export function MonthPill({
         onPressOut={onPressOut}
         accessibilityRole="button"
         accessibilityLabel={`Change period, currently ${periodLabel(cursor)}`}
-        // Drawn 32 tall on the sky; the touch area stays 44.
-        hitSlop={onSky ? { top: 6, bottom: 6 } : undefined}
-        style={[styles.pill, compact && styles.pillCompact, onSky && styles.pillSky, animatedStyle]}
+        style={[styles.pill, compact && styles.pillCompact, line != null && styles.pillLine, animatedStyle]}
       >
-        {!compact && !onSky && <Feather name="calendar" size={14} color={theme.colors.link} />}
+        {!compact && line == null && <Feather name="calendar" size={14} color={theme.colors.link} />}
         <Text
-          style={[styles.pillText, compact && styles.pillTextCompact, onSky && styles.pillTextSky]}
+          style={[styles.pillText, compact && styles.pillTextCompact, line != null && styles.pillTextLine]}
           numberOfLines={1}
         >
-          {compact ? periodShortLabel(cursor) : periodLabel(cursor)}
+          {line != null
+            ? `${periodLabel(cursor)} · ${line}`
+            : compact
+              ? periodShortLabel(cursor)
+              : periodLabel(cursor)}
         </Text>
-        <Feather name="chevron-down" size={14} color={onSky ? summaryInk.link : theme.colors.link} />
+        {line == null && <Feather name="chevron-down" size={14} color={theme.colors.link} />}
       </AnimatedPressable>
 
       <PeriodPicker
@@ -96,7 +98,13 @@ const styles = themedStyles(() =>
     pillText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.ink, flexShrink: 1 },
     pillCompact: { gap: 4, paddingHorizontal: 12, maxWidth: 140 },
     pillTextCompact: { fontFamily: theme.font.bodyMedium, fontSize: 12 },
-    pillSky: { minHeight: 32, gap: 4, borderWidth: 0, backgroundColor: summaryInk.chip },
-    pillTextSky: { color: summaryInk.text },
+    pillLine: {
+      flex: 1,
+      justifyContent: 'center',
+      maxWidth: undefined,
+      borderWidth: 0,
+      backgroundColor: 'transparent',
+    },
+    pillTextLine: { fontFamily: theme.font.bodyBold, fontSize: 15, textAlign: 'center' },
   })
 );

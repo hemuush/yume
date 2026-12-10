@@ -1,5 +1,5 @@
 /** What a goal needs to finish on time, and whether it is ahead of that. All figures are made up. */
-import { goalPlan, summarizeGoals, createdLocalDate } from './goalPlan';
+import { goalPlan, summarizeGoals, createdLocalDate, orderGoalsForGrid } from './goalPlan';
 
 const TODAY = '2026-10-02';
 
@@ -107,5 +107,26 @@ describe('createdLocalDate', () => {
   it('honours an explicit zone and passes a plain date through', () => {
     expect(createdLocalDate('2026-03-01T12:00:00+05:30')).toBe(createdLocalDate('2026-03-01 06:30:00'));
     expect(createdLocalDate('2026-03-01')).toBe('2026-03-01');
+  });
+});
+
+describe('orderGoalsForGrid', () => {
+  const mk = (id: string, cur: number, tgt: number, date: string | null) =>
+    ({
+      id,
+      currentAmountMinor: cur,
+      targetAmountMinor: tgt,
+      targetDate: date,
+      createdAt: '2026-01-01',
+    }) as never;
+  it('puts reached goals last and keeps stored order otherwise', () => {
+    const a = mk('a', 100, 100, null);
+    const b = mk('b', 0, 100, null);
+    const c = mk('c', 10, 100, null);
+    expect(orderGoalsForGrid([a, b, c], '2026-12-10').map((g: { id: string }) => g.id)).toEqual([
+      'b',
+      'c',
+      'a',
+    ]);
   });
 });

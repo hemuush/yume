@@ -36,6 +36,8 @@ export const styles = themedStyles(() =>
       borderRadius: 20,
       backgroundColor: theme.colors.home.surface,
     },
+    // Loans that need attention, and money lent, are separate cards a little apart.
+    tileStack: { marginHorizontal: SCREEN.gutter, gap: 8 },
     // Paid-off loans fold under a white card row, as Archived goals do.
     closedHeader: {
       minHeight: 48,

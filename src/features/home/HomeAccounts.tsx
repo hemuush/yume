@@ -9,7 +9,7 @@ import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
 import { accountTypeLabel, accountIcon, accountHue } from '@/lib/account';
 import { categoryTone } from '@/lib/categoryTone';
-import { withPressed, withPressedTint } from '@/lib/pressed';
+import { withPressed, withPressedSurface } from '@/lib/pressed';
 import { haptics } from '@/lib/haptics';
 import { useAccent } from '@/theme/AccentContext';
 import { Section } from '@/components/Section';
@@ -21,8 +21,8 @@ import { useContentWidth } from '@/components/ColumnFrame';
 const PREVIEW_ACCOUNTS = 8;
 // Keep two account names readable on phones and leave a small peek of the next tile.
 const VISIBLE_TILES = 2.2;
-const MIN_TILE_WIDTH = 124;
-const MAX_TILE_WIDTH = 180;
+const MIN_TILE_WIDTH = 140;
+const MAX_TILE_WIDTH = 156;
 const IN_HAND_TYPES = new Set<Account['type']>(['bank', 'cash', 'wallet']);
 const TILE_GAP = 10;
 
@@ -174,16 +174,14 @@ const AccountTile = memo(function AccountTile({
       }}
       accessibilityRole="button"
       accessibilityLabel={`${a.name}, ${typeLabel}, ${balanceLabel}. Open summary`}
-      style={withPressedTint(accent, [styles.tile, { width }])}
+      style={withPressedSurface(accent, theme.colors.home.surface, [styles.tile, { width }])}
     >
-      <View style={styles.tileHead}>
-        <View style={[styles.iconChip, tone && { backgroundColor: tone.fill }]}>
-          <CategoryGlyph name={icon} size={13} color={tone?.glyph ?? hue} />
-        </View>
-        <Text style={styles.name} numberOfLines={2}>
-          {a.name}
-        </Text>
+      <View style={[styles.iconChip, tone && { backgroundColor: tone.fill }]}>
+        <CategoryGlyph name={icon} size={16} color={tone?.glyph ?? hue} />
       </View>
+      <Text style={styles.name} numberOfLines={1}>
+        {a.name}
+      </Text>
       <Text style={styles.type} numberOfLines={1}>
         {typeLabel}
       </Text>
@@ -205,26 +203,21 @@ const styles = themedStyles(() =>
     strip: { overflow: 'visible' },
     row: { paddingHorizontal: 16, gap: TILE_GAP },
     tile: {
-      minHeight: 76,
-      paddingVertical: 10,
-      paddingHorizontal: 12,
+      minHeight: 124,
+      padding: 14,
       justifyContent: 'center',
-      gap: 4,
+      gap: 2,
       backgroundColor: theme.colors.home.surface,
       borderRadius: theme.radius.xl,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
       ...theme.shadow.card,
     },
-    tileHead: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 6,
-    },
     iconChip: {
-      width: 22,
-      height: 22,
-      borderRadius: 7,
+      width: 30,
+      height: 30,
+      borderRadius: 10,
+      marginBottom: 8,
       backgroundColor: theme.colors.home.control,
       alignItems: 'center',
       justifyContent: 'center',
@@ -233,21 +226,21 @@ const styles = themedStyles(() =>
       flex: 1,
       minWidth: 0,
       fontFamily: theme.font.bodyBold,
-      fontSize: 13,
-      lineHeight: 16,
-      letterSpacing: 0.1,
+      fontSize: 13.5,
+      lineHeight: 17,
       color: theme.colors.textPrimary,
     },
     type: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 11,
+      fontFamily: theme.font.body,
+      fontSize: 11.5,
       textTransform: 'capitalize',
       color: theme.colors.textSecondary,
     },
     balance: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 19,
-      lineHeight: 24,
+      fontSize: 18,
+      lineHeight: 23,
+      marginTop: 6,
       letterSpacing: -0.3,
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,

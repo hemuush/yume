@@ -126,6 +126,14 @@ const tapPerson = (tree: ReactTestRenderer, label: string) => {
   act(() => target.props.onPress());
 };
 
+// Settled people fold under their own row while others are open.
+const openSettled = (tree: ReactTestRenderer) =>
+  act(() =>
+    tree.root
+      .find((n) => typeof n.props.onPress === 'function' && n.props.accessibilityState?.expanded === false)
+      .props.onPress()
+  );
+
 beforeEach(async () => {
   mockFocus.clear();
   mockDrawn.people = [];
@@ -141,14 +149,17 @@ afterEach(() => {
 
 it('lists everyone, open balances first and the settled ones in their own card', async () => {
   const tree = await openPeople();
+  expect(texts(tree)).not.toContain('Riya');
+  openSettled(tree);
   const shown = texts(tree);
   expect(shown.indexOf('Aarav')).toBeLessThan(shown.indexOf('Meera'));
-  expect(shown).toEqual(expect.arrayContaining(['Owes you', 'You owe', 'Settled', 'Diya', 'Riya']));
+  expect(shown).toEqual(expect.arrayContaining(['Owes you', 'You owe', 'Settled · 1', 'Diya', 'Riya']));
   expect(new Set(mockDrawn.people)).toEqual(new Set(['Aarav', 'Diya', 'Meera', 'Riya']));
 });
 
 it('opens a person from their tile and from the settled list, and the form from the header', async () => {
   const tree = await openPeople();
+  openSettled(tree);
   tapPerson(tree, 'Aarav');
   expect(mockSheet.person).toBe(ids.Aarav);
   act(() => mockSheet.closePerson!());
@@ -163,6 +174,7 @@ it('opens a person from their tile and from the settled list, and the form from 
 
 it('does not redraw a tile or a row when a sheet opens or closes', async () => {
   const tree = await openPeople();
+  openSettled(tree);
   await settle(200);
   const drawn = mockDrawn.people.length;
   expect(drawn).toBeGreaterThan(0);

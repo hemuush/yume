@@ -1,17 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
-import { LinearGradient } from 'expo-linear-gradient';
 import { homeInk as summaryInk } from './homeInk';
 import { MonthDial } from './MonthDial';
 import { daysInMonthOf } from './dialTicks';
 import { SolidFade } from '@/components/SolidFade';
-import ReanimatedAnimated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import ReanimatedAnimated from 'react-native-reanimated';
 import { theme } from '@/constants/theme';
 import { formatMoney, formatMaskableMoney } from '@/lib/money';
 import { haptics } from '@/lib/haptics';
-import { ROW_LAYOUT, ROW_EXIT, PANEL_ENTER, MOTION, timing } from '@/lib/animation';
+import { ROW_LAYOUT, ROW_EXIT, PANEL_ENTER } from '@/lib/animation';
 import { CountUpAmount } from '@/components/CountUpAmount';
 import { JustAddedGlow } from '@/components/JustAddedGlow';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -22,6 +21,7 @@ import { HeroLegend, type LegendItem } from './HeroLegend';
 import { TodayRow } from './TodayRow';
 
 import { AllowanceTile } from './AllowanceTile';
+import { weekdayDayMonth } from '@/lib/dateLabels';
 import { styles } from './hero.styles';
 import { useHeroTurn, type HeroContent } from './useHeroTurn';
 import { WorkingRow } from './WorkingRow';
@@ -78,8 +78,8 @@ export function ThisMonthHero({
   direction: -1 | 0 | 1;
   /** The period control (the month pill), top right. */
   period?: React.ReactNode;
-  /** The period control for a period; `onSky` while it sits on the card's sky (the overview, not the week). */
-  renderPeriod?: (key: string, onSky: boolean) => React.ReactNode;
+  /** The period control for a period, given the line to show after its name ("Day 9 of 31"). */
+  renderPeriod?: (key: string, line: string) => React.ReactNode;
   onPeriodDisplayed?: (key: string) => void;
   canStepForward: boolean;
   /** -1 for the period before, 1 for the one after. */
@@ -111,16 +111,12 @@ export function ThisMonthHero({
   });
   // The sum behind "Left after bills", opened from the "still to pay" chip.
   const [showWorking, setShowWorking] = useState(false);
+  // The day picked on the dial: the figure in the middle speaks for it until it is tapped again.
+  const [selDay, setSelDay] = useState<{ period: string; day: number } | null>(null);
   const toggleWorking = () => {
     haptics.tap();
     setShowWorking((v) => !v);
   };
-  // The chevron beside the figure turns over as the sum opens, rather than swapping for another icon.
-  const turn = useSharedValue(0);
-  useEffect(() => {
-    turn.set(withTiming(showWorking ? 180 : 0, timing(MOTION.quick)));
-  }, [showWorking, turn]);
-  const chevronStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.get()}deg` }] }));
   // The active view inside the unified card: This Month overview vs This Week rhythm.
   const [showSpending, setShowSpending] = useState(false);
   // Switching views fades the new one in; nothing plays before the first switch (the page’s own fade covers the card).
@@ -257,26 +253,51 @@ export function ThisMonthHero({
       ];
 
   const dial = displayed.spendingTrend != null;
-  const balanceInDial = dial && !stacked && legend.length > 0;
+  const balanceInDial = dial && !stacked;
   const dayOf = displayed.spendingTrend ? Number(displayed.spendingTrend.today.slice(8, 10)) : 0;
   const monthDays = displayed.spendingTrend ? daysInMonthOf(displayed.spendingTrend.today) : 0;
   const monthProgress = isCurrentMonth ? `Day ${dayOf} of ${monthDays}` : 'Whole month';
+  const picked_day = selDay && selDay.period === displayed.periodKey ? selDay.day : null;
+  const dayIso =
+    picked_day != null && displayed.spendingTrend
+      ? `${displayed.spendingTrend.today.slice(0, 8)}${String(picked_day).padStart(2, '0')}`
+      : null;
+  const spentOnDay = (iso: string) =>
+    (displayed.spendingTrend?.daily ?? []).reduce((sum, d) => (d.date === iso ? sum + d.totalMinor : sum), 0);
+  const daySpent = dayIso ? spentOnDay(dayIso) : 0;
+  const dayName = (iso: string) => weekdayDayMonth(iso);
+  const centreLabel = dayIso ? dayName(dayIso) : headLabel;
+  const centreAmount = dayIso ? formatMoney(daySpent) : formatMoney(headMinor);
+  const centreCaption = dayIso
+    ? daySpent > 0
+      ? 'spent that day · tap to go back'
+      : 'nothing spent · tap to go back'
+    : perDayMinor != null
+      ? `≈ ${formatMoney(perDayMinor)} a day · ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left`
+      : headCaption;
+  // The figure shrinks a step as it grows, so a long amount stays inside the ring.
+  const centreFont =
+    centreAmount.length <= 7 ? 30 : centreAmount.length === 8 ? 27 : centreAmount.length === 9 ? 24 : 21;
   const figure = (
     <Pressable
-      disabled={!slices.hasIncome}
-      onPress={toggleWorking}
+      disabled={!slices.hasIncome && !dayIso}
+      onPress={dayIso ? () => setSelDay(null) : toggleWorking}
       style={withPressed([
         styles.figureValue,
         dial && styles.balanceValue,
         balanceInDial && styles.dialBalance,
       ])}
       accessible
-      accessibilityRole={slices.hasIncome ? 'button' : undefined}
-      accessibilityState={slices.hasIncome ? { expanded: showWorking } : undefined}
+      accessibilityRole={slices.hasIncome || dayIso ? 'button' : undefined}
+      accessibilityState={slices.hasIncome && !dayIso ? { expanded: showWorking } : undefined}
       accessibilityLabel={
-        slices.hasIncome ? `${headLabel}, ${formatMoney(headMinor)}, ${headCaption}` : headCaption
+        dayIso
+          ? `${centreLabel}, ${centreAmount} spent. Tap to go back`
+          : slices.hasIncome
+            ? `${headLabel}, ${formatMoney(headMinor)}, ${headCaption}`
+            : headCaption
       }
-      accessibilityHint={slices.hasIncome ? 'How it adds up' : undefined}
+      accessibilityHint={slices.hasIncome && !dayIso ? 'How it adds up' : undefined}
       // The swipe, for a screen reader: swipe up or down on the figure to step the period.
       accessibilityActions={[
         { name: 'decrement', label: 'Previous period' },
@@ -287,12 +308,21 @@ export function ThisMonthHero({
         else if (e.nativeEvent.actionName === 'increment' && canStepForward) onStep(1);
       }}
     >
-      {dial && <Text style={[styles.balanceLabel, balanceInDial && styles.dialLabel]}>{headLabel}</Text>}
-      {slices.hasIncome ? (
+      <Text style={[styles.balanceLabel, balanceInDial && styles.dialLabel]}>{centreLabel}</Text>
+      {dayIso ? (
+        <Text style={[styles.headValue, balanceInDial && styles.dialAmount, { fontSize: centreFont }]}>
+          {centreAmount}
+        </Text>
+      ) : slices.hasIncome ? (
         <CountUpAmount
           key={displayed.periodKey}
           minor={headMinor}
-          style={[styles.headValue, balanceInDial && styles.dialAmount, headNeg && styles.headValueNeg]}
+          style={[
+            styles.headValue,
+            balanceInDial && styles.dialAmount,
+            balanceInDial && { fontSize: centreFont },
+            headNeg && styles.headValueNeg,
+          ]}
           numberOfLines={stacked ? undefined : 1}
           adjustsFontSizeToFit={!stacked}
           minimumFontScale={0.75}
@@ -300,6 +330,7 @@ export function ThisMonthHero({
       ) : (
         <Text style={styles.headValue}>—</Text>
       )}
+      {balanceInDial && <Text style={styles.dialCaption}>{centreCaption}</Text>}
     </Pressable>
   );
 
@@ -341,17 +372,6 @@ export function ThisMonthHero({
   );
   const linkRow = (
     <View style={styles.linkRow}>
-      {displayed.spendingTrend && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={weekMode ? 'Last 7 days' : 'By week'}
-          onPress={toggleSpending}
-          style={withPressed(styles.linkChip)}
-        >
-          <Feather name="bar-chart-2" size={14} color={summaryInk.link} />
-          <Text style={styles.linkChipText}>{weekMode ? 'Last 7 days' : 'By week'}</Text>
-        </Pressable>
-      )}
       {slices.hasIncome && (
         <Pressable
           accessibilityRole="button"
@@ -360,10 +380,17 @@ export function ThisMonthHero({
           onPress={toggleWorking}
           style={withPressed(styles.linkChip)}
         >
-          <ReanimatedAnimated.View style={chevronStyle}>
-            <Feather name="chevron-down" size={15} color={summaryInk.link} />
-          </ReanimatedAnimated.View>
-          <Text style={styles.linkChipText}>Breakdown</Text>
+          <Text style={styles.linkChipText}>How it adds up</Text>
+        </Pressable>
+      )}
+      {displayed.spendingTrend && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={weekMode ? 'Last 7 days' : 'By week'}
+          onPress={toggleSpending}
+          style={withPressed(styles.linkChip)}
+        >
+          <Text style={styles.linkChipText}>{weekMode ? 'Last 7 days' : 'By week'}</Text>
         </Pressable>
       )}
       {onSeeInsights && (
@@ -373,7 +400,6 @@ export function ThisMonthHero({
           onPress={() => onSeeInsights(displayed.periodKey)}
           style={withPressed(styles.linkChip)}
         >
-          <Feather name="arrow-up-right" size={14} color={summaryInk.link} />
           <Text style={styles.linkChipText}>Insights</Text>
         </Pressable>
       )}
@@ -382,25 +408,27 @@ export function ThisMonthHero({
 
   return (
     <ReanimatedAnimated.View layout={ROW_LAYOUT}>
-      <ReanimatedAnimated.View style={[styles.card, !showingWeek && styles.cardDial]} layout={ROW_LAYOUT}>
-        {!showingWeek && (
-          <LinearGradient
-            pointerEvents="none"
-            colors={[summaryInk.panelTop, summaryInk.panelBottom]}
-            start={{ x: 0.2, y: 0 }}
-            end={{ x: 0.5, y: 1 }}
-            style={StyleSheet.absoluteFill}
-          />
-        )}
+      <ReanimatedAnimated.View style={styles.card} layout={ROW_LAYOUT}>
         <View style={styles.bar}>
-          <Text
-            style={[styles.headLabel, !showingWeek && styles.headLabelSky]}
-            accessibilityElementsHidden={!showingWeek && !dial}
-            importantForAccessibility={showingWeek || dial ? 'auto' : 'no'}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Previous period"
+            onPress={() => onStep(-1)}
+            style={withPressed(styles.step)}
           >
-            {showingWeek ? (weekMode ? 'Last 7 days' : 'Spending by week') : dial ? monthProgress : headLabel}
-          </Text>
-          {renderPeriod ? renderPeriod(displayed.periodKey, !showingWeek) : period}
+            <Feather name="chevron-left" size={20} color={summaryInk.secondary} />
+          </Pressable>
+          {renderPeriod ? renderPeriod(displayed.periodKey, monthProgress) : period}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Next period"
+            accessibilityState={{ disabled: !canStepForward }}
+            disabled={!canStepForward}
+            onPress={() => onStep(1)}
+            style={withPressed([styles.step, !canStepForward && styles.stepOff])}
+          >
+            <Feather name="chevron-right" size={20} color={summaryInk.secondary} />
+          </Pressable>
         </View>
 
         <View>
@@ -423,10 +451,22 @@ export function ThisMonthHero({
                         currentMonth={isCurrentMonth}
                         progressLabel={monthProgress}
                         balance={balanceInDial ? figure : undefined}
+                        selectedDay={picked_day}
+                        onSelectDay={(day) => {
+                          haptics.tap();
+                          setSelDay((prev) =>
+                            prev && prev.period === displayed.periodKey && prev.day === day
+                              ? null
+                              : { period: displayed.periodKey, day }
+                          );
+                        }}
+                        dayLabel={(day) => {
+                          const iso = `${displayed.spendingTrend?.today.slice(0, 8)}${String(day).padStart(2, '0')}`;
+                          return `${dayName(iso)}, ${formatMoney(spentOnDay(iso))} spent`;
+                        }}
                       />
-                      {balanceInDial && <HeroLegend items={legend} besideDial />}
                     </View>
-                    {!balanceInDial && legend.length > 0 && <HeroLegend items={legend} />}
+                    {legend.length > 0 && <HeroLegend items={legend} />}
                   </>
                 ) : (
                   <View style={[styles.figureTop, stacked && styles.figureTopStacked]}>{figure}</View>

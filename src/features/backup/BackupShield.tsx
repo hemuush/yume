@@ -5,7 +5,7 @@ import { theme } from '@/constants/theme';
 import type { McIconName } from '@/components/iconName';
 import { themedStyles } from '@/theme/themedStyles';
 
-const SIZE = 58;
+const SIZE = 46;
 
 /**
  * Backup & restore's status as a shield: green when you're backed up, red when the last backup failed, amber

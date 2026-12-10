@@ -29,6 +29,7 @@ import { AboutYume } from './AboutYume';
 import { AddStyleSetting } from './AddStyleSetting';
 import { ColourModeSetting } from './ColourModeSetting';
 import { CurrencySetting } from './CurrencySetting';
+import { SettingsSafety } from './SettingsSafety';
 import { WidgetPrivacyRow } from './WidgetPrivacyRow';
 import { useStableCallback } from '@/hooks/useStableCallback';
 import { showAlert } from '@/components/AppDialog';
@@ -186,6 +187,16 @@ export function SettingsSection() {
           <PrimaryButton title="Retry" variant="secondary" compact onPress={() => void load()} />
         </Appear>
       )}
+      <SettingsSafety
+        backupLoaded={backupLoaded}
+        attention={!backupOk}
+        failed={lastBackupFailed}
+        sub={backupSub}
+        lockOn={lockEnabled}
+        amountsHidden={hideAmounts}
+        alertsOn={alertsOn}
+        alertsTotal={ALERT_KEYS.length}
+      />
       <Section compact title="Privacy & notifications">
         <ListCard style={styles.settingsCard}>
           <SettingsRow
@@ -240,15 +251,6 @@ export function SettingsSection() {
             sub={backupSub}
             subColor={!backupLoaded || backupOk ? undefined : theme.colors.expenseText}
             onPress={() => router.push('/backup')}
-          />
-          <SettingsRow
-            compact
-            icon="file-export-outline"
-            tone="mint"
-            label="Export"
-            sub="PDF reports and Excel spreadsheets"
-            onPress={() => router.push('/export')}
-            divider
           />
           <SettingsRow
             compact

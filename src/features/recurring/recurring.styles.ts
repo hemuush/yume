@@ -51,10 +51,10 @@ export const styles = themedStyles(() =>
     row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
     rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
     rowMuted: { opacity: 0.6 },
-    rowTitle: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
+    rowTitle: { fontFamily: theme.font.bodyMedium, fontSize: 14.5, color: theme.colors.textPrimary },
     rowSub: {
       fontFamily: theme.font.body,
-      fontSize: 12,
+      fontSize: 12.5,
       lineHeight: 17,
       color: theme.colors.textSecondary,
       marginTop: 2,

@@ -1,3 +1,5 @@
+import { router } from 'expo-router';
+import { HeaderIconButton } from '@/components/AppHeader';
 import { SkyHeader } from '@/features/home/SkyHeader';
 import type { ReportWindow } from '@/lib/period';
 import { GranularityTray } from './PeriodRow';
@@ -10,7 +12,21 @@ export function ReportsHeader({
   onChange: (cursor: ReportWindow) => void;
 }) {
   return (
-    <SkyHeader title="Reports" showBack hideUser wallpaper>
+    <SkyHeader
+      title="Reports"
+      showBack
+      hideUser
+      wallpaper
+      actions={
+        <HeaderIconButton
+          icon="share"
+          glass
+          size={36}
+          onPress={() => router.push('/export')}
+          label="Export reports"
+        />
+      }
+    >
       <GranularityTray cursor={cursor} onChange={onChange} />
     </SkyHeader>
   );

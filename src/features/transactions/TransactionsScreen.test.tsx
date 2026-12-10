@@ -491,7 +491,7 @@ it('keeps the period pill and the Week | Month switch on the 16 dp gutters, side
         (n) =>
           typeof n.type === 'string' &&
           StyleSheet.flatten(n.props.style)?.overflow === 'hidden' &&
-          StyleSheet.flatten(n.props.style)?.minHeight === 44
+          StyleSheet.flatten(n.props.style)?.flexShrink === 1
       ).props.style
     );
   expect(pillStyle(big).alignSelf).toBe('stretch');

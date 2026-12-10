@@ -55,7 +55,7 @@ const styles = themedStyles(() =>
       paddingBottom: 10,
     },
     topMain: { flexShrink: 1, minWidth: 0 },
-    label: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
+    label: { fontFamily: theme.font.body, fontSize: 13, color: homeInk.secondary },
     figure: {
       fontFamily: theme.font.bodyBold,
       fontSize: 30,
@@ -64,6 +64,6 @@ const styles = themedStyles(() =>
       fontVariant: ['tabular-nums'],
       color: homeInk.text,
     },
-    sub: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
+    sub: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 12.5, color: homeInk.secondary },
   })
 );

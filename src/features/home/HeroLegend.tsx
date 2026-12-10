@@ -20,12 +20,11 @@ export interface LegendItem {
   selected?: boolean;
 }
 
-/** Compact metrics under the balance, with a stacked list at larger text sizes. */
-export function HeroLegend({ items, besideDial = false }: { items: LegendItem[]; besideDial?: boolean }) {
+/** Three metrics under the dial, each a dot and its name over its amount, centred; a stacked list at larger text sizes. */
+export function HeroLegend({ items }: { items: LegendItem[] }) {
   const stacked = useStacked();
-  const vertical = stacked || besideDial;
   return (
-    <View style={[styles.list, vertical && styles.listStacked, besideDial && styles.listBesideDial]}>
+    <View style={[styles.list, stacked && styles.listStacked]}>
       {items.map((it) => {
         const Container = it.onPress ? Pressable : View;
         const amount = formatMoney(it.minor);
@@ -43,11 +42,10 @@ export function HeroLegend({ items, besideDial = false }: { items: LegendItem[];
                 ? ({ pressed }) => [
                     styles.metric,
                     stacked && styles.metricStacked,
-                    besideDial && styles.metricBesideDial,
                     it.selected && styles.selected,
                     pressed && styles.pressed,
                   ]
-                : [styles.metric, stacked && styles.metricStacked, besideDial && styles.metricBesideDial]
+                : [styles.metric, stacked && styles.metricStacked]
             }
           >
             <View style={[styles.labelRow, stacked && styles.labelRowStacked]}>
@@ -71,23 +69,16 @@ export function HeroLegend({ items, besideDial = false }: { items: LegendItem[];
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    list: {
-      flexDirection: 'row',
-      gap: 4,
-      paddingVertical: 4,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: theme.colors.home.edge,
-    },
+    list: { flexDirection: 'row', gap: 4, marginTop: 6 },
     listStacked: { flexDirection: 'column', gap: 0 },
-    listBesideDial: { flex: 1, minWidth: 0, borderTopWidth: 0 },
-    metricBesideDial: { flex: 0, minHeight: 48, paddingHorizontal: 8 },
     metric: {
       flex: 1,
       minWidth: 0,
       minHeight: 44,
       paddingVertical: 4,
+      alignItems: 'center',
       justifyContent: 'center',
-      gap: 3,
+      gap: 2,
       paddingHorizontal: 4,
       borderRadius: theme.radius.md,
     },
@@ -100,9 +91,9 @@ const styles = themedStyles(() =>
       justifyContent: 'space-between',
       alignItems: 'center',
     },
-    labelRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+    labelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     labelRowStacked: { flexShrink: 1 },
-    dot: { width: 6, height: 6, borderRadius: 3 },
+    dot: { width: 7, height: 7, borderRadius: 3.5 },
     label: {
       flexShrink: 1,
       fontFamily: theme.font.bodyMedium,

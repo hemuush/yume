@@ -135,16 +135,15 @@ it('snoozes a row away, and brings it back if the snooze cannot be saved', async
   expect(mockShowAlert).toHaveBeenCalledWith('Couldn’t snooze', expect.stringContaining('locked'));
 });
 
-it('shows the total once and groups updates by urgency', async () => {
+it('has no summary card, and groups updates by urgency with their counts', async () => {
   mockData.loadNeedsYou.mockResolvedValue({
     shown: [item('a', { tone: 'urgent' }), item('b'), item('c'), item('d', { tone: 'info' })],
     dismissed: [],
   });
   const tree = await render();
   const shown = tree.root.findAllByType(Text).map((t) => [].concat(t.props.children).join(''));
-  expect(shown).toEqual(
-    expect.arrayContaining(['4 items to review', 'Do first', 'Coming up', 'When you can'])
-  );
+  expect(shown).toEqual(expect.arrayContaining(['Do first', 'Coming up', 'When you can']));
+  expect(shown.some((t) => t.includes('items to review'))).toBe(false);
 });
 
 it('when nothing needs you, says so and links to what Yume mentions', async () => {

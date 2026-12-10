@@ -32,7 +32,7 @@ jest.mock('@/lib/AppLockContext', () => ({ useAppLock: () => mockLock }));
 const mockAuth = jest.fn(async () => true);
 jest.mock('@/lib/appLock', () => ({ authenticate: () => mockAuth() }));
 jest.mock('@/components/AppDialog', () => ({ showAlert: jest.fn() }));
-jest.mock('@/db/settings', () => ({ getDefaultCurrency: async () => 'INR' }));
+jest.mock('@/db/settings', () => ({ getDefaultCurrency: async () => 'INR', getCachedCurrency: () => 'INR' }));
 const mockMonths = jest.fn();
 jest.mock('@/db/exportSummary', () => ({ listEntryMonths: () => mockMonths() }));
 const mockPdf = jest.fn();
@@ -128,7 +128,9 @@ describe('Reports & exports', () => {
   it('opens on the latest month with entries and says what is in it', async () => {
     const tree = await render();
     expect(texts(tree)).toContain('September 2026');
-    expect(texts(tree).some((t) => t.startsWith('312 entries'))).toBe(true);
+    expect(texts(tree)).toContain('Entries included');
+    expect(texts(tree)).toContain('312');
+    expect(createButton(tree).props.title).toBe('Create PDF · 312 entries');
   });
 
   it('steps only to months that have entries', async () => {

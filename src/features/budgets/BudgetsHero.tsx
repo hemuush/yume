@@ -6,51 +6,94 @@ import { formatMoney } from '@/lib/money';
 import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
 import { homeInk } from '@/features/home/homeInk';
-import { screenStyles } from '@/components/screenStyles';
+import { SCREEN } from '@/components/screenStyles';
+import { LinearGradient } from 'expo-linear-gradient';
 import type { BudgetsHeroFigures, BudgetsTone } from './budgetsOverview';
 
 const PILL: Record<BudgetsTone, string> = { ok: 'On pace', ahead: 'Ahead of pace', over: 'Over budget' };
 
+/** One budget's share of the month's spending, drawn as a segment of the card's bar in its category colour. */
+export interface HeroSegment {
+  id: string;
+  spentMinor: number;
+  color: string;
+}
+
 /**
- * The top card of Budgets, kept to one glance: what is left (or over) across all limits and how much of them is
- * used, then the month's state as a pill with the daily allowance and the days left. Where each budget stands is
- * the grid under it, so this card carries no bar.
+ * The top card of Budgets: what is left (or over) across all limits and the month's state as a pill; one bar whose
+ * segments are the budgets' spending in their own colours, the grey remainder being what is left; then Spent,
+ * Budgeted and the daily allowance with the days left, as three facts.
  */
-export function BudgetsHero({ figures: h }: { figures: BudgetsHeroFigures }) {
+export function BudgetsHero({
+  figures: h,
+  segments = [],
+}: {
+  figures: BudgetsHeroFigures;
+  segments?: HeroSegment[];
+}) {
   const stacked = useStacked();
   const over = h.spentMinor > h.limitMinor;
   const daysLeft = h.daysLeft === 0 ? 'Last day' : `${h.daysLeft} ${h.daysLeft === 1 ? 'day' : 'days'} left`;
-  const usedPercent = h.limitMinor > 0 ? Math.round((h.spentMinor / h.limitMinor) * 100) : 0;
   const evenPaceMinor = Math.round((h.limitMinor * h.expectedPct) / 100);
   const pill = StyleSheet.flatten([styles.pill, styles[`pill_${h.tone}`]]);
   const pillText = styles[`pillText_${h.tone}`];
   const spoken = `${over ? 'Over' : 'Left'} this month, ${formatMoney(over ? h.overMinor : h.leftMinor)}. ${formatMoney(h.spentMinor)} spent of ${formatMoney(h.limitMinor)}. An even month would be at ${formatMoney(evenPaceMinor)} by today. ${PILL[h.tone]}.`;
+  const shown = segments.filter((segment) => segment.spentMinor > 0);
   return (
-    <View
-      style={[screenStyles.card, styles.card, stacked && styles.cardStacked]}
+    <LinearGradient
+      colors={[homeInk.panelTop, homeInk.panelBottom]}
+      style={styles.card}
       accessible
       accessibilityLabel={spoken}
     >
       <View style={styles.lead}>
-        <Text style={styles.label}>{over ? 'Over this month' : 'Left this month'}</Text>
-        <CountUpAmount
-          minor={over ? h.overMinor : h.leftMinor}
-          style={[styles.figure, over && styles.figureOver]}
-          numberOfLines={stacked ? undefined : 1}
-          adjustsFontSizeToFit={!stacked}
-        />
-        <Text style={styles.sub}>{`${usedPercent}% of ${formatMoney(h.limitMinor)} used`}</Text>
-      </View>
-      <View style={[styles.side, stacked && styles.sideStacked]}>
+        <View style={styles.leadText}>
+          <Text style={styles.label}>{over ? 'Over this month' : 'Left this month'}</Text>
+          <CountUpAmount
+            minor={over ? h.overMinor : h.leftMinor}
+            style={[styles.figure, over && styles.figureOver]}
+            numberOfLines={stacked ? undefined : 1}
+            adjustsFontSizeToFit={!stacked}
+          />
+        </View>
         <View style={pill}>
           <Text style={pillText}>{PILL[h.tone]}</Text>
         </View>
-        {h.perDayMinor != null && <Text style={styles.perDay}>{`${formatMoney(h.perDayMinor)} a day`}</Text>}
-        <Text style={styles.sub}>{daysLeft}</Text>
+      </View>
+      <View style={styles.rail} accessible={false} importantForAccessibility="no-hide-descendants">
+        {shown.map((segment) => (
+          <View
+            key={segment.id}
+            style={[styles.segment, { flexGrow: segment.spentMinor, backgroundColor: segment.color }]}
+          />
+        ))}
+        {h.leftMinor > 0 && <View style={[styles.segment, styles.rest, { flexGrow: h.leftMinor }]} />}
+      </View>
+      <View style={[styles.facts, stacked && styles.factsStacked]}>
+        <Fact label="Spent" value={formatMoney(h.spentMinor)} />
+        <Fact label="Budgeted" value={formatMoney(h.limitMinor)} divider />
+        <Fact
+          label={`A day · ${daysLeft}`}
+          value={h.perDayMinor != null ? formatMoney(h.perDayMinor) : '—'}
+          divider
+        />
       </View>
       {!!h.nestedCount && (
         <Text style={styles.note}>Subcategory limits are included in their parent budget totals.</Text>
       )}
+    </LinearGradient>
+  );
+}
+
+function Fact({ label, value, divider }: { label: string; value: string; divider?: boolean }) {
+  return (
+    <View style={[styles.fact, divider && styles.factDivider]}>
+      <Text style={styles.factLabel} numberOfLines={1}>
+        {label}
+      </Text>
+      <Text style={styles.factValue} numberOfLines={1} adjustsFontSizeToFit>
+        {value}
+      </Text>
     </View>
   );
 }
@@ -58,38 +101,48 @@ export function BudgetsHero({ figures: h }: { figures: BudgetsHeroFigures }) {
 const styles = themedStyles(() =>
   StyleSheet.create({
     card: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 10,
+      marginHorizontal: SCREEN.gutter,
       paddingHorizontal: 16,
-      paddingVertical: 12,
+      paddingTop: 14,
+      paddingBottom: 12,
       borderRadius: 26,
-      marginBottom: 0,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.home.edge,
+      ...theme.shadow.card,
     },
-    cardStacked: { flexDirection: 'column', alignItems: 'stretch' },
-    lead: { flexShrink: 1, minWidth: 0 },
-    label: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
+    lead: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
+    leadText: { flexShrink: 1, minWidth: 0 },
+    label: { fontFamily: theme.font.body, fontSize: 13, color: homeInk.secondary },
     figure: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 32,
-      lineHeight: 38,
-      letterSpacing: -0.8,
+      fontSize: 34,
+      lineHeight: 40,
+      letterSpacing: -1,
       color: homeInk.text,
       fontVariant: ['tabular-nums'],
     },
     figureOver: { color: theme.colors.expenseText },
-    sub: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
-    side: { alignItems: 'flex-end', gap: 2 },
-    sideStacked: { alignItems: 'flex-start' },
-    perDay: {
+    rail: { flexDirection: 'row', gap: 2, height: 8, marginTop: 10 },
+    segment: { flexBasis: 0, flexShrink: 1, borderRadius: 4 },
+    rest: { backgroundColor: homeInk.rest },
+    facts: {
+      flexDirection: 'row',
+      marginTop: 12,
+      paddingTop: 10,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: homeInk.divider,
+    },
+    factsStacked: { flexDirection: 'column', gap: 8 },
+    fact: { flex: 1, minWidth: 0, alignItems: 'center' },
+    factDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: homeInk.divider },
+    factLabel: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
+    factValue: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 14,
+      fontSize: 15,
       color: homeInk.text,
       fontVariant: ['tabular-nums'],
     },
-    pill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14, marginBottom: 4 },
+    pill: { marginTop: 2, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14 },
     pill_ok: { backgroundColor: theme.colors.incomeTint },
     pill_ahead: { backgroundColor: theme.colors.dueRow },
     pill_over: { backgroundColor: theme.colors.expenseTint },
@@ -97,7 +150,7 @@ const styles = themedStyles(() =>
     pillText_ahead: { fontFamily: theme.font.bodyBold, fontSize: 12.5, color: theme.colors.warnInk },
     pillText_over: { fontFamily: theme.font.bodyBold, fontSize: 12.5, color: homeInk.negative },
     note: {
-      width: '100%',
+      marginTop: 8,
       fontFamily: theme.font.body,
       fontSize: 12,
       color: homeInk.secondary,

@@ -187,13 +187,13 @@ export default function DashboardScreen() {
     [reduceMotion]
   );
   const renderPeriod = useCallback(
-    (key: string, onSky: boolean) => {
+    (key: string, line: string) => {
       const [kind, offset] = key.split(':');
       return (
         <MonthPill
           cursor={{ granularity: kind === 'year' ? 'year' : 'month', offset: Number(offset) }}
           onChange={handleCursorChange}
-          onSky={onSky}
+          line={line}
         />
       );
     },
@@ -406,11 +406,11 @@ export default function DashboardScreen() {
             <Section title="Upcoming">
               <CardRowsSkeleton rows={1} subtitle />
             </Section>
-            <Section compact title="Shortcuts">
-              <QuickIcons loading />
-            </Section>
             <View style={{ marginTop: SCREEN.sectionGap }}>
               <AccountTilesSkeleton />
+            </View>
+            <View style={styles.shortcuts}>
+              <QuickIcons loading />
             </View>
           </>
         )}
@@ -438,11 +438,6 @@ export default function DashboardScreen() {
             />
           </SolidFade>
         )}
-        {loaded && historyAccounts.length > 0 && (
-          <Section compact title="Shortcuts">
-            <QuickIcons billsDue={upcoming.items.filter((item) => item.payable || item.urgent).length} />
-          </Section>
-        )}
         {/* After a failed first load nothing is known yet, so
             the "fresh start" card would tell someone with accounts that they have none. */}
         {loaded && !(loadError && historyAccounts.length === 0) && (
@@ -456,13 +451,17 @@ export default function DashboardScreen() {
             />
           </SolidFade>
         )}
+        {loaded && historyAccounts.length > 0 && (
+          <View style={styles.shortcuts}>
+            <QuickIcons billsDue={upcoming.items.filter((item) => item.payable || item.urgent).length} />
+          </View>
+        )}
       </Animated.ScrollView>
 
       <Header
         cursor={displayedCursor}
         onChange={handleCursorChange}
         userName={userName}
-        today={todayIso}
         alertCount={needsYouCount}
         scrollY={scrollY}
         onHeight={setHeaderHeight}
@@ -495,6 +494,7 @@ const styles = themedStyles(() =>
     container: { flex: 1, backgroundColor: theme.colors.home.background },
     scroll: { flex: 1 },
     heroGap: { marginTop: theme.layout.screenTopGap },
+    shortcuts: { marginTop: 20 },
     errorBanner: {
       marginHorizontal: SCREEN.gutter,
       marginTop: 16,

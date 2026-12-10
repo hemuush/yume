@@ -44,10 +44,17 @@ describe('BudgetsHero', () => {
   });
   afterEach(() => jest.restoreAllMocks());
 
-  it('leads with what is left, how much is used, the allowance and the days left', () => {
+  it('leads with what is left, then spent, budgeted and the daily allowance with the days left', () => {
     const shown = texts(render());
     expect(shown).toEqual(
-      expect.arrayContaining(['Left this month', '62% of ₹39,000 used', '₹690 a day', '13 days left'])
+      expect.arrayContaining([
+        'Left this month',
+        'Spent',
+        'Budgeted',
+        '₹39,000',
+        '₹690',
+        'A day · 13 days left',
+      ])
     );
   });
 
@@ -78,14 +85,13 @@ describe('BudgetsHero', () => {
     });
     const shown = texts(tree);
     expect(shown).toContain('Over this month');
-    // The words say how far past the limit it is.
-    expect(shown).toContain('105% of ₹39,000 used');
-    expect(shown.some((t) => t.endsWith('a day'))).toBe(false);
+    // No allowance is left to spread over the days.
+    expect(shown).toContain('—');
   });
 
   it('says last day, and explains nested limits when there are some', () => {
     const shown = texts(render({ daysLeft: 0, perDayMinor: null, nestedCount: 2 }));
-    expect(shown).toContain('Last day');
+    expect(shown).toContain('A day · Last day');
     expect(shown.some((t) => t.startsWith('Subcategory limits are included'))).toBe(true);
   });
 });
