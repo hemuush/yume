@@ -85,7 +85,13 @@ export function NeedsYouRow({
             {item.amountMinor != null && (
               <Text style={styles.amount}>{formatMoney(item.amountMinor, item.currency)}</Text>
             )}
-            {!restoring && <Text style={styles.ctaText}>{ACTION_VERB[item.action]}</Text>}
+            {!restoring && (
+              <View style={[styles.cta, item.tone === 'urgent' && styles.ctaUrgent]}>
+                <Text style={[styles.ctaText, item.tone === 'urgent' && styles.ctaTextUrgent]}>
+                  {ACTION_VERB[item.action]}
+                </Text>
+              </View>
+            )}
           </View>
         </AnimatedPressable>
         {restoring ? (
@@ -155,7 +161,17 @@ const styles = themedStyles(() =>
     sub: h.sub,
     subUrgent: h.subUrgent,
     amount: h.amount,
-    ctaText: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.link },
+    // What tapping the row does, as a small pill: coral for what is urgent, a quiet tint for the rest.
+    cta: {
+      marginTop: 2,
+      paddingHorizontal: 11,
+      paddingVertical: 2,
+      borderRadius: 12,
+      backgroundColor: theme.colors.home.control,
+    },
+    ctaUrgent: { backgroundColor: theme.colors.coral },
+    ctaText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.link },
+    ctaTextUrgent: { color: theme.colors.onCoral },
     more: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
     menu: {
       flexDirection: 'row',
