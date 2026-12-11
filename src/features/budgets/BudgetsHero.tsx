@@ -71,11 +71,11 @@ export function BudgetsHero({
       </View>
       <View style={[styles.facts, stacked && styles.factsStacked]}>
         <Fact label="Spent" value={formatMoney(h.spentMinor)} />
-        <Fact label="Budgeted" value={formatMoney(h.limitMinor)} divider />
+        <Fact label="Budgeted" value={formatMoney(h.limitMinor)} divider={!stacked} />
         <Fact
           label={`A day · ${daysLeft}`}
           value={h.perDayMinor != null ? formatMoney(h.perDayMinor) : '—'}
-          divider
+          divider={!stacked}
         />
       </View>
       {!!h.nestedCount && (
@@ -88,9 +88,7 @@ export function BudgetsHero({
 function Fact({ label, value, divider }: { label: string; value: string; divider?: boolean }) {
   return (
     <View style={[styles.fact, divider && styles.factDivider]}>
-      <Text style={styles.factLabel} numberOfLines={1}>
-        {label}
-      </Text>
+      <Text style={styles.factLabel}>{label}</Text>
       <Text style={styles.factValue} numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Text>

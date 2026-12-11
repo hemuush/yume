@@ -28,10 +28,12 @@ describe('the Budgets page sheets', () => {
     expect(sheets.get().form).toBeNull();
   });
 
-  it('keeps the menu, the form and the detail apart', () => {
+  it('replaces the detail with the menu and opens the form from there', () => {
     const sheets = createBudgetsSheets();
     const target = progress('b1');
+    sheets.openDetail('b1');
     sheets.openManage(target);
+    expect(sheets.get()).toMatchObject({ detailId: null, manage: target });
     sheets.openForm(target);
     sheets.closeManage();
     expect(sheets.get()).toMatchObject({ manage: null, form: { editing: target } });

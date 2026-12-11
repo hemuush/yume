@@ -153,6 +153,16 @@ describe('workbook export', () => {
     expect(mockListTransactions).toHaveBeenCalledWith({ limit: MAX_EXPORT_TRANSACTIONS + 1 });
   });
 
+  it('limits a month export to rows inside that month', async () => {
+    mockListTransactions.mockResolvedValueOnce([tx('1', 100, 'expense')]);
+    await generateExportWorkbookBytes({ kind: 'month', year: 2026, month: 2 });
+    expect(mockListTransactions).toHaveBeenLastCalledWith({
+      fromDate: '2026-02-01',
+      toDate: '2026-02-28',
+      limit: MAX_EXPORT_TRANSACTIONS + 1,
+    });
+  });
+
   it('exports a ledger at the ceiling or below as before', async () => {
     mockListTransactions.mockResolvedValueOnce([tx('1', 100, 'expense')]);
     const bytes = await generateExportWorkbookBytes();

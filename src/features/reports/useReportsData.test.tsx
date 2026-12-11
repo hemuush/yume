@@ -177,8 +177,8 @@ it('keeps the rest of the page ready when Trends fail, and retries only what fai
   expect(hook.result.current.sectionReady).toBe(true);
   expect(hook.result.current.trendsReady).toBe(false);
   expect(hook.result.current.daily).toEqual([{ date: '2026-10-02', totalMinor: 5 }]);
-  expect(hook.result.current.sectionError).toBe('trends read failed');
-  await act(async () => hook.result.current.retrySection());
+  expect(hook.result.current.trendsError).toBe('trends read failed');
+  await act(async () => hook.result.current.retryTrends());
   expect(hook.result.current.trendsReady).toBe(true);
-  expect(hook.result.current.sectionError).toBeNull();
+  expect(hook.result.current.trendsError).toBeNull();
 });

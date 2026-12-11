@@ -98,7 +98,9 @@ export function useSwipeToClose({
         clearSettle();
         drag.stopAnimation();
       },
-      onPanResponderMove: (_, g) => drag.setValue(Math.max(0, g.dy)),
+      onPanResponderMove: (_, g) => {
+        if (!latest.current.reduce) drag.setValue(Math.max(0, g.dy));
+      },
       onPanResponderRelease: (_, g) => {
         if (!shouldCloseOnRelease(g.dy, g.vy) || !latest.current.enabled) {
           restorePosition();

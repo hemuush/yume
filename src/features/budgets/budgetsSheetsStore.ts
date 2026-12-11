@@ -28,7 +28,7 @@ export function createBudgetsSheets() {
     /** The budget form; pass a budget to change its limit. */
     openForm: (editing: BudgetProgress | null = null) => set({ form: { editing } }),
     closeForm: () => set({ form: null }),
-    openManage: (progress: BudgetProgress) => set({ manage: progress }),
+    openManage: (progress: BudgetProgress) => set({ detailId: null, manage: progress }),
     closeManage: () => set({ manage: null }),
   };
 }

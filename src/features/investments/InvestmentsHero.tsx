@@ -124,11 +124,11 @@ export const InvestmentsHero = memo(function InvestmentsHero({
         {trend}
         <View style={[styles.facts, stacked && styles.factsStacked]}>
           <WashedFact label="Put in" value={money(portfolio.investedMinor)} />
-          <WashedFact label="Gain" value={gainText} color={gainColor} divider />
+          <WashedFact label="Gain" value={gainText} color={gainColor} divider={!stacked} />
           <WashedFact
             label="A year"
             value={rate ? (hideAmounts ? '••%' : formatReturnPct(rate.rate * 100).replace('+', '')) : '—'}
-            divider
+            divider={!stacked}
           />
         </View>
         {(gain == null || portfolio.unvaluedCount > 0 || (!rate && !hideAmounts)) && (
@@ -186,9 +186,7 @@ function WashedFact({
 }) {
   return (
     <View style={[styles.fact, divider && styles.factDivider]}>
-      <Text style={styles.factLabel} numberOfLines={1}>
-        {label}
-      </Text>
+      <Text style={styles.factLabel}>{label}</Text>
       <Text style={[styles.factValue, color ? { color } : null]} numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Text>

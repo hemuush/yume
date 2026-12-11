@@ -58,7 +58,7 @@ const words = (tree: ReactTestRenderer) =>
     .join(' ');
 const button = (tree: ReactTestRenderer, title: string) =>
   tree.root.findAllByType(PrimaryButton).find((n) => n.props.title === title)!;
-async function render() {
+async function render(onMore?: () => void) {
   let tree!: ReactTestRenderer;
   await act(async () => {
     tree = create(
@@ -68,6 +68,7 @@ async function render() {
         accounts={[]}
         currency="INR"
         onClose={close}
+        onMore={onMore}
         onChanged={changed}
       />
     );
@@ -75,6 +76,16 @@ async function render() {
   roots.push(tree);
   return tree;
 }
+it('offers a visible More options action in the overview', async () => {
+  const onMore = jest.fn();
+  const tree = await render(onMore);
+  const { SheetLink } = require('@/components/SheetActions');
+  const more = tree.root.findByType(SheetLink);
+  expect(more.props.label).toBe('More options');
+  act(() => more.props.onPress());
+  expect(onMore).toHaveBeenCalledTimes(1);
+});
+
 beforeEach(() => {
   jest.clearAllMocks();
   mockRowProps.length = 0;

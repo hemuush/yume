@@ -50,6 +50,11 @@ export function BudgetGrid({
     };
   }, [budgets, today]);
   const tileWidth = stacked ? width - SCREEN.gutter * 2 : Math.floor((width - SCREEN.gutter * 2 - GAP) / 2);
+  const nameCounts = new Map<string, number>();
+  for (const { categoryName } of budgets) {
+    const name = categoryName.toLowerCase();
+    nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1);
+  }
   const groups = [
     { key: 'watch', title: 'Needs a look', tone: 'warn' as const, items: watch },
     { key: 'ok', title: 'On track', tone: 'ok' as const, items: ok },
@@ -70,6 +75,7 @@ export function BudgetGrid({
                 key={progress.budget.id}
                 progress={progress}
                 width={tileWidth}
+                showParent={(nameCounts.get(progress.categoryName.toLowerCase()) ?? 0) > 1}
                 onOpen={onOpen}
                 onMore={onMore}
               />

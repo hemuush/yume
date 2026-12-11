@@ -216,13 +216,24 @@ export function nextLocalBackupLabel(
 // The run in progress, if any — cold start and the app coming to the
 // foreground can both ask at once, and two runs would write today's file twice.
 let runningBackup: Promise<void> | null = null;
+let backupQueue = Promise.resolve();
+
+/** Serialize folder checks, snapshots, writes and result updates across manual and automatic backups. */
+export function queueLocalBackup<T>(backup: () => Promise<T>): Promise<T> {
+  const pending = backupQueue.then(backup);
+  backupQueue = pending.then(
+    () => undefined,
+    () => undefined
+  );
+  return pending;
+}
 
 /**
  * Best-effort periodic backup if a folder is chosen and one is due (isLocalBackupDue); run on cold start and
  * on foreground (Android keeps Yume alive for days). Never throws; outcome is recorded for the Backup screen.
  */
 export function runLocalBackupIfDue(): Promise<void> {
-  runningBackup ??= backUpIfDue().finally(() => {
+  runningBackup ??= queueLocalBackup(backUpIfDue).finally(() => {
     runningBackup = null;
   });
   return runningBackup;

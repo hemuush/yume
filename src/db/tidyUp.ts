@@ -19,7 +19,9 @@ const STARTING_BALANCE_NAME = /\b(previous|opening|balance|carry|carried|startin
 // Plain entries only — see the note above: not tied to a loan or a person, and not part of a split payment.
 const PLAIN = `t.loan_id IS NULL AND t.loan_payment_id IS NULL AND t.split_id IS NULL
   AND NOT EXISTS (SELECT 1 FROM loan_payments lp WHERE lp.transaction_id = t.id)
-  AND NOT EXISTS (SELECT 1 FROM person_ledger_entries pe WHERE pe.transaction_id = t.id)`;
+  AND NOT EXISTS (SELECT 1 FROM person_ledger_entries pe WHERE pe.transaction_id = t.id)
+  AND NOT EXISTS (SELECT 1 FROM refund_receipts rr WHERE rr.transaction_id = t.id)
+  AND NOT EXISTS (SELECT 1 FROM refund_expectations re WHERE re.transaction_id = t.id)`;
 
 export interface RepeatGroup {
   /** Identifies the group across runs — what "Keep both" remembers. */
@@ -290,7 +292,17 @@ export async function moveToOpeningBalance(group: StartingBalanceGroup): Promise
     for (const id of group.ids) {
       const snapshot = await captureRow(tx, 'transactions', id);
       if (!snapshot) throw new Error('Some of these entries are already gone — open Tidy up again.');
-      if (snapshot.row.type !== 'income' || snapshot.row.account_id !== group.accountId) {
+      const category = await tx.getFirstAsync<{ name: string }>(
+        `SELECT c.name FROM transactions t JOIN categories c ON c.id = t.category_id
+         WHERE t.id = ? AND t.type = 'income' AND t.is_refund = 0 AND c.is_system = 0 AND ${PLAIN}`,
+        [id]
+      );
+      if (
+        snapshot.row.account_id !== group.accountId ||
+        `${snapshot.row.account_id}|${snapshot.row.category_id}` !== group.key ||
+        !category ||
+        !STARTING_BALANCE_NAME.test(category.name)
+      ) {
         throw new Error('Some of these entries changed — open Tidy up again.');
       }
       movedMinor += Number(snapshot.row.amount_minor);

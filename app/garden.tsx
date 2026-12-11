@@ -1,6 +1,6 @@
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { Appear } from '@/components/Appear';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { View, ScrollView, Pressable } from 'react-native';
 import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -44,10 +44,14 @@ export default function GardenScreen() {
   // The header sits over the page and shrinks as it scrolls; the amount pad's scroll tracking feeds it.
   const { collapse, headerHeight, onJsScroll, onJsScrollEnd } = useCollapsingHeader('garden');
   const [dailyGoalMinor, setDailyGoalMinor] = useState<number | null>(null);
-  const [series, setSeries] = useState<DailyGoalStreakPoint[]>([]);
-  const [todaySpend, setTodaySpend] = useState<{ minor: number; private: boolean } | null>(null);
+  const [todaySpend, setTodaySpend] = useState<{
+    minor: number;
+    private: boolean;
+    series: DailyGoalStreakPoint[];
+  } | null>(null);
   const todaySpentMinor = todaySpend?.minor ?? 0;
   const { hideAmounts } = usePrivacy();
+  const series = todaySpend?.private === hideAmounts ? todaySpend.series : [];
   // The first-run goal form, right in the empty garden rather than directions to Settings.
   const [currency, setCurrency] = useState('INR');
   const [editingGoal, setEditingGoal] = useState(false);
@@ -55,19 +59,23 @@ export default function GardenScreen() {
   const [goalError, setGoalError] = useState<string | null>(null);
   const [goalSaving, setGoalSaving] = useState(false);
 
+  const request = useRef(0);
   const load = useCallback(async () => {
-    const goal = await getDailySpendingGoal();
-    setDailyGoalMinor(goal);
-    setCurrency(await getDefaultCurrency());
+    const call = ++request.current;
+    const [goal, currency] = await Promise.all([getDailySpendingGoal(), getDefaultCurrency()]);
+    const now = new Date();
+    const day = toLocalIsoDate(now);
     const [streakSeries, todaySpend] = await Promise.all([
       // Back to the 1st (or the last five days, early in a month) for the bed and the month calendar.
       goal != null
-        ? getDailyGoalStreakSeries(goal, Math.max(POT_COUNT, new Date().getDate()))
+        ? getDailyGoalStreakSeries(goal, Math.max(POT_COUNT, now.getDate()), day, hideAmounts)
         : Promise.resolve([]),
-      goal != null ? getTodaySpend(undefined, hideAmounts) : Promise.resolve(0),
+      goal != null ? getTodaySpend(day, hideAmounts) : Promise.resolve(0),
     ]);
-    setSeries(streakSeries);
-    setTodaySpend({ minor: todaySpend, private: hideAmounts });
+    if (call !== request.current) return;
+    setDailyGoalMinor(goal);
+    setCurrency(currency);
+    setTodaySpend({ minor: todaySpend, private: hideAmounts, series: streakSeries });
   }, [hideAmounts]);
   const { loaded, hasData, loadError, reload } = useScreenLoad(load);
 

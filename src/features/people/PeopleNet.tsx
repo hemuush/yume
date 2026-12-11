@@ -64,9 +64,7 @@ export function PeopleNet({
       </View>
       <View style={[styles.facts, stacked && styles.factsStacked]}>
         <View style={styles.fact}>
-          <Text style={styles.factLabel} numberOfLines={1}>
-            Owed to you · {count(owedCount)}
-          </Text>
+          <Text style={styles.factLabel}>Owed to you · {count(owedCount)}</Text>
           <Text
             style={[styles.factValue, { color: theme.colors.incomeText }]}
             numberOfLines={1}
@@ -75,10 +73,8 @@ export function PeopleNet({
             +{formatMoney(owedToYouMinor)}
           </Text>
         </View>
-        <View style={[styles.fact, styles.factDivider]}>
-          <Text style={styles.factLabel} numberOfLines={1}>
-            You owe · {count(oweCount)}
-          </Text>
+        <View style={[styles.fact, !stacked && styles.factDivider]}>
+          <Text style={styles.factLabel}>You owe · {count(oweCount)}</Text>
           <Text
             style={[styles.factValue, { color: theme.colors.expenseText }]}
             numberOfLines={1}

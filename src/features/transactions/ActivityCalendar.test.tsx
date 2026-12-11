@@ -84,6 +84,13 @@ describe('ActivityCalendar', () => {
     act(() => r.unmount());
   });
 
+  it('announces a bill due without exposing hidden spending', () => {
+    const r = render({ hideAmounts: true, billDays: new Set(['2026-12-13', '2026-12-20']) });
+    expect(days(r)[12].props.accessibilityLabel).toBe('Sunday 13 December, bill due');
+    expect(days(r)[19].props.accessibilityLabel).toBe('Sunday 20 December, bill due');
+    act(() => r.unmount());
+  });
+
   it('draws the day numbers', () => {
     const r = render();
     const numbers = r.root.findAllByType(Text).map((t) => t.props.children);

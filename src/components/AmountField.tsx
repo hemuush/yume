@@ -5,6 +5,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -69,20 +70,16 @@ const ROWS: PadKey[][] = [
  */
 export function useAmountPadHost() {
   const reduceMotion = useReduceMotion();
-  const [active, setActive] = useState<{ id: string; slot: MutableRefObject<AmountSlot> } | null>(null);
+  const [active, setActive] = useState<{
+    id: string;
+    slot: MutableRefObject<AmountSlot>;
+    node: RefObject<ViewInstance | null>;
+  } | null>(null);
   const scrollRef = useRef<KeyboardAwareScrollViewRef>(null);
   // Every amount field on this page, in the order they mounted (the fallback order for Next).
   const fields = useRef(new Map<string, PadField>());
   const [fieldCount, setFieldCount] = useState(0);
   const scrollOffset = useRef(0);
-  const scrollTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      if (scrollTimer.current) clearTimeout(scrollTimer.current);
-    },
-    []
-  );
-
   // A field of this kind never raises the phone keyboard, so one rising means a text field took focus: the pad must
   // not stay under it (both at once squeezed the sheet to a sliver).
   useEffect(() => {
@@ -90,36 +87,42 @@ export function useAmountPadHost() {
     return () => sub.remove();
   }, []);
 
-  const host = useMemo<PadHost>(() => {
-    const scrollIntoView = (node: ViewInstance) => {
-      if (scrollTimer.current) clearTimeout(scrollTimer.current);
-      // Wait a beat so the scroll view has resized for the pad before measuring.
-      scrollTimer.current = setTimeout(() => {
-        const scroll = scrollRef.current;
-        if (!scroll) return;
-        (scroll as unknown as ViewInstance).measureInWindow((_sx, sy, _sw, sh) => {
-          node.measureInWindow((_fx, fy, _fw, fh) => {
-            const margin = 16;
-            if (fy < sy + margin) {
-              scroll.scrollTo({
-                y: Math.max(0, scrollOffset.current - (sy + margin - fy)),
-                animated: !reduceMotion,
-              });
-            } else if (fy + fh > sy + sh - margin) {
-              scroll.scrollTo({
-                y: scrollOffset.current + (fy + fh - (sy + sh) + margin),
-                animated: !reduceMotion,
-              });
-            }
-          });
+  useLayoutEffect(() => {
+    if (!active) return;
+    let current = true;
+    // Give the scroll view time to resize for the pad before measuring.
+    const timer = setTimeout(() => {
+      const scroll = scrollRef.current;
+      const node = active.node.current;
+      if (!scroll || !node) return;
+      (scroll as unknown as ViewInstance).measureInWindow((_sx, sy, _sw, sh) => {
+        if (!current) return;
+        node.measureInWindow((_fx, fy, _fw, fh) => {
+          if (!current) return;
+          const margin = 16;
+          if (fy < sy + margin) {
+            scroll.scrollTo({
+              y: Math.max(0, scrollOffset.current - (sy + margin - fy)),
+              animated: !reduceMotion,
+            });
+          } else if (fy + fh > sy + sh - margin) {
+            scroll.scrollTo({
+              y: scrollOffset.current + (fy + fh - (sy + sh) + margin),
+              animated: !reduceMotion,
+            });
+          }
         });
-      }, 120);
+      });
+    }, 120);
+    return () => {
+      current = false;
+      clearTimeout(timer);
     };
+  }, [active, reduceMotion]);
+
+  const host = useMemo<PadHost>(() => {
     return {
-      open: (id, slot, node) => {
-        setActive({ id, slot });
-        if (node.current) scrollIntoView(node.current);
-      },
+      open: (id, slot, node) => setActive({ id, slot, node }),
       close: (id) => setActive((cur) => (cur?.id === id ? null : cur)),
       register: (id, node, focus) => {
         fields.current.set(id, { node, focus });
@@ -130,7 +133,7 @@ export function useAmountPadHost() {
         };
       },
     };
-  }, [reduceMotion]);
+  }, []);
 
   /**
    * Moves to the amount field after `id` (by where they sit on screen, top to bottom, left to right), or closes the

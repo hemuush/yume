@@ -83,7 +83,7 @@ it('shows the allowance with sensitive spending excluded', async () => {
   mockHidden = true;
   const tree = await render();
   expect(texts(tree)).toContain('₹385 left today');
-  expect(getTodaySpend).toHaveBeenCalledWith(undefined, true);
+  expect(getTodaySpend).toHaveBeenCalledWith(expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), true);
   act(() => tree.unmount());
 });
 it('keeps first-run setup and skips the allowance query without a daily goal', async () => {

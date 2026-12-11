@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { PanResponder, PanResponderInstance } from 'react-native';
 import { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { haptics } from '@/lib/haptics';
@@ -44,10 +44,10 @@ export function useSwipePager({
   });
   // Back in place, with no animation, once the period it stepped to has landed.
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     dragX.value = 0;
     if (timer.current) clearTimeout(timer.current);
-  }, [periodKey, dragX]);
+  }, [periodKey, width, reduce, dragX]);
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current);
@@ -63,10 +63,14 @@ export function useSwipePager({
     };
     return PanResponder.create({
       onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+      onPanResponderGrant: () => {
+        if (timer.current) clearTimeout(timer.current);
+      },
       onPanResponderMove: (_, g) => {
-        const { canBack: b, canForward: f } = live.current;
+        const { canBack: b, canForward: f, width: w, reduce: r } = live.current;
+        if (r || !w) return;
         const resisted = (g.dx > 0 && !b) || (g.dx < 0 && !f);
-        dragX.value = g.dx * (resisted ? 0.22 : 1);
+        dragX.value = Math.max(-w, Math.min(w, g.dx * (resisted ? 0.22 : 1)));
       },
       onPanResponderRelease: (_, g) => {
         const { canBack: b, canForward: f, width: w, reduce: r, onStep: step } = live.current;
@@ -81,9 +85,7 @@ export function useSwipePager({
         dragX.value = r || !w ? 0 : withTiming(-dir * w, timing(MOTION.standard));
         // If the new period never lands (a failed load), slide back rather than leave the neighbour page there.
         if (timer.current) clearTimeout(timer.current);
-        timer.current = setTimeout(() => {
-          dragX.value = withTiming(0, timing(MOTION.standard));
-        }, PAGER_GIVE_UP_MS);
+        timer.current = setTimeout(back, PAGER_GIVE_UP_MS);
         step(dir);
       },
       // Once this drag has started nothing else (the day swipe around it) may take it over.

@@ -20,11 +20,13 @@ import type { BudgetProgress } from '@/db/budgets';
 export const BudgetTile = memo(function BudgetTile({
   progress,
   width,
+  showParent,
   onOpen,
   onMore,
 }: {
   progress: BudgetProgress;
   width: number | string;
+  showParent?: boolean;
   onOpen: (id: string) => void;
   onMore: (progress: BudgetProgress) => void;
 }) {
@@ -60,9 +62,12 @@ export const BudgetTile = memo(function BudgetTile({
     >
       <View style={styles.top}>
         <CategoryIcon name={progress.categoryIcon} color={progress.categoryColor} square={30} size={16} />
-        <Text style={styles.name} numberOfLines={1}>
-          {progress.categoryName}
-        </Text>
+        <View style={styles.title}>
+          <Text style={styles.name} numberOfLines={1}>
+            {progress.categoryName}
+          </Text>
+          {showParent && progress.parentName && <Text style={styles.parent}>{progress.parentName}</Text>}
+        </View>
       </View>
       <View>
         <Text style={[styles.left, over && styles.bad]} numberOfLines={1} adjustsFontSizeToFit>
@@ -96,7 +101,9 @@ const styles = themedStyles(() =>
     },
     tileOver: { backgroundColor: theme.colors.expenseTint },
     top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    name: { flex: 1, minWidth: 0, fontFamily: theme.font.bodyMedium, fontSize: 13.5, color: homeInk.text },
+    title: { flex: 1, minWidth: 0 },
+    name: { fontFamily: theme.font.bodyMedium, fontSize: 13.5, color: homeInk.text },
+    parent: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     left: {
       fontFamily: theme.font.bodyBold,
       fontSize: 19,

@@ -1,5 +1,5 @@
 import { getDb } from './client';
-import { SPEND_AMOUNT } from './spendSql';
+import { INCOME_ROWS, SPEND_AMOUNT, SPEND_ROWS } from './spendSql';
 
 export interface EntryMonth {
   /** `YYYY-MM`. */
@@ -27,4 +27,18 @@ export async function listEntryMonths(currency: string): Promise<EntryMonth[]> {
   return rows
     .filter((r) => /^\d{4}-\d{2}$/.test(r.month))
     .map((r) => ({ month: r.month, count: r.count, spentMinor: r.spent ?? 0 }));
+}
+
+/** Previous-period totals for PDF comparisons, without materializing its ledger entries. */
+export async function readExportComparison(currency: string, range: { from: string; to: string }) {
+  const db = await getDb();
+  const totals = await db.getFirstAsync<{ count: number; spent: number; income: number }>(
+    `SELECT COUNT(*) AS count,
+       SUM(CASE WHEN ${SPEND_ROWS} THEN ${SPEND_AMOUNT} ELSE 0 END) AS spent,
+       SUM(CASE WHEN ${INCOME_ROWS} THEN t.amount_minor ELSE 0 END) AS income
+     FROM transactions t LEFT JOIN accounts a ON a.id = t.account_id
+     WHERE t.date BETWEEN ? AND ? AND COALESCE(a.currency, ?) = ?`,
+    [range.from, range.to, currency, currency]
+  );
+  return totals?.count ? { spentMinor: Math.max(0, totals.spent), incomeMinor: totals.income } : null;
 }

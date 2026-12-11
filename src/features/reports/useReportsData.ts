@@ -76,6 +76,8 @@ export function useReportsData(cursor: ReportWindow, { onLoadStart }: { onLoadSt
   // The daily totals, the month's budget and the starting-balance names: everything but Trends.
   const [sectionVersion, setSectionVersion] = useState<number | null>(null);
   const [failedSection, setFailedSection] = useState<{ key: string; message: string } | null>(null);
+  const [failedTrends, setFailedTrends] = useState<{ key: string; message: string } | null>(null);
+  const [trendsRetryCount, setTrendsRetryCount] = useState(0);
   const [retryCount, setRetryCount] = useState(0);
   const sectionKey = `${version}:section`;
   const trendsFailKey = `${version}:trends`;
@@ -214,12 +216,26 @@ export function useReportsData(cursor: ReportWindow, { onLoadStart }: { onLoadSt
       );
       setTrendsScope({ key: trendsKey, categories });
     })().catch((e) => {
-      if (active) setFailedSection({ key: trendsFailKey, message: errorMessage(e) });
+      if (active) setFailedTrends({ key: trendsFailKey, message: errorMessage(e) });
     });
     return () => {
       active = false;
     };
-  }, [ready, cursor, hideAmounts, allowNetWorth, categories, trendsKey, trendsFailKey, version, retryCount]);
+  }, [
+    ready,
+    cursor,
+    hideAmounts,
+    allowNetWorth,
+    categories,
+    trendsKey,
+    trendsFailKey,
+    version,
+    trendsRetryCount,
+  ]);
+  const retryTrends = useCallback(() => {
+    setFailedTrends(null);
+    setTrendsRetryCount((n) => n + 1);
+  }, []);
   const retrySection = useCallback(() => {
     setFailedSection(null);
     setRetryCount((n) => n + 1);
@@ -267,12 +283,9 @@ export function useReportsData(cursor: ReportWindow, { onLoadStart }: { onLoadSt
     /** The data belongs to the period being asked for, and there is a comparison to show. */
     ready,
     sectionReady,
-    sectionError:
-      ready &&
-      ((!sectionReady && failedSection?.key === sectionKey) ||
-        (!trendsReady && failedSection?.key === trendsFailKey))
-        ? failedSection.message
-        : null,
+    sectionError: ready && !sectionReady && failedSection?.key === sectionKey ? failedSection.message : null,
+    trendsError: ready && failedTrends?.key === trendsFailKey ? failedTrends.message : null,
+    retryTrends,
     retrySection,
     version,
     load,

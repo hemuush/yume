@@ -6,6 +6,7 @@ import { homeInk as summaryInk } from './homeInk';
 import { MonthDial } from './MonthDial';
 import { daysInMonthOf } from './dialTicks';
 import { SolidFade } from '@/components/SolidFade';
+import { ActionSheet } from '@/components/ActionSheet';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { theme } from '@/constants/theme';
 import { formatMoney, formatMaskableMoney } from '@/lib/money';
@@ -112,6 +113,7 @@ export function ThisMonthHero({
   // The sum behind "Left after bills", opened from the "still to pay" chip.
   const [showWorking, setShowWorking] = useState(false);
   // The day picked on the dial: the figure in the middle speaks for it until it is tapped again.
+  const [dayPickerOpen, setDayPickerOpen] = useState(false);
   const [selDay, setSelDay] = useState<{ period: string; day: number } | null>(null);
   const toggleWorking = () => {
     haptics.tap();
@@ -266,6 +268,12 @@ export function ThisMonthHero({
     (displayed.spendingTrend?.daily ?? []).reduce((sum, d) => (d.date === iso ? sum + d.totalMinor : sum), 0);
   const daySpent = dayIso ? spentOnDay(dayIso) : 0;
   const dayName = (iso: string) => weekdayDayMonth(iso);
+  const dayLabel = (day: number) => {
+    const iso = `${displayed.spendingTrend?.today.slice(0, 8)}${String(day).padStart(2, '0')}`;
+    const label = dayName(iso);
+    const bill = billDays.includes(day) ? ', bill due' : '';
+    return hideAmounts ? `${label}${bill}` : `${label}, ${formatMoney(spentOnDay(iso))} spent${bill}`;
+  };
   const centreLabel = dayIso ? dayName(dayIso) : headLabel;
   const centreAmount = dayIso ? formatMoney(daySpent) : formatMoney(headMinor);
   const centreCaption = dayIso
@@ -393,6 +401,16 @@ export function ThisMonthHero({
           <Text style={styles.linkChipText}>{weekMode ? 'Last 7 days' : 'By week'}</Text>
         </Pressable>
       )}
+      {dial && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Choose day"
+          onPress={() => setDayPickerOpen(true)}
+          style={withPressed(styles.linkChip)}
+        >
+          <Text style={styles.linkChipText}>Choose day</Text>
+        </Pressable>
+      )}
       {onSeeInsights && (
         <Pressable
           accessibilityRole="button"
@@ -460,10 +478,7 @@ export function ThisMonthHero({
                               : { period: displayed.periodKey, day }
                           );
                         }}
-                        dayLabel={(day) => {
-                          const iso = `${displayed.spendingTrend?.today.slice(0, 8)}${String(day).padStart(2, '0')}`;
-                          return `${dayName(iso)}, ${formatMoney(spentOnDay(iso))} spent`;
-                        }}
+                        dayLabel={dayLabel}
                       />
                     </View>
                     {legend.length > 0 && <HeroLegend items={legend} />}
@@ -578,6 +593,26 @@ export function ThisMonthHero({
         </View>
       </ReanimatedAnimated.View>
       <HeroActions />
+      {dayPickerOpen && dial && (
+        <ActionSheet
+          visible
+          title="Choose day"
+          onClose={() => setDayPickerOpen(false)}
+          items={[
+            ...(picked_day == null
+              ? []
+              : [{ key: 'month', label: 'Month overview', onPress: () => setSelDay(null) }]),
+            ...Array.from({ length: dayOf }, (_, index) => {
+              const day = dayOf - index;
+              return {
+                key: String(day),
+                label: dayLabel(day),
+                onPress: () => setSelDay({ period: displayed.periodKey, day }),
+              };
+            }),
+          ]}
+        />
+      )}
     </ReanimatedAnimated.View>
   );
 }

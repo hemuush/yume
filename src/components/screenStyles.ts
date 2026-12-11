@@ -1,7 +1,7 @@
 import { getScheme } from '@/theme/scheme';
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
-import { EYEBROW } from '@/constants/textStyles';
+import { EYEBROW, SECTION_GAP } from '@/constants/textStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 /**
@@ -10,7 +10,7 @@ import { themedStyles } from '@/theme/themedStyles';
  */
 export const SCREEN = {
   /** Space above each section heading (and between a hero card and the block under it). */
-  sectionGap: 16,
+  sectionGap: SECTION_GAP.top,
   gutter: 16,
   /** The side padding a row or a card's content has inside its section. */
   rowInset: 14,
@@ -85,7 +85,7 @@ export const screenStyles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
-      paddingVertical: 10,
+      paddingVertical: 8,
       paddingHorizontal: 14,
       minHeight: SCREEN.rowMinHeight,
     },
@@ -111,7 +111,7 @@ export const screenStyles = themedStyles(() =>
       fontSize: 13,
       lineHeight: 19,
       color: theme.colors.textMuted,
-      marginTop: 4,
+      marginTop: 2,
     },
     subUrgent: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
     subSoon: { fontFamily: theme.font.bodyBold, color: theme.colors.warnInk },

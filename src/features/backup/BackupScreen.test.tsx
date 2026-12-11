@@ -73,6 +73,7 @@ jest.mock('@/lib/localBackup', () => ({
   pickBackupFolder: jest.fn(),
   forgetBackupFolder: jest.fn(),
   writeLocalBackupNow: jest.fn(),
+  queueLocalBackup: (backup: () => Promise<unknown>) => backup(),
   listLocalBackups: jest.fn(async () => mockState.files),
   readLocalBackup: jest.fn(async () => ({})),
   nextLocalBackupLabel: () => 'Next backup tomorrow',

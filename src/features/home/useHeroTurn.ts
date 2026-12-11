@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { PanResponder } from 'react-native';
 import {
   useSharedValue,
@@ -45,7 +45,7 @@ const SWIPE_STEP_PX = 60;
 
 /**
  * How the month card turns its page. `displayed` lags the figures it is given: when the period changes the old
- * ones slide out first, then the new ones slide in (a `runId` guard stops a stale slide overwriting a newer one), and
+ * ones slide out first, then the new ones slide in, and
  * `onPeriodDisplayed` is told which period is on show. A sideways drag on the card steps the period (`panHandlers`),
  * following the finger and settling back. Under reduced motion nothing slides.
  */
@@ -85,13 +85,13 @@ export function useHeroTurn({
     pace,
     spendingTrend,
   });
-  const prevPeriodKey = useRef(periodKey);
+  const shownPeriodKey = useRef(periodKey);
+  const latestContent = useRef<HeroContent>(displayed);
   const tx = useSharedValue(0);
   const dragX = useSharedValue(0);
   const opacity = useSharedValue(1);
-  const runId = useRef(0);
   const displayedCallback = useRef(onPeriodDisplayed);
-  useEffect(() => {
+  useLayoutEffect(() => {
     displayedCallback.current = onPeriodDisplayed;
   }, [onPeriodDisplayed]);
   const todaySpent = today?.spentMinor;
@@ -102,11 +102,7 @@ export function useHeroTurn({
   const trendToday = spendingTrend?.today;
   const trendMode = spendingTrend?.mode;
 
-  useEffect(() => {
-    const myRun = ++runId.current;
-    let active = true;
-    cancelAnimation(tx);
-    cancelAnimation(opacity);
+  useLayoutEffect(() => {
     const next: HeroContent = {
       incomeMinor,
       spentMinor,
@@ -124,26 +120,42 @@ export function useHeroTurn({
           ? { projectedMinor: paceProjected, byLabel: paceLabel }
           : null,
     };
-    const isPeriodTurn = prevPeriodKey.current !== periodKey;
-    prevPeriodKey.current = periodKey;
+    latestContent.current = next;
+    if (shownPeriodKey.current === periodKey) setDisplayed(next);
+  }, [
+    periodKey,
+    incomeMinor,
+    spentMinor,
+    savingsMinor,
+    surplusMinor,
+    carryMinor,
+    dueMinor,
+    todaySpent,
+    todayGoal,
+    paceProjected,
+    paceLabel,
+    trendDaily,
+    trendToday,
+    trendMode,
+  ]);
 
-    if (!isPeriodTurn || reduce) {
+  useLayoutEffect(() => {
+    let active = true;
+    if (shownPeriodKey.current === periodKey || reduce) {
       tx.value = 0;
       opacity.value = 1;
-      setDisplayed(next);
-      displayedCallback.current?.(next.periodKey);
-      return () => {
-        active = false;
-        cancelAnimation(tx);
-        cancelAnimation(opacity);
-      };
+      shownPeriodKey.current = periodKey;
+      setDisplayed(latestContent.current);
+      displayedCallback.current?.(periodKey);
+      return;
     }
     const outX = direction > 0 ? -18 : direction < 0 ? 18 : 0;
     const inX = direction > 0 ? 18 : direction < 0 ? -18 : 0;
     const commit = () => {
-      if (!active || runId.current !== myRun) return;
-      setDisplayed(next);
-      displayedCallback.current?.(next.periodKey);
+      if (!active) return;
+      shownPeriodKey.current = periodKey;
+      setDisplayed(latestContent.current);
+      displayedCallback.current?.(periodKey);
       tx.value = inX;
       tx.value = withTiming(0, inCfg);
       opacity.value = withTiming(1, inCfg);
@@ -162,26 +174,7 @@ export function useHeroTurn({
       cancelAnimation(tx);
       cancelAnimation(opacity);
     };
-  }, [
-    periodKey,
-    direction,
-    incomeMinor,
-    spentMinor,
-    savingsMinor,
-    surplusMinor,
-    carryMinor,
-    dueMinor,
-    todaySpent,
-    todayGoal,
-    paceProjected,
-    paceLabel,
-    trendDaily,
-    trendToday,
-    trendMode,
-    reduce,
-    opacity,
-    tx,
-  ]);
+  }, [periodKey, direction, reduce, opacity, tx]);
   useEffect(() => {
     cancelAnimation(dragX);
     if (reduce) dragX.value = 0;

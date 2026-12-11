@@ -8,7 +8,7 @@ import {
 } from '@/lib/date';
 import { runsBetween } from '@/lib/recurrence';
 import { cachedRead } from './readCache';
-import { streakSeries } from '@/lib/gardenGrowth';
+import { rangeDays } from '@/lib/period';
 import { getDefaultCurrency } from './settings';
 import type { Account, DateRange, RecurrenceFrequency } from '@/types';
 import { SPEND_ROWS, SPEND_AMOUNT, NOT_SENSITIVE, rowsOf, amountOf, countOf, sensitiveOf } from './spendSql';
@@ -484,7 +484,8 @@ export interface DailyGoalStreakPoint {
 export async function getDailyGoalStreakSeries(
   goalMinor: number,
   days = 5,
-  today: string = toIso(new Date())
+  today: string = toIso(new Date()),
+  excludeSensitive = false
 ): Promise<DailyGoalStreakPoint[]> {
   const db = await getDb();
   const currency = await getDefaultCurrency();
@@ -493,27 +494,29 @@ export async function getDailyGoalStreakSeries(
   const earliestRow = await db.getFirstAsync<{ earliest: string | null }>(
     `SELECT MIN(t.date) as earliest FROM transactions t
      JOIN accounts a ON a.id = t.account_id
-     WHERE t.type = 'expense' AND a.currency = ?`,
+     WHERE t.type = 'expense' AND a.currency = ?${excludeSensitive ? ` AND ${NOT_SENSITIVE}` : ''}`,
     [currency]
   );
-  const earliestTxDate = earliestRow?.earliest ?? today;
-  const lookbackDays = days + 55;
-  const computedStart = addDaysToIsoDate(today, -(lookbackDays - 1));
-  const start = computedStart > earliestTxDate ? computedStart : earliestTxDate;
-
-  const totals = await getDailyExpenseTotals({ start, end: today }, false, 'outgoing');
-  const totalByDate = new Map(totals.map((t) => [t.date, t.totalMinor]));
-  const historyDates = isoDatesInRange(start, today);
-  const underGoal = historyDates.map((d) => (totalByDate.get(d) ?? 0) <= goalMinor);
-  const series = streakSeries(underGoal);
-  const streakByDate = new Map(historyDates.map((d, i) => [d, series[i]]));
-
-  const visibleDates = isoDatesInRange(addDaysToIsoDate(today, -(days - 1)), today);
-  return visibleDates.map((date) => ({
-    date,
-    streakDays: streakByDate.get(date) ?? 0,
-    tracked: date >= start,
-  }));
+  const start = earliestRow?.earliest ?? today;
+  const visibleStart = addDaysToIsoDate(today, -(days - 1));
+  const totals = await getDailyExpenseTotals({ start, end: today }, excludeSensitive, 'outgoing');
+  const overGoal = new Set<string>();
+  let runStart = start;
+  // Seed the visible window from the last earlier break, without allocating a row for each empty day.
+  for (const { date, totalMinor } of totals) {
+    if (totalMinor <= goalMinor) continue;
+    if (date >= visibleStart) overGoal.add(date);
+    else {
+      const next = addDaysToIsoDate(date, 1);
+      if (next > runStart) runStart = next;
+    }
+  }
+  let streak = runStart < visibleStart ? rangeDays({ start: runStart, end: visibleStart }) - 1 : 0;
+  return isoDatesInRange(visibleStart, today).map((date) => {
+    const tracked = date >= start;
+    streak = tracked && !overGoal.has(date) ? streak + 1 : 0;
+    return { date, streakDays: streak, tracked };
+  });
 }
 
 /**

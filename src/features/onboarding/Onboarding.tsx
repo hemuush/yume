@@ -409,7 +409,7 @@ const styles = themedStyles(() =>
       fontFamily: theme.font.bodyBold,
       fontSize: 12,
       color: theme.colors.textMuted,
-      marginTop: 22,
+      marginTop: 16,
       marginBottom: 6,
     },
     nameInput: {

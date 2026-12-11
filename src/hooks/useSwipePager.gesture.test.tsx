@@ -4,11 +4,17 @@ import { PanResponder } from 'react-native';
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn() } }));
 
-import { useSwipePager } from './useSwipePager';
+import { PAGER_GIVE_UP_MS, useSwipePager } from './useSwipePager';
 
 type Config = Parameters<typeof PanResponder.create>[0];
 const g = (dx: number, dy = 0) => ({ dx, dy }) as never;
 const e = {} as never;
+let tree: ReturnType<typeof create>;
+
+afterEach(() => {
+  act(() => tree.unmount());
+  jest.restoreAllMocks();
+});
 
 function mount(onStep: jest.Mock) {
   let config!: Config;
@@ -21,7 +27,7 @@ function mount(onStep: jest.Mock) {
     return null;
   }
   act(() => {
-    create(<Probe />);
+    tree = create(<Probe />);
   });
   return config;
 }
@@ -42,5 +48,20 @@ describe('useSwipePager gesture', () => {
     expect(onStep).toHaveBeenLastCalledWith(-1);
     c.onPanResponderRelease?.(e, g(-80));
     expect(onStep).toHaveBeenLastCalledWith(1);
+  });
+
+  it('cancels an old fallback when a new drag starts', () => {
+    jest.useFakeTimers();
+    try {
+      const c = mount(jest.fn());
+      const pendingBeforeSwipe = jest.getTimerCount();
+      c.onPanResponderRelease?.(e, g(80));
+      expect(jest.getTimerCount()).toBe(pendingBeforeSwipe + 1);
+      c.onPanResponderGrant?.(e, g(15));
+      expect(jest.getTimerCount()).toBe(pendingBeforeSwipe);
+      jest.advanceTimersByTime(PAGER_GIVE_UP_MS);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

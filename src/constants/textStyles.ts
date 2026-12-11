@@ -20,7 +20,7 @@ export const SECTION_TITLE = themedValue<TextStyle>(() => ({
 }));
 
 /** The gap above a section heading, and below it before its card. */
-export const SECTION_GAP = { top: 16, bottom: 8 } as const;
+export const SECTION_GAP = { top: 14, bottom: 7 } as const;
 
 /**
  * A small uppercase label: a figure's caption ("SPENT", "YOU OWE"), a

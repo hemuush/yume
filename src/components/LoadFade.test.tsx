@@ -1,4 +1,4 @@
-/** Placeholders show as they are; the arrived content is a new view that fades in once. */
+/** Placeholders show as they are; loading transitions preserve mounted children. */
 import { useEffect } from 'react';
 import { Text } from 'react-native';
 import { create, act } from 'react-test-renderer';
@@ -42,7 +42,7 @@ it('does not animate the placeholders, and fades the content in with the shared 
   act(() => tree.unmount());
 });
 
-it('mounts the content as a new view when the data arrives, so the fade plays once and not on later updates', () => {
+it('keeps mounted content in place when loading starts or finishes', () => {
   let tree!: ReturnType<typeof create>;
   const render = (loaded: boolean, label: string) => (
     <LoadFade loaded={loaded}>
@@ -54,10 +54,9 @@ it('mounts the content as a new view when the data arrives, so the fade plays on
   });
   expect(mounts).toBe(1);
   act(() => tree.update(render(true, 'cards')));
-  // The placeholder view was replaced: its child mounted afresh inside the new, fading view.
-  expect(mounts).toBe(2);
+  expect(mounts).toBe(1);
+  act(() => tree.update(render(false, 'refreshing')));
   act(() => tree.update(render(true, 'more cards')));
-  // Further updates change nothing about the view, so nothing replays.
-  expect(mounts).toBe(2);
+  expect(mounts).toBe(1);
   act(() => tree.unmount());
 });

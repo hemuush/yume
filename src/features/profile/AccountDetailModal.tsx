@@ -211,13 +211,16 @@ export function AccountDetailModal({
   const confirmArchive = async () => {
     // Archiving pauses the repeating entries on the account and unarchiving does not resume them, so the
     // person is told before, not left to find them paused.
-    const { active } = await getAccountRuleCounts(account.id).catch(() => ({ active: 0, paused: 0 }));
+    const counts = await getAccountRuleCounts(account.id).catch(() => null);
+    const active = counts?.active ?? 0;
     showAlert(
       'Archive this account?',
       `It disappears from account pickers and totals, but every past transaction against it stays exactly as it is. You can unarchive it later.${
         active > 0
           ? ` Its ${active} repeating ${active === 1 ? 'entry is' : 'entries are'} paused too, and stay${active === 1 ? 's' : ''} paused until you resume ${active === 1 ? 'it' : 'them'} in Recurring.`
-          : ''
+          : counts === null
+            ? ' Any repeating entries on this account will pause until you resume them in Recurring.'
+            : ''
       }`,
       [
         { text: 'Cancel', style: 'cancel' },

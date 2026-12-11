@@ -68,12 +68,12 @@ export function useHomeData(cursor: PeriodCursor) {
   // Both are always about today, not the browsed period (like Budgets/Goals above); `dailyGoal` stays
   // `null` until the user sets one from Home's Today row (which then invites them to).
   const [todaySpendMinor, setTodaySpendMinor] = useState(0);
-  // The days in a row under the daily goal (Suu's Garden); read after the first paint, null with no goal.
-  const [streakDays, setStreakDays] = useState<number | null>(null);
   const [todayEverydayMinor, setTodayEverydayMinor] = useState(0);
   const [dailyGoalMinor, setDailyGoalMinor] = useState<number | null>(null);
   const [extras, setExtras] = useState<{
     hideAmounts: boolean;
+    /** Days in a row under the daily goal, read after the first paint. */
+    streak: number | null;
     paceInputs: Awaited<ReturnType<typeof getMonthPaceInputs>> | null;
   } | null>(null);
   const scopedExtras = extras?.hideAmounts === hideAmounts ? extras : null;
@@ -236,13 +236,12 @@ export function useHomeData(cursor: PeriodCursor) {
           getMonthPaceInputs(undefined, hideAmounts).catch(() => null),
           dailyGoal == null
             ? Promise.resolve(null)
-            : getDailyGoalStreakSeries(dailyGoal, 1)
+            : getDailyGoalStreakSeries(dailyGoal, 1, undefined, hideAmounts)
                 .then((series) => series[series.length - 1]?.streakDays ?? 0)
                 .catch(() => null),
         ]).then(([paceInputs, streak]) => {
           if (fSeq === fullSeq.current) {
-            setExtras((prev) => keepFieldsIfEqual(prev, { hideAmounts, paceInputs }));
-            setStreakDays(streak);
+            setExtras((prev) => keepFieldsIfEqual(prev, { hideAmounts, paceInputs, streak }));
           }
         });
         const [loanData, rules, cycles, refundRows] = await upcoming;
@@ -367,7 +366,7 @@ export function useHomeData(cursor: PeriodCursor) {
     todaySpendMinor,
     todayEverydayMinor,
     dailyGoalMinor,
-    streakDays,
+    streakDays: scopedExtras?.streak ?? null,
     paceInputs: scopedExtras?.paceInputs ?? null,
     stillToPayMinor,
     needsYouCount,

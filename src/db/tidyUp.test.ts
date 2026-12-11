@@ -158,6 +158,47 @@ describe('tidy up', () => {
     expect(await getAccountBalance(bank)).toBe(balanceBefore);
   });
 
+  it('excludes a tracked refund from repeat suggestions', async () => {
+    const purchase = await createTransaction({
+      type: 'expense',
+      accountId: bank,
+      categoryId: food,
+      amountMinor: 9300,
+      date: '2026-07-01',
+    });
+    const refund = {
+      type: 'income' as const,
+      isRefund: true,
+      accountId: bank,
+      categoryId: food,
+      amountMinor: 9300,
+      date: '2026-07-02',
+    };
+    const tracked = await createTransaction(refund);
+    await createTransaction(refund);
+    await run(
+      "INSERT INTO refund_expectations (id, transaction_id, expected_amount_minor) VALUES ('expect-tidy', ?, 9300)",
+      [purchase.id]
+    );
+    await run(
+      "INSERT INTO refund_receipts (id, expectation_id, transaction_id) VALUES ('receipt-tidy', 'expect-tidy', ?)",
+      [tracked.id]
+    );
+    expect((await getTidyUpReport()).repeats.some((group) => group.ids.includes(tracked.id))).toBe(false);
+  });
+
+  it('keeps an entry recategorized as salary after the suggestions loaded', async () => {
+    const [group] = (await getTidyUpReport()).startingBalances;
+    const other = await createCategory({ name: 'New salary', kind: 'income' });
+    const [id] = group.ids;
+    await run('UPDATE transactions SET category_id = ? WHERE id = ?', [other.id, id]);
+    try {
+      await expect(moveToOpeningBalance(group)).rejects.toThrow('changed');
+    } finally {
+      await run('UPDATE transactions SET category_id = ? WHERE id = ?', [previous, id]);
+    }
+  });
+
   it('undoes by subtracting what was moved, so a later opening-balance edit survives', async () => {
     const [group] = (await getTidyUpReport()).startingBalances;
     const move = await moveToOpeningBalance(group);

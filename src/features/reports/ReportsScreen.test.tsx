@@ -332,6 +332,23 @@ it('keeps the selected Cash flow chart during a same-period refresh', async () =
   }
   expect(tree.root.findAllByType(CashFlowCard)).toHaveLength(1);
 });
+it('keeps cached trends visible and retries when their refresh fails', async () => {
+  const tree = await render();
+  await pressText(tree, 'Trends');
+  await pressText(tree, 'Cash flow');
+  const { CashFlowCard } = require('./CashFlowCard');
+  const scroll = tree.root.findAllByType(ScrollView).find((node) => node.props.testID === 'reports-content');
+  mockCashFlow.mockRejectedValueOnce(new Error('Could not read cash flow'));
+  await act(async () => scroll!.props.refreshControl.props.onRefresh());
+  expect(tree.root.findAllByType(CashFlowCard)).toHaveLength(1);
+  const retry = tree.root.find(
+    (node) => node.props.title === 'Retry trends' && typeof node.props.onPress === 'function'
+  );
+  await act(async () => retry.props.onPress());
+  expect(tree.root.findAll((node) => node.props.title === 'Retry trends')).toHaveLength(0);
+  expect(tree.root.findAllByType(CashFlowCard)).toHaveLength(1);
+});
+
 /** Month / Year / Custom sit in the header's tray. */
 const pickPeriodType = async (tree: ReactTestRenderer, label: string) => {
   await pressText(tree, label);

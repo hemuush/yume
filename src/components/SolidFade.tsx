@@ -13,7 +13,7 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 
 type Props = Omit<ComponentProps<typeof Animated.View>, 'children'> & {
   children?: ReactNode;
-  /** Fade in when this view first appears; false shows it at once. */
+  /** Play the cover fade when enabled; false shows content at once. */
   play?: boolean;
   coverColor?: string;
   coverOpacity?: number;
@@ -33,35 +33,32 @@ export function SolidFade({
   ...rest
 }: Props) {
   const reduce = useReduceMotion();
-  const [showCover, setShowCover] = useState(() => play && !reduce);
-  const cover = useSharedValue(showCover ? coverOpacity : 0);
-  useEffect(() => {
-    if (!showCover) return;
-    if (reduce || !play) {
-      setShowCover(false);
-      return;
-    }
-    cover.set(
-      withTiming(0, { duration, easing: MOTION.ease }, (finished) => {
-        if (finished) runOnJS(setShowCover)(false);
-      })
-    );
-    return () => cancelAnimation(cover);
-  }, [cover, duration, play, reduce, showCover]);
-  const coverStyle = useAnimatedStyle(() => ({ opacity: cover.get() }));
   return (
     <Animated.View {...rest}>
       {children}
-      {showCover && play && !reduce && (
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            StyleSheet.absoluteFill,
-            { backgroundColor: coverColor ?? theme.colors.background },
-            coverStyle,
-          ]}
-        />
+      {play && !reduce && (
+        <FadeCover color={coverColor ?? theme.colors.background} opacity={coverOpacity} duration={duration} />
       )}
     </Animated.View>
   );
+}
+
+function FadeCover({ color, opacity, duration }: { color: string; opacity: number; duration: number }) {
+  const [visible, setVisible] = useState(true);
+  const cover = useSharedValue(opacity);
+  useEffect(() => {
+    cover.set(
+      withTiming(0, { duration, easing: MOTION.ease }, (finished) => {
+        if (finished) runOnJS(setVisible)(false);
+      })
+    );
+    return () => cancelAnimation(cover);
+  }, [cover, duration]);
+  const style = useAnimatedStyle(() => ({ opacity: cover.get() }));
+  return visible ? (
+    <Animated.View
+      pointerEvents="none"
+      style={[StyleSheet.absoluteFill, { backgroundColor: color }, style]}
+    />
+  ) : null;
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { useSharedValue, useAnimatedStyle, withTiming, cancelAnimation } from 'react-native-reanimated';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { DURATIONS } from '@/lib/motionTimings';
@@ -16,11 +16,11 @@ export function usePeriodSlide(periodKey: string, direction: -1 | 0 | 1) {
   const tx = useSharedValue(0);
   const opacity = useSharedValue(1);
   const directionRef = useRef(direction);
-  useEffect(() => {
+  useLayoutEffect(() => {
     directionRef.current = direction;
   }, [direction]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     cancelAnimation(tx);
     cancelAnimation(opacity);
     const changed = prevPeriodKey.current !== periodKey;

@@ -681,6 +681,28 @@ it('keeps the week card and insights attached to the displayed period', () => {
   act(() => r.unmount());
 });
 
+jest.mock('@/components/ActionSheet', () => ({ ActionSheet: () => null }));
+
+it('offers a day selector with only elapsed dates and opens the chosen day', () => {
+  const { ActionSheet } = require('@/components/ActionSheet');
+  const r = render({ spendingTrend: { daily: [], today: '2026-10-03' } });
+  try {
+    act(() => byLabel(r, 'Choose day').props.onPress());
+    const menu = r.root.findByType(ActionSheet);
+    expect(menu.props.items.map((item: { key: string }) => item.key)).toEqual(['3', '2', '1']);
+    act(() => {
+      menu.props.onClose();
+      menu.props.items[1].onPress();
+    });
+    const selected = r.root.find(
+      (node) => /Tap to go back$/.test(node.props.accessibilityLabel ?? '') && node.props.onPress
+    );
+    expect(selected.props.accessibilityLabel).toMatch(/(?:2 Oct|Oct 2)/);
+  } finally {
+    act(() => r.unmount());
+  }
+});
+
 describe('the allocation breakdown', () => {
   const { HeroLegend } = require('./HeroLegend');
   const { MonthDial } = require('./MonthDial');

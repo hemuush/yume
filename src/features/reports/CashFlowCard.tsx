@@ -36,14 +36,14 @@ function FlowBar({
   live: boolean;
 }) {
   const height = useDrawnValue(animKey, heightPx);
-  const animatedStyle = useAnimatedStyle(() => ({ height: height.value }));
+  const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scaleY: height.value / BAR_MAX }] }));
   return (
     <Animated.View
       style={[
         styles.flowBar,
         styles.flowBarEdge,
         narrow && { width: 5 },
-        { backgroundColor: color },
+        { backgroundColor: color, height: BAR_MAX, transformOrigin: 'bottom' },
         animatedStyle,
         live && styles.flowBarLive,
       ]}
@@ -74,7 +74,7 @@ export function CashFlowCard({
     return null;
 
   const lastI = points.findLastIndex((p) => p.recorded !== false);
-  const selI = sel != null && points[sel]?.recorded !== false ? sel : lastI;
+  const selI = sel != null && points[sel] && points[sel].recorded !== false ? sel : lastI;
   const max = Math.max(1, ...points.map((p) => Math.max(p.incomeMinor, p.expenseMinor)));
   const summary = keptSummary(points, inProgress);
   const narrow = points.length > 12;

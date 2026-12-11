@@ -48,7 +48,7 @@ export function Section({
   const ink = themeInk(accent);
   const stacked = useStacked() && (onSeeAll != null || right != null);
   return (
-    <View style={[styles.wrap, compact && { marginTop: 16 }, first && styles.wrapFirst]}>
+    <View style={[styles.wrap, compact && { marginTop: 12 }, first && styles.wrapFirst]}>
       <View
         style={[
           styles.head,

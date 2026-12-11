@@ -94,6 +94,7 @@ export const BudgetsSheets = memo(function BudgetsSheets({
           accounts={accounts}
           currency={getCachedCurrency()}
           onClose={sheets.closeDetail}
+          onMore={() => sheets.openManage(detail)}
           onChanged={reload}
         />
       )}

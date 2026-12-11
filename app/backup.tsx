@@ -3,6 +3,7 @@ import { Appear } from '@/components/Appear';
 import { LoadFade } from '@/components/LoadFade';
 import { Skeleton } from '@/components/Skeleton';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
+import { useStacked } from '@/hooks/useStacked';
 import { useCallback, useState } from 'react';
 import { View, Pressable } from 'react-native';
 import { Text } from '@/components/Text';
@@ -33,6 +34,7 @@ import {
   pickBackupFolder,
   forgetBackupFolder,
   writeLocalBackupNow,
+  queueLocalBackup,
   listLocalBackups,
   localBackupNeedsReview,
   readLocalBackup,
@@ -360,11 +362,12 @@ Restore anyway? Your current data would be replaced with no way back.`,
       if (!uri) return;
       const existing = await listLocalBackups(uri);
       const latest = existing.find((file) => file.summary);
-      const startFolderBackups = async () => {
-        const { sizeBytes } = await writeLocalBackupNow(uri, { preserveExisting: true });
-        await setLastLocalBackupResult({ at: new Date().toISOString(), ok: true, sizeBytes });
-        await setLocalBackupFolderUri(uri);
-      };
+      const startFolderBackups = () =>
+        queueLocalBackup(async () => {
+          const { sizeBytes } = await writeLocalBackupNow(uri, { preserveExisting: true });
+          await setLastLocalBackupResult({ at: new Date().toISOString(), ok: true, sizeBytes });
+          await setLocalBackupFolderUri(uri);
+        });
       if (existing.length) {
         showAlert(
           'Backups found in this folder',
@@ -395,25 +398,26 @@ Restore anyway? Your current data would be replaced with no way back.`,
   const backupNowLocal = () =>
     run(
       'backup-now-local',
-      async () => {
-        if (!localFolderUri) return;
-        try {
-          const scannedFiles = await listLocalBackups(localFolderUri, Infinity);
-          const latest = scannedFiles.find((file) => file.summary);
-          const { sizeBytes } = await writeLocalBackupNow(localFolderUri, {
-            preserveExisting: localBackupNeedsReview(latest, await getLastLocalBackupAt()),
-            scannedFiles,
-          });
-          await setLastLocalBackupResult({ at: new Date().toISOString(), ok: true, sizeBytes });
-        } catch (e) {
-          await setLastLocalBackupResult({
-            at: new Date().toISOString(),
-            ok: false,
-            error: errorMessage(e),
-          });
-          throw e;
-        }
-      },
+      () =>
+        queueLocalBackup(async () => {
+          if (!localFolderUri) return;
+          try {
+            const scannedFiles = await listLocalBackups(localFolderUri, Infinity);
+            const latest = scannedFiles.find((file) => file.summary);
+            const { sizeBytes } = await writeLocalBackupNow(localFolderUri, {
+              preserveExisting: localBackupNeedsReview(latest, await getLastLocalBackupAt()),
+              scannedFiles,
+            });
+            await setLastLocalBackupResult({ at: new Date().toISOString(), ok: true, sizeBytes });
+          } catch (e) {
+            await setLastLocalBackupResult({
+              at: new Date().toISOString(),
+              ok: false,
+              error: errorMessage(e),
+            });
+            throw e;
+          }
+        }),
       { confirm: true }
     );
 
@@ -632,23 +636,22 @@ function FileTile({
   onPress?: () => void;
   dimmed?: boolean;
 }) {
+  const stacked = useStacked();
   return (
     <Pressable
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={withPressed([styles.fileTile, dimmed && styles.tileDimmed])}
+      accessibilityHint={sub}
+      accessibilityState={{ disabled: !onPress }}
+      style={withPressed([styles.fileTile, stacked && styles.fullWidth, dimmed && styles.tileDimmed])}
     >
       <View style={styles.fileIcon}>
         <Feather name={icon} size={17} color={homeInk.link} />
       </View>
-      <Text style={styles.fileLabel} numberOfLines={1}>
-        {label}
-      </Text>
-      <Text style={styles.fileSub} numberOfLines={2}>
-        {sub}
-      </Text>
+      <Text style={styles.fileLabel}>{label}</Text>
+      <Text style={styles.fileSub}>{sub}</Text>
     </Pressable>
   );
 }

@@ -64,6 +64,40 @@ describe('getDailyGoalStreakSeries', () => {
     expect(series.map((p) => p.tracked)).toEqual([false, false, false, false, true, true]);
   });
 
+  it('ignores sensitive spending both for the streak and for its first tracked day', async () => {
+    const hidden = await createCategory({
+      name: 'Private goal spending',
+      kind: 'expense',
+      isSensitive: true,
+    });
+    await createTransaction({
+      type: 'expense',
+      accountId,
+      categoryId: hidden.id,
+      amountMinor: 900,
+      date: '2025-12-31',
+    });
+    await createTransaction({
+      type: 'expense',
+      accountId,
+      categoryId: hidden.id,
+      amountMinor: 900,
+      date: '2026-01-02',
+    });
+    expect(await getDailyGoalStreakSeries(500, 3, '2026-01-02', true)).toMatchObject([
+      { tracked: false, streakDays: 0 },
+      { tracked: true, streakDays: 1 },
+      { tracked: true, streakDays: 2 },
+    ]);
+  });
+
+  it('gives Home and Garden the same streak after more than 86 days under goal', async () => {
+    const [home] = await getDailyGoalStreakSeries(500, 1, '2026-04-03');
+    const garden = await getDailyGoalStreakSeries(500, 31, '2026-04-03');
+    expect(home.streakDays).toBe(90);
+    expect(garden.at(-1)).toEqual(home);
+  });
+
   it('a window asked for entirely before the earliest transaction shows no streak at all', async () => {
     const series = await getDailyGoalStreakSeries(500, 3, '2025-06-01');
     expect(series.map((p) => p.streakDays)).toEqual([0, 0, 0]);

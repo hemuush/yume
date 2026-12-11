@@ -65,11 +65,11 @@ export function GoalsHero({ totals, ledgerStyle }: { totals: GoalsTotals; ledger
           </View>
           <View style={[styles.facts, stacked && styles.factsStacked]}>
             <Fact label="Target" value={formatMoney(totals.targetMinor)} />
-            <Fact label="Still to save" value={formatMoney(left)} divider />
+            <Fact label="Still to save" value={formatMoney(left)} divider={!stacked} />
             <Fact
               label={`A month · ${goals}`}
               value={totals.perMonthMinor > 0 ? formatMoney(totals.perMonthMinor) : '—'}
-              divider
+              divider={!stacked}
             />
           </View>
         </>
@@ -83,9 +83,7 @@ export function GoalsHero({ totals, ledgerStyle }: { totals: GoalsTotals; ledger
 function Fact({ label, value, divider }: { label: string; value: string; divider?: boolean }) {
   return (
     <View style={[styles.fact, divider && styles.factDivider]}>
-      <Text style={styles.factLabel} numberOfLines={1}>
-        {label}
-      </Text>
+      <Text style={styles.factLabel}>{label}</Text>
       <Text style={styles.factValue} numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Text>

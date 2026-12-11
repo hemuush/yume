@@ -22,6 +22,7 @@ jest.mock('expo-file-system', () => ({
   },
 }));
 const mockInput = jest.fn();
+jest.mock('@/db/exportSummary', () => ({ readExportComparison: jest.fn().mockResolvedValue(null) }));
 jest.mock('./report/loadReportInput', () => ({ loadReportInput: () => mockInput() }));
 
 import { generateReportPdf, MAX_PDF_ENTRIES } from './exportPdf';

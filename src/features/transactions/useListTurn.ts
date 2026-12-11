@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { cancelAnimation, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { timing } from '@/lib/animation';
@@ -19,11 +19,11 @@ export function useListTurn(periodKey: string, direction: -1 | 0 | 1) {
   const x = useSharedValue(0);
   const cover = useSharedValue(0);
   const directionRef = useRef(direction);
-  useEffect(() => {
+  useLayoutEffect(() => {
     directionRef.current = direction;
   }, [direction]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     // The first load ('' before it) is the screen arriving, not a page turn.
     const turned = previous.current !== '' && previous.current !== periodKey;
     previous.current = periodKey;
@@ -42,6 +42,10 @@ export function useListTurn(periodKey: string, direction: -1 | 0 | 1) {
     const config = timing(DURATIONS.quick);
     x.set(withTiming(0, config));
     cover.set(withTiming(0, config));
+    return () => {
+      cancelAnimation(x);
+      cancelAnimation(cover);
+    };
   }, [periodKey, reduce, x, cover]);
 
   const listStyle = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() }] }));

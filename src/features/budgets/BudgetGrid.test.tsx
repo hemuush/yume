@@ -26,11 +26,11 @@ const BUDGETS = [budget('a', 'Rent', 115, true), budget('b', 'Food', 70), budget
 const texts = (tree: ReactTestRenderer) =>
   tree.root.findAllByType(Text).map((t) => [t.props.children].flat().join(''));
 
-function render() {
+function render(budgets = BUDGETS) {
   let tree!: ReactTestRenderer;
   const onOpen = jest.fn();
   act(() => {
-    tree = create(<BudgetGrid budgets={BUDGETS} onOpen={onOpen} onMore={jest.fn()} onAdd={jest.fn()} />);
+    tree = create(<BudgetGrid budgets={budgets} onOpen={onOpen} onMore={jest.fn()} onAdd={jest.fn()} />);
   });
   return { tree, onOpen };
 }
@@ -44,6 +44,17 @@ describe('BudgetGrid', () => {
     expect(shown.indexOf('Rent')).toBeLessThan(shown.indexOf('On track'));
     expect(shown.indexOf('On track')).toBeLessThan(shown.indexOf('Fun'));
     expect(tree.root.findAll((n) => n.props.accessibilityLabel === 'New budget')).not.toHaveLength(0);
+  });
+
+  it('shows parent names when subcategory names collide across groups', () => {
+    const { tree } = render([
+      { ...budget('a', 'Fuel', 115, true), parentName: 'Car' },
+      { ...budget('b', 'Fuel', 12), parentName: 'Bike' },
+      { ...budget('c', 'Food', 12), parentName: 'Household' },
+    ]);
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Car', 'Bike']));
+    expect(texts(tree)).not.toContain('Household');
+    act(() => tree.unmount());
   });
 
   it('shows no group heading when every budget is in one group', () => {

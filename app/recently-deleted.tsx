@@ -377,7 +377,7 @@ const styles = themedStyles(() =>
     },
     deleteAll: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
     deleteAllText: { fontFamily: theme.font.bodyBold, fontSize: 12.5, color: theme.colors.expenseText },
-    chips: { flexDirection: 'row', gap: 6, marginHorizontal: SCREEN.gutter, marginTop: 2 },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginHorizontal: SCREEN.gutter, marginTop: 2 },
     chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 22 },
     chipOn: { backgroundColor: homeInk.chip },
     chipText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textSecondary },

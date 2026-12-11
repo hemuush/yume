@@ -174,6 +174,10 @@
   const hash = $('hash');
   if (copy && hash)
     copy.addEventListener('click', function () {
+      if (!navigator.clipboard?.writeText) {
+        copy.textContent = 'Select and copy';
+        return;
+      }
       navigator.clipboard
         .writeText(hash.textContent.trim())
         .then(function () {

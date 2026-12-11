@@ -30,7 +30,13 @@ export const styles = themedStyles(() =>
     step: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
     stepOff: { opacity: theme.opacity.disabled },
     balanceLabel: { fontFamily: theme.font.bodyMedium, fontSize: 14, color: summaryInk.secondary },
-    linkRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
+    linkRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginTop: 4,
+    },
     linkChip: {
       minHeight: 44,
       flexDirection: 'row',

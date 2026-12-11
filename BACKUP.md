@@ -52,7 +52,7 @@ From the same screen, **Choose folder** grants Yume write access to one folder o
 
 - Yume writes a fresh backup file into that folder automatically, on the schedule you pick (daily / weekly / monthly), checked whenever the app is opened or comes back to the foreground. Daily means once per calendar day. This is an app-open check, not a true OS background job — if you don't open the app for several days, backup resumes the next time you do.
 - **Backup now** triggers it manually any time.
-- The screen lists valid backups by their exported time. Reopening the screen can reuse summaries when the provider reports the same file size and modification time. Manual and automatic backups inspect fresh contents before replacing files, and restore reads the selected file again. Selecting a folder with existing data offers a restore preview, and starting backups in that folder preserves the existing files.
+- The screen lists valid backups by their exported time. Reopening the screen can reuse summaries when the provider reports the same file size and modification time. Manual and automatic backups inspect fresh contents before replacing files, and restore reads the selected file again. Manual and automatic writes run one at a time, including their folder checks and saved status updates. Selecting a folder with existing data offers a restore preview, and starting backups in that folder preserves the existing files.
 - Recurring entries are caught up before an automatic backup is taken. Overlapping app-resume jobs share one run.
 - **Forget folder** revokes the access grant; no further automatic backups run until you pick a folder again.
 

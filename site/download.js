@@ -20,7 +20,7 @@
     share.addEventListener('click', function () {
       const url = location.href.split('#')[0];
       if (navigator.share) navigator.share({ title: 'Yume', url: url }).catch(function () {});
-      else
+      else if (navigator.clipboard?.writeText)
         navigator.clipboard
           .writeText(url)
           .then(function () {
@@ -29,6 +29,7 @@
           .catch(function () {
             share.textContent = 'Select the address bar';
           });
+      else share.textContent = 'Select the address bar';
     });
     note.appendChild(share);
   }

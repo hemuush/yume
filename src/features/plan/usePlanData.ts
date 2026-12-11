@@ -107,7 +107,7 @@ export function usePlanData() {
       getCategoryMonthlyAverages(3).catch(() => []),
       dailyGoalRead,
       dailyGoalRead.then((goal) =>
-        goal == null ? null : getDailyGoalStreakSeries(goal, 5).catch(() => null)
+        goal == null ? null : getDailyGoalStreakSeries(goal, 5, today, hideAmounts).catch(() => null)
       ),
     ]).then(([averages, dailyGoal, streak]) => {
       if (call !== request.current) return;

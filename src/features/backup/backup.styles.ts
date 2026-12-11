@@ -14,7 +14,14 @@ export const styles = themedStyles(() =>
       marginBottom: SECTION_GAP.bottom,
     },
     statusSkeleton: { marginHorizontal: SCREEN.gutter, padding: 14 },
-    fileTiles: { flexDirection: 'row', gap: 10, marginHorizontal: SCREEN.gutter, marginTop: 12 },
+    fullWidth: { flexBasis: '100%' },
+    fileTiles: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 10,
+      marginHorizontal: SCREEN.gutter,
+      marginTop: 12,
+    },
     fileTile: {
       flex: 1,
       minHeight: 96,

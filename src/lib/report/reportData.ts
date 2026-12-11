@@ -16,8 +16,9 @@ export interface ReportInput {
   currency: string;
   accounts: Account[];
   categories: Category[];
-  /** Every entry (all periods): the previous period is read from the same list. */
+  /** Selected entries. In-memory callers can also supply previous-period rows here. */
   transactions: Transaction[];
+  comparison?: { spentMinor: number; incomeMinor: number } | null;
   loans: Loan[];
   people: PersonWithBalance[];
   period: ReportPeriod;
@@ -338,14 +339,19 @@ export function computeReport(input: ReportInput): Report {
   let previous: Report['previous'] = null;
   const prev = previousPeriod(period);
   if (prev) {
-    const before = input.transactions.filter((t) => inPeriod(t.date, prev) && currencyOf(t) === currency);
+    const before =
+      input.comparison === undefined
+        ? input.transactions.filter((t) => inPeriod(t.date, prev) && currencyOf(t) === currency)
+        : [];
     const label =
       prev.kind === 'month'
         ? `${MONTHS[prev.month - 1]} ${prev.year}`
         : prev.kind === 'year'
           ? String(prev.year)
           : 'All time';
-    if (before.length) {
+    if (input.comparison) {
+      previous = { label, ...input.comparison };
+    } else if (before.length) {
       previous = {
         label,
         spentMinor: Math.max(

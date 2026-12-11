@@ -79,6 +79,18 @@ describe('CashFlowCard', () => {
     expect(texts(r).some((t) => t.startsWith('Jun:') && t.includes('more went out than came in'))).toBe(true);
   });
 
+  it('falls back to the latest month when the selected point leaves the chart', () => {
+    const r = render(<CashFlowCard points={flow} inProgress />);
+    try {
+      const sep = r.root.findAll((n) => n.props.accessibilityLabel?.startsWith('Sep,'))[0];
+      act(() => sep.props.onPress());
+      act(() => r.update(<CashFlowCard points={flow.slice(0, 5)} inProgress />));
+      expect(texts(r).some((t) => t.startsWith('Aug so far:'))).toBe(true);
+    } finally {
+      act(() => r.unmount());
+    }
+  });
+
   it('offers to open the picked month when it can be', () => {
     const open = jest.fn();
     const r = render(<CashFlowCard points={flow} inProgress monthLink={() => ({ name: 'October', open })} />);

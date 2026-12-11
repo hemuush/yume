@@ -16,6 +16,7 @@ import { useAccent } from '@/theme/AccentContext';
 import { useAppLock } from '@/lib/AppLockContext';
 import { authenticate } from '@/lib/appLock';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
+import { useStacked } from '@/hooks/useStacked';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { errorMessage } from '@/lib/errorMessage';
@@ -41,6 +42,7 @@ const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Se
  */
 export default function ExportScreen() {
   const insets = useSafeAreaInsets();
+  const stacked = useStacked();
   const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('export');
   const { accent, secondary, dot } = useAccent();
   const { lockEnabled } = useAppLock();
@@ -238,8 +240,9 @@ export default function ExportScreen() {
                 disabled={busy}
                 accessibilityRole="radio"
                 accessibilityLabel={choice.title}
+                accessibilityHint={choice.hint}
                 accessibilityState={{ checked: on, selected: on, disabled: busy }}
-                style={withPressed([styles.format, on && styles.formatSelected])}
+                style={withPressed([styles.format, stacked && styles.fullWidth, on && styles.formatSelected])}
               >
                 <View
                   style={[
@@ -300,10 +303,11 @@ const styles = themedStyles(() =>
       marginTop: 4,
       marginHorizontal: 6,
     },
-    formats: { flexDirection: 'row', gap: 10 },
+    formats: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+    fullWidth: { flexBasis: '100%' },
     format: {
       flex: 1,
-      minHeight: 112,
+      minHeight: 96,
       padding: 12,
       gap: 2,
       borderRadius: 20,

@@ -88,7 +88,14 @@ export function ActivityCalendar({
             const share = hideAmounts ? (future ? 0 : 0.3) : future ? 0 : heatShare(minor, peak);
             const dt = parseLocalIsoDate(date);
             const name = `${LONG_DAY[dt.getDay()]} ${dt.getDate()} ${LONG_MONTH[dt.getMonth()]}`;
-            const spoken = future || hideAmounts ? name : `${name}, ${formatMoney(minor)}`;
+            const hasBill = billDays?.has(date);
+            const spoken = [
+              name,
+              !future && !hideAmounts ? formatMoney(minor) : null,
+              hasBill ? 'bill due' : null,
+            ]
+              .filter(Boolean)
+              .join(', ');
             return (
               <Pressable
                 key={date}
@@ -126,7 +133,7 @@ export function ActivityCalendar({
                     {dt.getDate()}
                   </Text>
                 </View>
-                {billDays?.has(date) && <View style={styles.bill} />}
+                {hasBill && <View style={styles.bill} />}
               </Pressable>
             );
           })}

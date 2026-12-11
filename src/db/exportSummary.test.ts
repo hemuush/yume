@@ -6,7 +6,7 @@ jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => {} }
 
 import { CREATE_TABLES_SQL } from '@/db/schema';
 import { createAccount, createCategory, createTransaction } from '@/db/ledger';
-import { listEntryMonths } from '@/db/exportSummary';
+import { listEntryMonths, readExportComparison } from '@/db/exportSummary';
 import { previewFor } from '@/features/export/exportChoice';
 
 beforeAll(async () => {
@@ -28,6 +28,17 @@ it('preserves a refund-only month when building a multi-month preview', async ()
     amountMinor: 5000,
     date: '2024-02-01',
   });
+  const salary = (await createCategory({ name: 'Salary', kind: 'income' })).id;
+  await createTransaction({
+    type: 'income',
+    accountId,
+    categoryId: salary,
+    amountMinor: 20000,
+    date: '2024-02-02',
+  });
+  const range = { from: '2024-02-01', to: '2024-02-29' };
+  expect(await readExportComparison('EUR', range)).toEqual({ spentMinor: 0, incomeMinor: 20000 });
+  expect(await readExportComparison('INR', range)).toBeNull();
   const months = await listEntryMonths('EUR');
   expect(months.find((m) => m.month === '2024-02')?.spentMinor).toBe(-5000);
   expect(previewFor(months, { kind: 'year', year: 2024 }).spentMinor).toBe(5000);

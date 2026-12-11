@@ -576,7 +576,7 @@ export { MAX_EXPORT_TRANSACTIONS };
 export async function generateExportWorkbookBytes(
   period: ReportPeriod = { kind: 'all' }
 ): Promise<Uint8Array> {
-  const wb = buildExportWorkbook(await loadReportInput(), period);
+  const wb = buildExportWorkbook(await loadReportInput(period), period);
   const out = XLSX.write(wb, { bookType: 'xlsx', type: 'array', cellDates: true });
   return out instanceof Uint8Array ? out : new Uint8Array(out);
 }

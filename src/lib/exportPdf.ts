@@ -4,7 +4,8 @@ import { toLocalIsoDate } from './date';
 import { REPORT_ASSETS } from './report/embeddedAssets';
 import { buildReportHtml } from './report/pdfHtml';
 import { loadReportInput } from './report/loadReportInput';
-import { ReportPeriod } from './report/period';
+import { periodRange, previousPeriod, type ReportPeriod } from './report/period';
+import { readExportComparison } from '@/db/exportSummary';
 import { computeReport } from './report/reportData';
 
 /** One PDF holds this many entries; a longer period asks for a shorter one (or Excel) instead of a 400-page file. */
@@ -25,8 +26,11 @@ export async function generateReportPdf(
   colors: ThemeColors
 ): Promise<{ bytes: Uint8Array; pageCount: number }> {
   const today = toLocalIsoDate(new Date());
-  const input = await loadReportInput();
-  const report = computeReport({ ...input, period, today });
+  const input = await loadReportInput(period);
+  const previous = previousPeriod(period);
+  const range = previous && periodRange(previous);
+  const comparison = range ? await readExportComparison(input.currency, range) : null;
+  const report = computeReport({ ...input, period, today, comparison });
   if (report.entries.length === 0) throw new Error('There are no entries in that period to put in a report.');
   if (report.entries.length > MAX_PDF_ENTRIES) {
     throw new Error(

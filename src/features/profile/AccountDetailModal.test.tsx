@@ -37,6 +37,7 @@ jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: f
 jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn(), warn: jest.fn(), confirm: jest.fn() } }));
 
 const mockCount = jest.fn();
+const mockRuleCounts = jest.fn(async () => ({ active: 0, paused: 0 }));
 const mockUpdate = jest.fn();
 const mockListAccounts = jest.fn(async () => []);
 jest.mock('@/db/ledger', () => ({
@@ -47,9 +48,10 @@ jest.mock('@/db/ledger', () => ({
   deleteAccount: jest.fn(),
   restoreAccount: jest.fn(),
   getAccountTransactionCount: (...a: unknown[]) => mockCount(...a),
-  getAccountRuleCounts: async () => ({ active: 0, paused: 0 }),
+  getAccountRuleCounts: () => mockRuleCounts(),
 }));
 
+import { showAlert } from '@/components/AppDialog';
 import { AccountDetailModal } from './AccountDetailModal';
 import type { Account } from '@/types';
 
@@ -83,6 +85,19 @@ async function render(acc = account()) {
 beforeEach(() => mockCount.mockReset());
 
 describe('AccountDetailModal usage check', () => {
+  it('warns about pausing repeating entries when their count cannot load', async () => {
+    mockCount.mockResolvedValue(3);
+    mockRuleCounts.mockRejectedValueOnce(new Error('read failed'));
+    const tree = await render();
+    const archive = tree.root.find((node) => node.props.label === 'Archive account · 3 entries');
+    await act(async () => archive.props.onPress());
+    expect(showAlert).toHaveBeenCalledWith(
+      'Archive this account?',
+      expect.stringContaining('Any repeating entries on this account will pause'),
+      expect.any(Array)
+    );
+  });
+
   it('says it is checking while the count is pending', async () => {
     mockCount.mockReturnValue(new Promise(() => {}));
     const tree = await render();

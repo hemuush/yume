@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { ModalSheet } from '@/components/ModalSheet';
+import { SheetLink } from '@/components/SheetActions';
 import { SheetFlow } from '@/components/SheetFlow';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { RecentTransactionRow } from '@/features/home/RecentTransactionRow';
@@ -30,6 +31,7 @@ export function BudgetDetailModal({
   accounts,
   currency,
   onClose,
+  onMore,
   ledgerStyle,
   onChanged,
 }: {
@@ -38,6 +40,7 @@ export function BudgetDetailModal({
   accounts: Account[];
   currency: string;
   onClose: () => void;
+  onMore?: () => void;
   ledgerStyle?: boolean;
   onChanged: () => void | Promise<void>;
 }) {
@@ -134,6 +137,7 @@ export function BudgetDetailModal({
             progress.budget.rollover ? ' · Rolls over' : ''
           }`}
         />
+        {onMore && <SheetLink label="More options" danger={false} onPress={onMore} />}
         <View style={styles.headingRow}>
           <Text style={styles.heading}>Recent entries</Text>
           {loaded && loadedScope === scope && visibleEntries.length > 0 && (

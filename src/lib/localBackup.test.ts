@@ -50,6 +50,7 @@ import {
   listLocalBackups,
   backupFileDate,
   runLocalBackupIfDue,
+  queueLocalBackup,
   pickBackupFolder,
   readLocalBackup,
 } from './localBackup';
@@ -468,6 +469,35 @@ describe('folder discovery and automatic backup protection', () => {
     expect(settings.setLastLocalBackupResult).toHaveBeenCalledWith(
       expect.objectContaining({ ok: false, error: expect.stringContaining('need review') })
     );
+  });
+
+  it('waits for a manual backup before checking whether an automatic backup is due', async () => {
+    settings.getLocalBackupFolderUri.mockResolvedValue('content://folder');
+    settings.getBackupFrequency.mockResolvedValue('daily');
+    settings.getLastLocalBackupAt.mockResolvedValue(null);
+    let release!: () => void;
+    const waiting = new Promise<void>((resolve) => (release = resolve));
+    const manual = queueLocalBackup(async () => {
+      await waiting;
+      settings.getLastLocalBackupAt.mockResolvedValue(new Date().toISOString());
+    });
+    const automatic = runLocalBackupIfDue();
+    await Promise.resolve();
+    expect(settings.getLastLocalBackupAt).not.toHaveBeenCalled();
+
+    release();
+    await Promise.all([manual, automatic]);
+    expect(settings.getLastLocalBackupAt).toHaveBeenCalledTimes(1);
+    expect(saf.createFileAsync).not.toHaveBeenCalled();
+  });
+
+  it('keeps the backup queue usable after a failure', async () => {
+    const failed = queueLocalBackup(async () => {
+      throw new Error('write failed');
+    });
+    const next = queueLocalBackup(async () => 'saved');
+    await expect(failed).rejects.toThrow('write failed');
+    await expect(next).resolves.toBe('saved');
   });
 
   it('does not read the folder at all when this phone’s own record says nothing is due', async () => {

@@ -117,6 +117,8 @@ export default function ReportsScreen() {
     ready,
     sectionReady,
     trendsReady,
+    trendsError,
+    retryTrends,
     sectionError,
     retrySection,
     status,
@@ -427,6 +429,15 @@ export default function ReportsScreen() {
                 onRetryDay={retryDay}
               />
             </View>
+            {trendsError && (
+              <View style={styles.tidyNudge}>
+                <Text style={styles.errTitle}>
+                  {trendsReady ? 'Could not refresh trends' : 'Could not load trends'}
+                </Text>
+                <Text style={styles.errDetail}>{trendsError}</Text>
+                <PrimaryButton title="Retry trends" variant="secondary" onPress={retryTrends} />
+              </View>
+            )}
             {trendsReady ? (
               <TrendsTab
                 cursor={cursor}
@@ -445,7 +456,7 @@ export default function ReportsScreen() {
                 onStepCursor={setCursor}
                 onOpenCategory={openCategory}
               />
-            ) : sectionError ? null : (
+            ) : trendsError ? null : (
               <ReportsSkeleton tab="trends" inline />
             )}
           </SolidFade>
