@@ -1,3 +1,4 @@
+import * as afterCommit from './afterCommit';
 import { createRealDataTestDb } from '@/test-support/realDataTestDb';
 let mockDb = createRealDataTestDb();
 jest.mock('@/db/client', () => ({ getDb: async () => mockDb }));
@@ -322,6 +323,7 @@ it('regenerates budget amounts and labels from live data before applying family 
     date: '2026-10-19',
   });
   await updateCategory(parent.id, { name: 'Renamed budget', icon: 'tag', color: '#123456' });
+  const refresh = jest.spyOn(afterCommit, 'rebuildNotificationsAfterCommit');
   await createTransaction({
     type: 'expense',
     accountId,
@@ -329,6 +331,7 @@ it('regenerates budget amounts and labels from live data before applying family 
     amountMinor: 2000,
     date: '2026-10-19',
   });
+  await refresh.mock.results.at(-1)!.value;
   expect(allScheduledText()).toContain('Renamed budget');
   expect(allScheduledText()).toContain('₹40 over budget');
   expect(allScheduledText()).not.toContain('Public budget');
@@ -365,6 +368,7 @@ it('drops legacy queued copy without privacy provenance when hiding', async () =
 it('removes queued spending-spike copy when its category becomes sensitive', async () => {
   await updateNotificationPrefs({ overspendAlerts: true });
   const cat = await createCategory({ name: 'Spiking spend', kind: 'expense' });
+  const refresh = jest.spyOn(afterCommit, 'rebuildNotificationsAfterCommit');
   await createTransaction({
     type: 'expense',
     accountId,
@@ -380,6 +384,7 @@ it('removes queued spending-spike copy when its category becomes sensitive', asy
     date: '2026-10-10',
   });
   expect((await getAlertQueue()).some((a) => a.source?.kind === 'spike')).toBe(true);
+  await refresh.mock.results.at(-1)!.value;
   expect(allScheduledText()).toContain('Spiking spend');
   await saveHideSensitiveAmounts(true);
   await updateCategory(cat.id, { name: cat.name, icon: cat.icon, color: cat.color, isSensitive: true });

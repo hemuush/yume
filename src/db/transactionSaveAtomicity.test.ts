@@ -1,3 +1,4 @@
+import * as afterCommit from './afterCommit';
 import { createRealDataTestDb } from '@/test-support/realDataTestDb';
 import type { AppDb, SqlParam } from '@/db/dbTypes';
 
@@ -140,10 +141,12 @@ it('keeps a committed income save successful when reminder refresh fails', async
     throw reminderError;
   });
   const warning = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const refresh = jest.spyOn(afterCommit, 'rebuildNotificationsAfterCommit');
   await expect(createTransaction(income)).resolves.toMatchObject(income);
+  await refresh.mock.results[0].value;
   expect(savedWhenReminderRuns).toBe(1);
   expect(rebuildNotifications).toHaveBeenCalledTimes(1);
-  expect(warning).toHaveBeenCalledWith('Post-save notification check failed:', reminderError);
+  expect(warning).toHaveBeenCalledWith('Notification rebuild after a committed write failed:', reminderError);
   expect(await getAccountBalance(input.accountId)).toBe(input.amountMinor);
 });
 
