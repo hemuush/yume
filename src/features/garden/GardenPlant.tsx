@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { Animated, Easing } from 'react-native';
 import Svg, { Circle, Ellipse, Rect, G } from 'react-native-svg';
 import { theme } from '@/constants/theme';
+import { onSettingsRestored } from '@/lib/dataEvents';
 import { DURATIONS } from '@/lib/motionTimings';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { stageLabel, type GrowthStage } from '@/lib/gardenGrowth';
@@ -10,21 +11,14 @@ const STAGES: GrowthStage[] = ['seed', 'sprout', 'sapling', 'bloom'];
 const STEM_HEIGHT = [0, 16, 21, 25];
 const LEAF_SCALE = [0, 0.55, 0.8, 1];
 
-/** Each half of the pop when a plant reaches a new stage: up to 1.08, back to 1. */
-const POP_HALF_MS = 160;
+/** Time to settle after growth. */
+const SETTLE_MS = 160;
 
 /** The stage each animated pot last showed while the app was open. */
-const seenStage = new Map<string, number>();
-
-/** A stage position (0 seed … 3 bloom, fractions in between) as stem height and leaf size. */
-function shapeAt(pos: number): { stemH: number; leafScale: number } {
-  const i = Math.max(0, Math.min(STAGES.length - 2, Math.floor(pos)));
-  const k = Math.max(0, Math.min(1, pos - i));
-  return {
-    stemH: STEM_HEIGHT[i] + (STEM_HEIGHT[i + 1] - STEM_HEIGHT[i]) * k,
-    leafScale: LEAF_SCALE[i] + (LEAF_SCALE[i + 1] - LEAF_SCALE[i]) * k,
-  };
-}
+let lastPlant: { key: string; stage: number } | undefined;
+onSettingsRestored(() => {
+  lastPlant = undefined;
+});
 
 /**
  * One pot's plant in a fixed 44x56 viewBox scaled by `size`: the app icon's sprout redrawn per stage.
@@ -43,7 +37,8 @@ export function GardenPlant({
   decorative?: boolean;
 }) {
   const label = decorative ? undefined : `${stageLabel(stage)} plant`;
-  if (animKey) return <GrowingPlant stage={stage} size={size} animKey={animKey} label={label} />;
+  if (animKey)
+    return <GrowingPlant key={animKey} stage={stage} size={size} animKey={animKey} label={label} />;
   return <PlantSvg pos={STAGES.indexOf(stage)} size={size} label={label} />;
 }
 
@@ -60,69 +55,40 @@ function GrowingPlant({
 }) {
   const reduce = useReduceMotion();
   const idx = STAGES.indexOf(stage);
-  const [start] = useState(() => seenStage.get(animKey) ?? idx);
-  const [pos, setPos] = useState(start);
-  const [grow] = useState(() => new Animated.Value(start));
-  const [pop] = useState(() => new Animated.Value(1));
-  const shownIdx = useRef(start);
+  const [scale] = useState(() => new Animated.Value(1));
+  useLayoutEffect(() => {
+    const from = lastPlant?.key === animKey ? lastPlant.stage : idx;
+    lastPlant = { key: animKey, stage: idx };
+    if (reduce || idx <= from) return;
 
-  useEffect(() => {
-    // Hundredths are finer than the drawing can show; the eased tail's near-identical frames then share a
-    // value and skip the SVG re-render.
-    const id = grow.addListener(({ value }) => setPos(Math.round(value * 100) / 100));
-    return () => grow.removeListener(id);
-  }, [grow]);
-
-  useEffect(() => {
-    seenStage.set(animKey, idx);
-    const from = shownIdx.current;
-    shownIdx.current = idx;
-    if (reduce || idx <= from) {
-      grow.stopAnimation();
-      grow.setValue(idx);
-      setPos(idx);
-      return;
-    }
-    let active = true;
-    const animation = Animated.timing(grow, {
-      toValue: idx,
-      duration: DURATIONS.standard,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    });
-    animation.start(({ finished }) => {
-      if (!finished || !active) return;
-      Animated.sequence([
-        Animated.timing(pop, {
-          toValue: 1.08,
-          duration: POP_HALF_MS,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
-        }),
-        Animated.timing(pop, {
-          toValue: 1,
-          duration: POP_HALF_MS,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
-        }),
-      ]).start();
-    });
+    // Keep the roots planted. The native driver scales one finished drawing.
+    scale.setValue(Math.max(0.25, STEM_HEIGHT[from] / STEM_HEIGHT[idx]));
+    const step = (toValue: number, duration: number) =>
+      Animated.timing(scale, {
+        toValue,
+        duration,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+        isInteraction: false,
+      });
+    const animation = Animated.sequence([step(1.08, DURATIONS.standard), step(1, SETTLE_MS)]);
+    animation.start();
     return () => {
-      active = false;
       animation.stop();
-      pop.stopAnimation();
+      scale.setValue(1);
     };
-  }, [animKey, idx, reduce, grow, pop]);
+  }, [animKey, idx, reduce, scale]);
 
   return (
-    <Animated.View style={{ transform: [{ scale: pop }] }}>
-      <PlantSvg pos={pos} size={size} label={label} />
+    <Animated.View style={{ transformOrigin: 'bottom center', transform: [{ scale }] }}>
+      <PlantSvg pos={idx} size={size} label={label} />
     </Animated.View>
   );
 }
 
 function PlantSvg({ pos, size, label }: { pos: number; size: number; label?: string }) {
-  const { stemH, leafScale } = shapeAt(pos);
+  const stemH = STEM_HEIGHT[pos];
+  const leafScale = LEAF_SCALE[pos];
   const bloom = pos >= STAGES.length - 1 - 0.001;
   const seed = pos <= 0.001;
   const baseY = 56;

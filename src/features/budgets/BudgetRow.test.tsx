@@ -176,7 +176,10 @@ describe('BudgetRow per-day figure', () => {
     expect(shown).toContain('₹1,200 over');
     expect(tree.root.findByType(LimitMeter).props.pct).toBe(100);
     expect(
-      tree.root.findAll((n) => n.props.accessibilityLabel === 'More for Groceries budget' && n.props.onPress)
+      tree.root.findAll(
+        (n) => n.props.accessibilityLabel === 'More for Groceries budget' && n.props.onPress,
+        { deep: false }
+      )
     ).toHaveLength(1);
   });
 });

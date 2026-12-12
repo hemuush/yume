@@ -476,7 +476,7 @@ export function isTooLargeForBackup(bytes: number | null | undefined): boolean {
 
 /** A backup file's summary — or null when the file isn't a Yume backup at all. */
 export function summarizeSnapshot(snapshot: unknown): BackupSummary | null {
-  if (!isValidSnapshotShape(snapshot)) return null;
+  if (!isValidSnapshotShape(snapshot) || snapshot.formatVersion > BACKUP_FORMAT_VERSION) return null;
   const tables = snapshot.tables;
   if (!tables || !Array.isArray(tables.transactions) || !Array.isArray(tables.accounts)) return null;
   if (

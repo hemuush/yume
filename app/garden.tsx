@@ -1,7 +1,9 @@
+import { ScaleButton } from '@/components/ScaleButton';
+import Animated from 'react-native-reanimated';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { Appear } from '@/components/Appear';
 import { useCallback, useRef, useState } from 'react';
-import { View, ScrollView, Pressable } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getDailySpendingGoal, setDailySpendingGoal, getDefaultCurrency } from '@/db/settings';
@@ -42,7 +44,7 @@ function noteFor(stage: GrowthStage, streak: number): string {
 export default function GardenScreen() {
   const insets = useSafeAreaInsets();
   // The header sits over the page and shrinks as it scrolls; the amount pad's scroll tracking feeds it.
-  const { collapse, headerHeight, onJsScroll, onJsScrollEnd } = useCollapsingHeader('garden');
+  const { collapse, headerHeight, scrollHandler } = useCollapsingHeader('garden');
   const [dailyGoalMinor, setDailyGoalMinor] = useState<number | null>(null);
   const [todaySpend, setTodaySpend] = useState<{
     minor: number;
@@ -130,17 +132,12 @@ export default function GardenScreen() {
   return (
     <View style={styles.container}>
       <HomeWallpaper />
-      <AmountPadDock>
+      <AmountPadDock scrollY={collapse.scrollY}>
         {(scrollProps) => (
           <>
-            <ScrollView
+            <Animated.ScrollView
               {...scrollProps}
-              onScroll={(e) => {
-                scrollProps.onScroll(e);
-                onJsScroll(e.nativeEvent.contentOffset.y);
-              }}
-              onScrollEndDrag={onJsScrollEnd}
-              onMomentumScrollEnd={onJsScrollEnd}
+              onScroll={scrollHandler}
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={{
                 paddingTop: headerHeight,
@@ -203,14 +200,14 @@ export default function GardenScreen() {
                         </Text>
                       )}
                     </View>
-                    <Pressable
+                    <ScaleButton
                       accessibilityRole="button"
                       accessibilityLabel="Change daily goal"
                       style={styles.editGoal}
                       onPress={() => setEditingGoal(true)}
                     >
                       <Text style={styles.editGoalText}>Edit goal</Text>
-                    </Pressable>
+                    </ScaleButton>
                   </View>
                   <Text style={styles.introHint}>
                     {hideAmounts ? 'Sensitive spending excluded from the amount above. ' : ''}Today’s result
@@ -220,7 +217,7 @@ export default function GardenScreen() {
                   <GardenMonthCard month={month} today={today} />
                 </>
               )}
-            </ScrollView>
+            </Animated.ScrollView>
             <SkyHeader
               title="Suu’s garden"
               showBack

@@ -81,8 +81,8 @@ it('switches between Week and Month, with the shown one marked selected', () => 
   );
   const named = (word: string) =>
     radios.find((r) => r.findAllByType(Text).some((t) => t.props.children === word))!;
-  expect(named('Month').props.accessibilityState).toEqual({ selected: true });
-  expect(named('Week').props.accessibilityState).toEqual({ selected: false });
+  expect(named('Month').props.accessibilityState).toMatchObject({ selected: true, checked: true });
+  expect(named('Week').props.accessibilityState).toMatchObject({ selected: false, checked: false });
   act(() => named('Week').props.onPress());
   expect(onScope).toHaveBeenCalledWith('week');
   act(() => tree.unmount());

@@ -11,7 +11,7 @@ export interface GoalReservationSummary {
 }
 
 /** Archived/completed goals retain their reservation until explicitly released. */
-export async function reservationSummaryOn(db: AppDb, accountId: string): Promise<GoalReservationSummary> {
+async function reservationSummaryOn(db: AppDb, accountId: string): Promise<GoalReservationSummary> {
   const account = await db.getFirstAsync<{ balance: number }>(
     `SELECT a.opening_balance_minor + ${ledgerFlowSql('a')} + ${valuationAdjSql('a')} AS balance
      FROM accounts a WHERE a.id = ?`,

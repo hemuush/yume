@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
-import { View, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, Pressable, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
+import { useContentWidth } from '@/components/ColumnFrame';
 import { Text } from '@/components/Text';
 import { SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
@@ -36,18 +37,19 @@ export function BudgetGrid({
   const { accent } = useAccent();
   const today = useToday();
   const stacked = useStacked();
-  const { width } = useWindowDimensions();
+  const width = useContentWidth();
   const { watch, ok } = useMemo(() => {
-    const watchIds = new Set<string>();
-    for (const b of budgets) {
-      const current = b.budget.periodMonth === today.slice(0, 7);
-      if (b.overBudget || (current && budgetPace(b.percentUsed / 100, today).state === 'ahead'))
-        watchIds.add(b.budget.id);
+    const over: BudgetProgress[] = [];
+    const ahead: BudgetProgress[] = [];
+    const ok: BudgetProgress[] = [];
+    for (const budget of budgets) {
+      const current = budget.budget.periodMonth === today.slice(0, 7);
+      if (budget.overBudget) over.push(budget);
+      else if (current && budgetPace(budget.percentUsed / 100, today).state === 'ahead') ahead.push(budget);
+      else ok.push(budget);
     }
-    return {
-      watch: budgets.filter((b) => watchIds.has(b.budget.id)),
-      ok: budgets.filter((b) => !watchIds.has(b.budget.id)),
-    };
+    over.sort((a, b) => a.remainingMinor - b.remainingMinor);
+    return { watch: [...over, ...ahead], ok };
   }, [budgets, today]);
   const tileWidth = stacked ? width - SCREEN.gutter * 2 : Math.floor((width - SCREEN.gutter * 2 - GAP) / 2);
   const nameCounts = new Map<string, number>();

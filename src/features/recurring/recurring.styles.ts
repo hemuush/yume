@@ -1,24 +1,11 @@
 import { homeInk } from '@/features/home/homeInk';
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
-import { SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 // Shared by the Recurring screen, the rows and RuleModal.
 export const styles = themedStyles(() =>
   StyleSheet.create({
-    container: { flex: 1, backgroundColor: theme.colors.background },
-    // The page adds no padding; each block brings the screen gutter and the top gap.
-    errorBanner: {
-      marginHorizontal: SCREEN.gutter,
-      marginTop: theme.layout.screenTopGap,
-      marginBottom: 12,
-      padding: 14,
-      borderRadius: theme.radius.md,
-      backgroundColor: theme.colors.expenseTint,
-      borderWidth: theme.border.thin,
-      borderColor: theme.colors.expense,
-    },
     modalHint: {
       fontFamily: theme.font.body,
       fontSize: 12,
@@ -26,28 +13,8 @@ export const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
     },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    errorTitle: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.expenseText },
-    errorDetail: {
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      color: theme.colors.textSecondary,
-      marginTop: 3,
-      lineHeight: 16,
-    },
-    // Skeleton rows while the screen loads.
     // The Running, Paused and Not set up yet cards: rows with a hairline between.
     list: { paddingVertical: 2, paddingHorizontal: 14 },
-    skeletonRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
-    footnote: {
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      lineHeight: 17,
-      color: theme.colors.textMuted,
-      marginHorizontal: SCREEN.gutter,
-      marginTop: 12,
-    },
-    /** A note under a card on the screen: lines up with the card's edge, not the sheet hints that share `hint`. */
-    listNote: { marginHorizontal: SCREEN.gutter },
     row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
     rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
     rowMuted: { opacity: 0.6 },
@@ -116,7 +83,6 @@ export const styles = themedStyles(() =>
     },
     // The recurring sheet (Direction C): its tabs, a row's picker opened in
     // place, and the row of next dates.
-    gap: { height: 8 },
     rowPanel: {
       flexDirection: 'row',
       flexWrap: 'wrap',

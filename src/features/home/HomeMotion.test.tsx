@@ -146,11 +146,11 @@ it('cancels press feedback on reduced-motion changes and unmount', () => {
   // Shrinks to 95%, then eases straight back to full size.
   expect(timing).toHaveBeenCalledWith(
     scale,
-    expect.objectContaining({ toValue: 0.95, duration: 90, useNativeDriver: true })
+    expect.objectContaining({ toValue: 0.95, duration: 75, isInteraction: false, useNativeDriver: true })
   );
   expect(timing).toHaveBeenLastCalledWith(
     scale,
-    expect.objectContaining({ toValue: 1, duration: 120, useNativeDriver: true })
+    expect.objectContaining({ toValue: 1, duration: 165, isInteraction: false, useNativeDriver: true })
   );
   mockReduce = true;
   act(() => r.update(<Button />));

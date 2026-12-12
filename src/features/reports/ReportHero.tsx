@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@/components/Text';
+import { GrowFill } from '@/components/GrowFill';
 import { Amount } from '@/components/Amount';
 import { CountUpAmount } from '@/components/CountUpAmount';
 import { theme } from '@/constants/theme';
@@ -83,19 +84,22 @@ export function ReportHero({
       </View>
       {budget && (
         <View style={styles.budget} accessible accessibilityLabel={budgetSpoken(budget)}>
+          <View style={styles.budgetHead}>
+            <Text style={styles.budgetText}>{`${budget.count} budget${budget.count === 1 ? '' : 's'}`}</Text>
+            <Text style={[styles.balance, over && styles.bad, near && styles.near]}>
+              {budgetBalance(budget)}
+            </Text>
+          </View>
           <View style={styles.track}>
-            <View
-              key={animKey}
-              style={[
-                styles.fill,
-                { width: `${Math.max(0, Math.min(100, used * 100))}%`, backgroundColor: barColor },
-              ]}
+            <GrowFill
+              animKey={`report-budget:${animKey}`}
+              pct={used * 100}
+              style={[styles.fill, { backgroundColor: barColor }]}
             />
           </View>
-          <Text style={[styles.budgetText, over && styles.bad]}>
-            {`${budget.count} budget${budget.count === 1 ? '' : 's'}: ${money(budget.spentMinor)} of ${money(budget.limitMinor)}`}
-            {over ? ` · ${money(budget.spentMinor - budget.limitMinor)} over` : ''}
-          </Text>
+          <Text
+            style={styles.budgetText}
+          >{`${money(budget.spentMinor)} of ${money(budget.limitMinor)} used`}</Text>
         </View>
       )}
       <View style={[styles.kpis, stacked && styles.kpisStacked]}>
@@ -137,8 +141,14 @@ export function ReportHero({
   );
 }
 
+function budgetBalance(b: BudgetCover) {
+  const remaining = b.limitMinor - b.spentMinor;
+  if (remaining === 0) return 'Limit reached';
+  return `${money(Math.abs(remaining))} ${remaining < 0 ? 'over' : 'left'}`;
+}
+
 const budgetSpoken = (b: BudgetCover) =>
-  `${b.count} budget${b.count === 1 ? '' : 's'}: ${money(b.spentMinor)} of ${money(b.limitMinor)} used`;
+  `${b.count} budget${b.count === 1 ? '' : 's'}: ${money(b.spentMinor)} of ${money(b.limitMinor)} used, ${budgetBalance(b)}`;
 
 const styles = themedStyles(() =>
   StyleSheet.create({
@@ -163,6 +173,20 @@ const styles = themedStyles(() =>
       fontVariant: ['tabular-nums'],
     },
     budget: { marginTop: 6, marginBottom: 10, gap: 6 },
+    budgetHead: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+      alignItems: 'baseline',
+      gap: 4,
+    },
+    balance: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 14,
+      color: homeInk.text,
+      fontVariant: ['tabular-nums'],
+    },
+    near: { color: theme.colors.warnInk },
     track: { backgroundColor: homeInk.divider, height: 8, borderRadius: 4, overflow: 'hidden' },
     fill: { height: 8, borderRadius: 4 },
     budgetText: {

@@ -3,9 +3,12 @@ import { cancelAnimation, SharedValue, useSharedValue, withTiming } from 'react-
 import { timing } from '@/lib/animation';
 import { DURATIONS } from '@/lib/motionTimings';
 import { useReduceMotion } from './useReduceMotion';
+import { onSettingsRestored } from '@/lib/dataEvents';
 
-/** The last value each mark showed while the app has been open (module state: it outlives the screen). */
+/** Retain only recent marks across screens. Restore can reuse an id for different data. */
+const MAX_RECENT_MARKS = 512;
 const lastShown = new Map<string, number>();
+onSettingsRestored(() => lastShown.clear());
 
 /**
  * A shared value for a bar, line or ring on the UI thread (smooth even while JavaScript is busy): it shows its value
@@ -25,7 +28,10 @@ export function useDrawnValue(
     const sameMark = prior?.key === key;
     const from = sameMark ? prior.target : (lastShown.get(key) ?? target);
     previous.current = { key, target };
+    lastShown.delete(key);
     lastShown.set(key, target);
+    if (lastShown.size > MAX_RECENT_MARKS) lastShown.delete(lastShown.keys().next().value!);
+    if (!prior && (reduce || from === target)) return;
     if (reduce || from === target) {
       value.value = target;
       return;

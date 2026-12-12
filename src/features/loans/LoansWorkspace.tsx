@@ -81,11 +81,10 @@ export default function LoansWorkspace({
     [loans, progress, today]
   );
   const orderedLoans = useMemo(() => {
-    if (!embedded) return activeLoans;
     const nextDate = (loan: (typeof activeLoans)[number]) =>
       (progress[loan.id] ? progress[loan.id].nextDueDate : loan.nextDueDate) ?? '9999-12-31';
     return [...activeLoans].sort((left, right) => nextDate(left).localeCompare(nextDate(right)));
-  }, [activeLoans, embedded, progress]);
+  }, [activeLoans, progress]);
   const borrowed = embedded ? orderedLoans.filter((loan) => loan.direction === 'borrowed') : orderedLoans;
   const lent = embedded ? orderedLoans.filter((loan) => loan.direction === 'lent') : [];
   // Standalone: loans with an EMI due within a week (or late) come first as cards; the rest sit as slim rows.
@@ -93,15 +92,11 @@ export default function LoansWorkspace({
     const due = progress[loan.id] ? progress[loan.id].nextDueDate : loan.nextDueDate;
     return loan.direction === 'borrowed' && !!due && daysUntilIsoDate(due) <= LOAN_ATTENTION_DAYS;
   };
-  const dueOf = (loan: (typeof activeLoans)[number]) =>
-    (progress[loan.id] ? progress[loan.id].nextDueDate : loan.nextDueDate) ?? '9999-12-31';
-  const needs = embedded
-    ? []
-    : activeLoans.filter(attention).sort((a, b) => dueOf(a).localeCompare(dueOf(b)));
+  const needs = embedded ? [] : orderedLoans.filter(attention);
   const onSchedule = embedded
     ? []
-    : activeLoans.filter((loan) => loan.direction === 'borrowed' && !attention(loan));
-  const owedToYou = embedded ? [] : activeLoans.filter((loan) => loan.direction === 'lent');
+    : orderedLoans.filter((loan) => loan.direction === 'borrowed' && !attention(loan));
+  const owedToYou = embedded ? [] : orderedLoans.filter((loan) => loan.direction === 'lent');
 
   const renderedToken = useRef(refreshToken);
   useEffect(() => {

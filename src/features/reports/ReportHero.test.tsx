@@ -2,6 +2,7 @@ import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { StyleSheet, Text, View } from 'react-native';
 import { ReportHero } from './ReportHero';
 
+jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('@/components/CountUpAmount', () => ({ CountUpAmount: () => null }));
 jest.mock('@/components/Amount', () => ({ Amount: () => null }));
 
@@ -174,3 +175,31 @@ it.each([
     act(() => tree.unmount());
   }
 );
+
+it.each([
+  [7500, '₹25 left'],
+  [10000, 'Limit reached'],
+  [12000, '₹20 over'],
+] as const)('shows the budget balance for %i spent within budgets', (spentMinor, expected) => {
+  let tree!: ReactTestRenderer;
+  act(() => {
+    tree = create(
+      <ReportHero
+        periodName="November"
+        inProgress
+        spentMinor={15000}
+        perDayMinor={null}
+        budget={{ spentMinor, limitMinor: 10000, count: 2 }}
+        incomeMinor={20000}
+        previousIncomeMinor={0}
+        comparedTo="October"
+        animKey="November"
+      />
+    );
+  });
+  expect(tree.root.findAllByType(Text).some((node) => node.props.children === expected)).toBe(true);
+  expect(
+    tree.root.findAll((node) => node.props.accessibilityLabel?.includes(expected)).length
+  ).toBeGreaterThan(0);
+  act(() => tree.unmount());
+});

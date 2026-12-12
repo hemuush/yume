@@ -8,12 +8,6 @@ import { shade } from '@/lib/color';
 import { useAccent } from '@/theme/AccentContext';
 import { themedStyles } from '@/theme/themedStyles';
 
-/**
- * Small pieces Plan and the screens it opens still share: a card's topic as an icon disc and a name, small chips
- * that carry good or bad news, and a pace bar with a tick for where an even pace would be today. A screen's first
- * card is a SummaryCard (components/SummaryCard.tsx), not built from these.
- */
-
 type FeatherName = React.ComponentProps<typeof Feather>['name'];
 
 /** A card's topic: its icon on a small frosted disc, then the name. */
@@ -35,43 +29,6 @@ export function Kicker({
         {typeof icon === 'string' ? <Feather name={icon} size={14} color={theme.colors.ink} /> : icon}
       </View>
       <Text style={frost.kicker} numberOfLines={2}>
-        {children}
-      </Text>
-    </View>
-  );
-}
-
-type FrostTone = 'ok' | 'warn' | 'bad';
-
-/** A small outlined chip: neutral, or green / amber / red when it carries news. */
-export function FrostChip({
-  icon,
-  tone,
-  children,
-}: {
-  icon?: FeatherName;
-  tone?: FrostTone;
-  children: React.ReactNode;
-}) {
-  const color =
-    tone === 'ok'
-      ? theme.colors.incomeText
-      : tone === 'bad'
-        ? theme.colors.expenseText
-        : tone === 'warn'
-          ? theme.colors.warnInk
-          : theme.colors.textSecondary;
-  return (
-    <View
-      style={[
-        frost.chip,
-        tone === 'ok' && frost.chipOk,
-        tone === 'warn' && frost.chipWarn,
-        tone === 'bad' && frost.chipBad,
-      ]}
-    >
-      {icon && <Feather name={icon} size={13} color={color} />}
-      <Text style={[frost.chipText, tone && { color }]} numberOfLines={2}>
         {children}
       </Text>
     </View>
@@ -141,28 +98,6 @@ const frost = themedStyles(() =>
       fontSize: 13,
       color: theme.colors.textSecondary,
     },
-
-    chip: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 5,
-      minHeight: 28,
-      paddingVertical: 4,
-      paddingHorizontal: 10,
-      borderRadius: theme.radius.pill,
-      borderWidth: 1,
-      borderColor: theme.colors.inkHairline,
-      maxWidth: '100%',
-    },
-    chipText: {
-      flexShrink: 1,
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 12,
-      color: theme.colors.textSecondary,
-    },
-    chipOk: { borderColor: 'rgba(28,154,91,0.32)', backgroundColor: 'rgba(28,154,91,0.08)' },
-    chipWarn: { borderColor: 'rgba(224,162,58,0.45)', backgroundColor: 'rgba(224,162,58,0.1)' },
-    chipBad: { borderColor: 'rgba(189,53,71,0.28)', backgroundColor: 'rgba(226,63,85,0.06)' },
 
     paceWrap: { justifyContent: 'center', marginTop: 2 },
     paceTrack: {

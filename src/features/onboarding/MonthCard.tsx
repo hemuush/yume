@@ -9,7 +9,7 @@ import { withPressed } from '@/lib/pressed';
 import { ordinalDay } from './starterMonth';
 
 /** The two rows of the month card: an amount and the day of the month it lands. */
-export const MONTH_ROWS = [
+const MONTH_ROWS = [
   { key: 'pay', label: 'Take-home pay', dayWord: 'paid on the', icon: 'briefcase', tone: 'primary' },
   { key: 'rent', label: 'Rent', dayWord: 'due on the', icon: 'home', tone: 'expense' },
 ] as const;

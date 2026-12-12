@@ -10,10 +10,5 @@ export const cardSurface = themedStyles(() =>
       borderColor: theme.colors.borderSoft,
       boxShadow: 'none',
     },
-    summary: {
-      backgroundColor: 'transparent',
-      borderColor: theme.colors.borderSoft,
-      boxShadow: 'none',
-    },
   })
 );

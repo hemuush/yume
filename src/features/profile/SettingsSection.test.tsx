@@ -112,7 +112,20 @@ beforeAll(async () => {
   await render();
 }, 180000);
 
+function finishClosing(tree: ReactTestRenderer, label: string) {
+  const panel = tree.root.findAll(
+    (node) =>
+      node.props.pointerEvents === 'none' &&
+      node.props.accessibilityElementsHidden === true &&
+      node.findAllByType(Text).some((text) => text.props.children === label)
+  )[0];
+  expect(panel.props.importantForAccessibility).toBe('no-hide-descendants');
+  act(() => jest.advanceTimersByTime(500));
+  expect(texts(tree)).not.toContain(label);
+}
+
 describe('Profile · Settings section', () => {
+  afterEach(() => jest.useRealTimers());
   it('does not report Never backed up when the backup status read fails, and offers Retry', async () => {
     mockBackupResult.mockRejectedValueOnce(new Error('offline'));
     const tree = await render();
@@ -181,8 +194,9 @@ describe('Profile · Settings section', () => {
     expect(texts(tree)).not.toContain('Track every rupee, on your terms.');
     await press(tree, 'About Yume');
     expect(texts(tree)).toContain('Track every rupee, on your terms.');
+    jest.useFakeTimers();
     await press(tree, 'About Yume');
-    expect(texts(tree)).not.toContain('Track every rupee, on your terms.');
+    finishClosing(tree, 'Track every rupee, on your terms.');
   });
 
   it('keeps every setting row with its current value', async () => {
@@ -209,9 +223,10 @@ describe('Profile · Settings section', () => {
     const tree = await render();
     expect(texts(tree)).not.toContain('US Dollar');
     await press(tree, 'Default currency');
+    jest.useFakeTimers();
     await press(tree, 'US Dollar');
     expect(mockSetCurrency).toHaveBeenCalledWith('USD');
-    expect(texts(tree)).not.toContain('US Dollar'); // closes on pick
+    finishClosing(tree, 'US Dollar');
   });
 
   it('offers the colour mode as System, Light and Dark, and saves the one picked', async () => {

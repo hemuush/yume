@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useRef } from 'react';
+import { memo, useContext, useEffect, useMemo, useRef } from 'react';
 import { Tabs, router, usePathname } from 'expo-router';
 import { theme } from '@/constants/theme';
 import { PillTabBar } from '@/components/PillTabBar';
@@ -10,18 +10,7 @@ import { schemeScreenLayout, useSchemeVersion } from '@/theme/SchemeBoundary';
 const PRELOADED_TABS = ['/transactions', '/you'] as const;
 
 export default function TabsLayout() {
-  // Draws the tabs again when the colour mode changes (their scene colour is read here).
-  useSchemeVersion();
-  const sceneColor = theme.colors.background;
   const pathname = usePathname();
-  const screenOptions = useMemo(
-    () => ({
-      headerShown: false,
-      sceneStyle: { backgroundColor: sceneColor },
-      animation: 'none' as const,
-    }),
-    [sceneColor]
-  );
   const { homeReady } = useContext(HomeStartupContext);
   const initialTabReady = pathname !== '/' || homeReady;
   const nextTab = useRef(0);
@@ -45,6 +34,21 @@ export default function TabsLayout() {
     };
   }, [initialTabReady]);
 
+  return <TabNavigator />;
+}
+
+const TabNavigator = memo(function TabNavigator() {
+  // Draws the tabs again when the colour mode changes (their scene colour is read here).
+  useSchemeVersion();
+  const sceneColor = theme.colors.background;
+  const screenOptions = useMemo(
+    () => ({
+      headerShown: false,
+      sceneStyle: { backgroundColor: sceneColor },
+      animation: 'none' as const,
+    }),
+    [sceneColor]
+  );
   return (
     <Tabs
       // Each tab is drawn again when the colour mode changes; the bar above does so itself.
@@ -65,4 +69,4 @@ export default function TabsLayout() {
       <Tabs.Screen name="plan" options={{ title: 'Plan' }} />
     </Tabs>
   );
-}
+});

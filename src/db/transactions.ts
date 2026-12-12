@@ -8,7 +8,6 @@ import { Transaction, TransactionType, PaymentMode } from '@/types';
 import { toLocalIsoDate } from '@/lib/date';
 
 import { queueSpendAlerts } from './spendAlerts';
-import { rebuildNotifications } from '@/lib/notifications';
 import { keepDeletedEntry, forgetDeletedEntry, assertRestorableEntry } from './recentlyDeleted';
 import { rowToTransaction } from './transactionRow';
 import { assertValidTransactionInput, type CreateTransactionInput } from './transactionRules';
@@ -61,7 +60,7 @@ export async function checkOverspendForNewTransaction(input: CreateTransactionIn
     if (input.type === 'expense' && input.categoryId && isCurrentMonth) {
       await queueSpendAlerts(input.categoryId).catch(() => {});
     } else if (input.date === today) {
-      await rebuildNotifications();
+      void rebuildNotificationsAfterCommit();
     }
   } catch (e) {
     // The entry is already committed: a notification hiccup must never be reported as a failed save (or, for a

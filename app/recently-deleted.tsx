@@ -1,3 +1,5 @@
+import { ScaleButton } from '@/components/ScaleButton';
+import { ChoiceRow } from '@/components/ChoiceRow';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { gluePiece } from '@/lib/keepTogether';
 import { Appear } from '@/components/Appear';
@@ -5,7 +7,7 @@ import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { LoadFade } from '@/components/LoadFade';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useCallback, useMemo, useState } from 'react';
-import { View, StyleSheet, Pressable } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/Text';
 import { SkyHeader, HeaderSummary } from '@/features/home/SkyHeader';
@@ -30,7 +32,6 @@ import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { emitTransactionsChanged } from '@/lib/dataEvents';
 import { errorMessage } from '@/lib/errorMessage';
 import { haptics } from '@/lib/haptics';
-import { withPressed } from '@/lib/pressed';
 import { dayMonthMaybeYear } from '@/lib/dateLabels';
 import { Category, Account } from '@/types';
 import { showAlert } from '@/components/AppDialog';
@@ -204,42 +205,31 @@ export default function RecentlyDeletedScreen() {
                 <Text style={styles.infoText}>
                   Kept for 30 days, then gone for good. Restored entries go back where they were.
                 </Text>
-                <Pressable
+                <ScaleButton
                   onPress={emptyAll}
                   disabled={busyId != null}
                   accessibilityRole="button"
                   accessibilityLabel="Delete all for good"
                   accessibilityState={{ disabled: busyId != null }}
                   hitSlop={8}
-                  style={withPressed(styles.deleteAll)}
+                  style={styles.deleteAll}
                 >
                   <Text style={styles.deleteAllText}>Delete all</Text>
-                </Pressable>
+                </ScaleButton>
               </View>
-              <View style={styles.chips} accessibilityRole="radiogroup">
-                {(
-                  [
-                    { value: 'all', label: `All ${entries.length}` },
-                    { value: 'soon', label: `Leaving soon ${soonCount}` },
-                  ] as const
-                ).map((chip) => {
-                  const on = filter === chip.value;
-                  return (
-                    <Pressable
-                      key={chip.value}
-                      onPress={() => {
-                        setFilter(chip.value);
-                        setShown(PAGE);
-                      }}
-                      accessibilityRole="radio"
-                      accessibilityState={{ checked: on, selected: on }}
-                      style={withPressed([styles.chip, on && styles.chipOn])}
-                    >
-                      <Text style={[styles.chipText, on && styles.chipTextOn]}>{chip.label}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
+              <ChoiceRow<'all' | 'soon'>
+                label="Deletion date"
+                value={filter}
+                style={styles.chips}
+                options={[
+                  { value: 'all', label: `All ${entries.length}` },
+                  { value: 'soon', label: `Leaving soon ${soonCount}` },
+                ]}
+                onChange={(next) => {
+                  setFilter(next);
+                  setShown(PAGE);
+                }}
+              />
               {groups.total === 0 && <Text style={styles.noneSoon}>Nothing is leaving this week.</Text>}
               {groups.list.map((g) => (
                 <View key={g.title}>
@@ -307,16 +297,16 @@ export default function RecentlyDeletedScreen() {
                             />
                           </Text>
                           {!entry.blockedReason && (
-                            <Pressable
+                            <ScaleButton
                               onPress={() => void restore(entry)}
                               disabled={busyId != null}
                               hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
                               accessibilityRole="button"
                               accessibilityLabel={`Restore ${title}${entry.note ? `, ${entry.note}` : ''}`}
-                              style={withPressed(styles.restore)}
+                              style={styles.restore}
                             >
                               <Text style={styles.restoreText}>{busyId === entry.id ? '…' : 'Restore'}</Text>
-                            </Pressable>
+                            </ScaleButton>
                           )}
                         </View>
                       );
@@ -325,14 +315,14 @@ export default function RecentlyDeletedScreen() {
                 </View>
               ))}
               {groups.total > shown && (
-                <Pressable
+                <ScaleButton
                   onPress={() => setShown((n) => n + PAGE)}
                   accessibilityRole="button"
-                  style={withPressed(styles.more)}
+                  style={styles.more}
                   hitSlop={8}
                 >
                   <Text style={styles.moreText}>{`Show ${Math.min(PAGE, groups.total - shown)} more`}</Text>
-                </Pressable>
+                </ScaleButton>
               )}
             </>
           )}
@@ -377,11 +367,7 @@ const styles = themedStyles(() =>
     },
     deleteAll: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
     deleteAllText: { fontFamily: theme.font.bodyBold, fontSize: 12.5, color: theme.colors.expenseText },
-    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginHorizontal: SCREEN.gutter, marginTop: 2 },
-    chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 22 },
-    chipOn: { backgroundColor: homeInk.chip },
-    chipText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textSecondary },
-    chipTextOn: { color: homeInk.link },
+    chips: { marginHorizontal: SCREEN.gutter, marginTop: 2 },
     noneSoon: {
       fontFamily: theme.font.body,
       fontSize: 13,

@@ -33,9 +33,11 @@ export const styles = themedStyles(() =>
     linkRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
-      justifyContent: 'space-between',
+      justifyContent: 'space-evenly',
       alignItems: 'center',
-      marginTop: 4,
+      marginTop: 8,
+      backgroundColor: theme.colors.home.control,
+      borderRadius: 16,
     },
     linkChip: {
       minHeight: 44,
@@ -71,14 +73,12 @@ export const styles = themedStyles(() =>
       minHeight: 44,
       marginBottom: 0,
     },
-    // The card ends on this now that the links row under the legend is gone.
-    body: { gap: 2, paddingBottom: 12 },
+    body: { gap: 2 },
     figure: {
       minWidth: 0,
       gap: 8,
       paddingTop: 0,
-      paddingBottom: 16,
-      marginBottom: 12,
+      paddingBottom: 4,
     },
 
     headValue: {

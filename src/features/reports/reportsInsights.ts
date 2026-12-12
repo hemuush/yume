@@ -479,9 +479,6 @@ export function categoriesAgainstUsual(tracks: CategoryTrack[]): CategoryAgainst
   );
 }
 
-/** A spend-day that stands well above the period's usual day: marked on the heatmap. */
-export const BIG_DAY_FACTOR = 2.4;
-
 /** What this month's budgets cover: their combined limit and what has been spent inside them. */
 export interface BudgetCover {
   limitMinor: number;

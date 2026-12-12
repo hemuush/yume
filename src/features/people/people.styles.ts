@@ -45,6 +45,13 @@ export const styles = themedStyles(() =>
       marginBottom: 8,
     },
     groupTitle: SECTION_TITLE,
+    groupTotal: {
+      marginStart: 'auto',
+      fontFamily: theme.font.bodyBold,
+      fontSize: 14,
+      color: theme.colors.textPrimary,
+      fontVariant: ['tabular-nums'],
+    },
     groupDot: { width: 8, height: 8, borderRadius: 4, alignSelf: 'center' },
     tileRow: { flexDirection: 'row', gap: 8, marginHorizontal: SCREEN.gutter, marginBottom: 8 },
     tileCell: { flex: 1, minWidth: 0 },
@@ -61,7 +68,7 @@ export const styles = themedStyles(() =>
     personDetails: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
     personDetailsStacked: { flexDirection: 'column', alignItems: 'flex-start', gap: 4 },
     personCopy: { flex: 1, minWidth: 0 },
-    personCopyStacked: { flex: 0 },
+    personCopyStacked: { flex: 0, alignSelf: 'stretch' },
     personAmount: {
       flexShrink: 1,
       fontVariant: ['tabular-nums'],
@@ -94,13 +101,6 @@ export const styles = themedStyles(() =>
       fontFamily: theme.font.roundedMedium,
       fontSize: 15,
       color: theme.colors.textPrimary,
-    },
-    tileAmount: {
-      fontVariant: ['tabular-nums'],
-      fontFamily: theme.font.body,
-      fontSize: 22,
-      letterSpacing: -0.4,
-      marginTop: 2,
     },
     tileMeta: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary, marginTop: 2 },
     settledHeader: {

@@ -5,7 +5,7 @@ import { getSchemeVersion } from './scheme';
  * vertical paddings, margins and gaps by `space`. Font sizes and line heights retain their authored values
  * so the OS applies its font scale directly. Touch targets of 48 dp and under keep their original height.
  */
-export const DENSITY = { space: 0.85 } as const;
+const DENSITY = { space: 0.85 } as const;
 
 // Vertical spacing and gaps only: the side gutters stay as drawn, so headings, cards and lists keep one left edge.
 const SPACE_KEYS = new Set([

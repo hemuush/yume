@@ -1,5 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
-import { View, Pressable, Animated, StyleSheet, LayoutChangeEvent, useWindowDimensions } from 'react-native';
+import { View, Pressable, Animated, StyleSheet, useWindowDimensions } from 'react-native';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { FIRST_FILL } from '@/lib/color';
@@ -7,8 +6,7 @@ import { haptics } from '@/lib/haptics';
 import { usePressScale } from '@/hooks/usePressScale';
 import { withPressedTint } from '@/lib/pressed';
 import { tooTight } from '@/lib/tooTight';
-import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { DURATIONS, EASE_OUT } from '@/lib/motionTimings';
+import { useTabIndicator } from '@/hooks/useTabIndicator';
 
 import { useAccent } from '@/theme/AccentContext';
 import { themedStyles } from '@/theme/themedStyles';
@@ -54,41 +52,12 @@ function PillSwitch<T extends string>({
   disabled = false,
   compact = false,
 }: Props<T>) {
-  const reduce = useReduceMotion();
-  // The track's inner width; each segment's share is worked out per render, so
-  // a switch whose options change (Add in edit mode) still sizes its pill right.
-  const [innerWidth, setInnerWidth] = useState(0);
-  const segWidth = options.length > 0 ? innerWidth / options.length : 0;
   const pillColor = theme.colors.pill;
-  const [x] = useState(() => new Animated.Value(0));
-  const placed = useRef(false);
-  const index = Math.max(
-    0,
-    options.findIndex((o) => o.value === value)
+  const { onLayout, indicator } = useTabIndicator(
+    options.findIndex((o) => o.value === value),
+    options.length,
+    PAD
   );
-
-  useEffect(() => {
-    x.stopAnimation();
-    if (segWidth === 0) return;
-    const to = index * segWidth;
-    // The first placement (and reduce motion) lands straight on the choice.
-    if (!placed.current || reduce) {
-      placed.current = true;
-      x.setValue(to);
-      return;
-    }
-    Animated.timing(x, {
-      toValue: to,
-      duration: DURATIONS.quick,
-      easing: EASE_OUT,
-      useNativeDriver: true,
-    }).start();
-    return () => x.stopAnimation();
-  }, [index, segWidth, reduce, x]);
-
-  const onLayout = (e: LayoutChangeEvent) => {
-    setInnerWidth(Math.max(0, e.nativeEvent.layout.width - PAD * 2));
-  };
 
   return (
     <View
@@ -102,21 +71,17 @@ function PillSwitch<T extends string>({
       onLayout={onLayout}
       accessibilityRole="tablist"
     >
-      {segWidth > 0 && (
+      {indicator && (
         <Animated.View
           pointerEvents="none"
-          style={[
-            styles.pill,
-            { backgroundColor: pillColor },
-            { width: segWidth, transform: [{ translateX: x }] },
-          ]}
+          style={[styles.pill, { backgroundColor: pillColor }, indicator]}
         />
       )}
       {options.map((opt) => (
         <Segment
           key={opt.value}
           active={opt.value === value}
-          fallbackInk={segWidth <= 0 ? pillColor : undefined}
+          fallbackInk={indicator ? undefined : pillColor}
           label={opt.label}
           disabled={disabled}
           compact={compact}
@@ -190,7 +155,7 @@ function Segment({
   disabled: boolean;
   compact: boolean;
 }) {
-  const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.95);
+  const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.98);
   return (
     <AnimatedPressable
       style={[
@@ -230,7 +195,7 @@ const styles = themedStyles(() =>
       position: 'absolute',
       top: PAD,
       bottom: PAD,
-      left: PAD,
+      start: PAD,
       borderRadius: theme.radius.pill,
       // The chosen segment is a white piece raised from the warm track, with ink text; no elevation (on Android an
       // elevated view draws above its later siblings, over the labels), only a hairline-soft shadow.

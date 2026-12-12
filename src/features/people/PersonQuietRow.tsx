@@ -1,9 +1,8 @@
+import { ScaleButton } from '@/components/ScaleButton';
 import { memo } from 'react';
-import { View, Pressable } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '@/components/Text';
 import { PersonWithBalance } from '@/db/people';
-import { withPressedTint } from '@/lib/pressed';
-import { useAccent } from '@/theme/AccentContext';
 import { lastActivityShort, personInitials } from './people.helpers';
 import { styles } from './people.styles';
 
@@ -19,11 +18,10 @@ export const PersonQuietRow = memo(function PersonQuietRow({
   /** One function for every row (it is handed the person), so a row is drawn again only when its own person changes. */
   onOpen: (person: PersonWithBalance) => void;
 }) {
-  const { accent } = useAccent();
   return (
-    <Pressable
+    <ScaleButton
       onPress={() => onOpen(person)}
-      style={withPressedTint(accent, [styles.quietRow, divider && styles.quietDivider])}
+      style={[styles.quietRow, divider && styles.quietDivider]}
       accessibilityRole="button"
       accessibilityLabel={`${person.name}, settled`}
     >
@@ -34,6 +32,6 @@ export const PersonQuietRow = memo(function PersonQuietRow({
         <Text style={styles.quietName}>{person.name}</Text>
         <Text style={styles.quietSub}>Settled · {lastActivityShort(person.lastActivityDate)}</Text>
       </View>
-    </Pressable>
+    </ScaleButton>
   );
 });

@@ -1,5 +1,5 @@
 import { Stack, router, usePathname, useRootNavigationState } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, ActivityIndicator, StyleSheet, AppState, AppStateStatus, Platform } from 'react-native';
 import { Text } from '@/components/Text';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -181,7 +181,6 @@ function RootGate() {
 
 function AppGate({ needsOnboarding, initialLocked }: { needsOnboarding: boolean; initialLocked: boolean }) {
   const { lockEnabled } = useAppLock();
-  const reduceMotion = useReduceMotion();
   const [isLocked, setIsLocked] = useState(initialLocked);
   const [showOnboarding, setShowOnboarding] = useState(needsOnboarding);
   const capture = useScreenCaptureProtection(lockEnabled);
@@ -363,44 +362,7 @@ function AppGate({ needsOnboarding, initialLocked }: { needsOnboarding: boolean;
             the old state until a full remount. The screens here are light, so
             keeping them live costs little. */}
           <HomeStartupContext.Provider value={homeStartup}>
-            <Stack
-              // Each pushed screen is drawn again when the colour mode changes (the tabs do their own).
-              screenLayout={stackScreenLayout}
-              screenOptions={{
-                headerShown: false,
-                // The page colour behind every pushed screen: without it the navigator's own light theme shows through
-                // a slide or a swipe back, a flash that dark mode makes obvious.
-                contentStyle: { backgroundColor: theme.colors.background },
-                animation: reduceMotion ? 'none' : Platform.OS === 'android' ? 'fade' : 'fade_from_bottom',
-                animationDuration: Platform.OS === 'ios' ? DURATIONS.screen : undefined,
-                freezeOnBlur: false,
-              }}
-            >
-              <Stack.Screen name="(tabs)" />
-              <Stack.Screen name="categories" />
-              <Stack.Screen name="profile" />
-              <Stack.Screen name="backup" />
-              <Stack.Screen name="export" />
-              <Stack.Screen name="investments" />
-              <Stack.Screen name="notification-settings" />
-              <Stack.Screen name="notifications" />
-              <Stack.Screen
-                name="add-transaction"
-                options={Platform.OS === 'android' ? { animation: 'none' } : undefined}
-              />
-              <Stack.Screen name="add-chat" />
-              <Stack.Screen name="split" />
-              <Stack.Screen name="recurring" />
-              <Stack.Screen name="reports" />
-              <Stack.Screen name="people" />
-              <Stack.Screen name="tidy-up" />
-              <Stack.Screen name="garden" />
-              <Stack.Screen name="budgets" />
-              <Stack.Screen name="savings-goals" />
-              <Stack.Screen name="category/[id]" />
-              <Stack.Screen name="loans" />
-              <Stack.Screen name="recently-deleted" />
-            </Stack>
+            <AppStack />
           </HomeStartupContext.Provider>
           <BudgetMonthWatcher />
         </MilestoneNoteProvider>
@@ -408,6 +370,52 @@ function AppGate({ needsOnboarding, initialLocked }: { needsOnboarding: boolean;
     </ErrorBoundary>
   );
 }
+
+// Route bookkeeping in AppGate should not recreate every screen option on a push or tab switch.
+const AppStack = memo(function AppStack() {
+  useSchemeVersion();
+  const reduceMotion = useReduceMotion();
+  return (
+    <Stack
+      // Each pushed screen is drawn again when the colour mode changes (the tabs do their own).
+      screenLayout={stackScreenLayout}
+      screenOptions={{
+        headerShown: false,
+        // The page colour behind every pushed screen: without it the navigator's own light theme shows through
+        // a slide or a swipe back, a flash that dark mode makes obvious.
+        contentStyle: { backgroundColor: theme.colors.background },
+        animation: reduceMotion ? 'none' : 'fade_from_bottom',
+        animationDuration: Platform.OS === 'ios' ? DURATIONS.screen : undefined,
+        freezeOnBlur: false,
+      }}
+    >
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="categories" />
+      <Stack.Screen name="profile" />
+      <Stack.Screen name="backup" />
+      <Stack.Screen name="export" />
+      <Stack.Screen name="investments" />
+      <Stack.Screen name="notification-settings" />
+      <Stack.Screen name="notifications" />
+      <Stack.Screen
+        name="add-transaction"
+        options={Platform.OS === 'android' ? { animation: 'none' } : undefined}
+      />
+      <Stack.Screen name="add-chat" />
+      <Stack.Screen name="split" />
+      <Stack.Screen name="recurring" />
+      <Stack.Screen name="reports" />
+      <Stack.Screen name="people" />
+      <Stack.Screen name="tidy-up" />
+      <Stack.Screen name="garden" />
+      <Stack.Screen name="budgets" />
+      <Stack.Screen name="savings-goals" />
+      <Stack.Screen name="category/[id]" />
+      <Stack.Screen name="loans" />
+      <Stack.Screen name="recently-deleted" />
+    </Stack>
+  );
+});
 
 const styles = themedStyles(() =>
   StyleSheet.create({

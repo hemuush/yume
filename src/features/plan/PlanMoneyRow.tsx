@@ -1,9 +1,8 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { ScaleButton } from '@/components/ScaleButton';
+import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { GrowFill } from '@/components/GrowFill';
 import { theme } from '@/constants/theme';
-import { withPressedTint } from '@/lib/pressed';
-import { useAccent } from '@/theme/AccentContext';
 import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -47,16 +46,15 @@ export function PlanMoneyRow({
   accessibilityLabel?: string;
   accessibilityHint?: string;
 }) {
-  const { accent } = useAccent();
   const stacked = useStacked();
   return (
-    <Pressable
+    <ScaleButton
       onPress={onPress}
       onLongPress={onLongPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
-      style={withPressedTint(accent, [s.row, divider && s.divider, highlight && s.highlight])}
+      style={[s.row, divider && s.divider, highlight && s.highlight]}
     >
       <View style={s.icon}>{icon}</View>
       <View style={s.body}>
@@ -81,7 +79,7 @@ export function PlanMoneyRow({
         )}
       </View>
       {trailing}
-    </Pressable>
+    </ScaleButton>
   );
 }
 

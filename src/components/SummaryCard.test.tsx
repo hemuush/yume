@@ -1,6 +1,6 @@
 /**
  * The flat summary card shared by Budgets, Recurring, Investments and Friends & family: its figure, side note,
- * split bar, facts and list card. Made-up figures.
+ * facts and list card. Made-up figures.
  */
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { StyleSheet, Text } from 'react-native';
@@ -10,7 +10,6 @@ import {
   SummaryCard,
   SummaryFacts,
   SummarySide,
-  SummarySplit,
   SummaryTop,
   summaryFigure,
   summaryFigureBig,
@@ -71,20 +70,8 @@ describe('SummaryCard pieces', () => {
     expect(colorOf(tree, '+12.4% return')).toBe(theme.colors.incomeText);
   });
 
-  it('draws nothing for no facts and skips empty parts of a split', () => {
+  it('draws nothing for no facts', () => {
     expect(render(<SummaryFacts facts={[]} />).toJSON()).toBeNull();
-    expect(render(<SummarySplit parts={[{ key: 'a', weight: 0, color: '#000' }]} />).toJSON()).toBeNull();
-    const split = render(
-      <SummarySplit
-        parts={[
-          { key: 'a', weight: 3, color: '#111' },
-          { key: 'b', weight: 0, color: '#222' },
-          { key: 'c', weight: 1, color: '#333' },
-        ]}
-      />
-    );
-    const bar = split.root.findAll((n) => n.props.accessibilityElementsHidden === true)[0];
-    expect(bar.props.children).toHaveLength(2);
   });
 
   it('holds list rows in a flat card', () => {

@@ -1,12 +1,14 @@
-import { memo, ReactNode, useState } from 'react';
+import { memo, ReactNode, useMemo, useState } from 'react';
 import { View, Pressable, Animated } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
 import { withPressedTint } from '@/lib/pressed';
+import Reanimated from 'react-native-reanimated';
+import { PANEL_ENTER } from '@/lib/animation';
 import { MovingRow } from '@/components/MovingRow';
 import { Text } from '@/components/Text';
 import { Category } from '@/types';
-import { topLevelOnly, childrenOf } from '@/lib/categoryTree';
+import { topLevelOnly, groupChildren } from '@/lib/categoryTree';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { useAccent } from '@/theme/AccentContext';
 import { usePressScale } from '@/hooks/usePressScale';
@@ -52,7 +54,7 @@ export function CategoryTile({
     ? null
     : [context ?? countLabel, context ? null : usage].filter(Boolean).join(' · ') || (context ? null : usage);
   return (
-    <View style={styles.categoryRowShell}>
+    <View style={[styles.categoryRowShell, selected && styles.selectedRow]}>
       <AnimatedPressable
         style={[styles.tile, nested && styles.tileNested, animatedStyle]}
         onPressIn={onPressIn}
@@ -115,20 +117,23 @@ export const MemoCategoryTile = memo(CategoryTile);
 /** A single list keeps an expanded group attached to its own parent. */
 export function CategoryRows<T extends { id: string }>({
   items,
+  searching = false,
   renderRow,
   panelAfter,
 }: {
   items: T[];
+  searching?: boolean;
   renderRow: (item: T) => ReactNode;
   panelAfter?: (item: T) => ReactNode;
 }) {
+  const Row = searching ? View : MovingRow;
   return (
     <View style={styles.categoryList}>
       {items.map((item, index) => (
-        <MovingRow key={item.id} style={index > 0 ? styles.categoryDivider : undefined}>
+        <Row key={item.id} style={index > 0 ? styles.categoryDivider : undefined}>
           {renderRow(item)}
           {panelAfter?.(item)}
-        </MovingRow>
+        </Row>
       ))}
     </View>
   );
@@ -153,11 +158,12 @@ export function CategorySection({
   onManage: (cat: Category) => void;
 }) {
   const topLevel = topLevelOnly(cats);
+  const groups = useMemo(() => groupChildren(cats), [cats]);
   const [openId, setOpenId] = useState<string | null>(null);
   // One function for every tile (it always acts on the categories as they are now): a parent opens or closes its panel, a
   // childless one is edited.
   const onTile = useStableCallback((cat: Category) => {
-    if (childrenOf(cats, cat.id).length) setOpenId((id) => (id === cat.id ? null : cat.id));
+    if (groups.has(cat.id)) setOpenId((id) => (id === cat.id ? null : cat.id));
     else onEdit(cat);
   });
 
@@ -165,7 +171,7 @@ export function CategorySection({
     <CategoryRows
       items={topLevel}
       renderRow={(cat) => {
-        const kids = childrenOf(cats, cat.id);
+        const kids = groups.get(cat.id) ?? [];
         return (
           <MemoCategoryTile
             category={cat}
@@ -179,9 +185,9 @@ export function CategorySection({
       }}
       panelAfter={(parent) => {
         if (parent.id !== openId) return null;
-        const kids = childrenOf(cats, parent.id);
+        const kids = groups.get(parent.id) ?? [];
         return (
-          <View style={styles.panelWrap}>
+          <Reanimated.View entering={PANEL_ENTER} style={styles.panelWrap}>
             <View>
               {kids.map((child, index) => (
                 <View key={child.id} style={index > 0 ? styles.categoryDivider : undefined}>
@@ -201,7 +207,7 @@ export function CategorySection({
                 )}
               </View>
             </View>
-          </View>
+          </Reanimated.View>
         );
       }}
     />

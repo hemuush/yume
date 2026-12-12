@@ -211,15 +211,21 @@ function NextStrip({ next, onPay }: { next: NextPayment; onPay: (loan: Loan) => 
   const days = daysUntilIsoDate(next.dueDate);
   const late = days < 0;
   const soon = !late && days <= LOAN_ATTENTION_DAYS;
-  const tag = late ? `Overdue ${-days} ${days === -1 ? 'day' : 'days'}` : soon ? 'Due soon' : 'Next payment';
+  const tag = late
+    ? `Overdue ${-days} ${days === -1 ? 'day' : 'days'}`
+    : days === 0
+      ? 'Due today'
+      : days === 1
+        ? 'Due tomorrow'
+        : soon
+          ? 'Due soon'
+          : 'Next payment';
   const text = `${next.loan.counterparty} · ${formatMoney(next.emiMinor)} · ${late ? 'was ' : ''}${weekdayDayMonthMaybeYear(next.dueDate)}`;
   return (
     <View style={styles.strip}>
       <View style={styles.stripCopy}>
         <Text style={[styles.stripTag, late && styles.stripLate, soon && styles.stripSoon]}>{tag}</Text>
-        <Text style={styles.stripText} numberOfLines={1}>
-          {text}
-        </Text>
+        <Text style={styles.stripText}>{text}</Text>
       </View>
       <Pressable
         onPress={() => onPay(next.loan)}
@@ -323,8 +329,8 @@ const styles = themedStyles(() =>
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
     },
-    stripCopy: { flex: 1, minWidth: 0 },
-    stripTag: { fontFamily: theme.font.bodyBold, fontSize: 11.5, color: homeInk.secondary },
+    stripCopy: { flex: 1, minWidth: 0, paddingVertical: 8, gap: 3 },
+    stripTag: { fontFamily: theme.font.bodyBold, fontSize: 12.5, color: homeInk.secondary },
     stripSoon: { color: theme.colors.warnInk },
     stripLate: { color: theme.colors.expenseText },
     stripText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.text },

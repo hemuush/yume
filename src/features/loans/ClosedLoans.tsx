@@ -1,3 +1,4 @@
+import { Collapsible } from '@/components/Collapsible';
 import { memo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
@@ -41,22 +42,24 @@ export const ClosedLoans = memo(function ClosedLoans({
           color={theme.colors.textMuted}
         />
       </Pressable>
-      {open && (
-        <View style={compact ? planWorkspaceCard : undefined}>
-          {loans.map((loan, index) => (
-            <LoanListItem
-              compact={compact}
-              divider={index > 0}
-              key={loan.id}
-              loan={loan}
-              hue={hues[loan.id]}
-              progress={progress[loan.id]}
-              onOpen={onOpen}
-              onPay={onPay}
-            />
-          ))}
-        </View>
-      )}
+      <Collapsible open={open}>
+        {() => (
+          <View style={compact ? planWorkspaceCard : undefined}>
+            {loans.map((loan, index) => (
+              <LoanListItem
+                compact={compact}
+                divider={index > 0}
+                key={loan.id}
+                loan={loan}
+                hue={hues[loan.id]}
+                progress={progress[loan.id]}
+                onOpen={onOpen}
+                onPay={onPay}
+              />
+            ))}
+          </View>
+        )}
+      </Collapsible>
     </>
   );
 });

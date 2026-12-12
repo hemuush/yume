@@ -1,9 +1,9 @@
-import { View, Pressable, StyleSheet, Animated } from 'react-native';
+import { ScaleButton } from '@/components/ScaleButton';
+import { View, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { openAddOfType } from '@/lib/openAdd';
 import { theme } from '@/constants/theme';
-import { usePressScale } from '@/hooks/usePressScale';
 import { haptics } from '@/lib/haptics';
 import { themedStyles } from '@/theme/themedStyles';
 import { SCREEN } from '@/components/screenStyles';
@@ -23,31 +23,27 @@ const ACTIONS: {
  * Quick entry shortcuts. Each opens Add with its entry type selected.
  */
 function Action({ type, label, icon, stacked }: (typeof ACTIONS)[number] & { stacked: boolean }) {
-  const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.98);
   const tone = type === 'expense' ? theme.colors.onCoral : theme.colors.textPrimary;
   return (
-    <Pressable
+    <ScaleButton
       onPress={() => {
         haptics.tap();
         void openAddOfType(type);
       }}
-      onPressIn={onPressIn}
-      onPressOut={onPressOut}
-      style={({ pressed }) => [
+      style={[
         styles.wrap,
         type === 'expense' ? styles.fillExpense : styles.fillSecondary,
         !stacked && type === 'expense' && styles.expenseWide,
         !stacked && type !== 'expense' && styles.equalWidth,
-        pressed && styles.pressed,
       ]}
       accessibilityRole="button"
       accessibilityLabel={type === 'expense' ? 'Add expense' : `Add ${label.toLowerCase()}`}
     >
-      <Animated.View style={[styles.action, animatedStyle]}>
+      <View style={styles.action}>
         {type === 'expense' && <Feather name={icon} size={19} color={tone} />}
         <Text style={[styles.label, type === 'expense' && styles.labelMain, { color: tone }]}>{label}</Text>
-      </Animated.View>
-    </Pressable>
+      </View>
+    </ScaleButton>
   );
 }
 
@@ -71,7 +67,10 @@ export function HeroActionsSkeleton() {
       importantForAccessibility="no-hide-descendants"
     >
       {ACTIONS.map(({ type }) => (
-        <View key={type} style={[styles.wrap, !stacked && styles.equalWidth]}>
+        <View
+          key={type}
+          style={[styles.wrap, !stacked && (type === 'expense' ? styles.expenseWide : styles.equalWidth)]}
+        >
           <View style={styles.action}>
             <View style={styles.chip} />
             <View style={styles.placeholderLabel} />
@@ -84,7 +83,7 @@ export function HeroActionsSkeleton() {
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    row: { marginHorizontal: SCREEN.gutter, marginTop: 14, flexDirection: 'row', gap: 8 },
+    row: { marginHorizontal: SCREEN.gutter, marginTop: 10, flexDirection: 'row', gap: 8 },
     stacked: { flexDirection: 'column' },
     // Three filled pills: the coral of the logo for spending, the page's soft indigo for income and transfers.
     wrap: { minWidth: 0, borderRadius: 18 },
@@ -104,7 +103,6 @@ const styles = themedStyles(() =>
       justifyContent: 'center',
       backgroundColor: theme.colors.home.control,
     },
-    pressed: { opacity: theme.opacity.pressed },
     placeholderLabel: {
       width: 44,
       height: 10,

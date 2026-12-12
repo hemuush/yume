@@ -76,3 +76,17 @@ it('withholds the share and the target while amounts are hidden', () => {
   expect(shown.join(' ')).not.toMatch(/[0-9]+%/);
   expect(shown.join(' ')).not.toContain('₹10,00,000');
 });
+
+it('reserves 100% for a completed goal', () => {
+  const tree = render(goal({ currentAmountMinor: 9999999 }));
+  expect(texts(tree)).toContain('99%');
+  expect(texts(tree)).not.toContain('Reached');
+  act(() => tree.unmount());
+});
+
+it('explains a disabled transfer when the followed account is unavailable', () => {
+  const tree = render(goal({ tracksAccount: true, linkedAccountId: 'missing' }));
+  expect(texts(tree)).toContain('Linked account unavailable');
+  expect(tree.root.findByProps({ accessibilityLabel: 'Move money to Goa trip' }).props.disabled).toBe(true);
+  act(() => tree.unmount());
+});

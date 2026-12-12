@@ -1,13 +1,13 @@
+import { ChoiceRow } from '@/components/ChoiceRow';
 import { Animated, Pressable, View } from 'react-native';
 import ReanimatedAnimated from 'react-native-reanimated';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
-import { useAccent } from '@/theme/AccentContext';
 import { usePressScale } from '@/hooks/usePressScale';
 import { useStacked } from '@/hooks/useStacked';
 import type { useSwipeDrag } from '@/hooks/useSwipeDrag';
-import { withPressed, withPressedTint } from '@/lib/pressed';
+import { withPressed } from '@/lib/pressed';
 import { styles } from './transactions.styles';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -47,7 +47,6 @@ export function ActivityPeriodBar({
   onPickMonth: () => void;
   onScope: (scope: ViewScope) => void;
 }) {
-  const { accent } = useAccent();
   const stackPeriod = useStacked('early');
   const stepBackPress = usePressScale();
   const stepForwardPress = usePressScale();
@@ -105,30 +104,14 @@ export function ActivityPeriodBar({
           </AnimatedPressable>
         </ReanimatedAnimated.View>
       </View>
-      <View
-        style={[styles.scopeSwitch, stackPeriod && styles.scopeSwitchStacked]}
-        accessibilityRole="radiogroup"
-      >
-        {VIEW_SCOPES.map((o) => {
-          const on = scope === o.value;
-          return (
-            <Pressable
-              key={o.value}
-              onPress={() => onScope(o.value)}
-              hitSlop={{ top: 4, bottom: 4 }}
-              style={withPressedTint(accent, [
-                styles.scopeBtn,
-                stackPeriod && styles.scopeBtnStacked,
-                on && styles.filterSelected,
-              ])}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: on }}
-            >
-              <Text style={[styles.scopeText, on && styles.scopeTextOn]}>{o.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <ChoiceRow
+        label="Activity period"
+        options={VIEW_SCOPES}
+        value={scope}
+        onChange={onScope}
+        intrinsic={!stackPeriod}
+        style={stackPeriod && { alignSelf: 'stretch' }}
+      />
     </View>
   );
 }

@@ -1,5 +1,5 @@
 import { DURATIONS, EASE_OUT } from '@/lib/motionTimings';
-import { useCallback, useContext, useEffect, useId, useLayoutEffect, useState } from 'react';
+import { useCallback, useContext, useId, useLayoutEffect, useState } from 'react';
 import { SheetFlowContext } from './SheetFlow';
 import { useKeyboardOpen } from './useKeyboardOpen';
 import {
@@ -205,7 +205,7 @@ function ModalCloseButton({
 function useRise(distance: number, drag?: Animated.Value) {
   const reduceMotion = useReduceMotion();
   const [y] = useState(() => new Animated.Value(reduceMotion ? 0 : distance));
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (reduceMotion) {
       y.setValue(0);
       return;
@@ -213,6 +213,7 @@ function useRise(distance: number, drag?: Animated.Value) {
     const run = Animated.timing(y, {
       toValue: 0,
       duration: DURATIONS.standard,
+      isInteraction: false,
       easing: EASE_OUT,
       useNativeDriver: true,
     });

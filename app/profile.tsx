@@ -41,7 +41,7 @@ export function ProfileScreenBody({ asTab = false }: { asTab?: boolean }) {
   const insets = useSafeAreaInsets();
   const tabScrollPad = useTabScrollPad();
   // The header sits over the page and shrinks as it scrolls; the amount pad's scroll tracking feeds it.
-  const { collapse, headerHeight, onJsScroll, onJsScrollEnd } = useCollapsingHeader('profile');
+  const { collapse, headerHeight, scrollHandler } = useCollapsingHeader('profile');
   const [name, setName] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [savingName, setSavingName] = useState(false);
@@ -97,17 +97,12 @@ export function ProfileScreenBody({ asTab = false }: { asTab?: boolean }) {
   return (
     <View style={styles.container}>
       <HomeWallpaper />
-      <AmountPadDock>
+      <AmountPadDock scrollY={collapse.scrollY}>
         {(scrollProps) => (
           <>
             <KeyboardAwareScrollView
               {...scrollProps}
-              onScroll={(e) => {
-                scrollProps.onScroll(e);
-                onJsScroll(e.nativeEvent.contentOffset.y);
-              }}
-              onScrollEndDrag={onJsScrollEnd}
-              onMomentumScrollEnd={onJsScrollEnd}
+              onScroll={scrollHandler}
               contentContainerStyle={{
                 paddingTop: headerHeight,
                 paddingBottom: (asTab ? tabScrollPad : theme.layout.screenScrollPad) + insets.bottom,

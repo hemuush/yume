@@ -107,19 +107,6 @@ export function SummaryFacts({ facts }: { facts: SummaryFact[] }) {
   );
 }
 
-/** A slim bar split into coloured parts by weight; decorative, so hidden from screen readers. */
-export function SummarySplit({ parts }: { parts: { key: string; weight: number; color: string }[] }) {
-  const shown = parts.filter((p) => p.weight > 0);
-  if (shown.length === 0) return null;
-  return (
-    <View style={styles.split} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {shown.map((p) => (
-        <View key={p.key} style={[styles.segment, { flexGrow: p.weight, backgroundColor: p.color }]} />
-      ))}
-    </View>
-  );
-}
-
 /** The figure's text style: pass it to CountUpAmount or a Text. */
 export const summaryFigure = themedStyles(() => ({
   fontFamily: theme.font.bodyMedium,
@@ -207,7 +194,5 @@ const styles = themedStyles(() =>
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,
     },
-    split: { flexDirection: 'row', gap: 3, height: 8, borderRadius: 4, overflow: 'hidden' },
-    segment: { flexBasis: 0, minWidth: 6, height: 8, borderRadius: 4 },
   })
 );

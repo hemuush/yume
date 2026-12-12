@@ -19,7 +19,7 @@ import { flatSection } from '@/components/screenStyles';
 import { DUE_SOON_DAYS } from '@/lib/dueDate';
 import { daysUntilIsoDate, toLocalIsoDate } from '@/lib/date';
 
-import { withPressed } from '@/lib/pressed';
+import { ScaleButton } from '@/components/ScaleButton';
 import { useStacked } from '@/hooks/useStacked';
 import { useAccent } from '@/theme/AccentContext';
 import { themeInk } from '@/theme/interactionColors';
@@ -106,16 +106,12 @@ export function LoanCard({
           </Text>
         </View>
       )}
-      <Pressable
+      <ScaleButton
         onPress={onPay}
         accessibilityRole="button"
         accessibilityLabel={`${isBorrowed ? 'Pay' : 'Mark received'} next EMI for ${loan.counterparty}`}
         accessibilityHint={`${formatMoney(nextEmiMinor)}, ${nextWhen}`}
-        style={({ pressed }) => [
-          styles.pill,
-          compact ? styles.compactPay : { backgroundColor: ink },
-          pressed && styles.pillPressed,
-        ]}
+        style={[styles.pill, compact ? styles.compactPay : { backgroundColor: ink }]}
       >
         <Text
           style={[
@@ -126,14 +122,14 @@ export function LoanCard({
         >
           {isBorrowed ? 'Pay' : 'Received'}
         </Text>
-      </Pressable>
+      </ScaleButton>
     </View>
   );
 
   if (compact) {
     return (
       <View style={[styles.compactCard, divider && styles.compactDivider]}>
-        <Pressable
+        <ScaleButton
           onPress={onPress}
           accessibilityRole="button"
           accessibilityLabel={
@@ -142,7 +138,7 @@ export function LoanCard({
               : `${loan.counterparty}, ${formatMoney(roundedMinor(loan.outstandingPrincipalMinor))} ${isBorrowed ? 'remaining' : 'still to receive'}`
           }
           accessibilityHint="Opens loan details"
-          style={withPressed(styles.compactDetails)}
+          style={styles.compactDetails}
         >
           <View style={[styles.icon, { backgroundColor: loanTint(hue) }]}>
             <MaterialCommunityIcons name={loanIcon(loan) as McIconName} size={16} color={loanGlyph(hue)} />
@@ -166,7 +162,7 @@ export function LoanCard({
               style={styles.compactAmount}
             />
           )}
-        </Pressable>
+        </ScaleButton>
         {!isClosed && (
           <View
             style={styles.compactTrack}
@@ -401,7 +397,6 @@ const styles = themedStyles(() =>
       borderRadius: theme.radius.pill,
       backgroundColor: theme.colors.action,
     },
-    pillPressed: { opacity: theme.opacity.pressed },
     pillText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.onInk },
   })
 );

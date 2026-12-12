@@ -1,5 +1,4 @@
 import { PALETTES } from './palette';
-import { SUMMARY_INK, LIGHT_GRADIENT, DARK_GRADIENT } from '@/components/SummaryGradient';
 import { HOME_INK } from '@/features/home/homeInk';
 import { contrastRatio as contrast } from '@/lib/color';
 
@@ -16,6 +15,7 @@ describe.each(['light', 'dark'] as const)('body text in %s mode', (scheme) => {
 
   it('keeps selected controls and financial states readable on their fills', () => {
     const pairs = [
+      [c.onInk, c.action],
       [c.ink, c.home.selected],
       [c.ink, c.home.pressed],
       [c.incomeText, c.incomeTint],
@@ -37,20 +37,4 @@ describe.each(['light', 'dark'] as const)('body text in %s mode', (scheme) => {
       expect(contrast(c.dueInk, fill)).toBeGreaterThanOrEqual(3);
     }
   });
-});
-
-// The blue summary card (Home, Reports, Debt): its text roles sit on a gradient, so each must read on all three of its
-// stops, not only the middle one.
-describe.each([
-  ['light', SUMMARY_INK.light, LIGHT_GRADIENT],
-  ['dark', SUMMARY_INK.dark, DARK_GRADIENT],
-] as const)('the summary card in %s mode', (_mode, ink, stops) => {
-  it.each(['text', 'secondary', 'positive', 'negative', 'link'] as const)(
-    'keeps %s readable on every stop',
-    (role) => {
-      for (const stop of stops) {
-        expect({ role, stop, ok: contrast(ink[role], stop) >= 4.5 }).toEqual({ role, stop, ok: true });
-      }
-    }
-  );
 });

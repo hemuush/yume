@@ -1,3 +1,4 @@
+import { Collapsible } from '@/components/Collapsible';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import ReanimatedAnimated from 'react-native-reanimated';
@@ -27,6 +28,9 @@ export function ActivityHero({
   viewScope,
   current,
   narrowedTo,
+  calendarOpen = false,
+  onToggleCalendar,
+  selectedDateLabel,
   onInsights,
   children,
 }: {
@@ -43,10 +47,18 @@ export function ActivityHero({
   current: boolean;
   /** The category the list is narrowed to; the figure then counts only that, and the comparison steps aside. */
   narrowedTo: string | null;
+  calendarOpen?: boolean;
+  onToggleCalendar?: () => void;
+  selectedDateLabel?: string;
   onInsights: () => void;
   children?: React.ReactNode;
 }) {
   const slideStyle = usePeriodSlide(periodKey, direction);
+  const calendarAction = calendarOpen
+    ? 'Hide calendar'
+    : selectedDateLabel
+      ? `Change day · ${selectedDateLabel}`
+      : 'Choose a day';
   const stacked = useStacked();
   const kicker = narrowedTo
     ? `${narrowedTo === 'matching entries' ? 'Spent in' : 'Spent on'} ${narrowedTo}${current ? ` this ${viewScope}` : ''}`
@@ -84,8 +96,10 @@ export function ActivityHero({
             accessibilityRole="button"
             accessibilityLabel={`${kicker}, ${formatMoney(spentMinor)}. Open insights`}
           >
-            <Text style={styles.insightsText}>Insights</Text>
-            <Feather name="chevron-right" size={14} color={homeInk.link} />
+            <View style={styles.insightsPill}>
+              <Feather name="bar-chart-2" size={14} color={homeInk.link} />
+              <Text style={styles.insightsText}>Insights</Text>
+            </View>
           </Pressable>
         </View>
         {change != null && change !== 0 && (
@@ -96,7 +110,24 @@ export function ActivityHero({
             than {compareLabel}
           </Text>
         )}
-        {children && <View style={styles.calendar}>{children}</View>}
+        {children && viewScope === 'month' && onToggleCalendar && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={calendarAction}
+            accessibilityState={{ expanded: calendarOpen }}
+            onPress={onToggleCalendar}
+            style={withPressed(styles.calendarToggle)}
+          >
+            <Feather name="calendar" size={16} color={homeInk.link} />
+            <Text style={styles.toggleText}>{calendarAction}</Text>
+            <Feather name={calendarOpen ? 'chevron-up' : 'chevron-down'} size={16} color={homeInk.link} />
+          </Pressable>
+        )}
+        {children && (
+          <Collapsible open={viewScope === 'week' || calendarOpen}>
+            {() => <View style={styles.calendar}>{children}</View>}
+          </Collapsible>
+        )}
       </ReanimatedAnimated.View>
     </View>
   );
@@ -123,6 +154,16 @@ const styles = themedStyles(() =>
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: homeInk.divider,
     },
+    calendarToggle: {
+      marginTop: 4,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: homeInk.divider,
+      minHeight: 44,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+    },
+    toggleText: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 14, color: homeInk.link },
     summary: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     summaryStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 4 },
     metrics: { flexGrow: 1, flexShrink: 1, minWidth: 0 },
@@ -148,10 +189,17 @@ const styles = themedStyles(() =>
     insights: {
       alignSelf: 'flex-start',
       minHeight: 44,
+      justifyContent: 'center',
+    },
+    insightsPill: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 2,
-      paddingHorizontal: 4,
+      alignSelf: 'flex-start',
+      gap: 5,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: 18,
+      backgroundColor: homeInk.chip,
     },
     insightsText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.link },
   })

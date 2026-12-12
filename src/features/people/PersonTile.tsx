@@ -1,13 +1,13 @@
+import { ScaleButton } from '@/components/ScaleButton';
 import { memo } from 'react';
-import { View, Pressable } from 'react-native';
+import { View } from 'react-native';
+import { GrowFill } from '@/components/GrowFill';
 import { Text } from '@/components/Text';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { PersonWithBalance } from '@/db/people';
 import { formatMoney } from '@/lib/money';
 import { roundedMinor } from '@/lib/round';
 import { theme } from '@/constants/theme';
-import { withPressedTint } from '@/lib/pressed';
-import { useAccent } from '@/theme/AccentContext';
 import { ROW_LAYOUT, ROW_EXIT } from '@/lib/animation';
 import { lastActivityShort, personInitials } from './people.helpers';
 import { styles } from './people.styles';
@@ -32,16 +32,16 @@ export const PersonTile = memo(function PersonTile({
   /** One function for every row (it is handed the person), so a row is drawn again only when its own person changes. */
   onOpen: (person: PersonWithBalance) => void;
 }) {
-  const { accent } = useAccent();
   const stacked = useStacked();
   const dispBalanceMinor = roundedMinor(person.balanceMinor);
   const owed = dispBalanceMinor > 0;
   return (
     <ReanimatedAnimated.View layout={ROW_LAYOUT} exiting={ROW_EXIT}>
-      <Pressable
+      <ScaleButton
         onPress={() => onOpen(person)}
-        style={withPressedTint(accent, [styles.personRow, divider && styles.quietDivider])}
+        style={[styles.personRow, divider && styles.quietDivider]}
         accessibilityRole="button"
+        accessibilityHint="Open activity and settlement options"
         accessibilityLabel={`${person.name}, ${owed ? 'Owes you' : 'You owe'} ${formatMoney(Math.abs(dispBalanceMinor))}`}
       >
         <View style={styles.tileAvatar}>
@@ -55,11 +55,12 @@ export const PersonTile = memo(function PersonTile({
               accessibilityElementsHidden
               importantForAccessibility="no-hide-descendants"
             >
-              <View
+              <GrowFill
+                animKey={`person-balance:${person.id}`}
+                pct={share * 100}
                 style={[
                   styles.shareFill,
                   {
-                    width: `${Math.max(0, Math.min(1, share)) * 100}%`,
                     backgroundColor: owed ? theme.colors.slice.saved : theme.colors.slice.spent,
                   },
                 ]}
@@ -79,7 +80,7 @@ export const PersonTile = memo(function PersonTile({
             {formatMoney(Math.abs(dispBalanceMinor))}
           </Text>
         </View>
-      </Pressable>
+      </ScaleButton>
     </ReanimatedAnimated.View>
   );
 });

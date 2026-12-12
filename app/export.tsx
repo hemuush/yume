@@ -1,5 +1,6 @@
+import { ScaleButton } from '@/components/ScaleButton';
 import { useCallback, useMemo, useState } from 'react';
-import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, ScrollView, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
@@ -28,7 +29,6 @@ import { ReportPeriod, periodFileStem, periodLabel } from '@/lib/report/period';
 import { getDefaultCurrency } from '@/db/settings';
 import { EntryMonth, listEntryMonths } from '@/db/exportSummary';
 import { openPeriod, previewFor, stepPeriod } from '@/features/export/exportChoice';
-import { withPressed } from '@/lib/pressed';
 import { formatMoney } from '@/lib/money';
 import { homeInk } from '@/features/home/homeInk';
 import { themedStyles } from '@/theme/themedStyles';
@@ -118,21 +118,21 @@ export default function ExportScreen() {
   const empty = loaded && months.length === 0;
   const title = period ? periodLabel(period) : '';
   const stepper = (dir: -1 | 1, to: ReportPeriod | null) => (
-    <Pressable
+    <ScaleButton
       onPress={() => !busy && to && setPeriod(to)}
       disabled={busy || !to}
       accessibilityRole="button"
       accessibilityLabel={dir === -1 ? 'Earlier' : 'Later'}
       accessibilityState={{ disabled: busy || !to }}
       hitSlop={8}
-      style={withPressed([styles.step, (busy || !to) && styles.stepOff])}
+      style={[styles.step, (busy || !to) && styles.stepOff]}
     >
       <Feather
         name={dir === -1 ? 'chevron-left' : 'chevron-right'}
         size={20}
         color={theme.colors.textPrimary}
       />
-    </Pressable>
+    </ScaleButton>
   );
 
   return (
@@ -186,19 +186,19 @@ export default function ExportScreen() {
               {recent.map((m) => {
                 const on = period?.kind === 'month' && period.year === m.year && period.month === m.month;
                 return (
-                  <Pressable
+                  <ScaleButton
                     key={`${m.year}-${m.month}`}
                     onPress={() => !busy && setPeriod({ kind: 'month', year: m.year, month: m.month })}
                     disabled={busy}
                     accessibilityRole="radio"
                     accessibilityLabel={`${MONTH_SHORT[m.month - 1]} ${m.year}`}
                     accessibilityState={{ checked: on, selected: on, disabled: busy }}
-                    style={withPressed([styles.stripChip, on && styles.stripChipOn])}
+                    style={[styles.stripChip, on && styles.stripChipOn]}
                   >
                     <Text style={[styles.stripText, on && styles.stripTextOn]}>
                       {MONTH_SHORT[m.month - 1]}
                     </Text>
-                  </Pressable>
+                  </ScaleButton>
                 );
               })}
             </ScrollView>
@@ -234,7 +234,7 @@ export default function ExportScreen() {
           ).map((choice) => {
             const on = format === choice.value;
             return (
-              <Pressable
+              <ScaleButton
                 key={choice.value}
                 onPress={() => setFormat(choice.value)}
                 disabled={busy}
@@ -242,7 +242,7 @@ export default function ExportScreen() {
                 accessibilityLabel={choice.title}
                 accessibilityHint={choice.hint}
                 accessibilityState={{ checked: on, selected: on, disabled: busy }}
-                style={withPressed([styles.format, stacked && styles.fullWidth, on && styles.formatSelected])}
+                style={[styles.format, stacked && styles.fullWidth, on && styles.formatSelected]}
               >
                 <View
                   style={[
@@ -257,7 +257,7 @@ export default function ExportScreen() {
                 <View style={[styles.radio, on && styles.radioOn]}>
                   {on && <Feather name="check" size={13} color={theme.colors.surface} />}
                 </View>
-              </Pressable>
+              </ScaleButton>
             );
           })}
         </View>

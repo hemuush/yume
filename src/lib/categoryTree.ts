@@ -6,10 +6,11 @@ import { Category } from '@/types';
  */
 export function orderCategoriesForPicker(categories: Category[]): Category[] {
   const topLevel = categories.filter((c) => !c.parentId);
+  const children = groupChildren(categories);
   const out: Category[] = [];
   for (const parent of topLevel) {
     out.push(parent);
-    out.push(...categories.filter((c) => c.parentId === parent.id));
+    out.push(...(children.get(parent.id) ?? []));
   }
   return out;
 }
@@ -39,4 +40,15 @@ export function searchCategories(categories: Category[], query: string): Categor
     else if (name.includes(q)) contains.push(c);
   }
   return [...starts, ...contains];
+}
+
+export function groupChildren(categories: Category[]) {
+  const groups = new Map<string, Category[]>();
+  for (const category of categories) {
+    if (!category.parentId) continue;
+    const group = groups.get(category.parentId);
+    if (group) group.push(category);
+    else groups.set(category.parentId, [category]);
+  }
+  return groups;
 }

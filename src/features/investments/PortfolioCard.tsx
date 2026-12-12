@@ -1,6 +1,6 @@
+import { ChoiceRow } from '@/components/ChoiceRow';
 import { memo, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { Text } from '@/components/Text';
+import { StyleSheet, View } from 'react-native';
 import { homeInk } from '@/features/home/homeInk';
 import { ListCard } from '@/components/SummaryCard';
 import { SegmentedControl } from '@/components/SegmentedControl';
@@ -49,25 +49,7 @@ export const PortfolioCard = memo(function PortfolioCard({
     return (
       <View>
         <PortfolioChart points={shown} currency={currency} masked={masked} color={homeInk.link} />
-        <View style={styles.chips} accessibilityRole="radiogroup">
-          {CHIPS.map((chip) => {
-            const on = chip.value === range;
-            return (
-              <Pressable
-                key={chip.value}
-                onPress={() => setRange(chip.value)}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: on }}
-                accessibilityLabel={chip.label}
-                style={styles.chipHit}
-              >
-                <View style={[styles.chip, on && styles.chipOn]}>
-                  <Text style={[styles.chipText, on && styles.chipTextOn]}>{chip.label}</Text>
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
+        <ChoiceRow label="Portfolio range" options={CHIPS} value={range} onChange={setRange} />
       </View>
     );
   return (
@@ -82,11 +64,5 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     // Cards sit on the screen gutter like every other screen's.
     card: { padding: 12, gap: 8, marginTop: 10 },
-    chips: { flexDirection: 'row', gap: 6 },
-    chipHit: { flex: 1, minHeight: 44, justifyContent: 'center' },
-    chip: { paddingVertical: 4, borderRadius: 14, alignItems: 'center' },
-    chipOn: { backgroundColor: homeInk.chip },
-    chipText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.secondary },
-    chipTextOn: { color: homeInk.link },
   })
 );

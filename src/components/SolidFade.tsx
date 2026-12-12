@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
+import { useLayoutEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, {
   cancelAnimation,
@@ -27,7 +27,7 @@ type Props = Omit<ComponentProps<typeof Animated.View>, 'children'> & {
 export function SolidFade({
   play = true,
   coverColor,
-  coverOpacity = 0.4,
+  coverOpacity = 0.18,
   duration = MOTION.quick,
   children,
   ...rest
@@ -46,7 +46,7 @@ export function SolidFade({
 function FadeCover({ color, opacity, duration }: { color: string; opacity: number; duration: number }) {
   const [visible, setVisible] = useState(true);
   const cover = useSharedValue(opacity);
-  useEffect(() => {
+  useLayoutEffect(() => {
     cover.set(
       withTiming(0, { duration, easing: MOTION.ease }, (finished) => {
         if (finished) runOnJS(setVisible)(false);

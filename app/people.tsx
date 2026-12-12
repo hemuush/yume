@@ -1,9 +1,11 @@
+import { ScaleButton } from '@/components/ScaleButton';
+import { Collapsible } from '@/components/Collapsible';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { Appear } from '@/components/Appear';
 import { LoadFade } from '@/components/LoadFade';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -100,12 +102,14 @@ export default function PeopleScreen() {
                   title: 'Owes you',
                   dot: theme.colors.slice.saved,
                   list: owed,
+                  total: owedToYouMinor,
                 },
                 {
                   key: 'owe',
                   title: 'You owe',
                   dot: theme.colors.slice.spent,
                   list: owe,
+                  total: youOweMinor,
                 },
               ].map(
                 (group) =>
@@ -114,7 +118,12 @@ export default function PeopleScreen() {
                       <View style={styles.groupHead}>
                         {/* The same colour as that side of the net card’s bar. */}
                         <View style={[styles.groupDot, { backgroundColor: group.dot }]} />
-                        <Text style={styles.groupTitle}>{group.title}</Text>
+                        <Text accessibilityRole="header" style={styles.groupTitle}>
+                          {group.title}
+                        </Text>
+                        {group.list.length > 1 && (
+                          <Text style={styles.groupTotal}>{formatMoney(group.total)}</Text>
+                        )}
                       </View>
                       <ListCard>
                         {group.list.map((p, i) => (
@@ -134,7 +143,7 @@ export default function PeopleScreen() {
                 <>
                   {/* With nobody open the settled people are the whole list; otherwise they fold away. */}
                   {owed.length + owe.length > 0 ? (
-                    <Pressable
+                    <ScaleButton
                       onPress={() => setSettledOpen((v) => !v)}
                       accessibilityRole="button"
                       accessibilityState={{ expanded: settledOpen }}
@@ -146,17 +155,19 @@ export default function PeopleScreen() {
                         size={18}
                         color={theme.colors.textMuted}
                       />
-                    </Pressable>
+                    </ScaleButton>
                   ) : (
                     <Text style={styles.settledTitle}>Settled</Text>
                   )}
-                  {(settledOpen || owed.length + owe.length === 0) && (
-                    <ListCard>
-                      {settled.map((p, i) => (
-                        <PersonQuietRow key={p.id} person={p} divider={i > 0} onOpen={sheets.openPerson} />
-                      ))}
-                    </ListCard>
-                  )}
+                  <Collapsible open={settledOpen || owed.length + owe.length === 0}>
+                    {() => (
+                      <ListCard>
+                        {settled.map((p, i) => (
+                          <PersonQuietRow key={p.id} person={p} divider={i > 0} onOpen={sheets.openPerson} />
+                        ))}
+                      </ListCard>
+                    )}
+                  </Collapsible>
                 </>
               )}
             </>

@@ -1,3 +1,4 @@
+import { ChoiceRow } from '@/components/ChoiceRow';
 import { useRef } from 'react';
 import {
   View,
@@ -67,8 +68,7 @@ export function ActivityFilterChips({
   onOpenFilters?: () => void;
   filterCount?: number;
 }) {
-  const picked =
-    categoryIds.length + accountIds.length + (expenseLabel ? 1 : 0) + (filterType === 'all' ? 0 : 1);
+  const hasDetailFilters = categoryIds.length > 0 || accountIds.length > 0 || !!expenseLabel;
   const { accent } = useAccent();
   const wrapTabs = useStacked();
   const { width } = useWindowDimensions();
@@ -78,31 +78,24 @@ export function ActivityFilterChips({
   // the row would show no choice at all (not even All) on a filtered list.
   const chips =
     filterType === 'invest' ? [...TYPE_CHIPS, { label: 'Invest', value: 'invest' as const }] : TYPE_CHIPS;
-  const pills = chips.map((c) => {
-    const on = filterType === c.value;
-    return (
-      <Pressable
-        key={c.value}
-        onPress={() => onFilterType(c.value)}
-        style={({ pressed }) => [
-          styles.typeBtn,
-          on && styles.filterSelected,
-          pressed && styles.filterPressed,
-        ]}
-        accessibilityRole="radio"
-        accessibilityState={{ selected: on }}
-        accessibilityLabel={`Show ${c.label.toLowerCase()}`}
-      >
-        <Text style={[styles.typeText, on && styles.typeTextOn]}>{c.label}</Text>
-      </Pressable>
-    );
-  });
+  const pills = (
+    <ChoiceRow
+      options={chips}
+      value={filterType}
+      onChange={onFilterType}
+      label="Entry type"
+      describe={(name) => `Show ${name.toLowerCase()}`}
+      intrinsic
+      wrap={wrapTabs}
+      style={wrapTabs && styles.pillWrap}
+    />
+  );
   // One row, the stable controls first and what has been picked after them: Filters (with its count), the
   // one-tap types, then a removable chip for each thing picked, and Clear all at the end. Whatever is picked
   // (a type, or any number of categories, accounts and a label) only ever adds to the end of the row, so the
   // types stay where the thumb found them and are never pushed off screen by a long list of chips. At large
   // text it wraps instead of scrolling.
-  const pickedChips = picked > 0 && (
+  const pickedChips = hasDetailFilters && (
     <>
       {categoryIds.map((id) => (
         <Pressable
@@ -145,7 +138,7 @@ export function ActivityFilterChips({
       )}
     </>
   );
-  const clearAll = picked > 0 && (
+  const clearAll = hasDetailFilters && (
     <Pressable
       onPress={onClearAll}
       hitSlop={CHIP_SLOP}
@@ -171,9 +164,7 @@ export function ActivityFilterChips({
       <View style={styles.typeFilterRow}>
         {filterButton}
         {wrapTabs ? (
-          <View style={[styles.pillGroup, styles.pillWrap]} accessibilityRole="radiogroup">
-            {pills}
-          </View>
+          pills
         ) : (
           <ScrollView
             ref={scroller}
@@ -189,13 +180,11 @@ export function ActivityFilterChips({
             showsHorizontalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >
-            <View style={styles.pillGroup} accessibilityRole="radiogroup">
-              {pills}
-            </View>
+            {pills}
           </ScrollView>
         )}
       </View>
-      {picked > 0 && (
+      {hasDetailFilters && (
         <View style={styles.appliedFilters}>
           {pickedChips}
           {clearAll}

@@ -121,12 +121,3 @@ export const CATEGORY_COLOR_PALETTE = [
   '#A8B8FF',
   '#FFEA9E',
 ];
-
-// The four flat pastel fills (lime, mint, pink, sky) with ink text/icons directly on them; People's avatar
-// tiles pick one by a stable hash of the person's id.
-export const flatPalette = (): string[] => [
-  theme.colors.flatLime,
-  theme.colors.flatMint,
-  theme.colors.flatPink,
-  theme.colors.flatBlue,
-];

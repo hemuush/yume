@@ -1,4 +1,5 @@
-import { View, Pressable } from 'react-native';
+import { ScaleButton } from '@/components/ScaleButton';
+import { View } from 'react-native';
 import { investRuleTitle, type InvestRole } from '@/lib/investment';
 import { Text } from '@/components/Text';
 import Animated from 'react-native-reanimated';
@@ -10,7 +11,6 @@ import { useAccent } from '@/theme/AccentContext';
 import { styles } from './recurring.styles';
 import { ruleCadenceLabel } from './recurring.helpers';
 import { ROW_LAYOUT, ROW_EXIT } from '@/lib/animation';
-import { withPressed } from '@/lib/pressed';
 import { weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
 import { joinSub } from '@/lib/categoryLabel';
 import { gluePiece, noBreak } from '@/lib/keepTogether';
@@ -86,8 +86,8 @@ export function RuleRow({
         muted && styles.rowMuted,
       ]}
     >
-      <Pressable
-        style={withPressed([styles.ruleMain, stacked && styles.ruleMainStacked])}
+      <ScaleButton
+        style={[styles.ruleMain, stacked && styles.ruleMainStacked]}
         onPress={onPress}
         disabled={busy}
         accessibilityRole="button"
@@ -118,9 +118,9 @@ export function RuleRow({
                 ])}
           </Text>
         </View>
-      </Pressable>
+      </ScaleButton>
       <View style={[styles.ruleSide, stacked && styles.ruleSideStacked]}>
-        <Pressable
+        <ScaleButton
           style={styles.amountButton}
           onPress={onPress}
           disabled={busy}
@@ -132,7 +132,7 @@ export function RuleRow({
             {rule.type === 'income' ? '+' : ''}
             {formatMaskableMoney(rule.nextAmountMinor ?? rule.amountMinor, { masked, currency })}
           </Text>
-        </Pressable>
+        </ScaleButton>
         <ToggleSwitch
           small
           value={rule.active}

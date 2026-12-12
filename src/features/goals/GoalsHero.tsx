@@ -45,7 +45,9 @@ export function GoalsHero({ totals, ledgerStyle }: { totals: GoalsTotals; ledger
         </View>
         {!hideAmounts && (
           <View style={styles.pill}>
-            <Text style={styles.pillText}>{`${Math.round(totals.percent)}% saved`}</Text>
+            <Text
+              style={styles.pillText}
+            >{`${left > 0 ? Math.min(99, Math.round(percent)) : Math.round(percent)}% saved`}</Text>
           </View>
         )}
       </View>

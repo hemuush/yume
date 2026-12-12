@@ -186,8 +186,6 @@ export const styles = themedStyles(() =>
       overflow: 'hidden',
       ...theme.shadow.card,
     },
-    recentRow: { flexDirection: 'row', gap: 6, paddingRight: 12, paddingBottom: 6 },
-    // Its own Text so a long category name is what gets cut at large text sizes, never the amount.
     noAccountCard: { marginBottom: 18 },
     noAccountTitle: { fontFamily: theme.font.roundedBold, fontSize: 15, color: theme.colors.textPrimary },
     noAccountText: {

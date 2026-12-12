@@ -1,12 +1,11 @@
+import { ScaleButton } from '@/components/ScaleButton';
 import { useState } from 'react';
-import { View, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { ActionSheet } from '@/components/ActionSheet';
 import { ModalSheet } from '@/components/ModalSheet';
 import { theme } from '@/constants/theme';
-import { withPressedTint } from '@/lib/pressed';
-import { useAccent } from '@/theme/AccentContext';
 
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { themedStyles } from '@/theme/themedStyles';
@@ -47,20 +46,19 @@ export function GroupPicker({
   onGroup: (value: 'category' | 'account') => void;
   onLabels?: () => void;
 }) {
-  const { accent } = useAccent();
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Pressable
+      <ScaleButton
         onPress={() => setOpen(true)}
         accessibilityRole="button"
         accessibilityLabel={`Group breakdown: By ${group}. Change`}
         hitSlop={6}
-        style={withPressedTint(accent, s.group)}
+        style={s.group}
       >
         <Text style={s.groupText}>{group === 'category' ? 'By category' : 'By account'}</Text>
         <Feather name="chevron-down" size={14} color={theme.colors.textSecondary} />
-      </Pressable>
+      </ScaleButton>
       <ActionSheet
         visible={open}
         onClose={() => setOpen(false)}
@@ -82,21 +80,20 @@ export function GroupPicker({
 }
 
 export function ComparisonNote({ label, partial }: { label: string; partial: boolean }) {
-  const { accent } = useAccent();
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Pressable
+      <ScaleButton
         onPress={() => setOpen(true)}
         accessibilityRole="button"
         accessibilityLabel={`${label}. About comparisons`}
         // Drawn 36 tall; the touch area is 44.
         hitSlop={{ top: 4, bottom: 4 }}
-        style={withPressedTint(accent, s.comparison)}
+        style={s.comparison}
       >
         <Text style={s.note}>{label}</Text>
         <Feather name="info" size={14} color={theme.colors.textMuted} />
-      </Pressable>
+      </ScaleButton>
       <ModalSheet visible={open} onClose={() => setOpen(false)} title="About comparisons">
         <Text style={s.explanation}>
           {partial
@@ -118,8 +115,6 @@ export function ComparisonNote({ label, partial }: { label: string; partial: boo
 
 const s = themedStyles(() =>
   StyleSheet.create({
-    // The same margins as Plan's tabs.
-    tabs: { marginHorizontal: 16, marginTop: theme.layout.screenTopGap, marginBottom: 6 },
     flow: { flexShrink: 1 },
     group: {
       minHeight: 32,

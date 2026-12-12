@@ -139,25 +139,28 @@ describe('Activity filter bar', () => {
     expect(all).toEqual(['All', 'Spent', 'Income', 'Transfers']);
   });
 
-  it.each([1, 2])('keeps every type filter actionable at 320dp and text scale %s', (fontScale) => {
-    const dimensions = jest
-      .spyOn(require('react-native'), 'useWindowDimensions')
-      .mockReturnValue({ width: 320, height: 800, fontScale, scale: 1 });
-    const choose = jest.fn();
-    const tree = bar([], undefined, 0, choose);
-    try {
-      for (const label of ['all', 'spent', 'income', 'transfers']) {
-        const button = tree.root.find(
-          (n) => n.props.accessibilityLabel === `Show ${label}` && n.props.onPress
-        );
-        act(() => button.props.onPress());
+  it.each([1, 2])(
+    'switches types and ignores a repeat tap on All at 320dp and text scale %s',
+    (fontScale) => {
+      const dimensions = jest
+        .spyOn(require('react-native'), 'useWindowDimensions')
+        .mockReturnValue({ width: 320, height: 800, fontScale, scale: 1 });
+      const choose = jest.fn();
+      const tree = bar([], undefined, 0, choose);
+      try {
+        for (const label of ['all', 'spent', 'income', 'transfers']) {
+          const button = tree.root.find(
+            (n) => n.props.accessibilityLabel === `Show ${label}` && n.props.onPress
+          );
+          act(() => button.props.onPress());
+        }
+        expect(choose.mock.calls.map(([value]) => value)).toEqual(['expense', 'income', 'transfer']);
+      } finally {
+        act(() => tree.unmount());
+        dimensions.mockRestore();
       }
-      expect(choose.mock.calls.map(([value]) => value)).toEqual(['all', 'expense', 'income', 'transfer']);
-    } finally {
-      act(() => tree.unmount());
-      dimensions.mockRestore();
     }
-  });
+  );
 
   it('shows an Invest chip only while Invest is the type in use, so the row always shows a choice', () => {
     let r!: ReactTestRenderer;

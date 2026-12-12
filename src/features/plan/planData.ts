@@ -1,6 +1,5 @@
 import { addDaysToIsoDate, toLocalIsoDate } from '@/lib/date';
 import { categorySentence, parentNameOf } from '@/lib/categoryLabel';
-import { isFixedCategoryName } from '@/lib/fixedCategory';
 import { investRole, investRuleTitle, investmentIdsOf } from '@/lib/investment';
 import { buildPortfolio, type Portfolio } from '@/lib/portfolio';
 import { isSavingsEntry } from '@/lib/privateSummary';
@@ -10,13 +9,11 @@ import type { BudgetProgress } from '@/db/budgets';
 import type { listCardCycles } from '@/db/cardCycles';
 import type { PersonWithBalance } from '@/db/people';
 import type { getLoanProgress, listPendingLoanPayments } from '@/db/loans';
-import type { getCategoryMonthlyAverages } from '@/db/reports';
 import type { Account, Category, Loan, RecurringRule, SavingsGoal } from '@/types';
 import {
   buildBudgetsSummary,
   buildDueItems,
   buildDueSoon,
-  buildHabitState,
   buildLoansSummary,
   buildPeopleState,
   groupDueItems,
@@ -26,7 +23,6 @@ import {
   type BudgetsSummary,
   type DueGroup,
   type DueSoon,
-  type HabitState,
   type LoansSummary,
   type PeopleState,
 } from './planOverview';
@@ -57,9 +53,6 @@ export interface PlanData {
   people: PeopleState;
   topPeople: PlanPerson[];
   goals: SavingsGoal[];
-  whatIf: { categoryId: string; categoryName: string; avgMonthlyMinor: number } | null;
-  habit: HabitState | null;
-  dailyGoalMinor: number | null;
   investments: Portfolio;
 }
 
@@ -74,40 +67,11 @@ export interface PlanInput {
   people: PersonWithBalance[];
   categories: Category[];
   accounts: Account[];
-  dailyGoal: number | null;
-  averages: Awaited<ReturnType<typeof getCategoryMonthlyAverages>>;
   cardCycles: Awaited<ReturnType<typeof listCardCycles>>;
-  streak: Parameters<typeof buildHabitState>[0] | null;
   currency: string;
   loanPayments: Awaited<ReturnType<typeof listPendingLoanPayments>>;
   /** Today's date (ISO). */
   today: string;
-}
-
-export function buildPlanInsights(
-  {
-    hideAmounts,
-    averages,
-    dailyGoal,
-    streak,
-  }: Pick<PlanInput, 'hideAmounts' | 'averages' | 'dailyGoal' | 'streak'>,
-  categoriesById: ReadonlyMap<string, Category>
-): Pick<PlanData, 'whatIf' | 'habit' | 'dailyGoalMinor'> {
-  // Suggest a cut only for a category the user can control.
-  const top = averages.find(
-    (c) =>
-      c.totalMinor > 0 &&
-      !(hideAmounts && c.isSensitive) &&
-      !categoriesById.get(c.categoryId)?.isSystem &&
-      !isFixedCategoryName(c.name)
-  );
-  return {
-    whatIf: top
-      ? { categoryId: top.categoryId, categoryName: top.name, avgMonthlyMinor: top.totalMinor }
-      : null,
-    habit: streak ? buildHabitState(streak) : null,
-    dailyGoalMinor: dailyGoal,
-  };
 }
 
 export function buildPlanCollections({
@@ -143,10 +107,6 @@ export function buildPlanCollections({
   };
 }
 
-/**
- * The Plan page's figures from what was read: the next 30 days' payments and runway, budgets, loans, people, goals and
- * the habit. Pure: the same input gives the same page.
- */
 export function buildPlanData(input: PlanInput): PlanData {
   const {
     hideAmounts,
@@ -158,9 +118,6 @@ export function buildPlanData(input: PlanInput): PlanData {
     people,
     categories,
     accounts,
-    dailyGoal,
-    averages,
-    streak,
     currency,
     loanPayments,
     today,
@@ -262,7 +219,6 @@ export function buildPlanData(input: PlanInput): PlanData {
     today,
     savingsAccounts: accounts.filter((a) => a.type === 'savings' && !a.archived),
     ...buildPlanCollections({ budgets, goals, people }),
-    ...buildPlanInsights({ hideAmounts, averages, dailyGoal, streak }, categoriesById),
   };
 }
 

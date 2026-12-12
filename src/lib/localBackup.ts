@@ -153,6 +153,8 @@ export async function writeLocalBackupNow(
   const today = toLocalIsoDate(new Date());
   const filename = backupFilename(today);
   const sizeBytes = byteLength(json);
+  if (isTooLargeForBackup(sizeBytes))
+    throw new Error('Backup exceeds the restore size limit. Existing files were kept.');
 
   const existing = await StorageAccessFramework.readDirectoryAsync(directoryUri);
   const scanned = options?.scannedFiles;
@@ -319,8 +321,8 @@ async function scanLocalBackups(uris: string[], reuseSummaries = false): Promise
   for (const [index, uri] of backups.entries()) {
     try {
       const info = backupFileInfo(uri);
-      const fingerprint = reuseSummaries && index < KEEP_DAILY_BACKUPS ? backupFingerprint(info) : undefined;
-      const cached = fingerprint ? previousCache.get(uri) : undefined;
+      const fingerprint = index < KEEP_DAILY_BACKUPS ? backupFingerprint(info) : undefined;
+      const cached = reuseSummaries && fingerprint ? previousCache.get(uri) : undefined;
       if (cached && cached.fingerprint === fingerprint) {
         nextCache.set(uri, cached);
         files.push(cached.file);
@@ -349,7 +351,7 @@ async function scanLocalBackups(uris: string[], reuseSummaries = false): Promise
       files.push({ uri, exportedAt: null, sizeBytes: 0, summary: null });
     }
   }
-  if (reuseSummaries) summaryCache = nextCache;
+  summaryCache = nextCache;
   return files;
 }
 

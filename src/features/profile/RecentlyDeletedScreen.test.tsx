@@ -175,7 +175,9 @@ describe('Recently deleted screen', () => {
 
 describe('a big tidy-up', () => {
   const restoreButtons = (r: ReactTestRenderer) =>
-    r.root.findAll((n) => /^Restore /.test(String(n.props.accessibilityLabel)) && !!n.props.onPress);
+    r.root.findAll((n) => /^Restore /.test(String(n.props.accessibilityLabel)) && !!n.props.onPress, {
+      deep: false,
+    });
 
   it('draws a hundred rows at a time, while the count and Delete all still cover every entry', async () => {
     mockEntries.current = Array.from({ length: 250 }, (_, i) => entry({ id: `bulk${i}`, daysLeft: 30 }));

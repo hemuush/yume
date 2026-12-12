@@ -2,7 +2,11 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { create, act, type ReactTestRenderer } from 'react-test-renderer';
 
-jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
+import { withTiming } from 'react-native-reanimated';
+jest.mock('react-native-reanimated', () => {
+  const mock = require('@/test-support/reanimatedMock').createReanimatedMock();
+  return { ...mock, withTiming: jest.fn(mock.withTiming) };
+});
 const mockReduce = jest.fn(() => false);
 jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => mockReduce() }));
 
@@ -63,6 +67,7 @@ describe('panelStyle', () => {
 });
 
 it('is simply open when first shown open, and absent when first shown closed', () => {
+  jest.mocked(withTiming).mockClear();
   const open = show(true);
   expect(panel(open)).toMatchObject({ height: 'auto', opacity: 1, overflow: 'hidden' });
   expect(open.root.findAllByType(Text)).toHaveLength(1);
@@ -70,6 +75,7 @@ it('is simply open when first shown open, and absent when first shown closed', (
   const closed = show(false);
   expect(panel(closed)).toBeUndefined();
   expect(closed.root.findAllByType(Text)).toHaveLength(0);
+  expect(withTiming).not.toHaveBeenCalled();
   act(() => closed.unmount());
 });
 

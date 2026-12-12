@@ -87,7 +87,11 @@ export const InvestmentsHero = memo(function InvestmentsHero({
   );
   if (trend !== undefined) {
     const gainText =
-      gain == null ? '—' : hideAmounts ? '••••' : `${gain < 0 ? '−' : '+'}${money(Math.abs(gain))}`;
+      gain == null
+        ? '—'
+        : hideAmounts
+          ? '••••'
+          : `${gain < 0 ? '−' : gain > 0 ? '+' : ''}${money(Math.abs(gain))}`;
     const gainColor =
       returnTone === 'good'
         ? theme.colors.incomeText
@@ -96,7 +100,7 @@ export const InvestmentsHero = memo(function InvestmentsHero({
           : homeInk.text;
     return (
       <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={styles.washed}>
-        <View style={styles.lead}>
+        <View style={[styles.lead, stacked && styles.leadStacked]}>
           <View style={styles.leadText}>
             <Text style={styles.washedLabel}>Worth now</Text>
             {hideAmounts ? (
@@ -114,8 +118,16 @@ export const InvestmentsHero = memo(function InvestmentsHero({
             )}
           </View>
           {portfolio.returnPct != null && (
-            <View style={[styles.pill, returnTone === 'bad' && styles.pillBad]}>
-              <Text style={[styles.pillText, returnTone === 'bad' && styles.pillTextBad]}>
+            <View
+              style={[styles.pill, !returnTone && styles.pillNeutral, returnTone === 'bad' && styles.pillBad]}
+            >
+              <Text
+                style={[
+                  styles.pillText,
+                  !returnTone && styles.textNeutral,
+                  returnTone === 'bad' && styles.pillTextBad,
+                ]}
+              >
                 {hideAmounts ? '••% return' : `${formatReturnPct(portfolio.returnPct)} return`}
               </Text>
             </View>
@@ -126,7 +138,7 @@ export const InvestmentsHero = memo(function InvestmentsHero({
           <WashedFact label="Put in" value={money(portfolio.investedMinor)} />
           <WashedFact label="Gain" value={gainText} color={gainColor} divider={!stacked} />
           <WashedFact
-            label="A year"
+            label="Annual return"
             value={rate ? (hideAmounts ? '••%' : formatReturnPct(rate.rate * 100).replace('+', '')) : '—'}
             divider={!stacked}
           />
@@ -184,10 +196,15 @@ function WashedFact({
   color?: string;
   divider?: boolean;
 }) {
+  const stacked = useStacked();
   return (
-    <View style={[styles.fact, divider && styles.factDivider]}>
+    <View style={[styles.fact, stacked && styles.factStacked, divider && styles.factDivider]}>
       <Text style={styles.factLabel}>{label}</Text>
-      <Text style={[styles.factValue, color ? { color } : null]} numberOfLines={1} adjustsFontSizeToFit>
+      <Text
+        style={[styles.factValue, color ? { color } : null]}
+        numberOfLines={stacked ? undefined : 1}
+        adjustsFontSizeToFit={!stacked}
+      >
         {value}
       </Text>
     </View>
@@ -249,6 +266,7 @@ const styles = themedStyles(() =>
       ...theme.shadow.card,
     },
     lead: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
+    leadStacked: { flexDirection: 'column', gap: 4 },
     leadText: { flexShrink: 1, minWidth: 0 },
     washedLabel: { fontFamily: theme.font.body, fontSize: 13, color: homeInk.secondary },
     washedFigure: {
@@ -266,6 +284,8 @@ const styles = themedStyles(() =>
       borderRadius: 14,
       backgroundColor: theme.colors.incomeTint,
     },
+    pillNeutral: { backgroundColor: theme.colors.home.control },
+    textNeutral: { color: homeInk.secondary },
     pillBad: { backgroundColor: theme.colors.expenseTint },
     pillText: { fontFamily: theme.font.bodyBold, fontSize: 12.5, color: homeInk.positive },
     pillTextBad: { color: homeInk.negative },
@@ -278,6 +298,7 @@ const styles = themedStyles(() =>
     },
     factsStacked: { flexDirection: 'column', gap: 8 },
     fact: { flex: 1, minWidth: 0, alignItems: 'center' },
+    factStacked: { flex: 0, flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 4 },
     factDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: homeInk.divider },
     factLabel: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
     factValue: {

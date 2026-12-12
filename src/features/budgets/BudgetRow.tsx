@@ -1,23 +1,19 @@
-import { View, Pressable, Animated } from 'react-native';
+import { ScaleButton } from '@/components/ScaleButton';
+import { View } from 'react-native';
 import { Text } from '@/components/Text';
 import { BudgetProgress } from '@/db/budgets';
 import { formatMoney } from '@/lib/money';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { LimitMeter, LimitMeterTone } from '@/components/LimitMeter';
 import { budgetPace, BUDGET_PACE_LABEL } from '@/lib/pace';
-import { usePressScale } from '@/hooks/usePressScale';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
 import { styles } from './budgets.styles';
 import { PlanMoneyRow, planRowText } from '@/features/plan/PlanMoneyRow';
 import { monthDayInfo } from './budgetsOverview';
-import { withPressedTint } from '@/lib/pressed';
-import { useAccent } from '@/theme/AccentContext';
 import { categorySentence, inParent } from '@/lib/categoryLabel';
 import { useToday } from './useToday';
 import { useStacked } from '@/hooks/useStacked';
-
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /**
  * One category's monthly limit and how much is gone; tap behaviour is up to the screen. `onMore` adds a
@@ -38,9 +34,7 @@ export function BudgetRow({
   showPerDay?: boolean;
   compact?: boolean;
 }) {
-  const { accent } = useAccent();
   const stacked = useStacked();
-  const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.98);
   const barPct = Math.min(100, progress.percentUsed);
   // Pace only means something for the month still running.
   const today = useToday();
@@ -69,17 +63,17 @@ export function BudgetRow({
     </View>
   );
   const more = onMore && (
-    <Pressable
+    <ScaleButton
       onPress={(event) => {
         event?.stopPropagation();
         onMore();
       }}
-      style={withPressedTint(accent, styles.moreBtn)}
+      style={styles.moreBtn}
       accessibilityRole="button"
       accessibilityLabel={`More for ${categorySentence(progress.categoryName, progress.parentName)} budget`}
     >
       <Feather name="more-horizontal" size={16} color={theme.colors.textSecondary} />
-    </Pressable>
+    </ScaleButton>
   );
   // What matters sits beside the name; the caption carries the rest once: spent of limit, a day, pace.
   const head = (
@@ -152,11 +146,9 @@ export function BudgetRow({
     );
   return (
     <View style={[styles.rowContainer, divider && styles.rowDivider]}>
-      <AnimatedPressable
-        style={[styles.row, onMore != null && styles.rowWithMenu, animatedStyle]}
+      <ScaleButton
+        style={[styles.row, onMore != null && styles.rowWithMenu]}
         onPress={onPress}
-        onPressIn={onPressIn}
-        onPressOut={onPressOut}
         onLongPress={onMore}
         accessibilityRole="button"
         accessibilityLabel={rowLabel}
@@ -183,7 +175,7 @@ export function BudgetRow({
           />
           {caption}
         </>
-      </AnimatedPressable>
+      </ScaleButton>
       {more}
     </View>
   );

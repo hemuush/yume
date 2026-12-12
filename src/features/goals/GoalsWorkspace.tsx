@@ -187,7 +187,10 @@ export default function GoalsWorkspace({
   const archivedGoals = useMemo(() => allGoals.filter((g) => g.archived), [allGoals]);
   const visibleGoals = showArchived ? archivedGoals : activeGoals;
   const today = useToday();
-  const tileGoals = useMemo(() => orderGoalsForGrid(visibleGoals, today), [visibleGoals, today]);
+  const tileGoals = useMemo(
+    () => (hideAmounts ? visibleGoals : orderGoalsForGrid(visibleGoals, today)),
+    [visibleGoals, today, hideAmounts]
+  );
   const totals = useMemo(() => summarizeGoals(activeGoals, today), [activeGoals, today]);
   const accountsById = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
   const selectedGoal = allGoals.find((g) => g.id === editingGoal?.id);

@@ -2,6 +2,9 @@
 
 ## Current backup contract
 
+- With app lock enabled, sharing a JSON backup, starting backups in a new folder and adopting a folder during restore require device authentication. Scheduled writes to an approved folder continue without prompting.
+- Both JSON export paths reject output above the 150 MiB restore limit before writing. Unsupported future formats block rotation. A fresh scan can supply cached summaries for display. Overwrite decisions always read the files again.
+
 - Settings has separate **Backup & restore** and **Export** entries. Backup shows Save backup file and Restore from file together, with folder backup status, an expandable schedule and recent saved backups. Export separately offers a period, PDF or Excel, and a pinned Create action. PDF/Excel files are reports; the full JSON backup is the restorable copy.
 - New backups are plain JSON, format version 6, containing the tables explicitly listed in [backup.ts](src/lib/backup.ts). Format-1 through format-5 files remain readable. Recently deleted records are not included. Sharing a copy sends it to the destination the user selects. A category's icon is a built-in name or the person's own emoji, saved as text; a restore keeps either, and turns anything else in the file into the default tag icon rather than refusing the backup. The emoji look different between phone brands and a very new one can show as an empty box on an old phone, but the backup holds the emoji itself, so it comes back right.
 - Android folder access uses a persisted storage grant. Choosing a folder scans existing valid files before a write; newer folder data requires an explicit choice rather than silent replacement. Restore replaces records; it does not merge ledgers.

@@ -1,6 +1,9 @@
+import { ChoiceRow } from '@/components/ChoiceRow';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { ActionSheet } from '@/components/ActionSheet';
+import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
@@ -14,7 +17,7 @@ import { PLAN_DAYS } from './planOverview';
 import { themedStyles } from '@/theme/themedStyles';
 
 type Mode = 'outgoing' | 'income';
-/** The first chip: every date in the window, one list under day headings. */
+/** Show every scheduled date for this direction. */
 const ALL = 'all';
 
 export type UpcomingSelection = { mode: Mode; dates: Record<Mode, string> };
@@ -23,11 +26,7 @@ export function upcomingSelection(date?: string): UpcomingSelection {
   return { mode: 'outgoing', dates: { outgoing: date ?? ALL, income: ALL } };
 }
 
-/**
- * Only dates with scheduled outgoing payments or income; no empty days, balances or carried totals. A pill
- * switch picks money out or scheduled income, a strip of date pills (with "All" first) picks which days to
- * list, and `renderDays` draws them. A date with something late or close carries a small dot.
- */
+/** Each direction keeps its own date selection. The summary always covers the whole window. */
 export function UpcomingDates({
   runway,
   renderDays,
@@ -40,7 +39,7 @@ export function UpcomingDates({
   runway: Runway;
   /** The days to list for the picked mode: every date under "All", or the one picked. */
   renderDays?: (days: RunwayDay[], mode: Mode) => React.ReactNode;
-  /** YYYY-MM-DD: lets a date pill mark late or close payments. */
+  /** YYYY-MM-DD: reference date for overdue payments. */
   today?: string;
   currency?: string;
   initialDate?: string;
@@ -48,6 +47,7 @@ export function UpcomingDates({
   onSelectionChange?: (selection: UpcomingSelection) => void;
 }) {
   const { accent } = useAccent();
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [local, setLocal] = useState(() => upcomingSelection(initialDate));
   const current = selection ?? local;
   const { mode } = current;
@@ -58,7 +58,7 @@ export function UpcomingDates({
   const selected = picked === ALL ? undefined : dates.find((day) => day.date === picked);
   const shownDays = selected ? [selected] : dates;
   const amount = (day: RunwayDay) => (mode === 'income' ? day.inMinor : day.outMinor);
-  const total = shownDays.reduce((sum, day) => sum + amount(day), 0);
+  const pickDate = (date: string) => update({ ...current, dates: { ...current.dates, [mode]: date } });
   const reference = today ? parseLocalIsoDate(today) : undefined;
   // The hero counts the whole window for the picked mode, whichever date is shown below.
   const outgoing = (item: RunwayDay['items'][number]) =>
@@ -85,6 +85,16 @@ export function UpcomingDates({
   });
   return (
     <View testID="runway" style={s.root}>
+      <ChoiceRow<Mode>
+        label="Schedule direction"
+        style={s.modeRow}
+        options={[
+          { value: 'outgoing', label: 'Money out' },
+          { value: 'income', label: 'Money in' },
+        ]}
+        value={mode}
+        onChange={(value) => update({ ...current, mode: value })}
+      />
       {today && (
         <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={s.hero}>
           <Text style={s.heroLabel}>
@@ -101,68 +111,80 @@ export function UpcomingDates({
                 ? 'Nothing expected'
                 : 'Nothing due'
               : overdueMinor > 0
-                ? `${formatMoney(overdueMinor, currency)} overdue · ${windowCount} payments`
+                ? `${formatMoney(overdueMinor, currency)} overdue · ${windowCount} ${windowCount === 1 ? 'payment' : 'payments'}`
                 : `${windowCount} ${windowCount === 1 ? 'entry' : 'entries'}`}
           </Text>
-          <View style={s.bars} accessible={false} importantForAccessibility="no-hide-descendants">
-            {bars.map((bar, i) => (
-              <View
-                key={i}
-                style={[
-                  s.bar,
-                  {
-                    height: bar.height,
-                    backgroundColor: bar.amount
-                      ? bar.late
-                        ? theme.colors.expense
-                        : theme.colors.link
-                      : theme.colors.home.edge,
-                  },
-                ]}
-              />
-            ))}
-          </View>
-          <View style={s.barLabels} accessible={false} importantForAccessibility="no-hide-descendants">
-            {['Today', '+10 days', '+20 days', '+30 days'].map((label) => (
-              <Text key={label} style={s.barLabel}>
-                {label}
-              </Text>
-            ))}
-          </View>
+          {dates.length > 0 && (
+            <>
+              <View style={s.bars} accessible={false} importantForAccessibility="no-hide-descendants">
+                {bars.map((bar, i) => (
+                  <View
+                    key={i}
+                    style={[
+                      s.bar,
+                      {
+                        height: bar.height,
+                        backgroundColor: bar.amount
+                          ? bar.late
+                            ? theme.colors.expense
+                            : theme.colors.link
+                          : theme.colors.home.edge,
+                      },
+                    ]}
+                  />
+                ))}
+              </View>
+              <View style={s.barLabels} accessible={false} importantForAccessibility="no-hide-descendants">
+                {['Today', '+10 days', '+20 days', '+30 days'].map((label) => (
+                  <Text key={label} style={s.barLabel}>
+                    {label}
+                  </Text>
+                ))}
+              </View>
+            </>
+          )}
         </LinearGradient>
       )}
-      <View style={s.modeRow} accessibilityRole="radiogroup" accessibilityLabel="Schedule direction">
-        {(['outgoing', 'income'] as const).map((value) => (
-          <Pressable
-            key={value}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: mode === value }}
-            onPress={() => {
-              if (value !== mode) update({ ...current, mode: value });
-            }}
-            style={withPressedTint(accent, [s.mode, mode === value && s.modeOn])}
-          >
-            <Text style={[s.modeLabel, mode === value && s.modeLabelOn]}>
-              {value === 'outgoing' ? 'Money out' : 'Money in'}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-      {selected && (
+      {(dates.length > 1 || selected) && (
         <View style={s.total}>
-          <Text style={s.caption}>
-            {weekdayDayMonthMaybeYear(selected.date, reference)} · {formatMoney(total, currency)}
-          </Text>
-          <Pressable
-            testID={`${mode}-day-all`}
-            accessibilityRole="button"
-            accessibilityLabel="Show all dates"
-            onPress={() => update({ ...current, dates: { ...current.dates, [mode]: ALL } })}
-            style={s.showAll}
-          >
-            <Text style={s.showAllText}>Show all</Text>
-          </Pressable>
+          {dates.length > 1 && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Choose scheduled date"
+              accessibilityState={{ expanded: pickerOpen }}
+              onPress={() => setPickerOpen(true)}
+              style={withPressedTint(accent, s.choose)}
+            >
+              <Feather name="calendar" size={16} color={theme.colors.link} />
+              <Text style={s.showAllText}>{selected ? 'Change date' : 'Choose date'}</Text>
+              <Feather name="chevron-down" size={15} color={theme.colors.link} />
+            </Pressable>
+          )}
+          {selected && (
+            <Pressable
+              testID={`${mode}-day-all`}
+              accessibilityRole="button"
+              accessibilityLabel="Show all dates"
+              onPress={() => pickDate(ALL)}
+              style={withPressedTint(accent, s.showAll)}
+            >
+              <Text style={s.showAllText}>Show all</Text>
+            </Pressable>
+          )}
         </View>
+      )}
+      {pickerOpen && (
+        <ActionSheet
+          visible
+          title={mode === 'income' ? 'Money in by date' : 'Money out by date'}
+          onClose={() => setPickerOpen(false)}
+          items={dates.map((day) => ({
+            key: day.date,
+            icon: day.date === selected?.date ? 'check' : 'calendar',
+            label: `${day.date === today ? 'Today' : weekdayDayMonthMaybeYear(day.date, reference)} · ${formatMoney(amount(day), currency)}`,
+            onPress: () => pickDate(day.date),
+          }))}
+        />
       )}
       {dates.length > 0 ? (
         <>
@@ -235,38 +257,23 @@ const s = themedStyles(() =>
     barLabels: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 5 },
     barLabel: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.home.secondaryText },
     // A raised-pill tray, like Activity's Week/Month switch.
-    modeRow: {
-      marginHorizontal: 16,
+    modeRow: { marginHorizontal: 16 },
+    choose: {
       flexDirection: 'row',
-      padding: 2,
-      borderRadius: theme.radius.pill,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      backgroundColor: theme.colors.home.control,
-    },
-    mode: {
-      flex: 1,
-      minWidth: 0,
-      minHeight: 44,
-      paddingHorizontal: 4,
-      justifyContent: 'center',
       alignItems: 'center',
-      borderRadius: theme.radius.pill,
+      gap: 6,
+      paddingHorizontal: 8,
+      minHeight: 44,
+      borderRadius: 14,
+      backgroundColor: homeInk.chip,
     },
-    modeOn: { backgroundColor: theme.colors.home.surface, ...theme.shadow.tray },
-    modeLabel: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 13.5,
-      color: theme.colors.home.secondaryText,
-      textAlign: 'center',
-    },
-    modeLabelOn: { color: theme.colors.ink },
     total: {
+      flexWrap: 'wrap',
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       columnGap: 8,
-      marginHorizontal: 20,
+      marginHorizontal: 16,
     },
     showAll: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
     showAllText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },

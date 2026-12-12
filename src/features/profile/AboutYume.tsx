@@ -3,14 +3,13 @@ import { Pressable, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import * as Application from 'expo-application';
-import ReanimatedAnimated from 'react-native-reanimated';
+import { Collapsible } from '@/components/Collapsible';
 import { Text } from '@/components/Text';
 import { YumeLogo } from '@/components/YumeLogo';
 import { cardSurface } from '@/components/CardSurface';
 import type { McIconName } from '@/components/iconName';
 import { screenStyles as h } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
-import { PANEL_ENTER, ROW_EXIT } from '@/lib/animation';
 import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
 import { styles } from './profile.styles';
@@ -53,24 +52,26 @@ export const AboutYume = memo(function AboutYume() {
           />
         </Pressable>
       </View>
-      {aboutOpen && (
-        <ReanimatedAnimated.View entering={PANEL_ENTER} exiting={ROW_EXIT}>
-          <View style={[h.card, cardSurface.neutral, styles.aboutCard]}>
-            <Text style={styles.aboutTagline}>Track every rupee, on your terms.</Text>
-            <View style={styles.aboutFacts}>
-              <AboutFact icon="wifi-off" text="Works fully offline — no account, no server, no signup." />
-              <AboutFact
-                icon="lock-outline"
-                text="Your data never leaves this device unless you back it up."
-              />
-              <AboutFact
-                icon="file-document-outline"
-                text="Backups are plain JSON you can open and read yourself."
-              />
+      <Collapsible open={aboutOpen}>
+        {() => (
+          <View>
+            <View style={[h.card, cardSurface.neutral, styles.aboutCard]}>
+              <Text style={styles.aboutTagline}>Track every rupee, on your terms.</Text>
+              <View style={styles.aboutFacts}>
+                <AboutFact icon="wifi-off" text="Works fully offline — no account, no server, no signup." />
+                <AboutFact
+                  icon="lock-outline"
+                  text="Your data never leaves this device unless you back it up."
+                />
+                <AboutFact
+                  icon="file-document-outline"
+                  text="Backups are plain JSON you can open and read yourself."
+                />
+              </View>
             </View>
           </View>
-        </ReanimatedAnimated.View>
-      )}
+        )}
+      </Collapsible>
     </>
   );
 });

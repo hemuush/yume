@@ -58,10 +58,7 @@ const input = (over: Partial<PlanInput> = {}): PlanInput => ({
   people: [],
   categories: [category({}), category({ id: 'rent', name: 'Rent' })],
   accounts: [account({})],
-  dailyGoal: null,
-  averages: [],
   cardCycles: [],
-  streak: null,
   currency: 'INR',
   loanPayments: [],
   today: TODAY,
@@ -98,33 +95,6 @@ describe('buildPlanData', () => {
     const accounts = [account({}), account({ id: 'pot', type: 'savings', currentBalanceMinor: 5_000_000 })];
     expect(buildPlanData(input({ accounts })).balances.pot).toBe(5_000_000);
     expect(buildPlanData(input({ accounts, hideAmounts: true })).balances).not.toHaveProperty('pot');
-  });
-
-  it('offers the biggest ordinary category to cut, never a fixed one, a built-in or (while hidden) a private one', () => {
-    const averages = [
-      { categoryId: 'rent', name: 'Rent', totalMinor: 9_000_000 },
-      { categoryId: 'loan', name: 'Loan EMI', totalMinor: 8_000_000 },
-      { categoryId: 'shares', name: 'Shares', totalMinor: 7_000_000, isSensitive: true },
-      { categoryId: 'food', name: 'Food', totalMinor: 600_000 },
-    ] as PlanInput['averages'];
-    const categories = [
-      category({ id: 'rent', name: 'Rent' }),
-      category({ id: 'loan', name: 'Loan EMI', isSystem: true }),
-      category({ id: 'shares', name: 'Shares', isSensitive: true }),
-      category({}),
-    ];
-    expect(buildPlanData(input({ averages, categories })).whatIf).toEqual({
-      categoryId: 'shares',
-      categoryName: 'Shares',
-      avgMonthlyMinor: 7_000_000,
-    });
-    expect(buildPlanData(input({ averages, categories, hideAmounts: true })).whatIf?.categoryId).toBe('food');
-  });
-
-  it('says nothing for the habit without a daily goal', () => {
-    const data = buildPlanData(input());
-    expect(data.habit).toBeNull();
-    expect(data.dailyGoalMinor).toBeNull();
   });
 });
 

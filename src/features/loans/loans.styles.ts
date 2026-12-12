@@ -1,6 +1,5 @@
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
-import { SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
 import { SCREEN, flatSection } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 import { homeInk } from '@/features/home/homeInk';
@@ -58,12 +57,6 @@ export const styles = themedStyles(() =>
       color: theme.colors.expenseText,
       fontSize: 13,
       marginBottom: 12,
-    },
-    // The Overview / Schedule switch under a loan's card.
-    sectionTitle: {
-      ...SECTION_TITLE,
-      marginTop: SECTION_GAP.top,
-      marginBottom: SECTION_GAP.bottom,
     },
     hintText: {
       fontFamily: theme.font.body,
@@ -126,13 +119,6 @@ export const styles = themedStyles(() =>
     // Cross-faded in over the base segment above rather than swapped for it —
     // see AddLoanModal's own step2Fill comment.
     progressSegOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 999 },
-    endDateRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      marginTop: 8,
-      marginBottom: 8,
-    },
     // Two fields side by side, wrapping to separate rows on a narrow screen or at large text.
     pairRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 },
     pairCell: { flexGrow: 1, flexBasis: 150, minWidth: 0 },

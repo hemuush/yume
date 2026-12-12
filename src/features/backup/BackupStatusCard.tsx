@@ -1,3 +1,4 @@
+import { ChoiceRow } from '@/components/ChoiceRow';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@/components/Text';
@@ -65,25 +66,15 @@ export function BackupStatusCard({
       />
       <View style={styles.schedule}>
         <Text style={styles.every}>Every</Text>
-        <View style={styles.chips} accessibilityRole="radiogroup">
-          {FREQUENCIES.map((f) => {
-            const on = f.value === frequency;
-            return (
-              <Pressable
-                key={f.value}
-                onPress={() => onChangeFrequency(f.value)}
-                disabled={busy}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: on, disabled: busy }}
-                accessibilityLabel={`Back up every ${f.label.toLowerCase()}`}
-                hitSlop={{ top: 6, bottom: 6 }}
-                style={withPressed([styles.chip, on && styles.chipOn, busy && styles.disabled])}
-              >
-                <Text style={[styles.chipText, on && styles.chipTextOn]}>{f.label}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <ChoiceRow
+          label="Backup frequency"
+          options={FREQUENCIES}
+          value={frequency}
+          onChange={onChangeFrequency}
+          describe={(name) => `Back up every ${name.toLowerCase()}`}
+          disabled={busy}
+          intrinsic
+        />
         {hasFolder && (
           <Pressable
             onPress={onForget}
@@ -130,17 +121,6 @@ const styles = themedStyles(() =>
       borderTopColor: homeInk.divider,
     },
     every: { fontFamily: theme.font.body, fontSize: 13, color: homeInk.secondary },
-    chips: { flexDirection: 'row', gap: 6, flexGrow: 1 },
-    chip: {
-      minHeight: 36,
-      paddingHorizontal: 12,
-      justifyContent: 'center',
-      borderRadius: 18,
-      backgroundColor: homeInk.chip,
-    },
-    chipOn: { backgroundColor: homeInk.link },
-    chipText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.link },
-    chipTextOn: { color: theme.colors.surface },
     forget: { minHeight: 44, justifyContent: 'center' },
     forgetText: {
       fontFamily: theme.font.bodyMedium,

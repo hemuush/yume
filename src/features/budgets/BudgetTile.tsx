@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
+import { GrowFill } from '@/components/GrowFill';
 import { Text } from '@/components/Text';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { theme } from '@/constants/theme';
@@ -37,14 +38,12 @@ export const BudgetTile = memo(function BudgetTile({
   const pace = current ? budgetPace(progress.percentUsed / 100, today) : null;
   const ahead = !over && pace?.state === 'ahead';
   const bar = over ? theme.colors.expenseText : ahead ? theme.colors.warnInk : theme.colors.slice.saved;
-  const fraction = Math.min(1, Math.max(0, progress.percentUsed / 100));
   const left = formatMoney(Math.abs(progress.remainingMinor));
-  const caption = ahead
-    ? BUDGET_PACE_LABEL.ahead
-    : `${formatMoney(progress.spentMinor)} of ${formatMoney(progress.effectiveLimitMinor)}`;
+  const caption = `${formatMoney(progress.spentMinor)} of ${formatMoney(progress.effectiveLimitMinor)}`;
   const label = [
     categorySentence(progress.categoryName, progress.parentName),
-    `${formatMoney(progress.spentMinor)} of ${formatMoney(progress.effectiveLimitMinor)}`,
+    caption,
+    ...(ahead ? [BUDGET_PACE_LABEL.ahead] : []),
     over ? `${left} over budget` : `${left} left`,
   ].join(', ');
   return (
@@ -63,9 +62,7 @@ export const BudgetTile = memo(function BudgetTile({
       <View style={styles.top}>
         <CategoryIcon name={progress.categoryIcon} color={progress.categoryColor} square={30} size={16} />
         <View style={styles.title}>
-          <Text style={styles.name} numberOfLines={1}>
-            {progress.categoryName}
-          </Text>
+          <Text style={styles.name}>{progress.categoryName}</Text>
           {showParent && progress.parentName && <Text style={styles.parent}>{progress.parentName}</Text>}
         </View>
       </View>
@@ -74,16 +71,15 @@ export const BudgetTile = memo(function BudgetTile({
           {`${left} ${over ? 'over' : 'left'}`}
         </Text>
         <View style={[styles.track, over && styles.trackOver]}>
-          <View style={[styles.fill, { width: `${fraction * 100}%`, backgroundColor: bar }]} />
+          <GrowFill
+            animKey={`budget-tile:${progress.budget.id}`}
+            pct={progress.percentUsed}
+            style={[styles.fill, { backgroundColor: bar }]}
+          />
           {pace && <View style={[styles.tick, { left: `${pace.expectedFraction * 100}%` }]} />}
         </View>
-        <Text
-          style={[styles.caption, ahead && styles.ahead, over && styles.bad]}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-        >
-          {caption}
-        </Text>
+        <Text style={styles.caption}>{caption}</Text>
+        {ahead && <Text style={[styles.caption, styles.ahead]}>{BUDGET_PACE_LABEL.ahead}</Text>}
       </View>
     </Pressable>
   );
@@ -93,6 +89,7 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     tile: {
       minHeight: 116,
+      gap: 8,
       padding: 12,
       borderRadius: 22,
       justifyContent: 'space-between',
@@ -130,7 +127,7 @@ const styles = themedStyles(() =>
       opacity: 0.45,
     },
     caption: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
-    ahead: { color: theme.colors.warnInk },
+    ahead: { marginTop: 2, fontFamily: theme.font.bodyBold, color: theme.colors.warnInk },
     bad: { color: theme.colors.expenseText },
   })
 );

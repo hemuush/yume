@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import Animated, {
   cancelAnimation,
@@ -71,13 +71,20 @@ export function Collapsible({
     progress.set(reduce ? to : withTiming(to, timing(DURATIONS.standard)));
   }, [progress, reduce]);
 
-  useEffect(() => {
+  const measured = useRef(0);
+  const reduced = useRef(reduce);
+  useLayoutEffect(() => {
+    if (heading.current === open && reduced.current === reduce) return;
+    reduced.current = reduce;
     heading.current = open;
     if (open) setMounted(true);
     started.current = false;
-    if (open && natural.get() === 0 && estimate) natural.set(estimate);
+    if (open && measured.current === 0 && estimate) {
+      measured.current = estimate;
+      natural.set(estimate);
+    }
     // Closing, or opening with the height known, glides at once. Opening without it waits for the measure.
-    if (!open || reduce || natural.get() > 0) {
+    if (!open || reduce || measured.current > 0) {
       glide();
       return;
     }
@@ -103,7 +110,7 @@ export function Collapsible({
     const timer = setTimeout(
       () => {
         const height = laidOut.current;
-        if (height != null && natural.get() > 0 && height < natural.get() - 2) setStuck(true);
+        if (height != null && measured.current > 0 && height < measured.current - 2) setStuck(true);
       },
       reduce ? 300 : MEASURE_WAIT + DURATIONS.standard + 250
     );
@@ -113,7 +120,7 @@ export function Collapsible({
   // In the tree as soon as it is asked to open (the same render), while it closes, and from a finger touching down.
   if (!(open || mounted || warm)) return null;
   const content = typeof children === 'function' ? children() : children;
-  if (stuck) return <View>{content}</View>;
+  if (stuck) return open ? <View>{content}</View> : null;
   return (
     <Animated.View
       pointerEvents={open ? 'auto' : 'none'}
@@ -126,7 +133,10 @@ export function Collapsible({
     >
       <View
         onLayout={(event) => {
-          natural.set(Math.round(event.nativeEvent.layout.height));
+          const height = Math.round(event.nativeEvent.layout.height);
+          if (height === measured.current) return;
+          measured.current = height;
+          natural.set(height);
           if (heading.current && !started.current) glide();
         }}
       >

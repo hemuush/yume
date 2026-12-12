@@ -201,31 +201,6 @@ export const styles = themedStyles(() =>
       fontSize: 12,
       color: theme.colors.textPrimary,
     },
-    // Week | Month as a pill of two buttons, the picked one filled with the theme's ink: the same look as the type chips
-    // below it. 3 dp around 36 dp buttons and the 1 dp edge make it the pill's 44.
-    scopeSwitch: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      minHeight: 50,
-      padding: 3,
-      borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.home.control,
-    },
-    scopeSwitchStacked: { alignSelf: 'stretch' },
-    scopeBtn: {
-      minHeight: 44,
-      paddingHorizontal: 13,
-      borderRadius: theme.radius.pill,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    scopeBtnStacked: { flex: 1 },
-    // One weight picked or not: the fill and the light text show the pick, so switching never changes the width of
-    // either word.
-    scopeText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textSecondary },
-    scopeTextOn: { color: theme.colors.textPrimary },
-
-    // ‹ This week 9–15 Nov ▾ › in one pill, Week | Month at its right end.
     periodBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
     periodBarStacked: { flexDirection: 'column', alignItems: 'stretch' },
     periodPill: {
@@ -299,43 +274,11 @@ export const styles = themedStyles(() =>
 
     // The one row of filters: it scrolls sideways, or wraps at large text.
     typeFilterRow: { flexDirection: 'row', alignItems: 'center', marginTop: 8, marginHorizontal: 16, gap: 6 },
-    // The types sit in a tray like the Week | Month switch, so the two controls read as one family.
-    pillGroup: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 2,
-      minHeight: 50,
-      padding: 3,
-      borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.home.control,
-    },
     typeScrollContent: { minHeight: 50, alignItems: 'center' },
     pillWrap: { flex: 1, flexWrap: 'wrap' },
-    // The category shortcuts after the type pills: a little more air than between pills, so the two groups read apart.
-    quickGroup: { marginLeft: 10 },
     // 44 tall whatever it holds: the 40 dp pills and chips are drawn inside it with a touch area that reaches the edges, and
     // a row that grew when a chip arrived moved the pills and the whole list under them.
     appliedFilters: { marginTop: 6, marginHorizontal: 16, flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-    typeBtn: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      minHeight: theme.accessibility.minTouchTarget,
-      paddingHorizontal: 12,
-      // A pill, like the Week | Month switch above.
-      borderRadius: theme.radius.pill,
-      backgroundColor: 'transparent',
-    },
-    // The same weight picked or not, so picking a type never changes the width of the pills beside it.
-    typeText: {
-      textAlign: 'center',
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 12.5,
-      color: theme.colors.textSecondary,
-    },
-    typeTextOn: { color: theme.colors.textPrimary },
-    // The picked pill of a tray (Week | Month, the entry types): raised and white on paper, a lighter slate on the dark.
-    filterSelected: { backgroundColor: theme.colors.pill, ...theme.shadow.tray },
-    filterPressed: { backgroundColor: theme.colors.home.pressed },
     filterGap: { height: 4 },
     chip: {
       flexDirection: 'row',
@@ -355,8 +298,6 @@ export const styles = themedStyles(() =>
       fontSize: 12.5,
       color: theme.colors.link,
     },
-    // What a top category came to, after its name, in the darker ink so it reads at a glance.
-    chipAmount: { color: theme.colors.textPrimary, fontVariant: ['tabular-nums'] },
 
     income: { color: theme.colors.incomeText },
     expense: { color: theme.colors.expenseText },

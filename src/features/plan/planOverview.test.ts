@@ -8,7 +8,6 @@ import {
   buildDueSoon,
   buildBudgetsSummary,
   buildPeopleState,
-  buildHabitState,
   PlanLoanInput,
   PlanLoanProgressInput,
   PlanRuleInput,
@@ -355,31 +354,6 @@ describe('buildPeopleState', () => {
       youOweMinor: 20000,
     });
   });
-});
-
-describe('buildHabitState', () => {
-  it('marks each day kept or missed, and takes the streak from the latest day', () => {
-    expect(
-      buildHabitState([
-        { streakDays: 0 },
-        { streakDays: 1 },
-        { streakDays: 2 },
-        { streakDays: 3 },
-        { streakDays: 4 },
-      ])
-    ).toEqual({ days: [false, true, true, true, true], streakDays: 4 });
-  });
-});
-
-it('preserves untracked days separately from missed daily goals', () => {
-  const result = buildHabitState([
-    { date: '2026-10-08', tracked: false, streakDays: 0 },
-    { date: '2026-10-09', tracked: true, streakDays: 0 },
-    { date: '2026-10-10', tracked: true, streakDays: 1 },
-  ]);
-  expect(result.days).toEqual([false, false, true]);
-  expect(result.tracked).toEqual([false, true, true]);
-  expect(result.dates).toEqual(['2026-10-08', '2026-10-09', '2026-10-10']);
 });
 
 it('includes all unpaid EMIs and permits payment only for the first', () => {

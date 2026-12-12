@@ -3,10 +3,9 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router } from 'expo-router';
-import ReanimatedAnimated from 'react-native-reanimated';
+import { Collapsible } from '@/components/Collapsible';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
-import { PANEL_ENTER, ROW_EXIT } from '@/lib/animation';
 import { formatMaskableMoney, formatMoney } from '@/lib/money';
 import { withPressedTint } from '@/lib/pressed';
 import { ListCard } from '@/components/SummaryCard';
@@ -83,59 +82,65 @@ export function TrackedCard({
         </Text>
         <Feather name={open ? 'chevron-up' : 'chevron-down'} size={18} color={theme.colors.textMuted} />
       </Pressable>
-      {open && (
-        <ReanimatedAnimated.View entering={PANEL_ENTER} exiting={ROW_EXIT}>
-          <View style={[styles.sumLines, styles.inset]}>
-            <SumLine
-              color={secondary}
-              label={accountsLabel}
-              text={signedMoney(accountsMinor, true, masked, currency)}
-            />
-            {showLoans && (
+      <Collapsible open={open}>
+        {() => (
+          <View>
+            <View style={[styles.sumLines, styles.inset]}>
               <SumLine
-                color={theme.colors.idGoldDeep}
-                label="Loans"
-                text={signedMoney(loansMinor, true, false, currency)}
+                color={secondary}
+                label={accountsLabel}
+                text={signedMoney(accountsMinor, true, masked, currency)}
               />
-            )}
-            {showPeople && (
-              <SumLine
-                color={theme.colors.idCoralDeep}
-                label="Friends & Family"
-                text={signedMoney(peopleMinor, true, false, currency)}
-              />
-            )}
-            <View style={styles.sumTotal}>
-              <Text style={styles.sumTotalLabel}>Tracked balance</Text>
-              <Text style={styles.sumValue}>{signedMoney(totalMinor, false, masked, currency)}</Text>
-            </View>
-          </View>
-          {untrackedAssetLoan ? (
-            <Pressable
-              style={withPressedTint(secondary, [styles.hint, styles.hintWarn, styles.inset])}
-              onPress={() => router.push('/loans')}
-              accessibilityRole="button"
-              accessibilityLabel="A loan’s home or vehicle isn’t counted yet. Open loans to add its value"
-            >
-              <MaterialCommunityIcons name="home-outline" size={16} color={theme.colors.ink} />
-              <Text style={styles.hintText}>
-                A loan’s home or vehicle isn’t counted until you add its value on the loan, so this can run
-                negative for a completely normal loan.
-              </Text>
-              <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
-            </Pressable>
-          ) : (
-            hasLoans && (
-              <View style={[styles.hint, styles.inset]}>
-                <MaterialCommunityIcons name="information-outline" size={16} color={theme.colors.textMuted} />
-                <Text style={styles.hintText}>
-                  Loans with a tracked asset value count their real equity here, not just the debt.
-                </Text>
+              {showLoans && (
+                <SumLine
+                  color={theme.colors.idGoldDeep}
+                  label="Loans"
+                  text={signedMoney(loansMinor, true, false, currency)}
+                />
+              )}
+              {showPeople && (
+                <SumLine
+                  color={theme.colors.idCoralDeep}
+                  label="Friends & Family"
+                  text={signedMoney(peopleMinor, true, false, currency)}
+                />
+              )}
+              <View style={styles.sumTotal}>
+                <Text style={styles.sumTotalLabel}>Tracked balance</Text>
+                <Text style={styles.sumValue}>{signedMoney(totalMinor, false, masked, currency)}</Text>
               </View>
-            )
-          )}
-        </ReanimatedAnimated.View>
-      )}
+            </View>
+            {untrackedAssetLoan ? (
+              <Pressable
+                style={withPressedTint(secondary, [styles.hint, styles.hintWarn, styles.inset])}
+                onPress={() => router.push('/loans')}
+                accessibilityRole="button"
+                accessibilityLabel="A loan’s home or vehicle isn’t counted yet. Open loans to add its value"
+              >
+                <MaterialCommunityIcons name="home-outline" size={16} color={theme.colors.ink} />
+                <Text style={styles.hintText}>
+                  A loan’s home or vehicle isn’t counted until you add its value on the loan, so this can run
+                  negative for a completely normal loan.
+                </Text>
+                <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
+              </Pressable>
+            ) : (
+              hasLoans && (
+                <View style={[styles.hint, styles.inset]}>
+                  <MaterialCommunityIcons
+                    name="information-outline"
+                    size={16}
+                    color={theme.colors.textMuted}
+                  />
+                  <Text style={styles.hintText}>
+                    Loans with a tracked asset value count their real equity here, not just the debt.
+                  </Text>
+                </View>
+              )
+            )}
+          </View>
+        )}
+      </Collapsible>
     </ListCard>
   );
 }

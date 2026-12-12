@@ -28,7 +28,7 @@ jest.mock('expo-file-system/legacy', () => ({
 }));
 jest.mock('./backup', () => ({
   buildBackupSnapshot: jest.fn(async () => ({ formatVersion: 1, exportedAt: 'x', tables: {} })),
-  isTooLargeForBackup: (bytes: number) => bytes > 150 * 1024 * 1024,
+  isTooLargeForBackup: jest.fn((bytes: number) => bytes > 150 * 1024 * 1024),
   summarizeSnapshot: (s: any) => (s?.tables?.transactions ? { entries: s.tables.transactions.length } : null),
 }));
 jest.mock('./appLock', () => ({ withoutRelock: (fn: () => unknown) => fn() }));
@@ -239,11 +239,15 @@ describe('listLocalBackups', () => {
     await listLocalBackups(folder, undefined, options);
     await listLocalBackups(folder, undefined, options);
     expect(read).toHaveBeenCalledTimes(1);
+    mockFileInfo.mockReturnValue({ exists: true, size: readableBackup.length, modificationTime: 150 });
     await listLocalBackups(folder);
+    await listLocalBackups(folder, undefined, options);
     expect(read).toHaveBeenCalledTimes(2);
+    await listLocalBackups(folder);
+    expect(read).toHaveBeenCalledTimes(3);
     mockFileInfo.mockReturnValue({ exists: true, size: readableBackup.length, modificationTime: 200 });
     await listLocalBackups(folder, undefined, options);
-    expect(read).toHaveBeenCalledTimes(3);
+    expect(read).toHaveBeenCalledTimes(4);
   });
 
   it('lists backup files newest first, each with what is inside', async () => {
@@ -595,4 +599,12 @@ describe('readLocalBackup', () => {
     read.mockResolvedValueOnce('x'.repeat(150 * 1024 * 1024 + 1));
     await expect(readLocalBackup('content://folder/huge.json')).rejects.toThrow(/too large/);
   });
+});
+
+it('refuses oversized output before touching the folder', async () => {
+  const saf = jest.requireMock('expo-file-system/legacy').StorageAccessFramework;
+  saf.readDirectoryAsync.mockClear();
+  jest.requireMock('./backup').isTooLargeForBackup.mockReturnValueOnce(true);
+  await expect(writeLocalBackupNow('content://folder')).rejects.toThrow(/size limit/);
+  expect(saf.readDirectoryAsync).not.toHaveBeenCalled();
 });

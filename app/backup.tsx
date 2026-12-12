@@ -1,3 +1,4 @@
+import { ScaleButton } from '@/components/ScaleButton';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { Appear } from '@/components/Appear';
 import { LoadFade } from '@/components/LoadFade';
@@ -5,7 +6,7 @@ import { Skeleton } from '@/components/Skeleton';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { useStacked } from '@/hooks/useStacked';
 import { useCallback, useState } from 'react';
-import { View, Pressable } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '@/components/Text';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -64,14 +65,12 @@ import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { theme } from '@/constants/theme';
 import { errorMessage } from '@/lib/errorMessage';
-import { withPressed, withPressedTint } from '@/lib/pressed';
 import { homeInk } from '@/features/home/homeInk';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { listScreenStyles } from '@/features/shared/listScreenStyles';
 import { showAlert } from '@/components/AppDialog';
 import { styles } from '@/features/backup/backup.styles';
 import { backupStatus, formatBytes, formatWhen } from '@/features/backup/backupStatus';
-import { useAccent } from '@/theme/AccentContext';
 import { useAppLock } from '@/lib/AppLockContext';
 
 /** How many backups the timeline shows before "See all". */
@@ -80,7 +79,6 @@ const COLLAPSED_FILES = 3;
 export default function BackupScreen() {
   const { lockEnabled } = useAppLock();
   const insets = useSafeAreaInsets();
-  const { accent } = useAccent();
   // The header sits over the page and shrinks as it scrolls.
   const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('backup');
   const runAction = useSaveOnce(async (action: () => Promise<void>) => {
@@ -176,7 +174,10 @@ export default function BackupScreen() {
     run('export-json', async () => {
       if (!(await unlockedForExport())) return;
       const snapshot = await buildBackupSnapshot();
-      await shareTempFile(`yume-backup-${Date.now()}.json`, JSON.stringify(snapshot, null, 2), {
+      const json = JSON.stringify(snapshot);
+      if (isTooLargeForBackup(new TextEncoder().encode(json).length))
+        throw new Error('This backup exceeds the restore size limit. No file was shared.');
+      await shareTempFile(`yume-backup-${Date.now()}.json`, json, {
         mimeType: 'application/json',
       });
     });
@@ -302,6 +303,7 @@ export default function BackupScreen() {
     runAction(async () => {
       if (!pending) return;
       const { snapshot, folderUri } = pending;
+      if (folderUri && !(await unlockedForExport())) return;
       const adoptFolder = async () => {
         if (!folderUri) return true;
         try {
@@ -362,12 +364,14 @@ Restore anyway? Your current data would be replaced with no way back.`,
       if (!uri) return;
       const existing = await listLocalBackups(uri);
       const latest = existing.find((file) => file.summary);
-      const startFolderBackups = () =>
-        queueLocalBackup(async () => {
+      const startFolderBackups = async () => {
+        if (!(await unlockedForExport())) return;
+        await queueLocalBackup(async () => {
           const { sizeBytes } = await writeLocalBackupNow(uri, { preserveExisting: true });
           await setLastLocalBackupResult({ at: new Date().toISOString(), ok: true, sizeBytes });
           await setLocalBackupFolderUri(uri);
         });
+      };
       if (existing.length) {
         showAlert(
           'Backups found in this folder',
@@ -534,16 +538,16 @@ Restore anyway? Your current data would be replaced with no way back.`,
           <View style={styles.titleRow}>
             <Text style={styles.sectionTitle}>Saved backups</Text>
             {files && files.length > COLLAPSED_FILES && (
-              <Pressable
+              <ScaleButton
                 onPress={() => setShowAll((v) => !v)}
                 hitSlop={8}
                 accessibilityRole="button"
                 accessibilityState={{ expanded: showAll }}
                 accessibilityLabel={showAll ? 'Show fewer backups' : `Show all ${files.length} backups`}
-                style={withPressedTint(accent, styles.linkAction)}
+                style={styles.linkAction}
               >
                 <Text style={styles.seeAll}>{showAll ? 'Show less' : `See all ${files.length} →`}</Text>
-              </Pressable>
+              </ScaleButton>
             )}
           </View>
         )}
@@ -638,20 +642,20 @@ function FileTile({
 }) {
   const stacked = useStacked();
   return (
-    <Pressable
+    <ScaleButton
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={sub}
       accessibilityState={{ disabled: !onPress }}
-      style={withPressed([styles.fileTile, stacked && styles.fullWidth, dimmed && styles.tileDimmed])}
+      style={[styles.fileTile, stacked && styles.fullWidth, dimmed && styles.tileDimmed]}
     >
       <View style={styles.fileIcon}>
         <Feather name={icon} size={17} color={homeInk.link} />
       </View>
       <Text style={styles.fileLabel}>{label}</Text>
       <Text style={styles.fileSub}>{sub}</Text>
-    </Pressable>
+    </ScaleButton>
   );
 }

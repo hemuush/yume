@@ -2,6 +2,7 @@
 import { Text } from 'react-native';
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 
+jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('@/components/CountUpAmount', () => {
   const { Text: RNText } = jest.requireActual('react-native');
   const { formatMoney } = jest.requireActual('@/lib/money');

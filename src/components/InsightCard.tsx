@@ -184,12 +184,5 @@ export const insight = themedStyles(() =>
       flexShrink: 1,
     },
     content: { gap: 8, paddingBottom: 8 },
-    result: { padding: 14, borderRadius: 18, backgroundColor: theme.colors.secondaryTint, gap: 8 },
-    warning: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
-      lineHeight: 18,
-      color: theme.colors.expenseText,
-    },
   })
 );

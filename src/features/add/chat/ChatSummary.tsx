@@ -1,3 +1,4 @@
+import { ChoiceRow } from '@/components/ChoiceRow';
 import { Pressable, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -30,23 +31,13 @@ export function ChatSummary({ chat, entry }: { chat: ReturnType<typeof useChatAd
   if (!summary) return null;
   return (
     <View style={s.pickCard}>
-      <View style={s.typeRow} accessibilityRole="radiogroup" accessibilityLabel="Type">
-        {TYPES.map((t) => {
-          const on = entry.type === t.value;
-          return (
-            <Pressable
-              key={t.value}
-              accessibilityRole="radio"
-              accessibilityLabel={t.label}
-              accessibilityState={{ selected: on }}
-              onPress={() => chat.changeType(t.value)}
-              style={withPressed([s.typeChip, on && s.typeChipOn])}
-            >
-              <Text style={[s.typeChipText, on && s.typeChipTextOn]}>{t.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <ChoiceRow
+        label="Type"
+        options={TYPES}
+        value={entry.type}
+        onChange={chat.changeType}
+        style={s.typeRow}
+      />
       {summary.rows.map((row) => (
         <Pressable
           key={row.field}

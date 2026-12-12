@@ -7,7 +7,8 @@ import { theme } from '@/constants/theme';
 import { formatMoney, formatMaskableMoney } from '@/lib/money';
 import { goalProgress } from '@/lib/savingsGoalProgress';
 import { dayMonthYear } from '@/lib/dateLabels';
-import { toLocalIsoDate } from '@/lib/date';
+import { useToday } from '@/features/budgets/useToday';
+import { GrowFill } from '@/components/GrowFill';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { withPressed } from '@/lib/pressed';
 import { themedStyles } from '@/theme/themedStyles';
@@ -38,13 +39,16 @@ export const GoalTile = memo(function GoalTile({
   const following = goal.tracksAccount && !!goal.linkedAccountId;
   const blocked = following && !(!!account && !account.archived);
   const { percent, done } = goalProgress(goal.currentAmountMinor, goal.targetAmountMinor);
-  const plan = goalPlan(goal, toLocalIsoDate(new Date()));
+  const today = useToday();
+  const plan = goalPlan(goal, today);
   const reached = done && !hideAmounts;
   const behind = !hideAmounts && !reached && plan.pace === 'behind';
   const status = reached
     ? 'Reached'
     : behind
-      ? GOAL_PACE_LABEL.behind
+      ? plan.pastDue
+        ? 'Past target date'
+        : GOAL_PACE_LABEL.behind
       : goal.reservesAccount
         ? `Reserved in ${account?.name ?? 'its account'}`
         : following
@@ -52,10 +56,13 @@ export const GoalTile = memo(function GoalTile({
           : goal.targetDate
             ? `By ${dayMonthYear(goal.targetDate)}`
             : 'No target date';
-  const spoken =
-    behind && plan.perMonthMinor != null
-      ? `${status}, ${formatMoney(plan.perMonthMinor)} a month to catch up`
-      : status;
+  const guidance =
+    blocked && !goal.archived && !reached
+      ? 'Linked account unavailable'
+      : behind && !goal.archived && plan.perMonthMinor != null
+        ? `${formatMoney(plan.perMonthMinor)} a month to catch up`
+        : null;
+  const spoken = guidance ? `${status}, ${guidance}` : status;
   const tone = reached ? theme.colors.incomeText : behind ? theme.colors.warnInk : theme.colors.slice.saved;
   const action = following ? 'Move money' : goal.reservesAccount ? 'Manage' : 'Add money';
   const label = `${following ? 'Move money to' : goal.reservesAccount ? 'Manage reservation for' : 'Add money to'} ${goal.name}`;
@@ -63,7 +70,7 @@ export const GoalTile = memo(function GoalTile({
     ? formatMaskableMoney(goal.currentAmountMinor, { masked: true })
     : formatMoney(goal.currentAmountMinor);
   const target = hideAmounts ? '' : ` of ${formatMoney(goal.targetAmountMinor)}`;
-  const share = hideAmounts ? 0 : Math.max(0, Math.min(100, percent));
+  const displayPercent = done ? 100 : Math.min(99, Math.round(percent));
   const showAction = !goal.archived && !reached;
   return (
     <View style={[styles.tile, fullWidth && styles.fullWidth, reached && styles.tileDone]}>
@@ -81,23 +88,27 @@ export const GoalTile = memo(function GoalTile({
           <View style={styles.shareRow}>
             {!hideAmounts && (
               <Text style={[styles.share, { color: reached || behind ? tone : theme.colors.textPrimary }]}>
-                {`${Math.round(percent)}%`}
+                {`${displayPercent}%`}
               </Text>
             )}
-            <Text
-              style={[styles.status, behind && styles.statusBehind, reached && styles.statusDone]}
-              numberOfLines={1}
-            >
+            <Text style={[styles.status, behind && styles.statusBehind, reached && styles.statusDone]}>
               {status}
             </Text>
           </View>
-          <View style={[styles.track, reached && styles.trackDone]}>
-            <View style={[styles.fill, { width: `${share}%`, backgroundColor: tone }]} />
-          </View>
-          <Text style={styles.amounts} numberOfLines={1}>
+          {!hideAmounts && (
+            <View style={[styles.track, reached && styles.trackDone]}>
+              <GrowFill
+                animKey={`goal-tile:${goal.id}`}
+                pct={percent}
+                style={[styles.fill, { backgroundColor: tone }]}
+              />
+            </View>
+          )}
+          <Text style={styles.amounts}>
             {saved}
             {target}
           </Text>
+          {guidance && <Text style={styles.guidance}>{guidance}</Text>}
         </View>
       </Pressable>
       {reached && (
@@ -120,7 +131,11 @@ export const GoalTile = memo(function GoalTile({
           style={withPressed([styles.button, blocked && styles.blocked])}
         >
           <View style={styles.buttonDisc}>
-            <Feather name={following ? 'arrow-right' : 'plus'} size={16} color={homeInk.link} />
+            <Feather
+              name={following ? 'arrow-right' : goal.reservesAccount ? 'sliders' : 'plus'}
+              size={16}
+              color={homeInk.link}
+            />
           </View>
         </Pressable>
       )}
@@ -159,6 +174,7 @@ const styles = themedStyles(() =>
     track: { height: 6, borderRadius: 3, marginTop: 7, marginBottom: 6, backgroundColor: homeInk.rest },
     trackDone: { backgroundColor: theme.colors.incomeTint },
     fill: { height: 6, borderRadius: 3 },
+    guidance: { marginTop: 4, fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.warnInk },
     amounts: {
       fontFamily: theme.font.body,
       fontSize: 12,

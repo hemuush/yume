@@ -2,10 +2,9 @@ import { memo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import ReanimatedAnimated from 'react-native-reanimated';
+import { Collapsible } from '@/components/Collapsible';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
-import { PANEL_ENTER, ROW_EXIT } from '@/lib/animation';
 import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
 import type { Account } from '@/types';
@@ -43,11 +42,13 @@ export const ArchivedAccounts = memo(function ArchivedAccounts({
         </Text>
         <Feather name={open ? 'chevron-up' : 'chevron-down'} size={16} color={theme.colors.textMuted} />
       </Pressable>
-      {open && (
-        <ReanimatedAnimated.View entering={PANEL_ENTER} exiting={ROW_EXIT}>
-          <AccountTiles accounts={accounts} archived onPress={onOpen} />
-        </ReanimatedAnimated.View>
-      )}
+      <Collapsible open={open}>
+        {() => (
+          <View>
+            <AccountTiles accounts={accounts} archived onPress={onOpen} />
+          </View>
+        )}
+      </Collapsible>
     </View>
   );
 });

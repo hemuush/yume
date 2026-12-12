@@ -1,5 +1,5 @@
 import { type Component, useCallback, useMemo, useState } from 'react';
-import type { HostInstance, NativeScrollEvent, NativeSyntheticEvent, ScrollViewInstance } from 'react-native';
+import type { HostInstance, ScrollViewInstance } from 'react-native';
 import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HEADER } from '@/components/headerMetrics';
@@ -70,15 +70,6 @@ export function useCollapsingHeader<T extends HostInstance | Component = ScrollV
     },
   });
 
-  // Keyboard-aware views also track their offset in JS; keep their existing scroll handler intact.
-  const onJsScroll = useCallback((y: number) => scrollY.set(y), [scrollY]);
-  // Those views also hand this to onScrollEndDrag and onMomentumScrollEnd, for the same reason as the native
-  // handler above: where the list stops is always recorded, even when the last throttled scroll event missed it.
-  const onJsScrollEnd = useCallback(
-    (e: NativeSyntheticEvent<NativeScrollEvent>) => scrollY.set(e.nativeEvent.contentOffset.y),
-    [scrollY]
-  );
-
   // A list that remounts (a new key) starts at its top without a scroll event: open the header with it.
   const resetScroll = useCallback(() => scrollY.set(0), [scrollY]);
 
@@ -93,7 +84,5 @@ export function useCollapsingHeader<T extends HostInstance | Component = ScrollV
     scrollHandler,
     scrollRef,
     resetScroll,
-    onJsScroll,
-    onJsScrollEnd,
   };
 }

@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { listScreenStyles } from '@/features/shared/listScreenStyles';
-import { SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
+import { SECTION_TITLE } from '@/constants/textStyles';
 import { SCREEN, flatSection, groupedSurface } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -12,15 +12,18 @@ const GRID_GAP = 8;
 export const styles = themedStyles(() =>
   StyleSheet.create({
     ...listScreenStyles,
-    sectionTitle: {
-      ...SECTION_TITLE,
-      marginHorizontal: SCREEN.gutter,
-      marginTop: SECTION_GAP.top,
-      marginBottom: SECTION_GAP.bottom,
-    },
     screenIntro: { marginHorizontal: SCREEN.gutter, marginTop: theme.layout.screenTopGap, marginBottom: 8 },
     archiveTitle: { ...SECTION_TITLE, marginBottom: 8 },
+    searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    results: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 12.5,
+      color: theme.colors.textSecondary,
+      marginTop: 8,
+    },
     categorySearch: {
+      flex: 1,
+      minWidth: 0,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
@@ -42,12 +45,6 @@ export const styles = themedStyles(() =>
     categorySearchClear: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
     emptyCard: { ...flatSection(), marginHorizontal: SCREEN.gutter, padding: 14, gap: 12 },
     emptyTitle: { fontFamily: theme.font.roundedBold, fontSize: 17, color: theme.colors.textPrimary },
-    emptyText: {
-      fontFamily: theme.font.body,
-      fontSize: 13,
-      lineHeight: 19,
-      color: theme.colors.textSecondary,
-    },
     categoryList: {
       ...groupedSurface.frame,
       ...theme.shadow.card,
@@ -56,9 +53,15 @@ export const styles = themedStyles(() =>
       overflow: 'hidden',
     },
     categoryDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.divider },
-    // An open parent: its subcategories are an indented list on a thin guide line under the parent's own name, in the same
-    // white as the rows around it, so the parent and its children read as one block.
-    panelWrap: { paddingStart: 66, paddingEnd: 10, paddingBottom: 8 },
+    panelWrap: {
+      marginStart: 33,
+      paddingStart: 14,
+      paddingEnd: 8,
+      marginBottom: 10,
+      borderLeftWidth: 2,
+      borderLeftColor: theme.colors.home.edge,
+    },
+    selectedRow: { backgroundColor: theme.colors.home.selected },
     panelActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
     parentEdit: {
       minHeight: 44,
@@ -70,7 +73,12 @@ export const styles = themedStyles(() =>
       alignItems: 'center',
     },
     tileNested: { minHeight: 44, paddingHorizontal: 0 },
-    parentEditText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    parentEditText: {
+      flexShrink: 1,
+      fontFamily: theme.font.bodyBold,
+      fontSize: 13,
+      color: theme.colors.link,
+    },
     hintText: {
       fontFamily: theme.font.body,
       fontSize: 12,
@@ -88,7 +96,17 @@ export const styles = themedStyles(() =>
       minHeight: 44,
       alignSelf: 'flex-start',
     },
-    archivedLink: { marginHorizontal: SCREEN.gutter, marginTop: 6 },
+    archivedLink: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 5,
+      minHeight: 46,
+      minWidth: 46,
+      paddingHorizontal: 10,
+      borderRadius: 18,
+      backgroundColor: theme.colors.home.selected,
+    },
     collectionActionText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
     tile: {
       flex: 1,
@@ -108,7 +126,7 @@ export const styles = themedStyles(() =>
       color: theme.colors.home.secondaryText,
       marginTop: 1,
     },
-    tileUses: { fontFamily: theme.font.body, fontSize: 12.5, color: theme.colors.textMuted },
+    tileUses: { maxWidth: '45%', fontFamily: theme.font.body, fontSize: 12.5, color: theme.colors.textMuted },
     tileName: {
       fontSize: 14.5,
       lineHeight: 19,

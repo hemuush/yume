@@ -1,3 +1,4 @@
+import { emitSettingsRestored } from '@/lib/dataEvents';
 import { useEffect } from 'react';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 
@@ -89,4 +90,20 @@ it('jumps to the end with reduced motion and cancels work on unmount', () => {
     mockReduced = false;
     act(() => tree.unmount());
   }
+});
+
+it('starts at the restored ledger value even when an id is reused', () => {
+  let tree!: ReactTestRenderer;
+  act(() => {
+    tree = create(<Probe id="reused" target={90} />);
+  });
+  act(() => tree.unmount());
+  emitSettingsRestored();
+  jest.mocked(withTiming).mockClear();
+  act(() => {
+    tree = create(<Probe id="reused" target={10} />);
+  });
+  expect(shown).toBe(10);
+  expect(withTiming).not.toHaveBeenCalled();
+  act(() => tree.unmount());
 });

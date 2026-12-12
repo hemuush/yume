@@ -18,21 +18,3 @@ export function dailySpendMap(
   for (const [date, minor] of byDay) byDay.set(date, Math.max(0, minor));
   return byDay;
 }
-
-/**
- * The day to show first: today when it has entries, else the latest day of the period with entries (a quiet today would
- * open on an empty screen), else today when the period holds it, else the period's last day.
- */
-export function defaultSelectedDay(
-  fromDate: string,
-  toDate: string,
-  today: string,
-  entryDays: ReadonlySet<string>
-): string {
-  const holdsToday = today >= fromDate && today <= toDate;
-  if (holdsToday && entryDays.has(today)) return today;
-  let latest: string | null = null;
-  for (const date of entryDays)
-    if (date >= fromDate && date <= toDate && (latest == null || date > latest)) latest = date;
-  return latest ?? (holdsToday ? today : toDate);
-}

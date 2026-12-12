@@ -28,7 +28,6 @@ export const styles = themedStyles(() =>
       lineHeight: 16,
     },
 
-    card: { ...flatSection(), marginHorizontal: 0, marginBottom: 12, padding: 16 },
     // The one card holding every goal row.
     grid: {
       flexDirection: 'row',

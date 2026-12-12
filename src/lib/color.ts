@@ -87,18 +87,6 @@ export function hexToRgba(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-/**
- * Stable index into a palette of length `modulo` from `id`, so an entity keeps its colour when the list is
- * reordered or grows (unlike `i % length`). Plain djb2-style hash: not cryptographic, just evenly spread.
- */
-export function stableIndexFromId(id: string, modulo: number): number {
-  let hash = 5381;
-  for (let i = 0; i < id.length; i++) {
-    hash = (hash * 33) ^ id.charCodeAt(i);
-  }
-  return Math.abs(hash) % modulo;
-}
-
 /** WCAG contrast ratio for opaque sRGB hex colours. */
 export function contrastRatio(a: string, b: string): number {
   const luminance = (hex: string) => {

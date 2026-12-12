@@ -57,7 +57,7 @@ export async function queueSpendAlerts(
     if (spike) await addSpendSpikeSent(spike.monthKey).catch(() => {});
   } finally {
     // Never lets a notification-scheduler failure replace (or mask) the real outcome of the check.
-    if (!deferRebuild) await rebuildNotificationsAfterCommit();
+    if (!deferRebuild) void rebuildNotificationsAfterCommit();
   }
 }
 

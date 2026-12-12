@@ -39,7 +39,7 @@ export function PeopleNet({
       accessible
       accessibilityLabel={`${label}, ${figure}. Owed to you ${formatMoney(owedToYouMinor)} by ${count(owedCount)}. You owe ${formatMoney(youOweMinor)} to ${count(oweCount)}.`}
     >
-      <View style={styles.lead}>
+      <View style={[styles.lead, stacked && styles.leadStacked]}>
         <View style={styles.leadText}>
           <Text style={styles.label}>{label}</Text>
           <Text style={styles.figure} numberOfLines={stacked ? undefined : 1} adjustsFontSizeToFit={!stacked}>
@@ -63,7 +63,7 @@ export function PeopleNet({
         )}
       </View>
       <View style={[styles.facts, stacked && styles.factsStacked]}>
-        <View style={styles.fact}>
+        <View style={[styles.fact, stacked && styles.factStacked]}>
           <Text style={styles.factLabel}>Owed to you · {count(owedCount)}</Text>
           <Text
             style={[styles.factValue, { color: theme.colors.incomeText }]}
@@ -73,7 +73,7 @@ export function PeopleNet({
             +{formatMoney(owedToYouMinor)}
           </Text>
         </View>
-        <View style={[styles.fact, !stacked && styles.factDivider]}>
+        <View style={[styles.fact, stacked && styles.factStacked, !stacked && styles.factDivider]}>
           <Text style={styles.factLabel}>You owe · {count(oweCount)}</Text>
           <Text
             style={[styles.factValue, { color: theme.colors.expenseText }]}
@@ -101,6 +101,7 @@ const styles = themedStyles(() =>
       ...theme.shadow.card,
     },
     lead: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
+    leadStacked: { flexDirection: 'column', gap: 4 },
     leadText: { flexShrink: 1, minWidth: 0 },
     label: { fontFamily: theme.font.body, fontSize: 13, color: homeInk.secondary },
     figure: {
@@ -130,6 +131,7 @@ const styles = themedStyles(() =>
     },
     factsStacked: { flexDirection: 'column', gap: 8 },
     fact: { flex: 1, minWidth: 0, alignItems: 'center' },
+    factStacked: { flex: 0, flexDirection: 'row', justifyContent: 'space-between', flexWrap: 'wrap', gap: 4 },
     factDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: homeInk.divider },
     factLabel: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
     factValue: { fontFamily: theme.font.bodyBold, fontSize: 15, fontVariant: ['tabular-nums'] },

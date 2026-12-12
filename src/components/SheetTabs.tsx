@@ -1,4 +1,5 @@
-import { View, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+import { useTabIndicator } from '@/hooks/useTabIndicator';
+import { Animated, View, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
@@ -30,8 +31,22 @@ export function SheetTabs<T extends string>({
   const colors = interactionColors(accent);
   const { width, fontScale } = useWindowDimensions();
   const wrap = tooTight(options, width, fontScale);
+  const pill = variant === 'pill';
+  const pad = pill ? 3 : 0;
+  const { onLayout, indicator } = useTabIndicator(
+    wrap ? -1 : options.findIndex((o) => o.value === value),
+    options.length,
+    pad + (ledgerStyle ? StyleSheet.hairlineWidth : 0),
+    pill ? 4 : 0
+  );
+  const picked = pill
+    ? ledgerStyle
+      ? styles.ledgerPicked
+      : styles.pillPicked
+    : [styles.selected, { borderBottomColor: colors.ink }];
   return (
     <View
+      onLayout={onLayout}
       style={[
         styles.row,
         variant === 'pill' && styles.pillRow,
@@ -40,6 +55,17 @@ export function SheetTabs<T extends string>({
       ]}
       accessibilityRole="tablist"
     >
+      {indicator && (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            { position: 'absolute', start: pad, top: pad, bottom: pad },
+            pill ? styles.pillTab : { borderBottomWidth: 2 },
+            picked,
+            indicator,
+          ]}
+        />
+      )}
       {options.map((option) => (
         <Pressable
           key={option.value}
@@ -55,10 +81,7 @@ export function SheetTabs<T extends string>({
             wrap && styles.tabWrap,
             variant === 'pill' && styles.pillTab,
             ledgerStyle && styles.ledgerTab,
-            option.value === value &&
-              (variant === 'pill'
-                ? [ledgerStyle ? styles.ledgerPicked : styles.pillPicked]
-                : [styles.selected, { borderBottomColor: colors.ink }]),
+            !indicator && option.value === value && picked,
           ])}
         >
           <Text

@@ -84,8 +84,8 @@ describe.each(LAYOUTS)('filter row, %s', (_name, width, fontScale) => {
     expect(row()).toEqual(['Filters', ...TYPES]);
   });
 
-  it('puts Clear all after the types, not in front of them, once a type is picked', () => {
-    expect(row({ filterType: 'expense' })).toEqual(['Filters', ...TYPES, 'Clear all Activity filters']);
+  it('keeps a type-only selection on one row with All as its reset', () => {
+    expect(row({ filterType: 'expense' })).toEqual(['Filters', ...TYPES]);
   });
 
   it('leaves every type exactly where it was when a type is picked', () => {

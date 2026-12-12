@@ -43,15 +43,17 @@ export function ThisMonthHeroSkeleton() {
               </View>
             ))}
           </View>
-          <View style={[hero.linkRow, styles.links]}>
-            {[0, 1, 2].map((i) => (
-              <Skeleton key={i} width={Math.min(75, innerWidth / 3)} height={14} />
-            ))}
-          </View>
-          <View style={styles.todayCard} />
         </View>
       </View>
       <HeroActionsSkeleton />
+      <View style={hero.card}>
+        <View style={styles.todayCard} />
+        <View style={[hero.linkRow, styles.links]}>
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} width={Math.min(60, innerWidth / 4)} height={14} />
+          ))}
+        </View>
+      </View>
     </>
   );
 }

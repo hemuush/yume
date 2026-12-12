@@ -21,9 +21,6 @@ export interface GardenMonth {
   counted: number;
 }
 
-/** A week-long streak or more shows deeper. */
-export const DEEP_STREAK = 7;
-
 /**
  * This month as a calendar of kept days, from the streak series (which must reach back to the 1st). Pure:
  * `today` is an input.

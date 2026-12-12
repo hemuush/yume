@@ -1,5 +1,6 @@
+import { ScaleButton } from '@/components/ScaleButton';
 import { useEffect, useRef, useState } from 'react';
-import { View, ScrollView, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
@@ -16,7 +17,6 @@ import { screenStyles as h } from '@/components/screenStyles';
 import { childrenOf } from '@/lib/categoryTree';
 import { categorySentence, categorySpoken, inParent, parentNameOf } from '@/lib/categoryLabel';
 import { formatMoneyExact } from '@/lib/money';
-import { withPressed } from '@/lib/pressed';
 import { haptics } from '@/lib/haptics';
 import { shade } from '@/lib/color';
 import { useAccent } from '@/theme/AccentContext';
@@ -197,9 +197,9 @@ export function SplitScreen() {
             const share = pct > 0 ? `${pct < 1 ? '<1' : Math.round(pct)}%` : null;
             return (
               <View key={p.key} style={[h.row, i > 0 && h.divider]}>
-                <Pressable
+                <ScaleButton
                   onPress={() => openPicker({ mode: 'change', key: p.key })}
-                  style={withPressed(styles.pickArea)}
+                  style={styles.pickArea}
                   accessibilityRole="button"
                   accessibilityLabel={`${cat ? categorySpoken(cat.name, parentOf(p)) : 'No category yet'}. Change category`}
                 >
@@ -228,7 +228,7 @@ export function SplitScreen() {
                       <Text style={styles.sharePct}>{share ?? '0%'}</Text>
                     </View>
                   </View>
-                </Pressable>
+                </ScaleButton>
                 {first ? (
                   <View
                     style={[
@@ -250,7 +250,7 @@ export function SplitScreen() {
                     </Text>
                   </View>
                 ) : (
-                  <Pressable
+                  <ScaleButton
                     onPress={() => {
                       haptics.tap();
                       setTarget(p.key);
@@ -264,26 +264,26 @@ export function SplitScreen() {
                       <Text style={[styles.boxText, amount <= 0 && styles.placeholder]}>{money(amount)}</Text>
                       {live && <View style={styles.caret} />}
                     </View>
-                  </Pressable>
+                  </ScaleButton>
                 )}
                 {!first && (
-                  <Pressable
+                  <ScaleButton
                     onPress={() => removePart(p.key)}
                     hitSlop={8}
-                    style={withPressed(styles.remove)}
+                    style={styles.remove}
                     accessibilityRole="button"
                     accessibilityLabel={`Take ${nameOf(p.key)} out of the split`}
                   >
                     <Feather name="x" size={12} color={theme.colors.textSecondary} />
-                  </Pressable>
+                  </ScaleButton>
                 )}
               </View>
             );
           })}
           {canAddPart(parts) && (
-            <Pressable
+            <ScaleButton
               onPress={() => openPicker({ mode: 'add' })}
-              style={withPressed([h.row, h.divider, styles.addRow])}
+              style={[h.row, h.divider, styles.addRow]}
               accessibilityRole="button"
             >
               <Feather
@@ -292,7 +292,7 @@ export function SplitScreen() {
                 color={parts.length < 2 ? theme.colors.textPrimary : theme.colors.textSecondary}
               />
               <Text style={[styles.addText, parts.length < 2 && styles.addTextLead]}>Add a category</Text>
-            </Pressable>
+            </ScaleButton>
           )}
         </ListCard>
       </ReanimatedAnimated.ScrollView>

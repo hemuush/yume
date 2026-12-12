@@ -165,3 +165,41 @@ The [24 October repository audit](reports/CODE_AUDIT_2026_10_24.md) also needs p
 - With battery restrictions delaying an accepted request, reopen before it appears. A still-pending request must remain eligible for the next configured slot; log the actual OS behavior and delay.
 - Keep a spending alert unscheduled through its first intended time, then allow delivery before its three-day expiry. Rebuild and verify it can reach the next slot. Also restore a copied backup on a spare install and confirm source-phone scheduling markers do not suppress it.
 - Change several settings quickly, including while a permission prompt is open. Verify the last intended choice and selected times after reopening the page. Test its error/retry and enlarged-text layout on the candidate build.
+
+## Android release frame pacing
+
+Pending device run. Use a signed release with a representative ledger and record device, refresh rate and build. Warm up each route first. Run `adb shell dumpsys gfxinfo com.yume.app reset` before each scenario and `adb shell dumpsys gfxinfo com.yume.app framestats` afterwards. Compare janky frames and 95th percentile frame time with the previous release on the same phone. Repeat three times.
+
+- Alternate Home, Activity and You rapidly. Interrupt a tab change and immediately scroll a long Activity list.
+- Open and close the month calendar, Closed loans and Settled friends ten times each. Reverse halfway through. Check for lost taps, gaps and jumps.
+- Scroll Profile and Garden while opening and dismissing the amount pad and keyboard. Verify that the header follows the list, the focused field remains visible and sheets dismiss without a second jump.
+- Save an expense with reminders enabled. Check for a single entry and a responsive return to the previous screen. Repeat with reduced motion.
+
+### Screen-by-screen interaction checks
+
+These are device checks to run on a release build. All are pending. For each screen, try a quick tap, a second tap before the animation ends, a drag away to cancel, and enlarged text. Repeat with reduced motion. An action should run once per successful tap. Selection should remain visible without motion.
+
+| Screen | Interaction to verify |
+| --- | --- |
+| Home | Press Expense, Income and Transfer. Each shortcut should move as a whole without dimming its label separately. |
+| Activity | Alternate Week and Month, then tap All, Spent, Income and Transfers. Check highlight width and the stacked header. |
+| Add transaction | Change type and open the amount pad. Make sure the selected type and the form agree. |
+| Chat entry | Change type on the summary. A repeat tap should keep the draft intact. |
+| Split | Select each amount, add a part and open its category picker. Check that the keypad follows focus. |
+| Budgets | Tap a budget, hold it, then use its menu. The menu should never also open the row. |
+| Goals | Tap a goal, then its contribution or transfer button. Check that the two actions stay separate. |
+| Loans | Open a loan and try the payment button. Expand Closed and reverse halfway. |
+| Schedule | Alternate Money out and Money in. Check remembered dates and rule switches. |
+| Categories | Switch kinds, clear search and open the archive. Check long names. |
+| Category detail | Use the parent link, budget action and Activity link. Check navigation returns to the right category. |
+| Investments | Change portfolio range, then open a holding. The selected range should stay visible. |
+| Friends | Tap open and settled people. Expand and collapse Settled while scrolled near the bottom. |
+| Reports | Change report and trend tabs, grouping and comparison. Repeated taps should leave the view stable. |
+| You and Settings | Switch sections, expand currency and About, then focus a field. Verify header and keyboard movement together. |
+| Garden | Edit the daily goal while scrolled down. Check pad clearance and dismissal. |
+| Needs you | Expand and collapse dismissed reminders. Closed actions should stop accepting touches immediately. |
+| Notification settings | Open and close delivery checks. Check the rows below move with the panel. |
+| Backup | Switch frequency and cancel folder selection. Confirm repeat taps do not schedule extra writes. |
+| Export | Change period and file type. Cancel sharing and verify the button recovers. |
+| Recently Deleted | Switch between All and Leaving soon. Tapping the active filter should retain pagination. |
+| Tidy up | Check the paired actions on disposable entries. Busy controls should ignore additional taps. |

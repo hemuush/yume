@@ -9,7 +9,7 @@ export const DURATIONS = {
   /** Fades and highlight changes. */
   quick: 150,
   /** The tab indicator settles while the new tab is already usable. */
-  tabSwitch: 150,
+  tabSwitch: 210,
   /** Rows opening/closing, a swipe settling back, a bar gliding to a new value. */
   standard: 180,
   /** A page turn (the month changing): out, then in. */

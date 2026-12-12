@@ -10,7 +10,13 @@ jest.mock('@/components/AmountField', () => ({
   AmountPadDock: ({ children }: { children: (props: object) => unknown }) =>
     children({ onScroll: jest.fn() }),
 }));
-jest.mock('@/hooks/useCollapsingHeader', () => ({ useCollapsingHeader: () => ({ headerHeight: 0 }) }));
+jest.mock('@/hooks/useCollapsingHeader', () => ({
+  useCollapsingHeader: () => ({
+    headerHeight: 0,
+    collapse: { scrollY: { get: () => 0 } },
+    scrollHandler: jest.fn(),
+  }),
+}));
 jest.mock('@/features/home/SkyHeader', () => ({ SkyHeader: () => null }));
 jest.mock('@/features/home/HomeWallpaper', () => ({ HomeWallpaper: () => null }));
 jest.mock('./YouSection', () => ({ YouSection: () => null }));

@@ -1,8 +1,9 @@
+import { ScaleButton } from '@/components/ScaleButton';
 import { Appear } from '@/components/Appear';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { memo, useMemo, useState } from 'react';
-import { Keyboard, Pressable, View } from 'react-native';
+import { Keyboard, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text, TextInput } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -130,11 +131,15 @@ export default function CategoriesScreen() {
                   { label: `Income · ${topLevelOnly(incomeCats).length}`, value: 'income' },
                 ]}
                 value={kind}
-                onChange={setKind}
+                onChange={(value) => {
+                  Keyboard.dismiss();
+                  setQuery('');
+                  setKind(value);
+                }}
               />
             )}
             {showArchived && (
-              <Pressable
+              <ScaleButton
                 accessibilityRole="button"
                 accessibilityLabel="Show active categories"
                 onPress={switchCollection}
@@ -142,38 +147,59 @@ export default function CategoriesScreen() {
               >
                 <Feather name="arrow-left" size={15} color={theme.colors.link} />
                 <Text style={styles.collectionActionText}>Active categories</Text>
-              </Pressable>
+              </ScaleButton>
             )}
-            {(visible.length > 0 || searching) && (
-              <View style={styles.categorySearch}>
-                <Feather name="search" size={16} color={theme.colors.textMuted} />
-                <TextInput
-                  accessibilityLabel="Find a category"
-                  placeholder={showArchived ? 'Search archive' : 'Find a category'}
-                  placeholderTextColor={theme.colors.textMuted}
-                  value={query}
-                  onChangeText={setQuery}
-                  returnKeyType="search"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  style={styles.categorySearchInput}
-                />
-                {query.length > 0 && (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Clear search"
-                    onPress={() => setQuery('')}
-                    style={styles.categorySearchClear}
-                  >
-                    <Feather name="x" size={16} color={theme.colors.textSecondary} />
-                  </Pressable>
-                )}
-              </View>
+            <View style={styles.searchRow}>
+              {((showArchived ? archivedCategories.length : expenseCats.length + incomeCats.length) > 0 ||
+                searching) && (
+                <View style={styles.categorySearch}>
+                  <Feather name="search" size={16} color={theme.colors.textMuted} />
+                  <TextInput
+                    accessibilityLabel="Find a category"
+                    placeholder={showArchived ? 'Search archive' : 'Search expenses and income'}
+                    placeholderTextColor={theme.colors.textMuted}
+                    value={query}
+                    onChangeText={setQuery}
+                    returnKeyType="search"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    style={styles.categorySearchInput}
+                  />
+                  {query.length > 0 && (
+                    <ScaleButton
+                      accessibilityRole="button"
+                      accessibilityLabel="Clear search"
+                      onPress={() => setQuery('')}
+                      style={styles.categorySearchClear}
+                    >
+                      <Feather name="x" size={16} color={theme.colors.textSecondary} />
+                    </ScaleButton>
+                  )}
+                </View>
+              )}
+              {!showArchived && archivedCategories.length > 0 && (
+                <ScaleButton
+                  accessibilityRole="button"
+                  accessibilityLabel="Show archived categories"
+                  accessibilityHint={`${archivedCategories.length} archived`}
+                  onPress={switchCollection}
+                  style={styles.archivedLink}
+                >
+                  <Feather name="archive" size={18} color={theme.colors.link} />
+                  <Text style={styles.collectionActionText}>{archivedCategories.length}</Text>
+                </ScaleButton>
+              )}
+            </View>
+            {searching && matches.length > 0 && (
+              <Text accessibilityLiveRegion="polite" style={styles.results}>
+                {`${matches.length} ${matches.length === 1 ? 'match' : 'matches'} · ${showArchived ? 'Archived' : 'Expense and income'}`}
+              </Text>
             )}
           </View>
           {searching || showArchived ? (
             matches.length > 0 ? (
               <CategoryRows
+                searching={searching}
                 items={matches}
                 renderRow={(cat) => (
                   <MemoCategoryTile
@@ -208,17 +234,6 @@ export default function CategoriesScreen() {
               <Text style={styles.emptyTitle}>No {kind} categories yet</Text>
               <PrimaryButton title="Add category" compact onPress={sheets.openAdd} />
             </View>
-          )}
-          {!showArchived && !searching && archivedCategories.length > 0 && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Show archived categories"
-              onPress={switchCollection}
-              style={[styles.collectionAction, styles.archivedLink]}
-            >
-              <Feather name="archive" size={15} color={theme.colors.link} />
-              <Text style={styles.collectionActionText}>{`Archived · ${archivedCategories.length}`}</Text>
-            </Pressable>
           )}
         </ReanimatedAnimated.ScrollView>
       </SolidFade>

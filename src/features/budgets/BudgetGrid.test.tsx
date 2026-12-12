@@ -2,6 +2,7 @@
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { Text } from 'react-native';
 import type { BudgetProgress } from '@/db/budgets';
+import { formatMoney } from '@/lib/money';
 import { BudgetGrid } from './BudgetGrid';
 
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
@@ -44,6 +45,16 @@ describe('BudgetGrid', () => {
     expect(shown.indexOf('Rent')).toBeLessThan(shown.indexOf('On track'));
     expect(shown.indexOf('On track')).toBeLessThan(shown.indexOf('Fun'));
     expect(tree.root.findAll((n) => n.props.accessibilityLabel === 'New budget')).not.toHaveLength(0);
+  });
+
+  it('puts the largest overage first and keeps spending visible for ahead-of-pace budgets', () => {
+    const { tree } = render([BUDGETS[1], BUDGETS[0], budget('d', 'Travel', 135, true)]);
+    const shown = texts(tree);
+    expect(shown).toContain('Travel');
+    expect(shown.indexOf('Travel')).toBeLessThan(shown.indexOf('Rent'));
+    expect(shown.indexOf('Rent')).toBeLessThan(shown.indexOf('Food'));
+    expect(shown).toContain(`${formatMoney(70000)} of ${formatMoney(100000)}`);
+    act(() => tree.unmount());
   });
 
   it('shows parent names when subcategory names collide across groups', () => {

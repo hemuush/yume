@@ -2,8 +2,6 @@ import { getScheme } from '@/theme/scheme';
 import { themedValue } from '@/theme/themedStyles';
 import { PALETTES } from '@/theme/palette';
 
-// The month card's colours, taken from the logo: its sky blue for the ticks and links, its coral dot for today. Same
-// shape as the sky's summaryInk (which Activity, Reports and onboarding still use) so the card can swap one for the other.
 const LIGHT = {
   background: '#EDF0FA',
   panelTop: '#E1E8FB',

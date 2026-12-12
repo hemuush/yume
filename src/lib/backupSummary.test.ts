@@ -16,9 +16,18 @@ import {
   countEntriesSavedAfter,
   isTooLargeForBackup,
   MAX_BACKUP_FILE_BYTES,
+  BACKUP_FORMAT_VERSION,
 } from './backup';
 
 describe('summarizeSnapshot', () => {
+  it('does not mark newer formats as safe for rotation', () => {
+    expect(
+      summarizeSnapshot({
+        formatVersion: BACKUP_FORMAT_VERSION + 1,
+        tables: { accounts: [], transactions: [] },
+      })
+    ).toBeNull();
+  });
   it('counts a backup’s entries, accounts and loans, and finds its latest entry', () => {
     const snapshot = {
       formatVersion: 1,

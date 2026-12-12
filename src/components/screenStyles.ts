@@ -89,7 +89,6 @@ export const screenStyles = themedStyles(() =>
       paddingHorizontal: 14,
       minHeight: SCREEN.rowMinHeight,
     },
-    dividerLeft: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.colors.borderSoft },
     divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
     // Same compact footprint as CategoryIcon; same radius ratio (0.32×).
     iconTile: {
@@ -114,7 +113,6 @@ export const screenStyles = themedStyles(() =>
       marginTop: 2,
     },
     subUrgent: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
-    subSoon: { fontFamily: theme.font.bodyBold, color: theme.colors.warnInk },
     amount: {
       fontVariant: ['tabular-nums'],
       fontFamily: theme.font.bodyMedium,
@@ -135,7 +133,6 @@ export const screenStyles = themedStyles(() =>
       paddingTop: 10,
       paddingBottom: 2,
     },
-    dayHeadDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
     dayHeadText: { ...EYEBROW, fontFamily: theme.font.bodyBold, fontSize: 11, fontVariant: ['tabular-nums'] },
   })
 );

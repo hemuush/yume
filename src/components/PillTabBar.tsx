@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import {
   View,
+  I18nManager,
   Pressable,
   StyleSheet,
   Keyboard,
@@ -39,6 +40,7 @@ const PARENT_TAB: Record<string, string> = { plan: 'you' };
 const PILL_TIMING = timing(DURATIONS.tabSwitch);
 /** The pill's width on a standard phone, as on the board. */
 const PILL_WIDTH = 272;
+const ICON_SIZE = 21;
 
 function Tab({
   label,
@@ -46,8 +48,6 @@ function Tab({
   focused,
   height,
   showLabel,
-  fill,
-  edge,
   onPress,
   onLongPress,
 }: {
@@ -56,21 +56,31 @@ function Tab({
   focused: boolean;
   height: number;
   showLabel: boolean;
-  /** The fill behind the chosen tab, and its hairline edge. */
-  fill: string;
-  edge: string;
   onPress: () => void;
   onLongPress: () => void;
 }) {
-  const { animatedStyle, onPressIn, onPressOut } = usePressScale();
+  const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.985);
   const reduce = useReduceMotion();
   const lift = useSharedValue(focused ? 1 : 0);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const target = focused ? 1 : 0;
     lift.set(reduce ? target : withTiming(target, PILL_TIMING));
   }, [focused, reduce, lift]);
+  // Shift by half the group's width minus half the icon. This centers an inactive icon
+  // without measuring the label or changing the layout between taps.
+  const direction = I18nManager.isRTL ? -1 : 1;
+  const groupStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: `${direction * 50 * (1 - lift.get())}%` as const }],
+  }));
   const iconStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: -1 * lift.get() }, { scale: 1 + 0.08 * lift.get() }],
+    transform: [
+      { translateX: -direction * ICON_SIZE * 0.5 * (1 - lift.get()) },
+      { scale: 1 + 0.04 * lift.get() },
+    ],
+  }));
+  const labelStyle = useAnimatedStyle(() => ({
+    opacity: Math.max(0, (lift.get() - 0.55) / 0.45),
+    transform: [{ translateX: `${-direction * 50 * (1 - lift.get())}%` as const }],
   }));
   return (
     <Pressable
@@ -84,23 +94,28 @@ function Tab({
       accessibilityLabel={label}
     >
       <RNAnimated.View style={animatedStyle}>
-        <View
-          testID={focused ? `tab-fill-${label}` : undefined}
-          style={[
-            styles.tab,
-            { height, borderRadius: height / 2 },
-            showLabel && focused ? styles.tabOpen : styles.tabShut,
-            focused && { backgroundColor: fill, borderColor: edge },
-          ]}
-        >
-          <Animated.View style={iconStyle}>
-            <Icon color={focused ? theme.colors.link : theme.colors.inkSoft} size={21} active={focused} />
+        <View style={[styles.tab, { height }]}>
+          <Animated.View style={[styles.group, groupStyle]}>
+            <Animated.View style={iconStyle}>
+              <Icon
+                color={focused ? theme.colors.link : theme.colors.inkSoft}
+                size={ICON_SIZE}
+                active={focused}
+              />
+            </Animated.View>
+            {showLabel && (
+              <Animated.View
+                accessible={false}
+                importantForAccessibility="no-hide-descendants"
+                accessibilityElementsHidden
+                style={[styles.labelSlot, labelStyle]}
+              >
+                <Text style={styles.label} numberOfLines={1} adjustsFontSizeToFit>
+                  {label}
+                </Text>
+              </Animated.View>
+            )}
           </Animated.View>
-          {showLabel && focused && (
-            <Text style={styles.label} numberOfLines={1}>
-              {label}
-            </Text>
-          )}
         </View>
       </RNAnimated.View>
     </Pressable>
@@ -125,6 +140,16 @@ export function PillTabBar({ state, descriptors, emitter, navigateToTab, insets 
   const chosen = visible.findIndex((route) => route.name === activeTab);
   const { width: windowWidth } = useWindowDimensions();
   const reduce = useReduceMotion();
+  // Translate one fixed-width highlight. Width changes and interrupted taps keep the same native view.
+  const position = useSharedValue(Math.max(0, chosen));
+  useLayoutEffect(() => {
+    if (chosen < 0) return;
+    position.set(reduce ? chosen : withTiming(chosen, PILL_TIMING));
+  }, [chosen, position, reduce]);
+  const direction = I18nManager.isRTL ? -1 : 1;
+  const indicatorStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: `${direction * position.get() * 100}%` as const }],
+  }));
   // Null is the initial mount. Only a dock returning after the keyboard plays an entrance.
   const [keyboard, setKeyboard] = useState<boolean | null>(null);
   useEffect(() => {
@@ -167,6 +192,23 @@ export function PillTabBar({ state, descriptors, emitter, navigateToTab, insets 
         accessibilityRole="tablist"
       >
         <View style={styles.tabs}>
+          {chosen >= 0 && (
+            <Animated.View
+              pointerEvents="none"
+              testID={`tab-fill-${shownLabel}`}
+              style={[
+                styles.indicator,
+                {
+                  height: inner,
+                  width: `${100 / visible.length}%`,
+                  borderRadius: inner / 2,
+                  backgroundColor: selectedFill(accent),
+                  borderColor: hexToRgba(theme.colors.link, 0.22),
+                },
+                indicatorStyle,
+              ]}
+            />
+          )}
           {visible.map((route, index) => {
             const focused = chosen === index;
             const label = descriptors[route.key].options.title ?? route.name;
@@ -178,8 +220,6 @@ export function PillTabBar({ state, descriptors, emitter, navigateToTab, insets 
                 focused={focused}
                 height={inner}
                 showLabel={!stackedLabel}
-                fill={selectedFill(accent)}
-                edge={hexToRgba(theme.colors.link, 0.22)}
                 onPress={() => {
                   const event = emitter.emit({
                     type: 'tabPress',
@@ -235,17 +275,17 @@ const styles = themedStyles(() =>
       color: theme.colors.ink,
       textAlign: 'center',
     },
-    tabSlot: { minWidth: theme.accessibility.minTouchTarget },
+    indicator: { position: 'absolute', start: 0, borderWidth: StyleSheet.hairlineWidth },
+    tabSlot: { flex: 1, minWidth: theme.accessibility.minTouchTarget },
     tab: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 7,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: 'transparent',
+      overflow: 'hidden',
+      paddingHorizontal: 3,
     },
-    tabOpen: { paddingHorizontal: 18 },
-    tabShut: { paddingHorizontal: 14 },
+    group: { flexDirection: 'row', alignItems: 'center', flexShrink: 1, gap: 4 },
+    labelSlot: { flexShrink: 1 },
     label: { fontFamily: theme.font.bodyBold, fontSize: 13.5, color: theme.colors.link, lineHeight: 18 },
   })
 );

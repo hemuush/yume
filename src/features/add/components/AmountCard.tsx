@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { ScaleButton } from '@/components/ScaleButton';
+import { StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
@@ -7,7 +8,6 @@ import { formatMoneyExact, getCurrencySymbol } from '@/lib/money';
 import { haptics } from '@/lib/haptics';
 import { styles } from '@/features/add/add.styles';
 import { ADD_TYPES, EntryType, TYPE_WASH, typeWash } from '@/features/add/addEntry';
-import { withPressedTint } from '@/lib/pressed';
 import { softTint } from '@/components/softTint';
 import { useAccent } from '@/theme/AccentContext';
 import { useStacked } from '@/hooks/useStacked';
@@ -76,10 +76,10 @@ export function AmountCard({
             <View style={[styles.heroDot, { backgroundColor: wash.accent }]} />
             <Text style={styles.heroLabel}>{refund ? 'Money back' : amountLabel}</Text>
           </View>
-          <Pressable
+          <ScaleButton
             onPress={onOpenPad}
             disabled={isLinked}
-            style={withPressedTint(accent, styles.amountRow)}
+            style={styles.amountRow}
             accessibilityRole="button"
             accessibilityLabel={`Amount, ${expr === '' ? 'empty' : shownAmount}`}
             accessibilityHint={padVisible ? undefined : 'Opens the number pad'}
@@ -93,18 +93,18 @@ export function AmountCard({
               {shownAmount}
             </Text>
             {padVisible && <View style={[styles.caret, { backgroundColor: wash.accent }]} />}
-          </Pressable>
+          </ScaleButton>
         </View>
         {onTogglePad && !isLinked && (
-          <Pressable
+          <ScaleButton
             onPress={onTogglePad}
-            style={withPressedTint(accent, styles.padToggle)}
+            style={styles.padToggle}
             accessibilityRole="button"
             accessibilityLabel={padVisible ? 'Hide pad' : 'Show number pad'}
           >
             {!padVisible && <Text style={styles.padToggleText}>Show pad</Text>}
             <Feather name={padVisible ? 'chevron-down' : 'grid'} size={15} color={theme.colors.textPrimary} />
-          </Pressable>
+          </ScaleButton>
         )}
       </View>
       {isSum && <Text style={styles.expression}>{expr.replace(/([+−×÷])/g, ' $1 ')}</Text>}
@@ -122,18 +122,18 @@ export function AmountCard({
           {frequentAmounts.map((minor) => {
             const active = amountMinor === minor;
             return (
-              <Pressable
+              <ScaleButton
                 key={minor}
                 onPress={() => {
                   haptics.tap();
                   onPickAmount(minor);
                 }}
-                style={withPressedTint(accent, [styles.frequentChip, active && styles.selectedControl])}
+                style={[styles.frequentChip, active && styles.selectedControl]}
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
               >
                 <Text style={styles.frequentChipText}>{formatMoneyExact(minor, currency)}</Text>
-              </Pressable>
+              </ScaleButton>
             );
           })}
         </View>

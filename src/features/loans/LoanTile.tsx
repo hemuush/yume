@@ -1,6 +1,8 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Text } from '@/components/Text';
+import { GrowFill } from '@/components/GrowFill';
+import { LOAN_ATTENTION_DAYS } from './loanTotals';
 import { CountUpAmount } from '@/components/CountUpAmount';
 import type { McIconName } from '@/components/iconName';
 import { theme } from '@/constants/theme';
@@ -45,22 +47,25 @@ export function LoanTile({
   const left = roundedMinor(loan.outstandingPrincipalMinor);
   const dueDate = progress ? progress.nextDueDate : loan.nextDueDate;
   const emi = progress?.nextEmiMinor ?? loan.emiAmountMinor;
-  const lateDays = dueDate ? -daysUntilIsoDate(dueDate) : 0;
+  const days = dueDate ? daysUntilIsoDate(dueDate) : 0;
+  const lateDays = -days;
   const late = lateDays > 0;
-  const soon = !!dueDate && !late && daysUntilIsoDate(dueDate) <= 7;
+  const soon = !!dueDate && !late && days <= LOAN_ATTENTION_DAYS;
   const when = !dueDate
     ? ''
     : late
       ? `Overdue ${lateDays}d`
-      : daysUntilIsoDate(dueDate) === 0
+      : days === 0
         ? 'today'
-        : weekdayDayMonthMaybeYear(dueDate);
+        : days === 1
+          ? 'tomorrow'
+          : weekdayDayMonthMaybeYear(dueDate);
   const count = progress ? `${progress.paidCount}/${progress.totalCount}` : '';
   const foot = !dueDate
     ? ''
     : `${late ? `${when} · ${formatMoney(emi)}` : `${borrowed ? 'EMI' : 'Next'} ${formatMoney(emi)} · ${when}`}${borrowed && count && !late ? ` · ${count}` : ''}`;
   const footStyle = late ? styles.footLate : soon ? styles.footSoon : styles.foot;
-  const label = `${loan.counterparty}, ${formatMoney(left)} ${borrowed ? 'left to repay' : 'owed to you'}`;
+  const label = `${loan.counterparty}, ${formatMoney(left)} ${borrowed ? 'left to repay' : 'owed to you'}${foot ? ', ' + foot : ''}`;
   const icon = (size: number, glyph: number) => (
     <View style={[styles.icon, { width: size, height: size, backgroundColor: loanTint(hue) }]}>
       <MaterialCommunityIcons name={loanIcon(loan) as McIconName} size={glyph} color={loanGlyph(hue)} />
@@ -72,12 +77,10 @@ export function LoanTile({
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      <View
-        style={{
-          height,
-          width: `${Math.max(0, Math.min(1, fraction)) * 100}%`,
-          backgroundColor: loanBarTone(hue),
-        }}
+      <GrowFill
+        animKey={`loan-repaid:${loan.id}`}
+        pct={fraction * 100}
+        style={{ height, backgroundColor: loanBarTone(hue) }}
       />
     </View>
   );
@@ -94,23 +97,17 @@ export function LoanTile({
         {icon(32, 16)}
         <View style={styles.rowBody}>
           <View style={styles.rowTop}>
-            <Text style={styles.rowName} numberOfLines={1}>
-              {loan.counterparty}
-            </Text>
+            <Text style={styles.rowName}>{loan.counterparty}</Text>
             <Text style={styles.rowAmount}>{formatMoney(left)}</Text>
           </View>
           {bar(4)}
-          {!!foot && (
-            <Text style={styles.rowFoot} numberOfLines={1}>
-              {foot}
-            </Text>
-          )}
+          {!!foot && <Text style={styles.rowFoot}>{foot}</Text>}
         </View>
       </Pressable>
     );
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, !dueDate && styles.noPayment]}>
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
@@ -121,10 +118,8 @@ export function LoanTile({
         <View style={styles.cardTop}>
           {icon(36, 17)}
           <View style={styles.cardCopy}>
-            <Text style={styles.name} numberOfLines={1}>
-              {loan.counterparty}
-            </Text>
-            <Text style={styles.sub} numberOfLines={1}>
+            <Text style={styles.name}>{loan.counterparty}</Text>
+            <Text style={styles.sub}>
               {borrowed ? `${(loan.interestRateAnnualBp / 100).toFixed(1)}% · ` : 'Lent · '}
               {formatRatioPct(fraction)} repaid
             </Text>
@@ -135,9 +130,7 @@ export function LoanTile({
       </Pressable>
       {!!dueDate && (
         <View style={styles.cardFoot}>
-          <Text style={footStyle} numberOfLines={1}>
-            {foot}
-          </Text>
+          <Text style={footStyle}>{foot}</Text>
           <Pressable
             onPress={onPay}
             accessibilityRole="button"
@@ -171,8 +164,9 @@ const styles = themedStyles(() =>
       ...theme.shadow.card,
     },
     cardBody: { paddingEnd: 4, gap: 8 },
-    cardTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    cardCopy: { flex: 1, minWidth: 0 },
+    noPayment: { paddingBottom: 12 },
+    cardTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
+    cardCopy: { flexGrow: 1, flexShrink: 1, flexBasis: 120 },
     name: { fontFamily: theme.font.bodyBold, fontSize: 14.5, color: homeInk.text },
     sub: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
     amount: {
@@ -196,8 +190,21 @@ const styles = themedStyles(() =>
     row: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
     divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: homeInk.divider },
     rowBody: { flex: 1, minWidth: 0, gap: 4, paddingVertical: 6 },
-    rowTop: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
-    rowName: { flex: 1, fontFamily: theme.font.bodyBold, fontSize: 14, color: homeInk.text },
+    rowTop: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'baseline',
+      justifyContent: 'space-between',
+      gap: 8,
+    },
+    rowName: {
+      flexGrow: 1,
+      flexShrink: 1,
+      flexBasis: 110,
+      fontFamily: theme.font.bodyBold,
+      fontSize: 14,
+      color: homeInk.text,
+    },
     rowAmount: {
       fontFamily: theme.font.bodyBold,
       fontSize: 14,

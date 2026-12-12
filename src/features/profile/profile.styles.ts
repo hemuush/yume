@@ -45,12 +45,6 @@ export const styles = themedStyles(() =>
       borderColor: theme.colors.home.edge,
     },
     skeletonText: { gap: 6 },
-    name: {
-      fontFamily: theme.font.roundedBold,
-      fontSize: 22,
-      color: theme.colors.textPrimary,
-      flexShrink: 1,
-    },
     nameInput: {
       minHeight: 48,
       paddingVertical: 12,
@@ -79,20 +73,9 @@ export const styles = themedStyles(() =>
     },
     archivedLabel: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textSecondary },
     archivedSub: { flex: 1, fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
-    planLink: {
-      minHeight: 44,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 4,
-      marginHorizontal: SCREEN.gutter + 4,
-      marginTop: 8,
-    },
-    planLinkText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.link },
 
     // ---- Settings: rows ----
     settingsCard: { overflow: 'hidden', ...theme.shadow.card },
-    modeRow: { paddingHorizontal: 14, paddingTop: 12 },
-    appearanceTitle: { fontFamily: theme.font.bodyMedium, fontSize: 14, color: theme.colors.textPrimary },
     // Opens in place under the row that opened it, inside the same card.
     accordionBody: {
       paddingHorizontal: 14,
@@ -121,10 +104,6 @@ export const styles = themedStyles(() =>
       justifyContent: 'center',
     },
     codeText: { fontFamily: theme.font.bodyBold, fontSize: 11, color: theme.colors.ink },
-    // Compact Save/Clear pair inside the daily-spending-goal accordion; smaller than the modal-footer
-    // PrimaryButton because it sits inline in a settings row.
-    dailyGoalBtnRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 },
-    dailyGoalBtn: { flexGrow: 1, flexBasis: 120 },
 
     // ---- Settings: About footer ----
     footer: { alignItems: 'center', gap: 2, paddingTop: 26, paddingBottom: 4 },
@@ -157,14 +136,6 @@ export const styles = themedStyles(() =>
       marginBottom: 6,
     },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
-    toggleRow: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: 8,
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      marginBottom: 6,
-    },
     hintText: {
       fontFamily: theme.font.body,
       fontSize: 12,

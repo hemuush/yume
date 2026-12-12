@@ -205,6 +205,21 @@ describe('Runway card', () => {
     expect(texts(tree)).toEqual(expect.arrayContaining(['Rent', 'Gym', 'Streaming']));
     expect(texts(tree).some((t) => t.startsWith('Today · '))).toBe(true);
     expect(texts(tree).filter((t) => t === '₹100')).toHaveLength(3);
+    act(() => tree.root.findByProps({ accessibilityLabel: 'Choose scheduled date' }).props.onPress());
+    const { ActionSheet } = require('@/components/ActionSheet');
+    const sheet = tree.root.findByType(ActionSheet);
+    expect(sheet.props.items.map((item: { key: string }) => item.key)).toEqual([
+      '2026-10-09',
+      '2026-10-20',
+      '2026-10-21',
+    ]);
+    act(() => {
+      sheet.props.items[2].onPress();
+      sheet.props.onClose();
+    });
+    expect(texts(tree)).toContain('Streaming');
+    expect(texts(tree)).not.toContain('Gym');
+    expect(texts(tree)).not.toContain('Rent');
     act(() => tree.unmount());
   });
 

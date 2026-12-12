@@ -1,4 +1,5 @@
-import { View, Pressable, StyleSheet } from 'react-native';
+import { ScaleButton } from '@/components/ScaleButton';
+import { View, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { router } from 'expo-router';
 import { Text } from '@/components/Text';
@@ -96,7 +97,7 @@ export function GoalCard({
   );
 
   const action = showButton && (
-    <Pressable
+    <ScaleButton
       disabled={blocked}
       accessibilityState={{ disabled: blocked }}
       onPress={(event) => {
@@ -109,23 +110,20 @@ export function GoalCard({
       accessibilityLabel={label}
       style={styles.hit}
     >
-      {({ pressed }) => (
-        <View
-          style={[
-            styles.circle,
-            { backgroundColor: compact ? theme.colors.home.control : selectedFill(accent) },
-            pressed && styles.circlePressed,
-            blocked && styles.blocked,
-          ]}
-        >
-          <Feather
-            name={following ? 'repeat' : 'plus'}
-            size={compact ? 15 : 18}
-            color={compact ? theme.colors.link : themeInk(accent)}
-          />
-        </View>
-      )}
-    </Pressable>
+      <View
+        style={[
+          styles.circle,
+          { backgroundColor: compact ? theme.colors.home.control : selectedFill(accent) },
+          blocked && styles.blocked,
+        ]}
+      >
+        <Feather
+          name={following ? 'repeat' : 'plus'}
+          size={compact ? 15 : 18}
+          color={compact ? theme.colors.link : themeInk(accent)}
+        />
+      </View>
+    </ScaleButton>
   );
   if (compact)
     return (
@@ -171,15 +169,14 @@ export function GoalCard({
     );
 
   return (
-    <Pressable
+    <ScaleButton
       onPress={onPress}
       accessibilityRole="button"
-      style={({ pressed }) => [
+      style={[
         styles.row,
         compact && styles.compactRow,
         divider && styles.divider,
         goal.archived && shared.cardArchived,
-        pressed && styles.pressed,
       ]}
     >
       <View style={styles.main}>
@@ -228,7 +225,7 @@ export function GoalCard({
         )}
       </View>
       {action}
-    </Pressable>
+    </ScaleButton>
   );
 }
 
@@ -261,7 +258,6 @@ const styles = themedStyles(() =>
       fontVariant: ['tabular-nums'],
     },
     divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.divider },
-    pressed: { backgroundColor: theme.colors.tray },
     main: { flex: 1, minWidth: 0, gap: 6 },
     top: {
       flexDirection: 'row',
@@ -295,7 +291,6 @@ const styles = themedStyles(() =>
     // A 44 dp touch area around a 32 dp circle.
     hit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
     circle: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-    circlePressed: { opacity: theme.opacity.pressed },
     blocked: { opacity: theme.opacity.disabled },
   })
 );

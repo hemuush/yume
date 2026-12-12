@@ -1,7 +1,8 @@
+import { ScaleButton } from '@/components/ScaleButton';
+import { Collapsible } from '@/components/Collapsible';
 import { useCallback, useRef, useState } from 'react';
-import { View, StyleSheet, Linking, Pressable } from 'react-native';
+import { View, StyleSheet, Linking } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
-import { withPressedTint } from '@/lib/pressed';
 import { Text } from '@/components/Text';
 import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -34,7 +35,6 @@ import { errorMessage } from '@/lib/errorMessage';
 import { showAlert } from '@/components/AppDialog';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { SettingsRow } from '@/components/SettingsRow';
-import { useAccent } from '@/theme/AccentContext';
 import { ListCard } from '@/components/SummaryCard';
 import { HomeWallpaper } from '@/features/home/HomeWallpaper';
 import { DayArc } from '@/features/notifications/DayArc';
@@ -48,7 +48,6 @@ const MENTION_KEYS = ['billAlerts', 'overspendAlerts', 'recurringAlerts', 'refun
 
 export default function NotificationSettingsScreen() {
   const insets = useSafeAreaInsets();
-  const { accent } = useAccent();
   // The header sits over the page and shrinks as it scrolls.
   const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('notification-settings');
   const [delivery, setDelivery] = useState<NotificationDeliveryStatus | null>(null);
@@ -340,9 +339,9 @@ export default function NotificationSettingsScreen() {
           </Section>
 
           <ListCard style={styles.statusCard}>
-            <Pressable
+            <ScaleButton
               onPress={() => setTroubleOpen((v) => !v)}
-              style={withPressedTint(accent, styles.troubleRow)}
+              style={styles.troubleRow}
               accessibilityRole="button"
               accessibilityState={{ expanded: troubleOpen }}
               accessibilityLabel="Delivery check"
@@ -362,73 +361,75 @@ export default function NotificationSettingsScreen() {
                 size={16}
                 color={theme.colors.textSecondary}
               />
-            </Pressable>
-            {troubleOpen && (
-              <View>
-                <Text style={[styles.deliveryHint, styles.deliveryNote]}>
-                  {deliveryError ??
-                    'Morning only sends when something is due: an EMI, a bill, a refund or an alert. Evening skips the log reminder if you’ve logged that day. Reminders are planned 14 days ahead and renewed when you open Yume; Android may delay delivery.'}
-                </Text>
-                {delivery?.permitted &&
-                  !delivery.channelBlocked &&
-                  typeof delivery.morningCount === 'number' &&
-                  typeof delivery.eveningCount === 'number' && (
-                    <Text style={[styles.deliveryHint, styles.deliveryNote]}>
-                      Morning: {prefs.morningEnabled ? `${delivery.morningCount} scheduled` : 'Off'} ·
-                      Evening: {prefs.eveningEnabled ? `${delivery.eveningCount} scheduled` : 'Off'}
-                    </Text>
+            </ScaleButton>
+            <Collapsible open={troubleOpen}>
+              {() => (
+                <View>
+                  <Text style={[styles.deliveryHint, styles.deliveryNote]}>
+                    {deliveryError ??
+                      'Morning only sends when something is due: an EMI, a bill, a refund or an alert. Evening skips the log reminder if you’ve logged that day. Reminders are planned 14 days ahead and renewed when you open Yume; Android may delay delivery.'}
+                  </Text>
+                  {delivery?.permitted &&
+                    !delivery.channelBlocked &&
+                    typeof delivery.morningCount === 'number' &&
+                    typeof delivery.eveningCount === 'number' && (
+                      <Text style={[styles.deliveryHint, styles.deliveryNote]}>
+                        Morning: {prefs.morningEnabled ? `${delivery.morningCount} scheduled` : 'Off'} ·
+                        Evening: {prefs.eveningEnabled ? `${delivery.eveningCount} scheduled` : 'Off'}
+                      </Text>
+                    )}
+                  {deliveryError && (
+                    <SettingsRow
+                      compact
+                      icon="refresh"
+                      tone="sky"
+                      label="Check again"
+                      divider
+                      onPress={() => void refreshDelivery()}
+                    />
                   )}
-                {deliveryError && (
                   <SettingsRow
                     compact
-                    icon="refresh"
+                    icon="bell-ring-outline"
                     tone="sky"
-                    label="Check again"
+                    label="Test notification"
+                    sub="Sends one now"
                     divider
-                    onPress={() => void refreshDelivery()}
+                    dimmed={deliveryBusy}
+                    onPress={() => void checkDelivery('now')}
                   />
-                )}
-                <SettingsRow
-                  compact
-                  icon="bell-ring-outline"
-                  tone="sky"
-                  label="Test notification"
-                  sub="Sends one now"
-                  divider
-                  dimmed={deliveryBusy}
-                  onPress={() => void checkDelivery('now')}
-                />
-                <SettingsRow
-                  compact
-                  icon="timer-outline"
-                  tone="sky"
-                  label="Test scheduled delivery"
-                  sub="Schedules a test for one minute from now"
-                  divider
-                  dimmed={deliveryBusy}
-                  onPress={() => void checkDelivery('scheduled')}
-                />
-                <SettingsRow
-                  compact
-                  icon="calendar-refresh-outline"
-                  tone="sky"
-                  label="Rebuild reminders"
-                  sub="Plans the next 14 days again"
-                  divider
-                  dimmed={deliveryBusy}
-                  onPress={() => void checkDelivery('rebuild')}
-                />
-                <SettingsRow
-                  compact
-                  icon="battery-heart-variant"
-                  tone="sky"
-                  label="Battery settings"
-                  sub="Xiaomi, Oppo, Vivo, Samsung: set Yume to unrestricted"
-                  divider
-                  onPress={() => void openBatterySettings()}
-                />
-              </View>
-            )}
+                  <SettingsRow
+                    compact
+                    icon="timer-outline"
+                    tone="sky"
+                    label="Test scheduled delivery"
+                    sub="Schedules a test for one minute from now"
+                    divider
+                    dimmed={deliveryBusy}
+                    onPress={() => void checkDelivery('scheduled')}
+                  />
+                  <SettingsRow
+                    compact
+                    icon="calendar-refresh-outline"
+                    tone="sky"
+                    label="Rebuild reminders"
+                    sub="Plans the next 14 days again"
+                    divider
+                    dimmed={deliveryBusy}
+                    onPress={() => void checkDelivery('rebuild')}
+                  />
+                  <SettingsRow
+                    compact
+                    icon="battery-heart-variant"
+                    tone="sky"
+                    label="Battery settings"
+                    sub="Xiaomi, Oppo, Vivo, Samsung: set Yume to unrestricted"
+                    divider
+                    onPress={() => void openBatterySettings()}
+                  />
+                </View>
+              )}
+            </Collapsible>
           </ListCard>
 
           <View style={{ height: theme.layout.screenScrollPad + insets.bottom }} />

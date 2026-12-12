@@ -56,7 +56,7 @@ import { homeInk } from '@/features/home/homeInk';
 import { ActivityHero } from '@/features/transactions/ActivityHero';
 import { ActivityPicture } from '@/features/transactions/ActivityPicture';
 import { ActivityDayBar, ActivityShowAll } from '@/features/transactions/ActivityDayBar';
-import { dailySpendMap, defaultSelectedDay } from '@/features/transactions/dailySpend';
+import { dailySpendMap } from '@/features/transactions/dailySpend';
 import { ModalSheet } from '@/components/ModalSheet';
 import { TransactionsSkeleton } from '@/features/transactions/TransactionsSkeleton';
 import {
@@ -381,22 +381,18 @@ export default function TransactionsScreen() {
     () => dailySpendMap(narrowedTransactions, loadedPeriod.fromDate, loadedPeriod.toDate),
     [narrowedTransactions, loadedPeriod.fromDate, loadedPeriod.toDate]
   );
-  const entryDays = useMemo(() => new Set(groupedDays.map((group) => group.date)), [groupedDays]);
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [pickedDay, setPickedDay] = useState<string | null>(null);
-  const [showWholePeriod, setShowWholePeriod] = useState(false);
   const [dragging, setDragging] = useState(false);
   const { fromDate: loadedFrom, toDate: loadedTo, scope: loadedScope } = loadedPeriod;
   useEffect(() => {
     setPickedDay(null);
-    setShowWholePeriod(false);
   }, [loadedFrom, loadedTo, loadedScope]);
   const lastDay = loadedTo && loadedTo < today ? loadedTo : today;
   const selectedDay =
-    searching || showWholePeriod || !loadedFrom
-      ? null
-      : pickedDay && pickedDay >= loadedFrom && pickedDay <= lastDay
-        ? pickedDay
-        : defaultSelectedDay(loadedFrom, loadedTo, today, entryDays);
+    !searching && loadedFrom && pickedDay && pickedDay >= loadedFrom && pickedDay <= lastDay
+      ? pickedDay
+      : null;
   const displayedGroups: { date: string; items: Transaction[]; notes?: ValueNote[] }[] = searching
     ? searchGroupedDays
     : selectedDay
@@ -411,7 +407,6 @@ export default function TransactionsScreen() {
     if (!selectedDay) return;
     const next = addDaysToIsoDate(selectedDay, dir);
     if (next < loadedFrom || next > lastDay) return;
-    setShowWholePeriod(false);
     setPickedDay(next);
   };
   const listSwipe = useSwipeDrag(
@@ -442,7 +437,7 @@ export default function TransactionsScreen() {
   );
 
   const onChangeViewScope = (scope: 'week' | 'month') => {
-    if (scope !== viewScope) haptics.tap();
+    if (scope === viewScope) return;
     setDirection(0);
     // Month → Week lands on this week when it's the current month, otherwise on the month's first week.
     if (scope === 'week' && viewScope === 'month') {
@@ -460,7 +455,6 @@ export default function TransactionsScreen() {
         ? groupedDays.find((group) => group.date === key)
         : groupedDays.find((group) => group.date >= key && group.date <= addDaysToIsoDate(key, 6));
     if (!hit) return false;
-    setShowWholePeriod(false);
     setPickedDay(hit.date);
     setSelectedBar(key);
     return true;
@@ -724,6 +718,9 @@ export default function TransactionsScreen() {
                             viewScope={loadedPeriod.scope}
                             current={periodIsCurrent}
                             narrowedTo={narrowedTo}
+                            calendarOpen={calendarOpen}
+                            selectedDateLabel={selectedDay ? weekdayDayMonth(selectedDay) : undefined}
+                            onToggleCalendar={() => setCalendarOpen((open) => !open)}
                             onInsights={() => {
                               haptics.tap();
                               setInsightsVisible(true);
@@ -740,8 +737,8 @@ export default function TransactionsScreen() {
                               selected={selectedDay}
                               hideAmounts={hideAmounts}
                               onSelect={(date) => {
-                                setShowWholePeriod(false);
                                 setPickedDay(date);
+                                setCalendarOpen(false);
                               }}
                               onStep={(dir) => (dir < 0 ? stepBack(false) : stepForward(false))}
                               canForward={!atCurrent}
@@ -756,7 +753,6 @@ export default function TransactionsScreen() {
                         filterType={filterType}
                         onFilterType={(value) => {
                           if (value === filterType) return;
-                          haptics.tap();
                           setFilterType(value);
                           if (value === 'income' || value === 'transfer') setFilterLabel(undefined);
                           if (value === 'transfer') setFilterCategoryIds([]);
@@ -791,7 +787,7 @@ export default function TransactionsScreen() {
                           <ActivityShowAll
                             scope={loadedPeriod.scope}
                             periodTitle={heading.title}
-                            onShowAll={() => setShowWholePeriod(true)}
+                            onShowAll={() => setPickedDay(null)}
                           />
                         </>
                       )}

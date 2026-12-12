@@ -1,3 +1,4 @@
+import { Animated, StyleSheet, View } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { SheetTabs } from './SheetTabs';
 import { haptics } from '@/lib/haptics';
@@ -64,4 +65,40 @@ describe('five types on a phone', () => {
     expect(wrapsAt(360, 2)).toEqual({ wrap: true, basis: '45%', flex: undefined });
     expect(wrapsAt(360, 1.3).wrap).toBe(true);
   });
+});
+
+it('retargets the same native highlight and resizes without another slide', () => {
+  const timing = jest.spyOn(Animated, 'timing');
+  const options = [
+    { value: 'a', label: 'First' },
+    { value: 'b', label: 'Second' },
+  ];
+  const content = (value: string) => <SheetTabs options={options} value={value} onChange={jest.fn()} />;
+  let tree!: ReactTestRenderer;
+  try {
+    act(() => {
+      tree = create(content('a'));
+    });
+    const layout = (width: number) =>
+      act(() => tree.root.findByType(View).props.onLayout({ nativeEvent: { layout: { width } } }));
+    layout(310);
+    const highlight = () => tree.root.findByType(Animated.View);
+    const first = highlight();
+    expect(StyleSheet.flatten(first.props.style).width).toBe(150);
+    act(() => tree.update(content('b')));
+    expect(timing).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({ toValue: 154, useNativeDriver: true, isInteraction: false })
+    );
+    act(() => tree.update(content('a')));
+    expect(highlight()).toBe(first);
+    expect(timing).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ toValue: 0 }));
+    timing.mockClear();
+    layout(330);
+    expect(StyleSheet.flatten(highlight().props.style).width).toBe(160);
+    expect(timing).not.toHaveBeenCalled();
+  } finally {
+    act(() => tree.unmount());
+    timing.mockRestore();
+  }
 });

@@ -1,3 +1,4 @@
+import type { SharedValue } from 'react-native-reanimated';
 import {
   createContext,
   useCallback,
@@ -68,7 +69,7 @@ const ROWS: PadKey[][] = [
  * State behind a docked number pad: wrap the tree in `AmountPadHostProvider value={host}`, render `pad`
  * where the keyboard would be, spread `scrollProps` on the scroll view (it scrolls the field clear).
  */
-export function useAmountPadHost() {
+export function useAmountPadHost(scrollY?: SharedValue<number>) {
   const reduceMotion = useReduceMotion();
   const [active, setActive] = useState<{
     id: string;
@@ -102,12 +103,12 @@ export function useAmountPadHost() {
           const margin = 16;
           if (fy < sy + margin) {
             scroll.scrollTo({
-              y: Math.max(0, scrollOffset.current - (sy + margin - fy)),
+              y: Math.max(0, (scrollY?.get() ?? scrollOffset.current) - (sy + margin - fy)),
               animated: !reduceMotion,
             });
           } else if (fy + fh > sy + sh - margin) {
             scroll.scrollTo({
-              y: scrollOffset.current + (fy + fh - (sy + sh) + margin),
+              y: (scrollY?.get() ?? scrollOffset.current) + (fy + fh - (sy + sh) + margin),
               animated: !reduceMotion,
             });
           }
@@ -118,7 +119,7 @@ export function useAmountPadHost() {
       current = false;
       clearTimeout(timer);
     };
-  }, [active, reduceMotion]);
+  }, [active, reduceMotion, scrollY]);
 
   const host = useMemo<PadHost>(() => {
     return {
@@ -180,10 +181,12 @@ type ScrollProps = ReturnType<typeof useAmountPadHost>['scrollProps'];
 /** A whole screen's host: the content above, the pad docked under it while an amount field has focus. */
 export function AmountPadDock({
   children,
+  scrollY,
 }: {
+  scrollY?: SharedValue<number>;
   children: (scrollProps: ScrollProps, padVisible: boolean) => ReactNode;
 }) {
-  const { host, pad, scrollProps } = useAmountPadHost();
+  const { host, pad, scrollProps } = useAmountPadHost(scrollY);
   const insets = useSafeAreaInsets();
   return (
     <AmountPadHostProvider value={host}>

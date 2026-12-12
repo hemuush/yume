@@ -1,4 +1,4 @@
-import { Keyboard, Text } from 'react-native';
+import { Keyboard, Text, StyleSheet } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { PillTabBar } from './PillTabBar';
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
@@ -26,21 +26,24 @@ function render(index: number) {
   const navigateToTab = jest.fn();
   const routes = ROUTES.map((name) => ({ key: name, name }));
   const descriptors = Object.fromEntries(routes.map((r) => [r.key, { options: { title: TITLES[r.name] } }]));
+  const bar = (selected: number) => {
+    const props = {
+      state: { index: selected, routes },
+      emitter,
+      navigateToTab,
+      descriptors,
+      insets: { top: 0, bottom: 0, left: 0, right: 0 },
+    } as unknown as React.ComponentProps<typeof PillTabBar>;
+    return <PillTabBar {...props} />;
+  };
   let tree!: ReactTestRenderer;
   act(() => {
-    tree = create(
-      <PillTabBar
-        {...({
-          state: { index, routes },
-          emitter,
-          navigateToTab,
-          descriptors,
-          insets: { top: 0, bottom: 0, left: 0, right: 0 },
-        } as unknown as React.ComponentProps<typeof PillTabBar>)}
-      />
-    );
+    tree = create(bar(index));
   });
-  return { tree, emitter, navigateToTab };
+  const select = (next: number) => {
+    act(() => tree.update(bar(next)));
+  };
+  return { tree, emitter, navigateToTab, select };
 }
 const pressOf = (tree: ReactTestRenderer, label: string) =>
   tree.root.findAll((n) => n.props.accessibilityLabel === label && n.props.onPress)[0];
@@ -126,10 +129,38 @@ it('names only the chosen tab at normal text size', () => {
     const chosen: Record<number, string[]> = { 0: ['Home'], 1: ['Activity'], 2: ['You'], 4: ['You'], 5: [] };
     for (const index of [0, 1, 2, 4, 5]) {
       const { tree } = render(index);
-      expect(tree.root.findAllByType(Text).map((node) => node.props.children)).toEqual(chosen[index]);
+      const slots = tree.root.findAll(
+        (n) =>
+          typeof n.type === 'string' &&
+          n.props.accessibilityElementsHidden &&
+          n.props.importantForAccessibility === 'no-hide-descendants'
+      );
+      expect(slots).toHaveLength(3);
+      expect(
+        slots
+          .filter((slot) => StyleSheet.flatten(slot.props.style).opacity > 0)
+          .map((slot) => slot.findByType(Text).props.children)
+      ).toEqual(chosen[index]);
       act(() => tree.unmount());
     }
   } finally {
     dimensions.mockRestore();
   }
+});
+
+it('keeps one highlight and equal tap targets through rapid tab changes', () => {
+  const { tree, select } = render(0);
+  const highlight = tree.root.findByProps({ testID: 'tab-fill-Home' });
+  for (const [index, label] of [
+    [2, 'You'],
+    [1, 'Activity'],
+    [0, 'Home'],
+  ] as const) {
+    select(index);
+    expect(tree.root.findByProps({ testID: `tab-fill-${label}` })).toBe(highlight);
+    for (const title of ['Home', 'Activity', 'You']) {
+      expect(pressOf(tree, title).props.style.flex).toBe(1);
+    }
+  }
+  act(() => tree.unmount());
 });

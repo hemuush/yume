@@ -1,8 +1,10 @@
+import { ScaleButton } from '@/components/ScaleButton';
+import { Collapsible } from '@/components/Collapsible';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Appear } from '@/components/Appear';
 import { LoadFade } from '@/components/LoadFade';
 import { useCallback, useState } from 'react';
-import { View, StyleSheet, Pressable } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -23,7 +25,6 @@ import { EmptyState } from '@/components/EmptyState';
 import { CardRowsSkeleton } from '@/components/ListSkeleton';
 import { useUndoToast } from '@/components/UndoToast';
 import { theme } from '@/constants/theme';
-import { useAccent } from '@/theme/AccentContext';
 import { Section } from '@/components/Section';
 import { SCREEN } from '@/components/screenStyles';
 import { NeedsYouRow } from '@/features/home/NeedsYouRow';
@@ -39,7 +40,6 @@ import {
   snoozeBackupReminder,
   unsnoozeBackupReminder,
 } from '@/features/home/needsYouData';
-import { withPressedTint } from '@/lib/pressed';
 import { errorMessage } from '@/lib/errorMessage';
 import { showAlert } from '@/components/AppDialog';
 import { payCardRoute } from '@/lib/payCard';
@@ -61,7 +61,6 @@ export default function NeedsYouScreen() {
   const insets = useSafeAreaInsets();
   // The header sits over the page and shrinks as it scrolls.
   const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('alerts');
-  const { accent } = useAccent();
   const { show: showUndo } = useUndoToast();
   const [shown, setShown] = useState<NeedsYouItem[] | null>(null);
   const [dismissed, setDismissed] = useState<NeedsYouItem[]>([]);
@@ -264,31 +263,33 @@ export default function NeedsYouScreen() {
 
           {dismissed.length > 0 && (
             <>
-              <Pressable
+              <ScaleButton
                 onPress={() => setShowDismissed((v) => !v)}
-                style={withPressedTint(accent, styles.dismissedToggle)}
+                style={styles.dismissedToggle}
                 accessibilityRole="button"
                 accessibilityState={{ expanded: showDismissed }}
               >
                 <Text style={styles.dismissedToggleText}>
                   {showDismissed ? 'Hide dismissed' : `Show dismissed (${dismissed.length})`}
                 </Text>
-              </Pressable>
-              {showDismissed && (
-                <ListCard style={styles.dismissedList}>
-                  {dismissed.map((item, i) => (
-                    <NeedsYouRow
-                      key={item.key}
-                      item={{ ...item, snoozable: false }}
-                      divider={i > 0}
-                      onPress={() => open(item)}
-                      onSnooze={() => {}}
-                      onDismiss={() => void bringBack(item)}
-                      dismissLabel="Show again"
-                    />
-                  ))}
-                </ListCard>
-              )}
+              </ScaleButton>
+              <Collapsible open={showDismissed}>
+                {() => (
+                  <ListCard style={styles.dismissedList}>
+                    {dismissed.map((item, i) => (
+                      <NeedsYouRow
+                        key={item.key}
+                        item={{ ...item, snoozable: false }}
+                        divider={i > 0}
+                        onPress={() => open(item)}
+                        onSnooze={() => {}}
+                        onDismiss={() => void bringBack(item)}
+                        dismissLabel="Show again"
+                      />
+                    ))}
+                  </ListCard>
+                )}
+              </Collapsible>
             </>
           )}
         </LoadFade>

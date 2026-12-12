@@ -341,7 +341,7 @@ it('clears a type-only filter and returns to All', async () => {
     )[0];
   await act(async () => button('Show spent').props.onPress());
   expect(button('Show spent').props.accessibilityState.selected).toBe(true);
-  await act(async () => button('Clear all Activity filters').props.onPress());
+  await act(async () => button('Show all').props.onPress());
   expect(button('Show all').props.accessibilityState.selected).toBe(true);
   expect(
     tree.root.findAll((node) => node.props.accessibilityLabel === 'Clear all Activity filters')
@@ -733,7 +733,7 @@ it('does not redraw the screen once its period has landed', async () => {
   expect(commits).toBe(settled);
 });
 
-describe('Activity lists one day at a time', () => {
+describe('Activity period and day views', () => {
   const setup = async () => {
     mockComparison.fail = false;
     const past = new Date(new Date().getFullYear(), new Date().getMonth() - 2, 1);
@@ -765,10 +765,16 @@ describe('Activity lists one day at a time', () => {
         new RegExp(`^\\w+ ${day} \\w+, `).test(String(n.props.accessibilityLabel ?? ''))
     );
 
-  it('starts on the latest day with spending, lists only it, and picks another from the calendar', async () => {
+  const toggleCalendar = async (tree: ReactTestRenderer, label: string) => {
+    const button = tree.root.find((n) => n.props.accessibilityLabel === label && n.props.onPress);
+    await act(async () => button.props.onPress());
+  };
+
+  it('opens on the full period and narrows the list when a calendar day is picked', async () => {
     const { tree } = await setup();
-    expect(texts(tree).join(' ')).toContain('Late dinner');
-    expect(texts(tree).join(' ')).not.toContain('Early chai');
+    expect(texts(tree)).toContain('Late dinner');
+    expect(texts(tree)).toContain('Early chai');
+    await toggleCalendar(tree, 'Choose a day');
     await act(async () => dayButton(tree, 5).props.onPress());
     expect(texts(tree).join(' ')).toContain('Early chai');
     expect(texts(tree).join(' ')).not.toContain('Late dinner');
@@ -776,6 +782,14 @@ describe('Activity lists one day at a time', () => {
 
   it('shows the whole period from the day bar', async () => {
     const { tree } = await setup();
+    await toggleCalendar(tree, 'Choose a day');
+    await act(async () => dayButton(tree, 5).props.onPress());
+    expect(texts(tree)).not.toContain('Hide calendar');
+    const changeDay = texts(tree).find((label) => label.startsWith('Change day'));
+    expect(changeDay).toBeDefined();
+    await toggleCalendar(tree, changeDay!);
+    await toggleCalendar(tree, 'Hide calendar');
+    expect(texts(tree)).not.toContain('Late dinner');
     const showAll = tree.root.find((n) =>
       /^Show all entries for /.test(String(n.props.accessibilityLabel ?? ''))
     );
@@ -809,6 +823,8 @@ describe('Activity: two swipes, two jobs', () => {
     mockComparison.fail = false;
     const today = toLocalIsoDate(new Date());
     const tree = await render();
+    const { ActivityPicture } = require('./ActivityPicture');
+    await act(async () => tree.root.findByType(ActivityPicture).props.onSelect(today));
     expect(texts(tree)).toContain(weekdayDayMonth(today));
     const [, list] = latestDrags();
     // The first drag is the period pill's; this one is the entries': it steps days, and only back from today.

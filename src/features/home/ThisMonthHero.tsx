@@ -342,7 +342,7 @@ export function ThisMonthHero({
     </Pressable>
   );
 
-  // The goal row (or, with no goal, the month's allowance) and the card's chips: the dial layout puts the goal first.
+  // Keep daily context below the entry controls when the period changes.
   const allowance = (
     <>
       {isCurrentMonth && onEditGoal && onOpenGarden ? (
@@ -486,55 +486,13 @@ export function ThisMonthHero({
                 ) : (
                   <View style={[styles.figureTop, stacked && styles.figureTopStacked]}>{figure}</View>
                 )}
-                {dial && allowance}
-                {linkRow}
-                {!dial && allowance}
               </View>
               {!dial && legend.length > 0 && <HeroLegend items={legend} />}
               {focused && (
-                <ReanimatedAnimated.View key={focus} entering={PANEL_ENTER}>
+                <ReanimatedAnimated.View key={focus} entering={PANEL_ENTER} exiting={ROW_EXIT}>
                   <Text style={styles.headCaption}>
                     {focused.label} · {focused.caption}
                   </Text>
-                </ReanimatedAnimated.View>
-              )}
-
-              {/* Under the figure that opens it, so what was tapped stays where the finger is. */}
-              {slices.hasIncome && showWorking && (
-                <ReanimatedAnimated.View
-                  entering={PANEL_ENTER}
-                  exiting={ROW_EXIT}
-                  style={[styles.working, styles.workingLast]}
-                >
-                  {!hideAmounts && <WorkingRow label="Income" value={formatMoney(displayed.incomeMinor)} />}
-                  {!hideAmounts && displayed.carryMinor !== 0 && (
-                    <WorkingRow
-                      label="Carried over"
-                      value={`${displayed.carryMinor < 0 ? '−' : '+'}${formatMoney(Math.abs(displayed.carryMinor))}`}
-                    />
-                  )}
-                  <WorkingRow label="Spent" value={`−${formatMoney(displayed.spentMinor)}`} />
-                  <WorkingRow
-                    label="Saved"
-                    value={
-                      hideAmounts
-                        ? `−${formatMaskableMoney(0, { masked: true })}`
-                        : `${displayed.savingsMinor < 0 ? '+' : '−'}${formatMoney(Math.abs(displayed.savingsMinor))}`
-                    }
-                  />
-                  <WorkingRow label="Left to spend" value={formatMoney(displayed.surplusMinor)} total />
-                  {hasDue && (
-                    <>
-                      <WorkingRow label="Still to pay" value={`−${formatMoney(billsMinor)}`} due />
-                      <WorkingRow label="Left after bills" value={formatMoney(freeMinor)} total />
-                    </>
-                  )}
-                  {shownPace && (
-                    <WorkingRow
-                      label={`Likely spent by ${shownPace.byLabel}`}
-                      value={`about ${formatMoney(Math.round(shownPace.projectedMinor / 10000) * 10000)}`}
-                    />
-                  )}
                 </ReanimatedAnimated.View>
               )}
             </ReanimatedAnimated.View>
@@ -592,7 +550,52 @@ export function ThisMonthHero({
           />
         </View>
       </ReanimatedAnimated.View>
-      <HeroActions />
+      <ReanimatedAnimated.View layout={ROW_LAYOUT}>
+        <HeroActions />
+      </ReanimatedAnimated.View>
+      {!showingWeek && (
+        <ReanimatedAnimated.View style={styles.card} layout={ROW_LAYOUT}>
+          {allowance}
+          {linkRow}
+          {slices.hasIncome && showWorking && (
+            <ReanimatedAnimated.View
+              entering={PANEL_ENTER}
+              exiting={ROW_EXIT}
+              style={[styles.working, styles.workingLast]}
+            >
+              {!hideAmounts && <WorkingRow label="Income" value={formatMoney(displayed.incomeMinor)} />}
+              {!hideAmounts && displayed.carryMinor !== 0 && (
+                <WorkingRow
+                  label="Carried over"
+                  value={`${displayed.carryMinor < 0 ? '−' : '+'}${formatMoney(Math.abs(displayed.carryMinor))}`}
+                />
+              )}
+              <WorkingRow label="Spent" value={`−${formatMoney(displayed.spentMinor)}`} />
+              <WorkingRow
+                label="Saved"
+                value={
+                  hideAmounts
+                    ? `−${formatMaskableMoney(0, { masked: true })}`
+                    : `${displayed.savingsMinor < 0 ? '+' : '−'}${formatMoney(Math.abs(displayed.savingsMinor))}`
+                }
+              />
+              <WorkingRow label="Left to spend" value={formatMoney(displayed.surplusMinor)} total />
+              {hasDue && (
+                <>
+                  <WorkingRow label="Still to pay" value={`−${formatMoney(billsMinor)}`} due />
+                  <WorkingRow label="Left after bills" value={formatMoney(freeMinor)} total />
+                </>
+              )}
+              {shownPace && (
+                <WorkingRow
+                  label={`Likely spent by ${shownPace.byLabel}`}
+                  value={`about ${formatMoney(Math.round(shownPace.projectedMinor / 10000) * 10000)}`}
+                />
+              )}
+            </ReanimatedAnimated.View>
+          )}
+        </ReanimatedAnimated.View>
+      )}
       {dayPickerOpen && dial && (
         <ActionSheet
           visible

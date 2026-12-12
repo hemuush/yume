@@ -1,9 +1,10 @@
+import { ScaleButton } from '@/components/ScaleButton';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { Appear } from '@/components/Appear';
 import { LoadFade } from '@/components/LoadFade';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Pressable, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -37,7 +38,6 @@ import { timesLabel } from '@/features/reports/visits';
 import { MonthBars } from '@/features/reports/MonthBars';
 import { compactMoney } from '@/lib/compactMoney';
 import { SplitBreakdown } from '@/features/reports/SplitBreakdown';
-import { withPressed } from '@/lib/pressed';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { inParent } from '@/lib/categoryLabel';
 import { themedStyles } from '@/theme/themedStyles';
@@ -234,10 +234,10 @@ export default function CategoryScreen() {
                   }
                   side={
                     parent ? (
-                      <Pressable
+                      <ScaleButton
                         onPress={openParent}
                         hitSlop={8}
-                        style={withPressed(styles.parentPill)}
+                        style={styles.parentPill}
                         accessibilityRole="link"
                         accessibilityLabel={`In ${parent.name}. Open ${parent.name}`}
                       >
@@ -245,7 +245,7 @@ export default function CategoryScreen() {
                           {inParent(parent.name)}
                         </Text>
                         <Feather name="chevron-right" size={13} color={theme.colors.textMuted} />
-                      </Pressable>
+                      </ScaleButton>
                     ) : undefined
                   }
                 />
@@ -324,15 +324,11 @@ export default function CategoryScreen() {
                       <BudgetRow progress={budget} divider={false} onPress={openBudgets} />
                     </ListCard>
                   ) : (
-                    <Pressable
-                      style={withPressed(styles.noLimit)}
-                      onPress={openBudgets}
-                      accessibilityRole="button"
-                    >
+                    <ScaleButton style={styles.noLimit} onPress={openBudgets} accessibilityRole="button">
                       <Feather name="pie-chart" size={16} color={theme.colors.textSecondary} />
                       <Text style={styles.noLimitText}>Set a monthly limit</Text>
                       <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
-                    </Pressable>
+                    </ScaleButton>
                   )}
                 </Section>
               )}
@@ -342,15 +338,15 @@ export default function CategoryScreen() {
                 onSeeAll={singleActivityMonth ? openActivity : undefined}
                 right={
                   !singleActivityMonth ? (
-                    <Pressable
+                    <ScaleButton
                       onPress={openActivity}
-                      style={withPressed(styles.activityLink)}
+                      style={styles.activityLink}
                       accessibilityRole="button"
                       accessibilityLabel={`See ${monthLong(activityMonth)} in Activity`}
                     >
                       <Text style={styles.activityLinkText}>See {monthLong(activityMonth)} in Activity</Text>
                       <Feather name="arrow-right" size={14} color={theme.colors.link} />
-                    </Pressable>
+                    </ScaleButton>
                   ) : undefined
                 }
               >

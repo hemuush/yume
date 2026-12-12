@@ -90,7 +90,12 @@ jest.mock('@/db/settings', () => ({
   getNotificationPrefs: async () => ({}),
 }));
 jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => {} }));
-jest.mock('@/lib/appLock', () => ({ withoutRelock: (fn: () => unknown) => fn() }));
+let mockLocked = false;
+jest.mock('@/lib/AppLockContext', () => ({ useAppLock: () => ({ lockEnabled: mockLocked }) }));
+jest.mock('@/lib/appLock', () => ({
+  authenticate: jest.fn(async () => false),
+  withoutRelock: (fn: () => unknown) => fn(),
+}));
 jest.mock('@/widgets/notifyWidgets', () => ({ refreshAllWidgets: jest.fn() }));
 jest.mock('@/lib/safetyCopy', () => ({
   getSafetyCopyInfo: jest.fn(async () => null),
@@ -440,4 +445,21 @@ it('preserves a newer backup found after the displayed list loaded', async () =>
     scannedFiles: [newer],
   });
   act(() => tree.unmount());
+});
+
+it('does not write to a new folder when unlock is cancelled', async () => {
+  const { pickBackupFolder, writeLocalBackupNow } = jest.requireMock('@/lib/localBackup');
+  pickBackupFolder.mockResolvedValue('content://new');
+  mockState.files = [];
+  mockLocked = true;
+  try {
+    const tree = await render();
+    await act(async () => {
+      await buttons(tree, 'Choose folder')[0].props.onPress();
+    });
+    expect(jest.requireMock('@/lib/appLock').authenticate).toHaveBeenCalled();
+    expect(writeLocalBackupNow).not.toHaveBeenCalled();
+  } finally {
+    mockLocked = false;
+  }
 });
