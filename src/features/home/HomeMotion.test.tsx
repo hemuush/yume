@@ -21,6 +21,7 @@ jest.mock('@/theme/AccentContext', () => ({
   useAccent: () => ({ accent: '#8FCBFF', secondary: '#8FE8C8' }),
 }));
 jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: false }) }));
+jest.mock('@/components/ActionSheet', () => ({ ActionSheet: () => null }));
 jest.mock('./HeroActions', () => ({ HeroActions: () => null }));
 
 import { CountUpAmount } from '@/components/CountUpAmount';
