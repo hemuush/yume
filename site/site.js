@@ -33,6 +33,22 @@
     });
 
   if (!phone) return;
+  const menu = $('menu');
+  const closeMenu = () => menu.setAttribute('aria-expanded', 'false');
+  menu.onclick = () =>
+    menu.setAttribute('aria-expanded', String(menu.getAttribute('aria-expanded') !== 'true'));
+  document.addEventListener('click', (event) => {
+    if (!menu.contains(event.target)) closeMenu();
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+      closeMenu();
+      menu.focus();
+    }
+  });
+  $('links').addEventListener('focusout', (event) => {
+    if (!$('links').contains(event.relatedTarget) && event.relatedTarget !== menu) closeMenu();
+  });
   const fit = $('phone-fit');
   const tabs = Array.from(document.querySelectorAll('.tour button'));
   const TOUR = [

@@ -1,47 +1,56 @@
-// The interactive parts of the story: scroll motion, the feature finder, and Meet Suu (her lines, the Add chat and the garden).
-// Everything here is optional: the page reads fine without it.
 (function () {
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = (id) => document.getElementById(id);
   const money = (n) => '₹' + Number(n).toLocaleString('en-IN');
 
-  // ---------- scroll: the top bar and the day timeline ----------
-  const bar = document.querySelector('.progress');
-  const timeline = $('daytl');
-  let ticking = false;
-  function onScroll() {
-    ticking = false;
-    const max = document.documentElement.scrollHeight - innerHeight;
-    if (bar) bar.style.setProperty('--scroll', max > 0 ? Math.min(1, scrollY / max).toFixed(3) : '0');
-    if (timeline) {
-      const r = timeline.getBoundingClientRect();
-      const p = (innerHeight * 0.6 - r.top) / r.height;
-      timeline.style.setProperty('--p', Math.max(0, Math.min(1, p)).toFixed(3));
-    }
+  // Keep the demo in paise so undoing an entry always restores the exact balance.
+  const purchases = [];
+  const price = (paise) =>
+    '₹' + (paise / 100).toLocaleString('en-IN', { minimumFractionDigits: paise % 100 ? 2 : 0 });
+  function updateDay() {
+    const total = purchases.reduce((sum, button) => sum + Number(button.dataset.cost), 0);
+    const left = $('spent').max - total;
+    $('remaining').textContent = price(Math.abs(left)) + (left < 0 ? ' over' : ' left');
+    $('spent').value = total;
+    $('total').textContent = price(total) + ' spent';
+    $('undo').disabled = $('reset').disabled = !purchases.length;
+    const last = purchases.at(-1);
+    $('entry').textContent = last
+      ? 'Last purchase · ' + last.textContent.trim()
+      : 'Tap a purchase to get started';
+    $('remaining').classList.toggle('over', left < 0);
   }
-  addEventListener(
-    'scroll',
-    function () {
-      if (!ticking) {
-        ticking = true;
-        requestAnimationFrame(onScroll);
-      }
-    },
-    { passive: true }
-  );
-  onScroll();
+  document.querySelectorAll('[data-cost]').forEach((button) => {
+    button.onclick = () => {
+      purchases.push(button);
+      updateDay();
+    };
+  });
+  $('undo').onclick = () => {
+    purchases.pop();
+    updateDay();
+  };
+  $('reset').onclick = () => {
+    purchases.length = 0;
+    updateDay();
+  };
 
-  // ---------- numbers that count up ----------
-  document.querySelectorAll('[data-count]').forEach(function (el) {
-    const to = Number(el.dataset.count);
-    if (calm || !to) return;
-    const start = performance.now();
-    const ms = 1100;
-    (function step(now) {
-      const t = Math.min(1, (now - start) / ms);
-      el.textContent = money(Math.round(to * (1 - Math.pow(1 - t, 3))));
-      if (t < 1) requestAnimationFrame(step);
-    })(start);
+  const widgets = document.querySelectorAll('.widgets img');
+  const descriptions = [
+    $('widget-info').textContent,
+    'Start a new entry from your home screen.',
+    'Keep a daily check-in from Suu close by.',
+    'Spot an upcoming payment before it’s due.',
+    'See your account balances side by side.',
+  ];
+  const choices = document.querySelectorAll('.widget-tabs button');
+  choices.forEach((button, index) => {
+    button.onclick = () => {
+      choices.forEach((choice, i) => {
+        choice.setAttribute('aria-pressed', String(i === index));
+        widgets[i].hidden = i !== index;
+      });
+      $('widget-info').textContent = descriptions[index];
+    };
   });
 
   // ---------- the feature finder ----------
@@ -56,7 +65,7 @@
       tiles.forEach(function (t) {
         const show = tag === 'all' || t.dataset.tags.split(' ').indexOf(tag) >= 0;
         t.classList.toggle('off', !show);
-        if (show && !t.classList.contains('in-view')) t.classList.add('in-view');
+        if (show) t.classList.add('in-view');
       });
     });
   });

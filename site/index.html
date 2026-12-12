@@ -23,10 +23,7 @@
     <meta property="og:image" content="https://hemuush.github.io/yume/img/og.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta
-      property="og:image:alt"
-      content="Yume: better money, bigger dreams. A calm money tracker for Android."
-    />
+    <meta property="og:image:alt" content="Yume · Offline money tracker for Android." />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://hemuush.github.io/yume/img/og.jpg" />
     <link rel="icon" type="image/png" sizes="64x64" href="img/favicon-64.png" />
@@ -124,7 +121,7 @@
         ]
       }
     </script>
-    <link rel="stylesheet" href="style.css?v=d802fc8b" />
+    <link rel="stylesheet" href="style.css?v=orbit2" />
     <link rel="stylesheet" href="phone.css" />
     <link rel="stylesheet" href="suu.css" />
     <script>
@@ -261,11 +258,16 @@
     <header class="nav">
       <div class="wrap">
         <a class="brand" href="#top"><img src="img/yume-mark.png" alt="" /> Yume</a>
-        <a class="link" href="#story">Tour</a>
-        <a class="link" href="#meet-suu">Suu</a>
-        <a class="link" href="#features">Features</a>
-        <a class="link" href="#privacy">Privacy</a>
-        <a class="link" href="#faq">FAQ</a>
+        <button id="menu" aria-expanded="false" aria-controls="links" aria-label="Navigation">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
+        </button>
+        <nav id="links" aria-label="Main">
+          <a class="link" href="#preview">Tour</a><a class="link" href="#india">Demo</a>
+          <a class="link" href="#meet-suu">Suu</a>
+          <a class="link" href="#features">Features</a>
+          <a class="link" href="#privacy">Privacy</a>
+          <a class="link" href="#widgets">Widgets</a><a class="link" href="#faq">FAQ</a>
+        </nav>
         <a class="btn main cta" href="#download">Download</a>
         <button class="theme" id="theme" type="button" aria-label="Switch light or dark">◐</button>
       </div>
@@ -275,28 +277,62 @@
       <section class="hero" id="story">
         <div class="wrap hero-grid">
           <div class="hero-copy">
-            <span class="eyebrow"><i></i> Free for Android · Made for India</span>
+            <span class="eyebrow"><i></i> Made for India · Free on Android</span>
             <h1>Your money,<br /><em>day by day.</em></h1>
             <p class="lead">
-              Track spending, plan for bills and see what’s left for today. Your money stays on your phone,
-              even when you’re offline.
+              See what you can spend today, keep bills in sight and save for your next big plan. Your records
+              stay on your phone.
             </p>
             <div class="btns">
-              <a class="btn main" href="#download">Get Yume for Android</a>
-              <a class="btn ghost" href="#preview">Explore the app</a>
+              <a class="btn main" href="#download"
+                ><svg class="ico" aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg
+                >Get Yume</a
+              >
+              <a class="btn ghost" href="#india">Try the demo ↘</a>
             </div>
             <ul class="facts">
               <li>Works offline</li>
               <li>No account</li>
               <li>No ads</li>
-              <li>Open source</li>
+              <li><a href="https://github.com/hemuush/yume">Open source</a></li>
             </ul>
           </div>
 
           <div class="hero-phone" id="preview">
             <button type="button" class="step prev" aria-label="Previous screen">‹</button>
             <button type="button" class="step next" aria-label="Next screen">›</button>
-            <div class="ring-bg" aria-hidden="true"><img src="img/suu-ring.png" alt="" /><i></i></div>
+            <div class="ring-bg" aria-hidden="true">
+              <svg viewBox="0 0 520 520" fill="none">
+                <circle cx="260" cy="260" r="220" fill="var(--sky)" opacity=".36" />
+                <ellipse
+                  cx="260"
+                  cy="260"
+                  rx="258"
+                  ry="175"
+                  transform="rotate(-38 260 260)"
+                  stroke="currentColor"
+                  stroke-dasharray="4 7"
+                  stroke-width="1.6"
+                />
+                <ellipse
+                  cx="260"
+                  cy="260"
+                  rx="248"
+                  ry="185"
+                  transform="rotate(31 260 260)"
+                  stroke="currentColor"
+                  opacity=".4"
+                />
+                <path d="M65 85Q68 111 91 114Q68 117 65 143Q62 117 39 114Q62 111 65 85" fill="var(--coral)" />
+                <path
+                  d="M449 365Q452 390 472 393Q452 396 449 421Q446 396 426 393Q446 390 449 365"
+                  fill="var(--link)"
+                />
+                <circle cx="466" cy="152" r="9" fill="var(--gold)" />
+                <circle cx="62" cy="367" r="8" fill="var(--mint)" />
+              </svg>
+            </div>
             <div class="phone-fit" id="phone-fit">
               <div class="phone" data-mode="light" aria-label="Sample Yume screens">
                 <div class="screen shots on" id="s-home">
@@ -307,14 +343,7 @@
                     height="1688"
                     alt="Yume Home: this month, today against your daily goal, shortcuts and what is due next"
                   />
-                  <img
-                    class="shot dark"
-                    src="img/app/home-dark.webp"
-                    width="780"
-                    height="1688"
-                    alt=""
-                    loading="lazy"
-                  />
+                  <img class="shot dark" src="img/app/home-dark.webp" width="780" height="1688" alt="" />
                 </div>
                 <div class="screen shots" id="s-chat">
                   <img
@@ -324,14 +353,7 @@
                     height="1688"
                     alt="Add by chat: Suu asks one thing at a time"
                   />
-                  <img
-                    class="shot dark"
-                    src="img/app/add-dark.webp"
-                    width="780"
-                    height="1688"
-                    alt=""
-                    loading="lazy"
-                  />
+                  <img class="shot dark" src="img/app/add-dark.webp" width="780" height="1688" alt="" />
                 </div>
                 <div class="screen shots" id="s-activity">
                   <img
@@ -341,14 +363,7 @@
                     height="1688"
                     alt="Activity: the week, then the day, with its entries"
                   />
-                  <img
-                    class="shot dark"
-                    src="img/app/activity-dark.webp"
-                    width="780"
-                    height="1688"
-                    alt=""
-                    loading="lazy"
-                  />
+                  <img class="shot dark" src="img/app/activity-dark.webp" width="780" height="1688" alt="" />
                 </div>
                 <div class="screen shots" id="s-sched">
                   <img
@@ -358,14 +373,7 @@
                     height="1688"
                     alt="Scheduled: payments due, grouped by day"
                   />
-                  <img
-                    class="shot dark"
-                    src="img/app/scheduled-dark.webp"
-                    width="780"
-                    height="1688"
-                    alt=""
-                    loading="lazy"
-                  />
+                  <img class="shot dark" src="img/app/scheduled-dark.webp" width="780" height="1688" alt="" />
                 </div>
                 <div class="screen shots" id="s-reports">
                   <img
@@ -375,14 +383,7 @@
                     height="1688"
                     alt="Reports: the month on one page"
                   />
-                  <img
-                    class="shot dark"
-                    src="img/app/reports-dark.webp"
-                    width="780"
-                    height="1688"
-                    alt=""
-                    loading="lazy"
-                  />
+                  <img class="shot dark" src="img/app/reports-dark.webp" width="780" height="1688" alt="" />
                 </div>
                 <div class="screen shots" id="s-you">
                   <img
@@ -392,14 +393,7 @@
                     height="1688"
                     alt="You: your accounts and balances"
                   />
-                  <img
-                    class="shot dark"
-                    src="img/app/you-dark.webp"
-                    width="780"
-                    height="1688"
-                    alt=""
-                    loading="lazy"
-                  />
+                  <img class="shot dark" src="img/app/you-dark.webp" width="780" height="1688" alt="" />
                 </div>
 
                 <!-- the floating pill tab bar, as in the app: Home, Activity and You -->
@@ -422,7 +416,8 @@
 
           <div class="tour-box">
             <div class="tour-head">
-              <span id="position">01 / 07</span><button type="button" id="play">Play tour</button>
+              <span>App tour &nbsp; <span id="position">01 / 07</span></span
+              ><button type="button" id="play">Play tour</button>
             </div>
             <div class="tour" role="tablist" aria-label="A tour of Yume">
               <button type="button" role="tab" data-scene="0" aria-selected="true">Home</button>
@@ -444,15 +439,51 @@
         </div>
       </section>
 
+      <section id="india">
+        <div class="wrap sandbox">
+          <div class="head">
+            <span class="kicker">Interactive demo</span>
+            <h2>What’s left for today?</h2>
+            <p>
+              Start with a sample ₹1,200 for the day. Tap an expense to add it to your running total. Nothing
+              here is saved.
+            </p>
+            <div class="purchases">
+              <button data-cost="2550">
+                <svg class="ico" aria-hidden="true"><use href="#i-coffee" /></svg>Chai <b>₹25.50</b>
+              </button>
+              <button data-cost="8500">
+                <svg class="ico" aria-hidden="true"><use href="#i-car" /></svg>Ride <b>₹85</b>
+              </button>
+              <button data-cost="24000">
+                <svg class="ico" aria-hidden="true"><use href="#i-bag" /></svg>Lunch <b>₹240</b>
+              </button>
+            </div>
+          </div>
+          <div class="receipt">
+            <div class="receipt-top"><strong>Today</strong><button id="reset" disabled>Reset</button></div>
+            <output id="remaining">₹1,200 left</output>
+            <progress
+              id="spent"
+              max="120000"
+              value="0"
+              aria-label="Share of daily allowance spent"
+            ></progress>
+            <div class="receipt-bottom">
+              <span id="total">₹0 spent</span><button id="undo" disabled>Undo last</button>
+            </div>
+            <p id="entry">Tap a purchase to get started</p>
+          </div>
+        </div>
+      </section>
+
       <section id="meet-suu" class="suu-sec band lav">
         <div class="wrap">
           <div class="head reveal">
             <span class="kicker">Meet Suu</span>
-            <h2>A little ring that keeps you company</h2>
+            <h2>A little help from Suu</h2>
             <p>
-              Suu is the ring from Yume's logo, with one coral dot to give it a personality. Suu is not a
-              chatbot and never goes online: everything it says is worked out from your own numbers, on your
-              phone.
+              Tap the ring to say hello. Suu turns your numbers into a quick check-in, right on your phone.
             </p>
           </div>
           <div class="suu-grid">
@@ -471,7 +502,7 @@
                 <button type="button" data-pose="awake" aria-pressed="true">Awake</button>
                 <button type="button" data-pose="sleepy" aria-pressed="false">Sleepy</button>
               </div>
-              <p class="note">Tap Suu. In the app the dot shrinks and dims when Suu is sleepy.</p>
+              <p class="note">Switch moods and watch the coral dot.</p>
             </div>
 
             <div class="panel2 reveal">
@@ -523,7 +554,7 @@
                   </div>
                 </div>
                 <div class="wid">
-                  <img src="img/suu.png" alt="Suu Check-in widget" loading="lazy" />
+                  <img src="img/suu.png" alt="Suu Check-in widget" />
                   <span class="note">The Suu Check-in widget, for your home screen.</span>
                 </div>
               </div>
@@ -550,36 +581,10 @@
         </div>
       </section>
 
-      <section class="band mint" id="india">
-        <div class="wrap">
-          <div class="head reveal">
-            <h2>Made for how India spends.</h2>
-            <p>Small details that make the numbers read the way you write them.</p>
-          </div>
-          <div class="nums">
-            <div class="reveal">
-              <div class="n">₹3,97,501</div>
-              <h3>Lakh and crore grouping</h3>
-              <p>Amounts are grouped the Indian way, not in thousands.</p>
-            </div>
-            <div class="reveal">
-              <div class="n">23 Nov</div>
-              <h3>Dates as you write them</h3>
-              <p>Day and month first, in Indian Standard Time.</p>
-            </div>
-            <div class="reveal">
-              <div class="n">₹342<small>.50</small></div>
-              <h3>Paise when they matter</h3>
-              <p>A recorded amount keeps its paise, set smaller so the rupees still lead.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
       <section id="features">
         <div class="wrap">
           <div class="head reveal">
-            <h2>What would you like to do?</h2>
+            <h2>From daily spends to long-term plans.</h2>
             <p>Choose a task to see the tools that can help.</p>
           </div>
           <div class="finder" role="group" aria-label="Find a feature">
@@ -691,7 +696,7 @@
         <div class="wrap">
           <div class="head reveal">
             <h2>Your money stays yours.</h2>
-            <p>Privacy is how Yume is built, not a setting you have to find.</p>
+            <p>Keep your records offline and decide what shows up on screen.</p>
           </div>
           <div class="pvs">
             <div class="pv reveal">
@@ -730,18 +735,24 @@
         </div>
       </section>
 
-      <section class="wid-sec">
+      <section class="wid-sec" id="widgets">
         <div class="wrap">
-          <div class="head reveal">
-            <h2>On your home screen.</h2>
-            <p>This Month, Quick Add, Suu Check-in, Next Due and Accounts. Scroll sideways.</p>
+          <div class="head">
+            <span class="kicker">Android widgets</span>
+            <h2>One glance, no scrolling.</h2>
+            <p id="widget-info" aria-live="polite">Check your monthly totals without opening the app.</p>
+            <div class="widget-tabs" role="group" aria-label="Choose a widget">
+              <button aria-pressed="true">This month</button><button aria-pressed="false">Quick add</button
+              ><button aria-pressed="false">Suu</button><button aria-pressed="false">Next due</button
+              ><button aria-pressed="false">Accounts</button>
+            </div>
           </div>
-          <div class="widgets reveal">
-            <img src="img/this-month.png" alt="This Month widget" loading="lazy" />
-            <img src="img/quick-add.png" alt="Quick Add widget" loading="lazy" />
-            <img src="img/suu.png" alt="Suu Check-in widget" loading="lazy" />
-            <img src="img/next-due.png" alt="Next Due widget" loading="lazy" />
-            <img src="img/accounts.png" alt="Accounts widget" loading="lazy" />
+          <div class="widgets">
+            <img src="img/this-month.png" alt="This Month widget" />
+            <img src="img/quick-add.png" alt="Quick Add widget" hidden />
+            <img src="img/suu.png" alt="Suu Check-in widget" hidden />
+            <img src="img/next-due.png" alt="Next Due widget" hidden />
+            <img src="img/accounts.png" alt="Accounts widget" hidden />
           </div>
         </div>
       </section>
@@ -749,8 +760,8 @@
       <section id="download" class="band gold">
         <div class="wrap">
           <div class="head reveal">
-            <h2>Get Yume for Android</h2>
-            <p>Version 1.0.0 · Android 7.0 or later · ARM64 · 38.7 MiB</p>
+            <h2>Ready for your first entry?</h2>
+            <p>Yume 1.0.0 · Android 7.0 or later · ARM64 · 38.7 MiB</p>
           </div>
           <div class="dl">
             <div class="tile">
@@ -880,7 +891,7 @@ npx expo run:android</pre>
         <p>Small daily decisions. More room for your dreams.</p>
       </div>
     </footer>
-    <script src="site.js?v=d802fc8b" defer></script>
-    <script src="story.js?v=d802fc8b" defer></script>
+    <script src="site.js?v=orbit3" defer></script>
+    <script src="story.js?v=orbit2" defer></script>
   </body>
 </html>
