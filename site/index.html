@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Yume · Better money. Bigger dreams.</title>
+    <title>Yume · Offline money tracker for Android</title>
     <meta
       name="description"
       content="Yume is a calm, private money tracker for Android. Track spending, plan ahead and save, with every record kept on your phone."
@@ -13,7 +13,7 @@
     <meta name="theme-color" content="#0a0e17" media="(prefers-color-scheme: dark)" />
     <link rel="canonical" href="https://hemuush.github.io/yume/" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Yume · Better money. Bigger dreams." />
+    <meta property="og:title" content="Yume · Offline money tracker for Android" />
     <meta
       property="og:description"
       content="A calm, private money tracker for Android. No account, no ads, works offline."
@@ -45,7 +45,7 @@
         "description": "A calm, private money tracker for Android. Track spending, plan ahead and save, with every record kept on your phone.",
         "url": "https://hemuush.github.io/yume/",
         "image": "https://hemuush.github.io/yume/img/og.jpg",
-        "downloadUrl": "https://github.com/hemuush/yume/releases/latest",
+        "downloadUrl": "https://hemuush.github.io/yume/Yume-d802fc8b.apk",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" },
         "license": "https://github.com/hemuush/yume/blob/main/LICENSE"
       }
@@ -124,7 +124,7 @@
         ]
       }
     </script>
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=d802fc8b" />
     <link rel="stylesheet" href="phone.css" />
     <link rel="stylesheet" href="suu.css" />
     <script>
@@ -275,15 +275,15 @@
       <section class="hero" id="story">
         <div class="wrap hero-grid">
           <div class="hero-copy">
-            <span class="eyebrow"><i></i> Android · Free · Made for India</span>
-            <h1>Better money.<br /><em>Bigger dreams.</em></h1>
+            <span class="eyebrow"><i></i> Free for Android · Made for India</span>
+            <h1>Your money,<br /><em>day by day.</em></h1>
             <p class="lead">
-              Yume is a calm money tracker that keeps every rupee on your phone. Track today, see what is due
-              in the next ten days and see where it all goes, without an account or an internet connection.
+              Track spending, plan for bills and see what’s left for today. Your money stays on your phone,
+              even when you’re offline.
             </p>
             <div class="btns">
-              <a class="btn main" href="#download">Download for Android</a>
-              <a class="btn ghost" href="#meet-suu">Meet Suu</a>
+              <a class="btn main" href="#download">Get Yume for Android</a>
+              <a class="btn ghost" href="#preview">Explore the app</a>
             </div>
             <ul class="facts">
               <li>Works offline</li>
@@ -293,7 +293,9 @@
             </ul>
           </div>
 
-          <div class="hero-phone">
+          <div class="hero-phone" id="preview">
+            <button type="button" class="step prev" aria-label="Previous screen">‹</button>
+            <button type="button" class="step next" aria-label="Next screen">›</button>
             <div class="ring-bg" aria-hidden="true"><img src="img/suu-ring.png" alt="" /><i></i></div>
             <div class="phone-fit" id="phone-fit">
               <div class="phone" data-mode="light" aria-label="Sample Yume screens">
@@ -403,15 +405,15 @@
                 <!-- the floating pill tab bar, as in the app: Home, Activity and You -->
                 <div class="dock">
                   <div class="pill">
-                    <span class="tabx on" data-go="home"
-                      ><svg viewBox="0 0 24 24"><use href="#t-home"></use></svg>Home</span
-                    >
-                    <span class="tabx" data-go="activity"
-                      ><svg viewBox="0 0 24 24"><use href="#t-activity"></use></svg>Activity</span
-                    >
-                    <span class="tabx" data-go="you"
-                      ><svg viewBox="0 0 24 24"><use href="#t-you"></use></svg>You</span
-                    >
+                    <button type="button" class="tabx on" data-go="home">
+                      <svg viewBox="0 0 24 24"><use href="#t-home"></use></svg>Home
+                    </button>
+                    <button type="button" class="tabx" data-go="activity">
+                      <svg viewBox="0 0 24 24"><use href="#t-activity"></use></svg>Activity
+                    </button>
+                    <button type="button" class="tabx" data-go="you">
+                      <svg viewBox="0 0 24 24"><use href="#t-you"></use></svg>You
+                    </button>
                   </div>
                 </div>
               </div>
@@ -419,6 +421,9 @@
           </div>
 
           <div class="tour-box">
+            <div class="tour-head">
+              <span id="position">01 / 07</span><button type="button" id="play">Play tour</button>
+            </div>
             <div class="tour" role="tablist" aria-label="A tour of Yume">
               <button type="button" role="tab" data-scene="0" aria-selected="true">Home</button>
               <button type="button" role="tab" data-scene="1" aria-selected="false">Add</button>
@@ -431,8 +436,8 @@
             <div class="tour-text" aria-live="polite">
               <h2 id="tour-title">Know what's <em>free</em> to spend.</h2>
               <p id="tour-p">
-                One calm number after your bills, your spending and what you set aside. About how much you can
-                spend a day, and whether today is under or over that pace.
+                See your daily spending limit after bills and savings, then check how much you have left
+                today.
               </p>
             </div>
           </div>
@@ -574,8 +579,8 @@
       <section id="features">
         <div class="wrap">
           <div class="head reveal">
-            <h2>Everything for everyday money.</h2>
-            <p>From a quick expense to a loan that ends in 2031, all in one calm place.</p>
+            <h2>What would you like to do?</h2>
+            <p>Choose a task to see the tools that can help.</p>
           </div>
           <div class="finder" role="group" aria-label="Find a feature">
             <button type="button" data-tag="all" aria-pressed="true">Everything</button>
@@ -584,7 +589,7 @@
             <button type="button" data-tag="borrow" aria-pressed="false">Loans and friends</button>
             <button type="button" data-tag="save" aria-pressed="false">Save more</button>
           </div>
-          <div class="feats">
+          <div class="feats" aria-live="polite">
             <div class="feat reveal" data-tags="track">
               <span class="ic" style="background: var(--sky)"
                 ><svg class="ico" aria-hidden="true"><use href="#i-plus" /></svg
@@ -744,41 +749,45 @@
       <section id="download" class="band gold">
         <div class="wrap">
           <div class="head reveal">
-            <h2>Get Yume</h2>
-            <p id="dl-sub">Version 1.0.0 for Android phones (arm64), about 39 MB.</p>
+            <h2>Get Yume for Android</h2>
+            <p>Version 1.0.0 · Android 7.0 or later · ARM64 · 38.7 MiB</p>
           </div>
           <div class="dl">
-            <div class="tile reveal">
-              <p class="dl-note" id="dl-note" hidden></p>
-              <div class="btns">
-                <a
-                  class="btn main"
-                  id="dl-btn"
-                  href="https://github.com/hemuush/yume/releases/download/v1.0.0/Yume-1.0.0-arm64.apk"
-                  >Download Yume 1.0.0 (.apk)</a
-                >
-                <a class="btn" href="https://github.com/hemuush/yume/releases">All releases</a>
+            <div class="tile">
+              <div class="install-title">
+                <img src="img/icon-192.png" width="54" height="54" alt="" />
+                <h3>Fresh install</h3>
               </div>
-              <h3 style="margin-top: 20px">Install in four steps</h3>
-              <ol>
-                <li>Open the download on your phone.</li>
-                <li>If Android asks, allow your browser or Files app to install apps.</li>
-                <li>
-                  Tap Install. If Play Protect warns about an unknown app, choose Install anyway: Yume is not
-                  on the Play Store yet.
-                </li>
-                <li>
-                  Open Yume, then go to Settings → Notifications and tap Allow so reminders arrive on time.
-                </li>
-              </ol>
+              <p>
+                <strong>Already have Yume?</strong> This APK uses a different signing key from the original
+                GitHub release. It can’t update that installation. Keep your app installed and save a backup
+                outside Yume to protect your records.
+              </p>
+              <a class="btn main" id="dl-btn" download href="Yume-d802fc8b.apk">Download APK ↓</a>
+              <details>
+                <summary>How to install</summary>
+                <ol>
+                  <li>Download the APK on your Android phone.</li>
+                  <li>
+                    Open the file in Downloads and review the installation prompt. Stop if you see a security
+                    warning.
+                  </li>
+                  <li>Tap Install, then Open. Enable notifications if you’d like reminders.</li>
+                </ol>
+              </details>
+              <details>
+                <summary>Check the SHA-256 checksum</summary>
+                <div class="hash">
+                  <code id="hash">d802fc8bf5130c925378956a15c0b75bab1f31174354ee80329a9bd7e3db394d</code
+                  ><button type="button" id="copy" aria-live="polite">Copy</button>
+                </div>
+              </details>
             </div>
-            <div class="tile reveal">
-              <h3>Check the file is genuine</h3>
-              <p style="margin: 6px 0 12px">SHA-256 of the file, to compare with your download:</p>
-              <div class="hash">
-                <code id="hash">e78a0386a390d22e56ac34d8fbdae94ea67505410497d462f1a753efefaef53b</code>
-                <button type="button" id="copy">Copy</button>
-              </div>
+            <div class="tile transfer">
+              <img src="img/download.svg" width="168" height="168" alt="QR code for this download page" />
+              <h3>Open on your phone</h3>
+              <p>Scan with your Android camera or send this page to your phone.</p>
+              <button class="btn ghost" id="share" type="button" aria-live="polite">Copy page link</button>
             </div>
           </div>
         </div>
@@ -863,7 +872,7 @@ npx expo run:android</pre>
         <div class="foot-word">Yume <span>夢</span></div>
         <div class="foot-links">
           <a href="#download">Download</a>
-          <a href="#meet-suu">Meet Suu</a>
+          <a href="#preview">Explore the app</a>
           <a href="privacy.html">Privacy</a>
           <a href="https://github.com/hemuush/yume/releases">Releases</a>
           <a href="https://github.com/hemuush/yume">Source</a>
@@ -871,8 +880,7 @@ npx expo run:android</pre>
         <p>Small daily decisions. More room for your dreams.</p>
       </div>
     </footer>
-    <script src="site.js" defer></script>
-    <script src="story.js" defer></script>
-    <script src="download.js" defer></script>
+    <script src="site.js?v=d802fc8b" defer></script>
+    <script src="story.js?v=d802fc8b" defer></script>
   </body>
 </html>

@@ -20,6 +20,19 @@
 
   // ---------- the tour: one phone, seven screens ----------
   const phone = document.querySelector('.phone');
+  if (toggle)
+    toggle.addEventListener('click', function () {
+      const next = siteDark() ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try {
+        localStorage.setItem('yume-theme', next);
+      } catch {
+        /* the choice just lasts until the page closes */
+      }
+      if (phone) setScene(current);
+    });
+
+  if (!phone) return;
   const fit = $('phone-fit');
   const tabs = Array.from(document.querySelectorAll('.tour button'));
   const TOUR = [
@@ -27,7 +40,7 @@
       s: 's-home',
       tab: 'home',
       title: "Know what's <em>free</em> to spend.",
-      text: 'One calm number after your bills, your spending and what you set aside. About how much you can spend a day, and whether today is under or over that pace.',
+      text: 'See your daily spending limit after bills and savings, then check how much you have left today.',
     },
     {
       s: 's-chat',
@@ -73,29 +86,53 @@
     const k = ((i % TOUR.length) + TOUR.length) % TOUR.length;
     const t = TOUR[k];
     current = k;
+    $('position').textContent = String(k + 1).padStart(2, '0') + ' / ' + String(TOUR.length).padStart(2, '0');
     tabs.forEach(function (b, n) {
       b.setAttribute('aria-selected', n === k ? 'true' : 'false');
       b.tabIndex = n === k ? 0 : -1;
     });
     if ($('tour-title')) $('tour-title').innerHTML = t.title;
     if ($('tour-p')) $('tour-p').textContent = t.text;
-    if (!phone) return;
     document.querySelectorAll('.phone .screen').forEach(function (el) {
       el.classList.toggle('on', el.id === t.s);
+      el.setAttribute('aria-hidden', String(el.id !== t.s));
     });
     document.querySelectorAll('.phone .tabx').forEach(function (x) {
       x.classList.toggle('on', x.dataset.go === t.tab);
+      x.setAttribute('aria-pressed', String(x.dataset.go === t.tab));
     });
     phone.setAttribute('data-mode', siteDark() !== !!t.flip ? 'dark' : 'light');
   }
-  window.setScene = setScene;
-  // the tour plays by itself until someone takes over
+  const playback = $('play');
+  playback.addEventListener('click', () => (timer ? stop() : play()));
+  function move(step) {
+    stop();
+    setScene(current + step);
+  }
+  document.querySelector('.prev').addEventListener('click', () => move(-1));
+  document.querySelector('.next').addEventListener('click', () => move(1));
+  let start;
+  phone.addEventListener(
+    'touchstart',
+    (e) => {
+      start = e.touches[0];
+    },
+    { passive: true }
+  );
+  phone.addEventListener('touchend', (e) => {
+    if (!start || e.touches.length) return;
+    const dx = e.changedTouches[0].clientX - start.clientX;
+    const dy = e.changedTouches[0].clientY - start.clientY;
+    if (Math.abs(dx) > Math.max(42, Math.abs(dy) * 1.5)) move(dx < 0 ? 1 : -1);
+  });
   function stop() {
     if (timer) clearInterval(timer);
     timer = null;
+    playback.textContent = 'Play tour';
   }
   function play() {
-    if (calm || timer) return;
+    if (timer) return;
+    playback.textContent = 'Pause tour';
     timer = setInterval(function () {
       if (!document.hidden) setScene(current + 1);
     }, 5500);
@@ -108,6 +145,7 @@
     b.addEventListener('keydown', function (e) {
       const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
       if (!step) return;
+      e.preventDefault();
       stop();
       const next = (n + step + tabs.length) % tabs.length;
       tabs[next].focus();
@@ -125,26 +163,13 @@
   function sizePhone() {
     const box = document.querySelector('.hero-phone');
     if (!box || !fit) return;
-    const h = box.clientHeight;
+    const h = Math.min(box.clientHeight, 24 + ((box.clientWidth - 96) * 620) / 300);
     fit.style.setProperty('--ps', Math.max(0.5, Math.min(1.08, (h - 24) / 620)).toFixed(3));
   }
   addEventListener('resize', sizePhone);
 
-  if (toggle)
-    toggle.addEventListener('click', function () {
-      const next = siteDark() ? 'light' : 'dark';
-      root.setAttribute('data-theme', next);
-      try {
-        localStorage.setItem('yume-theme', next);
-      } catch {
-        /* the choice just lasts until the page closes */
-      }
-      setScene(current < 0 ? 0 : current);
-    });
-
   sizePhone();
   setScene(0);
-  play();
 
   // ---------- reveal on scroll ----------
   const reveals = document.querySelectorAll('.reveal');
@@ -169,25 +194,33 @@
     });
   }
 
-  // ---------- the checksum copy button ----------
-  const copy = $('copy');
-  const hash = $('hash');
-  if (copy && hash)
-    copy.addEventListener('click', function () {
-      if (!navigator.clipboard?.writeText) {
-        copy.textContent = 'Select and copy';
-        return;
-      }
-      navigator.clipboard
-        .writeText(hash.textContent.trim())
-        .then(function () {
-          copy.textContent = 'Copied';
-        })
-        .catch(function () {
-          copy.textContent = 'Select and copy';
-        });
-      setTimeout(function () {
-        copy.textContent = 'Copy';
+  const share = $('share');
+  const url = new URL('#download', location.href).href;
+  if (/Android/i.test(navigator.userAgent)) document.querySelector('.transfer').hidden = true;
+  async function copy(button, value) {
+    if (button.textContent === 'Copied') return;
+    const label = button.textContent;
+    try {
+      await navigator.clipboard.writeText(value);
+      button.textContent = 'Copied';
+      setTimeout(() => {
+        button.textContent = label;
       }, 2000);
-    });
+    } catch {
+      window.prompt('Copy this text', value);
+    }
+  }
+  $('copy').onclick = () => copy($('copy'), $('hash').textContent.trim());
+  if (navigator.share) share.textContent = 'Share page';
+  share.onclick = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Yume', url });
+        return;
+      } catch (error) {
+        if (error.name === 'AbortError') return;
+      }
+    }
+    await copy(share, url);
+  };
 })();

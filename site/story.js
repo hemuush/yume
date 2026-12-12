@@ -56,12 +56,7 @@
       tiles.forEach(function (t) {
         const show = tag === 'all' || t.dataset.tags.split(' ').indexOf(tag) >= 0;
         t.classList.toggle('off', !show);
-        if (show) {
-          t.classList.remove('pop');
-          void t.offsetWidth;
-          t.classList.add('pop');
-          t.classList.add('in-view');
-        }
+        if (show && !t.classList.contains('in-view')) t.classList.add('in-view');
       });
     });
   });
