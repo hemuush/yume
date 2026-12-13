@@ -102,7 +102,7 @@ export function Wishlist({
     );
   if (loadError)
     return (
-      <EmptyState title="Couldn't load your wishlist" subtitle={loadError}>
+      <EmptyState title="Couldn’t load your wishlist" subtitle={loadError}>
         <PrimaryButton compact title="Retry" onPress={() => void reload()} />
       </EmptyState>
     );
@@ -181,7 +181,7 @@ export function Wishlist({
             title={filter === 'all' ? 'What would you love to buy?' : 'No items here yet'}
             subtitle={
               filter === 'all'
-                ? "Save an idea now. Set money aside only when you're ready."
+                ? 'Save an idea now. Set money aside only when you’re ready.'
                 : 'Your other wishes are under Active.'
             }
           >
