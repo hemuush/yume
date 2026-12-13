@@ -11,7 +11,7 @@ export const styles = themedStyles(() =>
     container: { flex: 1, backgroundColor: theme.colors.home.background },
     entryBody: { flex: 1 },
     pinnedAmount: { paddingHorizontal: 16, paddingTop: 4 },
-    section: { marginBottom: 12 },
+    section: { marginBottom: 8 },
     // One quiet cream surface for categories, transfer accounts and friend details.
     fieldCard: {
       padding: 12,
@@ -131,8 +131,7 @@ export const styles = themedStyles(() =>
       justifyContent: 'space-between',
       columnGap: 12,
       rowGap: 4,
-      minHeight: 16,
-      marginBottom: 6,
+      marginBottom: 4,
     },
     queueHint: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.link },
     formHint: {
@@ -150,14 +149,14 @@ export const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'center',
       gap: 3,
-      minHeight: 64,
+      minHeight: 54,
       minWidth: 0,
     },
     amountText: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 56,
-      lineHeight: 62,
-      letterSpacing: -2.2,
+      fontSize: 46,
+      lineHeight: 52,
+      letterSpacing: -1.6,
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,
       flexShrink: 1,
@@ -165,7 +164,7 @@ export const styles = themedStyles(() =>
     amountError: { color: theme.colors.expenseText, fontFamily: theme.font.bodyMedium },
     amountPlaceholder: { color: theme.colors.home.secondaryText },
     // A blinking-free caret: shows the pad is typing into this amount.
-    caret: { width: 2, height: 42, borderRadius: 1, backgroundColor: theme.colors.action, marginLeft: 2 },
+    caret: { width: 2, height: 36, borderRadius: 1, backgroundColor: theme.colors.action, marginLeft: 2 },
     expression: {
       fontFamily: theme.font.body,
       fontSize: 13,
@@ -178,8 +177,8 @@ export const styles = themedStyles(() =>
     heroCard: {
       marginBottom: 4,
       paddingHorizontal: 16,
-      paddingVertical: 14,
-      borderRadius: 30,
+      paddingVertical: 9,
+      borderRadius: 24,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
       backgroundColor: theme.colors.home.surface,
@@ -196,29 +195,6 @@ export const styles = themedStyles(() =>
       marginTop: 4,
     },
     noAccountBtn: { marginTop: 12 },
-    frequentRow: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      justifyContent: 'center',
-      gap: 6,
-      marginTop: 4,
-    },
-    frequentChip: {
-      minHeight: 44,
-      justifyContent: 'center',
-      paddingHorizontal: 11,
-      paddingVertical: 8,
-      borderRadius: theme.radius.md,
-      backgroundColor: theme.colors.home.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-    },
-    frequentChipText: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 12,
-      color: theme.colors.home.secondaryText,
-    },
-
     noteInput: {
       marginBottom: 8,
       borderWidth: 1,
@@ -336,7 +312,7 @@ export const styles = themedStyles(() =>
       paddingHorizontal: 16,
       paddingTop: 8,
     },
-    keypadSpacing: { marginBottom: 8 },
+    keypadSpacing: { marginBottom: 6 },
     saveBtn: {
       flex: 1,
       borderRadius: theme.radius.pill,

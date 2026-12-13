@@ -155,21 +155,23 @@ export function AddEntryFooter({ model }: Props): ReactElement {
     <KeyboardStickyView
       onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}
       offset={{ opened: insets.bottom }}
-      style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}
+      style={[styles.footer, { paddingBottom: insets.bottom + 8 }]}
     >
-      <View style={styles.footerStatus}>
-        {statusHint ? (
-          <Text style={styles.formHint} accessibilityLiveRegion="polite">
-            {statusHint}
-          </Text>
-        ) : null}
-        {rows.length > 0 && <Text style={styles.queueHint}>{rows.length} on your list</Text>}
-        {!!error && (
-          <Text style={styles.error} accessibilityRole="alert">
-            {error}
-          </Text>
-        )}
-      </View>
+      {(!!statusHint || rows.length > 0 || !!error) && (
+        <View style={styles.footerStatus}>
+          {statusHint ? (
+            <Text style={styles.formHint} accessibilityLiveRegion="polite">
+              {statusHint}
+            </Text>
+          ) : null}
+          {rows.length > 0 && <Text style={styles.queueHint}>{rows.length} on your list</Text>}
+          {!!error && (
+            <Text style={styles.error} accessibilityRole="alert">
+              {error}
+            </Text>
+          )}
+        </View>
+      )}
       <View
         pointerEvents={formBusy || !formReady ? 'none' : 'auto'}
         accessibilityElementsHidden={formBusy || !formReady}

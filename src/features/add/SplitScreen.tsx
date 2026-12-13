@@ -49,6 +49,7 @@ export function SplitScreen() {
   const { height: screenHeight } = useWindowDimensions();
   const { secondary } = useAccent();
   const [session] = useState(getSplitSession);
+  const [categoriesById] = useState(() => new Map(session?.categories.map((c) => [c.id, c])));
   const [parts, setParts] = useState<DraftPart[]>(() => session?.parts ?? []);
   // The part the pad types into; never the first, which holds the rest.
   const [target, setTarget] = useState<string | null>(null);
@@ -77,16 +78,14 @@ export function SplitScreen() {
   const amounts = partAmounts(totalMinor, parts);
   const rest = amounts[0] ?? totalMinor;
   const problem = splitProblem(totalMinor, parts);
-  const catOf = (p: DraftPart | undefined) => categories.find((c) => c.id === p?.categoryId);
-  const categoriesById = new Map(categories.map((c) => [c.id, c]));
+  const catOf = (p: DraftPart | undefined) => (p?.categoryId ? categoriesById.get(p.categoryId) : undefined);
   const parentOf = (p: DraftPart | undefined) => parentNameOf(p?.categoryId, categoriesById);
   const nameOf = (key: string) => {
     const part = parts.find((p) => p.key === key);
     const cat = catOf(part);
     return cat ? categorySentence(cat.name, parentOf(part)) : 'this part';
   };
-  const targetPart =
-    parts.findIndex((p) => p.key === target) > 0 ? parts.find((p) => p.key === target) : undefined;
+  const targetPart = parts.find((p, i) => i > 0 && p.key === target);
 
   const update = (key: string, patch: Partial<DraftPart>) =>
     setParts((prev) => prev.map((p) => (p.key === key ? { ...p, ...patch } : p)));

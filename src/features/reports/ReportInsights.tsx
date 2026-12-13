@@ -23,6 +23,7 @@ const TONE_HEX = themedValue(() => ({
 }));
 
 const ICON: Record<string, React.ComponentProps<typeof Feather>['name']> = {
+  leader: 'pie-chart',
   mover: 'trending-up',
   heaviest: 'calendar',
   busiestDay: 'calendar',

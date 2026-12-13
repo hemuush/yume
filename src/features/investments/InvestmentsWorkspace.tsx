@@ -110,10 +110,8 @@ export default function InvestmentsWorkspace({
   }
 
   const all = [...portfolio.holdings, ...portfolio.otherCurrency];
-  const portfolioValue =
-    portfolio.holdings.length > 0
-      ? money(portfolio.valueMinor)
-      : `${all.length} holdings in other currencies`;
+  const hasLocalHoldings = portfolio.holdings.length > 0;
+  const portfolioValue = money(portfolio.valueMinor);
   const portfolioGain =
     portfolio.gainMinor == null
       ? null
@@ -121,7 +119,15 @@ export default function InvestmentsWorkspace({
           { gainMinor: portfolio.gainMinor, investedMinor: portfolio.investedMinor },
           { currency, masked: hideAmounts }
         );
-  const showPortfolioTotals = all.length > 1;
+  const showPortfolioTotals = hasLocalHoldings && all.length > 1;
+  const addLocal = (
+    <PrimaryButton
+      title={`Add an investment in ${currency}`}
+      compact
+      variant="secondary"
+      onPress={sheets.openAdd}
+    />
+  );
   const none = loaded && all.length === 0;
   const sipAmount = (sip: (typeof sips)[number]) =>
     money(sip.rule.amountMinor, accounts.find((account) => account.id === sip.rule.accountId)?.currency);
@@ -196,7 +202,7 @@ export default function InvestmentsWorkspace({
                   divider={showPortfolioTotals || index > 0}
                 />
               ))}
-              {!showPortfolioTotals && portfolioControls}
+              {!hasLocalHoldings ? addLocal : !showPortfolioTotals && portfolioControls}
             </ListCard>
           </>
         )}
@@ -271,45 +277,48 @@ export default function InvestmentsWorkspace({
           ) : (
             loaded && (
               <>
-                <InvestmentsHero
-                  portfolio={portfolio}
-                  rate={rate}
-                  currency={currency}
-                  sipMonthly={sipMonthly}
-                  trend={trend}
-                />
+                {hasLocalHoldings && (
+                  <>
+                    <InvestmentsHero
+                      portfolio={portfolio}
+                      rate={rate}
+                      currency={currency}
+                      sipMonthly={sipMonthly}
+                      trend={trend}
+                    />
 
-                <View style={styles.mainActions}>
-                  <PrimaryButton
-                    title="Invest money"
-                    style={styles.mainAction}
-                    onPress={() => choose('invest')}
-                  />
-                  <PrimaryButton
-                    title="Update values"
-                    variant="secondary"
-                    style={styles.mainAction}
-                    onPress={sheets.openUpdate}
-                  />
-                </View>
-
-                {split.length > 1 && <SplitCard parts={split} compact />}
-
-                <Section compact title={`Holdings · ${portfolio.holdings.length}`}>
-                  <ListCard>
-                    {portfolio.holdings.map((holding, i) => (
-                      <HoldingRow
-                        key={holding.id}
-                        holding={holding}
-                        today={today}
-                        masked={hideAmounts}
-                        onOpen={sheets.openSummary}
-                        divider={i > 0}
+                    <View style={styles.mainActions}>
+                      <PrimaryButton
+                        title="Invest money"
+                        style={styles.mainAction}
+                        onPress={() => choose('invest')}
                       />
-                    ))}
-                  </ListCard>
-                </Section>
+                      <PrimaryButton
+                        title="Update values"
+                        variant="secondary"
+                        style={styles.mainAction}
+                        onPress={sheets.openUpdate}
+                      />
+                    </View>
 
+                    {split.length > 1 && <SplitCard parts={split} compact />}
+
+                    <Section compact title={`Holdings · ${portfolio.holdings.length}`}>
+                      <ListCard>
+                        {portfolio.holdings.map((holding, i) => (
+                          <HoldingRow
+                            key={holding.id}
+                            holding={holding}
+                            today={today}
+                            masked={hideAmounts}
+                            onOpen={sheets.openSummary}
+                            divider={i > 0}
+                          />
+                        ))}
+                      </ListCard>
+                    </Section>
+                  </>
+                )}
                 {portfolio.otherCurrency.length > 0 && (
                   <Section compact title="Other currencies">
                     <ListCard>
@@ -324,34 +333,43 @@ export default function InvestmentsWorkspace({
                         />
                       ))}
                     </ListCard>
-                    <Text style={[styles.hint, styles.hintPad]}>Not added into the totals above.</Text>
+                    <Text style={[styles.hint, styles.hintPad]}>
+                      {hasLocalHoldings
+                        ? 'Not added into the totals above.'
+                        : `These holdings stay in their own currencies. Add a holding in ${currency} to invest or start a SIP here.`}
+                    </Text>
+                    {!hasLocalHoldings && <View style={styles.hintPad}>{addLocal}</View>}
                   </Section>
                 )}
 
-                <Section
-                  compact
-                  title={sipMonthly > 0 ? `Monthly SIPs · ${money(sipMonthly)}/mo` : 'Monthly SIPs'}
-                >
-                  <ListCard>
-                    {sips.map((sip, i) => (
-                      <SipRow
-                        key={sip.rule.id}
-                        sip={sip}
-                        value={sipAmount(sip)}
-                        divider={i > 0}
-                        onOpen={sheets.editSip}
-                      />
-                    ))}
-                    <SettingsRow
-                      icon="plus"
-                      round
-                      label="Add a SIP"
-                      sub="The same amount into an investment every month"
-                      onPress={() => choose('sip')}
-                      divider={sips.length > 0}
-                    />
-                  </ListCard>
-                </Section>
+                {(hasLocalHoldings || sips.length > 0) && (
+                  <Section
+                    compact
+                    title={sipMonthly > 0 ? `Monthly SIPs · ${money(sipMonthly)}/mo` : 'Monthly SIPs'}
+                  >
+                    <ListCard>
+                      {sips.map((sip, i) => (
+                        <SipRow
+                          key={sip.rule.id}
+                          sip={sip}
+                          value={sipAmount(sip)}
+                          divider={i > 0}
+                          onOpen={sheets.editSip}
+                        />
+                      ))}
+                      {hasLocalHoldings && (
+                        <SettingsRow
+                          icon="plus"
+                          round
+                          label="Add a SIP"
+                          sub="The same amount into an investment every month"
+                          onPress={() => choose('sip')}
+                          divider={sips.length > 0}
+                        />
+                      )}
+                    </ListCard>
+                  </Section>
+                )}
               </>
             )
           )}

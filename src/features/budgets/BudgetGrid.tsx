@@ -49,6 +49,7 @@ export function BudgetGrid({
       else ok.push(budget);
     }
     over.sort((a, b) => a.remainingMinor - b.remainingMinor);
+    ahead.sort((a, b) => b.percentUsed - a.percentUsed);
     return { watch: [...over, ...ahead], ok };
   }, [budgets, today]);
   const tileWidth = stacked ? width - SCREEN.gutter * 2 : Math.floor((width - SCREEN.gutter * 2 - GAP) / 2);

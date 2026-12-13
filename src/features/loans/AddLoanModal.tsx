@@ -110,17 +110,20 @@ export function AddLoanModal({
   const reduceMotion = useReduceMotion();
   const [step2Fill] = useState(() => new Animated.Value(0));
   useEffect(() => {
-    if (reduceMotion) {
+    if (!visible || reduceMotion) {
       step2Fill.setValue(wizardStep === 2 ? 1 : 0);
       return;
     }
-    Animated.timing(step2Fill, {
+    const progress = Animated.timing(step2Fill, {
       toValue: wizardStep === 2 ? 1 : 0,
       duration: DURATIONS.standard,
       easing: EASE_OUT,
       useNativeDriver: true,
-    }).start();
-  }, [wizardStep, reduceMotion, step2Fill]);
+      isInteraction: false,
+    });
+    progress.start();
+    return () => progress.stop();
+  }, [visible, wizardStep, reduceMotion, step2Fill]);
 
   useEffect(() => {
     if (visible) {

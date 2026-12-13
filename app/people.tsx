@@ -4,10 +4,10 @@ import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { Appear } from '@/components/Appear';
 import { LoadFade } from '@/components/LoadFade';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { Text } from '@/components/Text';
+import { Text, TextInput } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '@/constants/theme';
 import { SkyHeader, HeaderSummary } from '@/features/home/SkyHeader';
@@ -41,8 +41,13 @@ export default function PeopleScreen() {
   const { people, loaded, hasData, loadError, reload } = usePeopleData();
   const [settledOpen, setSettledOpen] = useState(false);
   const loading = !loaded && !loadError;
-  const { owed, owe, settled, owedToYouMinor, youOweMinor, netMinor } = groupPeople(people);
-  const summary = showPeopleSummary(owed.length + owe.length);
+  const [query, setQuery] = useState('');
+  const term = query.trim().toLowerCase();
+  const { owed, owe, settled, owedToYouMinor, youOweMinor, netMinor } = useMemo(
+    () => groupPeople(term ? people.filter((person) => person.name.toLowerCase().includes(term)) : people),
+    [people, term]
+  );
+  const summary = !term && showPeopleSummary(owed.length + owe.length);
 
   if (!hasData && loadError)
     return <ScreenLoadError title="Friends & family" message={loadError} onRetry={() => void reload()} />;
@@ -54,6 +59,8 @@ export default function PeopleScreen() {
         ref={scrollRef}
         onScroll={scrollHandler}
         scrollEventThrottle={16}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
 
         contentContainerStyle={{
           paddingTop: headerHeight + theme.layout.screenTopGap,
@@ -87,6 +94,32 @@ export default function PeopleScreen() {
             </EmptyState>
           ) : (
             <>
+              {(people.length >= 5 || query.length > 0) && (
+                <View style={styles.search}>
+                  <MaterialCommunityIcons name="magnify" size={19} color={theme.colors.textMuted} />
+                  <TextInput
+                    accessibilityLabel="Find a person"
+                    placeholder="Search by name"
+                    placeholderTextColor={theme.colors.textMuted}
+                    value={query}
+                    onChangeText={setQuery}
+                    style={styles.searchInput}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    returnKeyType="search"
+                  />
+                  {!!query && (
+                    <ScaleButton
+                      accessibilityRole="button"
+                      accessibilityLabel="Clear search"
+                      style={styles.clearSearch}
+                      onPress={() => setQuery('')}
+                    >
+                      <MaterialCommunityIcons name="close" size={18} color={theme.colors.textSecondary} />
+                    </ScaleButton>
+                  )}
+                </View>
+              )}
               {summary && (
                 <PeopleNet
                   netMinor={netMinor}
@@ -95,6 +128,11 @@ export default function PeopleScreen() {
                   owedCount={owed.length}
                   oweCount={owe.length}
                 />
+              )}
+              {!!term && !owed.length && !owe.length && !settled.length && (
+                <Text style={styles.settledTitle} accessibilityLiveRegion="polite">
+                  No matching people
+                </Text>
               )}
               {[
                 {
@@ -142,7 +180,7 @@ export default function PeopleScreen() {
               {settled.length > 0 && (
                 <>
                   {/* With nobody open the settled people are the whole list; otherwise they fold away. */}
-                  {owed.length + owe.length > 0 ? (
+                  {!term && owed.length + owe.length > 0 ? (
                     <ScaleButton
                       onPress={() => setSettledOpen((v) => !v)}
                       accessibilityRole="button"
@@ -159,7 +197,7 @@ export default function PeopleScreen() {
                   ) : (
                     <Text style={styles.settledTitle}>Settled</Text>
                   )}
-                  <Collapsible open={settledOpen || owed.length + owe.length === 0}>
+                  <Collapsible open={!!term || settledOpen || owed.length + owe.length === 0}>
                     {() => (
                       <ListCard>
                         {settled.map((p, i) => (

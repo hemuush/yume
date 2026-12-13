@@ -59,9 +59,13 @@ export const GoalTile = memo(function GoalTile({
   const guidance =
     blocked && !goal.archived && !reached
       ? 'Linked account unavailable'
-      : behind && !goal.archived && plan.perMonthMinor != null
-        ? `${formatMoney(plan.perMonthMinor)} a month to catch up`
-        : null;
+      : hideAmounts || goal.archived || reached
+        ? null
+        : plan.pastDue
+          ? `${formatMoney(plan.toGoMinor)} left`
+          : plan.perMonthMinor != null
+            ? `${formatMoney(plan.perMonthMinor)} a month${behind ? ' to catch up' : ''}`
+            : null;
   const spoken = guidance ? `${status}, ${guidance}` : status;
   const tone = reached ? theme.colors.incomeText : behind ? theme.colors.warnInk : theme.colors.slice.saved;
   const action = following ? 'Move money' : goal.reservesAccount ? 'Manage' : 'Add money';
@@ -108,7 +112,9 @@ export const GoalTile = memo(function GoalTile({
             {saved}
             {target}
           </Text>
-          {guidance && <Text style={styles.guidance}>{guidance}</Text>}
+          {guidance && (
+            <Text style={[styles.guidance, (behind || blocked) && styles.statusBehind]}>{guidance}</Text>
+          )}
         </View>
       </Pressable>
       {reached && (
@@ -156,7 +162,7 @@ const styles = themedStyles(() =>
     },
     tileDone: { backgroundColor: theme.colors.incomeTint },
     fullWidth: { flexBasis: '100%' },
-    details: { flexGrow: 1, justifyContent: 'space-between', gap: 10, padding: 12 },
+    details: { flexGrow: 1, justifyContent: 'space-between', gap: 7, padding: 12 },
     name: { fontFamily: theme.font.bodyBold, fontSize: 14, lineHeight: 19, color: theme.colors.textPrimary },
     // Room for the corner button, which is 30 dp wide at 14 dp from the edge.
     nameClear: { paddingRight: 34 },
@@ -174,7 +180,12 @@ const styles = themedStyles(() =>
     track: { height: 6, borderRadius: 3, marginTop: 7, marginBottom: 6, backgroundColor: homeInk.rest },
     trackDone: { backgroundColor: theme.colors.incomeTint },
     fill: { height: 6, borderRadius: 3 },
-    guidance: { marginTop: 4, fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.warnInk },
+    guidance: {
+      marginTop: 4,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 12,
+      color: theme.colors.textSecondary,
+    },
     amounts: {
       fontFamily: theme.font.body,
       fontSize: 12,

@@ -215,6 +215,15 @@ describe('Suu’s check-in about spending', () => {
     expect(more.some((t) => t.includes('more than at this point last month'))).toBe(true);
   });
 
+  it.each([0, 0.4, -0.4])('does not report a 0%% spending change for %s', async (pct) => {
+    onDay(12);
+    mockSpend.checkins = true;
+    mockSpend.pct = pct;
+    expect(shownText(await render())).toContain(
+      'Your spending is about the same as at this point last month.'
+    );
+  });
+
   it('says nothing about pace before the 5th, when a few days are too little to go on', async () => {
     onDay(3);
     mockSpend.checkins = true;

@@ -190,11 +190,8 @@ export function LoansHero({
             )
           )}
 
-          {owes && !ledgerStyle && next && onPay ? (
-            <NextStrip next={next} onPay={onPay} />
-          ) : (
-            <SummaryFacts facts={facts} />
-          )}
+          <SummaryFacts facts={facts} />
+          {owes && !ledgerStyle && next && onPay && <NextStrip next={next} onPay={onPay} />}
           {owes && !totals.debtFreeDate && (
             <Text style={styles.note}>A complete payoff schedule is not available for every loan.</Text>
           )}
@@ -218,7 +215,7 @@ function NextStrip({ next, onPay }: { next: NextPayment; onPay: (loan: Loan) => 
       : days === 1
         ? 'Due tomorrow'
         : soon
-          ? 'Due soon'
+          ? `Due in ${days} days`
           : 'Next payment';
   const text = `${next.loan.counterparty} · ${formatMoney(next.emiMinor)} · ${late ? 'was ' : ''}${weekdayDayMonthMaybeYear(next.dueDate)}`;
   return (
@@ -301,7 +298,7 @@ const styles = themedStyles(() =>
     planHero: {
       marginTop: 4,
       paddingHorizontal: 14,
-      paddingVertical: 14,
+      paddingVertical: 10,
       gap: 10,
     },
     planTools: { marginTop: 16, paddingHorizontal: 14, paddingVertical: 4 },
@@ -313,8 +310,8 @@ const styles = themedStyles(() =>
       overflow: 'hidden',
     },
     repaidFill: { height: '100%', borderRadius: 4, backgroundColor: theme.colors.link },
-    share: { flexDirection: 'row', gap: 3, height: 12, borderRadius: 6, overflow: 'hidden' },
-    segment: { flexBasis: 0, minWidth: 6, height: 12, borderRadius: 6 },
+    share: { flexDirection: 'row', gap: 3, height: 8, borderRadius: 4, overflow: 'hidden' },
+    segment: { flexBasis: 0, minWidth: 6, height: 8, borderRadius: 4 },
     segmentRest: { backgroundColor: homeInk.rest, overflow: 'hidden' },
     segmentFill: { height: '100%' },
     strip: {

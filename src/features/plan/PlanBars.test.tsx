@@ -2,6 +2,7 @@
  * Plan's progress bars are the shared GrowFill, as on Budgets, Goals and Loans: a bar shows its value at once, and
  * after something changes (an expense added, an EMI paid) it glides from what it showed to the new value.
  */
+import { I18nManager, StyleSheet } from 'react-native';
 import { act, create } from 'react-test-renderer';
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
@@ -22,12 +23,33 @@ const row = (progress: number, animKey: string) => (
   <PlanMoneyRow
     icon={null}
     title="Food"
-    value="₹100"
+    value="â‚¹100"
     progress={{ pct: progress, color: '#123456', animKey }}
     accessibilityLabel="Food"
     onPress={jest.fn()}
   />
 );
+
+it.each([
+  [-1, 0],
+  [40, 0.4],
+  [120, 1],
+])('keeps the track fixed at %i percent and clamps the visible fill', (pct, scaleX) => {
+  let tree!: ReturnType<typeof create>;
+  act(() => {
+    tree = create(row(pct, 'plan:test:scale:' + pct));
+  });
+  const fill = tree.root.find(
+    (node) =>
+      String(node.type) === 'View' && StyleSheet.flatten(node.props.style)?.backgroundColor === '#123456'
+  );
+  expect(StyleSheet.flatten(fill.props.style)).toMatchObject({
+    width: '100%',
+    transformOrigin: I18nManager.isRTL ? 'right' : 'left',
+    transform: [{ scaleX }],
+  });
+  act(() => tree.unmount());
+});
 
 it('shows a bar at its value on first showing, and glides to a new value after a real change', () => {
   let tree!: ReturnType<typeof create>;

@@ -3,7 +3,7 @@ import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { Appear } from '@/components/Appear';
 import { LoadFade } from '@/components/LoadFade';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -147,9 +147,11 @@ export default function CategoryScreen() {
   // Activity shows one month at a time: a year or a longer custom range
   // opens its latest month (up to today), and the link says which.
   const activityMonth = (range.end < today ? range.end : today).slice(0, 7);
-  const accountName = (id: string) => accounts.find((a) => a.id === id)?.name ?? '—';
-  const categoryName = (id: string | null) => categories.find((c) => c.id === id)?.name ?? '—';
-  const parent = category?.parentId ? categories.find((c) => c.id === category.parentId) : undefined;
+  const accountsById = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
+  const categoriesById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
+  const accountName = (id: string) => accountsById.get(id)?.name ?? '—';
+  const categoryName = (id: string | null) => (id ? categoriesById.get(id)?.name : undefined) ?? '—';
+  const parent = category?.parentId ? categoriesById.get(category.parentId) : undefined;
   const rootCategory = parent ?? category;
   const loanRepayments = !!rootCategory?.isSystem && rootCategory.name === 'Loan EMI';
   const singleActivityMonth =
@@ -188,8 +190,15 @@ export default function CategoryScreen() {
         <SkyHeader title={category.name} showBack hideUser wallpaper />
         <EmptyState
           title="Hidden for now"
-          subtitle="Savings and investment amounts are hidden. You can show them again from Profile."
-        />
+          subtitle="Savings and investment amounts are hidden. Use the eye button in Profile to show them."
+        >
+          <PrimaryButton
+            title="Open Profile"
+            compact
+            variant="secondary"
+            onPress={() => router.push('/profile')}
+          />
+        </EmptyState>
       </View>
     );
   }
@@ -362,8 +371,8 @@ export default function CategoryScreen() {
                         key={tx.id}
                         tx={tx}
                         contextCategoryId={category.id}
-                        currency={accounts.find((a) => a.id === tx.accountId)?.currency}
-                        cat={categories.find((c) => c.id === tx.categoryId)}
+                        currency={accountsById.get(tx.accountId)?.currency}
+                        cat={tx.categoryId ? categoriesById.get(tx.categoryId) : undefined}
                         accountName={accountName}
                         categoryName={categoryName}
                         divider={i > 0}
@@ -452,7 +461,7 @@ const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 2,
-      minHeight: 32,
+      minHeight: 44,
       paddingLeft: 12,
       paddingRight: 8,
       borderRadius: theme.radius.pill,

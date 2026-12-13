@@ -62,7 +62,9 @@ export default function CategoriesScreen() {
   });
 
   const visibleCategories = kind === 'expense' ? expenseCats : incomeCats;
-  const parentCount = topLevelOnly(visibleCategories).length;
+  const expenseCount = useMemo(() => topLevelOnly(expenseCats).length, [expenseCats]);
+  const incomeCount = useMemo(() => topLevelOnly(incomeCats).length, [incomeCats]);
+  const parentCount = kind === 'expense' ? expenseCount : incomeCount;
   const searching = query.trim().length > 0;
   const visible = showArchived ? archivedCategories : visibleCategories;
   // A search looks through both types: what is typed is what you are after, not the tab you happen to be on.
@@ -127,8 +129,8 @@ export default function CategoriesScreen() {
               <SheetTabs
                 ledgerStyle
                 options={[
-                  { label: `Expense · ${topLevelOnly(expenseCats).length}`, value: 'expense' },
-                  { label: `Income · ${topLevelOnly(incomeCats).length}`, value: 'income' },
+                  { label: `Expense · ${expenseCount}`, value: 'expense' },
+                  { label: `Income · ${incomeCount}`, value: 'income' },
                 ]}
                 value={kind}
                 onChange={(value) => {
@@ -216,7 +218,7 @@ export default function CategoriesScreen() {
                 )}
               />
             ) : (
-              <Text style={styles.hintText}>
+              <Text accessibilityLiveRegion="polite" style={styles.hintText}>
                 {searching ? 'No matching categories.' : 'No archived categories.'}
               </Text>
             )

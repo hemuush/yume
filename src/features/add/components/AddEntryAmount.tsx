@@ -1,5 +1,4 @@
 import { Keyboard } from 'react-native';
-import { exprFromMinor } from '@/lib/padMath';
 import { AmountCard } from '@/features/add/AddSections';
 import type { AddEntryModel } from '@/features/add/types/addEntryModel';
 import type { ReactElement } from 'react';
@@ -19,8 +18,6 @@ export const AMOUNT_KEYS = [
   'setPadOpen',
   'setError',
   'invalidAmount',
-  'amountMinor',
-  'setExpr',
 ] as const satisfies readonly (keyof AddEntryModel)[];
 
 type Props = { model: Pick<AddEntryModel, (typeof AMOUNT_KEYS)[number]> };
@@ -39,8 +36,6 @@ export function AddEntryAmount({ model }: Props): ReactElement {
     setPadOpen,
     setError,
     invalidAmount,
-    amountMinor,
-    setExpr,
   } = model;
 
   return (
@@ -54,7 +49,6 @@ export function AddEntryAmount({ model }: Props): ReactElement {
         shownAmount,
         // A sum that does not come out positive is a calculation to check.
         issue: invalidAmount ? 'Enter a positive amount. Check the calculation.' : undefined,
-        minor: amountMinor,
       }}
       pad={{
         visible: padVisible,
@@ -73,8 +67,6 @@ export function AddEntryAmount({ model }: Props): ReactElement {
           setError(null);
         },
       }}
-      // No suggested amounts: the amount is what was typed.
-      suggestions={{ amounts: [], onPick: (minor) => setExpr(exprFromMinor(minor)) }}
     />
   );
 }

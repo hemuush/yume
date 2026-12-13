@@ -41,7 +41,7 @@ function render(t: LoanTotals, loading = false) {
 afterAll(() => new Promise((resolve) => setTimeout(resolve, 800)));
 
 describe('LoansHero next payment', () => {
-  it('ends in a strip that pays the loan due first, in place of the facts', () => {
+  it('ends in a strip that pays the loan due first, alongside the monthly commitment', () => {
     const onPay = jest.fn();
     const next = {
       loan: { id: 'a', counterparty: 'Sample Bank' } as never,
@@ -64,7 +64,7 @@ describe('LoansHero next payment', () => {
     const shown = texts(tree);
     expect(shown.some((t) => t.startsWith('Overdue'))).toBe(true);
     expect(shown.some((t) => t.startsWith('Sample Bank ·'))).toBe(true);
-    expect(shown).not.toContain('EMIs a month');
+    expect(shown).toContain('EMIs a month');
     act(() => tree.root.findByProps({ accessibilityLabel: 'Pay next EMI for Sample Bank' }).props.onPress());
     expect(onPay).toHaveBeenCalledWith(next.loan);
   });

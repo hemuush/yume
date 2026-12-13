@@ -110,6 +110,7 @@ export default function ExportScreen() {
         .map((m) => ({ year: Number(m.slice(0, 4)), month: Number(m.slice(5)) })),
     [months]
   );
+  const spansYears = recent.length > 1 && recent[0].year !== recent[recent.length - 1].year;
   if (loadError && !hasData) {
     return <ScreenLoadError title="Export" message={loadError} onRetry={() => void reload()} />;
   }
@@ -188,7 +189,7 @@ export default function ExportScreen() {
                 return (
                   <ScaleButton
                     key={`${m.year}-${m.month}`}
-                    onPress={() => !busy && setPeriod({ kind: 'month', year: m.year, month: m.month })}
+                    onPress={() => !busy && !on && setPeriod({ kind: 'month', year: m.year, month: m.month })}
                     disabled={busy}
                     accessibilityRole="radio"
                     accessibilityLabel={`${MONTH_SHORT[m.month - 1]} ${m.year}`}
@@ -197,6 +198,7 @@ export default function ExportScreen() {
                   >
                     <Text style={[styles.stripText, on && styles.stripTextOn]}>
                       {MONTH_SHORT[m.month - 1]}
+                      {spansYears ? ` ${m.year}` : ''}
                     </Text>
                   </ScaleButton>
                 );
@@ -207,7 +209,7 @@ export default function ExportScreen() {
             <View style={styles.fact}>
               <Text style={styles.factLabel}>Entries included</Text>
               <Text style={styles.factValue}>
-                {loaded && !empty ? preview.count.toLocaleString('en-US') : '—'}
+                {loaded && !empty ? preview.count.toLocaleString('en-IN') : '—'}
               </Text>
             </View>
             <View style={[styles.fact, styles.factDivider]}>
@@ -267,7 +269,7 @@ export default function ExportScreen() {
         <PrimaryButton
           title={`${format === 'pdf' ? 'Create PDF' : 'Create Excel file'}${
             loaded && !empty
-              ? ` · ${preview.count.toLocaleString('en-US')} ${preview.count === 1 ? 'entry' : 'entries'}`
+              ? ` · ${preview.count.toLocaleString('en-IN')} ${preview.count === 1 ? 'entry' : 'entries'}`
               : ''
           }`}
           loading={busy}
@@ -348,7 +350,7 @@ const styles = themedStyles(() =>
     },
     strip: { gap: 6, paddingVertical: 2 },
     stripChip: {
-      minHeight: 36,
+      minHeight: 44,
       paddingHorizontal: 13,
       justifyContent: 'center',
       borderRadius: 18,

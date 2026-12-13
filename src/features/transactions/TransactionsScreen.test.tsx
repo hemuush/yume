@@ -780,6 +780,19 @@ describe('Activity period and day views', () => {
     expect(texts(tree).join(' ')).not.toContain('Late dinner');
   });
 
+  it('returns to all days when the active date is tapped again', async () => {
+    const { tree } = await setup();
+    await toggleCalendar(tree, 'Choose a day');
+    await act(async () => dayButton(tree, 5).props.onPress());
+    expect(texts(tree)).not.toContain('Late dinner');
+    await toggleCalendar(
+      tree,
+      texts(tree).find((label) => label.startsWith('Change day'))!
+    );
+    await act(async () => dayButton(tree, 5).props.onPress());
+    expect(texts(tree)).toContain('Late dinner');
+  });
+
   it('shows the whole period from the day bar', async () => {
     const { tree } = await setup();
     await toggleCalendar(tree, 'Choose a day');
@@ -817,7 +830,26 @@ describe('Activity: two swipes, two jobs', () => {
     act(() => tree.unmount());
   });
 
+  // Use a Wednesday and a Sunday so this covers both cases regardless of the host clock.
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+  it('keeps a day swipe inside the week even when today is its first day', async () => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 13, 12), advanceTimers: true });
+    mockComparison.fail = false;
+    const tree = await render();
+    const { ActivityPicture } = require('./ActivityPicture');
+    await act(async () => tree.root.findByType(ActivityPicture).props.onSelect('2026-12-13'));
+    const [, list] = latestDrags();
+    expect(list.canBack).toBe(false);
+    expect(list.canForward).toBe(false);
+    await act(async () => list.onStep(-1));
+    expect(tree.root.findByType(ActivityPicture).props.selected).toBe('2026-12-13');
+    act(() => tree.unmount());
+  });
+
   it('the entries swipe steps one day and leaves the week as it is', async () => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 16, 12), advanceTimers: true });
     const { toLocalIsoDate, addDaysToIsoDate } = require('@/lib/date');
     const { weekdayDayMonth } = require('@/lib/dateLabels');
     mockComparison.fail = false;

@@ -148,9 +148,10 @@ export default function RecentlyDeletedScreen() {
     );
   };
 
-  const categoryOf = (id: string | null) => (id ? categories.find((c) => c.id === id) : undefined);
+  const accountsById = useMemo(() => new Map(accounts.map((account) => [account.id, account])), [accounts]);
   // "Hide savings & investment amounts" covers a savings category and a transfer into or out of savings alike.
   const categoriesById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
+  const categoryOf = (id: string | null) => (id ? categoriesById.get(id) : undefined);
   const savingsIds = useMemo(() => savingsAccountIdsOf(accounts), [accounts]);
   const isSavings = (entry: DeletedEntry) =>
     isSavingsEntry(
@@ -164,7 +165,7 @@ export default function RecentlyDeletedScreen() {
       savingsIds
     );
   const parentOf = (cat: Category | undefined) =>
-    cat?.parentId ? categories.find((c) => c.id === cat.parentId)?.name : undefined;
+    cat?.parentId ? categoriesById.get(cat.parentId)?.name : undefined;
 
   if (!hasData && loadError)
     return <ScreenLoadError title="Recently deleted" message={loadError} onRetry={() => void reload()} />;
@@ -205,17 +206,19 @@ export default function RecentlyDeletedScreen() {
                 <Text style={styles.infoText}>
                   Kept for 30 days, then gone for good. Restored entries go back where they were.
                 </Text>
-                <ScaleButton
-                  onPress={emptyAll}
-                  disabled={busyId != null}
-                  accessibilityRole="button"
-                  accessibilityLabel="Delete all for good"
-                  accessibilityState={{ disabled: busyId != null }}
-                  hitSlop={8}
-                  style={styles.deleteAll}
-                >
-                  <Text style={styles.deleteAllText}>Delete all</Text>
-                </ScaleButton>
+                {filter === 'all' && (
+                  <ScaleButton
+                    onPress={emptyAll}
+                    disabled={busyId != null}
+                    accessibilityRole="button"
+                    accessibilityLabel="Delete all for good"
+                    accessibilityState={{ disabled: busyId != null }}
+                    hitSlop={8}
+                    style={styles.deleteAll}
+                  >
+                    <Text style={styles.deleteAllText}>Delete all</Text>
+                  </ScaleButton>
+                )}
               </View>
               <ChoiceRow<'all' | 'soon'>
                 label="Deletion date"
@@ -244,8 +247,7 @@ export default function RecentlyDeletedScreen() {
                       const cat = categoryOf(entry.categoryId);
                       const isTransfer = entry.type === 'transfer';
                       const title = isTransfer ? 'Transfer' : (cat?.name ?? 'Uncategorised');
-                      const where =
-                        entry.note.trim() || accounts.find((a) => a.id === entry.accountId)?.name || '';
+                      const where = entry.note.trim() || accountsById.get(entry.accountId)?.name || '';
                       // Two lines, so a long note can be cut without taking the date and the time left with it:
                       // what it was, then when and how long it stays (each piece whole, never split by a wrap).
                       const what = entry.blockedReason
@@ -292,7 +294,7 @@ export default function RecentlyDeletedScreen() {
                             {entry.type === 'expense' ? '−' : entry.type === 'income' ? '+' : ''}
                             <Amount
                               minor={entry.amountMinor}
-                              currency={accounts.find((a) => a.id === entry.accountId)?.currency}
+                              currency={accountsById.get(entry.accountId)?.currency}
                               sensitive={isSavings(entry)}
                             />
                           </Text>

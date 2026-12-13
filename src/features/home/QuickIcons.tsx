@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { View, Pressable, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { pushOnce } from '@/lib/pushOnce';
@@ -7,7 +7,7 @@ import { haptics } from '@/lib/haptics';
 import { theme } from '@/constants/theme';
 import { SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
-import { withPressed } from '@/lib/pressed';
+import { ScaleButton } from '@/components/ScaleButton';
 import { useStacked } from '@/hooks/useStacked';
 import { Skeleton } from '@/components/Skeleton';
 
@@ -74,7 +74,7 @@ export const QuickIcons = memo(function QuickIcons({
               );
             const badge = s.key === 'bills' ? billsDue : 0;
             return (
-              <Pressable
+              <ScaleButton
                 key={s.key}
                 accessibilityRole="button"
                 accessibilityLabel={badge > 0 ? `${s.label}, ${badge} need a look` : s.label}
@@ -82,7 +82,7 @@ export const QuickIcons = memo(function QuickIcons({
                   haptics.tap();
                   pushOnce(s.route);
                 }}
-                style={withPressed(styles.item)}
+                style={styles.item}
               >
                 <View style={[styles.tile, { backgroundColor: theme.colors[tone.fill] }]}>
                   <Feather name={s.icon} size={19} color={theme.colors[tone.glyph]} />
@@ -93,7 +93,7 @@ export const QuickIcons = memo(function QuickIcons({
                   )}
                 </View>
                 <Text style={styles.label}>{s.label}</Text>
-              </Pressable>
+              </ScaleButton>
             );
           })}
         </View>

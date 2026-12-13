@@ -239,6 +239,7 @@ export interface StoryCard {
 }
 
 export interface StoryInput {
+  categories?: readonly Pick<CategoryBreakdownItem, 'categoryId' | 'name' | 'totalMinor'>[];
   /** The category that grew most vs the comparison period, with this period's total. */
   mover: { categoryId: string; name: string; pctChange: number; totalMinor: number } | null;
   /** "the month before" / "last year" — previousPeriodLabel. */
@@ -259,24 +260,42 @@ const PATTERN_TONE: StoryTone[] = ['sky', 'gold'];
 
 /**
  * Reports' story cards: the period in a few big answers, most telling first (what moved, daily rhythm, fixed-vs-
- * flexible moon, quiet days), from figures Reports computes. Under three spending days: one "too early" card.
+ * flexible moon, quiet days), from figures Reports computes. Use recorded amounts even when it is too early to infer a trend.
  */
 export function buildStoryCards(input: StoryInput): StoryCard[] {
-  if (input.isCurrentPeriod && input.spendDays < 3) {
+  const cards: StoryCard[] = [];
+  const early = input.isCurrentPeriod && input.spendDays < 3;
+  const categories = input.categories?.filter((c) => c.totalMinor > 0) ?? [];
+  const leader = categories.reduce<(typeof categories)[number] | undefined>(
+    (best, c) => (!best || c.totalMinor > best.totalMinor ? c : best),
+    undefined
+  );
+  if (leader && (early || leader.categoryId !== input.mover?.categoryId)) {
+    const total = categories.reduce((sum, c) => sum + c.totalMinor, 0);
+    cards.push({
+      key: 'leader',
+      kicker: 'Top spending category',
+      big: leader.name + ' · ' + formatMoney(leader.totalMinor),
+      detail: Math.round((leader.totalMinor / total) * 100) + '% of spending across categories.',
+      tone: 'sky',
+      action: { type: 'category', id: leader.categoryId },
+      cta: 'See category',
+    });
+  }
+  if (early && !leader)
     return [
       {
         key: 'early',
-        kicker: 'Too early to tell',
-        big: 'Check back soon',
-        detail: `A few more days of spending and there’ll be a story to tell about this ${input.unit}.`,
+        kicker: 'Spending so far',
+        big: 'View entries',
+        detail: 'Review the entries behind this total.',
         tone: 'mint',
         compact: true,
+        action: { type: 'categories' },
+        cta: 'See categories',
       },
     ];
-  }
-
-  const cards: StoryCard[] = [];
-  if (input.mover) {
+  if (!early && input.mover) {
     cards.push({
       key: 'mover',
       kicker: 'What moved',
@@ -294,7 +313,7 @@ export function buildStoryCards(input: StoryInput): StoryCard[] {
       cta: 'Show in categories',
     });
   }
-  input.patterns
+  (early ? [] : input.patterns)
     // The heaviest day is already on the heatmap and, as its biggest payment, under Biggest spends.
     .filter((p) => p.key !== 'noSpend' && p.key !== 'heaviest')
     .slice(0, 1)

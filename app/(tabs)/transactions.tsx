@@ -393,11 +393,10 @@ export default function TransactionsScreen() {
     !searching && loadedFrom && pickedDay && pickedDay >= loadedFrom && pickedDay <= lastDay
       ? pickedDay
       : null;
-  const displayedGroups: { date: string; items: Transaction[]; notes?: ValueNote[] }[] = searching
-    ? searchGroupedDays
-    : selectedDay
-      ? groupedDays.filter((group) => group.date === selectedDay)
-      : groupedDays;
+  const displayedGroups = useMemo<typeof groupedDays>(() => {
+    if (searching) return searchGroupedDays;
+    return selectedDay ? groupedDays.filter((group) => group.date === selectedDay) : groupedDays;
+  }, [searching, searchGroupedDays, selectedDay, groupedDays]);
 
   // Two swipes: the top block (header, hero card, week strip or calendar) steps the week or month; the list below steps
   // one day at a time, inside the period on show (at its first or last day it springs back).
@@ -737,7 +736,7 @@ export default function TransactionsScreen() {
                               selected={selectedDay}
                               hideAmounts={hideAmounts}
                               onSelect={(date) => {
-                                setPickedDay(date);
+                                setPickedDay((day) => (day === date ? null : date));
                                 setCalendarOpen(false);
                               }}
                               onStep={(dir) => (dir < 0 ? stepBack(false) : stepForward(false))}
@@ -774,22 +773,21 @@ export default function TransactionsScreen() {
                       />
 
                       {selectedDay && (
-                        <>
-                          <ActivityDayBar
-                            label={weekdayDayMonth(selectedDay)}
-                            empty={displayedGroups.length === 0 && groupedDays.length > 0}
-                            filtered={!noFilter}
-                            spentMinor={dailyTotals.get(selectedDay) ?? null}
-                            hideAmounts={hideAmounts}
-                            onPrev={canStepDayBack ? () => stepDay(-1) : undefined}
-                            onNext={canStepDayForward ? () => stepDay(1) : undefined}
-                          />
+                        <ActivityDayBar
+                          label={weekdayDayMonth(selectedDay)}
+                          empty={displayedGroups.length === 0 && groupedDays.length > 0}
+                          filtered={!noFilter}
+                          spentMinor={dailyTotals.get(selectedDay) ?? null}
+                          hideAmounts={hideAmounts}
+                          onPrev={canStepDayBack ? () => stepDay(-1) : undefined}
+                          onNext={canStepDayForward ? () => stepDay(1) : undefined}
+                        >
                           <ActivityShowAll
                             scope={loadedPeriod.scope}
                             periodTitle={heading.title}
                             onShowAll={() => setPickedDay(null)}
                           />
-                        </>
+                        </ActivityDayBar>
                       )}
 
                       {/* The same Suu empty state as every other screen, not a bare line of grey text. */}

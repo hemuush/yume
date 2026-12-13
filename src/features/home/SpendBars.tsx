@@ -72,7 +72,7 @@ function Capsule({
     return () => cancelAnimation(lift);
   }, [selected, reduce, lift]);
   const fillStyle = useAnimatedStyle(() => ({
-    height: height.value,
+    transform: [{ scaleY: height.value / TRACK_H }],
   }));
   const liftStyle = useAnimatedStyle(() => ({ transform: [{ scale: lift.value }] }));
   const goalH = goalMinor != null && goalMinor > 0 ? fillHeight(goalMinor, maxMinor) : null;
@@ -354,10 +354,9 @@ const styles = themedStyles(() =>
     bars: { flexDirection: 'row', gap: 6, paddingTop: 2, paddingBottom: 2 },
     col: { flex: 1, minWidth: 0, alignItems: 'center', gap: 4 },
     track: {
-      flex: 1,
       width: '100%',
       maxWidth: 28,
-      minHeight: TRACK_H,
+      height: TRACK_H + 3,
       borderRadius: 14,
       overflow: 'hidden',
       justifyContent: 'flex-end',
@@ -365,7 +364,7 @@ const styles = themedStyles(() =>
       borderColor: 'transparent',
     },
     trackOn: { borderColor: theme.colors.inkLine },
-    fill: { width: '100%', borderRadius: 12, overflow: 'hidden' },
+    fill: { height: TRACK_H, width: '100%', borderRadius: 12, overflow: 'hidden' },
     goalTick: {
       position: 'absolute',
       left: 0,

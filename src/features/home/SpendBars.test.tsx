@@ -47,7 +47,11 @@ const fills = (r: ReactTestRenderer) =>
     (n) => String(n.type) === 'View' && StyleSheet.flatten(n.props.style)?.transformOrigin === 'bottom'
   );
 const heights = (r: ReactTestRenderer) =>
-  fills(r).map((n) => StyleSheet.flatten(n.props.style).height as number);
+  fills(r).map((n) => {
+    const style = StyleSheet.flatten(n.props.style);
+    expect(style.height).toBe(FULL);
+    return style.height * style.transform[0].scaleY;
+  });
 // One capsule fills the track; a smaller day keeps its square-root share of it.
 const FULL = 60;
 const smaller = (ratio: number) => 14 + Math.sqrt(ratio) * (FULL - 14);

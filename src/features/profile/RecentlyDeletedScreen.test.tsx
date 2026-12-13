@@ -131,6 +131,7 @@ describe('Recently deleted screen', () => {
     act(() => chip.props.onPress());
     expect(texts(r)).toContain('Leaving this week · 1');
     expect(texts(r)).not.toContain('Later · 1');
+    expect(r.root.findAllByProps({ accessibilityLabel: 'Delete all for good' })).toHaveLength(0);
     act(() => r.unmount());
   });
 

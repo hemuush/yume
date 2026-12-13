@@ -14,7 +14,7 @@ const DRAG_LIMIT = 72;
 /**
  * A drag for a block whose content is replaced by a swipe (Activity's list of a day, its period pill): the views carrying
  * `panHandlers` and `dragStyle` follow the finger with resistance at an edge. A committed drag or flick steps
- * immediately, and the next content settles in from a short offset. The swipe uses the same step as the chevrons.
+ * immediately, and the content settles from the release point without jumping to the opposite edge. The swipe uses the same step as the chevrons.
  * With reduced motion, the gesture changes the selection without moving the content.
  */
 export function useSwipeDrag(
@@ -45,13 +45,9 @@ export function useSwipeDrag(
       dragX.value = live.current.reduce ? 0 : withTiming(0, timing(ms));
     };
     const step = (dir: -1 | 1) => {
-      const { onStep: run, reduce: r } = live.current;
       haptics.tap();
-      run(dir);
-      if (!r) {
-        dragX.value = dir * 16;
-      }
-      settle(MOTION.slideIn);
+      settle(MOTION.quick);
+      live.current.onStep(dir);
     };
     return PanResponder.create({
       // Mostly-horizontal drags only: a vertical one is the list scrolling.

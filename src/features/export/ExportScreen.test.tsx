@@ -128,6 +128,7 @@ describe('Reports & exports', () => {
   it('opens on the latest month with entries and says what is in it', async () => {
     const tree = await render();
     expect(texts(tree)).toContain('September 2026');
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Sep 2026', 'Dec 2025']));
     expect(texts(tree)).toContain('Entries included');
     expect(texts(tree)).toContain('312');
     expect(createButton(tree).props.title).toBe('Create PDF · 312 entries');

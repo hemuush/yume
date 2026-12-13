@@ -22,6 +22,7 @@ export function ActivityDayBar({
   hideAmounts,
   onPrev,
   onNext,
+  children,
 }: {
   /** "Mon 14 Dec". */
   label: string;
@@ -33,6 +34,7 @@ export function ActivityDayBar({
   /** The day before / after, the same step as swiping the list; left out where there is none. */
   onPrev?: () => void;
   onNext?: () => void;
+  children?: React.ReactNode;
 }) {
   const showSpent = spentMinor != null && spentMinor > 0;
   const step = (label: string, icon: 'chevron-left' | 'chevron-right', on?: () => void) => (
@@ -79,6 +81,7 @@ export function ActivityDayBar({
           </Text>
         )}
       </View>
+      {children}
       <View style={styles.steps}>
         {step('Previous day', 'chevron-left', onPrev)}
         {step('Next day', 'chevron-right', onNext)}
@@ -115,12 +118,13 @@ const styles = themedStyles(() =>
     bar: {
       marginHorizontal: SCREEN.gutter,
       marginTop: 4,
+      flexWrap: 'wrap',
       minHeight: 44,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,
     },
-    summary: { flex: 1, minWidth: 0, gap: 2 },
+    summary: { flexGrow: 1, flexShrink: 1, flexBasis: 128, minWidth: 0, gap: 2 },
     copy: { flexGrow: 1, flexShrink: 1, minWidth: 0 },
     steps: { flexDirection: 'row', alignItems: 'center' },
     step: {
@@ -153,7 +157,7 @@ const styles = themedStyles(() =>
       gap: 6,
       alignItems: 'center',
       justifyContent: 'flex-start',
-      marginHorizontal: SCREEN.gutter,
+      paddingHorizontal: 4,
     },
     linkText: { fontFamily: theme.font.bodyMedium, fontSize: 13.5, color: homeInk.link },
   })

@@ -60,18 +60,18 @@ export function UpcomingDates({
   const amount = (day: RunwayDay) => (mode === 'income' ? day.inMinor : day.outMinor);
   const pickDate = (date: string) => update({ ...current, dates: { ...current.dates, [mode]: date } });
   const reference = today ? parseLocalIsoDate(today) : undefined;
-  // The hero counts the whole window for the picked mode, whichever date is shown below.
-  const outgoing = (item: RunwayDay['items'][number]) =>
+  // Keep the chart on the full window. Scope the amount and overdue count to the visible entries.
+  const matchesDirection = (item: RunwayDay['items'][number]) =>
     mode === 'income'
       ? item.kind === 'income' || item.transfer?.flow === 'in'
       : item.kind === 'bill' || item.kind === 'emi' || item.transfer?.flow === 'out';
-  const windowItems = dates.flatMap((day) => day.items.filter(outgoing));
-  const windowTotal = dates.reduce((sum, day) => sum + amount(day), 0);
-  const windowCount = windowItems.length;
+  const visibleItems = shownDays.flatMap((day) => day.items.filter(matchesDirection));
+  const visibleTotal = shownDays.reduce((sum, day) => sum + amount(day), 0);
+  const visibleCount = visibleItems.length;
   const overdueMinor =
     mode === 'income' || !today
       ? 0
-      : windowItems.filter((item) => item.dueDate < today).reduce((sum, item) => sum + item.amountMinor, 0);
+      : visibleItems.filter((item) => item.dueDate < today).reduce((sum, item) => sum + item.amountMinor, 0);
   const maxDay = Math.max(1, ...dates.map(amount));
   const bars = Array.from({ length: PLAN_DAYS + 1 }, (_, i) => {
     const date = today ? addDaysToIsoDate(today, i) : '';
@@ -79,6 +79,7 @@ export function UpcomingDates({
     const value = day ? amount(day) : 0;
     return {
       amount: value,
+      muted: !!selected && selected.date !== date,
       late: i === 0 && overdueMinor > 0,
       height: value ? Math.max(8, Math.round((value / maxDay) * 44)) : 3,
     };
@@ -98,21 +99,23 @@ export function UpcomingDates({
       {today && (
         <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={s.hero}>
           <Text style={s.heroLabel}>
-            {mode === 'income'
-              ? `Expected in the next ${PLAN_DAYS} days`
-              : `Due in the next ${PLAN_DAYS} days`}
+            {selected
+              ? `${mode === 'income' ? 'Expected' : 'Due'} · ${weekdayDayMonthMaybeYear(selected.date, reference)}`
+              : mode === 'income'
+                ? `Expected in the next ${PLAN_DAYS} days`
+                : `Due in the next ${PLAN_DAYS} days`}
           </Text>
           <Text style={s.heroFigure} accessibilityLiveRegion="polite">
-            {formatMoney(windowTotal, currency)}
+            {formatMoney(visibleTotal, currency)}
           </Text>
           <Text style={[s.heroSub, overdueMinor > 0 && s.heroSubLate]}>
-            {windowCount === 0
+            {visibleCount === 0
               ? mode === 'income'
                 ? 'Nothing expected'
                 : 'Nothing due'
               : overdueMinor > 0
-                ? `${formatMoney(overdueMinor, currency)} overdue · ${windowCount} ${windowCount === 1 ? 'payment' : 'payments'}`
-                : `${windowCount} ${windowCount === 1 ? 'entry' : 'entries'}`}
+                ? `${formatMoney(overdueMinor, currency)} overdue · ${visibleCount} ${visibleCount === 1 ? 'payment' : 'payments'}`
+                : `${visibleCount} ${visibleCount === 1 ? 'entry' : 'entries'}`}
           </Text>
           {dates.length > 0 && (
             <>
@@ -124,6 +127,7 @@ export function UpcomingDates({
                       s.bar,
                       {
                         height: bar.height,
+                        opacity: bar.muted ? 0.35 : 1,
                         backgroundColor: bar.amount
                           ? bar.late
                             ? theme.colors.expense
@@ -230,12 +234,12 @@ export function UpcomingDates({
 }
 const s = themedStyles(() =>
   StyleSheet.create({
-    root: { gap: 10 },
+    root: { gap: 6 },
     hero: {
       marginHorizontal: 16,
       paddingHorizontal: 16,
-      paddingTop: 14,
-      paddingBottom: 12,
+      paddingTop: 12,
+      paddingBottom: 10,
       borderRadius: 26,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
@@ -252,7 +256,7 @@ const s = themedStyles(() =>
     },
     heroSub: { fontFamily: theme.font.body, fontSize: 12.5, color: theme.colors.textSecondary },
     heroSubLate: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
-    bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 44, marginTop: 14 },
+    bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 44, marginTop: 8 },
     bar: { flex: 1, borderRadius: 3 },
     barLabels: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 5 },
     barLabel: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.home.secondaryText },

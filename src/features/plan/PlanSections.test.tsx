@@ -198,6 +198,7 @@ describe('Runway card', () => {
       />
     );
     // A date picked from a link lists only its own day, with a way back to all of them.
+    expect(texts(tree).some((t) => t.startsWith('Due · '))).toBe(true);
     expect(texts(tree)).toContain('Gym');
     expect(texts(tree)).not.toContain('Rent');
     act(() => tree.root.findByProps({ testID: 'outgoing-day-all' }).props.onPress());

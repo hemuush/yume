@@ -139,7 +139,7 @@ export const s = themedStyles(() =>
     partRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
     save: { marginTop: 12, marginHorizontal: 6 },
     foot: { flexDirection: 'row', justifyContent: 'flex-end', gap: 4, marginHorizontal: 16, marginTop: 6 },
-    footBtn: { minHeight: 40, paddingHorizontal: 10, justifyContent: 'center' },
+    footBtn: { minHeight: 44, paddingHorizontal: 10, justifyContent: 'center' },
     footText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
     formLink: {
       minHeight: 44,

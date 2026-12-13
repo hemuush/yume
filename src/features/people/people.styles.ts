@@ -8,6 +8,27 @@ import { themedStyles } from '@/theme/themedStyles';
 export const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
+    search: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginHorizontal: SCREEN.gutter,
+      marginBottom: 10,
+      paddingLeft: 14,
+      gap: 8,
+      backgroundColor: theme.colors.home.surface,
+      borderRadius: theme.radius.pill,
+      borderColor: theme.colors.home.edge,
+      borderWidth: StyleSheet.hairlineWidth,
+    },
+    searchInput: {
+      flex: 1,
+      minWidth: 0,
+      minHeight: 44,
+      fontFamily: theme.font.body,
+      fontSize: 15,
+      color: theme.colors.textPrimary,
+    },
+    clearSearch: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
     // The page already pads by the top gap.
     errorBanner: {
       marginHorizontal: SCREEN.gutter,

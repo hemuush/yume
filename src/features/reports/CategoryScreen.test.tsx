@@ -284,6 +284,8 @@ it.each(['private-parent', 'public-child'])('keeps private category-family total
   try {
     const tree = await render();
     expect(texts(tree)).toContain('Hidden for now');
+    act(() => tree.root.findByProps({ title: 'Open Profile' }).props.onPress());
+    expect(require('expo-router').router.push).toHaveBeenCalledWith('/profile');
     expect(texts(tree)).not.toContain('₹650');
     act(() => tree.unmount());
   } finally {

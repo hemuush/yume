@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { addDaysToIsoDate, addMonthsToIsoDate } from '@/lib/date';
 import { ActivityCalendar } from './ActivityCalendar';
 import { ActivityPager } from './ActivityPager';
@@ -48,62 +49,73 @@ export function ActivityPicture({
   canForward: boolean;
 }) {
   const month = scope === 'month';
-  const side = (offset: -1 | 1) => {
-    if (month) {
-      const start = addMonthsToIsoDate(fromDate, offset);
-      return (
+  return (
+    <ActivityPager
+      periodKey={periodKey}
+      canBack
+      canForward={canForward}
+      onStep={onStep}
+      before={<AdjacentPeriod month={month} fromDate={fromDate} today={today} offset={-1} />}
+      after={
+        canForward ? <AdjacentPeriod month={month} fromDate={fromDate} today={today} offset={1} /> : null
+      }
+    >
+      {month ? (
         <ActivityCalendar
-          monthStart={start}
-          monthEnd={monthEndOf(start)}
-          daily={NO_DAYS}
+          monthStart={fromDate}
+          monthEnd={toDate}
+          daily={daily}
           today={today}
-          selected={null}
-          hideAmounts
-          inert
-          onSelect={() => undefined}
+          selected={selected}
+          billDays={billDays}
+          hideAmounts={hideAmounts}
+          onSelect={onSelect}
         />
-      );
-    }
+      ) : (
+        <ActivityWeekStrip
+          days={stripDaysOf(bars)}
+          selected={selected}
+          hideAmounts={hideAmounts}
+          onSelect={onSelect}
+        />
+      )}
+    </ActivityPager>
+  );
+}
+
+const AdjacentPeriod = memo(function AdjacentPeriod({
+  month,
+  fromDate,
+  today,
+  offset,
+}: {
+  month: boolean;
+  fromDate: string;
+  today: string;
+  offset: -1 | 1;
+}) {
+  if (month) {
+    const start = addMonthsToIsoDate(fromDate, offset);
     return (
-      <ActivityWeekStrip
-        days={weekDays(addDaysToIsoDate(fromDate, offset * 7), today)}
+      <ActivityCalendar
+        monthStart={start}
+        monthEnd={monthEndOf(start)}
+        daily={NO_DAYS}
+        today={today}
         selected={null}
         hideAmounts
         inert
         onSelect={() => undefined}
       />
     );
-  };
+  }
   return (
-    <>
-      <ActivityPager
-        periodKey={periodKey}
-        canBack
-        canForward={canForward}
-        onStep={onStep}
-        before={side(-1)}
-        after={side(1)}
-      >
-        {month ? (
-          <ActivityCalendar
-            monthStart={fromDate}
-            monthEnd={toDate}
-            daily={daily}
-            today={today}
-            selected={selected}
-            billDays={billDays}
-            hideAmounts={hideAmounts}
-            onSelect={onSelect}
-          />
-        ) : (
-          <ActivityWeekStrip
-            days={stripDaysOf(bars)}
-            selected={selected}
-            hideAmounts={hideAmounts}
-            onSelect={onSelect}
-          />
-        )}
-      </ActivityPager>
-    </>
+    <ActivityWeekStrip
+      days={weekDays(addDaysToIsoDate(fromDate, offset * 7), today)}
+      selected={null}
+      hideAmounts
+      inert
+      onSelect={() => undefined}
+    />
   );
-}
+});

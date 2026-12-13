@@ -4,8 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
-import { formatMoneyExact, getCurrencySymbol } from '@/lib/money';
-import { haptics } from '@/lib/haptics';
+import { getCurrencySymbol } from '@/lib/money';
 import { styles } from '@/features/add/add.styles';
 import { ADD_TYPES, EntryType, TYPE_WASH, typeWash } from '@/features/add/addEntry';
 import { softTint } from '@/components/softTint';
@@ -13,19 +12,12 @@ import { useAccent } from '@/theme/AccentContext';
 import { useStacked } from '@/hooks/useStacked';
 
 /**
- * The Add screen's display pieces: amount card, From/To pickers, "Your usual" chips, staged-entry list.
- * State and saving live in the Add controllers; display pieces only show values and report taps.
- */
-
-/**
- * The cream card under the sky header: the amount and this category's usual amounts.
- * The kicker and caret take the entry type's colour; selection details stay in the dock.
+ * The amount stays visible above the fields. The kicker and caret follow the entry type.
  */
 export function AmountCard({
   type,
   amount,
   pad,
-  suggestions,
   refund = false,
 }: {
   type: EntryType;
@@ -35,7 +27,6 @@ export function AmountCard({
     isSum: boolean;
     shownAmount: string;
     issue?: string;
-    minor: number;
   };
   pad: {
     visible: boolean;
@@ -43,13 +34,11 @@ export function AmountCard({
     onOpen: () => void;
     onToggle?: () => void;
   };
-  suggestions: { amounts: number[]; onPick: (minor: number) => void };
   /** "Money back" is on: the card turns the income green and says so. */
   refund?: boolean;
 }) {
-  const { currency, expr, isSum, shownAmount, issue: amountIssue, minor: amountMinor } = amount;
+  const { currency, expr, isSum, shownAmount, issue: amountIssue } = amount;
   const { visible: padVisible, linked: isLinked, onOpen: onOpenPad, onToggle: onTogglePad } = pad;
-  const { amounts: frequentAmounts, onPick: onPickAmount } = suggestions;
   const { accent } = useAccent();
   const wash = refund ? TYPE_WASH.income : typeWash(type, accent);
   const typeLabel = ADD_TYPES.find((option) => option.value === type)?.label;
@@ -102,7 +91,9 @@ export function AmountCard({
             accessibilityRole="button"
             accessibilityLabel={padVisible ? 'Hide pad' : 'Show number pad'}
           >
-            {!padVisible && <Text style={styles.padToggleText}>Show pad</Text>}
+            {(!stacked || !padVisible) && (
+              <Text style={styles.padToggleText}>{padVisible ? 'Hide pad' : 'Show pad'}</Text>
+            )}
             <Feather name={padVisible ? 'chevron-down' : 'grid'} size={15} color={theme.colors.textPrimary} />
           </ScaleButton>
         )}
@@ -115,28 +106,6 @@ export function AmountCard({
         >
           {amountIssue}
         </Text>
-      )}
-
-      {frequentAmounts.length > 0 && (
-        <View style={styles.frequentRow}>
-          {frequentAmounts.map((minor) => {
-            const active = amountMinor === minor;
-            return (
-              <ScaleButton
-                key={minor}
-                onPress={() => {
-                  haptics.tap();
-                  onPickAmount(minor);
-                }}
-                style={[styles.frequentChip, active && styles.selectedControl]}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-              >
-                <Text style={styles.frequentChipText}>{formatMoneyExact(minor, currency)}</Text>
-              </ScaleButton>
-            );
-          })}
-        </View>
       )}
     </View>
   );

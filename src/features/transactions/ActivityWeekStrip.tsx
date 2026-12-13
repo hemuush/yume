@@ -71,6 +71,7 @@ export function ActivityWeekStrip({
             style={[styles.day, isSelected && styles.daySelected]}
             accessibilityRole="button"
             accessibilityState={{ selected: isSelected, disabled: day.future }}
+            accessibilityHint={isSelected ? 'Show the full week' : undefined}
             accessibilityLabel={`${SHORT_DAY[dt.getDay()]} ${dt.getDate()}${
               day.future || hideAmounts ? '' : `, ${formatMoney(day.totalMinor)}`
             }`}
@@ -110,14 +111,14 @@ export function ActivityWeekStrip({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    row: { flexDirection: 'row', gap: 4, paddingTop: 6 },
+    row: { flexDirection: 'row', gap: 4, paddingTop: 2 },
     day: {
       flex: 1,
-      minHeight: 70,
+      minHeight: 64,
       alignItems: 'center',
       justifyContent: 'flex-start',
-      gap: 4,
-      paddingTop: 6,
+      gap: 3,
+      paddingTop: 4,
       paddingBottom: 4,
       borderRadius: 12,
       // Always a background (a 1 % tint): a rounded view that only gets its first background later shows square on Android.

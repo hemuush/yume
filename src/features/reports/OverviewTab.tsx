@@ -121,6 +121,7 @@ export const OverviewTab = memo(function OverviewTab({
     const topGrowing = findTopGrowingCategory(current.categoryBreakdown, previous.categoryBreakdown);
     const { recurringMinor, discretionaryMinor } = recurringVsDiscretionary(current.categoryBreakdown);
     return buildStoryCards({
+      categories: current.categoryBreakdown,
       mover: topGrowing
         ? {
             categoryId: topGrowing.categoryId,

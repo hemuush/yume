@@ -71,7 +71,8 @@ describe('BudgetsHero', () => {
   it('names the month on pace, ahead of pace or over budget in one pill', () => {
     expect(texts(render())).toContain('On pace');
     expect(texts(render({ aheadCount: 1, tone: 'ahead' }))).toContain('Ahead of pace');
-    expect(texts(render({ overCount: 1, tone: 'over' }))).toContain('Over budget');
+    expect(texts(render({ overCount: 1, tone: 'over' }))).toContain('1 category over');
+    expect(texts(render({ overCount: 2, tone: 'over' }))).toContain('2 categories over');
   });
 
   it('turns to what is over once spending passes the limits', () => {

@@ -132,3 +132,24 @@ it('opens first-person setup directly from the empty state', async () => {
   expect(tree.root.findByType(AddPersonModal).props.visible).toBe(true);
   act(() => tree.unmount());
 });
+
+it('finds settled and open people together, and restores the collapsed list on clear', async () => {
+  mockPeople.current = ['Mina', 'Mira', 'Arun', 'Ana', 'Pia'].map((name, i) => ({
+    id: String(i),
+    name,
+    balanceMinor: i === 1 ? 0 : 9000,
+    lastActivityDate: null,
+  }));
+  const tree = await render();
+  const search = (term: string) =>
+    act(() => tree.root.findByProps({ accessibilityLabel: 'Find a person' }).props.onChangeText(term));
+  search(' MI ');
+  expect(texts(tree)).toEqual(expect.arrayContaining(['Mina', 'Mira']));
+  expect(texts(tree)).not.toContain('Arun');
+  search('zzz');
+  expect(texts(tree)).toContain('No matching people');
+  act(() => tree.root.findByProps({ accessibilityLabel: 'Clear search' }).props.onPress());
+  expect(texts(tree)).toContain('Arun');
+  expect(texts(tree)).not.toContain('Mira');
+  act(() => tree.unmount());
+});

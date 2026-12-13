@@ -349,7 +349,23 @@ describe('buildStoryCards', () => {
     expect(cards.some((c) => c.key === 'fixed')).toBe(false);
   });
 
-  it('says it is too early rather than guessing, for a period in progress with under 3 spending days', () => {
+  it('opens the leading category on day one and excludes net refunds from the category shares', () => {
+    const cards = buildStoryCards({
+      ...base,
+      spendDays: 1,
+      patterns: facts,
+      categories: [
+        { categoryId: 'ride', name: 'Ride', totalMinor: 1000 },
+        { categoryId: 'food', name: 'Food', totalMinor: 3000 },
+        { categoryId: 'refund', name: 'Refund', totalMinor: -500 },
+      ],
+    });
+    expect(cards).toHaveLength(1);
+    expect(cards[0].action).toEqual({ type: 'category', id: 'food' });
+    expect(cards[0].detail).toContain('75%');
+  });
+
+  it('offers a breakdown without guessing trends when category totals are unavailable', () => {
     expect(buildStoryCards({ ...base, spendDays: 2 }).map((c) => c.key)).toEqual(['early']);
     // It is a slim note, not a full-height card.
     expect(buildStoryCards({ ...base, spendDays: 2 })[0].compact).toBe(true);

@@ -334,3 +334,17 @@ describe('Investments page', () => {
     expect(texts(tree)).toContain('add-investment');
   });
 });
+
+it('keeps foreign holdings visible without offering an empty investment or SIP picker', async () => {
+  mockAccounts.mockResolvedValue([bank, { ...fund, currency: 'USD' }]);
+  mockRules.mockResolvedValue([]);
+  const tree = await render();
+  const shown = texts(tree);
+  expect(shown).toContain('Nifty 50');
+  expect(shown).not.toContain('Holdings · 0');
+  expect(shown).not.toContain('Invest money');
+  expect(shown).not.toContain('Add a SIP');
+  await press(tree, 'Add an investment in INR');
+  expect(texts(tree)).toContain('add-investment');
+  act(() => tree.unmount());
+});

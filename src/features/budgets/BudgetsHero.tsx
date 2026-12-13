@@ -37,7 +37,13 @@ export function BudgetsHero({
   const evenPaceMinor = Math.round((h.limitMinor * h.expectedPct) / 100);
   const pill = StyleSheet.flatten([styles.pill, styles[`pill_${h.tone}`]]);
   const pillText = styles[`pillText_${h.tone}`];
-  const spoken = `${over ? 'Over' : 'Left'} this month, ${formatMoney(over ? h.overMinor : h.leftMinor)}. ${formatMoney(h.spentMinor)} spent of ${formatMoney(h.limitMinor)}. An even month would be at ${formatMoney(evenPaceMinor)} by today. ${PILL[h.tone]}.`;
+  const status =
+    h.overCount > 0 && !over
+      ? h.overCount === 1
+        ? '1 category over'
+        : `${h.overCount} categories over`
+      : PILL[h.tone];
+  const spoken = `${over ? 'Over' : 'Left'} this month, ${formatMoney(over ? h.overMinor : h.leftMinor)}. ${formatMoney(h.spentMinor)} spent of ${formatMoney(h.limitMinor)}. An even month would be at ${formatMoney(evenPaceMinor)} by today. ${status}.`;
   const shown = segments.filter((segment) => segment.spentMinor > 0);
   return (
     <LinearGradient
@@ -57,7 +63,7 @@ export function BudgetsHero({
           />
         </View>
         <View style={pill}>
-          <Text style={pillText}>{PILL[h.tone]}</Text>
+          <Text style={pillText}>{status}</Text>
         </View>
       </View>
       <View style={styles.rail} accessible={false} importantForAccessibility="no-hide-descendants">
@@ -101,8 +107,8 @@ const styles = themedStyles(() =>
     card: {
       marginHorizontal: SCREEN.gutter,
       paddingHorizontal: 16,
-      paddingTop: 14,
-      paddingBottom: 12,
+      paddingTop: 12,
+      paddingBottom: 10,
       borderRadius: 26,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
@@ -125,8 +131,8 @@ const styles = themedStyles(() =>
     rest: { backgroundColor: homeInk.rest },
     facts: {
       flexDirection: 'row',
-      marginTop: 12,
-      paddingTop: 10,
+      marginTop: 10,
+      paddingTop: 8,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: homeInk.divider,
     },
@@ -140,7 +146,7 @@ const styles = themedStyles(() =>
       color: homeInk.text,
       fontVariant: ['tabular-nums'],
     },
-    pill: { marginTop: 2, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14 },
+    pill: { flexShrink: 1, marginTop: 2, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14 },
     pill_ok: { backgroundColor: theme.colors.incomeTint },
     pill_ahead: { backgroundColor: theme.colors.dueRow },
     pill_over: { backgroundColor: theme.colors.expenseTint },

@@ -90,9 +90,11 @@ export default function NeedsYouScreen() {
     // Too few days of the month to say anything fair about its pace before the 5th (as for the month forecast).
     if (enabled && pct != null && new Date().getDate() >= PACE_MIN_DAY) {
       lines.push(
-        pct <= 0
-          ? `You’re spending ${formatPctChange(pct)} less than at this point last month — nice pace.`
-          : `You’re spending ${formatPctChange(pct)} more than at this point last month. A lighter week would even it out.`
+        Math.abs(pct) < 0.5
+          ? 'Your spending is about the same as at this point last month.'
+          : pct < 0
+            ? `You’re spending ${formatPctChange(pct)} less than at this point last month — nice pace.`
+            : `You’re spending ${formatPctChange(pct)} more than at this point last month. A lighter week would even it out.`
       );
     }
     const reminder =

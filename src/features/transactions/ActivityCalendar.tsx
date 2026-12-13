@@ -103,6 +103,7 @@ export function ActivityCalendar({
                 accessibilityRole="button"
                 accessibilityLabel={spoken}
                 accessibilityState={{ selected: isSelected, disabled }}
+                accessibilityHint={isSelected ? 'Show the full month' : undefined}
                 disabled={disabled}
                 onPress={() => {
                   if (disabled) return;
