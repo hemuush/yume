@@ -156,10 +156,16 @@ export async function wishPrices(id: string) {
 }
 
 // Removing an idea frees its money. Restoring it never silently claims funds or modifies an expense.
-export async function changeWishState(item: Wish, action: 'remove' | 'restore' | 'unlink') {
+export async function changeWishState(item: Wish, action: 'remove' | 'restore' | 'unlink' | 'delete') {
   const db = await getDb();
   await db.withTransactionAsync(async (tx) => {
     const w = await current(tx, item);
+    if (action === 'delete') {
+      if (!w.archived || w.reserved) throw new Error('Remove this wish before deleting it permanently.');
+      // The wish and its history cascade from its private goal. Purchases stay in Activity.
+      await tx.runAsync('DELETE FROM savings_goals WHERE id=? AND archived=1', [w.id]);
+      return;
+    }
     if ((action === 'restore') !== !!w.archived || (action === 'unlink' && !w.purchase))
       throw new Error('This action is no longer available.');
     await release(tx, w);

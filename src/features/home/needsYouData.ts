@@ -1,3 +1,5 @@
+import { loadShortfalls } from '@/features/plan/loadShortfalls';
+import type { FundingInputs, AccountShortfall } from '@/features/plan/accountShortfalls';
 import { getNextDueInstallment } from '@/db/loans';
 import { listBudgetsForMonth, periodMonthOf } from '@/db/budgets';
 import { countTransactions } from '@/db/ledger';
@@ -29,8 +31,14 @@ const BACKUP_SNOOZE_DAYS = 30;
  * on what needs you or how many.
  */
 export async function loadNeedsYou(
-  now: Date = new Date()
-): Promise<{ shown: NeedsYouItem[]; dismissed: NeedsYouItem[]; incomplete: boolean }> {
+  now: Date = new Date(),
+  funding?: FundingInputs
+): Promise<{
+  shown: NeedsYouItem[];
+  dismissed: NeedsYouItem[];
+  incomplete: boolean;
+  shortfalls: AccountShortfall[];
+}> {
   // Each source is read on its own: one that fails drops only its own entries from the list instead of
   // blanking Needs you, and (below) stops stale dismissals being pruned on an incomplete picture.
   let incomplete = false;
@@ -40,34 +48,45 @@ export async function loadNeedsYou(
       return fallback;
     });
   const hideSensitive = getCachedHideSensitiveAmounts();
-  const [nextDue, budgets, backup, comparison, tidy, dismissedKeys, patterns, hiddenSuggestions, cardCycles] =
-    await Promise.all([
-      isolate(getNextDueInstallment(), null),
-      isolate(listBudgetsForMonth(periodMonthOf(now), hideSensitive), []),
-      isolate(
-        Promise.all([
-          getLocalBackupFolderUri(),
-          getLastLocalBackupResult(),
-          getBackupNudgeSnoozedUntil(),
-          countTransactions(),
-        ]).then(([folderUri, lastResult, snoozedUntil, transactionCount]) => ({
-          folderUri,
-          lastResult,
-          snoozedUntil,
-          transactionCount,
-        })),
-        null
-      ),
-      isolate(
-        getPeriodComparison('month', now).then((c) => privateComparison(c, hideSensitive)),
-        null
-      ),
-      isolate(getTidyUpReport(), null),
-      isolate(getNeedsYouDismissed(), [] as string[]),
-      isolate(findMonthlyPatterns(toLocalIsoDate(now)), []),
-      isolate(getHiddenSubscriptionSuggestions(), [] as string[]),
-      isolate(listCardCycles(toLocalIsoDate(now)), []),
-    ]);
+  const [
+    nextDue,
+    budgets,
+    backup,
+    comparison,
+    tidy,
+    dismissedKeys,
+    patterns,
+    hiddenSuggestions,
+    cardCycles,
+    shortfalls,
+  ] = await Promise.all([
+    isolate(getNextDueInstallment(), null),
+    isolate(listBudgetsForMonth(periodMonthOf(now), hideSensitive), []),
+    isolate(
+      Promise.all([
+        getLocalBackupFolderUri(),
+        getLastLocalBackupResult(),
+        getBackupNudgeSnoozedUntil(),
+        countTransactions(),
+      ]).then(([folderUri, lastResult, snoozedUntil, transactionCount]) => ({
+        folderUri,
+        lastResult,
+        snoozedUntil,
+        transactionCount,
+      })),
+      null
+    ),
+    isolate(
+      getPeriodComparison('month', now).then((c) => privateComparison(c, hideSensitive)),
+      null
+    ),
+    isolate(getTidyUpReport(), null),
+    isolate(getNeedsYouDismissed(), [] as string[]),
+    isolate(findMonthlyPatterns(toLocalIsoDate(now)), []),
+    isolate(getHiddenSubscriptionSuggestions(), [] as string[]),
+    isolate(listCardCycles(toLocalIsoDate(now)), []),
+    hideSensitive ? [] : isolate(loadShortfalls(toLocalIsoDate(now), funding), []),
+  ]);
   const items = buildNeedsYouItems({
     nextDue,
     budgets,
@@ -80,6 +99,7 @@ export async function loadNeedsYou(
     // A savings or investment charge (an SIP) says its amount, so it stays out while those are hidden.
     monthlyPatterns: hideSensitive ? patterns.filter((p) => !p.isSensitive) : patterns,
     cardBills: cardCycles,
+    shortfalls,
     today: toLocalIsoDate(now),
     now,
   });
@@ -87,8 +107,12 @@ export async function loadNeedsYou(
   // complete picture, or a failed read would look like "nothing needs you" and wipe live dismissals.
   if (!incomplete) {
     const live = new Set(items.map((i) => i.key));
-    if (dismissedKeys.some((k) => !live.has(k))) {
-      await updateDismissed((keys) => keys.filter((k) => live.has(k))).catch(() => {});
+    // A hidden forecast cannot tell us whether a dismissed gap has been resolved.
+    const stale = new Set(
+      dismissedKeys.filter((k) => !live.has(k) && !(hideSensitive && k.startsWith('shortfall-')))
+    );
+    if (stale.size) {
+      await updateDismissed((keys) => keys.filter((k) => !stale.has(k))).catch(() => {});
     }
   }
   // A charge hidden on Recurring counts as dismissed here too, so it can be
@@ -96,7 +120,7 @@ export async function loadNeedsYou(
   const hiddenPatternKeys = patterns
     .filter((p) => hiddenSuggestions.includes(p.key) || hiddenSuggestions.includes(`sub-${p.categoryId}`))
     .map((p) => lookMonthlyKey(p.key));
-  return { ...splitDismissed(items, [...dismissedKeys, ...hiddenPatternKeys]), incomplete };
+  return { ...splitDismissed(items, [...dismissedKeys, ...hiddenPatternKeys]), incomplete, shortfalls };
 }
 
 const LOOKS_MONTHLY = 'looks-monthly-';

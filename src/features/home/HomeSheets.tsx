@@ -1,3 +1,4 @@
+import type { AccountShortfall } from '@/features/plan/accountShortfalls';
 import { router } from 'expo-router';
 import { AccountSummarySheet } from '@/features/home/AccountSummarySheet';
 import { AccountDetailModal } from '@/features/profile/AccountDetailModal';
@@ -14,6 +15,7 @@ import { useHomeSheets, type HomeSheets as HomeSheetsStore } from './homeSheetsS
  * account form. Which is open lives in `sheets`, so Home itself does not redraw when one opens or closes.
  */
 export function HomeSheets({
+  shortfalls,
   sheets,
   cursor,
   accounts,
@@ -21,6 +23,7 @@ export function HomeSheets({
   categories,
   reload,
 }: {
+  shortfalls?: AccountShortfall[];
   sheets: HomeSheetsStore;
   /** The period Home is browsing: a summary's "See all" opens Activity on it. */
   cursor: PeriodCursor;
@@ -35,6 +38,7 @@ export function HomeSheets({
   return (
     <>
       <AccountSummarySheet
+        shortfall={shortfalls?.find((g) => g.accountId === open.account?.id)}
         account={open.account}
         cursor={cursor}
         accounts={accounts}

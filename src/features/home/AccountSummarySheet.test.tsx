@@ -579,3 +579,23 @@ describe('AccountSummarySheet — investing actions', () => {
     expect(button(tree, 'Add expense here')).toBeDefined();
   });
 });
+
+it('shows a shortfall only on the affected account and respects privacy', async () => {
+  const shortfall = {
+    accountId: 'a1',
+    name: 'Test Bank',
+    currency: 'INR',
+    date: '2027-02-01',
+    availableMinor: 500000,
+    dueMinor: 600000,
+    amountMinor: 100000,
+    canTransfer: true,
+  };
+  const tree = await render({ shortfall });
+  expect(button(tree, 'Review schedule')).toBeDefined();
+  expect(
+    button(await render({ shortfall: { ...shortfall, accountId: 'another' } }), 'Review schedule')
+  ).toBeUndefined();
+  mockHide = true;
+  expect(button(await render({ shortfall }), 'Review schedule')).toBeUndefined();
+});

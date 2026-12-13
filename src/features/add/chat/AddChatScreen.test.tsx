@@ -4,7 +4,7 @@
  * and Save goes through the form's own check and save (persistStaged) with exactly the entry the summary shows. The
  * pickers have their own tests: here they are stood in by plain buttons.
  */
-import { Text, TextInput } from 'react-native';
+import { Keyboard, Text, TextInput } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
@@ -582,7 +582,17 @@ it('types a note only if you ask to', async () => {
   await press(tree, 'SBI');
   await press(tree, 'Today');
   expect(tree.root.findAllByType(TextInput)).toHaveLength(0);
-  await press(tree, 'Note: Add a note. Change');
+  const metrics = jest
+    .spyOn(Keyboard, 'metrics')
+    .mockReturnValue({ height: 300, width: 360, screenX: 0, screenY: 420 });
+  try {
+    await press(tree, 'Note: Add a note. Change');
+    expect(
+      tree.root.findAll((n) => n.props.contentContainerStyle?.paddingBottom === 324).length
+    ).toBeGreaterThan(0);
+  } finally {
+    metrics.mockRestore();
+  }
   const input = tree.root.findByType(TextInput);
   await act(async () => input.props.onChangeText('team lunch'));
   await act(async () => input.props.onSubmitEditing());

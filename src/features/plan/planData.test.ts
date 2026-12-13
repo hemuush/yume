@@ -103,3 +103,94 @@ describe('planWindow', () => {
     expect(planWindow(new Date(2026, 10, 14))).toEqual({ today: '2026-11-14', until: '2026-12-13' });
   });
 });
+
+describe('per-account shortfalls', () => {
+  const bank = account({ name: 'HDFC', currentBalanceMinor: 300000 });
+  const other = account({ id: 'other', name: 'SBI', currentBalanceMinor: 4500000 });
+  const rent = rule({ amountMinor: 1200000 });
+  const gaps = (over: Partial<PlanInput> = {}) =>
+    buildPlanData(input({ accounts: [bank, other], rules: [rent], ...over })).shortfalls;
+  it('finds the first deficit even when combined funds suffice and stops showing it once covered', () => {
+    expect(gaps()).toEqual([
+      expect.objectContaining({ name: 'HDFC', amountMinor: 900000, date: '2026-11-17', canTransfer: true }),
+    ]);
+    expect(gaps({ accounts: [{ ...bank, currentBalanceMinor: 1200000 }, other] })).toEqual([]);
+    expect(gaps({ hideAmounts: true })).toEqual([]);
+  });
+  it('counts a transfer on both accounts, with same-day income and an override only once', () => {
+    const move = rule({
+      id: 'move',
+      accountId: 'other',
+      toAccountId: 'bank',
+      type: 'transfer',
+      amountMinor: 4500000,
+      nextAmountMinor: 900000,
+    });
+    expect(gaps({ rules: [rent, move] })).toEqual([]);
+    expect(
+      gaps({ rules: [rent, move, rule({ id: 'b', accountId: 'other', amountMinor: 3700000 })] })
+    ).toMatchObject([{ accountId: 'other', amountMinor: 100000 }]);
+    expect(gaps({ rules: [rent, rule({ id: 'pay', type: 'income', amountMinor: 900000 })] })).toEqual([]);
+  });
+  it('counts distinct same-day bills once each and reports one gap per account', () => {
+    const second = rule({ id: 'second', amountMinor: 1200000 });
+    const third = rule({ id: 'third', accountId: 'other', amountMinor: 4600000 });
+    expect(gaps({ rules: [rent, rent, second, third] })).toMatchObject([
+      { accountId: 'bank', amountMinor: 2100000 },
+      { accountId: 'other', amountMinor: 100000 },
+    ]);
+  });
+  it('projects repeated payments and excludes late income, paused rules and dates beyond the window', () => {
+    expect(
+      gaps({ rules: [rule({ frequency: 'weekly', amountMinor: 200000, nextAmountMinor: 100000 })] })
+    ).toMatchObject([{ date: '2026-12-01', amountMinor: 200000 }]);
+    expect(
+      gaps({
+        rules: [rent, rule({ id: 'pay', type: 'income', nextRunDate: '2026-11-13', endDate: '2026-11-13' })],
+      })
+    ).toMatchObject([{ amountMinor: 900000 }]);
+    expect(
+      gaps({ rules: [rule({ active: false }), rule({ id: 'later', nextRunDate: '2026-12-14' })] })
+    ).toEqual([]);
+  });
+  it('does not guess a paying bank for a card, savings, archived or foreign account', () => {
+    for (const change of [
+      { type: 'credit_card' as const },
+      { type: 'savings' as const },
+      { archived: true },
+      { currency: 'USD' },
+    ]) {
+      expect(gaps({ accounts: [{ ...bank, ...change }, other] })).toEqual([]);
+    }
+  });
+  it('attributes overdue EMIs only to the linked account', () => {
+    const loanPayments = [
+      { id: 'p', loanId: 'l', dueDate: '2026-11-12', emiAmountMinor: 1200000, status: 'overdue' },
+    ] as PlanInput['loanPayments'];
+    const loans = [
+      {
+        id: 'l',
+        direction: 'borrowed',
+        status: 'active',
+        linkedAccountId: 'bank',
+        counterparty: 'Lender',
+        principalMinor: 1500000,
+        outstandingPrincipalMinor: 1200000,
+      },
+    ] as PlanInput['loans'];
+    const payment = loanPayments[0];
+    const mixed: PlanInput['loanPayments'] = [
+      payment,
+      payment,
+      { ...payment, id: 'paid', status: 'paid' },
+      { ...payment, id: 'early', status: 'prepaid' },
+    ];
+    expect(gaps({ loans, loanPayments: mixed, rules: [] })).toMatchObject([
+      { accountId: 'bank', amountMinor: 900000 },
+    ]);
+    expect(gaps({ loans, loanPayments, rules: [] })).toMatchObject([
+      { accountId: 'bank', amountMinor: 900000, date: TODAY },
+    ]);
+    expect(gaps({ loans: [{ ...loans[0], linkedAccountId: null }], loanPayments, rules: [] })).toEqual([]);
+  });
+});

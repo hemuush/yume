@@ -161,3 +161,32 @@ describe('splitDismissed', () => {
     expect(dismissed.map((i) => i.key)).toEqual(['tidy-2']);
   });
 });
+
+it('only alerts for the next seven days and reopens a dismissed shortfall if the amount changes', () => {
+  const gap = {
+    accountId: 'a',
+    name: 'Bank',
+    date: '2026-09-26',
+    amountMinor: 100,
+    currency: 'INR',
+    canTransfer: true,
+    availableMinor: 200,
+    dueMinor: 300,
+  };
+  const items = buildNeedsYouItems(
+    base({
+      shortfalls: [
+        gap,
+        gap,
+        { ...gap, date: '2026-09-27' },
+        { ...gap, accountId: 'other', date: '2026-10-02' },
+      ],
+    })
+  );
+  expect(items).toMatchObject([{ tone: 'urgent', action: 'shortfall', title: 'Bank', amountMinor: 100 }]);
+  expect(splitDismissed(items, [items[0].key]).shown).toEqual([]);
+  expect(
+    splitDismissed(buildNeedsYouItems(base({ shortfalls: [{ ...gap, amountMinor: 200 }] })), [items[0].key])
+      .shown
+  ).toHaveLength(1);
+});

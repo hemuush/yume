@@ -1,3 +1,4 @@
+import { Keyboard } from 'react-native';
 import type { PersonWithBalance } from '@/db/people';
 import { createValueStore, useStoreValue } from '@/lib/valueStore';
 
@@ -21,9 +22,15 @@ export function createPeopleSheets() {
   return {
     get: store.get,
     subscribe: store.subscribe,
-    openPerson: (person: PersonWithBalance) => set({ person }),
+    openPerson: (person: PersonWithBalance) => {
+      Keyboard.dismiss();
+      set({ person });
+    },
     closePerson: () => set({ person: null }),
-    openAdd: () => set({ adding: true }),
+    openAdd: () => {
+      Keyboard.dismiss();
+      set({ adding: true });
+    },
     closeAdd: () => set({ adding: false }),
   };
 }

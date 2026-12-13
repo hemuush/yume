@@ -9,6 +9,8 @@ import { Account, Category, Transaction } from '@/types';
 import { theme } from '@/constants/theme';
 import { ModalSheet } from '@/components/ModalSheet';
 import { SheetFlow } from '@/components/SheetFlow';
+import type { AccountShortfall } from '@/features/plan/accountShortfalls';
+import { AccountShortfallNote } from '@/features/plan/ShortfallNotice';
 import { AccountReservations } from '@/features/goals/AccountReservations';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { DraftCard } from '@/components/DraftCard';
@@ -39,6 +41,7 @@ import { themedStyles } from '@/theme/themedStyles';
  * Editing lives in AccountDetailModal. Hide-amounts masks a savings balance and its in/out too.
  */
 export function AccountSummarySheet({
+  shortfall,
   account: accountProp,
   cursor,
   accounts,
@@ -54,6 +57,7 @@ export function AccountSummarySheet({
   onWithdraw,
   onAddSip,
 }: {
+  shortfall?: AccountShortfall;
   account: Account | null;
   cursor: PeriodCursor;
   accounts: Account[];
@@ -276,6 +280,9 @@ export function AccountSummarySheet({
           }
         />
         <CardUsageBar account={account} money={money} />
+        {!hideAmounts && shortfall?.accountId === account.id && (
+          <AccountShortfallNote gap={shortfall} onClose={onClose} />
+        )}
         <AccountReservations account={account} onNavigate={onClose} />
         <SheetTabs
           ledgerStyle

@@ -114,7 +114,9 @@ export function useAddEntryState(input: Input) {
 
   // Closing the keyboard (back gesture or down key) ends typing in category search/note, so the pad
   // returns; Android leaves the field focused otherwise and the pad stayed hidden.
-  useOnKeyboardHide(() => {
+  // Expense labels have a separate sheet with an unsaved draft. Hiding the IME
+  // must leave it open until the user picks a label or closes the sheet.
+  useOnKeyboardHide(noteEditing ? type !== 'expense' : searchFocused, () => {
     setSearchFocused(false);
     setNoteEditing(false);
   });

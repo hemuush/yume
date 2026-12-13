@@ -1,3 +1,4 @@
+import { accountShortfalls, type AccountShortfall } from './accountShortfalls';
 import { addDaysToIsoDate, toLocalIsoDate } from '@/lib/date';
 import { categorySentence, parentNameOf } from '@/lib/categoryLabel';
 import { investRole, investRuleTitle, investmentIdsOf } from '@/lib/investment';
@@ -43,6 +44,7 @@ export interface PlanData {
   dueGroups: DueGroup[];
   runway: Runway;
   schedule: Runway;
+  shortfalls: AccountShortfall[];
   /** Whether a bank, cash or wallet account holds the balance the runway starts from. */
   hasAccounts: boolean;
   /** Payment-sheet balances, by account id. */
@@ -209,6 +211,7 @@ export function buildPlanData(input: PlanInput): PlanData {
     loans: loansSummary,
     dueSoon: buildDueSoon(dueItems, today, PLAN_DAYS),
     dueGroups: groupDueItems(dueItems, today, PLAN_DAYS),
+    shortfalls: hideAmounts ? [] : accountShortfalls(input, loanPayments, today, dueItems),
     schedule: buildRunway(0, dueItems, today, PLAN_DAYS),
     runway: buildRunway(runwayStartMinor(accounts, currency), runwayItems, today, PLAN_DAYS),
     hasAccounts: accounts.some((a) => isRunwayAccount(a, currency)),

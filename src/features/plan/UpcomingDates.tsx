@@ -1,3 +1,5 @@
+import { ShortfallNotice } from './ShortfallNotice';
+import type { AccountShortfall } from './accountShortfalls';
 import { ChoiceRow } from '@/components/ChoiceRow';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -29,6 +31,7 @@ export function upcomingSelection(date?: string): UpcomingSelection {
 /** Each direction keeps its own date selection. The summary always covers the whole window. */
 export function UpcomingDates({
   runway,
+  shortfalls,
   renderDays,
   today,
   currency,
@@ -37,6 +40,7 @@ export function UpcomingDates({
   onSelectionChange,
 }: {
   runway: Runway;
+  shortfalls?: AccountShortfall[];
   /** The days to list for the picked mode: every date under "All", or the one picked. */
   renderDays?: (days: RunwayDay[], mode: Mode) => React.ReactNode;
   /** YYYY-MM-DD: reference date for overdue payments. */
@@ -148,6 +152,9 @@ export function UpcomingDates({
             </>
           )}
         </LinearGradient>
+      )}
+      {mode === 'outgoing' && today && !!shortfalls?.length && (
+        <ShortfallNotice gaps={shortfalls} today={today} />
       )}
       {(dates.length > 1 || selected) && (
         <View style={s.total}>

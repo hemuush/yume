@@ -38,6 +38,19 @@ it('shares the existing reserve pool, never duplicates goals or changes cash on 
   expect(await listWishes()).toHaveLength(1);
   expect(await getAccountBalance('s')).toBe(50000);
 });
+it('reserves only the difference when a wish is saved again', async () => {
+  const id = await saveWish(draft);
+  const original = await first();
+  await saveWish(draft, original);
+  await expect(saveWish(draft, original)).rejects.toThrow('changed');
+  expect((await getGoalReservationSummary('s')).reservedMinor).toBe(30000);
+  await saveWish({ ...draft, reserved: 35000 }, await first());
+  expect((await getGoalReservationSummary('s')).reservedMinor).toBe(35000);
+  expect(await listWishes()).toHaveLength(1);
+  expect(await listSavingsGoals(true)).toEqual([]);
+  expect(await wishPrices(id)).toHaveLength(1);
+  expect(await getAccountBalance('s')).toBe(50000);
+});
 it('records one expense and the requested transfer, releases once and rejects a stale second purchase', async () => {
   await saveWish(draft);
   const w = await first();
@@ -60,6 +73,25 @@ it('links an existing expense and recovers after removal without reposting', asy
   expect((await first()).purchase).toBe(existing.id);
   expect(await getAccountBalance('b')).toBe(5000);
 });
+it('deletes only removed wishes and keeps the recorded purchase and transfer', async () => {
+  await saveWish(draft);
+  await expect(changeWishState(await first(), 'delete')).rejects.toThrow('Remove this wish');
+  await buyWish(await first(), payment);
+  await changeWishState(await first(), 'remove');
+  const stale = await first();
+  await changeWishState(stale, 'restore');
+  await expect(changeWishState(stale, 'delete')).rejects.toThrow('changed');
+  await changeWishState(await first(), 'remove');
+  await changeWishState(await first(), 'delete');
+  expect(await listWishes()).toEqual([]);
+  expect(await listSavingsGoals(true)).toEqual([]);
+  expect(await wishPrices(stale.id)).toEqual([]);
+  expect(await mockDb.getFirstAsync('SELECT goal_id FROM wish_preferences')).toBeNull();
+  expect(await getAccountBalance('s')).toBe(20000);
+  expect(await getAccountBalance('b')).toBe(35000);
+  expect((await purchaseMatches())[0].id).toBe(stale.purchase);
+});
+
 it('rolls back a failed write after release and transfer', async () => {
   await saveWish(draft);
   await mockDb.execAsync(

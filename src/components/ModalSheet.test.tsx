@@ -14,6 +14,7 @@ jest.mock('react-native-safe-area-context', () => ({
   initialWindowMetrics: null,
 }));
 let mockKeyboardUp = false;
+let mockPad = false;
 jest.mock('react-native-keyboard-controller', () => ({
   KeyboardAvoidingView: require('react-native').View,
   KeyboardProvider: ({ children }: { children: unknown }) => children,
@@ -26,7 +27,11 @@ jest.mock('react-native-keyboard-controller', () => ({
 }));
 jest.mock('./AmountField', () => ({
   AmountPadHostProvider: require('react').createContext(null).Provider,
-  useAmountPadHost: () => ({ host: {}, pad: null, scrollProps: {} }),
+  useAmountPadHost: () => ({
+    host: {},
+    pad: mockPad ? require('react').createElement(require('react-native').View) : null,
+    scrollProps: {},
+  }),
 }));
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { ModalSheet } from './ModalSheet';
@@ -46,6 +51,23 @@ function render(over: Partial<Parameters<typeof ModalSheet>[0]> = {}) {
 afterEach(() => {
   jest.restoreAllMocks();
   mockKeyboardUp = false;
+  mockPad = false;
+});
+
+it('dismisses the number pad before closing a sheet on Android Back', () => {
+  mockPad = true;
+  const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {});
+  const { tree, close } = render();
+  act(() => tree.root.findByType(Modal).props.onRequestClose());
+  expect(dismiss).toHaveBeenCalled();
+  expect(close).not.toHaveBeenCalled();
+});
+
+it.each(['sheet', 'center'] as const)('clears the measured %s footer when the keyboard opens', (variant) => {
+  const { tree } = render({ variant });
+  const footer = tree.root.findByProps({ children: 'Save' }).parent!;
+  act(() => footer.props.onLayout({ nativeEvent: { layout: { height: 94 } } }));
+  expect(tree.root.findByType(KeyboardAwareScrollView).props.bottomOffset).toBe(110);
 });
 
 describe('related tasks in one native sheet', () => {

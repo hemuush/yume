@@ -59,6 +59,7 @@ export const PlanUpcomingTab = memo(function PlanUpcomingTab({
     <>
       <UpcomingDates
         runway={schedule}
+        shortfalls={data.shortfalls}
         currency={data.currency}
         today={today}
         renderDays={renderDays}

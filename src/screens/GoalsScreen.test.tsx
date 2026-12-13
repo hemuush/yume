@@ -14,7 +14,23 @@ jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => true }));
 jest.mock('@/components/AppHeader', () => ({ HeaderUserButton: () => null, HeaderIconButton: () => null }));
 jest.mock('@/components/CountUpAmount', () => ({ CountUpAmount: () => null }));
 // The page's own sheet (the goal letter) and the others are not under test (and pull in the keyboard controller's native module).
-jest.mock('@/components/ModalSheet', () => ({ ModalSheet: () => null }));
+jest.mock('@/components/ModalSheet', () => ({
+  ModalSheet: ({
+    title,
+    children,
+    footer,
+  }: {
+    title: string;
+    children: React.ReactNode;
+    footer: React.ReactNode;
+  }) =>
+    title === 'Wish details' || title === 'Delete permanently' ? (
+      <>
+        {children}
+        {footer}
+      </>
+    ) : null,
+}));
 // Every focus effect the page has registered; "showing the screen again" runs them and keeps what they return to undo.
 const mockFocus = new Set<() => void | (() => void)>();
 const mockUndo: (() => void)[] = [];
@@ -102,7 +118,7 @@ import { CREATE_TABLES_SQL } from '@/db/schema';
 import { contributeToGoal, createSavingsGoal } from '@/db/savingsGoals';
 import { clearReadCache } from '@/db/readCache';
 import { resetSettingsCache, setDefaultCurrency, setHasOnboarded, setUserName } from '@/db/settings';
-import { listWishes, saveWish } from '@/db/wishlist';
+import { changeWishState, listWishes, saveWish } from '@/db/wishlist';
 import { WishSheet } from '@/features/goals/WishSheet';
 import { AddButton } from '@/components/AddButton';
 import SavingsGoalsScreen from '@/features/goals/GoalsWorkspace';
@@ -316,4 +332,41 @@ it('keeps wishes out of savings cards and opens the right sheet for each tab', a
   act(() => tree.root.findByType(WishSheet).props.close());
   tap('Savings goals');
   expect(card(tree, 'New phone')).toBeTruthy();
+});
+
+it('requires confirmation before permanently deleting a removed wish', async () => {
+  await saveWish({
+    name: 'Lamp',
+    price: 50000,
+    account: null,
+    reserved: 0,
+    target: null,
+    priority: 'normal',
+    category: null,
+    url: '',
+    note: '',
+  });
+  await changeWishState((await listWishes())[0], 'remove');
+  mockView = 'wishlist';
+  const tree = await openGoals();
+  await settle(80);
+  const tap = (label: string) =>
+    act(() => {
+      tree.root
+        .findAll(
+          (n) =>
+            typeof n.props.onPress === 'function' &&
+            (n.props.title === label || n.props.accessibilityLabel?.startsWith?.(label))
+        )[0]
+        .props.onPress();
+    });
+  tap('Removed');
+  tap('Open Lamp,');
+  await settle(60);
+  tap('Delete permanently');
+  expect(await listWishes()).toHaveLength(1);
+  tap('Delete permanently');
+  await settle(120);
+  expect(await listWishes()).toHaveLength(0);
+  expect(tree.root.findAllByType(WishSheet)).toHaveLength(0);
 });

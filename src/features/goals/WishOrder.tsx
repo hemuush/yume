@@ -103,7 +103,7 @@ export function WishOrder({ items, group, onDrag, cancel, saved }: Props) {
                   <Text style={s.hint}>
                     {row.priority === 'high' ? 'High' : row.priority === 'later' ? 'Later' : 'Normal'}{' '}
                     priority ·{' '}
-                    {group(row) === 'idea' ? 'Someday' : group(row) === 'ready' ? 'Ready' : 'Saving'}
+                    {group(row) === 'idea' ? 'Someday' : group(row) === 'ready' ? 'Ready' : 'In progress'}
                   </Text>
                 </View>
               </ScaleButton>

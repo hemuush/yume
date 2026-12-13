@@ -49,7 +49,7 @@ async function readWishlist() {
   };
 }
 export type WishData = Awaited<ReturnType<typeof readWishlist>>;
-type Filter = 'all' | 'saving' | 'ready' | 'purchased' | 'removed';
+type Filter = 'all' | 'ready' | 'purchased' | 'removed';
 function status(item: Wish, underfunded: Set<string>) {
   if (item.archived) return 'removed';
   if (item.purchase) return 'purchased';
@@ -59,7 +59,7 @@ function status(item: Wish, underfunded: Set<string>) {
 }
 const sections = [
   ['ready', 'Fully reserved'],
-  ['saving', 'Saving toward'],
+  ['saving', 'In progress'],
   ['idea', 'Someday'],
   ['purchased', 'Purchased'],
   ['removed', 'Removed'],
@@ -166,7 +166,6 @@ export function Wishlist({
           intrinsic
           options={[
             { value: 'all', label: 'Active' },
-            { value: 'saving', label: 'Saving' },
             { value: 'ready', label: 'Ready' },
             { value: 'purchased', label: 'Purchased' },
             { value: 'removed', label: 'Removed' },

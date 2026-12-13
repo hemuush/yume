@@ -1,3 +1,5 @@
+import type { AccountShortfall } from '@/features/plan/accountShortfalls';
+import { dayMonth } from '@/lib/dateLabels';
 import { categorySentence } from '@/lib/categoryLabel';
 import { parseLocalIsoDate } from '@/lib/date';
 import { budgetPace } from '@/lib/pace';
@@ -8,7 +10,8 @@ import { formatPctChange } from '@/lib/format';
  * Pure (date is an input). Keys carry the situation (near/over, soon/due) so a dismissed item can return.
  */
 export type NeedsYouTone = 'urgent' | 'warn' | 'info';
-type NeedsYouAction = 'loans' | 'budgets' | 'backup' | 'reports' | 'tidy' | 'recurring' | 'payCard';
+type NeedsYouAction =
+  'loans' | 'budgets' | 'backup' | 'reports' | 'tidy' | 'recurring' | 'payCard' | 'shortfall';
 
 export interface NeedsYouItem {
   key: string;
@@ -25,6 +28,7 @@ export interface NeedsYouItem {
 }
 
 export interface NeedsYouInput {
+  shortfalls?: AccountShortfall[];
   /** The nearest pending EMI across active borrowed loans (getNextDueInstallment). */
   nextDue: { loanId: string; counterparty: string; dueDate: string; emiAmountMinor: number } | null;
   /** This month's budgets (listBudgetsForMonth), any order. */
@@ -78,6 +82,21 @@ function wholeDaysBetween(fromIso: string, toIso: string): number {
 /** Everything that needs you, most pressing first: urgent, then warnings, then info. */
 export function buildNeedsYouItems(input: NeedsYouInput): NeedsYouItem[] {
   const items: NeedsYouItem[] = [];
+  const warnedAccounts = new Set<string>();
+  for (const gap of input.shortfalls ?? []) {
+    const days = wholeDaysBetween(input.today, gap.date);
+    if (days < 0 || days > 6 || warnedAccounts.has(gap.accountId)) continue;
+    warnedAccounts.add(gap.accountId);
+    items.push({
+      key: `shortfall-${gap.accountId}-${gap.date}-${gap.amountMinor}`,
+      action: 'shortfall',
+      tone: days <= 1 ? 'urgent' : 'warn',
+      title: gap.name,
+      detail: days === 0 ? 'Projected shortfall today' : `Projected shortfall on ${dayMonth(gap.date)}`,
+      amountMinor: gap.amountMinor,
+      currency: gap.currency,
+    });
+  }
 
   // The next EMI: urgent once due or overdue, a warning in the last few
   // days, a heads-up in the two weeks before.

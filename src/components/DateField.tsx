@@ -1,7 +1,7 @@
 import { useAccent } from '@/theme/AccentContext';
 import { themeInk } from '@/theme/interactionColors';
 import { useState } from 'react';
-import { View, Pressable, StyleSheet } from 'react-native';
+import { View, Pressable, StyleSheet, Keyboard } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { CalendarSheet } from '@/components/CalendarSheet';
@@ -63,6 +63,7 @@ export function DateField({
           <Pressable
             key={q.label}
             onPress={() => {
+              Keyboard.dismiss();
               if (value !== q.iso) haptics.tap();
               onChange(q.iso);
             }}
@@ -76,6 +77,7 @@ export function DateField({
         ))}
         <Pressable
           onPress={() => {
+            Keyboard.dismiss();
             haptics.tap();
             setOpen(true);
           }}

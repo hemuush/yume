@@ -9,6 +9,7 @@ import { onTransactionsChanged } from '@/lib/dataEvents';
 import { useFreshness } from '@/hooks/useFreshness';
 import {
   View,
+  Keyboard,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -369,6 +370,7 @@ export default function TransactionsScreen() {
 
   const openFromSearch = useCallback(
     (tx: Transaction) => {
+      Keyboard.dismiss();
       rememberSearch(search.query);
       setDetailTx(tx);
     },

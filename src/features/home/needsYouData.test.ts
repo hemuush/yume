@@ -15,6 +15,7 @@ import { createAccount, createCategory, createTransaction, listAccounts } from '
 import { createBudget } from '@/db/budgets';
 import {
   setLocalBackupFolderUri,
+  setHideSensitiveAmounts,
   resetSettingsCache,
   getHiddenSubscriptionSuggestions,
   hideSubscriptionSuggestion,
@@ -133,4 +134,47 @@ it('prunes dismissals whose item is gone, and keeps the ones still showing', asy
 it('snoozes the backup reminder from the time it is given, not the clock', async () => {
   await snoozeBackupReminder(new Date('2026-01-01T00:00:00.000Z'));
   expect(await getBackupNudgeSnoozedUntil()).toBe('2026-01-31T00:00:00.000Z');
+});
+
+it('uses the same account gap for the Home bell and account details', async () => {
+  const now = new Date(2026, 8, 25, 12);
+  const bank = (await listAccounts())[0];
+  const { shown, shortfalls } = await loadNeedsYou(now, {
+    accounts: [{ ...bank, currentBalanceMinor: 300000 }],
+    currency: 'INR',
+    loans: [],
+    rules: [
+      {
+        id: 'rent',
+        type: 'expense',
+        amountMinor: 1200000,
+        nextRunDate: '2026-09-26',
+        frequency: 'monthly',
+        intervalCount: 1,
+        endDate: null,
+        accountId: bank.id,
+        toAccountId: null,
+        categoryId: null,
+        note: 'Rent',
+        paymentMode: null,
+        active: true,
+      },
+    ],
+  });
+  expect(shortfalls).toMatchObject([{ accountId: bank.id, amountMinor: 900000 }]);
+  expect(shown.find((item) => item.action === 'shortfall')).toMatchObject({
+    amountMinor: 900000,
+    tone: 'urgent',
+  });
+  const key = shown.find((item) => item.action === 'shortfall')!.key;
+  await dismissNeedsYou(key);
+  try {
+    await setHideSensitiveAmounts(true);
+    const hidden = await loadNeedsYou(now);
+    expect(hidden.shortfalls).toEqual([]);
+    expect(await getNeedsYouDismissed()).toContain(key);
+  } finally {
+    await setHideSensitiveAmounts(false);
+    await restoreNeedsYou(key);
+  }
 });

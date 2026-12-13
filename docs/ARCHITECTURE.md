@@ -110,7 +110,7 @@ The edit baseline includes type, refund status, transfer destination, total expr
 
 ## Goals and budgets
 
-The standalone Goals screen switches between Savings goals and Wishlist. Wishlist uses [wishlist.ts](../src/db/wishlist.ts) and an exclusive savings goal row per wish, omitted from ordinary goal lists and totals. An idea can have no account. Funding uses the same account reservation pool as savings goals. A shortfall removes the item from Ready. Private mode hides the wishlist until amounts are visible. Removing a wish releases its allocation. Restore returns it without claiming funds.
+The standalone Goals screen switches between Savings goals and Wishlist. Wishlist uses [wishlist.ts](../src/db/wishlist.ts) and an exclusive savings goal row per wish, omitted from ordinary goal lists and totals. An idea can have no account. Funding uses the same account reservation pool as savings goals. A shortfall removes the item from Ready. Private mode hides the wishlist until amounts are visible. Removing a wish releases its allocation. Restore returns it without claiming funds. The Removed list offers permanent deletion after confirmation. Deletion clears the wish, its private goal, price history and preferences. Linked ledger entries stay intact. Active groups wishes by funding status.
 
 Users can drag wishes or use arrows within a priority and funding group. Price history follows manual edits. Android text sharing opens an editable draft in Wishlist. Yume validates the product link locally and waits for the user to save. Incoming shares require a native build with the Expo Sharing intent filter.
 
@@ -285,6 +285,12 @@ Tests live beside their modules, including [backup tests](../src/lib/backup.test
 Source review and desktop timing do not establish smooth scrolling, native permission behavior or accessibility on every phone. Record actual failures and validation limits rather than claiming a perfect app.
 
 ## Planning insights
+
+### Account-specific shortfalls
+
+[Account shortfalls](../src/features/plan/accountShortfalls.ts) checks active bank, cash and wallet balances in the default currency separately over 30 days including today. It applies scheduled expenses, income, both sides of internal transfers, and pending borrowed EMIs with a linked payment account. It counts overdue debits today and does not rely on overdue credits. Same-day amounts are netted, so an earlier debit can still arrive before income. It uses ledger balances without deducting goal reservations. It never guesses a payment source for an unassigned bill.
+
+Schedule shows one warning under Money out when needed. The detail sheet lists the first projected shortfall per account. Review transfer opens Add with a destination and amount for review. Home reuses the forecast for account details and the bell lists shortfalls in the next seven days. Hiding sensitive amounts suppresses these warnings. There are no extra push notifications or automatic transfers.
 
 
 Next payments previews one or two outgoing entries from Upcoming's privacy-scoped 30-day schedule, depending on viewport height and text scale. Needs attention appears first when there are exceptions. Its overdue total opens today’s outgoing schedule, which contains the carried-over payments. Preview rows open the same detail or payment actions as Upcoming, and View all opens the full schedule.
@@ -555,7 +561,9 @@ Profile’s You tab leads with the account balance and account management, follo
 
 **Number pad.** With more than one amount field on a page the docked pad shows Done and Next. Next goes to the field after the current one by its place on screen (top to bottom, then left to right; mount order for a field that cannot be measured) and closes the pad after the last. A text field taking focus closes the pad, so the pad and the phone keyboard are never up together.
 
-**Sheets and the keyboard.** A sheet's `KeyboardAvoidingView` must stay enabled until the keyboard is gone: switching it off leaves the padding it had at that moment. [useKeyboardOpen](../src/components/useKeyboardOpen.ts) therefore turns false only on a hide event (library or React Native) or after a short wait. In a Modal whose window is short of the screen by about the status and navigation bars, the sheet's keyboard line is shifted by that gap so it sits on the keyboard; a window short by much more (split-screen) is left alone, as in `ModalSafeArea`.
+**Sheets and the keyboard.** Sheets measure their action footer to scroll focused inputs clear of buttons and validation errors. Android Back dismisses the docked number pad before leaving the sheet or full-screen form. Hiding the keyboard keeps a draft expense label open. Wishlist returns to the previous step and keeps edit and purchase category drafts separate. Chat leaves room for both the note composer and the phone keyboard.
+
+A sheet's `KeyboardAvoidingView` must stay enabled until the keyboard is gone: switching it off leaves the padding it had at that moment. [useKeyboardOpen](../src/components/useKeyboardOpen.ts) therefore turns false only on a hide event (library or React Native) or after a short wait. In a Modal whose window is short of the screen by about the status and navigation bars, the sheet's keyboard line is shifted by that gap so it sits on the keyboard; a window short by much more (split-screen) is left alone, as in `ModalSafeArea`.
 
 **Notifications.** The plan is rebuilt when the app comes to the front only if the last good rebuild is from another day or over six hours old, the device clock moved backward or its time-zone offset changed, the last rebuild failed, or recurring catch-up just posted entries ([rebuildState.ts](../src/lib/rebuildState.ts)); writes that change content rebuild by themselves. Evening is on by default because Morning only speaks when something is due.
 

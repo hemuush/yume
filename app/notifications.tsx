@@ -111,7 +111,7 @@ export default function NeedsYouScreen() {
     else if (item.action === 'budgets') router.push('/budgets');
     else if (item.action === 'reports') router.navigate('/reports');
     else if (item.action === 'tidy') router.push('/tidy-up');
-    else if (item.action === 'recurring') router.push('/recurring');
+    else if (item.action === 'recurring' || item.action === 'shortfall') router.push('/recurring');
     else if (item.action === 'payCard' && item.payCard)
       router.push(payCardRoute(item.payCard.accountId, item.payCard.amountMinor));
     else router.push('/backup');

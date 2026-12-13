@@ -4,7 +4,7 @@
  */
 import { useState } from 'react';
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
-import { Keyboard, TextInput, View } from 'react-native';
+import { BackHandler, Keyboard, TextInput, View } from 'react-native';
 
 jest.setTimeout(30000);
 
@@ -92,6 +92,35 @@ describe('AmountField', () => {
     expect(keyOf(tree, '7').length).toBeGreaterThan(0);
     await act(async () => onShow());
     expect(keyOf(tree, '7')).toHaveLength(0);
+  });
+
+  it('handles Android Back only while the full-screen pad is visible', async () => {
+    const remove = jest.fn();
+    const listen = jest.spyOn(BackHandler, 'addEventListener').mockReturnValue({ remove });
+    const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {});
+    try {
+      const tree = await render();
+      expect(listen).not.toHaveBeenCalled();
+      await focus(tree);
+      expect(listen.mock.calls.at(-1)?.[1]({ type: 'hardwareBackPress', timeStamp: 0 })).toBe(true);
+      expect(dismiss).toHaveBeenCalled();
+      act(() => input(tree).props.onBlur({}));
+      expect(remove).toHaveBeenCalled();
+    } finally {
+      listen.mockRestore();
+      dismiss.mockRestore();
+    }
+  });
+
+  it('keeps every digit when several taps arrive before the next render', async () => {
+    const tree = await render();
+    await focus(tree);
+    act(() => {
+      for (const key of ['1', '2', 'decimal point', '3', '4', 'delete', '5']) {
+        keyOf(tree, key)[0].props.onPress();
+      }
+    });
+    expect(input(tree).props.value).toBe('12.35');
   });
 
   it('types digits and a decimal point, and backspaces', async () => {

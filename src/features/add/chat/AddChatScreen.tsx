@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Pressable, ScrollView, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import Feather from '@expo/vector-icons/Feather';
 import { router } from 'expo-router';
@@ -64,6 +64,17 @@ export function AddChatScreen() {
   const yesterday = addDaysToIsoDate(lookups.today, -1);
   const typing = step === 'note';
   const note = entry?.note ?? '';
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  useEffect(() => {
+    if (!typing) return;
+    setKeyboardHeight(Keyboard.metrics()?.height ?? 0);
+    const shown = Keyboard.addListener('keyboardDidShow', (e) => setKeyboardHeight(e.endCoordinates.height));
+    const hidden = Keyboard.addListener('keyboardDidHide', () => setKeyboardHeight(0));
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, [typing]);
   const busy = chat.saving || (step === 'type' && !!entry);
   const switchToForm = () => {
     if (entry) chat.editInForm();
@@ -97,6 +108,7 @@ export function AddChatScreen() {
 
   const submit = () => {
     if (!text.trim()) return;
+    Keyboard.dismiss();
     chat.submitNote(text);
   };
 
@@ -120,9 +132,11 @@ export function AddChatScreen() {
         onScroll={scrollHandler}
         scrollEventThrottle={16}
         keyboardShouldPersistTaps="handled"
+        onContentSizeChange={typing ? () => scrollRef.current?.scrollToEnd({ animated: false }) : undefined}
         contentContainerStyle={{
           paddingTop: headerHeight + 8,
-          paddingBottom: (typing ? barHeight : 0) + insets.bottom + 24,
+          paddingBottom:
+            (typing ? barHeight + Math.max(0, keyboardHeight - insets.bottom) : insets.bottom) + 24,
         }}
       >
         {chat.transcript.map((m, index) => {

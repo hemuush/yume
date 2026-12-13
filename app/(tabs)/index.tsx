@@ -107,6 +107,7 @@ export default function DashboardScreen() {
     streakDays,
     paceInputs,
     stillToPayMinor,
+    shortfalls,
     needsYouCount,
     userName,
     loadedCursor,
@@ -470,6 +471,7 @@ export default function DashboardScreen() {
       <SuuRefreshBadge refreshing={refreshing} />
 
       <HomeSheets
+        shortfalls={shortfalls}
         sheets={sheets}
         cursor={cursor}
         accounts={accounts}

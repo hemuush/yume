@@ -1,4 +1,6 @@
-import { ReactNode, useRef } from 'react';
+import { DURATIONS, EASE_OUT } from '@/lib/motionTimings';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { ReactNode, useRef, useLayoutEffect, useState } from 'react';
 import { Animated, StyleSheet, type GestureResponderEvent } from 'react-native';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
@@ -27,6 +29,24 @@ export function DraggableLine({
   onCancel: () => void;
   children: ReactNode;
 }) {
+  const reduce = useReduceMotion();
+  const [offset] = useState(() => new Animated.Value(0));
+  useLayoutEffect(() => {
+    // A drop already moves the row in layout. Clear the transform in that same frame.
+    if (reduce || !shift || lifted) {
+      offset.setValue(shift);
+      return;
+    }
+    const move = Animated.timing(offset, {
+      toValue: shift,
+      duration: DURATIONS.quick,
+      easing: EASE_OUT,
+      useNativeDriver: true,
+      isInteraction: false,
+    });
+    move.start();
+    return () => move.stop();
+  }, [shift, lifted, reduce, offset]);
   const touch = useRef<{ id: GestureResponderEvent['nativeEvent']['identifier']; startY: number } | null>(
     null
   );
@@ -61,7 +81,7 @@ export function DraggableLine({
       style={[
         styles.tile,
         lifted && styles.lifted,
-        { transform: lifted ? [{ translateY: dy }, { scale: 1.02 }] : [{ translateY: shift }] },
+        { transform: lifted ? [{ translateY: dy }, { scale: reduce ? 1 : 1.02 }] : [{ translateY: offset }] },
       ]}
     >
       {children}

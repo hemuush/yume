@@ -29,6 +29,7 @@ import { runWhenIdle } from '@/lib/runWhenIdle';
 import { errorMessage } from '@/lib/errorMessage';
 import { keepFieldsIfEqual, keepIfEqual, reuseUnchanged } from '@/lib/stableData';
 import { usePrivacy } from '@/theme/PrivacyContext';
+import type { AccountShortfall } from '@/features/plan/accountShortfalls';
 import { loadNeedsYou } from './needsYouData';
 import { spendBarsStart } from './spendBarData';
 
@@ -81,6 +82,7 @@ export function useHomeData(cursor: PeriodCursor) {
   const [stillToPayMinor, setStillToPayMinor] = useState(0);
   // How many things need you (see needsYou.ts): the bell shows the count and opens the list. Only the count is held,
   // so a refresh that found the same number redraws nothing.
+  const [shortfalls, setShortfalls] = useState<AccountShortfall[]>([]);
   const [needsYouCount, setNeedsYouCount] = useState(0);
   const [userName, setUserNameState] = useState<string | null>(null);
   // The period the on-screen figures belong to: `cursor` moves at once, this catches up once that month's data loads.
@@ -284,9 +286,16 @@ export function useHomeData(cursor: PeriodCursor) {
         // Housekeeping scans do not gate the first useful financial content or the tab transition.
         runWhenIdle(() => {
           if (fSeq !== fullSeq.current) return;
-          void loadNeedsYou()
+          void loadNeedsYou(
+            new Date(),
+            loanData && rules
+              ? { accounts: accs, rules, loans: loanData[0], currency: defaultCurrency }
+              : undefined
+          )
             .then((needs) => {
-              if (fSeq === fullSeq.current) setNeedsYouCount(needs.shown.length);
+              if (fSeq !== fullSeq.current) return;
+              setNeedsYouCount(needs.shown.length);
+              setShortfalls((prev) => keepIfEqual(prev, needs.shortfalls ?? []));
             })
             .catch((error) => console.warn('Needs you refresh failed:', error));
         });
@@ -369,6 +378,7 @@ export function useHomeData(cursor: PeriodCursor) {
     streakDays: scopedExtras?.streak ?? null,
     paceInputs: scopedExtras?.paceInputs ?? null,
     stillToPayMinor,
+    shortfalls: hideAmounts ? undefined : shortfalls,
     needsYouCount,
     userName,
     loadedCursor,

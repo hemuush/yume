@@ -8,8 +8,8 @@ import {
 } from '@/lib/notifications';
 import { showAlert } from '@/components/AppDialog';
 import { validProductUrl } from '@/lib/productLink';
-import { useState, useEffect } from 'react';
-import { View, Linking, StyleSheet } from 'react-native';
+import { useState, useEffect, useRef } from 'react';
+import { View, Linking, StyleSheet, Keyboard, type TextInputInstance } from 'react-native';
 import { Text } from '@/components/Text';
 import { Chip } from '@/components/Chip';
 import { ChoiceRow } from '@/components/ChoiceRow';
@@ -44,7 +44,7 @@ import { errorMessage } from '@/lib/errorMessage';
 import { goalPlan } from './goalPlan';
 import type { WishData } from './Wishlist';
 
-type Page = 'details' | 'edit' | 'buy' | 'link' | 'remove' | 'restore' | 'unlink';
+type Page = 'details' | 'edit' | 'buy' | 'link' | 'remove' | 'restore' | 'unlink' | 'delete';
 type Props = {
   shared?: { url: string; name: string } | null;
   item?: Wish;
@@ -58,6 +58,7 @@ const titles = {
   buy: 'Record purchase',
   link: 'Link an expense',
   remove: 'Remove wish',
+  delete: 'Delete permanently',
   restore: 'Restore wish',
   unlink: 'Unlink expense',
 };
@@ -162,7 +163,12 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
   const [url, setUrl] = useState(item?.url ?? shared?.url ?? '');
   const [account, setAccount] = useState(item?.account ?? null);
   const [reserved, setReserved] = useState(decimal(item?.reserved ?? 0));
-  const [category, setCategory] = useState(item?.category ?? null);
+  const priceInput = useRef<TextInputInstance>(null);
+  const noteInput = useRef<TextInputInstance>(null);
+  const [wishCategory, setWishCategory] = useState(item?.category ?? null);
+  const [purchaseCategory, setPurchaseCategory] = useState(item?.category ?? null);
+  const category = page === 'buy' ? purchaseCategory : wishCategory;
+  const setCategory = page === 'buy' ? setPurchaseCategory : setWishCategory;
   const [showCats, setShowCats] = useState(false);
   const [options, setOptions] = useState(
     !!(note || url || reminder || target || category || priority !== 'normal')
@@ -198,7 +204,18 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
   const [duplicate, setDuplicate] = useState<{ key: string; match: PurchaseMatch }>();
   const key = JSON.stringify([payer, paid, date, category, transfer]);
   const similar = page === 'buy' && duplicate?.key === key ? duplicate.match : null;
+  const [reviewing, setReviewing] = useState(false);
+  const backLabel =
+    item && page !== 'details' ? (reviewing ? 'Back to purchase' : 'Back to details') : undefined;
+  function goBack() {
+    setPage(reviewing ? 'buy' : 'details');
+    setShowCats(false);
+    setReviewing(false);
+    setMatch(undefined);
+    setError(null);
+  }
   const submit = () => {
+    Keyboard.dismiss();
     void run(
       async () => {
         if (page === 'edit') {
@@ -267,7 +284,10 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
         compact
         variant="secondary"
         title={categoryName ?? (page === 'buy' ? 'Choose expense category' : 'Choose category (optional)')}
-        onPress={() => setShowCats(!showCats)}
+        onPress={() => {
+          Keyboard.dismiss();
+          setShowCats(!showCats);
+        }}
       />
       {page === 'edit' && category && (
         <Chip
@@ -287,6 +307,7 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
           searchable
           selectedId={category}
           onSelect={(id) => {
+            Keyboard.dismiss();
             setCategory(id);
             setShowCats(false);
           }}
@@ -311,7 +332,8 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
       visible
       title={item ? titles[page] : 'Add a wish'}
       dismissible={!pending}
-      onClose={close}
+      backLabel={backLabel}
+      onClose={backLabel ? goBack : close}
       footer={
         <View style={f.footerCol}>
           {!!error && <Text style={s.error}>{error}</Text>}
@@ -322,6 +344,7 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
               title={'Review existing expense'}
               disabled={pending}
               onPress={() => {
+                setReviewing(true);
                 setMatch(similar);
                 setPage('link');
                 setError(null);
@@ -335,6 +358,7 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
             />
           ) : (
             <PrimaryButton
+              variant={page === 'delete' ? 'danger' : 'primary'}
               title={similar ? 'Record a separate purchase' : confirmLabel}
               loading={pending}
               onPress={submit}
@@ -355,21 +379,6 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
         style={s.body}
         pointerEvents={pending || saved ? 'none' : 'auto'}
       >
-        {item && page !== 'details' && (
-          <ScaleButton
-            accessibilityRole="button"
-            onPress={() => {
-              setPage('details');
-              setError(null);
-              setShowCats(false);
-              setCategory(item.category);
-              setMatch(undefined);
-            }}
-            style={{ minHeight: 44, justifyContent: 'center' }}
-          >
-            <Text style={[s.title, { color: theme.colors.link }]}>Back to details</Text>
-          </ScaleButton>
-        )}
         {item && page !== 'edit' && (
           <View style={s.panel}>
             <Text style={s.title}>{item.name}</Text>
@@ -421,6 +430,14 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
                 }}
               />
             )}
+            {item.archived && (
+              <PrimaryButton
+                compact
+                variant="secondary"
+                title="Delete permanently"
+                onPress={() => setPage('delete')}
+              />
+            )}
             {!item.archived && (
               <>
                 {!item.purchase && (
@@ -452,18 +469,27 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
           <>
             <FormInput
               label="Item name"
+              returnKeyType="next"
+              onSubmitEditing={() => priceInput.current?.focus()}
               value={name}
               onChangeText={setName}
               placeholder="e.g. Noise-cancelling headphones"
               maxLength={80}
             />
-            <AmountField label="Expected price" value={price} onChangeText={setPrice} placeholder="0" />
+            <AmountField
+              ref={priceInput}
+              label="Expected price"
+              value={price}
+              onChangeText={setPrice}
+              placeholder="0"
+            />
             <Text style={s.title}>Set aside from</Text>
             <View style={s.chips}>
               <Chip
                 label="No account"
                 active={!account}
                 onPress={() => {
+                  Keyboard.dismiss();
                   setAccount(null);
                   setReserved('');
                 }}
@@ -475,7 +501,10 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
                     key={a.id}
                     active={account === a.id}
                     label={a.name}
-                    onPress={() => setAccount(a.id)}
+                    onPress={() => {
+                      Keyboard.dismiss();
+                      setAccount(a.id);
+                    }}
                   />
                 ))}
             </View>
@@ -512,7 +541,11 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
               compact
               variant="secondary"
               title={options ? 'Hide optional details' : 'Priority, reminders, category and link'}
-              onPress={() => setOptions(!options)}
+              onPress={() => {
+                Keyboard.dismiss();
+                setShowCats(false);
+                setOptions(!options);
+              }}
             />
             {options && (
               <>
@@ -568,6 +601,9 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
                 {categoryField}
                 <FormInput
                   label="Product link"
+                  keyboardType="url"
+                  returnKeyType="next"
+                  onSubmitEditing={() => noteInput.current?.focus()}
                   placeholder="https://"
                   autoCapitalize="none"
                   autoCorrect={false}
@@ -576,7 +612,9 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
                   onChangeText={setUrl}
                 />
                 <FormInput
+                  ref={noteInput}
                   label="Note"
+                  returnKeyType="done"
                   placeholder="Size, colour or model"
                   value={note}
                   onChangeText={setNote}
@@ -603,6 +641,7 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
                   label={a.name}
                   active={a.id === payer}
                   onPress={() => {
+                    Keyboard.dismiss();
                     setPayer(a.id);
                     setTransfer(false);
                   }}
@@ -647,6 +686,12 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
             )}
             <ExpensePicker selected={match} onPick={setMatch} />
           </>
+        )}
+        {page === 'delete' && (
+          <Text style={s.meta}>
+            Delete this wish and its price history? This cannot be undone. Expenses and transfers stay in
+            Activity.
+          </Text>
         )}
         {page === 'remove' && (
           <Text style={s.meta}>

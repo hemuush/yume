@@ -356,3 +356,42 @@ it.each([
     dimensions.mockRestore();
   }
 });
+
+it('keeps shortfalls compact and opens only a transfer draft on request', () => {
+  const { UpcomingDates } = require('./UpcomingDates');
+  const { router } = require('expo-router');
+  const push = jest.spyOn(router, 'push').mockImplementation(() => {});
+  try {
+    const gap = {
+      accountId: 'bank',
+      name: 'HDFC',
+      date: '2026-10-10',
+      amountMinor: 900000,
+      currency: 'INR',
+      canTransfer: true,
+      availableMinor: 300000,
+      dueMinor: 1200000,
+    };
+    const tree = render(
+      <UpcomingDates today="2026-10-09" runway={buildRunway(0, [], '2026-10-09', 30)} shortfalls={[gap]} />
+    );
+    expect(texts(tree).join(' ')).toContain('HDFC may be');
+    act(() =>
+      tree.root
+        .findAll(
+          (n) => n.props.accessibilityLabel?.includes?.('Review projected shortfalls') && n.props.onPress
+        )[0]
+        .props.onPress()
+    );
+    expect(push).not.toHaveBeenCalled();
+    act(() =>
+      tree.root.findAll((n) => n.props.title === 'Review transfer' && n.props.onPress)[0].props.onPress()
+    );
+    expect(push).toHaveBeenCalledWith({
+      pathname: '/add-transaction',
+      params: { type: 'transfer', toAccountId: 'bank', amount: '900000' },
+    });
+  } finally {
+    push.mockRestore();
+  }
+});

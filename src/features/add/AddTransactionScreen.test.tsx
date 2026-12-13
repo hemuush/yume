@@ -908,6 +908,25 @@ describe('Add screen', () => {
     expect(createTransaction).toHaveBeenLastCalledWith(expect.objectContaining({ categoryId: 'rapido' }));
   });
 
+  it('keeps the expense label draft when Android hides its keyboard', async () => {
+    const listeners = new Set<() => void>();
+    const spy = jest.spyOn(Keyboard, 'addListener').mockImplementation(((event: string, fn: () => void) => {
+      if (event === 'keyboardDidHide') listeners.add(fn);
+      return { remove: () => listeners.delete(fn) };
+    }) as never);
+    try {
+      const tree = await render();
+      await pressLabelled(tree, 'Add a label');
+      const label = () =>
+        tree.root.findAll((n) => n.props.accessibilityLabel === 'Expense label' && n.props.onChangeText)[0];
+      await act(async () => label().props.onChangeText('Team lunch'));
+      await act(async () => listeners.forEach((fn) => fn()));
+      expect(label().props.value).toBe('Team lunch');
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('brings the number pad back when the keyboard is closed while searching or writing a note', async () => {
     // Android can close the keyboard (back gesture, its own down key) without
     // the field ever losing focus — the screen hears it as keyboardDidHide.

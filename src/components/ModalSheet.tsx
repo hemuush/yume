@@ -1,5 +1,5 @@
 import { DURATIONS, EASE_OUT } from '@/lib/motionTimings';
-import { useCallback, useContext, useId, useLayoutEffect, useState } from 'react';
+import { useCallback, useContext, useId, useLayoutEffect, useRef, useState } from 'react';
 import { SheetFlowContext } from './SheetFlow';
 import { useKeyboardOpen } from './useKeyboardOpen';
 import {
@@ -90,6 +90,16 @@ export function ModalSheet(props: Props) {
   );
 }
 
+// Android dismisses its own keyboard first. Give the docked pad the same Back behavior.
+function useSheetBack(close: () => void) {
+  const padOpenRef = useRef(false);
+  const requestClose = useCallback(() => {
+    if (padOpenRef.current) Keyboard.dismiss();
+    else close();
+  }, [close]);
+  return { padOpenRef, requestClose };
+}
+
 function FlowPage(props: Props) {
   const flow = useContext(SheetFlowContext)!;
   const { register } = flow;
@@ -102,12 +112,13 @@ function FlowPage(props: Props) {
       onClose();
     }
   }, [dismissible, onClose]);
+  const { padOpenRef, requestClose } = useSheetBack(close);
   useLayoutEffect(() => {
     if (visible) {
       setVisited(true);
-      return register(id, close);
+      return register(id, requestClose);
     }
-  }, [visible, id, register, close]);
+  }, [visible, id, register, requestClose]);
   if (!visible && !visited) return null;
   return (
     <View
@@ -116,7 +127,7 @@ function FlowPage(props: Props) {
       importantForAccessibility={visible ? 'auto' : 'no-hide-descendants'}
       pointerEvents={visible ? 'auto' : 'none'}
     >
-      <ModalSheetBody {...props} variant="sheet" size="expanded" onClose={close} />
+      <ModalSheetBody {...props} padOpenRef={padOpenRef} variant="sheet" size="expanded" onClose={close} />
     </View>
   );
 }
@@ -129,6 +140,7 @@ function StandaloneSheet(props: Props) {
       onClose();
     }
   };
+  const { padOpenRef, requestClose } = useSheetBack(close);
   const reduceMotion = useReduceMotion();
   return (
     <Modal
@@ -137,7 +149,7 @@ function StandaloneSheet(props: Props) {
       // leaves the backdrop short of full-screen early on, so the real screen shows through at full brightness.
       animationType={reduceMotion ? 'none' : 'fade'}
       transparent
-      onRequestClose={close}
+      onRequestClose={requestClose}
       statusBarTranslucent
       navigationBarTranslucent
     >
@@ -149,7 +161,7 @@ function StandaloneSheet(props: Props) {
           Activity’s window insets and, when it unmounts, leaves the screen underneath with a stale keyboard gap. */}
       <ModalSafeArea>
         <SheetSurfaceProvider value>
-          <ModalSheetBody {...props} onClose={close} />
+          <ModalSheetBody {...props} padOpenRef={padOpenRef} onClose={close} />
         </SheetSurfaceProvider>
       </ModalSafeArea>
     </Modal>
@@ -224,6 +236,7 @@ function useRise(distance: number, drag?: Animated.Value) {
 }
 
 function ModalSheetBody({
+  padOpenRef,
   onClose,
   title,
   subtitle,
@@ -241,7 +254,7 @@ function ModalSheetBody({
   flowPage,
   flowHeight = backLabel ? 'own' : 'shared',
   visible,
-}: Props) {
+}: Props & { padOpenRef: React.RefObject<boolean> }) {
   const flow = useContext(SheetFlowContext);
   const inFlow = !!flow && (!!backLabel || flowPage);
   const sharesHeight = inFlow && flowHeight === 'shared';
@@ -301,6 +314,10 @@ function ModalSheetBody({
 
   // The pad an AmountField docks under the sheet, in place of the phone keyboard.
   const { host, pad, scrollProps: scrollTracking } = useAmountPadHost();
+  const hasPad = !!pad;
+  useLayoutEffect(() => {
+    padOpenRef.current = visible && hasPad;
+  }, [visible, hasPad, padOpenRef]);
   // A pinned footer means the three-band layout (fixed header / scrolling body / fixed footer). A scrolling
   // sheet always uses it: the single-column scroll can be taller than its content and strand the sheet.
   const framed = footer !== undefined || scrollable;
@@ -382,13 +399,18 @@ function ModalSheetBody({
                 {...scrollTracking}
                 style={styles.framedBody}
                 contentContainerStyle={styles.framedDialogContent}
-                bottomOffset={24}
+                bottomOffset={footer === undefined ? 24 : bands.footer + 16}
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
               >
                 {children}
               </KeyboardAwareScrollView>
-              <View style={[styles.framedDialogFooter, { paddingBottom: pad ? 10 : 16 }]}>{footer}</View>
+              <View
+                onLayout={(event) => setBand('footer', event.nativeEvent.layout.height)}
+                style={[styles.framedDialogFooter, { paddingBottom: pad ? 10 : 16 }]}
+              >
+                {footer}
+              </View>
               {pad && <View style={styles.dialogDock}>{pad}</View>}
             </Animated.View>
           </KeyboardAvoidingView>
@@ -428,7 +450,7 @@ function ModalSheetBody({
                 styles.framedSheet,
                 sheetWidth,
                 { maxHeight },
-                flowFrame,
+                !keyboardUp && !pad && flowFrame,
                 ledgerStyle && styles.ledgerSurface,
                 rise,
               ]}
@@ -454,7 +476,7 @@ function ModalSheetBody({
                 }
                 style={[styles.framedBody, sharesHeight && styles.flowBody]}
                 contentContainerStyle={styles.framedSheetContent}
-                bottomOffset={24}
+                bottomOffset={footer === undefined ? 24 : bands.footer + 16}
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
               >
@@ -462,9 +484,7 @@ function ModalSheetBody({
               </KeyboardAwareScrollView>
               {footer !== undefined ? (
                 <View
-                  onLayout={
-                    sharesHeight ? (event) => setBand('footer', event.nativeEvent.layout.height) : undefined
-                  }
+                  onLayout={(event) => setBand('footer', event.nativeEvent.layout.height)}
                   style={[
                     styles.framedSheetFooter,
                     ledgerStyle && styles.ledgerFooter,

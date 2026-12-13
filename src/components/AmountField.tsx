@@ -15,6 +15,7 @@ import {
   type RefObject,
 } from 'react';
 import {
+  BackHandler,
   Keyboard,
   StyleSheet,
   View,
@@ -188,6 +189,15 @@ export function AmountPadDock({
 }) {
   const { host, pad, scrollProps } = useAmountPadHost(scrollY);
   const insets = useSafeAreaInsets();
+  const padVisible = !!pad;
+  useEffect(() => {
+    if (!padVisible) return;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      Keyboard.dismiss();
+      return true;
+    });
+    return () => back.remove();
+  }, [padVisible]);
   return (
     <AmountPadHostProvider value={host}>
       <View style={styles.dockContent}>{children(scrollProps, pad !== null)}</View>
@@ -263,10 +273,14 @@ export const AmountField = forwardRef<TextInputInstance, Props>(function AmountF
     else if (ref) ref.current = node;
   };
   const slot = useRef<AmountSlot>({ value: '', onChangeText: () => {}, decimal, maxLength: rest.maxLength });
-  useEffect(() => {
+  useLayoutEffect(() => {
     slot.current = {
       value: value ?? '',
-      onChangeText: onChangeText ?? (() => {}),
+      onChangeText: (next) => {
+        // Another key can arrive before React commits the controlled input.
+        slot.current.value = next;
+        onChangeText?.(next);
+      },
       decimal,
       maxLength: rest.maxLength,
     };
