@@ -20,7 +20,9 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 jest.mock('react-native-keyboard-controller', () => ({ KeyboardStickyView: require('react-native').View }));
 jest.mock('@/theme/AccentContext', () => ({ useAccent: () => ({ accent: '#8FCBFF' }) }));
-jest.mock('@/features/home/SkyHeader', () => ({ SkyHeader: () => null }));
+jest.mock('@/features/home/SkyHeader', () => ({
+  SkyHeader: ({ actions }: { actions: React.ReactNode }) => actions,
+}));
 jest.mock('@/hooks/useCollapsingHeader', () => ({
   useCollapsingHeader: () => ({
     collapse: {},
@@ -186,8 +188,9 @@ import { persistStaged } from '@/features/add/saveEntry';
 import { saveSplit } from '@/db/splits';
 import { showAlert } from '@/components/AppDialog';
 import { addDaysToIsoDate, toLocalIsoDate } from '@/lib/date';
-import { findRecentRepeat } from '@/db/ledger';
+import { findRecentRepeat, listAccounts } from '@/db/ledger';
 import { setAddDefaults } from '@/db/settings';
+import { takeChatHandoff } from './chatHandoff';
 import { router } from 'expo-router';
 import { AddChatScreen } from './AddChatScreen';
 
@@ -232,6 +235,14 @@ beforeEach(() => {
   mockCalendarPick = '2026-10-05';
 });
 
+it('lets the user retry a failed initial load without leaving chat', async () => {
+  jest.mocked(listAccounts).mockRejectedValueOnce(new Error('Unavailable'));
+  const tree = await open();
+  expect(control(tree, 'Add Expense')).toBeUndefined();
+  await press(tree, 'Retry loading accounts');
+  expect(control(tree, 'Add Expense')).toBeTruthy();
+});
+
 it('opens by asking what to add, with the form’s four types as cards and nothing to type', async () => {
   const tree = await open();
   expect(texts(tree)).toContain('What would you like to add?');
@@ -239,7 +250,7 @@ it('opens by asking what to add, with the form’s four types as cards and nothi
   expect(tree.root.findAllByType(TextInput)).toHaveLength(0);
 });
 
-it('walks an expense with taps only: category, amount on the pad, account, day, note', async () => {
+it('walks an expense with taps only: category, amount on the pad, account, day, review', async () => {
   const tree = await open();
   await press(tree, 'Add Expense');
   expect(texts(tree)).toContain('Which category?');
@@ -256,8 +267,8 @@ it('walks an expense with taps only: category, amount on the pad, account, day, 
   await press(tree, 'SBI');
   expect(texts(tree)).toContain('When was it?');
   await press(tree, 'Yesterday');
-  expect(texts(tree)).toContain('Add a note? You can skip this.');
-  await press(tree, 'No note');
+  expect(control(tree, 'Save')).toBeTruthy();
+  expect(control(tree, 'No note')).toBeUndefined();
 
   // The summary: every field of the form, and Save.
   expect(texts(tree)).toEqual(
@@ -286,6 +297,20 @@ it('walks an expense with taps only: category, amount on the pad, account, day, 
   expect(control(tree, 'Add Expense')).toBeTruthy(); // ready for the next one
 });
 
+it('corrects the latest reply before review and clears the conversation after saving', async () => {
+  const tree = await open();
+  await press(tree, 'Add Expense');
+  await press(tree, 'Food & Dining');
+  await press(tree, 'Change Category: Food & Dining');
+  await press(tree, 'Rent');
+  await pad(tree, '250');
+  await press(tree, 'SBI');
+  await press(tree, 'Today');
+  await press(tree, 'Save');
+  expect(saved()).toMatchObject({ categoryId: 'rent', amountMinor: 25000 });
+  expect(texts(tree)).not.toContain('Food & Dining');
+});
+
 it('does sums on the pad, as the form does', async () => {
   const tree = await open();
   await press(tree, 'Add Expense');
@@ -300,7 +325,6 @@ it('does sums on the pad, as the form does', async () => {
   await press(tree, 'Done');
   await press(tree, 'SBI');
   await press(tree, 'Today');
-  await press(tree, 'No note');
   await press(tree, 'Save');
   expect(saved()).toMatchObject({ amountMinor: 16500 });
 });
@@ -315,7 +339,6 @@ it('offers this category’s usual amounts above the pad: one tap is the amount'
   expect(texts(tree)).toContain('Which account did you pay from?');
   await press(tree, 'SBI');
   await press(tree, 'Today');
-  await press(tree, 'No note');
   await press(tree, 'Save');
   expect(saved()).toMatchObject({ amountMinor: 30000 });
 });
@@ -383,7 +406,6 @@ it('goes straight to the day when the category already has an account it is usua
   // The account that category was last used with came along: it is not asked.
   expect(texts(tree)).toContain('When was it?');
   await press(tree, 'Today');
-  await press(tree, 'No note');
   expect(texts(tree)).toEqual(expect.arrayContaining(['Pay from', 'Cash']));
   await press(tree, 'Save');
   expect(saved()).toMatchObject({ accountId: 'cash' });
@@ -408,7 +430,6 @@ it('starts from the account and category last used, as the form does: shown, not
   await pad(tree, '12000');
   expect(texts(tree)).toContain('When was it?');
   await press(tree, 'Today');
-  await press(tree, 'No note');
   await press(tree, 'Save');
   expect(saved()).toMatchObject({ accountId: 'cash', categoryId: 'rent', amountMinor: 1200000 });
 });
@@ -436,7 +457,6 @@ it('changes any field from the summary by tapping its row, then comes straight b
   await pad(tree, '850');
   await press(tree, 'SBI');
   await press(tree, 'Today');
-  await press(tree, 'No note');
 
   await press(tree, 'Pay from: SBI. Change');
   await press(tree, 'Cash');
@@ -457,13 +477,12 @@ it('changes the type from the summary like the form tabs, and asks what the new 
   await pad(tree, '5000');
   await press(tree, 'SBI');
   await press(tree, 'Today');
-  await press(tree, 'No note');
 
   await press(tree, 'Transfer');
   expect(texts(tree)).toContain('Move it to which account?');
   expect(control(tree, 'SBI')).toBeUndefined(); // the account it leaves is not offered as the destination
   await press(tree, 'Cash');
-  // The amount, day and note were answered already: straight to the summary.
+  // The amount and day were answered already: straight to the summary.
   expect(texts(tree)).toContain('Here it is. Tap anything to change it, then save.');
   await press(tree, 'Save');
   expect(saved()).toMatchObject({
@@ -481,7 +500,6 @@ it('marks an expense as money back, like the form’s toggle', async () => {
   await pad(tree, '200');
   await press(tree, 'SBI');
   await press(tree, 'Today');
-  await press(tree, 'No note');
   await press(tree, 'Money back');
   expect(texts(tree)).toContain('On');
   await press(tree, 'Save');
@@ -499,7 +517,6 @@ it('walks a transfer: from, to, then how much', async () => {
   expect(texts(tree)).toContain('How much?');
   await pad(tree, '2000');
   await press(tree, 'Today');
-  await press(tree, 'No note');
   await press(tree, 'Save');
   expect(saved()).toMatchObject({
     type: 'transfer',
@@ -518,7 +535,6 @@ it('walks a friend entry: person, which way, how much, account or none', async (
   await press(tree, 'I got');
   await pad(tree, '500');
   await press(tree, 'Today');
-  await press(tree, 'No note');
   expect(texts(tree)).toContain('Not tied to an account');
   await press(tree, 'Save');
   expect(saved()).toMatchObject({
@@ -553,7 +569,6 @@ it('takes a date from the calendar', async () => {
   await press(tree, 'SBI');
   await press(tree, 'Pick a date');
   await press(tree, 'calendar: pick');
-  await press(tree, 'No note');
   expect(texts(tree)).toContain('+₹50,000');
   await press(tree, 'Save');
   expect(String(saved().date)).toMatch(/-10-05$/);
@@ -567,11 +582,14 @@ it('types a note only if you ask to', async () => {
   await press(tree, 'SBI');
   await press(tree, 'Today');
   expect(tree.root.findAllByType(TextInput)).toHaveLength(0);
-  await press(tree, 'Add a note');
+  await press(tree, 'Note: Add a note. Change');
   const input = tree.root.findByType(TextInput);
   await act(async () => input.props.onChangeText('team lunch'));
   await act(async () => input.props.onSubmitEditing());
-  expect(texts(tree)).toContain('team lunch');
+  await press(tree, 'Note: team lunch. Change');
+  expect(tree.root.findByType(TextInput).props.value).toBe('team lunch');
+  await press(tree, 'Cancel');
+  expect(control(tree, 'Note: team lunch. Change')).toBeTruthy();
   await press(tree, 'Save');
   expect(saved()).toMatchObject({ note: 'team lunch' });
 });
@@ -584,7 +602,6 @@ it('warns once about an entry just like one saved a moment ago, then goes ahead'
   await pad(tree, '850');
   await press(tree, 'SBI');
   await press(tree, 'Today');
-  await press(tree, 'No note');
   await press(tree, 'Save');
   expect(persistStaged).not.toHaveBeenCalled();
   expect(texts(tree).some((t) => t.includes('a moment ago'))).toBe(true);
@@ -623,8 +640,49 @@ async function summaryOf1000(tree: ReactTestRenderer) {
   await pad(tree, '1000');
   await press(tree, 'SBI');
   await press(tree, 'Today');
-  await press(tree, 'No note');
 }
+
+it('keeps a chosen date and friend direction when switching through the header', async () => {
+  const tree = await open();
+  await press(tree, 'Add Friend');
+  await press(tree, 'Ravi');
+  await press(tree, 'I got');
+  await pad(tree, '300');
+  await press(tree, 'Yesterday');
+  await press(tree, 'Use the form instead');
+  const { params } = jest.mocked(router.push).mock.calls[0][0] as { params: Record<string, string> };
+  expect(params.date).toBe(addDaysToIsoDate(toLocalIsoDate(new Date()), -1));
+  expect(takeChatHandoff('different')).toBeNull();
+  expect(takeChatHandoff(params.chatId)?.entry).toMatchObject({ personId: 'ravi', friendSign: -1 });
+  expect(takeChatHandoff(params.chatId)).toBeNull();
+});
+
+it('hands completed category splits to the form', async () => {
+  const tree = await open();
+  await summaryOf1000(tree);
+  await press(tree, 'Split between categories');
+  await press(tree, 'Rent');
+  await pad(tree, '300');
+  await press(tree, 'Done splitting');
+  await press(tree, 'Edit in the form');
+  const { params } = jest.mocked(router.push).mock.calls[0][0] as { params: Record<string, string> };
+  expect(takeChatHandoff(params.chatId)?.parts).toMatchObject([
+    { categoryId: 'food' },
+    { categoryId: 'rent', amountText: '300' },
+  ]);
+});
+
+it('can remove a note without starting the entry again', async () => {
+  const tree = await open();
+  await summaryOf1000(tree);
+  await press(tree, 'Note: Add a note. Change');
+  await act(async () => tree.root.findByType(TextInput).props.onChangeText('lunch'));
+  await press(tree, 'Send');
+  await press(tree, 'Note: lunch. Change');
+  await press(tree, 'Remove note');
+  await press(tree, 'Save');
+  expect(saved()).toMatchObject({ amountMinor: 100000, note: '' });
+});
 
 describe('splitting between categories', () => {
   it('adds parts with a category and an amount each, the first keeping the rest, and saves them as one split', async () => {
@@ -776,7 +834,6 @@ describe('amounts keep their paise, as in the form', () => {
     await press(tree, 'Done');
     await press(tree, 'SBI');
     await press(tree, 'Today');
-    await press(tree, 'No note');
     await press(tree, 'Save');
     expect(saved()).toMatchObject({ amountMinor: 85050 });
   });
@@ -818,7 +875,6 @@ describe('a date far ahead is confirmed, as in the form', () => {
     await press(tree, 'SBI');
     await press(tree, 'Pick a date');
     await press(tree, 'calendar: pick');
-    await press(tree, 'No note');
   }
   const alertButtons = () =>
     jest.mocked(showAlert).mock.calls.at(-1)?.[2] as { text: string; onPress?: () => void }[];

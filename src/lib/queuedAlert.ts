@@ -9,6 +9,7 @@ export const NOTIFICATION_ROUTES = [
   '/recurring',
   '/reports',
   '/budgets',
+  '/savings-goals?view=wishlist',
 ] as const;
 export type NotificationRoute = (typeof NOTIFICATION_ROUTES)[number];
 

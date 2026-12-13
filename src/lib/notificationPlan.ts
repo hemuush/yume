@@ -112,7 +112,7 @@ function parseIsoDate(iso: string): Date {
 
 export function planNotifications(input: {
   attention?: {
-    kind: 'bill' | 'refund';
+    kind: 'bill' | 'refund' | 'wish';
     id: string;
     label: string;
     date: string;
@@ -155,6 +155,20 @@ export function planNotifications(input: {
   for (const item of input.attention ?? []) {
     if ((item.kind === 'bill' && !prefs.recurringAlerts) || (item.kind === 'refund' && !prefs.refundAlerts))
       continue;
+    if (item.kind === 'wish') {
+      const day = parseIsoDate(item.date);
+      const key = topicKey(day, 'wish', item.id);
+      const slot = firstSlotOn(day);
+      if (slot && !elapsedTopics.has(key))
+        add(day, slot, {
+          title: 'Wishlist reminder',
+          body: 'Take a moment to review your wishlist.',
+          extra: 'Review your wishlist.',
+          route: '/savings-goals?view=wishlist',
+          reminderKeys: [key],
+        });
+      continue;
+    }
     const dates =
       item.kind === 'bill' ? [addDaysToIsoDate(item.date, -1)] : [item.date, addDaysToIsoDate(item.date, 3)];
     for (const iso of dates) {
@@ -300,6 +314,8 @@ function priority(entry: Entry): number {
       return 1;
     case '/(tabs)/plan':
       return 2;
+    case '/savings-goals?view=wishlist':
+      return 3;
     default:
       return 4;
   }

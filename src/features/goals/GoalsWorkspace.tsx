@@ -1,3 +1,7 @@
+import { sharedProduct } from '@/lib/productLink';
+import { getSharedPayloads, clearSharedPayloads } from 'expo-sharing';
+import { Wishlist } from './Wishlist';
+import { ChoiceRow } from '@/components/ChoiceRow';
 import { planMoneyList } from '@/features/plan/plan.styles';
 import { WorkspaceActions } from '@/features/plan/WorkspaceActions';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
@@ -67,6 +71,10 @@ export default function GoalsWorkspace({
   // (its row is not drawn again).
   const heldGoals = useRef<SavingsGoal[]>([]);
   const heldAccounts = useRef<Account[]>([]);
+  const [draggingWish, setDraggingWish] = useState(false);
+  const [wishlist, setWishlist] = useState(false);
+  const [shared, setShared] = useState<ReturnType<typeof sharedProduct>>(null);
+  const [newWish, setNewWish] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const [addVisible, setAddVisible] = useState(false);
   const [editingGoal, setEditingGoal] = useState<SavingsGoal | null>(null);
@@ -106,17 +114,47 @@ export default function GoalsWorkspace({
   }, []);
   const { loaded, hasData, loadError, reload: load } = useScreenLoad(loadGoals);
   const {
+    view,
     goal: goalId,
     add: standaloneAdd,
     goalAdd,
   } = useLocalSearchParams<{
+    view?: string;
     goal?: string;
     add?: string;
     goalAdd?: string;
   }>();
+  const handledView = useRef(false);
+  useEffect(() => {
+    if (!view) {
+      handledView.current = false;
+      return;
+    }
+    if (embedded || !loaded || loadError || handledView.current) return;
+    handledView.current = true;
+    if (view === 'wishlist' || view === 'share') {
+      setWishlist(true);
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
+    }
+    if (view === 'share') {
+      try {
+        const payload = getSharedPayloads().find((p) => p.shareType === 'url' || p.shareType === 'text');
+        const draft = payload && sharedProduct(payload.value);
+        clearSharedPayloads();
+        if (draft) {
+          setShared(draft);
+          setNewWish(true);
+        } else showAlert('No product link found', 'Share a product page with an https:// link.');
+      } catch {
+        showAlert('Could not read this share', 'Paste the product link into a new wish instead.');
+      }
+    }
+    router.setParams({ view: undefined });
+  }, [view, embedded, loaded, loadError, scrollRef]);
   const add = embedded ? goalAdd : standaloneAdd;
   useEffect(() => {
     if (!loaded || loadError || (!goalId && add !== '1')) return;
+    setWishlist(false);
     if (add === '1') setAddVisible(true);
     else {
       const goal = allGoals.find((g) => g.id === goalId);
@@ -129,6 +167,7 @@ export default function GoalsWorkspace({
 
   useEffect(() => {
     if (
+      wishlist ||
       deferLetters ||
       hideAmounts ||
       addVisible ||
@@ -148,6 +187,7 @@ export default function GoalsWorkspace({
     }
   }, [
     allGoals,
+    wishlist,
     hideAmounts,
     addVisible,
     editingGoal,
@@ -216,7 +256,7 @@ export default function GoalsWorkspace({
     return (
       <View style={styles.container}>
         <HomeWallpaper />
-        <SkyHeader title="Savings goals" showBack hideUser wallpaper />
+        <SkyHeader title="Goals" showBack hideUser wallpaper />
         <View style={{ paddingTop: 24 }}>
           <View style={styles.list}>
             {[0, 1].map((i) => (
@@ -402,19 +442,49 @@ export default function GoalsWorkspace({
         <ReanimatedAnimated.ScrollView
           ref={scrollRef}
           onScroll={scrollHandler}
+          scrollEnabled={!draggingWish}
           scrollEventThrottle={16}
           contentContainerStyle={{
             paddingTop: headerHeight,
             paddingBottom: theme.layout.screenScrollPad + insets.bottom,
           }}
         >
-          {content}
+          <ChoiceRow
+            label="Goals view"
+            style={{ marginHorizontal: 16, marginTop: 8, marginBottom: 8 }}
+            value={wishlist ? 'wishlist' : 'goals'}
+            options={[
+              { value: 'goals', label: 'Savings goals' },
+              { value: 'wishlist', label: 'Wishlist' },
+            ]}
+            onChange={(value) => {
+              setWishlist(value === 'wishlist');
+              setShowArchived(false);
+              setNewWish(false);
+              setShared(null);
+              scrollRef.current?.scrollTo({ y: 0, animated: false });
+            }}
+          />
+          {wishlist ? (
+            <Wishlist
+              onDrag={setDraggingWish}
+              shared={shared}
+              onAdd={() => setNewWish(true)}
+              adding={newWish}
+              closeAdd={() => {
+                setNewWish(false);
+                setShared(null);
+              }}
+            />
+          ) : (
+            content
+          )}
         </ReanimatedAnimated.ScrollView>
       </SolidFade>
       <SkyHeader
         collapse={collapse}
         summary={
-          !hideAmounts && activeGoals.length > 0 ? (
+          !wishlist && !hideAmounts && activeGoals.length > 0 ? (
             <HeaderSummary
               figure={formatMoney(totals.savedMinor)}
               rest="saved"
@@ -422,22 +492,28 @@ export default function GoalsWorkspace({
             />
           ) : undefined
         }
-        title="Savings goals"
+        title="Goals"
         showBack
         hideUser
         wallpaper
         actions={
-          <>
-            <HeaderIconButton
-              icon={showArchived ? 'eye-off' : 'archive'}
-              glass
-              size={36}
-              onPress={() => setShowArchived((v) => !v)}
-              label={showArchived ? 'Hide archived goals' : 'Show archived goals'}
-              badge={!showArchived && archivedGoals.length > 0}
-            />
-            <AddButton onPress={() => setAddVisible(true)} label="+ Add" />
-          </>
+          wishlist ? (
+            hideAmounts ? undefined : (
+              <AddButton onPress={() => setNewWish(true)} label="Add wish" />
+            )
+          ) : (
+            <>
+              <HeaderIconButton
+                icon={showArchived ? 'eye-off' : 'archive'}
+                glass
+                size={36}
+                onPress={() => setShowArchived((v) => !v)}
+                label={showArchived ? 'Hide archived goals' : 'Show archived goals'}
+                badge={!showArchived && archivedGoals.length > 0}
+              />
+              <AddButton onPress={() => setAddVisible(true)} label="+ Add" />
+            </>
+          )
         }
       />
       {workspaceSheets}

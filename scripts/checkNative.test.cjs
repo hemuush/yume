@@ -12,6 +12,7 @@ const GOOD = `<manifest xmlns:android="a" xmlns:tools="t">
   <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" tools:node="remove"/>
   <application android:allowBackup="false">
     <activity android:name=".MainActivity" android:exported="true">
+      <intent-filter><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="text/plain"/></intent-filter>
       <intent-filter><action android:name="android.intent.action.VIEW"/><data android:scheme="yume"/></intent-filter>
       <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
     </activity>
@@ -22,6 +23,12 @@ const GOOD = `<manifest xmlns:android="a" xmlns:tools="t">
 
 test('the expected manifest has no problems', () => {
   assert.deepEqual(checkManifest(GOOD), []);
+});
+
+test('Wishlist needs a single text share filter on MainActivity', () => {
+  for (const value of ['text/plain', 'android.intent.action.SEND', 'android.intent.category.DEFAULT']) {
+    assert.match(checkManifest(GOOD.replace(value, 'missing')).join('\n'), /Wishlist/);
+  }
 });
 
 test('a disabled MainActivity is caught', () => {

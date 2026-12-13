@@ -22,6 +22,8 @@ export function useAddEntryEnvironment() {
     toAccountId?: string;
     /** Prefills the amount, in minor units — a card's "Pay bill". */
     amount?: string;
+    date?: string;
+    chatId?: string;
     /** "Got money back" on an entry: opens as a refund for its category, with its note. */
     refund?: string;
     categoryId?: string;
@@ -52,6 +54,7 @@ export function useAddEntryEnvironment() {
     params,
     editingId,
     initialType,
+    chatId: params.chatId,
     initialAccountId,
     initialToAccountId,
     refundParam,

@@ -39,6 +39,10 @@ The audit gate rejects high/critical advisories and currently exempts none. The 
 
 ## Native checks
 
+On Windows, use a regular local `node_modules` directory. A junction to another checkout can cause Expo's file search to loop during Android package refactoring. Check with `Get-Item node_modules | Select-Object LinkType, Target`. If it is a junction, move the junction aside before installing from the lockfile with `npm ci`. Leave the target checkout intact.
+
+The native check also verifies that MainActivity accepts single `text/plain` shares for Wishlist. Verify cold and warm launches on Android using the [device checklist](docs/RELEASE_DEVICE_CHECKS.md).
+
 ```sh
 npx expo prebuild --platform android --no-install
 npm run check:native

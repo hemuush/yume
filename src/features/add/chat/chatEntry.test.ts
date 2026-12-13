@@ -157,30 +157,29 @@ describe('neededFields and nextField', () => {
     return { order, e };
   };
 
-  it('asks an expense in the chat order: what it is for, then how much, then the account, the day and the note', () => {
+  it('asks an expense in the chat order: what it is for, then how much, then the account, the day, then review', () => {
     const { order } = walk(entry('expense'), {
       amount: 100,
       category: 'food',
       account: 'sbi',
       date: '2026-11-22',
     });
-    expect(order).toEqual(['category', 'amount', 'account', 'date', 'note']);
+    expect(order).toEqual(['category', 'amount', 'account', 'date']);
   });
   it('does not ask for an account that has a starting point, but still shows the category', () => {
     const l = lookups({ defaults: { expense: { accountId: 'cash', categoryId: 'rent' } } });
     const { order } = walk(blankEntry('expense', l), { amount: 100, date: '2026-11-22' });
-    expect(order).toEqual(['category', 'amount', 'date', 'note']);
+    expect(order).toEqual(['category', 'amount', 'date']);
   });
   it('asks a transfer for both accounts, a friend entry for the person and the way the money went', () => {
     expect(
       walk(entry('transfer'), { amount: 5, account: 'sbi', toAccount: 'cash', date: 'x' }).order
-    ).toEqual(['account', 'toAccount', 'amount', 'date', 'note']);
+    ).toEqual(['account', 'toAccount', 'amount', 'date']);
     expect(walk(entry('friend'), { amount: 5, person: 'ravi', direction: 1, date: 'x' }).order).toEqual([
       'person',
       'direction',
       'amount',
       'date',
-      'note',
     ]);
   });
   it('has nothing more to ask once each was asked and nothing is missing: the summary is next', () => {

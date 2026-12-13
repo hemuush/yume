@@ -1,3 +1,4 @@
+import { takeChatHandoff } from '../chat/chatHandoff';
 import { useCallback } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import { getTransactionById, getTransactionLink, listAccounts, listCategories } from '@/db/ledger';
@@ -36,6 +37,9 @@ export function useAddEntryData(input: Input) {
     setEditing,
     setIsLinked,
     setType,
+    setFriendAccountId,
+    setPersonId,
+    setFriendSign,
     setRefund,
     setExpr,
     setSplitParts,
@@ -51,6 +55,7 @@ export function useAddEntryData(input: Input) {
   const {
     editingId,
     initialType,
+    chatId,
     refundParam,
     categoryParam,
     noteParam,
@@ -156,6 +161,16 @@ export function useAddEntryData(input: Input) {
       } else if (!editingId && !seededRef.current) {
         addDefaultsRef.current = await getAddDefaults().catch(() => ({}));
         if (!current()) return;
+        const chat = takeChatHandoff(chatId);
+        if (chat?.entry.type === 'friend') {
+          const { personId, friendSign, accountId } = chat.entry;
+          setType('friend');
+          setPersonId(ppl.some((p) => p.id === personId) ? personId : null);
+          setFriendSign(friendSign);
+          setFriendAccountId(accs.some((a) => a.id === accountId && a.type !== 'savings') ? accountId : null);
+        } else if (chat?.parts) {
+          setSplitParts(chat.parts);
+        }
         const startType = isTxType(initialType) ? initialType : 'expense';
         applyDefaults(startType, accs);
         // Wins over the remembered default — but only if it can actually take
@@ -212,6 +227,9 @@ export function useAddEntryData(input: Input) {
     setEditing,
     setIsLinked,
     setType,
+    setFriendAccountId,
+    setPersonId,
+    setFriendSign,
     setRefund,
     setExpr,
     setSplitParts,
@@ -224,6 +242,7 @@ export function useAddEntryData(input: Input) {
     setEditBaseline,
     addDefaultsRef,
     initialType,
+    chatId,
     applyDefaults,
     refundParam,
     noteParam,

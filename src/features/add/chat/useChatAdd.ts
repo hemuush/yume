@@ -1,3 +1,4 @@
+import { prepareChatHandoff } from './chatHandoff';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import { getAddDefaults, setAddDefaults, type AddDefaults } from '@/db/settings';
@@ -59,6 +60,7 @@ import {
 export interface ChatMessage {
   id: number;
   from: 'you' | 'suu';
+  field?: Field;
   text: string;
 }
 
@@ -99,6 +101,7 @@ export function useChatAdd() {
   const [people, setPeople] = useState<{ id: string; name: string }[]>([]);
   const [defaults, setDefaults] = useState<AddDefaults>({});
   const [ready, setReady] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [transcript, setTranscript] = useState<ChatMessage[]>([
     { id: 0, from: 'suu', text: 'What would you like to add?' },
   ]);
@@ -112,7 +115,7 @@ export function useChatAdd() {
   // A split between categories: the first part is the rest (what the others leave), as in the form.
   const [split, setSplit] = useState<DraftPart[] | null>(null);
   const [splitCategory, setSplitCategory] = useState<string | null>(null);
-  // The fields already asked for this entry: a category, day or note is asked once, then lives on the summary.
+  // The fields already asked for this entry: a category or day is asked once, then lives on the summary.
   const asked = useRef<Set<Field>>(new Set());
   // Set while a type card is loading its usual entries, so a second tap does nothing.
   const starting = useRef(false);
@@ -123,8 +126,9 @@ export function useChatAdd() {
   // The entry the person was told looks like a recent one: a second Save goes ahead.
   const repeatAcknowledged = useRef<string | null>(null);
 
-  const say = useCallback((from: ChatMessage['from'], text: string) => {
-    setTranscript((t) => [...t, { id: nextId.current++, from, text }]);
+  const say = useCallback((from: ChatMessage['from'], text: string, field?: Field) => {
+    const message = { id: nextId.current++, from, text, field };
+    setTranscript((t) => [...t, message]);
   }, []);
 
   useEffect(
@@ -136,6 +140,7 @@ export function useChatAdd() {
 
   /** Reads accounts, categories, people and the form's starting points (again after one is added). */
   const refreshLists = useCallback(() => {
+    setLoadFailed(false);
     return Promise.all([listAccounts(), listCategories(), listPeople(), getAddDefaults()])
       .then(([a, c, p, d]) => {
         if (!mounted.current) return;
@@ -146,7 +151,9 @@ export function useChatAdd() {
         setReady(true);
       })
       .catch((e) => {
-        if (mounted.current) showAlert('Couldn’t load your accounts', errorMessage(e));
+        if (!mounted.current) return;
+        setLoadFailed(true);
+        showAlert('Couldn’t load your accounts', errorMessage(e));
       });
   }, []);
   useFocusEffect(
@@ -244,7 +251,7 @@ export function useChatAdd() {
         accountId: accountOk ? u.accountId : entry.accountId,
         note: u.note,
       };
-      for (const f of ['category', 'amount', 'date', 'note'] as const) asked.current.add(f);
+      for (const f of ['category', 'amount', 'date'] as const) asked.current.add(f);
       accountPickedByHand.current = true;
       const shown = formatMaskableMoney(u.amountMinor, {
         currency: u.accountCurrency,
@@ -293,7 +300,7 @@ export function useChatAdd() {
           parts ? parts.map((x, i) => (i === 0 ? { ...x, categoryId: String(value) } : x)) : parts
         );
       }
-      say('you', labelOf(next, field));
+      say('you', labelOf(next, field), field);
       setEntry(next);
       advance(next);
       // The account a category was last used with goes with it, until one is picked by hand (as in the form).
@@ -363,11 +370,10 @@ export function useChatAdd() {
     [answer, step]
   );
 
-  /** "Today" or "No note": the one-tap answer for the day and the note. */
-  const skip = useCallback(() => {
-    if (step === 'date') answer('date', entry?.date ?? lookups.today);
-    else if (step === 'note') answer('note', '');
-  }, [answer, entry, lookups.today, step]);
+  /** Cancel note editing without clearing a previously saved note. */
+  const cancelNote = useCallback(() => {
+    if (entry && step === 'note') advance(entry);
+  }, [advance, entry, step]);
 
   const nameOfCategory = useCallback(
     (id: string | null) => categories.find((c) => c.id === id)?.name ?? 'this part',
@@ -453,34 +459,33 @@ export function useChatAdd() {
     setSplit(null);
   }, []);
 
-  const reset = useCallback(
-    (message?: string) => {
-      setEntry(null);
-      setStep('type');
-      setUsual([]);
-      setSplit(null);
-      setSplitCategory(null);
-      asked.current = new Set();
-      accountPickedByHand.current = false;
-      repeatAcknowledged.current = null;
-      if (message) say('suu', message);
-    },
-    [say]
-  );
+  const reset = useCallback((message?: string) => {
+    setEntry(null);
+    setStep('type');
+    setUsual([]);
+    setSplit(null);
+    setSplitCategory(null);
+    asked.current = new Set();
+    accountPickedByHand.current = false;
+    repeatAcknowledged.current = null;
+    setTranscript([{ id: nextId.current++, from: 'suu', text: message ?? 'What would you like to add?' }]);
+  }, []);
 
   /** The same entry in the form, to change what the chat cannot (it opens filled in; this one leaves the chat). */
   const editInForm = useCallback(() => {
     if (!entry) return;
-    const params: Record<string, string> = { type: entry.type };
-    if (entry.amountMinor !== null) params.amount = String(entry.amountMinor);
+    const params: Record<string, string> = { type: entry.type, date: entry.date };
+    const amount = step === 'amount' ? padMinor : entry.amountMinor;
+    if (amount !== null) params.amount = String(amount);
     if (entry.accountId) params.accountId = entry.accountId;
     if (entry.toAccountId) params.toAccountId = entry.toAccountId;
     if (entry.categoryId) params.categoryId = entry.categoryId;
     if (entry.note) params.note = entry.note;
     if (entry.refund) params.refund = '1';
+    if (entry.type === 'friend' || split) params.chatId = prepareChatHandoff(entry, split);
     reset();
     router.push({ pathname: '/add-transaction', params });
-  }, [entry, reset]);
+  }, [entry, reset, step, padMinor, split]);
 
   const summary: {
     preview: EntryPreview;
@@ -545,7 +550,6 @@ export function useChatAdd() {
       }
       haptics.confirm();
       if (mounted.current) {
-        say('you', 'Save');
         reset(`Saved ✓ ${dayLabel(entry.date, lookups.today)}. Add another?`);
       }
     } catch (e) {
@@ -597,7 +601,6 @@ export function useChatAdd() {
         setAddDefaults(next).catch(() => {});
       }
       if (mounted.current) {
-        say('you', 'Save');
         reset(`Saved ✓ ${dayLabel(entry.date, lookups.today)}. Add another?`);
       }
     } catch (e) {
@@ -653,6 +656,7 @@ export function useChatAdd() {
 
   return {
     ready,
+    loadFailed,
     transcript,
     lookups,
     entry,
@@ -681,7 +685,7 @@ export function useChatAdd() {
     clearPad,
     finishAmount,
     submitNote,
-    skip,
+    cancelNote,
     toggleRefund,
     save,
     reset,

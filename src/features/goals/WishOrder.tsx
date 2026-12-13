@@ -1,0 +1,152 @@
+import { useRef, useState, useEffect } from 'react';
+import { Animated, View, StyleSheet } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
+import { PrimaryButton } from '@/components/PrimaryButton';
+import { Text } from '@/components/Text';
+import { ScaleButton } from '@/components/ScaleButton';
+import { theme } from '@/constants/theme';
+import { themedStyles } from '@/theme/themedStyles';
+import { orderWishes, type Wish } from '@/db/wishlist';
+import { useSheetMutation } from '@/hooks/useSheetMutation';
+import { haptics } from '@/lib/haptics';
+import { DraggableLine } from '@/features/transactions/DraggableLine';
+import { dropIndex } from '@/features/transactions/transactions.helpers';
+
+type Props = {
+  items: Wish[];
+  group: (w: Wish) => string;
+  onDrag: (value: boolean) => void;
+  cancel: () => void;
+  saved: () => Promise<void>;
+};
+export function WishOrder({ items, group, onDrag, cancel, saved }: Props) {
+  const [rows, setRows] = useState(items);
+  const [dy] = useState(() => new Animated.Value(0));
+  const heights = useRef(new Map<string, number>());
+  const [from, setFrom] = useState(-1);
+  const [to, setTo] = useState(-1);
+  const { run, error, pending } = useSheetMutation();
+  useEffect(
+    () => () => {
+      onDrag(false);
+      dy.stopAnimation();
+    },
+    [onDrag, dy]
+  );
+  const move = (index: number, target: number) => {
+    if (
+      index === target ||
+      rows[target]?.priority !== rows[index].priority ||
+      group(rows[target]) !== group(rows[index])
+    )
+      return;
+    const next = [...rows];
+    next.splice(target, 0, ...next.splice(index, 1));
+    setRows(next);
+    haptics.tap();
+  };
+  const end = (commit: boolean) => {
+    if (commit && from >= 0) move(from, to);
+    setFrom(-1);
+    setTo(-1);
+    onDrag(false);
+    dy.setValue(0);
+  };
+  const [sizes, setSizes] = useState<number[]>([]);
+  return (
+    <View style={s.body} pointerEvents={pending ? 'none' : 'auto'}>
+      <Text style={s.heading}>Arrange wishes</Text>
+      <Text style={s.hint}>
+        Hold and drag, or use the arrows. Order applies within each priority and funding group.
+      </Text>
+      {rows.map((row, i) => {
+        const bounds = (target: number) =>
+          rows[target]?.priority === row.priority && group(rows[target]) === group(row);
+        const shift =
+          from < 0 ? 0 : i > from && i <= to ? -sizes[from] : i < from && i >= to ? sizes[from] : 0;
+        return (
+          <DraggableLine
+            key={row.id}
+            lifted={from === i}
+            shift={shift}
+            dy={dy}
+            onHeight={(h) => heights.current.set(row.id, h)}
+            onMove={(offset) => {
+              if (from >= 0) {
+                const next = dropIndex(sizes, from, offset);
+                if (bounds(next)) setTo(next);
+              }
+            }}
+            onEnd={() => end(true)}
+            onCancel={() => end(false)}
+          >
+            <View style={s.row}>
+              <ScaleButton
+                accessibilityRole="button"
+                accessibilityLabel={'Reorder ' + row.name}
+                style={s.grip}
+                delayLongPress={350}
+                onLongPress={() => {
+                  if (!bounds(i - 1) && !bounds(i + 1)) return;
+                  haptics.tap();
+                  setSizes(rows.map((w) => heights.current.get(w.id) ?? 60));
+                  setFrom(i);
+                  setTo(i);
+                  onDrag(true);
+                }}
+              >
+                <Feather name="menu" size={16} color={theme.colors.textMuted} />
+                <View style={s.name}>
+                  <Text style={s.title} numberOfLines={2}>
+                    {row.name}
+                  </Text>
+                  <Text style={s.hint}>
+                    {row.priority === 'high' ? 'High' : row.priority === 'later' ? 'Later' : 'Normal'}{' '}
+                    priority ·{' '}
+                    {group(row) === 'idea' ? 'Someday' : group(row) === 'ready' ? 'Ready' : 'Saving'}
+                  </Text>
+                </View>
+              </ScaleButton>
+              {([-1, 1] as const).map((by) => (
+                <ScaleButton
+                  key={by}
+                  accessibilityRole="button"
+                  accessibilityLabel={'Move ' + row.name + (by === 1 ? ' down' : ' up')}
+                  disabled={!bounds(i + by)}
+                  style={[s.arrow, !bounds(i + by) && s.off]}
+                  onPress={() => move(i, i + by)}
+                >
+                  <Feather
+                    name={by === 1 ? 'chevron-down' : 'chevron-up'}
+                    size={20}
+                    color={theme.colors.link}
+                  />
+                </ScaleButton>
+              ))}
+            </View>
+          </DraggableLine>
+        );
+      })}
+      {!!error && <Text style={s.hint}>{error}</Text>}
+      <PrimaryButton
+        title="Save order"
+        loading={pending}
+        onPress={() => void run(() => orderWishes(rows), saved)}
+      />
+      <PrimaryButton title="Cancel" variant="secondary" compact onPress={cancel} />
+    </View>
+  );
+}
+const s = themedStyles(() =>
+  StyleSheet.create({
+    body: { gap: 8 },
+    row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 },
+    name: { flex: 1 },
+    grip: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60 },
+    heading: { fontFamily: theme.font.bodyBold, fontSize: 19, color: theme.colors.textPrimary },
+    title: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
+    hint: { fontFamily: theme.font.body, fontSize: 13, lineHeight: 19, color: theme.colors.textSecondary },
+    arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+    off: { opacity: theme.opacity.disabled },
+  })
+);

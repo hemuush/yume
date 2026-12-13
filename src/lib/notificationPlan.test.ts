@@ -389,3 +389,22 @@ describe('planNotifications', () => {
     });
   });
 });
+
+it('plans private wishlist reminders even past the daily horizon, respecting disabled slots and delivery', () => {
+  const attention = [
+    { kind: 'wish' as const, id: 'wishlist', label: 'Laptop', date: '2026-11-20', amountMinor: 90000 },
+  ];
+  const list = plan({ attention }).notifications;
+  const wish = list.find((n) => n.route === '/savings-goals?view=wishlist')!;
+  expect(wish.at).toEqual(new Date(2026, 10, 20, 9));
+  expect(wish.title + ' ' + wish.body).not.toMatch(/Laptop|900/);
+  expect(
+    plan({ attention, prefs: { ...prefs, morningEnabled: false, eveningEnabled: false } }).notifications
+  ).toHaveLength(0);
+  const previouslyScheduled = wish.reminderKeys.map((key) => ({ key, at: wish.at.toISOString() }));
+  expect(
+    plan({ attention, previouslyScheduled, now: new Date(2026, 10, 20, 10) }).notifications.some(
+      (n) => n.route === wish.route
+    )
+  ).toBe(false);
+});

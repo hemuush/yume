@@ -64,7 +64,8 @@ function rowToGoal(
 export async function listSavingsGoals(includeArchived = false): Promise<SavingsGoal[]> {
   const db = await getDb();
   const rows = await db.getAllAsync<SavingsGoalRow & { account_balance_minor: number | null }>(
-    `${GOAL_SELECT} ${includeArchived ? '' : 'WHERE g.archived = 0'} ORDER BY g.created_at ASC`
+    `${GOAL_SELECT} WHERE NOT EXISTS (SELECT 1 FROM wishlist_items w WHERE w.goal_id = g.id)
+     ${includeArchived ? '' : 'AND g.archived = 0'} ORDER BY g.created_at ASC`
   );
   return rows.map(rowToGoal);
 }

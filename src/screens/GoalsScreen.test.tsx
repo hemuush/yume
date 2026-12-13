@@ -18,9 +18,15 @@ jest.mock('@/components/ModalSheet', () => ({ ModalSheet: () => null }));
 // Every focus effect the page has registered; "showing the screen again" runs them and keeps what they return to undo.
 const mockFocus = new Set<() => void | (() => void)>();
 const mockUndo: (() => void)[] = [];
+let mockView: string | undefined;
+const mockClearShares = jest.fn();
+jest.mock('expo-sharing', () => ({
+  getSharedPayloads: () => [{ shareType: 'text', value: 'Lamp - https://shop.example/lamp' }],
+  clearSharedPayloads: () => mockClearShares(),
+}));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), navigate: jest.fn(), setParams: jest.fn(), back: jest.fn() },
-  useLocalSearchParams: () => ({}),
+  useLocalSearchParams: () => ({ view: mockView }),
   useFocusEffect: (cb: () => void | (() => void)) => {
     mockFocus.add(cb);
     require('react').useEffect(cb, [cb]);
@@ -96,6 +102,8 @@ import { CREATE_TABLES_SQL } from '@/db/schema';
 import { contributeToGoal, createSavingsGoal } from '@/db/savingsGoals';
 import { clearReadCache } from '@/db/readCache';
 import { resetSettingsCache, setDefaultCurrency, setHasOnboarded, setUserName } from '@/db/settings';
+import { listWishes, saveWish } from '@/db/wishlist';
+import { WishSheet } from '@/features/goals/WishSheet';
 import { AddButton } from '@/components/AddButton';
 import SavingsGoalsScreen from '@/features/goals/GoalsWorkspace';
 
@@ -159,6 +167,8 @@ const tapContribute = (tree: ReactTestRenderer, goalName: string) =>
   });
 
 beforeEach(async () => {
+  mockView = undefined;
+  mockClearShares.mockClear();
   mockFocus.clear();
   Object.assign(mockDrawn, { cards: [], hero: 0 });
   Object.assign(mockSheet, {
@@ -230,4 +240,80 @@ it('draws only the goal that changed when money is added to one', async () => {
   await settle(100);
   await settle(100);
   expect(mockDrawn.cards.slice(drawn)).toEqual(['New phone']);
+});
+
+it('opens a shared link once as a draft and discards it on cancel', async () => {
+  mockView = 'share';
+  const tree = await openGoals();
+  await settle(80);
+  const sheet = tree.root.findByType(WishSheet);
+  expect(sheet.props.shared).toEqual({ name: 'Lamp', url: 'https://shop.example/lamp' });
+  expect(mockClearShares).toHaveBeenCalledTimes(1);
+  act(() => sheet.props.close());
+  await showAgain();
+  await settle(80);
+  expect(tree.root.findAllByType(WishSheet)).toHaveLength(0);
+  expect(await listWishes()).toEqual([]);
+});
+
+it('opens Wishlist from a reminder without creating a draft', async () => {
+  mockView = 'wishlist';
+  const tree = await openGoals();
+  await settle(80);
+  expect(card(tree, 'New phone')).toBeUndefined();
+  expect(tree.root.findAllByType(WishSheet)).toHaveLength(0);
+  act(() => tree.root.findByType(AddButton).props.onPress());
+  expect(tree.root.findByType(WishSheet).props.shared).toBeFalsy();
+  expect(mockClearShares).not.toHaveBeenCalled();
+});
+
+it('keeps wishes out of savings cards and opens the right sheet for each tab', async () => {
+  for (const name of ['Desk', 'Lamp'])
+    await saveWish({
+      name,
+      price: 50000,
+      account: null,
+      reserved: 0,
+      target: null,
+      priority: 'normal',
+      category: null,
+      url: '',
+      note: '',
+    });
+  const tree = await openGoals();
+  const tap = (label: string) =>
+    act(() => {
+      tree.root
+        .findAll((n) => n.props.accessibilityLabel === label && typeof n.props.onPress === 'function')[0]
+        .props.onPress();
+    });
+  expect(mockDrawn.cards).not.toContain('Desk');
+  tap('Wishlist');
+  await settle(80);
+  expect(card(tree, 'New phone')).toBeUndefined();
+  tap('Arrange wishlist');
+  tap('Move Lamp down');
+  act(() => {
+    tree.root
+      .findAll((n) => n.props.title === 'Save order' && typeof n.props.onPress === 'function')[0]
+      .props.onPress();
+  });
+  await settle(120);
+  expect((await listWishes()).map((w) => w.name)).toEqual(['Desk', 'Lamp']);
+  act(() => {
+    tree.root.findByType(AddButton).props.onPress();
+  });
+  expect(tree.root.findByType(WishSheet).props.item).toBeUndefined();
+  act(() => tree.root.findByType(WishSheet).props.close());
+  act(() => {
+    tree.root
+      .findAll(
+        (n) => n.props.accessibilityLabel?.startsWith?.('Open Desk,') && typeof n.props.onPress === 'function'
+      )[0]
+      .props.onPress();
+  });
+  expect(tree.root.findByType(WishSheet).props.item.name).toBe('Desk');
+  act(() => tree.root.findByType(WishSheet).props.close());
+  tap('Savings goals');
+  expect(card(tree, 'New phone')).toBeTruthy();
 });

@@ -252,14 +252,14 @@ async function doRebuild(): Promise<boolean> {
     const alerts = await resolveQueuedSpendAlerts(queuedAlerts);
     let attentionFailed = false;
     const attention =
-      (prefs.morningEnabled || prefs.eveningEnabled) && (prefs.recurringAlerts || prefs.refundAlerts)
+      prefs.morningEnabled || prefs.eveningEnabled
         ? await listReminderAttention(
             toLocalIsoDate(new Date()),
             !!prefs.recurringAlerts,
             !!prefs.refundAlerts
           ).catch((err) => {
             attentionFailed = true;
-            console.error('Reading recurring and refund reminders failed:', err);
+            console.error('Reading planned reminders failed:', err);
             return [];
           })
         : [];

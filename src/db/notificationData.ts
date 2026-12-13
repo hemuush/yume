@@ -15,7 +15,7 @@ export async function listReminderAttention(today: string, recurring: boolean, r
   )`
     : '';
   const items: {
-    kind: 'bill' | 'refund';
+    kind: 'bill' | 'refund' | 'wish';
     id: string;
     label: string;
     date: string;
@@ -58,6 +58,14 @@ export async function listReminderAttention(today: string, recurring: boolean, r
     );
     items.push(...rows.map((row) => ({ ...row, kind: 'refund' as const })));
   }
+  // Combine all wishes due on one day. Product names and amounts never leave the database.
+  const dates = await db.getAllAsync<{ date: string }>(
+    `SELECT DISTINCT p.reminder_date date
+    FROM wish_preferences p JOIN wishlist_items w ON w.goal_id=p.goal_id
+    JOIN savings_goals g ON g.id=p.goal_id WHERE p.reminder_date>=? AND w.purchase_id IS NULL AND g.archived=0`,
+    [today]
+  );
+  for (const row of dates) items.push({ kind: 'wish', date: row.date, id: 'wishlist', label: '' });
   return items;
 }
 

@@ -76,6 +76,12 @@ A rule is a template (type, account(s), category, amount, note) plus a cadence (
 
 A plain key/value table — default currency, accent color, user name, onboarding flag, app-lock toggle, "hide sensitive amounts" privacy toggle, notification preferences, backup frequency, the chosen local backup folder, and the last local backup timestamp and outcome. Deliberately schema-less so a new preference never needs a migration; hot values (currency, accent, user name, …) are cached in memory and re-primed after a restore via `resetSettingsCache()`.
 
+## Wishlist
+
+`wish_prices` records the initial price and manual changes by goal and revision. Several edits can occur on one day. `wish_preferences` holds a nullable reminder date and sort position. Positions break ties within a priority and funding group. Both tables reference the underlying goal.
+
+Each `wishlist_items.goal_id` owns one savings goal for name, target, optional date and reservation. The wishlist row stores category, priority, product URL, note, revision and a unique optional purchase ID. This ID deliberately survives ledger deletion and becomes usable again on restoration. Removed items live in the Wishlist Removed filter and are backed up. Archived wishes hold no money.
+
 ## Savings goals (`savings_goals`)
 
 A named target amount with an optional target date, an optional linked account, and an optional note sealed until the goal is first reached (`note_to_self`, `letter_revealed`). Progress works one of three ways (`src/db/savingsGoals.ts`):

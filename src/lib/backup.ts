@@ -1,3 +1,4 @@
+import { validProductUrl } from './productLink';
 import { ENTRY_DRAFT_KEY } from '@/features/add/entryDraft';
 import { MAX_AMOUNT_MINOR } from '@/lib/amountLimits';
 import { getDb, type AppDb } from '@/db/client';
@@ -31,7 +32,7 @@ const CURRENT_WINS_SETTINGS = ['app_lock_enabled', 'hide_widget_values'];
 
 const PHONE_SETTINGS = [...DEVICE_BOUND_SETTINGS, ...CURRENT_WINS_SETTINGS];
 
-export const BACKUP_FORMAT_VERSION = 6;
+export const BACKUP_FORMAT_VERSION = 7;
 
 const ACCUMULATED_MINOR = new Set(['current_amount_minor', 'balance_after_minor']);
 
@@ -50,6 +51,9 @@ const TABLES = [
   'budgets',
   'recurring_rules',
   'annual_bill_goals',
+  'wishlist_items',
+  'wish_prices',
+  'wish_preferences',
   'people',
   'person_ledger_entries',
   'settings',
@@ -205,6 +209,7 @@ export async function restoreFromSnapshotOn(
       'due_date',
       'paid_date',
       'effective_date',
+      'reminder_date',
       'target_date',
       'next_run_date',
       'scheduled_date',
@@ -345,6 +350,50 @@ export async function restoreFromSnapshotOn(
       !Number.isFinite(Date.parse(activity.created_at))
     )
       throw new Error('This backup contains invalid goal history. Nothing was changed.');
+  }
+  const annualGoals = new Set(snapshot.tables.annual_bill_goals?.map((link) => link.goal_id));
+  for (const item of snapshot.tables.wishlist_items ?? []) {
+    const g = goalsById.get(item.goal_id);
+    if (
+      !g ||
+      annualGoals.has(item.goal_id) ||
+      g.track_account ||
+      g.current_amount_minor ||
+      typeof g.name !== 'string' ||
+      !g.name.trim() ||
+      typeof g.target_amount_minor !== 'number' ||
+      g.target_amount_minor <= 0 ||
+      Number(g.reserved_amount_minor) > g.target_amount_minor ||
+      ((g.archived || item.purchase_id) && g.reserve_account) ||
+      !['high', 'normal', 'later'].includes(String(item.priority)) ||
+      typeof item.note !== 'string' ||
+      typeof item.product_url !== 'string' ||
+      (item.product_url && !validProductUrl(item.product_url)) ||
+      !Number.isSafeInteger(item.revision) ||
+      (item.purchase_id != null && (typeof item.purchase_id !== 'string' || !item.purchase_id))
+    )
+      throw new Error('This backup contains an invalid wishlist item. Nothing was changed.');
+  }
+  const wishes = new Map(snapshot.tables.wishlist_items?.map((w) => [w.goal_id, w]));
+  for (const price of snapshot.tables.wish_prices ?? []) {
+    const wish = wishes.get(price.goal_id);
+    if (
+      !wish ||
+      !Number.isSafeInteger(price.revision) ||
+      Number(price.revision) < 0 ||
+      Number(price.revision) > Number(wish.revision) ||
+      Number(price.price_minor) <= 0
+    )
+      throw new Error('Invalid wishlist price history. Nothing was changed.');
+  }
+  for (const pref of snapshot.tables.wish_preferences ?? []) {
+    const wish = wishes.get(pref.goal_id);
+    if (
+      !wish ||
+      (pref.position != null && (!Number.isSafeInteger(pref.position) || Number(pref.position) < 0)) ||
+      (pref.reminder_date && (wish.purchase_id || goalsById.get(pref.goal_id)?.archived))
+    )
+      throw new Error('Invalid wishlist preferences. Nothing was changed.');
   }
   for (const link of snapshot.tables.annual_bill_goals ?? []) {
     const rule = rulesById.get(link.rule_id),

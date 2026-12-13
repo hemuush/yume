@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import Feather from '@expo/vector-icons/Feather';
 import { router } from 'expo-router';
@@ -11,6 +11,7 @@ import { CategoryIcon } from '@/components/CategoryIcon';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import { Chip } from '@/components/Chip';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { SuuIllustration } from '@/components/SuuIllustration';
 import { Text, TextInput } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { AccountPickList } from '@/features/add/components/AccountPickList';
@@ -20,14 +21,16 @@ import { AddPersonModal } from '@/features/people/AddPersonModal';
 import { AddAccountModal } from '@/features/profile/AddAccountModal';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { CONTENT_ENTER } from '@/lib/animation';
 import { childrenOf } from '@/lib/categoryTree';
 import { addDaysToIsoDate } from '@/lib/date';
+import { dayMonth } from '@/lib/dateLabels';
 import { formatMaskableMoney, formatMoneyExact } from '@/lib/money';
 import { hasOperator } from '@/lib/padMath';
 import { withPressed } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
 import { usePrivacy } from '@/theme/PrivacyContext';
-import { usableAccounts, usableCategories } from './chatEntry';
+import { fieldLabel, usableAccounts, usableCategories } from './chatEntry';
 import { useChatAdd } from './useChatAdd';
 import { ChatSummary, TYPES } from './ChatSummary';
 import { s } from './chatStyles';
@@ -50,7 +53,6 @@ export function AddChatScreen() {
       masked: hideAmounts && !!u.isSensitive,
     });
   const [text, setText] = useState('');
-  const [noteTyping, setNoteTyping] = useState(false);
   const [calendar, setCalendar] = useState(false);
   const [addPerson, setAddPerson] = useState(false);
   const [addAccount, setAddAccount] = useState(false);
@@ -59,24 +61,39 @@ export function AddChatScreen() {
   const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('add-chat');
   const [barHeight, setBarHeight] = useState(0);
   const { entry, step, lookups } = chat;
-  const typing = step === 'note' && noteTyping;
+  const yesterday = addDaysToIsoDate(lookups.today, -1);
+  const typing = step === 'note';
+  const note = entry?.note ?? '';
+  const busy = chat.saving || (step === 'type' && !!entry);
+  const switchToForm = () => {
+    if (entry) chat.editInForm();
+    else router.replace('/add-transaction');
+  };
+  const canEditReply =
+    step === 'date' ||
+    step === 'direction' ||
+    step === 'account' ||
+    step === 'toAccount' ||
+    (step === 'amount' && !chat.padExpr);
 
   // Follow a new step once its content has been laid out. Editing the current step leaves the scroll alone.
-  const marker = `${chat.transcript.length}:${step}`;
+  const marker = `${chat.transcript.at(-1)?.id}:${step}`;
   const followed = useRef<string | null>(null);
   const reduceMotion = useReduceMotion();
-  const followConversation = () => {
+  const followConversation = (promptY: number) => {
     const scroll = scrollRef.current;
     if (!scroll || followed.current === marker) return;
     const animated = followed.current !== null && !reduceMotion;
     followed.current = marker;
-    scroll.scrollToEnd({ animated });
+    // Let the native scroll view clamp short steps to the bottom. Tall pickers
+    // start at the question so search and the first choices remain reachable.
+    if (typing) scroll.scrollToEnd({ animated });
+    else scroll.scrollTo({ y: Math.max(0, promptY - headerHeight - 8), animated });
   };
   useEffect(() => {
     setPickedParent(null);
-    setNoteTyping(false);
-    setText('');
-  }, [step]);
+    setText(step === 'note' ? note : '');
+  }, [step, note]);
 
   const submit = () => {
     if (!text.trim()) return;
@@ -101,7 +118,6 @@ export function AddChatScreen() {
       <Animated.ScrollView
         ref={scrollRef}
         onScroll={scrollHandler}
-        onContentSizeChange={followConversation}
         scrollEventThrottle={16}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
@@ -109,16 +125,67 @@ export function AddChatScreen() {
           paddingBottom: (typing ? barHeight : 0) + insets.bottom + 24,
         }}
       >
-        {chat.transcript.map((m) => (
-          <View key={m.id} style={[s.bubbleRow, m.from === 'you' && s.bubbleRowYou]}>
-            <View style={[s.bubble, m.from === 'you' ? s.bubbleYou : s.bubbleSuu]}>
-              <Text style={[s.bubbleText, m.from === 'you' && s.bubbleTextYou]}>{m.text}</Text>
-            </View>
-          </View>
-        ))}
+        {chat.transcript.map((m, index) => {
+          const own = m.from === 'you';
+          const field = canEditReply && index === chat.transcript.length - 2 ? m.field : undefined;
+          const latest = index === chat.transcript.length - 1;
+          const content = (
+            <Text
+              accessibilityLiveRegion={latest && !own ? 'polite' : undefined}
+              style={[s.bubbleText, own && s.bubbleTextYou]}
+            >
+              {m.text}
+            </Text>
+          );
+          return (
+            <Animated.View
+              key={m.id}
+              onLayout={latest ? (event) => followConversation(event.nativeEvent.layout.y) : undefined}
+              entering={reduceMotion || m.id === 0 ? undefined : CONTENT_ENTER}
+              style={[s.bubbleRow, own && s.bubbleRowYou]}
+            >
+              {index === 0 && <SuuIllustration size={32} animate={false} />}
+              {field && entry ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={'Change ' + fieldLabel(entry.type, field) + ': ' + m.text}
+                  style={withPressed([s.bubble, s.bubbleYou, s.editReply])}
+                  onPress={() => chat.goTo(field)}
+                >
+                  {content}
+                  <Feather name="edit-2" size={13} color={theme.colors.onInk} />
+                </Pressable>
+              ) : (
+                <View style={[s.bubble, own ? s.bubbleYou : s.bubbleSuu]}>
+                  {index === 0 && <Text style={s.suuName}>Suu</Text>}
+                  {content}
+                </View>
+              )}
+            </Animated.View>
+          );
+        })}
 
-        {step === 'type' && (
-          <View style={s.typeGrid} accessibilityRole="radiogroup" accessibilityLabel="What to add">
+        {step === 'type' && (!chat.ready || busy) && (
+          <View style={s.loading}>
+            {chat.loadFailed ? (
+              <PrimaryButton
+                title="Retry loading accounts"
+                compact
+                onPress={() => void chat.refreshLists()}
+              />
+            ) : (
+              <>
+                <ActivityIndicator size="small" color={theme.colors.link} />
+                <Text style={s.typeHint} accessibilityLiveRegion="polite">
+                  {busy ? 'Finding recent entries…' : 'Loading accounts…'}
+                </Text>
+              </>
+            )}
+          </View>
+        )}
+
+        {step === 'type' && chat.ready && !busy && (
+          <View style={s.typeGrid}>
             {TYPES.map((t) => {
               const wash = typeWash(t.value, accent);
               return (
@@ -126,12 +193,13 @@ export function AddChatScreen() {
                   key={t.value}
                   accessibilityRole="button"
                   accessibilityLabel={`Add ${t.label}`}
-                  disabled={!chat.ready}
                   onPress={() => void chat.start(t.value)}
                   style={withPressed([s.typeCard, { backgroundColor: wash.bg }])}
                 >
-                  <Feather name={t.icon} size={22} color={wash.accent} />
-                  <Text style={[s.typeLabel, { color: wash.accent }]}>{t.label}</Text>
+                  <View style={s.typeTitle}>
+                    <Feather name={t.icon} size={18} color={wash.accent} />
+                    <Text style={[s.typeLabel, { color: wash.accent }]}>{t.label}</Text>
+                  </View>
                   <Text style={s.typeHint}>{t.hint}</Text>
                 </Pressable>
               );
@@ -201,7 +269,9 @@ export function AddChatScreen() {
         {entry && (step === 'amount' || step === 'splitAmount') && (
           <View style={s.pickCard}>
             <View style={s.display} accessibilityLiveRegion="polite">
-              <Text style={s.displayAmount}>{formatMoneyExact(chat.padMinor ?? 0, currency)}</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit style={s.displayAmount}>
+                {formatMoneyExact(chat.padMinor ?? 0, currency)}
+              </Text>
               {hasOperator(chat.padExpr) && <Text style={s.typeHint}>{chat.padExpr}</Text>}
             </View>
             {step === 'amount' && chat.amountChips.length > 0 && (
@@ -321,23 +391,32 @@ export function AddChatScreen() {
               style={withPressed([s.bigCard, entry.date === lookups.today && s.bigCardOn])}
             >
               <Text style={s.bigLabel}>Today</Text>
+              <Text style={s.typeHint}>{dayMonth(lookups.today)}</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Yesterday"
-              onPress={() => chat.answer('date', addDaysToIsoDate(lookups.today, -1))}
-              style={withPressed(s.bigCard)}
+              onPress={() => chat.answer('date', yesterday)}
+              style={withPressed([s.bigCard, entry.date === yesterday && s.bigCardOn])}
             >
               <Text style={s.bigLabel}>Yesterday</Text>
+              <Text style={s.typeHint}>{dayMonth(yesterday)}</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Pick a date"
               onPress={() => setCalendar(true)}
-              style={withPressed(s.bigCard)}
+              style={withPressed([
+                s.bigCard,
+                entry.date !== lookups.today && entry.date !== yesterday && s.bigCardOn,
+              ])}
             >
               <Feather name="calendar" size={18} color={theme.colors.textPrimary} />
-              <Text style={s.bigLabel}>Pick a date</Text>
+              <Text style={s.bigLabel}>
+                {entry.date !== lookups.today && entry.date !== yesterday
+                  ? dayMonth(entry.date)
+                  : 'Pick a date'}
+              </Text>
             </Pressable>
           </View>
         )}
@@ -366,15 +445,15 @@ export function AddChatScreen() {
           </View>
         )}
 
-        {step === 'note' && (
+        {typing && (
           <View style={s.noteRow}>
-            <PrimaryButton title="No note" compact onPress={chat.skip} />
-            {!noteTyping && (
+            <PrimaryButton title="Cancel" variant="secondary" compact onPress={chat.cancelNote} />
+            {!!note && (
               <PrimaryButton
-                title="Add a note"
+                title="Remove note"
                 variant="secondary"
                 compact
-                onPress={() => setNoteTyping(true)}
+                onPress={() => chat.answer('note', '')}
               />
             )}
           </View>
@@ -382,12 +461,12 @@ export function AddChatScreen() {
 
         {entry && step === 'summary' && chat.summary && <ChatSummary chat={chat} entry={entry} />}
 
-        {entry && (
+        {entry && !busy && !typing && (
           <View style={s.foot}>
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Edit in the form"
-              onPress={chat.editInForm}
+              onPress={switchToForm}
               hitSlop={8}
               style={withPressed(s.footBtn)}
             >
@@ -416,7 +495,8 @@ export function AddChatScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Use the form instead"
-            onPress={() => router.replace('/add-transaction')}
+            disabled={busy || typing}
+            onPress={switchToForm}
             style={withPressed(s.formLink)}
           >
             <Feather name="edit-3" size={15} color={theme.colors.textPrimary} />

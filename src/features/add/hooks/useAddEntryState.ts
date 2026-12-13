@@ -4,7 +4,7 @@ import type { RefObject } from 'react';
 import { AddDefaults } from '@/db/settings';
 import { PersonWithBalance } from '@/db/people';
 import { Account, Category, Transaction } from '@/types';
-import { toLocalIsoDate } from '@/lib/date';
+import { isIsoDate, toLocalIsoDate } from '@/lib/date';
 import { useFadeIn } from '@/hooks/useFadeIn';
 import { EntryType, isTxType, Staged } from '@/features/add/addEntry';
 import { exprFromMinor } from '@/lib/padMath';
@@ -73,7 +73,7 @@ export function useAddEntryState(input: Input) {
 
   const [paymentMode, setPaymentMode] = useState<PaymentMode | null>(null);
 
-  const [date, setDate] = useState(() => toLocalIsoDate(new Date()));
+  const [date, setDate] = useState(() => (isIsoDate(params.date) ? params.date : toLocalIsoDate(new Date())));
 
   // Friend mode
   const [personId, setPersonId] = useState<string | null>(null);

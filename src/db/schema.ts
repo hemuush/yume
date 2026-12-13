@@ -180,6 +180,31 @@ CREATE TABLE IF NOT EXISTS savings_goals (
   CHECK (reserve_account = 0 OR (track_account = 0 AND linked_account_id IS NOT NULL))
 );
 
+-- One reservation owner per wish. Retain the purchase ID across Activity delete/undo.
+CREATE TABLE IF NOT EXISTS wishlist_items (
+  goal_id TEXT PRIMARY KEY NOT NULL REFERENCES savings_goals(id) ON DELETE CASCADE,
+  category_id TEXT REFERENCES categories(id) ON DELETE SET NULL,
+  priority TEXT NOT NULL CHECK(priority IN ('high','normal','later')),
+  note TEXT NOT NULL DEFAULT '',
+  product_url TEXT NOT NULL DEFAULT '',
+  purchase_id TEXT UNIQUE,
+  revision INTEGER NOT NULL DEFAULT 0 CHECK(revision >= 0)
+);
+
+CREATE TABLE IF NOT EXISTS wish_prices (
+  goal_id TEXT NOT NULL REFERENCES wishlist_items(goal_id) ON DELETE CASCADE,
+  revision INTEGER NOT NULL CHECK(revision >= 0),
+  price_minor INTEGER NOT NULL CHECK(price_minor > 0),
+  date TEXT NOT NULL,
+  PRIMARY KEY(goal_id, revision)
+);
+
+CREATE TABLE IF NOT EXISTS wish_preferences (
+  goal_id TEXT PRIMARY KEY NOT NULL REFERENCES wishlist_items(goal_id) ON DELETE CASCADE,
+  reminder_date TEXT,
+  position INTEGER
+);
+
 CREATE TABLE IF NOT EXISTS goal_activity (
   id TEXT PRIMARY KEY,
   goal_id TEXT NOT NULL REFERENCES savings_goals(id) ON DELETE CASCADE,

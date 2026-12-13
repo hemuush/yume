@@ -7,11 +7,11 @@ export interface GoalReservationSummary {
   reservedMinor: number;
   availableMinor: number;
   shortfallMinor: number;
-  goals: { id: string; name: string; reservedMinor: number; archived: boolean }[];
+  goals: { wish?: boolean; id: string; name: string; reservedMinor: number; archived: boolean }[];
 }
 
 /** Archived/completed goals retain their reservation until explicitly released. */
-async function reservationSummaryOn(db: AppDb, accountId: string): Promise<GoalReservationSummary> {
+export async function reservationSummaryOn(db: AppDb, accountId: string): Promise<GoalReservationSummary> {
   const account = await db.getFirstAsync<{ balance: number }>(
     `SELECT a.opening_balance_minor + ${ledgerFlowSql('a')} + ${valuationAdjSql('a')} AS balance
      FROM accounts a WHERE a.id = ?`,
@@ -23,8 +23,9 @@ async function reservationSummaryOn(db: AppDb, accountId: string): Promise<GoalR
     name: string;
     reserved_amount_minor: number;
     archived: number;
+    wish: number;
   }>(
-    `SELECT id, name, reserved_amount_minor, archived FROM savings_goals
+    `SELECT id, name, reserved_amount_minor, archived, EXISTS(SELECT 1 FROM wishlist_items WHERE goal_id=savings_goals.id) wish FROM savings_goals
      WHERE reserve_account = 1 AND linked_account_id = ? ORDER BY created_at, id`,
     [accountId]
   );
@@ -39,6 +40,7 @@ async function reservationSummaryOn(db: AppDb, accountId: string): Promise<GoalR
     shortfallMinor: Math.max(0, reservedMinor - balanceMinor),
     goals: rows.map((g) => ({
       id: g.id,
+      ...(g.wish ? { wish: true } : {}),
       name: g.name,
       reservedMinor: g.reserved_amount_minor,
       archived: !!g.archived,

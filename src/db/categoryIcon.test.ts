@@ -210,7 +210,7 @@ describe('through a backup to a new phone', () => {
     await createCategory({ name: 'Coffee runs', kind: 'expense', icon: COFFEE });
     const snapshot = await buildBackupSnapshot();
     expect(snapshot.formatVersion).toBe(BACKUP_FORMAT_VERSION);
-    expect(BACKUP_FORMAT_VERSION).toBe(6);
+    expect(BACKUP_FORMAT_VERSION).toBe(7);
     expect(Object.keys(snapshot.tables.categories[0]).sort()).toEqual(
       [
         'archived',

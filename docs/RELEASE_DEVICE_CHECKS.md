@@ -203,3 +203,12 @@ These are device checks to run on a release build. All are pending. For each scr
 | Export | Change period and file type. Cancel sharing and verify the button recovers. |
 | Recently Deleted | Switch between All and Leaving soon. Tapping the active filter should retain pagination. |
 | Tidy up | Check the paired actions on disposable entries. Busy controls should ignore additional taps. |
+
+## Wishlist on Android
+
+Pending on a native build with incoming sharing enabled.
+
+- Share a product page while Yume is closed, open and locked. Unlock if prompted. Verify one editable draft, cancel it, then share again. Confirm no item or expense was saved on cancel.
+- Set a reminder for the next enabled notification time. Check that the notification hides item details and opens Wishlist. Verify cancellation after purchase or removal.
+- With large text and reduced motion enabled, switch between goals and wishes, edit a price, expand history and reorder with arrows. Repeat with normal motion and a long press. Check that scrolling resumes on release and cancellation.
+- Reserve money from an account shared with a savings goal. Link an existing purchase, then verify one expense, released funds and the correct account balance.

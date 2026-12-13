@@ -64,7 +64,13 @@ export function AccountReservations({ account, onNavigate }: { account: Account;
         <InsightRow
           key={goal.id}
           label={goal.name}
-          detail={goal.archived ? 'Archived · still reserved' : 'Reserved for goal'}
+          detail={
+            goal.wish
+              ? 'Reserved for wishlist'
+              : goal.archived
+                ? 'Archived · still reserved'
+                : 'Reserved for goal'
+          }
           value={money(goal.reservedMinor)}
         />
       ))}

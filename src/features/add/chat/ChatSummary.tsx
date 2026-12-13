@@ -30,7 +30,11 @@ export function ChatSummary({ chat, entry }: { chat: ReturnType<typeof useChatAd
   const summary = chat.summary;
   if (!summary) return null;
   return (
-    <View style={s.pickCard}>
+    <View
+      style={s.pickCard}
+      pointerEvents={chat.saving ? 'none' : 'auto'}
+      accessibilityState={{ busy: chat.saving }}
+    >
       <ChoiceRow
         label="Type"
         options={TYPES}

@@ -63,18 +63,18 @@ export const fieldsOf = (type: EntryKind): Field[] => FORM_ORDER[type];
  * that category; the summary still lists the fields as the form does.
  */
 const STEP_ORDER: Record<EntryKind, Field[]> = {
-  expense: ['category', 'amount', 'account', 'date', 'note'],
-  income: ['category', 'amount', 'account', 'date', 'note'],
-  transfer: ['account', 'toAccount', 'amount', 'date', 'note'],
-  friend: ['person', 'direction', 'amount', 'account', 'date', 'note'],
+  expense: ['category', 'amount', 'account', 'date'],
+  income: ['category', 'amount', 'account', 'date'],
+  transfer: ['account', 'toAccount', 'amount', 'date'],
+  friend: ['person', 'direction', 'amount', 'account', 'date'],
 };
 
 /**
  * Fields asked once even when they already have a value: a category is shown for the person to see and choose (the one
- * last used is only highlighted), and the day and note are one tap each. An account that has a starting point is not
+ * last used is only highlighted), and the note is optional on review. An account that has a starting point is not
  * asked: it shows on the summary, where it can be changed.
  */
-const ASK_ONCE: Field[] = ['category', 'person', 'direction', 'date', 'note'];
+const ASK_ONCE: Field[] = ['category', 'person', 'direction', 'date'];
 
 /** What a save would still need: derived from the entry itself, so it stays right after a field is changed. */
 export function neededFields(e: ChatEntry): Field[] {
@@ -325,6 +325,6 @@ export function promptFor(type: EntryKind, field: Field): string {
     case 'date':
       return 'When was it?';
     case 'note':
-      return 'Add a note? You can skip this.';
+      return 'What would you like to remember?';
   }
 }

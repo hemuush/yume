@@ -57,6 +57,17 @@ function checkManifest(xml) {
     if (!main.body.includes('android.app.shortcuts'))
       problems.push('The app shortcuts meta-data is missing.');
     if (!/android:scheme="yume"/.test(main.body)) problems.push('The yume:// link scheme is missing.');
+    const receivesText = elements(main.body, 'intent-filter').some(
+      ({ body }) =>
+        elements(body, 'action').some(
+          ({ attrs }) => attrs['android:name'] === 'android.intent.action.SEND'
+        ) &&
+        elements(body, 'category').some(
+          ({ attrs }) => attrs['android:name'] === 'android.intent.category.DEFAULT'
+        ) &&
+        elements(body, 'data').some(({ attrs }) => attrs['android:mimeType'] === 'text/plain')
+    );
+    if (!receivesText) problems.push('MainActivity must receive text/plain shares for Wishlist.');
   }
 
   const aliases = elements(xml, 'activity-alias');
