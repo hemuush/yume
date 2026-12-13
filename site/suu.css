@@ -83,7 +83,7 @@
 @keyframes pop {
   from {
     opacity: 0;
-    transform: scale(0.94);
+    transform: translateY(5px);
   }
 }
 .suu-stage .note {
@@ -131,7 +131,7 @@
 }
 .pane.on {
   display: block;
-  animation: pop 0.35s ease backwards;
+  animation: pop 0.22s ease backwards;
 }
 .pane h3 {
   font-size: 18px;
@@ -216,7 +216,7 @@
   gap: 6px;
   align-self: flex-end;
   justify-content: flex-end;
-  animation: pop 0.3s 0.1s ease backwards;
+  animation: pop 0.2s ease backwards;
 }
 .opts button {
   border: 1.5px solid var(--edge);
@@ -356,6 +356,7 @@
 .days button {
   aspect-ratio: 1;
   min-height: 36px;
+  min-width: 0;
   border-radius: 12px;
   border: 0;
   background: var(--alt);
@@ -408,5 +409,95 @@
   .panel2 {
     min-height: 0;
     padding: 14px;
+  }
+}
+
+.segs button,
+.says button,
+.opts button,
+.restart {
+  min-height: 44px;
+}
+.panel2 .segs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  padding: 4px;
+  background: var(--alt);
+  border-radius: 18px;
+}
+.panel2 .segs button {
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 14px;
+}
+.suu-grid > * {
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  .suu-stage {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    justify-items: center;
+    align-items: center;
+    gap: 0 12px;
+  }
+  .suu-stage .suu {
+    grid-row: 1/3;
+    width: 94px;
+    height: 94px;
+  }
+  .suu-stage .segs {
+    margin: 0;
+    flex-wrap: nowrap;
+  }
+  .suu-stage .segs button {
+    padding: 6px 12px;
+  }
+  .suu-stage .note {
+    margin: 0;
+  }
+  .panel2 {
+    border-radius: 22px;
+  }
+  .panel2 .segs {
+    margin-bottom: 14px;
+  }
+  .panel2 .segs button {
+    font-size: 13px;
+  }
+  .says {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .says button {
+    padding: 4px;
+    font-size: 13px;
+    border-radius: 14px;
+  }
+  .days {
+    gap: 4px;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  .days button {
+    aspect-ratio: auto;
+    height: 40px;
+  }
+  .garden,
+  .garden > div {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+@media (max-width: 355px) {
+  .suu-stage .suu {
+    width: 76px;
+    height: 76px;
+  }
+  .suu-stage .segs button {
+    padding: 6px 9px;
+  }
+  .says button {
+    font-size: 12px;
   }
 }

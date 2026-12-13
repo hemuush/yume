@@ -55,45 +55,45 @@
     {
       s: 's-home',
       tab: 'home',
-      title: "Know what's <em>free</em> to spend.",
-      text: 'See your daily spending limit after bills and savings, then check how much you have left today.',
+      title: 'Your day <em>at a glance.</em>',
+      text: 'Check today’s spending, upcoming bills and your monthly balance.',
     },
     {
       s: 's-chat',
       tab: '',
       title: 'Add it in a <em>few taps.</em>',
-      text: 'Your usual entries fill the category, amount and account in one tap. Or switch to Add by chat and Suu asks one thing at a time, every answer a tap.',
+      text: 'Repeat a usual entry or let Suu walk you through a new one.',
     },
     {
       s: 's-activity',
       tab: 'activity',
       title: 'Everything in <em>its day.</em>',
-      text: 'Swipe the week or month on top, and swipe the list to move one day at a time. Search by word or amount, filter, and open any entry.',
+      text: 'Swipe between days, search by amount or filter your entries.',
     },
     {
       s: 's-sched',
       tab: '',
       title: 'See what is <em>due next.</em>',
-      text: 'Bills, EMIs and subscriptions on one list, grouped by day, with Money out and Money in kept apart. Home shows just the next ten days.',
+      text: 'See bills, EMIs and subscriptions together, grouped by day.',
     },
     {
       s: 's-reports',
       tab: '',
       title: 'See where it <em>went.</em>',
-      text: 'One page for the month: what stood out, where the money went and how the trends look, with a PDF or Excel report of any month or year, made on your phone and shared only where you choose.',
+      text: 'Spot spending trends and export a PDF or Excel report.',
     },
     {
       s: 's-you',
       tab: 'you',
       title: 'All your <em>accounts.</em>',
-      text: 'Bank, cash, cards and investments in one place, with the balance that is really yours after loans and what friends owe.',
+      text: 'Check balances across cash, cards, banks and investments.',
     },
     {
       s: 's-home',
       tab: 'home',
       flip: true,
-      title: 'Calm in <em>both.</em>',
-      text: 'One quiet look in a light and a dark mode that follows your phone. Hide amounts on screen and in widgets whenever you need to.',
+      title: 'Light <em>and dark.</em>',
+      text: 'Preview the other theme. Yume can follow your phone’s settings.',
     },
   ];
   let current = -1;
@@ -101,12 +101,23 @@
   function setScene(i) {
     const k = ((i % TOUR.length) + TOUR.length) % TOUR.length;
     const t = TOUR[k];
+    const changed = current !== k;
     current = k;
     $('position').textContent = String(k + 1).padStart(2, '0') + ' / ' + String(TOUR.length).padStart(2, '0');
     tabs.forEach(function (b, n) {
       b.setAttribute('aria-selected', n === k ? 'true' : 'false');
       b.tabIndex = n === k ? 0 : -1;
     });
+    if (changed) {
+      const tab = tabs[k];
+      const row = tab.parentElement;
+      if (row.scrollWidth > row.clientWidth) {
+        row.scrollTo({
+          left: tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2,
+          behavior: calm ? 'instant' : 'smooth',
+        });
+      }
+    }
     if ($('tour-title')) $('tour-title').innerHTML = t.title;
     if ($('tour-p')) $('tour-p').textContent = t.text;
     document.querySelectorAll('.phone .screen').forEach(function (el) {
@@ -127,20 +138,34 @@
   }
   document.querySelector('.prev').addEventListener('click', () => move(-1));
   document.querySelector('.next').addEventListener('click', () => move(1));
-  let start;
-  phone.addEventListener(
-    'touchstart',
-    (e) => {
-      start = e.touches[0];
-    },
-    { passive: true }
-  );
-  phone.addEventListener('touchend', (e) => {
-    if (!start || e.touches.length) return;
-    const dx = e.changedTouches[0].clientX - start.clientX;
-    const dy = e.changedTouches[0].clientY - start.clientY;
-    if (Math.abs(dx) > Math.max(42, Math.abs(dy) * 1.5)) move(dx < 0 ? 1 : -1);
+  function swipe(element, change) {
+    let start;
+    element.addEventListener(
+      'touchstart',
+      (e) => {
+        start = e.touches.length === 1 && !e.target.closest('button') ? e.touches[0] : null;
+      },
+      { passive: true }
+    );
+    element.addEventListener('touchend', (e) => {
+      if (!start || e.touches.length) return;
+      const dx = e.changedTouches[0].clientX - start.clientX;
+      const dy = e.changedTouches[0].clientY - start.clientY;
+      start = null;
+      if (Math.abs(dx) > Math.max(42, Math.abs(dy) * 1.5)) change(dx < 0 ? 1 : -1);
+    });
+  }
+  swipe(phone, move);
+  const choices = Array.from(document.querySelectorAll('.widget-tabs button'));
+  swipe(document.querySelector('.widgets'), (step) => {
+    const index = choices.findIndex((button) => button.getAttribute('aria-pressed') === 'true');
+    choices[(index + step + choices.length) % choices.length].click();
   });
+  $('mask').onclick = () => {
+    const hide = $('balance').textContent !== '••••••';
+    $('balance').textContent = hide ? '••••••' : '₹42,140';
+    $('mask').textContent = hide ? 'Show amount' : 'Hide amount';
+  };
   function stop() {
     if (timer) clearInterval(timer);
     timer = null;
@@ -150,7 +175,8 @@
     if (timer) return;
     playback.textContent = 'Pause tour';
     timer = setInterval(function () {
-      if (!document.hidden) setScene(current + 1);
+      const rect = phone.getBoundingClientRect();
+      if (!document.hidden && rect.bottom > 64 && rect.top < innerHeight) setScene(current + 1);
     }, 5500);
   }
   tabs.forEach(function (b, n) {
@@ -199,7 +225,7 @@
           }
         });
       },
-      { threshold: 0.08 }
+      { rootMargin: '0px 0px 70px' }
     );
     reveals.forEach(function (el) {
       io.observe(el);

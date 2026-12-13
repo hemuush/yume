@@ -121,9 +121,9 @@
         ]
       }
     </script>
-    <link rel="stylesheet" href="style.css?v=orbit2" />
+    <link rel="stylesheet" href="style.css?v=touch4" />
     <link rel="stylesheet" href="phone.css" />
-    <link rel="stylesheet" href="suu.css" />
+    <link rel="stylesheet" href="suu.css?v=touch4" />
     <script>
       document.documentElement.classList.remove('no-js');
     </script>
@@ -279,10 +279,7 @@
           <div class="hero-copy">
             <span class="eyebrow"><i></i> Made for India · Free on Android</span>
             <h1>Your money,<br /><em>day by day.</em></h1>
-            <p class="lead">
-              See what you can spend today, keep bills in sight and save for your next big plan. Your records
-              stay on your phone.
-            </p>
+            <p class="lead">Track spending, stay ahead of bills and see what’s left for today.</p>
             <div class="btns">
               <a class="btn main" href="#download"
                 ><svg class="ico" aria-hidden="true" viewBox="0 0 24 24">
@@ -426,14 +423,11 @@
               <button type="button" role="tab" data-scene="3" aria-selected="false">Scheduled</button>
               <button type="button" role="tab" data-scene="4" aria-selected="false">Reports</button>
               <button type="button" role="tab" data-scene="5" aria-selected="false">You</button>
-              <button type="button" role="tab" data-scene="6" aria-selected="false">Light & dark</button>
+              <button type="button" role="tab" data-scene="6" aria-selected="false">Theme</button>
             </div>
             <div class="tour-text" aria-live="polite">
-              <h2 id="tour-title">Know what's <em>free</em> to spend.</h2>
-              <p id="tour-p">
-                See your daily spending limit after bills and savings, then check how much you have left
-                today.
-              </p>
+              <h2 id="tour-title">Your day <em>at a glance.</em></h2>
+              <p id="tour-p">Check today’s spending, upcoming bills and your monthly balance.</p>
             </div>
           </div>
         </div>
@@ -482,9 +476,7 @@
           <div class="head reveal">
             <span class="kicker">Meet Suu</span>
             <h2>A little help from Suu</h2>
-            <p>
-              Tap the ring to say hello. Suu turns your numbers into a quick check-in, right on your phone.
-            </p>
+            <p>See what Suu can tell you about your month, right on your phone.</p>
           </div>
           <div class="suu-grid">
             <div class="suu-stage reveal">
@@ -502,17 +494,17 @@
                 <button type="button" data-pose="awake" aria-pressed="true">Awake</button>
                 <button type="button" data-pose="sleepy" aria-pressed="false">Sleepy</button>
               </div>
-              <p class="note">Switch moods and watch the coral dot.</p>
+              <p class="note">Tap Suu to say hello.</p>
             </div>
 
             <div class="panel2 reveal">
               <div class="segs" role="tablist" aria-label="What Suu does">
                 <button role="tab" id="u-says" aria-controls="p-says" aria-selected="true">Says</button>
-                <button role="tab" id="u-asks" aria-controls="p-asks" aria-selected="false">Asks</button>
+                <button role="tab" id="u-asks" aria-controls="p-asks" aria-selected="false">Chat</button>
                 <button role="tab" id="u-checks" aria-controls="p-checks" aria-selected="false">
-                  Checks in
+                  Alerts
                 </button>
-                <button role="tab" id="u-grows" aria-controls="p-grows" aria-selected="false">Grows</button>
+                <button role="tab" id="u-grows" aria-controls="p-grows" aria-selected="false">Garden</button>
               </div>
 
               <div class="pane on" id="p-says" role="tabpanel" aria-labelledby="u-says">
@@ -532,7 +524,7 @@
               </div>
 
               <div class="pane" id="p-checks" role="tabpanel" aria-labelledby="u-checks" hidden>
-                <h3>Checks in, never nags</h3>
+                <h3>A reminder to check in</h3>
                 <p>
                   A gentle evening reminder and a Suu widget on your home screen help you keep up with
                   spending.
@@ -584,15 +576,15 @@
       <section id="features">
         <div class="wrap">
           <div class="head reveal">
-            <h2>From daily spends to long-term plans.</h2>
-            <p>Choose a task to see the tools that can help.</p>
+            <h2>Find your tools.</h2>
+            <p>Choose a task to explore Yume.</p>
           </div>
           <div class="finder" role="group" aria-label="Find a feature">
-            <button type="button" data-tag="all" aria-pressed="true">Everything</button>
-            <button type="button" data-tag="track" aria-pressed="false">Track spending</button>
-            <button type="button" data-tag="plan" aria-pressed="false">Plan ahead</button>
-            <button type="button" data-tag="borrow" aria-pressed="false">Loans and friends</button>
-            <button type="button" data-tag="save" aria-pressed="false">Save more</button>
+            <button type="button" data-tag="all" aria-pressed="true">All</button>
+            <button type="button" data-tag="track" aria-pressed="false">Track</button>
+            <button type="button" data-tag="plan" aria-pressed="false">Plan</button>
+            <button type="button" data-tag="borrow" aria-pressed="false">Borrow</button>
+            <button type="button" data-tag="save" aria-pressed="false">Save</button>
           </div>
           <div class="feats" aria-live="polite">
             <div class="feat reveal" data-tags="track">
@@ -698,6 +690,10 @@
             <h2>Your money stays yours.</h2>
             <p>Keep your records offline and decide what shows up on screen.</p>
           </div>
+          <div class="balance-demo">
+            <div>Sample balance<output id="balance">₹42,140</output></div>
+            <button type="button" aria-controls="balance" id="mask">Hide amount</button>
+          </div>
           <div class="pvs">
             <div class="pv reveal">
               <span>01</span>
@@ -739,10 +735,10 @@
         <div class="wrap">
           <div class="head">
             <span class="kicker">Android widgets</span>
-            <h2>One glance, no scrolling.</h2>
+            <h2>On your home screen.</h2>
             <p id="widget-info" aria-live="polite">Check your monthly totals without opening the app.</p>
             <div class="widget-tabs" role="group" aria-label="Choose a widget">
-              <button aria-pressed="true">This month</button><button aria-pressed="false">Quick add</button
+              <button aria-pressed="true">Month</button><button aria-pressed="false">Add</button
               ><button aria-pressed="false">Suu</button><button aria-pressed="false">Next due</button
               ><button aria-pressed="false">Accounts</button>
             </div>
@@ -760,8 +756,8 @@
       <section id="download" class="band gold">
         <div class="wrap">
           <div class="head reveal">
-            <h2>Ready for your first entry?</h2>
-            <p>Yume 1.0.0 · Android 7.0 or later · ARM64 · 38.7 MiB</p>
+            <h2>Get Yume for Android</h2>
+            <p>v1.0.0 · Android 7+ · ARM64 · 38.7 MiB</p>
           </div>
           <div class="dl">
             <div class="tile">
@@ -806,7 +802,7 @@
 
       <section id="faq">
         <div class="wrap">
-          <div class="head reveal"><h2>Questions</h2></div>
+          <div class="head reveal"><h2>Common questions</h2></div>
           <div class="faq">
             <details>
               <summary>Is it free?</summary>
@@ -880,7 +876,7 @@ npx expo run:android</pre>
 
     <footer class="foot">
       <div class="wrap">
-        <div class="foot-word">Yume <span>夢</span></div>
+        <div class="foot-word">Yume <span>夢</span><a href="#top" aria-label="Back to top">↑</a></div>
         <div class="foot-links">
           <a href="#download">Download</a>
           <a href="#preview">Explore the app</a>
@@ -891,7 +887,7 @@ npx expo run:android</pre>
         <p>Small daily decisions. More room for your dreams.</p>
       </div>
     </footer>
-    <script src="site.js?v=orbit3" defer></script>
-    <script src="story.js?v=orbit2" defer></script>
+    <script src="site.js?v=touch4" defer></script>
+    <script src="story.js?v=touch4" defer></script>
   </body>
 </html>

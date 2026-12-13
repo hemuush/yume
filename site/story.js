@@ -70,6 +70,8 @@
     });
   });
 
+  if (matchMedia('(max-width: 620px)').matches) document.querySelector('[data-tag="track"]').click();
+
   // ---------- Meet Suu ----------
   const suu = $('suu');
   if (!suu) return;
@@ -85,9 +87,8 @@
       pose(b.dataset.pose);
     });
   });
+  suu.addEventListener('animationend', () => suu.classList.remove('hop'));
   suu.addEventListener('click', function () {
-    suu.classList.remove('hop');
-    void suu.offsetWidth;
     suu.classList.add('hop');
     if (suu.dataset.pose === 'sleepy') pose('awake');
   });
@@ -111,6 +112,7 @@
     tab.addEventListener('keydown', function (e) {
       const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
       if (!step) return;
+      e.preventDefault();
       const next = tabs[(i + step + tabs.length) % tabs.length];
       next.focus();
       openTab(next);
@@ -120,18 +122,18 @@
   // Says: Suu's own lines for each kind of month
   const lines = [
     ['A fresh start', 'Log a few days and I’ll spot trends.'],
-    ['Spent more than came in', 'Spending passed income this month.'],
-    ['Spending went up', 'Spending up 12%'],
-    ['A healthy month', '24% of income unspent.'],
+    ['Over income', 'Spending passed income this month.'],
+    ['Spent more', 'Spending up 12%'],
+    ['On track', '24% of income unspent.'],
     ['Steady', 'Spending is within income.'],
-    ['Amounts hidden', 'Spending is below income.'],
+    ['Hidden', 'Spending is below income.'],
   ];
   const chips = $('says-chips');
   const said = $('says-line');
+  said.addEventListener('animationend', () => said.classList.remove('swap'));
   function say(i) {
     said.textContent = lines[i][1];
-    said.classList.remove('swap');
-    void said.offsetWidth;
+
     said.classList.add('swap');
     Array.from(chips.children).forEach(function (c, j) {
       c.setAttribute('aria-pressed', j === i ? 'true' : 'false');
@@ -193,10 +195,10 @@
     const save = document.createElement('button');
     save.type = 'button';
     save.className = 'btn main';
-    save.textContent = 'Save';
+    save.textContent = 'Save sample';
     save.addEventListener('click', function () {
       card.remove();
-      add('bot', 'Saved. ' + money(entry.amt) + ' on ' + entry.cat + ', from ' + entry.acct + '.');
+      add('bot', 'Demo only · ' + money(entry.amt) + ' on ' + entry.cat + ', from ' + entry.acct + '.');
       const again = document.createElement('button');
       again.type = 'button';
       again.className = 'restart';
