@@ -23,6 +23,7 @@ jest.mock('@/lib/notifications', () => ({
   subscribeToNotificationTaps: () => () => {},
 }));
 jest.mock('react-native-keyboard-controller', () => ({
+  useReanimatedKeyboardAnimation: () => ({ height: { get: () => 0 } }),
   useKeyboardState: () => false,
   KeyboardAwareScrollView: require('react-native').ScrollView,
   KeyboardStickyView: require('react-native').View,

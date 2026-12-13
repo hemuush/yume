@@ -1,29 +1,51 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Keyboard } from 'react-native';
-import { KeyboardEvents, useKeyboardState } from 'react-native-keyboard-controller';
+import { runOnJS, useAnimatedReaction } from 'react-native-reanimated';
+import {
+  useReanimatedKeyboardAnimation,
+  KeyboardEvents,
+  useKeyboardState,
+} from 'react-native-keyboard-controller';
 
-/**
- * Whether the phone keyboard is up, for the sheet's `KeyboardAvoidingView`. That view moves with the keyboard only while
- * it is enabled, and switching it off leaves whatever padding it had at that moment: so this must not turn false when the
- * keyboard starts to close (the library's flag does), or the sheet is left lifted by a whole keyboard over an empty gap.
- * It turns false once the keyboard is really gone (a hide event from the library or React Native), or after a short while
- * if the library's flag has been false that long and no event came.
- */
+// Keep following the closing animation until didHide or a missing-event timeout.
 const KEYBOARD_CLOSE_MS = 600;
 export function useKeyboardOpen(): boolean {
+  const { height } = useReanimatedKeyboardAnimation();
   const reported = useKeyboardState((state) => state.isVisible);
   const [open, setOpen] = useState(reported);
-  useEffect(() => {
-    if (reported) {
-      setOpen(true);
-      return;
+  const closing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // Native visibility itself depends on didHide. A zero-height transition
+  // independently recovers a lost event. Ignore transient zeroes on reopen.
+  const reconcile = useCallback(
+    (zero: boolean) => {
+      clearTimeout(closing.current);
+      if (zero)
+        closing.current = setTimeout(() => {
+          if (height.get() === 0) setOpen(false);
+        }, KEYBOARD_CLOSE_MS);
+    },
+    [height]
+  );
+  useAnimatedReaction(
+    () => height.get() === 0,
+    (zero, previous) => {
+      if (zero !== previous) runOnJS(reconcile)(zero);
     }
-    const timer = setTimeout(() => setOpen(false), KEYBOARD_CLOSE_MS);
-    return () => clearTimeout(timer);
+  );
+  useEffect(() => {
+    if (reported) setOpen(true);
+    else closing.current = setTimeout(() => setOpen(false), KEYBOARD_CLOSE_MS);
+    return () => clearTimeout(closing.current);
   }, [reported]);
   useEffect(() => {
-    const on = () => setOpen(true);
-    const off = () => setOpen(false);
+    const on = () => {
+      clearTimeout(closing.current);
+      setOpen(true);
+    };
+    const off = () => {
+      clearTimeout(closing.current);
+      setOpen(false);
+    };
     // `?.`: a test double of the library has no event emitter.
     const subs = [
       Keyboard.addListener('keyboardDidShow', on),

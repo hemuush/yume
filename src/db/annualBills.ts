@@ -86,7 +86,7 @@ export async function prepareAnnualBill(
       ]);
       if (!goal?.reserve_account || goal.archived || !goal.linked_account_id)
         throw new Error('Choose an active reservation goal.');
-      await assertReservableAccount(db, goal.linked_account_id, choice.goalId);
+      await assertReservableAccount(db, goal.linked_account_id);
       goalId = choice.goalId;
     } else {
       await assertReservableAccount(db, choice.accountId);

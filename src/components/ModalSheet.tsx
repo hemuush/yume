@@ -15,7 +15,8 @@ import {
 import { Text } from '@/components/Text';
 import { SheetSurfaceProvider } from './SheetSurface';
 import Feather from '@expo/vector-icons/Feather';
-import { KeyboardAvoidingView, KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { SheetKeyboardFrame } from './SheetKeyboardFrame';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ModalSafeArea } from './ModalSafeArea';
 import { dialogWidth, sheetWidth } from './ColumnFrame';
@@ -315,6 +316,11 @@ function ModalSheetBody({
   // The pad an AmountField docks under the sheet, in place of the phone keyboard.
   const { host, pad, scrollProps: scrollTracking } = useAmountPadHost();
   const hasPad = !!pad;
+  const keyboardFrame = {
+    windowBottom: height - keyboardOffset,
+    restingPadding: isSheet ? 0 : insets.bottom + 12,
+    followKeyboard: visible && keyboardUp && !hasPad,
+  };
   useLayoutEffect(() => {
     padOpenRef.current = visible && hasPad;
   }, [visible, hasPad, padOpenRef]);
@@ -364,22 +370,16 @@ function ModalSheetBody({
             accessibilityRole="button"
             accessibilityLabel="Close"
           />
-          <KeyboardAvoidingView
-            behavior="padding"
-            // Only while the keyboard is really up: the library starts from the last keyboard height it saw, and a
-            // stale one (an earlier sheet closed while the keyboard was moving) lifted the sheet off the bottom.
-            enabled={keyboardUp}
-            keyboardVerticalOffset={keyboardOffset}
+          <SheetKeyboardFrame
+            {...keyboardFrame}
             style={[
               styles.flex,
               styles.alignCenter,
               {
                 paddingTop: insets.top + 12,
-                paddingBottom: (keyboardUp ? 0 : insets.bottom) + 12,
                 paddingHorizontal: 24,
               },
             ]}
-            pointerEvents="box-none"
           >
             <Animated.View
               testID="sheet-surface"
@@ -413,7 +413,7 @@ function ModalSheetBody({
               </View>
               {pad && <View style={styles.dialogDock}>{pad}</View>}
             </Animated.View>
-          </KeyboardAvoidingView>
+          </SheetKeyboardFrame>
         </View>
       </AmountPadHostProvider>
     );
@@ -432,12 +432,9 @@ function ModalSheetBody({
             accessibilityRole="button"
             accessibilityLabel="Close"
           />
-          <KeyboardAvoidingView
-            behavior="padding"
-            enabled={keyboardUp}
-            keyboardVerticalOffset={keyboardOffset}
+          <SheetKeyboardFrame
+            {...keyboardFrame}
             style={[styles.flex, styles.alignBottom, { paddingTop: insets.top + 8 }]}
-            pointerEvents="box-none"
           >
             <Animated.View
               testID="sheet-surface"
@@ -508,7 +505,7 @@ function ModalSheetBody({
                 </View>
               )}
             </Animated.View>
-          </KeyboardAvoidingView>
+          </SheetKeyboardFrame>
         </View>
       </AmountPadHostProvider>
     );

@@ -14,6 +14,7 @@ jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => true }));
 jest.mock('@/components/AppHeader', () => ({ HeaderUserButton: () => null, HeaderIconButton: () => null }));
 jest.mock('@/components/CountUpAmount', () => ({ CountUpAmount: () => null }));
 // The page's own sheet (the goal letter) and the others are not under test (and pull in the keyboard controller's native module).
+jest.mock('@/components/AmountField', () => ({ AmountField: () => null }));
 jest.mock('@/components/ModalSheet', () => ({
   ModalSheet: ({
     title,
@@ -24,7 +25,10 @@ jest.mock('@/components/ModalSheet', () => ({
     children: React.ReactNode;
     footer: React.ReactNode;
   }) =>
-    title === 'Wish details' || title === 'Delete permanently' ? (
+    title === 'Record purchase' ||
+    title === 'Add a wish' ||
+    title === 'Wish details' ||
+    title === 'Delete permanently' ? (
       <>
         {children}
         {footer}
@@ -369,4 +373,125 @@ it('requires confirmation before permanently deleting a removed wish', async () 
   await settle(120);
   expect(await listWishes()).toHaveLength(0);
   expect(tree.root.findAllByType(WishSheet)).toHaveLength(0);
+});
+
+it('previews a wishlist reservation and refreshes the following goal without reopening Goals', async () => {
+  await mockDb.execAsync(
+    "INSERT INTO accounts(id,type,name,currency,opening_balance_minor) VALUES ('pot','savings','Savings pot','INR',5000000), ('pay','bank','Spending','INR',2000000)"
+  );
+  await createSavingsGoal({
+    name: 'Home deposit',
+    targetAmountMinor: 4700000,
+    targetDate: null,
+    linkedAccountId: 'pot',
+    tracksAccount: true,
+  });
+  mockView = 'wishlist';
+  const tree = await openGoals();
+  act(() => tree.root.findByType(AddButton).props.onPress());
+  const field = (label: string, value: string) =>
+    act(() =>
+      tree.root.findAll((n) => n.props.label === label && !!n.props.onChangeText)[0].props.onChangeText(value)
+    );
+  const tap = (label: string) =>
+    act(() => {
+      tree.root
+        .findAll(
+          (n) =>
+            (n.props.label === label || n.props.accessibilityLabel === label || n.props.title === label) &&
+            !!n.props.onPress
+        )[0]
+        .props.onPress();
+    });
+  field('Item name', 'Desk');
+  field('Expected price', '6000');
+  tap('Savings pot');
+  await settle(80);
+  field('Total to set aside for this wish', '5000');
+  const text = () =>
+    tree.root
+      .findAll((n) => typeof n.type === 'string')
+      .flatMap((n) => n.children.filter((c) => typeof c === 'string'))
+      .join('');
+  expect(text()).toMatch(/Home deposit · .*50,000.*→ .*45,000/);
+  expect(text()).toMatch(/will fall .*2,000 below/);
+  const limitButton = tree.root.findAll(
+    (n) => n.props.title?.endsWith?.('and keep goal funded') && !!n.props.onPress
+  )[0];
+  act(() => {
+    limitButton.props.onPress();
+  });
+  expect(text()).toMatch(/Home deposit · .*50,000.*→ .*47,000/);
+  expect(text()).not.toContain('will fall');
+  field('Total to set aside for this wish', '5000');
+  tap('Add to wishlist');
+  await settle(150);
+  expect((await listWishes())[0]?.reserved).toBe(500000);
+  tap('Savings goals');
+  expect(card(tree, 'Home deposit').props.goal.currentAmountMinor).toBe(4500000);
+  tap('Wishlist');
+  await settle(100);
+  act(() => {
+    tree.root
+      .findAll((n) => n.props.accessibilityLabel?.startsWith?.('Open Desk,') && !!n.props.onPress)[0]
+      .props.onPress();
+  });
+  tap('Record purchase');
+  await settle(100);
+  expect(text()).toMatch(/Home deposit · .*45,000.*→ .*50,000/);
+  act(() => {
+    tree.root
+      .findAll((n) => n.props.accessibilityLabel === 'Record savings transfer' && !!n.props.onChange)[0]
+      .props.onChange(true);
+  });
+  expect(text()).toMatch(/Home deposit · .*45,000.*→ .*45,000/);
+  field('Actual price', '4000');
+  expect(text()).toMatch(/Home deposit · .*45,000.*→ .*46,000/);
+});
+
+it('does not offer a transfer that would spend another reservation', async () => {
+  await mockDb.execAsync(
+    "INSERT INTO accounts(id,type,name,currency,opening_balance_minor) VALUES ('pot','savings','Savings pot','INR',1100000),('pay','bank','Spending','INR',2000000)"
+  );
+  const goal = await createSavingsGoal({
+    name: 'Rent',
+    targetAmountMinor: 600000,
+    targetDate: null,
+    linkedAccountId: 'pot',
+    reservesAccount: true,
+  });
+  await contributeToGoal(goal.id, 600000);
+  await saveWish({
+    name: 'Desk',
+    price: 500000,
+    reserved: 500000,
+    account: 'pot',
+    category: null,
+    priority: 'normal',
+    url: '',
+    note: '',
+    target: null,
+  });
+  await mockDb.execAsync("UPDATE accounts SET opening_balance_minor=800000 WHERE id='pot'");
+  mockView = 'wishlist';
+  const tree = await openGoals();
+  act(() => {
+    tree.root
+      .findAll((n) => n.props.accessibilityLabel?.startsWith?.('Open Desk,') && !!n.props.onPress)[0]
+      .props.onPress();
+  });
+  act(() => {
+    tree.root.findAll((n) => n.props.title === 'Record purchase' && !!n.props.onPress)[0].props.onPress();
+  });
+  const toggle = () => tree.root.findAll((n) => n.props.accessibilityLabel === 'Record savings transfer');
+  expect(toggle()).toHaveLength(0);
+  const price = tree.root.findAll((n) => n.props.label === 'Actual price' && !!n.props.onChangeText)[0];
+  act(() => {
+    price.props.onChangeText('2000');
+  });
+  expect(toggle().length).toBeGreaterThan(0);
+  act(() => {
+    price.props.onChangeText('2000.01');
+  });
+  expect(toggle()).toHaveLength(0);
 });

@@ -11,6 +11,9 @@ const mockRelease = jest.fn(async () => {});
 const mockAvailable = { amount: 500000, shortfall: 0 };
 jest.mock('@/db/goalReservations', () => ({
   getGoalReservationSummary: jest.fn(async () => ({
+    balanceMinor: mockAvailable.amount + 100000,
+    reservedMinor: 100000,
+    follower: { id: 'auto', name: 'House', targetMinor: 500000 },
     availableMinor: mockAvailable.amount,
     shortfallMinor: mockAvailable.shortfall,
   })),
@@ -246,6 +249,21 @@ describe('withdrawing more than is saved', () => {
 
 describe('shared account reservations', () => {
   const reserved = () => goal({ reservesAccount: true, linkedAccountId: 'pot' });
+  it('shows the exact effect on the following goal in both directions', async () => {
+    const { tree } = await add(reserved(), '100');
+    const text = (r: ReactTestRenderer) =>
+      r.root
+        .findAllByType(Text)
+        .map((t) => [t.props.children].flat().join(''))
+        .join(' ');
+    expect(text(tree)).toMatch(/House · .*5,000.*→ .*4,900.*Below target/);
+    const release = await add(reserved(), '100', 'withdraw');
+    expect(text(release.tree)).toMatch(/House · .*5,000.*→ .*5,100/);
+    await act(async () => {
+      tree.unmount();
+      release.tree.unmount();
+    });
+  });
   it('reserves/releases through the goal action and masks available amounts', async () => {
     mockHide.current = true;
     const { tree } = await add(reserved(), '100');

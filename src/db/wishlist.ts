@@ -105,7 +105,7 @@ export async function saveWish(d: WishDraft, previous?: Wish) {
     if (old?.purchase || old?.archived) throw new Error('Reopen this item before editing.');
     if (d.category) await checkCategory(tx, d.category);
     if (old && old.account !== d.account) await release(tx, old);
-    if (d.account) await assertReservableAccount(tx, d.account, id);
+    if (d.account) await assertReservableAccount(tx, d.account);
     if (!old) {
       await tx.runAsync('INSERT INTO savings_goals(id,name,target_amount_minor) VALUES(?,?,?)', [
         id,

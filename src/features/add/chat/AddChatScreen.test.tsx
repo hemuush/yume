@@ -18,7 +18,18 @@ jest.mock('expo-router', () => ({
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
-jest.mock('react-native-keyboard-controller', () => ({ KeyboardStickyView: require('react-native').View }));
+let mockControllerHide: (() => void) | undefined;
+jest.mock('react-native-keyboard-controller', () => ({
+  KeyboardEvents: {
+    addListener: (event: string, cb: () => void) => {
+      if (event === 'keyboardDidHide') mockControllerHide = cb;
+      return { remove: () => {} };
+    },
+  },
+  useReanimatedKeyboardAnimation: () => ({ height: { get: () => 0 } }),
+  useKeyboardState: () => !!require('react-native').Keyboard.metrics(),
+  KeyboardStickyView: require('react-native').View,
+}));
 jest.mock('@/theme/AccentContext', () => ({ useAccent: () => ({ accent: '#8FCBFF' }) }));
 jest.mock('@/features/home/SkyHeader', () => ({
   SkyHeader: ({ actions }: { actions: React.ReactNode }) => actions,
@@ -590,6 +601,11 @@ it('types a note only if you ask to', async () => {
     expect(
       tree.root.findAll((n) => n.props.contentContainerStyle?.paddingBottom === 324).length
     ).toBeGreaterThan(0);
+    const draft = tree.root.findByType(TextInput);
+    await act(async () => draft.props.onChangeText('unfinished'));
+    await act(async () => mockControllerHide!());
+    expect(tree.root.findAll((n) => n.props.contentContainerStyle?.paddingBottom === 324)).toHaveLength(0);
+    expect(tree.root.findByType(TextInput).props.value).toBe('unfinished');
   } finally {
     metrics.mockRestore();
   }

@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
 import { DOCK_ENTER, DOCK_EXIT } from '@/lib/animation';
 import { Text } from '@/components/Text';
+import { useKeyboardOpen } from '@/components/useKeyboardOpen';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
@@ -63,6 +64,7 @@ export const FOOTER_KEYS = [
 
 type Props = { model: Pick<AddEntryModel, (typeof FOOTER_KEYS)[number]> };
 export function AddEntryFooter({ model }: Props): ReactElement {
+  const keyboardOpen = useKeyboardOpen();
   const { accent } = useAccent();
   const stackActions = useFontScale() > theme.accessibility.reflowFontScale;
   const {
@@ -153,6 +155,7 @@ export function AddEntryFooter({ model }: Props): ReactElement {
   );
   return (
     <KeyboardStickyView
+      enabled={keyboardOpen}
       onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}
       offset={{ opened: insets.bottom }}
       style={[styles.footer, { paddingBottom: insets.bottom + 8 }]}

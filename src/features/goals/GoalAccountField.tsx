@@ -6,7 +6,7 @@ import { Account } from '@/types';
 import { defaultCurrencyAccountsOf } from '@/lib/account';
 import { formatMaskableMoney } from '@/lib/money';
 import { usePrivacy } from '@/theme/PrivacyContext';
-import { goalsFollowingAccount } from '@/db/savingsGoals';
+import { getGoalReservationSummary, type GoalReservationSummary } from '@/db/goalReservations';
 import { styles } from './goals.styles';
 import { withPressed } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
@@ -23,6 +23,7 @@ export function GoalAccountField({
   onChangeAccount,
   onChangeTracks,
   goalId,
+  onProgress,
   manualAmountMinor = 0,
   reserves = false,
   onChangeReserves,
@@ -36,27 +37,34 @@ export function GoalAccountField({
   onChangeTracks: (tracks: boolean) => void;
   /** The goal being edited, so it doesn't warn about itself. */
   goalId?: string;
+  onProgress?: (amount: number) => void;
   /** What was added by hand so far — kept, and back if the goal stops following. */
   manualAmountMinor?: number;
 }) {
   const { hideAmounts } = usePrivacy();
-  const [othersFollowing, setOthersFollowing] = useState<string[]>([]);
+  const [retry, setRetry] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const [info, setInfo] = useState<{ id: string; summary: GoalReservationSummary }>();
   const account = accounts.find((a) => a.id === accountId) ?? null;
-
+  const summary = info?.id === accountId ? info?.summary : undefined;
+  const other = summary?.follower && summary.follower.id !== goalId ? summary.follower.name : null;
   useEffect(() => {
     let live = true;
-    if (!accountId || !tracks) {
-      setOthersFollowing([]);
-      return;
-    }
-    setOthersFollowing([]);
-    goalsFollowingAccount(accountId, goalId)
-      .then((names) => live && setOthersFollowing(names))
-      .catch(() => live && setOthersFollowing([]));
+    if (!accountId || !tracks) return;
+    setFailed(false);
+    getGoalReservationSummary(accountId)
+      .then((result) => {
+        if (!live) return;
+        setInfo({ id: accountId, summary: result });
+        onProgress?.(result.follower && result.follower.id !== goalId ? 0 : result.availableMinor);
+      })
+      .catch(() => {
+        if (live) setFailed(true);
+      });
     return () => {
       live = false;
     };
-  }, [accountId, tracks, goalId]);
+  }, [accountId, tracks, goalId, onProgress, retry]);
 
   if (accounts.length === 0) return null;
   const showReserve =
@@ -102,7 +110,7 @@ export function GoalAccountField({
               first={!showReserve}
               on={tracks && !reserves}
               title={`Follow ${account.name}`}
-              sub="Progress is this account’s balance and updates by itself."
+              sub="Automatically track what’s left after wishlist and goal reservations."
               onPress={() => {
                 onChangeReserves?.(false);
                 onChangeTracks(true);
@@ -118,13 +126,24 @@ export function GoalAccountField({
               }}
             />
           </View>
-          {tracks && othersFollowing.length > 0 && (
-            <Text style={styles.followWarn}>
-              {othersFollowing[0]}
-              {othersFollowing.length > 1 ? ` and ${othersFollowing.length - 1} more` : ''} already follow
-              {othersFollowing.length > 1 ? '' : 's'} {account.name}. Both will show the same balance.
-            </Text>
-          )}
+          {tracks &&
+            (other ? (
+              <Text style={styles.followWarn}>
+                {other} already follows {account.name}. Choose another tracking option.
+              </Text>
+            ) : summary ? (
+              <Text style={styles.modalHint}>
+                {formatMaskableMoney(summary.availableMinor, { masked: hideAmounts })} available after{' '}
+                {formatMaskableMoney(summary.reservedMinor, { masked: hideAmounts })} reserved.
+              </Text>
+            ) : null)}
+          {tracks && failed ? (
+            <Pressable accessibilityRole="button" onPress={() => setRetry((n) => n + 1)}>
+              <Text style={styles.followWarn}>Couldn’t refresh progress. Tap to retry.</Text>
+            </Pressable>
+          ) : tracks && !summary ? (
+            <Text style={styles.modalHint}>Checking available balance…</Text>
+          ) : null}
           {(tracks || reserves) && manualAmountMinor > 0 && (
             <Text style={styles.modalHint}>
               The {formatMaskableMoney(manualAmountMinor, { masked: hideAmounts })} you added by hand is kept,

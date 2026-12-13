@@ -145,10 +145,11 @@ export interface SavingsGoal {
   targetDate: string | null;
   linkedAccountId: string | null;
   /**
-   * True when progress follows the linked account's balance: `currentAmountMinor` is then that balance
+   * True when progress follows the linked account's balance: `currentAmountMinor` is then its unreserved balance
    * (never below zero), not hand-added money. Only ever true with a linked account.
    */
   tracksAccount: boolean;
+  otherFollower?: string;
   /** Explicit earmark in the linked account; independent of manual and whole-account progress. */
   reservesAccount?: boolean;
   reservedAmountMinor?: number;

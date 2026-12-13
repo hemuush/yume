@@ -7,12 +7,17 @@ import { newId } from '@/lib/id';
 import { captureRow, restoreRow, RowSnapshot } from './undoSnapshot';
 import { SavingsGoal } from '@/types';
 import { assertValidIsoDate } from '@/lib/date';
-import { valuationAdjSql } from './valuationSql';
-import { assertReservableAccount, changeReservationOn } from './goalReservations';
+import { ledgerFlowSql, valuationAdjSql } from './valuationSql';
+import {
+  assertSingleFollower,
+  followerIdSql,
+  assertReservableAccount,
+  changeReservationOn,
+} from './goalReservations';
 
 /**
  * Savings target, by hand (`current_amount_minor`, creates no transaction) or, with `track_account = 1`,
- * following the linked account's live balance (as getAccountBalance); reservations instead use an explicit
+ * following the linked account’s balance after all reservations; reservations instead use an explicit
  * share in reserved_amount_minor. Manual progress is retained in either account mode.
  */
 
@@ -20,21 +25,22 @@ import { assertReservableAccount, changeReservationOn } from './goalReservations
 const GOAL_SELECT = `
   SELECT g.*, EXISTS(SELECT 1 FROM goal_activity history WHERE history.goal_id = g.id) AS has_history,
     CASE WHEN g.track_account = 1 AND a.id IS NOT NULL THEN
-      a.opening_balance_minor
-      + COALESCE((SELECT SUM(t.amount_minor) FROM transactions t
-                  WHERE (t.type = 'income' AND t.account_id = a.id)
-                     OR (t.type = 'transfer' AND t.to_account_id = a.id)), 0)
-      - COALESCE((SELECT SUM(t.amount_minor) FROM transactions t
-                  WHERE (t.type = 'expense' AND t.account_id = a.id)
-                     OR (t.type = 'transfer' AND t.account_id = a.id)), 0)
-      + ${valuationAdjSql('a')}
-    END AS account_balance_minor
+      a.opening_balance_minor + ${ledgerFlowSql('a')} + ${valuationAdjSql('a')}
+      - COALESCE((SELECT SUM(r.reserved_amount_minor) FROM savings_goals r
+          WHERE r.reserve_account=1 AND r.linked_account_id=a.id),0)
+    END AS account_balance_minor,
+    CASE WHEN g.track_account=1 THEN (SELECT owner.name FROM savings_goals owner
+       WHERE owner.id=${followerIdSql} AND owner.id!=g.id) END AS other_follower
   FROM savings_goals g
   LEFT JOIN accounts a ON a.id = g.linked_account_id
     AND a.currency = COALESCE((SELECT value FROM settings WHERE key = 'default_currency'), 'INR')`;
 
 function rowToGoal(
-  row: SavingsGoalRow & { account_balance_minor: number | null; has_history?: number }
+  row: SavingsGoalRow & {
+    account_balance_minor: number | null;
+    has_history?: number;
+    other_follower?: string | null;
+  }
 ): SavingsGoal {
   const balance = row.account_balance_minor;
   const tracksAccount = !!row.track_account && row.linked_account_id != null && balance != null;
@@ -46,7 +52,9 @@ function rowToGoal(
     currentAmountMinor: row.reserve_account
       ? (row.reserved_amount_minor ?? 0)
       : tracksAccount && balance != null
-        ? Math.max(0, balance)
+        ? row.other_follower != null || row.archived
+          ? 0
+          : Math.max(0, balance)
         : row.current_amount_minor,
     reservesAccount: !!row.reserve_account,
     reservedAmountMinor: row.reserved_amount_minor ?? 0,
@@ -54,6 +62,7 @@ function rowToGoal(
     targetDate: row.target_date,
     linkedAccountId: row.linked_account_id,
     tracksAccount,
+    ...(row.other_follower != null ? { otherFollower: row.other_follower } : {}),
     noteToSelf: row.note_to_self,
     letterRevealed: !!row.letter_revealed,
     archived: !!row.archived,
@@ -94,18 +103,6 @@ function validateInput(input: SavingsGoalInput): void {
 
 const trackFlag = (input: SavingsGoalInput) => (input.tracksAccount && input.linkedAccountId ? 1 : 0);
 
-/** Other goals, not archived, that already follow this account — the form warns before a second one does. */
-export async function goalsFollowingAccount(accountId: string, exceptGoalId?: string): Promise<string[]> {
-  const db = await getDb();
-  const rows = await db.getAllAsync<{ name: string }>(
-    `SELECT name FROM savings_goals
-     WHERE track_account = 1 AND archived = 0 AND linked_account_id = ? AND id != ?
-     ORDER BY created_at ASC`,
-    [accountId, exceptGoalId ?? '']
-  );
-  return rows.map((r) => r.name);
-}
-
 export async function createSavingsGoal(input: SavingsGoalInput): Promise<SavingsGoal> {
   validateInput(input);
   const db = await getDb();
@@ -114,17 +111,9 @@ export async function createSavingsGoal(input: SavingsGoalInput): Promise<Saving
   await db.withTransactionAsync(async (tx) => {
     if (input.linkedAccountId) await assertDefaultCurrencyAccount(tx, input.linkedAccountId, 'Goals');
     if (input.reservesAccount && input.linkedAccountId)
-      await assertReservableAccount(tx, input.linkedAccountId, id);
-    if (input.tracksAccount && input.linkedAccountId) {
-      const reserved = await tx.getFirstAsync<{ n: number }>(
-        'SELECT SUM(reserved_amount_minor) AS n FROM savings_goals WHERE reserve_account = 1 AND linked_account_id = ?',
-        [input.linkedAccountId]
-      );
-      if (reserved?.n)
-        throw new Error(
-          'This account has reserved money. Release its reservations before following the whole balance.'
-        );
-    }
+      await assertReservableAccount(tx, input.linkedAccountId);
+    if (input.tracksAccount && input.linkedAccountId)
+      await assertSingleFollower(tx, input.linkedAccountId, id);
     await tx.runAsync(
       `INSERT INTO savings_goals (id, name, target_amount_minor, current_amount_minor, target_date, linked_account_id, note_to_self, letter_revealed, archived, track_account, reserve_account)
      VALUES (?, ?, ?, 0, ?, ?, ?, 0, 0, ?, ?)`,
@@ -154,17 +143,9 @@ export async function updateSavingsGoal(id: string, input: SavingsGoalInput): Pr
   await db.withTransactionAsync(async (tx) => {
     if (input.linkedAccountId) await assertDefaultCurrencyAccount(tx, input.linkedAccountId, 'Goals');
     if (input.reservesAccount && input.linkedAccountId)
-      await assertReservableAccount(tx, input.linkedAccountId, id);
-    if (input.tracksAccount && input.linkedAccountId) {
-      const reserved = await tx.getFirstAsync<{ n: number }>(
-        'SELECT SUM(reserved_amount_minor) AS n FROM savings_goals WHERE reserve_account = 1 AND linked_account_id = ?',
-        [input.linkedAccountId]
-      );
-      if (reserved?.n)
-        throw new Error(
-          'This account has reserved money. Release its reservations before following the whole balance.'
-        );
-    }
+      await assertReservableAccount(tx, input.linkedAccountId);
+    if (input.tracksAccount && input.linkedAccountId)
+      await assertSingleFollower(tx, input.linkedAccountId, id);
     const existing = await tx.getFirstAsync<{
       reserve_account: number;
       reserved_amount_minor: number;
@@ -273,16 +254,8 @@ export async function unarchiveSavingsGoal(id: string): Promise<void> {
       'SELECT track_account, linked_account_id FROM savings_goals WHERE id = ?',
       [id]
     );
-    if (goal?.track_account && goal.linked_account_id) {
-      const reserved = await tx.getFirstAsync<{ n: number }>(
-        'SELECT SUM(reserved_amount_minor) AS n FROM savings_goals WHERE reserve_account = 1 AND linked_account_id = ?',
-        [goal.linked_account_id]
-      );
-      if (reserved?.n)
-        throw new Error(
-          'This account now has reservations. Release them before unarchiving a whole-account goal.'
-        );
-    }
+    if (goal?.track_account && goal.linked_account_id)
+      await assertSingleFollower(tx, goal.linked_account_id, id);
     await tx.runAsync('UPDATE savings_goals SET archived = 0 WHERE id = ?', [id]);
   });
 }
@@ -321,5 +294,11 @@ export async function deleteSavingsGoal(id: string): Promise<RowSnapshot> {
 /** Undoes `deleteSavingsGoal` — re-inserts the exact row, never a fresh one. */
 export async function restoreSavingsGoal(snapshot: RowSnapshot): Promise<void> {
   const db = await getDb();
-  await restoreRow(db, snapshot);
+  await db.withTransactionAsync(async (tx) => {
+    const { track_account, archived, linked_account_id, id } = snapshot.row;
+    if (track_account && !archived && typeof linked_account_id === 'string' && typeof id === 'string') {
+      await assertSingleFollower(tx, linked_account_id, id);
+    }
+    await restoreRow(tx, snapshot);
+  });
 }

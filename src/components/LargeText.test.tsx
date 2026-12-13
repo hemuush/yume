@@ -5,6 +5,10 @@ import { Text, TextInput } from './Text';
 import { PadButton } from './AmountPad';
 import { PillTabBar } from './PillTabBar';
 
+jest.mock('react-native-keyboard-controller', () => ({
+  useReanimatedKeyboardAnimation: () => ({ height: { get: () => 0 } }),
+  useKeyboardState: () => false,
+}));
 jest.mock('@expo/vector-icons/Feather', () => () => null);
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('./icons/TabIcons', () => ({

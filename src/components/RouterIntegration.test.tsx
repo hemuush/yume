@@ -9,6 +9,10 @@ import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-librar
 import { useDiscardGuard } from '@/features/add/useDiscardGuard';
 import { showAlert } from '@/components/AppDialog';
 
+jest.mock('react-native-keyboard-controller', () => ({
+  useReanimatedKeyboardAnimation: () => ({ height: { get: () => 0 } }),
+  useKeyboardState: () => false,
+}));
 jest.mock('@/lib/uiScale', () => ({ ...jest.requireActual('@/lib/uiScale'), useUiScale: () => 1 }));
 jest.mock('@/theme/AccentContext', () => ({ useAccent: () => ({ accent: '#8FCBFF' }) }));
 jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => true }));

@@ -1,8 +1,9 @@
+import { allocationImpact } from './allocationImpact';
 import { useEffect, useRef, useState } from 'react';
 import { View, Keyboard } from 'react-native';
 import { Text } from '@/components/Text';
 import { contributeToGoal, markGoalLetterRevealed, listSavingsGoals } from '@/db/savingsGoals';
-import { toMinor, inputMinor, formatMoney, formatMaskableMoney } from '@/lib/money';
+import { toMinor, inputMinor, formatMoneyExact, formatMoney, formatMaskableMoney } from '@/lib/money';
 import {
   getGoalReservationSummary,
   GoalReservationSummary,
@@ -220,6 +221,13 @@ function ContributionForm({
     }
   };
 
+  const requested = inputMinor(amount);
+  const impact =
+    summary?.follower &&
+    direction !== 'move' &&
+    requested <= (direction === 'add' ? summary.availableMinor : goal.currentAmountMinor)
+      ? allocationImpact(summary, direction === 'add' ? requested : -requested)
+      : null;
   return (
     <ModalSheet
       backLabel={backLabel}
@@ -335,6 +343,13 @@ function ContributionForm({
                 detail="Money stays in this account"
                 value={summary ? (hideAmounts ? '••••' : formatMoney(summary.availableMinor)) : undefined}
               />
+              {summary?.follower && impact && (
+                <Text style={styles.modalHint}>
+                  {summary.follower.name} · {hideAmounts ? '••••' : formatMoneyExact(summary.availableMinor)}{' '}
+                  → {hideAmounts ? '••••' : formatMoneyExact(impact.after)}
+                  {!hideAmounts && impact.dropsBelow ? ' · Below target' : ''}
+                </Text>
+              )}
               {!summary && (
                 <Text style={styles.modalHint}>
                   {summaryFailed

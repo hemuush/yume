@@ -37,7 +37,7 @@ export const GoalTile = memo(function GoalTile({
 }) {
   const { hideAmounts } = usePrivacy();
   const following = goal.tracksAccount && !!goal.linkedAccountId;
-  const blocked = following && !(!!account && !account.archived);
+  const blocked = following && (!!goal.otherFollower || !account || account.archived);
   const { percent, done } = goalProgress(goal.currentAmountMinor, goal.targetAmountMinor);
   const today = useToday();
   const plan = goalPlan(goal, today);
@@ -58,7 +58,9 @@ export const GoalTile = memo(function GoalTile({
             : 'No target date';
   const guidance =
     blocked && !goal.archived && !reached
-      ? 'Linked account unavailable'
+      ? goal.otherFollower
+        ? 'Balance tracked by ' + goal.otherFollower
+        : 'Linked account unavailable'
       : hideAmounts || goal.archived || reached
         ? null
         : plan.pastDue

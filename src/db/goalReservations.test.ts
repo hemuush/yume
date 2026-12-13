@@ -11,6 +11,8 @@ import {
   listSavingsGoals,
   archiveSavingsGoal,
   unarchiveSavingsGoal,
+  deleteSavingsGoal,
+  restoreSavingsGoal,
 } from './savingsGoals';
 import { getGoalReservationSummary, moveGoalReservation, releaseGoalReservation } from './goalReservations';
 import { buildBackupSnapshot, restoreFromSnapshot } from '@/lib/backup';
@@ -121,14 +123,31 @@ it('keeps legacy manual progress separate through explicit mode changes', async 
   expect((await listSavingsGoals())[0].currentAmountMinor).toBe(10000);
 });
 
-it('does not mix whole-account followers with shared reservations', async () => {
-  const a = await createSavingsGoal(input('A', { reservesAccount: false, tracksAccount: true }));
-  await expect(createSavingsGoal(input('B'))).rejects.toThrow('whole account');
-  await updateSavingsGoal(a.id, input('A'));
-  await contributeToGoal(a.id, 10000);
-  await expect(
-    createSavingsGoal(input('B', { reservesAccount: false, tracksAccount: true }))
-  ).rejects.toThrow('reserved money');
+it('assigns only the remainder to one follower across archive, restore and release', async () => {
+  const follow = input('Emergency', { reservesAccount: false, tracksAccount: true });
+  const a = await createSavingsGoal(follow);
+  const b = await createSavingsGoal(input('Holiday'));
+  await contributeToGoal(b.id, 150000);
+  const progress = async () => (await listSavingsGoals()).find((g) => g.id === a.id)?.currentAmountMinor;
+  expect(await progress()).toBe(350000);
+  await expect(createSavingsGoal({ ...follow, name: 'Duplicate' })).rejects.toThrow('Emergency');
+  await archiveSavingsGoal(b.id);
+  expect(await progress()).toBe(350000);
+  await archiveSavingsGoal(a.id);
+  const next = await createSavingsGoal({ ...follow, name: 'Other' });
+  expect(next.currentAmountMinor).toBe(350000);
+  await expect(unarchiveSavingsGoal(a.id)).rejects.toThrow('Other');
+  await archiveSavingsGoal(next.id);
+  await unarchiveSavingsGoal(a.id);
+  await releaseGoalReservation(b.id);
+  expect(await progress()).toBe(500000);
+});
+it('counts legacy duplicate followers once and identifies the owner', async () => {
+  await mockDb.execAsync(`INSERT INTO savings_goals(id,name,target_amount_minor,linked_account_id,track_account)
+ VALUES ('x','First',700000,'${accountId}',1),('y','Second',700000,'${accountId}',1)`);
+  const goals = await listSavingsGoals();
+  expect(goals.reduce((sum, g) => sum + g.currentAmountMinor, 0)).toBe(500000);
+  expect(goals.find((g) => g.id === 'y')?.otherFollower).toBe('First');
 });
 
 it('protects reservation accounts from deletion and retyping', async () => {
@@ -194,4 +213,16 @@ it('includes a negative account balance in the reservation shortfall', async () 
     shortfallMinor: 110000,
     reservedMinor: 100000,
   });
+});
+
+it('rejects undo when another active goal took the remaining balance', async () => {
+  const follow = input('First', { reservesAccount: false, tracksAccount: true });
+  const first = await createSavingsGoal(follow);
+  const snapshot = await deleteSavingsGoal(first.id);
+  const second = await createSavingsGoal({ ...follow, name: 'Second' });
+  await expect(restoreSavingsGoal(snapshot)).rejects.toThrow('Second');
+  expect((await listSavingsGoals()).map((g) => g.id)).toEqual([second.id]);
+  await archiveSavingsGoal(second.id);
+  await restoreSavingsGoal(snapshot);
+  expect((await listSavingsGoals())[0].currentAmountMinor).toBe(500000);
 });

@@ -3,7 +3,14 @@ import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View, Keyboard, Dimensions } from 'react-native';
 jest.unmock('./SheetFlow');
 jest.mock('@expo/vector-icons/Feather', () => () => null);
-jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
+let mockHeight = -300;
+let mockReaction: (zero: boolean, previous: boolean) => void;
+jest.mock('react-native-reanimated', () => ({
+  ...require('@/test-support/reanimatedMock').createReanimatedMock(),
+  useAnimatedReaction: (_prepare: unknown, react: typeof mockReaction) => {
+    mockReaction = react;
+  },
+}));
 jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => true }));
 jest.mock('@/hooks/usePressScale', () => ({
   usePressScale: () => ({ animatedStyle: {}, onPressIn: jest.fn(), onPressOut: jest.fn() }),
@@ -19,6 +26,7 @@ jest.mock('react-native-keyboard-controller', () => ({
   KeyboardAvoidingView: require('react-native').View,
   KeyboardProvider: ({ children }: { children: unknown }) => children,
   // Controllable: `mockKeyboardUp` says whether the keyboard is really up.
+  useReanimatedKeyboardAnimation: () => ({ height: { get: () => mockHeight } }),
   useKeyboardState: (select: (state: { isVisible: boolean }) => unknown) =>
     select({ isVisible: mockKeyboardUp }),
   KeyboardAwareScrollView: require('react').forwardRef((props: object, ref: unknown) =>
@@ -52,6 +60,7 @@ afterEach(() => {
   jest.restoreAllMocks();
   mockKeyboardUp = false;
   mockPad = false;
+  mockHeight = -300;
 });
 
 it('dismisses the number pad before closing a sheet on Android Back', () => {
@@ -409,97 +418,102 @@ it('labels a child task as Back and returns through the same dismissal handler',
 });
 
 describe.each(['sheet', 'center'] as const)('the %s making room for the keyboard', (variant) => {
-  const avoiding = (tree: ReactTestRenderer) =>
-    tree.root.findAll((n) => n.props.behavior === 'padding' && typeof n.type !== 'string')[0];
-
-  it('does not, while no keyboard is up, so a stale keyboard height cannot lift it off the bottom', () => {
-    mockKeyboardUp = false;
-    const { tree } = render({ variant });
-    expect(avoiding(tree).props.enabled).toBe(false);
-    act(() => tree.unmount());
-  });
-
-  it('does, once the keyboard is up', () => {
-    mockKeyboardUp = true;
-    const { tree } = render({ variant });
-    expect(avoiding(tree).props.enabled).toBe(true);
-    act(() => tree.unmount());
-  });
-});
-
-describe('a keyboard that closed without the library saying so', () => {
-  it('stops making room once React Native reports the keyboard hidden', () => {
-    let hide = () => {};
-    const spy = jest.spyOn(Keyboard, 'addListener').mockImplementation(((event: string, cb: () => void) => {
-      if (event === 'keyboardDidHide') hide = cb;
+  it('clears stale height on repeated dismissals even before the final animation frame', () => {
+    const callbacks = new Map<string, () => void>();
+    jest.spyOn(Keyboard, 'addListener').mockImplementation(((event: string, cb: () => void) => {
+      callbacks.set(event, cb);
       return { remove: () => {} };
     }) as never);
-    mockKeyboardUp = true; // the library still says up
-    const { tree } = render({});
-    const avoiding = () =>
-      tree.root.findAll((n) => n.props.behavior === 'padding' && typeof n.type !== 'string')[0];
-    expect(avoiding().props.enabled).toBe(true);
-    act(() => hide());
-    expect(avoiding().props.enabled).toBe(false);
-    spy.mockRestore();
+    const { tree } = render({ variant });
+    const padding = () =>
+      StyleSheet.flatten(tree.root.findByProps({ testID: 'sheet-keyboard-frame' }).props.style).paddingBottom;
+    const resting = variant === 'sheet' ? 0 : 36;
+    expect(padding()).toBe(resting);
+    for (let i = 0; i < 2; i++) {
+      act(() => callbacks.get('keyboardDidShow')!());
+      expect(padding()).toBe(300);
+      act(() => callbacks.get('keyboardDidHide')!());
+      expect(padding()).toBe(resting);
+    }
     act(() => tree.unmount());
   });
 });
 
-describe('a window shorter than the screen', () => {
-  // The insets are 24 and 24, so a gap up to 56 is the bars; anything more is another reason for a small window.
-  const offsetFor = (windowHeight: number) => {
-    const real = Dimensions.get.bind(Dimensions);
-    const spy = jest
-      .spyOn(Dimensions, 'get')
-      .mockImplementation(((k: 'window' | 'screen') =>
-        k === 'screen' ? { ...real(k), height: 2000 } : { ...real(k), height: windowHeight }) as never);
+it.each([
+  [1950, 250],
+  [1000, 300],
+])('accounts for system bars at window height %i', (height, expected) => {
+  const real = Dimensions.get.bind(Dimensions);
+  jest
+    .spyOn(Dimensions, 'get')
+    .mockImplementation((k) => ({ ...real(k), height: k === 'screen' ? 2000 : height }));
+  mockKeyboardUp = true;
+  const { tree } = render({});
+  const frame = () => tree.root.findByProps({ testID: 'sheet-keyboard-frame' });
+  act(() => frame().props.onLayout({ nativeEvent: { layout: { y: 0, height } } }));
+  act(() =>
+    tree.update(
+      <ModalSheet visible onClose={jest.fn()} title="Edit" footer={<Text>Save</Text>}>
+        {null}
+      </ModalSheet>
+    )
+  );
+  expect(StyleSheet.flatten(frame().props.style).paddingBottom).toBe(expected);
+  act(() => tree.unmount());
+});
+
+it('recovers from lost hide events with stale visibility and ignores a rapid reopen', () => {
+  jest.useFakeTimers();
+  try {
     mockKeyboardUp = true;
     const { tree } = render({});
-    const avoiding = tree.root.findAll(
-      (n) => n.props.behavior === 'padding' && typeof n.type !== 'string'
-    )[0];
-    const offset = avoiding.props.keyboardVerticalOffset;
-    spy.mockRestore();
+    const padding = () =>
+      StyleSheet.flatten(tree.root.findByProps({ testID: 'sheet-keyboard-frame' }).props.style).paddingBottom;
+    expect(padding()).toBe(300);
+    mockHeight = 0;
+    mockReaction(true, false);
+    mockHeight = -300;
+    mockReaction(false, true);
+    act(() => {
+      jest.advanceTimersByTime(700);
+    });
+    expect(padding()).toBe(300);
+    mockHeight = 0;
+    mockReaction(true, false);
+    act(() => {
+      jest.advanceTimersByTime(700);
+    });
+    expect(padding()).toBe(0);
     act(() => tree.unmount());
-    return offset;
-  };
-
-  it('moves the keyboard line down by the bars the window leaves out, so the sheet sits on the keyboard', () => {
-    expect(offsetFor(1950)).toBe(-50);
-  });
-
-  it('does not, when the window is short for another reason (split-screen)', () => {
-    expect(offsetFor(1000)).toBe(0);
-  });
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
-describe('a keyboard that is closing', () => {
-  it('keeps the sheet moving with it until it is gone, so no padding is left behind', () => {
-    jest.useFakeTimers();
-    try {
-      mockKeyboardUp = true;
-      const { tree } = render({});
-      const avoiding = () =>
-        tree.root.findAll((n) => n.props.behavior === 'padding' && typeof n.type !== 'string')[0];
-      mockKeyboardUp = false; // the library says closed as the keyboard starts to go
-      act(() =>
-        tree.update(
-          <ModalSheet visible onClose={jest.fn()} title="Edit amount" footer={<Text>Save</Text>}>
-            {null}
-          </ModalSheet>
-        )
-      );
-      expect(avoiding().props.enabled).toBe(true);
-      act(() => {
-        jest.advanceTimersByTime(700);
-      });
-      expect(avoiding().props.enabled).toBe(false);
-      act(() => tree.unmount());
-    } finally {
-      jest.useRealTimers();
-    }
-  });
+it('follows closing until the fallback timeout if hide events are lost', () => {
+  jest.useFakeTimers();
+  try {
+    mockKeyboardUp = true;
+    const { tree } = render({});
+    const padding = () =>
+      StyleSheet.flatten(tree.root.findByProps({ testID: 'sheet-keyboard-frame' }).props.style).paddingBottom;
+    mockKeyboardUp = false;
+    act(() =>
+      tree.update(
+        <ModalSheet visible onClose={jest.fn()} title="Edit" footer={<Text>Save</Text>}>
+          {null}
+        </ModalSheet>
+      )
+    );
+    expect(padding()).toBe(300);
+    act(() => {
+      jest.advanceTimersByTime(700);
+    });
+    expect(padding()).toBe(0);
+    act(() => tree.unmount());
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 describe('on a wide screen', () => {

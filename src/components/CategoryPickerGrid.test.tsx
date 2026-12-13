@@ -11,6 +11,7 @@ jest.mock('react-native-keyboard-controller', () => ({
   KeyboardAvoidingView: ({ children }: { children: React.ReactNode }) => children,
   KeyboardAwareScrollView: ({ children }: { children: React.ReactNode }) => children,
   KeyboardEvents: { addListener: () => ({ remove: () => {} }) },
+  useReanimatedKeyboardAnimation: () => ({ height: { get: () => 0 } }),
   useKeyboardState: () => false,
 }));
 

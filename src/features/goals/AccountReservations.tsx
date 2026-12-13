@@ -54,6 +54,11 @@ export function AccountReservations({ account, onNavigate }: { account: Account;
         <InsightStat label="Reserved" value={money(summary.reservedMinor)} />
         <InsightStat label="Available to reserve" value={money(summary.availableMinor)} />
       </View>
+      {summary.follower && (
+        <Text style={styles.hint}>
+          {summary.follower.name} tracks the available amount. New reservations reduce its progress.
+        </Text>
+      )}
       {summary.shortfallMinor > 0 && (
         <Text style={styles.warning}>
           Balance is {money(summary.shortfallMinor)} below reservations. Release or reassign money to review

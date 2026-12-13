@@ -50,7 +50,7 @@ export function GoalCard({
   const plan = goalPlan(goal, toLocalIsoDate(new Date()));
   const reached = done && !hideAmounts;
   const showButton = !goal.archived;
-  const blocked = following && !accountAvailable;
+  const blocked = following && (!accountAvailable || !!goal.otherFollower);
 
   const fillPct = hideAmounts ? 0 : Math.min(100, Math.max(0, percent));
 
@@ -142,7 +142,9 @@ export function GoalCard({
             )}
             {blocked && (
               <Text style={[planRowText.subtitle, planRowText.bad]}>
-                Linked account unavailable. Edit this goal to choose another account.
+                {goal.otherFollower
+                  ? goal.otherFollower + ' tracks this balance. Edit this goal to reserve a separate amount.'
+                  : 'Linked account unavailable. Edit this goal to choose another account.'}
               </Text>
             )}
           </>
@@ -220,7 +222,9 @@ export function GoalCard({
         {!compact && status}
         {blocked && (
           <Text style={styles.line}>
-            Linked account unavailable. Edit this goal to choose another account.
+            {goal.otherFollower
+              ? goal.otherFollower + ' tracks this balance. Edit this goal to reserve a separate amount.'
+              : 'Linked account unavailable. Edit this goal to choose another account.'}
           </Text>
         )}
       </View>

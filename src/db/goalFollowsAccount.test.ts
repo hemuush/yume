@@ -10,6 +10,7 @@ jest.mock('@/db/client', () => ({
 }));
 jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => {} }));
 
+import { getGoalReservationSummary } from './goalReservations';
 import { CREATE_TABLES_SQL } from '@/db/schema';
 import { createAccount, createTransaction } from '@/db/ledger';
 import {
@@ -17,7 +18,6 @@ import {
   updateSavingsGoal,
   contributeToGoal,
   listSavingsGoals,
-  goalsFollowingAccount,
   deleteSavingsGoal,
 } from '@/db/savingsGoals';
 
@@ -81,14 +81,14 @@ describe('a goal that follows its account', () => {
       name: 'Bike',
       targetAmountMinor: 1000000,
       targetDate: null,
-      linkedAccountId: potId,
+      linkedAccountId: bankId,
     });
     expect(made.tracksAccount).toBe(false);
     await contributeToGoal(made.id, 120000);
 
-    const base = { name: 'Bike', targetAmountMinor: 1000000, targetDate: null, linkedAccountId: potId };
+    const base = { name: 'Bike', targetAmountMinor: 1000000, targetDate: null, linkedAccountId: bankId };
     await updateSavingsGoal(made.id, { ...base, tracksAccount: true });
-    expect((await goalNamed('Bike')).currentAmountMinor).toBe(2200000);
+    expect((await goalNamed('Bike')).currentAmountMinor).toBe(700000);
 
     await updateSavingsGoal(made.id, { ...base, tracksAccount: false });
     const back = await goalNamed('Bike');
@@ -128,11 +128,14 @@ describe('a goal that follows its account', () => {
     await deleteSavingsGoal(made.id);
   });
 
-  it('names the other goals already following an account, but not the one being edited', async () => {
+  it('identifies the goal affected by a new reservation', async () => {
     const rainy = await goalNamed('Rainy day');
-    expect(await goalsFollowingAccount(potId)).toEqual(['Rainy day']);
-    expect(await goalsFollowingAccount(potId, rainy.id)).toEqual([]);
-    expect(await goalsFollowingAccount(bankId)).toEqual([]);
+    expect((await getGoalReservationSummary(potId)).follower).toEqual({
+      id: rainy.id,
+      name: rainy.name,
+      targetMinor: rainy.targetAmountMinor,
+    });
+    expect((await getGoalReservationSummary(bankId)).follower).toBeUndefined();
   });
 
   it('can be deleted even with a balance, since it holds no money of its own', async () => {
@@ -140,7 +143,7 @@ describe('a goal that follows its account', () => {
       name: 'Temporary',
       targetAmountMinor: 100000,
       targetDate: null,
-      linkedAccountId: potId,
+      linkedAccountId: bankId,
       tracksAccount: true,
     });
     await expect(deleteSavingsGoal(made.id)).resolves.toBeTruthy();

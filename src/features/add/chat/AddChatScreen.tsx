@@ -3,6 +3,7 @@ import { ActivityIndicator, Keyboard, Pressable, ScrollView, View } from 'react-
 import Animated from 'react-native-reanimated';
 import Feather from '@expo/vector-icons/Feather';
 import { router } from 'expo-router';
+import { useKeyboardOpen } from '@/components/useKeyboardOpen';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AmountPad } from '@/components/AmountPad';
@@ -64,17 +65,17 @@ export function AddChatScreen() {
   const yesterday = addDaysToIsoDate(lookups.today, -1);
   const typing = step === 'note';
   const note = entry?.note ?? '';
+  const keyboardOpen = useKeyboardOpen();
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   useEffect(() => {
-    if (!typing) return;
+    if (!typing || !keyboardOpen) {
+      setKeyboardHeight(0);
+      return;
+    }
     setKeyboardHeight(Keyboard.metrics()?.height ?? 0);
     const shown = Keyboard.addListener('keyboardDidShow', (e) => setKeyboardHeight(e.endCoordinates.height));
-    const hidden = Keyboard.addListener('keyboardDidHide', () => setKeyboardHeight(0));
-    return () => {
-      shown.remove();
-      hidden.remove();
-    };
-  }, [typing]);
+    return () => shown.remove();
+  }, [typing, keyboardOpen]);
   const busy = chat.saving || (step === 'type' && !!entry);
   const switchToForm = () => {
     if (entry) chat.editInForm();
@@ -136,7 +137,9 @@ export function AddChatScreen() {
         contentContainerStyle={{
           paddingTop: headerHeight + 8,
           paddingBottom:
-            (typing ? barHeight + Math.max(0, keyboardHeight - insets.bottom) : insets.bottom) + 24,
+            (typing
+              ? barHeight + (keyboardOpen ? Math.max(0, keyboardHeight - insets.bottom) : 0)
+              : insets.bottom) + 24,
         }}
       >
         {chat.transcript.map((m, index) => {
@@ -521,6 +524,7 @@ export function AddChatScreen() {
 
       {typing && (
         <KeyboardStickyView
+          enabled={keyboardOpen}
           offset={{ opened: insets.bottom }}
           style={[s.bar, { paddingBottom: insets.bottom + 10 }]}
           onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}

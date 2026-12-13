@@ -23,7 +23,7 @@ import { ScaleButton } from '@/components/ScaleButton';
 import { ToggleSwitch } from '@/components/ToggleSwitch';
 import { theme, modalFooterStyles as f } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
-import { getGoalReservationSummary } from '@/db/goalReservations';
+import { allocationImpact, type Allocation } from './allocationImpact';
 import {
   MatchingExpense,
   wishPrices,
@@ -66,28 +66,114 @@ const decimal = (n: number) => (n ? String(n / 100) : '');
 function parse(value: string) {
   return /^\d+(\.\d{0,2})?$/.test(value.trim()) ? toMinor(Number(value)) : NaN;
 }
-function Available({ id, item }: { id: string; item?: Wish }) {
-  const [info, setInfo] = useState('Checking available balance...');
-  useEffect(() => {
-    let live = true;
-    getGoalReservationSummary(id)
-      .then((r) => {
-        if (!live) return;
-        const own = item?.account === id ? item.reserved : 0;
-        setInfo(
-          r.shortfallMinor
-            ? 'Reservations exceed this balance by ' + money(r.shortfallMinor) + '. Review or release funds.'
-            : money(r.availableMinor + own) + ' available including this wish. No money moves.'
-        );
-      })
-      .catch(() => {
-        if (live) setInfo('Balance unavailable. Your allocation is checked when you save.');
-      });
-    return () => {
-      live = false;
-    };
-  }, [id, item]);
-  return <Text style={s.meta}>{info}</Text>;
+function AllocationPreview({
+  id,
+  allocations,
+  price,
+  item,
+  proposed,
+  releasing,
+  purchase,
+  onLimit,
+}: {
+  id: string;
+  allocations: Map<string, Allocation>;
+  price?: number;
+  item?: Wish;
+  proposed: number;
+  releasing?: string;
+  purchase?: { name: string; outflow: number };
+  onLimit?: (amount: number) => void;
+}) {
+  const summary = allocations.get(id);
+  if (!summary) return <Text style={s.error}>Account unavailable. Choose another account.</Text>;
+  const own = item?.account === id ? item.reserved : 0;
+  const { follower } = summary;
+  const delta = proposed - own + (purchase?.outflow ?? 0);
+  const {
+    before: availableMinor,
+    remaining,
+    after,
+    maximum,
+    protectedLimit: limit,
+    dropsBelow,
+  } = allocationImpact(summary, delta, own, price && price > 0 ? price : undefined);
+  const needsPrice = !!onLimit && (!price || price <= 0 || !Number.isSafeInteger(price));
+  const invalid = !Number.isSafeInteger(proposed) || proposed < 0;
+  const exceeds = !purchase && proposed > maximum;
+  if (purchase && !follower && (!summary.reservedMinor || remaining >= 0)) return null;
+  return (
+    <View style={s.panel}>
+      {purchase ? (
+        <Text style={s.title}>{purchase.name} after purchase</Text>
+      ) : releasing ? (
+        <Text style={s.title}>
+          Release {money(own)} from {releasing}
+        </Text>
+      ) : (
+        <>
+          <Text style={s.title}>
+            {needsPrice
+              ? 'Enter a price to check how much you can set aside'
+              : follower
+                ? availableMinor >= follower.targetMinor
+                  ? money(limit) + ' for this wish keeps ' + follower.name + ' funded'
+                  : follower.name + ' is below target'
+                : money(maximum) + ' available for this wish'}
+          </Text>
+          <Text style={s.meta}>
+            {money(summary.balanceMinor)} balance · {money(summary.reservedMinor)} reserved
+            {own ? ' including ' + money(own) + ' for this wish' : ''}
+          </Text>
+        </>
+      )}
+      {invalid ? (
+        <Text style={s.error}>Enter a valid amount.</Text>
+      ) : exceeds ? (
+        <Text style={s.error}>You can keep up to {money(maximum)} for this wish.</Text>
+      ) : (
+        <>
+          {follower || delta !== 0 ? (
+            <Text style={s.title}>
+              {follower?.name ?? 'Available'} · {money(availableMinor)} → {money(after)}
+            </Text>
+          ) : null}
+          {remaining < 0 ? (
+            <Text style={s.error}>
+              Short by {money(-remaining)} after {purchase ? 'purchase' : 'saving'}.
+            </Text>
+          ) : dropsBelow && follower ? (
+            <>
+              <Text style={s.error}>
+                {follower.name} will fall {money(follower.targetMinor - after)} below its{' '}
+                {money(follower.targetMinor)} target.
+              </Text>
+              {onLimit && !needsPrice && (
+                <PrimaryButton
+                  compact
+                  variant="secondary"
+                  title={
+                    limit
+                      ? 'Set aside ' + money(limit) + ' and keep goal funded'
+                      : 'Keep goal funded · set aside nothing'
+                  }
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    onLimit(limit);
+                  }}
+                />
+              )}
+            </>
+          ) : follower && !purchase && !releasing ? (
+            <Text style={s.meta}>
+              {availableMinor < follower.targetMinor ? 'Setting money aside reduces goal progress. ' : ''}
+              No money moves.
+            </Text>
+          ) : null}
+        </>
+      )}
+    </View>
+  );
 }
 
 function Prices({ item }: { item: Wish }) {
@@ -186,11 +272,19 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
   const priceMinor = parse(price);
   const held = account && reserved ? parse(reserved) : 0;
   const paid = parse(actual);
-  const canMove =
+  const eligibleTransfer =
     !!item?.reserved &&
     source?.type === 'savings' &&
     !!payer &&
     payers.some((a) => a.id === payer && a.type !== 'credit_card');
+  const sourceFunds = source && data.allocations.get(source.id);
+  const transferable =
+    sourceFunds && item
+      ? Math.max(0, sourceFunds.balanceMinor - sourceFunds.reservedMinor + item.reserved)
+      : 0;
+  const canMove = eligibleTransfer && !!item && paid > 0 && Math.min(item.reserved, paid) <= transferable;
+  const transferred = canMove && transfer && item && paid > 0 ? Math.min(item.reserved, paid) : 0;
+  const payingAccount = payers.find((a) => a.id === payer);
   const planned = goalPlan(
     {
       currentAmountMinor: held || 0,
@@ -510,25 +604,38 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
             </View>
             {account ? (
               <>
-                <Available key={account} id={account} item={item} />
                 <AmountField
-                  label="Total to keep reserved"
+                  label="Total to set aside for this wish"
                   value={reserved}
                   onChangeText={setReserved}
                   placeholder="0"
                 />
-                {item?.reserved && item.account !== account ? (
-                  <Text style={s.meta}>
-                    Changing accounts releases the old reservation. It does not transfer cash.
-                  </Text>
-                ) : null}
+                <AllocationPreview
+                  allocations={data.allocations}
+                  key={account}
+                  id={account}
+                  item={item}
+                  price={priceMinor}
+                  proposed={held}
+                  onLimit={(n) => setReserved(decimal(n))}
+                />
               </>
             ) : (
               <Text style={s.meta}>
                 {item?.reserved
-                  ? 'Saving will release ' + money(item.reserved) + ' without moving money.'
+                  ? 'Saving releases the reservation without transferring cash.'
                   : 'Save just the idea. You can reserve money later.'}
               </Text>
+            )}
+            {!!item?.reserved && !!item.account && item.account !== account && (
+              <AllocationPreview
+                allocations={data.allocations}
+                key={'release' + item.account}
+                id={item.account}
+                item={item}
+                proposed={0}
+                releasing={source?.name ?? 'previous account'}
+              />
             )}
             {held > 0 && priceMinor > 0 && (
               <Text style={s.title}>
@@ -626,7 +733,14 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
         )}
         {page === 'buy' && item && (
           <>
-            <AmountField label="Actual price" value={actual} onChangeText={setActual} />
+            <AmountField
+              label="Actual price"
+              value={actual}
+              onChangeText={(value) => {
+                setActual(value);
+                if (item && Math.min(item.reserved, parse(value)) > transferable) setTransfer(false);
+              }}
+            />
             {paid > 0 && paid !== item.price && (
               <Text style={s.meta}>
                 {money(Math.abs(item.price - paid))} {paid < item.price ? 'below' : 'above'} your planned
@@ -655,7 +769,13 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
             )}
             {categoryField}
             <DateField label="Purchase date" value={date} onChange={setDate} maxDate={today} />
-            {canMove && paid > 0 && (
+            {eligibleTransfer && paid > 0 && !canMove && (
+              <Text style={s.error}>
+                Only {money(transferable)} can be transferred without using other reservations. Recording this
+                expense won’t include a transfer.
+              </Text>
+            )}
+            {canMove && (
               <View style={s.line}>
                 <Text style={s.title}>
                   Also record {money(Math.min(item.reserved, paid))} transferred from {source?.name}
@@ -667,12 +787,45 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
                 />
               </View>
             )}
+            {paid > 0 && payingAccount && (
+              <>
+                {source && source.id !== payer && item.reserved > 0 && (
+                  <AllocationPreview
+                    allocations={data.allocations}
+                    key={'source' + source.id}
+                    id={source.id}
+                    item={item}
+                    proposed={0}
+                    purchase={{ name: source.name, outflow: transferred }}
+                  />
+                )}
+                {payingAccount.type !== 'credit_card' && (
+                  <AllocationPreview
+                    allocations={data.allocations}
+                    key={'payer' + payer}
+                    id={payer}
+                    item={item}
+                    proposed={0}
+                    purchase={{ name: payingAccount.name, outflow: paid - transferred }}
+                  />
+                )}
+              </>
+            )}
             <Text style={s.meta}>
               This records one expense
               {item.reserved ? ' and releases ' + money(item.reserved) + ' reserved for this wish' : ''}.{' '}
               {canMove ? 'Only include the transfer if it happened and is not already recorded.' : ''}
             </Text>
           </>
+        )}
+        {(page === 'link' || page === 'remove') && !!item?.account && !!item.reserved && (
+          <AllocationPreview
+            allocations={data.allocations}
+            id={item.account}
+            item={item}
+            proposed={0}
+            releasing={source?.name ?? 'previous account'}
+          />
         )}
         {page === 'link' && (
           <>

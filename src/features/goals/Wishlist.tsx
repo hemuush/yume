@@ -1,3 +1,4 @@
+import { listAccountAllocations } from '@/db/goalReservations';
 import { WishOrder } from './WishOrder';
 import { useToday } from '@/features/budgets/useToday';
 import { useCallback, useRef, useState } from 'react';
@@ -24,14 +25,21 @@ import { homeInk } from '@/features/home/homeInk';
 import { WishSheet } from './WishSheet';
 
 async function readWishlist() {
-  const [items, accounts, categories, currency] = await Promise.all([
+  const [items, accounts, categories, currency, allocations] = await Promise.all([
     listWishes(),
     listAccounts(),
     listCategories(),
     getDefaultCurrency(),
+    listAccountAllocations(),
   ]);
   return {
     items,
+    allocations: new Map(
+      accounts.map((a) => [
+        a.id,
+        { balanceMinor: a.currentBalanceMinor, reservedMinor: 0, ...allocations.get(a.id) },
+      ])
+    ),
     underfunded: new Set(
       items
         .filter(
@@ -66,12 +74,14 @@ const sections = [
 ] as const;
 
 export function Wishlist({
+  onAllocationChange,
   adding,
   onDrag,
   shared,
   closeAdd,
   onAdd,
 }: {
+  onAllocationChange?: () => Promise<void>;
   adding: boolean;
   onDrag: (dragging: boolean) => void;
   shared?: { url: string; name: string } | null;
@@ -275,7 +285,7 @@ export function Wishlist({
           onChanged={async (next) => {
             close();
             setFilter(next);
-            await reload();
+            await Promise.all([reload(), onAllocationChange?.()]);
           }}
         />
       )}

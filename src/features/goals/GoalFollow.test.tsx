@@ -22,7 +22,13 @@ jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 const mockFollowing = { current: [] as string[] };
 jest.mock('@/db/savingsGoals', () => ({
   createSavingsGoal: jest.fn(async () => ({})),
-  goalsFollowingAccount: jest.fn(async () => mockFollowing.current),
+}));
+jest.mock('@/db/goalReservations', () => ({
+  getGoalReservationSummary: jest.fn(async () => ({
+    availableMinor: 45000,
+    reservedMinor: 5000,
+    follower: mockFollowing.current.length ? { id: 'other', name: mockFollowing.current[0] } : undefined,
+  })),
 }));
 
 import { GoalCard } from './GoalCard';
@@ -161,11 +167,23 @@ describe('the new-goal form', () => {
     );
   });
 
+  it('can retry an unavailable account balance', async () => {
+    mockFollowing.current = [];
+    const { getGoalReservationSummary } = require('@/db/goalReservations');
+    getGoalReservationSummary.mockRejectedValueOnce(new Error('busy'));
+    const tree = await render();
+    await act(async () => pressText(tree, 'Pot'));
+    await settle();
+    await act(async () => pressText(tree, 'Couldn’t refresh progress. Tap to retry.'));
+    await settle();
+    expect(texts(tree).join(' ')).toContain('available after');
+  });
+
   it('warns when another goal already follows that account', async () => {
     mockFollowing.current = ['Goa trip'];
     const tree = await render();
     await act(async () => pressText(tree, 'Pot'));
     await settle();
-    expect(texts(tree)).toContain('Goa trip already follows Pot. Both will show the same balance.');
+    expect(texts(tree)).toContain('Goa trip already follows Pot. Choose another tracking option.');
   });
 });

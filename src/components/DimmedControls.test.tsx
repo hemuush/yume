@@ -18,6 +18,7 @@ jest.mock('react-native-safe-area-context', () => ({
 jest.mock('react-native-keyboard-controller', () => ({
   KeyboardAvoidingView: require('react-native').View,
   KeyboardProvider: ({ children }: { children: unknown }) => children,
+  useReanimatedKeyboardAnimation: () => ({ height: { get: () => 0 } }),
   useKeyboardState: () => false,
   KeyboardAwareScrollView: require('react').forwardRef((props: object, ref: unknown) =>
     require('react').createElement(require('react-native').ScrollView, { ...props, ref })

@@ -8,7 +8,7 @@ import { CREATE_TABLES_SQL } from './schema';
 import { getAccountBalance } from './accounts';
 import { saveWish, buyWish, listWishes, changeWishState, purchaseMatches, type WishDraft } from './wishlist';
 import { getGoalReservationSummary } from './goalReservations';
-import { listSavingsGoals } from './savingsGoals';
+import { createSavingsGoal, listSavingsGoals } from './savingsGoals';
 import { buildBackupSnapshot, restoreFromSnapshot } from '@/lib/backup';
 const draft: WishDraft = {
   name: 'Desk',
@@ -207,4 +207,47 @@ it('keeps a manual order across restore without changing prices, reminders or re
   const sorted = await listWishes();
   expect(sorted.map((w) => w.id)).toEqual(reversed.map((w) => w.id));
   expect(sorted.find((w) => w.name === 'Desk')).toMatchObject({ reserved: 30000, reminder: '2099-06-01' });
+});
+
+const follow = (account = 's') =>
+  createSavingsGoal({
+    name: 'Emergency ' + account,
+    targetAmountMinor: 100000,
+    linkedAccountId: account,
+    targetDate: null,
+    tracksAccount: true,
+  });
+const progress = async (account = 's') =>
+  (await listSavingsGoals()).find((g) => g.linkedAccountId === account)!.currentAmountMinor;
+it('prevents double counting on edit, failed increases, switching account and removal', async () => {
+  await follow();
+  await saveWish(draft);
+  expect(await progress()).toBe(20000);
+  await saveWish({ ...draft, reserved: 10000 }, await first());
+  expect(await progress()).toBe(40000);
+  await expect(saveWish({ ...draft, price: 60000, reserved: 60000 }, await first())).rejects.toThrow(
+    'unreserved'
+  );
+  expect(await progress()).toBe(40000);
+  await saveWish({ ...draft, account: 'b' }, await first());
+  await follow('b');
+  expect(await progress()).toBe(50000);
+  expect(await progress('b')).toBe(20000);
+  await changeWishState(await first(), 'remove');
+  expect(await progress('b')).toBe(50000);
+});
+it('counts the transfer just once when buying a reserved wish', async () => {
+  await follow();
+  await saveWish(draft);
+  await buyWish(await first(), payment);
+  expect(await progress()).toBe(20000);
+  expect((await getGoalReservationSummary('s')).reservedMinor).toBe(0);
+});
+it('floors progress during a shortfall and restores only real funds on release', async () => {
+  await follow();
+  await saveWish(draft);
+  await mockDb.execAsync("UPDATE accounts SET opening_balance_minor=15000 WHERE id='s'");
+  expect(await progress()).toBe(0);
+  await saveWish({ ...draft, reserved: 10000 }, await first());
+  expect(await progress()).toBe(5000);
 });

@@ -17,6 +17,7 @@ jest.mock('react-native-keyboard-controller', () => ({
     return <View {...props} style={[style, { paddingBottom: 0 }]} />;
   },
   KeyboardProvider: ({ children }: { children: unknown }) => children,
+  useReanimatedKeyboardAnimation: () => ({ height: { get: () => 0 } }),
   useKeyboardState: () => false,
 }));
 let mockBottomInset = 0;

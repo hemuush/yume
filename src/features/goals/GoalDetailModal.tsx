@@ -65,11 +65,15 @@ function GoalDetailForm({
     () => goal.targetDate ?? addMonthsToIsoDate(toLocalIsoDate(new Date()), 12)
   );
   const [linkedAccountId, setLinkedAccountId] = useState<string | null>(goal.linkedAccountId);
+  const [followProgress, setFollowProgress] = useState<number | null>(
+    goal.tracksAccount ? goal.currentAmountMinor : null
+  );
   const [tracksAccount, setTracksAccount] = useState(goal.tracksAccount);
   const [reservesAccount, setReservesAccount] = useState(!!goal.reservesAccount);
 
   // Same rule as AddGoalModal: picking a savings account starts on Follow, any other starts by hand.
   const pickAccount = (id: string | null) => {
+    setFollowProgress(id === goal.linkedAccountId && goal.tracksAccount ? goal.currentAmountMinor : null);
     setLinkedAccountId(id);
     setReservesAccount(false);
     setTracksAccount(accounts.find((a) => a.id === id)?.type === 'savings');
@@ -103,7 +107,9 @@ function GoalDetailForm({
         ? release
           ? 'Release its reserved money and archive this goal. The account balance stays unchanged.'
           : 'Archive this goal and keep its money reserved. It stays unavailable to other goals until released.'
-        : 'It disappears from the active list, but its saved amount stays exactly as it is. You can unarchive it later.',
+        : goal.tracksAccount
+          ? 'Automatic tracking stops. Archived progress shows zero. Your account balance stays unchanged. Unarchiving resumes tracking the available balance.'
+          : 'It disappears from the active list, but its saved amount stays exactly as it is. You can unarchive it later.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -135,7 +141,7 @@ function GoalDetailForm({
       ? goal.currentAmountMinor
       : 0
     : tracksAccount
-      ? Math.max(0, accounts.find((a) => a.id === linkedAccountId)?.currentBalanceMinor ?? 0)
+      ? followProgress
       : (goal.manualAmountMinor ??
         (!goal.tracksAccount && !goal.reservesAccount ? goal.currentAmountMinor : 0));
 
@@ -168,12 +174,14 @@ function GoalDetailForm({
           accessibilityElementsHidden={busy}
           importantForAccessibility={busy ? 'no-hide-descendants' : 'auto'}
         >
-          <GoalDraftHero
-            name={name.trim() || goal.name}
-            savedMinor={draftSavedMinor}
-            targetMinor={inputMinor(target) || goal.targetAmountMinor}
-            targetDate={hasTargetDate ? targetDateValue : null}
-          />
+          {draftSavedMinor !== null && (
+            <GoalDraftHero
+              name={name.trim() || goal.name}
+              savedMinor={draftSavedMinor}
+              targetMinor={inputMinor(target) || goal.targetAmountMinor}
+              targetDate={hasTargetDate ? targetDateValue : null}
+            />
+          )}
           <FormInput
             label="Goal name"
             editable={!busy}
@@ -201,6 +209,7 @@ function GoalDetailForm({
             accounts={accounts}
             accountId={linkedAccountId}
             tracks={tracksAccount}
+            onProgress={setFollowProgress}
             reserves={reservesAccount}
             onChangeReserves={setReservesAccount}
             onChangeAccount={pickAccount}

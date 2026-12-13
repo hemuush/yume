@@ -1,10 +1,10 @@
+import { useKeyboardOpen } from '@/components/useKeyboardOpen';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import {
   View,
   I18nManager,
   Pressable,
   StyleSheet,
-  Keyboard,
   useWindowDimensions,
   Animated as RNAnimated,
 } from 'react-native';
@@ -150,21 +150,16 @@ export function PillTabBar({ state, descriptors, emitter, navigateToTab, insets 
   const indicatorStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: `${direction * position.get() * 100}%` as const }],
   }));
-  // Null is the initial mount. Only a dock returning after the keyboard plays an entrance.
-  const [keyboard, setKeyboard] = useState<boolean | null>(null);
+  const keyboard = useKeyboardOpen();
+  const [hasOpened, setHasOpened] = useState(false);
   useEffect(() => {
-    const show = Keyboard.addListener('keyboardDidShow', () => setKeyboard(true));
-    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboard(false));
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
+    if (keyboard) setHasOpened(true);
+  }, [keyboard]);
   if (keyboard) return null;
 
   return (
     <Animated.View
-      entering={keyboard === false && !reduce ? CONTENT_ENTER : undefined}
+      entering={hasOpened && !reduce ? CONTENT_ENTER : undefined}
       pointerEvents="box-none"
       style={[styles.dock, { bottom: insets.bottom + bottomGap, left: side, right: side }]}
     >

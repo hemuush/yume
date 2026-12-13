@@ -467,6 +467,7 @@ export default function GoalsWorkspace({
           />
           {wishlist ? (
             <Wishlist
+              onAllocationChange={reloadAfterChange}
               onDrag={setDraggingWish}
               shared={shared}
               onAdd={() => setNewWish(true)}

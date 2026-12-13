@@ -64,10 +64,10 @@ export function GoalOverviewModal({
               <View style={styles.main}>
                 <PrimaryButton
                   title={following ? 'Move money' : goal.reservesAccount ? 'Reserve / release' : 'Add money'}
-                  disabled={following && !account}
+                  disabled={following && (!account || !!goal.otherFollower)}
                   onPress={() => {
                     if (following) {
-                      if (account && !moving.current) {
+                      if (account && !goal.otherFollower && !moving.current) {
                         moving.current = true;
                         onMoveMoney(account.id);
                       }
@@ -121,7 +121,9 @@ export function GoalOverviewModal({
           <Text style={styles.caption}>
             {following
               ? account
-                ? 'Progress follows this account’s balance. Move money to this account to update it.'
+                ? goal.otherFollower
+                  ? goal.otherFollower + ' tracks this balance. Edit this goal to reserve a separate amount.'
+                  : 'Progress tracks the balance left after wishlist and goal reservations. Releasing money adds it back.'
                 : 'Edit the goal to choose an available account before moving money.'
               : goal.reservesAccount
                 ? 'Manage reserved money without creating a new bank transfer.'
