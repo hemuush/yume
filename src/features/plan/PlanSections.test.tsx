@@ -366,16 +366,16 @@ it('keeps shortfalls compact and opens only a transfer draft on request', () => 
       accountId: 'bank',
       name: 'HDFC',
       date: '2026-10-10',
-      amountMinor: 900000,
+      amountMinor: 25,
       currency: 'INR',
       canTransfer: true,
       availableMinor: 300000,
-      dueMinor: 1200000,
+      dueMinor: 300025,
     };
     const tree = render(
       <UpcomingDates today="2026-10-09" runway={buildRunway(0, [], '2026-10-09', 30)} shortfalls={[gap]} />
     );
-    expect(texts(tree).join(' ')).toContain('HDFC may be');
+    expect(texts(tree).join(' ')).toMatch(/HDFC may be .*0\.25 short/);
     act(() =>
       tree.root
         .findAll(
@@ -389,7 +389,7 @@ it('keeps shortfalls compact and opens only a transfer draft on request', () => 
     );
     expect(push).toHaveBeenCalledWith({
       pathname: '/add-transaction',
-      params: { type: 'transfer', toAccountId: 'bank', amount: '900000' },
+      params: { type: 'transfer', toAccountId: 'bank', amount: '25' },
     });
   } finally {
     push.mockRestore();

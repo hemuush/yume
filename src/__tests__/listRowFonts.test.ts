@@ -8,7 +8,6 @@ import { join } from 'path';
 
 const ROOT = join(__dirname, '..', '..');
 const ROW_STYLES: [file: string, styles: string[]][] = [
-  ['src/features/goals/GoalCard.tsx', ['name', 'saved']],
   ['src/features/budgets/budgets.styles.ts', ['rowName', 'rowHead']],
   ['src/features/loans/LoanCard.tsx', ['name']],
   ['src/features/recurring/recurring.styles.ts', ['rowTitle', 'ruleAmount']],
@@ -23,4 +22,10 @@ describe.each(ROW_STYLES)('%s', (file, styles) => {
   it.each(styles)('%s is in the shared row weight', (style) => {
     expect(fontOf(source, style)).toBe('bodyMedium');
   });
+});
+
+it('keeps the goal tile title and amount in their grid weights', () => {
+  const source = readFileSync(join(ROOT, 'src/features/goals/GoalTile.tsx'), 'utf8');
+  expect(fontOf(source, 'name')).toBe('bodyBold');
+  expect(fontOf(source, 'amounts')).toBe('body');
 });

@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Appear } from '@/components/Appear';
 import { CardRowsSkeleton } from '@/components/ListSkeleton';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { SCREEN } from '@/components/screenStyles';
+import { errorBannerStyles, SCREEN } from '@/components/screenStyles';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { AddButton } from '@/components/AddButton';
@@ -177,23 +177,6 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     scroll: { flex: 1 },
     container: { flex: 1, backgroundColor: theme.colors.home.background },
-    errorBanner: {
-      marginHorizontal: SCREEN.gutter,
-      marginTop: theme.layout.screenTopGap,
-      marginBottom: 12,
-      padding: 14,
-      borderRadius: theme.radius.md,
-      backgroundColor: theme.colors.expenseTint,
-      borderWidth: theme.border.thin,
-      borderColor: theme.colors.expense,
-    },
-    errorTitle: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.expenseText },
-    errorDetail: {
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      color: theme.colors.textSecondary,
-      marginTop: 3,
-      lineHeight: 16,
-    },
+    ...errorBannerStyles('section'),
   })
 );

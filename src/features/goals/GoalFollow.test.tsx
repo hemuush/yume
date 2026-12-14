@@ -31,7 +31,7 @@ jest.mock('@/db/goalReservations', () => ({
   })),
 }));
 
-import { GoalCard } from './GoalCard';
+import { GoalTile } from './GoalTile';
 import { AddGoalModal } from './AddGoalModal';
 import { router } from 'expo-router';
 import { createSavingsGoal } from '@/db/savingsGoals';
@@ -80,17 +80,15 @@ const settle = () => act(async () => new Promise((r) => setTimeout(r, 0)));
 
 beforeAll(async () => {
   await act(async () => {
-    create(<GoalCard goal={goal} accountName="Pot" onPress={jest.fn()} onContribute={jest.fn()} />);
+    create(<GoalTile goal={goal} account={accounts[1]} onOpen={jest.fn()} onContribute={jest.fn()} />);
   });
 }, 180000);
 
-describe('GoalCard following an account', () => {
+describe('GoalTile following an account', () => {
   it('does not launch a transfer into an unavailable account', async () => {
     let tree!: ReactTestRenderer;
     await act(async () => {
-      tree = create(
-        <GoalCard goal={goal} accountAvailable={false} onPress={jest.fn()} onContribute={jest.fn()} />
-      );
+      tree = create(<GoalTile goal={goal} onOpen={jest.fn()} onContribute={jest.fn()} />);
     });
     jest.mocked(router.push).mockClear();
     act(() => pressLabel(tree, 'Move money to Rainy day'));
@@ -102,7 +100,7 @@ describe('GoalCard following an account', () => {
     let tree!: ReactTestRenderer;
     await act(async () => {
       tree = create(
-        <GoalCard goal={goal} accountName="Pot" onPress={jest.fn()} onContribute={onContribute} />
+        <GoalTile goal={goal} account={accounts[1]} onOpen={jest.fn()} onContribute={onContribute} />
       );
     });
     expect(texts(tree).some((t) => t.includes('Following Pot'))).toBe(true);
@@ -116,7 +114,7 @@ describe('GoalCard following an account', () => {
     let tree!: ReactTestRenderer;
     await act(async () => {
       tree = create(
-        <GoalCard goal={{ ...goal, tracksAccount: false }} onPress={jest.fn()} onContribute={jest.fn()} />
+        <GoalTile goal={{ ...goal, tracksAccount: false }} onOpen={jest.fn()} onContribute={jest.fn()} />
       );
     });
     expect(

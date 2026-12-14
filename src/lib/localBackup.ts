@@ -14,6 +14,7 @@ import {
   setLocalBackupFolderUri,
   getLastLocalBackupAt,
   setLastLocalBackupAt,
+  adoptBackupFolder,
   getBackupFrequency,
   BACKUP_FREQUENCY_MS,
   BackupFrequency,
@@ -146,7 +147,7 @@ async function pruneOldLocalBackups(
  */
 export async function writeLocalBackupNow(
   directoryUri: string,
-  options?: { preserveExisting?: boolean; scannedFiles?: LocalBackupFile[] }
+  options?: { preserveExisting?: boolean; scannedFiles?: LocalBackupFile[]; adopt?: boolean }
 ): Promise<{ sizeBytes: number }> {
   const snapshot = await buildBackupSnapshot();
   const json = JSON.stringify(snapshot);
@@ -170,8 +171,11 @@ export async function writeLocalBackupNow(
   const sameDay = preserveExisting ? [] : managed.filter((uri) => backupFileDate(uri) === today);
 
   const fileUri = await StorageAccessFramework.createFileAsync(directoryUri, filename, 'application/json');
+  if (existing.includes(fileUri)) throw new Error('Choose a folder that can create a separate backup file.');
   try {
     await StorageAccessFramework.writeAsStringAsync(fileUri, json);
+    const { content } = await readBackupText(fileUri, backupFileInfo(fileUri));
+    if (content !== json) throw new Error('Backup verification failed. Existing backups were kept.');
   } catch (e) {
     await StorageAccessFramework.deleteAsync(fileUri).catch(() => {});
     throw e;
@@ -179,7 +183,8 @@ export async function writeLocalBackupNow(
   for (const uri of sameDay) {
     if (uri !== fileUri) await StorageAccessFramework.deleteAsync(uri).catch(() => {});
   }
-  await setLastLocalBackupAt(snapshot.exportedAt);
+  if (options?.adopt) await adoptBackupFolder(directoryUri, snapshot.exportedAt, sizeBytes);
+  else await setLastLocalBackupAt(snapshot.exportedAt);
   if (!preserveExisting) await pruneOldLocalBackups(directoryUri, managed, fileUri);
   return { sizeBytes };
 }

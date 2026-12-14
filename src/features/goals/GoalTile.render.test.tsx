@@ -1,5 +1,5 @@
 /**
- * Smoke-renders GoalCard across real data shapes (0%, mid, done, over target, no date);
+ * Smoke-renders GoalTile across real data shapes (0%, mid, done, over target, no date);
  * a render-time throw reproduces a crash without a device, which the db tests can't catch.
  */
 import { create as createTree, act } from 'react-test-renderer';
@@ -16,7 +16,7 @@ afterEach(() => {
   mounted.length = 0;
 });
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
-import { GoalCard } from './GoalCard';
+import { GoalTile } from './GoalTile';
 import { SavingsGoal } from '@/types';
 
 // Bars and rings animate to their values (useDrawnValue); fake timers keep those
@@ -40,7 +40,7 @@ function makeGoal(overrides: Partial<SavingsGoal> = {}): SavingsGoal {
   };
 }
 
-describe('GoalCard', () => {
+describe('GoalTile', () => {
   it('renders a freshly created, an in-progress, and a completed goal without throwing', () => {
     for (const goal of [
       makeGoal(),
@@ -50,7 +50,7 @@ describe('GoalCard', () => {
     ]) {
       expect(() => {
         act(() => {
-          create(<GoalCard goal={goal} onPress={() => {}} onContribute={() => {}} />);
+          create(<GoalTile goal={goal} onOpen={() => {}} onContribute={() => {}} />);
         });
       }).not.toThrow();
     }

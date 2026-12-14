@@ -1,3 +1,7 @@
+import { wishStyles as s } from './wish.styles';
+import { Prices } from './Prices';
+import { AllocationPreview } from './AllocationPreview';
+import { ExpensePicker } from './ExpensePicker';
 import Animated from 'react-native-reanimated';
 import { CONTENT_ENTER } from '@/lib/animation';
 import { getNotificationPrefs } from '@/db/settings';
@@ -8,8 +12,8 @@ import {
 } from '@/lib/notifications';
 import { showAlert } from '@/components/AppDialog';
 import { validProductUrl } from '@/lib/productLink';
-import { useState, useEffect, useRef } from 'react';
-import { View, Linking, StyleSheet, Keyboard, type TextInputInstance } from 'react-native';
+import { useState, useRef } from 'react';
+import { View, Linking, Keyboard, type TextInputInstance } from 'react-native';
 import { Text } from '@/components/Text';
 import { Chip } from '@/components/Chip';
 import { ChoiceRow } from '@/components/ChoiceRow';
@@ -19,18 +23,13 @@ import { DateField } from '@/components/DateField';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import { ModalSheet } from '@/components/ModalSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { ScaleButton } from '@/components/ScaleButton';
 import { ToggleSwitch } from '@/components/ToggleSwitch';
-import { theme, modalFooterStyles as f } from '@/constants/theme';
-import { themedStyles } from '@/theme/themedStyles';
-import { allocationImpact, type Allocation } from './allocationImpact';
+import { modalFooterStyles as f } from '@/constants/theme';
 import {
   MatchingExpense,
-  wishPrices,
   saveWish,
   buyWish,
   changeWishState,
-  purchaseMatches,
   type PurchaseMatch,
   type Wish,
   type WishDraft,
@@ -40,9 +39,8 @@ import { useToday } from '@/features/budgets/useToday';
 import { addMonthsToIsoDate, addDaysToIsoDate } from '@/lib/date';
 import { dayMonthYear } from '@/lib/dateLabels';
 import { toMinor, formatMoneyExact as money } from '@/lib/money';
-import { errorMessage } from '@/lib/errorMessage';
 import { goalPlan } from './goalPlan';
-import type { WishData } from './Wishlist';
+import type { WishData } from './wishlistData';
 
 type Page = 'details' | 'edit' | 'buy' | 'link' | 'remove' | 'restore' | 'unlink' | 'delete';
 type Props = {
@@ -66,167 +64,6 @@ const decimal = (n: number) => (n ? String(n / 100) : '');
 function parse(value: string) {
   return /^\d+(\.\d{0,2})?$/.test(value.trim()) ? toMinor(Number(value)) : NaN;
 }
-function AllocationPreview({
-  id,
-  allocations,
-  price,
-  item,
-  proposed,
-  releasing,
-  purchase,
-  onLimit,
-}: {
-  id: string;
-  allocations: Map<string, Allocation>;
-  price?: number;
-  item?: Wish;
-  proposed: number;
-  releasing?: string;
-  purchase?: { name: string; outflow: number };
-  onLimit?: (amount: number) => void;
-}) {
-  const summary = allocations.get(id);
-  if (!summary) return <Text style={s.error}>Account unavailable. Choose another account.</Text>;
-  const own = item?.account === id ? item.reserved : 0;
-  const { follower } = summary;
-  const delta = proposed - own + (purchase?.outflow ?? 0);
-  const {
-    before: availableMinor,
-    remaining,
-    after,
-    maximum,
-    protectedLimit: limit,
-    dropsBelow,
-  } = allocationImpact(summary, delta, own, price && price > 0 ? price : undefined);
-  const needsPrice = !!onLimit && (!price || price <= 0 || !Number.isSafeInteger(price));
-  const invalid = !Number.isSafeInteger(proposed) || proposed < 0;
-  const exceeds = !purchase && proposed > maximum;
-  if (purchase && !follower && (!summary.reservedMinor || remaining >= 0)) return null;
-  return (
-    <View style={s.panel}>
-      {purchase ? (
-        <Text style={s.title}>{purchase.name} after purchase</Text>
-      ) : releasing ? (
-        <Text style={s.title}>
-          Release {money(own)} from {releasing}
-        </Text>
-      ) : (
-        <>
-          <Text style={s.title}>
-            {needsPrice
-              ? 'Enter a price to check how much you can set aside'
-              : follower
-                ? availableMinor >= follower.targetMinor
-                  ? money(limit) + ' for this wish keeps ' + follower.name + ' funded'
-                  : follower.name + ' is below target'
-                : money(maximum) + ' available for this wish'}
-          </Text>
-          <Text style={s.meta}>
-            {money(summary.balanceMinor)} balance · {money(summary.reservedMinor)} reserved
-            {own ? ' including ' + money(own) + ' for this wish' : ''}
-          </Text>
-        </>
-      )}
-      {invalid ? (
-        <Text style={s.error}>Enter a valid amount.</Text>
-      ) : exceeds ? (
-        <Text style={s.error}>You can keep up to {money(maximum)} for this wish.</Text>
-      ) : (
-        <>
-          {follower || delta !== 0 ? (
-            <Text style={s.title}>
-              {follower?.name ?? 'Available'} · {money(availableMinor)} → {money(after)}
-            </Text>
-          ) : null}
-          {remaining < 0 ? (
-            <Text style={s.error}>
-              Short by {money(-remaining)} after {purchase ? 'purchase' : 'saving'}.
-            </Text>
-          ) : dropsBelow && follower ? (
-            <>
-              <Text style={s.error}>
-                {follower.name} will fall {money(follower.targetMinor - after)} below its{' '}
-                {money(follower.targetMinor)} target.
-              </Text>
-              {onLimit && !needsPrice && (
-                <PrimaryButton
-                  compact
-                  variant="secondary"
-                  title={
-                    limit
-                      ? 'Set aside ' + money(limit) + ' and keep goal funded'
-                      : 'Keep goal funded · set aside nothing'
-                  }
-                  onPress={() => {
-                    Keyboard.dismiss();
-                    onLimit(limit);
-                  }}
-                />
-              )}
-            </>
-          ) : follower && !purchase && !releasing ? (
-            <Text style={s.meta}>
-              {availableMinor < follower.targetMinor ? 'Setting money aside reduces goal progress. ' : ''}
-              No money moves.
-            </Text>
-          ) : null}
-        </>
-      )}
-    </View>
-  );
-}
-
-function Prices({ item }: { item: Wish }) {
-  const [prices, setPrices] = useState<Awaited<ReturnType<typeof wishPrices>>>();
-  const [failed, setFailed] = useState(false);
-  const [expanded, setExpanded] = useState(false);
-  useEffect(() => {
-    let live = true;
-    wishPrices(item.id)
-      .then((rows) => {
-        if (live) setPrices(rows);
-      })
-      .catch(() => {
-        if (live) setFailed(true);
-      });
-    return () => {
-      live = false;
-    };
-  }, [item.id]);
-  if (failed) return <Text style={s.meta}>Could not load price history. Reopen this wish to retry.</Text>;
-  if (!prices?.length) return null;
-  const change = item.price - prices[prices.length - 1].price;
-  return (
-    <View style={s.panel}>
-      <ScaleButton
-        accessibilityRole="button"
-        accessibilityState={{ expanded }}
-        onPress={() => setExpanded(!expanded)}
-        style={[s.line, { minHeight: 44 }]}
-      >
-        <Text style={s.title}>Price history ({prices.length})</Text>
-        <Text style={s.meta}>
-          {expanded
-            ? 'Hide'
-            : change === 0
-              ? 'Show'
-              : money(Math.abs(change)) + (change < 0 ? ' lower' : ' higher')}
-        </Text>
-      </ScaleButton>
-      {expanded && (
-        <Animated.View entering={CONTENT_ENTER}>
-          {prices.map((p, i) => (
-            <View key={prices.length - i} style={s.line}>
-              <Text style={s.meta}>{dayMonthYear(p.date)}</Text>
-              <Text style={s.title}>{money(p.price)}</Text>
-            </View>
-          ))}
-        </Animated.View>
-      )}
-    </View>
-  );
-}
-
 async function checkReminder() {
   const prefs = await getNotificationPrefs();
   if (!prefs.morningEnabled && !prefs.eveningEnabled)
@@ -493,9 +330,9 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
                     ? money(item.reserved) +
                       ' reserved in ' +
                       (source?.name ?? 'an archived account') +
-                      ' · ' +
-                      money(item.price - item.reserved) +
-                      ' remaining'
+                      (data.underfunded.has(item.id)
+                        ? ''
+                        : ' · ' + money(item.price - item.reserved) + ' remaining')
                     : 'No money set aside'}
             </Text>
             {data.underfunded.has(item.id) && (
@@ -641,7 +478,7 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
               <Text style={s.title}>
                 {held > priceMinor
                   ? 'Reduce the reservation to the new price.'
-                  : money(priceMinor - held) + ' remaining'}
+                  : money(priceMinor - held) + ' left to reserve'}
               </Text>
             )}
             <PrimaryButton
@@ -864,87 +701,3 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
     </ModalSheet>
   );
 }
-
-function ExpensePicker({
-  selected,
-  onPick,
-}: {
-  selected?: PurchaseMatch;
-  onPick: (m: PurchaseMatch) => void;
-}) {
-  const [rows, setRows] = useState<PurchaseMatch[]>([]);
-  const [offset, setOffset] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [retry, setRetry] = useState(0);
-  useEffect(() => {
-    let live = true;
-    setLoading(true);
-    setError('');
-    purchaseMatches(offset)
-      .then((list) => {
-        if (live) setRows((previous) => (offset ? [...previous, ...list] : list));
-      })
-      .catch((e) => {
-        if (live) setError(errorMessage(e));
-      })
-      .finally(() => {
-        if (live) setLoading(false);
-      });
-    return () => {
-      live = false;
-    };
-  }, [offset, retry]);
-  return (
-    <>
-      {rows.map((row) => (
-        <ScaleButton
-          key={row.id}
-          accessibilityRole="radio"
-          accessibilityState={{ checked: selected?.id === row.id }}
-          onPress={() => onPick(row)}
-          style={[s.match, selected?.id === row.id && s.panel]}
-        >
-          <Text style={s.title}>
-            {row.label} · {money(row.amount)}
-          </Text>
-          <Text style={s.meta}>
-            {dayMonthYear(row.date)} · {row.account}
-          </Text>
-        </ScaleButton>
-      ))}
-      {loading ? (
-        <Text style={s.meta}>Loading expenses...</Text>
-      ) : error ? (
-        <PrimaryButton compact title="Retry" onPress={() => setRetry((n) => n + 1)} />
-      ) : !rows.length ? (
-        <Text style={s.meta}>No eligible standalone expenses found.</Text>
-      ) : rows.length === offset + 30 ? (
-        <PrimaryButton
-          compact
-          variant="secondary"
-          title="Older expenses"
-          onPress={() => setOffset((n) => n + 30)}
-        />
-      ) : null}
-    </>
-  );
-}
-const s = themedStyles(() =>
-  StyleSheet.create({
-    body: { gap: 14 },
-    chips: { flexDirection: 'row', gap: 14, flexWrap: 'wrap', paddingVertical: 6 },
-    title: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary, flexShrink: 1 },
-    meta: { fontFamily: theme.font.body, fontSize: 14, lineHeight: 20, color: theme.colors.textSecondary },
-    price: { fontFamily: theme.font.bodyBold, fontSize: 27, color: theme.colors.textPrimary },
-    panel: {
-      padding: 14,
-      borderRadius: theme.radius.lg,
-      backgroundColor: theme.colors.home.selected,
-      gap: 5,
-    },
-    line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-    match: { padding: 12, borderRadius: theme.radius.md, backgroundColor: theme.colors.surfaceAlt, gap: 4 },
-    error: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.expense },
-  })
-);

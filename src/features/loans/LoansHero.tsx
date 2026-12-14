@@ -32,7 +32,6 @@ import { weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
 import { homeInk } from '@/features/home/homeInk';
 import type { Timeline } from './timelineLayout';
 import { themedStyles } from '@/theme/themedStyles';
-import { planWorkspaceCard } from '@/features/plan/plan.styles';
 import { useStacked } from '@/hooks/useStacked';
 
 /**
@@ -50,7 +49,6 @@ export function LoansHero({
   hues,
   timeline,
   loading,
-  ledgerStyle,
 }: {
   totals: LoanTotals;
   shares: DebtShare[];
@@ -63,12 +61,11 @@ export function LoansHero({
   /** Borrowed loans laid out from today to the last EMI; null when none has an end date. */
   timeline?: Timeline | null;
   loading?: boolean;
-  ledgerStyle?: boolean;
 }) {
   const stacked = useStacked();
   if (loading) {
     return (
-      <SummaryCard wash={!ledgerStyle} style={ledgerStyle ? [planWorkspaceCard, styles.planHero] : undefined}>
+      <SummaryCard wash>
         <Skeleton width={70} height={10} radius={4} />
         <Skeleton width={160} height={22} radius={6} />
         <Skeleton width={200} height={14} radius={5} />
@@ -100,7 +97,7 @@ export function LoansHero({
       : [];
 
   return (
-    <SummaryCard wash={!ledgerStyle} style={ledgerStyle ? [planWorkspaceCard, styles.planHero] : undefined}>
+    <SummaryCard wash>
       {allClear ? (
         <View style={styles.clear}>
           <Kicker icon="check">Debt-free</Kicker>
@@ -112,15 +109,11 @@ export function LoansHero({
       ) : (
         <>
           <SummaryTop
-            label={onlyLent ? 'Owed to you' : ledgerStyle ? 'Principal remaining' : 'You owe'}
+            label={onlyLent ? 'Owed to you' : 'You owe'}
             figure={
               <CountUpAmount
                 minor={onlyLent ? totals.owedToYouMinor : totals.youOweMinor}
-                style={[
-                  summaryFigureBig,
-                  ledgerStyle && styles.planFigure,
-                  onlyLent && { color: theme.colors.incomeText },
-                ]}
+                style={[summaryFigureBig, onlyLent && { color: theme.colors.incomeText }]}
                 numberOfLines={stacked ? undefined : 1}
                 adjustsFontSizeToFit={!stacked}
               />
@@ -137,21 +130,7 @@ export function LoansHero({
             }
           />
 
-          {owes && ledgerStyle && (
-            <View
-              style={styles.repaidTrack}
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-            >
-              <View
-                style={[
-                  styles.repaidFill,
-                  { width: `${Math.max(0, Math.min(1, totals.repaidFraction)) * 100}%` },
-                ]}
-              />
-            </View>
-          )}
-          {owes && !ledgerStyle && segments && segments.length > 0 ? (
+          {owes && segments && segments.length > 0 ? (
             <View
               style={styles.share}
               accessibilityElementsHidden
@@ -173,7 +152,6 @@ export function LoansHero({
             </View>
           ) : (
             owes &&
-            !ledgerStyle &&
             shares.length > 0 && (
               <View
                 style={styles.share}
@@ -191,12 +169,12 @@ export function LoansHero({
           )}
 
           <SummaryFacts facts={facts} />
-          {owes && !ledgerStyle && next && onPay && <NextStrip next={next} onPay={onPay} />}
+          {owes && next && onPay && <NextStrip next={next} onPay={onPay} />}
           {owes && !totals.debtFreeDate && (
             <Text style={styles.note}>A complete payoff schedule is not available for every loan.</Text>
           )}
 
-          {owes && !ledgerStyle && <LoanPayoffTools timeline={timeline} shares={shares} />}
+          {owes && <LoanPayoffTools timeline={timeline} shares={shares} />}
         </>
       )}
     </SummaryCard>
@@ -240,76 +218,48 @@ function NextStrip({ next, onPay }: { next: NextPayment; onPay: (loan: Loan) => 
 }
 
 /** Payoff projections are useful only when every borrowed balance is represented. */
-export function LoanPayoffTools({
-  timeline,
-  shares,
-  action,
-  embedded = false,
-}: {
-  timeline?: Timeline | null;
-  shares: DebtShare[];
-  action?: React.ReactNode;
-  embedded?: boolean;
-}) {
+function LoanPayoffTools({ timeline, shares }: { timeline?: Timeline | null; shares: DebtShare[] }) {
   const complete =
     timeline &&
     timeline.rows.length > 0 &&
     shares.every((share) => timeline.rows.some((row) => row.id === share.id));
-  if (!complete && !action) return null;
+  if (!complete) return null;
   return (
-    <View style={embedded ? [planWorkspaceCard, styles.planTools] : styles.timeline}>
-      {complete && timeline && (
-        <InsightDisclosure title="Payoff timeline">
-          <View style={styles.lanes}>
-            {timeline.rows.map((row) => (
-              <View key={row.id} style={styles.lane}>
-                <View style={styles.laneHead}>
-                  <Text style={styles.laneName}>{row.name}</Text>
-                  <Text style={styles.laneDate}>{payoffMonthShort(row.endDate)}</Text>
-                </View>
-                <View style={styles.laneTrack}>
-                  <GrowFill
-                    animKey={`loan-timeline:${row.id}`}
-                    pct={row.fraction * 100}
-                    style={[styles.laneFill, { backgroundColor: theme.colors.action }]}
-                  />
-                </View>
+    <View style={styles.timeline}>
+      <InsightDisclosure title="Payoff timeline">
+        <View style={styles.lanes}>
+          {timeline.rows.map((row) => (
+            <View key={row.id} style={styles.lane}>
+              <View style={styles.laneHead}>
+                <Text style={styles.laneName}>{row.name}</Text>
+                <Text style={styles.laneDate}>{payoffMonthShort(row.endDate)}</Text>
               </View>
-            ))}
-            <View
-              style={styles.axis}
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-            >
-              <Text style={styles.axisText}>Now</Text>
-              {timeline.midYear !== null && <Text style={styles.axisText}>{timeline.midYear}</Text>}
-              <Text style={[styles.axisText, styles.axisEnd]}>Debt-free {timeline.endYear}</Text>
+              <View style={styles.laneTrack}>
+                <GrowFill
+                  animKey={`loan-timeline:${row.id}`}
+                  pct={row.fraction * 100}
+                  style={[styles.laneFill, { backgroundColor: theme.colors.action }]}
+                />
+              </View>
             </View>
+          ))}
+          <View
+            style={styles.axis}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            <Text style={styles.axisText}>Now</Text>
+            {timeline.midYear !== null && <Text style={styles.axisText}>{timeline.midYear}</Text>}
+            <Text style={[styles.axisText, styles.axisEnd]}>Debt-free {timeline.endYear}</Text>
           </View>
-        </InsightDisclosure>
-      )}
-      {action && <View style={complete && styles.timeline}>{action}</View>}
+        </View>
+      </InsightDisclosure>
     </View>
   );
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    planHero: {
-      marginTop: 4,
-      paddingHorizontal: 14,
-      paddingVertical: 10,
-      gap: 10,
-    },
-    planTools: { marginTop: 16, paddingHorizontal: 14, paddingVertical: 4 },
-    planFigure: { fontFamily: theme.font.bodyBold, fontSize: 28, lineHeight: 34, letterSpacing: -0.6 },
-    repaidTrack: {
-      height: 8,
-      borderRadius: 4,
-      backgroundColor: theme.colors.inkHairline,
-      overflow: 'hidden',
-    },
-    repaidFill: { height: '100%', borderRadius: 4, backgroundColor: theme.colors.link },
     share: { flexDirection: 'row', gap: 3, height: 8, borderRadius: 4, overflow: 'hidden' },
     segment: { flexBasis: 0, minWidth: 6, height: 8, borderRadius: 4 },
     segmentRest: { backgroundColor: homeInk.rest, overflow: 'hidden' },

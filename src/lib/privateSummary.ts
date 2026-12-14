@@ -16,10 +16,14 @@ export function privateSummary(s: PeriodSummary, hide: boolean): PeriodSummary {
 }
 
 function withoutSensitiveCategories(s: PeriodSummary): PeriodSummary {
-  const expenseMinor = Math.max(0, s.expenseMinor - sensitiveTotal(s.categoryBreakdown));
+  const { excessRefundMinor = 0, sensitiveRefundMinor = 0, ...visible } = s;
+  const signed =
+    s.expenseMinor - excessRefundMinor - sensitiveTotal(s.categoryBreakdown) + sensitiveRefundMinor;
+  const expenseMinor = Math.max(0, signed);
   const incomeMinor = Math.max(0, s.incomeMinor - sensitiveTotal(s.incomeBreakdown));
   return {
-    ...s,
+    ...visible,
+    ...(signed < 0 ? { excessRefundMinor: -signed } : {}),
     expenseMinor,
     incomeMinor,
     netMinor: incomeMinor - expenseMinor - s.savingsContributionMinor,

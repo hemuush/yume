@@ -30,7 +30,7 @@ import { styles } from './goals.styles';
 import { showAlert } from '@/components/AppDialog';
 
 /**
- * Edit/archive/delete a goal (from a GoalCard). Hand-added progress (`currentAmountMinor > 0`) means Archive
+ * Edit/archive/delete a goal (from a GoalTile). Hand-added progress (`currentAmountMinor > 0`) means Archive
  * only (keeps the number); a never-funded or account-following goal can be deleted (account untouched).
  */
 export function GoalDetailModal(props: GoalDetailProps) {

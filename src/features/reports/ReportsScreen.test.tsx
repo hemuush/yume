@@ -582,6 +582,31 @@ describe('Reports screen', () => {
         '/transactions?account=acc2&month=2026-10'
       );
     });
+    it('shows the full refund and the excess when spending floors at zero', async () => {
+      const reports = jest.requireMock('@/db/reports');
+      const comparison = await reports.getRangeComparison();
+      reports.getRangeComparison.mockResolvedValueOnce({
+        ...comparison,
+        current: {
+          ...comparison.current,
+          expenseMinor: 0,
+          excessRefundMinor: 50000,
+          categoryBreakdown: [cat('food', 'Food', 100000)],
+        },
+      });
+      const tree = await render();
+      await pressText(tree, 'Breakdown');
+      expect(texts(tree).join(' ')).toMatch(/1,500 net refunds.*exceeded spending by .*500/);
+    });
+    it('accounts for net refunds omitted from positive account rows', async () => {
+      const accounts = await mockAccounts();
+      mockAccounts.mockResolvedValueOnce([{ ...accounts[0], totalMinor: 2620000 }]);
+      const tree = await render();
+      await pressText(tree, 'Breakdown');
+      await pressText(tree, 'By category');
+      await pressText(tree, 'By account');
+      expect(texts(tree).join(' ')).toMatch(/26,200.*2,000 net refunds from other accounts/);
+    });
     it('goes back to categories, and the income side groups by account too', async () => {
       const tree = await render();
       await pressText(tree, 'Breakdown');

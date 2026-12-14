@@ -21,7 +21,7 @@ import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { theme } from '@/constants/theme';
 import { SkyHeader, HeaderSummary } from '@/features/home/SkyHeader';
 import { ListCard, SummaryCard, SummaryFacts, SummaryTop, summaryFigure } from '@/components/SummaryCard';
-import { SCREEN, flatSection } from '@/components/screenStyles';
+import { errorBannerStyles, SCREEN, flatSection } from '@/components/screenStyles';
 import { HomeWallpaper } from '@/features/home/HomeWallpaper';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
@@ -482,22 +482,6 @@ const styles = themedStyles(() =>
       color: theme.colors.textMuted,
       marginHorizontal: SCREEN.gutter,
     },
-    errorBanner: {
-      marginHorizontal: SCREEN.gutter,
-      marginTop: theme.layout.screenTopGap,
-      marginBottom: 4,
-      padding: 14,
-      borderRadius: theme.radius.md,
-      backgroundColor: theme.colors.expenseTint,
-      borderWidth: theme.border.thin,
-      borderColor: theme.colors.expense,
-    },
-    errorTitle: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.expenseText },
-    errorDetail: {
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      color: theme.colors.textSecondary,
-      marginTop: 3,
-    },
+    ...errorBannerStyles('compact'),
   })
 );

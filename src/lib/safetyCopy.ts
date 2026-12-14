@@ -70,7 +70,10 @@ export async function restoreKeepingSafetyCopy(
       // Preserve the older recovery marker without opening or replacing its pending file.
       const marker = await readRecoveryMarker(xdb);
       return {
-        ...(await restoreFromSnapshotOn(xdb, snapshot, { recoveryId: marker?.value })),
+        ...(await restoreFromSnapshotOn(xdb, snapshot, {
+          recoveryId: marker?.value,
+          recoverPurchases: true,
+        })),
         undoAvailable: false,
       };
     }
@@ -123,8 +126,7 @@ async function restoreWithCopyOn(
       accounts: current.tables.accounts?.length ?? 0,
       snapshot: current,
     };
-    nextPending.create();
-    await nextPending.write(JSON.stringify(payload));
+    await writeVerified(nextPending, payload);
   } catch (e) {
     removeIfPresent(nextPending);
     throw new SafetyCopyError(errorMessage(e));
@@ -132,7 +134,11 @@ async function restoreWithCopyOn(
 
   let result: RestoreResult;
   try {
-    result = await restoreFromSnapshotOn(db, snapshot, { recoveryId: restoreId, source: opts.source });
+    result = await restoreFromSnapshotOn(db, snapshot, {
+      recoveryId: restoreId,
+      source: opts.source,
+      recoverPurchases: opts.source !== 'safety-copy',
+    });
   } catch (e) {
     // Keep the pending file if the commit result is uncertain. The database marker decides whether it is usable.
     const marker = await readRecoveryMarker(db).catch(() => undefined);
@@ -158,9 +164,23 @@ export async function keepCopyBeforeLoanRounding(): Promise<void> {
   const file = new File(Paths.document, 'yume-before-loan-rounding.json');
   const db = await getDb();
   const snapshot = await db.exclusiveAsync((xdb) => buildBackupSnapshotOn(xdb));
-  removeIfPresent(file);
+  const pending = new File(Paths.document, 'yume-before-loan-rounding.pending.json');
+  removeIfPresent(pending);
+  try {
+    await writeVerified(pending, { savedAt: new Date().toISOString(), snapshot });
+    await pending.move(file, { overwrite: true });
+  } finally {
+    // Expo updates the File URI after a successful move. Only remove the staging path.
+    removeIfPresent(new File(Paths.document, 'yume-before-loan-rounding.pending.json'));
+  }
+}
+
+async function writeVerified(file: File, payload: unknown) {
+  const json = JSON.stringify(payload);
   file.create();
-  await file.write(JSON.stringify({ savedAt: new Date().toISOString(), snapshot }));
+  await file.write(json);
+  if ((await file.text()) !== json)
+    throw new Error('The recovery copy could not be verified. Nothing was changed.');
 }
 
 async function readCopy(
@@ -185,10 +205,20 @@ async function readCopy(
   }
 }
 
+async function recovery(db: AppDb) {
+  const pending = await readCommittedPending(db);
+  if (pending) return { pending, copy: pending.copy };
+  const marker = await readRecoveryMarker(db);
+  const copy = await readCopy();
+  if (marker && copy?.restoreId !== marker.value)
+    throw new Error('The matching recovery copy is missing or damaged. Cannot undo this restore.');
+  return { pending: null, copy };
+}
+
 /** What the saved recovery copy holds — it can predate an older restore; null when there isn't one. */
 export async function getSafetyCopyInfo(): Promise<SafetyCopyInfo | null> {
   const db = await getDb();
-  const copy = await db.exclusiveAsync(async (xdb) => (await readCommittedPending(xdb))?.copy ?? readCopy(), {
+  const copy = await db.exclusiveAsync(async (xdb) => (await recovery(xdb)).copy, {
     readOnly: true,
   });
   return copy ? { savedAt: copy.savedAt, transactions: copy.transactions, accounts: copy.accounts } : null;
@@ -201,8 +231,7 @@ export async function getSafetyCopyInfo(): Promise<SafetyCopyInfo | null> {
 export async function undoLastRestore(): Promise<RestoreResult & { undoAvailable: boolean }> {
   const db = await getDb();
   return db.exclusiveAsync(async (xdb) => {
-    const pending = await readCommittedPending(xdb);
-    const copy = pending?.copy ?? (await readCopy());
+    const { pending, copy } = await recovery(xdb);
     if (!copy) throw new Error('There is no earlier data to put back.');
     return restoreWithCopyOn(xdb, copy.snapshot, pending, { source: 'safety-copy' });
   });

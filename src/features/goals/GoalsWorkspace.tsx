@@ -2,8 +2,6 @@ import { sharedProduct } from '@/lib/productLink';
 import { getSharedPayloads, clearSharedPayloads } from 'expo-sharing';
 import { Wishlist } from './Wishlist';
 import { ChoiceRow } from '@/components/ChoiceRow';
-import { planMoneyList } from '@/features/plan/plan.styles';
-import { WorkspaceActions } from '@/features/plan/WorkspaceActions';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { Appear } from '@/components/Appear';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -26,7 +24,6 @@ import { AddButton } from '@/components/AddButton';
 import { EmptyState } from '@/components/EmptyState';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { Skeleton } from '@/components/Skeleton';
-import { GoalListRow } from '@/features/goals/GoalListRow';
 import { GoalTile } from '@/features/goals/GoalTile';
 import Feather from '@expo/vector-icons/Feather';
 import { homeInk } from '@/features/home/homeInk';
@@ -49,17 +46,7 @@ import { useStacked } from '@/hooks/useStacked';
 // The totals card is drawn again only when the totals change, not for a sheet opening.
 const Totals = memo(GoalsHero);
 
-export default function GoalsWorkspace({
-  embedded = false,
-  refreshToken,
-  onChanged,
-  fallback,
-}: {
-  embedded?: boolean;
-  refreshToken?: object;
-  onChanged?: () => Promise<void>;
-  fallback?: React.ReactNode;
-} = {}) {
+export default function GoalsWorkspace() {
   const insets = useSafeAreaInsets();
   const stacked = useStacked();
   const { hideAmounts } = usePrivacy();
@@ -116,13 +103,11 @@ export default function GoalsWorkspace({
   const {
     view,
     goal: goalId,
-    add: standaloneAdd,
-    goalAdd,
+    add,
   } = useLocalSearchParams<{
     view?: string;
     goal?: string;
     add?: string;
-    goalAdd?: string;
   }>();
   const handledView = useRef(false);
   useEffect(() => {
@@ -130,7 +115,7 @@ export default function GoalsWorkspace({
       handledView.current = false;
       return;
     }
-    if (embedded || !loaded || loadError || handledView.current) return;
+    if (!loaded || loadError || handledView.current) return;
     handledView.current = true;
     if (view === 'wishlist' || view === 'share') {
       setWishlist(true);
@@ -150,8 +135,7 @@ export default function GoalsWorkspace({
       }
     }
     router.setParams({ view: undefined });
-  }, [view, embedded, loaded, loadError, scrollRef]);
-  const add = embedded ? goalAdd : standaloneAdd;
+  }, [view, loaded, loadError, scrollRef]);
   useEffect(() => {
     if (!loaded || loadError || (!goalId && add !== '1')) return;
     setWishlist(false);
@@ -162,8 +146,8 @@ export default function GoalsWorkspace({
       if (goal?.archived) setShowArchived(true);
       setEditingGoal(goal ?? null);
     }
-    router.setParams({ goal: undefined, ...(embedded ? { goalAdd: undefined } : { add: undefined }) });
-  }, [embedded, loaded, loadError, goalId, add, allGoals]);
+    router.setParams({ goal: undefined, add: undefined });
+  }, [loaded, loadError, goalId, add, allGoals]);
 
   useEffect(() => {
     if (
@@ -238,21 +222,10 @@ export default function GoalsWorkspace({
     if (loaded && !loadError && editingGoal && !selectedGoal) setEditingGoal(null);
   }, [loaded, loadError, editingGoal, selectedGoal]);
 
-  const renderedToken = useRef(refreshToken);
-  useEffect(() => {
-    if (renderedToken.current === refreshToken) return;
-    renderedToken.current = refreshToken;
-    void load();
-  }, [load, refreshToken]);
-  const reloadAfterChange = async () => {
-    await load();
-    await onChanged?.();
-  };
-
-  if (!embedded && !hasData && loadError)
+  if (!hasData && loadError)
     return <ScreenLoadError title="Savings goals" message={loadError} onRetry={() => void load()} />;
 
-  if (!embedded && !loaded && !loadError) {
+  if (!loaded && !loadError) {
     return (
       <View style={styles.container}>
         <HomeWallpaper />
@@ -282,15 +255,9 @@ export default function GoalsWorkspace({
         </Appear>
       )}
 
-      {!embedded && <View style={{ height: theme.layout.screenTopGap }} />}
+      <View style={{ height: theme.layout.screenTopGap }} />
 
-      {visibleGoals.length === 0 && embedded ? (
-        <View style={[planMoneyList, { padding: 12 }]}>
-          <Text style={styles.errorDetail}>
-            {showArchived ? 'No archived goals.' : 'No savings goals yet.'}
-          </Text>
-        </View>
-      ) : visibleGoals.length === 0 ? (
+      {visibleGoals.length === 0 ? (
         <EmptyState
           title={showArchived ? 'No archived goals' : 'No savings goals yet'}
           subtitle={
@@ -303,48 +270,32 @@ export default function GoalsWorkspace({
         </EmptyState>
       ) : (
         <>
-          {!embedded && !showArchived && <Totals ledgerStyle={embedded} totals={totals} />}
-          {embedded ? (
-            <View style={[styles.list, planMoneyList]}>
-              {visibleGoals.map((goal, i) => (
-                <GoalListRow
-                  compact
-                  key={goal.id}
-                  goal={goal}
-                  divider={i > 0}
-                  account={accountsById.get(goal.linkedAccountId ?? '')}
-                  onOpen={setEditingGoal}
-                  onContribute={setContributingGoal}
-                />
-              ))}
-            </View>
-          ) : (
-            <View style={styles.grid}>
-              {tileGoals.map((goal) => (
-                <GoalTile
-                  key={goal.id}
-                  fullWidth={stacked}
-                  goal={goal}
-                  account={accountsById.get(goal.linkedAccountId ?? '')}
-                  onOpen={setEditingGoal}
-                  onContribute={setContributingGoal}
-                />
-              ))}
-              {!showArchived && (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Create a goal"
-                  onPress={() => setAddVisible(true)}
-                  style={styles.newTile}
-                >
-                  <View style={styles.newDisc}>
-                    <Feather name="plus" size={18} color={homeInk.link} />
-                  </View>
-                  <Text style={styles.newText}>New goal</Text>
-                </Pressable>
-              )}
-            </View>
-          )}
+          {!showArchived && <Totals totals={totals} />}
+          <View style={styles.grid}>
+            {tileGoals.map((goal) => (
+              <GoalTile
+                key={goal.id}
+                fullWidth={stacked}
+                goal={goal}
+                account={accountsById.get(goal.linkedAccountId ?? '')}
+                onOpen={setEditingGoal}
+                onContribute={setContributingGoal}
+              />
+            ))}
+            {!showArchived && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Create a goal"
+                onPress={() => setAddVisible(true)}
+                style={styles.newTile}
+              >
+                <View style={styles.newDisc}>
+                  <Feather name="plus" size={18} color={homeInk.link} />
+                </View>
+                <Text style={styles.newText}>New goal</Text>
+              </Pressable>
+            )}
+          </View>
         </>
       )}
     </>
@@ -352,24 +303,22 @@ export default function GoalsWorkspace({
   const workspaceSheets = (
     <>
       <AddGoalModal
-        ledgerStyle={embedded}
         visible={addVisible}
         accounts={accounts}
         onClose={() => setAddVisible(false)}
         onCreated={async () => {
           setAddVisible(false);
-          await reloadAfterChange();
+          await load();
         }}
       />
 
       {selectedGoal && (
         <GoalOverviewModal
-          ledgerStyle={embedded}
           key={selectedGoal.id}
           goal={selectedGoal}
           accounts={accounts}
           onClose={() => setEditingGoal(null)}
-          onChanged={reloadAfterChange}
+          onChanged={load}
           onMoveMoney={(accountId) => {
             setEditingGoal(null);
             router.push(`/add-transaction?type=transfer&toAccountId=${encodeURIComponent(accountId)}`);
@@ -407,34 +356,11 @@ export default function GoalsWorkspace({
         onClose={() => setContributingGoal(null)}
         onContributed={async () => {
           setContributingGoal(null);
-          await reloadAfterChange();
+          await load();
         }}
       />
     </>
   );
-  if (embedded) {
-    return (
-      <>
-        <WorkspaceActions
-          toggleLabel={showArchived ? 'Active goals' : 'Archived goals'}
-          onToggle={
-            showArchived || archivedGoals.length > 0
-              ? () => setShowArchived((current) => !current)
-              : undefined
-          }
-        />
-        {loaded && hasData ? (
-          content
-        ) : loadError ? (
-          <PrimaryButton title="Retry" onPress={() => void load()} />
-        ) : (
-          (fallback ?? <Text style={styles.errorDetail}>Loading…</Text>)
-        )}
-        {workspaceSheets}
-      </>
-    );
-  }
-
   return (
     <View style={styles.container}>
       <HomeWallpaper />
@@ -467,7 +393,7 @@ export default function GoalsWorkspace({
           />
           {wishlist ? (
             <Wishlist
-              onAllocationChange={reloadAfterChange}
+              onAllocationChange={load}
               onDrag={setDraggingWish}
               shared={shared}
               onAdd={() => setNewWish(true)}

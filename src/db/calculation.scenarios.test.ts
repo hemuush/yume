@@ -258,3 +258,14 @@ describe('calculation scenario matrix', () => {
     expect(julyOwn).toBe(222 + 333);
   });
 });
+
+it('keeps excess refunds separate from floored spending', async () => {
+  await mockTestDb.execAsync(CREATE_TABLES_SQL);
+  await mockTestDb.execAsync(`INSERT INTO accounts(id,type,name,currency) VALUES ('pay1','bank','Pay1','INR'),('pay2','bank','Pay2','INR');
+ INSERT INTO categories(id,kind,name) VALUES('tea','expense','Tea'),('shirt','expense','Shirt');
+ INSERT INTO transactions(id,type,account_id,category_id,date,amount_minor,is_refund) VALUES ('p1','expense','pay1','tea','2020-02-01',100000,0),('r1','income','pay2','shirt','2020-02-01',150000,1);`);
+  const summary = await getPeriodSummary({ start: '2020-02-01', end: '2020-02-01' });
+  expect(summary.expenseMinor).toBe(0);
+  expect(summary.excessRefundMinor).toBe(50000);
+  expect(summary.categoryBreakdown.map((c) => c.totalMinor)).toEqual([100000]);
+});

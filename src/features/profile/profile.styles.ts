@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
-import { SCREEN } from '@/components/screenStyles';
+import { errorBannerStyles, SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 // Shared by Profile (shell, YouSection, SettingsSection) and the account modals. Cards, rows and headings
@@ -12,24 +12,7 @@ export const styles = themedStyles(() =>
     pairCell: { flexGrow: 1, flexBasis: 150, minWidth: 0 },
 
     container: { flex: 1, backgroundColor: theme.colors.background },
-    errorBanner: {
-      marginHorizontal: SCREEN.gutter,
-      marginTop: theme.layout.screenTopGap,
-      marginBottom: 12,
-      padding: 14,
-      borderRadius: theme.radius.md,
-      backgroundColor: theme.colors.expenseTint,
-      borderWidth: theme.border.thin,
-      borderColor: theme.colors.expense,
-    },
-    errorTitle: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.expenseText },
-    errorDetail: {
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      color: theme.colors.textSecondary,
-      marginTop: 3,
-      lineHeight: 16,
-    },
+    ...errorBannerStyles('section'),
 
     // ---- the loading stand-in for the identity card ----
     skeletonIdentity: {

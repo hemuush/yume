@@ -1,6 +1,6 @@
 /**
  * With "hide savings & investment amounts" on, a goal shows neither saved amount nor progress: masked
- * amount, empty bar, no percent, pace, monthly figure or "Reached". The target stays readable.
+ * amount, empty bar, no percent, pace, monthly figure or "Reached". The target is also hidden.
  */
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 import { Text } from 'react-native';
@@ -12,7 +12,7 @@ jest.mock('@/theme/PrivacyContext', () => ({
   usePrivacy: () => ({ hideAmounts: mockHideAmounts, toggleHideAmounts: jest.fn() }),
 }));
 
-import { GoalCard } from './GoalCard';
+import { GoalTile } from './GoalTile';
 import { GoalLetterReveal } from './GoalLetterReveal';
 import { SavingsGoal } from '@/types';
 
@@ -35,14 +35,14 @@ const goal: SavingsGoal = {
 function render(): ReactTestRenderer {
   let r!: ReactTestRenderer;
   act(() => {
-    r = create(<GoalCard goal={goal} onPress={jest.fn()} onContribute={jest.fn()} />);
+    r = create(<GoalTile goal={goal} onOpen={jest.fn()} onContribute={jest.fn()} />);
   });
   return r;
 }
 
 const texts = (r: ReactTestRenderer) => [JSON.stringify(r.toJSON())];
 
-describe('GoalCard while savings amounts are hidden', () => {
+describe('GoalTile while savings amounts are hidden', () => {
   it('withholds a completion letter and reached status when privacy changes during a reveal', () => {
     mockHideAmounts = true;
     let tree!: ReactTestRenderer;
@@ -56,12 +56,12 @@ describe('GoalCard while savings amounts are hidden', () => {
     expect(JSON.stringify(tree.toJSON())).not.toContain('₹1,50,000');
     act(() => tree.unmount());
   });
-  it('masks the saved amount, keeps the target, and does not say the goal is reached', () => {
+  it('masks the saved amount and target, and does not say the goal is reached', () => {
     mockHideAmounts = true;
     const r = render();
     const all = texts(r).join(' | ');
     expect(all).toContain('••••');
-    expect(all).toContain('₹1,50,000');
+    expect(all).not.toContain('₹1,50,000');
     expect(all).not.toContain('Reached');
     const shown = r.root.findAllByType(Text).map((t) => [t.props.children].flat().join(''));
     expect(shown.join(' | ')).not.toMatch(/[0-9]+%/);

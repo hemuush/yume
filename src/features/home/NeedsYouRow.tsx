@@ -3,7 +3,7 @@ import { View, Pressable, Animated, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
-import { formatMoney } from '@/lib/money';
+import { formatMoney, formatMoneyExact } from '@/lib/money';
 import { usePressScale } from '@/hooks/usePressScale';
 import { screenStyles as h, SCREEN } from '@/components/screenStyles';
 import type { NeedsYouItem } from './needsYou';
@@ -61,6 +61,7 @@ export function NeedsYouRow({
   const { accent } = useAccent();
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.98);
   const [menu, setMenu] = useState(false);
+  const money = item.action === 'shortfall' ? formatMoneyExact : formatMoney;
   const tone = NEEDS_TONE[item.tone];
   const icon = ACTION_ICON[item.action] ?? tone.icon;
   const restoring = dismissLabel !== 'Dismiss';
@@ -72,7 +73,7 @@ export function NeedsYouRow({
           onPressIn={onPressIn}
           onPressOut={onPressOut}
           accessibilityRole="button"
-          accessibilityLabel={`${item.title}, ${item.detail}${item.amountMinor != null ? `, ${formatMoney(item.amountMinor, item.currency)}` : ''}`}
+          accessibilityLabel={`${item.title}, ${item.detail}${item.amountMinor != null ? `, ${money(item.amountMinor, item.currency)}` : ''}`}
           accessibilityHint={restoring ? undefined : ACTION_VERB[item.action]}
           style={[styles.row, animatedStyle]}
         >
@@ -85,7 +86,7 @@ export function NeedsYouRow({
           </View>
           <View style={styles.trailing}>
             {item.amountMinor != null && (
-              <Text style={styles.amount}>{formatMoney(item.amountMinor, item.currency)}</Text>
+              <Text style={styles.amount}>{money(item.amountMinor, item.currency)}</Text>
             )}
             {!restoring && (
               <View style={[styles.cta, item.tone === 'urgent' && styles.ctaUrgent]}>

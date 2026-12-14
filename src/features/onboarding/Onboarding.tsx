@@ -1,21 +1,19 @@
+import { pickSnapshot, previewSnapshot } from '@/lib/backupImport';
 import { themeInk } from '@/theme/interactionColors';
 import { useRef, useState } from 'react';
 import { View, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { Text, TextInput } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
-import * as DocumentPicker from 'expo-document-picker';
-import { File } from 'expo-file-system';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { setHasOnboarded, setUserName } from '@/db/settings';
 import { createAccount } from '@/db/ledger';
 import { toMinor, formatMoneyDisplay } from '@/lib/money';
 import { ordinalDay, saveStarterMonth } from './starterMonth';
 import { MonthCard, type MonthRowKey } from './MonthCard';
-import { BackupSnapshot, summarizeSnapshot, getCurrentSummary, isTooLargeForBackup } from '@/lib/backup';
+import { BackupSnapshot } from '@/lib/backup';
 import { restoreKeepingSafetyCopy, SafetyCopyError } from '@/lib/safetyCopy';
 import { resyncAfterRestore } from '@/lib/restoreSync';
-import { withoutRelock } from '@/lib/appLock';
 import { FIRST_FILL } from '@/lib/color';
 import { RestorePreviewSheet, RestorePreview } from '@/features/backup/RestorePreviewSheet';
 import { AccountType } from '@/types';
@@ -152,26 +150,8 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
    */
   const pickBackup = async () => {
     try {
-      const result = await withoutRelock(() => DocumentPicker.getDocumentAsync({ type: '*/*' }));
-      if (result.canceled || !result.assets?.[0]) return;
-      const picked = new File(result.assets[0].uri);
-      if (isTooLargeForBackup(result.assets[0].size ?? picked.size)) {
-        throw new Error('That file is too large to be a Yume backup — pick a full backup Yume exported.');
-      }
-      const content = await picked.text();
-      let snapshot: BackupSnapshot;
-      try {
-        snapshot = JSON.parse(content);
-      } catch {
-        throw new Error('That file isn’t valid JSON — pick a full backup Yume exported.');
-      }
-      const backup = summarizeSnapshot(snapshot);
-      if (!backup) throw new Error('That file isn’t a Yume backup — pick a full backup Yume exported.');
-      const exportedAt = Number.isNaN(Date.parse(snapshot.exportedAt))
-        ? new Date().toISOString()
-        : snapshot.exportedAt;
-      const current = await getCurrentSummary();
-      setPendingRestore({ snapshot, preview: { exportedAt, backup, current, lostCount: 0 } });
+      const snapshot = await pickSnapshot();
+      if (snapshot) setPendingRestore({ snapshot, preview: await previewSnapshot(snapshot) });
     } catch (e) {
       showAlert('Couldn’t open that backup', errorMessage(e));
     }
@@ -182,9 +162,10 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
       if (!pendingRestore) return;
       const { snapshot, preview } = pendingRestore;
       setRestoring(true);
+      let notice: string | undefined;
       try {
         try {
-          await restoreKeepingSafetyCopy(snapshot);
+          notice = (await restoreKeepingSafetyCopy(snapshot))?.wishlistNotice;
         } catch (e) {
           // A first-run phone has nothing worth a safety copy, so if saving that empty copy fails, restoring
           // loses nothing. With data already here, stop; the Backup screen can do it knowingly.
@@ -195,7 +176,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
             preview.current.loans > 0
           )
             throw e;
-          await restoreKeepingSafetyCopy(snapshot, { withoutCopy: true });
+          notice = (await restoreKeepingSafetyCopy(snapshot, { withoutCopy: true }))?.wishlistNotice;
         }
       } catch (e) {
         setRestoring(false);
@@ -213,6 +194,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
         setPendingRestore(null);
       }
       await finish();
+      if (notice) showAlert('Restore complete', notice);
     });
 
   const resultLine =

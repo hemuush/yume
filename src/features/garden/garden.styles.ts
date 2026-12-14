@@ -1,3 +1,4 @@
+import { errorBannerStyles } from '@/components/screenStyles';
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
@@ -6,24 +7,7 @@ export const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
     // Same load-error banner shape as Notifications, Transactions, Loans and Recurring, kept consistent.
-    errorBanner: {
-      marginHorizontal: 16,
-      marginTop: theme.layout.screenTopGap,
-      marginBottom: 4,
-      padding: 14,
-      borderRadius: theme.radius.md,
-      backgroundColor: theme.colors.expenseTint,
-      borderWidth: theme.border.thin,
-      borderColor: theme.colors.expense,
-    },
-    errorTitle: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.expenseText },
-    errorDetail: {
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      color: theme.colors.textSecondary,
-      marginTop: 3,
-      lineHeight: 16,
-    },
+    ...errorBannerStyles(),
     sceneSkeleton: {
       height: 296,
       marginHorizontal: 16,

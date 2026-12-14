@@ -1,8 +1,7 @@
-import { planMoneyList } from '@/features/plan/plan.styles';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { Appear } from '@/components/Appear';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 import { Text } from '@/components/Text';
@@ -19,7 +18,6 @@ import { AddButton } from '@/components/AddButton';
 import { EmptyState } from '@/components/EmptyState';
 import { CardRowsSkeleton, SummarySkeleton } from '@/components/ListSkeleton';
 import { BudgetGrid } from '@/features/budgets/BudgetGrid';
-import { BudgetListRow } from '@/features/budgets/BudgetListRow';
 import { BudgetsHero } from '@/features/budgets/BudgetsHero';
 import { BudgetsSheets } from '@/features/budgets/BudgetsSheets';
 import { LapsedBudgetsCard } from '@/features/budgets/LapsedBudgetsCard';
@@ -31,7 +29,6 @@ import { useBudgetActions } from '@/features/budgets/useBudgetActions';
 import { useBudgetsData } from '@/features/budgets/useBudgetsData';
 import { useToday } from '@/features/budgets/useToday';
 import { HomeWallpaper } from '@/features/home/HomeWallpaper';
-import { ListCard } from '@/components/SummaryCard';
 import { showAlert } from '@/components/AppDialog';
 
 // The hero and the lapsed card compare their props by identity, so a reload that changed neither leaves them be.
@@ -39,17 +36,7 @@ const Hero = memo(BudgetsHero);
 const Lapsed = memo(LapsedBudgetsCard);
 const NO_BUDGETS_STYLE = { marginTop: theme.layout.screenTopGap };
 
-export default function BudgetsWorkspace({
-  embedded = false,
-  refreshToken,
-  onChanged,
-  fallback,
-}: {
-  embedded?: boolean;
-  refreshToken?: object;
-  onChanged?: () => Promise<void>;
-  fallback?: React.ReactNode;
-} = {}) {
+export default function BudgetsWorkspace() {
   const insets = useSafeAreaInsets();
   // The header sits over the page and shrinks as it scrolls.
   const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('budgets');
@@ -69,28 +56,18 @@ export default function BudgetsWorkspace({
     loadError,
     reload: load,
   } = useBudgetsData(periodMonth, hideAmounts);
-  const reloadAfterChange = async () => {
-    await load();
-    await onChanged?.();
-  };
   const { busy, continuingId, continuingAll, onContinue, onContinueAll, onDelete, isBusy } = useBudgetActions(
     {
       periodMonth,
       lapsed,
-      reload: reloadAfterChange,
+      reload: load,
     }
   );
 
-  const {
-    budget: budgetId,
-    add: standaloneAdd,
-    budgetAdd,
-  } = useLocalSearchParams<{
+  const { budget: budgetId, add } = useLocalSearchParams<{
     budget?: string;
     add?: string;
-    budgetAdd?: string;
   }>();
-  const add = embedded ? budgetAdd : standaloneAdd;
   useEffect(() => {
     if (!loaded || loadError || (!budgetId && add !== '1')) return;
     const selected = budgets.find((item) => item.budget.id === budgetId);
@@ -103,8 +80,8 @@ export default function BudgetsWorkspace({
         'This budget is no longer available in the current month or privacy view.'
       );
     }
-    router.setParams({ budget: undefined, ...(embedded ? { budgetAdd: undefined } : { add: undefined }) });
-  }, [embedded, loaded, loadError, budgetId, add, budgets, sheets]);
+    router.setParams({ budget: undefined, add: undefined });
+  }, [loaded, loadError, budgetId, add, budgets, sheets]);
 
   const hero = useMemo(() => budgetsOverview(budgets, today), [budgets, today]);
   // The hero bar: each budget's spending in its own colour, never counting a parent and its subcategory twice.
@@ -131,17 +108,10 @@ export default function BudgetsWorkspace({
   );
   const openForm = useCallback(() => sheets.openForm(null), [sheets]);
 
-  const renderedToken = useRef(refreshToken);
-  useEffect(() => {
-    if (renderedToken.current === refreshToken) return;
-    renderedToken.current = refreshToken;
-    void load();
-  }, [load, refreshToken]);
-
-  if (!embedded && !hasData && loadError)
+  if (!hasData && loadError)
     return <ScreenLoadError title="Budgets" message={loadError} onRetry={() => void load()} />;
 
-  if (!embedded && !loaded && !loadError) {
+  if (!loaded && !loadError) {
     return (
       <View style={styles.container}>
         <HomeWallpaper />
@@ -166,7 +136,7 @@ export default function BudgetsWorkspace({
         </Appear>
       )}
 
-      {!embedded && budgets.length > 0 && <Hero figures={hero} segments={segments} />}
+      {budgets.length > 0 && <Hero figures={hero} segments={segments} />}
 
       {lapsed.length > 0 && (
         <Lapsed
@@ -179,11 +149,7 @@ export default function BudgetsWorkspace({
         />
       )}
 
-      {budgets.length === 0 && lapsed.length === 0 && embedded ? (
-        <View style={[planMoneyList, { padding: 12 }]}>
-          <Text style={styles.errorDetail}>No budgets for this month.</Text>
-        </View>
-      ) : budgets.length === 0 && lapsed.length === 0 ? (
+      {budgets.length === 0 && lapsed.length === 0 ? (
         <EmptyState
           title="No budgets yet"
           subtitle="Set a monthly category limit and see how much you have left as you spend."
@@ -191,21 +157,7 @@ export default function BudgetsWorkspace({
           <PrimaryButton title="Create a budget" onPress={openForm} />
         </EmptyState>
       ) : (
-        budgets.length > 0 &&
-        (embedded ? (
-          <ListCard style={planMoneyList}>
-            {budgets.map((progress, i) => (
-              <BudgetListRow
-                compact
-                key={progress.budget.id}
-                progress={progress}
-                divider={i > 0}
-                onOpen={openBudget}
-                onMore={openManage}
-              />
-            ))}
-          </ListCard>
-        ) : (
+        budgets.length > 0 && (
           <BudgetGrid
             budgets={budgets}
             onOpen={openBudget}
@@ -213,40 +165,22 @@ export default function BudgetsWorkspace({
             onAdd={openForm}
             addDisabled={busy}
           />
-        ))
+        )
       )}
     </>
   );
   const workspaceSheets = (
-    <>
-      <BudgetsSheets
-        ledgerStyle={embedded}
-        sheets={sheets}
-        budgets={budgets}
-        categories={categories}
-        accounts={accounts}
-        hideAmounts={hideAmounts}
-        ready={loaded && !loadError}
-        reload={reloadAfterChange}
-        onDelete={onDelete}
-      />
-    </>
+    <BudgetsSheets
+      sheets={sheets}
+      budgets={budgets}
+      categories={categories}
+      accounts={accounts}
+      hideAmounts={hideAmounts}
+      ready={loaded && !loadError}
+      reload={load}
+      onDelete={onDelete}
+    />
   );
-  if (embedded) {
-    return (
-      <>
-        {loaded && hasData ? (
-          content
-        ) : loadError ? (
-          <PrimaryButton title="Retry" onPress={() => void load()} />
-        ) : (
-          (fallback ?? <Text style={styles.errorDetail}>Loading…</Text>)
-        )}
-        {workspaceSheets}
-      </>
-    );
-  }
-
   return (
     <View style={styles.container}>
       <HomeWallpaper />

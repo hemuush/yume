@@ -1,3 +1,4 @@
+import { FLAG_SYSTEM_CATEGORIES_SQL } from '@/db/systemCategories';
 import * as SQLite from 'expo-sqlite';
 import { Directory, File, Paths } from 'expo-file-system';
 import { CREATE_TABLES_SQL } from './schema';
@@ -118,21 +119,6 @@ async function ensureColumn(db: AppDb, table: string, column: string, ddl: strin
   if (cols.some((c) => c.name === column)) return false;
   await db.execAsync(`ALTER TABLE ${table} ADD COLUMN ${ddl}`);
   return true;
-}
-
-/**
- * Flags name-matched built-ins (Loan EMI/Repayment, Fees & Charges, Friends & Family) `is_system`; idempotent.
- * backup.ts repeats it inline (restore skips migrations). Only unflagged top-level rows with seeded names.
- */
-async function flagSystemCategories(db: AppDb): Promise<void> {
-  await db.runAsync(
-    `UPDATE categories SET is_system = 1 WHERE is_system = 0 AND parent_id IS NULL AND (
-       (name = 'Loan EMI' AND kind = 'expense') OR
-       (name = 'Loan Repayment' AND kind = 'income') OR
-       (name = 'Fees & Charges' AND kind = 'expense') OR
-       (name = 'Friends & Family')
-     )`
-  );
 }
 
 // Remaps old saturated seed colours (Tailwind-style hues) to the pastel band for earlier installs;
@@ -277,7 +263,7 @@ async function applyIdempotentMigrations(db: AppDb): Promise<void> {
     `is_sensitive INTEGER NOT NULL DEFAULT 0`
   );
   await ensureColumn(db, 'categories', 'is_system', `is_system INTEGER NOT NULL DEFAULT 0`);
-  await flagSystemCategories(db);
+  await db.runAsync(FLAG_SYSTEM_CATEGORIES_SQL);
   await remapLegacyCategoryColors(db);
   await upgradeBuiltInCategoryIcons(db);
 

@@ -9,7 +9,13 @@ jest.mock('@/db/client', () => ({ getDb: async () => mockTestDb }));
 jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => {} }));
 
 // In-memory files: name → contents. `mockFs.failWrite` / `failMove` simulate a full disk.
-const mockFs = { files: new Map<string, string>(), failWrite: false, failMove: false, unreadable: '' };
+const mockFs = {
+  files: new Map<string, string>(),
+  truncate: false,
+  failWrite: false,
+  failMove: false,
+  unreadable: '',
+};
 jest.mock('expo-file-system', () => {
   class File {
     name: string;
@@ -25,7 +31,7 @@ jest.mock('expo-file-system', () => {
     }
     write(content: string) {
       if (mockFs.failWrite) throw new Error('No space left on device');
-      mockFs.files.set(this.name, content);
+      mockFs.files.set(this.name, mockFs.truncate ? '{' : content);
     }
     async text() {
       if (this.name === mockFs.unreadable) throw new Error('Recovery copy is temporarily unreadable');
@@ -49,7 +55,13 @@ jest.mock('expo-file-system', () => {
 import { CREATE_TABLES_SQL } from '@/db/schema';
 import { createAccount, createCategory, createTransaction, listTransactions } from '@/db/ledger';
 import { buildBackupSnapshot, BackupSnapshot, RESTORE_RECOVERY_KEY } from './backup';
-import { restoreKeepingSafetyCopy, undoLastRestore, getSafetyCopyInfo, SafetyCopyError } from './safetyCopy';
+import {
+  keepCopyBeforeLoanRounding,
+  restoreKeepingSafetyCopy,
+  undoLastRestore,
+  getSafetyCopyInfo,
+  SafetyCopyError,
+} from './safetyCopy';
 
 const notes = async () => (await listTransactions()).map((t) => t.note).sort();
 
@@ -84,6 +96,7 @@ describe('restore safety copy', () => {
   });
 
   beforeEach(() => {
+    mockFs.truncate = false;
     mockFs.failWrite = false;
     mockFs.failMove = false;
     mockFs.unreadable = '';
@@ -138,6 +151,7 @@ describe('restore safety copy', () => {
     expect(result.undoAvailable).toBe(false);
     expect(await notes()).toEqual(['Old lunch']);
     expect(await getSafetyCopyInfo()).toEqual(copyBefore);
+    mockFs.truncate = false;
     mockFs.failWrite = false;
     await undoLastRestore(); // back to where the older copy points
   });
@@ -179,6 +193,7 @@ describe('restore safety copy', () => {
 
   it('a corrupt safety copy file reads as none, and undo says so', async () => {
     mockFs.files.clear();
+    await mockTestDb.runAsync('DELETE FROM settings WHERE key=?', [RESTORE_RECOVERY_KEY]);
     mockFs.files.set('yume-safety-copy.json', '{not json');
     expect(await getSafetyCopyInfo()).toBeNull();
     await expect(undoLastRestore()).rejects.toThrow('no earlier data');
@@ -274,7 +289,34 @@ describe('restore safety copy', () => {
     mockFs.files.set(firstSlot, leftover);
     mockFs.unreadable = firstSlot;
     expect(await getSafetyCopyInfo()).toMatchObject({ transactions: 1 });
+    // The alternate is readable, but Undo must verify its own new copy in the first slot.
+    await expect(undoLastRestore()).rejects.toThrow('temporarily unreadable');
+    expect(await notes()).toEqual(['New ledger']);
+    expect(await getSafetyCopyInfo()).toMatchObject({ transactions: 1 });
+    mockFs.unreadable = '';
     await undoLastRestore();
     expect(await notes()).toEqual(['Old lunch']);
+  });
+
+  it('refuses to use an older copy when the matching pending file is truncated', async () => {
+    mockFs.files.clear();
+    await restoreKeepingSafetyCopy(otherPhone);
+    mockFs.failMove = true;
+    await restoreKeepingSafetyCopy(otherPhone);
+    mockFs.files.set('yume-safety-copy.pending.json', '{');
+    await expect(getSafetyCopyInfo()).rejects.toThrow('missing or damaged');
+    await expect(undoLastRestore()).rejects.toThrow('missing or damaged');
+  });
+  it('checks private writes before replacing data or the prior loan copy', async () => {
+    mockFs.files.clear();
+    const before = await notes();
+    await keepCopyBeforeLoanRounding();
+    const previous = mockFs.files.get('yume-before-loan-rounding.json');
+    expect(previous).toBeTruthy();
+    mockFs.truncate = true;
+    await expect(restoreKeepingSafetyCopy(otherPhone)).rejects.toThrow('verified');
+    await expect(keepCopyBeforeLoanRounding()).rejects.toThrow('verified');
+    expect(mockFs.files.get('yume-before-loan-rounding.json')).toBe(previous);
+    expect(await notes()).toEqual(before);
   });
 });

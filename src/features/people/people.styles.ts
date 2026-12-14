@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
-import { SCREEN, flatSection } from '@/components/screenStyles';
+import { errorBannerStyles, SCREEN, flatSection } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 // Shared by the Friends & Family screen, PersonTile, and the person modals.
@@ -30,23 +30,7 @@ export const styles = themedStyles(() =>
     },
     clearSearch: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
     // The page already pads by the top gap.
-    errorBanner: {
-      marginHorizontal: SCREEN.gutter,
-      marginBottom: 12,
-      padding: 14,
-      borderRadius: theme.radius.md,
-      backgroundColor: theme.colors.expenseTint,
-      borderWidth: theme.border.thin,
-      borderColor: theme.colors.expense,
-    },
-    errorTitle: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.expenseText },
-    errorDetail: {
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      color: theme.colors.textSecondary,
-      marginTop: 3,
-      lineHeight: 16,
-    },
+    ...errorBannerStyles('inline'),
     emptyText: {
       fontFamily: theme.font.body,
       marginHorizontal: SCREEN.gutter,

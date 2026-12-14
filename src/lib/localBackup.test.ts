@@ -61,6 +61,12 @@ const readableBackup = JSON.stringify({
   tables: { transactions: [] },
 });
 
+beforeEach(() => {
+  jest.mocked(StorageAccessFramework.writeAsStringAsync).mockImplementation(async (_uri, content) => {
+    jest.mocked(StorageAccessFramework.readAsStringAsync).mockResolvedValueOnce(content);
+  });
+});
+
 afterEach(() => {
   mockFileInfo.mockReset();
 });
@@ -130,6 +136,20 @@ describe('writeLocalBackupNow', () => {
     jest.clearAllMocks();
     (StorageAccessFramework.deleteAsync as jest.Mock).mockResolvedValue(undefined);
     (StorageAccessFramework.readAsStringAsync as jest.Mock).mockResolvedValue(readableBackup);
+  });
+
+  it('keeps the last copy when the provider reports success but saves incomplete data', async () => {
+    const old = 'content://folder/yume-backup-' + toLocalIsoDate(new Date()) + '.json';
+    const saf = jest.mocked(StorageAccessFramework);
+    saf.readDirectoryAsync.mockResolvedValue([old]);
+    saf.createFileAsync.mockResolvedValue('content://partial');
+    saf.writeAsStringAsync.mockImplementationOnce(async () => {
+      saf.readAsStringAsync.mockResolvedValueOnce('{');
+    });
+    await expect(writeLocalBackupNow('content://folder')).rejects.toThrow('verification');
+    expect(saf.deleteAsync).toHaveBeenCalledWith('content://partial');
+    expect(saf.deleteAsync).not.toHaveBeenCalledWith(old);
+    expect(require('@/db/settings').setLastLocalBackupAt).not.toHaveBeenCalled();
   });
 
   it('replaces an existing same-day backup, deleting the old one only after the new one is written', async () => {
@@ -520,7 +540,6 @@ describe('folder discovery and automatic backup protection', () => {
     saf.readDirectoryAsync.mockResolvedValue([`content://folder/yume-backup-${toLocalIsoDate(new Date())}`]);
     saf.readAsStringAsync.mockResolvedValue('{ half a file');
     saf.createFileAsync.mockResolvedValue('content://new');
-    saf.writeAsStringAsync.mockResolvedValue(undefined);
     await runLocalBackupIfDue();
     expect(saf.createFileAsync).toHaveBeenCalledTimes(1);
     expect(saf.deleteAsync).not.toHaveBeenCalled();
@@ -530,7 +549,6 @@ describe('folder discovery and automatic backup protection', () => {
   it('preserves existing files when explicitly starting backups in an occupied folder', async () => {
     saf.readDirectoryAsync.mockResolvedValue([`content://folder/yume-backup-${toLocalIsoDate(new Date())}`]);
     saf.createFileAsync.mockResolvedValue('content://new');
-    saf.writeAsStringAsync.mockResolvedValue(undefined);
     await writeLocalBackupNow('content://folder', { preserveExisting: true });
     expect(saf.deleteAsync).not.toHaveBeenCalled();
   });
@@ -552,7 +570,6 @@ describe('folder discovery and automatic backup protection', () => {
       return JSON.stringify({ exportedAt: lastBackupAt, tables: { transactions: [] } });
     });
     saf.createFileAsync.mockResolvedValue('content://new');
-    saf.writeAsStringAsync.mockResolvedValue(undefined);
 
     await runLocalBackupIfDue();
 

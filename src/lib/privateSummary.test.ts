@@ -125,3 +125,23 @@ describe('isSavingsEntry', () => {
     expect(isSavingsEntry({ ...base, type: 'transfer', toAccountId: 'bank2' }, cats, savings)).toBe(false);
   });
 });
+
+it('removes hidden refunds before applying the spending floor', () => {
+  const visible = privateSummary(
+    summary({
+      excessRefundMinor: 50000,
+      sensitiveRefundMinor: 150000,
+      categoryBreakdown: [item('food', 100000)],
+    }),
+    true
+  );
+  expect(visible.expenseMinor).toBe(100000);
+  expect(visible.excessRefundMinor).toBeUndefined();
+  expect(visible.sensitiveRefundMinor).toBeUndefined();
+  const refunded = privateSummary(
+    summary({ expenseMinor: 20000, categoryBreakdown: [item('sip', 70000, true)] }),
+    true
+  );
+  expect(refunded.expenseMinor).toBe(0);
+  expect(refunded.excessRefundMinor).toBe(50000);
+});

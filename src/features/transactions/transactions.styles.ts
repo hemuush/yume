@@ -1,3 +1,4 @@
+import { errorBannerStyles } from '@/components/screenStyles';
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { EYEBROW } from '@/constants/textStyles';
@@ -11,28 +12,12 @@ export const styles = themedStyles(() =>
     container: { flex: 1, backgroundColor: theme.colors.home.background },
     // The sky wash at the top of the page, behind the header and the figure.
     wash: { position: 'absolute', top: 0, left: 0, right: 0, height: 340 },
-    errorBanner: {
-      marginHorizontal: 16,
-      marginBottom: 12,
-      padding: 14,
-      borderRadius: theme.radius.md,
-      backgroundColor: theme.colors.expenseTint,
-      borderWidth: theme.border.thin,
-      borderColor: theme.colors.expense,
-    },
+    ...errorBannerStyles('inline'),
     errorText: {
       fontFamily: theme.font.body,
       fontSize: 13,
       color: theme.colors.expenseText,
       marginBottom: 8,
-    },
-    errorTitle: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.expenseText },
-    errorDetail: {
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      color: theme.colors.textSecondary,
-      marginTop: 3,
-      lineHeight: 16,
     },
 
     // Search is its own mode (see the screen's own comment) — this row

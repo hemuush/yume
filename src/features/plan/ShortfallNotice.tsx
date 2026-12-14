@@ -8,7 +8,7 @@ import { ModalSheet } from '@/components/ModalSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
-import { formatMoney } from '@/lib/money';
+import { formatMoneyExact } from '@/lib/money';
 import { dayMonth } from '@/lib/dateLabels';
 import { useToday } from '@/features/budgets/useToday';
 import type { AccountShortfall } from './accountShortfalls';
@@ -17,7 +17,7 @@ function summary(gap: AccountShortfall, today: string) {
   return (
     gap.name +
     ' may be ' +
-    formatMoney(gap.amountMinor, gap.currency) +
+    formatMoneyExact(gap.amountMinor, gap.currency) +
     ' short ' +
     (gap.date === today ? 'today' : 'on ' + dayMonth(gap.date))
   );
@@ -58,8 +58,8 @@ export function ShortfallNotice({ gaps, today }: { gaps: AccountShortfall[]; tod
               <View key={gap.accountId} style={s.group}>
                 <Text style={s.heading}>{summary(gap, today)}</Text>
                 <Text style={s.detail}>
-                  Day starts with {formatMoney(gap.availableMinor, gap.currency)} · Net payments{' '}
-                  {formatMoney(gap.dueMinor, gap.currency)}
+                  Day starts with {formatMoneyExact(gap.availableMinor, gap.currency)} · Net payments{' '}
+                  {formatMoneyExact(gap.dueMinor, gap.currency)}
                 </Text>
                 {gap.canTransfer && (
                   <PrimaryButton

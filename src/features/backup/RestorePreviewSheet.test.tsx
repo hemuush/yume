@@ -53,13 +53,13 @@ it('shows the backup next to the phone, and what would be lost', async () => {
   const shown = texts(await render(preview(1)));
   expect(shown.some((t) => t.startsWith('280 entries, the latest on'))).toBe(true);
   expect(shown.some((t) => t.startsWith('281 entries, the latest on'))).toBe(true);
-  expect(shown.some((t) => t.startsWith('1 entry you added after that backup would be lost.'))).toBe(true);
+  expect(shown.some((t) => t.startsWith('1 entry on this phone will be removed'))).toBe(true);
 });
 
 it('says so when nothing would be lost, and restores on Restore', async () => {
   const onRestore = jest.fn();
   const tree = await render(preview(0), onRestore);
-  expect(texts(tree).some((t) => t.startsWith('Nothing you added since would be lost.'))).toBe(true);
+  expect(texts(tree).some((t) => t.startsWith('The backup includes all current entries.'))).toBe(true);
   act(() =>
     tree.root.find((n) => n.props.title === 'Restore this backup' && n.props.onPress).props.onPress()
   );
@@ -84,4 +84,9 @@ it('does not print "Invalid Date" for a backup with an unreadable export time', 
   const tree = await render({ ...preview(0), exportedAt: 'not a date' });
   expect(texts(tree).join(' | ')).not.toMatch(/Invalid/i);
   expect(mockSheetProps.title ?? '').not.toMatch(/Invalid/i);
+});
+
+it('warns when the backup date is missing', async () => {
+  const tree = await render({ ...preview(0), exportedAt: '' });
+  expect(texts(tree).join(' ')).toContain('The backup date could not be verified');
 });

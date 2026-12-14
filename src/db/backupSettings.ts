@@ -126,3 +126,24 @@ export function resetBackupSettingsCache(): void {
   cachedBackupFrequency = undefined;
   cachedLastLocalResult = undefined;
 }
+
+/** One SQLite statement keeps the folder and its success record together. */
+export async function adoptBackupFolder(uri: string, iso: string, sizeBytes?: number) {
+  if (!Number.isFinite(Date.parse(iso))) throw new Error('Backup date unavailable. Choose the folder again.');
+  const outcome: BackupOutcome = { at: new Date().toISOString(), ok: true, sizeBytes };
+  const db = await getDb();
+  await db.runAsync(
+    'INSERT INTO settings(key,value) VALUES (?,?),(?,?),(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',
+    [
+      LOCAL_BACKUP_FOLDER_KEY,
+      uri,
+      LAST_LOCAL_BACKUP_KEY,
+      iso,
+      LAST_LOCAL_BACKUP_RESULT_KEY,
+      JSON.stringify(outcome),
+    ]
+  );
+  cachedLocalBackupFolder = uri;
+  cachedLastLocalBackupAt = iso;
+  cachedLastLocalResult = outcome;
+}

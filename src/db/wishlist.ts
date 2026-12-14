@@ -33,15 +33,12 @@ export interface Wish extends WishDraft {
   actual: number | null;
   bought: string | null;
   paidFrom: string | null;
-  accountReserved: number;
 }
-const selectWish = `SELECT g.id,g.name,pref.reminder_date reminder,g.target_amount_minor price,g.target_date target,g.linked_account_id account,
+const selectWish = `SELECT g.id,g.created_at createdAt,g.name,pref.reminder_date reminder,g.target_amount_minor price,g.target_date target,g.linked_account_id account,
  g.reserved_amount_minor reserved,g.archived,w.revision,w.priority,w.note,w.product_url url,w.category_id category,
- COALESCE(pool.total,0) accountReserved,w.purchase_id purchase,t.amount_minor actual,t.date bought,a.name paidFrom
+ w.purchase_id purchase,t.amount_minor actual,t.date bought,a.name paidFrom
  FROM wishlist_items w JOIN savings_goals g ON g.id=w.goal_id
  LEFT JOIN wish_preferences pref ON pref.goal_id=g.id
- LEFT JOIN (SELECT linked_account_id,SUM(reserved_amount_minor) total FROM savings_goals
- WHERE reserve_account=1 GROUP BY linked_account_id) pool ON pool.linked_account_id=g.linked_account_id
  LEFT JOIN transactions t ON t.id=w.purchase_id AND t.type='expense'
  LEFT JOIN accounts a ON a.id=t.account_id`;
 
@@ -53,7 +50,7 @@ export async function listWishes() {
 }
 
 async function current(tx: AppDb, item: Wish) {
-  const live = await tx.getFirstAsync<Wish>(selectWish + ' WHERE g.id=?', [item.id]);
+  const live = await tx.getFirstAsync<Wish & { createdAt: string }>(selectWish + ' WHERE g.id=?', [item.id]);
   if (
     !live ||
     live.revision !== item.revision ||
@@ -120,11 +117,15 @@ export async function saveWish(d: WishDraft, previous?: Wish) {
     );
     if (!old || old.price !== d.price) {
       const day = toLocalIsoDate(new Date());
-      if (old)
-        await tx.runAsync(
-          'INSERT OR IGNORE INTO wish_prices(goal_id,revision,price_minor,date) SELECT id,0,?,substr(created_at,1,10) FROM savings_goals WHERE id=? AND NOT EXISTS(SELECT 1 FROM wish_prices WHERE goal_id=?)',
-          [old.price, id, id]
+      if (old) {
+        const created = new Date(
+          old.createdAt.includes(' ') ? old.createdAt.replace(' ', 'T') + 'Z' : old.createdAt
         );
+        await tx.runAsync(
+          'INSERT OR IGNORE INTO wish_prices(goal_id,revision,price_minor,date) SELECT ?,0,?,? WHERE NOT EXISTS(SELECT 1 FROM wish_prices WHERE goal_id=?)',
+          [id, old.price, Number.isFinite(created.getTime()) ? toLocalIsoDate(created) : day, id]
+        );
+      }
       await tx.runAsync('INSERT INTO wish_prices(goal_id,revision,price_minor,date) VALUES(?,?,?,?)', [
         id,
         (old?.revision ?? 0) + 1,
@@ -193,12 +194,16 @@ export interface PurchaseMatch {
   account: string;
   label: string;
 }
-export async function purchaseMatches(offset = 0) {
-  return (await getDb()).getAllAsync<PurchaseMatch>(
-    `SELECT t.id,t.date,t.amount_minor amount,a.name account,COALESCE(NULLIF(t.note,''),c.name) label` +
+export type ExpenseCursor = { date: string; rowNumber: number };
+export const EXPENSE_PAGE_SIZE = 12;
+export async function purchaseMatches(before?: ExpenseCursor) {
+  return (await getDb()).getAllAsync<PurchaseMatch & ExpenseCursor>(
+    `SELECT t.id,t.rowid rowNumber,t.date,t.amount_minor amount,a.name account,COALESCE(NULLIF(t.note,''),c.name) label` +
       eligible +
-      ' AND t.date<=? ORDER BY t.date DESC,t.rowid DESC LIMIT 30 OFFSET ?',
-    [toLocalIsoDate(new Date()), offset]
+      ' AND t.date<=?' +
+      (before ? ' AND (t.date,t.rowid)<(?,?)' : '') +
+      ' ORDER BY t.date DESC,t.rowid DESC LIMIT ?',
+    [toLocalIsoDate(new Date()), ...(before ? [before.date, before.rowNumber] : []), EXPENSE_PAGE_SIZE + 1]
   );
 }
 export class MatchingExpense extends Error {
@@ -311,17 +316,18 @@ export async function buyWish(item: Wish, payment: Purchase) {
 export async function orderWishes(ordered: Wish[]) {
   const db = await getDb();
   await db.withTransactionAsync(async (tx) => {
-    const rows = await tx.getAllAsync<{ id: string; revision: number }>(
-      'SELECT g.id,w.revision FROM wishlist_items w JOIN savings_goals g ON g.id=w.goal_id WHERE g.archived=0 AND w.purchase_id IS NULL'
+    const rows = await tx.getAllAsync<{ id: string; revision: number; position: number | null }>(
+      'SELECT g.id,w.revision,p.position FROM wishlist_items w JOIN savings_goals g ON g.id=w.goal_id LEFT JOIN wish_preferences p ON p.goal_id=g.id WHERE g.archived=0 AND w.purchase_id IS NULL'
     );
-    const versions = new Map(rows.map((r) => [r.id, r.revision]));
+    const versions = new Map(rows.map((r) => [r.id, r]));
     if (
       versions.size !== ordered.length ||
       new Set(ordered.map((w) => w.id)).size !== ordered.length ||
-      ordered.some((w) => versions.get(w.id) !== w.revision)
+      ordered.some((w) => versions.get(w.id)?.revision !== w.revision)
     )
       throw new Error('Your wishlist changed. Reopen it before rearranging.');
     for (const [index, w] of ordered.entries()) {
+      if (versions.get(w.id)?.position === index) continue;
       await tx.runAsync(
         'INSERT INTO wish_preferences(goal_id,position) VALUES(?,?) ON CONFLICT(goal_id) DO UPDATE SET position=excluded.position',
         [w.id, index]

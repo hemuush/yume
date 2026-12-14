@@ -58,8 +58,8 @@ jest.mock('expo-document-picker', () => ({}));
 jest.mock('@/lib/backup', () => ({
   buildBackupSnapshot: jest.fn(),
   summarizeSnapshot: jest.fn(() => ({ entries: 1 })),
-  getCurrentSummary: jest.fn(),
-  countEntriesSavedAfter: jest.fn(),
+  getCurrentSummary: jest.fn(async () => ({ entries: 0 })),
+  countMissingEntries: jest.fn(),
   isTooLargeForBackup: jest.fn(() => false),
 }));
 const mockState = {
@@ -83,7 +83,7 @@ jest.mock('@/db/settings', () => ({
   getLastLocalBackupAt: async () => mockState.lastAt,
   getBackupFrequency: async () => 'daily',
   setBackupFrequency: jest.fn(),
-  setLocalBackupFolderUri: jest.fn(),
+  adoptBackupFolder: jest.fn(),
   setLastLocalBackupAt: jest.fn(),
   getLastLocalBackupResult: async () => mockState.result,
   setLastLocalBackupResult: jest.fn(),
@@ -312,7 +312,7 @@ describe('Backup & restore · the temporary export file', () => {
 
 it('scans an occupied folder and reviews its latest backup before any write or adoption', async () => {
   const { pickBackupFolder, writeLocalBackupNow, listLocalBackups } = jest.requireMock('@/lib/localBackup');
-  const { setLocalBackupFolderUri } = jest.requireMock('@/db/settings');
+  const { adoptBackupFolder } = jest.requireMock('@/db/settings');
   const { showAlert } = jest.requireMock('@/components/AppDialog');
   pickBackupFolder.mockResolvedValue('content://existing');
   mockState.files = [file(5), file(4)];
@@ -322,7 +322,7 @@ it('scans an occupied folder and reviews its latest backup before any write or a
   });
   expect(listLocalBackups).toHaveBeenCalledWith('content://existing');
   expect(writeLocalBackupNow).not.toHaveBeenCalled();
-  expect(setLocalBackupFolderUri).not.toHaveBeenCalled();
+  expect(adoptBackupFolder).not.toHaveBeenCalled();
   const actions = showAlert.mock.calls.find(
     (call: unknown[]) => call[0] === 'Backups found in this folder'
   )[2];
@@ -331,7 +331,7 @@ it('scans an occupied folder and reviews its latest backup before any write or a
   });
   expect(readLocalBackup).toHaveBeenCalledWith('content://backups/5');
   expect(writeLocalBackupNow).not.toHaveBeenCalled();
-  expect(setLocalBackupFolderUri).not.toHaveBeenCalled();
+  expect(adoptBackupFolder).not.toHaveBeenCalled();
   act(() => tree.unmount());
 });
 
@@ -366,7 +366,6 @@ it('does not claim a backup exists when only the saved settings say one exists',
 
 it('creates one backup in an empty folder even when Choose folder is tapped twice', async () => {
   const { pickBackupFolder, writeLocalBackupNow } = jest.requireMock('@/lib/localBackup');
-  const { setLocalBackupFolderUri } = jest.requireMock('@/db/settings');
   pickBackupFolder.mockResolvedValue('content://new-folder');
   writeLocalBackupNow.mockResolvedValue({ sizeBytes: 321 });
   mockState.files = [];
@@ -377,14 +376,16 @@ it('creates one backup in an empty folder even when Choose folder is tapped twic
   });
   expect(pickBackupFolder).toHaveBeenCalledTimes(1);
   expect(writeLocalBackupNow).toHaveBeenCalledTimes(1);
-  expect(writeLocalBackupNow).toHaveBeenCalledWith('content://new-folder', { preserveExisting: true });
-  expect(setLocalBackupFolderUri).toHaveBeenCalledWith('content://new-folder');
+  expect(writeLocalBackupNow).toHaveBeenCalledWith('content://new-folder', {
+    preserveExisting: true,
+    adopt: true,
+  });
   act(() => tree.unmount());
 });
 
 it('reports a committed restore and resyncs even if adopting its backup folder fails', async () => {
   const { pickBackupFolder, readLocalBackup } = jest.requireMock('@/lib/localBackup');
-  const { setLocalBackupFolderUri } = jest.requireMock('@/db/settings');
+  const { adoptBackupFolder } = jest.requireMock('@/db/settings');
   const { restoreKeepingSafetyCopy } = jest.requireMock('@/lib/safetyCopy');
   const { showAlert } = jest.requireMock('@/components/AppDialog');
   const { resyncAfterRestore } = jest.requireMock('@/lib/restoreSync');
@@ -392,7 +393,7 @@ it('reports a committed restore and resyncs even if adopting its backup folder f
   mockState.files = [file(5)];
   readLocalBackup.mockResolvedValue({ exportedAt: '2026-10-01T00:00:00Z' });
   restoreKeepingSafetyCopy.mockResolvedValue({ skippedColumns: [], undoAvailable: true });
-  setLocalBackupFolderUri.mockRejectedValueOnce(new Error('folder save failed'));
+  adoptBackupFolder.mockRejectedValueOnce(new Error('folder save failed'));
   const tree = await render();
   await act(async () => buttons(tree, 'Choose folder')[0].props.onPress());
   const actions = showAlert.mock.calls.find(

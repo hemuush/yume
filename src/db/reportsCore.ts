@@ -95,6 +95,9 @@ export interface CategoryBreakdownItem {
 export interface PeriodSummary {
   incomeMinor: number;
   expenseMinor: number;
+  // Preserve refunds above the zero spending floor for breakdowns and privacy filtering.
+  excessRefundMinor?: number;
+  sensitiveRefundMinor?: number;
   // income - expense - savingsContributionMinor: money already moved into savings no longer counts as
   // "surplus" (it's been acted on); withdrawing from savings goes negative, adding back to net.
   netMinor: number;
@@ -170,7 +173,7 @@ async function readPeriodSummary(db: AppDb, range: DateRange, currency: string):
        JOIN accounts a ON a.id = t.account_id
        WHERE ${rowsOf(type)} AND a.currency = ? AND t.date >= ? AND t.date <= ?
        GROUP BY top.id
-       HAVING total > 0
+       HAVING total <> 0
        ORDER BY total DESC`,
       [currency, range.start, range.end]
     );
@@ -194,12 +197,19 @@ async function readPeriodSummary(db: AppDb, range: DateRange, currency: string):
 
   // Refunds bigger than a period's spending leave it at zero, never below.
   const expenseMinor = Math.max(0, expense?.total ?? 0);
+  const excessRefundMinor = Math.max(0, -(expense?.total ?? 0));
+  const sensitiveRefundMinor = breakdown.reduce(
+    (sum, row) => (row.isSensitive && row.total < 0 ? sum - row.total : sum),
+    0
+  );
   return {
     incomeMinor: income?.total ?? 0,
     expenseMinor,
+    ...(excessRefundMinor ? { excessRefundMinor } : {}),
+    ...(sensitiveRefundMinor ? { sensitiveRefundMinor } : {}),
     netMinor: (income?.total ?? 0) - expenseMinor - savingsContributionMinor,
     savingsContributionMinor,
-    categoryBreakdown: breakdown.map(toItem),
+    categoryBreakdown: breakdown.filter((r) => r.total > 0).map(toItem),
     incomeBreakdown: incomeRows.map(toItem),
   };
 }

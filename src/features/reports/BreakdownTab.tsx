@@ -120,12 +120,18 @@ export const BreakdownTab = memo(function BreakdownTab({
   const byAccount = group === 'account';
   // The rows do not add up to the period's spending when a refund outweighs a category: say so, so this total and the
   // Overview figure can be read together.
-  const refundedMinor = income || byAccount ? 0 : shownTotal - roundedMinor(current.expenseMinor);
+
   const accountBreakdown = useMemo(() => (accountItems ? accountRows(accountItems) : []), [accountItems]);
   const accountTotal = useMemo(
     () => roundedMinor(accountBreakdown.reduce((sum, a) => sum + a.totalMinor, 0)),
     [accountBreakdown]
   );
+  const visibleTotal = byAccount ? accountTotal : shownTotal;
+  const net = roundedMinor(current.expenseMinor);
+  const excess = income ? 0 : roundedMinor(current.excessRefundMinor ?? 0);
+  const refundedMinor = income ? 0 : visibleTotal - net + excess;
+  const emptyLabel =
+    excess > 0 ? 'No spending left after refunds.' : `No ${income ? 'income' : 'spending'} in ${periodName}.`;
   const accountSplit = useMemo(
     () => accountItems?.find((a) => a.accountId === selectedAccount)?.topCategories ?? [],
     [accountItems, selectedAccount]
@@ -154,13 +160,15 @@ export const BreakdownTab = memo(function BreakdownTab({
         </Text>
         {(byAccount ? accountItems !== null : shownBreakdown.length > 0) && (
           <View style={styles.breakdownContext}>
-            <Amount minor={byAccount ? accountTotal : shownTotal} style={styles.breakdownAmount} />
+            <Amount minor={refundedMinor > 0 ? net : visibleTotal} style={styles.breakdownAmount} />
             <Text style={styles.stripSub}>{income ? 'received' : 'spent'}</Text>
           </View>
         )}
-        {refundedMinor > 0 && shownBreakdown.length > 0 && (
+        {refundedMinor > 0 && (!byAccount || accountItems !== null) && (
           <Text style={styles.stripSub}>
-            {`Net ${formatMoney(roundedMinor(current.expenseMinor))} after ${formatMoney(refundedMinor)} refunded`}
+            {excess > 0
+              ? `${formatMoney(refundedMinor)} net refunds from other ${byAccount ? 'accounts' : 'categories'}. Refunds exceeded spending by ${formatMoney(excess)}.`
+              : `${formatMoney(visibleTotal)} shown less ${formatMoney(refundedMinor)} net refunds from other ${byAccount ? 'accounts' : 'categories'}`}
           </Text>
         )}
         {byAccount
@@ -183,9 +191,7 @@ export const BreakdownTab = memo(function BreakdownTab({
         accountsError ? null : accountItems === null ? (
           <ActivityIndicator color={theme.colors.ink} style={styles.daySpinner} />
         ) : accountBreakdown.length === 0 ? (
-          <Text style={styles.empty}>
-            No {income ? 'income' : 'spending'} in {periodName}.
-          </Text>
+          <Text style={styles.empty}>{emptyLabel}</Text>
         ) : (
           <List
             breakdown={accountBreakdown}
@@ -202,9 +208,7 @@ export const BreakdownTab = memo(function BreakdownTab({
           />
         )
       ) : shownBreakdown.length === 0 ? (
-        <Text style={styles.empty}>
-          No {income ? 'income' : 'spending'} in {periodName}.
-        </Text>
+        <Text style={styles.empty}>{emptyLabel}</Text>
       ) : (
         <List
           breakdown={shownBreakdown}

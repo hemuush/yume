@@ -2,6 +2,7 @@
  * Savings goals assembled on a real database: which sheets open, and what does not make the goal rows behind them redraw.
  * The rows are counted through a wrapper that renders the real card; the sheets are stand-ins that record what they got.
  */
+import { AllocationPreview } from '@/features/goals/AllocationPreview';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { createRealDataTestDb, type AsyncDb } from '@/test-support/realDataTestDb';
 
@@ -119,10 +120,11 @@ jest.mock('@/features/goals/AddGoalModal', () => ({
 }));
 
 import { CREATE_TABLES_SQL } from '@/db/schema';
-import { contributeToGoal, createSavingsGoal } from '@/db/savingsGoals';
+import { contributeToGoal, createSavingsGoal, listSavingsGoals } from '@/db/savingsGoals';
 import { clearReadCache } from '@/db/readCache';
 import { resetSettingsCache, setDefaultCurrency, setHasOnboarded, setUserName } from '@/db/settings';
 import { changeWishState, listWishes, saveWish } from '@/db/wishlist';
+import { readWishlist } from '@/features/goals/wishlistData';
 import { WishSheet } from '@/features/goals/WishSheet';
 import { AddButton } from '@/components/AddButton';
 import SavingsGoalsScreen from '@/features/goals/GoalsWorkspace';
@@ -472,7 +474,18 @@ it('does not offer a transfer that would spend another reservation', async () =>
     note: '',
     target: null,
   });
+  const funded = await readWishlist();
+  expect(funded.allocations.get('pot')?.reservedMinor).toBe(1100000);
+  expect(funded.underfunded.size).toBe(0);
+  expect(funded.groups.ready.map((w) => w.name)).toEqual(['Desk']);
+  expect(funded.saved).toBe(500000);
   await mockDb.execAsync("UPDATE accounts SET opening_balance_minor=800000 WHERE id='pot'");
+  const short = await readWishlist();
+  expect(short.underfunded.has(funded.groups.ready[0].id)).toBe(true);
+  expect(short.groups.ready).toHaveLength(0);
+  expect(short.groups.saving.map((w) => w.name)).toEqual(['Desk']);
+  expect(short.saved).toBe(funded.saved);
+  expect(short.shortfall).toBe(300000);
   mockView = 'wishlist';
   const tree = await openGoals();
   act(() => {
@@ -494,4 +507,88 @@ it('does not offer a transfer that would spend another reservation', async () =>
     price.props.onChangeText('2000.01');
   });
   expect(toggle()).toHaveLength(0);
+});
+
+it('counts a shared account shortage once across wishes and a following goal', async () => {
+  await mockDb.execAsync(
+    "INSERT INTO accounts(id,type,name,currency,opening_balance_minor) VALUES ('pot','savings','Savings pot','INR',100000)"
+  );
+  await createSavingsGoal({
+    name: 'Travel',
+    targetAmountMinor: 120000,
+    targetDate: null,
+    linkedAccountId: 'pot',
+    tracksAccount: true,
+  });
+  for (const name of ['Desk', 'Chair'])
+    await saveWish({
+      name,
+      price: 40000,
+      reserved: 40000,
+      account: 'pot',
+      category: null,
+      priority: 'normal',
+      url: '',
+      note: '',
+      target: null,
+    });
+  const funded = await readWishlist();
+  expect(funded.saved).toBe(80000);
+  expect(funded.shortfall).toBe(0);
+  expect((await listSavingsGoals(true)).find((g) => g.name === 'Travel')?.currentAmountMinor).toBe(20000);
+  await mockDb.execAsync("UPDATE accounts SET opening_balance_minor=60000 WHERE id='pot'");
+  const short = await readWishlist();
+  expect(short.underfunded.size).toBe(2);
+  expect(short.shortfall).toBe(20000);
+  expect(short.saved).toBe(80000);
+  expect((await listSavingsGoals(true)).find((g) => g.name === 'Travel')?.currentAmountMinor).toBe(0);
+});
+
+it('explains releasing money and distinguishes held funds from new availability', async () => {
+  const id = 'pot';
+  await mockDb.execAsync(
+    "INSERT INTO accounts(id,type,name,currency,opening_balance_minor) VALUES ('pot','savings','Savings pot','INR',100000)"
+  );
+  await saveWish({
+    name: 'Desk',
+    price: 50000,
+    reserved: 40000,
+    account: id,
+    category: null,
+    priority: 'normal',
+    url: '',
+    note: '',
+    target: null,
+  });
+  const [item] = await listWishes();
+  const preview = (balanceMinor: number, proposed = 20000) => (
+    <AllocationPreview
+      id={id}
+      allocations={
+        new Map([
+          [
+            id,
+            {
+              balanceMinor,
+              reservedMinor: 40000,
+              follower: { id: 'g', name: 'Travel', targetMinor: 120000 },
+            },
+          ],
+        ])
+      }
+      item={item}
+      proposed={proposed}
+    />
+  );
+  let tree!: ReactTestRenderer;
+  act(() => {
+    tree = create(preview(100000));
+  });
+  expect(JSON.stringify(tree.toJSON())).toContain('Releasing money increases goal progress');
+  act(() => tree.update(preview(30000)));
+  expect(JSON.stringify(tree.toJSON())).toContain('no extra funds available');
+  act(() => tree.update(preview(30000, 50000)));
+  expect(JSON.stringify(tree.toJSON())).toContain('Account currently short by');
+  expect(JSON.stringify(tree.toJSON())).toContain('You can keep up to');
+  act(() => tree.unmount());
 });

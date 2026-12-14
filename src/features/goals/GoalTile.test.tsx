@@ -11,6 +11,7 @@ jest.mock('@/theme/PrivacyContext', () => ({
 
 import { router } from 'expo-router';
 import { formatMoney } from '@/lib/money';
+import { GrowFill } from '@/components/GrowFill';
 import { GoalTile } from './GoalTile';
 import type { Account, SavingsGoal } from '@/types';
 
@@ -89,4 +90,46 @@ it('explains a disabled transfer when the followed account is unavailable', () =
   expect(texts(tree)).toContain('Linked account unavailable');
   expect(tree.root.findByProps({ accessibilityLabel: 'Move money to Goa trip' }).props.disabled).toBe(true);
   act(() => tree.unmount());
+});
+
+const rainyDay = (over: Partial<SavingsGoal> = {}) =>
+  goal({ name: 'Rainy day', targetAmountMinor: 20000000, currentAmountMinor: 16200000, ...over });
+describe('GoalTile', () => {
+  it('shows what is saved of the target, the share and the pace', () => {
+    const t = texts(render(rainyDay())).join(' | ');
+    expect(t).toContain('of ₹2,00,000');
+    expect(t).toContain('81%');
+    expect(t).toContain('By 31 Dec 2999');
+    expect(t).toContain('a month');
+    expect(t).not.toContain('to go');
+  });
+
+  it('shows no month plan for a goal with no date', () => {
+    const t = texts(render(rainyDay({ targetDate: null }))).join(' | ');
+    expect(t).toContain('No target date');
+    expect(t).not.toContain('a month');
+  });
+
+  it('says a goal is past its date', () => {
+    const t = texts(render(rainyDay({ targetDate: '2026-01-31' }))).join(' | ');
+    expect(t).toContain('Past target date');
+    expect(t).toContain('left');
+  });
+
+  it('fills the progress bar to the saved share', () => {
+    expect(render(rainyDay()).root.findByType(GrowFill).props.pct).toBeCloseTo(81);
+  });
+
+  it('has a button to add money, and none on an archived goal', () => {
+    const labels = (r: ReactTestRenderer) =>
+      r.root.findAll((n) => n.props.accessibilityLabel === 'Add money to Rainy day');
+    expect(labels(render(rainyDay())).length).toBeGreaterThan(0);
+    expect(labels(render(rainyDay({ archived: true }))).length).toBe(0);
+  });
+
+  it('calls the goal reached once the target is met', () => {
+    const t = texts(render(rainyDay({ currentAmountMinor: 20000000 }))).join(' | ');
+    expect(t).toContain('Reached');
+    expect(t).not.toContain('to go');
+  });
 });

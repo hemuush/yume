@@ -18,7 +18,7 @@ import { CardRowsSkeleton } from '@/components/ListSkeleton';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { Amount } from '@/components/Amount';
 import { theme } from '@/constants/theme';
-import { screenStyles as h, SCREEN } from '@/components/screenStyles';
+import { errorBannerStyles, screenStyles as h, SCREEN } from '@/components/screenStyles';
 import { listCategories } from '@/db/categories';
 import { inParent } from '@/lib/categoryLabel';
 import { listAccounts } from '@/db/accounts';
@@ -402,23 +402,6 @@ const styles = themedStyles(() =>
     restoreText: { fontFamily: theme.font.bodyBold, fontSize: 12.5, color: homeInk.link },
     more: { alignSelf: 'center', marginTop: 16, paddingVertical: 10, paddingHorizontal: 16 },
     moreText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
-    errorBanner: {
-      marginHorizontal: SCREEN.gutter,
-      marginTop: theme.layout.screenTopGap,
-      marginBottom: 4,
-      padding: 14,
-      borderRadius: theme.radius.md,
-      backgroundColor: theme.colors.expenseTint,
-      borderWidth: theme.border.thin,
-      borderColor: theme.colors.expense,
-    },
-    errorTitle: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.expenseText },
-    errorDetail: {
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      color: theme.colors.textSecondary,
-      marginTop: 3,
-      lineHeight: 16,
-    },
+    ...errorBannerStyles(),
   })
 );

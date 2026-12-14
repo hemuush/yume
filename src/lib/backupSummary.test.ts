@@ -1,6 +1,6 @@
 /**
  * Backup summaries as the restore preview shows them: a file's entries, latest date, accounts and loans;
- * the same for the phone; and how many entries were saved after a backup.
+ * the same for the phone; and how many entries are absent from a backup.
  */
 import { createRealDataTestDb } from '@/test-support/realDataTestDb';
 
@@ -13,7 +13,8 @@ import { createAccount, createCategory, createTransaction } from '@/db/ledger';
 import {
   summarizeSnapshot,
   getCurrentSummary,
-  countEntriesSavedAfter,
+  countMissingEntries,
+  buildBackupSnapshot,
   isTooLargeForBackup,
   MAX_BACKUP_FILE_BYTES,
   BACKUP_FORMAT_VERSION,
@@ -90,10 +91,16 @@ describe('the phone right now', () => {
     });
   });
 
-  it('counts the entries saved after a backup was made', async () => {
-    expect(await countEntriesSavedAfter('2026-09-25T18:28:02Z')).toBe(1);
-    expect(await countEntriesSavedAfter('2026-09-01T00:00:00Z')).toBe(2);
-    expect(await countEntriesSavedAfter('2026-09-27T00:00:00Z')).toBe(0);
+  it('compares IDs even when creation times match or another phone has the same number of entries', async () => {
+    const snapshot = await buildBackupSnapshot();
+    expect(await countMissingEntries(snapshot)).toBe(0);
+    await mockTestDb.runAsync('UPDATE transactions SET created_at=?', [
+      snapshot.exportedAt.slice(0, 19).replace('T', ' '),
+    ]);
+    snapshot.tables.transactions[0].id = 'another-phone';
+    expect(await countMissingEntries(snapshot)).toBe(1);
+    snapshot.tables.transactions = [];
+    expect(await countMissingEntries(snapshot)).toBe(2);
   });
 });
 

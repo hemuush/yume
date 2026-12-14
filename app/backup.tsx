@@ -1,3 +1,4 @@
+import { pickSnapshot, previewSnapshot } from '@/lib/backupImport';
 import { ScaleButton } from '@/components/ScaleButton';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { Appear } from '@/components/Appear';
@@ -11,18 +12,8 @@ import { Text } from '@/components/Text';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
-import { File } from 'expo-file-system';
 import { shareTempFile } from '@/lib/shareTempFile';
-import * as DocumentPicker from 'expo-document-picker';
-import {
-  buildBackupSnapshot,
-  BackupSnapshot,
-  RestoreResult,
-  summarizeSnapshot,
-  getCurrentSummary,
-  countEntriesSavedAfter,
-  isTooLargeForBackup,
-} from '@/lib/backup';
+import { buildBackupSnapshot, BackupSnapshot, RestoreResult, isTooLargeForBackup } from '@/lib/backup';
 import { RestorePreviewSheet, RestorePreview } from '@/features/backup/RestorePreviewSheet';
 import {
   restoreKeepingSafetyCopy,
@@ -42,8 +33,7 @@ import {
   LocalBackupFile,
 } from '@/lib/localBackup';
 import {
-  setLocalBackupFolderUri,
-  setLastLocalBackupAt,
+  adoptBackupFolder,
   getLocalBackupFolderUri,
   getLastLocalBackupAt,
   getBackupFrequency,
@@ -54,7 +44,7 @@ import {
   BackupOutcome,
 } from '@/db/settings';
 import { resyncAfterRestore } from '@/lib/restoreSync';
-import { authenticate, withoutRelock } from '@/lib/appLock';
+import { authenticate } from '@/lib/appLock';
 import { SkyHeader, HeaderSummary } from '@/features/home/SkyHeader';
 import { ListCard } from '@/components/SummaryCard';
 import { HomeWallpaper } from '@/features/home/HomeWallpaper';
@@ -67,7 +57,6 @@ import { theme } from '@/constants/theme';
 import { errorMessage } from '@/lib/errorMessage';
 import { homeInk } from '@/features/home/homeInk';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
-import { listScreenStyles } from '@/features/shared/listScreenStyles';
 import { showAlert } from '@/components/AppDialog';
 import { styles } from '@/features/backup/backup.styles';
 import { backupStatus, formatBytes, formatWhen } from '@/features/backup/backupStatus';
@@ -184,21 +173,8 @@ export default function BackupScreen() {
 
   const restoreFromFile = () =>
     run('restore-file', async () => {
-      // Accept any file type and validate the JSON afterward: many file managers report a .json file's MIME
-      // type inconsistently, which would otherwise grey out the very file the user is picking.
-      const result = await withoutRelock(() => DocumentPicker.getDocumentAsync({ type: '*/*' }));
-      if (result.canceled || !result.assets?.[0]) return;
-      const picked = new File(result.assets[0].uri);
-      if (isTooLargeForBackup(result.assets[0].size ?? picked.size)) {
-        throw new Error('That file is far too large to be a Yume backup — pick a full backup Yume exported.');
-      }
-      const content = await picked.text();
-      let snapshot: BackupSnapshot;
-      try {
-        snapshot = JSON.parse(content);
-      } catch {
-        throw new Error('That file isn’t valid JSON — pick a full backup Yume exported.');
-      }
+      const snapshot = await pickSnapshot();
+      if (!snapshot) return;
       await confirmAndRestore(snapshot);
     });
 
@@ -242,6 +218,7 @@ export default function BackupScreen() {
 
   /** Everything after a restore succeeds: re-sync, then say so — offering Undo when a safety copy is in place. */
   const finishRestore = ({
+    wishlistNotice,
     skippedColumns,
     emptiedTables = [],
     undoAvailable,
@@ -251,13 +228,14 @@ export default function BackupScreen() {
     // reminder schedule, and home-screen widgets. Best-effort; the restore already succeeded.
     void resyncAfterRestore();
     const note =
-      skippedColumns.length > 0
+      (wishlistNotice ? '\n\n' + wishlistNotice : '') +
+      (skippedColumns.length > 0
         ? `\n\nHeads up: ${skippedColumns.length} field${
             skippedColumns.length === 1 ? '' : 's'
           } in this backup aren’t part of this version of Yume and were skipped (${skippedColumns.join(
             ', '
           )}). Everything else was restored.`
-        : '';
+        : '');
     // An older backup has no section for something added since: what was here is gone, so say what.
     const emptiedNote =
       emptiedTables.length > 0
@@ -284,19 +262,7 @@ export default function BackupScreen() {
 
   /** Shows the restore preview for a backup; the sheet's Restore does the rest. */
   const confirmAndRestore = async (snapshot: BackupSnapshot, folderUri?: string) => {
-    const backup = summarizeSnapshot(snapshot);
-    if (!backup) throw new Error('That file isn’t a Yume backup — pick a full backup Yume exported.');
-    // A backup without a usable export time still restores; the preview just doesn't say when it was made.
-    const exportedAt = Number.isNaN(Date.parse(snapshot.exportedAt)) ? null : snapshot.exportedAt;
-    const [current, lostCount] = await Promise.all([
-      getCurrentSummary(),
-      exportedAt ? countEntriesSavedAfter(exportedAt) : Promise.resolve(0),
-    ]);
-    setPending({
-      snapshot,
-      folderUri,
-      preview: { exportedAt: exportedAt ?? '', backup, current, lostCount },
-    });
+    setPending({ snapshot, folderUri, preview: await previewSnapshot(snapshot) });
   };
 
   const restorePending = () =>
@@ -307,9 +273,7 @@ export default function BackupScreen() {
       const adoptFolder = async () => {
         if (!folderUri) return true;
         try {
-          await setLastLocalBackupAt(snapshot.exportedAt);
-          await setLastLocalBackupResult({ at: new Date().toISOString(), ok: true });
-          await setLocalBackupFolderUri(folderUri);
+          await adoptBackupFolder(folderUri, snapshot.exportedAt);
           return true;
         } catch (error) {
           console.warn('Backup folder settings could not be saved after restore:', error);
@@ -367,9 +331,7 @@ Restore anyway? Your current data would be replaced with no way back.`,
       const startFolderBackups = async () => {
         if (!(await unlockedForExport())) return;
         await queueLocalBackup(async () => {
-          const { sizeBytes } = await writeLocalBackupNow(uri, { preserveExisting: true });
-          await setLastLocalBackupResult({ at: new Date().toISOString(), ok: true, sizeBytes });
-          await setLocalBackupFolderUri(uri);
+          await writeLocalBackupNow(uri, { preserveExisting: true, adopt: true });
         });
       };
       if (existing.length) {
@@ -477,9 +439,9 @@ Restore anyway? Your current data would be replaced with no way back.`,
         }}
       >
         {loadError && (
-          <Appear style={listScreenStyles.errorBanner}>
-            <Text style={listScreenStyles.errorTitle}>Couldn’t load your backup settings</Text>
-            <Text style={listScreenStyles.errorDetail}>{loadError}</Text>
+          <Appear style={styles.errorBanner}>
+            <Text style={styles.errorTitle}>Couldn’t load your backup settings</Text>
+            <Text style={styles.errorDetail}>{loadError}</Text>
             <PrimaryButton title="Retry" compact variant="secondary" onPress={() => void load()} />
           </Appear>
         )}

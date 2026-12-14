@@ -6,20 +6,20 @@ import { Text } from '@/components/Text';
 import { ScaleButton } from '@/components/ScaleButton';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
-import { orderWishes, type Wish } from '@/db/wishlist';
+import type { WishRow } from './wishlistData';
+import { orderWishes } from '@/db/wishlist';
 import { useSheetMutation } from '@/hooks/useSheetMutation';
 import { haptics } from '@/lib/haptics';
 import { DraggableLine } from '@/features/transactions/DraggableLine';
 import { dropIndex } from '@/features/transactions/transactions.helpers';
 
 type Props = {
-  items: Wish[];
-  group: (w: Wish) => string;
+  items: WishRow[];
   onDrag: (value: boolean) => void;
   cancel: () => void;
   saved: () => Promise<void>;
 };
-export function WishOrder({ items, group, onDrag, cancel, saved }: Props) {
+export function WishOrder({ items, onDrag, cancel, saved }: Props) {
   const [rows, setRows] = useState(items);
   const [dy] = useState(() => new Animated.Value(0));
   const heights = useRef(new Map<string, number>());
@@ -37,7 +37,7 @@ export function WishOrder({ items, group, onDrag, cancel, saved }: Props) {
     if (
       index === target ||
       rows[target]?.priority !== rows[index].priority ||
-      group(rows[target]) !== group(rows[index])
+      rows[target].status !== rows[index].status
     )
       return;
     const next = [...rows];
@@ -61,7 +61,7 @@ export function WishOrder({ items, group, onDrag, cancel, saved }: Props) {
       </Text>
       {rows.map((row, i) => {
         const bounds = (target: number) =>
-          rows[target]?.priority === row.priority && group(rows[target]) === group(row);
+          rows[target]?.priority === row.priority && rows[target].status === row.status;
         const shift =
           from < 0 ? 0 : i > from && i <= to ? -sizes[from] : i < from && i >= to ? sizes[from] : 0;
         return (
@@ -103,7 +103,7 @@ export function WishOrder({ items, group, onDrag, cancel, saved }: Props) {
                   <Text style={s.hint}>
                     {row.priority === 'high' ? 'High' : row.priority === 'later' ? 'Later' : 'Normal'}{' '}
                     priority ·{' '}
-                    {group(row) === 'idea' ? 'Someday' : group(row) === 'ready' ? 'Ready' : 'In progress'}
+                    {row.status === 'idea' ? 'Someday' : row.status === 'ready' ? 'Ready' : 'In progress'}
                   </Text>
                 </View>
               </ScaleButton>

@@ -11,7 +11,7 @@ const GRID_GAP = 8;
 // CategoryTile / SubcategoryPill) and AddCategoryModal.
 export const styles = themedStyles(() =>
   StyleSheet.create({
-    ...listScreenStyles,
+    ...listScreenStyles(),
     screenIntro: { marginHorizontal: SCREEN.gutter, marginTop: theme.layout.screenTopGap, marginBottom: 8 },
     archiveTitle: { ...SECTION_TITLE, marginBottom: 8 },
     searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },

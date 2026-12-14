@@ -1,8 +1,7 @@
-import { planWorkspaceCard } from '@/features/plan/plan.styles';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { Appear } from '@/components/Appear';
 import { LoadFade } from '@/components/LoadFade';
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 import { Text } from '@/components/Text';
@@ -23,7 +22,7 @@ import { ClosedLoans } from '@/features/loans/ClosedLoans';
 import { LoanListItem } from '@/features/loans/LoanListItem';
 import { LoansSheets } from '@/features/loans/LoansSheets';
 import { HomeWallpaper } from '@/features/home/HomeWallpaper';
-import { LoanPayoffTools, LoansHero } from '@/features/loans/LoansHero';
+import { LoansHero } from '@/features/loans/LoansHero';
 import { buildLoansModel } from '@/features/loans/loansModel';
 import { LOAN_ATTENTION_DAYS } from '@/features/loans/loanTotals';
 import { createLoansSheets } from '@/features/loans/loansSheetsStore';
@@ -46,17 +45,7 @@ const listTitle = themedStyles(() => ({
  * Formal loans with a schedule (informal IOUs live in /people). Reached from the Plan Loans tile, Home EMI
  * rows, loan-due notifications and the Next Due widget; /loans?pay=<loan id> opens that EMI's pay sheet.
  */
-export default function LoansWorkspace({
-  embedded = false,
-  refreshToken,
-  onChanged,
-  payoffAction,
-}: {
-  embedded?: boolean;
-  refreshToken?: object;
-  onChanged?: () => Promise<void>;
-  payoffAction?: React.ReactNode;
-} = {}) {
+export default function LoansWorkspace() {
   const insets = useSafeAreaInsets();
   // The header sits over the page and shrinks as it scrolls.
   const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('loans');
@@ -85,31 +74,16 @@ export default function LoansWorkspace({
       (progress[loan.id] ? progress[loan.id].nextDueDate : loan.nextDueDate) ?? '9999-12-31';
     return [...activeLoans].sort((left, right) => nextDate(left).localeCompare(nextDate(right)));
   }, [activeLoans, progress]);
-  const borrowed = embedded ? orderedLoans.filter((loan) => loan.direction === 'borrowed') : orderedLoans;
-  const lent = embedded ? orderedLoans.filter((loan) => loan.direction === 'lent') : [];
-  // Standalone: loans with an EMI due within a week (or late) come first as cards; the rest sit as slim rows.
+  // Loans with an EMI due within a week (or late) come first as cards; the rest sit as slim rows.
   const attention = (loan: (typeof activeLoans)[number]) => {
     const due = progress[loan.id] ? progress[loan.id].nextDueDate : loan.nextDueDate;
     return loan.direction === 'borrowed' && !!due && daysUntilIsoDate(due) <= LOAN_ATTENTION_DAYS;
   };
-  const needs = embedded ? [] : orderedLoans.filter(attention);
-  const onSchedule = embedded
-    ? []
-    : orderedLoans.filter((loan) => loan.direction === 'borrowed' && !attention(loan));
-  const owedToYou = embedded ? [] : orderedLoans.filter((loan) => loan.direction === 'lent');
+  const needs = orderedLoans.filter(attention);
+  const onSchedule = orderedLoans.filter((loan) => loan.direction === 'borrowed' && !attention(loan));
+  const owedToYou = orderedLoans.filter((loan) => loan.direction === 'lent');
 
-  const renderedToken = useRef(refreshToken);
-  useEffect(() => {
-    if (renderedToken.current === refreshToken) return;
-    renderedToken.current = refreshToken;
-    void load();
-  }, [load, refreshToken]);
-  const reloadAfterChange = async () => {
-    await load();
-    await onChanged?.();
-  };
-
-  if (!embedded && !hasData && loadError)
+  if (!hasData && loadError)
     return <ScreenLoadError title="Loans" message={loadError} onRetry={() => void load()} />;
 
   const content = (
@@ -124,7 +98,6 @@ export default function LoansWorkspace({
         )}
         {(loading || loans.length > 0) && (
           <Hero
-            ledgerStyle={embedded}
             totals={totals}
             shares={shares}
             hues={hues}
@@ -145,73 +118,41 @@ export default function LoansWorkspace({
           ))
         ) : loans.length === 0 ? (
           <EmptyState title="No loans yet" subtitle="Add one and Yume works out the EMI schedule for you.">
-            {!embedded && <PrimaryButton title="Add a loan" onPress={sheets.openAdd} />}
+            <PrimaryButton title="Add a loan" onPress={sheets.openAdd} />
           </EmptyState>
         ) : (
           <>
-            {embedded
-              ? [
-                  { title: 'Your loans', rows: borrowed },
-                  { title: 'Money lent', rows: lent },
-                ].map(
-                  ({ title, rows }) =>
-                    rows.length > 0 && (
-                      <View key={title}>
-                        <Text accessibilityRole="header" style={listTitle}>
-                          {title}
-                        </Text>
-                        <View style={planWorkspaceCard}>
-                          {rows.map((loan, index) => (
-                            <LoanListItem
-                              compact
-                              divider={index > 0}
-                              nextPayment={index === 0 && loan.direction === 'borrowed'}
-                              key={loan.id}
-                              loan={loan}
-                              hue={hues[loan.id]}
-                              progress={progress[loan.id]}
-                              onOpen={sheets.openLoan}
-                              onPay={sheets.payLoan}
-                            />
-                          ))}
-                        </View>
-                      </View>
-                    )
+            {[
+              { title: 'Needs paying', rows: needs, tile: 'card' as const },
+              {
+                title: needs.length > 0 ? 'On schedule' : 'Your loans',
+                rows: onSchedule,
+                tile: 'row' as const,
+              },
+              { title: 'Owed to you', rows: owedToYou, tile: 'card' as const },
+            ].map(
+              ({ title, rows, tile }) =>
+                rows.length > 0 && (
+                  <View key={title}>
+                    <Text accessibilityRole="header" style={listTitle}>
+                      {title}
+                    </Text>
+                    <View style={tile === 'row' ? styles.listCard : styles.tileStack}>
+                      {rows.map((loan, index) => (
+                        <LoanListItem
+                          tile={tile}
+                          divider={index > 0}
+                          key={loan.id}
+                          loan={loan}
+                          hue={hues[loan.id]}
+                          progress={progress[loan.id]}
+                          onOpen={sheets.openLoan}
+                          onPay={sheets.payLoan}
+                        />
+                      ))}
+                    </View>
+                  </View>
                 )
-              : [
-                  { title: 'Needs paying', rows: needs, tile: 'card' as const },
-                  {
-                    title: needs.length > 0 ? 'On schedule' : 'Your loans',
-                    rows: onSchedule,
-                    tile: 'row' as const,
-                  },
-                  { title: 'Owed to you', rows: owedToYou, tile: 'card' as const },
-                ].map(
-                  ({ title, rows, tile }) =>
-                    rows.length > 0 && (
-                      <View key={title}>
-                        <Text accessibilityRole="header" style={listTitle}>
-                          {title}
-                        </Text>
-                        <View style={tile === 'row' ? styles.listCard : styles.tileStack}>
-                          {rows.map((loan, index) => (
-                            <LoanListItem
-                              tile={tile}
-                              divider={index > 0}
-                              key={loan.id}
-                              loan={loan}
-                              hue={hues[loan.id]}
-                              progress={progress[loan.id]}
-                              onOpen={sheets.openLoan}
-                              onPay={sheets.payLoan}
-                            />
-                          ))}
-                        </View>
-                      </View>
-                    )
-                )}
-            {embedded && totals.youOweMinor > 0 && (
-              <LoanPayoffTools timeline={timeline} shares={shares} action={payoffAction} embedded />
             )}
             {closedLoans.length > 0 && (
               <ClosedLoans
@@ -228,20 +169,7 @@ export default function LoansWorkspace({
       </LoadFade>
     </>
   );
-  const workspaceSheets = (
-    <>
-      <LoansSheets ledgerStyle={embedded} sheets={sheets} hues={hues} reload={reloadAfterChange} />
-    </>
-  );
-  if (embedded) {
-    return (
-      <>
-        {content}
-        {workspaceSheets}
-      </>
-    );
-  }
-
+  const workspaceSheets = <LoansSheets sheets={sheets} hues={hues} reload={load} />;
   return (
     <View style={styles.container}>
       <HomeWallpaper />

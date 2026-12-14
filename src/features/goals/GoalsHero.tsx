@@ -10,7 +10,6 @@ import { useStacked } from '@/hooks/useStacked';
 import { homeInk } from '@/features/home/homeInk';
 import type { GoalsTotals } from './goalPlan';
 import { themedStyles } from '@/theme/themedStyles';
-import { planWorkspaceCard } from '@/features/plan/plan.styles';
 
 /**
  * First card on Savings goals, a washed card like Budgets: the total saved across active goals with the share of
@@ -18,17 +17,14 @@ import { planWorkspaceCard } from '@/features/plan/plan.styles';
  * on pace as three facts. With savings amounts hidden, the figure is masked and the share, bar and facts are
  * withheld, as on each goal tile.
  */
-export function GoalsHero({ totals, ledgerStyle }: { totals: GoalsTotals; ledgerStyle?: boolean }) {
+export function GoalsHero({ totals }: { totals: GoalsTotals }) {
   const { hideAmounts } = usePrivacy();
   const stacked = useStacked();
   const goals = `${totals.goalCount} ${totals.goalCount === 1 ? 'goal' : 'goals'}`;
   const percent = Math.max(0, Math.min(100, totals.percent));
   const left = Math.max(0, totals.targetMinor - totals.savedMinor);
   return (
-    <LinearGradient
-      colors={[homeInk.panelTop, homeInk.panelBottom]}
-      style={[styles.card, ledgerStyle && planWorkspaceCard]}
-    >
+    <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={styles.card}>
       <View style={styles.lead}>
         <View style={styles.leadText}>
           <Text style={styles.label}>Saved toward goals</Text>

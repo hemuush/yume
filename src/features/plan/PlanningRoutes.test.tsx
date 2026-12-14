@@ -72,7 +72,6 @@ jest.mock('@/features/budgets/BudgetRow', () => ({ BudgetRow: mockStub('budget-r
 jest.mock('@/features/budgets/BudgetDetailModal', () => ({ BudgetDetailModal: mockStub('budget-overview') }));
 jest.mock('@/features/budgets/AddBudgetModal', () => ({ AddBudgetModal: () => null }));
 jest.mock('@/features/budgets/BudgetsHero', () => ({ BudgetsHero: () => null }));
-jest.mock('@/features/goals/GoalCard', () => ({ GoalCard: mockStub('goal-card') }));
 jest.mock('@/features/goals/GoalsHero', () => ({ GoalsHero: () => null }));
 jest.mock('@/features/goals/GoalOverviewModal', () => ({ GoalOverviewModal: mockStub('goal-overview') }));
 jest.mock('@/features/goals/AddGoalModal', () => ({ AddGoalModal: () => null }));

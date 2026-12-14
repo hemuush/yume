@@ -1,11 +1,12 @@
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
-import { SCREEN } from '@/components/screenStyles';
+import { SCREEN, errorBannerStyles } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 export const styles = themedStyles(() =>
   StyleSheet.create({
+    ...errorBannerStyles(),
     container: { flex: 1, backgroundColor: theme.colors.background },
     sectionTitle: {
       ...SECTION_TITLE,

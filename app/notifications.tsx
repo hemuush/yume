@@ -26,7 +26,7 @@ import { CardRowsSkeleton } from '@/components/ListSkeleton';
 import { useUndoToast } from '@/components/UndoToast';
 import { theme } from '@/constants/theme';
 import { Section } from '@/components/Section';
-import { SCREEN } from '@/components/screenStyles';
+import { errorBannerStyles, SCREEN } from '@/components/screenStyles';
 import { NeedsYouRow } from '@/features/home/NeedsYouRow';
 import { HeaderIconButton } from '@/components/AppHeader';
 import { ListCard } from '@/components/SummaryCard';
@@ -328,24 +328,7 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
 
-    errorBanner: {
-      marginHorizontal: SCREEN.gutter,
-      marginTop: theme.layout.screenTopGap,
-      marginBottom: 4,
-      padding: 14,
-      borderRadius: theme.radius.md,
-      backgroundColor: theme.colors.expenseTint,
-      borderWidth: theme.border.thin,
-      borderColor: theme.colors.expense,
-    },
-    errorTitle: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.expenseText },
-    errorDetail: {
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      color: theme.colors.textSecondary,
-      marginTop: 3,
-      lineHeight: 16,
-    },
+    ...errorBannerStyles(),
     // Suu, then its lines in a bubble whose corner points back at it.
     suu: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginHorizontal: SCREEN.gutter },
     suuFace: { width: 38, height: 38 },

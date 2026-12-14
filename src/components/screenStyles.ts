@@ -25,6 +25,30 @@ export const SCREEN = {
   iconGlyph: 16,
 } as const;
 
+// Use inside themedStyles so the screen's spacing is scaled once.
+export function errorBannerStyles(placement: 'screen' | 'section' | 'inline' | 'compact' = 'screen') {
+  return {
+    errorBanner: {
+      marginHorizontal: SCREEN.gutter,
+      ...(placement === 'inline' ? {} : { marginTop: theme.layout.screenTopGap }),
+      marginBottom: placement === 'section' || placement === 'inline' ? 12 : 4,
+      padding: 14,
+      borderRadius: theme.radius.md,
+      backgroundColor: theme.colors.expenseTint,
+      borderWidth: theme.border.thin,
+      borderColor: theme.colors.expense,
+    },
+    errorTitle: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.expenseText },
+    errorDetail: {
+      fontFamily: theme.font.body,
+      fontSize: 12,
+      color: theme.colors.textSecondary,
+      marginTop: 3,
+      ...(placement === 'compact' ? {} : { lineHeight: 16 }),
+    },
+  };
+}
+
 /**
  * The quiet look's card: no fill, no rounded box, just a hairline above and below. Spread it into a style that used
  * to be a card (inside a `themedStyles` factory), and give the content the 16dp gutter by its padding and margin.

@@ -7,7 +7,7 @@ import { themedStyles } from '@/theme/themedStyles';
 // Shared by the Budgets screen, BudgetRow, and AddBudgetModal.
 export const styles = themedStyles(() =>
   StyleSheet.create({
-    ...listScreenStyles,
+    ...listScreenStyles(),
 
     lapsedCard: {
       marginHorizontal: SCREEN.gutter,

@@ -1,4 +1,5 @@
 import { rebuildNotificationsAfterCommit } from './afterCommit';
+import { assertDefaultCurrencyAccount } from './currencyInvariant';
 import { found } from './found';
 import { TransactionRow } from './rows';
 import { getDb, AppDb } from './client';
@@ -122,6 +123,14 @@ export async function updateTransaction(id: string, input: UpdateTransactionInpu
   let updated: Transaction | null = null;
   await db.withTransactionAsync(async (tx) => {
     const current = await assertEditableTransactionOn(tx, id);
+    if (
+      (input.type !== 'expense' || input.accountId !== current.account_id) &&
+      (await tx.getFirstAsync('SELECT 1 FROM wishlist_items WHERE purchase_id=?', [id]))
+    ) {
+      if (input.type !== 'expense')
+        throw new Error('Unlink this expense from the wishlist before changing its type.');
+      await assertDefaultCurrencyAccount(tx, input.accountId, 'Wishlist purchases');
+    }
     const isRefund = input.type === 'income' && (input.isRefund ?? !!current.is_refund);
     await assertValidTransactionInput({ ...input, isRefund }, tx);
     // Omitted mode stays as-is; changing type clears fields from the old kind.

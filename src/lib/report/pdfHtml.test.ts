@@ -69,3 +69,14 @@ describe('report PDF html', () => {
       fs.writeFileSync(path.join(out, `${name}.html`), buildReportHtml(report(p), style).html);
   });
 });
+
+it('includes excess refunds in the monthly total and explains the credit', () => {
+  const r = report({ kind: 'year', year: 2026 });
+  r.months = [
+    { label: 'Jan', incomeMinor: 0, spentMinor: 100000, netMinor: -100000, count: 1 },
+    { label: 'Feb', incomeMinor: 0, spentMinor: -150000, netMinor: 150000, count: 1 },
+  ];
+  const { html } = buildReportHtml(r, style);
+  expect(html).toMatch(/Total<\/span><span>[^<]*0<\/span><span>−[^<]*500<\/span><span>[^<]*500<\/span>/);
+  expect(html).toContain('Refunds exceeded spending by');
+});

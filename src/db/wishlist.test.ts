@@ -1,15 +1,25 @@
+import { updateTransaction } from './transactions';
 import { listReminderAttention } from './notificationData';
-import { orderWishes, wishPrices } from './wishlist';
 import { createRealDataTestDb } from '@/test-support/realDataTestDb';
 const mockDb = createRealDataTestDb();
 jest.mock('@/db/client', () => ({ getDb: async () => mockDb }));
 jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => {} }));
 import { CREATE_TABLES_SQL } from './schema';
 import { getAccountBalance } from './accounts';
-import { saveWish, buyWish, listWishes, changeWishState, purchaseMatches, type WishDraft } from './wishlist';
+import {
+  EXPENSE_PAGE_SIZE,
+  orderWishes,
+  wishPrices,
+  saveWish,
+  buyWish,
+  listWishes,
+  changeWishState,
+  purchaseMatches,
+  type WishDraft,
+} from './wishlist';
 import { getGoalReservationSummary } from './goalReservations';
 import { createSavingsGoal, listSavingsGoals } from './savingsGoals';
-import { buildBackupSnapshot, restoreFromSnapshot } from '@/lib/backup';
+import { buildBackupSnapshot, restoreFromSnapshot, restoreFromSnapshotOn } from '@/lib/backup';
 const draft: WishDraft = {
   name: 'Desk',
   price: 50000,
@@ -250,4 +260,108 @@ it('floors progress during a shortfall and restores only real funds on release',
   expect(await progress()).toBe(0);
   await saveWish({ ...draft, reserved: 10000 }, await first());
   expect(await progress()).toBe(5000);
+});
+
+it('rejects invalid purchase links before writing and preserves deleted expense links', async () => {
+  await saveWish(draft);
+  await buyWish(await first(), payment);
+  const id = (await first()).purchase!;
+  await expect(
+    updateTransaction(id, {
+      type: 'income',
+      amountMinor: 45000,
+      accountId: 'b',
+      date: payment.date,
+      categoryId: 'c',
+    })
+  ).rejects.toThrow('Unlink');
+  const backup = await buildBackupSnapshot();
+  const entry = backup.tables.transactions.find((t) => t.id === id)!;
+  const patches: Record<string, string>[] = [
+    { type: 'income' },
+    { type: 'transfer' },
+    { split_id: 'x' },
+    { loan_id: 'x' },
+    { loan_payment_id: 'x' },
+  ];
+  for (const patch of patches) {
+    const bad = {
+      ...backup,
+      tables: {
+        ...backup.tables,
+        transactions: backup.tables.transactions.map((t) => (t === entry ? { ...t, ...patch } : t)),
+      },
+    };
+    await expect(restoreFromSnapshot(bad)).rejects.toThrow('wishlist purchase');
+    expect((await first()).actual).toBe(payment.amount);
+  }
+  backup.tables.transactions = backup.tables.transactions.filter((t) => t !== entry);
+  await restoreFromSnapshot(backup);
+  expect(await first()).toMatchObject({ purchase: id, actual: null });
+});
+it('pages tied dates without duplicates or skips after insertions and deletions', async () => {
+  const add = (id: string) =>
+    mockDb.runAsync(
+      "INSERT INTO transactions(id,account_id,category_id,type,date,amount_minor) VALUES(?,'b','c','expense','2025-10-01',42000)",
+      [id]
+    );
+  for (let n = 0; n < EXPENSE_PAGE_SIZE + 3; n++) await add('row' + n);
+  const page = await purchaseMatches();
+  const cursor = page[EXPENSE_PAGE_SIZE - 1];
+  await add('later');
+  expect((await purchaseMatches(cursor)).map((t) => t.id)).toEqual(['row2', 'row1', 'row0']);
+  await mockDb.runAsync('DELETE FROM transactions WHERE id IN (?,?)', [cursor.id, page[0].id]);
+  expect((await purchaseMatches(cursor)).map((t) => t.id)).toEqual(['row2', 'row1', 'row0']);
+});
+it('keeps unchanged manual positions at the same revision', async () => {
+  for (const name of ['Desk', 'Lamp', 'Chair']) await saveWish({ ...draft, name, reserved: 0 });
+  await orderWishes(await listWishes());
+  const [a, b, c] = await listWishes();
+  await orderWishes([b, a, c]);
+  const rows = await listWishes();
+  expect(rows[2].revision).toBe(c.revision);
+  await expect(orderWishes([a, b, c])).rejects.toThrow('changed');
+});
+it('uses local dates when filling missing legacy price history', async () => {
+  const id = await saveWish(draft);
+  await mockDb.execAsync("DELETE FROM wish_prices;UPDATE savings_goals SET created_at='2025-10-01 22:15:00'");
+  await saveWish({ ...draft, price: 60000 }, await first());
+  const local = new Date('2025-10-01T22:15:00Z');
+  expect((await wishPrices(id))[1].date).toBe(local.getDate() === 2 ? '2025-10-02' : '2025-10-01');
+});
+
+it('blocks currency changes on linked payments but accepts another INR account', async () => {
+  await saveWish(draft);
+  await buyWish(await first(), payment);
+  const id = (await first()).purchase!;
+  await mockDb.execAsync("INSERT INTO accounts(id,type,name,currency) VALUES ('usd','bank','Foreign','USD')");
+  const edit = {
+    type: 'expense' as const,
+    accountId: 'usd',
+    categoryId: 'c',
+    amountMinor: payment.amount,
+    date: payment.date,
+  };
+  await expect(updateTransaction(id, edit)).rejects.toThrow('INR');
+  expect((await first()).paidFrom).toBe('Bank');
+  await updateTransaction(id, { ...edit, accountId: 'cc' });
+  await restoreFromSnapshot(await buildBackupSnapshot());
+  expect((await first()).paidFrom).toBe('Card');
+});
+it('recovers a changed legacy payment without changing the ledger or reserving funds again', async () => {
+  await saveWish(draft);
+  await buyWish(await first(), payment);
+  const id = (await first()).purchase!;
+  const snap = await buildBackupSnapshot();
+  const row = snap.tables.transactions.find((t) => t.id === id)!;
+  row.type = 'income';
+  const result = await restoreFromSnapshotOn(mockDb, snap, { recoverPurchases: true });
+  expect(result.wishlistNotice).toContain('unlinked: 1');
+  expect(await first()).toMatchObject({ purchase: null, reserved: 0 });
+  expect(snap.tables.wishlist_items[0].purchase_id).toBe(id);
+  expect(await mockDb.getFirstAsync('SELECT type,amount_minor FROM transactions WHERE id=?', [id])).toEqual({
+    type: 'income',
+    amount_minor: payment.amount,
+  });
+  await restoreFromSnapshot(await buildBackupSnapshot());
 });

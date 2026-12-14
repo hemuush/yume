@@ -1,4 +1,5 @@
-import { listAccountAllocations } from '@/db/goalReservations';
+import type { Wish } from '@/db/wishlist';
+import { readWishlist, type WishData } from './wishlistData';
 import { WishOrder } from './WishOrder';
 import { useToday } from '@/features/budgets/useToday';
 import { useCallback, useRef, useState } from 'react';
@@ -13,9 +14,6 @@ import { ScaleButton } from '@/components/ScaleButton';
 import { Text } from '@/components/Text';
 import { SolidFade } from '@/components/SolidFade';
 import { theme } from '@/constants/theme';
-import { listAccounts, listCategories } from '@/db/ledger';
-import { getDefaultCurrency } from '@/db/settings';
-import { listWishes, type Wish } from '@/db/wishlist';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { dayMonthYear } from '@/lib/dateLabels';
 import { formatMoneyExact as money } from '@/lib/money';
@@ -24,47 +22,7 @@ import { usePrivacy } from '@/theme/PrivacyContext';
 import { homeInk } from '@/features/home/homeInk';
 import { WishSheet } from './WishSheet';
 
-async function readWishlist() {
-  const [items, accounts, categories, currency, allocations] = await Promise.all([
-    listWishes(),
-    listAccounts(),
-    listCategories(),
-    getDefaultCurrency(),
-    listAccountAllocations(),
-  ]);
-  return {
-    items,
-    allocations: new Map(
-      accounts.map((a) => [
-        a.id,
-        { balanceMinor: a.currentBalanceMinor, reservedMinor: 0, ...allocations.get(a.id) },
-      ])
-    ),
-    underfunded: new Set(
-      items
-        .filter(
-          (w) =>
-            w.account &&
-            w.reserved > 0 &&
-            !accounts.some(
-              (a) => a.id === w.account && !a.archived && a.currentBalanceMinor >= w.accountReserved
-            )
-        )
-        .map((w) => w.id)
-    ),
-    accounts: accounts.filter((a) => !a.archived && a.currency === currency),
-    categories: categories.filter((c) => !c.archived && c.kind === 'expense'),
-  };
-}
-export type WishData = Awaited<ReturnType<typeof readWishlist>>;
 type Filter = 'all' | 'ready' | 'purchased' | 'removed';
-function status(item: Wish, underfunded: Set<string>) {
-  if (item.archived) return 'removed';
-  if (item.purchase) return 'purchased';
-  if (underfunded.has(item.id)) return 'saving';
-  if (item.reserved >= item.price) return 'ready';
-  return item.account ? 'saving' : 'idea';
-}
 const sections = [
   ['ready', 'Fully reserved'],
   ['saving', 'In progress'],
@@ -117,15 +75,11 @@ export function Wishlist({
       </EmptyState>
     );
   if (!data) return <Text style={s.loading}>Loading wishlist...</Text>;
-  const { items, accounts } = data;
-  const active = items.filter((w) => !w.purchase && !w.archived);
-  const canArrange =
-    new Set(active.map((w) => w.priority + ':' + status(w, data.underfunded))).size < active.length;
+  const { active, groups, total, saved, canArrange } = data;
   if (ordering && !adding)
     return (
       <WishOrder
-        items={sections.flatMap(([kind]) => active.filter((w) => status(w, data.underfunded) === kind))}
-        group={(w) => status(w, data.underfunded)}
+        items={active}
         onDrag={onDrag}
         cancel={() => setOrdering(false)}
         saved={async () => {
@@ -134,9 +88,7 @@ export function Wishlist({
         }}
       />
     );
-  const total = active.reduce((sum, w) => sum + w.price, 0);
-  const saved = active.reduce((sum, w) => sum + w.reserved, 0);
-  const rows = filter === 'all' ? active : items.filter((w) => status(w, data.underfunded) === filter);
+  const rows = filter === 'all' ? active : groups[filter];
   const close = () => {
     setSelected(null);
     closeAdd();
@@ -167,10 +119,19 @@ export function Wishlist({
           <Text style={s.caption}>
             {active.length} {active.length === 1 ? 'item' : 'items'} · {money(saved)} set aside
           </Text>
-          {saved > 0 && <LimitMeter tone="ok" animKey="wishlist-total" pct={(100 * saved) / total} />}
+          {data.underfunded.size > 0 && (
+            <Text style={s.caption}>
+              {data.shortfall > 0
+                ? 'Linked accounts short by ' + money(data.shortfall) + ' across all reservations'
+                : 'Check unavailable accounts before spending'}
+            </Text>
+          )}
+          {saved > 0 && !data.underfunded.size && (
+            <LimitMeter tone="ok" animKey="wishlist-total" pct={(100 * saved) / total} />
+          )}
         </LinearGradient>
       )}
-      {items.length > 0 && (
+      {data.hasItems && (
         <ChoiceRow<Filter>
           label="Wishlist filter"
           intrinsic
@@ -202,14 +163,15 @@ export function Wishlist({
           </EmptyState>
         )}
         {sections.map(([kind, title]) => {
-          const group = rows.filter((w) => status(w, data.underfunded) === kind);
+          if (filter === 'all' ? kind === 'purchased' || kind === 'removed' : filter !== kind) return null;
+          const group = groups[kind];
           if (!group.length) return null;
           return (
             <View key={kind} style={s.section}>
               <Text style={s.heading}>{title}</Text>
               <View style={s.list}>
                 {group.map((w, i) => {
-                  const account = accounts.find((a) => a.id === w.account);
+                  const hasAccount = !!w.account && data.allocations.has(w.account);
                   const info = w.purchase
                     ? w.bought
                       ? dayMonthYear(w.bought)
@@ -262,7 +224,7 @@ export function Wishlist({
                           </Text>
                         </View>
                         {!!info && <Text style={s.detail}>{info}</Text>}
-                        {account && (
+                        {hasAccount && !data.underfunded.has(w.id) && (
                           <LimitMeter tone="ok" animKey={'wish:' + w.id} pct={(100 * w.reserved) / w.price} />
                         )}
                       </View>

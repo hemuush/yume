@@ -34,7 +34,7 @@ const DIRECTIONS: { label: string; value: Direction }[] = [
   { label: 'Withdraw', value: 'withdraw' },
 ];
 
-/** The quick "+ Add money" flow opened from a GoalCard — a single amount, in either direction. */
+/** The quick "+ Add money" flow opened from a GoalTile — a single amount, in either direction. */
 export function ContributeModal(props: ContributeProps) {
   return props.goal ? <ContributionForm key={props.goal.id} {...props} goal={props.goal} /> : null;
 }

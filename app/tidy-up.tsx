@@ -32,7 +32,7 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { CardRowsSkeleton, SummarySkeleton } from '@/components/ListSkeleton';
 import { useUndoToast } from '@/components/UndoToast';
 import { Section } from '@/components/Section';
-import { screenStyles as h, SCREEN } from '@/components/screenStyles';
+import { errorBannerStyles, screenStyles as h, SCREEN } from '@/components/screenStyles';
 import { dayMonthMaybeYear, longMonth, shortMonthYear } from '@/lib/dateLabels';
 import { noBreak } from '@/lib/keepTogether';
 import { errorMessage } from '@/lib/errorMessage';
@@ -413,22 +413,6 @@ const styles = themedStyles(() =>
     itemTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
     actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8 },
     action: { flexShrink: 1 },
-    errorBanner: {
-      marginHorizontal: SCREEN.gutter,
-      marginTop: theme.layout.screenTopGap,
-      marginBottom: 4,
-      padding: 14,
-      borderRadius: theme.radius.md,
-      backgroundColor: theme.colors.expenseTint,
-      borderWidth: theme.border.thin,
-      borderColor: theme.colors.expense,
-    },
-    errorTitle: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.expenseText },
-    errorDetail: {
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      color: theme.colors.textSecondary,
-      marginTop: 3,
-    },
+    ...errorBannerStyles('compact'),
   })
 );

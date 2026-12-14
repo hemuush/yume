@@ -49,6 +49,7 @@ jest.mock('expo-file-system', () => ({
 jest.mock('@/lib/appLock', () => ({ withoutRelock: (fn: () => unknown) => fn() }));
 jest.mock('@/lib/backup', () => ({
   ...jest.requireActual('@/lib/backup'),
+  countMissingEntries: jest.fn(async () => 1),
   getCurrentSummary: jest.fn(async () => ({ entries: 0, lastEntryDate: null, accounts: 0, loans: 0 })),
 }));
 jest.mock('@/lib/safetyCopy', () => ({
@@ -319,6 +320,18 @@ describe('Onboarding restore from a backup', () => {
     await press(titled(tree, 'Restore this backup'));
     expect(restoreKeepingSafetyCopy).toHaveBeenCalledTimes(1);
     expect(onDone).not.toHaveBeenCalled();
+    act(() => tree.unmount());
+  });
+
+  it('checks existing entries even when the backup timestamp is unknown', async () => {
+    mockBackupFile.current = JSON.stringify({ ...backup, exportedAt: 'unknown' });
+    jest
+      .mocked(getCurrentSummary)
+      .mockResolvedValueOnce({ entries: 2, accounts: 1, loans: 0, lastEntryDate: null });
+    const tree = await render();
+    await press(byLabel(tree, 'I have a Yume backup'));
+    const preview = tree.root.find((n) => n.props.preview?.backup && !!n.props.onRestore).props.preview;
+    expect(preview).toMatchObject({ lostCount: 1, exportedAt: '' });
     act(() => tree.unmount());
   });
 

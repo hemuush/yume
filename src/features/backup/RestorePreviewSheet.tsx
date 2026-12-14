@@ -31,7 +31,7 @@ function describe(s: BackupSummary): string {
 }
 
 /**
- * Shown before any restore replaces data: backup contents vs what's on the phone, and how many newer entries
+ * Shown before any restore replaces data: backup contents vs what's on the phone, and how many current entries
  * would be lost. A copy of today's data is kept first, so the restore can be undone.
  */
 export function RestorePreviewSheet({
@@ -79,24 +79,25 @@ export function RestorePreviewSheet({
         hue={accent}
         icon="backup-restore"
         kicker="Restore"
-        title={made ? `Backup from ${made}` : 'Backup'}
+        title={made ? `Backup from ${made}` : 'Backup date unknown'}
         meta={describe(preview.backup)}
       />
       <View style={styles.row}>
         <Text style={styles.label}>On your phone now</Text>
         <Text style={styles.value}>{describe(preview.current)}</Text>
       </View>
-      <View style={[styles.note, preview.lostCount > 0 && styles.noteWarn]}>
+      <View style={[styles.note, (!made || preview.lostCount > 0) && styles.noteWarn]}>
         <Feather
-          name={preview.lostCount > 0 ? 'alert-triangle' : 'check-circle'}
+          name={!made || preview.lostCount > 0 ? 'alert-triangle' : 'check-circle'}
           size={14}
-          color={preview.lostCount > 0 ? theme.colors.warnInk : theme.colors.income}
+          color={!made || preview.lostCount > 0 ? theme.colors.warnInk : theme.colors.income}
         />
         <Text style={styles.noteText}>
           {preview.lostCount > 0
-            ? `${preview.lostCount} ${preview.lostCount === 1 ? 'entry' : 'entries'} you added after that backup would be lost. `
-            : 'Nothing you added since would be lost. '}
-          A copy of today’s data is kept first, so you can undo this.
+            ? `${preview.lostCount} ${preview.lostCount === 1 ? 'entry' : 'entries'} on this phone will be removed because the backup does not include ${preview.lostCount === 1 ? 'it' : 'them'}. `
+            : 'The backup includes all current entries. Later edits may be replaced. '}
+          {!made ? 'The backup date could not be verified. ' : null}Yume will try to save a recovery copy
+          before restoring.
         </Text>
       </View>
     </ModalSheet>

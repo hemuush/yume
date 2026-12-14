@@ -1,3 +1,4 @@
+import { FLAG_SYSTEM_CATEGORIES_SQL } from '@/db/systemCategories';
 import { validProductUrl } from './productLink';
 import { ENTRY_DRAFT_KEY } from '@/features/add/entryDraft';
 import { MAX_AMOUNT_MINOR } from '@/lib/amountLimits';
@@ -143,54 +144,7 @@ function isValidSnapshotShape(snapshot: unknown): snapshot is BackupSnapshot {
   );
 }
 
-export interface RestoreResult {
-  /**
-   * `"table.column"` for each backup key that isn't a real column here and wasn't restored. Non-empty means
-   * schema drift or a hand-edited file; surfaced so a partial restore isn't mistaken for a complete one.
-   */
-  skippedColumns: string[];
-  /**
-   * Tables this phone had data in that the backup has no section for (an older backup, from before that
-   * table existed): restoring empties them, so they're named rather than lost without a word.
-   */
-  emptiedTables: string[];
-}
-
-/**
- * Replaces all local data with a snapshot in one transaction: delete children first, insert parents first.
- * Foreign key checks are deferred until both sides of any circular references have been inserted.
- */
-export async function restoreFromSnapshot(snapshot: BackupSnapshot): Promise<RestoreResult> {
-  return restoreFromSnapshotOn(await getDb(), snapshot);
-}
-
-/** restoreFromSnapshot on a handle the caller already holds (see buildBackupSnapshotOn). */
-export async function restoreFromSnapshotOn(
-  db: AppDb,
-  snapshot: BackupSnapshot,
-  { recoveryId, source = 'import' }: { recoveryId?: string; source?: 'import' | 'safety-copy' } = {}
-): Promise<RestoreResult> {
-  if (!isValidSnapshotShape(snapshot)) {
-    throw new Error('This backup file is damaged or isn’t a Yume backup. Nothing was changed.');
-  }
-  if (snapshot.formatVersion > BACKUP_FORMAT_VERSION) {
-    throw new Error('This backup was made with a newer version of Yume. Please update the app first.');
-  }
-  // Version 1 has no reservations; omitted reservation columns use their zero defaults.
-
-  const deleteOrder = [...TABLES].reverse();
-  const insertOrder = TABLES;
-
-  // The backup is untrusted JSON: column names come only from the real table schema (via PRAGMA), and unknown
-  // row keys are dropped rather than spliced into an INSERT, but recorded and reported (see RestoreResult).
-  const columnsByTable: Record<string, Set<string>> = {};
-  for (const table of TABLES) {
-    const info = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${table})`);
-    columnsByTable[table] = new Set(info.map((c) => c.name));
-  }
-  const skipped = new Set<string>();
-  const emptied: string[] = [];
-
+function validateRows(snapshot: BackupSnapshot) {
   // Every table's rows must be an array of plain objects before anything is deleted, so a malformed file is
   // rejected with current data untouched rather than failing halfway through the inserts.
   for (const table of TABLES) {
@@ -220,29 +174,6 @@ export async function restoreFromSnapshotOn(
         if (row[column] != null) assertValidIsoDate(row[column] as string);
       }
     }
-    if (
-      table === 'savings_goals' &&
-      rows.some((row) => {
-        const mode = row.reserve_account ?? 0;
-        const reserved = row.reserved_amount_minor ?? 0;
-        const linked = snapshot.tables.accounts.find((a) => a.id === row.linked_account_id);
-        const currency = snapshot.tables.settings?.find((s) => s.key === 'default_currency')?.value ?? 'INR';
-        return (
-          (mode !== 0 && mode !== 1) ||
-          typeof reserved !== 'number' ||
-          reserved < 0 ||
-          (mode === 0 && reserved !== 0) ||
-          (mode === 1 &&
-            (!row.linked_account_id ||
-              (row.track_account != null && row.track_account !== 0) ||
-              !linked ||
-              linked.type === 'credit_card' ||
-              linked.tracked === 1 ||
-              linked.currency !== currency))
-        );
-      })
-    )
-      throw new Error('This backup contains invalid goal reservations. Nothing was changed.');
     const badAmount = rows.some((r) =>
       Object.entries(r as Record<string, unknown>).some(
         ([key, value]) =>
@@ -259,10 +190,38 @@ export async function restoreFromSnapshotOn(
       );
     }
   }
-
+}
+function validateLinks(
+  snapshot: BackupSnapshot,
+  source: 'import' | 'safety-copy',
+  recoverPurchases: boolean
+) {
+  const detached = new Set<BackupRow>();
   // Validate cross-record planner links before replacing any data, not just their foreign keys.
   const entriesById = new Map((snapshot.tables.transactions ?? []).map((row) => [row.id, row]));
   const accountsById = new Map((snapshot.tables.accounts ?? []).map((row) => [row.id, row]));
+  const currency = snapshot.tables.settings?.find((s) => s.key === 'default_currency')?.value ?? 'INR';
+  if (
+    (snapshot.tables.savings_goals ?? []).some((row) => {
+      const mode = row.reserve_account ?? 0;
+      const reserved = row.reserved_amount_minor ?? 0;
+      const linked = accountsById.get(row.linked_account_id);
+      return (
+        (mode !== 0 && mode !== 1) ||
+        typeof reserved !== 'number' ||
+        reserved < 0 ||
+        (mode === 0 && reserved !== 0) ||
+        (mode === 1 &&
+          (!row.linked_account_id ||
+            (row.track_account != null && row.track_account !== 0) ||
+            !linked ||
+            linked.type === 'credit_card' ||
+            linked.tracked === 1 ||
+            linked.currency !== currency))
+      );
+    })
+  )
+    throw new Error('This backup contains invalid goal reservations. Nothing was changed.');
   // Private recovery copies must be able to put back legacy transfers already on this device.
   if (source === 'import') {
     for (const rows of [snapshot.tables.transactions ?? [], snapshot.tables.recurring_rules ?? []]) {
@@ -354,6 +313,23 @@ export async function restoreFromSnapshotOn(
   const annualGoals = new Set(snapshot.tables.annual_bill_goals?.map((link) => link.goal_id));
   for (const item of snapshot.tables.wishlist_items ?? []) {
     const g = goalsById.get(item.goal_id);
+    // Deleted purchases keep their link for Undo. Check only entries still in the ledger.
+    const payment = entriesById.get(item.purchase_id);
+    if (
+      source === 'import' &&
+      payment &&
+      (payment.type !== 'expense' ||
+        payment.split_id != null ||
+        payment.loan_id != null ||
+        payment.loan_payment_id != null ||
+        installmentTransactions.has(payment.id) ||
+        personTransactions.has(payment.id) ||
+        !payment.category_id ||
+        (accountsById.get(payment.account_id)?.currency ?? 'INR') !== currency)
+    ) {
+      if (!recoverPurchases) throw new Error('Invalid wishlist purchase. Nothing was changed.');
+      detached.add(item);
+    }
     if (
       !g ||
       annualGoals.has(item.goal_id) ||
@@ -408,6 +384,63 @@ export async function restoreFromSnapshotOn(
     )
       throw new Error('This backup contains an invalid annual preparation goal. Nothing was changed.');
   }
+  return detached;
+}
+
+export interface RestoreResult {
+  wishlistNotice?: string;
+  /**
+   * `"table.column"` for each backup key that isn't a real column here and wasn't restored. Non-empty means
+   * schema drift or a hand-edited file; surfaced so a partial restore isn't mistaken for a complete one.
+   */
+  skippedColumns: string[];
+  /**
+   * Tables this phone had data in that the backup has no section for (an older backup, from before that
+   * table existed): restoring empties them, so they're named rather than lost without a word.
+   */
+  emptiedTables: string[];
+}
+
+/**
+ * Replaces all local data with a snapshot in one transaction: delete children first, insert parents first.
+ * Foreign key checks are deferred until both sides of any circular references have been inserted.
+ */
+export async function restoreFromSnapshot(snapshot: BackupSnapshot): Promise<RestoreResult> {
+  return restoreFromSnapshotOn(await getDb(), snapshot);
+}
+
+/** restoreFromSnapshot on a handle the caller already holds (see buildBackupSnapshotOn). */
+export async function restoreFromSnapshotOn(
+  db: AppDb,
+  snapshot: BackupSnapshot,
+  {
+    recoveryId,
+    source = 'import',
+    recoverPurchases = false,
+  }: { recoveryId?: string; source?: 'import' | 'safety-copy'; recoverPurchases?: boolean } = {}
+): Promise<RestoreResult> {
+  if (!isValidSnapshotShape(snapshot)) {
+    throw new Error('This backup file is damaged or isn’t a Yume backup. Nothing was changed.');
+  }
+  if (snapshot.formatVersion > BACKUP_FORMAT_VERSION) {
+    throw new Error('This backup was made with a newer version of Yume. Please update the app first.');
+  }
+  // Version 1 has no reservations; omitted reservation columns use their zero defaults.
+
+  validateRows(snapshot);
+  const detached = validateLinks(snapshot, source, recoverPurchases);
+  const deleteOrder = [...TABLES].reverse();
+  const insertOrder = TABLES;
+
+  // The backup is untrusted JSON: column names come only from the real table schema (via PRAGMA), and unknown
+  // row keys are dropped rather than spliced into an INSERT, but recorded and reported (see RestoreResult).
+  const columnsByTable: Record<string, Set<string>> = {};
+  for (const table of TABLES) {
+    const info = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${table})`);
+    columnsByTable[table] = new Set(info.map((c) => c.name));
+  }
+  const skipped = new Set<string>();
+  const emptied: string[] = [];
 
   // Defer checks inside the transaction so rollback and commit both restore normal enforcement.
   await db.withTransactionAsync(async (tx) => {
@@ -433,7 +466,12 @@ export async function restoreFromSnapshotOn(
       const rows = snapshot.tables[table] ?? [];
       const validColumns = columnsByTable[table];
       for (const sourceRow of rows) {
-        const row = table === 'settings' ? withoutNotificationAcceptance(sourceRow) : sourceRow;
+        const row: BackupRow =
+          table === 'settings'
+            ? withoutNotificationAcceptance(sourceRow)
+            : table === 'wishlist_items' && detached.has(sourceRow)
+              ? { ...sourceRow, purchase_id: null }
+              : sourceRow;
         if (table === 'settings' && (row.key === ENTRY_DRAFT_KEY || row.key === RESTORE_RECOVERY_KEY))
           continue;
         const columns: string[] = [];
@@ -470,17 +508,7 @@ export async function restoreFromSnapshotOn(
         [key, value]
       );
     }
-    // A pre-is_system backup restores built-in categories unflagged; re-flag them (restore runs no
-    // migrations). Mirrors flagSystemCategories() in src/db/client.ts, inline to avoid a circular-ish
-    // db-layer import. Inside the transaction so a failure can't leave the restore half-finished.
-    await tx.runAsync(
-      `UPDATE categories SET is_system = 1 WHERE is_system = 0 AND parent_id IS NULL AND (
-         (name = 'Loan EMI' AND kind = 'expense') OR
-         (name = 'Loan Repayment' AND kind = 'income') OR
-         (name = 'Fees & Charges' AND kind = 'expense') OR
-         (name = 'Friends & Family')
-       )`
-    );
+    await tx.runAsync(FLAG_SYSTEM_CATEGORIES_SQL);
     // Same reasoning: a backup from before loan_tx_kind existed restores its loan transactions untagged.
     await tx.runAsync(BACKFILL_LOAN_TX_KIND_SQL);
     await repairTrackedRefundLabels(tx);
@@ -504,7 +532,15 @@ export async function restoreFromSnapshotOn(
   // cached-setting readers (formatMoney, accent) would show pre-restore values until the app is relaunched.
   resetSettingsCache();
 
-  return { skippedColumns: [...skipped].sort(), emptiedTables: emptied };
+  return {
+    skippedColumns: [...skipped].sort(),
+    emptiedTables: emptied,
+    ...(detached.size
+      ? {
+          wishlistNotice: `Wishlist purchases unlinked: ${detached.size}. The original entries were kept. Review these wishes before recording another payment.`,
+        }
+      : {}),
+  };
 }
 
 /** What a backup holds, in the terms the restore preview shows. */
@@ -566,13 +602,10 @@ export async function getCurrentSummary(): Promise<BackupSummary> {
   };
 }
 
-/** How many entries were saved after `iso` — what restoring a backup made then would lose. */
-export async function countEntriesSavedAfter(iso: string): Promise<number> {
+/** IDs work across phones, missing timestamps and same-second saves. */
+export async function countMissingEntries(snapshot: BackupSnapshot) {
+  const ids = new Set(snapshot.tables.transactions.map((row) => row.id));
   const db = await getDb();
-  const since = new Date(iso).toISOString().slice(0, 19).replace('T', ' ');
-  const row = await db.getFirstAsync<{ n: number }>(
-    'SELECT COUNT(*) AS n FROM transactions WHERE created_at > ?',
-    [since]
-  );
-  return row?.n ?? 0;
+  const rows = await db.getAllAsync<{ id: string }>('SELECT id FROM transactions');
+  return rows.reduce((n, row) => (ids.has(row.id) ? n : n + 1), 0);
 }
