@@ -42,7 +42,7 @@
         "description": "A calm, private money tracker for Android. Track spending, plan ahead and save, with every record kept on your phone.",
         "url": "https://hemuush.github.io/yume/",
         "image": "https://hemuush.github.io/yume/img/og.jpg",
-        "downloadUrl": "https://hemuush.github.io/yume/Yume-d802fc8b.apk",
+        "downloadUrl": "https://hemuush.github.io/yume/Yume-a5bf7517.apk",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" },
         "license": "https://github.com/hemuush/yume/blob/main/LICENSE"
       }
@@ -121,9 +121,9 @@
         ]
       }
     </script>
-    <link rel="stylesheet" href="style.css?v=touch4" />
+    <link rel="stylesheet" href="style.css?v=dec15" />
     <link rel="stylesheet" href="phone.css" />
-    <link rel="stylesheet" href="suu.css?v=touch4" />
+    <link rel="stylesheet" href="suu.css?v=dec15" />
     <script>
       document.documentElement.classList.remove('no-js');
     </script>
@@ -262,7 +262,7 @@
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
         </button>
         <nav id="links" aria-label="Main">
-          <a class="link" href="#preview">Tour</a><a class="link" href="#india">Demo</a>
+          <a class="link" href="#preview">Tour</a><a class="link" href="#india">Try it</a>
           <a class="link" href="#meet-suu">Suu</a>
           <a class="link" href="#features">Features</a>
           <a class="link" href="#privacy">Privacy</a>
@@ -277,16 +277,29 @@
       <section class="hero" id="story">
         <div class="wrap hero-grid">
           <div class="hero-copy">
-            <span class="eyebrow"><i></i> Made for India · Free on Android</span>
-            <h1>Your money,<br /><em>day by day.</em></h1>
-            <p class="lead">Track spending, stay ahead of bills and see what’s left for today.</p>
+            <span class="eyebrow"><i></i> Free for Android · Made for India</span>
+            <h1>
+              Your money,<br /><em
+                >day by day.<svg viewBox="0 0 320 22" preserveAspectRatio="none" aria-hidden="true">
+                  <path
+                    d="M4 17 Q122 -2 264 8 T311 13"
+                    stroke="var(--coral)"
+                    stroke-width="6"
+                    fill="none"
+                    stroke-linecap="round"
+                  /></svg
+              ></em>
+            </h1>
+            <p class="lead">
+              See what you can spend today, what’s due next and how close you are to your goals.
+            </p>
             <div class="btns">
               <a class="btn main" href="#download"
                 ><svg class="ico" aria-hidden="true" viewBox="0 0 24 24">
                   <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg
-                >Get Yume</a
+                >Get Yume free</a
               >
-              <a class="btn ghost" href="#india">Try the demo ↘</a>
+              <a class="btn ghost" href="#india">Try it here ↓</a>
             </div>
             <ul class="facts">
               <li>Works offline</li>
@@ -412,15 +425,16 @@
           </div>
 
           <div class="tour-box">
+            <div class="tour-progress" aria-hidden="true"></div>
             <div class="tour-head">
-              <span>App tour &nbsp; <span id="position">01 / 07</span></span
+              <span>Explore Yume &nbsp; <span id="position">01 / 07</span></span
               ><button type="button" id="play">Play tour</button>
             </div>
             <div class="tour" role="tablist" aria-label="A tour of Yume">
               <button type="button" role="tab" data-scene="0" aria-selected="true">Home</button>
               <button type="button" role="tab" data-scene="1" aria-selected="false">Add</button>
               <button type="button" role="tab" data-scene="2" aria-selected="false">Activity</button>
-              <button type="button" role="tab" data-scene="3" aria-selected="false">Scheduled</button>
+              <button type="button" role="tab" data-scene="3" aria-selected="false">Bills</button>
               <button type="button" role="tab" data-scene="4" aria-selected="false">Reports</button>
               <button type="button" role="tab" data-scene="5" aria-selected="false">You</button>
               <button type="button" role="tab" data-scene="6" aria-selected="false">Theme</button>
@@ -466,7 +480,7 @@
             <div class="receipt-bottom">
               <span id="total">₹0 spent</span><button id="undo" disabled>Undo last</button>
             </div>
-            <p id="entry">Tap a purchase to get started</p>
+            <p id="entry" aria-live="polite">Tap a purchase to get started</p>
           </div>
         </div>
       </section>
@@ -576,8 +590,8 @@
       <section id="features">
         <div class="wrap">
           <div class="head reveal">
-            <h2>Find your tools.</h2>
-            <p>Choose a task to explore Yume.</p>
+            <h2>From everyday spending to big plans.</h2>
+            <p>Choose what you want to do with your money.</p>
           </div>
           <div class="finder" role="group" aria-label="Find a feature">
             <button type="button" data-tag="all" aria-pressed="true">All</button>
@@ -586,6 +600,44 @@
             <button type="button" data-tag="borrow" aria-pressed="false">Borrow</button>
             <button type="button" data-tag="save" aria-pressed="false">Save</button>
           </div>
+          <article class="wish-demo reveal" data-tags="save plan">
+            <div class="wish-copy">
+              <span class="kicker">Try the wishlist</span>
+              <h3>Headphones or a holiday?</h3>
+              <p>
+                Split ₹20,000 between a travel goal and a wish. Move the slider to set money aside for
+                headphones. The cash stays in one account.
+              </p>
+            </div>
+            <div class="wish-panel">
+              <div class="wish-row">
+                <svg viewBox="0 0 64 64" aria-hidden="true" width="54" height="54" fill="none">
+                  <rect width="64" height="64" rx="18" fill="#c9b8ff" />
+                  <g transform="rotate(-12 32 32)" stroke="#101936" stroke-width="3.5" stroke-linecap="round">
+                    <path d="M13 40V31a19 19 0 0 1 38 0v9" />
+                    <path d="M18 21Q32 4 46 21" stroke-width="6" />
+                    <rect x="11" y="32" width="13" height="18" rx="5" fill="#fff" />
+                    <rect x="40" y="32" width="13" height="18" rx="5" fill="#fff" />
+                  </g>
+                  <path fill="#fff" d="M49 5q1 7 7 8-6 1-7 8-1-7-7-8 6-1 7-8" />
+                </svg>
+                <label for="reserve">Headphones <small>Price ₹5,000</small></label>
+                <output for="reserve" id="held">₹3,000</output>
+              </div>
+              <input
+                id="reserve"
+                type="range"
+                min="0"
+                max="5000"
+                value="3000"
+                step="100"
+                aria-describedby="wish-result"
+              />
+              <div class="wish-row" id="wish-result">
+                <span>Travel goal</span><strong id="travel">₹17,000</strong>
+              </div>
+            </div>
+          </article>
           <div class="feats" aria-live="polite">
             <div class="feat reveal" data-tags="track">
               <span class="ic" style="background: var(--sky)"
@@ -663,8 +715,7 @@
               <div>
                 <h3>Scheduled payments</h3>
                 <p>
-                  Bills, EMIs and subscriptions on one list, with what is due in the next ten days on Home and
-                  a Pay button when an EMI comes up.
+                  See bills and EMIs together. Get a heads-up when an account may run short before a payment.
                 </p>
               </div>
             </div>
@@ -756,21 +807,33 @@
       <section id="download" class="band gold">
         <div class="wrap">
           <div class="head reveal">
+            <span class="kicker">Updated 14 Dec 2026</span>
             <h2>Get Yume for Android</h2>
-            <p>v1.0.0 · Android 7+ · ARM64 · 38.7 MiB</p>
+            <p>Version 1.0.0 · Android 7+ · ARM64</p>
           </div>
           <div class="dl">
             <div class="tile">
               <div class="install-title">
                 <img src="img/icon-192.png" width="54" height="54" alt="" />
-                <h3>Fresh install</h3>
+                <h3>Install or update</h3>
               </div>
               <p>
-                <strong>Already have Yume?</strong> This APK uses a different signing key from the original
-                GitHub release. It can’t update that installation. Keep your app installed and save a backup
-                outside Yume to protect your records.
+                <strong>Updating?</strong> Back up your data outside Yume first. You can update the previous
+                site download in place. The original GitHub release uses a different signing key. Keep that
+                version installed if Android rejects the update.
               </p>
-              <a class="btn main" id="dl-btn" download href="Yume-d802fc8b.apk">Download APK ↓</a>
+              <a class="btn main" id="dl-btn" download href="Yume-a5bf7517.apk">Download APK · 38.8 MiB ↓</a>
+              <details>
+                <summary>What’s new</summary>
+                <p>
+                  See wishlist funding gaps, check exact amounts for upcoming shortfalls and preview which
+                  entries a restore would remove.
+                </p>
+                <a
+                  href="https://expo.dev/accounts/hemant.shrma.3004/projects/yume/builds/55933e28-4d1e-4bae-80b4-1ed4ff008e3f"
+                  >View build on Expo ↗</a
+                >
+              </details>
               <details>
                 <summary>How to install</summary>
                 <ol>
@@ -785,7 +848,7 @@
               <details>
                 <summary>Check the SHA-256 checksum</summary>
                 <div class="hash">
-                  <code id="hash">d802fc8bf5130c925378956a15c0b75bab1f31174354ee80329a9bd7e3db394d</code
+                  <code id="hash">a5bf75178bc0f36d5d817cc902184cbff63151af8216b982201433684a8a7080</code
                   ><button type="button" id="copy" aria-live="polite">Copy</button>
                 </div>
               </details>
@@ -887,7 +950,7 @@ npx expo run:android</pre>
         <p>Small daily decisions. More room for your dreams.</p>
       </div>
     </footer>
-    <script src="site.js?v=touch4" defer></script>
-    <script src="story.js?v=touch4" defer></script>
+    <script src="site.js?v=dec15" defer></script>
+    <script src="story.js?v=dec15" defer></script>
   </body>
 </html>

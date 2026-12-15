@@ -103,6 +103,16 @@
     const t = TOUR[k];
     const changed = current !== k;
     current = k;
+    document.querySelector('.tour-progress').style.setProperty('--scene', (k + 1) / TOUR.length);
+    if (changed && !calm && $('tour-title').animate) {
+      $('tour-title').parentElement.animate(
+        [
+          { opacity: 0.45, transform: 'translateY(4px)' },
+          { opacity: 1, transform: 'translateY(0)' },
+        ],
+        { duration: 220, easing: 'ease-out' }
+      );
+    }
     $('position').textContent = String(k + 1).padStart(2, '0') + ' / ' + String(TOUR.length).padStart(2, '0');
     tabs.forEach(function (b, n) {
       b.setAttribute('aria-selected', n === k ? 'true' : 'false');

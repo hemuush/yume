@@ -4,10 +4,17 @@
 
   // Keep the demo in paise so undoing an entry always restores the exact balance.
   const purchases = [];
+  const items = [...document.querySelectorAll('[data-cost]')];
+  const quantities = new Map(items.map((button) => [button, 0]));
+  let total = 0;
   const price = (paise) =>
     '₹' + (paise / 100).toLocaleString('en-IN', { minimumFractionDigits: paise % 100 ? 2 : 0 });
   function updateDay() {
-    const total = purchases.reduce((sum, button) => sum + Number(button.dataset.cost), 0);
+    for (const button of items) {
+      const count = quantities.get(button);
+      if (count) button.dataset.quantity = count;
+      else delete button.dataset.quantity;
+    }
     const left = $('spent').max - total;
     $('remaining').textContent = price(Math.abs(left)) + (left < 0 ? ' over' : ' left');
     $('spent').value = total;
@@ -15,22 +22,32 @@
     $('undo').disabled = $('reset').disabled = !purchases.length;
     const last = purchases.at(-1);
     $('entry').textContent = last
-      ? 'Last purchase · ' + last.textContent.trim()
+      ? purchases.length +
+        (purchases.length === 1 ? ' purchase' : ' purchases') +
+        ' · Last added ' +
+        last.textContent.trim().split('₹')[0].trim()
       : 'Tap a purchase to get started';
     $('remaining').classList.toggle('over', left < 0);
   }
-  document.querySelectorAll('[data-cost]').forEach((button) => {
+  items.forEach((button) => {
     button.onclick = () => {
       purchases.push(button);
+      quantities.set(button, quantities.get(button) + 1);
+      total += Number(button.dataset.cost);
       updateDay();
     };
   });
   $('undo').onclick = () => {
-    purchases.pop();
+    const last = purchases.pop();
+    if (!last) return;
+    quantities.set(last, quantities.get(last) - 1);
+    total -= Number(last.dataset.cost);
     updateDay();
   };
   $('reset').onclick = () => {
     purchases.length = 0;
+    total = 0;
+    items.forEach((button) => quantities.set(button, 0));
     updateDay();
   };
 
@@ -54,8 +71,19 @@
   });
 
   // ---------- the feature finder ----------
+  const reserve = $('reserve');
+  function showAllocation() {
+    const amount = Number(reserve.value);
+    $('held').textContent = money(amount);
+    $('travel').textContent = money(20000 - amount);
+    reserve.setAttribute('aria-valuetext', money(amount) + ' reserved for headphones');
+    reserve.style.setProperty('--filled', (amount / Number(reserve.max)) * 100 + '%');
+  }
+  reserve.addEventListener('input', showAllocation);
+  showAllocation();
+
   const finder = document.querySelectorAll('.finder button');
-  const tiles = document.querySelectorAll('.feat[data-tags]');
+  const tiles = document.querySelectorAll('[data-tags]');
   finder.forEach(function (btn) {
     btn.addEventListener('click', function () {
       const tag = btn.dataset.tag;
@@ -69,8 +97,6 @@
       });
     });
   });
-
-  if (matchMedia('(max-width: 620px)').matches) document.querySelector('[data-tag="track"]').click();
 
   // ---------- Meet Suu ----------
   const suu = $('suu');
