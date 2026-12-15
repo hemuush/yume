@@ -121,9 +121,9 @@
         ]
       }
     </script>
-    <link rel="stylesheet" href="style.css?v=dec15" />
+    <link rel="stylesheet" href="style.css?v=hills1" />
     <link rel="stylesheet" href="phone.css" />
-    <link rel="stylesheet" href="suu.css?v=dec15" />
+    <link rel="stylesheet" href="suu.css?v=hills1" />
     <script>
       document.documentElement.classList.remove('no-js');
     </script>
@@ -262,11 +262,9 @@
           <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
         </button>
         <nav id="links" aria-label="Main">
-          <a class="link" href="#preview">Tour</a><a class="link" href="#india">Try it</a>
-          <a class="link" href="#meet-suu">Suu</a>
-          <a class="link" href="#features">Features</a>
+          <a class="link" href="#india">Try Yume</a><a class="link" href="#features">Features</a>
           <a class="link" href="#privacy">Privacy</a>
-          <a class="link" href="#widgets">Widgets</a><a class="link" href="#faq">FAQ</a>
+          <a class="link" href="#faq">FAQ</a>
         </nav>
         <a class="btn main cta" href="#download">Download</a>
         <button class="theme" id="theme" type="button" aria-label="Switch light or dark">◐</button>
@@ -277,21 +275,11 @@
       <section class="hero" id="story">
         <div class="wrap hero-grid">
           <div class="hero-copy">
-            <span class="eyebrow"><i></i> Free for Android · Made for India</span>
-            <h1>
-              Your money,<br /><em
-                >day by day.<svg viewBox="0 0 320 22" preserveAspectRatio="none" aria-hidden="true">
-                  <path
-                    d="M4 17 Q122 -2 264 8 T311 13"
-                    stroke="var(--coral)"
-                    stroke-width="6"
-                    fill="none"
-                    stroke-linecap="round"
-                  /></svg
-              ></em>
-            </h1>
+            <span class="eyebrow"><i></i> Free Android app · Made for India</span>
+            <h1>How much can<br />I spend <em>today?</em></h1>
             <p class="lead">
-              See what you can spend today, what’s due next and how close you are to your goals.
+              Yume shows what’s left after bills and savings. Track spending, plan purchases and keep your
+              money details on your phone.
             </p>
             <div class="btns">
               <a class="btn main" href="#download"
@@ -299,149 +287,137 @@
                   <path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5" /></svg
                 >Get Yume free</a
               >
-              <a class="btn ghost" href="#india">Try it here ↓</a>
+              <a class="btn ghost" href="#india">Try demo ↓</a>
             </div>
             <ul class="facts">
               <li>Works offline</li>
               <li>No account</li>
               <li>No ads</li>
-              <li><a href="https://github.com/hemuush/yume">Open source</a></li>
             </ul>
           </div>
 
-          <div class="hero-phone" id="preview">
-            <button type="button" class="step prev" aria-label="Previous screen">‹</button>
-            <button type="button" class="step next" aria-label="Next screen">›</button>
-            <div class="ring-bg" aria-hidden="true">
-              <svg viewBox="0 0 520 520" fill="none">
-                <circle cx="260" cy="260" r="220" fill="var(--sky)" opacity=".36" />
-                <ellipse
-                  cx="260"
-                  cy="260"
-                  rx="258"
-                  ry="175"
-                  transform="rotate(-38 260 260)"
-                  stroke="currentColor"
-                  stroke-dasharray="4 7"
-                  stroke-width="1.6"
-                />
-                <ellipse
-                  cx="260"
-                  cy="260"
-                  rx="248"
-                  ry="185"
-                  transform="rotate(31 260 260)"
-                  stroke="currentColor"
-                  opacity=".4"
-                />
-                <path d="M65 85Q68 111 91 114Q68 117 65 143Q62 117 39 114Q62 111 65 85" fill="var(--coral)" />
-                <path
-                  d="M449 365Q452 390 472 393Q452 396 449 421Q446 396 426 393Q446 390 449 365"
-                  fill="var(--link)"
-                />
-                <circle cx="466" cy="152" r="9" fill="var(--gold)" />
-                <circle cx="62" cy="367" r="8" fill="var(--mint)" />
-              </svg>
-            </div>
-            <div class="phone-fit" id="phone-fit">
-              <div class="phone" data-mode="light" aria-label="Sample Yume screens">
-                <div class="screen shots on" id="s-home">
-                  <img
-                    class="shot light"
-                    src="img/app/home-light.webp"
-                    width="780"
-                    height="1688"
-                    alt="Yume Home: this month, today against your daily goal, shortcuts and what is due next"
-                  />
-                  <img class="shot dark" src="img/app/home-dark.webp" width="780" height="1688" alt="" />
-                </div>
-                <div class="screen shots" id="s-chat">
-                  <img
-                    class="shot light"
-                    src="img/app/add-light.webp"
-                    width="780"
-                    height="1688"
-                    alt="Add by chat: Suu asks one thing at a time"
-                  />
-                  <img class="shot dark" src="img/app/add-dark.webp" width="780" height="1688" alt="" />
-                </div>
-                <div class="screen shots" id="s-activity">
-                  <img
-                    class="shot light"
-                    src="img/app/activity-light.webp"
-                    width="780"
-                    height="1688"
-                    alt="Activity: the week, then the day, with its entries"
-                  />
-                  <img class="shot dark" src="img/app/activity-dark.webp" width="780" height="1688" alt="" />
-                </div>
-                <div class="screen shots" id="s-sched">
-                  <img
-                    class="shot light"
-                    src="img/app/scheduled-light.webp"
-                    width="780"
-                    height="1688"
-                    alt="Scheduled: payments due, grouped by day"
-                  />
-                  <img class="shot dark" src="img/app/scheduled-dark.webp" width="780" height="1688" alt="" />
-                </div>
-                <div class="screen shots" id="s-reports">
-                  <img
-                    class="shot light"
-                    src="img/app/reports-light.webp"
-                    width="780"
-                    height="1688"
-                    alt="Reports: the month on one page"
-                  />
-                  <img class="shot dark" src="img/app/reports-dark.webp" width="780" height="1688" alt="" />
-                </div>
-                <div class="screen shots" id="s-you">
-                  <img
-                    class="shot light"
-                    src="img/app/you-light.webp"
-                    width="780"
-                    height="1688"
-                    alt="You: your accounts and balances"
-                  />
-                  <img class="shot dark" src="img/app/you-dark.webp" width="780" height="1688" alt="" />
-                </div>
+          <div class="showcase" id="preview">
+            <div class="landscape">
+              <div class="hero-phone">
+                <button type="button" class="step prev" aria-label="Previous screen">‹</button>
+                <button type="button" class="step next" aria-label="Next screen">›</button>
+                <div class="phone-fit" id="phone-fit">
+                  <div class="phone" data-mode="light" aria-label="Sample Yume screens">
+                    <div class="screen shots on" id="s-home">
+                      <img
+                        class="shot light"
+                        src="img/app/home-light.webp"
+                        width="780"
+                        height="1688"
+                        alt="Yume Home: this month, today against your daily goal, shortcuts and what is due next"
+                      />
+                      <img class="shot dark" src="img/app/home-dark.webp" width="780" height="1688" alt="" />
+                    </div>
+                    <div class="screen shots" id="s-chat">
+                      <img
+                        class="shot light"
+                        src="img/app/add-light.webp"
+                        width="780"
+                        height="1688"
+                        alt="Add by chat: Suu asks one thing at a time"
+                      />
+                      <img class="shot dark" src="img/app/add-dark.webp" width="780" height="1688" alt="" />
+                    </div>
+                    <div class="screen shots" id="s-activity">
+                      <img
+                        class="shot light"
+                        src="img/app/activity-light.webp"
+                        width="780"
+                        height="1688"
+                        alt="Activity: the week, then the day, with its entries"
+                      />
+                      <img
+                        class="shot dark"
+                        src="img/app/activity-dark.webp"
+                        width="780"
+                        height="1688"
+                        alt=""
+                      />
+                    </div>
+                    <div class="screen shots" id="s-sched">
+                      <img
+                        class="shot light"
+                        src="img/app/scheduled-light.webp"
+                        width="780"
+                        height="1688"
+                        alt="Scheduled: payments due, grouped by day"
+                      />
+                      <img
+                        class="shot dark"
+                        src="img/app/scheduled-dark.webp"
+                        width="780"
+                        height="1688"
+                        alt=""
+                      />
+                    </div>
+                    <div class="screen shots" id="s-reports">
+                      <img
+                        class="shot light"
+                        src="img/app/reports-light.webp"
+                        width="780"
+                        height="1688"
+                        alt="Reports: the month on one page"
+                      />
+                      <img
+                        class="shot dark"
+                        src="img/app/reports-dark.webp"
+                        width="780"
+                        height="1688"
+                        alt=""
+                      />
+                    </div>
+                    <div class="screen shots" id="s-you">
+                      <img
+                        class="shot light"
+                        src="img/app/you-light.webp"
+                        width="780"
+                        height="1688"
+                        alt="You: your accounts and balances"
+                      />
+                      <img class="shot dark" src="img/app/you-dark.webp" width="780" height="1688" alt="" />
+                    </div>
 
-                <!-- the floating pill tab bar, as in the app: Home, Activity and You -->
-                <div class="dock">
-                  <div class="pill">
-                    <button type="button" class="tabx on" data-go="home">
-                      <svg viewBox="0 0 24 24"><use href="#t-home"></use></svg>Home
-                    </button>
-                    <button type="button" class="tabx" data-go="activity">
-                      <svg viewBox="0 0 24 24"><use href="#t-activity"></use></svg>Activity
-                    </button>
-                    <button type="button" class="tabx" data-go="you">
-                      <svg viewBox="0 0 24 24"><use href="#t-you"></use></svg>You
-                    </button>
+                    <!-- the floating pill tab bar, as in the app: Home, Activity and You -->
+                    <div class="dock">
+                      <div class="pill">
+                        <button type="button" class="tabx on" data-go="home">
+                          <svg viewBox="0 0 24 24"><use href="#t-home"></use></svg>Home
+                        </button>
+                        <button type="button" class="tabx" data-go="activity">
+                          <svg viewBox="0 0 24 24"><use href="#t-activity"></use></svg>Activity
+                        </button>
+                        <button type="button" class="tabx" data-go="you">
+                          <svg viewBox="0 0 24 24"><use href="#t-you"></use></svg>You
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
-
-          <div class="tour-box">
-            <div class="tour-progress" aria-hidden="true"></div>
-            <div class="tour-head">
-              <span>Explore Yume &nbsp; <span id="position">01 / 07</span></span
-              ><button type="button" id="play">Play tour</button>
-            </div>
-            <div class="tour" role="tablist" aria-label="A tour of Yume">
-              <button type="button" role="tab" data-scene="0" aria-selected="true">Home</button>
-              <button type="button" role="tab" data-scene="1" aria-selected="false">Add</button>
-              <button type="button" role="tab" data-scene="2" aria-selected="false">Activity</button>
-              <button type="button" role="tab" data-scene="3" aria-selected="false">Bills</button>
-              <button type="button" role="tab" data-scene="4" aria-selected="false">Reports</button>
-              <button type="button" role="tab" data-scene="5" aria-selected="false">You</button>
-              <button type="button" role="tab" data-scene="6" aria-selected="false">Theme</button>
-            </div>
-            <div class="tour-text" aria-live="polite">
-              <h2 id="tour-title">Your day <em>at a glance.</em></h2>
-              <p id="tour-p">Check today’s spending, upcoming bills and your monthly balance.</p>
+            <div class="tour-box">
+              <div class="tour-head">
+                <span>Explore Yume &nbsp; <span id="position">01 / 07</span></span
+                ><button type="button" id="play">Play tour</button>
+              </div>
+              <div class="tour" role="tablist" aria-label="A tour of Yume">
+                <button type="button" role="tab" data-scene="0" aria-selected="true">Home</button>
+                <button type="button" role="tab" data-scene="1" aria-selected="false">Add</button>
+                <button type="button" role="tab" data-scene="2" aria-selected="false">Activity</button>
+                <button type="button" role="tab" data-scene="3" aria-selected="false">Bills</button>
+                <button type="button" role="tab" data-scene="4" aria-selected="false">Reports</button>
+                <button type="button" role="tab" data-scene="5" aria-selected="false">You</button>
+                <button type="button" role="tab" data-scene="6" aria-selected="false">Theme</button>
+              </div>
+              <div class="tour-text" aria-live="polite">
+                <h2 id="tour-title">Your day <em>at a glance.</em></h2>
+                <p id="tour-p">Check today’s spending, upcoming bills and your monthly balance.</p>
+              </div>
             </div>
           </div>
         </div>
@@ -451,11 +427,8 @@
         <div class="wrap sandbox">
           <div class="head">
             <span class="kicker">Interactive demo</span>
-            <h2>What’s left for today?</h2>
-            <p>
-              Start with a sample ₹1,200 for the day. Tap an expense to add it to your running total. Nothing
-              here is saved.
-            </p>
+            <h2>A day with ₹1,200</h2>
+            <p>Tap a purchase to see how your daily allowance changes. Nothing here is saved.</p>
             <div class="purchases">
               <button data-cost="2550">
                 <svg class="ico" aria-hidden="true"><use href="#i-coffee" /></svg>Chai <b>₹25.50</b>
@@ -489,7 +462,7 @@
         <div class="wrap">
           <div class="head reveal">
             <span class="kicker">Meet Suu</span>
-            <h2>A little help from Suu</h2>
+            <h2>Meet Suu, your daily guide</h2>
             <p>See what Suu can tell you about your month, right on your phone.</p>
           </div>
           <div class="suu-grid">
@@ -590,8 +563,8 @@
       <section id="features">
         <div class="wrap">
           <div class="head reveal">
-            <h2>From everyday spending to big plans.</h2>
-            <p>Choose what you want to do with your money.</p>
+            <h2>What would you like to do?</h2>
+            <p>Explore the tools in Yume.</p>
           </div>
           <div class="finder" role="group" aria-label="Find a feature">
             <button type="button" data-tag="all" aria-pressed="true">All</button>
@@ -738,7 +711,7 @@
       <section class="band sky" id="privacy">
         <div class="wrap">
           <div class="head reveal">
-            <h2>Your money stays yours.</h2>
+            <h2>Private by design.</h2>
             <p>Keep your records offline and decide what shows up on screen.</p>
           </div>
           <div class="balance-demo">
@@ -950,7 +923,7 @@ npx expo run:android</pre>
         <p>Small daily decisions. More room for your dreams.</p>
       </div>
     </footer>
-    <script src="site.js?v=dec15" defer></script>
-    <script src="story.js?v=dec15" defer></script>
+    <script src="site.js?v=hills1" defer></script>
+    <script src="story.js?v=hills1" defer></script>
   </body>
 </html>

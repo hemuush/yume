@@ -16,7 +16,6 @@
   font-weight: 600;
   font-display: swap;
 }
-
 /* The app's own colours. Light is paper and ink; dark is the app's graphite with the logo's sky as the action colour. */
 :root {
   --bg: #f1f4fb;
@@ -40,7 +39,8 @@
   --lav-bg: #c9b8ff;
   --mint-bg: #8fe8c8;
   --gold-bg: #f0e1a8;
-  --sky-bg: linear-gradient(to top right, #c4dcfd, #a6cbfc 55%, #8ebbf8);
+  --sky-bg: #a6cbfc;
+  --sky-tint: transparent;
   --on-band: #0c1230;
   --on-band-soft: #26355f;
   --band-line: rgba(12, 18, 48, 0.18);
@@ -66,7 +66,8 @@
     --lav-bg: #2f2c49;
     --mint-bg: #223d3a;
     --gold-bg: #3b3224;
-    --sky-bg: linear-gradient(to top right, #244a78, #1b3558 55%, #142744);
+    --sky-bg: #244a78;
+    --sky-tint: #03163873;
     --on-band: #f1f4fa;
     --on-band-soft: #bccde8;
     --band-line: rgba(255, 255, 255, 0.16);
@@ -90,14 +91,14 @@
   --lav-bg: #2f2c49;
   --mint-bg: #223d3a;
   --gold-bg: #3b3224;
-  --sky-bg: linear-gradient(to top right, #244a78, #1b3558 55%, #142744);
+  --sky-bg: #244a78;
+  --sky-tint: #03163873;
   --on-band: #f1f4fa;
   --on-band-soft: #bccde8;
   --band-line: rgba(255, 255, 255, 0.16);
   --foot-bg: #05070d;
   --ring-opacity: 0.22;
 }
-
 * {
   box-sizing: border-box;
 }
@@ -148,7 +149,6 @@ h3 {
 .skip:focus {
   top: 12px;
 }
-
 /* ---------- nav ---------- */
 header.nav {
   position: sticky;
@@ -261,7 +261,6 @@ header.nav {
     font-size: 13px;
   }
 }
-
 /* ---------- buttons ---------- */
 .btn {
   display: inline-flex;
@@ -293,7 +292,6 @@ header.nav {
   flex-wrap: wrap;
   gap: 12px;
 }
-
 /* ---------- headings and bands ---------- */
 section {
   padding: clamp(40px, 5.5vw, 68px) 0;
@@ -322,23 +320,19 @@ section {
   color: var(--on-band-soft);
 }
 .band.lav {
-  background: var(--lav-bg);
+  background: color-mix(in srgb, var(--lav-bg) 40%, var(--surface));
 }
-
 .band.gold {
-  background: var(--gold-bg);
+  background: color-mix(in srgb, var(--gold-bg) 38%, var(--surface));
 }
 .band.sky {
-  background: var(--sky-bg);
+  background: color-mix(in srgb, var(--sky-bg) 48%, var(--surface));
 }
 .band a:not(.btn) {
   color: inherit;
 }
 .kicker {
   display: inline-block;
-  padding: 4px 12px;
-  border-radius: 999px;
-  border: 1.5px solid currentColor;
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -350,38 +344,187 @@ section {
   color: var(--soft);
   margin: 0;
 }
-
 /* ---------- hero: the copy, a tour of the app and one phone ---------- */
 .hero {
-  padding: clamp(20px, 3vw, 36px) 0 clamp(24px, 3.5vw, 40px);
-  overflow-x: clip;
-  background:
-    radial-gradient(ellipse at 82% 36%, color-mix(in srgb, var(--sky) 29%, transparent), transparent 53%),
-    radial-gradient(ellipse at 62% 90%, color-mix(in srgb, var(--lav) 21%, transparent), transparent 55%);
+  padding: 36px 0 60px;
+  overflow: clip;
 }
 .hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) min(41vw, 430px);
-  grid-template-areas:
-    'copy phone'
-    'tour phone';
-  align-content: center;
-  column-gap: clamp(24px, 5vw, 64px);
-  row-gap: 18px;
+  grid-template-columns: 1.04fr 1fr;
+  align-items: center;
+  gap: 32px;
 }
 .hero-copy {
-  grid-area: copy;
-  align-self: end;
+  min-width: 0;
+}
+.showcase {
+  min-width: 0;
+  border-radius: 36px;
+  background: var(--surface);
+  overflow: hidden;
+  box-shadow: 0 14px 44px #24376010;
+}
+.landscape {
+  padding: 14px 12px;
+  background:
+    linear-gradient(var(--sky-tint), var(--sky-tint)),
+    url(img/hills.svg) center/100% 100%,
+    radial-gradient(circle at 87% 17%, #ff8969 0 6%, #ffebcb66 6.2%, transparent 20%),
+    linear-gradient(#98c6ff, #e9f2ff 42%, #ffdfc5 60%);
 }
 .hero-phone {
-  grid-area: phone;
+  height: clamp(480px, 62vh, 620px);
+  max-width: 430px;
+  margin: auto;
+}
+.tour-box {
+  padding: 4px 16px 16px;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr auto 1fr;
+  row-gap: 4px;
+}
+.tour-head {
+  display: contents;
+}
+.tour {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  grid-area: 1/2;
+  width: fit-content;
+}
+.tour button {
+  border: none;
+  cursor: pointer;
+  background: none;
+  padding: 0;
+  width: 26px;
+  height: 44px;
+  font-size: 0;
+  display: grid;
+  place-items: center;
+}
+.tour button::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 10px;
+  background: var(--soft);
+  opacity: 0.42;
+  transition: width 0.2s;
+}
+.tour button[aria-selected='true']::before {
+  width: 22px;
+  background: var(--link);
+  opacity: 1;
+}
+.tour button:hover::before {
+  opacity: 1;
+}
+.tour-text {
+  grid-column: 1/-1;
+  text-align: center;
+  min-height: 76px;
+}
+@media (max-width: 1120px) {
+  .tour-head > span {
+    font-size: 0;
+  }
+  #position {
+    font-size: 12px;
+  }
+}
+@media (max-width: 860px) {
+  .hero-grid {
+    grid-template-columns: 100%;
+    gap: 28px;
+  }
+  .showcase {
+    width: min(100%, 510px);
+    justify-self: center;
+    border-radius: 26px;
+  }
+  .hero-phone {
+    height: clamp(370px, 124vw, 560px);
+  }
+  .landscape {
+    padding: 8px;
+  }
+  .hero .hero-copy h1 {
+    font-size: clamp(34px, 11.6vw, 66px);
+  }
+  .tour-box {
+    padding: 0 12px 14px;
+  }
+  .hero .lead {
+    max-width: 30em;
+  }
+}
+@media (max-width: 460px) {
+  .tour-box {
+    grid-template-columns: auto 1fr;
+  }
+  .tour-head #play {
+    grid-area: 1/2;
+    padding: 0;
+  }
+  .tour {
+    grid-area: 1/1;
+  }
+  .tour button {
+    width: clamp(24px, 7vw, 26px);
+  }
+  .tour-head > span {
+    display: none;
+  }
+}
+#top > .band,
+#top > #india {
+  width: min(1210px, calc(100% - 32px));
+  margin: 0 auto 32px;
+  border-radius: clamp(24px, 4vw, 48px);
+}
+#top .kicker {
+  padding: 0;
+  border: 0;
+  color: var(--link);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  margin-bottom: 12px;
+}
+#top .eyebrow {
+  padding: 0;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+#top .main:not(.cta) {
+  border-color: transparent;
+  background: #ff805f;
+  color: #182236;
+  box-shadow: none;
+}
+#top .main:hover {
+  background: #ff977b;
+}
+@media (max-width: 860px) {
+  #top > .band,
+  #top > #india {
+    margin-bottom: 16px;
+    padding-block: 32px;
+  }
+  .hero {
+    padding-bottom: 28px;
+  }
+}
+
+.hero-phone {
   position: relative;
   display: grid;
   grid-template-rows: minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
   place-items: center;
-  height: min(640px, calc(100vh - 96px));
-  min-height: 460px;
 }
 .step {
   position: absolute;
@@ -411,29 +554,20 @@ section {
   color: var(--on-action);
 }
 .tour-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
   color: var(--soft);
   font: 600 13px var(--body);
   font-variant-numeric: tabular-nums;
 }
 #play {
+  grid-area: 1/3;
+  justify-self: end;
+  white-space: nowrap;
   background: none;
   cursor: pointer;
   color: var(--link);
   border: 0;
   font: inherit;
   padding: 8px;
-}
-.tour-box {
-  padding: 14px 20px 12px;
-  border-radius: 24px;
-  background: color-mix(in srgb, var(--surface) 75%, transparent);
-  border: 1px solid var(--edge);
-  grid-area: tour;
-  align-self: start;
 }
 .phone-fit {
   position: relative;
@@ -443,23 +577,10 @@ section {
   transform: scale(var(--ps, 1));
   transform-origin: center;
 }
-.ring-bg {
-  position: absolute;
-  width: min(126%, 550px);
-  color: color-mix(in srgb, var(--link) 50%, transparent);
-  pointer-events: none;
-}
-.ring-bg svg {
-  display: block;
-  width: 100%;
-}
 .eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  border: 1.5px solid var(--edge);
   font-size: 13px;
   color: var(--soft);
   margin-bottom: 14px;
@@ -471,7 +592,7 @@ section {
   background: var(--coral);
 }
 .hero-copy h1 {
-  font-size: clamp(46px, 6.1vw, 80px);
+  font-size: clamp(46px, 5.35vw, 72px);
   line-height: 1.04;
   letter-spacing: -0.025em;
 }
@@ -500,33 +621,6 @@ section {
   color: var(--income);
   font-weight: 600;
 }
-.tour {
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0 0 12px;
-}
-.tour button {
-  border: 1.5px solid var(--edge);
-  background: transparent;
-  color: var(--ink);
-  border-radius: 999px;
-  padding: 9px 11px;
-  font: 600 13px var(--body);
-  cursor: pointer;
-}
-.tour button:hover {
-  border-color: var(--ink);
-}
-.tour button[aria-selected='true'] {
-  background: var(--action);
-  color: var(--on-action);
-  border-color: var(--action);
-}
-.tour-text {
-  min-height: 85px;
-}
 .tour-text h2 {
   font-size: clamp(20px, 2.2vw, 26px);
   line-height: 1.15;
@@ -542,25 +636,6 @@ section {
   font-size: 15px;
   max-width: 34em;
 }
-@media (max-width: 860px) {
-  .hero-grid {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      'copy'
-      'phone'
-      'tour';
-  }
-  .hero-copy {
-    align-self: start;
-  }
-  .hero-phone {
-    width: min(100%, 390px);
-    justify-self: center;
-    height: clamp(360px, 50svh, 440px);
-    min-height: 0;
-  }
-}
-
 /* Interactive spending example */
 #india {
   background: var(--surface);
@@ -758,7 +833,6 @@ section {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-
 /* ---------- privacy ---------- */
 .pvs {
   display: grid;
@@ -797,7 +871,6 @@ section {
 .more a {
   font-weight: 600;
 }
-
 /* ---------- widgets ---------- */
 .widgets {
   display: grid;
@@ -915,7 +988,6 @@ section {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-
 /* ---------- FAQ ---------- */
 .faq {
   display: grid;
@@ -968,7 +1040,6 @@ pre {
   overflow-x: auto;
   font-size: 14px;
 }
-
 /* ---------- footer ---------- */
 footer {
   background: var(--foot-bg);
@@ -1009,7 +1080,6 @@ footer p {
 footer a {
   color: inherit;
 }
-
 /* ---------- reveal on scroll, and the other pages ---------- */
 .reveal {
   opacity: 0;
@@ -1057,7 +1127,6 @@ main p a {
     transform: none;
   }
 }
-
 .no-js #menu,
 .no-js [href='#india'],
 .no-js #india,
@@ -1069,7 +1138,6 @@ main p a {
 .no-js #copy {
   display: none;
 }
-
 button,
 summary,
 a {
@@ -1083,7 +1151,6 @@ a {
 .hash button {
   min-height: 44px;
 }
-
 .foot-word a {
   float: right;
   border-radius: 50%;
@@ -1145,42 +1212,9 @@ a {
     margin-inline: auto;
     text-wrap: balance;
   }
-  .tour-box {
-    min-width: 0;
-    width: min(100%, 560px);
-    justify-self: center;
-    padding: 4px 16px 14px;
-  }
-  .tour {
-    overflow-x: auto;
-    flex-wrap: nowrap;
-    scrollbar-width: none;
-    padding: 4px;
-    margin: 0 -4px 10px;
-    scroll-snap-type: x proximity;
-  }
-  .tour::-webkit-scrollbar {
-    display: none;
-  }
-  .tour button {
-    white-space: nowrap;
-    min-height: 44px;
-    scroll-snap-align: center;
-    padding: 8px 14px;
-  }
-  .tour-head {
-    margin-bottom: 0;
-  }
-  .tour-text {
-    min-height: 96px;
-  }
-  .hero-grid {
-    row-gap: 10px;
-  }
   .nav .wrap {
     gap: 6px;
   }
-
   #links a {
     min-height: 46px;
   }
@@ -1195,7 +1229,6 @@ a {
   .hero {
     padding-top: 26px;
   }
-
   .dl .main {
     width: 100%;
     justify-content: center;
@@ -1220,16 +1253,10 @@ a {
     margin-bottom: 12px;
     font-size: 11px;
   }
-  .hero-copy h1 {
-    font-size: clamp(43px, 13.6vw, 60px);
-  }
   .hero-copy .facts {
     gap: 6px 12px;
     font-size: 13px;
     margin-top: 12px;
-  }
-  .facts li:last-child {
-    display: none;
   }
   .hero-copy .ghost {
     color: var(--link);
@@ -1318,12 +1345,6 @@ a {
     font-size: 12px;
     gap: 6px;
   }
-  .tour-box {
-    padding-inline: 12px;
-  }
-  .tour-text {
-    min-height: 114px;
-  }
   .widget-tabs button,
   .finder button {
     font-size: 12px;
@@ -1386,71 +1407,6 @@ a {
     animation: none !important;
   }
 }
-
-/* The headline and the phone share the coral accent from the app mark. */
-.hero-copy h1 em {
-  display: inline-block;
-  position: relative;
-}
-.hero-copy h1 em svg {
-  position: absolute;
-  width: 86%;
-  left: 5%;
-  bottom: -0.14em;
-  height: 0.21em;
-}
-.hero .eyebrow {
-  background: color-mix(in srgb, var(--surface) 75%, transparent);
-  font-weight: 600;
-  padding: 6px 12px;
-}
-.hero-phone::before {
-  content: '';
-  position: absolute;
-  inset: 0 -22%;
-  pointer-events: none;
-  background: radial-gradient(circle, var(--link) 1px, transparent 1.3px) center/18px 18px;
-  mask-image: radial-gradient(closest-side, #000, transparent);
-  opacity: 0.36;
-}
-.hero-copy .main,
-.dl .main {
-  box-shadow: 0 7px 16px #101b351c;
-}
-.tour-box {
-  position: relative;
-  overflow: hidden;
-  box-shadow: 0 12px 40px #162e6108;
-  min-width: 0;
-}
-.tour-progress {
-  position: absolute;
-  top: 0;
-  inset-inline: 0;
-  height: 3px;
-  background: var(--edge);
-}
-.tour-progress::before {
-  content: '';
-  display: block;
-  height: 100%;
-  background: var(--link);
-  transform-origin: left;
-  transform: scaleX(var(--scene, 0));
-}
-.tour-box .tour-head {
-  font-weight: 600;
-  margin-bottom: 4px;
-}
-.tour-box .tour button:not([aria-selected='true']) {
-  border-color: transparent;
-}
-.tour-box .tour button:hover {
-  border-color: var(--link);
-}
-.tour-box .tour-text {
-  min-height: 4.8em;
-}
 .hero .step {
   font-size: 0;
 }
@@ -1485,8 +1441,7 @@ a {
     color-mix(in srgb, var(--sky) 22%, var(--surface));
 }
 .wish-demo.off,
-.no-js .wish-demo,
-.no-js .tour-progress {
+.no-js .wish-demo {
   display: none;
 }
 .wish-copy h3 {
@@ -1592,12 +1547,6 @@ a {
   .hero .lead {
     text-wrap: balance;
   }
-  .tour-box .tour {
-    gap: 2px;
-  }
-  .tour-box .tour button {
-    padding: 9px clamp(7px, 0.84vw, 12px);
-  }
   .hero-copy .btn {
     min-height: 52px;
     padding-inline: 24px;
@@ -1667,9 +1616,6 @@ a {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .tour-progress::before {
-    transition: transform 0.32s ease-out;
-  }
   .hero .step {
     transition:
       scale 0.18s ease,
@@ -1697,7 +1643,6 @@ a {
     }
   }
 }
-
 .purchases button {
   position: relative;
 }
@@ -1713,16 +1658,4 @@ a {
   font: 600 12px var(--body);
   min-width: 10px;
   text-align: center;
-}
-@media (min-width: 861px) and (max-width: 1120px) {
-  .tour-box .tour {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: thin;
-  }
-}
-@media (max-width: 860px) {
-  .tour-box .tour-text {
-    min-height: 96px;
-  }
 }

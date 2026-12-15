@@ -103,7 +103,6 @@
     const t = TOUR[k];
     const changed = current !== k;
     current = k;
-    document.querySelector('.tour-progress').style.setProperty('--scene', (k + 1) / TOUR.length);
     if (changed && !calm && $('tour-title').animate) {
       $('tour-title').parentElement.animate(
         [
