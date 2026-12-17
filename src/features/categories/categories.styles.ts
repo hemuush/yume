@@ -113,7 +113,7 @@ export const styles = themedStyles(() =>
       minWidth: 0,
       flexDirection: 'row',
       alignItems: 'center',
-      minHeight: 60,
+      minHeight: 54,
       paddingHorizontal: 14,
       paddingVertical: 8,
       gap: 12,
@@ -175,7 +175,7 @@ export const styles = themedStyles(() =>
     },
     moreIconsText: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textSecondary },
     colorRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 0, marginBottom: 12 },
-    chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 20 },
+    chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
     colorSwatch: {
       width: 44,
       height: 44,

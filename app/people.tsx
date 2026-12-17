@@ -55,6 +55,24 @@ export default function PeopleScreen() {
   return (
     <View style={styles.container}>
       <HomeWallpaper />
+      <SkyHeader
+        collapse={collapse}
+        listInset={headerHeight}
+        summary={
+          summary ? (
+            <HeaderSummary
+              figure={`${netMinor > 0 ? '+' : netMinor < 0 ? '−' : ''}${formatMoney(Math.abs(netMinor))}`}
+              rest="net"
+              dot={netMinor < 0 ? theme.colors.slice.spent : theme.colors.slice.saved}
+            />
+          ) : undefined
+        }
+        title="Friends & family"
+        showBack
+        hideUser
+        wallpaper
+        actions={<AddButton onPress={sheets.openAdd} label="+ Person" />}
+      />
       <ReanimatedAnimated.ScrollView
         ref={scrollRef}
         onScroll={scrollHandler}
@@ -87,6 +105,7 @@ export default function PeopleScreen() {
             </View>
           ) : people.length === 0 ? (
             <EmptyState
+              scene="people"
               title="Keep track of money between people"
               subtitle="Add a friend or family member, then record money given or received."
             >
@@ -212,23 +231,6 @@ export default function PeopleScreen() {
           )}
         </LoadFade>
       </ReanimatedAnimated.ScrollView>
-      <SkyHeader
-        collapse={collapse}
-        summary={
-          summary ? (
-            <HeaderSummary
-              figure={`${netMinor > 0 ? '+' : netMinor < 0 ? '−' : ''}${formatMoney(Math.abs(netMinor))}`}
-              rest="net"
-              dot={netMinor < 0 ? theme.colors.slice.spent : theme.colors.slice.saved}
-            />
-          ) : undefined
-        }
-        title="Friends & family"
-        showBack
-        hideUser
-        wallpaper
-        actions={<AddButton onPress={sheets.openAdd} label="+ Person" />}
-      />
 
       <PeopleSheets sheets={sheets} reload={reload} />
     </View>

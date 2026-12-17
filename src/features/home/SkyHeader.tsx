@@ -13,12 +13,13 @@ import { router } from 'expo-router';
 import Feather from '@expo/vector-icons/Feather';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, MAX_FONT_SCALE } from '@/components/Text';
+import { MainTabTitle } from '@/components/MainTabTitle';
 import { HEADER } from '@/components/headerMetrics';
 import { HeaderUserButton } from '@/components/AppHeader';
 import { theme } from '@/constants/theme';
 import { withPressed } from '@/lib/pressed';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { useFontScale } from '@/hooks/useFontScale';
+import { useStacked } from '@/hooks/useStacked';
 import type { CollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { SkyBackdrop } from './SkyBackdrop';
 import { GLASS } from '@/components/Glass';
@@ -28,7 +29,7 @@ import { themedStyles } from '@/theme/themedStyles';
 
 /** The title row's height; the band keeps just this row (plus BAR_PAD) once collapsed. */
 const ROW = HEADER.actionSize;
-const BAR_PAD = 6;
+const BAR_PAD = HEADER.collapsedGap;
 /** Match the compact Plan and Activity headers and the pushed form headers. */
 const TITLE_SIZE = { root: 22, pushed: 20 } as const;
 /** Where the title ends up when the header collapses, whatever size it started at. */
@@ -43,11 +44,13 @@ export function SkyHeader({
   showBack,
   hideUser,
   collapse,
+  listInset,
   summary,
   collapsedAccessory,
   wallpaper = false,
   backdropColor,
-  expandedTitleSize,
+  mainTab = false,
+  onTabTitlePress,
   closeIcon = false,
 }: {
   title: string;
@@ -57,6 +60,8 @@ export function SkyHeader({
   showBack?: boolean;
   hideUser?: boolean;
   collapse?: CollapsingHeader;
+  /** Cancel the list's matching top inset in native layout, leaving the real header height in flow. */
+  listInset?: number;
   /** A short line with the screen's key figure, shown beside the title once collapsed. */
   summary?: React.ReactNode;
   /** A control shown in the title row once collapsed (it stands in for `children`). */
@@ -64,15 +69,16 @@ export function SkyHeader({
   /** The screen has Home's wallpaper behind it: no wash, and the collapsed bar takes the wallpaper's top. */
   wallpaper?: boolean;
   backdropColor?: string;
-  expandedTitleSize?: number;
+  mainTab?: boolean;
+  onTabTitlePress?: (animated: boolean) => void;
   /** The back button as a × in a frosted disc: a screen you close rather than step back from (Add). */
   closeIcon?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const reduce = useReduceMotion();
-  const reflowTitle = useFontScale() > theme.accessibility.reflowFontScale;
+  const reflowTitle = useStacked();
   const top = insets.top + HEADER.topGap;
-  const titleSize = expandedTitleSize ?? (showBack ? TITLE_SIZE.pushed : TITLE_SIZE.root);
+  const titleSize = showBack ? TITLE_SIZE.pushed : TITLE_SIZE.root;
   const titleScale = COLLAPSED_TITLE_SIZE / titleSize;
 
   // Measured, not hardcoded, so a larger system font still collapses to exactly the title row.
@@ -83,7 +89,15 @@ export function SkyHeader({
   const titleWidth = useSharedValue(0);
   // Stop invalidating every header style once scrolling passes the collapse range.
   const shift = useDerivedValue(() => Math.min(Math.max(0, distance.value), Math.max(0, scrollY.value)));
-  const collapseProgress = useDerivedValue(() => (distance.value > 0 ? shift.value / distance.value : 0));
+  const hasExpanded = Boolean(subtitle || children);
+  const hasCompact = summary != null || collapsedAccessory != null;
+  // A single row only sheds 2 dp of padding. Keep the backdrop pinned to that
+  // distance, but give the title and summary a full row of scroll to transition.
+  const collapseProgress = useDerivedValue(() => {
+    if (distance.value <= 0) return 0;
+    if (hasExpanded) return shift.value / distance.value;
+    return Math.min(1, Math.max(0, scrollY.value) / Math.max(ROW, distance.value));
+  });
   const [rootHeight, setRootHeight] = useState(0);
   const [rowHeight, setRowHeight] = useState<number>(ROW);
   const onMeasure = collapse?.onMeasure;
@@ -92,7 +106,7 @@ export function SkyHeader({
   }, [rootHeight, rowHeight, top, onMeasure]);
   const onRootLayout = (e: LayoutChangeEvent) => {
     const h = e.nativeEvent.layout.height;
-    setRootHeight(h);
+    if (h > 0) setRootHeight(h);
   };
 
   // Touch/focus follows visibility: the compact chip must not activate while still transparent.
@@ -102,12 +116,13 @@ export function SkyHeader({
   useAnimatedReaction(
     () => collapseProgress.value,
     (now, prev) => {
-      const compact = headerIsCollapsed(now, compactActive.value);
+      const compact = hasCompact && headerIsCollapsed(now, compactActive.value);
       if (compact !== compactActive.value) {
         compactActive.value = compact;
         runOnJS(setCollapsed)(compact);
       }
-      if (now < 0.5 !== (prev == null || prev < 0.5)) runOnJS(setExpandedInteractive)(now < 0.5);
+      if (hasExpanded && now < 0.5 !== (prev == null || prev < 0.5))
+        runOnJS(setExpandedInteractive)(now < 0.5);
     }
   );
 
@@ -143,7 +158,10 @@ export function SkyHeader({
 
   return (
     <ReanimatedAnimated.View
-      style={[collapse && styles.over, rootStyle]}
+      style={[
+        collapse && (listInset === undefined ? styles.over : { zIndex: 10, marginBottom: -listInset }),
+        rootStyle,
+      ]}
       onLayout={collapse ? onRootLayout : undefined}
     >
       {(collapse || !wallpaper) && (
@@ -158,13 +176,16 @@ export function SkyHeader({
       <View style={[styles.band, { paddingTop: top }]}>
         <ReanimatedAnimated.View
           style={[styles.titleRow, rowStyle]}
-          onLayout={(e) => setRowHeight(e.nativeEvent.layout.height)}
+          onLayout={(e) => {
+            const { height } = e.nativeEvent.layout;
+            if (height > 0) setRowHeight(height);
+          }}
         >
           {showBack && (
             <Pressable
               onPress={() => router.back()}
               hitSlop={12}
-              style={withPressed([styles.backBtn, closeIcon && styles.closeBtn])}
+              style={withPressed(styles.backBtn)}
               accessibilityRole="button"
               accessibilityLabel={closeIcon ? 'Close' : 'Back'}
             >
@@ -175,22 +196,30 @@ export function SkyHeader({
               />
             </Pressable>
           )}
-          <View style={styles.titleBlock}>
-            <ReanimatedAnimated.Text
-              maxFontSizeMultiplier={MAX_FONT_SCALE}
-              style={[
-                styles.title,
-                { fontSize: titleSize, lineHeight: Math.round(titleSize * 1.2) },
-                titleStyle,
-              ]}
-              accessibilityRole="header"
-              numberOfLines={reflowTitle ? 2 : 1}
-              onLayout={(e) => {
-                titleWidth.value = e.nativeEvent.layout.width;
-              }}
-            >
-              {title}
-            </ReanimatedAnimated.Text>
+          <View style={mainTab ? styles.mainTitleBlock : styles.titleBlock}>
+            {mainTab ? (
+              <MainTabTitle
+                title={title}
+                onPress={onTabTitlePress ? () => onTabTitlePress(!reduce) : undefined}
+              />
+            ) : (
+              <ReanimatedAnimated.Text
+                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                style={[
+                  styles.title,
+                  { fontSize: titleSize, lineHeight: Math.round(titleSize * 1.2) },
+                  titleStyle,
+                ]}
+                accessibilityRole="header"
+                numberOfLines={reflowTitle ? 2 : 1}
+                onLayout={(e) => {
+                  const { width } = e.nativeEvent.layout;
+                  if (width > 0) titleWidth.value = width;
+                }}
+              >
+                {title}
+              </ReanimatedAnimated.Text>
+            )}
             {summary != null && collapse && (
               <ReanimatedAnimated.View
                 style={[styles.summary, summaryStyle]}
@@ -204,7 +233,7 @@ export function SkyHeader({
           </View>
           {collapsedAccessory != null && collapse && (
             <ReanimatedAnimated.View
-              style={accessoryStyle}
+              style={[mainTab && styles.tabAccessory, accessoryStyle]}
               pointerEvents={collapsed ? 'auto' : 'none'}
               accessibilityElementsHidden={!collapsed}
               importantForAccessibility={collapsed ? 'auto' : 'no-hide-descendants'}
@@ -212,10 +241,12 @@ export function SkyHeader({
               {collapsedAccessory}
             </ReanimatedAnimated.View>
           )}
-          <View style={styles.actions}>
-            {actions}
-            {!hideUser && <HeaderUserButton />}
-          </View>
+          {(actions != null || !hideUser) && (
+            <View style={styles.actions}>
+              {actions}
+              {!hideUser && <HeaderUserButton />}
+            </View>
+          )}
         </ReanimatedAnimated.View>
         {(subtitle || children) && (
           <ReanimatedAnimated.View
@@ -249,7 +280,9 @@ const styles = themedStyles(() =>
       minHeight: ROW,
       zIndex: 1,
     },
+    mainTitleBlock: { flexGrow: 1, flexShrink: 1, flexDirection: 'row', alignItems: 'center' },
     titleBlock: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center' },
+    tabAccessory: { flexShrink: 1, minWidth: HEADER.actionSize },
     actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     title: {
       fontFamily: theme.font.roundedBold,
@@ -264,19 +297,7 @@ const styles = themedStyles(() =>
     // collapses) gives way, so "Savings goals" never reads "Savings …" because of a figure nobody can see yet.
     summary: { marginLeft: 10, flexShrink: 1, minWidth: 0 },
     below: { gap: 6, paddingTop: 6, paddingBottom: 2 },
-    // Just the chevron, nudged so the icon (not its 40dp touch area) sits on the page gutter.
     backBtn: {
-      width: HEADER.actionSize,
-      height: HEADER.actionSize,
-      borderRadius: HEADER.actionSize / 2,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginLeft: -9,
-      marginRight: -4,
-    },
-    closeBtn: {
-      marginLeft: 0,
-      marginRight: 4,
       width: HEADER.actionSize,
       height: HEADER.actionSize,
       borderRadius: HEADER.actionSize / 2,

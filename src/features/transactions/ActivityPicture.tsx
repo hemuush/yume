@@ -1,19 +1,14 @@
 import { memo } from 'react';
-import { addDaysToIsoDate, addMonthsToIsoDate } from '@/lib/date';
+import { addDaysToIsoDate, addMonthsToIsoDate, parseLocalIsoDate } from '@/lib/date';
 import { ActivityCalendar } from './ActivityCalendar';
 import { ActivityPager } from './ActivityPager';
-import { ActivityWeekStrip, stripDaysOf, type StripDay } from './ActivityWeekStrip';
-import type { SpendBar } from './spendChart';
+import { ActivityWeekStrip, stripDaysOf } from './ActivityWeekStrip';
+import { stepWeekAnchor, weekContaining } from './transactions.helpers';
+import { buildWeekSpendBars, type SpendBar } from './spendChart';
 
 const NO_DAYS: ReadonlyMap<string, number> = new Map();
 
 const monthEndOf = (monthStart: string) => addDaysToIsoDate(addMonthsToIsoDate(monthStart, 1), -1);
-const weekDays = (start: string, today: string): StripDay[] =>
-  Array.from({ length: 7 }, (_, i) => {
-    const key = addDaysToIsoDate(start, i);
-    return { key, totalMinor: 0, future: key > today, today: key === today };
-  });
-
 /**
  * Activity's picture of the period, as a pager that follows the finger: the month as a calendar or the week as a strip,
  * with the period before and after beside it. Month and week are swapped by the toggle in the period bar.
@@ -109,9 +104,10 @@ const AdjacentPeriod = memo(function AdjacentPeriod({
       />
     );
   }
+  const adjacent = stepWeekAnchor(parseLocalIsoDate(fromDate), offset, parseLocalIsoDate(today));
   return (
     <ActivityWeekStrip
-      days={weekDays(addDaysToIsoDate(fromDate, offset * 7), today)}
+      days={stripDaysOf(buildWeekSpendBars([], [], weekContaining(adjacent), today))}
       selected={null}
       hideAmounts
       inert

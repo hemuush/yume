@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Pressable, ScrollView, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import Feather from '@expo/vector-icons/Feather';
@@ -66,6 +66,10 @@ export function AddChatScreen() {
   const typing = step === 'note';
   const note = entry?.note ?? '';
   const keyboardOpen = useKeyboardOpen();
+  const amountStep = step === 'amount' || step === 'splitAmount';
+  useEffect(() => {
+    if (amountStep && keyboardOpen) Keyboard.dismiss();
+  }, [amountStep, keyboardOpen]);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   useEffect(() => {
     if (!typing || !keyboardOpen) {
@@ -102,7 +106,7 @@ export function AddChatScreen() {
     if (typing) scroll.scrollToEnd({ animated });
     else scroll.scrollTo({ y: Math.max(0, promptY - headerHeight - 8), animated });
   };
-  useEffect(() => {
+  useLayoutEffect(() => {
     setPickedParent(null);
     setText(step === 'note' ? note : '');
   }, [step, note]);
@@ -128,6 +132,26 @@ export function AddChatScreen() {
 
   return (
     <View style={s.container}>
+      <SkyHeader
+        title="Add by chat"
+        showBack
+        hideUser
+        wallpaper
+        collapse={collapse}
+        listInset={headerHeight}
+        actions={
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Use the form instead"
+            disabled={busy || typing}
+            onPress={switchToForm}
+            style={withPressed(s.formLink)}
+          >
+            <Feather name="edit-3" size={15} color={theme.colors.textPrimary} />
+            <Text style={s.formLinkText}>Form</Text>
+          </Pressable>
+        }
+      />
       <Animated.ScrollView
         ref={scrollRef}
         onScroll={scrollHandler}
@@ -283,7 +307,7 @@ export function AddChatScreen() {
           </View>
         )}
 
-        {entry && (step === 'amount' || step === 'splitAmount') && (
+        {entry && amountStep && !keyboardOpen && (
           <View style={s.pickCard}>
             <View style={s.display} accessibilityLiveRegion="polite">
               <Text numberOfLines={1} adjustsFontSizeToFit style={s.displayAmount}>
@@ -501,26 +525,6 @@ export function AddChatScreen() {
           </View>
         )}
       </Animated.ScrollView>
-
-      <SkyHeader
-        title="Add by chat"
-        showBack
-        hideUser
-        wallpaper
-        collapse={collapse}
-        actions={
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Use the form instead"
-            disabled={busy || typing}
-            onPress={switchToForm}
-            style={withPressed(s.formLink)}
-          >
-            <Feather name="edit-3" size={15} color={theme.colors.textPrimary} />
-            <Text style={s.formLinkText}>Form</Text>
-          </Pressable>
-        }
-      />
 
       {typing && (
         <KeyboardStickyView

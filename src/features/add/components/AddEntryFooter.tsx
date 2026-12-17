@@ -1,7 +1,7 @@
 import { memo, useCallback } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
-import { DOCK_ENTER, DOCK_EXIT } from '@/lib/animation';
+import { DOCK_ENTER } from '@/lib/animation';
 import { Text } from '@/components/Text';
 import { useKeyboardOpen } from '@/components/useKeyboardOpen';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
@@ -130,7 +130,14 @@ export function AddEntryFooter({ model }: Props): ReactElement {
   // The category prompt sits beside the picker once the form is ready.
   const categoryPromptShown = formReady && !splitParts && dockHint === 'Pick a category';
   const statusHint =
-    !error && !repeatWarning && !splitParts && !invalidAmount && !categoryPromptShown ? dockHint : undefined;
+    (!editingId || formReady) &&
+    !error &&
+    !repeatWarning &&
+    !splitParts &&
+    !invalidAmount &&
+    !categoryPromptShown
+      ? dockHint
+      : undefined;
 
   const addToListDisabled = !formReady || saving || addingRow || saveDone || !!currentProblem;
 
@@ -201,8 +208,8 @@ export function AddEntryFooter({ model }: Props): ReactElement {
         />
       </View>
       <LayoutAnimationConfig skipEntering>
-        {padVisible && (
-          <Animated.View entering={DOCK_ENTER} exiting={DOCK_EXIT} style={styles.keypadSpacing}>
+        {padVisible && !keyboardOpen && (
+          <Animated.View entering={DOCK_ENTER} style={styles.keypadSpacing}>
             <AmountPad onKey={onPadKey} onClear={clearAmount} />
           </Animated.View>
         )}

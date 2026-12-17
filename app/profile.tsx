@@ -47,8 +47,11 @@ export function ProfileScreenBody({ asTab = false }: { asTab?: boolean }) {
   const [savingName, setSavingName] = useState(false);
   const [draft, setDraft] = useState('');
   const [memberSince, setMemberSince] = useState<number | null>(null);
-  const [tab, setTab] = useKeptAcrossModeChange<ProfileTab>('profile-tab', 'you');
   const { tab: requestedTab } = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useKeptAcrossModeChange<ProfileTab>(
+    asTab ? 'you-tab' : 'profile-tab',
+    requestedTab === 'settings' ? 'settings' : 'you'
+  );
   useEffect(() => {
     if (requestedTab === 'settings' || requestedTab === 'you') setTab(requestedTab);
   }, [requestedTab, setTab]);
@@ -77,29 +80,26 @@ export function ProfileScreenBody({ asTab = false }: { asTab?: boolean }) {
   if (!hasData && loadError)
     return <ScreenLoadError title="Profile" message={loadError} onRetry={() => void reload()} />;
 
-  if (!loaded && !loadError) {
-    return (
-      <View style={styles.container}>
-        <HomeWallpaper />
-        <SkyHeader title={asTab ? 'You' : 'Profile'} showBack={!asTab} hideUser wallpaper />
-        {/* The identity line’s shape while it loads. */}
-        <View style={styles.skeletonIdentity}>
-          <Skeleton width={56} height={56} radius={28} />
-          <View style={styles.skeletonText}>
-            <Skeleton width={110} height={14} radius={5} />
-            <Skeleton width={150} height={10} radius={4} />
-          </View>
-        </View>
-      </View>
-    );
-  }
-
   return (
     <View style={styles.container}>
       <HomeWallpaper />
       <AmountPadDock scrollY={collapse.scrollY}>
         {(scrollProps) => (
           <>
+            <SkyHeader
+              mainTab={asTab}
+              onTabTitlePress={
+                asTab ? (animated) => scrollProps.ref.current?.scrollTo({ y: 0, animated }) : undefined
+              }
+              title={asTab ? 'You' : 'Profile'}
+              showBack={!asTab}
+              hideUser
+              wallpaper
+              collapse={collapse}
+              listInset={headerHeight}
+              backdropColor={asTab ? theme.colors.home.background : undefined}
+              actions={<HeaderPrivacyToggle />}
+            />
             <KeyboardAwareScrollView
               {...scrollProps}
               onScroll={scrollHandler}
@@ -119,23 +119,38 @@ export function ProfileScreenBody({ asTab = false }: { asTab?: boolean }) {
                   </Appear>
                 )}
 
-                <ProfileIdentity
-                  name={name}
-                  memberSince={memberSince}
-                  editing={editing}
-                  draft={draft}
-                  onDraftChange={setDraft}
-                  onStartEdit={() => {
-                    setDraft(name ?? '');
-                    setEditing(true);
-                  }}
-                  onSave={saveName}
-                  saving={savingName}
-                  onCancel={() => {
-                    setEditing(false);
-                    Keyboard.dismiss();
-                  }}
-                />
+                {!loaded && !loadError ? (
+                  <View
+                    style={styles.skeletonIdentity}
+                    accessibilityElementsHidden
+                    importantForAccessibility="no-hide-descendants"
+                  >
+                    <Skeleton width={44} height={44} radius={22} />
+                    <View style={styles.skeletonText}>
+                      <Skeleton width={110} height={16} radius={5} />
+                      <Skeleton width={124} height={11} radius={4} />
+                    </View>
+                    <Skeleton width={44} height={44} radius={22} />
+                  </View>
+                ) : (
+                  <ProfileIdentity
+                    name={name}
+                    memberSince={memberSince}
+                    editing={editing}
+                    draft={draft}
+                    onDraftChange={setDraft}
+                    onStartEdit={() => {
+                      setDraft(name ?? '');
+                      setEditing(true);
+                    }}
+                    onSave={saveName}
+                    saving={savingName}
+                    onCancel={() => {
+                      setEditing(false);
+                      Keyboard.dismiss();
+                    }}
+                  />
+                )}
 
                 <ProfileTabs
                   value={tab}
@@ -150,14 +165,6 @@ export function ProfileScreenBody({ asTab = false }: { asTab?: boolean }) {
                 <SolidFade key={tab}>{tab === 'you' ? <You /> : <Settings />}</SolidFade>
               </>
             </KeyboardAwareScrollView>
-            <SkyHeader
-              title={asTab ? 'You' : 'Profile'}
-              showBack={!asTab}
-              hideUser
-              wallpaper
-              collapse={collapse}
-              actions={<HeaderPrivacyToggle />}
-            />
           </>
         )}
       </AmountPadDock>

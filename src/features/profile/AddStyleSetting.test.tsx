@@ -67,3 +67,30 @@ it('goes back to the old choice, and says so, when saving fails', async () => {
   expect(isOn(tree)).toBe(false);
   expect(mockAlert).toHaveBeenCalledWith('Couldn’t save', 'disk full');
 });
+
+it('waits for the saved choice before offering a switch', async () => {
+  let resolve!: (style: string) => void;
+  mockGet.mockReturnValueOnce(
+    new Promise<string>((done) => {
+      resolve = done;
+    })
+  );
+  const tree = await open();
+  expect(tree.root.findAllByType(require('@/components/ToggleSwitch').ToggleSwitch)).toHaveLength(0);
+  await act(async () => resolve('chat'));
+  expect(isOn(tree)).toBe(true);
+  expect(mockSet).not.toHaveBeenCalled();
+  act(() => tree.unmount());
+});
+
+it('retries a failed read without overwriting the saved choice', async () => {
+  mockGet.mockRejectedValueOnce(new Error('busy')).mockResolvedValueOnce('chat');
+  const tree = await open();
+  expect(hint(tree)).toContain('Couldn’t load your choice. Tap to retry.');
+  await act(async () =>
+    tree.root.findByType(require('@/components/SettingsRow').SettingsRow).props.onPress()
+  );
+  expect(isOn(tree)).toBe(true);
+  expect(mockSet).not.toHaveBeenCalled();
+  act(() => tree.unmount());
+});

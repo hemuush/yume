@@ -1,4 +1,4 @@
-import { useTabIndicator } from '@/hooks/useTabIndicator';
+import { useTabIndicator, useTabTrack } from '@/hooks/useTabIndicator';
 import { Animated, View, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
@@ -30,11 +30,15 @@ export function SheetTabs<T extends string>({
   const { accent } = useAccent();
   const colors = interactionColors(accent);
   const { width, fontScale } = useWindowDimensions();
-  const wrap = tooTight(options, width, fontScale);
+
   const pill = variant === 'pill';
   const pad = pill ? 3 : 0;
-  const { onLayout, indicator } = useTabIndicator(
-    wrap ? -1 : options.findIndex((o) => o.value === value),
+  const { width: track, onLayout } = useTabTrack();
+  const available = track ? track - 2 * pad - (pill ? (options.length - 1) * 4 : 0) : undefined;
+  const wrap = tooTight(options, width, fontScale, available, 4);
+  const indicator = useTabIndicator(
+    wrap ? 0 : track,
+    options.findIndex((o) => o.value === value),
     options.length,
     pad + (ledgerStyle ? StyleSheet.hairlineWidth : 0),
     pill ? 4 : 0
@@ -55,7 +59,7 @@ export function SheetTabs<T extends string>({
       ]}
       accessibilityRole="tablist"
     >
-      {indicator && (
+      {!wrap && indicator && (
         <Animated.View
           pointerEvents="none"
           style={[
@@ -81,7 +85,7 @@ export function SheetTabs<T extends string>({
             wrap && styles.tabWrap,
             variant === 'pill' && styles.pillTab,
             ledgerStyle && styles.ledgerTab,
-            !indicator && option.value === value && picked,
+            (wrap || !indicator) && option.value === value && picked,
           ])}
         >
           <Text
@@ -111,7 +115,7 @@ const styles = themedStyles(() =>
     tab: {
       flex: 1,
       minHeight: 48,
-      paddingHorizontal: 6,
+      paddingHorizontal: 2,
       paddingVertical: 10,
       alignItems: 'center',
       justifyContent: 'center',

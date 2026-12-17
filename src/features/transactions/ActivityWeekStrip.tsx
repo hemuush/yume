@@ -11,7 +11,7 @@ import type { SpendBar } from './spendChart';
 
 const SHORT_DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const INITIAL = 'SMTWTFS';
-const BAR_MAX = 16;
+const BAR_MAX = 12;
 
 export interface StripDay {
   /** YYYY-MM-DD. */
@@ -77,7 +77,13 @@ export function ActivityWeekStrip({
             }`}
           >
             <Text style={[styles.initial, day.future && styles.faint]}>{INITIAL[dt.getDay()]}</Text>
-            <View style={[styles.num, day.today && !isSelected && styles.numToday]}>
+            <View
+              style={[
+                styles.num,
+                day.today && !isSelected && styles.numToday,
+                isSelected && styles.numSelected,
+              ]}
+            >
               <Text
                 style={[styles.numText, day.future && styles.faint, isSelected && styles.numTextSelected]}
               >
@@ -114,18 +120,18 @@ const styles = themedStyles(() =>
     row: { flexDirection: 'row', gap: 4, paddingTop: 2 },
     day: {
       flex: 1,
-      minHeight: 64,
+      minHeight: 58,
       alignItems: 'center',
       justifyContent: 'flex-start',
-      gap: 3,
-      paddingTop: 4,
-      paddingBottom: 4,
+      gap: 2,
+      paddingTop: 2,
+      paddingBottom: 2,
       borderRadius: 12,
       // Always a background (a 1 % tint): a rounded view that only gets its first background later shows square on Android.
       backgroundColor: hexToRgba(homeInk.tick, 0.01),
     },
     daySelected: { backgroundColor: homeInk.chip },
-    initial: { fontFamily: theme.font.bodyMedium, fontSize: 11, color: homeInk.secondary },
+    initial: { fontFamily: theme.font.bodyMedium, fontSize: 11, lineHeight: 14, color: homeInk.secondary },
     faint: { color: homeInk.faint },
     num: {
       minWidth: 24,
@@ -135,9 +141,10 @@ const styles = themedStyles(() =>
       justifyContent: 'center',
       backgroundColor: hexToRgba(homeInk.tick, 0.01),
     },
+    numSelected: { backgroundColor: homeInk.text },
     numToday: { borderWidth: 1.5, borderColor: homeInk.today },
     numText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.text },
-    numTextSelected: { color: homeInk.text, fontFamily: theme.font.bodyBold },
+    numTextSelected: { color: homeInk.background, fontFamily: theme.font.bodyBold },
     barTrack: { width: '100%', height: BAR_MAX, justifyContent: 'flex-end', alignItems: 'center' },
     bar: { width: '65%', maxWidth: 24, borderRadius: 4 },
     barFuture: { opacity: 0.5 },

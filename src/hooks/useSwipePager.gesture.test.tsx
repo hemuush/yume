@@ -22,13 +22,15 @@ function mount(onStep: jest.Mock) {
     config = c;
     return { panHandlers: {} as never, getInteractionHandle: () => undefined };
   });
+  let measure!: ReturnType<typeof useSwipePager>['onLayout'];
   function Probe() {
-    useSwipePager({ onStep, canBack: true, canForward: true, periodKey: 'a', width: 300 });
+    measure = useSwipePager({ onStep, canBack: true, canForward: true, periodKey: 'a' }).onLayout;
     return null;
   }
   act(() => {
     tree = create(<Probe />);
   });
+  measure({ nativeEvent: { layout: { width: 300 } } } as never);
   return config;
 }
 

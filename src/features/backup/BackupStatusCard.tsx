@@ -98,7 +98,8 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     card: {
       marginHorizontal: SCREEN.gutter,
-      padding: 14,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
       borderRadius: 24,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
@@ -109,13 +110,13 @@ const styles = themedStyles(() =>
     title: { fontFamily: theme.font.roundedBold, fontSize: 18, color: homeInk.text },
     line: { fontFamily: theme.font.body, fontSize: 13, lineHeight: 18, color: homeInk.secondary },
     lineFailed: { color: theme.colors.expenseText },
-    action: { marginTop: 12 },
+    action: { marginTop: 8 },
     schedule: {
       flexDirection: 'row',
       alignItems: 'center',
       flexWrap: 'wrap',
       gap: 8,
-      marginTop: 12,
+      marginTop: 8,
       paddingTop: 10,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: homeInk.divider,

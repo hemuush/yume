@@ -25,6 +25,7 @@ export function HeaderPrivacyToggle() {
   const { hideAmounts, toggleHideAmounts } = usePrivacy();
   return (
     <HeaderIconButton
+      glass
       icon={hideAmounts ? 'eye-off' : 'eye'}
       onPress={toggleHideAmounts}
       label={hideAmounts ? 'Show savings & investment amounts' : 'Hide savings & investment amounts'}

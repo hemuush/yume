@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { View, Pressable, StyleSheet, LayoutChangeEvent } from 'react-native';
+import { useLayoutEffect, useState } from 'react';
+import { View, StyleSheet, LayoutChangeEvent } from 'react-native';
 import { Text } from '@/components/Text';
 import ReanimatedAnimated, {
   useSharedValue,
@@ -13,14 +13,13 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '@/constants/theme';
 import { SkyBackdrop } from './SkyBackdrop';
-import { YumeLogo } from '@/components/YumeLogo';
+import { MainTabTitle } from '@/components/MainTabTitle';
 import { HEADER } from '@/components/headerMetrics';
 import { HeaderIconButton } from '@/components/AppHeader';
 import { PeriodCursor } from '@/lib/period';
 import { MonthPill } from './MonthPill';
 import { headerIsCollapsed } from './headerMotion';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { withPressed } from '@/lib/pressed';
 import { themedStyles } from '@/theme/themedStyles';
 
 function greetingWord(): string {
@@ -31,11 +30,11 @@ function greetingWord(): string {
 }
 
 // The collapsed band keeps just the brand row plus this much padding under it.
-const COLLAPSED_BOTTOM_PAD = 10;
+const COLLAPSED_BOTTOM_PAD = HEADER.collapsedGap;
 const MONTH_PICKER_HANDOFF = 96;
 
 /**
- * Home header over the ScrollView (absolute; content padded by `onHeight`): the page colour with a faint theme
+ * Home header over the ScrollView (negative margin balances the list inset): the page colour with a faint theme
  * wash (SkyBackdrop). Scroll collapse = transforms only: band slides up, brand row counter-slides, compact month
  * pill fades in, and a solid bar takes over behind the brand row.
  */
@@ -46,6 +45,7 @@ export function HomeHeader({
   alertCount,
   scrollY,
   onHeight,
+  listInset = 0,
   onBrandPress,
 }: {
   cursor: PeriodCursor;
@@ -57,6 +57,7 @@ export function HomeHeader({
   scrollY: SharedValue<number>;
   /** The header's full (expanded) height, for the ScrollView's top padding. */
   onHeight: (height: number) => void;
+  listInset?: number;
   /** Tapping the Yume logo (Home scrolls back to the top). Without it the logo is only a picture. */
   onBrandPress?: () => void;
 }) {
@@ -70,7 +71,7 @@ export function HomeHeader({
   const [bandHeight, setBandHeight] = useState(0);
   const [rowBottom, setRowBottom] = useState(0);
   const distance = useSharedValue(0);
-  useEffect(() => {
+  useLayoutEffect(() => {
     distance.value =
       bandHeight > 0 && rowBottom > 0 ? Math.max(0, bandHeight - rowBottom - COLLAPSED_BOTTOM_PAD) : 0;
   }, [bandHeight, rowBottom, distance]);
@@ -120,8 +121,12 @@ export function HomeHeader({
 
   return (
     <ReanimatedAnimated.View
-      style={[styles.root, bandStyle]}
-      onLayout={(e: LayoutChangeEvent) => onHeight(e.nativeEvent.layout.height)}
+      style={[styles.root, { marginBottom: -listInset }, bandStyle]}
+      onLayout={(e: LayoutChangeEvent) => {
+        // Hidden tabs can report zero while the scene is still mounted.
+        const { height } = e.nativeEvent.layout;
+        if (height > 0) onHeight(height);
+      }}
     >
       <SkyBackdrop
         scrollY={scrollY}
@@ -132,32 +137,19 @@ export function HomeHeader({
       />
       <View
         style={[styles.band, { paddingTop: contentTop }]}
-        onLayout={(e) => setBandHeight(e.nativeEvent.layout.height)}
+        onLayout={(e) => {
+          const { height } = e.nativeEvent.layout;
+          if (height > 0) setBandHeight(height);
+        }}
       >
         <ReanimatedAnimated.View
           style={[styles.row, rowStyle]}
           onLayout={(e: LayoutChangeEvent) => {
             const { y, height } = e.nativeEvent.layout;
-            setRowBottom(y + height);
+            if (height > 0) setRowBottom(y + height);
           }}
         >
-          {onBrandPress ? (
-            <Pressable
-              onPress={onBrandPress}
-              hitSlop={8}
-              style={withPressed(styles.brandRow)}
-              accessibilityRole="button"
-              accessibilityLabel="Yume, scroll to top"
-            >
-              <YumeLogo size={26} />
-              <Text style={styles.brand}>Yume</Text>
-            </Pressable>
-          ) : (
-            <View style={styles.brandRow}>
-              <YumeLogo size={26} />
-              <Text style={styles.brand}>Yume</Text>
-            </View>
-          )}
+          <MainTabTitle title="Yume" onPress={onBrandPress} />
           <ReanimatedAnimated.View
             style={[styles.miniSlot, miniStyle]}
             pointerEvents={showCompactMonth ? 'auto' : 'none'}
@@ -202,19 +194,17 @@ export function HomeHeader({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    root: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10 },
+    root: { zIndex: 10 },
     fading: { paddingTop: 2 },
     miniSlot: { flex: 1, minWidth: 0, alignItems: 'flex-end' },
-    band: { paddingHorizontal: HEADER.gutter, paddingBottom: 10, gap: 4, overflow: 'hidden' },
+    band: { paddingHorizontal: HEADER.gutter, paddingBottom: HEADER.bottomGap, gap: 4, overflow: 'hidden' },
     row: {
       minHeight: HEADER.actionSize,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      gap: 12,
+      gap: 8,
     },
-    brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    brand: { fontFamily: theme.font.roundedBold, fontSize: 22, letterSpacing: 0.2, color: theme.colors.ink },
     greetRow: { flexDirection: 'row', alignItems: 'baseline' },
     greet: {
       flexShrink: 1,

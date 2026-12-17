@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { View, StyleSheet, LayoutChangeEvent } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { themedStyles } from '@/theme/themedStyles';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { useSwipePager } from '@/hooks/useSwipePager';
@@ -26,24 +25,30 @@ export function ActivityPager({
   after: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const [width, setWidth] = useState(0);
-  const { panHandlers, rowStyle } = useSwipePager({ onStep, canBack, canForward, periodKey, width });
-  const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
+  const { panHandlers, rowStyle, onLayout } = useSwipePager({ onStep, canBack, canForward, periodKey });
+  // Only the current page participates in layout. Width measurement is for
+  // gestures alone: the first frame already has the correct date and height.
   return (
     <View style={styles.clip} onLayout={onLayout} {...panHandlers}>
-      {width > 0 ? (
-        <ReanimatedAnimated.View style={[styles.row, { width: width * 3 }, rowStyle]}>
-          <View style={{ width }} pointerEvents="none" importantForAccessibility="no-hide-descendants">
-            {before}
-          </View>
-          <View style={{ width }}>{children}</View>
-          <View style={{ width }} pointerEvents="none" importantForAccessibility="no-hide-descendants">
-            {after}
-          </View>
-        </ReanimatedAnimated.View>
-      ) : (
-        children
-      )}
+      <ReanimatedAnimated.View style={rowStyle}>
+        <View
+          style={styles.before}
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          {before}
+        </View>
+        {children}
+        <View
+          style={styles.after}
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          {after}
+        </View>
+      </ReanimatedAnimated.View>
     </View>
   );
 }
@@ -51,6 +56,7 @@ export function ActivityPager({
 const styles = themedStyles(() =>
   StyleSheet.create({
     clip: { overflow: 'hidden' },
-    row: { flexDirection: 'row' },
+    before: { position: 'absolute', top: 0, width: '100%', left: '-100%' },
+    after: { position: 'absolute', top: 0, width: '100%', left: '100%' },
   })
 );

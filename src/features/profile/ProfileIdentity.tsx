@@ -114,17 +114,10 @@ export function ProfileIdentity({
 
 const local = themedStyles(() =>
   StyleSheet.create({
-    // The identity as a card: a round avatar, the name large with the year under it, and a labelled Edit pill.
+    // Keep the name on the page so the account balance is the first card.
     card: {
       marginHorizontal: SCREEN.gutter,
-      marginTop: 4,
-      marginBottom: 2,
-      padding: 10,
-      borderRadius: 24,
-      backgroundColor: theme.colors.home.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      ...theme.shadow.card,
+      marginVertical: 4,
     },
     row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     rowStacked: { flexWrap: 'wrap', rowGap: 10 },
@@ -140,7 +133,7 @@ const local = themedStyles(() =>
     avatarInitial: { fontFamily: theme.font.roundedBold, fontSize: 20 },
     text: { flex: 1, minWidth: 0, justifyContent: 'center', gap: 2 },
     textStacked: { flexBasis: '65%' },
-    name: { fontFamily: theme.font.bodyBold, fontSize: 17, color: theme.colors.textPrimary },
+    name: { fontFamily: theme.font.roundedBold, fontSize: 20, color: theme.colors.textPrimary },
     sub: { fontFamily: theme.font.body, fontSize: 12.5, color: theme.colors.textMuted },
     editPill: {
       minHeight: theme.accessibility.minTouchTarget,
@@ -148,10 +141,12 @@ const local = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'center',
       gap: 6,
-      paddingHorizontal: 14,
+      paddingHorizontal: 10,
       minWidth: theme.accessibility.minTouchTarget,
       borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.home.control,
+      backgroundColor: theme.colors.home.surface,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.home.edge,
     },
     editText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
     editForm: { marginTop: 12, gap: 8 },

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder } from 'react-native';
 import {
   useSharedValue,
@@ -36,6 +36,10 @@ export interface HeroContent {
   dueMinor: number | null;
   /** Which period these figures are for: a new period remounts the rolling figures instead of rolling them. */
   periodKey: string;
+  todaySpentMinor?: number | null;
+  billDays?: number[];
+  streakDays?: number | null;
+  savedExpenseIds?: string[];
   today?: { spentMinor: number; goalMinor: number } | null;
   pace?: { projectedMinor: number; byLabel: string } | null;
 }
@@ -51,6 +55,10 @@ const SWIPE_STEP_PX = 60;
  */
 export function useHeroTurn({
   periodKey,
+  todaySpentMinor,
+  billDays,
+  streakDays,
+  savedExpenseIds,
   direction,
   incomeMinor,
   spentMinor,
@@ -73,20 +81,6 @@ export function useHeroTurn({
   onStep: (dir: -1 | 1) => void;
 }) {
   const reduce = useReduceMotion();
-  const [displayed, setDisplayed] = useState<HeroContent>({
-    incomeMinor,
-    spentMinor,
-    savingsMinor,
-    surplusMinor,
-    carryMinor,
-    dueMinor,
-    periodKey,
-    today,
-    pace,
-    spendingTrend,
-  });
-  const shownPeriodKey = useRef(periodKey);
-  const latestContent = useRef<HeroContent>(displayed);
   const tx = useSharedValue(0);
   const dragX = useSharedValue(0);
   const opacity = useSharedValue(1);
@@ -102,8 +96,8 @@ export function useHeroTurn({
   const trendToday = spendingTrend?.today;
   const trendMode = spendingTrend?.mode;
 
-  useLayoutEffect(() => {
-    const next: HeroContent = {
+  const content = useMemo<HeroContent>(
+    () => ({
       incomeMinor,
       spentMinor,
       savingsMinor,
@@ -111,6 +105,10 @@ export function useHeroTurn({
       carryMinor,
       dueMinor,
       periodKey,
+      todaySpentMinor,
+      billDays,
+      streakDays,
+      savedExpenseIds,
       spendingTrend:
         trendDaily && trendToday ? { daily: trendDaily, today: trendToday, mode: trendMode } : null,
       today:
@@ -119,25 +117,39 @@ export function useHeroTurn({
         paceProjected != null && paceLabel != null
           ? { projectedMinor: paceProjected, byLabel: paceLabel }
           : null,
-    };
-    latestContent.current = next;
-    if (shownPeriodKey.current === periodKey) setDisplayed(next);
-  }, [
-    periodKey,
-    incomeMinor,
-    spentMinor,
-    savingsMinor,
-    surplusMinor,
-    carryMinor,
-    dueMinor,
-    todaySpent,
-    todayGoal,
-    paceProjected,
-    paceLabel,
-    trendDaily,
-    trendToday,
-    trendMode,
-  ]);
+    }),
+    [
+      periodKey,
+      todaySpentMinor,
+      billDays,
+      streakDays,
+      savedExpenseIds,
+      incomeMinor,
+      spentMinor,
+      savingsMinor,
+      surplusMinor,
+      carryMinor,
+      dueMinor,
+      todaySpent,
+      todayGoal,
+      paceProjected,
+      paceLabel,
+      trendDaily,
+      trendToday,
+      trendMode,
+    ]
+  );
+
+  // Seed the first frame with the same object the layout effect sees. Keep
+  // the outgoing dial, its markers and daily context together until commit.
+  const [displayed, setDisplayed] = useState(content);
+  const shownPeriodKey = useRef(periodKey);
+  const latestContent = useRef(content);
+  useLayoutEffect(() => {
+    if (latestContent.current === content) return;
+    latestContent.current = content;
+    if (shownPeriodKey.current === content.periodKey) setDisplayed(content);
+  }, [content]);
 
   useLayoutEffect(() => {
     let active = true;
@@ -196,7 +208,7 @@ export function useHeroTurn({
   const onStepRef = useRef(onStep);
   const canForwardRef = useRef(canStepForward);
   const reduceRef = useRef(reduce);
-  useEffect(() => {
+  useLayoutEffect(() => {
     onStepRef.current = onStep;
     canForwardRef.current = canStepForward;
     reduceRef.current = reduce;

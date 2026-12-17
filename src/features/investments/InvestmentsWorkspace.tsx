@@ -100,6 +100,15 @@ export default function InvestmentsWorkspace() {
   return (
     <View style={styles.container}>
       <HomeWallpaper />
+      <SkyHeader
+        collapse={collapse}
+        listInset={headerHeight}
+        title="Investments"
+        showBack
+        hideUser
+        wallpaper
+        actions={<AddButton label="+ Add" onPress={sheets.openAdd} accessibilityLabel="Add an investment" />}
+      />
       <ReanimatedAnimated.ScrollView
         ref={scrollRef}
         onScroll={scrollHandler}
@@ -234,14 +243,6 @@ export default function InvestmentsWorkspace() {
           )}
         </LoadFade>
       </ReanimatedAnimated.ScrollView>
-      <SkyHeader
-        collapse={collapse}
-        title="Investments"
-        showBack
-        hideUser
-        wallpaper
-        actions={<AddButton label="+ Add" onPress={sheets.openAdd} accessibilityLabel="Add an investment" />}
-      />
 
       {workspaceSheets}
     </View>

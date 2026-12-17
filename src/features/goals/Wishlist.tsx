@@ -148,6 +148,7 @@ export function Wishlist({
       <SolidFade key={filter}>
         {rows.length === 0 && (
           <EmptyState
+            scene="wish"
             title={filter === 'all' ? 'What would you love to buy?' : 'No items here yet'}
             subtitle={
               filter === 'all'

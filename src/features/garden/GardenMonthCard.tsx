@@ -1,3 +1,4 @@
+import { withPressed } from '@/lib/pressed';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { SCREEN } from '@/components/screenStyles';
@@ -47,10 +48,15 @@ export function GardenMonthCard({ month, today }: { month: GardenMonth; today: s
               d ? (
                 <Pressable
                   key={d.date}
-                  style={[styles.cell, d.today && styles.today, d.state === 'future' && styles.faint]}
+                  style={withPressed([
+                    styles.cell,
+                    d.today && styles.today,
+                    d.state === 'future' && styles.faint,
+                  ])}
                   accessible
                   accessibilityRole="button"
                   disabled={d.state === 'future'}
+                  accessibilityState={{ disabled: d.state === 'future' }}
                   onPress={() =>
                     showAlert(
                       `${d.day} ${longMonthYear(today)}`,
@@ -99,7 +105,7 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'space-between',
       marginHorizontal: SCREEN.gutter + 6,
-      marginTop: 14,
+      marginTop: 10,
       marginBottom: 6,
     },
     month: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
@@ -110,7 +116,7 @@ const styles = themedStyles(() =>
     card: {
       marginHorizontal: SCREEN.gutter,
       paddingHorizontal: 8,
-      paddingVertical: 10,
+      paddingVertical: 8,
       borderRadius: 22,
       backgroundColor: theme.colors.surface,
       borderWidth: StyleSheet.hairlineWidth,
@@ -128,7 +134,7 @@ const styles = themedStyles(() =>
     },
     cell: {
       flex: 1,
-      minHeight: 52,
+      minHeight: 48,
       minWidth: 0,
       alignItems: 'center',
       justifyContent: 'flex-end',

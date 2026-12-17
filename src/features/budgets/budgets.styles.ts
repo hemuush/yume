@@ -57,7 +57,7 @@ export const styles = themedStyles(() =>
     // Self-padded like RecentTransactionRow: BudgetRow renders in this listCard on Profile's "You" tab but
     // also in Home's unpadded card, so it can't rely on a container for its horizontal inset.
     rowContainer: { flexDirection: 'row', alignItems: 'flex-start', paddingRight: 4 },
-    row: { flex: 1, minWidth: 0, paddingVertical: 12, paddingHorizontal: 14 },
+    row: { flex: 1, minWidth: 0, paddingVertical: 8, paddingHorizontal: 14 },
     rowWithMenu: { paddingRight: 4 },
     rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
     rowTop: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2 },
@@ -105,6 +105,6 @@ export const styles = themedStyles(() =>
       marginBottom: 14,
     },
     rolloverCopy: { flexGrow: 1, flexBasis: 180, minWidth: 0 },
-    pickerGap: { marginBottom: 16 },
+    pickerGap: { marginBottom: 12 },
   })
 );

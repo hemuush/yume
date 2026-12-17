@@ -2,7 +2,7 @@ import { View, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@/components/Text';
 import { CountUpAmount } from '@/components/CountUpAmount';
-import { SCREEN } from '@/components/screenStyles';
+import { BalanceFact, balanceStyles as balance } from '@/components/BalanceSummary';
 import { theme } from '@/constants/theme';
 import { formatMoney, formatMaskableMoney } from '@/lib/money';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -24,16 +24,16 @@ export function GoalsHero({ totals }: { totals: GoalsTotals }) {
   const percent = Math.max(0, Math.min(100, totals.percent));
   const left = Math.max(0, totals.targetMinor - totals.savedMinor);
   return (
-    <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={styles.card}>
-      <View style={styles.lead}>
-        <View style={styles.leadText}>
-          <Text style={styles.label}>Saved toward goals</Text>
+    <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={[balance.card, styles.spacing]}>
+      <View style={[balance.lead, stacked && balance.leadStacked]}>
+        <View style={balance.leadText}>
+          <Text style={balance.label}>Saved toward goals</Text>
           {hideAmounts ? (
-            <Text style={styles.figure}>{formatMaskableMoney(totals.savedMinor, { masked: true })}</Text>
+            <Text style={balance.figure}>{formatMaskableMoney(totals.savedMinor, { masked: true })}</Text>
           ) : (
             <CountUpAmount
               minor={totals.savedMinor}
-              style={styles.figure}
+              style={balance.figure}
               numberOfLines={stacked ? undefined : 1}
               adjustsFontSizeToFit={!stacked}
             />
@@ -61,10 +61,10 @@ export function GoalsHero({ totals }: { totals: GoalsTotals }) {
               </View>
             ))}
           </View>
-          <View style={[styles.facts, stacked && styles.factsStacked]}>
-            <Fact label="Target" value={formatMoney(totals.targetMinor)} />
-            <Fact label="Still to save" value={formatMoney(left)} divider={!stacked} />
-            <Fact
+          <View style={[balance.facts, stacked && balance.factsStacked]}>
+            <BalanceFact label="Target" value={formatMoney(totals.targetMinor)} />
+            <BalanceFact label="Still to save" value={formatMoney(left)} divider={!stacked} />
+            <BalanceFact
               label={`A month · ${goals}`}
               value={totals.perMonthMinor > 0 ? formatMoney(totals.perMonthMinor) : '—'}
               divider={!stacked}
@@ -72,47 +72,15 @@ export function GoalsHero({ totals }: { totals: GoalsTotals }) {
           </View>
         </>
       ) : (
-        <Text style={styles.label}>{goals}</Text>
+        <Text style={balance.label}>{goals}</Text>
       )}
     </LinearGradient>
   );
 }
 
-function Fact({ label, value, divider }: { label: string; value: string; divider?: boolean }) {
-  return (
-    <View style={[styles.fact, divider && styles.factDivider]}>
-      <Text style={styles.factLabel}>{label}</Text>
-      <Text style={styles.factValue} numberOfLines={1} adjustsFontSizeToFit>
-        {value}
-      </Text>
-    </View>
-  );
-}
-
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: {
-      marginHorizontal: SCREEN.gutter,
-      marginBottom: 12,
-      paddingHorizontal: 16,
-      paddingTop: 12,
-      paddingBottom: 10,
-      borderRadius: 26,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      ...theme.shadow.card,
-    },
-    lead: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
-    leadText: { flexShrink: 1, minWidth: 0 },
-    label: { fontFamily: theme.font.body, fontSize: 13, color: homeInk.secondary },
-    figure: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 34,
-      lineHeight: 40,
-      letterSpacing: -1,
-      color: homeInk.text,
-      fontVariant: ['tabular-nums'],
-    },
+    spacing: { marginBottom: 8 },
     pill: {
       marginTop: 2,
       paddingHorizontal: 10,
@@ -124,22 +92,5 @@ const styles = themedStyles(() =>
     bar: { flexDirection: 'row', gap: 3, height: 8, marginTop: 10 },
     quarter: { flex: 1, borderRadius: 4, overflow: 'hidden', backgroundColor: homeInk.rest },
     quarterFill: { height: 8, backgroundColor: theme.colors.slice.saved },
-    facts: {
-      flexDirection: 'row',
-      marginTop: 10,
-      paddingTop: 8,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: homeInk.divider,
-    },
-    factsStacked: { flexDirection: 'column', gap: 8 },
-    fact: { flex: 1, minWidth: 0, alignItems: 'center' },
-    factDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: homeInk.divider },
-    factLabel: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
-    factValue: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 15,
-      color: homeInk.text,
-      fontVariant: ['tabular-nums'],
-    },
   })
 );

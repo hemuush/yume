@@ -10,8 +10,6 @@ import { themedStyles } from '@/theme/themedStyles';
 export const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.home.background },
-    // The sky wash at the top of the page, behind the header and the figure.
-    wash: { position: 'absolute', top: 0, left: 0, right: 0, height: 340 },
     ...errorBannerStyles('inline'),
     errorText: {
       fontFamily: theme.font.body,
@@ -28,7 +26,7 @@ export const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
-      minHeight: 44,
+      minHeight: 48,
       paddingHorizontal: 14,
       borderRadius: theme.radius.lg,
       backgroundColor: theme.colors.surface,
@@ -37,13 +35,11 @@ export const styles = themedStyles(() =>
     },
     searchInput: {
       flex: 1,
-      fontSize: 13,
+      fontSize: 16,
       fontFamily: theme.font.body,
       color: theme.colors.textPrimary,
       padding: 0,
     },
-    searchCancel: { fontSize: 13, fontFamily: theme.font.bodyBold, color: theme.colors.link },
-    searchCancelBtn: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
     searchLoading: { paddingVertical: 40, alignItems: 'center' },
     // Above the results: how many matched (or that this is only the newest of more).
     searchCount: {
@@ -54,17 +50,7 @@ export const styles = themedStyles(() =>
       color: theme.colors.textMuted,
     },
     // Search before anything is typed: what it looks at, things to try, and past searches.
-    searchEmpty: { alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 24 },
-    searchEmptyIcon: {
-      width: 56,
-      height: 56,
-      borderRadius: 28,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: theme.colors.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
-    },
+    searchEmpty: { alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 8 },
     searchEmptyTitle: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
     searchEmptySub: {
       fontFamily: theme.font.body,
@@ -243,20 +229,6 @@ export const styles = themedStyles(() =>
       gap: 8,
     },
     dragHintText: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.onInk },
-    // The period, as a small chip in the shrunk header; it opens the month picker.
-    periodChip: {
-      minHeight: 44,
-      paddingVertical: 6,
-      maxWidth: 130,
-      paddingHorizontal: 12,
-      borderRadius: theme.radius.pill,
-      justifyContent: 'center',
-      backgroundColor: theme.colors.home.control,
-      borderWidth: 1,
-      borderColor: theme.colors.home.edge,
-    },
-    periodChipText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.textPrimary },
-
     // The one row of filters: it scrolls sideways, or wraps at large text.
     typeFilterRow: { flexDirection: 'row', alignItems: 'center', marginTop: 8, marginHorizontal: 16, gap: 6 },
     typeScrollContent: { minHeight: 50, alignItems: 'center' },

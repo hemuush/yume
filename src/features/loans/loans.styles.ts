@@ -10,7 +10,7 @@ export const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
     ...errorBannerStyles('section'),
-    card: { ...flatSection(), marginHorizontal: 0, marginBottom: 12, padding: 16 },
+    card: { ...flatSection(), marginHorizontal: 0, marginBottom: 8, padding: 12 },
     // The loans of one group sit in one white card, as the rows on Budgets and Friends & family do.
     listCard: {
       marginHorizontal: SCREEN.gutter,
@@ -91,7 +91,7 @@ export const styles = themedStyles(() =>
       color: theme.colors.textMuted,
       marginBottom: 6,
     },
-    progressRow: { flexDirection: 'row', gap: 5, marginBottom: 12 },
+    progressRow: { flexDirection: 'row', gap: 5, marginBottom: 8 },
     progressSeg: {
       flex: 1,
       height: 4,

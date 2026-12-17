@@ -150,7 +150,16 @@ describe('Runway card', () => {
     const { UpcomingDates } = require('./UpcomingDates');
     const runway = buildRunway(10000, items, '2026-10-09', 30);
     const tree = render(<UpcomingDates runway={runway} initialDate="2026-11-07" />);
-    // A picked date (a link from Home) shows alone, with one way back to every date.
+    const step = (direction: string) =>
+      tree.root.findByProps({ accessibilityLabel: direction + ' scheduled date' });
+    expect(step('Next').props.disabled).toBe(true);
+    act(() => step('Previous').props.onPress());
+    expect(texts(tree)).toContain('Bill');
+    expect(texts(tree)).not.toContain('Salary');
+    expect(step('Previous').props.disabled).toBe(true);
+    act(() => step('Next').props.onPress());
+    expect(texts(tree)).toContain('Later bill');
+    // The refreshed data keeps the selected day.
     expect(texts(tree)).toContain('Show all');
     act(() =>
       tree.update(

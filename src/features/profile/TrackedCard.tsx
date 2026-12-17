@@ -8,7 +8,6 @@ import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { formatMaskableMoney, formatMoney } from '@/lib/money';
 import { withPressedTint } from '@/lib/pressed';
-import { ListCard } from '@/components/SummaryCard';
 import { useAccent } from '@/theme/AccentContext';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -57,12 +56,11 @@ export function TrackedCard({
   masked: boolean;
   /** The currency every figure here is in (the app's default); falls back to it when omitted. */
   currency?: string;
-  /** Sits under the cash hero in one shared card, so it draws no edge or margin of its own. */
 }) {
   const [open, setOpen] = useState(false);
   const { secondary } = useAccent();
   return (
-    <ListCard style={styles.card}>
+    <View style={styles.card}>
       <Pressable
         style={withPressedTint(secondary, styles.head)}
         onPress={() => setOpen((v) => !v)}
@@ -76,7 +74,9 @@ export function TrackedCard({
         </View>
         <Text
           style={[styles.value, !masked && totalMinor < 0 && { color: theme.colors.expenseText }]}
-          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
+          numberOfLines={2}
         >
           {signedMoney(totalMinor, false, masked, currency)}
         </Text>
@@ -141,15 +141,25 @@ export function TrackedCard({
           </View>
         )}
       </Collapsible>
-    </ListCard>
+    </View>
   );
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: { marginTop: 8, paddingBottom: 4, overflow: 'hidden', ...theme.shadow.card },
-    // At the foot of the money map, which draws the glass and the padding.
-    head: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, minHeight: 44 },
+    card: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: theme.colors.home.edge,
+      backgroundColor: theme.colors.home.surface,
+    },
+    head: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      paddingHorizontal: 14,
+      paddingVertical: 6,
+      minHeight: 48,
+    },
     headText: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', columnGap: 6 },
     label: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
     headSub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },

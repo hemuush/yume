@@ -101,6 +101,26 @@ export default function CategoriesScreen() {
   return (
     <View style={styles.container}>
       <HomeWallpaper />
+      <SkyHeader
+        collapse={collapse}
+        listInset={headerHeight}
+        summary={
+          !showArchived && categories.length > 0 ? (
+            <HeaderSummary
+              figure={String(topLevelOnly(expenseCats).length + topLevelOnly(incomeCats).length)}
+              rest="in use"
+              dot={theme.colors.slice.free}
+            />
+          ) : undefined
+        }
+        title="Categories"
+        showBack
+        hideUser
+        wallpaper
+        actions={
+          !showArchived && parentCount > 0 ? <AddButton onPress={sheets.openAdd} label="+ Add" /> : undefined
+        }
+      />
       <SolidFade style={{ flex: 1 }}>
         <ReanimatedAnimated.ScrollView
           ref={scrollRef}
@@ -239,25 +259,6 @@ export default function CategoriesScreen() {
           )}
         </ReanimatedAnimated.ScrollView>
       </SolidFade>
-      <SkyHeader
-        collapse={collapse}
-        summary={
-          !showArchived && categories.length > 0 ? (
-            <HeaderSummary
-              figure={String(topLevelOnly(expenseCats).length + topLevelOnly(incomeCats).length)}
-              rest="in use"
-              dot={theme.colors.slice.free}
-            />
-          ) : undefined
-        }
-        title="Categories"
-        showBack
-        hideUser
-        wallpaper
-        actions={
-          !showArchived && parentCount > 0 ? <AddButton onPress={sheets.openAdd} label="+ Add" /> : undefined
-        }
-      />
 
       <CategoriesSheets
         sheets={sheets}

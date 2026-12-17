@@ -97,7 +97,7 @@ export const styles = themedStyles(() =>
     // The day open under the heatmap.
     dayCard: {
       ...CARD,
-      paddingTop: 14,
+      paddingTop: 10,
       paddingBottom: 12,
       marginBottom: BLOCK_GAP,
     },
@@ -247,7 +247,7 @@ export const styles = themedStyles(() =>
       gap: 12,
       paddingVertical: 10,
       paddingHorizontal: 0,
-      minHeight: 58,
+      minHeight: 52,
       borderTopWidth: 1,
       borderTopColor: theme.colors.divider,
     },
@@ -369,7 +369,7 @@ export const styles = themedStyles(() =>
       borderBottomColor: theme.colors.borderSoft,
     },
     catSplitLoading: { paddingVertical: 8 },
-    catSplitRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40, paddingVertical: 6 },
+    catSplitRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingVertical: 6 },
     catSplitName: { flex: 1, fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textSecondary },
     catSplitAmt: {
       fontVariant: ['tabular-nums'],
@@ -378,7 +378,7 @@ export const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
     catLinks: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 2 },
-    catLink: { minHeight: 40, justifyContent: 'center', paddingVertical: 8 },
+    catLink: { minHeight: 44, justifyContent: 'center', paddingVertical: 8 },
     catMeta: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, marginTop: 3 },
     // Name and amount share the row's first line; the share bar sits between them and the caption.
     catTop: {
@@ -434,7 +434,7 @@ export const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 12,
-      minHeight: 58,
+      minHeight: 52,
       paddingVertical: 8,
       paddingHorizontal: 16,
       borderTopWidth: 1,

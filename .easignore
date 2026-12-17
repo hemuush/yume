@@ -46,6 +46,7 @@ credentials.json
 /android
 
 # Separate private design review site and review documents
+/site/
 /sites/
 /design-preview/
 /.codex-remote-attachments/

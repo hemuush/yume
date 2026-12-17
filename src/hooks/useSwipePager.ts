@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { PanResponder, PanResponderInstance } from 'react-native';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type LayoutChangeEvent, PanResponder, PanResponderInstance } from 'react-native';
 import { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { haptics } from '@/lib/haptics';
 import { MOTION, timing } from '@/lib/animation';
@@ -28,26 +28,37 @@ export function useSwipePager({
   canBack,
   canForward,
   periodKey,
-  width,
 }: {
   onStep: (direction: -1 | 1) => void;
   canBack: boolean;
   canForward: boolean;
   periodKey: string;
-  width: number;
 }) {
+  const width = useRef(0);
   const dragX = useSharedValue(0);
   const reduce = useReduceMotion();
-  const live = useRef({ onStep, canBack, canForward, reduce, width });
-  useEffect(() => {
-    live.current = { onStep, canBack, canForward, reduce, width };
+  const live = useRef({ onStep, canBack, canForward, reduce });
+  useLayoutEffect(() => {
+    live.current = { onStep, canBack, canForward, reduce };
   });
   // Back in place, with no animation, once the period it stepped to has landed.
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      const next = event.nativeEvent.layout.width;
+      if (next === width.current) return;
+      if (width.current) {
+        dragX.set(0);
+        if (timer.current) clearTimeout(timer.current);
+      }
+      width.current = next;
+    },
+    [dragX]
+  );
   useLayoutEffect(() => {
-    dragX.value = 0;
+    dragX.set(0);
     if (timer.current) clearTimeout(timer.current);
-  }, [periodKey, width, reduce, dragX]);
+  }, [periodKey, reduce, dragX]);
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current);
@@ -67,13 +78,15 @@ export function useSwipePager({
         if (timer.current) clearTimeout(timer.current);
       },
       onPanResponderMove: (_, g) => {
-        const { canBack: b, canForward: f, width: w, reduce: r } = live.current;
+        const w = width.current;
+        const { canBack: b, canForward: f, reduce: r } = live.current;
         if (r || !w) return;
         const resisted = (g.dx > 0 && !b) || (g.dx < 0 && !f);
         dragX.value = Math.max(-w, Math.min(w, g.dx * (resisted ? 0.22 : 1)));
       },
       onPanResponderRelease: (_, g) => {
-        const { canBack: b, canForward: f, width: w, reduce: r, onStep: step } = live.current;
+        const w = width.current;
+        const { canBack: b, canForward: f, reduce: r, onStep: step } = live.current;
         const dir = pagerDirection(g.dx, b, f);
         if (!dir) {
           if (Math.abs(g.dx) > PAGER_STEP_PX) haptics.tap();
@@ -94,6 +107,6 @@ export function useSwipePager({
     });
   });
 
-  const rowStyle = useAnimatedStyle(() => ({ transform: [{ translateX: dragX.value - width }] }));
-  return { panHandlers: pan.panHandlers, rowStyle };
+  const rowStyle = useAnimatedStyle(() => ({ transform: [{ translateX: dragX.value }] }));
+  return { panHandlers: pan.panHandlers, rowStyle, onLayout };
 }

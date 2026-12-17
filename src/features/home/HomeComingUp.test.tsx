@@ -122,6 +122,7 @@ describe('the closed first view', () => {
   it('shows the most pressing row and names what else follows', () => {
     const r = render({}, true);
     expect(texts(r)).toContain('Rent');
+    expect(texts(r)).toContain('Gym, Net');
     expect(texts(r)).not.toContain('Gym');
     expect(texts(r)).toContain('+2');
     act(() => r.unmount());
@@ -132,6 +133,7 @@ describe('the closed first view', () => {
     expect(texts(r)).toEqual(expect.arrayContaining(['Rent', 'Gym', 'Net', 'Show less']));
     expect(router.push).not.toHaveBeenCalled();
     press(r, 'Show fewer');
+    expect(texts(r)).toContain('Gym, Net');
     expect(texts(r)).not.toContain('Gym');
     expect(texts(r)).toContain('+2');
     act(() => r.unmount());

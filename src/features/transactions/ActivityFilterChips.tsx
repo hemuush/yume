@@ -1,3 +1,4 @@
+import { EmptyScene } from '@/components/EmptyScene';
 import { ChoiceRow } from '@/components/ChoiceRow';
 import { useRef } from 'react';
 import {
@@ -230,9 +231,7 @@ export function SearchStatus({
   if (query.length < minChars) {
     return (
       <View style={styles.searchEmpty}>
-        <View style={styles.searchEmptyIcon}>
-          <Feather name="search" size={22} color={theme.colors.ink} />
-        </View>
+        <EmptyScene scene="search" />
         <Text style={styles.searchEmptyTitle}>Search everything</Text>
         <Text style={styles.searchEmptySub}>
           Labels, notes, categories, accounts, amounts and days, across your whole history.
@@ -307,7 +306,11 @@ export function SearchStatus({
   }
   if (resultCount === 0) {
     return (
-      <EmptyState title={`No matches for "${query}"`} subtitle="Try a shorter word or check the spelling.">
+      <EmptyState
+        scene="search"
+        title={`No matches for "${query}"`}
+        subtitle="Try a shorter word or check the spelling."
+      >
         {onPick && <PrimaryButton title="Clear search" variant="secondary" onPress={() => onPick('')} />}
       </EmptyState>
     );

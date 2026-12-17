@@ -174,6 +174,18 @@ export function SplitScreen() {
 
   return (
     <View style={styles.container}>
+      <SkyHeader
+        collapse={collapse}
+        listInset={headerHeight}
+        summary={<HeaderSummary figure={money(totalMinor)} rest="to split" dot={theme.colors.slice.spent} />}
+        title="Split payment"
+        subtitle={[`${money(totalMinor)} to split`, session.meta].filter(Boolean).join(' · ')}
+        backdropColor={theme.colors.home.background}
+        showBack
+        closeIcon
+        hideUser
+        wallpaper
+      />
       <ReanimatedAnimated.ScrollView
         ref={scrollRef}
         onScroll={scrollHandler}
@@ -295,18 +307,6 @@ export function SplitScreen() {
           )}
         </ListCard>
       </ReanimatedAnimated.ScrollView>
-      <SkyHeader
-        collapse={collapse}
-        summary={<HeaderSummary figure={money(totalMinor)} rest="to split" dot={theme.colors.slice.spent} />}
-        title="Split payment"
-        subtitle={[`${money(totalMinor)} to split`, session.meta].filter(Boolean).join(' · ')}
-        expandedTitleSize={24}
-        backdropColor={theme.colors.home.background}
-        showBack
-        closeIcon
-        hideUser
-        wallpaper
-      />
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
         <Text style={[styles.status, status.bad && styles.bad]}>{status.text}</Text>
@@ -406,7 +406,7 @@ const styles = themedStyles(() =>
       justifyContent: 'center',
       backgroundColor: theme.colors.surfaceAlt,
     },
-    addRow: { minHeight: 52, gap: 8 },
+    addRow: { minHeight: 48, gap: 8 },
     addText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textSecondary },
     addTextLead: { color: theme.colors.textPrimary },
     status: {
@@ -427,7 +427,7 @@ const styles = themedStyles(() =>
       backgroundColor: theme.colors.surface,
       boxShadow: '0px -8px 24px rgba(18,19,15,0.06)',
       paddingHorizontal: 16,
-      paddingTop: 12,
+      paddingTop: 8,
     },
     typing: {
       fontFamily: theme.font.body,

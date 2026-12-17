@@ -1,5 +1,5 @@
 import { ScaleButton } from '@/components/ScaleButton';
-import { View, StyleSheet } from 'react-native';
+import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { openAddOfType } from '@/lib/openAdd';
@@ -22,7 +22,20 @@ const ACTIONS: {
 /**
  * Quick entry shortcuts. Each opens Add with its entry type selected.
  */
-function Action({ type, label, icon, stacked }: (typeof ACTIONS)[number] & { stacked: boolean }) {
+function useActionLayout() {
+  const stacked = useStacked();
+  const { width, fontScale } = useWindowDimensions();
+  // Preserve the label when the two narrower buttons have no room for a glyph.
+  const secondaryWidth = (width - 2 * SCREEN.gutter - 16) / 3.5;
+  return { stacked, showIcons: stacked || secondaryWidth >= 34 + 55 * Math.max(1, fontScale) };
+}
+function Action({
+  type,
+  label,
+  icon,
+  stacked,
+  showIcons,
+}: (typeof ACTIONS)[number] & ReturnType<typeof useActionLayout>) {
   const tone = type === 'expense' ? theme.colors.onCoral : theme.colors.textPrimary;
   return (
     <ScaleButton
@@ -40,7 +53,9 @@ function Action({ type, label, icon, stacked }: (typeof ACTIONS)[number] & { sta
       accessibilityLabel={type === 'expense' ? 'Add expense' : `Add ${label.toLowerCase()}`}
     >
       <View style={styles.action}>
-        {type === 'expense' && <Feather name={icon} size={19} color={tone} />}
+        {(type === 'expense' || showIcons) && (
+          <Feather name={icon} size={type === 'expense' ? 19 : 16} color={tone} />
+        )}
         <Text style={[styles.label, type === 'expense' && styles.labelMain, { color: tone }]}>{label}</Text>
       </View>
     </ScaleButton>
@@ -48,18 +63,18 @@ function Action({ type, label, icon, stacked }: (typeof ACTIONS)[number] & { sta
 }
 
 export function HeroActions() {
-  const stacked = useStacked();
+  const { stacked, showIcons } = useActionLayout();
   return (
     <View style={[styles.row, stacked && styles.stacked]}>
       {ACTIONS.map((a) => (
-        <Action key={a.type} {...a} stacked={stacked} />
+        <Action key={a.type} {...a} stacked={stacked} showIcons={showIcons} />
       ))}
     </View>
   );
 }
 
 export function HeroActionsSkeleton() {
-  const stacked = useStacked();
+  const { stacked, showIcons } = useActionLayout();
   return (
     <View
       style={[styles.row, stacked && styles.stacked]}
@@ -72,7 +87,7 @@ export function HeroActionsSkeleton() {
           style={[styles.wrap, !stacked && (type === 'expense' ? styles.expenseWide : styles.equalWidth)]}
         >
           <View style={styles.action}>
-            <View style={styles.chip} />
+            {(type === 'expense' || showIcons) && <View style={styles.chip} />}
             <View style={styles.placeholderLabel} />
           </View>
         </View>
@@ -96,8 +111,8 @@ const styles = themedStyles(() =>
     fillSecondary: { backgroundColor: theme.colors.home.control },
     equalWidth: { flex: 1 },
     chip: {
-      width: 30,
-      height: 30,
+      width: 16,
+      height: 16,
       borderRadius: theme.radius.md,
       alignItems: 'center',
       justifyContent: 'center',
@@ -111,17 +126,18 @@ const styles = themedStyles(() =>
     },
     // One slim line, icon beside its name, so the three shortcuts take less of the first screen.
     action: {
-      minHeight: 50,
+      minHeight: 46,
       paddingHorizontal: 6,
       paddingVertical: 6,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 8,
+      gap: 5,
     },
     label: {
       fontFamily: theme.font.bodyMedium,
       flexShrink: 1,
+      textAlign: 'center',
       fontSize: 14,
     },
     labelMain: { fontFamily: theme.font.bodyBold, fontSize: 15 },

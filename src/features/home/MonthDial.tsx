@@ -9,7 +9,7 @@ const VIEW = 290;
 const CENTER = VIEW / 2;
 const RADIUS = 122;
 export const MONTH_DIAL_SIZE = 132;
-export const BALANCE_DIAL_SIZE = 236;
+export const BALANCE_DIAL_SIZE = 220;
 
 /**
  * The month as a ring of ticks (tap a day to read it), one per day starting at the top and running clockwise. A tick's length is what was

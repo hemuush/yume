@@ -8,6 +8,24 @@ import { previousRangeFor } from './transactions.helpers';
 import { keepIfEqual, reuseUnchanged } from '@/lib/stableData';
 import { getDataVersion } from '@/db/dataVersion';
 
+async function readComparison(
+  range: Pick<LoadedPeriod, 'fromDate' | 'toDate'>,
+  scope: LoadedPeriod['scope']
+) {
+  // Caught separately: the totals only feed the Spent figure and its change, so their failure must not
+  // blank the list.
+  try {
+    const prev = previousRangeFor(range, scope, toLocalIsoDate(new Date()));
+    return await getRangeComparison(
+      { start: range.fromDate, end: range.toDate },
+      { start: prev.fromDate, end: prev.toDate },
+      scope
+    );
+  } catch {
+    return null;
+  }
+}
+
 /** The period the loaded entries and totals belong to. Empty dates until the first load lands. */
 export interface LoadedPeriod {
   fromDate: string;
@@ -18,7 +36,7 @@ export interface LoadedPeriod {
 /**
  * What Activity shows of the ledger for one period: its entries, the accounts and categories they refer to, and the
  * totals against the period before. `load` fetches them; only the newest load may write, since paging week or month
- * quickly starts overlapping loads and an earlier one can finish last. Everything that came back lands in one update,
+ * quickly starts overlapping loads and an earlier one can finish last. First loads and refreshes land in one update,
  * so the Spent card never shows one period's figure under the next one's bars.
  */
 export function useActivityLedger() {
@@ -43,6 +61,7 @@ export function useActivityLedger() {
 
   const read = useCallback(async (range: { fromDate: string; toDate: string }, scope: 'week' | 'month') => {
     const seq = ++loadSeq.current;
+    const totals = readComparison(range, scope);
     let tx: Transaction[];
     let loadedAccounts: Account[];
     let loadedCategories: Category[];
@@ -56,7 +75,6 @@ export function useActivityLedger() {
       tx = rows;
       loadedAccounts = accs;
       loadedCategories = cats;
-      setLoadError(null);
     } catch (e) {
       if (seq !== loadSeq.current) return false;
       // A transient DB failure otherwise left stale/empty data with no hint anything went wrong (as on
@@ -66,31 +84,26 @@ export function useActivityLedger() {
       return false;
     }
     const key = `${scope}:${range.fromDate}:${range.toDate}`;
-    const changed = lastPeriod.current !== key;
-    lastPeriod.current = key;
-    if (changed) {
+    // A deliberate period step can show its rows progressively. On startup or
+    // refresh, keep the prior snapshot intact until the comparison is settled.
+    const stepping = !!lastPeriod.current && lastPeriod.current !== key;
+    const publishRows = () => {
+      lastPeriod.current = key;
+      setLoadError(null);
+      setAccounts((prev) => keepIfEqual(prev, loadedAccounts));
+      setCategories((prev) => keepIfEqual(prev, loadedCategories));
+      setTransactions((prev) => reuseUnchanged(prev, tx));
+      setLoadedPeriod((prev) => keepIfEqual(prev, { ...range, scope }));
+    };
+    if (stepping) {
+      publishRows();
       setComparison(null);
       setComparisonFailed(false);
+      setComparisonPending(true);
     }
-    setAccounts((prev) => keepIfEqual(prev, loadedAccounts));
-    setCategories((prev) => keepIfEqual(prev, loadedCategories));
-    setTransactions((prev) => reuseUnchanged(prev, tx));
-    setLoadedPeriod((prev) => keepIfEqual(prev, { ...range, scope }));
-    setComparisonPending(true);
-    // Caught separately: the totals only feed the Spent figure and its change, so their failure must not
-    // blank the list.
-    let cmp: PeriodComparison | null = null;
-    try {
-      const prev = previousRangeFor(range, scope, toLocalIsoDate(new Date()));
-      cmp = await getRangeComparison(
-        { start: range.fromDate, end: range.toDate },
-        { start: prev.fromDate, end: prev.toDate },
-        scope
-      );
-    } catch {
-      cmp = null;
-    }
+    const cmp = await totals;
     if (seq !== loadSeq.current) return false;
+    if (!stepping) publishRows();
     setComparison((prev) => (cmp == null ? prev : keepIfEqual(prev, cmp)));
     setComparisonFailed(cmp == null);
     setComparisonPending(false);

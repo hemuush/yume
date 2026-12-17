@@ -6,7 +6,7 @@ import { theme } from '@/constants/theme';
 import { MARK, ROW_H, styles as timeline } from './TimelineDay.styles';
 import { useStacked } from '@/hooks/useStacked';
 
-const BAR_HEIGHTS = [12, 22, 8, 40, 16, 26, 14];
+const WEEK_DAYS = [0, 1, 2, 3, 4, 5, 6];
 /** How many entries each placeholder day holds. */
 const DAYS = [3, 2];
 
@@ -15,31 +15,38 @@ const DAYS = [3, 2];
  * measures as the real page (the Spent card, the filter row, then each day as Home's list card with its heading inside), so
  * when the data lands the page fills in rather than reflowing.
  */
-export function TransactionsSkeleton() {
-  const showPreview = !useStacked();
+export function TransactionsSkeleton({ scope = 'week' }: { scope?: 'week' | 'month' }) {
+  const stacked = useStacked();
   return (
     <View>
       <View style={styles.strip}>
-        <View style={styles.stripRow}>
+        <View style={[styles.stripRow, stacked && styles.stacked]}>
           <View style={styles.lead}>
-            <Skeleton width={96} height={11} radius={4} />
-            <Skeleton width={104} height={25} radius={6} style={{ marginTop: 5 }} />
-            <Skeleton width={132} height={22} radius={11} style={{ marginTop: 8 }} />
+            <Skeleton width={96} height={12} radius={4} />
+            <Skeleton width={112} height={25} radius={6} />
           </View>
-          {showPreview && (
-            <View style={styles.preview}>
-              <View style={styles.bars}>
-                {BAR_HEIGHTS.map((h, i) => (
-                  <Skeleton key={i} width={9} height={h} radius={4} />
-                ))}
+          <View style={styles.insights}>
+            <Skeleton width={84} height={30} radius={15} />
+          </View>
+        </View>
+        <View style={styles.comparison}>
+          <Skeleton width={154} height={12} radius={4} />
+        </View>
+        {scope === 'week' ? (
+          <View style={styles.week}>
+            {WEEK_DAYS.map((day) => (
+              <View key={day} style={styles.date}>
+                <Skeleton width={10} height={10} radius={4} />
+                <Skeleton width={24} height={24} radius={12} />
+                <Skeleton width={18} height={6} radius={3} />
               </View>
-              <Skeleton width={PREVIEW_W} height={10} radius={3} />
-            </View>
-          )}
-        </View>
-        <View style={styles.insights}>
-          <Skeleton width={74} height={12} radius={4} />
-        </View>
+            ))}
+          </View>
+        ) : (
+          <View style={styles.month}>
+            <Skeleton width={112} height={14} radius={5} />
+          </View>
+        )}
       </View>
 
       <View style={styles.filters}>
@@ -78,32 +85,33 @@ export function TransactionsSkeleton() {
   );
 }
 
-const PREVIEW_W = 96;
-
 const styles = themedStyles(() =>
   StyleSheet.create({
     strip: {
       marginHorizontal: SCREEN.gutter,
       marginTop: theme.layout.screenTopGap,
-      borderRadius: theme.radius.xl,
+      borderRadius: 26,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
       backgroundColor: theme.colors.home.surface,
-      minHeight: 120,
-      paddingHorizontal: 16,
-      paddingVertical: 10,
-      justifyContent: 'space-between',
-      gap: 8,
+      paddingHorizontal: 12,
+      paddingTop: 8,
+      paddingBottom: 4,
     },
-    stripRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-    insights: {
+    stripRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+    stacked: { flexDirection: 'column', alignItems: 'flex-start', gap: 4 },
+    insights: { minHeight: 44, justifyContent: 'center' },
+    lead: { minHeight: 52, justifyContent: 'center', gap: 7 },
+    comparison: { minHeight: 18, justifyContent: 'center' },
+    week: {
+      flexDirection: 'row',
+      marginTop: 5,
+      paddingTop: 4,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.colors.home.edge,
-      paddingTop: 7,
     },
-    lead: { flex: 1 },
-    preview: { width: PREVIEW_W, gap: 8 },
-    bars: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 40 },
+    date: { flex: 1, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 5 },
+    month: { marginTop: 4, minHeight: 44, justifyContent: 'center' },
     // The filter row: the Filters button, then the type choices, in the real row's 44 dp.
     filters: {
       flexDirection: 'row',

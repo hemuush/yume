@@ -79,3 +79,16 @@ describe('Home header', () => {
     }
   });
 });
+
+it('balances the Home list inset before the first native measure', () => {
+  const onHeight = jest.fn();
+  const tree = render({ listInset: 118, onHeight });
+  const header = tree.root.findAll((n) => typeof n.props.onLayout === 'function')[0];
+  const style = StyleSheet.flatten(header.props.style);
+  expect(style.position).not.toBe('absolute');
+  expect(style.marginBottom).toBe(-118);
+  act(() => header.props.onLayout({ nativeEvent: { layout: { height: 128 } } }));
+  act(() => header.props.onLayout({ nativeEvent: { layout: { height: 0 } } }));
+  expect(onHeight.mock.calls).toEqual([[128]]);
+  act(() => tree.unmount());
+});

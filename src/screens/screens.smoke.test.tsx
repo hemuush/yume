@@ -55,6 +55,7 @@ jest.mock('expo-router', () => {
   return {
     router: { push: noop, back: noop, replace: noop, navigate: noop, canGoBack: () => true, setParams: noop },
     useRouter: () => ({ push: noop, back: noop, replace: noop, navigate: noop, canGoBack: () => true }),
+    useIsFocused: () => true,
     useLocalSearchParams: () => mockParams,
     useGlobalSearchParams: () => mockParams,
     useFocusEffect: (cb: () => void | (() => void)) => React.useEffect(cb, [cb]),
@@ -792,6 +793,11 @@ describe('Home’s header, on a lived-in phone', () => {
     scrollTo().mockClear();
     // At the top the month card is on screen: changing the month there leaves the page where it is.
     await act(async () => header().props.onChange({ granularity: 'month', offset: -1 }));
+    expect(scrollTo()).not.toHaveBeenCalled();
+    // The lower part of the dial can still be swiped after the picker has scrolled away.
+    header().props.scrollY.set(140);
+    const { ThisMonthHero } = require('@/features/home/ThisMonthHero');
+    await act(async () => tree.root.findByType(ThisMonthHero).props.onStep(1));
     expect(scrollTo()).not.toHaveBeenCalled();
     // Scrolled down, the card is out of sight and the header's chip is the control in use.
     header().props.scrollY.set(300);

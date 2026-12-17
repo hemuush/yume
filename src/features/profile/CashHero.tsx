@@ -13,11 +13,13 @@ export function CashHero({
   label,
   sub,
   masked,
+  children,
 }: {
   minor: number;
   label: string;
   sub: string;
   masked: boolean;
+  children?: React.ReactNode;
 }) {
   return (
     <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={styles.card}>
@@ -32,6 +34,7 @@ export function CashHero({
         </View>
         <Text style={styles.sub}>{sub}</Text>
       </View>
+      {children}
     </LinearGradient>
   );
 }
@@ -43,7 +46,7 @@ const styles = themedStyles(() =>
       // Home's washed card, as on Budgets, Goals and the other money screens.
       borderRadius: 24,
       overflow: 'hidden',
-      marginTop: 4,
+      marginTop: 8,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
       ...theme.shadow.card,

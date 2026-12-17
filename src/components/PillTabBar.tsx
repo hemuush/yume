@@ -8,7 +8,13 @@ import {
   useWindowDimensions,
   Animated as RNAnimated,
 } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, {
+  useAnimatedStyle,
+  useDerivedValue,
+  useSharedValue,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
 import { DURATIONS } from '@/lib/motionTimings';
 import { CONTENT_ENTER, timing } from '@/lib/animation';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -46,6 +52,8 @@ function Tab({
   label,
   Icon,
   focused,
+  selection,
+  index,
   height,
   showLabel,
   onPress,
@@ -54,6 +62,8 @@ function Tab({
   label: string;
   Icon: typeof HomeIcon;
   focused: boolean;
+  selection: SharedValue<number>;
+  index: number;
   height: number;
   showLabel: boolean;
   onPress: () => void;
@@ -61,11 +71,10 @@ function Tab({
 }) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.985);
   const reduce = useReduceMotion();
-  const lift = useSharedValue(focused ? 1 : 0);
-  useLayoutEffect(() => {
-    const target = focused ? 1 : 0;
-    lift.set(reduce ? target : withTiming(target, PILL_TIMING));
-  }, [focused, reduce, lift]);
+  const lift = useDerivedValue(() => {
+    const target = selection.get() === index ? 1 : 0;
+    return reduce ? target : withTiming(target, PILL_TIMING);
+  });
   // Shift by half the group's width minus half the icon. This centers an inactive icon
   // without measuring the label or changing the layout between taps.
   const direction = I18nManager.isRTL ? -1 : 1;
@@ -140,12 +149,16 @@ export function PillTabBar({ state, descriptors, emitter, navigateToTab, insets 
   const chosen = visible.findIndex((route) => route.name === activeTab);
   const { width: windowWidth } = useWindowDimensions();
   const reduce = useReduceMotion();
-  // Translate one fixed-width highlight. Width changes and interrupted taps keep the same native view.
-  const position = useSharedValue(Math.max(0, chosen));
+  // One UI-thread target drives the highlight, labels and icons. An accepted tap
+  // starts them together before navigation has to lay out the destination.
+  const selection = useSharedValue(chosen);
   useLayoutEffect(() => {
-    if (chosen < 0) return;
-    position.set(reduce ? chosen : withTiming(chosen, PILL_TIMING));
-  }, [chosen, position, reduce]);
+    selection.set(chosen);
+  }, [chosen, selection]);
+  const position = useDerivedValue(() => {
+    const target = selection.get();
+    return reduce ? target : withTiming(target, PILL_TIMING);
+  });
   const direction = I18nManager.isRTL ? -1 : 1;
   const indicatorStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: `${direction * position.get() * 100}%` as const }],
@@ -213,6 +226,8 @@ export function PillTabBar({ state, descriptors, emitter, navigateToTab, insets 
                 label={label}
                 Icon={ICONS[route.name]}
                 focused={focused}
+                selection={selection}
+                index={index}
                 height={inner}
                 showLabel={!stackedLabel}
                 onPress={() => {
@@ -222,6 +237,7 @@ export function PillTabBar({ state, descriptors, emitter, navigateToTab, insets 
                     canPreventDefault: true,
                   });
                   if (!focused && !event.defaultPrevented) {
+                    selection.set(index);
                     haptics.tap();
                     navigateToTab(route.key);
                   }

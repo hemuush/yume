@@ -1,9 +1,25 @@
-import { useEffect, type Dispatch, type SetStateAction } from 'react';
+import { useMemo, useEffect, type Dispatch, type SetStateAction } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { showAlert } from '@/components/AppDialog';
 import { getTransactionById } from '@/db/transactions';
 import type { Transaction } from '@/types';
 import type { ActivityType } from './activityFilter';
+
+// Read the initial route before starting the ledger, including cold links from Home.
+export function useActivityRoute() {
+  const { category, account, month, entry } = useLocalSearchParams<{
+    category?: string;
+    account?: string;
+    month?: string;
+    entry?: string;
+  }>();
+  return useMemo(() => {
+    const [year, index] = month && /^\d{4}-\d{2}$/.test(month) ? month.split('-').map(Number) : [0, 0];
+    const start = index >= 1 && index <= 12 && year >= 1000 ? new Date(year, index - 1, 1) : null;
+    const monthAnchor = start && start <= new Date() ? start : null;
+    return { category, account, month, entry, monthAnchor };
+  }, [category, account, month, entry]);
+}
 
 /**
  * What a link can ask of Activity: `?category=` (a category page's "See all") or `?account=` (Home's account sheet)
@@ -11,6 +27,7 @@ import type { ActivityType } from './activityFilter';
  * month; `?entry=` opens one entry's detail. Each is spent once it has been applied.
  */
 export function useActivityLinks({
+  linkParams,
   accountsLoaded,
   closeSearch,
   setFilterType,
@@ -22,6 +39,7 @@ export function useActivityLinks({
   setViewScope,
   setDetailTx,
 }: {
+  linkParams: ReturnType<typeof useActivityRoute>;
   /** An entry link waits until the accounts are in, so its detail can name them. */
   accountsLoaded: boolean;
   closeSearch: () => void;
@@ -34,24 +52,13 @@ export function useActivityLinks({
   setViewScope: Dispatch<SetStateAction<'week' | 'month'>>;
   setDetailTx: Dispatch<SetStateAction<Transaction | null>>;
 }) {
-  const linkParams = useLocalSearchParams<{
-    category?: string;
-    account?: string;
-    month?: string;
-    entry?: string;
-  }>();
   useEffect(() => {
-    const { category, account, month } = linkParams;
-    // A real month that isn't in the future; anything else keeps the current view.
-    const [y, m] = month && /^\d{4}-\d{2}$/.test(month) ? month.split('-').map(Number) : [0, 0];
-    const now = new Date();
-    const validMonth =
-      m >= 1 && m <= 12 && (y < now.getFullYear() || (y === now.getFullYear() && m <= now.getMonth() + 1));
+    const { category, account, month, monthAnchor } = linkParams;
     // A month on its own (Home's "View all") opens that month; a bad one is dropped and the view
     // stays as it is.
     if (!category && !account) {
       if (!month) return;
-      if (!validMonth) {
+      if (!monthAnchor) {
         router.setParams({ month: undefined });
         return;
       }
@@ -62,9 +69,9 @@ export function useActivityLinks({
     setFilterCategoryIds(category ? [category] : []);
     setFilterAccountIds(account ? [account] : []);
     setFilterLabel(undefined);
-    if (validMonth) {
+    if (monthAnchor) {
       setDirection(0);
-      setAnchor(new Date(y, m - 1, 1));
+      setAnchor(monthAnchor);
       setViewScope('month');
     }
     router.setParams({ category: undefined, account: undefined, month: undefined });

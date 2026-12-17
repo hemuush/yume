@@ -28,6 +28,11 @@ export function Text(props: ComponentPropsWithRef<typeof RNText>) {
   );
 }
 
+/** Native input identity for ignoring late keyboard events after focus changes. */
+export function currentlyFocusedInput() {
+  return RNTextInput.State.currentlyFocusedInput();
+}
+
 /** React Native's TextInput with the same font-scale limit as Text. */
 export function TextInput(props: ComponentPropsWithRef<typeof RNTextInput>) {
   const fontScale = useFontScale();

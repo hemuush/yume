@@ -6,6 +6,8 @@ import type { ReactElement } from 'react';
 /** What this section of the Add page reads from the model; it is drawn again only when one of them changes. */
 export const AMOUNT_KEYS = [
   'type',
+  'editingId',
+  'formReady',
   'refund',
   'currency',
   'expr',
@@ -40,7 +42,7 @@ export function AddEntryAmount({ model }: Props): ReactElement {
 
   return (
     <AmountCard
-      type={type}
+      type={model.editingId && !model.formReady ? null : type}
       refund={refund}
       amount={{
         currency,

@@ -139,6 +139,7 @@ export default function ExportScreen() {
   return (
     <View style={styles.container}>
       <HomeWallpaper />
+      <SkyHeader collapse={collapse} listInset={headerHeight} title="Export" showBack hideUser wallpaper />
       <ReanimatedAnimated.ScrollView
         style={styles.scroll}
         ref={scrollRef}
@@ -280,7 +281,6 @@ export default function ExportScreen() {
           {empty ? 'There are no entries to export yet.' : 'Choose where to save or share.'}
         </Text>
       </View>
-      <SkyHeader collapse={collapse} title="Export" showBack hideUser wallpaper />
     </View>
   );
 }
@@ -289,7 +289,7 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
     scroll: { flex: 1 },
-    content: { paddingHorizontal: 16, gap: 12 },
+    content: { paddingHorizontal: 16, gap: 8 },
     card: {
       padding: 14,
       gap: 8,
@@ -305,11 +305,11 @@ const styles = themedStyles(() =>
       marginTop: 4,
       marginHorizontal: 6,
     },
-    formats: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+    formats: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     fullWidth: { flexBasis: '100%' },
     format: {
       flex: 1,
-      minHeight: 96,
+      minHeight: 88,
       padding: 12,
       gap: 2,
       borderRadius: 20,
@@ -376,7 +376,7 @@ const styles = themedStyles(() =>
     },
     footer: {
       padding: 16,
-      paddingTop: 12,
+      paddingTop: 8,
       gap: 8,
       backgroundColor: theme.colors.surface,
       borderTopWidth: StyleSheet.hairlineWidth,

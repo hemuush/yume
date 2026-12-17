@@ -1,5 +1,6 @@
 import { create, act } from 'react-test-renderer';
-import { Text } from 'react-native';
+// Read the visible labels, excluding Feather's internal font glyphs.
+import { Text } from '@/components/Text';
 
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('@/theme/AccentContext', () => ({ useAccent: () => ({ accent: '#8FCBFF' }) }));

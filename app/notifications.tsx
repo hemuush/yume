@@ -176,6 +176,31 @@ export default function NeedsYouScreen() {
   return (
     <View style={styles.container}>
       <HomeWallpaper />
+      <SkyHeader
+        collapse={collapse}
+        listInset={headerHeight}
+        summary={
+          shown && shown.length > 0 ? (
+            <HeaderSummary
+              figure={String(shown.length)}
+              rest={shown.length === 1 ? 'thing needs you' : 'things need you'}
+              dot={theme.colors.slice.due}
+            />
+          ) : undefined
+        }
+        title="Alerts"
+        actions={
+          <HeaderIconButton
+            icon="settings"
+            label="Notification settings"
+            glass
+            onPress={() => router.push('/notification-settings')}
+          />
+        }
+        showBack
+        hideUser
+        wallpaper
+      />
       <ReanimatedAnimated.ScrollView
         ref={scrollRef}
         onScroll={scrollHandler}
@@ -211,6 +236,7 @@ export default function NeedsYouScreen() {
           ) : shown.length === 0 ? (
             incomplete || loadError ? null : (
               <EmptyState
+                scene="clear"
                 title="All caught up"
                 subtitle="Nothing needs you right now. Suu will say when something does."
               >
@@ -247,7 +273,7 @@ export default function NeedsYouScreen() {
           )}
 
           {suuLines.length > 0 && (
-            <Section title="Suu says">
+            <Section compact title="Suu says">
               <View style={styles.suu}>
                 <View style={styles.suuFace}>
                   <SuuIllustration size={38} />
@@ -296,30 +322,6 @@ export default function NeedsYouScreen() {
           )}
         </LoadFade>
       </ReanimatedAnimated.ScrollView>
-      <SkyHeader
-        collapse={collapse}
-        summary={
-          shown && shown.length > 0 ? (
-            <HeaderSummary
-              figure={String(shown.length)}
-              rest={shown.length === 1 ? 'thing needs you' : 'things need you'}
-              dot={theme.colors.slice.due}
-            />
-          ) : undefined
-        }
-        title="Alerts"
-        actions={
-          <HeaderIconButton
-            icon="settings"
-            label="Notification settings"
-            glass
-            onPress={() => router.push('/notification-settings')}
-          />
-        }
-        showBack
-        hideUser
-        wallpaper
-      />
     </View>
   );
 }
@@ -336,7 +338,7 @@ const styles = themedStyles(() =>
       flex: 1,
       gap: 8,
       paddingHorizontal: 14,
-      paddingVertical: 12,
+      paddingVertical: 8,
       backgroundColor: theme.colors.surface,
       borderRadius: theme.radius.xl,
       borderWidth: StyleSheet.hairlineWidth,
@@ -354,7 +356,7 @@ const styles = themedStyles(() =>
       minHeight: 44,
       justifyContent: 'center',
       alignSelf: 'center',
-      marginTop: 20,
+      marginTop: 12,
       paddingHorizontal: 16,
       paddingVertical: 9,
       borderRadius: theme.radius.pill,

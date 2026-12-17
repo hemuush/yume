@@ -13,6 +13,7 @@ export function useKeyboardOpen(): boolean {
   const { height } = useReanimatedKeyboardAnimation();
   const reported = useKeyboardState((state) => state.isVisible);
   const [open, setOpen] = useState(reported);
+  const wasVisible = useRef(reported);
   const closing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // Native visibility itself depends on didHide. A zero-height transition
   // independently recovers a lost event. Ignore transient zeroes on reopen.
@@ -29,12 +30,17 @@ export function useKeyboardOpen(): boolean {
   useAnimatedReaction(
     () => height.get() === 0,
     (zero, previous) => {
-      if (zero !== previous) runOnJS(reconcile)(zero);
+      if (previous !== null && zero !== previous) runOnJS(reconcile)(zero);
     }
   );
   useEffect(() => {
+    // A mounted, closed sheet needs no timeout. Only fall back after a real
+    // close, and cancel that fallback if another field reopens the keyboard.
     if (reported) setOpen(true);
-    else closing.current = setTimeout(() => setOpen(false), KEYBOARD_CLOSE_MS);
+    // Visibility and height can each be stale independently. A reported close
+    // must recover even when Android never supplies the final zero-height frame.
+    else if (wasVisible.current) closing.current = setTimeout(() => setOpen(false), KEYBOARD_CLOSE_MS);
+    wasVisible.current = reported;
     return () => clearTimeout(closing.current);
   }, [reported]);
   useEffect(() => {

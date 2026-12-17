@@ -87,3 +87,18 @@ describe('SegmentedControl', () => {
     });
   });
 });
+
+it('wraps inside a narrow card and returns to one row after resizing', () => {
+  let tree!: ReturnType<typeof create>;
+  act(() => {
+    tree = create(<SegmentedControl compact options={OPTIONS} value="money" onChange={jest.fn()} />);
+  });
+  const list = () =>
+    tree.root.find((n) => typeof n.type === 'string' && n.props.accessibilityRole === 'tablist');
+  const resize = (width: number) => act(() => list().props.onLayout({ nativeEvent: { layout: { width } } }));
+  resize(156);
+  expect(list().children).toHaveLength(2);
+  resize(480);
+  expect(list().children.length).toBeGreaterThanOrEqual(4);
+  act(() => tree.unmount());
+});

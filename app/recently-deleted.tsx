@@ -173,6 +173,23 @@ export default function RecentlyDeletedScreen() {
   return (
     <View style={styles.container}>
       <HomeWallpaper />
+      <SkyHeader
+        collapse={collapse}
+        listInset={headerHeight}
+        summary={
+          entries && entries.length > 0 ? (
+            <HeaderSummary
+              figure={String(entries.length)}
+              rest={entries.length === 1 ? 'entry to restore' : 'entries to restore'}
+              dot={theme.colors.slice.debt}
+            />
+          ) : undefined
+        }
+        title="Recently deleted"
+        showBack
+        hideUser
+        wallpaper
+      />
       <ReanimatedAnimated.ScrollView
         ref={scrollRef}
         onScroll={scrollHandler}
@@ -196,6 +213,7 @@ export default function RecentlyDeletedScreen() {
             </View>
           ) : entries.length === 0 ? (
             <EmptyState
+              scene="clear"
               title="Nothing here"
               subtitle="Entries you delete wait here for 30 days, then they’re gone for good."
             />
@@ -330,22 +348,6 @@ export default function RecentlyDeletedScreen() {
           )}
         </LoadFade>
       </ReanimatedAnimated.ScrollView>
-      <SkyHeader
-        collapse={collapse}
-        summary={
-          entries && entries.length > 0 ? (
-            <HeaderSummary
-              figure={String(entries.length)}
-              rest={entries.length === 1 ? 'entry to restore' : 'entries to restore'}
-              dot={theme.colors.slice.debt}
-            />
-          ) : undefined
-        }
-        title="Recently deleted"
-        showBack
-        hideUser
-        wallpaper
-      />
     </View>
   );
 }
@@ -375,7 +377,7 @@ const styles = themedStyles(() =>
       fontSize: 13,
       color: theme.colors.textMuted,
       textAlign: 'center',
-      marginTop: 24,
+      marginTop: 16,
     },
     groupHead: {
       flexDirection: 'row',
@@ -400,7 +402,14 @@ const styles = themedStyles(() =>
     /** The second line under an entry's title sits right under the first. */
     subNext: { marginTop: 0 },
     restoreText: { fontFamily: theme.font.bodyBold, fontSize: 12.5, color: homeInk.link },
-    more: { alignSelf: 'center', marginTop: 16, paddingVertical: 10, paddingHorizontal: 16 },
+    more: {
+      alignSelf: 'center',
+      marginTop: 10,
+      minHeight: 44,
+      justifyContent: 'center',
+      paddingVertical: 8,
+      paddingHorizontal: 16,
+    },
     moreText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
     ...errorBannerStyles(),
   })

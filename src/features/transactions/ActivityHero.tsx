@@ -16,14 +16,14 @@ import { usePeriodSlide } from './usePeriodSlide';
 
 /**
  * Activity's top, in Home's colours: what was spent in the period as one figure, how it compares with the period before,
- * a link to Insights, and (children) the calendar or the week's columns. Everything but the picker glides in with the
- * period, like Insights (usePeriodSlide).
+ * a link to Insights, and (children) the calendar or the week's columns. Only the figures glide in. The calendar already follows the finger.
  */
 export function ActivityHero({
   periodKey,
   direction,
   spentMinor,
   expenseChangeMinor,
+  entryCount,
   compareLabel,
   viewScope,
   current,
@@ -40,6 +40,7 @@ export function ActivityHero({
   spentMinor: number;
   /** This period's spend less the comparison period's; null when there is nothing to compare. */
   expenseChangeMinor: number | null;
+  entryCount?: number;
   /** What the change compares with: "last week", "October"… */
   compareLabel: string;
   viewScope: 'week' | 'month';
@@ -102,33 +103,40 @@ export function ActivityHero({
             </View>
           </Pressable>
         </View>
-        {change != null && change !== 0 && (
+        {change != null && change !== 0 ? (
           <Text style={styles.changeText}>
             <Text style={styles.changeAmount}>
               {formatMoney(Math.abs(change))} {more ? 'more' : 'less'}
             </Text>{' '}
             than {compareLabel}
           </Text>
-        )}
-        {children && viewScope === 'month' && onToggleCalendar && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={calendarAction}
-            accessibilityState={{ expanded: calendarOpen }}
-            onPress={onToggleCalendar}
-            style={withPressed(styles.calendarToggle)}
-          >
-            <Feather name="calendar" size={16} color={homeInk.link} />
-            <Text style={styles.toggleText}>{calendarAction}</Text>
-            <Feather name={calendarOpen ? 'chevron-up' : 'chevron-down'} size={16} color={homeInk.link} />
-          </Pressable>
-        )}
-        {children && (
-          <Collapsible open={viewScope === 'week' || calendarOpen}>
+        ) : entryCount != null ? (
+          <Text style={styles.changeText}>
+            {entryCount} {entryCount === 1 ? 'entry' : 'entries'} in this {viewScope}
+          </Text>
+        ) : null}
+      </ReanimatedAnimated.View>
+      {children && viewScope === 'month' && onToggleCalendar && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={calendarAction}
+          accessibilityState={{ expanded: calendarOpen }}
+          onPress={onToggleCalendar}
+          style={withPressed(styles.calendarToggle)}
+        >
+          <Feather name="calendar" size={16} color={homeInk.link} />
+          <Text style={styles.toggleText}>{calendarAction}</Text>
+          <Feather name={calendarOpen ? 'chevron-up' : 'chevron-down'} size={16} color={homeInk.link} />
+        </Pressable>
+      )}
+      {children &&
+        (viewScope === 'week' ? (
+          <View style={styles.calendar}>{children}</View>
+        ) : (
+          <Collapsible open={calendarOpen}>
             {() => <View style={styles.calendar}>{children}</View>}
           </Collapsible>
-        )}
-      </ReanimatedAnimated.View>
+        ))}
     </View>
   );
 }
@@ -139,8 +147,8 @@ const styles = themedStyles(() =>
       marginHorizontal: SCREEN.gutter,
       marginTop: theme.layout.screenTopGap,
       paddingHorizontal: 12,
-      paddingTop: 10,
-      paddingBottom: 6,
+      paddingTop: 8,
+      paddingBottom: 4,
       borderRadius: 26,
       backgroundColor: theme.colors.home.surface,
       borderColor: theme.colors.home.edge,
@@ -149,8 +157,8 @@ const styles = themedStyles(() =>
     },
     heroWash: { ...StyleSheet.absoluteFill, borderRadius: 26 },
     calendar: {
-      marginTop: 4,
-      paddingTop: 4,
+      marginTop: 5,
+      paddingTop: 2,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: homeInk.divider,
     },
@@ -167,12 +175,12 @@ const styles = themedStyles(() =>
     summary: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     summaryStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 4 },
     metrics: { flexGrow: 1, flexShrink: 1, minWidth: 0 },
-    kicker: { fontFamily: theme.font.body, fontSize: 13.5, color: homeInk.secondary },
+    kicker: { fontFamily: theme.font.bodyMedium, fontSize: 13, lineHeight: 17, color: homeInk.secondary },
     figure: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 32,
-      lineHeight: 39,
-      letterSpacing: -1.6,
+      fontSize: 30,
+      lineHeight: 35,
+      letterSpacing: -0.9,
       fontVariant: ['tabular-nums'],
       color: homeInk.text,
     },
@@ -180,14 +188,13 @@ const styles = themedStyles(() =>
       fontFamily: theme.font.body,
       fontSize: 13,
       color: homeInk.secondary,
-      marginBottom: 4,
+      lineHeight: 18,
     },
     changeAmount: {
       fontFamily: theme.font.bodyBold,
       fontVariant: ['tabular-nums'],
     },
     insights: {
-      alignSelf: 'flex-start',
       minHeight: 44,
       justifyContent: 'center',
     },

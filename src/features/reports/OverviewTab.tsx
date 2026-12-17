@@ -165,6 +165,7 @@ export const OverviewTab = memo(function OverviewTab({
       <>
         {hasData && summary}
         <EmptyState
+          scene="chart"
           title="Nothing spent in this period"
           subtitle={hasData ? undefined : 'Use the arrows to look back at an earlier period.'}
         />

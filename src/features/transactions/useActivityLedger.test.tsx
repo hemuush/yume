@@ -56,6 +56,38 @@ it('lands the entries, the lists they refer to, the totals and the period togeth
   expect(renders - before).toBe(1);
 });
 
+it.each([false, true])(
+  'publishes no partial snapshot while comparison is pending (refresh=%s)',
+  async (refresh) => {
+    if (refresh) await load();
+    const prior = hook.result.current;
+    const before = renders;
+    let finish!: () => void;
+    mockTotals.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = () => resolve({ period: 'week' });
+        })
+    );
+    mockRows.mockResolvedValue([{ ...tea, id: 'updated' }]);
+    let request!: Promise<boolean>;
+    await act(async () => {
+      request = hook.result.current.load(week, 'week');
+    });
+    expect(renders).toBe(before);
+    expect(hook.result.current.transactions).toBe(prior.transactions);
+    expect(hook.result.current.comparison).toBe(prior.comparison);
+    expect(hook.result.current.comparisonPending).toBe(false);
+    await act(async () => {
+      finish();
+      await request;
+    });
+    expect(hook.result.current.transactions[0].id).toBe('updated');
+    expect(hook.result.current.comparison).toEqual({ period: 'week' });
+    expect(renders - before).toBe(1);
+  }
+);
+
 it('shares an in-flight load when preload and opening request the same period', async () => {
   await act(async () => {
     const first = hook.result.current.load(week, 'week');

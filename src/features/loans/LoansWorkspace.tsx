@@ -117,7 +117,11 @@ export default function LoansWorkspace() {
             </View>
           ))
         ) : loans.length === 0 ? (
-          <EmptyState title="No loans yet" subtitle="Add one and Yume works out the EMI schedule for you.">
+          <EmptyState
+            scene="calendar"
+            title="No loans yet"
+            subtitle="Add one and Yume works out the EMI schedule for you."
+          >
             <PrimaryButton title="Add a loan" onPress={sheets.openAdd} />
           </EmptyState>
         ) : (
@@ -173,19 +177,9 @@ export default function LoansWorkspace() {
   return (
     <View style={styles.container}>
       <HomeWallpaper />
-      <ReanimatedAnimated.ScrollView
-        ref={scrollRef}
-        onScroll={scrollHandler}
-        scrollEventThrottle={16}
-        contentContainerStyle={{
-          paddingTop: headerHeight,
-          paddingBottom: theme.layout.screenScrollPad + insets.bottom,
-        }}
-      >
-        {content}
-      </ReanimatedAnimated.ScrollView>
       <SkyHeader
         collapse={collapse}
+        listInset={headerHeight}
         summary={
           totals.youOweMinor > 0 ? (
             <HeaderSummary
@@ -201,6 +195,17 @@ export default function LoansWorkspace() {
         wallpaper
         actions={<AddButton onPress={sheets.openAdd} label="+ Loan" />}
       />
+      <ReanimatedAnimated.ScrollView
+        ref={scrollRef}
+        onScroll={scrollHandler}
+        scrollEventThrottle={16}
+        contentContainerStyle={{
+          paddingTop: headerHeight,
+          paddingBottom: theme.layout.screenScrollPad + insets.bottom,
+        }}
+      >
+        {content}
+      </ReanimatedAnimated.ScrollView>
       {workspaceSheets}
     </View>
   );

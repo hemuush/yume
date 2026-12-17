@@ -44,7 +44,10 @@ export function ChoiceRow<T extends string>({
   describe?: (label: string) => string;
 }) {
   const reduce = useReduceMotion();
-  const [bounds, setBounds] = useState<Partial<Record<T, LayoutRectangle>>>({});
+  const [{ bounds, revision }, setBounds] = useState<{
+    bounds: Partial<Record<T, LayoutRectangle>>;
+    revision: number;
+  }>({ bounds: {}, revision: 0 });
   const target = !wrap && bounds[value];
   return (
     <View
@@ -54,6 +57,7 @@ export function ChoiceRow<T extends string>({
     >
       {target && (
         <Animated.View
+          key={revision}
           pointerEvents="none"
           layout={reduce ? undefined : glide}
           style={[
@@ -83,7 +87,7 @@ export function ChoiceRow<T extends string>({
                 : (event) => {
                     const box = event.nativeEvent.layout;
                     setBounds((current) => {
-                      const old = current[option.value];
+                      const old = current.bounds[option.value];
                       if (
                         old &&
                         old.x === box.x &&
@@ -92,7 +96,11 @@ export function ChoiceRow<T extends string>({
                         old.height === box.height
                       )
                         return current;
-                      return { ...current, [option.value]: box };
+                      // Resize in place. Only selection changes should glide.
+                      return {
+                        bounds: { ...current.bounds, [option.value]: box },
+                        revision: current.revision + 1,
+                      };
                     });
                   }
             }

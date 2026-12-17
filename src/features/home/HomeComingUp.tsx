@@ -100,6 +100,10 @@ export function HomeComingUp({
   const folded = !open && items.length > 1;
   const visible = folded ? items.slice(0, 1) : items;
   const rest = items.slice(1);
+  const preview = rest
+    .slice(0, 2)
+    .map((entry) => entry.item.title)
+    .join(', ');
   const showRefunds = refunds.length > 0 || refundError;
   return (
     <Section
@@ -155,6 +159,7 @@ export function HomeComingUp({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`${rest.length} more coming up. Show them`}
+              accessibilityHint={preview}
               accessibilityState={{ expanded: false }}
               onPress={() => {
                 haptics.tap();
@@ -165,7 +170,9 @@ export function HomeComingUp({
               <View style={styles.moreCount}>
                 <Text style={styles.moreCountText}>{`+${rest.length}`}</Text>
               </View>
-              <Text style={styles.moreText}>More payments</Text>
+              <Text style={styles.moreText} numberOfLines={1}>
+                {preview || 'More payments'}
+              </Text>
               <Feather name="chevron-down" size={16} color={theme.colors.link} />
             </Pressable>
           )}
@@ -244,12 +251,12 @@ const styles = themedStyles(() =>
       backgroundColor: theme.colors.home.surface,
     },
     empty: {
-      minHeight: 64,
+      minHeight: 52,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 14,
       paddingHorizontal: 16,
-      paddingVertical: 16,
+      paddingVertical: 8,
     },
     emptyIconBadge: {
       width: 36,

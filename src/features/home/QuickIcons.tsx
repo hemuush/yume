@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { pushOnce } from '@/lib/pushOnce';
@@ -52,7 +52,13 @@ export const QuickIcons = memo(function QuickIcons({
   billsDue?: number;
   loading?: boolean;
 }) {
-  const columns = useStacked() ? 2 : 4;
+  const compact = useStacked();
+  const columns = compact ? 2 : 4;
+  const { width, fontScale } = useWindowDimensions();
+  // Allow for the 42 dp icon, gap and padding before placing Categories beside it.
+  const labelSpace = (width - 2 * SCREEN.gutter) / columns - 42 - 8 - 6;
+  const inline = compact && labelSpace >= 76 * Math.max(1, fontScale);
+  const itemStyle = inline ? [styles.item, styles.inline] : styles.item;
   return (
     <View
       style={styles.card}
@@ -67,7 +73,7 @@ export const QuickIcons = memo(function QuickIcons({
             const tone = TONES[(row * columns + col) % TONES.length];
             if (loading)
               return (
-                <View key={s.key} style={styles.item}>
+                <View key={s.key} style={itemStyle}>
                   <Skeleton width={42} height={42} radius={14} />
                   <Skeleton width={45} height={14} />
                 </View>
@@ -82,7 +88,7 @@ export const QuickIcons = memo(function QuickIcons({
                   haptics.tap();
                   pushOnce(s.route);
                 }}
-                style={styles.item}
+                style={itemStyle}
               >
                 <View style={[styles.tile, { backgroundColor: theme.colors[tone.fill] }]}>
                   <Feather name={s.icon} size={19} color={theme.colors[tone.glyph]} />
@@ -92,7 +98,7 @@ export const QuickIcons = memo(function QuickIcons({
                     </View>
                   )}
                 </View>
-                <Text style={styles.label}>{s.label}</Text>
+                <Text style={[styles.label, inline && styles.inlineLabel]}>{s.label}</Text>
               </ScaleButton>
             );
           })}
@@ -110,12 +116,14 @@ const styles = themedStyles(() =>
     item: {
       flex: 1,
       minWidth: 0,
-      minHeight: 70,
+      minHeight: 66,
       paddingVertical: 2,
       paddingHorizontal: 3,
       alignItems: 'center',
       gap: 6,
     },
+    inline: { flexDirection: 'row', minHeight: 54, gap: 8 },
+    inlineLabel: { flexShrink: 1, textAlign: 'left' },
     tile: {
       width: 42,
       height: 42,

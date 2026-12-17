@@ -41,6 +41,7 @@ export function ReportTrends({ cashFlow, ...props }: Props) {
   if (!selected)
     return (
       <EmptyState
+        scene="chart"
         title="Not enough history yet"
         subtitle="Charts appear when enough recorded history is available."
       />

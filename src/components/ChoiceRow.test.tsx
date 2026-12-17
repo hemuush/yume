@@ -49,6 +49,18 @@ it('moves one highlight between unequal widths, skips repeat taps and keeps wrap
   act(() => tree.update(row('month')));
   expect(highlight()).toBe(first);
   expect(StyleSheet.flatten(first.props.style)).toMatchObject({ left: 65, width: 72 });
+  const resize = () =>
+    act(() => {
+      buttons()[1].props.onLayout({
+        nativeEvent: { layout: { x: 85, y: 3, width: 92, height: 44 } },
+      });
+    });
+  resize();
+  const resized = highlight()!;
+  expect(resized).not.toBe(first);
+  expect(StyleSheet.flatten(resized.props.style)).toMatchObject({ left: 85, width: 92 });
+  resize();
+  expect(highlight()).toBe(resized);
   act(() => tree.update(row('month', true)));
   expect(highlight()).toBeUndefined();
   expect(buttons()[1].props.accessibilityState.checked).toBe(true);

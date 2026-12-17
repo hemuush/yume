@@ -20,7 +20,7 @@ export function AmountCard({
   pad,
   refund = false,
 }: {
-  type: EntryType;
+  type: EntryType | null;
   amount: {
     currency: string | undefined;
     expr: string;
@@ -40,7 +40,12 @@ export function AmountCard({
   const { currency, expr, isSum, shownAmount, issue: amountIssue } = amount;
   const { visible: padVisible, linked: isLinked, onOpen: onOpenPad, onToggle: onTogglePad } = pad;
   const { accent } = useAccent();
-  const wash = refund ? TYPE_WASH.income : typeWash(type, accent);
+  const pending = type === null;
+  const wash = pending
+    ? { accent: theme.colors.textMuted }
+    : refund
+      ? TYPE_WASH.income
+      : typeWash(type, accent);
   const typeLabel = ADD_TYPES.find((option) => option.value === type)?.label;
   const amountLabel = typeLabel ? `${typeLabel} amount` : 'Amount';
   const stacked = useStacked('early');
@@ -67,24 +72,24 @@ export function AmountCard({
           </View>
           <ScaleButton
             onPress={onOpenPad}
-            disabled={isLinked}
+            disabled={isLinked || pending}
             style={styles.amountRow}
             accessibilityRole="button"
-            accessibilityLabel={`Amount, ${expr === '' ? 'empty' : shownAmount}`}
-            accessibilityHint={padVisible ? undefined : 'Opens the number pad'}
+            accessibilityLabel={pending ? 'Amount' : `Amount, ${expr === '' ? 'empty' : shownAmount}`}
+            accessibilityHint={pending || padVisible ? undefined : 'Opens the number pad'}
           >
             <Text
               style={[styles.amountText, expr === '' && styles.amountPlaceholder]}
               numberOfLines={stacked ? undefined : 1}
               adjustsFontSizeToFit={!stacked}
             >
-              {getCurrencySymbol(currency)}
-              {shownAmount}
+              {pending ? '—' : getCurrencySymbol(currency)}
+              {!pending && shownAmount}
             </Text>
             {padVisible && <View style={[styles.caret, { backgroundColor: wash.accent }]} />}
           </ScaleButton>
         </View>
-        {onTogglePad && !isLinked && (
+        {onTogglePad && !pending && !isLinked && (
           <ScaleButton
             onPress={onTogglePad}
             style={styles.padToggle}

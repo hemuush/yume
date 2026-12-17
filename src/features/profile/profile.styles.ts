@@ -18,16 +18,21 @@ export const styles = themedStyles(() =>
     skeletonIdentity: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 14,
+      gap: 12,
       marginHorizontal: SCREEN.gutter,
-      marginTop: 6,
-      padding: 14,
-      borderRadius: theme.radius.xl,
-      backgroundColor: theme.colors.home.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
+      marginVertical: 4,
     },
-    skeletonText: { gap: 6 },
+    skeletonText: { flex: 1, minWidth: 0, gap: 6 },
+    balancePlaceholder: {
+      marginHorizontal: SCREEN.gutter,
+      marginTop: 8,
+      borderRadius: 24,
+      padding: 14,
+      gap: 8,
+      backgroundColor: theme.colors.home.surface,
+    },
+    accountActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    layoutButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
     nameInput: {
       minHeight: 48,
       paddingVertical: 12,
@@ -42,7 +47,15 @@ export const styles = themedStyles(() =>
     },
 
     // ---- You: accounts, grouped by type ----
-    addLink: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 4 },
+    addLink: {
+      minHeight: 44,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      paddingHorizontal: 10,
+      borderRadius: 22,
+      backgroundColor: theme.colors.home.control,
+    },
     addLinkText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
     archivedWrap: { marginTop: 8, gap: 8 },
     archivedRow: {

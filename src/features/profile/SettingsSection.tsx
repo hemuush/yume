@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Appear } from '@/components/Appear';
 import { Text } from '@/components/Text';
 import { useFocusEffect, router } from 'expo-router';
@@ -94,7 +94,9 @@ export function SettingsSection() {
 
   // The reads are independent, so run them together, each with its own fallback: one failing read leaves
   // that row on its last known value instead of blanking the whole screen.
+  const request = useRef(0);
   const load = useCallback(async () => {
+    const id = ++request.current;
     const [cur, tidy, deleted, prefs, lastBackup, widgets] = await Promise.all([
       orUnavailable(() => getDefaultCurrency()),
       orUnavailable(async () => tidyUpCount(await getTidyUpReport())),
@@ -103,6 +105,7 @@ export function SettingsSection() {
       orUnavailable(() => getLastLocalBackupResult()),
       orUnavailable(() => getHideWidgetValues()),
     ]);
+    if (id !== request.current) return;
     setReadFailed([cur, tidy, deleted, prefs, lastBackup, widgets].some((value) => value === undefined));
     if (widgets !== undefined) setHideWidgets(widgets);
     if (cur !== undefined) {
@@ -123,6 +126,9 @@ export function SettingsSection() {
   useFocusEffect(
     useCallback(() => {
       void load();
+      return () => {
+        request.current += 1;
+      };
     }, [load])
   );
 

@@ -22,7 +22,6 @@ export function getAddEntryPresentation(input: Input) {
     splitParts,
     rows,
     saving,
-    editing,
     refund,
     repeatWarning,
     padOpen,
@@ -82,7 +81,7 @@ export function getAddEntryPresentation(input: Input) {
 
   const saveTitle = saveButtonTitle({
     saving,
-    editing: !!editing,
+    editing: !!editingId,
     split: !!splitParts,
     refund,
     repeatWarning: !!repeatWarning,

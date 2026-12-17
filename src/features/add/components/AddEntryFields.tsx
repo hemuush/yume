@@ -1,7 +1,6 @@
 import { memo } from 'react';
 import { View } from 'react-native';
-import Animated from 'react-native-reanimated';
-import { CONTENT_ENTER } from '@/lib/animation';
+import { SolidFade } from '@/components/SolidFade';
 import { Text } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { CategoryPicker } from '@/components/CategoryPicker';
@@ -87,7 +86,7 @@ export function AddEntryFields({ model }: Props): ReactElement {
   } = model;
   return (
     // Each entry type fades its fields in, so switching Expense, Income, Transfer or Friend is not a hard cut.
-    <Animated.View key={type} entering={CONTENT_ENTER}>
+    <SolidFade key={type}>
       {type === 'friend' ? (
         <View style={styles.fieldCard}>
           <FriendFields
@@ -173,6 +172,6 @@ export function AddEntryFields({ model }: Props): ReactElement {
           )}
         </>
       )}
-    </Animated.View>
+    </SolidFade>
   );
 }

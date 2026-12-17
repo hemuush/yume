@@ -242,6 +242,14 @@ export default function NotificationSettingsScreen() {
   return (
     <View style={styles.container}>
       <HomeWallpaper />
+      <SkyHeader
+        collapse={collapse}
+        listInset={headerHeight}
+        title="Notifications"
+        showBack
+        hideUser
+        wallpaper
+      />
       <SolidFade style={{ flex: 1 }}>
         <ReanimatedAnimated.ScrollView
           ref={scrollRef}
@@ -435,7 +443,6 @@ export default function NotificationSettingsScreen() {
           <View style={{ height: theme.layout.screenScrollPad + insets.bottom }} />
         </ReanimatedAnimated.ScrollView>
       </SolidFade>
-      <SkyHeader collapse={collapse} title="Notifications" showBack hideUser wallpaper />
     </View>
   );
 }
@@ -445,7 +452,7 @@ const styles = themedStyles(() =>
     container: { flex: 1, backgroundColor: theme.colors.background },
     permissionBanner: {
       marginHorizontal: SCREEN.gutter,
-      marginTop: 12,
+      marginTop: 8,
       padding: 14,
       borderRadius: theme.radius.xl2,
       backgroundColor: theme.colors.expenseTint,
@@ -460,7 +467,7 @@ const styles = themedStyles(() =>
     slots: {
       flexDirection: 'row',
       flexWrap: 'wrap',
-      gap: 12,
+      gap: 8,
       marginHorizontal: SCREEN.gutter,
     },
     count: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textMuted },
@@ -468,14 +475,14 @@ const styles = themedStyles(() =>
     deliveryNote: { paddingHorizontal: 14, paddingBottom: 8 },
     live: { width: 10, height: 10, borderRadius: 5, marginRight: 2 },
     troubleRow: {
-      minHeight: 56,
+      minHeight: 48,
       paddingHorizontal: 14,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
     },
     troubleLabel: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
-    deliveryCard: { paddingHorizontal: 14, paddingBottom: 14 },
+    deliveryCard: { paddingHorizontal: 14, paddingBottom: 10 },
     deliveryHint: {
       fontFamily: theme.font.body,
       fontSize: 12,

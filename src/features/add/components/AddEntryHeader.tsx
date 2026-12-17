@@ -51,7 +51,6 @@ export function AddEntryHeader({ model }: Props): ReactElement {
   return (
     <SkyHeader
       title={title}
-      expandedTitleSize={24}
       showBack
       hideUser
       wallpaper
@@ -103,7 +102,7 @@ export function AddEntryHeader({ model }: Props): ReactElement {
     >
       <SegmentedControl
         options={editingId ? EDIT_TYPES : ADD_TYPES}
-        value={type}
+        value={editingId && !formReady ? null : type}
         onChange={onTypeChange}
         disabled={!formReady || formBusy}
         onBand

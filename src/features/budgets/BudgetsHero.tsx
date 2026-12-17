@@ -6,7 +6,7 @@ import { formatMoney } from '@/lib/money';
 import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
 import { homeInk } from '@/features/home/homeInk';
-import { SCREEN } from '@/components/screenStyles';
+import { BalanceFact, balanceStyles as balance } from '@/components/BalanceSummary';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { BudgetsHeroFigures, BudgetsTone } from './budgetsOverview';
 
@@ -48,16 +48,16 @@ export function BudgetsHero({
   return (
     <LinearGradient
       colors={[homeInk.panelTop, homeInk.panelBottom]}
-      style={styles.card}
+      style={balance.card}
       accessible
       accessibilityLabel={spoken}
     >
-      <View style={styles.lead}>
-        <View style={styles.leadText}>
-          <Text style={styles.label}>{over ? 'Over this month' : 'Left this month'}</Text>
+      <View style={[balance.lead, stacked && balance.leadStacked]}>
+        <View style={balance.leadText}>
+          <Text style={balance.label}>{over ? 'Over this month' : 'Left this month'}</Text>
           <CountUpAmount
             minor={over ? h.overMinor : h.leftMinor}
-            style={[styles.figure, over && styles.figureOver]}
+            style={[balance.figure, over && styles.figureOver]}
             numberOfLines={stacked ? undefined : 1}
             adjustsFontSizeToFit={!stacked}
           />
@@ -75,10 +75,10 @@ export function BudgetsHero({
         ))}
         {h.leftMinor > 0 && <View style={[styles.segment, styles.rest, { flexGrow: h.leftMinor }]} />}
       </View>
-      <View style={[styles.facts, stacked && styles.factsStacked]}>
-        <Fact label="Spent" value={formatMoney(h.spentMinor)} />
-        <Fact label="Budgeted" value={formatMoney(h.limitMinor)} divider={!stacked} />
-        <Fact
+      <View style={[balance.facts, stacked && balance.factsStacked]}>
+        <BalanceFact label="Spent" value={formatMoney(h.spentMinor)} />
+        <BalanceFact label="Budgeted" value={formatMoney(h.limitMinor)} divider={!stacked} />
+        <BalanceFact
           label={`A day · ${daysLeft}`}
           value={h.perDayMinor != null ? formatMoney(h.perDayMinor) : '—'}
           divider={!stacked}
@@ -91,61 +91,12 @@ export function BudgetsHero({
   );
 }
 
-function Fact({ label, value, divider }: { label: string; value: string; divider?: boolean }) {
-  return (
-    <View style={[styles.fact, divider && styles.factDivider]}>
-      <Text style={styles.factLabel}>{label}</Text>
-      <Text style={styles.factValue} numberOfLines={1} adjustsFontSizeToFit>
-        {value}
-      </Text>
-    </View>
-  );
-}
-
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: {
-      marginHorizontal: SCREEN.gutter,
-      paddingHorizontal: 16,
-      paddingTop: 12,
-      paddingBottom: 10,
-      borderRadius: 26,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      ...theme.shadow.card,
-    },
-    lead: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
-    leadText: { flexShrink: 1, minWidth: 0 },
-    label: { fontFamily: theme.font.body, fontSize: 13, color: homeInk.secondary },
-    figure: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 34,
-      lineHeight: 40,
-      letterSpacing: -1,
-      color: homeInk.text,
-      fontVariant: ['tabular-nums'],
-    },
     figureOver: { color: theme.colors.expenseText },
     rail: { flexDirection: 'row', gap: 2, height: 8, marginTop: 10 },
     segment: { flexBasis: 0, flexShrink: 1, borderRadius: 4 },
     rest: { backgroundColor: homeInk.rest },
-    facts: {
-      flexDirection: 'row',
-      marginTop: 10,
-      paddingTop: 8,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: homeInk.divider,
-    },
-    factsStacked: { flexDirection: 'column', gap: 8 },
-    fact: { flex: 1, minWidth: 0, alignItems: 'center' },
-    factDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: homeInk.divider },
-    factLabel: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
-    factValue: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 15,
-      color: homeInk.text,
-      fontVariant: ['tabular-nums'],
-    },
     pill: { flexShrink: 1, marginTop: 2, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14 },
     pill_ok: { backgroundColor: theme.colors.incomeTint },
     pill_ahead: { backgroundColor: theme.colors.dueRow },

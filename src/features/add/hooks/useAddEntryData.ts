@@ -88,13 +88,13 @@ export function useAddEntryData(input: Input) {
     const request = ++loadRequestRef.current;
     const current = () => mountedRef.current && request === loadRequestRef.current;
     try {
-      const [allAccs, cats, ppl] = await Promise.all([
+      const [allAccs, cats, ppl, tx, defaults] = await Promise.all([
         listAccounts(!!editingId),
         listCategories(),
         listPeople(),
+        editingId && !seededRef.current ? getTransactionById(editingId) : null,
+        !editingId && !seededRef.current ? getAddDefaults().catch(() => ({})) : null,
       ]);
-      if (!current()) return;
-      const tx = editingId && !seededRef.current ? await getTransactionById(editingId) : null;
       if (!current()) return;
       if (editingId && !seededRef.current && !tx) {
         // Deleted elsewhere since this was opened: saving would quietly make a new entry instead.
@@ -113,54 +113,48 @@ export function useAddEntryData(input: Input) {
       // An edit keeps the entry's own account(s) on offer even if since archived, or saving would quietly
       // move the entry onto another account. Other archived accounts stay out of the pickers.
       const accs = allAccs.filter((a) => !a.archived || editingAccountIdsRef.current.includes(a.id));
-      setAccounts(accs);
-      setCategories(cats);
-      setPeople(ppl);
-
-      if (editingId && !seededRef.current) {
-        const link = await getTransactionLink(editingId);
+      if (tx) {
+        // A split edit needs both reads, but neither depends on the other.
+        const [link, parts] = await Promise.all([
+          getTransactionLink(tx.id),
+          tx.splitId ? getSplitParts(tx.splitId) : null,
+        ]);
         if (!current()) return;
-        if (tx) {
-          // Editing any part of a split edits the whole payment.
-          let loadedParts: DraftPart[] | null = null;
-          let loadedExpr = exprFromMinor(tx.amountMinor);
-          if (tx.splitId) {
-            const parts = await getSplitParts(tx.splitId);
-            if (!current()) return;
-            loadedParts = draftFromSaved(
-              parts.map((p) => ({ categoryId: p.categoryId, amountMinor: p.amountMinor }))
-            );
-            loadedExpr = exprFromMinor(parts.reduce((sum, p) => sum + p.amountMinor, 0));
-          }
-          // Publish the edit together, after linked/split reads succeed. A failed read must not
-          // expose one split part as an ordinary editable entry.
-          setEditing(tx);
-          setIsLinked(link !== null);
-          setType(tx.isRefund ? 'expense' : tx.type);
-          setRefund(!!tx.isRefund);
-          setExpr(loadedExpr);
-          setSplitParts(loadedParts);
-          setAccountId(tx.accountId);
-          setToAccountId(tx.toAccountId);
-          setCategoryId(tx.categoryId);
-          setNote(tx.note);
-          setPaymentMode(tx.paymentMode);
-          setDate(tx.date);
-          setEditBaseline({
-            note: tx.note,
-            date: tx.date,
-            categoryId: tx.categoryId,
-            accountId: tx.accountId,
-            toAccountId: tx.toAccountId,
-            type: tx.isRefund ? 'expense' : tx.type,
-            refund: !!tx.isRefund,
-            expr: loadedExpr,
-            split: splitSignature(loadedParts),
-          });
+        let loadedParts: DraftPart[] | null = null;
+        let loadedExpr = exprFromMinor(tx.amountMinor);
+        if (parts) {
+          loadedParts = draftFromSaved(
+            parts.map((p) => ({ categoryId: p.categoryId, amountMinor: p.amountMinor }))
+          );
+          loadedExpr = exprFromMinor(parts.reduce((sum, p) => sum + p.amountMinor, 0));
         }
+        // Publish the edit together, after linked/split reads succeed. A failed read must not
+        // expose one split part as an ordinary editable entry.
+        setEditing(tx);
+        setIsLinked(link !== null);
+        setType(tx.isRefund ? 'expense' : tx.type);
+        setRefund(!!tx.isRefund);
+        setExpr(loadedExpr);
+        setSplitParts(loadedParts);
+        setAccountId(tx.accountId);
+        setToAccountId(tx.toAccountId);
+        setCategoryId(tx.categoryId);
+        setNote(tx.note);
+        setPaymentMode(tx.paymentMode);
+        setDate(tx.date);
+        setEditBaseline({
+          note: tx.note,
+          date: tx.date,
+          categoryId: tx.categoryId,
+          accountId: tx.accountId,
+          toAccountId: tx.toAccountId,
+          type: tx.isRefund ? 'expense' : tx.type,
+          refund: !!tx.isRefund,
+          expr: loadedExpr,
+          split: splitSignature(loadedParts),
+        });
       } else if (!editingId && !seededRef.current) {
-        addDefaultsRef.current = await getAddDefaults().catch(() => ({}));
-        if (!current()) return;
+        addDefaultsRef.current = defaults ?? {};
         const chat = takeChatHandoff(chatId);
         if (chat?.entry.type === 'friend') {
           const { personId, friendSign, accountId } = chat.entry;
@@ -207,6 +201,10 @@ export function useAddEntryData(input: Input) {
           );
         }
       }
+      // Commit picker data in the same render as the final amount, type and linked status.
+      setAccounts(accs);
+      setCategories(cats);
+      setPeople(ppl);
       seededRef.current = true;
       setError(null);
       setFormReady(true);

@@ -41,12 +41,15 @@ jest.mock('@/hooks/useSwipeDrag', () => {
 });
 jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => true }));
 jest.mock('@/components/CountUpAmount', () => ({ CountUpAmount: () => null }));
+let mockFocused = true;
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
   router: { setParams: jest.fn(), push: jest.fn(), navigate: jest.fn() },
+  useIsFocused: () => mockFocused,
   useLocalSearchParams: () => mockParams,
   useNavigation: () => ({ getState: () => ({ routes: [], index: 0 }) }),
-  useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]),
+  useFocusEffect: (cb: () => void) =>
+    require('react').useEffect(() => (mockFocused ? cb() : undefined), [cb, mockFocused]),
 }));
 // Sheets render only while open; the real one needs the keyboard controller's native module.
 jest.mock('@/components/ModalSheet', () => ({ ModalSheet: () => null, SheetFooter: () => null }));
@@ -84,7 +87,7 @@ jest.mock('@/db/reports', () => ({
   },
 }));
 jest.mock('@/db/ledger', () => ({
-  listTransactions: async () => mockLedger.transactions,
+  listTransactions: jest.fn(async () => mockLedger.transactions),
   listAccounts: async () => mockLedger.accounts,
   listCategories: async () => mockLedger.categories,
   searchTransactions: (...args: unknown[]) => mockSearchTransactions(...args),
@@ -105,9 +108,11 @@ const texts = (tree: ReactTestRenderer) =>
 // Unmounted after each test, so the list's own batching timers don't fire once the test is over.
 let mounted: ReactTestRenderer | null = null;
 afterEach(() => {
+  jest.restoreAllMocks();
   if (mounted) act(() => mounted!.unmount());
   mounted = null;
   mockParams = {};
+  mockFocused = true;
   mockLedger.transactions = [];
   mockLedger.accounts = [{ id: 'bank', name: 'Bank', type: 'bank' }] as Account[];
   mockLedger.categories = [];
@@ -126,6 +131,99 @@ async function render() {
   });
   return tree;
 }
+
+it.each([
+  { tracked: true, failed: false, reads: 1 },
+  { tracked: true, failed: true, reads: 2 },
+  { tracked: false, failed: false, reads: 2 },
+])(
+  'reuses only a successful, tracked prefetch on focus (tracked=$tracked, failed=$failed)',
+  async ({ tracked, failed, reads }) => {
+    jest.spyOn(require('@/db/dataVersion'), 'isDataVersionTracked').mockReturnValue(tracked);
+    mockComparison.fail = failed;
+    const read = jest.requireMock('@/db/ledger').listTransactions;
+    read.mockClear();
+    mockFocused = false;
+    const tree = await render();
+    expect(read).toHaveBeenCalledTimes(1);
+    const { SolidFade } = require('@/components/SolidFade');
+    const { ActivityHero } = require('./ActivityHero');
+    const card = tree.root.findByType(ActivityHero);
+    expect(tree.root.findByType(SolidFade).props.play).toBe(false);
+    mockFocused = true;
+    await act(async () => {
+      tree.update(<TransactionsScreen />);
+    });
+    expect(read).toHaveBeenCalledTimes(reads);
+    expect(tree.root.findByType(SolidFade).props.play).toBe(true);
+    expect(tree.root.findByType(ActivityHero)).toBe(card);
+  }
+);
+
+it('opens the new week directly when the prefetched tab crosses a month boundary', async () => {
+  jest.useFakeTimers({ now: new Date(2026, 11, 31, 23), advanceTimers: true });
+  try {
+    mockFocused = false;
+    mockComparison.fail = false;
+    const tree = await render();
+    const read = jest.requireMock('@/db/ledger').listTransactions;
+    read.mockClear();
+    jest.setSystemTime(new Date(2027, 0, 1, 1));
+    mockFocused = true;
+    await act(async () => {
+      tree.update(<TransactionsScreen />);
+    });
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(read).toHaveBeenCalledWith({ fromDate: '2027-01-01', toDate: '2027-01-02' });
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+it('keeps the initial header inset balanced and the live week mounted through layout changes', async () => {
+  const { StyleSheet } = require('react-native');
+  const { SkyHeader } = require('@/features/home/SkyHeader');
+  const { ActivityPager } = require('./ActivityPager');
+  const { ActivityWeekStrip } = require('./ActivityWeekStrip');
+  const { ActivityPicture } = require('./ActivityPicture');
+  const { ActivityHero } = require('./ActivityHero');
+  mockComparison.fail = false;
+  const tree = await render();
+  const liveWeek = () => tree.root.findAllByType(ActivityWeekStrip).find((node) => !node.props.inert)!;
+  const initial = liveWeek();
+  const originalCard = tree.root.findByType(ActivityHero).props;
+  const key = originalCard.periodKey;
+  expect(tree.root.findByType(ActivityPicture).props.periodKey).toBe(key);
+  const header = () => tree.root.findByType(SkyHeader);
+  const assertSpacing = () => {
+    const root = header().findAll(
+      (n) =>
+        typeof n.props.onLayout === 'function' &&
+        StyleSheet.flatten(n.props.style)?.marginBottom === -header().props.listInset
+    )[0];
+    const list = tree.root.findAll((n) => n.props.ListHeaderComponent && n.props.contentContainerStyle)[0];
+    expect(StyleSheet.flatten(root.props.style).position).not.toBe('absolute');
+    expect(
+      StyleSheet.flatten(root.props.style).marginBottom + list.props.contentContainerStyle.paddingTop
+    ).toBe(0);
+  };
+  assertSpacing();
+  for (const width of [328, 0, 392]) {
+    const clip = tree.root
+      .findByType(ActivityPager)
+      .findAll((n) => typeof n.props.onLayout === 'function')[0];
+    await act(async () => {
+      clip.props.onLayout({ nativeEvent: { layout: { width } } });
+    });
+    expect(liveWeek()).toBe(initial);
+    expect(tree.root.findByType(ActivityPicture).props.periodKey).toBe(key);
+  }
+  await act(async () => header().props.collapse.onMeasure(190, 110));
+  expect(header().props.listInset).toBe(190);
+  expect(tree.root.findByType(ActivityHero).props).toBe(originalCard);
+  assertSpacing();
+  expect(liveWeek()).toBe(initial);
+});
 
 it('clears search in place and ignores results from the cleared query', async () => {
   const { HeaderIconButton } = require('@/components/AppHeader');
@@ -674,7 +772,11 @@ describe('Activity opened on a month from a link', () => {
     mockComparison.fail = false;
     const past = new Date(new Date().getFullYear(), new Date().getMonth() - 2, 1);
     mockParams = { month: `${past.getFullYear()}-${String(past.getMonth() + 1).padStart(2, '0')}` };
+    const read = jest.requireMock('@/db/ledger').listTransactions;
+    read.mockClear();
     const tree = await render();
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(read).toHaveBeenCalledWith(expect.objectContaining({ fromDate: mockParams.month + '-01' }));
     expect(selectedScope(tree)).toEqual(['Month']);
     expect(texts(tree)).toContain(past.toLocaleDateString(undefined, { month: 'long' }));
     // The link is spent: it does not reopen that month the next time Activity is shown.
@@ -845,6 +947,22 @@ describe('Activity: two swipes, two jobs', () => {
     expect(list.canForward).toBe(false);
     await act(async () => list.onStep(-1));
     expect(tree.root.findByType(ActivityPicture).props.selected).toBe('2026-12-13');
+    act(() => tree.unmount());
+  });
+
+  it('clears the selected day when the same date belongs to the new month view', async () => {
+    mockComparison.fail = false;
+    const tree = await render();
+    const { ActivityPicture } = require('./ActivityPicture');
+    const { ActivityPeriodBar } = require('./ActivityPeriodBar');
+    const picture = () => tree.root.findByType(ActivityPicture).props;
+    const today = picture().today;
+    await act(async () => picture().onSelect(today));
+    expect(picture().selected).toBe(today);
+    await act(async () => tree.root.findByType(ActivityPeriodBar).props.onScope('month'));
+    const hero = tree.root.findByType(require('./ActivityHero').ActivityHero);
+    expect(hero.props.viewScope).toBe('month');
+    expect(hero.props.selectedDateLabel).toBeUndefined();
     act(() => tree.unmount());
   });
 

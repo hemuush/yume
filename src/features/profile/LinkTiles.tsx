@@ -1,4 +1,5 @@
 import { Pressable, View, StyleSheet } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { SCREEN } from '@/components/screenStyles';
@@ -33,7 +34,10 @@ function Stat({
       accessibilityLabel={`${value} ${label}`}
     >
       <Text style={styles.value}>{value}</Text>
-      <Text style={styles.label}>{label}</Text>
+      <View style={styles.destination}>
+        <Text style={styles.label}>{label}</Text>
+        <Feather accessible={false} name="chevron-right" size={13} color={theme.colors.link} />
+      </View>
     </Pressable>
   );
 }
@@ -111,6 +115,7 @@ const styles = themedStyles(() =>
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,
     },
-    label: { fontFamily: theme.font.body, fontSize: 12.5, color: theme.colors.textMuted },
+    destination: { flexDirection: 'row', alignItems: 'center', gap: 2, flexShrink: 1 },
+    label: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 12.5, color: theme.colors.link },
   })
 );

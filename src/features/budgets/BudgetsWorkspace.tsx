@@ -151,6 +151,7 @@ export default function BudgetsWorkspace() {
 
       {budgets.length === 0 && lapsed.length === 0 ? (
         <EmptyState
+          scene="plan"
           title="No budgets yet"
           subtitle="Set a monthly category limit and see how much you have left as you spend."
         >
@@ -184,21 +185,9 @@ export default function BudgetsWorkspace() {
   return (
     <View style={styles.container}>
       <HomeWallpaper />
-      <SolidFade style={{ flex: 1 }}>
-        <ReanimatedAnimated.ScrollView
-          ref={scrollRef}
-          onScroll={scrollHandler}
-          scrollEventThrottle={16}
-          contentContainerStyle={{
-            paddingTop: headerHeight,
-            paddingBottom: theme.layout.screenScrollPad + insets.bottom,
-          }}
-        >
-          {content}
-        </ReanimatedAnimated.ScrollView>
-      </SolidFade>
       <SkyHeader
         collapse={collapse}
+        listInset={headerHeight}
         summary={
           budgets.length > 0 ? (
             <HeaderSummary
@@ -214,6 +203,19 @@ export default function BudgetsWorkspace() {
         wallpaper
         actions={<AddButton disabled={busy} onPress={openForm} label="+ Add" />}
       />
+      <SolidFade style={{ flex: 1 }}>
+        <ReanimatedAnimated.ScrollView
+          ref={scrollRef}
+          onScroll={scrollHandler}
+          scrollEventThrottle={16}
+          contentContainerStyle={{
+            paddingTop: headerHeight,
+            paddingBottom: theme.layout.screenScrollPad + insets.bottom,
+          }}
+        >
+          {content}
+        </ReanimatedAnimated.ScrollView>
+      </SolidFade>
       {workspaceSheets}
     </View>
   );

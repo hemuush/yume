@@ -21,11 +21,11 @@ export const styles = themedStyles(() =>
       flexWrap: 'wrap',
       gap: 10,
       marginHorizontal: SCREEN.gutter,
-      marginTop: 12,
+      marginTop: 8,
     },
     fileTile: {
       flex: 1,
-      minHeight: 96,
+      minHeight: 88,
       padding: 12,
       gap: 2,
       borderRadius: 20,

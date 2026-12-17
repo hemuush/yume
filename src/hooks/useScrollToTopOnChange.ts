@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 
 /** The part of a list this needs: any FlatList or ScrollView ref has it. */
 type OffsetScroller = { scrollToOffset: (params: { offset: number; animated?: boolean }) => void };
@@ -11,7 +11,7 @@ type OffsetScroller = { scrollToOffset: (params: { offset: number; animated?: bo
  */
 export function useScrollToTopOnChange(ref: { current: OffsetScroller | null }, key: string) {
   const shown = useRef(key);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (shown.current === key) return;
     shown.current = key;
     ref.current?.scrollToOffset({ offset: 0, animated: false });

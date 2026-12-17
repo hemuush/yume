@@ -1,4 +1,11 @@
-import { View, Pressable, Animated, StyleSheet, useWindowDimensions } from 'react-native';
+import {
+  View,
+  Pressable,
+  Animated,
+  StyleSheet,
+  useWindowDimensions,
+  type LayoutChangeEvent,
+} from 'react-native';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { FIRST_FILL } from '@/lib/color';
@@ -6,7 +13,7 @@ import { haptics } from '@/lib/haptics';
 import { usePressScale } from '@/hooks/usePressScale';
 import { withPressedTint } from '@/lib/pressed';
 import { tooTight } from '@/lib/tooTight';
-import { useTabIndicator } from '@/hooks/useTabIndicator';
+import { useTabIndicator, useTabTrack } from '@/hooks/useTabIndicator';
 
 import { useAccent } from '@/theme/AccentContext';
 import { themedStyles } from '@/theme/themedStyles';
@@ -18,13 +25,14 @@ const PAD = 4;
 
 interface Props<T extends string> {
   options: { label: string; value: T }[];
-  value: T;
+  /** No selection while a saved entry is still being read. */
+  value: T | null;
   onChange: (value: T) => void;
   /** On a coloured band (Add's sky header): a see-through track and an ink pill. */
   onBand?: boolean;
   ledgerStyle?: boolean;
   disabled?: boolean;
-  /** A smaller switch inside a card's heading row: 32 tall, with the touch area kept at 44. */
+  /** A smaller switch inside a card's heading row: 36 tall, with the touch area kept at 44. */
   compact?: boolean;
   /**
    * Rows of two plain tabs, so a label is never squeezed into its share of one row. Left out, a switch of three or
@@ -39,26 +47,18 @@ interface Props<T extends string> {
  */
 export function SegmentedControl<T extends string>(props: Props<T>) {
   const { width, fontScale } = useWindowDimensions();
-  const stacked = props.stacked ?? (!props.compact && tooTight(props.options, width, fontScale));
-  return stacked ? <StackedSwitch {...props} /> : <PillSwitch {...props} />;
-}
-
-function PillSwitch<T extends string>({
-  options,
-  value,
-  onChange,
-  onBand,
-  ledgerStyle = false,
-  disabled = false,
-  compact = false,
-}: Props<T>) {
-  const pillColor = theme.colors.pill;
-  const { onLayout, indicator } = useTabIndicator(
-    options.findIndex((o) => o.value === value),
-    options.length,
+  const { width: track, onLayout } = useTabTrack();
+  const stacked =
+    props.stacked ?? tooTight(props.options, width, fontScale, track ? track - 2 * PAD : undefined);
+  const indicator = useTabIndicator(
+    stacked ? 0 : track,
+    props.options.findIndex((o) => o.value === props.value),
+    props.options.length,
     PAD
   );
-
+  if (stacked) return <StackedSwitch {...props} measure={onLayout} />;
+  const { options, value, onChange, onBand, compact = false, disabled = false, ledgerStyle = false } = props;
+  const pillColor = theme.colors.pill;
   return (
     <View
       style={[
@@ -99,10 +99,12 @@ function StackedSwitch<T extends string>({
   onChange,
   disabled = false,
   ledgerStyle,
-}: Props<T>) {
+  measure,
+}: Props<T> & { measure: (event: LayoutChangeEvent) => void }) {
   const { accent } = useAccent();
   return (
     <View
+      onLayout={measure}
       style={[styles.stackTrack, ledgerStyle && styles.ledgerTrack, disabled && styles.disabled]}
       accessibilityRole="tablist"
     >
@@ -171,7 +173,7 @@ function Segment({
         onPress();
       }}
       disabled={disabled}
-      hitSlop={compact ? { top: 6, bottom: 6 } : undefined}
+      hitSlop={compact ? { top: 4, bottom: 4 } : undefined}
       accessibilityRole="tab"
       accessibilityState={{ selected: active, disabled }}
       onPressIn={onPressIn}
@@ -221,7 +223,7 @@ const styles = themedStyles(() =>
       flexShrink: 1,
     },
     wrapCompact: { marginBottom: 0, backgroundColor: theme.colors.tray, borderWidth: 0 },
-    segmentCompact: { minHeight: 32, paddingVertical: 4, paddingHorizontal: 12 },
+    segmentCompact: { minHeight: 36, paddingVertical: 4, paddingHorizontal: 3 },
     segmentTextActive: { color: theme.colors.textPrimary, fontFamily: theme.font.bodyMedium },
     // On a wallpaper (Add's header): a frosted track and an ink pill.
     wrapBand: {

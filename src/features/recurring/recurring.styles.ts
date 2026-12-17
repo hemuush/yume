@@ -39,7 +39,7 @@ export const styles = themedStyles(() =>
       paddingLeft: 46,
     },
     amountButton: { minHeight: 44, justifyContent: 'center' },
-    suggestion: { paddingVertical: 12, gap: 8 },
+    suggestion: { paddingVertical: 8, gap: 8 },
     suggestionHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     suggestionActions: {
       flexDirection: 'row',
@@ -49,7 +49,7 @@ export const styles = themedStyles(() =>
       paddingLeft: 46,
     },
     hide: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-    ruleSide: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+    ruleSide: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     ruleAmount: {
       fontFamily: theme.font.bodyMedium,
       fontVariant: ['tabular-nums'],

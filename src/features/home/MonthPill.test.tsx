@@ -29,12 +29,19 @@ function mount(cursor: PeriodCursor = { granularity: 'month', offset: 0 }, compa
 }
 
 it('shows the month, and the short form (no calendar icon) when compact', () => {
-  const full = mount();
-  expect(full.r.root.findAllByType(Text).map((t) => t.props.children)).toContain('November');
-  act(() => full.r.unmount());
-  const small = mount({ granularity: 'month', offset: -1 }, true);
-  expect(small.r.root.findAllByType(Text).map((t) => String(t.props.children))).toEqual(['Oct']);
-  act(() => small.r.unmount());
+  const dimensions = jest
+    .spyOn(require('react-native'), 'useWindowDimensions')
+    .mockReturnValue({ width: 390, height: 840, fontScale: 1, scale: 3 });
+  try {
+    const full = mount();
+    expect(full.r.root.findAllByType(Text).map((t) => t.props.children)).toContain('November');
+    act(() => full.r.unmount());
+    const small = mount({ granularity: 'month', offset: -1 }, true);
+    expect(small.r.root.findAllByType(Text).map((t) => String(t.props.children))).toEqual(['Oct']);
+    act(() => small.r.unmount());
+  } finally {
+    dimensions.mockRestore();
+  }
 });
 
 it('opens the picker for the month shown, and closes it again', () => {
@@ -80,4 +87,21 @@ it('reads a year cursor as that year', () => {
   const { r, picker } = mount({ granularity: 'year', offset: -1 });
   expect(picker().props.selected).toEqual({ kind: 'year', year: 2025, month: 0 });
   act(() => r.unmount());
+});
+
+it('keeps a labelled calendar button when large text would squeeze the compact period', () => {
+  const dimensions = jest
+    .spyOn(require('react-native'), 'useWindowDimensions')
+    .mockReturnValue({ width: 320, height: 640, fontScale: 2, scale: 2 });
+  try {
+    const { r, picker } = mount({ granularity: 'month', offset: -1 }, true);
+    expect(r.root.findAllByType(Text)).toHaveLength(0);
+    const button = r.root.findAll((n) => n.props.accessibilityRole === 'button' && n.props.onPress)[0];
+    expect(button.props.accessibilityLabel).toContain('October');
+    act(() => button.props.onPress());
+    expect(picker().props.visible).toBe(true);
+    act(() => r.unmount());
+  } finally {
+    dimensions.mockRestore();
+  }
 });

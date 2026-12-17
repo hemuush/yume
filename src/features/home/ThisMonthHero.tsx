@@ -59,7 +59,7 @@ export function ThisMonthHero({
   spendingTrend = null,
   onSeeInsights,
   savedExpenseIds,
-  billDays = [],
+  billDays,
   streakDays = null,
   onEditGoal,
   onOpenGarden,
@@ -94,8 +94,13 @@ export function ThisMonthHero({
 }) {
   const { hideAmounts } = usePrivacy();
   const stacked = useStacked();
+  const roomy = !useStacked('early');
   const { displayed, slideStyle, rhythmSlideStyle, panHandlers } = useHeroTurn({
     periodKey,
+    todaySpentMinor,
+    billDays,
+    streakDays,
+    savedExpenseIds,
     direction,
     incomeMinor,
     spentMinor,
@@ -203,7 +208,7 @@ export function ThisMonthHero({
   const daysLeft = daysLeftInMonth(now);
   const perDayMinor =
     isCurrentMonth && slices.hasIncome && !over ? dailyAllowance(freeMinor, daysLeft) : null;
-  const shownTodaySpend = isCurrentMonth && slices.hasIncome ? todaySpentMinor : null;
+  const shownTodaySpend = isCurrentMonth && slices.hasIncome ? (displayed.todaySpentMinor ?? null) : null;
   const todayBudgetMinor =
     shownTodaySpend == null ? null : (dailyAllowance(freeMinor + shownTodaySpend, daysLeft + 1) ?? 0);
   const legend: LegendItem[] = !slices.hasIncome
@@ -271,7 +276,7 @@ export function ThisMonthHero({
   const dayLabel = (day: number) => {
     const iso = `${displayed.spendingTrend?.today.slice(0, 8)}${String(day).padStart(2, '0')}`;
     const label = dayName(iso);
-    const bill = billDays.includes(day) ? ', bill due' : '';
+    const bill = displayed.billDays?.includes(day) ? ', bill due' : '';
     return hideAmounts ? `${label}${bill}` : `${label}, ${formatMoney(spentOnDay(iso))} spent${bill}`;
   };
   const centreLabel = dayIso ? dayName(dayIso) : headLabel;
@@ -342,7 +347,7 @@ export function ThisMonthHero({
     </Pressable>
   );
 
-  // Keep daily context below the entry controls when the period changes.
+  const beside = roomy && legend.length > 0;
   const allowance = (
     <>
       {isCurrentMonth && onEditGoal && onOpenGarden ? (
@@ -359,7 +364,7 @@ export function ThisMonthHero({
           <TodayRow
             goalMinor={shownToday?.goalMinor ?? null}
             spentMinor={shownToday?.spentMinor ?? 0}
-            streakDays={streakDays}
+            streakDays={displayed.streakDays ?? null}
             onEditGoal={() => onEditGoal(perDayMinor)}
             onOpenGarden={onOpenGarden}
           />
@@ -378,19 +383,8 @@ export function ThisMonthHero({
       )}
     </>
   );
-  const linkRow = (
+  const linkRow = (displayed.spendingTrend || dial || onSeeInsights) && (
     <View style={styles.linkRow}>
-      {slices.hasIncome && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded: showWorking }}
-          accessibilityLabel="How it adds up"
-          onPress={toggleWorking}
-          style={withPressed(styles.linkChip)}
-        >
-          <Text style={styles.linkChipText}>How it adds up</Text>
-        </Pressable>
-      )}
       {displayed.spendingTrend && (
         <Pressable
           accessibilityRole="button"
@@ -398,17 +392,20 @@ export function ThisMonthHero({
           onPress={toggleSpending}
           style={withPressed(styles.linkChip)}
         >
+          <Feather name="bar-chart-2" size={15} color={summaryInk.link} />
           <Text style={styles.linkChipText}>{weekMode ? 'Last 7 days' : 'By week'}</Text>
         </Pressable>
       )}
       {dial && (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Choose day"
+          accessibilityLabel={dayIso ? 'Change day, ' + centreLabel : 'Choose day'}
+          accessibilityState={{ expanded: dayPickerOpen }}
           onPress={() => setDayPickerOpen(true)}
-          style={withPressed(styles.linkChip)}
+          style={withPressed([styles.linkChip, dayIso && styles.activeDay])}
         >
-          <Text style={styles.linkChipText}>Choose day</Text>
+          <Feather name="calendar" size={15} color={summaryInk.link} />
+          <Text style={styles.linkChipText}>{dayIso ? 'Day ' + picked_day : 'Choose day'}</Text>
         </Pressable>
       )}
       {onSeeInsights && (
@@ -418,6 +415,7 @@ export function ThisMonthHero({
           onPress={() => onSeeInsights(displayed.periodKey)}
           style={withPressed(styles.linkChip)}
         >
+          <Feather name="pie-chart" size={15} color={summaryInk.link} />
           <Text style={styles.linkChipText}>Insights</Text>
         </Pressable>
       )}
@@ -425,7 +423,7 @@ export function ThisMonthHero({
   );
 
   return (
-    <ReanimatedAnimated.View layout={ROW_LAYOUT}>
+    <View>
       <ReanimatedAnimated.View style={styles.card} layout={ROW_LAYOUT}>
         <View style={styles.bar}>
           <Pressable
@@ -457,15 +455,19 @@ export function ThisMonthHero({
           >
             <ReanimatedAnimated.View style={[styles.body, slideStyle]} {...panHandlers}>
               <View style={dial ? styles.dialFigure : styles.figure}>
-                {savedExpenseIds && <JustAddedGlow ids={savedExpenseIds} surface="homeBalance" />}
+                {displayed.savedExpenseIds && (
+                  <JustAddedGlow ids={displayed.savedExpenseIds} surface="homeBalance" />
+                )}
                 {dial && displayed.spendingTrend ? (
                   <>
-                    <View style={[styles.dialTop, stacked && styles.dialTopStacked]}>
+                    <View
+                      style={[styles.dialTop, beside && styles.dialInline, stacked && styles.dialTopStacked]}
+                    >
                       {!balanceInDial && figure}
                       <MonthDial
                         daily={displayed.spendingTrend.daily}
                         today={displayed.spendingTrend.today}
-                        billDays={billDays}
+                        billDays={displayed.billDays}
                         currentMonth={isCurrentMonth}
                         progressLabel={monthProgress}
                         balance={balanceInDial ? figure : undefined}
@@ -480,8 +482,9 @@ export function ThisMonthHero({
                         }}
                         dayLabel={dayLabel}
                       />
+                      {beside && <HeroLegend items={legend} beside />}
                     </View>
-                    {legend.length > 0 && <HeroLegend items={legend} />}
+                    {!beside && legend.length > 0 && <HeroLegend items={legend} />}
                   </>
                 ) : (
                   <View style={[styles.figureTop, stacked && styles.figureTopStacked]}>{figure}</View>
@@ -549,51 +552,68 @@ export function ThisMonthHero({
             style={StyleSheet.absoluteFill}
           />
         </View>
+        {!showingWeek && slices.hasIncome && (
+          <>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="How it adds up"
+              accessibilityState={{ expanded: showWorking }}
+              onPress={toggleWorking}
+              style={withPressed(styles.breakdown)}
+            >
+              <Text style={styles.linkChipText}>{showWorking ? 'Hide breakdown' : 'How it adds up'}</Text>
+              <Feather name={showWorking ? 'chevron-up' : 'chevron-down'} color={summaryInk.link} size={16} />
+            </Pressable>
+            {showWorking && (
+              <ReanimatedAnimated.View
+                entering={PANEL_ENTER}
+                exiting={ROW_EXIT}
+                style={[styles.working, styles.workingLast]}
+              >
+                {!hideAmounts && <WorkingRow label="Income" value={formatMoney(displayed.incomeMinor)} />}
+                {!hideAmounts && displayed.carryMinor !== 0 && (
+                  <WorkingRow
+                    label="Carried over"
+                    value={`${displayed.carryMinor < 0 ? '−' : '+'}${formatMoney(Math.abs(displayed.carryMinor))}`}
+                  />
+                )}
+                <WorkingRow
+                  label="Spent"
+                  value={`${displayed.spentMinor < 0 ? '+' : '−'}${formatMoney(Math.abs(displayed.spentMinor))}`}
+                />
+                <WorkingRow
+                  label="Saved"
+                  value={
+                    hideAmounts
+                      ? `−${formatMaskableMoney(0, { masked: true })}`
+                      : `${displayed.savingsMinor < 0 ? '+' : '−'}${formatMoney(Math.abs(displayed.savingsMinor))}`
+                  }
+                />
+                <WorkingRow label="Left to spend" value={formatMoney(displayed.surplusMinor)} total />
+                {hasDue && (
+                  <>
+                    <WorkingRow label="Still to pay" value={`−${formatMoney(billsMinor)}`} due />
+                    <WorkingRow label="Left after bills" value={formatMoney(freeMinor)} total />
+                  </>
+                )}
+                {shownPace && (
+                  <WorkingRow
+                    label={`Likely spent by ${shownPace.byLabel}`}
+                    value={`about ${formatMoney(Math.round(shownPace.projectedMinor / 10000) * 10000)}`}
+                  />
+                )}
+              </ReanimatedAnimated.View>
+            )}
+          </>
+        )}
       </ReanimatedAnimated.View>
+      {!showingWeek && <View style={styles.card}>{allowance}</View>}
       <ReanimatedAnimated.View layout={ROW_LAYOUT}>
         <HeroActions />
       </ReanimatedAnimated.View>
       {!showingWeek && (
         <ReanimatedAnimated.View style={styles.card} layout={ROW_LAYOUT}>
-          {allowance}
           {linkRow}
-          {slices.hasIncome && showWorking && (
-            <ReanimatedAnimated.View
-              entering={PANEL_ENTER}
-              exiting={ROW_EXIT}
-              style={[styles.working, styles.workingLast]}
-            >
-              {!hideAmounts && <WorkingRow label="Income" value={formatMoney(displayed.incomeMinor)} />}
-              {!hideAmounts && displayed.carryMinor !== 0 && (
-                <WorkingRow
-                  label="Carried over"
-                  value={`${displayed.carryMinor < 0 ? '−' : '+'}${formatMoney(Math.abs(displayed.carryMinor))}`}
-                />
-              )}
-              <WorkingRow label="Spent" value={`−${formatMoney(displayed.spentMinor)}`} />
-              <WorkingRow
-                label="Saved"
-                value={
-                  hideAmounts
-                    ? `−${formatMaskableMoney(0, { masked: true })}`
-                    : `${displayed.savingsMinor < 0 ? '+' : '−'}${formatMoney(Math.abs(displayed.savingsMinor))}`
-                }
-              />
-              <WorkingRow label="Left to spend" value={formatMoney(displayed.surplusMinor)} total />
-              {hasDue && (
-                <>
-                  <WorkingRow label="Still to pay" value={`−${formatMoney(billsMinor)}`} due />
-                  <WorkingRow label="Left after bills" value={formatMoney(freeMinor)} total />
-                </>
-              )}
-              {shownPace && (
-                <WorkingRow
-                  label={`Likely spent by ${shownPace.byLabel}`}
-                  value={`about ${formatMoney(Math.round(shownPace.projectedMinor / 10000) * 10000)}`}
-                />
-              )}
-            </ReanimatedAnimated.View>
-          )}
         </ReanimatedAnimated.View>
       )}
       {dayPickerOpen && dial && (
@@ -610,12 +630,13 @@ export function ThisMonthHero({
               return {
                 key: String(day),
                 label: dayLabel(day),
+                icon: picked_day === day ? ('check' as const) : undefined,
                 onPress: () => setSelDay({ period: displayed.periodKey, day }),
               };
             }),
           ]}
         />
       )}
-    </ReanimatedAnimated.View>
+    </View>
   );
 }

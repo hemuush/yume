@@ -6,9 +6,9 @@ import { themedStyles } from '@/theme/themedStyles';
 export const s = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.home.background },
-    bubbleRow: { gap: 8, alignItems: 'center', paddingHorizontal: 16, marginTop: 8, flexDirection: 'row' },
+    bubbleRow: { gap: 8, alignItems: 'center', paddingHorizontal: 16, marginTop: 6, flexDirection: 'row' },
     bubbleRowYou: { justifyContent: 'flex-end' },
-    bubble: { flexShrink: 1, maxWidth: '86%', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 18 },
+    bubble: { flexShrink: 1, maxWidth: '86%', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18 },
     bubbleSuu: {
       backgroundColor: theme.colors.home.surface,
       borderWidth: StyleSheet.hairlineWidth,
@@ -27,12 +27,12 @@ export const s = themedStyles(() =>
     bubbleTextYou: { flexShrink: 1, color: theme.colors.onInk },
     loading: { margin: 16, flexDirection: 'row', alignItems: 'center', gap: 8 },
     typeTitle: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    typeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, marginTop: 14 },
+    typeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, marginTop: 10 },
     typeCard: {
       width: '48%',
       flexGrow: 1,
-      minHeight: 76,
-      padding: 14,
+      minHeight: 68,
+      padding: 10,
       borderRadius: theme.radius.lg,
       gap: 4,
       justifyContent: 'center',
@@ -50,7 +50,7 @@ export const s = themedStyles(() =>
       borderColor: theme.colors.borderSoft,
     },
     usualRow: {
-      minHeight: 60,
+      minHeight: 54,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 12,

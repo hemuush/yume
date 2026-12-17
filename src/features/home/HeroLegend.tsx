@@ -20,11 +20,11 @@ export interface LegendItem {
   selected?: boolean;
 }
 
-/** Three metrics under the dial, each a dot and its name over its amount, centred; a stacked list at larger text sizes. */
-export function HeroLegend({ items }: { items: LegendItem[] }) {
+/** Metrics beside the dial on roomy phones, below it when space is limited. */
+export function HeroLegend({ items, beside = false }: { items: LegendItem[]; beside?: boolean }) {
   const stacked = useStacked();
   return (
-    <View style={[styles.list, stacked && styles.listStacked]}>
+    <View style={[styles.list, beside && styles.sideList, stacked && styles.listStacked]}>
       {items.map((it) => {
         const Container = it.onPress ? Pressable : View;
         const amount = formatMoney(it.minor);
@@ -41,11 +41,12 @@ export function HeroLegend({ items }: { items: LegendItem[] }) {
               it.onPress
                 ? ({ pressed }) => [
                     styles.metric,
+                    beside && styles.sideMetric,
                     stacked && styles.metricStacked,
                     it.selected && styles.selected,
                     pressed && styles.pressed,
                   ]
-                : [styles.metric, stacked && styles.metricStacked]
+                : [styles.metric, beside && styles.sideMetric, stacked && styles.metricStacked]
             }
           >
             <View style={[styles.labelRow, stacked && styles.labelRowStacked]}>
@@ -70,6 +71,14 @@ export function HeroLegend({ items }: { items: LegendItem[] }) {
 const styles = themedStyles(() =>
   StyleSheet.create({
     list: { flexDirection: 'row', gap: 4, marginTop: 6 },
+    sideList: { flex: 1, minWidth: 0, flexDirection: 'column', marginTop: 0, gap: 6 },
+    sideMetric: {
+      flex: 0,
+      alignItems: 'flex-start',
+      minHeight: 54,
+      paddingHorizontal: 8,
+      backgroundColor: theme.colors.home.surface,
+    },
     listStacked: { flexDirection: 'column', gap: 0 },
     metric: {
       flex: 1,

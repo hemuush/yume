@@ -99,7 +99,13 @@ describe('SegmentedControl', () => {
       r = create(<SegmentedControl options={[...OPTIONS]} value="expense" onChange={onChange} />);
     });
     const wrap = r.root.findAll((n) => n.type === View && typeof n.props.onLayout === 'function')[0];
-    act(() => wrap.props.onLayout({ nativeEvent: { layout: { width: 306, height: 40, x: 0, y: 0 } } }));
+    // The native Jest preset uses 200% text. At 306dp the labels need two rows.
+    act(() => wrap.props.onLayout({ nativeEvent: { layout: { width: 306, height: 48, x: 0, y: 0 } } }));
+    expect(r.root.findAll((n) => n.type === Animated.View && n.props.pointerEvents === 'none')).toHaveLength(
+      0
+    );
+    const stacked = r.root.find((n) => n.type === View && n.props.accessibilityRole === 'tablist');
+    act(() => stacked.props.onLayout({ nativeEvent: { layout: { width: 400, height: 48, x: 0, y: 0 } } }));
     const pill = r.root.findAll((n) => n.type === Animated.View && n.props.pointerEvents === 'none');
     expect(pill).toHaveLength(1);
     const segments = r.root.findAll(

@@ -20,6 +20,8 @@ console.warn = (...args: unknown[]) => {
 // expo-notifications registers a push-token listener at import time that leaves an open handle in Node; no suite
 // uses the real module, so it is automocked.
 jest.mock('expo-notifications');
+// Amount fields share the native keyboard controller with sheets and onboarding.
+jest.mock('react-native-keyboard-controller', () => require('react-native-keyboard-controller/jest'));
 jest.mock('expo-screen-capture', () => ({
   preventScreenCaptureAsync: jest.fn(async () => {}),
   allowScreenCaptureAsync: jest.fn(async () => {}),

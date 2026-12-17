@@ -3,6 +3,8 @@ import { Pressable, Animated, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
+import { useStacked } from '@/hooks/useStacked';
+import { HEADER } from '@/components/headerMetrics';
 import { usePressScale } from '@/hooks/usePressScale';
 import { PeriodPicker } from '@/components/PeriodPicker';
 import { PeriodCursor, periodLabel, periodRange, periodShortLabel } from '@/lib/period';
@@ -29,7 +31,6 @@ export function MonthPill({
 }) {
   const [open, setOpen] = useState(false);
   const start = periodRange(cursor).start;
-  const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.97);
 
   const pick = (next: PeriodCursor) => {
     onChange(next);
@@ -38,27 +39,19 @@ export function MonthPill({
 
   return (
     <>
-      <AnimatedPressable
-        onPress={() => setOpen(true)}
-        onPressIn={onPressIn}
-        onPressOut={onPressOut}
-        accessibilityRole="button"
-        accessibilityLabel={`Change period, currently ${periodLabel(cursor)}`}
-        style={[styles.pill, compact && styles.pillCompact, line != null && styles.pillLine, animatedStyle]}
-      >
-        {!compact && line == null && <Feather name="calendar" size={14} color={theme.colors.link} />}
-        <Text
-          style={[styles.pillText, compact && styles.pillTextCompact, line != null && styles.pillTextLine]}
-          numberOfLines={1}
-        >
-          {line != null
+      <PeriodButton
+        compact={compact}
+        line={line != null}
+        label={
+          line != null
             ? `${periodLabel(cursor)} · ${line}`
             : compact
               ? periodShortLabel(cursor)
-              : periodLabel(cursor)}
-        </Text>
-        {line == null && <Feather name="chevron-down" size={14} color={theme.colors.link} />}
-      </AnimatedPressable>
+              : periodLabel(cursor)
+        }
+        accessibilityLabel={`Change period, currently ${periodLabel(cursor)}`}
+        onPress={() => setOpen(true)}
+      />
 
       <PeriodPicker
         visible={open}
@@ -81,13 +74,60 @@ export function MonthPill({
   );
 }
 
+export function PeriodButton({
+  label,
+  accessibilityLabel,
+  onPress,
+  compact,
+  line,
+}: {
+  label: string;
+  accessibilityLabel: string;
+  onPress: () => void;
+  compact?: boolean;
+  line?: boolean;
+}) {
+  const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.97);
+  const stacked = useStacked();
+  const iconOnly = compact && stacked && !line;
+  return (
+    <AnimatedPressable
+      onPress={onPress}
+      onPressIn={onPressIn}
+      onPressOut={onPressOut}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      style={[
+        styles.pill,
+        compact && styles.pillCompact,
+        iconOnly && styles.iconOnly,
+        line && styles.pillLine,
+        animatedStyle,
+      ]}
+    >
+      {(!compact || iconOnly) && !line && (
+        <Feather name="calendar" size={iconOnly ? 18 : 14} color={theme.colors.link} />
+      )}
+      {!iconOnly && (
+        <Text
+          style={[styles.pillText, compact && styles.pillTextCompact, line && styles.pillTextLine]}
+          numberOfLines={1}
+        >
+          {label}
+        </Text>
+      )}
+      {!iconOnly && !line && <Feather name="chevron-down" size={14} color={theme.colors.link} />}
+    </AnimatedPressable>
+  );
+}
+
 const styles = themedStyles(() =>
   StyleSheet.create({
     pill: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,
-      minHeight: 44,
+      minHeight: HEADER.actionSize,
       paddingHorizontal: 12,
       borderRadius: theme.radius.pill,
       backgroundColor: theme.colors.home.control,
@@ -96,6 +136,7 @@ const styles = themedStyles(() =>
       maxWidth: 168,
     },
     pillText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.ink, flexShrink: 1 },
+    iconOnly: { width: HEADER.actionSize, justifyContent: 'center', paddingHorizontal: 0 },
     pillCompact: { gap: 4, paddingHorizontal: 12, maxWidth: 140 },
     pillTextCompact: { fontFamily: theme.font.bodyMedium, fontSize: 12 },
     pillLine: {

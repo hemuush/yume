@@ -11,16 +11,19 @@ import { errorMessage } from '@/lib/errorMessage';
  * link to the other, so this only sets which one + opens first.
  */
 export function AddStyleSetting() {
-  const [style, setStyle] = useState<AddStyle>('form');
+  const [style, setStyle] = useState<AddStyle | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
+    if (failed) return;
     let live = true;
     getAddStyle()
       .then((value) => live && setStyle(value))
-      .catch(() => {});
+      .catch(() => live && setFailed(true));
     return () => {
       live = false;
     };
-  }, []);
+  }, [failed]);
   return (
     <SettingsRow
       compact
@@ -28,25 +31,37 @@ export function AddStyleSetting() {
       tone="coral"
       label="Add by chat"
       divider
+      onPress={failed ? () => setFailed(false) : undefined}
       sub={
-        style === 'chat'
-          ? 'Suu asks one thing at a time. You tap your answer.'
-          : 'Off: one screen with the amount pad and pickers.'
+        failed
+          ? 'Couldn’t load your choice. Tap to retry.'
+          : style === null
+            ? 'Loading your choice…'
+            : style === 'chat'
+              ? 'Suu asks one thing at a time. You tap your answer.'
+              : 'Off: one screen with the amount pad and pickers.'
       }
       right={
-        <ToggleSwitch
-          accessibilityLabel="Add by chat"
-          value={style === 'chat'}
-          onChange={(on) => {
-            const before = style;
-            const next: AddStyle = on ? 'chat' : 'form';
-            setStyle(next);
-            setAddStyle(next).catch((e) => {
-              setStyle(before);
-              showAlert('Couldn’t save', errorMessage(e));
-            });
-          }}
-        />
+        style !== null && (
+          <ToggleSwitch
+            disabled={saving}
+            accessibilityLabel="Add by chat"
+            value={style === 'chat'}
+            onChange={(on) => {
+              if (saving) return;
+              setSaving(true);
+              const before = style;
+              const next: AddStyle = on ? 'chat' : 'form';
+              setStyle(next);
+              setAddStyle(next)
+                .catch((e) => {
+                  setStyle(before);
+                  showAlert('Couldn’t save', errorMessage(e));
+                })
+                .finally(() => setSaving(false));
+            }}
+          />
+        )
       }
     />
   );

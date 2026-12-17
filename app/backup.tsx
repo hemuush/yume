@@ -429,6 +429,15 @@ Restore anyway? Your current data would be replaced with no way back.`,
   return (
     <View style={styles.container}>
       <HomeWallpaper />
+      <SkyHeader
+        collapse={collapse}
+        listInset={headerHeight}
+        summary={<HeaderSummary rest={status.title} dot={status.tint} />}
+        title="Backup & restore"
+        showBack
+        hideUser
+        wallpaper
+      />
       <ReanimatedAnimated.ScrollView
         ref={scrollRef}
         onScroll={scrollHandler}
@@ -570,14 +579,6 @@ Restore anyway? Your current data would be replaced with no way back.`,
           </ListCard>
         )}
       </ReanimatedAnimated.ScrollView>
-      <SkyHeader
-        collapse={collapse}
-        summary={<HeaderSummary rest={status.title} dot={status.tint} />}
-        title="Backup & restore"
-        showBack
-        hideUser
-        wallpaper
-      />
       <RestorePreviewSheet
         preview={pending?.preview ?? null}
         busy={restoring}

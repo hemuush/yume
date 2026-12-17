@@ -21,12 +21,15 @@ export default function TabsLayout() {
     let stopped = false;
     const next = () => {
       if (stopped || nextTab.current >= PRELOADED_TABS.length) return;
-      runWhenIdle(() => {
-        if (stopped) return;
-        router.prefetch(PRELOADED_TABS[nextTab.current]);
-        nextTab.current += 1;
-        next();
-      }, 4000);
+      runWhenIdle(
+        () => {
+          if (stopped) return;
+          router.prefetch(PRELOADED_TABS[nextTab.current]);
+          nextTab.current += 1;
+          next();
+        },
+        nextTab.current === 0 ? 350 : 4000
+      );
     };
     next();
     return () => {

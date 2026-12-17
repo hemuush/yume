@@ -698,6 +698,21 @@ it('offers a day selector with only elapsed dates and opens the chosen day', () 
       (node) => /Tap to go back$/.test(node.props.accessibilityLabel ?? '') && node.props.onPress
     );
     expect(selected.props.accessibilityLabel).toMatch(/(?:2 Oct|Oct 2)/);
+    const change = r.root.find(
+      (node) => /^Change day, /.test(node.props.accessibilityLabel ?? '') && node.props.onPress
+    );
+    act(() => change.props.onPress());
+    const items = r.root.findByType(ActionSheet).props.items;
+    expect(
+      items
+        .filter((item: { icon?: string }) => item.icon === 'check')
+        .map((item: { key: string }) => item.key)
+    ).toEqual(['2']);
+    act(() => {
+      r.root.findByType(ActionSheet).props.onClose();
+      items[0].onPress();
+    });
+    expect(byLabel(r, 'Choose day').props.accessibilityState.expanded).toBe(false);
   } finally {
     act(() => r.unmount());
   }
@@ -717,13 +732,22 @@ describe('the allocation breakdown', () => {
     }
   };
 
-  it('centres the balance in the dial and puts the three metrics under it on a standard phone', () =>
+  it('keeps the metrics below the dial when the side column would be too narrow', () =>
+    withScreen({ width: 360, fontScale: 1 }, () => {
+      const r = render({ dueMinor: 10_000 });
+      const legend = r.root.findByType(HeroLegend);
+      expect(StyleSheet.flatten(legend.findAllByType(View)[0].props.style)?.flexDirection).toBe('row');
+      act(() => r.unmount());
+    }));
+
+  it('keeps the balance inside the dial and puts the three metrics beside it on a roomy phone', () =>
     withScreen({ width: 392, fontScale: 1 }, () => {
       const r = render({ dueMinor: 10_000 });
       const legends = r.root.findAllByType(HeroLegend);
       expect(legends).toHaveLength(1);
       expect((legends[0].props.items as unknown[]).length).toBe(3);
-      expect(StyleSheet.flatten(legends[0].findAllByType(View)[0].props.style)?.flexDirection).toBe('row');
+      expect(legends[0].props.beside).toBe(true);
+      expect(StyleSheet.flatten(legends[0].findAllByType(View)[0].props.style)?.flexDirection).toBe('column');
       const dial = r.root.findByType(MonthDial);
       expect(dial.findAllByProps({ accessibilityHint: 'How it adds up' }).length).toBeGreaterThan(0);
       const nodes = r.root.findAll(() => true);
@@ -820,6 +844,18 @@ describe('month card: nothing jumps under the finger', () => {
   const indexOf = (r: ReactTestRenderer, test: (n: ReturnType<typeof order>[number]) => boolean) =>
     order(r).findIndex(test);
   const link = (n: { props: Record<string, unknown> }) => n.props.accessibilityHint === 'How it adds up';
+
+  it('puts the breakdown before entry shortcuts and formats net refunds as a credit', () => {
+    const r = render({ spentMinor: -12500, surplusMinor: 9668100 });
+    act(() => disclosure(r).props.onPress());
+    expect(texts(r)).toContain('+₹125');
+    const credit = indexOf(r, (n) => n.type === Text && n.props.children === '+₹125');
+    expect(credit).toBeGreaterThan(-1);
+    expect(credit).toBeLessThan(indexOf(r, (n) => n.props.accessibilityLabel === 'Add expense'));
+    act(() => disclosure(r).props.onPress());
+    expect(texts(r)).not.toContain('+₹125');
+    act(() => r.unmount());
+  });
 
   it('opens the sum under the link that opens it, so the link stays where the finger is', () => {
     const r = render();

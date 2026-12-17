@@ -18,13 +18,7 @@ export function ReportsHeader({
       hideUser
       wallpaper
       actions={
-        <HeaderIconButton
-          icon="share"
-          glass
-          size={36}
-          onPress={() => router.push('/export')}
-          label="Export reports"
-        />
+        <HeaderIconButton icon="share" glass onPress={() => router.push('/export')} label="Export reports" />
       }
     >
       <GranularityTray cursor={cursor} onChange={onChange} />

@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { SuuIllustration } from '@/components/SuuIllustration';
 import { GoalRing } from '@/components/GoalRing';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
@@ -17,7 +18,7 @@ const NEAR = 0.85;
 
 /**
  * The bottom of Home's month card: today against the daily spending goal, and Suu's Garden. The left half is one
- * button (a ring around a sun that fills as the day's spending nears the goal, what is left, and the goal with a pencil)
+ * button (a ring around the sun or Suu that fills as the day's spending nears the goal, what is left, and the goal with a pencil)
  * that opens the goal sheet; the right half is the garden's streak and opens the Garden. With no goal set it invites
  * one, and the streak shows no number. It takes the room the allowance bar used to.
  */
@@ -62,7 +63,11 @@ export const TodayRow = memo(function TodayRow({
         <View style={styles.ring}>
           <GoalRing percent={hasGoal ? Math.min(100, share * 100) : 0} color={ringColor} size={36} />
           <View style={styles.suu} pointerEvents="none">
-            <Feather name="sun" size={14} color={homeInk.link} />
+            {hasGoal && streak > 0 ? (
+              <SuuIllustration size={21} animate={false} />
+            ) : (
+              <Feather name="sun" size={14} color={homeInk.link} />
+            )}
           </View>
         </View>
         <View style={styles.copy}>
@@ -96,7 +101,7 @@ const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
-      marginTop: 12,
+      marginTop: 6,
       paddingHorizontal: 12,
       paddingVertical: 4,
       borderRadius: 22,
@@ -106,7 +111,7 @@ const styles = themedStyles(() =>
       ...theme.shadow.card,
     },
     stacked: { flexDirection: 'column', alignItems: 'stretch' },
-    main: { flex: 1, minWidth: 0, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12 },
+    main: { flex: 1, minWidth: 0, minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 10 },
     mainStacked: { flex: 0 },
     ring: { width: 36, height: 36 },
     suu: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },

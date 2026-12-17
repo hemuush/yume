@@ -127,6 +127,8 @@ describe('Profile · You section', () => {
     const { listAccounts } = require('@/db/ledger');
     listAccounts.mockResolvedValueOnce([]);
     const tree = await render();
+    expect(listAccounts).toHaveBeenCalledTimes(1);
+    expect(listAccounts).toHaveBeenCalledWith(true);
     const { PrimaryButton } = require('@/components/PrimaryButton');
     const { AddAccountModal } = require('./AddAccountModal');
     try {
@@ -186,6 +188,16 @@ describe('Profile · You section', () => {
     expect(shown.some((t) => t.startsWith('Bank ·'))).toBe(false);
   });
 
+  it('switches between the same accounts without changing the balance', async () => {
+    const tree = await render();
+    const before = texts(tree);
+    press(tree, 'Show compact account list');
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Salary account', 'Rainy day', '₹99,999']));
+    press(tree, 'Show account tiles');
+    expect(texts(tree)).toEqual(before);
+    act(() => tree.unmount());
+  });
+
   it('counts entries, loans and friends, and each tile opens its screen', async () => {
     const tree = await render();
     // One loan and one friend read as singular: "1 Active loan", "1 Friend", never "1 Friends".
@@ -237,9 +249,10 @@ describe('Profile · You section', () => {
     expect(shown).not.toContain('Savings ');
   });
 
-  it('masks every total that includes savings while savings amounts are hidden', async () => {
+  it.each([false, true])('masks every savings total (compact list: %s)', async (compact) => {
     mockHideAmounts = true;
     const tree = await render();
+    if (compact) press(tree, 'Show compact account list');
     openTracked(tree);
     const shown = texts(tree);
     // Savings row, Savings subtotal, hero, tracked balance and the accounts line are all masked…

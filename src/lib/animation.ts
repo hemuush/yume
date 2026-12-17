@@ -1,12 +1,4 @@
-import {
-  Easing,
-  FadeIn,
-  FadeInDown,
-  FadeOut,
-  FadeOutDown,
-  LinearTransition,
-  ReduceMotion,
-} from 'react-native-reanimated';
+import { Easing, FadeIn, FadeInDown, FadeOut, LinearTransition, ReduceMotion } from 'react-native-reanimated';
 import { DURATIONS } from './motionTimings';
 
 /**
@@ -53,10 +45,7 @@ export const PANEL_ENTER = FadeIn.duration(DURATIONS.standard)
   .easing(MOTION.ease)
   .reduceMotion(ReduceMotion.System);
 
-/** A panel docked at the bottom (the number pad) rising in and sinking out, so it never just pops. */
+/** The number pad rises in. Remove it immediately on exit so the phone keyboard has the space. */
 export const DOCK_ENTER = FadeInDown.duration(DURATIONS.standard)
   .easing(MOTION.ease)
-  .reduceMotion(ReduceMotion.System);
-export const DOCK_EXIT = FadeOutDown.duration(DURATIONS.rowExit)
-  .easing(MOTION.exit)
   .reduceMotion(ReduceMotion.System);

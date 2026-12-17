@@ -74,7 +74,7 @@ export const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 12,
-      minHeight: 50,
+      minHeight: 48,
       paddingHorizontal: 12,
       borderRadius: 18,
       backgroundColor: theme.colors.home.surface,
@@ -149,7 +149,7 @@ export const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'center',
       gap: 3,
-      minHeight: 54,
+      minHeight: 48,
       minWidth: 0,
     },
     amountText: {
@@ -177,7 +177,7 @@ export const styles = themedStyles(() =>
     heroCard: {
       marginBottom: 4,
       paddingHorizontal: 16,
-      paddingVertical: 9,
+      paddingVertical: 7,
       borderRadius: 24,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
@@ -185,7 +185,7 @@ export const styles = themedStyles(() =>
       overflow: 'hidden',
       ...theme.shadow.card,
     },
-    noAccountCard: { marginBottom: 18 },
+    noAccountCard: { marginBottom: 12 },
     noAccountTitle: { fontFamily: theme.font.roundedBold, fontSize: 15, color: theme.colors.textPrimary },
     noAccountText: {
       fontFamily: theme.font.body,
@@ -202,7 +202,7 @@ export const styles = themedStyles(() =>
       borderRadius: theme.radius.lg,
       backgroundColor: theme.colors.surface,
       paddingHorizontal: 16,
-      paddingVertical: 13,
+      paddingVertical: 10,
       fontSize: 13,
       fontFamily: theme.font.body,
       color: theme.colors.textPrimary,
@@ -280,7 +280,7 @@ export const styles = themedStyles(() =>
     removeBtn: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
 
     // A tinted note: amber, because the entry can't be edited here.
-    linkedNote: { marginBottom: 16, backgroundColor: theme.colors.dueTint },
+    linkedNote: { marginBottom: 12, backgroundColor: theme.colors.dueTint },
     // A flat note card.
     noteCard: { ...flatSection(), padding: 14 },
     linkedText: {

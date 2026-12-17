@@ -1,3 +1,6 @@
+import { balanceStyles as balance } from '@/components/BalanceSummary';
+import { ScaleButton } from '@/components/ScaleButton';
+import { EmptyState } from '@/components/EmptyState';
 import { ShortfallNotice } from './ShortfallNotice';
 import type { AccountShortfall } from './accountShortfalls';
 import { ChoiceRow } from '@/components/ChoiceRow';
@@ -59,7 +62,8 @@ export function UpcomingDates({
   const dates = runway.days.filter((day) => (mode === 'income' ? day.inMinor : day.outMinor) > 0);
   const picked = current.dates[mode];
   // A date that left the window (or the other mode has none) falls back to the whole list.
-  const selected = picked === ALL ? undefined : dates.find((day) => day.date === picked);
+  const index = dates.findIndex((day) => day.date === picked);
+  const selected = dates[index];
   const shownDays = selected ? [selected] : dates;
   const amount = (day: RunwayDay) => (mode === 'income' ? day.inMinor : day.outMinor);
   const pickDate = (date: string) => update({ ...current, dates: { ...current.dates, [mode]: date } });
@@ -101,15 +105,15 @@ export function UpcomingDates({
         onChange={(value) => update({ ...current, mode: value })}
       />
       {today && (
-        <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={s.hero}>
-          <Text style={s.heroLabel}>
+        <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={balance.card}>
+          <Text style={balance.label}>
             {selected
               ? `${mode === 'income' ? 'Expected' : 'Due'} · ${weekdayDayMonthMaybeYear(selected.date, reference)}`
               : mode === 'income'
                 ? `Expected in the next ${PLAN_DAYS} days`
                 : `Due in the next ${PLAN_DAYS} days`}
           </Text>
-          <Text style={s.heroFigure} accessibilityLiveRegion="polite">
+          <Text style={balance.figure} accessibilityLiveRegion="polite">
             {formatMoney(visibleTotal, currency)}
           </Text>
           <Text style={[s.heroSub, overdueMinor > 0 && s.heroSubLate]}>
@@ -158,6 +162,30 @@ export function UpcomingDates({
       )}
       {(dates.length > 1 || selected) && (
         <View style={s.total}>
+          {selected && dates.length > 1 && (
+            <View style={s.stepRow}>
+              {([-1, 1] as const).map((delta) => {
+                const day = dates[index + delta];
+                return (
+                  <ScaleButton
+                    key={delta}
+                    accessibilityRole="button"
+                    accessibilityLabel={delta < 0 ? 'Previous scheduled date' : 'Next scheduled date'}
+                    accessibilityState={{ disabled: !day }}
+                    disabled={!day}
+                    onPress={() => day && pickDate(day.date)}
+                    style={[s.step, !day && s.disabled]}
+                  >
+                    <Feather
+                      name={delta < 0 ? 'chevron-left' : 'chevron-right'}
+                      size={18}
+                      color={homeInk.link}
+                    />
+                  </ScaleButton>
+                );
+              })}
+            </View>
+          )}
           {dates.length > 1 && (
             <Pressable
               accessibilityRole="button"
@@ -226,14 +254,15 @@ export function UpcomingDates({
         </>
       ) : (
         <View style={s.summary}>
-          <Text style={s.dateLabel}>
-            {mode === 'income' ? 'No scheduled income' : 'No upcoming outgoing payments'}
-          </Text>
-          <Text style={s.caption}>
-            {mode === 'income'
-              ? 'Add recurring income from the Add menu.'
-              : 'New scheduled bills and EMIs will appear here.'}
-          </Text>
+          <EmptyState
+            scene="calendar"
+            title={mode === 'income' ? 'No scheduled income' : 'No upcoming outgoing payments'}
+            subtitle={
+              mode === 'income'
+                ? 'Add recurring income from the Add menu.'
+                : 'New scheduled bills and EMIs will appear here.'
+            }
+          />
         </View>
       )}
     </View>
@@ -242,25 +271,6 @@ export function UpcomingDates({
 const s = themedStyles(() =>
   StyleSheet.create({
     root: { gap: 6 },
-    hero: {
-      marginHorizontal: 16,
-      paddingHorizontal: 16,
-      paddingTop: 12,
-      paddingBottom: 10,
-      borderRadius: 26,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      ...theme.shadow.card,
-    },
-    heroLabel: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textSecondary },
-    heroFigure: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 34,
-      lineHeight: 40,
-      letterSpacing: -1.2,
-      fontVariant: ['tabular-nums'],
-      color: theme.colors.ink,
-    },
     heroSub: { fontFamily: theme.font.body, fontSize: 12.5, color: theme.colors.textSecondary },
     heroSubLate: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
     bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 44, marginTop: 8 },
@@ -269,7 +279,11 @@ const s = themedStyles(() =>
     barLabel: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.home.secondaryText },
     // A raised-pill tray, like Activity's Week/Month switch.
     modeRow: { marginHorizontal: 16 },
+    stepRow: { flexDirection: 'row' },
+    step: { width: 44, height: 44, borderRadius: 22, justifyContent: 'center', alignItems: 'center' },
+    disabled: { opacity: theme.opacity.disabled },
     choose: {
+      maxWidth: '100%',
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,
@@ -287,7 +301,7 @@ const s = themedStyles(() =>
       marginHorizontal: 16,
     },
     showAll: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
-    showAllText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    showAllText: { flexShrink: 1, fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
     dateLabel: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
     summary: {
       marginHorizontal: 16,

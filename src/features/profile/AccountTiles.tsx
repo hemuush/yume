@@ -36,14 +36,17 @@ const GAP = 8;
 export function AccountTiles({
   accounts,
   archived = false,
+  compact = false,
   onPress,
 }: {
   accounts: Account[];
   /** Archived accounts: all quiet, and named so. */
   archived?: boolean;
+  compact?: boolean;
   onPress: (account: Account) => void;
 }) {
-  const columns = useStacked() ? 1 : 2;
+  const stacked = useStacked();
+  const columns = compact || stacked ? 1 : 2;
   const rows: Account[][] = [];
   for (let i = 0; i < accounts.length; i += columns) rows.push(accounts.slice(i, i + columns));
   return (
@@ -51,7 +54,13 @@ export function AccountTiles({
       {rows.map((row, r) => (
         <View key={r} style={styles.row}>
           {row.map((account) => (
-            <AccountTile key={account.id} account={account} archived={archived} onPress={onPress} />
+            <AccountTile
+              key={account.id}
+              account={account}
+              compact={compact}
+              archived={archived}
+              onPress={onPress}
+            />
           ))}
         </View>
       ))}
@@ -74,14 +83,18 @@ export function tileOrder(accounts: Account[], hideAmounts = false): Account[] {
 const AccountTile = memo(function AccountTile({
   account,
   archived,
+  compact,
   onPress,
 }: {
   account: Account;
   archived: boolean;
+  compact: boolean;
   onPress: (account: Account) => void;
 }) {
   const { accent } = useAccent();
   const { hideAmounts } = usePrivacy();
+  const stacked = useStacked();
+  const inline = compact && !stacked;
   const minor = roundedMinor(account.currentBalanceMinor);
   const masked = hideAmounts && account.type === 'savings';
   const quiet = archived || (!masked && minor === 0);
@@ -106,9 +119,13 @@ const AccountTile = memo(function AccountTile({
       accessibilityRole="button"
       accessibilityLabel={`${account.name}, ${kindFull}${archived ? ', archived' : ''}, ${balance}`}
       accessibilityHint="Edit account"
-      style={withPressedSurface(accent, theme.colors.surface, styles.tile)}
+      style={withPressedSurface(accent, theme.colors.surface, [
+        styles.tile,
+        compact && styles.compact,
+        inline && styles.inline,
+      ])}
     >
-      <View style={styles.head}>
+      <View style={[styles.head, inline && styles.inlineHead]}>
         <CategoryIcon
           name={accountIcon(account.type, account.investment)}
           color={quiet ? theme.colors.textMuted : accountBadgeColor(account.type, accent)}
@@ -116,15 +133,24 @@ const AccountTile = memo(function AccountTile({
           size={15}
           round
         />
-        <Text style={styles.kind} numberOfLines={1}>
-          {kind}
-          {archived ? ' · archived' : ''}
-        </Text>
+        <View style={styles.caption}>
+          {compact && (
+            <Text style={[styles.name, quiet && styles.quiet]} numberOfLines={2}>
+              {account.name}
+            </Text>
+          )}
+          <Text style={styles.kind} numberOfLines={1}>
+            {kind}
+            {archived ? ' · archived' : ''}
+          </Text>
+        </View>
       </View>
-      <Text style={[styles.name, quiet && styles.quiet]} numberOfLines={2}>
-        {account.name}
-      </Text>
-      <View style={styles.foot}>
+      {!compact && (
+        <Text style={[styles.name, quiet && styles.quiet]} numberOfLines={2}>
+          {account.name}
+        </Text>
+      )}
+      <View style={[styles.foot, inline && styles.inlineFoot]}>
         <Amount
           minor={minor}
           currency={account.currency}
@@ -138,8 +164,8 @@ const AccountTile = memo(function AccountTile({
           adjustsFontSizeToFit
         />
         {account.investment && !archived && <GainPill account={account} moneyOnly />}
+        {usage && !archived && <Text style={styles.usage}>{Math.round(usage.pct)}% of limit used</Text>}
       </View>
-      {usage && !archived && <Text style={styles.usage}>{Math.round(usage.pct)}% of limit used</Text>}
     </Pressable>
   );
 });
@@ -161,6 +187,11 @@ const styles = themedStyles(() =>
       borderColor: theme.colors.home.edge,
       ...theme.shadow.card,
     },
+    compact: { minHeight: 58, paddingVertical: 8, borderRadius: 16 },
+    inline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+    inlineHead: { flex: 1, minWidth: 0, gap: 10 },
+    caption: { flex: 1, minWidth: 0 },
+    inlineFoot: { marginTop: 0, maxWidth: '48%', justifyContent: 'flex-end', columnGap: 8, rowGap: 2 },
     head: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     kind: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
     name: {

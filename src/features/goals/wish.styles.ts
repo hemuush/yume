@@ -4,7 +4,7 @@ import { themedStyles } from '@/theme/themedStyles';
 
 export const wishStyles = themedStyles(() =>
   StyleSheet.create({
-    body: { gap: 14 },
+    body: { gap: 10 },
     chips: { flexDirection: 'row', gap: 14, flexWrap: 'wrap', paddingVertical: 6 },
     title: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary, flexShrink: 1 },
     meta: { fontFamily: theme.font.body, fontSize: 14, lineHeight: 20, color: theme.colors.textSecondary },

@@ -206,6 +206,26 @@ export default function CategoryScreen() {
   return (
     <View style={styles.container}>
       <HomeWallpaper />
+      {/* Over the page, with the period control in its band; it shrinks as the page scrolls. */}
+      <SkyHeader
+        title={category && category.id === params.id ? category.name : 'Category'}
+        showBack
+        hideUser
+        wallpaper
+        collapse={collapse}
+        listInset={headerHeight}
+        summary={
+          !loadingScope && overview ? (
+            <HeaderSummary
+              figure={formatMoney(overview.totalMinor)}
+              rest={category?.kind === 'income' ? 'received' : 'spent'}
+              dot={category?.kind === 'income' ? theme.colors.slice.saved : theme.colors.slice.spent}
+            />
+          ) : undefined
+        }
+      >
+        <PeriodRow cursor={cursor} onChange={setCursor} />
+      </SkyHeader>
       <ReanimatedAnimated.ScrollView
         ref={scrollRef}
         onScroll={scrollHandler}
@@ -386,25 +406,6 @@ export default function CategoryScreen() {
           )}
         </LoadFade>
       </ReanimatedAnimated.ScrollView>
-      {/* Over the page, with the period control in its band; it shrinks as the page scrolls. */}
-      <SkyHeader
-        title={category && category.id === params.id ? category.name : 'Category'}
-        showBack
-        hideUser
-        wallpaper
-        collapse={collapse}
-        summary={
-          !loadingScope && overview ? (
-            <HeaderSummary
-              figure={formatMoney(overview.totalMinor)}
-              rest={category?.kind === 'income' ? 'received' : 'spent'}
-              dot={category?.kind === 'income' ? theme.colors.slice.saved : theme.colors.slice.spent}
-            />
-          ) : undefined
-        }
-      >
-        <PeriodRow cursor={cursor} onChange={setCursor} />
-      </SkyHeader>
 
       <TransactionDetailModal
         tx={detailTx}
@@ -427,13 +428,13 @@ export default function CategoryScreen() {
 const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
-    chartCard: { padding: 14 },
+    chartCard: { paddingHorizontal: 14, paddingVertical: 10 },
     heroRefund: {
       fontFamily: theme.font.body,
       fontSize: 12,
       color: theme.colors.incomeText,
     },
-    heroAction: { marginHorizontal: SCREEN.gutter, marginTop: 12 },
+    heroAction: { marginHorizontal: SCREEN.gutter, marginTop: 8 },
     noLimit: {
       ...flatSection(),
       marginHorizontal: 2,
@@ -442,7 +443,7 @@ const styles = themedStyles(() =>
       gap: 8,
       minHeight: 44,
       paddingHorizontal: 14,
-      paddingVertical: 12,
+      paddingVertical: 8,
     },
     noLimitText: {
       flex: 1,

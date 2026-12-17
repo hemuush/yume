@@ -3,10 +3,14 @@ import { Animated, I18nManager, type LayoutChangeEvent } from 'react-native';
 import { DURATIONS, EASE_OUT } from '@/lib/motionTimings';
 import { useReduceMotion } from './useReduceMotion';
 
-/** Equal-width tabs. Resize in place, animate only a change of selection. */
-export function useTabIndicator(index: number, count: number, inset: number, gap = 0) {
-  const reduce = useReduceMotion();
+export function useTabTrack() {
   const [width, setWidth] = useState(0);
+  return { width, onLayout: (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width) };
+}
+
+/** Equal-width tabs. Resize in place, animate only a change of selection. */
+export function useTabIndicator(width: number, index: number, count: number, inset: number, gap = 0) {
+  const reduce = useReduceMotion();
   const [x] = useState(() => new Animated.Value(0));
   const stride = count ? (width - inset * 2 + gap) / count : 0;
   const ready = index >= 0 && stride > gap;
@@ -29,8 +33,5 @@ export function useTabIndicator(index: number, count: number, inset: number, gap
     }).start();
     return () => x.stopAnimation();
   }, [index, ready, reduce, stride, x]);
-  return {
-    onLayout: (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width),
-    indicator: ready ? { width: stride - gap, transform: [{ translateX: x }] } : null,
-  };
+  return ready ? { width: stride - gap, transform: [{ translateX: x }] } : null;
 }

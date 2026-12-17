@@ -1,5 +1,5 @@
 import { pullRefreshColors } from '@/components/pullRefreshColors';
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { View, ScrollView, ScrollViewInstance, RefreshControl } from 'react-native';
 import { SolidFade } from '@/components/SolidFade';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -89,7 +89,6 @@ export default function ReportsScreen() {
       }),
     [reduceMotion]
   );
-  const resetScroll = useCallback(() => scrollRef.current?.scrollTo({ y: 0, animated: false }), []);
 
   const onLoadStart = useCallback(() => setCatExpanded(false), []);
   const data = useReportsData(cursor, { onLoadStart });
@@ -154,7 +153,7 @@ export default function ReportsScreen() {
     selectedCat,
   });
   const { retry: retryDetails } = details;
-  useEffect(() => {
+  useLayoutEffect(() => {
     setSelectedDay(null);
     setSheetOpen(false);
     setSelectedCat(null);
@@ -162,9 +161,12 @@ export default function ReportsScreen() {
   }, [cursorKey, hideAmounts]);
   // A new period starts at the top. The scroll view itself stays mounted (remounting it rebuilt the charts and
   // hitched), so the jump to the top is explicit.
-  useEffect(() => {
-    resetScroll();
-  }, [cursor, resetScroll, scrollRef]);
+  const previousPeriod = useRef(cursorKey);
+  useLayoutEffect(() => {
+    if (previousPeriod.current === cursorKey) return;
+    previousPeriod.current = cursorKey;
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [cursorKey]);
 
   // The handlers below keep one identity, so the tabs (which compare their props) are drawn again only for what
   // changed. What they read that changes is read through a ref.

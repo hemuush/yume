@@ -152,13 +152,12 @@ it('lists payments in Upcoming and keeps the full schedule reachable', () => {
     />
   );
   expect(texts(tree)).toContain('First');
-  expect(texts(tree)).not.toContain('Second');
-  expect(texts(tree)).not.toContain('Third');
-  expect(texts(tree)).toContain('+2 More payments');
+  expect(texts(tree)).toContain('+2 Second, Third');
+  const { UpcomingRow } = require('./UpcomingRow');
+  expect(tree.root.findAllByType(UpcomingRow)).toHaveLength(1);
   press(tree, '2 more coming up. Show them');
   expect(texts(tree)).toContain('Second');
   expect(texts(tree)).toContain('Third');
-  const { UpcomingRow } = require('./UpcomingRow');
   act(() => tree.root.findAllByType(UpcomingRow)[0].props.onPress());
   expect(router.push).toHaveBeenCalledWith('/recurring');
   press(tree, 'View scheduled — Upcoming');

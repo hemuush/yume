@@ -2,7 +2,7 @@ import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { Appear } from '@/components/Appear';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useMemo, useState } from 'react';
-import { View, Pressable, ActivityIndicator } from 'react-native';
+import { View, Pressable } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { router } from 'expo-router';
@@ -11,6 +11,8 @@ import { EmptyState } from '@/components/EmptyState';
 import { theme } from '@/constants/theme';
 import { useAccent } from '@/theme/AccentContext';
 import { usePrivacy } from '@/theme/PrivacyContext';
+import { Skeleton } from '@/components/Skeleton';
+import { ListCard } from '@/components/SummaryCard';
 import { Section } from '@/components/Section';
 import { styles } from './profile.styles';
 import { trackedSumLines, groupAccountsByType } from './trackedSum';
@@ -35,6 +37,7 @@ export function YouSection() {
   const { accent } = useAccent();
   const { hideAmounts } = usePrivacy();
   // Which sheet is open lives outside React state: opening or closing one does not redraw the page behind it.
+  const [list, setList] = useState(false);
   const [sheets] = useState(createYouSheets);
   const {
     accounts,
@@ -108,8 +111,14 @@ export function YouSection() {
     // Not a full-screen gate: the shell's header, identity and tabs are already visible; this only fills
     // this section's own space while it loads.
     return (
-      <View style={{ paddingVertical: 40, alignItems: 'center' }}>
-        <ActivityIndicator color={theme.colors.ink} />
+      <View
+        style={styles.balancePlaceholder}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <Skeleton width={114} height={13} radius={5} />
+        <Skeleton width={152} height={30} radius={8} />
+        <Skeleton width={100} height={12} radius={5} />
       </View>
     );
   }
@@ -130,7 +139,9 @@ export function YouSection() {
           label={hasOtherCurrency ? `In your accounts (${defaultCurrency} only)` : 'In your accounts'}
           sub={heroSub}
           masked={masked}
-        />
+        >
+          {showTracked && trackedCard}
+        </CashHero>
       )}
 
       <Section
@@ -138,15 +149,27 @@ export function YouSection() {
         title="Accounts"
         right={
           accounts.length > 0 ? (
-            <Pressable
-              onPress={sheets.openAdd}
-              accessibilityRole="button"
-              accessibilityLabel="Add an account"
-              style={withPressedTint(accent, styles.addLink)}
-            >
-              <Feather name="plus" size={14} color={theme.colors.link} />
-              <Text style={styles.addLinkText}>Add</Text>
-            </Pressable>
+            <View style={styles.accountActions}>
+              {accounts.length > 1 && (
+                <Pressable
+                  onPress={() => setList((current) => !current)}
+                  accessibilityRole="button"
+                  accessibilityLabel={list ? 'Show account tiles' : 'Show compact account list'}
+                  style={withPressedTint(accent, styles.layoutButton)}
+                >
+                  <Feather name={list ? 'grid' : 'list'} size={18} color={theme.colors.link} />
+                </Pressable>
+              )}
+              <Pressable
+                onPress={sheets.openAdd}
+                accessibilityRole="button"
+                accessibilityLabel="Add an account"
+                style={withPressedTint(accent, styles.addLink)}
+              >
+                <Feather name="plus" size={14} color={theme.colors.link} />
+                <Text style={styles.addLinkText}>Add</Text>
+              </Pressable>
+            </View>
           ) : null
         }
       >
@@ -158,15 +181,15 @@ export function YouSection() {
             <PrimaryButton title="Add an account" onPress={sheets.openAdd} />
           </EmptyState>
         ) : (
-          <AccountTiles accounts={tiles} onPress={sheets.openAccount} />
+          <AccountTiles compact={list && accounts.length > 1} accounts={tiles} onPress={sheets.openAccount} />
         )}
 
         <ArchivedAccounts accounts={archivedAccounts} onOpen={sheets.openAccount} />
       </Section>
 
-      {showTracked && trackedCard}
+      {accounts.length === 0 && showTracked && <ListCard style={styles.settingsCard}>{trackedCard}</ListCard>}
 
-      <View style={{ marginTop: 14 }}>
+      <View style={{ marginTop: 12 }}>
         <LinkTiles
           entries={txCount}
           loans={activeLoanCount}

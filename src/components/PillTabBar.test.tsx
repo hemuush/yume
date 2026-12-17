@@ -1,9 +1,12 @@
 import { Keyboard, Text, StyleSheet } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { PillTabBar } from './PillTabBar';
+let mockVisible = false;
+let mockHeight = 0;
+const mockKeyboardHeight = { get: () => mockHeight };
 jest.mock('react-native-keyboard-controller', () => ({
-  useReanimatedKeyboardAnimation: () => ({ height: { get: () => 0 } }),
-  useKeyboardState: () => false,
+  useReanimatedKeyboardAnimation: () => ({ height: mockKeyboardHeight }),
+  useKeyboardState: () => mockVisible,
 }));
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('@/lib/uiScale', () => ({ ...jest.requireActual('@/lib/uiScale'), useUiScale: () => 1 }));
@@ -71,6 +74,22 @@ it('does not navigate when a tab press is prevented or the tab is already focuse
   act(() => tree.unmount());
 });
 
+it('starts the highlight before navigation and follows subsequent route changes', () => {
+  const { tree, emitter, navigateToTab, select } = render(0);
+  const target = tree.root.findAll((n) => n.props.index === 1 && n.props.label === 'Activity')[0].props
+    .selection;
+  emitter.emit.mockReturnValueOnce({ defaultPrevented: true });
+  act(() => pressOf(tree, 'Activity').props.onPress());
+  expect(target.get()).toBe(0);
+  navigateToTab.mockImplementationOnce(() => expect(target.get()).toBe(1));
+  act(() => pressOf(tree, 'Activity').props.onPress());
+  expect(navigateToTab).toHaveBeenCalledTimes(1);
+  select(1);
+  select(2);
+  expect(target.get()).toBe(2);
+  act(() => tree.unmount());
+});
+
 it('forwards a long press on any tab to the navigator', () => {
   const { tree, emitter } = render(0);
   const you = tree.root.findAll((n) => n.props.accessibilityLabel === 'You' && n.props.onLongPress)[0];
@@ -112,6 +131,37 @@ it('restores the selected tab when the keyboard closes', () => {
   } finally {
     act(() => tree.unmount());
     subscription.mockRestore();
+  }
+});
+
+it('keeps the dock hidden during a rapid keyboard reopen and recovers a missing hide event', () => {
+  jest.useFakeTimers();
+  const { tree, select } = render(1);
+  const tabs = () => tree.root.findAllByProps({ accessibilityRole: 'tablist' });
+  const report = (visible: boolean, height: number) => {
+    mockVisible = visible;
+    mockHeight = height;
+    select(1);
+  };
+  try {
+    report(true, -300);
+    report(false, 0);
+    act(() => jest.advanceTimersByTime(100));
+    report(true, -300);
+    act(() => jest.advanceTimersByTime(700));
+    expect(tabs()).toHaveLength(0);
+    report(false, -180);
+    act(() => jest.advanceTimersByTime(700));
+    expect(tabs().length).toBeGreaterThan(0);
+    report(true, -300);
+    report(false, 0);
+    act(() => jest.advanceTimersByTime(700));
+    expect(tabs().length).toBeGreaterThan(0);
+  } finally {
+    act(() => tree.unmount());
+    mockVisible = false;
+    mockHeight = 0;
+    jest.useRealTimers();
   }
 });
 

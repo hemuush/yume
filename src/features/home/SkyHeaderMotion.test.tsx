@@ -42,6 +42,33 @@ it('starts each screen with its own last measured header height', () => {
   returned.unmount();
 });
 
+it('eases a single-row summary over a row even when only 2 dp of padding collapse', () => {
+  const scrollY = { value: 0 };
+  const distance = { value: 2 };
+  let tree!: ReactTestRenderer;
+  act(() => {
+    tree = create(
+      <SkyHeader
+        title="Loans"
+        summary={<View />}
+        collapse={{ scrollY, distance, onMeasure: jest.fn() } as never}
+      />
+    );
+  });
+  for (const [offset, progress] of [
+    [-5, 0],
+    [2, 2 / 44],
+    [22, 0.5],
+    [44, 1],
+    [100, 1],
+    [0, 0],
+  ]) {
+    scrollY.value = offset;
+    expect(mockReaction.prepare!()).toBeCloseTo(progress);
+  }
+  act(() => tree.unmount());
+});
+
 it('keeps invisible period controls out of touch/focus and avoids compact-chip flicker', () => {
   const scrollY = { value: 0 };
   const distance = { value: 100 };
@@ -139,6 +166,11 @@ it('keeps a larger title row visible after font scaling changes its measured hei
   expect(onMeasure).toHaveBeenLastCalledWith(150, 94);
   act(() => layouts[1].props.onLayout(event(64)));
   expect(onMeasure).toHaveBeenLastCalledWith(150, 74);
+  onMeasure.mockClear();
+  act(() => layouts[1].props.onLayout(event(0)));
+  act(() => layouts[0].props.onLayout(event(0)));
+  act(() => layouts[0].props.onLayout(event(150)));
+  expect(onMeasure).not.toHaveBeenCalled();
   act(() => root.unmount());
 });
 
@@ -166,3 +198,25 @@ it('never squeezes the title for the summary beside it, so a title is not cut by
   expect(style(summary).minWidth).toBe(0);
   act(() => root.unmount());
 });
+
+it.each([false, true])(
+  'keeps the main title pinned and respects reduced motion when returning to the top (%s)',
+  (reduce) => {
+    mockReduce = reduce;
+    const scroll = jest.fn();
+    let tree!: ReactTestRenderer;
+    try {
+      act(() => {
+        tree = create(<SkyHeader title="Activity" mainTab hideUser onTabTitlePress={scroll} />);
+      });
+      const target = tree.root.findAll(
+        (n) => n.props.accessibilityLabel === 'Activity, scroll to top' && n.props.onPress
+      )[0];
+      act(() => target.props.onPress());
+      expect(scroll).toHaveBeenCalledWith(!reduce);
+    } finally {
+      mockReduce = false;
+      act(() => tree.unmount());
+    }
+  }
+);

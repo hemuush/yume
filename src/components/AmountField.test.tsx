@@ -6,6 +6,12 @@ import { useState } from 'react';
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 import { BackHandler, Keyboard, TextInput, View } from 'react-native';
 
+import { KeyboardController } from 'react-native-keyboard-controller';
+
+jest.mock('react-native-keyboard-controller', () => ({
+  KeyboardController: { isVisible: jest.fn(() => false), dismiss: jest.fn() },
+}));
+
 jest.setTimeout(30000);
 
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
@@ -65,6 +71,27 @@ const focus = async (tree: ReactTestRenderer) => {
 };
 
 describe('AmountField', () => {
+  it.each([true, false])('waits for keyboard dismissal and respects remaining focus (%s)', async (stay) => {
+    const tree = await render();
+    let finish!: () => void;
+    jest.mocked(KeyboardController.isVisible).mockReturnValueOnce(true);
+    jest.mocked(KeyboardController.dismiss).mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      })
+    );
+    await focus(tree);
+    expect(KeyboardController.dismiss).toHaveBeenCalledWith({ keepFocus: true, animated: false });
+    expect(keyOf(tree, '7')).toHaveLength(0);
+    if (!stay)
+      await act(async () => {
+        input(tree).props.onBlur({});
+      });
+    await act(async () => finish());
+    expect(keyOf(tree, '7').length > 0).toBe(stay);
+    await act(async () => tree.unmount());
+  });
+
   it('keeps the phone keyboard closed', async () => {
     const tree = await render();
     expect(input(tree).props.showSoftInputOnFocus).toBe(false);
@@ -263,6 +290,19 @@ describe('AmountField · Next', () => {
     const { tree } = await twoFields();
     await act(async () => field(tree, 'lower').props.onFocus({}));
     expect(titled(tree, 'Next').length).toBeGreaterThan(0);
+  });
+
+  it('ignores Next if focus changes before measurement completes', async () => {
+    const { tree, focused } = await twoFields();
+    await act(async () => field(tree, 'upper').props.onFocus({}));
+    await act(async () => {
+      titled(tree, 'Next')[0].props.onPress();
+      field(tree, 'lower').props.onFocus({});
+      field(tree, 'upper').props.onBlur({});
+    });
+    expect(focused()).toEqual([]);
+    await press(tree, '7');
+    expect(field(tree, 'lower').props.value).toBe('7');
   });
 
   it('moves down the page to the next field, whatever order they mounted in', async () => {

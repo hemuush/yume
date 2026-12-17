@@ -25,7 +25,7 @@ import {
   type TextInputInstance,
   ViewInstance,
 } from 'react-native';
-import type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
+import { KeyboardController, type KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FormInput } from '@/components/FormInput';
 import { TextInput } from '@/components/Text';
@@ -45,7 +45,12 @@ interface AmountSlot {
 }
 
 interface PadHost {
-  open: (id: string, slot: MutableRefObject<AmountSlot>, node: RefObject<ViewInstance | null>) => void;
+  open: (
+    id: string,
+    input: RefObject<TextInputInstance | null>,
+    slot: MutableRefObject<AmountSlot>,
+    node: RefObject<ViewInstance | null>
+  ) => void;
   close: (id: string) => void;
   /** Lists a field so the pad's Next key can reach it; returns the undo. */
   register: (id: string, node: RefObject<ViewInstance | null>, focus: () => void) => () => void;
@@ -82,15 +87,48 @@ export function useAmountPadHost(scrollY?: SharedValue<number>) {
   const fields = useRef(new Map<string, PadField>());
   const [fieldCount, setFieldCount] = useState(0);
   const scrollOffset = useRef(0);
-  // A field of this kind never raises the phone keyboard, so one rising means a text field took focus: the pad must
-  // not stay under it (both at once squeezed the sheet to a sliver).
-  useEffect(() => {
-    const sub = Keyboard.addListener('keyboardDidShow', () => setActive(null));
-    return () => sub.remove();
+  // Android can keep the previous field's IME visible even when the new input
+  // has showSoftInputOnFocus=false. Dismiss it without blurring the amount field.
+  const owner = useRef<{ id: string; input: RefObject<TextInputInstance | null> } | null>(null);
+  const [waiting, setWaiting] = useState(false);
+  const hideIme = useCallback(() => {
+    if (!KeyboardController?.isVisible?.()) {
+      setWaiting(false);
+      return;
+    }
+    setWaiting(true);
+    const requested = owner.current;
+    void KeyboardController.dismiss({ keepFocus: true, animated: false }).then(() => {
+      if (owner.current === requested) setWaiting(false);
+    });
   }, []);
+  useEffect(() => {
+    const hidden = Keyboard.addListener('keyboardDidHide', () => setWaiting(false));
+    const shown = Keyboard.addListener('keyboardDidShow', () => {
+      // A delayed show from a previous text field must not cancel the new pad.
+      if (owner.current?.input.current?.isFocused?.()) hideIme();
+      else {
+        owner.current = null;
+        setActive(null);
+      }
+    });
+    return () => {
+      hidden.remove();
+      shown.remove();
+    };
+  }, [hideIme]);
+
+  useEffect(() => {
+    if (!active || !waiting) return;
+    // Some Android keyboards skip the final hide callback on a focus change.
+    const timer = setTimeout(() => {
+      if (!Keyboard.isVisible()) setWaiting(false);
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [active, waiting]);
 
   useLayoutEffect(() => {
-    if (!active) return;
+    if (!active || waiting) return;
     let current = true;
     // Give the scroll view time to resize for the pad before measuring.
     const timer = setTimeout(() => {
@@ -120,12 +158,19 @@ export function useAmountPadHost(scrollY?: SharedValue<number>) {
       current = false;
       clearTimeout(timer);
     };
-  }, [active, reduceMotion, scrollY]);
+  }, [active, waiting, reduceMotion, scrollY]);
 
   const host = useMemo<PadHost>(() => {
     return {
-      open: (id, slot, node) => setActive({ id, slot, node }),
-      close: (id) => setActive((cur) => (cur?.id === id ? null : cur)),
+      open: (id, input, slot, node) => {
+        owner.current = { id, input };
+        hideIme();
+        setActive({ id, slot, node });
+      },
+      close: (id) => {
+        if (owner.current?.id === id) owner.current = null;
+        setActive((cur) => (cur?.id === id ? null : cur));
+      },
       register: (id, node, focus) => {
         fields.current.set(id, { node, focus });
         setFieldCount(fields.current.size);
@@ -135,13 +180,15 @@ export function useAmountPadHost(scrollY?: SharedValue<number>) {
         };
       },
     };
-  }, []);
+  }, [hideIme]);
 
   /**
    * Moves to the amount field after `id` (by where they sit on screen, top to bottom, left to right), or closes the
    * pad from the last one. Fields that cannot be measured keep the order they mounted in.
    */
   const goNext = useCallback(async (id: string) => {
+    const requested = owner.current;
+    if (requested?.id !== id) return;
     const entries = [...fields.current.entries()];
     const placed = await Promise.all(
       entries.map(
@@ -153,6 +200,8 @@ export function useAmountPadHost(scrollY?: SharedValue<number>) {
           })
       )
     );
+    // Measurement is asynchronous. Never steal focus from a later tap or a reopened sheet.
+    if (owner.current !== requested) return;
     const ordered = placed.every((item) => item !== null)
       ? (placed as { key: string; field: PadField; x: number; y: number }[])
           // Fields within a few points of the same height are one row: left to right.
@@ -160,7 +209,7 @@ export function useAmountPadHost(scrollY?: SharedValue<number>) {
           .map(({ key, field }) => ({ key, field }))
       : entries.map(([key, field]) => ({ key, field }));
     const next = ordered[ordered.findIndex((item) => item.key === id) + 1];
-    if (next) next.field.focus();
+    if (next && fields.current.get(next.key) === next.field) next.field.focus();
     else Keyboard.dismiss();
   }, []);
 
@@ -171,9 +220,10 @@ export function useAmountPadHost(scrollY?: SharedValue<number>) {
     },
     scrollEventThrottle: 16,
   };
-  const pad = active ? (
-    <NumberPad slot={active.slot} onNext={fieldCount > 1 ? () => void goNext(active.id) : undefined} />
-  ) : null;
+  const pad =
+    active && !waiting ? (
+      <NumberPad slot={active.slot} onNext={fieldCount > 1 ? () => void goNext(active.id) : undefined} />
+    ) : null;
   return { host, pad, scrollProps };
 }
 
@@ -287,13 +337,17 @@ export const AmountField = forwardRef<TextInputInstance, Props>(function AmountF
   });
 
   useEffect(() => () => host?.close(id), [host, id]);
-  useEffect(() => host?.register(id, wrapRef, () => inputRef.current?.focus()), [host, id]);
+  const enabled = rest.editable !== false && !rest.readOnly;
+  useEffect(() => {
+    if (enabled) return host?.register(id, wrapRef, () => inputRef.current?.focus());
+    host?.close(id);
+  }, [enabled, host, id]);
 
   const hostProps = host
     ? {
         showSoftInputOnFocus: false,
         onFocus: (e: Parameters<NonNullable<TextInputProps['onFocus']>>[0]) => {
-          host.open(id, slot, wrapRef);
+          host.open(id, inputRef, slot, wrapRef);
           onFocus?.(e);
         },
         onBlur: (e: Parameters<NonNullable<TextInputProps['onBlur']>>[0]) => {

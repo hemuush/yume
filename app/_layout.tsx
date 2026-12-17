@@ -397,10 +397,7 @@ const AppStack = memo(function AppStack() {
       <Stack.Screen name="investments" />
       <Stack.Screen name="notification-settings" />
       <Stack.Screen name="notifications" />
-      <Stack.Screen
-        name="add-transaction"
-        options={Platform.OS === 'android' ? { animation: 'none' } : undefined}
-      />
+      <Stack.Screen name="add-transaction" />
       <Stack.Screen name="add-chat" />
       <Stack.Screen name="split" />
       <Stack.Screen name="recurring" />

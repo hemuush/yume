@@ -1,3 +1,4 @@
+import { balanceStyles as balance } from '@/components/BalanceSummary';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { Appear } from '@/components/Appear';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
@@ -32,7 +33,7 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { CardRowsSkeleton, SummarySkeleton } from '@/components/ListSkeleton';
 import { useUndoToast } from '@/components/UndoToast';
 import { Section } from '@/components/Section';
-import { errorBannerStyles, screenStyles as h, SCREEN } from '@/components/screenStyles';
+import { errorBannerStyles, screenStyles as h } from '@/components/screenStyles';
 import { dayMonthMaybeYear, longMonth, shortMonthYear } from '@/lib/dateLabels';
 import { noBreak } from '@/lib/keepTogether';
 import { errorMessage } from '@/lib/errorMessage';
@@ -180,6 +181,7 @@ export default function TidyUpScreen() {
   return (
     <View style={styles.container}>
       <HomeWallpaper />
+      <SkyHeader collapse={collapse} listInset={headerHeight} title="Tidy up" showBack hideUser wallpaper />
       <ReanimatedAnimated.ScrollView
         ref={scrollRef}
         onScroll={scrollHandler}
@@ -207,11 +209,14 @@ export default function TidyUpScreen() {
             </>
           ) : (
             <>
-              <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={styles.hero}>
-                <View style={styles.heroLead}>
-                  <View style={styles.heroText}>
-                    <Text style={styles.heroLabel}>{allTidy ? 'All tidy' : 'To look at'}</Text>
-                    <Text style={styles.heroFigure} numberOfLines={1} adjustsFontSizeToFit>
+              <LinearGradient
+                colors={[homeInk.panelTop, homeInk.panelBottom]}
+                style={[balance.card, styles.hero]}
+              >
+                <View style={balance.lead}>
+                  <View style={balance.leadText}>
+                    <Text style={balance.label}>{allTidy ? 'All tidy' : 'To look at'}</Text>
+                    <Text style={balance.figure} numberOfLines={1} adjustsFontSizeToFit>
                       {allTidy ? 'Nothing to fix' : `${toLook} ${toLook === 1 ? 'thing' : 'things'}`}
                     </Text>
                   </View>
@@ -336,7 +341,6 @@ export default function TidyUpScreen() {
           )}
         </LoadFade>
       </ReanimatedAnimated.ScrollView>
-      <SkyHeader collapse={collapse} title="Tidy up" showBack hideUser wallpaper />
     </View>
   );
 }
@@ -344,27 +348,7 @@ export default function TidyUpScreen() {
 const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
-    hero: {
-      marginHorizontal: SCREEN.gutter,
-      marginTop: theme.layout.screenTopGap,
-      paddingHorizontal: 16,
-      paddingTop: 12,
-      paddingBottom: 8,
-      borderRadius: 24,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      ...theme.shadow.card,
-    },
-    heroLead: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
-    heroText: { flexShrink: 1, minWidth: 0 },
-    heroLabel: { fontFamily: theme.font.body, fontSize: 13, color: homeInk.secondary },
-    heroFigure: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 32,
-      lineHeight: 38,
-      letterSpacing: -1,
-      color: homeInk.text,
-    },
+    hero: { marginTop: theme.layout.screenTopGap },
     heroLine: { fontFamily: theme.font.body, fontSize: 12.5, color: homeInk.secondary },
     pill: {
       marginTop: 2,
@@ -409,7 +393,7 @@ const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
     },
     afterBold: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.textPrimary },
-    item: { paddingHorizontal: 14, paddingVertical: 12, gap: 6 },
+    item: { paddingHorizontal: 14, paddingVertical: 8, gap: 6 },
     itemTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
     actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8 },
     action: { flexShrink: 1 },

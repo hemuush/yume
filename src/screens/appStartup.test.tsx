@@ -5,6 +5,7 @@
  * pieces (notifications, keyboard, haptics) are stand-ins.
  */
 import { Text } from 'react-native';
+import { toLocalIsoDate } from '@/lib/date';
 import { createRealDataTestDb, AsyncDb } from '@/test-support/realDataTestDb';
 
 jest.setTimeout(60000);
@@ -30,7 +31,7 @@ jest.mock('react-native-keyboard-controller', () => ({
   KeyboardAvoidingView: require('react-native').View,
   KeyboardProvider: ({ children }: { children: unknown }) => children,
 }));
-import { renderRouter, screen, act } from 'expo-router/testing-library';
+import { renderRouter, screen, act, fireEvent } from 'expo-router/testing-library';
 
 // expo-router/testing-library installs an empty Reanimated module when Reanimated's own mock cannot load; fill it
 // with the repo's stand-in plus the few helpers the Home screen calls.
@@ -76,11 +77,11 @@ async function start(seed: (db: AsyncDb) => Promise<void> = async () => {}) {
       _layout: { default: root.default, unstable_settings: root.unstable_settings },
       '(tabs)/_layout': require('../../app/(tabs)/_layout').default,
       '(tabs)/index': require('../../app/(tabs)/index').default,
-      '(tabs)/transactions': stub('activity'),
+      '(tabs)/transactions': require('../../app/(tabs)/transactions').default,
       '(tabs)/add': stub('add'),
       '(tabs)/plan': stub('plan'),
       '(tabs)/reports': stub('reports'),
-      'add-transaction': stub('add-transaction'),
+      'add-transaction': require('../../app/add-transaction').default,
     },
     { initialUrl: '/' }
   );
@@ -92,7 +93,7 @@ async function start(seed: (db: AsyncDb) => Promise<void> = async () => {}) {
     });
   const text = visibleText(screen.toJSON());
   spy.mockRestore();
-  return { path: view.getPathname(), text, errors };
+  return { view, path: view.getPathname(), text, errors };
 }
 
 it('opens on the welcome screen on a fresh install, without asking for notifications behind it', async () => {
@@ -115,4 +116,46 @@ it('opens on Home inside the tabs on a phone that is already set up, asking once
   expect(text).not.toContain('Something went wrong');
   expect(errors).toEqual([]);
   expect(mockAskPermission).toHaveBeenCalledTimes(1);
+});
+
+it('opens the real Activity tab on the current week after app startup', async () => {
+  const { view, errors } = await start(async (db) => {
+    await db.runAsync("INSERT INTO settings (key, value) VALUES ('has_onboarded', '1')");
+    await db.runAsync(
+      "INSERT INTO accounts(id,type,name,currency,opening_balance_minor) VALUES ('bank','bank','Bank','INR',50000)"
+    );
+    await db.runAsync("INSERT INTO categories(id,name,kind) VALUES ('food','Food','expense')");
+    await db.runAsync(
+      "INSERT INTO transactions(id,type,account_id,category_id,amount_minor,date,note) VALUES ('tea','expense','bank','food',1200,?,'Morning tea')",
+      [toLocalIsoDate(new Date())]
+    );
+  });
+  expect(errors).toEqual([]);
+  await act(async () => {
+    fireEvent.press(screen.getByLabelText('Activity'));
+  });
+  expect(view.getPathname()).toBe('/transactions');
+  const text = visibleText(screen.toJSON());
+  expect(text).toContain('This week');
+  expect(text).toContain('Spent this week');
+  expect(text).toContain('Morning tea');
+  expect(text).not.toContain('Updating…');
+  expect(text).not.toContain('Something went wrong');
+});
+
+it('opens Add Transaction directly on the requested type on the first Home shortcut press', async () => {
+  const { view, errors } = await start(async (db) => {
+    await db.runAsync("INSERT INTO settings (key, value) VALUES ('has_onboarded', '1')");
+    await db.runAsync(
+      "INSERT INTO accounts(id,type,name,currency,opening_balance_minor) VALUES ('bank','bank','Bank','INR',50000)"
+    );
+  });
+  expect(errors).toEqual([]);
+  await act(async () => {
+    fireEvent.press(screen.getByLabelText('Add income'));
+  });
+  expect(view.getPathname()).toBe('/add-transaction');
+  expect(screen.getByRole('tab', { name: 'Income' }).props.accessibilityState.selected).toBe(true);
+  expect(screen.getByLabelText('7')).toBeTruthy();
+  expect(visibleText(screen.toJSON())).not.toContain('Loading entry…');
 });

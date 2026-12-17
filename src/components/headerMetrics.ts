@@ -4,4 +4,5 @@ export const HEADER = {
   topGap: 6,
   actionSize: 44,
   bottomGap: 8,
+  collapsedGap: 6,
 } as const;

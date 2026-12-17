@@ -3,8 +3,10 @@ import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { SuuIllustration } from './SuuIllustration';
 import { themedStyles } from '@/theme/themedStyles';
+import { EmptyScene, type Scene } from './EmptyScene';
 
 interface Props {
+  scene?: Scene;
   illustration?: React.ReactNode;
   title: string;
   subtitle?: string;
@@ -12,10 +14,13 @@ interface Props {
   children?: React.ReactNode;
 }
 
-// Defaults to Suu (sleepy pose) rather than requiring every screen to pick
-// its own bespoke icon — one consistent mascot across every empty state.
 export function EmptyState({
-  illustration = <SuuIllustration size={56} pose="sleepy" animate={false} />,
+  scene,
+  illustration = scene ? (
+    <EmptyScene scene={scene} />
+  ) : (
+    <SuuIllustration size={56} pose="sleepy" animate={false} />
+  ),
   title,
   subtitle,
   children,
@@ -34,7 +39,7 @@ export function EmptyState({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    wrap: { alignItems: 'center', paddingVertical: 20, paddingHorizontal: 20 },
+    wrap: { alignItems: 'center', paddingVertical: 16, paddingHorizontal: 20 },
     title: {
       fontFamily: theme.font.bodyBold,
       fontSize: 16,

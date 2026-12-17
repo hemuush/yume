@@ -22,7 +22,7 @@ export const styles = themedStyles(() =>
     // A slim dashed row under the grid, so it never grows into an empty card when the goals fill the last row.
     newTile: {
       flexBasis: '100%',
-      minHeight: 56,
+      minHeight: 50,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
@@ -70,7 +70,7 @@ export const styles = themedStyles(() =>
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: 8,
-      minHeight: 40,
+      minHeight: 44,
       alignItems: 'center',
       justifyContent: 'space-between',
       marginBottom: 8,

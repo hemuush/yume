@@ -259,6 +259,7 @@ export default function GoalsWorkspace() {
 
       {visibleGoals.length === 0 ? (
         <EmptyState
+          scene="grow"
           title={showArchived ? 'No archived goals' : 'No savings goals yet'}
           subtitle={
             showArchived
@@ -364,7 +365,42 @@ export default function GoalsWorkspace() {
   return (
     <View style={styles.container}>
       <HomeWallpaper />
-      <SolidFade style={{ flex: 1 }}>
+      <SkyHeader
+        collapse={collapse}
+        listInset={headerHeight}
+        summary={
+          !wishlist && !hideAmounts && activeGoals.length > 0 ? (
+            <HeaderSummary
+              figure={formatMoney(totals.savedMinor)}
+              rest="saved"
+              dot={theme.colors.slice.saved}
+            />
+          ) : undefined
+        }
+        title="Goals"
+        showBack
+        hideUser
+        wallpaper
+        actions={
+          wishlist ? (
+            hideAmounts ? undefined : (
+              <AddButton onPress={() => setNewWish(true)} label="Add wish" />
+            )
+          ) : (
+            <>
+              <HeaderIconButton
+                icon={showArchived ? 'eye-off' : 'archive'}
+                glass
+                onPress={() => setShowArchived((v) => !v)}
+                label={showArchived ? 'Hide archived goals' : 'Show archived goals'}
+                badge={!showArchived && archivedGoals.length > 0}
+              />
+              <AddButton onPress={() => setAddVisible(true)} label="+ Add" />
+            </>
+          )
+        }
+      />
+      <View style={{ flex: 1 }}>
         <ReanimatedAnimated.ScrollView
           ref={scrollRef}
           onScroll={scrollHandler}
@@ -391,58 +427,25 @@ export default function GoalsWorkspace() {
               scrollRef.current?.scrollTo({ y: 0, animated: false });
             }}
           />
-          {wishlist ? (
-            <Wishlist
-              onAllocationChange={load}
-              onDrag={setDraggingWish}
-              shared={shared}
-              onAdd={() => setNewWish(true)}
-              adding={newWish}
-              closeAdd={() => {
-                setNewWish(false);
-                setShared(null);
-              }}
-            />
-          ) : (
-            content
-          )}
-        </ReanimatedAnimated.ScrollView>
-      </SolidFade>
-      <SkyHeader
-        collapse={collapse}
-        summary={
-          !wishlist && !hideAmounts && activeGoals.length > 0 ? (
-            <HeaderSummary
-              figure={formatMoney(totals.savedMinor)}
-              rest="saved"
-              dot={theme.colors.slice.saved}
-            />
-          ) : undefined
-        }
-        title="Goals"
-        showBack
-        hideUser
-        wallpaper
-        actions={
-          wishlist ? (
-            hideAmounts ? undefined : (
-              <AddButton onPress={() => setNewWish(true)} label="Add wish" />
-            )
-          ) : (
-            <>
-              <HeaderIconButton
-                icon={showArchived ? 'eye-off' : 'archive'}
-                glass
-                size={36}
-                onPress={() => setShowArchived((v) => !v)}
-                label={showArchived ? 'Hide archived goals' : 'Show archived goals'}
-                badge={!showArchived && archivedGoals.length > 0}
+          <SolidFade key={wishlist ? 'wishlist' : 'goals'}>
+            {wishlist ? (
+              <Wishlist
+                onAllocationChange={load}
+                onDrag={setDraggingWish}
+                shared={shared}
+                onAdd={() => setNewWish(true)}
+                adding={newWish}
+                closeAdd={() => {
+                  setNewWish(false);
+                  setShared(null);
+                }}
               />
-              <AddButton onPress={() => setAddVisible(true)} label="+ Add" />
-            </>
-          )
-        }
-      />
+            ) : (
+              content
+            )}
+          </SolidFade>
+        </ReanimatedAnimated.ScrollView>
+      </View>
       {workspaceSheets}
     </View>
   );

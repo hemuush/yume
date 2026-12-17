@@ -54,8 +54,7 @@ export function useYouData() {
   );
   const loadYou = useCallback(async () => {
     const id = ++request.current;
-    const [accs, allAccs, txCount, loans, people, currency] = await Promise.all([
-      listAccounts(),
+    const [allAccs, txCount, loans, people, currency] = await Promise.all([
       listAccounts(true),
       // Only the count is shown — loading every row just to take .length
       // was the single heaviest query on this screen.
@@ -65,6 +64,8 @@ export function useYouData() {
       getDefaultCurrency(),
     ]);
     if (id !== request.current) return;
+    // Both lists use the same balance query and creation order. Only active accounts enter totals.
+    const accs = allAccs.filter((account) => !account.archived);
     const openLoans = loans.filter((l) => l.status !== 'closed');
     const prev = held.current;
     const next = keepFieldsIfEqual(prev, {

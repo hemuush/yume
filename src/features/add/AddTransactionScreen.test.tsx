@@ -7,7 +7,7 @@ jest.mock('@/db/entryDraft', () => ({
  * friend entries, number-pad sums, repeat-check warning, account-follows-category, "Your usual" and search.
  */
 import { create, act, ReactTestRenderer, ReactTestInstance } from 'react-test-renderer';
-import { Keyboard, Text } from 'react-native';
+import { Keyboard, Text, TextInput } from 'react-native';
 
 jest.setTimeout(30000);
 
@@ -255,6 +255,10 @@ describe('Add screen', () => {
     listAccounts.mockReturnValueOnce(new Promise((resolve) => (resolveAccounts = resolve)));
     const tree = await render();
     try {
+      expect(texts(tree)).not.toContain('Loading entry…');
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 220));
+      });
       expect(texts(tree)).toContain('Loading entry…');
       expect(texts(tree)).not.toContain('Add your first account');
       expect(texts(tree)).not.toContain('Food');
@@ -317,9 +321,16 @@ describe('Add screen', () => {
         { id: 't2', categoryId: 'travel', amountMinor: 10000 },
       ] as never);
     const tree = await render();
-    const button = tree.root.find((n) => isSaveTitle(n.props.title) && typeof n.props.onPress === 'function');
+    const button = tree.root.find(
+      (n) => n.props.title === 'Save changes' && typeof n.props.onPress === 'function'
+    );
     expect(button.props.disabled).toBe(true);
     expect(mockHeaderRight.current).toBeNull();
+    expect(texts(tree)).not.toContain('Expense amount');
+    expect(texts(tree)).not.toContain('Show pad');
+    expect(
+      tree.root.findAll((n) => n.props.accessibilityRole === 'tab' && n.props.accessibilityState?.selected)
+    ).toHaveLength(0);
     await act(async () => {
       button.props.onPress();
       await settle();
@@ -931,6 +942,10 @@ describe('Add screen', () => {
   it('brings the number pad back when the keyboard is closed while searching or writing a note', async () => {
     // Android can close the keyboard (back gesture, its own down key) without
     // the field ever losing focus — the screen hears it as keyboardDidHide.
+    const focused = jest.spyOn(TextInput.State, 'currentlyFocusedInput');
+    const original = {} as NonNullable<ReturnType<typeof TextInput.State.currentlyFocusedInput>>;
+    focused.mockReturnValue(original);
+    const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {});
     let hideKeyboard: () => void = () => {};
     const spy = jest.spyOn(Keyboard, 'addListener').mockImplementation(((event: string, fn: () => void) => {
       if (event === 'keyboardDidHide') hideKeyboard = fn;
@@ -948,9 +963,17 @@ describe('Add screen', () => {
       await act(async () => search.props.onFocus());
       expect(padKey()).toHaveLength(0);
 
+      dismiss.mockClear();
       await act(async () => hideKeyboard());
+      expect(dismiss).toHaveBeenCalledTimes(1);
+      await act(async () => search.props.onFocus());
+      focused.mockReturnValue({ ...original } as typeof original);
+      await act(async () => hideKeyboard());
+      expect(dismiss).toHaveBeenCalledTimes(1);
       expect(padKey().length).toBeGreaterThan(0);
     } finally {
+      focused.mockRestore();
+      dismiss.mockRestore();
       spy.mockRestore();
     }
   });

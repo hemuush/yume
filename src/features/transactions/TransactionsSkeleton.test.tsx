@@ -12,10 +12,10 @@ jest.mock('expo-linear-gradient', () => ({ LinearGradient: () => null }));
 
 import { TransactionsSkeleton } from './TransactionsSkeleton';
 
-function render() {
+function render(scope: 'week' | 'month' = 'week') {
   let tree!: ReactTestRenderer;
   act(() => {
-    tree = create(<TransactionsSkeleton />);
+    tree = create(<TransactionsSkeleton scope={scope} />);
   });
   return tree;
 }
@@ -36,13 +36,16 @@ const flat = (tree: ReactTestRenderer) =>
     .findAll((n) => typeof n.type === 'string' && n.props.style)
     .map((n) => StyleSheet.flatten(n.props.style) ?? {});
 
-it('draws the Spent card at the real card’s height, with its lettered bars, and not the old tall chart card', () => {
-  const tree = render();
-  const card = flat(tree).find((s) => s.minHeight === 102);
-  expect(card).toBeDefined();
-  // 7 bars for a week's days: 9 dp wide and rounded like the real ones.
-  expect(flat(tree).filter((s) => s.width === 9 && s.borderRadius === 4)).toHaveLength(7);
-  act(() => tree.unmount());
+it('reserves the seven date cells on first opening and a single picker in month view', () => {
+  const week = render();
+  expect(flat(week).filter((s) => s.width === 24 && s.height === 24 && s.borderRadius === 12)).toHaveLength(
+    7
+  );
+  act(() => week.unmount());
+  const month = render('month');
+  expect(flat(month).filter((s) => s.width === 24 && s.height === 24)).toHaveLength(0);
+  expect(flat(month).some((s) => s.width === 112 && s.height === 14)).toBe(true);
+  act(() => month.unmount());
 });
 
 it('has the filter row (the Filters button and four choices) and two days as Home’s card, each with its entries', () => {
@@ -61,8 +64,7 @@ it('has the filter row (the Filters button and four choices) and two days as Hom
         s.marginHorizontal === 16 &&
         s.borderWidth === StyleSheet.hairlineWidth &&
         s.borderRadius === theme.radius.xl &&
-        // The Spent card shares the corner now; the day cards are the ones that hold rows (no least height of their own).
-        s.minHeight === undefined
+        s.paddingTop !== 8
     )
   ).toHaveLength(2);
   expect(styles.filter((s) => s.minHeight === 29)).toHaveLength(2);

@@ -135,6 +135,23 @@ export default function GardenScreen() {
       <AmountPadDock scrollY={collapse.scrollY}>
         {(scrollProps) => (
           <>
+            <SkyHeader
+              title="Suu’s garden"
+              showBack
+              hideUser
+              wallpaper
+              collapse={collapse}
+              listInset={headerHeight}
+              summary={
+                streakToday > 0 ? (
+                  <HeaderSummary
+                    figure={`${streakToday}-day`}
+                    rest="streak"
+                    dot={theme.colors.secondaryDeep}
+                  />
+                ) : undefined
+              }
+            />
             <Animated.ScrollView
               {...scrollProps}
               onScroll={scrollHandler}
@@ -154,6 +171,7 @@ export default function GardenScreen() {
 
               {dailyGoalMinor == null ? (
                 <EmptyState
+                  scene="grow"
                   title="Set a daily spending goal to start"
                   subtitle="Every day you keep under it plants something here. You can change it any time from Today on Home."
                 >
@@ -218,22 +236,6 @@ export default function GardenScreen() {
                 </>
               )}
             </Animated.ScrollView>
-            <SkyHeader
-              title="Suu’s garden"
-              showBack
-              hideUser
-              wallpaper
-              collapse={collapse}
-              summary={
-                streakToday > 0 ? (
-                  <HeaderSummary
-                    figure={`${streakToday}-day`}
-                    rest="streak"
-                    dot={theme.colors.secondaryDeep}
-                  />
-                ) : undefined
-              }
-            />
           </>
         )}
       </AmountPadDock>

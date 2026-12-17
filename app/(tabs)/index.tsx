@@ -1,5 +1,5 @@
 import { pullRefreshColors } from '@/components/pullRefreshColors';
-import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet, RefreshControl } from 'react-native';
 import Animated, { useSharedValue, useAnimatedScrollHandler } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -156,28 +156,30 @@ export default function DashboardScreen() {
   // Read through a ref so the handlers below keep one identity as the period changes: the sections that take them
   // would otherwise be drawn again for nothing.
   const cursorRef = useRef(cursor);
-  useEffect(() => {
+  useLayoutEffect(() => {
     cursorRef.current = cursor;
-  });
-  const handleCursorChange = useCallback(
+  }, [cursor]);
+  const handleCursorChange = useCallback((next: PeriodCursor) => {
+    const current = cursorRef.current;
+    setHeroDirection(
+      next.granularity !== current.granularity
+        ? 0
+        : next.offset > current.offset
+          ? 1
+          : next.offset < current.offset
+            ? -1
+            : 0
+    );
+    setCursor(next);
+  }, []);
+  // Only the pinned month picker brings the overview back into view. Swiping a
+  // partially visible dial must never start a second, vertical animation.
+  const changeFromHeader = useCallback(
     (next: PeriodCursor) => {
-      const current = cursorRef.current;
-      // Changed from the shrunk header's month chip, the month card it describes is scrolled out of sight: bring
-      // it back, or the new month would change only what is lower down. Changed on the card itself (its own pill or
-      // a swipe), the page stays where it is.
       if (scrollY.get() > CARD_OUT_OF_VIEW) scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion });
-      setHeroDirection(
-        next.granularity !== current.granularity
-          ? 0
-          : next.offset > current.offset
-            ? 1
-            : next.offset < current.offset
-              ? -1
-              : 0
-      );
-      setCursor(next);
+      handleCursorChange(next);
     },
-    [scrollY, reduceMotion]
+    [handleCursorChange, scrollY, reduceMotion]
   );
   const stepHero = useCallback(
     (dir: -1 | 1) => handleCursorChange(stepPeriod(cursorRef.current, dir)),
@@ -332,6 +334,16 @@ export default function DashboardScreen() {
 
   return (
     <View style={styles.container}>
+      <Header
+        cursor={displayedCursor}
+        onChange={changeFromHeader}
+        userName={userName}
+        alertCount={needsYouCount}
+        scrollY={scrollY}
+        listInset={headerHeight}
+        onHeight={setHeaderHeight}
+        onBrandPress={scrollToTop}
+      />
       {/* Balance and daily allowance, grouped accounts, largest upcoming outgoings and recent activity. */}
       <Animated.ScrollView
         ref={scrollRef}
@@ -459,15 +471,6 @@ export default function DashboardScreen() {
         )}
       </Animated.ScrollView>
 
-      <Header
-        cursor={displayedCursor}
-        onChange={handleCursorChange}
-        userName={userName}
-        alertCount={needsYouCount}
-        scrollY={scrollY}
-        onHeight={setHeaderHeight}
-        onBrandPress={scrollToTop}
-      />
       <SuuRefreshBadge refreshing={refreshing} />
 
       <HomeSheets
