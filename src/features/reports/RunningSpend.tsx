@@ -1,9 +1,10 @@
 import { memo, useMemo, useRef, useState } from 'react';
+import { ScaleButton } from '@/components/ScaleButton';
+import Feather from '@expo/vector-icons/Feather';
 import { ChartTouch } from './ChartTouch';
 import { View, StyleSheet } from 'react-native';
 import Svg, { Path, Circle, Line, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { Text } from '@/components/Text';
-import { SolidFade } from '@/components/SolidFade';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 import { formatMoneyDisplay } from '@/lib/money';
@@ -14,10 +15,12 @@ import type { DateRange } from '@/types';
 
 export type SpendSeries = { current: DailyExpensePoint[]; previous: DailyExpensePoint[] | null };
 
+const MAX_POINTS = 120;
+
 // Sample long windows at bucket ends, retaining every transaction and the exact final total.
 export function running(points: DailyExpensePoint[], range: DateRange, today: string) {
   const days = rangeDays(range);
-  const step = Math.max(1, Math.ceil(days / 120));
+  const step = Math.max(1, Math.ceil(days / MAX_POINTS));
   const sorted = points
     .filter((p) => p.date >= range.start && p.date <= range.end)
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -50,7 +53,7 @@ function plot(series: SpendSeries, range: DateRange, prior: DateRange, today: st
   const x = (i: number) => 6 + (288 * i) / Math.max(1, Math.max(now.length, past.length) - 1);
   const y = (n: number) => 106 - (98 * (n - min)) / span;
   const line = (rows: typeof now) => rows.map((r, i) => (i ? 'L' : 'M') + x(i) + ' ' + y(r.total)).join(' ');
-  return { now, past, x, y, current: line(now), previous: line(past) };
+  return { daily: rangeDays(range) <= MAX_POINTS, now, past, x, y, current: line(now), previous: line(past) };
 }
 
 export const RunningSpend = memo(function RunningSpend({
@@ -58,13 +61,15 @@ export const RunningSpend = memo(function RunningSpend({
   range,
   prior,
   today,
+  onOpenDay,
 }: {
   series: SpendSeries;
   range: DateRange;
   prior: DateRange;
   today: string;
+  onOpenDay?: (iso: string) => void;
 }) {
-  const { now, past, x, y, current, previous } = useMemo(
+  const { daily, now, past, x, y, current, previous } = useMemo(
     () => plot(series, range, prior, today),
     [series, range, prior, today]
   );
@@ -78,12 +83,29 @@ export const RunningSpend = memo(function RunningSpend({
   const color = theme.colors.link;
   const label = row.label + ' · ' + formatMoneyDisplay(row.total);
   const end = Math.max(last, past.length - 1);
+  const canOpen = daily && !!onOpenDay && row.date <= today;
   const ticks = Array.from(new Set([0, Math.floor(end / 2), end]));
   return (
-    <SolidFade>
-      <View style={s.head}>
-        <Text style={s.label}>Running total</Text>
-        <Text style={s.amount}>{label}</Text>
+    <>
+      <View style={[s.head, { minHeight: 44 }]}>
+        <View style={{ flexShrink: 1 }}>
+          <Text style={s.label}>Running total</Text>
+          <Text style={s.amount}>{formatMoneyDisplay(row.total)}</Text>
+        </View>
+        {canOpen ? (
+          <ScaleButton
+            accessibilityRole="button"
+            accessibilityLabel={'Open transactions for ' + row.date}
+            onPress={() => onOpenDay?.(row.date)}
+            style={s.date}
+          >
+            <Feather name="calendar" size={15} color={color} />
+            <Text style={s.dateLabel}>{row.label}</Text>
+            <Feather name="chevron-right" size={14} color={color} />
+          </ScaleButton>
+        ) : (
+          <Text style={s.label}>{row.label}</Text>
+        )}
       </View>
       <ChartTouch
         onPick={move}
@@ -129,6 +151,13 @@ export const RunningSpend = memo(function RunningSpend({
             <Circle
               cx={x(i)}
               cy={y(row.total)}
+              r={Math.min(9, x(i), W - x(i))}
+              fill={color}
+              fillOpacity={0.18}
+            />
+            <Circle
+              cx={x(i)}
+              cy={y(row.total)}
               r={4.5}
               fill={color}
               stroke={theme.colors.home.surface}
@@ -141,7 +170,7 @@ export const RunningSpend = memo(function RunningSpend({
         {ticks.map((t) => (
           <Text key={t} style={s.label}>
             {now[t]?.label ??
-              'Day ' + Math.min(rangeDays(prior), (t + 1) * Math.ceil(rangeDays(prior) / 120))}
+              'Day ' + Math.min(rangeDays(prior), (t + 1) * Math.ceil(rangeDays(prior) / MAX_POINTS))}
           </Text>
         ))}
       </View>
@@ -150,7 +179,7 @@ export const RunningSpend = memo(function RunningSpend({
           ┄ Previous period{past[i] ? ' · ' + past[i].label + ' · ' + formatMoneyDisplay(past[i].total) : ''}
         </Text>
       )}
-    </SolidFade>
+    </>
   );
 });
 const s = themedStyles(() =>
@@ -164,6 +193,21 @@ const s = themedStyles(() =>
       marginVertical: 4,
     },
     label: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
-    amount: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    amount: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 21,
+      color: theme.colors.textPrimary,
+      fontVariant: ['tabular-nums'],
+    },
+    date: {
+      minHeight: 44,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      paddingHorizontal: 10,
+      backgroundColor: theme.colors.home.control,
+      borderRadius: 14,
+    },
+    dateLabel: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
   })
 );

@@ -1,5 +1,5 @@
 import { ChartTouch } from './ChartTouch';
-import { themeInk } from '@/theme/interactionColors';
+import { softTint } from '@/components/softTint';
 import { useState } from 'react';
 import { View, Pressable } from 'react-native';
 import Svg, {
@@ -22,7 +22,6 @@ import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 import { styles } from './reports.styles';
 import { withPressed } from '@/lib/pressed';
-import { useAccent } from '@/theme/AccentContext';
 import { toLocalIsoDate } from '@/lib/date';
 
 /** A trend needs at least this many points to be worth drawing. */
@@ -38,13 +37,12 @@ type Kind = 'spend' | 'netWorth';
 const partialProjection = (v: number | null) => (v == null ? -Infinity : v);
 
 /** One run of the chart's line. */
-function TrendLine({ coords }: { coords: { x: number; y: number }[] }) {
-  const { accent } = useAccent();
+function TrendLine({ coords, color }: { coords: { x: number; y: number }[]; color: string }) {
   return (
     <Polyline
       points={coords.map((c) => `${c.x},${c.y}`).join(' ')}
       fill="none"
-      stroke={themeInk(accent)}
+      stroke={color}
       strokeOpacity={0.75}
       strokeWidth={2.2}
       strokeLinejoin="round"
@@ -88,7 +86,6 @@ export function TrendChart({
   const [width, setWidth] = useState(0);
   const [sel, setSel] = useState<number | null>(null);
   const [how, setHow] = useState(false);
-  const { accent } = useAccent();
   if (!hasSpend && !hasNw) return null;
   const showing: Kind =
     fixedKind === 'spend' && !hasSpend
@@ -111,6 +108,9 @@ export function TrendChart({
           available: t.recorded !== false,
           month: t.month,
         }));
+  const accent =
+    showing === 'netWorth' ? theme.colors.collection.investments : theme.colors.collection.budgets;
+  const color = showing === 'netWorth' ? theme.colors.accentInk : theme.colors.link;
   const avg = showing === 'spend' ? baseline : null;
   const projected =
     showing === 'spend' && projectedMinor != null && projectedMinor > 0 ? projectedMinor : null;
@@ -235,7 +235,7 @@ export function TrendChart({
                 )
             )}
             {solidSegments.map((coords, i) => (
-              <TrendLine key={i} coords={coords} />
+              <TrendLine key={i} coords={coords} color={color} />
             ))}
             {partial && points[lastI - 1].available && (
               <Line
@@ -243,7 +243,7 @@ export function TrendChart({
                 y1={y(points[lastI - 1].value)}
                 x2={x(lastI)}
                 y2={y(points[lastI].value)}
-                stroke={themeInk(accent)}
+                stroke={color}
                 strokeOpacity={0.75}
                 strokeWidth={2.2}
                 strokeDasharray="3 5"
@@ -272,12 +272,13 @@ export function TrendChart({
                 />
               </>
             )}
+            <Circle cx={x(selI)} cy={y(points[selI].value)} r={11} fill={color} fillOpacity={0.13} />
             <Line
               x1={x(selI)}
               x2={x(selI)}
               y1={PLOT_TOP - 6}
               y2={PLOT_BOTTOM + 4}
-              stroke={themeInk(accent)}
+              stroke={color}
               strokeDasharray="3 3"
               strokeOpacity={0.6}
               strokeWidth={1}
@@ -296,12 +297,12 @@ export function TrendChart({
                   r={on ? 6 : last ? 5 : 3}
                   fill={
                     filled
-                      ? theme.colors.ink
+                      ? color
                       : avg != null && p.value > avg && !last
                         ? theme.colors.slice.spent
                         : theme.colors.surface
                   }
-                  stroke={on ? theme.colors.surface : theme.colors.ink}
+                  stroke={on ? theme.colors.surface : color}
                   strokeWidth={on ? 2 : filled ? 0 : 1.5}
                 />
               );
@@ -329,6 +330,7 @@ export function TrendChart({
       <View
         style={[
           styles.trendReadTray,
+          { backgroundColor: softTint(accent, 0.16) },
           { flexDirection: 'row', alignItems: 'center', paddingRight: 2, paddingVertical: 4 },
         ]}
       >

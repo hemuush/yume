@@ -1,4 +1,3 @@
-import { useStacked } from '@/hooks/useStacked';
 import { useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -46,10 +45,9 @@ export function ReportInsights({
   cards: StoryCard[];
   onAction: (action: StoryAction) => void;
 }) {
-  const stacked = useStacked();
   const { accent } = useAccent();
   const [expanded, setExpanded] = useState(false);
-  // The category breakdown directly above already ranks the spending leaders.
+  // Breakdown already ranks spending leaders.
   const others = cards.filter((card) => card.key !== 'leader');
   const insights = others.length ? others : cards;
   const shown = expanded ? insights : insights.slice(0, 2);
@@ -58,43 +56,35 @@ export function ReportInsights({
     <View style={s.block}>
       <Text style={shared.blockTitle}>{title}</Text>
       <View style={s.grid}>
-        {shown.map((card) => {
+        {shown.map((card, index) => {
           const headline = card.compact ? card.detail : card.big;
           const label = [card.kicker, headline, !card.compact && card.detail, card.foot, card.cta]
             .filter(Boolean)
             .join('. ');
           const body = (
             <>
-              <View style={s.head}>
-                <View style={[s.mark, { backgroundColor: softTint(TONE_HEX[card.tone], 0.3) }]}>
-                  {card.moonFraction != null ? (
-                    <MoonPhase size={24} litFraction={card.moonFraction} accent={accent} />
-                  ) : (
-                    <Feather
-                      name={ICON[card.key.replace(/^pattern-/, '')] ?? 'info'}
-                      size={15}
-                      color={theme.colors.ink}
-                    />
-                  )}
-                </View>
-
-                <Text style={s.kicker}>{card.kicker}</Text>
-                {card.action && (
-                  <Feather name="arrow-up-right" size={16} color={theme.colors.textSecondary} />
+              <View style={[s.mark, { backgroundColor: softTint(TONE_HEX[card.tone], 0.3) }]}>
+                {card.moonFraction != null ? (
+                  <MoonPhase size={24} litFraction={card.moonFraction} accent={accent} />
+                ) : (
+                  <Feather
+                    name={ICON[card.key.replace(/^pattern-/, '')] ?? 'info'}
+                    size={15}
+                    color={theme.colors.ink}
+                  />
                 )}
               </View>
-              <Text style={s.big}>{headline}</Text>
-              {!card.compact && !!card.detail && <Text style={s.detail}>{card.detail}</Text>}
-              {!!card.foot && <Text style={s.foot}>{card.foot}</Text>}
+
+              <View style={s.content}>
+                <Text style={s.kicker}>{card.kicker}</Text>
+                <Text style={s.big}>{headline}</Text>
+                {!card.compact && !!card.detail && <Text style={s.detail}>{card.detail}</Text>}
+                {!!card.foot && <Text style={s.foot}>{card.foot}</Text>}
+              </View>
+              {card.action && <Feather name="chevron-right" size={17} color={theme.colors.link} />}
             </>
           );
-          const style = [
-            s.tile,
-            {
-              flexBasis: stacked ? ('100%' as const) : ('48%' as const),
-              backgroundColor: softTint(TONE_HEX[card.tone], 0.12),
-            },
-          ];
+          const style = [s.tile, index > 0 && s.divider];
           return card.action ? (
             <Pressable
               key={card.key}
@@ -132,9 +122,10 @@ export function ReportInsights({
 const s = themedStyles(() =>
   StyleSheet.create({
     block: { marginBottom: 8 },
-    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    tile: { flexGrow: 1, borderRadius: 18, padding: 12, gap: 4 },
-    head: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 3 },
+    grid: { backgroundColor: theme.colors.home.surface, borderRadius: 18, overflow: 'hidden' },
+    tile: { paddingHorizontal: 14, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+    content: { flex: 1, gap: 2 },
+    divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
     more: { minHeight: 44, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' },
     moreText: { fontSize: 13, fontFamily: theme.font.bodyMedium, color: theme.colors.link },
     mark: {
@@ -144,8 +135,8 @@ const s = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    kicker: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textSecondary },
-    big: { fontFamily: theme.font.bodyBold, fontSize: 17, lineHeight: 21, color: theme.colors.textPrimary },
+    kicker: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textSecondary },
+    big: { fontFamily: theme.font.bodyBold, fontSize: 16, lineHeight: 20, color: theme.colors.textPrimary },
     detail: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textSecondary },
     foot: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textMuted },
   })

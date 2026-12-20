@@ -12,9 +12,10 @@ import { isIsoDate } from '@/lib/date';
 import { CURRENT_PERIOD, isCustomWindow, type ReportWindow } from '@/lib/period';
 import { theme } from '@/constants/theme';
 import { HomeWallpaper } from '@/features/home/HomeWallpaper';
-import { SegmentedControl } from '@/components/SegmentedControl';
+import { SheetTabs } from '@/components/SheetTabs';
 import { BreakdownTab } from '@/features/reports/BreakdownTab';
-import type { FlowDestination } from '@/features/reports/MoneyFlow';
+import type { HistoryMetric } from '@/features/reports/ReportTrends';
+import type { FlowDestination, OverviewChart } from '@/features/reports/MoneyFlow';
 import { OverviewTab } from '@/features/reports/OverviewTab';
 import { periodModel } from '@/features/reports/periodModel';
 
@@ -27,7 +28,11 @@ import { useReportsData } from '@/features/reports/useReportsData';
 import type { StoryAction } from '@/features/reports/reportsInsights';
 import { styles } from '@/features/reports/reports.styles';
 import type { CategoryBreakdownItem } from '@/db/reports';
-import { useReduceMotion } from '@/hooks/useReduceMotion';
+const pages = [
+  { label: 'Overview', value: 'summary' },
+  { label: 'Breakdown', value: 'cats' },
+  { label: 'History', value: 'trends' },
+] satisfies { label: string; value: 'summary' | 'cats' | 'trends' }[];
 
 /** Rows shown before "N more" in Categories (CategoryList's own limit). */
 const CATEGORIES_COLLAPSED = 5;
@@ -36,7 +41,7 @@ const Header = memo(ReportsHeader);
 
 export default function ReportsScreen() {
   const insets = useSafeAreaInsets();
-  const reduceMotion = useReduceMotion();
+  const [page, setPage] = useState<(typeof pages)[number]['value']>('summary');
   const [cursor, setCursor] = useState<ReportWindow>(CURRENT_PERIOD);
   // "Where it went" (spending) or "Where it came from" (income).
   const [flow, setFlow] = useState<'expense' | 'income'>('expense');
@@ -68,8 +73,8 @@ export default function ReportsScreen() {
   }, [fromParam, toParam]);
 
   // Keep the chosen view while switching months, but never carry a date between periods.
-  const [calendarOpen, setCalendarOpen] = useState(false);
-  const toggleCalendar = useCallback(() => setCalendarOpen((open) => !open), []);
+  const [chart, setChart] = useState<OverviewChart>('Pace');
+  const [metric, setMetric] = useState<HistoryMetric>('spend');
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   // The category row opened in Categories, with its subcategory split.
@@ -84,18 +89,6 @@ export default function ReportsScreen() {
   const [catExpanded, setCatExpanded] = useState(false);
   // Stable header and tabs are normal-flow siblings, so neither can cover content.
   const scrollRef = useRef<ScrollViewInstance>(null);
-  // Where the Breakdown and Trends sections start, so a link that targets one scrolls to it (the page is one column).
-  const sectionY = useRef({ base: 0, cats: 0, trends: 0 });
-  const scrollToSection = useCallback(
-    (name: 'cats' | 'trends') => {
-      scrollRef.current?.scrollTo({
-        y: Math.max(0, sectionY.current.base + sectionY.current[name] - 8),
-        animated: !reduceMotion,
-      });
-    },
-    [reduceMotion]
-  );
-
   const data = useReportsData(cursor);
   const [refreshing, setRefreshing] = useState(false);
   const refresh = async () => {
@@ -162,14 +155,10 @@ export default function ReportsScreen() {
     setSelectedCat(null);
     setSelectedAccount(null);
   }, [cursorKey, hideAmounts]);
-  // A new period starts at the top. The scroll view itself stays mounted (remounting it rebuilt the charts and
-  // hitched), so the jump to the top is explicit.
-  const previousPeriod = useRef(cursorKey);
+
   useLayoutEffect(() => {
-    if (previousPeriod.current === cursorKey) return;
-    previousPeriod.current = cursorKey;
     scrollRef.current?.scrollTo({ y: 0, animated: false });
-  }, [cursorKey]);
+  }, [page, cursorKey]);
 
   // The handlers below keep one identity, so the tabs (which compare their props) are drawn again only for what
   // changed. What they read that changes is read through a ref.
@@ -200,9 +189,9 @@ export default function ReportsScreen() {
       setFlow('expense');
       if (a.type === 'category') pickCategory(a.id);
       else setSelectedCat(null);
-      scrollToSection('cats');
+      setPage('cats');
     },
-    [pickCategory, scrollToSection]
+    [pickCategory]
   );
   // A category opens its own page (app/category/[id].tsx), on this same period.
   const openCategory = useCallback(
@@ -232,16 +221,12 @@ export default function ReportsScreen() {
   }, []);
   const jumpToReport = useCallback(
     (target: FlowDestination) => {
-      if (target === 'trends') {
-        scrollToSection('trends');
-        return;
-      }
-      changeFlow('expense');
-      changeGroup('category');
+      changeFlow(target === 'income' ? 'income' : 'expense');
+      setGroup('category');
       if (target === 'allCategories') setCatExpanded(true);
-      scrollToSection('cats');
+      setPage('cats');
     },
-    [changeFlow, changeGroup, scrollToSection]
+    [changeFlow]
   );
   const openLabels = useCallback(() => setLabelsOpen(true), []);
   const closeLabels = useCallback(() => setLabelsOpen(false), []);
@@ -273,7 +258,14 @@ export default function ReportsScreen() {
   );
 
   // Use the same stable header in loading, error and ready states.
-  const header = <Header key={today} cursor={cursor} onChange={setCursor} />;
+  const header = (
+    <>
+      <Header key={today} cursor={cursor} onChange={setCursor} />
+      <View style={styles.pageTabs}>
+        <SheetTabs variant="underline" options={pages} value={page} onChange={setPage} />
+      </View>
+    </>
+  );
   if (status === 'error' && !ready) {
     return (
       <View style={styles.container}>
@@ -299,33 +291,18 @@ export default function ReportsScreen() {
         {header}
         {/* The loading header is in normal flow and already reserves its height. */}
         <View>
-          <ReportsSkeleton tab="days" />
+          <ReportsSkeleton tab={page === 'summary' ? 'days' : page} />
         </View>
       </View>
     );
   }
   const { current, previous } = comparison;
-  const sectionHeading = (title: string) => (
-    <View style={styles.sumHead}>
-      <Text accessibilityRole="header" style={styles.sectionHeading}>
-        {title}
-      </Text>
-      <ScaleButton
-        accessibilityRole="button"
-        accessibilityLabel={`Back to summary from ${title}`}
-        style={styles.backToSummary}
-        onPress={() => scrollRef.current?.scrollTo({ y: 0, animated: !reduceMotion })}
-      >
-        <Feather name="arrow-up" size={15} color={theme.colors.link} />
-        <Text style={styles.summaryLink}>Summary</Text>
-      </ScaleButton>
-    </View>
-  );
   return (
     <View style={styles.container}>
       <HomeWallpaper />
       {header}
       <ScrollView
+        showsVerticalScrollIndicator={false}
         ref={scrollRef}
         testID="reports-content"
         refreshControl={
@@ -354,31 +331,29 @@ export default function ReportsScreen() {
             <PrimaryButton title="Retry" variant="secondary" onPress={() => void load(cursor)} />
           </View>
         )}
-        {Object.keys(details.errors).length > 0 && (
+        {page !== 'trends' && Object.keys(details.errors).length > 0 && (
           <View style={styles.tidyNudge}>
             <Text style={styles.errTitle}>Some report details couldn’t load</Text>
             <Text style={styles.errDetail}>{Object.values(details.errors).join('\n')}</Text>
             <PrimaryButton title="Retry details" variant="secondary" onPress={retryDetails} />
           </View>
         )}
-        {sectionError && (
+        {page !== 'trends' && sectionError && (
           <View style={styles.tidyNudge}>
             <Text style={styles.errTitle}>Some report details couldn’t load</Text>
             <Text style={styles.errDetail}>{sectionError}</Text>
             <PrimaryButton title="Retry details" variant="secondary" onPress={retrySection} />
           </View>
         )}
-        <View testID="reports-base" onLayout={(e) => (sectionY.current.base = e.nativeEvent.layout.y)}>
-          <SolidFade>
-            {/* The page reads top to bottom: how the period went, what is worth a look, where the money went, which
-              days and which spends, then the longer trends. */}
+        <SolidFade key={page}>
+          {page === 'summary' ? (
             <OverviewTab
               onOpen={openCategory}
               onJump={jumpToReport}
-              part="summary"
+
               series={data.series}
-              calendarOpen={calendarOpen}
-              toggleCalendar={toggleCalendar}
+              chart={chart}
+              onChart={setChart}
               cursor={cursor}
               range={range}
               periodName={model.periodName}
@@ -409,20 +384,8 @@ export default function ReportsScreen() {
               onShowBiggestDay={showBiggestDay}
               onRetryDay={retryDay}
             />
-            <View testID="reports-cats" onLayout={(e) => (sectionY.current.cats = e.nativeEvent.layout.y)}>
-              <View style={{ marginVertical: 4 }}>
-                <SegmentedControl
-                  ledgerStyle
-                  options={[
-                    { label: 'Categories', value: 'category' },
-                    { label: 'Accounts', value: 'account' },
-                  ]}
-                  value={group}
-                  onChange={(v) => {
-                    changeGroup(v === 'account' ? 'account' : 'category');
-                  }}
-                />
-              </View>
+          ) : page === 'cats' ? (
+            <View testID="reports-cats">
               <BreakdownTab
                 cursor={cursor}
                 range={range}
@@ -444,6 +407,7 @@ export default function ReportsScreen() {
                 accountsKey={details.accountsKey}
                 accountsError={details.errors.accounts}
                 labelsOpen={labelsOpen}
+                onGroup={changeGroup}
                 onFlow={changeFlow}
                 onOpenLabels={openLabels}
                 onCloseLabels={closeLabels}
@@ -454,46 +418,8 @@ export default function ReportsScreen() {
                 onOpenCategory={openBreakdownCategory}
               />
             </View>
-
-            <OverviewTab
-              onOpen={openCategory}
-              onJump={jumpToReport}
-              part="days"
-              cursor={cursor}
-              range={range}
-              periodName={model.periodName}
-              custom={model.custom}
-              isYear={model.isYear}
-              byMonth={model.byMonth}
-              daysInPeriod={model.daysInPeriod}
-              cursorKey={cursorKey}
-              today={today}
-              current={current}
-              previous={previous}
-              detailsReady={sectionReady}
-              detailsFailed={sectionError != null}
-              daily={daily}
-              facts={model.facts}
-              budget={budget}
-              catById={catById}
-              selectedDay={selectedDay}
-              inspectIso={inspectIso}
-              dayTx={dayEntries.txs}
-              dayError={dayEntries.error}
-              sheetOpen={sheetOpen}
-              largest={details.largest}
-              largestKey={details.largestKey}
-              largestError={details.errors.largest}
-              onCloseSheet={closeDay}
-              onStoryAction={onStoryAction}
-              onShowBiggestDay={showBiggestDay}
-              onRetryDay={retryDay}
-            />
-            <View
-              testID="reports-trends"
-              onLayout={(e) => (sectionY.current.trends = e.nativeEvent.layout.y)}
-            >
-              {sectionHeading('History')}
+          ) : (
+            <View testID="reports-trends">
               {trendsError && (
                 <View style={styles.tidyNudge}>
                   <Text style={styles.errTitle}>
@@ -505,6 +431,8 @@ export default function ReportsScreen() {
               )}
               {trendsReady ? (
                 <TrendsTab
+                  metric={metric}
+                  onMetric={setMetric}
                   cursor={cursor}
                   range={range}
                   cursorKey={cursorKey}
@@ -518,15 +446,18 @@ export default function ReportsScreen() {
                   catTracks={catTracks}
                   catById={catById}
                   facts={sectionReady ? model.facts : null}
-                  onStepCursor={setCursor}
+                  onStepCursor={(next) => {
+                    setCursor(next);
+                    setPage('summary');
+                  }}
                   onOpenCategory={openCategory}
                 />
               ) : trendsError ? null : (
                 <ReportsSkeleton tab="trends" inline />
               )}
             </View>
-          </SolidFade>
-        </View>
+          )}
+        </SolidFade>
       </ScrollView>
     </View>
   );

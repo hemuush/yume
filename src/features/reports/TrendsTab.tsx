@@ -4,10 +4,11 @@ import type { ReportWindow } from '@/lib/period';
 import { isCustomWindow } from '@/lib/period';
 import type { Category, DateRange } from '@/types';
 import { CategoryTracks } from './CategoryTracks';
-import { ReportTrends } from './ReportTrends';
-import { baselineFromTrend, categoriesAgainstUsual, type daySpendFacts } from './reportsInsights';
+import { ReportTrends, type HistoryMetric } from './ReportTrends';
+import { baselineFromTrend, categoriesAgainstUsual } from './reportsInsights';
 
-type DaySpendFacts = ReturnType<typeof daySpendFacts>;
+import type { periodModel } from './periodModel';
+type DaySpendFacts = ReturnType<typeof periodModel>['facts'];
 
 const Trends = memo(ReportTrends);
 const Tracks = memo(CategoryTracks);
@@ -17,6 +18,8 @@ const Tracks = memo(CategoryTracks);
  * usual. It compares its props by identity, so nothing on it redraws for a change made on another tab.
  */
 export const TrendsTab = memo(function TrendsTab({
+  metric,
+  onMetric,
   cursor,
   range,
   cursorKey,
@@ -33,6 +36,8 @@ export const TrendsTab = memo(function TrendsTab({
   onStepCursor,
   onOpenCategory,
 }: {
+  metric: HistoryMetric;
+  onMetric: (metric: HistoryMetric) => void;
   cursor: ReportWindow;
   range: DateRange;
   cursorKey: string;
@@ -84,6 +89,8 @@ export const TrendsTab = memo(function TrendsTab({
   return (
     <>
       <Trends
+        metric={metric}
+        onMetric={onMetric}
         cashFlow={cashFlow}
         key={cursorKey}
         periodName={periodName}
@@ -95,7 +102,7 @@ export const TrendsTab = memo(function TrendsTab({
         monthLink={monthLink}
         projectedMinor={
           monthInProgress && facts && facts.countedDays > 0
-            ? Math.round(facts.perDayMinor * daysInPeriod)
+            ? Math.round((facts.spentToDateMinor / facts.countedDays) * daysInPeriod)
             : null
         }
       />

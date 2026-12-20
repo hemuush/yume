@@ -1,8 +1,11 @@
+import { useContentWidth } from '@/components/ColumnFrame';
+import { SCREEN } from '@/components/screenStyles';
 import { SpendingCalendar } from './SpendingCalendar';
 import { memo, useMemo } from 'react';
 import { RunningSpend, type SpendSeries } from './RunningSpend';
 import { previousWindowRange } from '@/lib/period';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator } from 'react-native';
+import { Skeleton } from '@/components/Skeleton';
 import { EmptyState } from '@/components/EmptyState';
 import { ModalSheet } from '@/components/ModalSheet';
 import { theme } from '@/constants/theme';
@@ -15,7 +18,7 @@ import type { Category, DateRange, Transaction } from '@/types';
 import { BiggestSpends } from './BiggestSpends';
 import { DayCard } from './DayCard';
 import { ReportHero } from './ReportHero';
-import { MoneyFlow, type FlowDestination } from './MoneyFlow';
+import { MoneyFlow, type FlowDestination, type OverviewChart } from './MoneyFlow';
 import { ReportInsights } from './ReportInsights';
 import { CardRowsSkeleton } from '@/features/home/HomeSkeleton';
 import {
@@ -35,11 +38,7 @@ const Hero = memo(ReportHero);
 const Insights = memo(ReportInsights);
 const Biggest = memo(BiggestSpends);
 
-/**
- * Reports' "Overview": the period's spending in one line, the "worth a look" cards and the biggest single
- * spends. It compares its props by identity, so the biggest spends landing redraws what changed and not the cards
- * beside it.
- */
+/** The statement, interactive chart, insights and day inspector share a single period. */
 export const OverviewTab = memo(function OverviewTab({
   cursor,
   range,
@@ -56,8 +55,8 @@ export const OverviewTab = memo(function OverviewTab({
   detailsFailed,
   daily,
   series,
-  calendarOpen = false,
-  toggleCalendar,
+  chart,
+  onChart,
   facts,
   budget,
   catById,
@@ -75,7 +74,6 @@ export const OverviewTab = memo(function OverviewTab({
   onRetryDay,
   onOpen,
   onJump,
-  part,
 }: {
   cursor: ReportWindow;
   range: DateRange;
@@ -94,8 +92,8 @@ export const OverviewTab = memo(function OverviewTab({
   detailsFailed: boolean;
   daily: DailyExpensePoint[];
   series?: SpendSeries | null;
-  calendarOpen?: boolean;
-  toggleCalendar?: () => void;
+  chart: OverviewChart;
+  onChart: (chart: OverviewChart) => void;
   facts: DaySpendFacts;
   budget: BudgetCover | null;
   catById: Map<string, Category>;
@@ -115,9 +113,8 @@ export const OverviewTab = memo(function OverviewTab({
   onStoryAction: (action: StoryAction) => void;
   onShowBiggestDay: (iso: string) => void;
   onRetryDay: () => void;
-  /** The page draws Overview in two places: the summary first, then insights and biggest spends below the breakdown. */
-  part: 'summary' | 'days';
 }) {
+  const plotWidth = Math.max(0, useContentWidth() - 2 * SCREEN.gutter - 28);
   const dispExpense = roundedMinor(current.expenseMinor);
   const hasSpend = current.expenseMinor !== 0;
   // A period with money in but nothing spent still has an Income breakdown and Trends to show.
@@ -129,7 +126,7 @@ export const OverviewTab = memo(function OverviewTab({
   // The period "in short" as expandable insights (see buildStoryCards). The daily
   // pattern reads describe a month's shape, so a year view gets none.
   const stories = useMemo(() => {
-    if (part !== 'days' || !detailsReady || !hasSpend) return [];
+    if (!detailsReady || !hasSpend) return [];
     const topGrowing = findTopGrowingCategory(current.categoryBreakdown, previous.categoryBreakdown);
     const { recurringMinor, discretionaryMinor } = recurringVsDiscretionary(current.categoryBreakdown);
     return buildStoryCards({
@@ -152,7 +149,6 @@ export const OverviewTab = memo(function OverviewTab({
       unit: custom ? 'period' : isYear ? 'year' : 'month',
     });
   }, [
-    part,
     detailsReady,
     hasSpend,
     current,
@@ -169,11 +165,26 @@ export const OverviewTab = memo(function OverviewTab({
   ]);
 
   const prior = useMemo(() => previousWindowRange(cursor), [cursor]);
-  const summary = part === 'summary' && (
+  const summary = (
     <MoneyFlow
       key={cursorKey}
-      days={calendarOpen}
-      toggleCalendar={toggleCalendar}
+      timeline={
+        hasSpend &&
+        (series ? (
+          <RunningSpend
+            onOpenDay={onShowBiggestDay}
+            key={cursorKey}
+            series={series}
+            range={range}
+            prior={prior}
+            today={today}
+          />
+        ) : (
+          !detailsFailed && <Skeleton height={176} width={plotWidth} radius={14} />
+        ))
+      }
+      preferredChart={chart}
+      onChart={onChart}
       calendar={
         cursor.granularity === 'month' && !detailsFailed ? (
           <SpendingCalendar
@@ -194,15 +205,6 @@ export const OverviewTab = memo(function OverviewTab({
     >
       <Hero
         animKey={cursorKey}
-        timeline={
-          hasSpend &&
-          (series ? (
-            <RunningSpend key={cursorKey} series={series} range={range} prior={prior} today={today} />
-          ) : (
-            !detailsFailed && <View style={{ height: 176 }} />
-          ))
-        }
-
         periodName={periodName}
         inProgress={inProgress}
         spentMinor={dispExpense}
@@ -216,7 +218,7 @@ export const OverviewTab = memo(function OverviewTab({
     </MoneyFlow>
   );
 
-  const daySheet = part === 'days' && sheetOpen && (
+  const daySheet = sheetOpen && (
     <ModalSheet
       visible
       ledgerStyle
@@ -244,8 +246,7 @@ export const OverviewTab = memo(function OverviewTab({
     </ModalSheet>
   );
   if (!hasSpend) {
-    if (part === 'days') return daySheet || null;
-    const showCalendar = cursor.granularity === 'month' && calendarOpen && !detailsFailed;
+    const showCalendar = cursor.granularity === 'month' && chart === 'Calendar' && !detailsFailed;
     const hasActivity =
       hasData ||
       current.categoryBreakdown.length > 0 ||
@@ -254,33 +255,29 @@ export const OverviewTab = memo(function OverviewTab({
     return (
       <>
         {(showCalendar || hasActivity) && summary}
-        {!showCalendar && (
+        {daySheet}
+        {!showCalendar && !hasActivity && (
           <EmptyState
             scene="chart"
-            title={
-              hasActivity && series?.current.length
-                ? 'No net spending in this period'
-                : 'Nothing spent in this period'
-            }
-            subtitle={hasActivity ? undefined : 'Use the arrows to look back at an earlier period.'}
+            title="Nothing spent in this period"
+            subtitle="Use the arrows to look back at an earlier period."
           />
         )}
       </>
     );
   }
   if (!detailsReady)
-    return part === 'summary' ? (
+    return (
       <>
         {summary}
         {!detailsFailed && <CardRowsSkeleton rows={2} subtitle />}
+        {daySheet}
       </>
-    ) : (
-      daySheet || null
     );
-  if (part === 'summary') return summary;
   return (
     <>
-      <Insights key={cursorKey} title="Worth a look" cards={stories} onAction={onStoryAction} />
+      {summary}
+      <Insights key={'insights:' + cursorKey} title="Highlights" cards={stories} onAction={onStoryAction} />
       {daySheet}
       {!byMonth && (
         <>

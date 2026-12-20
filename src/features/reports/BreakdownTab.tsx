@@ -1,6 +1,7 @@
 import { memo, useMemo } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
+import { SegmentedControl } from '@/components/SegmentedControl';
 import { Amount } from '@/components/Amount';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
@@ -50,6 +51,7 @@ export const BreakdownTab = memo(function BreakdownTab({
   accountsKey,
   accountsError,
   labelsOpen,
+  onGroup,
   onFlow,
   onOpenLabels,
   onCloseLabels,
@@ -82,6 +84,7 @@ export const BreakdownTab = memo(function BreakdownTab({
   accountsKey: string;
   accountsError: string | undefined;
   labelsOpen: boolean;
+  onGroup: (group: CategoryGroup) => void;
   onFlow: (flow: 'expense' | 'income') => void;
   onOpenLabels: () => void;
   onCloseLabels: () => void;
@@ -157,7 +160,10 @@ export const BreakdownTab = memo(function BreakdownTab({
           numberOfLines={1}
           adjustsFontSizeToFit
           minimumFontScale={0.65}
-          style={styles.breakdownAmount}
+          style={[
+            styles.breakdownAmount,
+            { color: income ? theme.colors.incomeText : theme.colors.expenseText },
+          ]}
         />
       )}
     </View>
@@ -169,6 +175,15 @@ export const BreakdownTab = memo(function BreakdownTab({
           <FlowSwitch flow={flow} onFlow={onFlow} />
           <ExpenseLabelsButton flow={flow} onLabels={onOpenLabels} />
         </View>
+        <SegmentedControl<CategoryGroup>
+          ledgerStyle
+          options={[
+            { label: 'Categories', value: 'category' },
+            { label: 'Accounts', value: 'account' },
+          ]}
+          value={group}
+          onChange={onGroup}
+        />
         {!(byAccount ? accountBreakdown : shownBreakdown).length && heading}
         {refundedMinor > 0 && (!byAccount || accountItems !== null) && (
           <Text style={styles.stripSub}>

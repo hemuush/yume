@@ -20,6 +20,7 @@ const BLOCK_GAP = SCREEN.sectionGap;
 export const styles = themedStyles(() =>
   StyleSheet.create({
     // Report cards have no outer margin. The page owns their shared gutter.
+    pageTabs: { paddingHorizontal: SCREEN.gutter, paddingVertical: 6 },
     scrollContent: { paddingTop: theme.layout.screenTopGap, paddingHorizontal: SCREEN.gutter },
     container: { flex: 1, backgroundColor: theme.colors.background },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
@@ -332,7 +333,6 @@ export const styles = themedStyles(() =>
     // The card over "Where it went": its title and group menu, the total and the split as one bar.
     sumCard: { gap: 4, marginBottom: 6, paddingHorizontal: 4 },
     sumKicker: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textSecondary },
-    sectionHeading: { ...SECTION_TITLE, flexShrink: 1 },
     backToSummary: {
       flexDirection: 'row',
       gap: 4,

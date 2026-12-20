@@ -296,10 +296,6 @@ it('reloads the open report when maintenance changes the ledger', async () => {
 // The first innermost pressable showing exactly this text (the page lists the same name in several sections, and the
 // earlier one is the section the test means).
 const pressText = async (tree: ReactTestRenderer, label: string) => {
-  if (label === 'Trends') {
-    await act(async () => byLabel(tree, 'Jump to ' + label.toLowerCase()).props.onPress());
-    return;
-  }
   const matches = tree.root.findAll(
     (n) =>
       typeof n.props.onPress === 'function' &&
@@ -319,7 +315,7 @@ const settle = async () => {
 };
 it('keeps the selected Cash flow chart during a same-period refresh', async () => {
   const tree = await render();
-  await pressText(tree, 'Trends');
+  await pressText(tree, 'History');
   await pressText(tree, 'Cash flow');
   const { CashFlowCard } = require('./CashFlowCard');
   expect(tree.root.findAllByType(CashFlowCard)).toHaveLength(1);
@@ -338,7 +334,7 @@ it('keeps the selected Cash flow chart during a same-period refresh', async () =
 });
 it('keeps cached trends visible and retries when their refresh fails', async () => {
   const tree = await render();
-  await pressText(tree, 'Trends');
+  await pressText(tree, 'History');
   await pressText(tree, 'Cash flow');
   const { CashFlowCard } = require('./CashFlowCard');
   const scroll = tree.root.findAllByType(ScrollView).find((node) => node.props.testID === 'reports-content');
@@ -394,13 +390,12 @@ describe('Reports screen', () => {
     try {
       const tree = await render();
       const compare = byLabel(tree, 'Compare spending');
-      const history = byLabel(tree, 'Jump to trends');
       const flatten = require('react-native').StyleSheet.flatten;
       expect(flatten(compare.props.style).minHeight).toBeGreaterThanOrEqual(44);
-      expect(flatten(history.props.style).minHeight).toBeGreaterThanOrEqual(44);
-      expect(flatten(compare.parent!.props.style).flexDirection).toBe(
-        width < 360 || fontScale > 1.2 ? 'column' : 'row'
-      );
+      expect(texts(tree)).toEqual(expect.arrayContaining(['Overview', 'History', 'Breakdown']));
+      await pressText(tree, 'Money flow');
+      expect(texts(tree)).toContain('Food');
+      await pressText(tree, 'Breakdown');
       await pressText(tree, 'Accounts');
       expect(texts(tree)).toContain('Everyday account');
     } finally {
@@ -414,6 +409,7 @@ describe('Reports screen', () => {
       try {
         applyScheme(mode);
         const tree = await render();
+        await pressText(tree, 'Money flow');
         const branch = () =>
           tree.root.find(
             (n) =>
@@ -425,11 +421,13 @@ describe('Reports screen', () => {
         expect(branch().props.accessibilityState.selected).toBe(true);
         await pressText(tree, 'View transactions');
         expect(lastPush()).toBe('/category/food?g=month&o=0');
+        await pressText(tree, 'Breakdown');
         await pressText(tree, 'Accounts');
         expect(texts(tree)).toContain('Everyday account');
+        await pressText(tree, 'History');
         expect(texts(tree).filter((t) => t === 'Cash flow')).toHaveLength(1);
         await pressText(tree, 'Cash flow');
-        expect(texts(tree)).toContain('Everyday account');
+        expect(texts(tree)).not.toContain('Everyday account');
         expect(texts(tree)).toContain('Money in and out');
       } finally {
         applyScheme(prior);
@@ -437,7 +435,7 @@ describe('Reports screen', () => {
     }
   );
   it.each(['light', 'dark'] as const)(
-    'uses updated section offsets and respects reduced motion in %s mode',
+    'switches reports at the top without animating long scrolls in %s mode',
     async (mode) => {
       const prior = getScheme();
       const reduce = mode === 'dark';
@@ -450,30 +448,61 @@ describe('Reports screen', () => {
         const scroll = tree.root.findAllByType(ScrollView).find((n) => n.props.testID === 'reports-content')!;
         const scrollTo = jest.fn();
         scroll.instance.scrollTo = scrollTo;
-        const measure = (name: string, y: number) =>
-          tree.root
-            .findByProps({ testID: 'reports-' + name })
-            .props.onLayout({ nativeEvent: { layout: { y } } });
-        measure('base', 20);
-        measure('cats', 520);
+        await act(async () => byLabel(tree, 'Explore income').props.onPress());
+        expect(texts(tree)).toContain('Where it came from');
+        expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: false });
+        scrollTo.mockClear();
         await pressText(tree, 'Accounts');
         expect(scrollTo).not.toHaveBeenCalled();
-        await act(async () => byLabel(tree, 'Compare spending').props.onPress());
-        scrollTo.mockClear();
-        measure('cats', 840);
-        measure('trends', 1500);
-        await pressText(tree, 'Categories');
-        expect(scrollTo).not.toHaveBeenCalled();
-        await act(async () => byLabel(tree, 'Jump to trends').props.onPress());
-        expect(scrollTo).toHaveBeenLastCalledWith({ y: 1512, animated: !reduce });
-        await act(async () => byLabel(tree, 'Back to summary from History').props.onPress());
-        expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: !reduce });
+        await pressText(tree, 'History');
+        expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: false });
+        expect(tree.root.findAllByProps({ testID: 'reports-cats' })).toHaveLength(0);
+        await pressText(tree, 'Overview');
+        await act(async () => byLabel(tree, 'Explore spending').props.onPress());
+        expect(texts(tree)).toContain('Where it went');
       } finally {
         motion.mockRestore();
         applyScheme(prior);
       }
     }
   );
+  it.each(['light', 'dark'] as const)('keeps chart choices across tabs in %s mode', async (mode) => {
+    const before = getScheme();
+    try {
+      applyScheme(mode);
+      const tree = await render();
+      await pressText(tree, 'Money flow');
+      await pressText(tree, 'History');
+      await pressText(tree, 'Cash flow');
+      await pressText(tree, 'Overview');
+      expect(texts(tree)).toContain('View transactions');
+      await pressText(tree, 'Breakdown');
+      await pressText(tree, 'History');
+      expect(texts(tree)).toContain('Money in and out');
+      await pressText(tree, 'Overview');
+      await pressText(tree, 'Calendar');
+      await pickPeriodType(tree, 'Year');
+      expect(texts(tree)).toContain('Running total');
+      expect(texts(tree)).not.toContain('Calendar');
+    } finally {
+      applyScheme(before);
+    }
+  });
+  it('projects the exact spend through today without rounding the daily average first', async () => {
+    jest.mocked(getRangeComparison).mockResolvedValueOnce({
+      period: 'month',
+      current: summary([cat('food', 'Food', 10049)]),
+      previous: summary([]),
+      incomeChangePct: null,
+      expenseChangePct: null,
+    });
+    mockDaily.mockResolvedValueOnce([{ date: '2026-10-03', totalMinor: 10049 }]);
+    const tree = await render();
+    await pressText(tree, 'History');
+    expect(tree.root.findByType(require('./TrendChart').TrendChart).props.projectedMinor).toBe(
+      Math.round((10049 * 31) / 20)
+    );
+  });
   it('reveals the grouped categories even when the list was collapsed', async () => {
     const read = jest.mocked(getRangeComparison);
     read.mockResolvedValueOnce({
@@ -485,6 +514,7 @@ describe('Reports screen', () => {
     });
     const tree = await render();
     expect(texts(tree)).not.toContain('Item 7');
+    await pressText(tree, 'Money flow');
     await pressText(tree, 'More categories');
     await pressText(tree, 'View categories');
     expect(texts(tree)).toContain('Item 7');
@@ -496,6 +526,7 @@ describe('Reports screen', () => {
   });
   it('hides the previous report while stepping periods and ignores an older response', async () => {
     const tree = await render();
+    await pressText(tree, 'Breakdown');
     expect(texts(tree)).toContain('Food');
     const read = require('@/db/reports').getRangeComparison as jest.Mock;
     const cmp = await read.mock.results.at(-1)!.value;
@@ -532,10 +563,9 @@ describe('Reports screen', () => {
     await act(async () => compare().props.onPress());
     expect(compare().props.accessibilityState.expanded).toBe(true);
     expect(texts(tree)).toContain('The previous period includes all days.');
-    await pressText(tree, 'Accounts');
-    await pressText(tree, 'Categories');
-    await act(async () => byLabel(tree, 'Jump to trends').props.onPress());
-    await act(async () => byLabel(tree, 'Back to summary from History').props.onPress());
+    await act(async () => byLabel(tree, 'Close').props.onPress());
+    expect(compare().props.accessibilityState.expanded).toBe(false);
+    await act(async () => compare().props.onPress());
     await act(async () => byLabel(tree, 'Previous period').props.onPress());
     expect(compare().props.accessibilityState.expanded).toBe(false);
   });
@@ -548,6 +578,7 @@ describe('Reports screen', () => {
   it('reports account-query failures and recovers through retry', async () => {
     const tree = await render();
     mockAccounts.mockRejectedValueOnce(new Error('Account read interrupted'));
+    await pressText(tree, 'Breakdown');
     await pressText(tree, 'Accounts');
     expect(texts(tree)).toContain('Some report details couldn’t load');
     await pressText(tree, 'Retry details');
@@ -560,7 +591,7 @@ describe('Reports screen', () => {
     mockHide.current = true;
     try {
       const tree = await render();
-      await pressText(tree, 'Trends');
+      await pressText(tree, 'History');
       await layOut(tree);
       expect(texts(tree)).toContain('Money in and out');
       expect(tree.root.findAllByType(require('./TrendChart').TrendChart)).toHaveLength(0);
@@ -575,7 +606,9 @@ describe('Reports screen', () => {
     const fills = tree.root.findAllByType(Fill);
     const coverage = fills.find((n) => n.props.animKey.startsWith('coverage:'));
     expect(coverage?.props.pct).toBeCloseTo((2420000 / 16700000) * 100);
-    const bars = fills
+    await pressText(tree, 'Breakdown');
+    const bars = tree.root
+      .findAllByType(Fill)
       .filter((n) => n.props.animKey.startsWith('reports:'))
       .map((n) => n.props.pct as number);
     expect(bars[0]).toBeCloseTo((1800000 / 2420000) * 100);
@@ -587,7 +620,7 @@ describe('Reports screen', () => {
     const scroll = tree.root.findAllByType(ScrollView).find((n) => n.props.testID === 'reports-content')!;
     expect(scroll.props.stickyHeaderIndices).toBeUndefined();
     expect(scroll.findAllByType(Text).map((n) => n.props.children)).not.toContain('Reports');
-    expect(texts(tree)).toContain('Worth a look');
+    expect(texts(tree)).toContain('Highlights');
     // The heaviest day is not told twice: it is on the heatmap and under Biggest spends.
     expect(texts(tree)).not.toContain('Heaviest day');
   });
@@ -598,7 +631,7 @@ describe('Reports screen', () => {
       .mockResolvedValue([{ id: 'private', type: 'savings' }]);
     try {
       const tree = await render();
-      await pressText(tree, 'Trends');
+      await pressText(tree, 'History');
       await layOut(tree);
       expect(mockCashFlow).toHaveBeenLastCalledWith(7, expect.any(Date), true);
       expect(texts(tree)).not.toContain('Net worth');
@@ -611,6 +644,7 @@ describe('Reports screen', () => {
   it('a category row picks itself and links to its own page, on the same period', async () => {
     const tree = await render();
     expect(texts(tree)).not.toContain('Open Food ›');
+    await pressText(tree, 'Breakdown');
     await act(async () => byLabel(tree, 'Food. Open breakdown').props.onPress());
     expect(texts(tree)).toContain('Open Food ›');
     await pressText(tree, 'Open Food ›');
@@ -624,6 +658,7 @@ describe('Reports screen', () => {
     const show = texts(tree).find((t) => t.startsWith('Show '))!;
     await pressText(tree, show);
     expect(texts(tree)).not.toContain('Pick a range');
+    await pressText(tree, 'Breakdown');
     await act(async () => byLabel(tree, 'Food. Open breakdown').props.onPress());
     await pressText(tree, 'Open Food ›');
     expect(lastPush()).toMatch(/^\/category\/food\?g=custom&from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}$/);
@@ -632,6 +667,7 @@ describe('Reports screen', () => {
     mockSearch.current = { from: '2026-09-20', to: '2026-09-26' };
     try {
       const tree = await render();
+      await pressText(tree, 'Breakdown');
       await act(async () => byLabel(tree, 'Food. Open breakdown').props.onPress());
       await pressText(tree, 'Open Food ›');
       expect(lastPush()).toBe('/category/food?g=custom&from=2026-09-20&to=2026-09-26');
@@ -645,6 +681,7 @@ describe('Reports screen', () => {
       mockSearch.current = { from, to: '2026-09-26' };
       try {
         const tree = await render();
+        await pressText(tree, 'Breakdown');
         await act(async () => byLabel(tree, 'Food. Open breakdown').props.onPress());
         await pressText(tree, 'Open Food ›');
         expect(lastPush()).toBe('/category/food?g=month&o=0');
@@ -720,6 +757,7 @@ describe('Reports screen', () => {
   describe('By account', () => {
     it('groups where it went by account; an account opens its top categories and Activity on the month', async () => {
       const tree = await render();
+      await pressText(tree, 'Breakdown');
       expect(texts(tree)).toContain('Categories');
       await pressText(tree, 'Accounts');
       expect(mockAccounts).toHaveBeenCalledWith({ start: '2026-10-01', end: '2026-10-31' }, 'expense', false);
@@ -745,17 +783,20 @@ describe('Reports screen', () => {
         },
       });
       const tree = await render();
+      await pressText(tree, 'Breakdown');
       expect(texts(tree).join(' ')).toMatch(/1,500 net refunds.*exceeded spending by .*500/);
     });
     it('accounts for net refunds omitted from positive account rows', async () => {
       const accounts = await mockAccounts();
       mockAccounts.mockResolvedValueOnce([{ ...accounts[0], totalMinor: 2620000 }]);
       const tree = await render();
+      await pressText(tree, 'Breakdown');
       await pressText(tree, 'Accounts');
       expect(texts(tree).join(' ')).toMatch(/26,200.*2,000 net refunds from other accounts/);
     });
     it('goes back to categories, and the income side groups by account too', async () => {
       const tree = await render();
+      await pressText(tree, 'Breakdown');
       await pressText(tree, 'Accounts');
       await pressText(tree, 'Income');
       expect(mockAccounts).toHaveBeenCalledWith({ start: '2026-10-01', end: '2026-10-31' }, 'income', false);
@@ -765,6 +806,7 @@ describe('Reports screen', () => {
     it('has no Activity link outside a single month', async () => {
       const tree = await render();
       await pickPeriodType(tree, 'Year');
+      await pressText(tree, 'Breakdown');
       await pressText(tree, 'Accounts');
       await pressText(tree, 'Credit card');
       expect(texts(tree)).toContain('Top categories');
@@ -778,6 +820,7 @@ describe('Reports screen', () => {
     it('says there is no spending, not no income, on the Spending side', async () => {
       mockIncomeOnly.current = true;
       const tree = await render();
+      await pressText(tree, 'Breakdown');
       expect(texts(tree).some((t) => t.startsWith('No spending in '))).toBe(true);
     });
   });
@@ -789,6 +832,7 @@ describe('Reports screen', () => {
       mockHide.current = true;
       const tree = await render();
       expect(mockLargest).toHaveBeenCalledWith({ start: '2026-10-01', end: '2026-10-20' }, 5, true);
+      await pressText(tree, 'Breakdown');
       await pressText(tree, 'Accounts');
       expect(mockAccounts).toHaveBeenCalledWith({ start: '2026-10-01', end: '2026-10-31' }, 'expense', true);
     });
@@ -840,6 +884,7 @@ it.each(['light', 'dark'] as const)(
       });
       const tree = await render();
       const toggle = async (label: string) => act(async () => byLabel(tree, label).props.onPress());
+      await pressText(tree, 'Money flow');
       await pressText(tree, 'Food');
       await pressText(tree, 'Calendar');
       expect(texts(tree)).toContain('Highest spending day');

@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { SolidFade } from '@/components/SolidFade';
 import { Text } from '@/components/Text';
@@ -30,7 +29,6 @@ export function ReportHero({
   previousIncomeMinor,
   comparedTo,
   animKey,
-  timeline,
 }: {
   periodName: string;
   inProgress: boolean;
@@ -43,7 +41,6 @@ export function ReportHero({
   previousIncomeMinor: number;
   comparedTo: string;
   animKey: string;
-  timeline?: ReactNode;
 }) {
   const stacked = useStacked();
   const scale = Math.max(spentMinor, previousSpentMinor, 1);
@@ -85,7 +82,6 @@ export function ReportHero({
             )}
           </View>
         </View>
-        {timeline}
         {spentMinor >= 0 && previousSpentMinor >= 0 && (
           <SolidFade>
             <View style={styles.chart}>

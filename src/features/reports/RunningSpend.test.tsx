@@ -1,3 +1,5 @@
+import { contrastRatio } from '@/lib/color';
+import { PALETTES } from '@/theme/palette';
 import { running, RunningSpend } from './RunningSpend';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { applyScheme, getScheme } from '@/theme/scheme';
@@ -31,6 +33,7 @@ it.each(['light', 'dark'] as const)(
     const before = getScheme();
     const gestures = jest.spyOn(PanResponder, 'create');
     const onSelect = jest.fn();
+    const onOpenDay = jest.fn();
     const rows = ['a', 'b'].map((categoryId, i) => ({
       categoryId,
       name: categoryId,
@@ -44,7 +47,13 @@ it.each(['light', 'dark'] as const)(
       act(() => {
         tree = create(
           <>
-            <RunningSpend series={{ current, previous: [] }} range={range} prior={range} today="2024-02-03" />
+            <RunningSpend
+              onOpenDay={onOpenDay}
+              series={{ current, previous: [] }}
+              range={range}
+              prior={range}
+              today="2024-02-03"
+            />
             <ShareRing diameter={104} rows={rows} onSelect={onSelect} />
           </>
         );
@@ -53,6 +62,10 @@ it.each(['light', 'dark'] as const)(
       expect(chart().props.accessibilityValue.now).toBe(2);
       act(() => chart().props.onAccessibilityAction({ nativeEvent: { actionName: 'decrement' } }));
       expect(chart().props.accessibilityValue.now).toBe(1);
+      act(() =>
+        tree.root.findByProps({ accessibilityLabel: 'Open transactions for 2024-02-02' }).props.onPress()
+      );
+      expect(onOpenDay).toHaveBeenCalledWith('2024-02-02');
       const gesture = gestures.mock.calls[0][0];
       const event = { nativeEvent: { locationX: 6 } } as import('react-native').GestureResponderEvent;
       const drag = (dx: number, dy: number) =>
@@ -82,3 +95,43 @@ it.each(['light', 'dark'] as const)(
     }
   }
 );
+
+it('does not link future dates or multi-day buckets to one day', () => {
+  const open = jest.fn();
+  let tree!: ReactTestRenderer;
+  const renderRange = (end: string, today: string) => (
+    <RunningSpend
+      range={{ ...range, end }}
+      prior={range}
+      today={today}
+      series={{ current, previous: null }}
+      onOpenDay={open}
+    />
+  );
+  const links = () =>
+    tree.root.findAll((n) => n.props.accessibilityLabel?.startsWith?.('Open transactions for '));
+  act(() => {
+    tree = create(renderRange(range.end, '2024-02-01'));
+  });
+  try {
+    expect(links()).toHaveLength(0);
+    act(() => tree.update(renderRange('2024-12-31', '2024-12-31')));
+    expect(links()).toHaveLength(0);
+    act(() => tree.update(renderRange(range.end, range.end)));
+    expect(links().length).toBeGreaterThan(0);
+  } finally {
+    act(() => tree.unmount());
+  }
+});
+
+it.each(['light', 'dark'] as const)('keeps chart labels and selected days legible in %s mode', (mode) => {
+  const c = PALETTES[mode];
+  for (const [ink, fill] of [
+    [c.link, c.home.selected],
+    [c.accentInk, c.surface],
+    [c.onCoral, c.coral],
+    [c.onInk, c.ink],
+  ]) {
+    expect(contrastRatio(ink, fill)).toBeGreaterThanOrEqual(4.5);
+  }
+});
