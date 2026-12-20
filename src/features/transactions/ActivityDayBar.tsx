@@ -81,10 +81,12 @@ export function ActivityDayBar({
           </Text>
         )}
       </View>
-      {children}
-      <View style={styles.steps}>
-        {step('Previous day', 'chevron-left', onPrev)}
-        {step('Next day', 'chevron-right', onNext)}
+      <View style={styles.controls}>
+        {children}
+        <View style={styles.steps}>
+          {step('Previous day', 'chevron-left', onPrev)}
+          {step('Next day', 'chevron-right', onNext)}
+        </View>
       </View>
     </View>
   );
@@ -124,8 +126,15 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       gap: 6,
     },
-    summary: { flexGrow: 1, flexShrink: 1, flexBasis: 128, minWidth: 0, gap: 2 },
+    summary: { flexGrow: 1, flexShrink: 1, flexBasis: 106, minWidth: 0, gap: 2 },
     copy: { flexGrow: 1, flexShrink: 1, minWidth: 0 },
+    controls: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      maxWidth: '100%',
+    },
     steps: { flexDirection: 'row', alignItems: 'center' },
     step: {
       width: 44,
@@ -154,11 +163,12 @@ const styles = themedStyles(() =>
     link: {
       minHeight: 44,
       flexDirection: 'row',
-      gap: 6,
+      maxWidth: '100%',
+      gap: 4,
       alignItems: 'center',
       justifyContent: 'flex-start',
       paddingHorizontal: 4,
     },
-    linkText: { fontFamily: theme.font.bodyMedium, fontSize: 13.5, color: homeInk.link },
+    linkText: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 13.5, color: homeInk.link },
   })
 );

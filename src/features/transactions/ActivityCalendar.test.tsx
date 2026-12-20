@@ -74,7 +74,12 @@ describe('ActivityCalendar', () => {
     expect(future.props.accessibilityState).toEqual({ selected: false, disabled: true });
     act(() => future.props.onPress());
     expect(onSelect).not.toHaveBeenCalled();
-    expect(StyleSheet.flatten(days(r)[13].props.style).minHeight).toBe(44);
+    const style = days(r)[13].props.style;
+    const idle = StyleSheet.flatten(style({ pressed: false }));
+    const pressed = StyleSheet.flatten(style({ pressed: true }));
+    expect(idle.minHeight).toBe(44);
+    expect(pressed.minHeight).toBe(idle.minHeight);
+    expect(pressed.opacity).toBeLessThan(1);
     act(() => r.unmount());
   });
 

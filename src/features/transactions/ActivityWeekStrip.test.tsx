@@ -57,6 +57,19 @@ describe('ActivityWeekStrip', () => {
     act(() => days(r)[1].props.onPress());
     expect(onSelect).toHaveBeenCalledWith('2026-12-09');
     expect(days(r)[5].props.accessibilityState.disabled).toBe(true);
+    act(() => days(r)[5].props.onPress());
+    expect(onSelect).toHaveBeenCalledTimes(1);
+    act(() => r.unmount());
+  });
+
+  it('prevents a neighbouring swipe preview from selecting a day', () => {
+    const onSelect = jest.fn();
+    const r = render({ onSelect, inert: true });
+    for (const day of days(r)) {
+      expect(day.props.accessibilityState.disabled).toBe(true);
+      act(() => day.props.onPress());
+    }
+    expect(onSelect).not.toHaveBeenCalled();
     act(() => r.unmount());
   });
 

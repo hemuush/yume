@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { View, StyleSheet, useWindowDimensions } from 'react-native';
-import Feather from '@expo/vector-icons/Feather';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Text } from '@/components/Text';
 import { pushOnce } from '@/lib/pushOnce';
 import { haptics } from '@/lib/haptics';
@@ -13,8 +13,9 @@ import { Skeleton } from '@/components/Skeleton';
 
 type Shortcut = {
   key: string;
+  tone: keyof typeof TONES;
   label: string;
-  icon: React.ComponentProps<typeof Feather>['name'];
+  icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
   route:
     | '/recurring'
     | '/budgets'
@@ -28,22 +29,21 @@ type Shortcut = {
 
 /** The screens people can reach directly from Home. */
 export const SHORTCUTS: Shortcut[] = [
-  { key: 'bills', label: 'Scheduled', icon: 'calendar', route: '/recurring' },
-  { key: 'budgets', label: 'Budgets', icon: 'pie-chart', route: '/budgets' },
-  { key: 'goals', label: 'Goals', icon: 'target', route: '/savings-goals' },
-  { key: 'loans', label: 'Loans', icon: 'home', route: '/loans' },
-  { key: 'invest', label: 'Invest', icon: 'trending-up', route: '/investments' },
-  { key: 'friends', label: 'Friends', icon: 'users', route: '/people' },
-  { key: 'reports', label: 'Reports', icon: 'bar-chart-2', route: '/reports' },
-  { key: 'categories', label: 'Categories', icon: 'tag', route: '/categories' },
+  { key: 'bills', label: 'Scheduled', icon: 'calendar-clock-outline', tone: 'sky', route: '/recurring' },
+  { key: 'budgets', label: 'Budgets', icon: 'wallet-outline', tone: 'mint', route: '/budgets' },
+  { key: 'goals', label: 'Goals', icon: 'bullseye-arrow', tone: 'iris', route: '/savings-goals' },
+  { key: 'loans', label: 'Loans', icon: 'hand-coin-outline', tone: 'honey', route: '/loans' },
+  { key: 'invest', label: 'Invest', icon: 'chart-line', tone: 'mint', route: '/investments' },
+  { key: 'friends', label: 'Friends', icon: 'account-group-outline', tone: 'iris', route: '/people' },
+  { key: 'reports', label: 'Reports', icon: 'chart-box-outline', tone: 'sky', route: '/reports' },
+  { key: 'categories', label: 'Categories', icon: 'shape-outline', tone: 'honey', route: '/categories' },
 ];
-/** Each shortcut's tile takes one of four soft tints in turn, with a deep glyph of the same hue. */
-const TONES = [
-  { fill: 'primaryTint', glyph: 'link' },
-  { fill: 'secondaryTint', glyph: 'incomeText' },
-  { fill: 'goldTint', glyph: 'dueInk' },
-  { fill: 'accentTint', glyph: 'link' },
-] as const;
+const TONES = {
+  sky: { fill: 'primaryTint', glyph: 'link' },
+  mint: { fill: 'secondaryTint', glyph: 'incomeText' },
+  honey: { fill: 'goldTint', glyph: 'dueInk' },
+  iris: { fill: 'accentTint', glyph: 'accentInk' },
+} as const;
 
 export const QuickIcons = memo(function QuickIcons({
   billsDue = 0,
@@ -69,8 +69,8 @@ export const QuickIcons = memo(function QuickIcons({
     >
       {Array.from({ length: SHORTCUTS.length / columns }, (_, row) => (
         <View key={row} style={styles.row}>
-          {SHORTCUTS.slice(row * columns, (row + 1) * columns).map((s, col) => {
-            const tone = TONES[(row * columns + col) % TONES.length];
+          {SHORTCUTS.slice(row * columns, (row + 1) * columns).map((s) => {
+            const tone = TONES[s.tone];
             if (loading)
               return (
                 <View key={s.key} style={itemStyle}>
@@ -91,7 +91,7 @@ export const QuickIcons = memo(function QuickIcons({
                 style={itemStyle}
               >
                 <View style={[styles.tile, { backgroundColor: theme.colors[tone.fill] }]}>
-                  <Feather name={s.icon} size={19} color={theme.colors[tone.glyph]} />
+                  <MaterialCommunityIcons name={s.icon} size={23} color={theme.colors[tone.glyph]} />
                   {badge > 0 && (
                     <View style={styles.badge}>
                       <Text style={styles.badgeText}>{badge}</Text>

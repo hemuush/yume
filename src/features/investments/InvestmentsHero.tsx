@@ -2,7 +2,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { BalanceFact, balanceStyles as balance } from '@/components/BalanceSummary';
+import { BalanceFact, BalanceLabel, balanceStyles as balance } from '@/components/BalanceSummary';
 import { homeInk } from '@/features/home/homeInk';
 import { Text } from '@/components/Text';
 import { CountUpAmount } from '@/components/CountUpAmount';
@@ -103,7 +103,7 @@ export const InvestmentsHero = memo(function InvestmentsHero({
       <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={balance.card}>
         <View style={[balance.lead, stacked && balance.leadStacked]}>
           <View style={balance.leadText}>
-            <Text style={balance.label}>Worth now</Text>
+            <BalanceLabel icon="chart-line">Worth now</BalanceLabel>
             {hideAmounts ? (
               <Text style={balance.figure}>
                 {formatMaskableMoney(portfolio.valueMinor, { currency, masked: true })}
@@ -155,6 +155,7 @@ export const InvestmentsHero = memo(function InvestmentsHero({
   return (
     <SummaryCard wash>
       <SummaryTop
+        icon="chart-line"
         label="Worth now"
         figure={
           hideAmounts ? (

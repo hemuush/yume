@@ -27,6 +27,8 @@ const trend = ['May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct'].map((label, i) => ({
   totalMinor: [31_200, 36_500, 29_800, 38_400, 32_515, 13_784][i] * 100,
 }));
 
+const chartTouch = (r: ReactTestRenderer) =>
+  r.root.findAll((n) => typeof n.props.onPress === 'function' && n.props.testID === 'trend-touch')[0];
 const texts = (r: ReactTestRenderer) =>
   r.root.findAllByType(Text).map((t) => [t.props.children].flat(Infinity).join(''));
 
@@ -50,6 +52,27 @@ function chart(inProgress: boolean) {
 }
 
 describe('TrendChart sentence', () => {
+  it('does not report a gain against an unrecorded net worth month', () => {
+    let r!: ReactTestRenderer;
+    act(() => {
+      r = create(
+        <TrendChart
+          fixedKind="netWorth"
+          periodName="October"
+          spentMinor={0}
+          trend={[]}
+          baseline={null}
+          netWorthTrend={[
+            { label: 'Aug', month: '2026-08', netWorthMinor: 24000 },
+            { label: 'Sep', month: '2026-09', netWorthMinor: 0, recorded: false },
+            { label: 'Oct', month: '2026-10', netWorthMinor: 25000 },
+          ]}
+        />
+      );
+    });
+    mounted.push(r);
+    expect(texts(r)).toContain('Oct: ₹250 net worth');
+  });
   it('reads the selected monthly amount rather than a whole-year total and disables missing slots', () => {
     let r!: ReactTestRenderer;
     act(() => {
@@ -72,11 +95,11 @@ describe('TrendChart sentence', () => {
     mounted.push(r);
     expect(texts(r).some((t) => t.startsWith('Oct: ₹250'))).toBe(true);
     // Swiping back from Oct lands on Sep and skips nothing; the unrecorded Aug is never selectable.
-    const touch = r.root.findByProps({ testID: 'trend-touch' });
+    const touch = chartTouch(r);
     act(() => touch.props.onAccessibilityAction({ nativeEvent: { actionName: 'decrement' } }));
-    expect(r.root.findByProps({ testID: 'trend-touch' }).props.accessibilityLabel).toContain('Sep');
+    expect(chartTouch(r).props.accessibilityLabel).toContain('Sep');
     act(() => touch.props.onAccessibilityAction({ nativeEvent: { actionName: 'decrement' } }));
-    expect(r.root.findByProps({ testID: 'trend-touch' }).props.accessibilityLabel).toContain('Sep');
+    expect(chartTouch(r).props.accessibilityLabel).toContain('Sep');
     expect(texts(r).join(' ')).not.toContain('999999');
   });
   it('reads a finished month against the average', () => {
@@ -112,19 +135,19 @@ describe('TrendChart touch', () => {
       );
     });
     mounted.push(r);
-    const touch = r.root.findByProps({ testID: 'trend-touch' });
+    const touch = chartTouch(r);
     act(() => touch.props.onLayout({ nativeEvent: { layout: { width: 300 } } }));
-    act(() => touch.props.onResponderGrant({ nativeEvent: { locationX: 82 } }));
+    act(() => touch.props.onPress({ nativeEvent: { locationX: 82 } }));
     expect(texts(r).some((text) => text.startsWith('Feb: ₹200'))).toBe(true);
-    act(() => touch.props.onResponderGrant({ nativeEvent: { locationX: 286 } }));
+    act(() => touch.props.onPress({ nativeEvent: { locationX: 286 } }));
     expect(texts(r).some((text) => text.startsWith('Feb: ₹200'))).toBe(true);
   });
   it('names the picked month and its amount for the chart', () => {
     const r = chart(true);
-    const touch = r.root.findByProps({ testID: 'trend-touch' });
+    const touch = chartTouch(r);
     act(() => touch.props.onLayout({ nativeEvent: { layout: { width: 300 } } }));
-    act(() => touch.props.onResponderGrant({ nativeEvent: { locationX: 14 } }));
-    expect(r.root.findByProps({ testID: 'trend-touch' }).props.accessibilityLabel).toContain('May: ₹31200');
+    act(() => touch.props.onPress({ nativeEvent: { locationX: 14 } }));
+    expect(chartTouch(r).props.accessibilityLabel).toContain('May: ₹31200');
   });
   const pressable = (r: ReactTestRenderer, text: string) =>
     r.root.find(
@@ -150,13 +173,13 @@ describe('TrendChart touch', () => {
       );
     });
     mounted.push(r);
-    const touch = r.root.findByProps({ testID: 'trend-touch' });
+    const touch = chartTouch(r);
     act(() => {
       touch.props.onLayout({ nativeEvent: { layout: { width: 300 } } });
     });
     const at = (locationX: number) =>
       act(() => {
-        touch.props.onResponderGrant({ nativeEvent: { locationX } });
+        touch.props.onPress({ nativeEvent: { locationX } });
       });
     return { r, at };
   }
@@ -185,9 +208,7 @@ describe('TrendChart touch', () => {
       );
     });
     act(() => {
-      r.root
-        .findByProps({ testID: 'trend-touch' })
-        .props.onResponderGrant({ nativeEvent: { locationX: 14 } });
+      chartTouch(r).props.onPress({ nativeEvent: { locationX: 14 } });
     });
     mounted.push(r);
     expect(texts(r)).toContain('October is ₹19899 below your average of ₹33683.');

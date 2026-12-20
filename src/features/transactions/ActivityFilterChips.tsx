@@ -153,7 +153,7 @@ export function ActivityFilterChips({
   const filterButton = onOpenFilters && (
     <HeaderIconButton
       icon="sliders"
-      size={50}
+      size={44}
       glass
       onPress={onOpenFilters}
       label={filterCount > 0 ? `Filters, ${filterCount} on` : 'Filters'}

@@ -1,3 +1,4 @@
+import { chartColor } from '@/lib/categoryTone';
 import { useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
@@ -44,7 +45,8 @@ export function BiggestSpends({
   const shown = expanded ? items : items.slice(0, 3);
   if (items.length < BIGGEST_MIN_ENTRIES) return null;
   const together = shown.reduce((s, e) => s + e.amountMinor, 0);
-  const share = shareOfMinor > 0 ? Math.min(100, Math.round((together / shareOfMinor) * 100)) : null;
+  const share =
+    shareOfMinor > 0 && together <= shareOfMinor ? Math.round((together / shareOfMinor) * 100) : null;
   return (
     <View style={styles.bigBlock}>
       <View style={styles.storyHead}>
@@ -65,6 +67,28 @@ export function BiggestSpends({
         )}
       </View>
       <View style={styles.bigCard}>
+        {share !== null && (
+          <View style={compact.summary}>
+            <Text style={compact.foot}>
+              <Text style={styles.bigFootStrong}>{share === 0 && together > 0 ? '<1' : share}%</Text> of
+              spending{inProgress ? ' so far' : ''}
+            </Text>
+            <View style={compact.bar}>
+              {shown.map((item) => (
+                <View
+                  key={item.id}
+                  style={{
+                    flex: item.amountMinor,
+                    backgroundColor: chartColor(
+                      (item.categoryId && catById.get(item.categoryId)?.color) || accent
+                    ),
+                  }}
+                />
+              ))}
+              {shareOfMinor > together && <View style={{ flex: shareOfMinor - together }} />}
+            </View>
+          </View>
+        )}
         {shown.map((e, i) => {
           const cat = e.categoryId ? catById.get(e.categoryId) : undefined;
           const catName = cat?.name ?? 'Expense';
@@ -109,12 +133,6 @@ export function BiggestSpends({
             </Pressable>
           );
         })}
-        {share !== null && (
-          <Text style={[styles.bigFoot, compact.foot]}>
-            Together <Text style={styles.bigFootStrong}>{share}%</Text> of what you&rsquo;ve spent
-            {inProgress ? ' so far' : ''}
-          </Text>
-        )}
       </View>
     </View>
   );
@@ -125,13 +143,15 @@ const compact = themedStyles(() =>
   StyleSheet.create({
     row: { minHeight: 48, gap: 8, paddingVertical: 6, paddingHorizontal: 12 },
     sub: { fontFamily: theme.font.body, fontSize: 12, marginTop: 1 },
-    foot: {
-      marginTop: 0,
-      paddingTop: 9,
-      paddingBottom: 2,
-      paddingHorizontal: 14,
-      fontFamily: theme.font.body,
-      fontSize: 12,
+    summary: { paddingHorizontal: 12, paddingVertical: 8, gap: 7 },
+    bar: {
+      height: 6,
+      backgroundColor: theme.colors.inkHairline,
+      flexDirection: 'row',
+      borderRadius: 3,
+      overflow: 'hidden',
+      gap: 2,
     },
+    foot: { color: theme.colors.textSecondary, fontFamily: theme.font.body, fontSize: 12 },
   })
 );

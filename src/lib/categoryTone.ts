@@ -1,4 +1,5 @@
-import { shade } from '@/lib/color';
+import { getPalette } from '@/theme/palette';
+import { contrastRatio, shade } from '@/lib/color';
 import { getScheme } from '@/theme/scheme';
 
 /** A category colour is stored as '#RGB' or '#RRGGBB' (the palette, or a backup's: anything else is not drawn as a tint). */
@@ -27,4 +28,13 @@ export function categoryTone(color: string | undefined): Tone {
     cache.set(color, tone);
   }
   return tone;
+}
+
+/** Preserve saved category colours, adjusting only marks that disappear against the chart track. */
+export function chartColor(color: string): string {
+  if (!HEX.test(color)) return color;
+  const palette = getPalette();
+  // Light bars sit on white cards. Dark bars also need headroom for translucent history marks.
+  if (getScheme() === 'light') return contrastRatio(color, palette.surface) >= 3 ? color : shade(color, 24);
+  return contrastRatio(color, palette.home.control) >= 4.5 ? color : shade(color, 20);
 }

@@ -1,3 +1,4 @@
+import { getScheme } from '@/theme/scheme';
 import { forwardRef, useState } from 'react';
 import { View, StyleSheet, TextInputProps, type TextInputInstance } from 'react-native';
 import { Text, TextInput } from '@/components/Text';
@@ -33,7 +34,7 @@ export const FormInput = forwardRef<TextInputInstance, Props>(function FormInput
           focused && [styles.inputFocused, { borderColor: colors.ink }],
           style,
         ]}
-        selectionColor={colors.edge}
+        {...(getScheme() === 'light' && { selectionColor: colors.edge })}
         cursorColor={colors.ink}
         placeholderTextColor={theme.colors.textMuted}
         onFocus={(e) => {
@@ -70,7 +71,7 @@ const styles = themedStyles(() =>
     },
     // A soft tinted field on the white sheet, with no outline until it is focused.
     sheetInput: {
-      backgroundColor: theme.colors.home.surface,
+      backgroundColor: getScheme() === 'dark' ? theme.colors.surfaceAlt : theme.colors.home.surface,
       borderColor: theme.colors.home.edge,
       borderRadius: 16,
       minHeight: 48,

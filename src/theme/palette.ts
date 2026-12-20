@@ -8,14 +8,14 @@ import { BRAND } from './brand';
 const brand: Record<keyof typeof BRAND, string> = BRAND;
 
 const LIGHT = {
-  background: '#F4F5FA',
+  background: '#F5F7FC',
   surface: '#FFFFFF',
-  surfaceAlt: '#EBEDF0',
+  surfaceAlt: '#EBEFF6',
   home: {
-    background: '#F4F5FA',
+    background: '#F5F7FC',
     surface: '#FFFFFF',
     control: '#E8EBF5',
-    selected: '#DDE6FB',
+    selected: '#D9E7FC',
     pressed: '#CCDDF3',
     edge: '#DEE1EC',
     secondaryText: '#475268',
@@ -30,13 +30,14 @@ const LIGHT = {
 
   // Sky-blue is the signature accent: the same value as `flatBlue` (account tags), promoted to the lead role.
   primary: brand.primary,
-  primaryTint: '#E9F0FA',
+  primaryTint: '#E6F0FF',
   secondary: brand.secondary,
-  secondaryTint: '#E5F5EF',
+  secondaryTint: '#DFF5ED',
   // A deeper mint for a thin edge on a small mint dot (Home's Saved tile).
   secondaryDeep: '#2FB98A',
   accent: '#C9B8FF', // lavender
   accentTint: '#F1ECFF',
+  accentInk: '#65439D',
   gold: '#F0E1A8',
   goldTint: '#FBF3E0',
 
@@ -99,7 +100,7 @@ const LIGHT = {
     debt: '#BBA9F7',
   },
   // The "still to pay" family: the chip and date tile, a paler row behind a bill due soon, and its text.
-  dueTint: '#EBEDF0',
+  dueTint: '#EBEFF6',
   dueRow: '#FBF4E5',
   dueInk: '#79500C',
   // The soft tray under the month card's figures (Today, pace) and its meter track.
@@ -108,7 +109,7 @@ const LIGHT = {
   pill: '#FFFFFF',
   trayTrack: '#DCE2EB',
   // The one grey segment that joins the thin categories in the Reports breakdown bar.
-  otherSlice: '#C3CCE0',
+  otherSlice: '#818DA4',
   // Readable sky for links and the transfer icon: 5.6:1 on the card, 5:1 on the page.
   link: '#245797',
 
@@ -139,48 +140,49 @@ export type Palette = typeof LIGHT;
  * marks stay pastel, with dark ink on them.
  */
 const DARK: Palette = {
-  background: '#101318',
-  surface: '#191E27',
-  surfaceAlt: '#222A36',
+  background: '#0D0F14',
+  surface: '#191C23',
+  surfaceAlt: '#22262F',
   home: {
-    background: '#101318',
-    surface: '#191E27',
-    control: '#293344',
-    selected: '#2D4667',
-    pressed: '#385679',
-    edge: '#344052',
-    secondaryText: '#C1CBDA',
+    background: '#0D0F14',
+    surface: '#191C23',
+    control: '#272C36',
+    selected: '#344B70',
+    pressed: '#3C5478',
+    edge: '#3B4251',
+    secondaryText: '#C3C9D5',
   },
 
-  ink: '#F5F6F8',
+  ink: '#F1F3F8',
   action: '#9EC5FC',
   onInk: '#162335',
-  inkSoft: '#B9C3D3',
+  inkSoft: '#BCC3D0',
 
   primary: brand.primary,
-  primaryTint: '#23384D',
+  primaryTint: '#20334E',
   secondary: brand.secondary,
-  secondaryTint: '#233C39',
+  secondaryTint: '#193732',
   secondaryDeep: '#4FD0A0',
   accent: '#C9B8FF',
-  accentTint: '#302D43',
+  accentTint: '#302944',
+  accentInk: '#D1BEFF',
   gold: '#F0E1A8',
-  goldTint: '#393124',
+  goldTint: '#382F20',
 
   coral: brand.dot,
   onCoral: '#0C1230',
 
   income: '#81D8B4',
-  incomeTint: '#213A33',
+  incomeTint: '#18372F',
   expense: '#FFA29C',
-  expenseTint: '#422C32',
+  expenseTint: '#40262D',
   incomeText: '#81D8B4',
   expenseText: '#FFA29C',
   warnInk: '#F0C575',
 
-  textPrimary: '#F5F6F8',
-  textSecondary: '#B9C3D3',
-  textMuted: '#A4B0C3',
+  textPrimary: '#F1F3F8',
+  textSecondary: '#BCC3D0',
+  textMuted: '#A1ABBD',
 
   white: '#FFFFFF',
   flatLime: '#E0F0A8',
@@ -198,8 +200,8 @@ const DARK: Palette = {
   idGoldDeep: '#E0AC3F',
   splitPalette: ['#9EC5FC', '#F0E1A8', '#8FE8C8', '#E2A6D8', '#F6BFD3', '#BEC8D4'],
 
-  borderSoft: '#2C3543',
-  divider: '#262E3A',
+  borderSoft: '#323844',
+  divider: '#2B303B',
 
   // One disc colour per Plan collection (Plan at a glance); the glyph on it is `onFlat`, dark in both modes.
   collection: { budgets: '#9EC5FC', goals: '#8FE8C8', investments: '#C9B8FF', debt: '#FC7B5E' },
@@ -213,10 +215,10 @@ const DARK: Palette = {
   dueTint: '#3C3022',
   dueRow: '#302820',
   dueInk: '#F0C575',
-  tray: '#202733',
-  pill: '#333F51',
-  trayTrack: '#3A4659',
-  otherSlice: '#616C7E',
+  tray: '#20242D',
+  pill: '#40577B',
+  trayTrack: '#424A5A',
+  otherSlice: '#9AA7BA',
   link: '#9EC5FC',
 
   inkWash: 'rgba(255,255,255,0.06)',

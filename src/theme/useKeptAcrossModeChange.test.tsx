@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
-import { applyScheme } from './scheme';
+import { applyScheme, getScheme } from './scheme';
 import { useKeptAcrossModeChange } from './useKeptAcrossModeChange';
 
 const mount = (id: string) => {
@@ -21,9 +21,10 @@ function Probe({ id }: { id: string }) {
   return null;
 }
 
+const original = getScheme();
 afterEach(() => {
   jest.useRealTimers();
-  applyScheme('light');
+  applyScheme(original);
 });
 
 it('starts from the initial value when the screen is opened afresh', () => {
@@ -43,7 +44,7 @@ it('picks the choice up again when the screen is drawn again for a colour-mode c
   act(() => setTab('settings'));
   act(() => r.unmount());
   act(() => {
-    applyScheme('dark');
+    applyScheme(getScheme() === 'light' ? 'dark' : 'light');
   });
   const again = mount('mode');
   expect(tab).toBe('settings');
@@ -56,10 +57,24 @@ it('does not pick it up once the change was a while ago', () => {
   act(() => setTab('settings'));
   act(() => r.unmount());
   act(() => {
-    applyScheme('dark');
+    applyScheme(getScheme() === 'light' ? 'dark' : 'light');
   });
   jest.advanceTimersByTime(5000);
   const again = mount('late');
   expect(tab).toBe('you');
   act(() => again.unmount());
+});
+
+it.each(['light', 'dark'] as const)('restores once when switching to %s and resets on reopening', (mode) => {
+  applyScheme(mode === 'light' ? 'dark' : 'light');
+  const first = mount(mode);
+  act(() => setTab('settings'));
+  act(() => first.unmount());
+  applyScheme(mode);
+  const restored = mount(mode);
+  expect(tab).toBe('settings');
+  act(() => restored.unmount());
+  const reopened = mount(mode);
+  expect(tab).toBe('you');
+  act(() => reopened.unmount());
 });

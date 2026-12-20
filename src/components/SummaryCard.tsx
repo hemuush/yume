@@ -1,3 +1,4 @@
+import { BalanceLabel, type BalanceIcon } from './BalanceSummary';
 import { View, StyleSheet, useWindowDimensions, StyleProp, ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { homeInk } from '@/features/home/homeInk';
@@ -56,11 +57,13 @@ export function ListCard({ children, style }: { children: React.ReactNode; style
 
 /** The label over the figure on the left, and a short note on the right (see SummarySide). */
 export function SummaryTop({
+  icon,
   label,
   figure,
   side,
 }: {
   label: string;
+  icon?: BalanceIcon;
   /** The figure, usually a CountUpAmount styled with `summaryFigure`. */
   figure: React.ReactNode;
   side?: React.ReactNode;
@@ -69,7 +72,7 @@ export function SummaryTop({
   return (
     <View style={[styles.top, stacked && styles.topStacked]}>
       <View style={styles.topMain}>
-        <Text style={styles.label}>{label}</Text>
+        <BalanceLabel icon={icon}>{label}</BalanceLabel>
         {figure}
       </View>
       {side}
@@ -169,7 +172,6 @@ const styles = themedStyles(() =>
     },
     topMain: { flexShrink: 1, minWidth: 0 },
     topStacked: { flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'stretch' },
-    label: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textSecondary },
     side: { flexShrink: 1, alignItems: 'flex-end' },
     sideStacked: { alignItems: 'flex-start' },
     sideTextStacked: { textAlign: 'left' },

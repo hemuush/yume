@@ -2,7 +2,7 @@ import { View, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@/components/Text';
 import { CountUpAmount } from '@/components/CountUpAmount';
-import { BalanceFact, balanceStyles as balance } from '@/components/BalanceSummary';
+import { BalanceFact, BalanceLabel, balanceStyles as balance } from '@/components/BalanceSummary';
 import { theme } from '@/constants/theme';
 import { formatMoney, formatMaskableMoney } from '@/lib/money';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -27,7 +27,7 @@ export function GoalsHero({ totals }: { totals: GoalsTotals }) {
     <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={[balance.card, styles.spacing]}>
       <View style={[balance.lead, stacked && balance.leadStacked]}>
         <View style={balance.leadText}>
-          <Text style={balance.label}>Saved toward goals</Text>
+          <BalanceLabel icon="bullseye-arrow">Saved toward goals</BalanceLabel>
           {hideAmounts ? (
             <Text style={balance.figure}>{formatMaskableMoney(totals.savedMinor, { masked: true })}</Text>
           ) : (

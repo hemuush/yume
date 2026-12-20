@@ -19,8 +19,6 @@ import { createPlanSheets } from '@/features/plan/planSheetsStore';
 import { upcomingSelection } from '@/features/plan/UpcomingDates';
 import { usePlanData } from '@/features/plan/usePlanData';
 import { isIsoDate, toLocalIsoDate } from '@/lib/date';
-import { useTabScrollPad } from '@/lib/uiScale';
-import { useTabScrollToTop } from '@/hooks/useTabScrollToTop';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -39,7 +37,6 @@ function ownScreenOf(tab: string | undefined, section: string | undefined) {
 
 export default function PlanScreen() {
   const insets = useSafeAreaInsets();
-  const tabScrollPad = useTabScrollPad();
   const recurringRefreshRef = useRef<(() => Promise<void>) | null>(null);
   const [scheduleSelection, setScheduleSelection] = useState(upcomingSelection);
   // Which sheet is open is kept outside React state, so opening or closing one does not redraw the page behind it.
@@ -92,7 +89,6 @@ export default function PlanScreen() {
   useFocusEffect(useCallback(() => () => sheets.cancelPayment(), [sheets]));
   useEffect(() => () => sheets.cancelPayment(), [sheets]);
 
-  useTabScrollToTop(scrollRef);
   // What the parts of the page can do, as one object that keeps its identity: they compare their props, and are drawn
   // again only for what they show.
   const actions = useMemo<PlanActions>(
@@ -131,7 +127,7 @@ export default function PlanScreen() {
         }
         contentContainerStyle={{
           paddingTop: 0,
-          paddingBottom: tabScrollPad + insets.bottom,
+          paddingBottom: theme.layout.screenScrollPad + insets.bottom,
         }}
       >
         {loadError && (

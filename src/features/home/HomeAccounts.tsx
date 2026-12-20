@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { View, Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { Amount } from '@/components/Amount';
@@ -15,16 +15,11 @@ import { useAccent } from '@/theme/AccentContext';
 import { Section } from '@/components/Section';
 import type { Account } from '@/types';
 import { themedStyles } from '@/theme/themedStyles';
-import { useContentWidth } from '@/components/ColumnFrame';
+import { useAccountTileWidth, TILE_GAP, TILE_HEIGHT } from './useAccountTileWidth';
 
 /** Accounts shown in the row; the rest are one tap away under "View all". */
 const PREVIEW_ACCOUNTS = 8;
-// Keep two account names readable on phones and leave a small peek of the next tile.
-const VISIBLE_TILES = 2.2;
-const MIN_TILE_WIDTH = 140;
-const MAX_TILE_WIDTH = 156;
 const IN_HAND_TYPES = new Set<Account['type']>(['bank', 'cash', 'wallet']);
-const TILE_GAP = 10;
 
 /**
  * A row of account tiles you swipe sideways (everyday accounts first, then savings), each with its own currency
@@ -46,8 +41,7 @@ export function HomeAccounts({
 }) {
   const { accent } = useAccent();
   const { hideAmounts } = usePrivacy();
-  const { fontScale } = useWindowDimensions();
-  const screenWidth = useContentWidth();
+  const width = useAccountTileWidth();
   if (accounts.length === 0) {
     return (
       <Pressable
@@ -98,10 +92,6 @@ export function HomeAccounts({
           currency
         )} in everyday accounts`
       : undefined;
-  // Bigger text needs a wider tile for a balance to stay on one line.
-  const fit = (screenWidth - 16 - TILE_GAP * 2) / VISIBLE_TILES;
-  const baseWidth = Math.min(MAX_TILE_WIDTH, Math.max(MIN_TILE_WIDTH, fit));
-  const width = Math.round(baseWidth * Math.min(1.5, Math.max(1, fontScale)));
   return (
     <Section
       compact
@@ -131,7 +121,11 @@ export function HomeAccounts({
           }}
           accessibilityRole="button"
           accessibilityLabel="Add an account"
-          style={withPressed([styles.tile, styles.addTile, { width: Math.round(width * 0.72) }])}
+          style={withPressed([
+            styles.tile,
+            styles.addTile,
+            { minHeight: TILE_HEIGHT, width: Math.round(width * 0.72) },
+          ])}
         >
           <View style={styles.addIconCircle}>
             <Feather name="plus" size={15} color={theme.colors.textPrimary} />
@@ -174,16 +168,21 @@ const AccountTile = memo(function AccountTile({
       }}
       accessibilityRole="button"
       accessibilityLabel={`${a.name}, ${typeLabel}, ${balanceLabel}. Open summary`}
-      style={withPressedSurface(accent, theme.colors.home.surface, [styles.tile, { width }])}
+      style={withPressedSurface(accent, theme.colors.home.surface, [
+        styles.tile,
+        { width, minHeight: TILE_HEIGHT },
+      ])}
     >
-      <View style={[styles.iconChip, tone && { backgroundColor: tone.fill }]}>
-        <CategoryGlyph name={icon} size={16} color={tone?.glyph ?? hue} />
+      <View style={styles.identity}>
+        <View style={[styles.iconChip, tone && { backgroundColor: tone.fill }]}>
+          <CategoryGlyph name={icon} size={17} color={tone?.glyph ?? hue} />
+        </View>
+        <Text style={styles.type} numberOfLines={a.investment ? 2 : 1}>
+          {typeLabel}
+        </Text>
       </View>
       <Text style={styles.name} numberOfLines={1}>
         {a.name}
-      </Text>
-      <Text style={styles.type} numberOfLines={1}>
-        {typeLabel}
       </Text>
       <Amount
         minor={a.currentBalanceMinor}
@@ -201,9 +200,8 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     // A horizontally-scrolling strip of modern cards with gentle gaps between them.
     strip: { overflow: 'visible' },
-    row: { paddingHorizontal: 16, gap: TILE_GAP },
+    row: { paddingHorizontal: 16, columnGap: TILE_GAP },
     tile: {
-      minHeight: 112,
       padding: 12,
       justifyContent: 'center',
       gap: 2,
@@ -213,17 +211,17 @@ const styles = themedStyles(() =>
       borderColor: theme.colors.home.edge,
       ...theme.shadow.card,
     },
+    identity: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 4 },
     iconChip: {
       width: 30,
       height: 30,
       borderRadius: 10,
-      marginBottom: 5,
       backgroundColor: theme.colors.home.control,
       alignItems: 'center',
       justifyContent: 'center',
     },
     name: {
-      flex: 1,
+      flexGrow: 1,
       minWidth: 0,
       fontFamily: theme.font.bodyBold,
       fontSize: 13.5,
@@ -231,6 +229,7 @@ const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
     type: {
+      flexShrink: 1,
       fontFamily: theme.font.body,
       fontSize: 11.5,
       textTransform: 'capitalize',
@@ -238,9 +237,8 @@ const styles = themedStyles(() =>
     },
     balance: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 18,
-      lineHeight: 23,
-      marginTop: 6,
+      fontSize: 19,
+      lineHeight: 24,
       letterSpacing: -0.3,
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,

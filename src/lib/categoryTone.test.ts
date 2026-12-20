@@ -1,9 +1,10 @@
+import { getPalette } from '@/theme/palette';
 /** A category's icon tile: a wash of its own colour with a deep glyph on it, readable for every colour offered, in both modes. */
 import { CATEGORY_COLOR_PALETTE } from '@/constants/theme';
 import { DEFAULT_CATEGORIES } from '@/constants/categories';
 import { applyScheme } from '@/theme/scheme';
 import { contrastRatio } from './color';
-import { categoryTone } from './categoryTone';
+import { categoryTone, chartColor } from './categoryTone';
 
 const colours = [...new Set([...CATEGORY_COLOR_PALETTE, ...DEFAULT_CATEGORIES.map((c) => c.color)])];
 
@@ -41,4 +42,17 @@ it('gives the same tone again for the same colour, and a new one when the mode c
   applyScheme('dark');
   expect(categoryTone('#FF9E7D')).not.toBe(first);
   expect(categoryTone('#FF9E7D')!.fill).not.toBe(first!.fill);
+});
+
+it('keeps chart colours legible on both tracks and preserves colours that already contrast', () => {
+  applyScheme('dark');
+  for (const color of [...colours, '#000', '#001133', '#00F']) {
+    expect(contrastRatio(chartColor(color), getPalette().home.control)).toBeGreaterThanOrEqual(4.5);
+  }
+  expect(chartColor('#AFF')).toBe('#AFF');
+  applyScheme('light');
+  for (const color of [...colours, '#fff', '#FFFF00', '#0F0']) {
+    expect(contrastRatio(chartColor(color), getPalette().surface)).toBeGreaterThanOrEqual(3);
+  }
+  expect(chartColor('#001133')).toBe('#001133');
 });

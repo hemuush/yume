@@ -4,8 +4,7 @@ import { wishStyles as s } from './wish.styles';
 import { useState, useEffect } from 'react';
 import { dayMonthYear } from '@/lib/dateLabels';
 import { ScaleButton } from '@/components/ScaleButton';
-import Animated from 'react-native-reanimated';
-import { CONTENT_ENTER } from '@/lib/animation';
+import { SolidFade } from '@/components/SolidFade';
 import { View } from 'react-native';
 import { wishPrices, type Wish } from '@/db/wishlist';
 
@@ -47,14 +46,14 @@ export function Prices({ item }: { item: Wish }) {
         </Text>
       </ScaleButton>
       {expanded && (
-        <Animated.View entering={CONTENT_ENTER}>
+        <SolidFade>
           {prices.map((p, i) => (
             <View key={prices.length - i} style={s.line}>
               <Text style={s.meta}>{dayMonthYear(p.date)}</Text>
               <Text style={s.title}>{money(p.price)}</Text>
             </View>
           ))}
-        </Animated.View>
+        </SolidFade>
       )}
     </View>
   );

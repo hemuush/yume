@@ -78,19 +78,18 @@ export function ActivityHero({
         end={{ x: 0.5, y: 1 }}
         style={styles.heroWash}
       />
-      <ReanimatedAnimated.View style={slideStyle}>
+      <View>
         <View style={[styles.summary, stacked && styles.summaryStacked]}>
-          <View style={styles.metrics}>
+          <ReanimatedAnimated.View style={[styles.metrics, slideStyle]}>
             <Text style={styles.kicker}>{kicker}</Text>
             <CountUpAmount
-              key={`${periodKey}:${narrowedTo ?? ''}`}
               minor={spentMinor}
               style={styles.figure}
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.75}
             />
-          </View>
+          </ReanimatedAnimated.View>
           <Pressable
             onPress={onInsights}
             style={withPressed(styles.insights)}
@@ -98,14 +97,14 @@ export function ActivityHero({
             accessibilityLabel={`${kicker}, ${formatMoney(spentMinor)}. Open insights`}
           >
             <View style={styles.insightsPill}>
-              <Feather name="bar-chart-2" size={14} color={homeInk.link} />
+              <Feather name="bar-chart-2" size={16} color={homeInk.link} />
               <Text style={styles.insightsText}>Insights</Text>
             </View>
           </Pressable>
         </View>
         {change != null && change !== 0 ? (
           <Text style={styles.changeText}>
-            <Text style={styles.changeAmount}>
+            <Text style={[styles.changeAmount, { color: more ? homeInk.negative : homeInk.positive }]}>
               {formatMoney(Math.abs(change))} {more ? 'more' : 'less'}
             </Text>{' '}
             than {compareLabel}
@@ -115,7 +114,7 @@ export function ActivityHero({
             {entryCount} {entryCount === 1 ? 'entry' : 'entries'} in this {viewScope}
           </Text>
         ) : null}
-      </ReanimatedAnimated.View>
+      </View>
       {children && viewScope === 'month' && onToggleCalendar && (
         <Pressable
           accessibilityRole="button"
@@ -146,18 +145,18 @@ const styles = themedStyles(() =>
     hero: {
       marginHorizontal: SCREEN.gutter,
       marginTop: theme.layout.screenTopGap,
-      paddingHorizontal: 12,
-      paddingTop: 8,
+      paddingHorizontal: 14,
+      paddingTop: 6,
       paddingBottom: 4,
-      borderRadius: 26,
+      borderRadius: 24,
       backgroundColor: theme.colors.home.surface,
       borderColor: theme.colors.home.edge,
       borderWidth: StyleSheet.hairlineWidth,
       ...theme.shadow.card,
     },
-    heroWash: { ...StyleSheet.absoluteFill, borderRadius: 26 },
+    heroWash: { ...StyleSheet.absoluteFill, borderRadius: 24 },
     calendar: {
-      marginTop: 5,
+      marginTop: 4,
       paddingTop: 2,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: homeInk.divider,
@@ -173,7 +172,7 @@ const styles = themedStyles(() =>
     },
     toggleText: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 14, color: homeInk.link },
     summary: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    summaryStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 4 },
+    summaryStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 0 },
     metrics: { flexGrow: 1, flexShrink: 1, minWidth: 0 },
     kicker: { fontFamily: theme.font.bodyMedium, fontSize: 13, lineHeight: 17, color: homeInk.secondary },
     figure: {
@@ -206,7 +205,7 @@ const styles = themedStyles(() =>
       paddingHorizontal: 10,
       paddingVertical: 6,
       borderRadius: 18,
-      backgroundColor: homeInk.chip,
+      backgroundColor: theme.colors.home.surface,
     },
     insightsText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.link },
   })

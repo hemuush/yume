@@ -1,3 +1,4 @@
+import { chartColor } from '@/lib/categoryTone';
 import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { CountUpAmount } from '@/components/CountUpAmount';
@@ -6,7 +7,7 @@ import { formatMoney } from '@/lib/money';
 import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
 import { homeInk } from '@/features/home/homeInk';
-import { BalanceFact, balanceStyles as balance } from '@/components/BalanceSummary';
+import { BalanceFact, BalanceLabel, balanceStyles as balance } from '@/components/BalanceSummary';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { BudgetsHeroFigures, BudgetsTone } from './budgetsOverview';
 
@@ -54,7 +55,7 @@ export function BudgetsHero({
     >
       <View style={[balance.lead, stacked && balance.leadStacked]}>
         <View style={balance.leadText}>
-          <Text style={balance.label}>{over ? 'Over this month' : 'Left this month'}</Text>
+          <BalanceLabel icon="wallet-outline">{over ? 'Over this month' : 'Left this month'}</BalanceLabel>
           <CountUpAmount
             minor={over ? h.overMinor : h.leftMinor}
             style={[balance.figure, over && styles.figureOver]}
@@ -70,7 +71,10 @@ export function BudgetsHero({
         {shown.map((segment) => (
           <View
             key={segment.id}
-            style={[styles.segment, { flexGrow: segment.spentMinor, backgroundColor: segment.color }]}
+            style={[
+              styles.segment,
+              { flexGrow: segment.spentMinor, backgroundColor: chartColor(segment.color) },
+            ]}
           />
         ))}
         {h.leftMinor > 0 && <View style={[styles.segment, styles.rest, { flexGrow: h.leftMinor }]} />}

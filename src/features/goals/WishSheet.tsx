@@ -2,8 +2,7 @@ import { wishStyles as s } from './wish.styles';
 import { Prices } from './Prices';
 import { AllocationPreview } from './AllocationPreview';
 import { ExpensePicker } from './ExpensePicker';
-import Animated from 'react-native-reanimated';
-import { CONTENT_ENTER } from '@/lib/animation';
+import { SolidFade } from '@/components/SolidFade';
 import { getNotificationPrefs } from '@/db/settings';
 import {
   getNotificationDeliveryStatus,
@@ -304,9 +303,9 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
         </View>
       }
     >
-      <Animated.View
+      <SolidFade
         key={page}
-        entering={CONTENT_ENTER}
+
         style={s.body}
         pointerEvents={pending || saved ? 'none' : 'auto'}
       >
@@ -697,7 +696,7 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
             reserved automatically.
           </Text>
         )}
-      </Animated.View>
+      </SolidFade>
     </ModalSheet>
   );
 }

@@ -1,13 +1,23 @@
+import { ChartTouch } from './ChartTouch';
 import { themeInk } from '@/theme/interactionColors';
 import { useState } from 'react';
 import { View, Pressable } from 'react-native';
-import Svg, { Circle, Line, Polygon, Polyline, Text as SvgText } from 'react-native-svg';
+import Svg, {
+  Defs,
+  LinearGradient,
+  Stop,
+  Circle,
+  Line,
+  Polygon,
+  Polyline,
+  Text as SvgText,
+} from 'react-native-svg';
 import { Text } from '@/components/Text';
 import { ModalSheet } from '@/components/ModalSheet';
 import type { NetWorthPoint, TrendPoint } from '@/db/reports';
 import { formatMoney, formatMoneyDisplay } from '@/lib/money';
 import { roundedMinor } from '@/lib/round';
-import { hexToRgba } from '@/lib/color';
+import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 import { styles } from './reports.styles';
@@ -17,10 +27,10 @@ import { toLocalIsoDate } from '@/lib/date';
 
 /** A trend needs at least this many points to be worth drawing. */
 export const MIN_TREND_POINTS = 3;
-const H = 162;
+const H = 146;
 const PLOT_TOP = 14;
-const PLOT_BOTTOM = 118;
-const LABEL_Y = 154;
+const PLOT_BOTTOM = 110;
+const LABEL_Y = 138;
 const PAD_X = 14;
 
 type Kind = 'spend' | 'netWorth';
@@ -116,6 +126,7 @@ export function TrendChart({
     showing === 'spend' &&
     (points[lastI]?.month ? points[lastI].month === toLocalIsoDate(new Date()).slice(0, 7) : inProgress) &&
     lastI >= 1;
+  const labelStep = Math.ceil(40 / Math.max(1, x(1) - x(0)));
   const selI = sel != null && points[sel]?.available ? sel : lastI;
   const solidSegments: { x: number; y: number }[][] = [];
   points.forEach((p, i) => {
@@ -143,10 +154,11 @@ export function TrendChart({
     if (showing === 'spend') {
       if (avg == null || avg <= 0) return `${p.label}: ${money}`;
       const pct = Math.round((Math.abs(p.value - avg) / avg) * 100);
+      if (pct === 0) return `${p.label}: ${money} · near your usual`;
       return `${p.label}: ${money} · ${pct}% ${p.value >= avg ? 'above' : 'below'} your usual`;
     }
     const before = selI > 0 ? points[selI - 1] : null;
-    if (!before) return `${p.label}: ${money} net worth`;
+    if (!before?.available) return `${p.label}: ${money} net worth`;
     const diff = roundedMinor(p.value - before.value);
     return `${p.label}: ${money} net worth · ${diff >= 0 ? 'up' : 'down'} ${formatMoney(Math.abs(diff))} on ${before.label}`;
   })();
@@ -166,14 +178,20 @@ export function TrendChart({
 
   return (
     <View style={styles.trendCard}>
-      {/* The switch above already says which chart this is. */}
-      <View
+      {(avg != null || (partial && projected != null)) && (
+        <View style={styles.trendHead}>
+          {avg != null && (
+            <Text style={styles.trendRead}>{'┄ Average ' + formatMoney(roundedMinor(avg))}</Text>
+          )}
+          {partial && projected != null && (
+            <Text style={styles.trendRead}>{'○ Projected ' + formatMoney(roundedMinor(projected))}</Text>
+          )}
+        </View>
+      )}
+      <ChartTouch
+        onPick={pickAt}
         testID="trend-touch"
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-        onStartShouldSetResponder={() => true}
-        onResponderTerminationRequest={() => true}
-        onResponderGrant={(e) => pickAt(e.nativeEvent.locationX)}
-        onResponderMove={(e) => pickAt(e.nativeEvent.locationX)}
         style={{ height: H }}
         accessible
         accessibilityRole="adjustable"
@@ -188,30 +206,22 @@ export function TrendChart({
       >
         {width > 0 && (
           <Svg width={width} height={H} pointerEvents="none">
+            <Defs>
+              <LinearGradient id="historyArea" x1="0" y1="0" x2="0" y2="100%">
+                <Stop offset="0" stopColor={accent} stopOpacity={0.35} />
+                <Stop offset="1" stopColor={accent} stopOpacity={0.025} />
+              </LinearGradient>
+            </Defs>
             {avg != null && (
-              <>
-                <Line
-                  x1={PAD_X}
-                  x2={width - PAD_X}
-                  y1={y(avg)}
-                  y2={y(avg)}
-                  stroke={theme.colors.textMuted}
-                  strokeDasharray="4 4"
-                  strokeWidth={1.2}
-                />
-                {!partial && (
-                  <SvgText
-                    x={width - PAD_X}
-                    y={y(avg) - 5}
-                    textAnchor="end"
-                    fontFamily={theme.font.body}
-                    fontSize={11}
-                    fill={theme.colors.textSecondary}
-                  >
-                    {`avg ${formatMoney(roundedMinor(avg))}`}
-                  </SvgText>
-                )}
-              </>
+              <Line
+                x1={PAD_X}
+                x2={width - PAD_X}
+                y1={y(avg)}
+                y2={y(avg)}
+                stroke={theme.colors.textMuted}
+                strokeDasharray="4 4"
+                strokeWidth={1.2}
+              />
             )}
             {/* A faint area of the theme colour under the line gives the chart weight. */}
             {solidSegments.map(
@@ -220,7 +230,7 @@ export function TrendChart({
                   <Polygon
                     key={`area-${i}`}
                     points={`${coords[0].x},${PLOT_BOTTOM} ${coords.map((c) => `${c.x},${c.y}`).join(' ')} ${coords[coords.length - 1].x},${PLOT_BOTTOM}`}
-                    fill={hexToRgba(accent, 0.18)}
+                    fill="url(#historyArea)"
                   />
                 )
             )}
@@ -260,20 +270,6 @@ export function TrendChart({
                   stroke={theme.colors.ink}
                   strokeWidth={1.6}
                 />
-                <SvgText
-                  // Above the end point with a halo, so it never sits on the usual-month line or the dashed run-in.
-                  x={x(lastI) - 8}
-                  y={y(projected) - 12}
-                  textAnchor="end"
-                  fontFamily={theme.font.bodyBold}
-                  fontSize={11}
-                  fill={theme.colors.textPrimary}
-                  stroke={theme.colors.surface}
-                  strokeWidth={3}
-                  strokeLinejoin="round"
-                >
-                  {`projected ${formatMoney(roundedMinor(projected))}`}
-                </SvgText>
               </>
             )}
             <Line
@@ -281,8 +277,9 @@ export function TrendChart({
               x2={x(selI)}
               y1={PLOT_TOP - 6}
               y2={PLOT_BOTTOM + 4}
-              stroke={theme.colors.textMuted}
-              strokeOpacity={0.5}
+              stroke={themeInk(accent)}
+              strokeDasharray="3 3"
+              strokeOpacity={0.6}
               strokeWidth={1}
             />
             {points.map((p, i) => {
@@ -311,11 +308,11 @@ export function TrendChart({
             })}
             {points.map((p, i) => {
               const last = i === selI;
-              if (!last && i % Math.ceil(points.length / 7) !== 0) return null;
+              if (!last && (i % labelStep !== 0 || Math.abs(x(i) - x(selI)) < 38)) return null;
               return (
                 <SvgText
                   key={`l-${i}`}
-                  x={x(i)}
+                  x={Math.max(20, Math.min(width - 20, x(i)))}
                   y={LABEL_Y}
                   textAnchor="middle"
                   fontFamily={last ? theme.font.bodyBold : theme.font.body}
@@ -328,9 +325,22 @@ export function TrendChart({
             })}
           </Svg>
         )}
-      </View>
-      <View style={styles.trendReadTray}>
-        <Text style={styles.trendRead}>{read}</Text>
+      </ChartTouch>
+      <View
+        style={[
+          styles.trendReadTray,
+          { flexDirection: 'row', alignItems: 'center', paddingRight: 2, paddingVertical: 4 },
+        ]}
+      >
+        <Text style={[styles.trendRead, { flex: 1 }]}>{read}</Text>
+        <Pressable
+          onPress={() => setHow(true)}
+          style={withPressed({ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' })}
+          accessibilityRole="button"
+          accessibilityLabel="How to read this chart"
+        >
+          <Feather name="info" size={18} color={theme.colors.link} />
+        </Pressable>
       </View>
       {link && (
         <Pressable
@@ -342,15 +352,6 @@ export function TrendChart({
           <Text style={styles.trendLinkText}>Open {link.name} in Reports ›</Text>
         </Pressable>
       )}
-      <Pressable
-        onPress={() => setHow(true)}
-        hitSlop={8}
-        style={withPressed(styles.trendLink)}
-        accessibilityRole="button"
-        accessibilityLabel="How to read this chart"
-      >
-        <Text style={styles.trendLinkText}>How this is worked out</Text>
-      </Pressable>
       <ModalSheet visible={how} onClose={() => setHow(false)} title="How to read this chart">
         <Text style={styles.trendRead}>
           Scale: {formatMoney(roundedMinor(lo))} to {formatMoney(roundedMinor(hi))}.

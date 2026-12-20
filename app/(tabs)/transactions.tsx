@@ -443,6 +443,7 @@ export default function TransactionsScreen() {
     if (!selectedDay) return;
     const next = addDaysToIsoDate(selectedDay, dir);
     if (next < loadedFrom || next > lastDay) return;
+    setSelectedBar(null);
     setPick({ period: selectionPeriod, date: next });
   };
   const listSwipe = useSwipeDrag(
@@ -643,6 +644,7 @@ export default function TransactionsScreen() {
               selected={selectedDay}
               hideAmounts={hideAmounts}
               onSelect={(date) => {
+                setSelectedBar(null);
                 setPick((previous) =>
                   previous?.period === selectionPeriod && previous.date === date
                     ? null
@@ -914,7 +916,10 @@ export default function TransactionsScreen() {
                         <ActivityShowAll
                           scope={loadedPeriod.scope}
                           periodTitle={heading.title}
-                          onShowAll={() => setPick(null)}
+                          onShowAll={() => {
+                            setSelectedBar(null);
+                            setPick(null);
+                          }}
                         />
                       </ActivityDayBar>
                     )}

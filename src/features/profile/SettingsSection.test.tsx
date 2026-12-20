@@ -1,6 +1,7 @@
 /**
  * Profile's Settings tab: appearance choices, safety status and grouped preferences retain their actions.
  */
+import { SettingsRow } from '@/components/SettingsRow';
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 import { StyleSheet, Text } from 'react-native';
 
@@ -227,6 +228,24 @@ describe('Profile · Settings section', () => {
     await press(tree, 'US Dollar');
     expect(mockSetCurrency).toHaveBeenCalledWith('USD');
     finishClosing(tree, 'US Dollar');
+  });
+
+  it.each([
+    [340, 1],
+    [420, 1.6],
+  ])('keeps the colour picker below its label at %i dp and %s scale', async (width, fontScale) => {
+    const dimensions = jest
+      .spyOn(require('react-native'), 'useWindowDimensions')
+      .mockReturnValue({ width, height: 800, fontScale, scale: 1 });
+    try {
+      const tree = await render();
+      const row = tree.root.findAllByType(SettingsRow).find((node) => node.props.label === 'Colour mode');
+      expect(row).toBeDefined();
+      expect(row!.props.right).toBeUndefined();
+      expect(texts(tree)).toEqual(expect.arrayContaining(['System', 'Light', 'Dark']));
+    } finally {
+      dimensions.mockRestore();
+    }
   });
 
   it('offers the colour mode as System, Light and Dark, and saves the one picked', async () => {

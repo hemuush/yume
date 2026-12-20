@@ -1,4 +1,4 @@
-import { balanceStyles as balance } from '@/components/BalanceSummary';
+import { BalanceLabel, balanceStyles as balance } from '@/components/BalanceSummary';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { Appear } from '@/components/Appear';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
@@ -215,7 +215,7 @@ export default function TidyUpScreen() {
               >
                 <View style={balance.lead}>
                   <View style={balance.leadText}>
-                    <Text style={balance.label}>{allTidy ? 'All tidy' : 'To look at'}</Text>
+                    <BalanceLabel icon="broom">{allTidy ? 'All tidy' : 'To look at'}</BalanceLabel>
                     <Text style={balance.figure} numberOfLines={1} adjustsFontSizeToFit>
                       {allTidy ? 'Nothing to fix' : `${toLook} ${toLook === 1 ? 'thing' : 'things'}`}
                     </Text>

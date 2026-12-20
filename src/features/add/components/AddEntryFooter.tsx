@@ -151,6 +151,7 @@ export function AddEntryFooter({ model }: Props): ReactElement {
       accessibilityHint="Keeps this entry on a list and starts the next one; Save saves them all"
     >
       <Feather name="plus" size={14} color={theme.colors.textPrimary} />
+      {!addingRow && <Feather name="plus" size={16} color={theme.colors.textPrimary} accessible={false} />}
       <Text style={styles.addToListText}>{addingRow ? 'Adding…' : 'Add more'}</Text>
     </Pressable>
   );

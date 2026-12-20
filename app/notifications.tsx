@@ -356,9 +356,9 @@ const styles = themedStyles(() =>
       minHeight: 44,
       justifyContent: 'center',
       alignSelf: 'center',
-      marginTop: 12,
-      paddingHorizontal: 16,
-      paddingVertical: 9,
+      marginTop: 8,
+      paddingHorizontal: 14,
+      paddingVertical: 6,
       borderRadius: theme.radius.pill,
       backgroundColor: theme.colors.surface,
       borderWidth: 1,
@@ -366,9 +366,9 @@ const styles = themedStyles(() =>
     },
     dismissedToggleText: {
       fontFamily: theme.font.bodyMedium,
-      fontSize: 12,
-      color: theme.colors.textSecondary,
+      fontSize: 13,
+      color: theme.colors.link,
     },
-    dismissedList: { opacity: 0.75 },
+    dismissedList: { borderColor: theme.colors.home.edge, borderWidth: StyleSheet.hairlineWidth },
   })
 );

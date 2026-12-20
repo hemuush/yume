@@ -1,3 +1,4 @@
+import { SolidFade } from '@/components/SolidFade';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { Appear } from '@/components/Appear';
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -33,11 +34,18 @@ const goFriends = () => router.push('/people');
 /**
  * Account balances and management, followed by the tracked balance and shortcuts.
  */
-export function YouSection() {
+export function YouSection({
+  initialList = false,
+  onListChange,
+}: {
+  initialList?: boolean;
+  onListChange?: (list: boolean) => void;
+} = {}) {
   const { accent } = useAccent();
   const { hideAmounts } = usePrivacy();
   // Which sheet is open lives outside React state: opening or closing one does not redraw the page behind it.
-  const [list, setList] = useState(false);
+  const [list, setList] = useState(initialList);
+  const [switched, setSwitched] = useState(false);
   const [sheets] = useState(createYouSheets);
   const {
     accounts,
@@ -152,7 +160,11 @@ export function YouSection() {
             <View style={styles.accountActions}>
               {accounts.length > 1 && (
                 <Pressable
-                  onPress={() => setList((current) => !current)}
+                  onPress={() => {
+                    setSwitched(true);
+                    setList(!list);
+                    onListChange?.(!list);
+                  }}
                   accessibilityRole="button"
                   accessibilityLabel={list ? 'Show account tiles' : 'Show compact account list'}
                   style={withPressedTint(accent, styles.layoutButton)}
@@ -181,7 +193,13 @@ export function YouSection() {
             <PrimaryButton title="Add an account" onPress={sheets.openAdd} />
           </EmptyState>
         ) : (
-          <AccountTiles compact={list && accounts.length > 1} accounts={tiles} onPress={sheets.openAccount} />
+          <SolidFade key={list ? 'list' : 'tiles'} play={switched}>
+            <AccountTiles
+              compact={list && accounts.length > 1}
+              accounts={tiles}
+              onPress={sheets.openAccount}
+            />
+          </SolidFade>
         )}
 
         <ArchivedAccounts accounts={archivedAccounts} onOpen={sheets.openAccount} />

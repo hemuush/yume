@@ -372,7 +372,7 @@ const styles = themedStyles(() =>
     },
     shareFill: { height: 4, borderRadius: 2 },
     sharePct: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textMuted },
-    pickArea: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minWidth: 0 },
+    pickArea: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 },
     placeholder: { color: theme.colors.textMuted, fontFamily: theme.font.body },
     box: {
       minWidth: 96,

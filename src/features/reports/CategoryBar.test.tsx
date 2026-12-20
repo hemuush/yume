@@ -1,3 +1,4 @@
+import { applyScheme, getScheme } from '@/theme/scheme';
 import { act, create, ReactTestRenderer, ReactTestRendererJSON } from 'react-test-renderer';
 import { StyleSheet } from 'react-native';
 import { CategoryBar } from './CategoryBar';
@@ -21,28 +22,40 @@ function segments(breakdown: CategoryBreakdownItem[], selectedId: string | null 
   return segs as { backgroundColor: string; flexGrow: number; opacity: number }[];
 }
 
-describe('CategoryBar', () => {
+describe.each(['light', 'dark'] as const)('CategoryBar in %s mode', (mode) => {
+  const original = getScheme();
+  beforeEach(() => {
+    applyScheme(mode);
+  });
+  afterEach(() => {
+    applyScheme(original);
+  });
+  const rent = mode === 'dark' ? '#ff9999' : '#aa0000';
   it('gives each sizeable category its own segment', () => {
-    expect(segments(BIG).map((s) => s.backgroundColor)).toEqual(['#aa0000', '#00aa00']);
+    expect(segments(BIG).map((s) => s.backgroundColor)).toEqual([rent, '#00aa00']);
   });
 
   it('joins categories under 2% each into one grey segment at the end', () => {
     const segs = segments([...BIG, ...THIN]);
-    expect(segs.map((s) => s.backgroundColor)).toEqual(['#aa0000', '#00aa00', theme.colors.otherSlice]);
+    expect(segs.map((s) => s.backgroundColor)).toEqual([rent, '#00aa00', theme.colors.otherSlice]);
     expect(segs[2].flexGrow).toBe(1200);
   });
 
   it('keeps a single thin category in its own colour', () => {
     const segs = segments([...BIG, THIN[0]]);
-    expect(segs.map((s) => s.backgroundColor)).toEqual(['#aa0000', '#00aa00', '#111111']);
+    expect(segs.map((s) => s.backgroundColor)).toEqual([
+      rent,
+      '#00aa00',
+      mode === 'dark' ? '#cccccc' : '#111111',
+    ]);
   });
 
   it('keeps the picked category as its own segment even when it is thin, and fades the rest', () => {
     const segs = segments([...BIG, ...THIN], 'misc');
     expect(segs.map((s) => s.backgroundColor)).toEqual([
-      '#aa0000',
+      rent,
       '#00aa00',
-      '#222222',
+      mode === 'dark' ? '#cccccc' : '#222222',
       theme.colors.otherSlice,
     ]);
     expect(segs.map((s) => s.opacity)).toEqual([0.3, 0.3, 1, 0.3]);

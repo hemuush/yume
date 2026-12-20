@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { View, Pressable, Animated, StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { useAccent } from '@/theme/AccentContext';
@@ -21,19 +21,24 @@ export function ToggleSwitch({ value, onChange, disabled, small, accessibilityLa
   const { accent } = useAccent();
   const ink = themeInk(accent);
   const [anim] = useState(() => new Animated.Value(value ? 1 : 0));
+  const previous = useRef(value);
   const reduce = useReduceMotion();
 
   useEffect(() => {
     // Reduce motion: the knob jumps to its place instead of sliding.
+    const changed = previous.current !== value;
+    previous.current = value;
     if (reduce) {
       anim.setValue(value ? 1 : 0);
       return;
     }
+    if (!changed) return;
     const slide = Animated.timing(anim, {
       toValue: value ? 1 : 0,
       duration: DURATIONS.quick,
       easing: EASE_OUT,
       useNativeDriver: true,
+      isInteraction: false,
     });
     slide.start();
     return () => slide.stop();

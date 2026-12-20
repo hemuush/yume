@@ -169,6 +169,9 @@ it('shows two complete tiles with a peek of the next, and widens for larger text
       const style = StyleSheet.flatten(
         typeof tile.props.style === 'function' ? tile.props.style({ pressed: false }) : tile.props.style
       );
+      const strip = tree.root.findByType(require('react-native').ScrollView);
+      const row = StyleSheet.flatten(strip.props.contentContainerStyle);
+      expect(strip.props.snapToInterval).toBe(style.width + (row.columnGap ?? row.gap));
       act(() => tree.unmount());
       return style.width as number;
     } finally {

@@ -139,7 +139,7 @@ const styles = themedStyles(() =>
       backgroundColor: theme.colors.surfaceAlt,
     },
     // The picked tab is a white piece raised from the warm track.
-    pillPicked: { backgroundColor: theme.colors.surface, boxShadow: '0px 1px 2px rgba(60,50,20,0.12)' },
+    pillPicked: { backgroundColor: theme.colors.pill, boxShadow: '0px 1px 2px rgba(60,50,20,0.12)' },
     pillTab: { borderBottomWidth: 0, borderRadius: 21 },
     pillActive: { color: theme.colors.textPrimary },
     label: {
@@ -157,7 +157,7 @@ const styles = themedStyles(() =>
       marginBottom: 12,
     },
     ledgerTab: { minHeight: 44, paddingVertical: 6, borderRadius: theme.radius.pill },
-    ledgerPicked: { backgroundColor: theme.colors.home.surface, ...theme.shadow.tray },
+    ledgerPicked: { backgroundColor: theme.colors.pill, ...theme.shadow.tray },
     ledgerLabel: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.home.secondaryText },
   })
 );

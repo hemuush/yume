@@ -3,7 +3,14 @@ import { View, Pressable, StyleProp, ViewStyle } from 'react-native';
 import { Text } from '@/components/Text';
 import { ActionSheet } from '@/components/ActionSheet';
 import Feather from '@expo/vector-icons/Feather';
-import { ReportWindow, windowLabel, windowRange, stepWindow, canStepWindowForward } from '@/lib/period';
+import {
+  ReportWindow,
+  periodShortLabel,
+  windowLabel,
+  windowRange,
+  stepWindow,
+  canStepWindowForward,
+} from '@/lib/period';
 import { theme } from '@/constants/theme';
 import { useSwipeStep } from '@/hooks/useSwipeStep';
 import { haptics } from '@/lib/haptics';
@@ -164,12 +171,16 @@ export function GranularityTray({
   );
 }
 
-/** ‹ December 2026 › inside the hero card: tap the arrows or swipe to step the period. */
+/** Tap the label to change the period type, or swipe to step the period. */
 export function PeriodStepper({
   cursor,
+  expanded,
+  onToggle,
   onChange,
 }: {
   cursor: ReportWindow;
+  expanded: boolean;
+  onToggle: () => void;
   onChange: (c: ReportWindow) => void;
 }) {
   const { accent } = useAccent();
@@ -193,7 +204,23 @@ export function PeriodStepper({
       >
         <Feather name="chevron-left" size={18} color={theme.colors.ink} />
       </Pressable>
-      <Text style={styles.stepperLabel}>{windowLabel(cursor)}</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Choose period type"
+        accessibilityState={{ expanded }}
+        accessibilityValue={{ text: windowLabel(cursor) }}
+        style={withPressedTint(accent, styles.returnPeriod)}
+        onPress={onToggle}
+      >
+        <Text
+          style={styles.stepperLabel}
+          adjustsFontSizeToFit
+          numberOfLines={cursor.granularity === 'custom' ? undefined : 1}
+        >
+          {cursor.granularity === 'custom' ? windowLabel(cursor) : periodShortLabel(cursor)}
+        </Text>
+        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} color={theme.colors.link} size={14} />
+      </Pressable>
       <Pressable
         onPress={() => change(stepWindow(cursor, 1))}
         disabled={!fwd}

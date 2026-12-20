@@ -138,7 +138,12 @@ export function FriendFields({
       <View style={styles.section}>
         <Text style={styles.label}>Person</Text>
         {/* People as round avatars, in a row that slides; their balance says itself under the row. */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.people}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.people}
+        >
           {people.map((p) => {
             const on = personId === p.id;
             return (

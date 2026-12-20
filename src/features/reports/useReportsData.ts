@@ -42,7 +42,7 @@ const NO_CHART_POINTS: never[] = [];
  * counts the loads that landed, for what is fetched on top of them (the biggest spends, a category's subcategories).
  * Whatever a reload did not change stays the very same object.
  */
-export function useReportsData(cursor: ReportWindow, { onLoadStart }: { onLoadStart?: () => void } = {}) {
+export function useReportsData(cursor: ReportWindow) {
   const { hideAmounts } = usePrivacy();
   const currency = getCachedCurrency();
   const [rawComparison, setComparison] = useState<PeriodComparison | null>(null);
@@ -56,6 +56,10 @@ export function useReportsData(cursor: ReportWindow, { onLoadStart }: { onLoadSt
   const [netWorthTrend, setNetWorthTrend] = useState<NetWorthPoint[]>([]);
   const [cashFlow, setCashFlow] = useState<CashFlowPoint[]>([]);
   const [catTracks, setCatTracks] = useState<CategoryTrack[]>([]);
+  const [series, setSeries] = useState<{
+    current: DailyExpensePoint[];
+    previous: DailyExpensePoint[] | null;
+  } | null>(null);
   const [daily, setDaily] = useState<DailyExpensePoint[]>([]);
   // The month's total budget when there is one.
   const [budget, setBudget] = useState<BudgetCover | null>(null);
@@ -67,9 +71,11 @@ export function useReportsData(cursor: ReportWindow, { onLoadStart }: { onLoadSt
   const [errorText, setErrorText] = useState<string | null>(null);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
-  const requestKey = `${JSON.stringify(cursor)}|${hideAmounts}|${currency}`;
+  const today = toLocalIsoDate(new Date());
+  const activeRange = useMemo(() => windowRange(cursor, parseLocalIsoDate(today)), [cursor, today]);
+  const requestKey = `${cursor.granularity}|${activeRange.start}|${activeRange.end}|${hideAmounts}|${currency}`;
   const ready = loadedKey === requestKey && comparison != null;
-  const trendsKey = `${requestKey}|${toLocalIsoDate(new Date())}`;
+  const trendsKey = `${requestKey}|${today}`;
   const [trendsScope, setTrendsScope] = useState<{ key: string; categories: Category[] } | null>(null);
   const trendsReady =
     ready && trendsScope?.key === trendsKey && (!hideAmounts || trendsScope.categories === categories);
@@ -84,17 +90,12 @@ export function useReportsData(cursor: ReportWindow, { onLoadStart }: { onLoadSt
   const sectionReady = ready && sectionVersion === version;
   const dailyRead = useRef<{ version: number; promise: Promise<DailyExpensePoint[]> } | null>(null);
 
-  const startRef = useRef(onLoadStart);
-  useEffect(() => {
-    startRef.current = onLoadStart;
-  });
   // Only the most recent load may write state — stepping periods quickly
   // starts overlapping loads, and an earlier one can finish last.
   const loadSeq = useRef(0);
   const load = useCallback(
     async (c: ReportWindow) => {
       const seq = ++loadSeq.current;
-      startRef.current?.();
       const range = windowRange(c);
       try {
         setStatus('loading');
@@ -105,7 +106,7 @@ export function useReportsData(cursor: ReportWindow, { onLoadStart }: { onLoadSt
         ]);
         if (seq !== loadSeq.current) return false;
         setComparison((prev) => keepIfEqual(prev, cmp));
-        setLoadedKey(`${JSON.stringify(c)}|${hideAmounts}|${currency}`);
+        setLoadedKey(`${c.granularity}|${range.start}|${range.end}|${hideAmounts}|${currency}`);
         setSavingsIds(savingsAccountIdsOf(accs));
         setCategories((prev) => keepIfEqual(prev, cats));
         setVersion((n) => n + 1);
@@ -128,7 +129,7 @@ export function useReportsData(cursor: ReportWindow, { onLoadStart }: { onLoadSt
   const readDaily = useCallback(
     (range: DateRange) => {
       if (dailyRead.current?.version === version) return dailyRead.current.promise;
-      const promise = getDailyExpenseTotals(range, hideAmounts).catch((error: unknown) => {
+      const promise = getDailyExpenseTotals(range, hideAmounts, 'signed').catch((error: unknown) => {
         if (dailyRead.current?.promise === promise) dailyRead.current = null;
         throw error;
       });
@@ -142,17 +143,24 @@ export function useReportsData(cursor: ReportWindow, { onLoadStart }: { onLoadSt
     let active = true;
     const range = windowRange(cursor);
     void (async () => {
-      const [dy, bud] = await Promise.all([
+      const [dy, bud, prior] = await Promise.all([
         readDaily(range),
         cursor.granularity === 'month'
           ? listBudgetsForMonth(range.start.slice(0, 7), hideAmounts)
               .then(budgetCover)
               .catch(() => null)
           : Promise.resolve(null),
+        getDailyExpenseTotals(previousWindowRange(cursor), hideAmounts, 'signed').catch(() => null),
       ]);
       const tidy = await findStartingBalances().catch(() => null);
       if (!active) return;
-      setDaily((prev) => keepIfEqual(prev, dy));
+      setSeries((prev) => keepIfEqual(prev, { current: dy, previous: prior }));
+      setDaily((prev) =>
+        keepIfEqual(
+          prev,
+          dy.filter((d) => d.totalMinor > 0)
+        )
+      );
       setBudget((prev) => keepIfEqual(prev, bud));
       setStartingBalanceNames((prev) => keepIfEqual(prev, tidy?.map((g) => g.categoryName) ?? NO_NAMES));
       setSectionVersion(version);
@@ -265,6 +273,8 @@ export function useReportsData(cursor: ReportWindow, { onLoadStart }: { onLoadSt
     []
   );
   return {
+    today,
+    range: activeRange,
     reload,
     hideAmounts,
     comparison,
@@ -274,6 +284,7 @@ export function useReportsData(cursor: ReportWindow, { onLoadStart }: { onLoadSt
     cashFlow: trendsReady ? cashFlow : NO_CHART_POINTS,
     catTracks: trendsReady ? catTracks : NO_CHART_POINTS,
     trendsReady,
+    series: sectionReady ? series : null,
     daily: sectionReady ? daily : NO_DAILY,
     budget: sectionReady ? budget : null,
     categories,

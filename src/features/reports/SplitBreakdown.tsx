@@ -1,3 +1,4 @@
+import { chartColor } from '@/lib/categoryTone';
 import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
@@ -37,7 +38,7 @@ export function SplitBreakdown({
         {items.map((s, i) => (
           <View
             key={s.key}
-            style={{ flex: Math.max(s.minor, 1), backgroundColor: s.color ?? tone(color, i) }}
+            style={{ flex: Math.max(s.minor, 1), backgroundColor: chartColor(s.color ?? tone(color, i)) }}
           />
         ))}
       </View>
@@ -46,7 +47,7 @@ export function SplitBreakdown({
           const visits = s.visits ?? (s.count && s.count > 1 ? visitsLine(s.count, s.minor) : undefined);
           return (
             <View key={s.key} style={styles.row}>
-              <View style={[styles.dot, { backgroundColor: s.color ?? tone(color, i) }]} />
+              <View style={[styles.dot, { backgroundColor: chartColor(s.color ?? tone(color, i)) }]} />
               <View style={styles.names}>
                 <Text style={styles.name} numberOfLines={1}>
                   {s.name}

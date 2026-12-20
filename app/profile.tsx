@@ -26,9 +26,16 @@ import { ProfileIdentity } from '@/features/profile/ProfileIdentity';
 import { errorMessage } from '@/lib/errorMessage';
 import { showAlert } from '@/components/AppDialog';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
+import { useTabScrollToTop } from '@/hooks/useTabScrollToTop';
 import { useTabScrollPad } from '@/lib/uiScale';
 
-// Neither section takes anything from the page, so editing the name or any other change here does not draw them.
+// The dock owns the keyboard-aware ref. Subscribe only for the actual bottom tab.
+function YouTabReselect({ scrollRef }: { scrollRef: Parameters<typeof useTabScrollToTop>[0] }) {
+  useTabScrollToTop(scrollRef);
+  return null;
+}
+
+// Keep changes to the name draft out of both sections.
 const You = memo(YouSection);
 const Settings = memo(SettingsSection);
 
@@ -47,6 +54,7 @@ export function ProfileScreenBody({ asTab = false }: { asTab?: boolean }) {
   const [savingName, setSavingName] = useState(false);
   const [draft, setDraft] = useState('');
   const [memberSince, setMemberSince] = useState<number | null>(null);
+  const [list, setList] = useKeptAcrossModeChange(asTab ? 'you-account-list' : 'profile-account-list', false);
   const { tab: requestedTab } = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useKeptAcrossModeChange<ProfileTab>(
     asTab ? 'you-tab' : 'profile-tab',
@@ -86,6 +94,7 @@ export function ProfileScreenBody({ asTab = false }: { asTab?: boolean }) {
       <AmountPadDock scrollY={collapse.scrollY}>
         {(scrollProps) => (
           <>
+            {asTab && <YouTabReselect scrollRef={scrollProps.ref} />}
             <SkyHeader
               mainTab={asTab}
               onTabTitlePress={
@@ -162,7 +171,9 @@ export function ProfileScreenBody({ asTab = false }: { asTab?: boolean }) {
                   }}
                 />
 
-                <SolidFade key={tab}>{tab === 'you' ? <You /> : <Settings />}</SolidFade>
+                <SolidFade key={tab}>
+                  {tab === 'you' ? <You initialList={list} onListChange={setList} /> : <Settings />}
+                </SolidFade>
               </>
             </KeyboardAwareScrollView>
           </>

@@ -5,7 +5,8 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { memo, useMemo, useState } from 'react';
 import { Keyboard, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
-import { Text, TextInput } from '@/components/Text';
+import { SearchBox } from '@/components/SearchBox';
+import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Category, CategoryKind } from '@/types';
 import { theme } from '@/constants/theme';
@@ -118,7 +119,15 @@ export default function CategoriesScreen() {
         hideUser
         wallpaper
         actions={
-          !showArchived && parentCount > 0 ? <AddButton onPress={sheets.openAdd} label="+ Add" /> : undefined
+          !showArchived && parentCount > 0 ? (
+            <AddButton
+              onPress={() => {
+                Keyboard.dismiss();
+                sheets.openAdd();
+              }}
+              label="+ Add"
+            />
+          ) : undefined
         }
       />
       <SolidFade style={{ flex: 1 }}>
@@ -175,28 +184,12 @@ export default function CategoriesScreen() {
               {((showArchived ? archivedCategories.length : expenseCats.length + incomeCats.length) > 0 ||
                 searching) && (
                 <View style={styles.categorySearch}>
-                  <Feather name="search" size={16} color={theme.colors.textMuted} />
-                  <TextInput
-                    accessibilityLabel="Find a category"
+                  <SearchBox
+                    label="Find a category"
                     placeholder={showArchived ? 'Search archive' : 'Search expenses and income'}
-                    placeholderTextColor={theme.colors.textMuted}
                     value={query}
                     onChangeText={setQuery}
-                    returnKeyType="search"
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    style={styles.categorySearchInput}
                   />
-                  {query.length > 0 && (
-                    <ScaleButton
-                      accessibilityRole="button"
-                      accessibilityLabel="Clear search"
-                      onPress={() => setQuery('')}
-                      style={styles.categorySearchClear}
-                    >
-                      <Feather name="x" size={16} color={theme.colors.textSecondary} />
-                    </ScaleButton>
-                  )}
                 </View>
               )}
               {!showArchived && archivedCategories.length > 0 && (
@@ -254,7 +247,14 @@ export default function CategoriesScreen() {
           ) : (
             <View style={styles.emptyCard}>
               <Text style={styles.emptyTitle}>No {kind} categories yet</Text>
-              <PrimaryButton title="Add category" compact onPress={sheets.openAdd} />
+              <PrimaryButton
+                title="Add category"
+                compact
+                onPress={() => {
+                  Keyboard.dismiss();
+                  sheets.openAdd();
+                }}
+              />
             </View>
           )}
         </ReanimatedAnimated.ScrollView>

@@ -299,7 +299,7 @@ export interface DailyExpensePoint {
 export async function getDailyExpenseTotals(
   range: DateRange,
   excludeSensitive = false,
-  basis: 'net' | 'outgoing' = 'net'
+  basis: 'net' | 'outgoing' | 'signed' = 'net'
 ): Promise<DailyExpensePoint[]> {
   const db = await getDb();
   const currency = await getDefaultCurrency();
@@ -311,7 +311,9 @@ export async function getDailyExpenseTotals(
      GROUP BY t.date`,
     [currency, range.start, range.end]
   );
-  // Net refunds can exceed purchases; never plot negative spending.
+  // Reports needs signed days so a refund on a later date reduces the running total.
+  if (basis === 'signed') return rows.map((r) => ({ date: r.date, totalMinor: r.total }));
+  // Other daily charts only show positive spending.
   return rows
     .map((r) => ({ date: r.date, totalMinor: Math.max(0, r.total) }))
     .filter((r) => r.totalMinor > 0);

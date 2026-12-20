@@ -407,7 +407,10 @@ interface KeptSummary {
 }
 
 /** What was left after spending (income minus spending), which can be negative. */
-export const keptOf = (p: CashFlowPoint) => p.incomeMinor - p.expenseMinor;
+const keptOf = (p: CashFlowPoint) => p.incomeMinor - p.expenseMinor;
+
+// Match the visible income and spending in MoneyFlow. Keep analytics on exact amounts.
+export const displayedKept = (p: CashFlowPoint) => roundedMinor(p.incomeMinor) - roundedMinor(p.expenseMinor);
 
 /** How much of a month's income was kept, as a %; null when it had no income. */
 function keptRatePct(p: CashFlowPoint): number | null {
@@ -446,7 +449,7 @@ export function cashFlowReadLine(p: CashFlowPoint, live: boolean, usualRatePct: 
   const lead = live ? `${p.label} so far` : p.label;
   const spent = formatMoney(roundedMinor(p.expenseMinor));
   if (p.incomeMinor <= 0) return `${lead}: no income recorded, ${spent} out.`;
-  const kept = keptOf(p);
+  const kept = displayedKept(p);
   const rate = keptRatePct(p);
   const flow = `${lead}: ${formatMoney(roundedMinor(p.incomeMinor))} in, ${spent} out.`;
   if (kept < 0) return `${flow} ${formatMoney(roundedMinor(-kept))} more went out than came in.`;

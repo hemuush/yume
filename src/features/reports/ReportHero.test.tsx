@@ -1,3 +1,4 @@
+import { applyScheme, getScheme } from '@/theme/scheme';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { StyleSheet, Text, View } from 'react-native';
 import { ReportHero } from './ReportHero';
@@ -203,3 +204,40 @@ it.each([
   ).toBeGreaterThan(0);
   act(() => tree.unmount());
 });
+
+it.each(['light', 'dark'] as const)(
+  'balances rounded shares and shows shortfall coverage in %s mode',
+  (mode) => {
+    const prior = getScheme();
+    let tree!: ReactTestRenderer;
+    const hero = (spentMinor: number, incomeMinor: number) => (
+      <ReportHero
+        periodName="May"
+        inProgress={false}
+        spentMinor={spentMinor}
+        perDayMinor={null}
+        budget={null}
+        incomeMinor={incomeMinor}
+        previousIncomeMinor={0}
+        comparedTo="April"
+        animKey="May"
+      />
+    );
+    const labels = () => tree.root.findAllByType(Text).map((n) => n.props.children);
+    try {
+      applyScheme(mode);
+      act(() => {
+        tree = create(hero(100, 800));
+      });
+      expect(labels()).toEqual(expect.arrayContaining(['13% of income spent', '87% of income']));
+      act(() => tree.update(hero(1600, 800)));
+      expect(labels()).toContain('Income covered 50% of spending');
+      act(() => tree.update(hero(1600, 0)));
+      expect(labels()).toContain('No income recorded');
+      expect(labels().join(' ')).not.toMatch(/NaN|Infinity|Income covered/);
+    } finally {
+      act(() => tree?.unmount());
+      applyScheme(prior);
+    }
+  }
+);

@@ -27,6 +27,7 @@ jest.mock('./HeroActions', () => ({ HeroActions: () => null }));
 import { CountUpAmount } from '@/components/CountUpAmount';
 import { ThisMonthHero } from './ThisMonthHero';
 import { usePressScale } from '@/hooks/usePressScale';
+import { SuuRefreshBadge } from './SuuRefreshBadge';
 import { SpendBars } from './SpendBars';
 
 const text = (r: ReactTestRenderer) =>
@@ -219,4 +220,27 @@ it('inspects exact amounts and resets selection when the parent period changes',
   expect(picked()).toMatch(/10 .*₹132/);
   act(() => r.update(<SpendBars daily={[]} today="2026-10-11" />));
   expect(picked()).toMatch(/11 .*₹0/);
+});
+
+it('stops the refresh badge on a new pull or a change to reduced motion', () => {
+  const stop = jest.fn();
+  const timing = jest.spyOn(Animated, 'timing').mockReturnValue({ start: jest.fn(), stop, reset: jest.fn() });
+  const tree = render(<SuuRefreshBadge refreshing />);
+  const update = (refreshing: boolean) =>
+    act(() => {
+      tree.update(<SuuRefreshBadge refreshing={refreshing} />);
+    });
+  update(false);
+  expect(tree.toJSON()).not.toBeNull();
+  update(true);
+  expect(stop).toHaveBeenCalledTimes(1);
+  expect(tree.toJSON()).toBeNull();
+  update(false);
+  mockReduce = true;
+  update(false);
+  expect(stop).toHaveBeenCalledTimes(2);
+  expect(tree.toJSON()).toBeNull();
+  mockReduce = false;
+  update(false);
+  expect(timing).toHaveBeenCalledTimes(2);
 });

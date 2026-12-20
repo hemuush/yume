@@ -1,5 +1,8 @@
+import { SpendingCalendar } from './SpendingCalendar';
 import { memo, useMemo } from 'react';
-import { ActivityIndicator } from 'react-native';
+import { RunningSpend, type SpendSeries } from './RunningSpend';
+import { previousWindowRange } from '@/lib/period';
+import { ActivityIndicator, View } from 'react-native';
 import { EmptyState } from '@/components/EmptyState';
 import { ModalSheet } from '@/components/ModalSheet';
 import { theme } from '@/constants/theme';
@@ -12,12 +15,11 @@ import type { Category, DateRange, Transaction } from '@/types';
 import { BiggestSpends } from './BiggestSpends';
 import { DayCard } from './DayCard';
 import { ReportHero } from './ReportHero';
-import { PeriodStepper } from './PeriodRow';
+import { MoneyFlow, type FlowDestination } from './MoneyFlow';
 import { ReportInsights } from './ReportInsights';
 import { CardRowsSkeleton } from '@/features/home/HomeSkeleton';
 import {
   buildStoryCards,
-  daySpendFacts,
   patternFacts,
   recurringVsDiscretionary,
   type BudgetCover,
@@ -25,7 +27,8 @@ import {
 } from './reportsInsights';
 import { styles } from './reports.styles';
 
-type DaySpendFacts = ReturnType<typeof daySpendFacts>;
+import type { periodModel } from './periodModel';
+type DaySpendFacts = ReturnType<typeof periodModel>['facts'];
 
 // Each section compares its props by identity; the tab hands them values that keep theirs until what is in them changes.
 const Hero = memo(ReportHero);
@@ -52,6 +55,9 @@ export const OverviewTab = memo(function OverviewTab({
   detailsReady,
   detailsFailed,
   daily,
+  series,
+  calendarOpen = false,
+  toggleCalendar,
   facts,
   budget,
   catById,
@@ -67,7 +73,8 @@ export const OverviewTab = memo(function OverviewTab({
   onStoryAction,
   onShowBiggestDay,
   onRetryDay,
-  onPeriodChange,
+  onOpen,
+  onJump,
   part,
 }: {
   cursor: ReportWindow;
@@ -86,6 +93,9 @@ export const OverviewTab = memo(function OverviewTab({
   detailsReady: boolean;
   detailsFailed: boolean;
   daily: DailyExpensePoint[];
+  series?: SpendSeries | null;
+  calendarOpen?: boolean;
+  toggleCalendar?: () => void;
   facts: DaySpendFacts;
   budget: BudgetCover | null;
   catById: Map<string, Category>;
@@ -100,11 +110,12 @@ export const OverviewTab = memo(function OverviewTab({
   largestKey: string;
   largestError: string | undefined;
   onCloseSheet: () => void;
-  onPeriodChange: (c: ReportWindow) => void;
+  onJump: (target: FlowDestination) => void;
+  onOpen: (id: string) => void;
   onStoryAction: (action: StoryAction) => void;
   onShowBiggestDay: (iso: string) => void;
   onRetryDay: () => void;
-  /** The page draws Overview in two places: the summary and insights first, the days and biggest spends further down. */
+  /** The page draws Overview in two places: the summary first, then insights and biggest spends below the breakdown. */
   part: 'summary' | 'days';
 }) {
   const dispExpense = roundedMinor(current.expenseMinor);
@@ -118,6 +129,7 @@ export const OverviewTab = memo(function OverviewTab({
   // The period "in short" as expandable insights (see buildStoryCards). The daily
   // pattern reads describe a month's shape, so a year view gets none.
   const stories = useMemo(() => {
+    if (part !== 'days' || !detailsReady || !hasSpend) return [];
     const topGrowing = findTopGrowingCategory(current.categoryBreakdown, previous.categoryBreakdown);
     const { recurringMinor, discretionaryMinor } = recurringVsDiscretionary(current.categoryBreakdown);
     return buildStoryCards({
@@ -139,36 +151,120 @@ export const OverviewTab = memo(function OverviewTab({
       isCurrentPeriod: isCustomWindow(cursor) ? range.end >= today : cursor.offset === 0,
       unit: custom ? 'period' : isYear ? 'year' : 'month',
     });
-  }, [current, previous, cursor, custom, isYear, byMonth, daily, daysInPeriod, range, today, facts]);
+  }, [
+    part,
+    detailsReady,
+    hasSpend,
+    current,
+    previous,
+    cursor,
+    custom,
+    isYear,
+    byMonth,
+    daily,
+    daysInPeriod,
+    range,
+    today,
+    facts,
+  ]);
 
-  // What "Biggest spends" is measured against: the period's spending up to today.
-  const biggestShareOf = Math.max(0, dispExpense - facts.laterMinor);
-
-  const summary = (
-    <Hero
-      animKey={cursorKey}
-      stepper={<PeriodStepper cursor={cursor} onChange={onPeriodChange} />}
+  const prior = useMemo(() => previousWindowRange(cursor), [cursor]);
+  const summary = part === 'summary' && (
+    <MoneyFlow
+      key={cursorKey}
+      days={calendarOpen}
+      toggleCalendar={toggleCalendar}
+      calendar={
+        cursor.granularity === 'month' && !detailsFailed ? (
+          <SpendingCalendar
+            range={range}
+            today={today}
+            selected={selectedDay}
+            points={series?.current}
+            onOpen={onShowBiggestDay}
+          />
+        ) : null
+      }
+      current={current}
+      previous={previous}
+      onJump={onJump}
+      onOpen={onOpen}
       periodName={periodName}
       inProgress={inProgress}
-      spentMinor={dispExpense}
-      perDayMinor={detailsReady && facts.countedDays > 0 ? facts.perDayMinor : null}
-      budget={budget}
-      incomeMinor={current.incomeMinor}
-      previousIncomeMinor={previous.incomeMinor}
-      comparedTo={isCustomWindow(cursor) ? 'the period before' : previousPeriodLabel(cursor)}
-    />
+    >
+      <Hero
+        animKey={cursorKey}
+        timeline={
+          hasSpend &&
+          (series ? (
+            <RunningSpend key={cursorKey} series={series} range={range} prior={prior} today={today} />
+          ) : (
+            !detailsFailed && <View style={{ height: 176 }} />
+          ))
+        }
+
+        periodName={periodName}
+        inProgress={inProgress}
+        spentMinor={dispExpense}
+        previousSpentMinor={roundedMinor(previous.expenseMinor)}
+        perDayMinor={detailsReady && facts.countedDays > 0 ? facts.perDayMinor : null}
+        budget={budget}
+        incomeMinor={roundedMinor(current.incomeMinor)}
+        previousIncomeMinor={roundedMinor(previous.incomeMinor)}
+        comparedTo={isCustomWindow(cursor) ? 'the period before' : previousPeriodLabel(cursor)}
+      />
+    </MoneyFlow>
   );
 
+  const daySheet = part === 'days' && sheetOpen && (
+    <ModalSheet
+      visible
+      ledgerStyle
+      onClose={onCloseSheet}
+      title={parseLocalIsoDate(inspectIso).toLocaleDateString(undefined, {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'long',
+      })}
+      subtitle={
+        shownDayTx && shownDayTx.length > 0
+          ? `${shownDayTx.length} transaction${shownDayTx.length === 1 ? '' : 's'}`
+          : undefined
+      }
+    >
+      <DayCard
+        embedded
+        iso={inspectIso}
+        txs={shownDayTx}
+        catById={catById}
+        onClose={onCloseSheet}
+        error={dayError}
+        onRetry={onRetryDay}
+      />
+    </ModalSheet>
+  );
   if (!hasSpend) {
-    if (part === 'days') return null;
+    if (part === 'days') return daySheet || null;
+    const showCalendar = cursor.granularity === 'month' && calendarOpen && !detailsFailed;
+    const hasActivity =
+      hasData ||
+      current.categoryBreakdown.length > 0 ||
+      !!current.excessRefundMinor ||
+      !!series?.current.length;
     return (
       <>
-        {hasData && summary}
-        <EmptyState
-          scene="chart"
-          title="Nothing spent in this period"
-          subtitle={hasData ? undefined : 'Use the arrows to look back at an earlier period.'}
-        />
+        {(showCalendar || hasActivity) && summary}
+        {!showCalendar && (
+          <EmptyState
+            scene="chart"
+            title={
+              hasActivity && series?.current.length
+                ? 'No net spending in this period'
+                : 'Nothing spent in this period'
+            }
+            subtitle={hasActivity ? undefined : 'Use the arrows to look back at an earlier period.'}
+          />
+        )}
       </>
     );
   }
@@ -178,50 +274,14 @@ export const OverviewTab = memo(function OverviewTab({
         {summary}
         {!detailsFailed && <CardRowsSkeleton rows={2} subtitle />}
       </>
-    ) : null;
-  if (part === 'summary')
-    return (
-      <>
-        {summary}
-        <Insights
-          // A new period starts at the first card.
-          key={`${range.start}:${range.end}`}
-          title="Worth a look"
-          cards={stories}
-          onAction={onStoryAction}
-        />
-      </>
+    ) : (
+      daySheet || null
     );
+  if (part === 'summary') return summary;
   return (
     <>
-      {sheetOpen && (
-        <ModalSheet
-          visible
-          ledgerStyle
-          onClose={onCloseSheet}
-          title={parseLocalIsoDate(inspectIso).toLocaleDateString(undefined, {
-            weekday: 'short',
-            day: 'numeric',
-            month: 'long',
-          })}
-          subtitle={
-            shownDayTx && shownDayTx.length > 0
-              ? `${shownDayTx.length} transaction${shownDayTx.length === 1 ? '' : 's'}`
-              : undefined
-          }
-        >
-          <DayCard
-            embedded
-            iso={inspectIso}
-            txs={shownDayTx}
-            catById={catById}
-            onClose={onCloseSheet}
-            error={dayError}
-            onRetry={onRetryDay}
-          />
-        </ModalSheet>
-      )}
-
+      <Insights key={cursorKey} title="Worth a look" cards={stories} onAction={onStoryAction} />
+      {daySheet}
       {!byMonth && (
         <>
           {!largest || largest.key !== largestKey ? (
@@ -237,7 +297,7 @@ export const OverviewTab = memo(function OverviewTab({
               key={largestKey}
               items={largest.items}
               catById={catById}
-              shareOfMinor={biggestShareOf}
+              shareOfMinor={facts.spentToDateMinor}
               openIso={selectedDay}
               onOpenDay={onShowBiggestDay}
               inProgress={inProgress}

@@ -36,7 +36,12 @@ function Action({
   stacked,
   showIcons,
 }: (typeof ACTIONS)[number] & ReturnType<typeof useActionLayout>) {
-  const tone = type === 'expense' ? theme.colors.onCoral : theme.colors.textPrimary;
+  const tone =
+    type === 'expense'
+      ? theme.colors.onCoral
+      : type === 'income'
+        ? theme.colors.incomeText
+        : theme.colors.link;
   return (
     <ScaleButton
       onPress={() => {
@@ -45,7 +50,7 @@ function Action({
       }}
       style={[
         styles.wrap,
-        type === 'expense' ? styles.fillExpense : styles.fillSecondary,
+        type === 'expense' ? styles.fillExpense : type === 'income' ? styles.fillIncome : styles.fillTransfer,
         !stacked && type === 'expense' && styles.expenseWide,
         !stacked && type !== 'expense' && styles.equalWidth,
       ]}
@@ -100,7 +105,7 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     row: { marginHorizontal: SCREEN.gutter, marginTop: 10, flexDirection: 'row', gap: 8 },
     stacked: { flexDirection: 'column' },
-    // Three filled pills: the coral of the logo for spending, the page's soft indigo for income and transfers.
+    // Three filled pills: the coral of the logo for spending, mint for income and sky for transfers.
     wrap: { minWidth: 0, borderRadius: 18 },
     fillExpense: {
       backgroundColor: theme.colors.coral,
@@ -108,7 +113,8 @@ const styles = themedStyles(() =>
     },
     // The main action is the widest: 1.5 parts to the others' 1.
     expenseWide: { flex: 1.5 },
-    fillSecondary: { backgroundColor: theme.colors.home.control },
+    fillIncome: { backgroundColor: theme.colors.secondaryTint },
+    fillTransfer: { backgroundColor: theme.colors.primaryTint },
     equalWidth: { flex: 1 },
     chip: {
       width: 16,

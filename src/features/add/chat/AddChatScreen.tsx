@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Keyboard, Pressable, ScrollView, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import Feather from '@expo/vector-icons/Feather';
@@ -67,11 +67,11 @@ export function AddChatScreen() {
   const note = entry?.note ?? '';
   const keyboardOpen = useKeyboardOpen();
   const amountStep = step === 'amount' || step === 'splitAmount';
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (amountStep && keyboardOpen) Keyboard.dismiss();
   }, [amountStep, keyboardOpen]);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!typing || !keyboardOpen) {
       setKeyboardHeight(0);
       return;
@@ -144,8 +144,9 @@ export function AddChatScreen() {
             accessibilityRole="button"
             accessibilityLabel="Use the form instead"
             disabled={busy || typing}
+            accessibilityState={{ disabled: busy || typing }}
             onPress={switchToForm}
-            style={withPressed(s.formLink)}
+            style={withPressed([s.formLink, (busy || typing) && s.sendOff])}
           >
             <Feather name="edit-3" size={15} color={theme.colors.textPrimary} />
             <Text style={s.formLinkText}>Form</Text>
@@ -541,7 +542,7 @@ export function AddChatScreen() {
               placeholder="Note"
               placeholderTextColor={theme.colors.textMuted}
               returnKeyType="done"
-              blurOnSubmit={false}
+              submitBehavior="submit"
               autoFocus
               style={s.input}
               accessibilityLabel="Note"
@@ -550,6 +551,7 @@ export function AddChatScreen() {
               accessibilityRole="button"
               accessibilityLabel="Send"
               disabled={!text.trim()}
+              accessibilityState={{ disabled: !text.trim() }}
               onPress={submit}
               style={withPressed([s.send, !text.trim() && s.sendOff])}
             >

@@ -19,7 +19,7 @@ const Fields = memoByModelKeys(AddEntryFields, FIELDS_KEYS);
 
 type Props = { model: AddEntryModel };
 export function AddEntryBody({ model }: Props): ReactElement {
-  const { formBusy, formReady, footerHeight, rows, accounts, categories, listFade, removeRow } = model;
+  const { formBusy, formReady, footerHeight, rows, accounts, categories, removeRow } = model;
 
   return (
     <View style={styles.entryBody}>
@@ -49,13 +49,7 @@ export function AddEntryBody({ model }: Props): ReactElement {
           </LayoutAnimationConfig>
         )}
         {rows.length > 0 && (
-          <StagedList
-            rows={rows}
-            accounts={accounts}
-            categories={categories}
-            fadeStyle={listFade}
-            onRemove={removeRow}
-          />
+          <StagedList rows={rows} accounts={accounts} categories={categories} onRemove={removeRow} />
         )}
       </KeyboardAwareScrollView>
     </View>

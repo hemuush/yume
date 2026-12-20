@@ -1,6 +1,5 @@
 import { View, Pressable, StyleSheet } from 'react-native';
-import Animated from 'react-native-reanimated';
-import { PANEL_ENTER } from '@/lib/animation';
+import { SolidFade } from '@/components/SolidFade';
 import Feather from '@expo/vector-icons/Feather';
 import { Text, TextInput } from '@/components/Text';
 import { theme } from '@/constants/theme';
@@ -67,13 +66,13 @@ export function ProfileIdentity({
             accessibilityLabel={name ? 'Edit profile name' : 'Add your name'}
             style={withPressed(local.editPill)}
           >
-            <Feather name="edit-2" size={14} color={theme.colors.textPrimary} />
+            <Feather name="edit-2" size={16} color={theme.colors.link} />
             {!name && <Text style={local.editText}>Add</Text>}
           </Pressable>
         )}
       </View>
       {editing && (
-        <Animated.View entering={PANEL_ENTER} style={local.editForm}>
+        <SolidFade style={local.editForm}>
           <Text style={local.inputLabel}>Your name</Text>
           <TextInput
             accessibilityLabel="Your name"
@@ -106,7 +105,7 @@ export function ProfileIdentity({
               style={local.editAction}
             />
           </View>
-        </Animated.View>
+        </SolidFade>
       )}
     </View>
   );
@@ -119,7 +118,7 @@ const local = themedStyles(() =>
       marginHorizontal: SCREEN.gutter,
       marginVertical: 4,
     },
-    row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     rowStacked: { flexWrap: 'wrap', rowGap: 10 },
     avatar: {
       width: 44,
@@ -144,12 +143,12 @@ const local = themedStyles(() =>
       paddingHorizontal: 10,
       minWidth: theme.accessibility.minTouchTarget,
       borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.home.surface,
+      backgroundColor: theme.colors.primaryTint,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
+      borderColor: theme.colors.primaryTint,
     },
     editText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
-    editForm: { marginTop: 12, gap: 8 },
+    editForm: { marginTop: 8, gap: 6 },
     inputLabel: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textSecondary },
     editActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     editAction: { flexGrow: 1, flexBasis: 110 },

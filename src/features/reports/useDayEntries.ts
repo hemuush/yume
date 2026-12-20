@@ -1,17 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { listTransactions } from '@/db/ledger';
 import { getCachedCurrency } from '@/db/settings';
 import { errorMessage } from '@/lib/errorMessage';
 import { isSavingsEntry } from '@/lib/privateSummary';
 import type { Category, Transaction } from '@/types';
 
-/** A moment after the finger settles on a day: touching through the days of a month reads only where it rests. */
-const SETTLE_MS = 120;
-
-/**
- * The entries of the day under the heatmap's inspector (null while they load). The heatmap leaves savings and
- * investments out while they are hidden, so the day does too. Only the newest read may land.
- */
+// Dates are committed taps. Read only when the sheet opens, ignoring late responses.
 export function useDayEntries({
   iso,
   hideAmounts,
@@ -32,28 +26,21 @@ export function useDayEntries({
   const [data, setData] = useState<{ key: string; txs: Transaction[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [retries, setRetries] = useState(0);
-  const seq = useRef(0);
   useEffect(() => {
-    const mine = ++seq.current;
     setError(null);
     if (!enabled) return;
-    const timer = setTimeout(async () => {
-      try {
-        const txs = await listTransactions({ fromDate: iso, toDate: iso, currency });
-        if (mine !== seq.current) return;
-        setData({ key: requestKey, txs });
-      } catch (e) {
-        if (mine === seq.current) setError(errorMessage(e));
-      }
-    }, SETTLE_MS);
-    return () => clearTimeout(timer);
+    let active = true;
+    void listTransactions({ fromDate: iso, toDate: iso, currency })
+      .then((txs) => {
+        if (active) setData({ key: requestKey, txs });
+      })
+      .catch((e: unknown) => {
+        if (active) setError(errorMessage(e));
+      });
+    return () => {
+      active = false;
+    };
   }, [enabled, iso, currency, requestKey, retries]);
-  useEffect(
-    () => () => {
-      ++seq.current;
-    },
-    []
-  );
   const retry = useCallback(() => setRetries((n) => n + 1), []);
   const entries = enabled && data?.key === requestKey ? data.txs : null;
   const txs = useMemo(

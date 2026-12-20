@@ -58,14 +58,37 @@ export const styles = themedStyles(() =>
       backgroundColor: theme.colors.surface,
     },
     periodArrowOff: { opacity: theme.opacity.limit },
-    stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
-    loneStepper: { paddingHorizontal: 16 },
-    stepperArrow: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+    stepper: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      backgroundColor: theme.colors.home.surface,
+      borderRadius: 22,
+    },
+    stepperArrow: {
+      backgroundColor: theme.colors.home.surface,
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    returnPeriod: {
+      flex: 1,
+      minHeight: 44,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 2,
+      borderRadius: 22,
+      paddingHorizontal: 0,
+    },
+
     stepperLabel: {
       flex: 1,
       textAlign: 'center',
       fontFamily: theme.font.bodyMedium,
-      fontSize: 15,
+      fontSize: 14,
       color: theme.colors.textPrimary,
     },
     // Shrinks and wraps rather than clipping a long custom range ("20 Dec 2025 – 4 Jan 2026").
@@ -91,7 +114,12 @@ export const styles = themedStyles(() =>
     // The Days tab's heatmap card.
 
     // Shared section headings.
-    storyHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+    storyHead: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+    },
     storyPos: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted },
 
     // The day open under the heatmap.
@@ -141,20 +169,10 @@ export const styles = themedStyles(() =>
     bigBlock: { marginBottom: BLOCK_GAP },
     bigCard: {
       ...CARD,
-      paddingHorizontal: 14,
-      paddingTop: 4,
-      paddingBottom: 12,
-      overflow: 'hidden',
-    },
-    bigFoot: {
-      marginTop: 4,
-      paddingTop: 12,
       paddingHorizontal: 0,
-      borderTopWidth: 1,
-      borderTopColor: theme.colors.divider,
-      fontFamily: theme.font.body,
-      fontSize: 13,
-      color: theme.colors.textSecondary,
+      paddingTop: 4,
+      paddingBottom: 8,
+      overflow: 'hidden',
     },
     bigFootStrong: { fontFamily: theme.font.bodyMedium, color: theme.colors.textPrimary },
 
@@ -197,7 +215,7 @@ export const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
     },
 
-    trendBlock: { marginTop: BLOCK_GAP, gap: 12 },
+    trendBlock: { gap: 6 },
 
     // Money in and out: paired bars per month with what was kept under each, then a three-cell summary.
     flowLegend: { flexDirection: 'row', alignItems: 'center', gap: 12 },
@@ -222,7 +240,8 @@ export const styles = themedStyles(() =>
       overflow: 'hidden',
     },
     stripCardStack: { flexDirection: 'column' },
-    stripCell: { flex: 1, minWidth: 0, paddingHorizontal: 14, paddingVertical: 11, gap: 3 },
+    stripCell: { flex: 1, minWidth: 0, paddingHorizontal: 9, paddingVertical: 9, gap: 3 },
+    stripFull: { flex: 0 },
     stripCellStacked: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
     stripCellDivided: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.colors.borderSoft },
     stripLabel: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
@@ -270,7 +289,7 @@ export const styles = themedStyles(() =>
     trackFootText: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted },
     trackFootLink: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
 
-    trendLink: { alignSelf: 'flex-start', paddingVertical: 8 },
+    trendLink: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
     trendLinkText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
 
     tidyNudge: {
@@ -290,6 +309,7 @@ export const styles = themedStyles(() =>
 
     catCard: {
       ...CARD,
+      paddingVertical: 8,
       paddingHorizontal: 14,
       overflow: 'hidden',
     },
@@ -310,16 +330,17 @@ export const styles = themedStyles(() =>
       boxShadow: `inset 0px 0px 0px 1px ${theme.colors.inkHairline}`,
     },
     // The card over "Where it went": its title and group menu, the total and the split as one bar.
-    sumCard: {
-      ...CARD,
-      backgroundColor: theme.colors.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderRadius: theme.radius.xl,
-      paddingHorizontal: 12,
-      paddingVertical: 8,
-      marginBottom: 8,
+    sumCard: { gap: 4, marginBottom: 6, paddingHorizontal: 4 },
+    sumKicker: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textSecondary },
+    sectionHeading: { ...SECTION_TITLE, flexShrink: 1 },
+    backToSummary: {
+      flexDirection: 'row',
+      gap: 4,
+      alignItems: 'center',
+      minHeight: 44,
+      paddingHorizontal: 6,
     },
-    sumKicker: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary, marginTop: 8 },
+    summaryLink: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
     sumHead: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -327,13 +348,7 @@ export const styles = themedStyles(() =>
       justifyContent: 'space-between',
       gap: 8,
     },
-    breakdownContext: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      alignItems: 'baseline',
-      columnGap: 8,
-      marginBottom: 8,
-    },
+    breakdownContext: { gap: 4 },
     breakdownHeading: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 15,
@@ -361,12 +376,11 @@ export const styles = themedStyles(() =>
     catMain: { flex: 1, minWidth: 0 },
     catRow: {
       flexDirection: 'row',
-      alignItems: 'flex-start',
-      minHeight: 48,
-      gap: 12,
-      paddingVertical: 10,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: theme.colors.borderSoft,
+      alignItems: 'center',
+      minHeight: 44,
+      gap: 6,
+      paddingVertical: 5,
+      borderRadius: 10,
     },
     catSplitLoading: { paddingVertical: 8 },
     catSplitRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingVertical: 6 },
@@ -379,15 +393,14 @@ export const styles = themedStyles(() =>
     },
     catLinks: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 2 },
     catLink: { minHeight: 44, justifyContent: 'center', paddingVertical: 8 },
-    catMeta: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, marginTop: 3 },
-    // Name and amount share the row's first line; the share bar sits between them and the caption.
+
     catTop: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'baseline',
       justifyContent: 'space-between',
       columnGap: 8,
-      marginBottom: 4,
+      marginBottom: 1,
     },
     catChevron: { alignSelf: 'center' },
     catLinkText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
@@ -414,8 +427,10 @@ export const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
     catDelta: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 12 },
+    catStats: { flexDirection: 'row', gap: 8, alignItems: 'center' },
     catTrack: {
-      height: 6,
+      flex: 1,
+      height: 3,
       borderRadius: 3,
       backgroundColor: theme.colors.inkHairline,
       overflow: 'hidden',

@@ -9,8 +9,8 @@ import { useReduceMotion } from './useReduceMotion';
  */
 export function useFadeIn() {
   // Lazy state init (not useRef.current) so it reads as a plain value in render.
-  const [value] = useState(() => new Animated.Value(0));
   const reduce = useReduceMotion();
+  const [value] = useState(() => new Animated.Value(reduce ? 1 : 0));
 
   useEffect(() => {
     // The setting can resolve after the fade began; stopping there and jumping to the end covers that too.
@@ -24,6 +24,7 @@ export function useFadeIn() {
       duration: DURATIONS.enter,
       easing: EASE_OUT,
       useNativeDriver: true,
+      isInteraction: false,
     });
     animation.start();
     return () => animation.stop();

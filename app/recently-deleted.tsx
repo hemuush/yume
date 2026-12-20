@@ -249,6 +249,7 @@ export default function RecentlyDeletedScreen() {
                 onChange={(next) => {
                   setFilter(next);
                   setShown(PAGE);
+                  scrollRef.current?.scrollTo({ y: 0, animated: false });
                 }}
               />
               {groups.total === 0 && <Text style={styles.noneSoon}>Nothing is leaving this week.</Text>}
@@ -403,6 +404,8 @@ const styles = themedStyles(() =>
     subNext: { marginTop: 0 },
     restoreText: { fontFamily: theme.font.bodyBold, fontSize: 12.5, color: homeInk.link },
     more: {
+      borderRadius: theme.radius.pill,
+      backgroundColor: theme.colors.primaryTint,
       alignSelf: 'center',
       marginTop: 10,
       minHeight: 44,

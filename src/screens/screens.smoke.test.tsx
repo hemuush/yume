@@ -117,6 +117,10 @@ const SCREENS: [string, () => { default: React.ComponentType }][] = [
   ['savings goals', () => require('@/features/goals/GoalsWorkspace')],
   ['split', () => require('../../app/split')],
   ['tidy up', () => require('../../app/tidy-up')],
+  ['you', () => require('../../app/(tabs)/you')],
+  ['investments', () => require('../../app/investments')],
+  ['export', () => require('../../app/export')],
+  ['add by chat', () => require('../../app/add-chat')],
 ];
 
 const daysAgo = (n: number) => {

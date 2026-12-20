@@ -169,6 +169,14 @@ describe('Runway card', () => {
     expect(tree.root.findAllByProps({ testID: 'outgoing-day-all' }).length).toBeGreaterThan(0);
     act(() => tree.root.findByProps({ testID: 'outgoing-day-all' }).props.onPress());
     expect(tree.root.findAllByProps({ testID: 'outgoing-day-all' })).toHaveLength(0);
+    const first = tree.root.find(
+      (node) =>
+        node.props.accessibilityLabel?.startsWith?.('Show first scheduled date,') && node.props.onPress
+    );
+    act(() => first.props.onPress());
+    expect(texts(tree)).toContain('Bill');
+    expect(texts(tree)).not.toContain('Later bill');
+    act(() => tree.root.findByProps({ testID: 'outgoing-day-all' }).props.onPress());
     act(() => tree.update(<UpcomingDates runway={buildRunway(0, items.slice(0, 2), '2026-10-09', 30)} />));
     expect(texts(tree)).toContain('Bill');
     expect(texts(tree)).not.toContain('Salary');

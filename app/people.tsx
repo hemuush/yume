@@ -5,9 +5,10 @@ import { Appear } from '@/components/Appear';
 import { LoadFade } from '@/components/LoadFade';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Keyboard, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { Text, TextInput } from '@/components/Text';
+import { SearchBox } from '@/components/SearchBox';
+import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '@/constants/theme';
 import { SkyHeader, HeaderSummary } from '@/features/home/SkyHeader';
@@ -71,7 +72,15 @@ export default function PeopleScreen() {
         showBack
         hideUser
         wallpaper
-        actions={<AddButton onPress={sheets.openAdd} label="+ Person" />}
+        actions={
+          <AddButton
+            onPress={() => {
+              Keyboard.dismiss();
+              sheets.openAdd();
+            }}
+            label="+ Person"
+          />
+        }
       />
       <ReanimatedAnimated.ScrollView
         ref={scrollRef}
@@ -109,34 +118,24 @@ export default function PeopleScreen() {
               title="Keep track of money between people"
               subtitle="Add a friend or family member, then record money given or received."
             >
-              <PrimaryButton title="Add a person" onPress={sheets.openAdd} />
+              <PrimaryButton
+                title="Add a person"
+                onPress={() => {
+                  Keyboard.dismiss();
+                  sheets.openAdd();
+                }}
+              />
             </EmptyState>
           ) : (
             <>
               {(people.length >= 5 || query.length > 0) && (
                 <View style={styles.search}>
-                  <MaterialCommunityIcons name="magnify" size={19} color={theme.colors.textMuted} />
-                  <TextInput
-                    accessibilityLabel="Find a person"
+                  <SearchBox
+                    label="Find a person"
                     placeholder="Search by name"
-                    placeholderTextColor={theme.colors.textMuted}
                     value={query}
                     onChangeText={setQuery}
-                    style={styles.searchInput}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    returnKeyType="search"
                   />
-                  {!!query && (
-                    <ScaleButton
-                      accessibilityRole="button"
-                      accessibilityLabel="Clear search"
-                      style={styles.clearSearch}
-                      onPress={() => setQuery('')}
-                    >
-                      <MaterialCommunityIcons name="close" size={18} color={theme.colors.textSecondary} />
-                    </ScaleButton>
-                  )}
                 </View>
               )}
               {summary && (

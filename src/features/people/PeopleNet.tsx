@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@/components/Text';
-import { BalanceFact, balanceStyles as balance } from '@/components/BalanceSummary';
+import { BalanceFact, BalanceLabel, balanceStyles as balance } from '@/components/BalanceSummary';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
 import { themedStyles } from '@/theme/themedStyles';
@@ -41,7 +41,7 @@ export function PeopleNet({
     >
       <View style={[balance.lead, stacked && balance.leadStacked]}>
         <View style={balance.leadText}>
-          <Text style={balance.label}>{label}</Text>
+          <BalanceLabel icon="account-group-outline">{label}</BalanceLabel>
           <Text
             style={balance.figure}
             numberOfLines={stacked ? undefined : 1}

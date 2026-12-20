@@ -6,7 +6,7 @@ const LIGHT = {
   background: '#EDF0FA',
   panelTop: '#E1E8FB',
   panelBottom: '#F6F8FD',
-  // The soft light behind the ring: indigo wash, stronger on dark.
+  // The soft light behind the ring: indigo wash, softened on dark.
   glow: '#6E8CFF',
   glowOpacity: 0.26,
   text: PALETTES.light.textPrimary,
@@ -22,17 +22,17 @@ const LIGHT = {
   today: '#C14B39',
 };
 const DARK = {
-  background: '#181F2A',
-  panelTop: '#22334B',
-  panelBottom: '#191F2B',
+  background: PALETTES.dark.background,
+  panelTop: '#202B40',
+  panelBottom: PALETTES.dark.surface,
   glow: '#829FFF',
-  glowOpacity: 0.3,
+  glowOpacity: 0.16,
   text: PALETTES.dark.textPrimary,
   secondary: PALETTES.dark.textSecondary,
   positive: PALETTES.dark.incomeText,
   negative: PALETTES.dark.expenseText,
   link: PALETTES.dark.link,
-  divider: '#FFFFFF23',
+  divider: PALETTES.dark.inkHairline,
   faint: '#F5F6F866',
   chip: PALETTES.dark.home.selected,
   tick: PALETTES.dark.primary,

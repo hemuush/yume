@@ -5,7 +5,6 @@ import { AddDefaults } from '@/db/settings';
 import { PersonWithBalance } from '@/db/people';
 import { Account, Category, Transaction } from '@/types';
 import { isIsoDate, toLocalIsoDate } from '@/lib/date';
-import { useFadeIn } from '@/hooks/useFadeIn';
 import { EntryType, isTxType, Staged } from '@/features/add/addEntry';
 import { exprFromMinor } from '@/lib/padMath';
 import { MAX_AMOUNT_MINOR } from '@/lib/amountLimits';
@@ -149,8 +148,6 @@ export function useAddEntryState(input: Input) {
   // The account(s) of the entry being edited, kept on offer even if archived (see load).
   const editingAccountIdsRef = useRef<string[]>([]);
 
-  const listFade = useFadeIn();
-
   // The pending "done → back"; cleared on unmount so a swipe-back in that window can't pop a second screen.
   const backTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -247,7 +244,6 @@ export function useAddEntryState(input: Input) {
     addDefaultsRef,
     accountPickedByHandRef,
     editingAccountIdsRef,
-    listFade,
     backTimerRef,
     mountedRef,
     loadRequestRef,

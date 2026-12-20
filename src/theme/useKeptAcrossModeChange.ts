@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { schemeChangedJustNow } from './scheme';
+import { getSchemeVersion, schemeChangedJustNow } from './scheme';
 
-const kept = new Map<string, unknown>();
+const kept = new Map<string, { version: number; value: unknown }>();
 
 /**
  * `useState` for a small choice that should survive the screen being drawn again for a colour-mode change (the tab
@@ -9,11 +9,14 @@ const kept = new Map<string, unknown>();
  * it is opened afresh, so leaving and coming back still starts from `initial`.
  */
 export function useKeptAcrossModeChange<T>(key: string, initial: T) {
-  const [value, setValue] = useState<T>(() =>
-    schemeChangedJustNow() && kept.has(key) ? (kept.get(key) as T) : initial
-  );
+  const version = getSchemeVersion();
+  const [value, setValue] = useState<T>(() => {
+    const previous = kept.get(key);
+    // Opening twice within the same theme is a new visit, even just after a switch.
+    return previous?.version === version - 1 && schemeChangedJustNow() ? (previous.value as T) : initial;
+  });
   useEffect(() => {
-    kept.set(key, value);
-  }, [key, value]);
+    kept.set(key, { version, value });
+  }, [key, version, value]);
   return [value, setValue] as const;
 }

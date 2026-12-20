@@ -16,6 +16,8 @@ export const styles = themedStyles(() =>
       marginHorizontal: SCREEN.gutter,
       overflow: 'hidden',
       borderRadius: 20,
+      borderColor: theme.colors.home.edge,
+      borderWidth: StyleSheet.hairlineWidth,
       backgroundColor: theme.colors.home.surface,
     },
     // Loans that need attention, and money lent, are separate cards a little apart.
@@ -31,9 +33,11 @@ export const styles = themedStyles(() =>
       marginBottom: 6,
       paddingHorizontal: 14,
       borderRadius: 20,
+      borderColor: theme.colors.home.edge,
+      borderWidth: StyleSheet.hairlineWidth,
       backgroundColor: theme.colors.home.surface,
     },
-    closedDivider: { fontFamily: theme.font.bodyMedium, fontSize: 14.5, color: homeInk.link },
+    closedDivider: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 14.5, color: homeInk.link },
     cardSub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted, marginTop: 4 },
     errorText: {
       fontFamily: theme.font.body,

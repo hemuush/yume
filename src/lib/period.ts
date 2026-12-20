@@ -64,7 +64,8 @@ export function periodShortLabel(cursor: PeriodCursor, reference: Date = new Dat
 
 /** Short label for the period one step back, used in "vs …" comparison text. */
 export function previousPeriodLabel(cursor: PeriodCursor): string {
-  return cursor.granularity === 'year' ? 'last year' : 'the month before';
+  if (cursor.granularity === 'year') return cursor.offset === 0 ? 'last year' : 'the year before';
+  return 'the month before';
 }
 
 /** Stepping forward past the current month/year would only ever show an empty future. */

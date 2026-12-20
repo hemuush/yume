@@ -6,6 +6,7 @@ import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { withPressed } from '@/lib/pressed';
 import { themedStyles } from '@/theme/themedStyles';
+import { useStacked } from '@/hooks/useStacked';
 import { homeInk } from '@/features/home/homeInk';
 
 /**
@@ -32,7 +33,8 @@ export const SettingsSafety = memo(function SettingsSafety({
   alertsOn: number | null;
   alertsTotal: number;
 }) {
-  const due = backupLoaded && attention;
+  const stacked = useStacked('early');
+  const due = backupLoaded && (attention || failed);
   const title = !backupLoaded
     ? 'Checking your backup'
     : failed
@@ -47,12 +49,12 @@ export const SettingsSafety = memo(function SettingsSafety({
   ] as { text: string; good?: boolean; warn?: boolean }[];
   return (
     <View style={styles.card}>
-      <View style={styles.top}>
-        <View style={[styles.disc, due && styles.discDue]}>
+      <View style={[styles.top, stacked && styles.topStacked]}>
+        <View style={[styles.disc, !backupLoaded && styles.checking, due && styles.discDue]}>
           <MaterialCommunityIcons
-            name="shield-check-outline"
+            name={!backupLoaded ? 'shield-outline' : due ? 'shield-alert-outline' : 'shield-check-outline'}
             size={22}
-            color={due ? theme.colors.warnInk : theme.colors.incomeText}
+            color={!backupLoaded ? theme.colors.link : due ? theme.colors.warnInk : theme.colors.incomeText}
           />
         </View>
         <View style={styles.copy}>
@@ -63,7 +65,7 @@ export const SettingsSafety = memo(function SettingsSafety({
           accessibilityRole="button"
           accessibilityLabel={due ? 'Back up now' : 'Back up'}
           onPress={() => router.push('/backup')}
-          style={withPressed([styles.button, due && styles.buttonDue])}
+          style={withPressed([styles.button, stacked && styles.buttonStacked, due && styles.buttonDue])}
         >
           <Text style={[styles.buttonText, due && styles.buttonDueText]}>
             {due ? 'Back up now' : 'Back up'}
@@ -93,13 +95,18 @@ const styles = themedStyles(() =>
     card: {
       marginHorizontal: 16,
       marginTop: 8,
-      padding: 14,
-      gap: 10,
-      borderRadius: 26,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      gap: 8,
+      borderRadius: 24,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.home.edge,
       backgroundColor: theme.colors.home.surface,
       ...theme.shadow.card,
     },
-    top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+    top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    topStacked: { flexWrap: 'wrap' },
+    buttonStacked: { width: '100%' },
     disc: {
       width: 44,
       height: 44,
@@ -108,13 +115,14 @@ const styles = themedStyles(() =>
       justifyContent: 'center',
       backgroundColor: theme.colors.incomeTint,
     },
+    checking: { backgroundColor: theme.colors.primaryTint },
     discDue: { backgroundColor: theme.colors.goldTint },
-    copy: { flex: 1, minWidth: 0 },
+    copy: { flexGrow: 1, flexShrink: 1, flexBasis: 140, minWidth: 0 },
     title: { fontFamily: theme.font.bodyBold, fontSize: 17, lineHeight: 22, color: theme.colors.textPrimary },
     sub: { fontFamily: theme.font.body, fontSize: 12.5, lineHeight: 17, color: theme.colors.textSecondary },
     button: {
       minHeight: 44,
-      paddingHorizontal: 16,
+      paddingHorizontal: 12,
       borderRadius: 22,
       alignItems: 'center',
       justifyContent: 'center',
@@ -124,7 +132,13 @@ const styles = themedStyles(() =>
     buttonText: { fontFamily: theme.font.bodyBold, fontSize: 13.5, color: homeInk.link },
     buttonDueText: { color: theme.colors.onFlat },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-    chip: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14, backgroundColor: homeInk.chip },
+    chip: {
+      maxWidth: '100%',
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: 14,
+      backgroundColor: homeInk.chip,
+    },
     chipGood: { backgroundColor: theme.colors.incomeTint },
     chipWarn: { backgroundColor: theme.colors.goldTint },
     chipText: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textSecondary },

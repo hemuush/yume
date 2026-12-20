@@ -22,6 +22,10 @@ describe.each(['light', 'dark'] as const)('body text in %s mode', (scheme) => {
       [c.expenseText, c.expenseTint],
       [c.dueInk, c.dueRow],
       [c.onFlat, c.flatMint],
+      [c.accentInk, c.accentTint],
+      [c.link, c.primaryTint],
+      [c.incomeText, c.secondaryTint],
+      [c.dueInk, c.goldTint],
     ];
     for (const [text, fill] of pairs) expect(contrast(text, fill)).toBeGreaterThanOrEqual(4.5);
   });
@@ -37,4 +41,29 @@ describe.each(['light', 'dark'] as const)('body text in %s mode', (scheme) => {
       expect(contrast(c.dueInk, fill)).toBeGreaterThanOrEqual(3);
     }
   });
+});
+
+it('separates dark segmented selections from their tracks while keeping labels readable', () => {
+  const c = PALETTES.dark;
+  for (const track of [c.tray, c.home.control]) {
+    expect(contrast(c.pill, track)).toBeGreaterThanOrEqual(1.8);
+    expect(contrast(c.textSecondary, track)).toBeGreaterThanOrEqual(4.5);
+  }
+  expect(contrast(c.textPrimary, c.pill)).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(c.link, c.home.selected)).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(c.link, c.primaryTint)).toBeGreaterThanOrEqual(4.5);
+});
+
+it('keeps dark sheet actions, destructive buttons and field selections legible', () => {
+  const c = PALETTES.dark;
+  for (const [label, fill] of [
+    [c.onCoral, c.coral],
+    [c.surface, c.expenseText],
+    [c.textPrimary, c.surface],
+    [c.textPrimary, c.home.selected],
+    [c.textMuted, c.surfaceAlt],
+    [c.action, c.surfaceAlt],
+  ]) {
+    expect(contrast(label, fill)).toBeGreaterThanOrEqual(4.5);
+  }
 });

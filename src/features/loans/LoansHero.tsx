@@ -109,6 +109,7 @@ export function LoansHero({
       ) : (
         <>
           <SummaryTop
+            icon="hand-coin-outline"
             label={onlyLent ? 'Owed to you' : 'You owe'}
             figure={
               <CountUpAmount

@@ -5,8 +5,8 @@ import { DURATIONS } from '@/lib/motionTimings';
 import { timing } from '@/lib/animation';
 
 /**
- * The glide a period's figures make when the period steps: they enter 18 dp from the side they came from
- * (`direction`: +1 forward, -1 back, 0 for a scope switch or a picked month: a plain fade) while fading in.
+ * The glide a period's figures make when the period steps: they enter 8 dp from the side they came from
+ * (`direction`: +1 forward, -1 back, 0 for a scope switch or a picked month: a plain fade) while remaining legible.
  * Nothing moves on first show, when the period is unchanged, or under reduce-motion. Used by Activity's Spent
  * strip and its Insights figures, so both turn the page the same way.
  */
@@ -28,8 +28,8 @@ export function usePeriodSlide(periodKey: string, direction: -1 | 0 | 1) {
     tx.value = 0;
     opacity.value = 1;
     if (changed && !reduce) {
-      tx.value = directionRef.current * 18;
-      opacity.value = 0;
+      tx.value = directionRef.current * 8;
+      opacity.value = 0.82;
       tx.value = withTiming(0, timing(DURATIONS.slideIn));
       opacity.value = withTiming(1, timing(DURATIONS.slideIn));
     }

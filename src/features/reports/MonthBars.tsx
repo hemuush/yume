@@ -1,3 +1,5 @@
+import { chartColor } from '@/lib/categoryTone';
+import { hexToRgba } from '@/lib/color';
 import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
@@ -23,6 +25,8 @@ export function MonthBars({
 }) {
   const { fontScale } = useWindowDimensions();
   const labelRoom = Math.ceil(24 * Math.max(1, fontScale));
+  const barColor = chartColor(color);
+  const previousColor = hexToRgba(barColor, 0.8);
   const peak = Math.max(1, usualMinor ?? 0, ...months.map((m) => m.totalMinor));
   const last = months.length - 1;
   return (
@@ -51,7 +55,7 @@ export function MonthBars({
                     {
                       height,
                       backgroundColor:
-                        m.totalMinor > 0 ? (i === last ? color : `${color}73`) : theme.colors.borderSoft,
+                        m.totalMinor > 0 ? (i === last ? barColor : previousColor) : theme.colors.borderSoft,
                     },
                   ]}
                 />

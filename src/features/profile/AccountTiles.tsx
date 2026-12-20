@@ -129,8 +129,8 @@ const AccountTile = memo(function AccountTile({
         <CategoryIcon
           name={accountIcon(account.type, account.investment)}
           color={quiet ? theme.colors.textMuted : accountBadgeColor(account.type, accent)}
-          square={26}
-          size={15}
+          square={28}
+          size={17}
           round
         />
         <View style={styles.caption}>
@@ -178,16 +178,16 @@ const styles = themedStyles(() =>
       flex: 1,
       minWidth: 0,
       minHeight: 92,
-      paddingVertical: 10,
+      paddingVertical: 8,
       paddingHorizontal: 12,
       gap: 3,
       backgroundColor: theme.colors.surface,
-      borderRadius: 20,
+      borderRadius: 18,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
       ...theme.shadow.card,
     },
-    compact: { minHeight: 58, paddingVertical: 8, borderRadius: 16 },
+    compact: { minHeight: 56, paddingVertical: 7, borderRadius: 16 },
     inline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
     inlineHead: { flex: 1, minWidth: 0, gap: 10 },
     caption: { flex: 1, minWidth: 0 },
@@ -211,11 +211,11 @@ const styles = themedStyles(() =>
     amount: {
       flexShrink: 1,
       fontFamily: theme.font.bodyBold,
-      fontSize: 17,
+      fontSize: 18,
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,
     },
     quiet: { color: theme.colors.textMuted },
-    usage: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textMuted },
+    usage: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textMuted },
   })
 );

@@ -18,7 +18,7 @@ export const styles = themedStyles(() =>
     skeletonIdentity: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 12,
+      gap: 10,
       marginHorizontal: SCREEN.gutter,
       marginVertical: 4,
     },
@@ -32,7 +32,14 @@ export const styles = themedStyles(() =>
       backgroundColor: theme.colors.home.surface,
     },
     accountActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    layoutButton: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+    layoutButton: {
+      backgroundColor: theme.colors.home.surface,
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     nameInput: {
       minHeight: 48,
       paddingVertical: 12,
@@ -54,7 +61,7 @@ export const styles = themedStyles(() =>
       gap: 4,
       paddingHorizontal: 10,
       borderRadius: 22,
-      backgroundColor: theme.colors.home.control,
+      backgroundColor: theme.colors.primaryTint,
     },
     addLinkText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
     archivedWrap: { marginTop: 8, gap: 8 },
@@ -67,7 +74,12 @@ export const styles = themedStyles(() =>
       marginHorizontal: SCREEN.gutter,
       paddingHorizontal: 4,
     },
-    archivedLabel: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textSecondary },
+    archivedLabel: {
+      flexShrink: 1,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 13,
+      color: theme.colors.textSecondary,
+    },
     archivedSub: { flex: 1, fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
 
     // ---- Settings: rows ----
@@ -75,8 +87,8 @@ export const styles = themedStyles(() =>
     // Opens in place under the row that opened it, inside the same card.
     accordionBody: {
       paddingHorizontal: 14,
-      paddingTop: 12,
-      paddingBottom: 12,
+      paddingTop: 8,
+      paddingBottom: 8,
       backgroundColor: theme.colors.surfaceAlt,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.colors.borderSoft,
@@ -88,7 +100,7 @@ export const styles = themedStyles(() =>
       lineHeight: 18,
       marginBottom: 6,
     },
-    pickerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+    pickerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingVertical: 7 },
     codeBubble: {
       width: 44,
       minHeight: 30,
@@ -112,7 +124,7 @@ export const styles = themedStyles(() =>
     footerSub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
     footerLink: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 2, paddingVertical: 4 },
     footerLinkText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.textSecondary },
-    aboutCard: { padding: 14, gap: 12, marginTop: 8 },
+    aboutCard: { padding: 12, gap: 8, marginTop: 8 },
     aboutTagline: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
     aboutFacts: { gap: 8 },
     aboutFactRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
@@ -131,7 +143,7 @@ export const styles = themedStyles(() =>
       color: theme.colors.textMuted,
       marginBottom: 6,
     },
-    chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
+    chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 },
     hintText: {
       fontFamily: theme.font.body,
       fontSize: 12,

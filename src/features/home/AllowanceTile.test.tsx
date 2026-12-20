@@ -1,3 +1,4 @@
+import { applyScheme, getScheme } from '@/theme/scheme';
 import { StyleSheet, Text } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { AllowanceTile } from './AllowanceTile';
@@ -23,7 +24,14 @@ const words = (r: ReactTestRenderer) =>
 const label = (r: ReactTestRenderer) =>
   r.root.find((n) => typeof n.props.accessibilityLabel === 'string').props.accessibilityLabel as string;
 
-describe('the daily figure under the headline', () => {
+describe.each(['light', 'dark'] as const)('the daily figure under the headline in %s mode', (mode) => {
+  const original = getScheme();
+  beforeEach(() => {
+    applyScheme(mode);
+  });
+  afterEach(() => {
+    applyScheme(original);
+  });
   it('says the pace, and nothing about today until something went out', () => {
     const r = render(<AllowanceTile perDayMinor={46700} daysLeft={9} />);
     expect(words(r)).toContain('a day');
@@ -81,10 +89,10 @@ describe('the daily figure under the headline', () => {
       <AllowanceTile perDayMinor={411100} daysLeft={27} todaySpentMinor={412000} todayBudgetMinor={411100} />
     );
     expect(words(slight)).toContain('₹9 over pace');
-    expect(colorOf(slight, '₹9 over pace')).not.toBe(SUMMARY_INK.light.negative);
+    expect(colorOf(slight, '₹9 over pace')).not.toBe(SUMMARY_INK[mode].negative);
     // ₹127 over a ₹116 day: well past its share, so the warning colour.
     const heavy = render(<AllowanceTile perDayMinor={11600} daysLeft={8} todaySpentMinor={24300} />);
-    expect(colorOf(heavy, '₹127 over pace')).toBe(SUMMARY_INK.light.negative);
+    expect(colorOf(heavy, '₹127 over pace')).toBe(SUMMARY_INK[mode].negative);
     act(() => slight.unmount());
     act(() => heavy.unmount());
   });

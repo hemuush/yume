@@ -1,3 +1,4 @@
+import { chartColor } from '@/lib/categoryTone';
 import { View } from 'react-native';
 import { CategoryBreakdownItem } from '@/db/reports';
 import { theme } from '@/constants/theme';
@@ -47,7 +48,7 @@ export function CategoryBar({
             styles.catBarSeg,
             {
               flexGrow: Math.max(1, seg.weight),
-              backgroundColor: seg.color,
+              backgroundColor: chartColor(seg.color),
               opacity: selectedId != null && selectedId !== seg.id ? 0.3 : 1,
             },
           ]}

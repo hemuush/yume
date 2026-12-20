@@ -1,6 +1,5 @@
 import { parseLocalIsoDate } from '@/lib/date';
 import { isCustomWindow, windowLabel, type ReportWindow } from '@/lib/period';
-import { roundedMinor } from '@/lib/round';
 import type { DateRange } from '@/types';
 import type { DailyExpensePoint } from '@/db/reports';
 import { RANGE_DAY_GRID_MAX_DAYS, daySpendFacts } from './reportsInsights';
@@ -18,6 +17,7 @@ export function periodModel({
   daily: DailyExpensePoint[];
   /** Today's date (ISO). */
   today: string;
+  /** Signed spending before flooring excess refunds, using the same basis as daily. */
   expenseMinor: number;
 }) {
   const custom = isCustomWindow(cursor);
@@ -26,6 +26,7 @@ export function periodModel({
     Math.round(
       (parseLocalIsoDate(range.end).getTime() - parseLocalIsoDate(range.start).getTime()) / 86400000
     ) + 1;
+  const facts = daySpendFacts(daily, range, today, expenseMinor);
   return {
     periodName: windowLabel(cursor),
     custom,
@@ -34,6 +35,6 @@ export function periodModel({
     // A long custom range reads like a year: by month, with no daily patterns.
     byMonth: isYear || (custom && daysInPeriod > RANGE_DAY_GRID_MAX_DAYS),
     // Spending dated after today is in the total but not in the days so far.
-    facts: daySpendFacts(daily, range, today, roundedMinor(expenseMinor)),
+    facts: { ...facts, spentToDateMinor: Math.max(0, expenseMinor - facts.laterMinor) },
   };
 }

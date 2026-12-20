@@ -44,22 +44,17 @@ const september: ReportWindow = { granularity: 'month', offset: -1 };
 type Props = { c: ReportWindow };
 type Hook = ReturnType<typeof renderHook<ReturnType<typeof useReportsData>, Props>>;
 let hook: Hook;
-let started = 0;
 beforeEach(() => {
   mockHide = false;
-  started = 0;
   mockComparison.mockReset();
   mockComparison.mockResolvedValue({ period: 'month', current: empty, previous: empty });
   mockDaily.mockReset();
   mockCashFlow.mockClear();
   mockNetWorth.mockClear();
   mockDaily.mockResolvedValue([{ date: '2026-10-02', totalMinor: 5 }]);
-  hook = renderHook<ReturnType<typeof useReportsData>, Props>(
-    ({ c }) => useReportsData(c, { onLoadStart: () => started++ }),
-    {
-      initialProps: { c: october },
-    }
-  );
+  hook = renderHook<ReturnType<typeof useReportsData>, Props>(({ c }) => useReportsData(c), {
+    initialProps: { c: october },
+  });
 });
 afterEach(() => hook.unmount());
 const load = (c = october) =>
@@ -181,4 +176,20 @@ it('keeps the rest of the page ready when Trends fail, and retries only what fai
   await act(async () => hook.result.current.retryTrends());
   expect(hook.result.current.trendsReady).toBe(true);
   expect(hook.result.current.trendsError).toBeNull();
+});
+
+it('retires the previous month at midnight even when the cursor is unchanged', async () => {
+  jest.useFakeTimers({ now: new Date(2026, 9, 31, 23, 59) });
+  try {
+    await load();
+    expect(hook.result.current.range.start).toBe('2026-10-01');
+    jest.setSystemTime(new Date(2026, 10, 1, 0, 1));
+    hook.rerender({ c: october });
+    expect(hook.result.current.ready).toBe(false);
+    await load();
+    expect(hook.result.current.ready).toBe(true);
+    expect(hook.result.current.range.start).toBe('2026-11-01');
+  } finally {
+    jest.useRealTimers();
+  }
 });

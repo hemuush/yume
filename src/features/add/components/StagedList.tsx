@@ -1,3 +1,4 @@
+import { useFadeIn } from '@/hooks/useFadeIn';
 import { getCachedCurrency } from '@/db/settings';
 import { stagedTotals } from '@/features/add/saveEntry';
 import type { Account, Category } from '@/types';
@@ -22,15 +23,14 @@ export function StagedList({
   rows,
   accounts,
   categories,
-  fadeStyle,
   onRemove,
 }: {
   rows: Staged[];
   accounts: Account[];
   categories: Category[];
-  fadeStyle: React.ComponentProps<typeof Animated.View>['style'];
   onRemove: (id: string) => void;
 }) {
+  const fadeStyle = useFadeIn();
   const { accent, secondary } = useAccent();
   const { hideAmounts } = usePrivacy();
   const byCategory = new Map(categories.map((category) => [category.id, category]));

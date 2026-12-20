@@ -1,4 +1,4 @@
-/** The entries of the heatmap day under the inspector: read a moment after the finger settles, newest read wins. */
+/** The entries of the heatmap day under the inspector: read on opening the sheet, newest read wins. */
 import { act } from 'react-test-renderer';
 import { renderHook } from '@/test-support/renderHook';
 import type { Category, Transaction } from '@/types';
@@ -26,56 +26,51 @@ const props = (over: Partial<Props> = {}): Props => ({
   ...over,
 });
 beforeEach(() => {
-  jest.useFakeTimers();
   mockList.mockReset();
   mockList.mockResolvedValue([tx('a')]);
-  hook = renderHook(useDayEntries, { initialProps: props() });
+  hook = renderHook(useDayEntries, { initialProps: props({ enabled: false }) });
 });
-afterEach(() => {
-  hook.unmount();
-  jest.useRealTimers();
-});
-const wait = (ms: number) =>
-  act(async () => {
-    jest.advanceTimersByTime(ms);
-  });
+afterEach(() => hook.unmount());
+const openDay = async (over: Partial<Props> = {}) => {
+  await act(async () => hook.rerender(props(over)));
+};
 
-it('reads the day a moment after it is picked, and has nothing to show until then', async () => {
-  expect(hook.result.current.txs).toBeNull();
-  await wait(100);
+it('starts reading on opening the sheet and does no background day reads', async () => {
   expect(mockList).not.toHaveBeenCalled();
-  await wait(50);
+  await openDay();
   expect(mockList).toHaveBeenCalledWith({ fromDate: '2026-10-05', toDate: '2026-10-05', currency: 'INR' });
   expect(hook.result.current.txs?.map((t) => t.id)).toEqual(['a']);
 });
-
-it('reads only where the finger rests when days are touched in quick succession', async () => {
-  for (const iso of ['2026-10-06', '2026-10-07', '2026-10-08']) {
-    hook.rerender(props({ iso }));
-    await wait(40);
-  }
-  await wait(200);
-  expect(mockList).toHaveBeenCalledTimes(1);
-  expect(mockList).toHaveBeenCalledWith(expect.objectContaining({ fromDate: '2026-10-08' }));
+it('ignores a slow read after another date opens', async () => {
+  let finish!: (value: Transaction[]) => void;
+  mockList.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      })
+  );
+  await openDay();
+  await openDay({ iso: '2026-10-08' });
+  await act(async () => finish([tx('stale')]));
+  expect(hook.result.current.txs?.map((t) => t.id)).toEqual(['a']);
 });
-
 it('shows nothing of another day while the new one is read', async () => {
-  await wait(200);
-  hook.rerender(props({ iso: '2026-10-06' }));
+  await openDay();
+  mockList.mockImplementationOnce(() => new Promise(() => {}));
+  await openDay({ iso: '2026-10-06' });
   expect(hook.result.current.txs).toBeNull();
 });
 
 it('does not read the day again when the lists it filters by are rebuilt with the same content', async () => {
-  await wait(200);
+  await openDay();
   mockList.mockClear();
-  hook.rerender(props());
-  await wait(200);
+  await openDay();
   expect(mockList).not.toHaveBeenCalled();
 });
 
 it('leaves savings and investments out while amounts are hidden', async () => {
   mockList.mockResolvedValue([tx('shop'), tx('shares', 'stocks')]);
-  await wait(200);
+  await openDay();
   expect(hook.result.current.txs?.map((t) => t.id)).toEqual(['shop', 'shares']);
   hook.rerender(props({ hideAmounts: true }));
   expect(hook.result.current.txs?.map((t) => t.id)).toEqual(['shop']);
@@ -83,21 +78,17 @@ it('leaves savings and investments out while amounts are hidden', async () => {
 
 it('reports a failed read, and reads again on retry', async () => {
   mockList.mockRejectedValueOnce(new Error('db locked'));
-  hook.rerender(props({ iso: '2026-10-09' }));
-  await wait(200);
+  await openDay({ iso: '2026-10-09' });
   expect(hook.result.current.error).toBe('db locked');
   await act(async () => hook.result.current.retry());
-  await wait(200);
   expect(hook.result.current.error).toBeNull();
   expect(hook.result.current.txs?.map((t) => t.id)).toEqual(['a']);
 });
 
 it('refreshes the selected day with the report after a ledger edit', async () => {
-  await wait(200);
+  await openDay();
   expect(hook.result.current.txs?.map((t) => t.id)).toEqual(['a']);
   mockList.mockResolvedValue([tx('edited')]);
-  hook.rerender(props({ version: 1 }));
-  expect(hook.result.current.txs).toBeNull();
-  await wait(200);
+  await openDay({ version: 1 });
   expect(hook.result.current.txs?.map((t) => t.id)).toEqual(['edited']);
 });

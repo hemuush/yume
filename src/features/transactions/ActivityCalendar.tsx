@@ -3,6 +3,7 @@ import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { hexToRgba } from '@/lib/color';
 import { formatMoney } from '@/lib/money';
+import { withPressed } from '@/lib/pressed';
 import { haptics } from '@/lib/haptics';
 import { addDaysToIsoDate, parseLocalIsoDate } from '@/lib/date';
 import { homeInk } from '@/features/home/homeInk';
@@ -99,7 +100,7 @@ export function ActivityCalendar({
             return (
               <Pressable
                 key={date}
-                style={styles.cell}
+                style={withPressed(styles.cell)}
                 accessibilityRole="button"
                 accessibilityLabel={spoken}
                 accessibilityState={{ selected: isSelected, disabled }}

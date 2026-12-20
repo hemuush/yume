@@ -12,7 +12,7 @@ import { useDrawnValue } from '@/hooks/useDrawnValue';
 import { withPressed, withPressedTint } from '@/lib/pressed';
 import { softTint } from '@/components/softTint';
 import { MIN_TREND_POINTS } from './TrendChart';
-import { cashFlowReadLine, keptOf, keptSummary } from './reportsInsights';
+import { cashFlowReadLine, displayedKept, keptSummary } from './reportsInsights';
 import { styles } from './reports.styles';
 import { useAccent } from '@/theme/AccentContext';
 import { toLocalIsoDate } from '@/lib/date';
@@ -75,11 +75,19 @@ export function CashFlowCard({
 
   const lastI = points.findLastIndex((p) => p.recorded !== false);
   const selI = sel != null && points[sel] && points[sel].recorded !== false ? sel : lastI;
-  const max = Math.max(1, ...points.map((p) => Math.max(p.incomeMinor, p.expenseMinor)));
+  const max = Math.max(
+    1,
+    ...points.map((p) => (p.recorded === false ? 0 : Math.max(p.incomeMinor, p.expenseMinor)))
+  );
   const summary = keptSummary(points, inProgress);
-  const narrow = points.length > 12;
+  // Keep the last recorded month in view even when the year ends in future slots.
+  // Keep the original indices and point count for the month links.
+  const columns = points.slice(0, lastI + 1);
+  const currentMonth = toLocalIsoDate(new Date()).slice(0, 7);
+  const narrow = columns.length > 12;
   const labelEvery = narrow ? 3 : 1;
   const stacked = width < 360 || fontScale >= STACK_STRIP_AT;
+  const cell = stacked ? [styles.stripCell, styles.stripFull] : styles.stripCell;
   const divided = stacked ? styles.stripCellStacked : styles.stripCellDivided;
   const link = monthLink ? monthLink(selI, points.length) : null;
   const height = (v: number) => (v > 0 ? Math.max(3, (v / max) * BAR_MAX) : 0);
@@ -96,11 +104,11 @@ export function CashFlowCard({
           <Text style={styles.trendTitle}>Money in and out</Text>
           <View style={styles.flowLegend}>
             <View style={styles.flowLegendItem}>
-              <View style={[styles.flowLegendDot, { backgroundColor: accent }]} />
+              <View style={[styles.flowLegendDot, { backgroundColor: theme.colors.incomeText }]} />
               <Text style={styles.flowLegendText}>In</Text>
             </View>
             <View style={styles.flowLegendItem}>
-              <View style={[styles.flowLegendDot, { backgroundColor: theme.colors.spentSoft }]} />
+              <View style={[styles.flowLegendDot, { backgroundColor: theme.colors.expenseText }]} />
               <Text style={styles.flowLegendText}>Out</Text>
             </View>
           </View>
@@ -114,12 +122,10 @@ export function CashFlowCard({
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.flowChart}
         >
-          {points.map((p, i) => {
+          {columns.map((p, i) => {
             const on = i === selI;
-            const live = p.month
-              ? p.month === toLocalIsoDate(new Date()).slice(0, 7)
-              : inProgress && i === lastI;
-            const kept = keptOf(p);
+            const live = p.month ? p.month === currentMonth : inProgress && i === lastI;
+            const kept = displayedKept(p);
             const keptWord = kept < 0 ? 'overspent' : 'kept';
             return (
               <Pressable
@@ -141,22 +147,22 @@ export function CashFlowCard({
               >
                 <View style={styles.flowBars}>
                   <FlowBar
-                    animKey={`flow:${p.label}:${i}:in`}
-                    heightPx={height(p.incomeMinor)}
-                    color={accent}
+                    animKey={`flow:${p.month ?? p.label}:${i}:in`}
+                    heightPx={p.recorded === false ? 0 : height(p.incomeMinor)}
+                    color={theme.colors.incomeText}
                     narrow={narrow}
-                    live={false}
+                    live={live}
                   />
                   <FlowBar
-                    animKey={`flow:${p.label}:${i}:out`}
-                    heightPx={height(p.expenseMinor)}
-                    color={theme.colors.spentSoft}
+                    animKey={`flow:${p.month ?? p.label}:${i}:out`}
+                    heightPx={p.recorded === false ? 0 : height(p.expenseMinor)}
+                    color={theme.colors.expenseText}
                     narrow={narrow}
                     live={live}
                   />
                 </View>
                 <Text style={[styles.flowLabel, on && styles.flowLabelOn]} numberOfLines={1}>
-                  {(lastI - i) % labelEvery === 0 ? p.label : ''}
+                  {on || (lastI - i) % labelEvery === 0 ? p.label : ''}
                 </Text>
               </Pressable>
             );
@@ -167,11 +173,21 @@ export function CashFlowCard({
             { label: 'Income', value: points[selI].incomeMinor },
             { label: 'Spent', value: points[selI].expenseMinor },
             // "Kept", as on Overview: one word, so the three figures share a baseline instead of the third dropping under a two-line label.
-            { label: 'Kept', value: keptOf(points[selI]) },
+            { label: 'Kept', value: displayedKept(points[selI]) },
           ].map((item) => (
-            <View key={item.label} style={styles.stripCell}>
+            <View key={item.label} style={cell}>
               <Text style={styles.stripLabel}>{item.label}</Text>
-              <Text style={styles.stripValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+              <Text
+                style={[
+                  styles.stripValue,
+                  item.label === 'Kept' && {
+                    color: item.value < 0 ? theme.colors.expenseText : theme.colors.incomeText,
+                  },
+                ]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.75}
+              >
                 {formatMoneyDisplay(roundedMinor(item.value))}
               </Text>
             </View>
@@ -180,9 +196,7 @@ export function CashFlowCard({
         <Text style={styles.trendRead}>
           {cashFlowReadLine(
             points[selI],
-            points[selI].month
-              ? points[selI].month === toLocalIsoDate(new Date()).slice(0, 7)
-              : inProgress && selI === lastI,
+            points[selI].month ? points[selI].month === currentMonth : inProgress && selI === lastI,
             null
           )}
         </Text>
@@ -199,7 +213,7 @@ export function CashFlowCard({
       </View>
       {summary && (
         <View style={[styles.stripCard, stacked && styles.stripCardStack]}>
-          <View style={styles.stripCell}>
+          <View style={cell}>
             <Text style={styles.stripLabel}>Avg kept</Text>
             <CountUpAmount
               minor={roundedMinor(summary.avgKeptMinor)}
@@ -212,7 +226,7 @@ export function CashFlowCard({
             />
             <Text style={styles.stripSub}>a month</Text>
           </View>
-          <View style={[styles.stripCell, divided]}>
+          <View style={[cell, divided]}>
             <Text style={styles.stripLabel}>Best month</Text>
             <CountUpAmount
               minor={roundedMinor(summary.best.keptMinor)}
@@ -225,7 +239,7 @@ export function CashFlowCard({
               {summary.best.ratePct != null ? `, ${summary.best.ratePct}% kept` : ''}
             </Text>
           </View>
-          <View style={[styles.stripCell, divided]}>
+          <View style={[cell, divided]}>
             <Text style={styles.stripLabel}>Months kept</Text>
             <Text style={styles.stripValue} numberOfLines={1}>
               {summary.inBlack} of {summary.months}

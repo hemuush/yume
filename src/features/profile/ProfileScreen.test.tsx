@@ -43,6 +43,7 @@ jest.mock('@/db/settings', () => ({
 import ProfileScreen from '../../../app/profile';
 import { ProfileIdentity } from './ProfileIdentity';
 import { ProfileTabs } from './ProfileTabs';
+import { YouSection } from './YouSection';
 import { SettingsSection } from './SettingsSection';
 import { showAlert } from '@/components/AppDialog';
 
@@ -55,6 +56,15 @@ async function render() {
 }
 const identity = (tree: ReactTestRenderer) => tree.root.findByType(ProfileIdentity);
 const input = (tree: ReactTestRenderer) => tree.root.findByType(TextInput);
+
+it('keeps the account layout when returning from Settings', async () => {
+  const tree = await render();
+  act(() => tree.root.findByType(YouSection).props.onListChange(true));
+  act(() => tree.root.findByType(ProfileTabs).props.onChange('settings'));
+  act(() => tree.root.findByType(ProfileTabs).props.onChange('you'));
+  expect(tree.root.findByType(YouSection).props.initialList).toBe(true);
+  act(() => tree.unmount());
+});
 
 it('edits and cancels a name without changing the saved identity', async () => {
   const tree = await render();

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
-import { ActionSheet } from '@/components/ActionSheet';
+
 import { ModalSheet } from '@/components/ModalSheet';
 import { theme } from '@/constants/theme';
 
@@ -34,48 +34,24 @@ export function FlowSwitch({
   );
 }
 
-/** "By category" as one small dropdown on the summary card; it also offers expense labels while spending. */
-export function GroupPicker({
+export function ExpenseLabelsButton({
   flow,
-  group,
-  onGroup,
   onLabels,
 }: {
   flow: 'expense' | 'income';
-  group: 'category' | 'account';
-  onGroup: (value: 'category' | 'account') => void;
-  onLabels?: () => void;
+  onLabels: () => void;
 }) {
-  const [open, setOpen] = useState(false);
+  if (flow !== 'expense') return null;
   return (
-    <>
-      <ScaleButton
-        onPress={() => setOpen(true)}
-        accessibilityRole="button"
-        accessibilityLabel={`Group breakdown: By ${group}. Change`}
-        hitSlop={6}
-        style={s.group}
-      >
-        <Text style={s.groupText}>{group === 'category' ? 'By category' : 'By account'}</Text>
-        <Feather name="chevron-down" size={14} color={theme.colors.textSecondary} />
-      </ScaleButton>
-      <ActionSheet
-        visible={open}
-        onClose={() => setOpen(false)}
-        title="Group breakdown"
-        items={[
-          ...(['category', 'account'] as const).map((key) => ({
-            key,
-            label: key === 'category' ? 'By category' : 'By account',
-            icon: group === key ? ('check-circle' as const) : ('circle' as const),
-            onPress: () => onGroup(key),
-          })),
-          ...(flow === 'expense' && onLabels
-            ? [{ key: 'label', label: 'Explore expense labels', icon: 'tag' as const, onPress: onLabels }]
-            : []),
-        ]}
-      />
-    </>
+    <ScaleButton
+      accessibilityRole="button"
+      accessibilityLabel="Explore expense labels"
+      onPress={onLabels}
+      style={s.group}
+    >
+      <Feather name="tag" size={15} color={theme.colors.link} />
+      <Text style={s.groupText}>Labels</Text>
+    </ScaleButton>
   );
 }
 
@@ -117,7 +93,7 @@ const s = themedStyles(() =>
   StyleSheet.create({
     flow: { flexShrink: 1 },
     group: {
-      minHeight: 32,
+      minHeight: 44,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,
@@ -125,7 +101,7 @@ const s = themedStyles(() =>
       borderRadius: theme.radius.pill,
       backgroundColor: theme.colors.tray,
     },
-    groupText: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textPrimary },
+    groupText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
     comparison: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 8 },
     note: {
       flex: 1,

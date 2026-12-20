@@ -1,47 +1,26 @@
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
-import { GroupPicker, ComparisonNote } from './ReportControls';
-import { ActionSheet } from '@/components/ActionSheet';
-jest.mock('@/components/ActionSheet', () => ({ ActionSheet: () => null }));
+import { ExpenseLabelsButton, ComparisonNote } from './ReportControls';
+
 jest.mock('@/components/ModalSheet', () => ({ ModalSheet: () => null }));
 
 let tree: ReactTestRenderer;
 afterEach(() => act(() => tree?.unmount()));
 
-it('keeps category/account navigation and opens label exploration from the spending menu', () => {
-  const onGroup = jest.fn();
+it('opens expense labels in one tap', () => {
   const onLabels = jest.fn();
   act(() => {
-    tree = create(<GroupPicker flow="expense" group="category" onGroup={onGroup} onLabels={onLabels} />);
+    tree = create(<ExpenseLabelsButton flow="expense" onLabels={onLabels} />);
   });
-  const items = tree.root.findByType(ActionSheet).props.items;
-  expect(items.map((item: { key: string }) => item.key)).toEqual(['category', 'account', 'label']);
-  act(() => items[1].onPress());
-  expect(onGroup).toHaveBeenCalledWith('account');
-  act(() => items[2].onPress());
+  act(() => tree.root.findByProps({ accessibilityLabel: 'Explore expense labels' }).props.onPress());
   expect(onLabels).toHaveBeenCalledTimes(1);
 });
-
-it('does not offer expense labels in income or when no label action is provided', () => {
-  for (const flow of ['expense', 'income'] as const) {
-    act(() => {
-      tree = create(
-        <GroupPicker
-          flow={flow}
-          group="account"
-          onGroup={jest.fn()}
-          {...(flow === 'income' ? { onLabels: jest.fn() } : {})}
-        />
-      );
-    });
-    expect(tree.root.findByType(ActionSheet).props.items.map((item: { key: string }) => item.key)).toEqual([
-      'category',
-      'account',
-    ]);
-    act(() => tree.unmount());
-  }
+it('keeps expense labels out of the income view', () => {
+  act(() => {
+    tree = create(<ExpenseLabelsButton flow="income" onLabels={jest.fn()} />);
+  });
+  expect(tree.toJSON()).toBeNull();
 });
-
 it('gives the comparison note a 44 dp touch area though its row is drawn 36 tall', () => {
   const { StyleSheet } = require('react-native');
   let tree!: ReactTestRenderer;

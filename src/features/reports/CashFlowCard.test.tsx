@@ -72,6 +72,15 @@ describe('CashFlowCard', () => {
     expect(stacked(size.width, size.fontScale)).toBeGreaterThan(stacked(390, 1));
   });
 
+  it('ends at the last recorded bars and keeps the year-relative month link', () => {
+    const monthLink = jest.fn(() => null);
+    const points = flow.map((p, i) => ({ ...p, recorded: i < 3 }));
+    const r = render(<CashFlowCard points={points} inProgress={false} monthLink={monthLink} />);
+    expect(texts(r)).toContain('Jun');
+    expect(texts(r)).not.toContain('Oct');
+    expect(monthLink).toHaveBeenCalledWith(2, 7);
+    act(() => r.unmount());
+  });
   it('reads another month when its bars are tapped', () => {
     const r = render(<CashFlowCard points={flow} inProgress />);
     const jun = r.root.findAll((n) => n.props.accessibilityLabel?.startsWith('Jun,'))[0];
@@ -130,17 +139,19 @@ describe('CategoryTracks', () => {
   beforeAll(() => jest.useFakeTimers());
   afterAll(() => jest.useRealTimers());
 
-  it('shows five, expands to all, and opens a category', () => {
+  it('shows three, expands to all, and opens a category', () => {
     const onOpen = jest.fn();
     const r = render(<CategoryTracks rows={rows} catById={new Map()} inProgress onOpen={onOpen} />);
-    expect(texts(r)).toContain('Cat E');
-    expect(texts(r)).not.toContain('Cat F');
-    expect(texts(r)).toContain('2 more categories');
+    expect(texts(r)).toContain('Cat C');
+    expect(texts(r)).not.toContain('Cat D');
+    expect(texts(r)).toContain('4 more categories');
     press(r, (l) => !!l?.startsWith('Cat A,'));
     expect(onOpen).toHaveBeenCalledWith('id-A');
     press(r, (l) => l === undefined);
     expect(texts(r)).toContain('Cat G');
     expect(texts(r)).toContain('Show less');
+    press(r, (l) => l === undefined);
+    expect(texts(r)).not.toContain('Cat D');
   });
 
   it('keeps the usual amount with its word, so a wrapped line never strands the figure', () => {

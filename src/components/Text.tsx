@@ -1,5 +1,6 @@
+import { getScheme } from '@/theme/scheme';
 import { ComponentPropsWithRef } from 'react';
-import { StyleSheet, Text as RNText, TextInput as RNTextInput } from 'react-native';
+import { Platform, StyleSheet, Text as RNText, TextInput as RNTextInput } from 'react-native';
 import { theme } from '@/constants/theme';
 import { useFontScale } from '@/hooks/useFontScale';
 
@@ -36,6 +37,7 @@ export function currentlyFocusedInput() {
 /** React Native's TextInput with the same font-scale limit as Text. */
 export function TextInput(props: ComponentPropsWithRef<typeof RNTextInput>) {
   const fontScale = useFontScale();
+  const scheme = getScheme();
   const style = StyleSheet.flatten(props.style);
   const lineHeight =
     style?.lineHeight ?? (style?.fontSize ?? theme.typeSize.row) * theme.accessibility.lineHeightRatio;
@@ -47,6 +49,16 @@ export function TextInput(props: ComponentPropsWithRef<typeof RNTextInput>) {
     numeric(style?.borderBottomWidth, numeric(style?.borderWidth, 0));
   return (
     <RNTextInput
+      keyboardAppearance={scheme}
+      cursorColor={scheme === 'dark' ? theme.colors.action : undefined}
+      selectionColor={
+        scheme === 'dark'
+          ? Platform.OS === 'ios'
+            ? theme.colors.action
+            : theme.colors.home.selected
+          : undefined
+      }
+      placeholderTextColor={scheme === 'dark' ? theme.colors.textMuted : undefined}
       maxFontSizeMultiplier={MAX_FONT_SCALE}
       {...props}
       style={[

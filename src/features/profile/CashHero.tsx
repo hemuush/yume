@@ -1,4 +1,5 @@
 import { View, StyleSheet } from 'react-native';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Text } from '@/components/Text';
 import { CountUpAmount } from '@/components/CountUpAmount';
 import { SCREEN } from '@/components/screenStyles';
@@ -25,7 +26,15 @@ export function CashHero({
     <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={styles.card}>
       <View style={styles.top}>
         <View style={styles.topMain}>
-          <Text style={styles.label}>{label}</Text>
+          <View style={styles.labelRow}>
+            <MaterialCommunityIcons
+              accessible={false}
+              name={masked ? 'eye-off-outline' : 'wallet-outline'}
+              size={17}
+              color={homeInk.link}
+            />
+            <Text style={styles.label}>{label}</Text>
+          </View>
           {masked ? (
             <Text style={styles.figure}>{formatMaskableMoney(0, { masked: true })}</Text>
           ) : (
@@ -55,15 +64,16 @@ const styles = themedStyles(() =>
       gap: 3,
       paddingHorizontal: 14,
       paddingTop: 10,
-      paddingBottom: 10,
+      paddingBottom: 8,
     },
     topMain: { flexShrink: 1, minWidth: 0 },
-    label: { fontFamily: theme.font.body, fontSize: 13, color: homeInk.secondary },
+    labelRow: { flexDirection: 'row', gap: 6, alignItems: 'center' },
+    label: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.secondary },
     figure: {
       fontFamily: theme.font.bodyBold,
       fontSize: 30,
       lineHeight: 35,
-      letterSpacing: -0.2,
+      letterSpacing: -0.8,
       fontVariant: ['tabular-nums'],
       color: homeInk.text,
     },

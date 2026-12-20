@@ -1,3 +1,4 @@
+import { getScheme } from '@/theme/scheme';
 import {
   View,
   Pressable,
@@ -127,7 +128,12 @@ function StackedSwitch<T extends string>({
                   style={withPressedTint(accent, [
                     styles.stackTab,
                     active && {
-                      backgroundColor: ledgerStyle ? theme.colors.home.selected : theme.colors.surface,
+                      backgroundColor:
+                        getScheme() === 'dark'
+                          ? theme.colors.pill
+                          : ledgerStyle
+                            ? theme.colors.home.selected
+                            : theme.colors.surface,
                     },
                   ])}
                 >

@@ -150,6 +150,10 @@ describe('refunds', () => {
       refundMinor: 900_000,
     });
     expect(await getDailyExpenseTotals({ start: '2026-09-20', end: '2026-09-20' })).toEqual([]);
+    expect(await getDailyExpenseTotals(SEPT, false, 'signed')).toContainEqual({
+      date: '2026-09-20',
+      totalMinor: -900_000,
+    });
   });
 
   it('only go to a spending category, as money in', async () => {

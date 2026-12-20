@@ -1,10 +1,12 @@
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
-import { Text } from 'react-native';
+import { Animated, Text } from 'react-native';
 import { SwitchRow } from './SwitchRow';
 import { ToggleSwitch } from './ToggleSwitch';
 
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 
+let mockReduce = false;
+jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => mockReduce }));
 describe('SwitchRow', () => {
   it('shows the setting, what it does and a switch labelled with the title', () => {
     const onChange = jest.fn();
@@ -23,4 +25,29 @@ describe('SwitchRow', () => {
     expect(onChange).toHaveBeenCalledWith(false);
     act(() => tree.unmount());
   });
+});
+
+it('animates only a changed switch and stops on reduced motion', () => {
+  const stop = jest.fn();
+  const timing = jest.spyOn(Animated, 'timing').mockReturnValue({ start: jest.fn(), stop, reset: jest.fn() });
+  const row = (value: boolean) => <ToggleSwitch value={value} onChange={jest.fn()} />;
+  let tree!: ReactTestRenderer;
+  try {
+    act(() => {
+      tree = create(row(true));
+    });
+    expect(timing).not.toHaveBeenCalled();
+    act(() => tree.update(row(false)));
+    expect(timing).toHaveBeenCalledTimes(1);
+    mockReduce = true;
+    act(() => tree.update(row(true)));
+    expect(stop).toHaveBeenCalled();
+    mockReduce = false;
+    act(() => tree.update(row(true)));
+    expect(timing).toHaveBeenCalledTimes(1);
+  } finally {
+    mockReduce = false;
+    act(() => tree?.unmount());
+    timing.mockRestore();
+  }
 });

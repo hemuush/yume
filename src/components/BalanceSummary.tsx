@@ -2,9 +2,21 @@ import { View, StyleSheet } from 'react-native';
 import { Text } from './Text';
 import { SCREEN } from './screenStyles';
 import { theme } from '@/constants/theme';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { homeInk } from '@/features/home/homeInk';
 import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
+
+export type BalanceIcon = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
+
+export function BalanceLabel({ icon, children }: { icon?: BalanceIcon; children: React.ReactNode }) {
+  return (
+    <View style={balanceStyles.caption}>
+      {icon && <MaterialCommunityIcons accessible={false} name={icon} size={17} color={homeInk.link} />}
+      <Text style={balanceStyles.label}>{children}</Text>
+    </View>
+  );
+}
 
 /** Shared by the budget, goal and investment overviews. Keep values beside labels at large text sizes. */
 export function BalanceFact({
@@ -50,7 +62,8 @@ export const balanceStyles = themedStyles(() =>
     lead: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
     leadStacked: { flexDirection: 'column', gap: 4 },
     leadText: { flexShrink: 1, minWidth: 0 },
-    label: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.secondary },
+    caption: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    label: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.secondary },
     figure: {
       fontFamily: theme.font.bodyBold,
       fontSize: 30,

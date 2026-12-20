@@ -22,6 +22,24 @@ describe('periodModel', () => {
     expect(model.facts.perDayMinor).toBe(Math.round(720000 / 20));
   });
 
+  it('excludes a later refund and keeps fractional spending precise before averaging', () => {
+    const model = periodModel({
+      cursor: { granularity: 'month', offset: 0 },
+      range: october,
+      daily: [
+        { date: '2026-10-01', totalMinor: 10049 },
+        { date: '2026-10-30', totalMinor: -15000 },
+      ],
+      today: '2026-10-02',
+      expenseMinor: -4951,
+    });
+    expect(model.facts).toMatchObject({
+      spentToDateMinor: 10049,
+      laterMinor: -15000,
+      spendDays: 1,
+      perDayMinor: 5025,
+    });
+  });
   it('reads a year, and a custom range longer than a month grid holds, by month', () => {
     const year = periodModel({
       cursor: { granularity: 'year', offset: 0 },

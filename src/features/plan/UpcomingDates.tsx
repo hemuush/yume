@@ -1,4 +1,4 @@
-import { balanceStyles as balance } from '@/components/BalanceSummary';
+import { BalanceLabel, balanceStyles as balance } from '@/components/BalanceSummary';
 import { ScaleButton } from '@/components/ScaleButton';
 import { EmptyState } from '@/components/EmptyState';
 import { ShortfallNotice } from './ShortfallNotice';
@@ -80,6 +80,13 @@ export function UpcomingDates({
     mode === 'income' || !today
       ? 0
       : visibleItems.filter((item) => item.dueDate < today).reduce((sum, item) => sum + item.amountMinor, 0);
+  // The chart spans the entire window even when the total is scoped to one date.
+  const lateToday =
+    mode === 'outgoing' &&
+    !!today &&
+    dates.some(
+      (day) => day.date === today && day.items.some((item) => matchesDirection(item) && item.dueDate < today)
+    );
   const maxDay = Math.max(1, ...dates.map(amount));
   const bars = Array.from({ length: PLAN_DAYS + 1 }, (_, i) => {
     const date = today ? addDaysToIsoDate(today, i) : '';
@@ -88,7 +95,7 @@ export function UpcomingDates({
     return {
       amount: value,
       muted: !!selected && selected.date !== date,
-      late: i === 0 && overdueMinor > 0,
+      late: i === 0 && lateToday,
       height: value ? Math.max(8, Math.round((value / maxDay) * 44)) : 3,
     };
   });
@@ -106,13 +113,13 @@ export function UpcomingDates({
       />
       {today && (
         <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={balance.card}>
-          <Text style={balance.label}>
+          <BalanceLabel icon="calendar-clock-outline">
             {selected
               ? `${mode === 'income' ? 'Expected' : 'Due'} · ${weekdayDayMonthMaybeYear(selected.date, reference)}`
               : mode === 'income'
                 ? `Expected in the next ${PLAN_DAYS} days`
                 : `Due in the next ${PLAN_DAYS} days`}
-          </Text>
+          </BalanceLabel>
           <Text style={balance.figure} accessibilityLiveRegion="polite">
             {formatMoney(visibleTotal, currency)}
           </Text>
@@ -139,7 +146,9 @@ export function UpcomingDates({
                         backgroundColor: bar.amount
                           ? bar.late
                             ? theme.colors.expense
-                            : theme.colors.link
+                            : mode === 'income'
+                              ? theme.colors.incomeText
+                              : theme.colors.link
                           : theme.colors.home.edge,
                       },
                     ]}
@@ -197,6 +206,17 @@ export function UpcomingDates({
               <Feather name="calendar" size={16} color={theme.colors.link} />
               <Text style={s.showAllText}>{selected ? 'Change date' : 'Choose date'}</Text>
               <Feather name="chevron-down" size={15} color={theme.colors.link} />
+            </Pressable>
+          )}
+          {!selected && dates.length > 1 && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Show first scheduled date, ${weekdayDayMonthMaybeYear(dates[0].date, reference)}`}
+              style={withPressedTint(accent, s.showAll)}
+              onPress={() => pickDate(dates[0].date)}
+            >
+              <Text style={s.showAllText}>{weekdayDayMonthMaybeYear(dates[0].date, reference)}</Text>
+              <Feather name="arrow-right" size={15} color={theme.colors.link} />
             </Pressable>
           )}
           {selected && (
@@ -275,12 +295,25 @@ const s = themedStyles(() =>
     heroSubLate: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
     bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 44, marginTop: 8 },
     bar: { flex: 1, borderRadius: 3 },
-    barLabels: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 5 },
+    barLabels: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 4,
+      justifyContent: 'space-between',
+      marginTop: 5,
+    },
     barLabel: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.home.secondaryText },
     // A raised-pill tray, like Activity's Week/Month switch.
     modeRow: { marginHorizontal: 16 },
-    stepRow: { flexDirection: 'row' },
-    step: { width: 44, height: 44, borderRadius: 22, justifyContent: 'center', alignItems: 'center' },
+    stepRow: { flexDirection: 'row', gap: 4 },
+    step: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: theme.colors.home.surface,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
     disabled: { opacity: theme.opacity.disabled },
     choose: {
       maxWidth: '100%',
@@ -300,7 +333,15 @@ const s = themedStyles(() =>
       columnGap: 8,
       marginHorizontal: 16,
     },
-    showAll: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
+    showAll: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      maxWidth: '100%',
+      minHeight: 44,
+      justifyContent: 'center',
+      paddingHorizontal: 8,
+    },
     showAllText: { flexShrink: 1, fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
     dateLabel: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
     summary: {

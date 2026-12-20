@@ -16,22 +16,28 @@ export function SuuRefreshBadge({ refreshing }: { refreshing: boolean }) {
   const [progress] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
-    if (wasRefreshing.current && !refreshing && !reduce) {
-      setVisible(true);
-      progress.setValue(0);
-      Animated.timing(progress, {
-        toValue: 1,
-        duration: 1100,
-        easing: EASE_OUT,
-        useNativeDriver: true,
-      }).start(({ finished }) => {
-        if (finished) setVisible(false);
-      });
-    }
+    const completed = wasRefreshing.current && !refreshing;
     wasRefreshing.current = refreshing;
+    if (!completed || reduce) {
+      setVisible(false);
+      return;
+    }
+    setVisible(true);
+    progress.setValue(0);
+    const animation = Animated.timing(progress, {
+      toValue: 1,
+      duration: 1100,
+      easing: EASE_OUT,
+      useNativeDriver: true,
+      isInteraction: false,
+    });
+    animation.start(({ finished }) => {
+      if (finished) setVisible(false);
+    });
+    return () => animation.stop();
   }, [refreshing, reduce, progress]);
 
-  if (!visible) return null;
+  if (!visible || refreshing || reduce) return null;
 
   const scale = progress.interpolate({
     inputRange: [0, 0.18, 0.85, 1],

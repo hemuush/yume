@@ -230,8 +230,8 @@ export const styles = themedStyles(() =>
     },
     dragHintText: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.onInk },
     // The one row of filters: it scrolls sideways, or wraps at large text.
-    typeFilterRow: { flexDirection: 'row', alignItems: 'center', marginTop: 8, marginHorizontal: 16, gap: 6 },
-    typeScrollContent: { minHeight: 50, alignItems: 'center' },
+    typeFilterRow: { flexDirection: 'row', alignItems: 'center', marginTop: 6, marginHorizontal: 16, gap: 6 },
+    typeScrollContent: { minHeight: 44, alignItems: 'center' },
     pillWrap: { flex: 1, flexWrap: 'wrap' },
     // 44 tall whatever it holds: the 40 dp pills and chips are drawn inside it with a touch area that reaches the edges, and
     // a row that grew when a chip arrived moved the pills and the whole list under them.

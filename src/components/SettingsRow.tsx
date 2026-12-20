@@ -71,7 +71,17 @@ export function SettingsRow({
       lavender: theme.colors.accent,
       coral: theme.colors.coral,
     }[tone];
-  const tileBg = iconBg ?? toneBg ?? (inSheet ? theme.colors.surfaceAlt : shade(accent, 92));
+  const compactTint =
+    compact && tone && !iconBg
+      ? {
+          sky: [theme.colors.primaryTint, theme.colors.link],
+          mint: [theme.colors.secondaryTint, theme.colors.incomeText],
+          lavender: [theme.colors.accentTint, theme.colors.accentInk],
+          coral: [theme.colors.expenseTint, theme.colors.expenseText],
+        }[tone]
+      : undefined;
+  const tileBg =
+    compactTint?.[0] ?? iconBg ?? toneBg ?? (inSheet ? theme.colors.surfaceAlt : shade(accent, 92));
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.99);
   const chevron = expanded === undefined ? 'chevron-right' : expanded ? 'chevron-up' : 'chevron-down';
   const content = (
@@ -82,7 +92,7 @@ export function SettingsRow({
         <MaterialCommunityIcons
           name={icon as McIconName}
           size={17}
-          color={toneBg ? theme.colors.onFlat : theme.colors.ink}
+          color={compactTint?.[1] ?? (toneBg ? theme.colors.onFlat : theme.colors.ink)}
         />
       </View>
       <View style={h.mid}>

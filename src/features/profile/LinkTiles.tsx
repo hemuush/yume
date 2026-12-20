@@ -12,12 +12,14 @@ function Stat({
   value,
   label,
   first,
+  icon,
   stacked,
   onPress,
 }: {
   value: number;
   label: string;
   first?: boolean;
+  icon: React.ComponentProps<typeof Feather>['name'];
   stacked: boolean;
   onPress: () => void;
 }) {
@@ -33,7 +35,10 @@ function Stat({
       accessibilityRole="button"
       accessibilityLabel={`${value} ${label}`}
     >
-      <Text style={styles.value}>{value}</Text>
+      <View style={styles.count}>
+        <Feather name={icon} size={15} accessible={false} color={theme.colors.link} />
+        <Text style={styles.value}>{value}</Text>
+      </View>
       <View style={styles.destination}>
         <Text style={styles.label}>{label}</Text>
         <Feather accessible={false} name="chevron-right" size={13} color={theme.colors.link} />
@@ -62,6 +67,7 @@ export function LinkTiles({
   return (
     <View style={[styles.strip, stacked && styles.stripStacked]}>
       <Stat
+        icon="list"
         value={entries}
         label={entries === 1 ? 'Entry' : 'Entries'}
         first
@@ -69,12 +75,14 @@ export function LinkTiles({
         onPress={onEntries}
       />
       <Stat
+        icon="credit-card"
         value={loans}
         label={loans === 1 ? 'Active loan' : 'Active loans'}
         stacked={stacked}
         onPress={onLoans}
       />
       <Stat
+        icon="users"
         value={friends}
         label={friends === 1 ? 'Friend' : 'Friends'}
         stacked={stacked}
@@ -100,16 +108,18 @@ const styles = themedStyles(() =>
     stat: {
       flex: 1,
       minWidth: 0,
-      minHeight: 56,
+      minHeight: 54,
       paddingHorizontal: 6,
-      paddingVertical: 8,
+      paddingVertical: 6,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    statStacked: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 14 },
+    statStacked: { flex: 0, flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 14 },
     dividerLeft: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.colors.divider },
     dividerTop: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.divider },
+    count: { flexDirection: 'row', gap: 6, alignItems: 'center', maxWidth: '100%' },
     value: {
+      flexShrink: 1,
       fontFamily: theme.font.bodyBold,
       fontSize: 18,
       fontVariant: ['tabular-nums'],

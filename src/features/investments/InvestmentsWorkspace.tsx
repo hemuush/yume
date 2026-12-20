@@ -149,11 +149,13 @@ export default function InvestmentsWorkspace() {
                     <View style={styles.mainActions}>
                       <PrimaryButton
                         title="Invest money"
+                        icon="trending-up"
                         style={styles.mainAction}
                         onPress={() => choose('invest')}
                       />
                       <PrimaryButton
                         title="Update values"
+                        icon="edit-3"
                         variant="secondary"
                         style={styles.mainAction}
                         onPress={sheets.openUpdate}
@@ -254,7 +256,13 @@ const styles = themedStyles(() =>
     container: { flex: 1, backgroundColor: theme.colors.background },
     hint: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textMuted },
     hintPad: { marginHorizontal: SCREEN.gutter, marginTop: 6 },
-    mainActions: { flexDirection: 'row', gap: 8, marginHorizontal: SCREEN.gutter, marginTop: 10 },
-    mainAction: { flex: 1 },
+    mainActions: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+      marginHorizontal: SCREEN.gutter,
+      marginTop: 10,
+    },
+    mainAction: { flexGrow: 1, flexBasis: 142, minWidth: 0 },
   })
 );

@@ -1,3 +1,4 @@
+import { withPressedTint } from '@/lib/pressed';
 import { Collapsible } from '@/components/Collapsible';
 import { memo, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -33,7 +34,7 @@ export const ClosedLoans = memo(function ClosedLoans({
         onPress={() => setOpen((v) => !v)}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        style={styles.closedHeader}
+        style={withPressedTint(theme.colors.link, styles.closedHeader)}
       >
         <Text style={styles.closedDivider}>Closed · {loans.length}</Text>
         <MaterialCommunityIcons

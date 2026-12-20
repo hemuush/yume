@@ -391,7 +391,10 @@ export default function GoalsWorkspace() {
               <HeaderIconButton
                 icon={showArchived ? 'eye-off' : 'archive'}
                 glass
-                onPress={() => setShowArchived((v) => !v)}
+                onPress={() => {
+                  setShowArchived((v) => !v);
+                  scrollRef.current?.scrollTo({ y: 0, animated: false });
+                }}
                 label={showArchived ? 'Hide archived goals' : 'Show archived goals'}
                 badge={!showArchived && archivedGoals.length > 0}
               />

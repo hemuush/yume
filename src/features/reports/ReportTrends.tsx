@@ -73,6 +73,6 @@ export function ReportTrends({ cashFlow, ...props }: Props) {
 }
 const s = themedStyles(() =>
   StyleSheet.create({
-    switch: { marginBottom: 12 },
+    switch: { marginBottom: 6 },
   })
 );

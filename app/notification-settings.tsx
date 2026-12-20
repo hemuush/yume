@@ -471,7 +471,7 @@ const styles = themedStyles(() =>
       marginHorizontal: SCREEN.gutter,
     },
     count: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textMuted },
-    statusCard: { marginHorizontal: SCREEN.gutter, marginTop: 12 },
+    statusCard: { marginHorizontal: SCREEN.gutter, marginTop: 8 },
     deliveryNote: { paddingHorizontal: 14, paddingBottom: 8 },
     live: { width: 10, height: 10, borderRadius: 5, marginRight: 2 },
     troubleRow: {
@@ -481,8 +481,13 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       gap: 8,
     },
-    troubleLabel: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
-    deliveryCard: { paddingHorizontal: 14, paddingBottom: 10 },
+    troubleLabel: {
+      flexShrink: 1,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 13,
+      color: theme.colors.textPrimary,
+    },
+    deliveryCard: { paddingHorizontal: 14, paddingBottom: 8 },
     deliveryHint: {
       fontFamily: theme.font.body,
       fontSize: 12,

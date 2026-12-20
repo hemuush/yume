@@ -1,3 +1,4 @@
+import { chartColor } from '@/lib/categoryTone';
 import { useState } from 'react';
 import { View, Pressable } from 'react-native';
 import Svg, { Circle, Line, Polyline } from 'react-native-svg';
@@ -13,22 +14,33 @@ import type { CategoryAgainstUsual } from './reportsInsights';
 import { styles } from './reports.styles';
 
 /** Like every long list in Reports, this shows the first few and offers the rest. */
-const TRACKS_SHOWN = 5;
+const TRACKS_SHOWN = 3;
 const SPARK_W = 62;
 const SPARK_H = 24;
 const SPARK_PAD = 3;
 
 /** A category's recent months as a small line against its usual level; a month still going is dashed. */
-function Sparkline({ values, usual, live }: { values: number[]; usual: number; live: boolean }) {
+function Sparkline({
+  values,
+  usual,
+  live,
+  color,
+}: {
+  color: string;
+  values: number[];
+  usual: number;
+  live: boolean;
+}) {
   const lo = Math.min(...values, usual);
   const hi = Math.max(...values, usual);
-  const y = (v: number) => SPARK_H - SPARK_PAD - ((v - lo) / (hi - lo || 1)) * (SPARK_H - 2 * SPARK_PAD);
+  const y = (v: number) =>
+    hi === lo ? SPARK_H / 2 : SPARK_H - SPARK_PAD - ((v - lo) / (hi - lo || 1)) * (SPARK_H - 2 * SPARK_PAD);
   const x = (i: number) => SPARK_PAD + (i * (SPARK_W - 2 * SPARK_PAD)) / Math.max(1, values.length - 1);
   const pts = (list: number[]) => list.map((v, i) => `${x(i)},${y(v)}`).join(' ');
   const last = values.length - 1;
   const solid = live ? values.slice(0, -1) : values;
   const stroke = {
-    stroke: theme.colors.ink,
+    stroke: color,
     strokeOpacity: 0.75,
     strokeWidth: 1.6,
     strokeLinecap: 'round' as const,
@@ -55,7 +67,7 @@ function Sparkline({ values, usual, live }: { values: number[]; usual: number; l
           {...stroke}
         />
       )}
-      <Circle cx={x(last)} cy={y(values[last])} r={3} fill={theme.colors.ink} />
+      <Circle cx={x(last)} cy={y(values[last])} r={3} fill={color} />
     </Svg>
   );
 }
@@ -83,7 +95,13 @@ function TrackRow({
       accessibilityRole="button"
       accessibilityLabel={`${r.name}, ${now}${inProgress ? ' so far' : ''}, ${r.pct}% of your usual ${usual}. Open`}
     >
-      <CategoryIcon name={cat?.icon ?? 'shape-outline'} color={cat?.color ?? r.color} />
+      <CategoryIcon
+        size={15}
+        square={32}
+        round
+        name={cat?.icon ?? 'shape-outline'}
+        color={cat?.color ?? r.color}
+      />
       <View style={styles.trackMid}>
         <Text style={styles.trackName} numberOfLines={2}>
           {r.name}
@@ -91,7 +109,12 @@ function TrackRow({
         <Text style={styles.trackSub}>{`${now}${inProgress ? ' so far' : ''} · usual\u00A0${usual}`}</Text>
       </View>
       <View style={styles.trackEnd}>
-        <Sparkline values={r.totalsMinor} usual={r.usualMinor} live={inProgress} />
+        <Sparkline
+          color={chartColor(cat?.color ?? r.color)}
+          values={r.totalsMinor}
+          usual={r.usualMinor}
+          live={inProgress}
+        />
         <Text
           style={[styles.trackPct, r.pct > 105 && styles.trackPctOver, r.pct < 95 && styles.trackPctUnder]}
         >

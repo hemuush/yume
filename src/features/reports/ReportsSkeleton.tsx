@@ -5,7 +5,7 @@ import { themedStyles } from '@/theme/themedStyles';
 import { SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 
-const SUMMARY_H = 134;
+const SUMMARY_H = 216;
 const CATEGORIES_H = 186;
 
 /** A few chart-sized placeholders avoid an animation per calendar cell. */

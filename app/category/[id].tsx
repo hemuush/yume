@@ -255,6 +255,7 @@ export default function CategoryScreen() {
             <>
               <SummaryCard>
                 <SummaryTop
+                  icon="shape-outline"
                   label={`${spend ? 'Spent' : 'Received'} in ${periodName}`}
                   figure={
                     <Text style={summaryFigure} numberOfLines={1} adjustsFontSizeToFit>

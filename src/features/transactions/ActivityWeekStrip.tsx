@@ -2,6 +2,7 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
+import { withPressed } from '@/lib/pressed';
 import { haptics } from '@/lib/haptics';
 import { hexToRgba } from '@/lib/color';
 import { parseLocalIsoDate } from '@/lib/date';
@@ -59,18 +60,21 @@ export function ActivityWeekStrip({
         const dt = parseLocalIsoDate(day.key);
         const isSelected = day.key === selected;
         const isPeak = !hideAmounts && !day.future && day.totalMinor > 0 && day.totalMinor === peak;
-        const bar = day.future ? 4 : hideAmounts ? 8 : 4 + (day.totalMinor / peak) * (BAR_MAX - 4);
+        const disabled = day.future || !!inert;
+        const empty = !hideAmounts && day.totalMinor <= 0;
+        const bar = day.future || empty ? 2 : hideAmounts ? 8 : 4 + (day.totalMinor / peak) * (BAR_MAX - 4);
         return (
           <Pressable
             key={day.key}
-            disabled={day.future || inert}
+            disabled={disabled}
             onPress={() => {
+              if (disabled) return;
               haptics.tap();
               onSelect(day.key);
             }}
-            style={[styles.day, isSelected && styles.daySelected]}
+            style={withPressed([styles.day, isSelected && styles.daySelected])}
             accessibilityRole="button"
-            accessibilityState={{ selected: isSelected, disabled: day.future }}
+            accessibilityState={{ selected: isSelected, disabled }}
             accessibilityHint={isSelected ? 'Show the full week' : undefined}
             accessibilityLabel={`${SHORT_DAY[dt.getDay()]} ${dt.getDate()}${
               day.future || hideAmounts ? '' : `, ${formatMoney(day.totalMinor)}`
@@ -96,13 +100,14 @@ export function ActivityWeekStrip({
                   styles.bar,
                   { height: bar },
                   {
-                    backgroundColor: day.future
-                      ? homeInk.rest
-                      : isSelected
-                        ? homeInk.today
-                        : isPeak
-                          ? homeInk.tick
-                          : hexToRgba(homeInk.tick, 0.68),
+                    backgroundColor:
+                      day.future || empty
+                        ? homeInk.rest
+                        : isSelected
+                          ? homeInk.today
+                          : isPeak
+                            ? homeInk.tick
+                            : hexToRgba(homeInk.tick, 0.68),
                   },
                   day.future && styles.barFuture,
                 ]}
@@ -120,7 +125,7 @@ const styles = themedStyles(() =>
     row: { flexDirection: 'row', gap: 4, paddingTop: 2 },
     day: {
       flex: 1,
-      minHeight: 58,
+      minHeight: 60,
       alignItems: 'center',
       justifyContent: 'flex-start',
       gap: 2,
@@ -146,7 +151,7 @@ const styles = themedStyles(() =>
     numText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.text },
     numTextSelected: { color: homeInk.background, fontFamily: theme.font.bodyBold },
     barTrack: { width: '100%', height: BAR_MAX, justifyContent: 'flex-end', alignItems: 'center' },
-    bar: { width: '65%', maxWidth: 24, borderRadius: 4 },
+    bar: { width: '56%', maxWidth: 20, borderRadius: 6 },
     barFuture: { opacity: 0.5 },
   })
 );

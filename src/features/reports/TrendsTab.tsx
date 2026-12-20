@@ -99,7 +99,13 @@ export const TrendsTab = memo(function TrendsTab({
             : null
         }
       />
-      <Tracks rows={rows} catById={catById} inProgress={historyInProgress} onOpen={openCategory} />
+      <Tracks
+        key={cursorKey}
+        rows={rows}
+        catById={catById}
+        inProgress={historyInProgress}
+        onOpen={openCategory}
+      />
     </>
   );
 });
