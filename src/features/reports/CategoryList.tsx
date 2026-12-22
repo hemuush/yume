@@ -1,5 +1,5 @@
 import { reportColor } from '@/lib/categoryTone';
-import { View, Pressable, ActivityIndicator } from 'react-native';
+import { View, Pressable } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { Collapsible } from '@/components/Collapsible';
@@ -9,6 +9,7 @@ import { isFixedCategoryName } from '@/lib/fixedCategory';
 import { useStacked } from '@/hooks/useStacked';
 import { CategoryBar } from './CategoryBar';
 import { Text } from '@/components/Text';
+import { LoadingRows } from '@/components/ListSkeleton';
 import { Amount } from '@/components/Amount';
 import { ModalSheet } from '@/components/ModalSheet';
 import type { CategoryBreakdownItem } from '@/db/reports';
@@ -238,11 +239,7 @@ export function CategoryList({
             ) : (
               selected.hasSubcategories &&
               (split === null ? (
-                <ActivityIndicator
-                  accessibilityLabel="Loading breakdown"
-                  color={theme.colors.ink}
-                  style={styles.catSplitLoading}
-                />
+                <LoadingRows label="Loading breakdown" rows={2} />
               ) : (
                 <View>
                   <Text style={styles.breakdownHeading}>By subcategory</Text>

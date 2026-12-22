@@ -326,7 +326,9 @@ export default function RecentlyDeletedScreen() {
                               accessibilityLabel={`Restore ${title}${entry.note ? `, ${entry.note}` : ''}`}
                               style={styles.restore}
                             >
-                              <Text style={styles.restoreText}>{busyId === entry.id ? '…' : 'Restore'}</Text>
+                              <Text style={styles.restoreText}>
+                                {busyId === entry.id ? 'Restoring…' : 'Restore'}
+                              </Text>
                             </ScaleButton>
                           )}
                         </View>

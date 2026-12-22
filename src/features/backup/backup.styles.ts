@@ -57,15 +57,6 @@ export const styles = themedStyles(() =>
     timeline: { overflow: 'hidden' },
     emptyCard: { padding: 16, alignItems: 'center' },
     emptyAfter: { marginTop: 12 },
-    emptyTitle: { fontFamily: theme.font.roundedBold, fontSize: 15, color: theme.colors.textPrimary },
-    emptySub: {
-      fontFamily: theme.font.body,
-      fontSize: 13,
-      color: theme.colors.textSecondary,
-      lineHeight: 19,
-      marginTop: 4,
-      textAlign: 'center',
-    },
     linkAction: { minHeight: 48, justifyContent: 'center' },
   })
 );

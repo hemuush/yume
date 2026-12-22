@@ -30,7 +30,9 @@ describe('SwitchRow', () => {
 it('animates only a changed switch and stops on reduced motion', () => {
   const stop = jest.fn();
   const timing = jest.spyOn(Animated, 'timing').mockReturnValue({ start: jest.fn(), stop, reset: jest.fn() });
-  const row = (value: boolean) => <ToggleSwitch value={value} onChange={jest.fn()} />;
+  const row = (value: boolean) => (
+    <ToggleSwitch accessibilityLabel="Alerts" value={value} onChange={jest.fn()} />
+  );
   let tree!: ReactTestRenderer;
   try {
     act(() => {

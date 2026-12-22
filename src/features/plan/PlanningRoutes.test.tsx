@@ -110,6 +110,13 @@ const goal: SavingsGoal = {
   letterRevealed: false,
 };
 const roots: ReactTestRenderer[] = [];
+/** Every word on the page (the scroll view’s refresh control is an element, which JSON can’t write out). */
+const drawnText = (tree: ReactTestRenderer) =>
+  tree.root
+    .findAll((n) => (n.type as unknown) === 'Text')
+    .map((n) => [n.props.children].flat(Infinity).join(''))
+    .join('\n');
+
 async function render(node: React.ReactElement) {
   let tree!: ReactTestRenderer;
   await act(async () => {
@@ -149,13 +156,13 @@ it('defers milestone letters while hidden and marks them read only after acknowl
     .mocked(listSavingsGoals)
     .mockResolvedValue([{ ...goal, currentAmountMinor: 100000, noteToSelf: 'My letter' }]);
   const tree = await render(<SavingsGoalsScreen />);
-  expect(JSON.stringify(tree.toJSON())).not.toContain('Sealed letter');
+  expect(drawnText(tree)).not.toContain('Sealed letter');
   expect(markGoalLetterRevealed).not.toHaveBeenCalled();
   mockHide = false;
   await act(async () => {
     tree.update(<SavingsGoalsScreen />);
   });
-  expect(JSON.stringify(tree.toJSON())).toContain('Sealed letter');
+  expect(drawnText(tree)).toContain('Sealed letter');
   expect(markGoalLetterRevealed).not.toHaveBeenCalled();
   await act(async () => {
     await tree.root
@@ -164,7 +171,7 @@ it('defers milestone letters while hidden and marks them read only after acknowl
       .props.onPress();
   });
   expect(markGoalLetterRevealed).toHaveBeenCalledWith('g1');
-  expect(JSON.stringify(tree.toJSON())).not.toContain('Sealed letter');
+  expect(drawnText(tree)).not.toContain('Sealed letter');
 });
 
 it('lets a failed letter acknowledgement close without immediately reopening it', async () => {
@@ -182,9 +189,9 @@ it('lets a failed letter acknowledgement close without immediately reopening it'
       .find((n) => n.props.title === 'Nice, thanks Suu')!
       .props.onPress();
   });
-  expect(JSON.stringify(tree.toJSON())).toContain('Sealed letter');
+  expect(drawnText(tree)).toContain('Sealed letter');
   await act(async () => {
     await tree.root.findByType(require('@/components/ModalSheet').ModalSheet).props.onClose();
   });
-  expect(JSON.stringify(tree.toJSON())).not.toContain('Sealed letter');
+  expect(drawnText(tree)).not.toContain('Sealed letter');
 });

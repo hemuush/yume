@@ -57,7 +57,7 @@ export function LapsedBudgetsCard({
           accessibilityLabel={many ? 'Continue all budgets' : 'Continue budget'}
         >
           <Text style={styles.continueBtnText}>
-            {continuingAll ? '…' : many ? 'Continue all' : 'Continue'}
+            {continuingAll ? 'Continuing…' : many ? 'Continue all' : 'Continue'}
           </Text>
         </Pressable>
         {many && (
@@ -93,7 +93,7 @@ export function LapsedBudgetsCard({
                 accessibilityState={{ disabled: busy, busy: continuingId === item.categoryId }}
               >
                 <Text style={styles.continueBtnText}>
-                  {continuingId === item.categoryId ? '…' : 'Continue'}
+                  {continuingId === item.categoryId ? 'Continuing…' : 'Continue'}
                 </Text>
               </Pressable>
             </View>

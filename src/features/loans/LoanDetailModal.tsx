@@ -5,6 +5,7 @@ import { SheetFlow } from '@/components/SheetFlow';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/Text';
+import { LoadingRows } from '@/components/ListSkeleton';
 import { useFocusEffect } from 'expo-router';
 import {
   getLoanSchedule,
@@ -519,10 +520,10 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
                 )}
                 {detailsLoaded ? (
                   <LoanSchedule schedule={schedule} direction={liveLoan.direction} />
+                ) : loadError ? (
+                  <Text style={styles.hintText}>Schedule unavailable. Try again.</Text>
                 ) : (
-                  <Text style={styles.hintText}>
-                    {loadError ? 'Schedule unavailable. Try again.' : 'Loading schedule…'}
-                  </Text>
+                  <LoadingRows label="Loading schedule" rows={4} />
                 )}
               </>
             )}

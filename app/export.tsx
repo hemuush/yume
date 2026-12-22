@@ -209,9 +209,7 @@ export default function ExportScreen() {
           <View style={styles.facts}>
             <View style={styles.fact}>
               <Text style={styles.factLabel}>Entries included</Text>
-              <Text style={styles.factValue}>
-                {loaded && !empty ? preview.count.toLocaleString('en-IN') : '—'}
-              </Text>
+              <Text style={styles.factValue}>{loaded && !empty ? preview.count.toLocaleString() : '—'}</Text>
             </View>
             <View style={[styles.fact, styles.factDivider]}>
               <Text style={styles.factLabel}>Spent</Text>
@@ -270,7 +268,7 @@ export default function ExportScreen() {
         <PrimaryButton
           title={`${format === 'pdf' ? 'Create PDF' : 'Create Excel file'}${
             loaded && !empty
-              ? ` · ${preview.count.toLocaleString('en-IN')} ${preview.count === 1 ? 'entry' : 'entries'}`
+              ? ` · ${preview.count.toLocaleString()} ${preview.count === 1 ? 'entry' : 'entries'}`
               : ''
           }`}
           loading={busy}

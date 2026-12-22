@@ -34,7 +34,7 @@ export async function generateReportPdf(
   if (report.entries.length === 0) throw new Error('There are no entries in that period to put in a report.');
   if (report.entries.length > MAX_PDF_ENTRIES) {
     throw new Error(
-      `That period has ${report.entries.length.toLocaleString('en-US')} entries, too many for one PDF. Choose a shorter period, or export to Excel.`
+      `That period has ${report.entries.length.toLocaleString()} entries, too many for one PDF. Choose a shorter period, or export to Excel.`
     );
   }
   const { html, pageCount } = buildReportHtml(report, { ...colors, assets: REPORT_ASSETS, today });

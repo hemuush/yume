@@ -1,7 +1,8 @@
-import { View, Pressable, ActivityIndicator } from 'react-native';
+import { View, Pressable } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { inParent, joinSub, parentNameOf } from '@/lib/categoryLabel';
 import { Text } from '@/components/Text';
+import { LoadingRows } from '@/components/ListSkeleton';
 import { Amount } from '@/components/Amount';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { SuuIllustration } from '@/components/SuuIllustration';
@@ -71,7 +72,7 @@ export function DayCard({
           </Pressable>
         </View>
       ) : txs === null ? (
-        <ActivityIndicator color={theme.colors.ink} style={styles.daySpinner} />
+        <LoadingRows label="Loading this day" />
       ) : txs.length === 0 ? (
         <View style={styles.dayEmpty}>
           <SuuIllustration size={72} pose="sleepy" />

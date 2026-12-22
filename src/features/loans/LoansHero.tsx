@@ -139,14 +139,10 @@ export function LoansHero({
             >
               {segments.map((s) => (
                 <View key={s.id} style={[styles.segment, styles.segmentRest, { flexGrow: s.principalMinor }]}>
-                  <View
-                    style={[
-                      styles.segmentFill,
-                      {
-                        width: `${Math.max(0, Math.min(1, s.repaidFraction)) * 100}%`,
-                        backgroundColor: tone(s.id),
-                      },
-                    ]}
+                  <GrowFill
+                    animKey={`loans-hero:${s.id}`}
+                    pct={s.repaidFraction * 100}
+                    style={[styles.segmentFill, { backgroundColor: tone(s.id) }]}
                   />
                 </View>
               ))}

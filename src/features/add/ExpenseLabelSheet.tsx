@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { View, Keyboard, Pressable, StyleSheet } from 'react-native';
 import { Text, TextInput } from '@/components/Text';
+import { withPressed } from '@/lib/pressed';
 import { ModalSheet } from '@/components/ModalSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Chip } from '@/components/Chip';
@@ -118,7 +119,11 @@ export function ExpenseLabelSheet({
         </Text>
       )}
       {error && (
-        <Pressable onPress={() => setRetry((n) => n + 1)} accessibilityRole="button" style={s.action}>
+        <Pressable
+          onPress={() => setRetry((n) => n + 1)}
+          accessibilityRole="button"
+          style={withPressed(s.action)}
+        >
           <Text style={s.link}>Retry recent labels</Text>
         </Pressable>
       )}
@@ -139,7 +144,7 @@ export function ExpenseLabelSheet({
         ))}
       </View>
       {!expanded && matching.length > 8 && (
-        <Pressable onPress={() => setExpanded(true)} accessibilityRole="button" style={s.action}>
+        <Pressable onPress={() => setExpanded(true)} accessibilityRole="button" style={withPressed(s.action)}>
           <Text style={s.link}>Show more labels</Text>
         </Pressable>
       )}

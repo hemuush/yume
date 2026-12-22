@@ -1,4 +1,3 @@
-import { pullRefreshColors } from '@/components/pullRefreshColors';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshControl, StyleSheet, View } from 'react-native';
 import ReanimatedAnimated from 'react-native-reanimated';
@@ -10,6 +9,7 @@ import { CardRowsSkeleton } from '@/components/ListSkeleton';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { errorBannerStyles, SCREEN } from '@/components/screenStyles';
 import { Text } from '@/components/Text';
+import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { theme } from '@/constants/theme';
 import { AddButton } from '@/components/AddButton';
 import { HeaderSummary, SkyHeader } from '@/features/home/SkyHeader';
@@ -23,7 +23,6 @@ import { isIsoDate, toLocalIsoDate } from '@/lib/date';
 import { PLAN_DAYS } from '@/features/plan/planOverview';
 import { formatMoney } from '@/lib/money';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
-import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { themedStyles } from '@/theme/themedStyles';
 
 /** The standalone screen that took over a part of the old Plan hub, or undefined for what Plan still shows. */
@@ -46,20 +45,12 @@ export default function PlanScreen() {
   // Which sheet is open is kept outside React state, so opening or closing one does not redraw the page behind it.
   const [sheets] = useState(createPlanSheets);
   const { hideAmounts, scoped, collectionsReady, loadError, reload } = usePlanData();
-  const [refreshing, setRefreshing] = useState(false);
   const reloadUpcoming = useCallback(async () => {
     await Promise.all([reload(), recurringRefreshRef.current?.()]);
   }, [reload]);
-  const refresh = useSaveOnce(async () => {
-    setRefreshing(true);
-    try {
-      await reloadUpcoming();
-    } finally {
-      setRefreshing(false);
-    }
-  });
   // The header sits over the page and shrinks as it scrolls.
   const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('scheduled');
+  const pull = usePullRefresh(reloadUpcoming, headerHeight);
   // Home's "See all upcoming" arrives with ?tab=upcoming; the param is spent once it has picked the tab.
   const {
     tab: tabParam,
@@ -146,15 +137,7 @@ export default function PlanScreen() {
         scrollEventThrottle={16}
         style={styles.scroll}
         testID="plan-content"
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={refresh}
-            {...pullRefreshColors()}
-            // Android draws the spinner at the list's top edge, which is under the header.
-            progressViewOffset={headerHeight}
-          />
-        }
+        refreshControl={<RefreshControl {...pull} />}
         contentContainerStyle={{
           paddingTop: headerHeight,
           paddingBottom: theme.layout.screenScrollPad + insets.bottom,

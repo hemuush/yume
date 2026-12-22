@@ -138,7 +138,11 @@ export function GoalAccountField({
               </Text>
             ) : null)}
           {tracks && failed ? (
-            <Pressable accessibilityRole="button" onPress={() => setRetry((n) => n + 1)}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setRetry((n) => n + 1)}
+              style={withPressed()}
+            >
               <Text style={styles.followWarn}>Couldn’t refresh progress. Tap to retry.</Text>
             </Pressable>
           ) : tracks && !summary ? (

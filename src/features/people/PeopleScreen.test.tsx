@@ -147,7 +147,7 @@ it('finds settled and open people together, and restores the collapsed list on c
   expect(texts(tree)).toEqual(expect.arrayContaining(['Mina', 'Mira']));
   expect(texts(tree)).not.toContain('Arun');
   search('zzz');
-  expect(texts(tree)).toContain('No matching people');
+  expect(texts(tree)).toContain('No matches for “zzz”');
   act(() => tree.root.findByProps({ accessibilityLabel: 'Clear search' }).props.onPress());
   expect(texts(tree)).toContain('Arun');
   expect(texts(tree)).not.toContain('Mira');

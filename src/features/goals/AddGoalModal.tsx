@@ -154,7 +154,11 @@ function AddGoalForm({ visible, accounts, onClose, onCreated }: AddGoalProps) {
 
         <View style={styles.toggleRow}>
           <Text style={styles.fieldLabel}>By a specific date</Text>
-          <ToggleSwitch value={hasTargetDate} onChange={setHasTargetDate} />
+          <ToggleSwitch
+            accessibilityLabel="By a specific date"
+            value={hasTargetDate}
+            onChange={setHasTargetDate}
+          />
         </View>
         {hasTargetDate && (
           <DateField

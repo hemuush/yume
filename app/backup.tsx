@@ -10,6 +10,7 @@ import { useStacked } from '@/hooks/useStacked';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/Text';
+import { EmptyState } from '@/components/EmptyState';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
@@ -577,10 +578,10 @@ Restore anyway? Your current data would be replaced with no way back.`,
         )}
         {loaded && hasFolder && !folderError && allFiles.length === 0 && (
           <ListCard style={[styles.emptyCard, (safetyInfo || safetyUnavailable) && styles.emptyAfter]}>
-            <Text style={styles.emptyTitle}>No backups yet</Text>
-            <Text style={styles.emptySub}>
-              Nothing in this folder yet. Tap Back up now to write the first one.
-            </Text>
+            <EmptyState
+              title="No backups yet"
+              subtitle="Nothing in this folder yet. Tap Back up now to write the first one."
+            />
           </ListCard>
         )}
       </ReanimatedAnimated.ScrollView>

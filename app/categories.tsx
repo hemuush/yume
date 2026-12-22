@@ -7,6 +7,7 @@ import { Keyboard, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { SearchBox } from '@/components/SearchBox';
 import { Text } from '@/components/Text';
+import { EmptyState } from '@/components/EmptyState';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Category, CategoryKind } from '@/types';
 import { theme } from '@/constants/theme';
@@ -230,9 +231,13 @@ export default function CategoriesScreen() {
                 )}
               />
             ) : (
-              <Text accessibilityLiveRegion="polite" style={styles.hintText}>
-                {searching ? 'No matching categories.' : 'No archived categories.'}
-              </Text>
+              <View accessibilityLiveRegion="polite">
+                <EmptyState
+                  scene={searching ? 'search' : 'clear'}
+                  title={searching ? `No matches for “${query.trim()}”` : 'No archived categories'}
+                  subtitle={searching ? 'Try part of a category’s name.' : undefined}
+                />
+              </View>
             )
           ) : parentCount > 0 ? (
             <Section
@@ -244,8 +249,7 @@ export default function CategoriesScreen() {
               onManage={onManage}
             />
           ) : (
-            <View style={styles.emptyCard}>
-              <Text style={styles.emptyTitle}>No {kind} categories yet</Text>
+            <EmptyState title={`No ${kind} categories yet`}>
               <PrimaryButton
                 title="Add category"
                 compact
@@ -254,7 +258,7 @@ export default function CategoriesScreen() {
                   sheets.openAdd();
                 }}
               />
-            </View>
+            </EmptyState>
           )}
         </ReanimatedAnimated.ScrollView>
       </SolidFade>

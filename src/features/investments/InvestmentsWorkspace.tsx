@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View, StyleSheet, RefreshControl } from 'react-native';
 import { router } from 'expo-router';
+import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { Text } from '@/components/Text';
@@ -53,6 +54,7 @@ export default function InvestmentsWorkspace() {
   const [sheets] = useState(createInvestmentsSheets);
   const { accounts, categories, rules, currency, history, loaded, hasData, loadError, reload } =
     useInvestmentsData();
+  const pull = usePullRefresh(reload, headerHeight);
   const today = toLocalIsoDate(new Date());
 
   const portfolio = useMemo(() => buildPortfolio(accounts, currency, today), [accounts, currency, today]);
@@ -112,6 +114,7 @@ export default function InvestmentsWorkspace() {
       <ReanimatedAnimated.ScrollView
         ref={scrollRef}
         onScroll={scrollHandler}
+        refreshControl={<RefreshControl {...pull} />}
         scrollEventThrottle={16}
         contentContainerStyle={{
           // The first card brings the top gap itself (as on Budgets, Goals and Loans), so the page adds none.

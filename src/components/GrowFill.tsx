@@ -8,7 +8,7 @@ export function GrowFill({
   pct,
   style,
 }: {
-  /** Which bar this is, e.g. `loan:<id>` â€” see useDrawnValue. */
+  /** Which bar this is, e.g. `loan:<id>` — see useDrawnValue. */
   animKey: string;
   /** 0-100. */
   pct: number;

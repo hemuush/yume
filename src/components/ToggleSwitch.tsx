@@ -14,7 +14,8 @@ interface Props {
   disabled?: boolean;
   /** A smaller switch for a row of a list. */
   small?: boolean;
-  accessibilityLabel?: string;
+  /** What the switch turns on: a screen reader reads a switch without it as only "off". */
+  accessibilityLabel: string;
 }
 
 export function ToggleSwitch({ value, onChange, disabled, small, accessibilityLabel }: Props) {

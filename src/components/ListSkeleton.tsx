@@ -50,6 +50,26 @@ export function CardRowsSkeleton({
   );
 }
 
+/**
+ * Placeholder rows for a list inside a sheet or a card that is already on screen, with no card of their own.
+ * `label` is what a screen reader hears while they show.
+ */
+export function LoadingRows({ label, rows = 3 }: { label: string; rows?: number }) {
+  return (
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={label} style={styles.plain}>
+      {Array.from({ length: rows }, (_, i) => (
+        <View key={i} style={styles.plainRow}>
+          <View style={styles.rowMid}>
+            <Skeleton width={130} height={11} radius={4} />
+            <Skeleton width={70} height={8} radius={3} style={{ marginTop: 6 }} />
+          </View>
+          <Skeleton width={48} height={11} radius={4} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
 /** The placeholder for a screen's first summary card: a label, a figure and a bar, in the same card. */
 export function SummarySkeleton() {
   return (
@@ -74,5 +94,7 @@ const styles = themedStyles(() =>
     row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14 },
     rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
     rowMid: { flex: 1 },
+    plain: { alignSelf: 'stretch' },
+    plainRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   })
 );

@@ -379,7 +379,6 @@ export const styles = themedStyles(() =>
       paddingVertical: 5,
       borderRadius: 10,
     },
-    catSplitLoading: { paddingVertical: 8 },
     catSplitRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingVertical: 6 },
     catSplitName: { flex: 1, fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textSecondary },
     catSplitAmt: {
@@ -470,7 +469,6 @@ export const styles = themedStyles(() =>
       fontSize: 15,
       color: theme.colors.textPrimary,
     },
-    daySpinner: { paddingVertical: 24 },
     dayEmpty: { alignItems: 'center', paddingVertical: 8, gap: 4 },
     dayTotalRow: {
       flexDirection: 'row',

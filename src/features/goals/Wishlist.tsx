@@ -12,6 +12,7 @@ import { LimitMeter } from '@/components/LimitMeter';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScaleButton } from '@/components/ScaleButton';
 import { Text } from '@/components/Text';
+import { LoadingRows } from '@/components/ListSkeleton';
 import { SolidFade } from '@/components/SolidFade';
 import { theme } from '@/constants/theme';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
@@ -74,7 +75,12 @@ export function Wishlist({
         <PrimaryButton compact title="Retry" onPress={() => void reload()} />
       </EmptyState>
     );
-  if (!data) return <Text style={s.loading}>Loading wishlist…</Text>;
+  if (!data)
+    return (
+      <View style={s.loading}>
+        <LoadingRows label="Loading wishlist" rows={4} />
+      </View>
+    );
   const { active, groups, total, saved, canArrange } = data;
   if (ordering && !adding)
     return (
@@ -259,7 +265,7 @@ const s = themedStyles(() =>
   StyleSheet.create({
     sort: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 },
     page: { marginHorizontal: 16, gap: 12 },
-    loading: { margin: 20, color: theme.colors.textSecondary },
+    loading: { margin: 20 },
     hero: { borderRadius: theme.radius.xl, padding: 18, gap: 7, ...theme.shadow.card },
     caption: { fontFamily: theme.font.body, fontSize: 13, color: homeInk.secondary },
     total: {

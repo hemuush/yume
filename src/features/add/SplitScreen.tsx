@@ -1,10 +1,11 @@
 import { ScaleButton } from '@/components/ScaleButton';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { View, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
+import { GrowFill } from '@/components/GrowFill';
 import { SkyHeader, HeaderSummary } from '@/features/home/SkyHeader';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
@@ -45,6 +46,7 @@ type Picking = { mode: 'add' } | { mode: 'change'; key: string };
 export function SplitScreen() {
   const insets = useSafeAreaInsets();
   // The header sits over the page and shrinks as it scrolls.
+  const barsKey = useId();
   const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('split');
   const { height: screenHeight } = useWindowDimensions();
   const { secondary } = useAccent();
@@ -229,10 +231,12 @@ export function SplitScreen() {
                     ) : null}
                     <View style={styles.shareRow}>
                       <View style={styles.shareTrack}>
-                        <View
+                        <GrowFill
+                          animKey={`${barsKey}:${p.key}`}
+                          pct={barPct}
                           style={[
                             styles.shareFill,
-                            { width: `${barPct}%`, backgroundColor: cat?.color ?? theme.colors.inkHairline },
+                            { backgroundColor: cat?.color ?? theme.colors.inkHairline },
                           ]}
                         />
                       </View>

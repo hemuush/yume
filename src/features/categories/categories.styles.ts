@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { listScreenStyles } from '@/features/shared/listScreenStyles';
 import { SECTION_TITLE } from '@/constants/textStyles';
-import { SCREEN, flatSection, groupedSurface } from '@/components/screenStyles';
+import { SCREEN, groupedSurface } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 const GRID_GAP = 8;
@@ -22,8 +22,6 @@ export const styles = themedStyles(() =>
       marginTop: 8,
     },
     categorySearch: { flex: 1, minWidth: 0 },
-    emptyCard: { ...flatSection(), marginHorizontal: SCREEN.gutter, padding: 14, gap: 12 },
-    emptyTitle: { fontFamily: theme.font.roundedBold, fontSize: 17, color: theme.colors.textPrimary },
     categoryList: {
       ...groupedSurface.frame,
       ...theme.shadow.card,

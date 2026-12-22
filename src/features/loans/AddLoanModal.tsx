@@ -458,7 +458,11 @@ export function AddLoanModal({
                       : 'Leave off for a personal loan or card: it counts as plain debt.'}
                   </Text>
                 </View>
-                <ToggleSwitch value={trackAsset} onChange={setTrackAsset} />
+                <ToggleSwitch
+                  accessibilityLabel="Track what it paid for"
+                  value={trackAsset}
+                  onChange={setTrackAsset}
+                />
               </View>
               {trackAsset && (
                 <View style={styles.pairRow}>
