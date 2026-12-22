@@ -154,7 +154,7 @@ const styles = themedStyles(() =>
     plant: { height: 28, justifyContent: 'flex-end', alignItems: 'center' },
     today: { backgroundColor: homeInk.chip, borderColor: homeInk.link },
     faint: { opacity: 0.4 },
-    day: { fontFamily: theme.font.body, fontSize: 10.5, lineHeight: 13, color: theme.colors.textSecondary },
+    day: { fontFamily: theme.font.body, fontSize: 11, lineHeight: 13, color: theme.colors.textSecondary },
     dayToday: { fontFamily: theme.font.bodyBold, color: homeInk.link },
     caption: {
       fontFamily: theme.font.body,

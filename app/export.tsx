@@ -300,7 +300,7 @@ const styles = themedStyles(() =>
     },
     label: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 12.5,
+      fontSize: 12,
       color: theme.colors.textSecondary,
       marginTop: 4,
       marginHorizontal: 6,
@@ -328,7 +328,7 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    formatTitle: { fontFamily: theme.font.bodyBold, fontSize: 14.5, color: theme.colors.textPrimary },
+    formatTitle: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
     radio: {
       position: 'absolute',
       top: 12,
@@ -370,7 +370,7 @@ const styles = themedStyles(() =>
     factLabel: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
     factValue: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 16,
+      fontSize: 17,
       color: homeInk.text,
       fontVariant: ['tabular-nums'],
     },

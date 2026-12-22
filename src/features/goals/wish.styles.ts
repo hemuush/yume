@@ -9,7 +9,7 @@ export const wishStyles = themedStyles(() =>
     title: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary, flexShrink: 1 },
     // The optional fields glide open under their button, which brings the gap above them.
     optional: { gap: 10, paddingTop: 10 },
-    meta: { fontFamily: theme.font.body, fontSize: 14, lineHeight: 20, color: theme.colors.textSecondary },
+    meta: { fontFamily: theme.font.body, fontSize: 15, lineHeight: 20, color: theme.colors.textSecondary },
     price: { fontFamily: theme.font.bodyBold, fontSize: 27, color: theme.colors.textPrimary },
     panel: {
       padding: 14,

@@ -236,7 +236,7 @@ const styles = themedStyles(() =>
       backgroundColor: homeInk.chip,
     },
     moreCountText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.link },
-    moreText: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 14, color: homeInk.link },
+    moreText: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 15, color: homeInk.link },
     retry: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
     retryText: { color: theme.colors.link, fontFamily: theme.font.bodyMedium, fontSize: 13 },
     card: {
@@ -282,7 +282,7 @@ const styles = themedStyles(() =>
     copy: { flex: 1, minWidth: 0, gap: 3 },
     emptyTitle: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 14,
+      fontSize: 15,
       color: theme.colors.textPrimary,
       letterSpacing: -0.1,
     },

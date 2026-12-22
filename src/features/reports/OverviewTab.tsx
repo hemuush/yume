@@ -220,7 +220,6 @@ export const OverviewTab = memo(function OverviewTab({
   const daySheet = sheetOpen && (
     <ModalSheet
       visible
-      ledgerStyle
       onClose={onCloseSheet}
       title={parseLocalIsoDate(inspectIso).toLocaleDateString(undefined, {
         weekday: 'short',

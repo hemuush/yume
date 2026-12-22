@@ -23,7 +23,7 @@ export const ColourModeSetting = memo(function ColourModeSetting({
   const stacked = useStacked('early');
   const tray = (
     <View style={stacked ? styles.below : styles.tray}>
-      <SheetTabs ledgerStyle options={OPTIONS} value={value} onChange={onChange} />
+      <SheetTabs options={OPTIONS} value={value} onChange={onChange} />
     </View>
   );
   return (

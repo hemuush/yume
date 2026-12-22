@@ -53,7 +53,6 @@ const PAYOFF_LINE_HEIGHT = 40;
 type LoanDetailProps = {
   loan: Loan;
   onClose: () => void;
-  ledgerStyle?: boolean;
   /** May be async: the sheet waits for it before it finishes. */
   onChanged: () => void | Promise<void>;
   startWithPay?: boolean;
@@ -69,14 +68,7 @@ export function LoanDetailModal(props: LoanDetailProps) {
   );
 }
 
-function LoanDetailContent({
-  loan,
-  onClose,
-  onChanged,
-  startWithPay = false,
-  hue,
-  ledgerStyle,
-}: LoanDetailProps) {
+function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue }: LoanDetailProps) {
   const { show: showUndo } = useUndoToast();
   const runAction = useSaveOnce(async (action: () => Promise<void>) => {
     await action();
@@ -277,7 +269,6 @@ function LoanDetailContent({
   return (
     <>
       <ModalSheet
-        ledgerStyle={ledgerStyle}
         flowPage
         // The schedule is a long list and the action list a short one: neither should set the height that the
         // pay, prepay and edit pages open at (they would open mostly empty).
@@ -541,7 +532,6 @@ function LoanDetailContent({
 
       {payment && (
         <PayInstallmentSheet
-          ledgerStyle
           backLabel="Back to loan"
           installment={payment.installment}
           direction={liveLoan.direction}

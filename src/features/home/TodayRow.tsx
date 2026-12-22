@@ -135,6 +135,6 @@ const styles = themedStyles(() =>
       paddingHorizontal: 4,
     },
     gardenStacked: { alignSelf: 'flex-start' },
-    gardenText: { fontFamily: theme.font.bodyBold, fontSize: 12.5, color: homeInk.positive },
+    gardenText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.positive },
   })
 );

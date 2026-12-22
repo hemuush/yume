@@ -156,7 +156,6 @@ export default function CategoriesScreen() {
               </Text>
             ) : (
               <SheetTabs
-                ledgerStyle
                 options={[
                   { label: `Expense · ${expenseCount}`, value: 'expense' },
                   { label: `Income · ${incomeCount}`, value: 'income' },

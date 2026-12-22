@@ -15,7 +15,7 @@ export const styles = themedStyles(() =>
     listCard: {
       marginHorizontal: SCREEN.gutter,
       overflow: 'hidden',
-      borderRadius: 20,
+      borderRadius: theme.radius.xl,
       borderColor: theme.colors.home.edge,
       borderWidth: StyleSheet.hairlineWidth,
       backgroundColor: theme.colors.home.surface,
@@ -32,12 +32,12 @@ export const styles = themedStyles(() =>
       marginTop: 12,
       marginBottom: 6,
       paddingHorizontal: 14,
-      borderRadius: 20,
+      borderRadius: theme.radius.xl,
       borderColor: theme.colors.home.edge,
       borderWidth: StyleSheet.hairlineWidth,
       backgroundColor: theme.colors.home.surface,
     },
-    closedDivider: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 14.5, color: homeInk.link },
+    closedDivider: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 15, color: homeInk.link },
     cardSub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted, marginTop: 4 },
     errorText: {
       fontFamily: theme.font.body,

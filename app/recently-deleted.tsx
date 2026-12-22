@@ -366,12 +366,12 @@ const styles = themedStyles(() =>
     infoText: {
       flex: 1,
       fontFamily: theme.font.body,
-      fontSize: 12.5,
+      fontSize: 12,
       lineHeight: 17,
       color: theme.colors.textSecondary,
     },
     deleteAll: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
-    deleteAllText: { fontFamily: theme.font.bodyBold, fontSize: 12.5, color: theme.colors.expenseText },
+    deleteAllText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.expenseText },
     chips: { marginHorizontal: SCREEN.gutter, marginTop: 2 },
     noneSoon: {
       fontFamily: theme.font.body,
@@ -390,7 +390,7 @@ const styles = themedStyles(() =>
     },
     groupDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: theme.colors.link },
     groupDotSoon: { backgroundColor: theme.colors.warnInk },
-    groupTitle: { fontFamily: theme.font.bodyBold, fontSize: 12.5, color: theme.colors.textSecondary },
+    groupTitle: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.textSecondary },
     groupTitleSoon: { color: theme.colors.warnInk },
     restore: {
       minHeight: 44,
@@ -402,7 +402,7 @@ const styles = themedStyles(() =>
     },
     /** The second line under an entry's title sits right under the first. */
     subNext: { marginTop: 0 },
-    restoreText: { fontFamily: theme.font.bodyBold, fontSize: 12.5, color: homeInk.link },
+    restoreText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.link },
     more: {
       borderRadius: theme.radius.pill,
       backgroundColor: theme.colors.primaryTint,

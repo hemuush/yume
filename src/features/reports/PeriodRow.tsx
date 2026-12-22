@@ -146,7 +146,6 @@ export function GranularityTray({
   return (
     <>
       <SheetTabs
-        ledgerStyle
         options={[
           { label: 'Month', value: 'month' },
           { label: 'Year', value: 'year' },

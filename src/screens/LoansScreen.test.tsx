@@ -190,7 +190,9 @@ it('opens a loan’s detail from its card, and the Pay pill opens it on the pay 
 
 it('opens the new-loan form from the header', async () => {
   const tree = await openLoans();
-  const add = tree.root.find((n) => typeof n.props.onPress === 'function' && n.props.label === '+ Loan');
+  const add = tree.root.find(
+    (n) => typeof n.props.onPress === 'function' && n.props.accessibilityLabel === 'Add a loan'
+  );
   act(() => add.props.onPress());
   expect(mockSheet.adding).toBe(true);
   act(() => mockSheet.closeAdd!());
@@ -203,7 +205,9 @@ it('does not redraw the cards or the hero when a sheet opens or closes', async (
   const drawn = { cards: mockDrawn.cards.length, hero: mockDrawn.hero };
   act(() => cards(tree)[0].props.onPress());
   act(() => mockSheet.close!());
-  const add = tree.root.find((n) => typeof n.props.onPress === 'function' && n.props.label === '+ Loan');
+  const add = tree.root.find(
+    (n) => typeof n.props.onPress === 'function' && n.props.accessibilityLabel === 'Add a loan'
+  );
   act(() => add.props.onPress());
   act(() => mockSheet.closeAdd!());
   expect(mockDrawn.cards.length).toBe(drawn.cards);

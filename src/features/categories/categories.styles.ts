@@ -17,7 +17,7 @@ export const styles = themedStyles(() =>
     searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     results: {
       fontFamily: theme.font.bodyMedium,
-      fontSize: 12.5,
+      fontSize: 12,
       color: theme.colors.textSecondary,
       marginTop: 8,
     },
@@ -100,14 +100,14 @@ export const styles = themedStyles(() =>
     tileText: { flex: 1, minWidth: 0 },
     tileCount: {
       fontFamily: theme.font.body,
-      fontSize: 12.5,
+      fontSize: 12,
       lineHeight: 16,
       color: theme.colors.home.secondaryText,
       marginTop: 1,
     },
-    tileUses: { maxWidth: '45%', fontFamily: theme.font.body, fontSize: 12.5, color: theme.colors.textMuted },
+    tileUses: { maxWidth: '45%', fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
     tileName: {
-      fontSize: 14.5,
+      fontSize: 15,
       lineHeight: 19,
       color: theme.colors.textPrimary,
       fontFamily: theme.font.bodyMedium,

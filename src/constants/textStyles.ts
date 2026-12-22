@@ -13,7 +13,7 @@ import { themedValue } from '@/theme/themedStyles';
  */
 export const SECTION_TITLE = themedValue<TextStyle>(() => ({
   fontFamily: theme.font.bodyBold,
-  fontSize: 16,
+  fontSize: 17,
   lineHeight: 22,
   letterSpacing: -0.2,
   color: theme.colors.textPrimary,

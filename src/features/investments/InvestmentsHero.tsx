@@ -235,7 +235,7 @@ const styles = themedStyles(() =>
     pillNeutral: { backgroundColor: theme.colors.home.control },
     textNeutral: { color: homeInk.secondary },
     pillBad: { backgroundColor: theme.colors.expenseTint },
-    pillText: { fontFamily: theme.font.bodyBold, fontSize: 12.5, color: homeInk.positive },
+    pillText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.positive },
     pillTextBad: { color: homeInk.negative },
     gainFacts: { marginTop: 2 },
     hints: { marginTop: 6 },

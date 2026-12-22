@@ -168,7 +168,12 @@ export const SpendingCalendar = memo(function SpendingCalendar({
 });
 const s = themedStyles(() =>
   StyleSheet.create({
-    card: { backgroundColor: theme.colors.home.surface, borderRadius: 20, padding: 10, marginVertical: 6 },
+    card: {
+      backgroundColor: theme.colors.home.surface,
+      borderRadius: theme.radius.xl,
+      padding: 10,
+      marginVertical: 6,
+    },
     top: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -209,7 +214,7 @@ const s = themedStyles(() =>
       paddingVertical: 2,
     },
     day: {
-      fontSize: 14,
+      fontSize: 13,
       fontFamily: theme.font.bodyMedium,
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],

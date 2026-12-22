@@ -125,7 +125,6 @@ export function RuleModal({
   onDeleted,
   prefill,
   backLabel,
-  ledgerStyle,
 }: {
   visible: boolean;
   editing: RecurringRule | null;
@@ -135,7 +134,6 @@ export function RuleModal({
   onSaved: () => void;
   onDeleted: () => void;
   backLabel?: string;
-  ledgerStyle?: boolean;
   /** A new rule's starting values — "Make it recurring" on an entry fills the form from it. */
   prefill?: {
     type: TransactionType;
@@ -407,7 +405,6 @@ export function RuleModal({
   return (
     <SheetFlow visible={visible}>
       <ModalSheet
-        ledgerStyle={ledgerStyle}
         flowPage
         backLabel={backLabel}
         dismissible={!saving}
@@ -427,7 +424,6 @@ export function RuleModal({
         }
       >
         <DraftCard
-          ledgerStyle={ledgerStyle}
           hue={type === 'transfer' ? secondary : (cat?.color ?? accent)}
           icon={type === 'transfer' ? 'swap-horizontal' : (cat?.icon ?? 'repeat')}
           kicker={joinSub([

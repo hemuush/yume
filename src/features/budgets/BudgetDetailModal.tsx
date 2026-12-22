@@ -32,7 +32,6 @@ export function BudgetDetailModal({
   currency,
   onClose,
   onMore,
-  ledgerStyle,
   onChanged,
 }: {
   progress: BudgetProgress;
@@ -41,7 +40,6 @@ export function BudgetDetailModal({
   currency: string;
   onClose: () => void;
   onMore?: () => void;
-  ledgerStyle?: boolean;
   onChanged: () => void | Promise<void>;
 }) {
   const { hideAmounts } = usePrivacy();
@@ -107,7 +105,6 @@ export function BudgetDetailModal({
   return (
     <SheetFlow>
       <ModalSheet
-        ledgerStyle={ledgerStyle}
         flowPage
         visible={!editing}
         title="Budget overview"
@@ -174,7 +171,6 @@ export function BudgetDetailModal({
       </ModalSheet>
       {editing && (
         <AddBudgetModal
-          ledgerStyle={ledgerStyle}
           visible
           editing={progress}
           categories={categories}
@@ -205,6 +201,6 @@ const styles = themedStyles(() =>
     },
     heading: { fontFamily: theme.font.roundedBold, fontSize: 15, color: theme.colors.textPrimary },
     count: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
-    entries: { borderRadius: 20, backgroundColor: theme.colors.surface, overflow: 'hidden' },
+    entries: { borderRadius: theme.radius.xl, backgroundColor: theme.colors.surface, overflow: 'hidden' },
   })
 );

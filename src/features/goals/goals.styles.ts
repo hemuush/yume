@@ -40,7 +40,7 @@ export const styles = themedStyles(() =>
       justifyContent: 'center',
       backgroundColor: homeInk.chip,
     },
-    newText: { fontFamily: theme.font.bodyMedium, fontSize: 14, color: homeInk.link },
+    newText: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: homeInk.link },
     list: { ...flatSection(), marginHorizontal: 16, overflow: 'hidden' },
     skeletonRow: { padding: 14, gap: 8 },
     skeletonDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.divider },

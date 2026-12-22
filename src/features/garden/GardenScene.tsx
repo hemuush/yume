@@ -161,7 +161,7 @@ const styles = themedStyles(() =>
       backgroundColor: theme.colors.surface,
     },
     bubbleWide: { right: 14 },
-    bubbleText: { flex: 1, fontFamily: theme.font.body, fontSize: 12.5, lineHeight: 17, color: homeInk.text },
+    bubbleText: { flex: 1, fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: homeInk.text },
     bubbleLabel: { fontFamily: theme.font.roundedMedium },
     bed: {
       position: 'absolute',
@@ -183,6 +183,6 @@ const styles = themedStyles(() =>
     soilToday: { width: 64 },
     dayLabel: { marginTop: 5, fontFamily: theme.font.bodyMedium, fontSize: 12, color: homeInk.text },
     dayLabelToday: { fontFamily: theme.font.bodyBold, color: homeInk.link },
-    daySub: { fontFamily: theme.font.body, fontSize: 10.5, color: homeInk.secondary },
+    daySub: { fontFamily: theme.font.body, fontSize: 11, color: homeInk.secondary },
   })
 );

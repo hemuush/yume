@@ -193,7 +193,7 @@ export default function LoansWorkspace() {
         showBack
         hideUser
         wallpaper
-        actions={<AddButton onPress={sheets.openAdd} label="+ Loan" />}
+        actions={<AddButton onPress={sheets.openAdd} label="+ Add" accessibilityLabel="Add a loan" />}
       />
       <ReanimatedAnimated.ScrollView
         ref={scrollRef}

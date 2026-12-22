@@ -169,6 +169,6 @@ const styles = themedStyles(() =>
       justifyContent: 'flex-start',
       paddingHorizontal: 4,
     },
-    linkText: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 13.5, color: homeInk.link },
+    linkText: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.link },
   })
 );

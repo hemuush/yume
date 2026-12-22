@@ -12,11 +12,18 @@ export const SearchBox = memo(function SearchBox({
   placeholder,
   value,
   onChangeText,
+  onFocusChange,
+  onSubmit,
+  editable = true,
 }: {
   label: string;
   placeholder: string;
   value: string;
   onChangeText: (text: string) => void;
+  /** Tells the host when the field has the keyboard. */
+  onFocusChange?: (focused: boolean) => void;
+  onSubmit?: () => void;
+  editable?: boolean;
 }) {
   const [focused, setFocused] = useState(false);
   return (
@@ -32,8 +39,16 @@ export const SearchBox = memo(function SearchBox({
         placeholder={placeholder}
         value={value}
         onChangeText={onChangeText}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
+        onFocus={() => {
+          setFocused(true);
+          onFocusChange?.(true);
+        }}
+        onBlur={() => {
+          setFocused(false);
+          onFocusChange?.(false);
+        }}
+        onSubmitEditing={onSubmit}
+        editable={editable}
         placeholderTextColor={theme.colors.textMuted}
         returnKeyType="search"
         autoCapitalize="none"
@@ -74,7 +89,7 @@ const styles = themedStyles(() =>
       paddingVertical: 8,
       paddingRight: 10,
       fontFamily: theme.font.body,
-      fontSize: 14.5,
+      fontSize: 15,
       color: theme.colors.textPrimary,
     },
     clear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22 },

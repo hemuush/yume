@@ -5,8 +5,6 @@ import Feather from '@expo/vector-icons/Feather';
 import { ModalSheet } from '@/components/ModalSheet';
 import { theme } from '@/constants/theme';
 import { FIRST_FILL } from '@/lib/color';
-import { themeInk } from '@/theme/interactionColors';
-import { useAccent } from '@/theme/AccentContext';
 import { usePressScale } from '@/hooks/usePressScale';
 import { haptics } from '@/lib/haptics';
 import { gridRows } from '@/lib/gridRows';
@@ -49,7 +47,6 @@ export function CalendarSheet({
   title = 'Pick a date',
   onClose,
   onPick,
-  ledgerStyle = false,
   headerContent,
   monthOnly = false,
 }: {
@@ -61,14 +58,12 @@ export function CalendarSheet({
   title?: string;
   onClose: () => void;
   onPick: (isoDate: string) => void;
-  ledgerStyle?: boolean;
   headerContent?: ReactNode;
   /** A month choice returns its first local calendar day. */
   monthOnly?: boolean;
 }) {
-  const { accent } = useAccent();
-  const ink = ledgerStyle ? theme.colors.home.selected : themeInk(accent);
-  const onAccent = ledgerStyle ? theme.colors.textPrimary : theme.colors.surface;
+  const ink = theme.colors.home.selected;
+  const onAccent = theme.colors.textPrimary;
   const prevBtn = usePressScale();
   const nextBtn = usePressScale();
   // The month currently on screen — starts on the selected date's month.
@@ -122,7 +117,7 @@ export function CalendarSheet({
   const cannotGoForward = showMonths ? y >= lastYear : maxDate != null && viewMonth >= maxDate.slice(0, 7);
 
   return (
-    <ModalSheet visible={visible} onClose={onClose} variant="center" title={title} ledgerStyle={ledgerStyle}>
+    <ModalSheet visible={visible} onClose={onClose} variant="center" title={title}>
       <View style={styles.calendar}>
         {headerContent}
         {quickPicks && !monthOnly && (

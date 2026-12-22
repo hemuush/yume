@@ -3,7 +3,8 @@ import { listExpenseLabels } from '@/db/expenseLabels';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { useEffect, useMemo, useState } from 'react';
 import { View, Keyboard } from 'react-native';
-import { Text, TextInput } from '@/components/Text';
+import { Text } from '@/components/Text';
+import { SearchBox } from '@/components/SearchBox';
 import type { Account, Category } from '@/types';
 import { SheetTabs } from '@/components/SheetTabs';
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -11,7 +12,6 @@ import { Chip } from '@/components/Chip';
 import { ModalSheet } from '@/components/ModalSheet';
 import { orderCategoriesForPicker, topLevelOnly, childrenOf } from '@/lib/categoryTree';
 import { styles } from './transactions.styles';
-import { theme } from '@/constants/theme';
 import { accountHue, accountIcon } from '@/lib/account';
 import { shade } from '@/lib/color';
 import { useAccent } from '@/theme/AccentContext';
@@ -166,7 +166,6 @@ export function FilterModal({
 
   return (
     <ModalSheet
-      ledgerStyle
       size="expanded"
       visible={visible}
       onClose={() => {
@@ -192,7 +191,7 @@ export function FilterModal({
       }
     >
       <Text style={styles.fieldLabel}>Type</Text>
-      <SheetTabs ledgerStyle options={FILTER_TYPES} value={draftType} onChange={onTypeChange} />
+      <SheetTabs options={FILTER_TYPES} value={draftType} onChange={onTypeChange} />
 
       {accounts.length > 1 && (
         <>
@@ -273,25 +272,15 @@ export function FilterModal({
       {(draftType === 'all' || draftType === 'expense') && (
         <>
           <Text style={styles.fieldLabel}>Expense label</Text>
-          <TextInput
-            value={draftLabel}
-            onChangeText={setDraftLabel}
-            placeholder="Find a label (optional)"
-            accessibilityLabel="Filter expense label"
-            // A label is matched exactly as it was typed: no capital the keyboard adds, no word it corrects.
-            autoCapitalize="none"
-            autoCorrect={false}
-            returnKeyType="done"
-            onSubmitEditing={() => Keyboard.dismiss()}
-            style={{
-              minHeight: 48,
-              padding: 12,
-              marginBottom: 12,
-              borderRadius: theme.radius.md,
-              backgroundColor: theme.colors.home.control,
-              color: theme.colors.textPrimary,
-            }}
-          />
+          <View style={{ marginBottom: 12 }}>
+            <SearchBox
+              label="Filter expense label"
+              placeholder="Find a label (optional)"
+              value={draftLabel}
+              onChangeText={setDraftLabel}
+              onSubmit={() => Keyboard.dismiss()}
+            />
+          </View>
           {/* Typing narrows the labels below; the filter is a label picked from them, so say so rather than let a
               half-typed word apply as "Show 0 entries". */}
           {draftLabel.trim() !== '' && matchingLabels.length > 0 && !labels.includes(draftLabel.trim()) && (

@@ -99,7 +99,7 @@ const styles = themedStyles(() =>
     tileOver: { backgroundColor: theme.colors.expenseTint },
     top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     title: { flex: 1, minWidth: 0 },
-    name: { fontFamily: theme.font.bodyMedium, fontSize: 13.5, color: homeInk.text },
+    name: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.text },
     parent: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     left: {
       fontFamily: theme.font.bodyBold,

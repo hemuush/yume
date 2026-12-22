@@ -362,7 +362,6 @@ export function TransactionDetailModal({
   return (
     <SheetFlow key={tx.id}>
       <ModalSheet
-        ledgerStyle
         flowPage
         visible={!ruleOpen}
         title="Entry details"
@@ -610,7 +609,6 @@ export function TransactionDetailModal({
         </>
       </ModalSheet>
       <RuleModal
-        ledgerStyle
         backLabel="Back to entry"
         visible={ruleOpen}
         editing={null}

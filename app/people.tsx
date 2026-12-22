@@ -78,7 +78,8 @@ export default function PeopleScreen() {
               Keyboard.dismiss();
               sheets.openAdd();
             }}
-            label="+ Person"
+            label="+ Add"
+            accessibilityLabel="Add a person"
           />
         }
       />

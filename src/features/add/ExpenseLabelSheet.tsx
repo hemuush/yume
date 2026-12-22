@@ -71,7 +71,6 @@ export function ExpenseLabelSheet({
   };
   return (
     <ModalSheet
-      ledgerStyle
       visible={visible}
       onClose={close}
       title="Expense label"

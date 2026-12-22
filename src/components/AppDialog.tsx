@@ -79,6 +79,7 @@ export function AppDialogHost() {
       visible
       onClose={() => (cancel ? press(cancel) : close())}
       variant="center"
+      onCard
       scrollable
       showClose={false}
       footer={

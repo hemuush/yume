@@ -135,6 +135,6 @@ const styles = themedStyles(() =>
       justifyContent: 'center',
       gap: 6,
     },
-    newText: { fontFamily: theme.font.bodyBold, fontSize: 13.5, color: theme.colors.action },
+    newText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.action },
   })
 );

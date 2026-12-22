@@ -92,7 +92,7 @@ const styles = themedStyles(() =>
       borderRadius: 14,
       backgroundColor: homeInk.chip,
     },
-    pillText: { fontFamily: theme.font.bodyBold, fontSize: 12.5, color: homeInk.link },
+    pillText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.link },
     rail: { flexDirection: 'row', gap: 2, height: 7, marginTop: 8 },
     segment: { flexBasis: 0, flexShrink: 1, borderRadius: 4 },
   })

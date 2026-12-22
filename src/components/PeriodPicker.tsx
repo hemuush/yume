@@ -109,7 +109,6 @@ export function PeriodPicker({
 
   return (
     <ModalSheet
-      ledgerStyle
       size="compact"
       visible={visible}
       onClose={onClose}

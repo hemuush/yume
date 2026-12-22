@@ -88,7 +88,7 @@ const styles = themedStyles(() =>
       borderRadius: 14,
       backgroundColor: homeInk.chip,
     },
-    pillText: { fontFamily: theme.font.bodyBold, fontSize: 12.5, color: homeInk.link },
+    pillText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.link },
     bar: { flexDirection: 'row', gap: 3, height: 8, marginTop: 10 },
     quarter: { flex: 1, borderRadius: 4, overflow: 'hidden', backgroundColor: homeInk.rest },
     quarterFill: { height: 8, backgroundColor: theme.colors.slice.saved },

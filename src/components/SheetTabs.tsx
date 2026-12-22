@@ -16,12 +16,10 @@ export function SheetTabs<T extends string>({
   options,
   value,
   onChange,
-  ledgerStyle = false,
 }: {
   options: { label: string; value: T }[];
   value: T;
   onChange: (value: T) => void;
-  ledgerStyle?: boolean;
 }) {
   const { width, fontScale } = useWindowDimensions();
 
@@ -33,23 +31,18 @@ export function SheetTabs<T extends string>({
     wrap ? 0 : track,
     options.findIndex((o) => o.value === value),
     options.length,
-    pad + (ledgerStyle ? StyleSheet.hairlineWidth : 0),
+    pad + StyleSheet.hairlineWidth,
     4
   );
-  const picked = ledgerStyle ? styles.ledgerPicked : styles.pillPicked;
   return (
-    <View
-      onLayout={onLayout}
-      style={[styles.row, ledgerStyle && styles.ledgerRow, wrap && styles.rowWrap]}
-      accessibilityRole="tablist"
-    >
+    <View onLayout={onLayout} style={[styles.row, wrap && styles.rowWrap]} accessibilityRole="tablist">
       {!wrap && indicator && (
         <Animated.View
           pointerEvents="none"
           style={[
             { position: 'absolute', start: pad, top: pad, bottom: pad },
             styles.pillTab,
-            picked,
+            styles.pillPicked,
             indicator,
           ]}
         />
@@ -68,15 +61,10 @@ export function SheetTabs<T extends string>({
             styles.tab,
             wrap && styles.tabWrap,
             styles.pillTab,
-            ledgerStyle && styles.ledgerTab,
-            (wrap || !indicator) && option.value === value && picked,
+            (wrap || !indicator) && option.value === value && styles.pillPicked,
           ])}
         >
-          <Text
-            style={[styles.label, ledgerStyle && styles.ledgerLabel, option.value === value && styles.active]}
-          >
-            {option.label}
-          </Text>
+          <Text style={[styles.label, option.value === value && styles.active]}>{option.label}</Text>
         </Pressable>
       ))}
     </View>
@@ -87,43 +75,34 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     row: {
       flexDirection: 'row',
-      borderBottomWidth: 0,
       marginBottom: 12,
       padding: 3,
       gap: 4,
-      borderRadius: 24,
-      backgroundColor: theme.colors.surfaceAlt,
+      borderRadius: theme.radius.pill,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.home.edge,
+      backgroundColor: theme.colors.home.control,
     },
     tab: {
       flex: 1,
-      minHeight: 48,
+      minHeight: 44,
       paddingHorizontal: 2,
-      paddingVertical: 10,
+      paddingVertical: 6,
       alignItems: 'center',
       justifyContent: 'center',
     },
     rowWrap: { flexWrap: 'wrap' },
     // A share of the row that fits two to a line (a zero basis would let all of them squeeze onto one).
     tabWrap: { flex: undefined, flexGrow: 1, flexBasis: '45%' },
-    // The picked tab is a white piece raised from the warm track.
-    pillPicked: { backgroundColor: theme.colors.pill, boxShadow: '0px 1px 2px rgba(60,50,20,0.12)' },
-    pillTab: { borderRadius: 21 },
+    // The picked tab is a white piece raised from the track.
+    pillPicked: { backgroundColor: theme.colors.pill, ...theme.shadow.tray },
+    pillTab: { borderRadius: theme.radius.pill },
     label: {
       fontFamily: theme.font.body,
-      fontSize: 13,
-      color: theme.colors.textSecondary,
+      fontSize: 12,
+      color: theme.colors.home.secondaryText,
       textAlign: 'center',
     },
     active: { fontFamily: theme.font.bodyMedium, color: theme.colors.textPrimary },
-    ledgerRow: {
-      backgroundColor: theme.colors.home.control,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      borderRadius: theme.radius.pill,
-      marginBottom: 12,
-    },
-    ledgerTab: { minHeight: 44, paddingVertical: 6, borderRadius: theme.radius.pill },
-    ledgerPicked: { backgroundColor: theme.colors.pill, ...theme.shadow.tray },
-    ledgerLabel: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.home.secondaryText },
   })
 );

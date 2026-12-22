@@ -657,7 +657,6 @@ export default function TransactionsScreen() {
       {dragging && <ActivityDragHint bottom={insets.bottom + tabScrollPad - 12} />}
 
       <ModalSheet
-        ledgerStyle
         visible={insightsVisible}
         onClose={() => setInsightsVisible(false)}
         title="Insights"

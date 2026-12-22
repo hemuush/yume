@@ -54,7 +54,6 @@ export function AccountModal({
   return (
     <ModalSheet
       backLabel={backLabel}
-      ledgerStyle={!!backLabel}
       dismissible={!saving}
       visible
       onClose={onClose}

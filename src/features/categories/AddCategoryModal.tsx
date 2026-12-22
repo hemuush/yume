@@ -176,7 +176,6 @@ export function AddCategoryModal({
   );
   return (
     <ModalSheet
-      ledgerStyle
       dismissible={!saving}
       title={category ? 'Edit category' : 'New category'}
       visible={visible}
@@ -221,7 +220,7 @@ export function AddCategoryModal({
           Type ({kind}) can’t be changed once a category exists. Archive and recreate it instead.
         </Text>
       ) : (
-        <SheetTabs ledgerStyle options={KINDS} value={kind} onChange={onKindChange} />
+        <SheetTabs options={KINDS} value={kind} onChange={onKindChange} />
       )}
       {showParentPicker && (
         <InsightDisclosure

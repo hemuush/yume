@@ -364,7 +364,7 @@ const styles = themedStyles(() =>
     content: { paddingHorizontal: 20, paddingBottom: 16 },
     topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     brand: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-    brandText: { fontFamily: theme.font.roundedBold, fontSize: 16, color: theme.colors.textSecondary },
+    brandText: { fontFamily: theme.font.roundedBold, fontSize: 17, color: theme.colors.textSecondary },
     skip: {
       minHeight: 44,
       justifyContent: 'center',
@@ -382,7 +382,7 @@ const styles = themedStyles(() =>
     },
     subtitle: {
       fontFamily: theme.font.body,
-      fontSize: 14,
+      fontSize: 15,
       lineHeight: 20,
       color: theme.colors.textSecondary,
       marginTop: 6,
@@ -402,7 +402,7 @@ const styles = themedStyles(() =>
       borderRadius: theme.radius.lg,
       paddingHorizontal: 16,
       fontFamily: theme.font.bodyBold,
-      fontSize: 15.5,
+      fontSize: 15,
       color: theme.colors.textPrimary,
     },
     nameInputFocused: { borderColor: theme.colors.link },
@@ -419,7 +419,7 @@ const styles = themedStyles(() =>
     accountName: {
       flex: 1,
       fontFamily: theme.font.bodyBold,
-      fontSize: 14.5,
+      fontSize: 15,
       color: theme.colors.textPrimary,
     },
     check: {

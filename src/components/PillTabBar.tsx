@@ -297,6 +297,6 @@ const styles = themedStyles(() =>
     },
     group: { flexDirection: 'row', alignItems: 'center', flexShrink: 1, gap: 4 },
     labelSlot: { flexShrink: 1 },
-    label: { fontFamily: theme.font.bodyBold, fontSize: 13.5, color: theme.colors.link, lineHeight: 18 },
+    label: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link, lineHeight: 18 },
   })
 );

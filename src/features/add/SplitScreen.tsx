@@ -327,7 +327,6 @@ export function SplitScreen() {
       {/* The sheet hugs its grid and sits on the bottom edge; the grid scrolls in
           place only when a long category list needs it. */}
       <ModalSheet
-        ledgerStyle
         visible={picking !== null}
         onClose={() => setPicking(null)}
         title={picking?.mode === 'add' ? 'Add a category' : 'Change category'}

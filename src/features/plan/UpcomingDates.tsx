@@ -291,7 +291,7 @@ export function UpcomingDates({
 const s = themedStyles(() =>
   StyleSheet.create({
     root: { gap: 6 },
-    heroSub: { fontFamily: theme.font.body, fontSize: 12.5, color: theme.colors.textSecondary },
+    heroSub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     heroSubLate: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
     bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 44, marginTop: 8 },
     bar: { flex: 1, borderRadius: 3 },

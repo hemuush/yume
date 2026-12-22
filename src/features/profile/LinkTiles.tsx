@@ -97,7 +97,7 @@ const styles = themedStyles(() =>
     strip: {
       flexDirection: 'row',
       marginHorizontal: SCREEN.gutter,
-      borderRadius: 20,
+      borderRadius: theme.radius.xl,
       backgroundColor: theme.colors.home.surface,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
@@ -126,6 +126,6 @@ const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
     destination: { flexDirection: 'row', alignItems: 'center', gap: 2, flexShrink: 1 },
-    label: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 12.5, color: theme.colors.link },
+    label: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.link },
   })
 );

@@ -320,7 +320,7 @@ const s = themedStyles(() =>
       marginBottom: 10,
     },
     copy: { fontFamily: theme.font.body, fontSize: 13, lineHeight: 18, color: theme.colors.textSecondary },
-    bold: { fontFamily: theme.font.bodyBold, fontSize: 14, color: theme.colors.textPrimary },
+    bold: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
     diagram: { flexDirection: 'row', gap: 6, marginVertical: 9 },
     node: {
       borderWidth: 1,
@@ -342,7 +342,7 @@ const s = themedStyles(() =>
     dot: { width: 9, height: 9, borderRadius: 5 },
     value: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 16,
+      fontSize: 17,
       color: theme.colors.textPrimary,
       marginTop: 2,
       fontVariant: ['tabular-nums'],
@@ -370,6 +370,6 @@ const s = themedStyles(() =>
       flexShrink: 1,
     },
     link: { marginTop: 5, flexDirection: 'row', alignItems: 'center', gap: 8 },
-    linkText: { color: theme.colors.link, fontFamily: theme.font.bodyMedium, fontSize: 14 },
+    linkText: { color: theme.colors.link, fontFamily: theme.font.bodyMedium, fontSize: 15 },
   })
 );

@@ -384,7 +384,7 @@ export default function GoalsWorkspace() {
         actions={
           wishlist ? (
             hideAmounts ? undefined : (
-              <AddButton onPress={() => setNewWish(true)} label="Add wish" />
+              <AddButton onPress={() => setNewWish(true)} label="+ Add" accessibilityLabel="Add a wish" />
             )
           ) : (
             <>

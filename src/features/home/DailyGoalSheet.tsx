@@ -107,11 +107,11 @@ const styles = themedStyles(() =>
     picks: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
     hint: {
       fontFamily: theme.font.body,
-      fontSize: 12.5,
+      fontSize: 12,
       lineHeight: 18,
       color: theme.colors.textSecondary,
       marginTop: 10,
     },
-    error: { fontFamily: theme.font.body, fontSize: 12.5, color: theme.colors.expenseText, marginTop: 8 },
+    error: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.expenseText, marginTop: 8 },
   })
 );

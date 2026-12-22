@@ -18,6 +18,14 @@ function sourceFiles(dir: string): string[] {
 const files = [...sourceFiles(path.join(root, 'app')), ...sourceFiles(path.join(root, 'src'))];
 const rel = (f: string) => path.relative(root, f).split(path.sep).join('/');
 
+it('writes the shared search box once, for lowercase words and without autocorrect', () => {
+  const box = fs.readFileSync(path.join(root, 'src/components/SearchBox.tsx'), 'utf8');
+  expect(box).toContain('autoCapitalize="none"');
+  expect(box).toContain('autoCorrect={false}');
+  const users = files.filter((f) => fs.readFileSync(f, 'utf8').includes('<SearchBox')).map(rel);
+  expect(users.length).toBeGreaterThanOrEqual(5);
+});
+
 it('turns off capitals and autocorrect on every search box', () => {
   const offenders: string[] = [];
   let seen = 0;
@@ -33,6 +41,6 @@ it('turns off capitals and autocorrect on every search box', () => {
         offenders.push(rel(f));
     }
   }
-  expect(seen).toBeGreaterThanOrEqual(5);
+  expect(seen).toBeGreaterThanOrEqual(1);
   expect(offenders).toEqual([]);
 });
