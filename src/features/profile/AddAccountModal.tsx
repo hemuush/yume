@@ -266,7 +266,7 @@ export function AddAccountModal({
           />
         ))}
       </View>
-      <Text style={styles.hintText}>Fixed once the account has transactions.</Text>
+      <Text style={styles.hintText}>Fixed once the account has entries.</Text>
       <View style={styles.pairRow}>
         <View style={styles.pairCell}>
           <AmountField

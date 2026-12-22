@@ -17,7 +17,7 @@ import type { Account } from '@/types';
 import { themedStyles } from '@/theme/themedStyles';
 import { useAccountTileWidth, TILE_GAP, TILE_HEIGHT } from './useAccountTileWidth';
 
-/** Accounts shown in the row; the rest are one tap away under "View all". */
+/** Accounts shown in the row; the rest are one tap away under "See all". */
 const PREVIEW_ACCOUNTS = 8;
 const IN_HAND_TYPES = new Set<Account['type']>(['bank', 'cash', 'wallet']);
 
@@ -72,7 +72,7 @@ export function HomeAccounts({
     );
   }
   // A masked account always gets the same treatment, regardless of its balance. Other accounts below 50 paise
-  // round to ₹0 and remain available under "View all".
+  // round to ₹0 and remain available under "See all".
   const held = accounts.filter(
     (a) => (hideAmounts && a.type === 'savings') || Math.abs(a.currentBalanceMinor) >= 50
   );
@@ -98,7 +98,7 @@ export function HomeAccounts({
       title="Your accounts"
       subtitle={inHandLine}
       onSeeAll={onOpenAccounts}
-      actionLabel="View all"
+      actionLabel="See all"
     >
       <ScrollView
         horizontal

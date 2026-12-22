@@ -21,7 +21,7 @@ export function ActivityBanners({
     <>
       {loadError && (
         <Appear style={styles.errorBanner}>
-          <Text style={styles.errorTitle}>Couldn’t load your transactions</Text>
+          <Text style={styles.errorTitle}>Couldn’t load your entries</Text>
           <Text style={styles.errorDetail}>{loadError}</Text>
           <PrimaryButton title="Retry" compact variant="secondary" onPress={onRetry} />
         </Appear>

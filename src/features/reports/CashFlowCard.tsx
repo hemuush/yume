@@ -126,7 +126,7 @@ export function CashFlowCard({
           </Text>
           {summary && (
             <Text style={styles.stripSub}>
-              {'avg '}
+              {'average '}
               <Text
                 style={[
                   styles.keptAverage,

@@ -44,12 +44,12 @@ export function BiggestSpends({
         {items.length > 3 ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={expanded ? 'Show fewer biggest purchases' : 'View all biggest purchases'}
+            accessibilityLabel={expanded ? 'Show fewer biggest purchases' : 'See all biggest purchases'}
             onPress={() => setExpanded((v) => !v)}
             style={withPressed({ minHeight: 44, justifyContent: 'center', alignItems: 'flex-end' })}
           >
             <Text style={{ fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.link }}>
-              {expanded ? 'Show fewer' : `View all ${items.length}`}
+              {expanded ? 'Show less' : `See all ${items.length}`}
             </Text>
           </Pressable>
         ) : (

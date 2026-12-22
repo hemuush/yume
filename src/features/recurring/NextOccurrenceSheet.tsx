@@ -93,7 +93,7 @@ export function NextOccurrenceSheet({
         {action === 'skip'
           ? 'Skip the next occurrence without recording anything. The regular schedule continues.'
           : action === 'confirm'
-            ? 'Record the actual amount and date once. The schedule moves on, so it is not recorded again automatically.'
+            ? 'Record the actual amount and date once. The schedule moves on, so it isn’t recorded again automatically.'
             : 'Change this amount or postpone within this cycle. Later occurrences keep the regular amount and cadence.'}
       </Text>
       {action !== 'skip' && (

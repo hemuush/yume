@@ -187,7 +187,7 @@ function AddGoalForm({ visible, accounts, onClose, onCreated, ledgerStyle }: Add
           numberOfLines={3}
           style={styles.noteInput}
         />
-        <Text style={styles.modalHint}>Sealed until you finish saving — Suu hands it back to you then.</Text>
+        <Text style={styles.modalHint}>Sealed until you finish saving. Suu hands it back to you then.</Text>
       </View>
     </ModalSheet>
   );

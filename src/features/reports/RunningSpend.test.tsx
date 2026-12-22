@@ -62,9 +62,7 @@ it.each(['light', 'dark'] as const)(
       expect(chart().props.accessibilityValue.now).toBe(2);
       act(() => chart().props.onAccessibilityAction({ nativeEvent: { actionName: 'decrement' } }));
       expect(chart().props.accessibilityValue.now).toBe(1);
-      act(() =>
-        tree.root.findByProps({ accessibilityLabel: 'Open transactions for 2024-02-02' }).props.onPress()
-      );
+      act(() => tree.root.findByProps({ accessibilityLabel: 'Open entries for 2024-02-02' }).props.onPress());
       expect(onOpenDay).toHaveBeenCalledWith('2024-02-02');
       const gesture = gestures.mock.calls[0][0];
       const event = { nativeEvent: { locationX: 6 } } as import('react-native').GestureResponderEvent;
@@ -108,8 +106,7 @@ it('does not link future dates or multi-day buckets to one day', () => {
       onOpenDay={open}
     />
   );
-  const links = () =>
-    tree.root.findAll((n) => n.props.accessibilityLabel?.startsWith?.('Open transactions for '));
+  const links = () => tree.root.findAll((n) => n.props.accessibilityLabel?.startsWith?.('Open entries for '));
   act(() => {
     tree = create(renderRange(range.end, '2024-02-01'));
   });

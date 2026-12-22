@@ -120,7 +120,7 @@ export function BudgetDetailModal({
           title={categorySentence(progress.categoryName, progress.parentName)}
           kicker={`${
             progress.overBudget
-              ? 'Over limit'
+              ? 'Over budget'
               : periodMonth === today.slice(0, 7)
                 ? 'Remaining this month'
                 : 'Remaining for this month'

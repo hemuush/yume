@@ -43,7 +43,7 @@ export const SettingsSafety = memo(function SettingsSafety({
         ? 'Back up soon'
         : 'Your data is safe';
   const chips = [
-    { text: lockOn ? 'Unlock on' : 'Unlock off', good: lockOn, warn: !lockOn },
+    { text: lockOn ? 'App lock on' : 'App lock off', good: lockOn, warn: !lockOn },
     { text: amountsHidden ? 'Amounts hidden' : 'Amounts shown' },
     ...(alertsOn == null ? [] : [{ text: `${alertsOn} of ${alertsTotal} alerts` }]),
   ] as { text: string; good?: boolean; warn?: boolean }[];

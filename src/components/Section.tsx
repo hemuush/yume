@@ -79,7 +79,7 @@ export function Section({
             onPressIn={onPressIn}
             onPressOut={onPressOut}
             accessibilityRole="button"
-            accessibilityLabel={`${actionLabel} — ${title}`}
+            accessibilityLabel={`${actionLabel}, ${title}`}
             style={[
               styles.seeAll,
               !!subtitle && !stacked && styles.seeAllOnTitle,

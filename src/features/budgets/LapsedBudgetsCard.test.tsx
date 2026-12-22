@@ -48,9 +48,9 @@ describe('LapsedBudgetsCard', () => {
 
   it('opens the list to continue one at a time', () => {
     const { r, props } = render([item('a', 'Groceries'), item('b', 'Fuel')]);
-    expect(texts(r)).not.toContain('₹5,000/mo');
+    expect(texts(r)).not.toContain('₹5,000 a month');
     press(r, 'Choose which to continue');
-    expect(texts(r)).toContain('₹5,000/mo');
+    expect(texts(r)).toContain('₹5,000 a month');
     const second = r.root.findAll(
       (n) => typeof n.props.onPress === 'function' && n.props.accessibilityLabel === 'Continue Fuel budget'
     );

@@ -243,10 +243,10 @@ export function SpendBars({
       </View>
       {showWorking && explains && goal != null && (
         <Animated.View entering={PANEL_ENTER} exiting={ROW_EXIT} style={hero.working}>
-          <WorkingRow label="Daily limit" value={formatMoney(goal)} />
+          <WorkingRow label="Daily goal" value={formatMoney(goal)} />
           <WorkingRow label="Expenses today" value={formatMoney(selectedSpent)} />
           <Text style={styles.note}>
-            Refunds and income do not refill your daily limit. Transfers are excluded.
+            Refunds and income don’t refill your daily goal. Transfers are excluded.
           </Text>
         </Animated.View>
       )}

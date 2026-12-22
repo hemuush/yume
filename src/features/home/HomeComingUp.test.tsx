@@ -136,7 +136,7 @@ describe('the closed first view', () => {
     act(() => moreButton(r).props.onPress());
     expect(texts(r)).toEqual(expect.arrayContaining(['Rent', 'Gym', 'Net', 'Show less']));
     expect(router.push).not.toHaveBeenCalled();
-    press(r, 'Show fewer');
+    press(r, 'Show less');
     expect(texts(r)).toContain('Gym, Net');
     // Still there while the panel closes, so nothing snaps shut.
     expect(texts(r)).toContain('Gym');

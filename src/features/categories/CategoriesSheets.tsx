@@ -33,11 +33,11 @@ export const CategoriesSheets = memo(function CategoriesSheets({
   const { adding, addParent, editing, manage } = useCategoriesSheets(sheets);
 
   // Feeds the one shared `ActionSheet`: only its two rows differ between an active category's menu
-  // (Archive/Delete) and an archived one's (Restore/Delete).
+  // (Archive/Delete) and an archived one's (Unarchive/Delete).
   const manageItems: ActionSheetItem[] = manage
     ? manage.archived
       ? [
-          { key: 'restore', label: 'Restore', icon: 'rotate-ccw', onPress: () => onUnarchive(manage.cat) },
+          { key: 'restore', label: 'Unarchive', icon: 'rotate-ccw', onPress: () => onUnarchive(manage.cat) },
           {
             key: 'delete',
             label: 'Delete',

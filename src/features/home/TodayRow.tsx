@@ -82,8 +82,8 @@ export const TodayRow = memo(function TodayRow({
         accessibilityRole="button"
         accessibilityLabel={
           hasGoal && streakDays != null
-            ? `Suu’s Garden, ${streak} ${streak === 1 ? 'day' : 'days'} under your goal`
-            : 'Suu’s Garden'
+            ? `Suu’s garden, ${streak} ${streak === 1 ? 'day' : 'days'} under your goal`
+            : 'Suu’s garden'
         }
         onPress={onOpenGarden}
         style={withPressed([styles.garden, stacked && styles.gardenStacked])}

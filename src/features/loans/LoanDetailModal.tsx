@@ -233,7 +233,7 @@ function LoanDetailContent({
         haptics.warn();
         void onChanged();
         onClose();
-        showUndo(`Deleted "${liveLoan.counterparty}"`, async () => {
+        showUndo(`Deleted “${liveLoan.counterparty}”`, async () => {
           await restoreLoan(snapshot);
           await onChanged();
         });
@@ -248,8 +248,8 @@ function LoanDetailContent({
   // single transaction or account it always confirms before the instant-delete + undo toast.
   const confirmDelete = () => {
     showAlert(
-      `Delete "${liveLoan.counterparty}"?`,
-      'This also removes its payment schedule and any transactions it recorded. You can undo right after, if needed.',
+      `Delete “${liveLoan.counterparty}”?`,
+      'This also removes its payment schedule and any entries it recorded. You can undo right after, if needed.',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Delete', style: 'destructive', onPress: () => runDelete() },
@@ -411,7 +411,7 @@ function LoanDetailContent({
                 />
                 {incompleteSchedule && (
                   <Text style={styles.hintText}>
-                    The remaining schedule does not show a complete payoff. The outstanding balance is still
+                    The remaining schedule doesn’t show a complete payoff. The outstanding balance is still
                     owed; review the loan data before relying on a payoff date.
                   </Text>
                 )}
@@ -492,12 +492,12 @@ function LoanDetailContent({
                 )}
                 {detailsLoaded && !!defaultAccount && !emiCategory && (
                   <Text style={styles.hintText}>
-                    The built-in "{emiCategoryName}" category is missing — payments need it to record against.
+                    The built-in “{emiCategoryName}” category is missing. Payments need it to record against.
                   </Text>
                 )}
                 {linkedAccountMissing && defaultAccount && (
                   <Text style={styles.hintText}>
-                    This loan’s original account is unavailable — payments will go through{' '}
+                    This loan’s original account is unavailable. Payments will go through{' '}
                     {defaultAccount.name} instead.
                   </Text>
                 )}

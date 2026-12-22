@@ -36,7 +36,7 @@ export function ActivitySearchBar({
           autoCorrect={false}
           returnKeyType="search"
           onSubmitEditing={onSubmit}
-          accessibilityLabel="Search transactions"
+          accessibilityLabel="Search entries"
         />
         {query.length > 0 && <HeaderIconButton icon="x" size={44} label="Clear search" onPress={onClear} />}
       </View>

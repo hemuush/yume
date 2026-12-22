@@ -65,7 +65,7 @@ export function LoanComparison({
   const failedRows = useEffectEvent((): Result[] =>
     loans.map((loan) => ({
       id: loan.id,
-      error: 'Could not load this loan. Retry the comparison.',
+      error: 'Couldn’t load this loan. Retry the comparison.',
     }))
   );
   useEffect(() => {

@@ -115,7 +115,7 @@ export function CategoryTracks({
                 ? `All ${rows.length} categories`
                 : `${hidden} more ${hidden === 1 ? 'category' : 'categories'}`}
             </Text>
-            <Text style={styles.trackFootLink}>{expanded ? 'Show less' : 'See all →'}</Text>
+            <Text style={styles.trackFootLink}>{expanded ? 'Show less' : 'See all'}</Text>
           </Pressable>
         )}
       </View>

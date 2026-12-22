@@ -204,7 +204,7 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
         if ((item?.reminder || reminder) && rebuildFailed())
           showAlert(
             'Changes saved',
-            'Your phone could not refresh reminders. Check Notifications in Settings.'
+            'Your phone couldn’t refresh reminders. Check Notifications in Settings.'
           );
       }
     );
@@ -357,7 +357,7 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
                 title="Open product link"
                 onPress={() => {
                   if (validProductUrl(item.url))
-                    void Linking.openURL(item.url).catch(() => setError('Could not open this link.'));
+                    void Linking.openURL(item.url).catch(() => setError('Couldn’t open this link.'));
                 }}
               />
             )}
@@ -653,7 +653,7 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
             <Text style={s.meta}>
               This records one expense
               {item.reserved ? ' and releases ' + money(item.reserved) + ' reserved for this wish' : ''}.{' '}
-              {canMove ? 'Only include the transfer if it happened and is not already recorded.' : ''}
+              {canMove ? 'Only include the transfer if it happened and isn’t already recorded.' : ''}
             </Text>
           </>
         )}
@@ -681,7 +681,7 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
         )}
         {page === 'delete' && (
           <Text style={s.meta}>
-            Delete this wish and its price history? This cannot be undone. Expenses and transfers stay in
+            Delete this wish and its price history? This can’t be undone. Expenses and transfers stay in
             Activity.
           </Text>
         )}

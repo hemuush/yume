@@ -77,7 +77,7 @@ export function DailyGoalSheet({
       onClose={onClose}
       dismissible={!saving}
       title="Daily spending goal"
-      subtitle="Home shows what is left of it each day, and Suu’s Garden counts the days under it"
+      subtitle="Home shows what is left of it each day, and Suu’s garden counts the days under it"
       footer={<PrimaryButton title={saving ? 'Saving…' : 'Save goal'} loading={saving} onPress={save} />}
     >
       <AmountField label="A day" value={input} onChangeText={setInput} placeholder="e.g. 2000" />

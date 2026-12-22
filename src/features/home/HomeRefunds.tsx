@@ -14,7 +14,7 @@ import { withPressed } from '@/lib/pressed';
 import { SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
-/** How many refunds the full list shows before "View all". */
+/** How many refunds the full list shows before "See all". */
 const REFUNDS_SHOWN = 3;
 
 export function HomeRefunds({
@@ -165,7 +165,7 @@ export function HomeRefunds({
       <Collapsible open={expanded}>{() => ordered.slice(REFUNDS_SHOWN).map(row)}</Collapsible>
       {ordered.length > REFUNDS_SHOWN && (
         <PrimaryButton
-          title={expanded ? 'Show fewer refunds' : `View all ${ordered.length} refunds`}
+          title={expanded ? 'Show fewer refunds' : `See all ${ordered.length} refunds`}
           compact
           variant="secondary"
           onPress={() => setExpanded((v) => !v)}

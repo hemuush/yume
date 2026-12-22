@@ -131,7 +131,7 @@ export default function GoalsWorkspace() {
           setNewWish(true);
         } else showAlert('No product link found', 'Share a product page with an https:// link.');
       } catch {
-        showAlert('Could not read this share', 'Paste the product link into a new wish instead.');
+        showAlert('Couldn’t read this share', 'Paste the product link into a new wish instead.');
       }
     }
     router.setParams({ view: undefined });
@@ -264,7 +264,7 @@ export default function GoalsWorkspace() {
           subtitle={
             showArchived
               ? undefined
-              : 'Set something you’re saving toward — a trip, an emergency fund, a big purchase.'
+              : 'Set something you’re saving toward: a trip, an emergency fund, a big purchase.'
           }
         >
           {!showArchived && <PrimaryButton title="Create a goal" onPress={() => setAddVisible(true)} />}

@@ -88,5 +88,5 @@ it('does not print "Invalid Date" for a backup with an unreadable export time', 
 
 it('warns when the backup date is missing', async () => {
   const tree = await render({ ...preview(0), exportedAt: '' });
-  expect(texts(tree).join(' ')).toContain('The backup date could not be verified');
+  expect(texts(tree).join(' ')).toContain('The backup date couldn’t be verified');
 });

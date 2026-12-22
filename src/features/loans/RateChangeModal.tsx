@@ -117,7 +117,7 @@ export function RateChangeModal({
         pastFacing
       />
       <Text style={styles.hintText}>
-        Change it if your bank applied the change earlier. Paid instalments are not rewritten.
+        Change it if your bank applied the change earlier. Paid instalments aren’t rewritten.
       </Text>
       <Text style={styles.fieldLabel}>What should change?</Text>
       <SheetTabs options={RATE_CHANGE_MODES} value={mode} onChange={setMode} />
@@ -130,7 +130,7 @@ export function RateChangeModal({
         <Text style={styles.hintText}>
           Tenure stays at {remainingMonths} more instalment{remainingMonths === 1 ? '' : 's'}; the EMI
           recalculates
-          {previewNewEmi != null ? ` — new EMI would be ${formatMoney(previewNewEmi)}` : ''}.
+          {previewNewEmi != null ? `. New EMI would be ${formatMoney(previewNewEmi)}` : ''}.
         </Text>
       )}
     </ModalSheet>

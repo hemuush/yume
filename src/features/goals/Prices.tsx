@@ -25,7 +25,7 @@ export function Prices({ item }: { item: Wish }) {
       live = false;
     };
   }, [item.id]);
-  if (failed) return <Text style={s.meta}>Could not load price history. Reopen this wish to retry.</Text>;
+  if (failed) return <Text style={s.meta}>Couldn’t load price history. Reopen this wish to retry.</Text>;
   if (!prices?.length) return null;
   const change = item.price - prices[prices.length - 1].price;
   return (

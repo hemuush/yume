@@ -252,9 +252,9 @@ describe('against a daily goal', () => {
     );
     expect(action.props.accessibilityState.expanded).toBe(false);
     act(() => action.props.onPress());
-    expect(text(r)).toContain('Daily limit');
+    expect(text(r)).toContain('Daily goal');
     expect(text(r)).toContain('Expenses today');
-    expect(text(r)).toContain('Refunds and income do not refill your daily limit. Transfers are excluded.');
+    expect(text(r)).toContain('Refunds and income don’t refill your daily goal. Transfers are excluded.');
   });
   it('has no goal row or key in a past month’s weeks', () => {
     let r!: ReactTestRenderer;

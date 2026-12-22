@@ -536,7 +536,7 @@ describe('archiving, unarchiving and deleting an account', () => {
     });
     expect(await accounts()).toEqual([]);
     expect(onChanged).toHaveBeenCalled();
-    expect(mockShowUndo).toHaveBeenCalledWith('Deleted "HDFC"', expect.any(Function));
+    expect(mockShowUndo).toHaveBeenCalledWith('Deleted “HDFC”', expect.any(Function));
     await act(async () => {
       await mockShowUndo.mock.calls[0][1]();
     });

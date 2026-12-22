@@ -114,7 +114,7 @@ export const RunningSpend = memo(function RunningSpend({
         {canOpen ? (
           <ScaleButton
             accessibilityRole="button"
-            accessibilityLabel={'Open transactions for ' + row.date}
+            accessibilityLabel={'Open entries for ' + row.date}
             onPress={() => onOpenDay?.(row.date)}
             style={s.date}
           >

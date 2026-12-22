@@ -228,7 +228,7 @@ export const OverviewTab = memo(function OverviewTab({
         month: 'long',
       })}
       subtitle={
-        dayTx && dayTx.length > 0 ? `${dayTx.length} transaction${dayTx.length === 1 ? '' : 's'}` : undefined
+        dayTx && dayTx.length > 0 ? `${dayTx.length} ${dayTx.length === 1 ? 'entry' : 'entries'}` : undefined
       }
     >
       <DayCard

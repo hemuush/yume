@@ -101,7 +101,7 @@ export function TrackedCard({
               {showPeople && (
                 <SumLine
                   color={theme.colors.idCoralDeep}
-                  label="Friends & Family"
+                  label="Friends & family"
                   text={signedMoney(peopleMinor, true, false, currency)}
                 />
               )}

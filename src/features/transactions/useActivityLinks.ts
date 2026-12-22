@@ -23,7 +23,7 @@ export function useActivityRoute() {
 
 /**
  * What a link can ask of Activity: `?category=` (a category page's "See all") or `?account=` (Home's account sheet)
- * open it already filtered, with `?month=YYYY-MM`; a month alone (Home's "View all" on a past month) opens that
+ * open it already filtered, with `?month=YYYY-MM`; a month alone (Home's "See all" on a past month) opens that
  * month; `?entry=` opens one entry's detail. Each is spent once it has been applied.
  */
 export function useActivityLinks({
@@ -54,7 +54,7 @@ export function useActivityLinks({
 }) {
   useEffect(() => {
     const { category, account, month, monthAnchor } = linkParams;
-    // A month on its own (Home's "View all") opens that month; a bad one is dropped and the view
+    // A month on its own (Home's "See all") opens that month; a bad one is dropped and the view
     // stays as it is.
     if (!category && !account) {
       if (!month) return;

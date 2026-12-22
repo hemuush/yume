@@ -161,7 +161,7 @@ export function SpendGroups({
                     : `Show ${everyday.length - EVERYDAY_SHOWN} more categories`
                 }
               >
-                <Text style={s.link}>{expanded ? 'Show less' : `View all ${everyday.length}`}</Text>
+                <Text style={s.link}>{expanded ? 'Show less' : `See all ${everyday.length}`}</Text>
               </Pressable>
             )}
           </View>

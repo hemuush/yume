@@ -141,7 +141,7 @@ function ContributionForm({
     // Reject an over-withdrawal before writing; the database also checks the live balance atomically.
     if (direction !== 'add' && amountMinor > goal.currentAmountMinor) {
       setError(
-        `You can ${direction === 'move' ? 'move' : 'withdraw'} up to ${formatMaskableMoney(goal.currentAmountMinor, { masked: hideAmounts })} — that’s what’s saved so far`
+        `You can ${direction === 'move' ? 'move' : 'withdraw'} up to ${formatMaskableMoney(goal.currentAmountMinor, { masked: hideAmounts })}. That’s what’s saved so far`
       );
       return;
     }
@@ -185,7 +185,7 @@ function ContributionForm({
       }
     } catch {
       if (active.current)
-        setError('Your progress was saved, but the screen could not refresh. Close and reopen to see it.');
+        setError('Your progress was saved, but the screen couldn’t refresh. Close and reopen to see it.');
     } finally {
       if (active.current) setSaving(false);
       running.current = false;
@@ -205,7 +205,7 @@ function ContributionForm({
           if (!allowCloseOnFailure) {
             if (active.current)
               setError(
-                'Your progress was saved. The letter could not be acknowledged; try Done again, or close and read it later.'
+                'Your progress was saved. The letter couldn’t be acknowledged; try Done again, or close and read it later.'
               );
             return;
           }
@@ -214,7 +214,7 @@ function ContributionForm({
       await onContributed();
     } catch {
       if (active.current)
-        setError('Your progress was saved, but the screen could not refresh. Close and reopen to see it.');
+        setError('Your progress was saved, but the screen couldn’t refresh. Close and reopen to see it.');
     } finally {
       running.current = false;
       if (active.current) setSaving(false);
@@ -265,7 +265,7 @@ function ContributionForm({
                     if (active.current)
                       setError(
                         released.current
-                          ? 'Reservation released, but the screen could not refresh. Close and reopen to see it.'
+                          ? 'Reservation released, but the screen couldn’t refresh. Close and reopen to see it.'
                           : errorMessage(e)
                       );
                   } finally {
@@ -353,7 +353,7 @@ function ContributionForm({
               {!summary && (
                 <Text style={styles.modalHint}>
                   {summaryFailed
-                    ? 'Could not load available money. Retry to reserve; releases remain available.'
+                    ? 'Couldn’t load available money. Retry to reserve; releases remain available.'
                     : 'Checking available money…'}
                 </Text>
               )}
@@ -408,7 +408,7 @@ function ContributionForm({
           />
           <Text style={styles.modalHint}>
             {goal.reservesAccount
-              ? 'Stays in the linked account. Releasing or moving does not create a transfer.'
+              ? 'Stays in the linked account. Releasing or moving doesn’t create a transfer.'
               : 'This updates goal progress only. No money moves.'}
           </Text>
         </View>

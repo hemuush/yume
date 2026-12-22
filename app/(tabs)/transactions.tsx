@@ -469,7 +469,7 @@ export default function TransactionsScreen() {
               icon={searching ? 'x' : 'search'}
               glass
               onPress={searching ? closeSearch : search.open}
-              label={searching ? 'Close search' : 'Search transactions'}
+              label={searching ? 'Close search' : 'Search entries'}
             />
           </>
         }

@@ -213,12 +213,12 @@ export function AddCategoryModal({
       </View>
       {isSystem ? (
         <Text style={styles.modalHint}>
-          Built-in category — its name, type and parent are fixed because Yume files loan and Friends & Family
+          Built-in category. Its name, type and parent are fixed because Yume files loan and Friends & family
           entries under it. Colour, icon and sensitivity can still be changed.
         </Text>
       ) : category ? (
         <Text style={styles.modalHint}>
-          Type ({kind}) can’t be changed once a category exists — archive and recreate it instead.
+          Type ({kind}) can’t be changed once a category exists. Archive and recreate it instead.
         </Text>
       ) : (
         <SheetTabs ledgerStyle options={KINDS} value={kind} onChange={onKindChange} />
@@ -264,7 +264,7 @@ export function AddCategoryModal({
           {parentId && (
             <Text style={styles.modalHint}>
               {category?.parentId && parentId !== category.parentId ? 'Will move to' : 'A subcategory of'}{' '}
-              {allCategories.find((c) => c.id === parentId)?.name} — its spend rolls up into that category’s
+              {allCategories.find((c) => c.id === parentId)?.name}. Its spend rolls up into that category’s
               total in Reports.
             </Text>
           )}
@@ -321,7 +321,7 @@ export function AddCategoryModal({
         hint={
           hiddenWithParent
             ? `Hidden along with ${parentName}, which is marked sensitive. Change it there.`
-            : 'Amounts show masked while "Hide savings & investment amounts" is on (Settings, or the eye icon).'
+            : 'Amounts show masked while “Hide savings & investment amounts” is on (Settings, or the eye icon).'
         }
         value={isSensitive || hiddenWithParent}
         onChange={setIsSensitive}

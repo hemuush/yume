@@ -113,7 +113,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
       const ok = await createPickedAccounts();
       if (!ok) {
         setCreating(false);
-        setAccountsError('Couldn’t add every account. Try again, or skip and add them later in Profile.');
+        setAccountsError('Couldn’t add every account. Try again, or skip and add them later on the You tab.');
         return;
       }
       // With no account there is nowhere for pay to land, so the month is left out.

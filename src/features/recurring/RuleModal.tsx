@@ -366,7 +366,7 @@ export function RuleModal({
     if (!editing || saving) return;
     showAlert(
       editing.active ? 'Pause this recurring entry?' : 'Resume this recurring entry?',
-      'This changes its running status. Unsaved edits in this sheet will not be saved.',
+      'This changes its running status. Unsaved edits in this sheet won’t be saved.',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: editing.active ? 'Pause' : 'Resume', onPress: () => void toggleActive() },

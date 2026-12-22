@@ -532,7 +532,7 @@ export function ThisMonthHero({
                 {onSeeInsights && (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={weekMode ? 'Insights — Last 7 days' : 'Insights — Spending by week'}
+                    accessibilityLabel={weekMode ? 'Insights, last 7 days' : 'Insights, spending by week'}
                     onPress={() => onSeeInsights(displayed.periodKey)}
                     style={withPressed(styles.insightsLink)}
                   >

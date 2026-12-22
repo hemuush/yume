@@ -243,7 +243,7 @@ export function TransactionDetailModal({
   const confirmUndoPerson = () => {
     showAlert(
       'Undo this entry',
-      'This removes both the transaction and the Friends & Family ledger entry it created.',
+      'This removes both the account entry and the Friends & family entry it created.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -411,7 +411,7 @@ export function TransactionDetailModal({
               onPress={() =>
                 showAlert(
                   'Undo this refund receipt?',
-                  'If recorded here, its refund transaction is removed. If linked from an existing entry, that entry stays recorded and is unlinked.',
+                  'If recorded here, its refund entry is removed. If linked from an existing entry, that entry stays recorded and is unlinked.',
                   [
                     { text: 'Cancel', style: 'cancel' },
                     {
@@ -592,21 +592,19 @@ export function TransactionDetailModal({
             ) : null
           ) : link.kind === 'refund-expected' || link.kind === 'refund-received' ? (
             <Text style={styles.hintText}>
-              Tracked refund — manage the expectation or undo its receipt here before editing the linked
-              entry.
+              Tracked refund. Manage the expectation or undo its receipt here before editing the linked entry.
             </Text>
           ) : link.kind === 'loan' ? (
             <Text style={styles.hintText}>
-              A loan EMI payment — it can’t be edited directly. Undo it to put the instalment back to pending.
+              A loan EMI payment can’t be edited directly. Undo it to put the instalment back to pending.
             </Text>
           ) : link.kind === 'person' ? (
             <Text style={styles.hintText}>
-              A Friends & Family entry — it can’t be edited directly. Undo it to remove it from their balance
-              too.
+              A Friends & family entry can’t be edited directly. Undo it to remove it from their balance too.
             </Text>
           ) : (
             <Text style={styles.hintText}>
-              This is a loan disbursement or prepayment — editing isn’t supported yet.
+              This is a loan disbursement or prepayment. Editing isn’t supported yet.
             </Text>
           )}
         </>

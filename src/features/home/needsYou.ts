@@ -176,7 +176,7 @@ export function buildNeedsYouItems(input: NeedsYouInput): NeedsYouItem[] {
       tone: 'warn',
       title: `${categorySentence(b.categoryName, b.parentName)} budget`,
       detail: b.overBudget
-        ? 'Over its limit'
+        ? 'Over budget'
         : `${Math.floor(b.percentUsed)}% used${pace === 'ahead' ? ' · ahead of pace' : ''}`,
       action: 'budgets',
     });

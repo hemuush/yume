@@ -172,7 +172,7 @@ export function LoansHero({
           <SummaryFacts facts={facts} />
           {owes && next && onPay && <NextStrip next={next} onPay={onPay} />}
           {owes && !totals.debtFreeDate && (
-            <Text style={styles.note}>A complete payoff schedule is not available for every loan.</Text>
+            <Text style={styles.note}>A complete payoff schedule isn’t available for every loan.</Text>
           )}
 
           {owes && <LoanPayoffTools timeline={timeline} shares={shares} />}

@@ -193,7 +193,7 @@ export function CategoryList({
               : `Show ${breakdown.length - COLLAPSED_COUNT} more ${groupLabel}`
           }
         >
-          <Text style={styles.catMoreText}>{expanded ? 'Show less' : `View all ${breakdown.length}`}</Text>
+          <Text style={styles.catMoreText}>{expanded ? 'Show less' : `See all ${breakdown.length}`}</Text>
           <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={theme.colors.textMuted} />
         </Pressable>
       )}

@@ -215,7 +215,7 @@ export function AccountDetailModal({
     const active = counts?.active ?? 0;
     showAlert(
       'Archive this account?',
-      `It disappears from account pickers and totals, but every past transaction against it stays exactly as it is. You can unarchive it later.${
+      `It disappears from account pickers and totals, but every past entry against it stays exactly as it is. You can unarchive it later.${
         active > 0
           ? ` Its ${active} recurring ${active === 1 ? 'entry is' : 'entries are'} paused too, and stay${active === 1 ? 's' : ''} paused until you resume ${active === 1 ? 'it' : 'them'} in Scheduled.`
           : counts === null
@@ -271,7 +271,7 @@ export function AccountDetailModal({
         const snapshot = await deleteAccount(account.id);
         haptics.warn();
         onChanged();
-        showUndo(`Deleted "${account.name}"`, async () => {
+        showUndo(`Deleted “${account.name}”`, async () => {
           await restoreAccount(snapshot);
           onChanged();
         });
@@ -283,7 +283,7 @@ export function AccountDetailModal({
     });
 
   const confirmDelete = () =>
-    showAlert(`Delete "${account.name}"?`, 'You can undo this right after.', [
+    showAlert(`Delete “${account.name}”?`, 'You can undo this right after.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: deleteNow },
     ]);

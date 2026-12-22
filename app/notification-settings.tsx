@@ -99,7 +99,7 @@ export default function NotificationSettingsScreen() {
         if (focused.current) await onScheduled(rebuilt);
         if (!rebuilt)
           throw new Error(
-            'Could not rebuild reminders. Check phone permission and the Yume reminders category, then try again.'
+            'Couldn’t rebuild reminders. Check phone permission and the Yume reminders category, then try again.'
           );
       }
       if (action !== 'rebuild') await refreshDelivery();
@@ -218,7 +218,7 @@ export default function NotificationSettingsScreen() {
     !noTimesEarly(prefs) &&
     (delivery.scheduledCount > 0 || idleMorning);
   const deliveryTitle = deliveryError
-    ? 'Could not check notifications'
+    ? 'Couldn’t check notifications'
     : !delivery
       ? 'Checking…'
       : !delivery.permitted

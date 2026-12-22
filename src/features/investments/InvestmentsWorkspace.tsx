@@ -220,7 +220,7 @@ export default function InvestmentsWorkspace() {
                 {(hasLocalHoldings || sips.length > 0) && (
                   <Section
                     compact
-                    title={sipMonthly > 0 ? `Monthly SIPs · ${money(sipMonthly)}/mo` : 'Monthly SIPs'}
+                    title={sipMonthly > 0 ? `Monthly SIPs · ${money(sipMonthly)} a month` : 'Monthly SIPs'}
                   >
                     <ListCard>
                       {sips.map((sip, i) => (

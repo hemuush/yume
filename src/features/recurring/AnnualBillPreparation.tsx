@@ -140,7 +140,7 @@ export function AnnualBillPreparation({
             />
             <Text style={styles.modalHint}>
               Unlinking leaves the goal and its reservation intact. After paying the bill, release or adjust
-              its reservation before preparing again. Bill edits do not silently change goal targets.
+              its reservation before preparing again. Bill edits don’t silently change goal targets.
             </Text>
           </InsightDisclosure>
         </>
@@ -156,7 +156,7 @@ export function AnnualBillPreparation({
           <Text style={insight.caption}>Choose where to prepare. Money stays in your account.</Text>
           {!eligible.length && !goals.length && (
             <Text style={styles.modalHint}>
-              Add an eligible funding account in Profile to prepare for this bill.
+              Add an eligible funding account on the You tab to prepare for this bill.
             </Text>
           )}
           {!rule.active ? (

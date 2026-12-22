@@ -220,7 +220,7 @@ export function FriendFields({
           ))}
         </View>
         <Text style={styles.hint}>
-          {friendAccountId ? 'Also recorded as a transaction.' : 'Balance only. Not in Activity or Reports.'}
+          {friendAccountId ? 'Also recorded as an entry.' : 'Balance only. Not in Activity or Reports.'}
         </Text>
       </View>
     </>

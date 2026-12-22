@@ -115,7 +115,7 @@ export const MoneyFlow = memo(function MoneyFlow({
                 ' in spending.'
               : 'Previous period · ' + money(active?.prior ?? 0);
   const stacked = useStacked();
-  const detailLink = active?.id ? 'View transactions' : 'View categories';
+  const detailLink = active?.id ? 'View entries' : 'View categories';
   const available = charts.filter((label) =>
     label === 'Pace' ? !!timeline : label === 'Calendar' ? !!calendar : total > 0
   );

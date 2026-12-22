@@ -40,7 +40,7 @@ describe('suuLine', () => {
   it('names the category that grew, when one did', () => {
     const line = suuLine(40, 30, 'Food & Dining');
     const pct = formatPctChange(30);
-    expect(SPEND_UP_TEMPLATES.map((t) => `${fillSuuTemplate(t, pct)} — mostly Food & Dining.`)).toContain(
+    expect(SPEND_UP_TEMPLATES.map((t) => `${fillSuuTemplate(t, pct)}, mostly Food & Dining.`)).toContain(
       line.text
     );
   });

@@ -86,7 +86,7 @@ describe('buildNeedsYouItems', () => {
       base({ budgets: [budget('Food', 92.4), budget('Fuel', 40), budget('Shopping', 130)] })
     );
     expect(items.map((i) => [i.title, i.detail])).toEqual([
-      ['Shopping budget', 'Over its limit'],
+      ['Shopping budget', 'Over budget'],
       ['Food budget', '92% used'],
     ]);
     expect(buildNeedsYouItems(base({ budgets: [budget('Food', 89.9)] }))).toEqual([]);

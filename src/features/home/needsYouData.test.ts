@@ -50,7 +50,7 @@ beforeAll(async () => {
 it('lists a budget over its limit and what Tidy up found', async () => {
   const { shown, dismissed } = await loadNeedsYou();
   expect(shown.map((i) => [i.title, i.detail])).toEqual([
-    ['Food budget', 'Over its limit'],
+    ['Food budget', 'Over budget'],
     ['Tidy up', '1 thing to check'],
   ]);
   expect(dismissed).toEqual([]);

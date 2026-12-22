@@ -53,7 +53,7 @@ export const SpendingCalendar = memo(function SpendingCalendar({
         <ScaleButton
           style={[s.top, { backgroundColor: softTint(c.coral, 0.12) }]}
           accessibilityRole="button"
-          accessibilityHint="Open transactions for this day"
+          accessibilityHint="Open entries for this day"
           onPress={() => onOpen(peak.iso)}
         >
           <View style={s.peakIcon}>

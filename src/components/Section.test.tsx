@@ -21,7 +21,7 @@ it('marks the title as a heading so a screen reader can jump between sections', 
   const heading = r.root.find((n) => n.props.accessibilityRole === 'header');
   expect([heading.props.children].flat().join('')).toBe('This week');
   const action = r.root.find((n) => typeof n.props.onPress === 'function' && n.props.accessibilityLabel);
-  expect(action.props.accessibilityLabel).toBe('Insights — This week');
+  expect(action.props.accessibilityLabel).toBe('Insights, This week');
   act(() => r.unmount());
 });
 

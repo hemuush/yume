@@ -190,10 +190,10 @@ export default function CategoryScreen() {
         <SkyHeader title={category.name} showBack hideUser wallpaper />
         <EmptyState
           title="Hidden for now"
-          subtitle="Savings and investment amounts are hidden. Use the eye button in Profile to show them."
+          subtitle="Savings and investment amounts are hidden. Use the eye button on the You tab to show them."
         >
           <PrimaryButton
-            title="Open Profile"
+            title="Open the You tab"
             compact
             variant="secondary"
             onPress={() => router.push('/profile')}

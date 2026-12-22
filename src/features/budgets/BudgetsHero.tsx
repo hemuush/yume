@@ -11,7 +11,7 @@ import { BalanceFact, BalanceLabel, balanceStyles as balance } from '@/component
 import { LinearGradient } from 'expo-linear-gradient';
 import type { BudgetsHeroFigures, BudgetsTone } from './budgetsOverview';
 
-const PILL: Record<BudgetsTone, string> = { ok: 'On pace', ahead: 'Ahead of pace', over: 'Over budget' };
+const PILL: Record<BudgetsTone, string> = { ok: 'On track', ahead: 'Ahead of pace', over: 'Over budget' };
 
 /** One budget's share of the month's spending, drawn as a segment of the card's bar in its category colour. */
 export interface HeroSegment {

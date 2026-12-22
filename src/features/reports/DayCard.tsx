@@ -13,7 +13,7 @@ import { DayTotal } from './DayTotal';
 import { styles } from './reports.styles';
 
 const txCount = (txs: Transaction[] | null) =>
-  txs && txs.length > 0 ? `${txs.length} transaction${txs.length === 1 ? '' : 's'}` : undefined;
+  txs && txs.length > 0 ? `${txs.length} ${txs.length === 1 ? 'entry' : 'entries'}` : undefined;
 
 /**
  * One heatmap day's entries, open in a sheet; `txs` is null while loading. With a category filter on,

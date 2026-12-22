@@ -158,7 +158,7 @@ export const WhereItWent = memo(function WhereItWent({
             accessibilityRole="button"
             accessibilityState={{ expanded: open }}
           >
-            <Text style={s.link}>{open ? 'Show fewer' : `View all ${rows.length}`}</Text>
+            <Text style={s.link}>{open ? 'Show less' : `See all ${rows.length}`}</Text>
           </Pressable>
         )}
         {budget && (

@@ -84,7 +84,7 @@ describe('useBudgetActions', () => {
     expect(mockDelete).toHaveBeenCalledWith('b1');
     expect(reload).toHaveBeenCalledTimes(1);
     const [message, undo] = mockShowUndo.mock.calls[0];
-    expect(message).toBe('Deleted "Food" budget');
+    expect(message).toBe('Deleted “Food” budget');
     await act(async () => undo());
     expect(mockRestore).toHaveBeenCalledWith({ snapshot: true });
     expect(reload).toHaveBeenCalledTimes(2);

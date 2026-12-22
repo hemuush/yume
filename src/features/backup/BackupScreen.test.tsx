@@ -228,7 +228,7 @@ describe('Backup & restore · restore points', () => {
     const tree = await render();
     expect(buttons(tree, 'Restore')).toHaveLength(3);
     expect(texts(tree)).toContain('Latest');
-    expect(texts(tree)).toContain('See all 5 →');
+    expect(texts(tree)).toContain('See all 5');
 
     const seeAll = tree.root.find(
       (n) => n.props.accessibilityLabel === 'Show all 5 backups' && typeof n.props.onPress === 'function'
@@ -417,7 +417,7 @@ it('reports a committed restore and resyncs even if adopting its backup folder f
   expect(resyncAfterRestore).toHaveBeenCalled();
   expect(showAlert).toHaveBeenCalledWith(
     'Restore complete',
-    expect.stringContaining('backup folder settings could not be saved'),
+    expect.stringContaining('backup folder settings couldn’t be saved'),
     expect.any(Array)
   );
   expect(showAlert.mock.calls.some((call: unknown[]) => call[0] === 'Something went wrong')).toBe(false);

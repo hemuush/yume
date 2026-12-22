@@ -101,7 +101,7 @@ export function GoalHistory({ goalId, refreshToken }: { goalId: string; refreshT
         </View>
       ))}
       {rows.length > 0 && (
-        <Text style={styles.hint}>Earlier progress and automatic account changes are not reconstructed.</Text>
+        <Text style={styles.hint}>Earlier progress and automatic account changes aren’t reconstructed.</Text>
       )}
       {!busy && !error && rows.length === 0 && (
         <Text style={styles.hint}>No changes recorded yet. Your next change will appear here.</Text>

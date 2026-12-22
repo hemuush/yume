@@ -415,7 +415,7 @@ describe('Reports screen', () => {
           );
         await act(async () => branch().props.onPress());
         expect(branch().props.accessibilityState.selected).toBe(true);
-        await pressText(tree, 'View transactions');
+        await pressText(tree, 'View entries');
         expect(lastPush()).toBe('/category/food?g=month&o=0');
         await pressText(tree, 'Breakdown');
         await pressText(tree, 'Accounts');
@@ -471,7 +471,7 @@ describe('Reports screen', () => {
       await pressText(tree, 'History');
       await pressText(tree, 'Cash flow');
       await pressText(tree, 'Overview');
-      expect(texts(tree)).toContain('View transactions');
+      expect(texts(tree)).toContain('View entries');
       await pressText(tree, 'Breakdown');
       await pressText(tree, 'History');
       expect(texts(tree)).toContain('Kept each month');
@@ -705,7 +705,7 @@ describe('Reports screen', () => {
         tree = await render();
         expect(texts(tree)).toContain('Purchase 2');
         expect(texts(tree)).not.toContain('Purchase 4');
-        await act(async () => byLabel(tree, 'View all biggest purchases').props.onPress());
+        await act(async () => byLabel(tree, 'See all biggest purchases').props.onPress());
         expect(texts(tree)).toContain('Purchase 4');
         await act(async () => byLabel(tree, 'Show fewer biggest purchases').props.onPress());
         // The extra rows leave once the panel has closed.
@@ -735,7 +735,7 @@ describe('Reports screen', () => {
         toDate: '2026-10-05',
         currency: 'INR',
       });
-      expect(texts(tree)).toContain('1 transaction');
+      expect(texts(tree)).toContain('1 entry');
     });
     it('is left out when there are fewer than three entries', async () => {
       const original = mockLargest.getMockImplementation()!;

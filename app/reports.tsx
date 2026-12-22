@@ -426,7 +426,7 @@ export default function ReportsScreen() {
             <View testID="reports-trends">
               {trendsError && (
                 <ReportError
-                  title={trendsReady ? 'Could not refresh trends' : 'Could not load trends'}
+                  title={trendsReady ? 'Couldn’t refresh trends' : 'Couldn’t load trends'}
                   detail={trendsError}
                   action="Retry trends"
                   onRetry={retryTrends}

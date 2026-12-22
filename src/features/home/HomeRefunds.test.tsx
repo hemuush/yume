@@ -99,7 +99,7 @@ it('expands all purchases and reports query failure with retry', () => {
     <HomeRefunds refunds={['a', 'b', 'c', 'd'].map((id) => refund(id))} failed={false} onOpen={jest.fn()} />
   );
   expect(texts(tree)).not.toContain('Purchase d');
-  const button = tree.root.findAll((n) => n.props.title === 'View all 4 refunds' && n.props.onPress)[0];
+  const button = tree.root.findAll((n) => n.props.title === 'See all 4 refunds' && n.props.onPress)[0];
   act(() => button.props.onPress());
   expect(texts(tree)).toContain('Purchase d');
   act(() => tree.update(<HomeRefunds refunds={[]} failed onRetry={retry} />));
@@ -192,7 +192,7 @@ it('lists payments in Upcoming and keeps the full schedule reachable', () => {
   expect(texts(tree)).toContain('Third');
   act(() => tree.root.findAllByType(UpcomingRow)[0].props.onPress());
   expect(router.push).toHaveBeenCalledWith('/recurring');
-  press(tree, 'View scheduled — Upcoming');
+  press(tree, 'View scheduled, Upcoming');
   expect(all).toHaveBeenCalled();
 });
 

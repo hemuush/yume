@@ -83,7 +83,7 @@ export function LapsedBudgetsCard({
             <View key={item.categoryId} style={styles.lapsedRow}>
               <CategoryIcon name={item.categoryIcon} color={item.categoryColor} square={30} size={14} />
               <Text style={styles.lapsedName}>{categorySentence(item.categoryName, item.parentName)}</Text>
-              <Text style={styles.lapsedAmount}>{formatMoney(item.limitAmountMinor)}/mo</Text>
+              <Text style={styles.lapsedAmount}>{formatMoney(item.limitAmountMinor)} a month</Text>
               <Pressable
                 style={withPressed([styles.continueBtn, { backgroundColor: ink }])}
                 onPress={() => onContinue(item)}

@@ -81,7 +81,7 @@ it('keeps an account with no balance reachable under View all and still offers A
   expect(texts(tree)).not.toContain('Empty');
   act(() =>
     tree.root
-      .find((n) => n.props.accessibilityLabel === 'View all — Your accounts' && n.props.onPress)
+      .find((n) => n.props.accessibilityLabel === 'See all, Your accounts' && n.props.onPress)
       .props.onPress()
   );
   act(() =>
@@ -98,7 +98,7 @@ it('limits the row to eight accounts while leaving the full list reachable', () 
   expect(texts(tree)).toContain('Bank 7');
   expect(texts(tree)).not.toContain('Bank 8');
   expect(
-    tree.root.findAll((n) => n.props.onPress && n.props.accessibilityLabel === 'View all — Your accounts')
+    tree.root.findAll((n) => n.props.onPress && n.props.accessibilityLabel === 'See all, Your accounts')
   ).not.toHaveLength(0);
 });
 
@@ -118,7 +118,7 @@ it('groups spending and savings previews while keeping the complete account list
   expect(texts(tree)).toContain('Wise');
   act(() =>
     tree.root
-      .find((n) => n.props.accessibilityLabel === 'View all — Your accounts' && n.props.onPress)
+      .find((n) => n.props.accessibilityLabel === 'See all, Your accounts' && n.props.onPress)
       .props.onPress()
   );
   expect(onOpenAccounts).toHaveBeenCalledTimes(1);

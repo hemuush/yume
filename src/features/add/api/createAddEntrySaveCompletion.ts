@@ -26,7 +26,7 @@ export function createAddEntrySaveCompletion(input: Input) {
         if (mountedRef.current)
           showAlert(
             'Entry saved',
-            'The entry was saved, but its recovery draft could not be removed. Discard that draft if it appears again.'
+            'The entry was saved, but its recovery draft couldn’t be removed. Discard that draft if it appears again.'
           );
       });
     if (!mountedRef.current) return;

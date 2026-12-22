@@ -39,7 +39,7 @@ export function GoalHero({
   date?: string;
   /** "Ahead", "Behind", "Past its date" … on the right of that line. */
   status?: string;
-  /** "₹3,167 a month to stay on pace". */
+  /** "₹3,167 a month to stay on track". */
   perMonth?: string;
 }) {
   return (

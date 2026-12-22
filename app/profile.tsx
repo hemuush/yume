@@ -86,7 +86,7 @@ export function ProfileScreenBody({ asTab = false }: { asTab?: boolean }) {
   });
 
   if (!hasData && loadError)
-    return <ScreenLoadError title="Profile" message={loadError} onRetry={() => void reload()} />;
+    return <ScreenLoadError title="You" message={loadError} onRetry={() => void reload()} />;
 
   return (
     <View style={styles.container}>
@@ -100,7 +100,7 @@ export function ProfileScreenBody({ asTab = false }: { asTab?: boolean }) {
               onTabTitlePress={
                 asTab ? (animated) => scrollProps.ref.current?.scrollTo({ y: 0, animated }) : undefined
               }
-              title={asTab ? 'You' : 'Profile'}
+              title="You"
               showBack={!asTab}
               hideUser
               wallpaper
