@@ -123,8 +123,8 @@ export function valueReminderLine(accounts: Account[], today: string): string | 
   const stale = staleTrackedAccounts(accounts, today);
   if (stale.length === 0) return null;
   return stale.length === 1
-    ? `New month — what is ${stale[0].name} worth now? A quick update keeps its gain honest.`
-    : `New month — ${stale.length} of your investments are due a value update.`;
+    ? `New month: what is ${stale[0].name} worth now? A quick update keeps its gain honest.`
+    : `New month: ${stale.length} of your investments are due a value update.`;
 }
 
 export const INVESTMENT_KIND_LABEL: Record<InvestmentKind, string> = {

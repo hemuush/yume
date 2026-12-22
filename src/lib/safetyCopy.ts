@@ -180,7 +180,7 @@ async function writeVerified(file: File, payload: unknown) {
   file.create();
   await file.write(json);
   if ((await file.text()) !== json)
-    throw new Error('The recovery copy could not be verified. Nothing was changed.');
+    throw new Error('The recovery copy couldn’t be verified. Nothing was changed.');
 }
 
 async function readCopy(
@@ -211,7 +211,7 @@ async function recovery(db: AppDb) {
   const marker = await readRecoveryMarker(db);
   const copy = await readCopy();
   if (marker && copy?.restoreId !== marker.value)
-    throw new Error('The matching recovery copy is missing or damaged. Cannot undo this restore.');
+    throw new Error('The matching recovery copy is missing or damaged. Can’t undo this restore.');
   return { pending: null, copy };
 }
 

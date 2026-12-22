@@ -137,7 +137,7 @@ describe('workbook export', () => {
       ...base,
       transactions: [tx('1', 30000, 'expense'), tx('2', 50000, 'income')],
     });
-    const ws = wb.Sheets['Transactions'];
+    const ws = wb.Sheets['Entries'];
     // Newest first and same day: income row 2 (Money in, G), expense row 3 (Money out, H).
     expect(ws['G4'].f).toBe('SUBTOTAL(9,G2:G3)');
     expect(ws['G4'].v).toBe(500);
@@ -166,6 +166,6 @@ describe('workbook export', () => {
   it('exports a ledger at the ceiling or below as before', async () => {
     mockListTransactions.mockResolvedValueOnce([tx('1', 100, 'expense')]);
     const bytes = await generateExportWorkbookBytes();
-    expect(XLSX.read(bytes, { type: 'array' }).SheetNames).toContain('Transactions');
+    expect(XLSX.read(bytes, { type: 'array' }).SheetNames).toContain('Entries');
   });
 });
