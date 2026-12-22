@@ -12,6 +12,7 @@ import { SheetTabs } from '@/components/SheetTabs';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ModalSheet, SheetLink } from '@/components/ModalSheet';
 import { SwitchRow } from '@/components/SwitchRow';
+import { Collapsible } from '@/components/Collapsible';
 import { InsightDisclosure } from '@/components/InsightCard';
 import { CATEGORY_COLOR_PALETTE, modalFooterStyles as f, theme } from '@/constants/theme';
 import { CATEGORY_ICON_CHOICES } from '@/constants/categories';
@@ -150,7 +151,29 @@ export function AddCategoryModal({
   // The first icons, with the picked one in the last place when it is further down the list (or not on it).
   const previewIcons = CATEGORY_ICON_CHOICES.slice(0, PREVIEW_ICON_COUNT);
   if (!previewIcons.includes(icon)) previewIcons[previewIcons.length - 1] = icon;
-  const visibleIcons = showAllIcons ? CATEGORY_ICON_CHOICES : previewIcons;
+  const iconCell = (iconName: string) => (
+    <Pressable
+      key={iconName}
+      onPress={() => setIcon(iconName)}
+      accessibilityRole="button"
+      accessibilityLabel={`${iconName.replace(/-/g, ' ')} icon`}
+      accessibilityState={{ selected: icon === iconName }}
+      style={withPressed([
+        styles.iconChoice,
+        cellSize,
+        icon === iconName && [
+          styles.iconChoiceActive,
+          { backgroundColor: tone?.fill ?? theme.colors.surfaceAlt },
+        ],
+      ])}
+    >
+      <CategoryGlyph
+        name={iconName}
+        color={icon === iconName ? (tone?.glyph ?? theme.colors.ink) : theme.colors.ink}
+        size={22}
+      />
+    </Pressable>
+  );
   return (
     <ModalSheet
       ledgerStyle
@@ -269,30 +292,15 @@ export function AddCategoryModal({
         <Text style={styles.pickerLabel}>Icon</Text>
         <View style={styles.iconGrid}>
           {gridWidth > 0 &&
-            visibleIcons.map((iconName) => (
-              <Pressable
-                key={iconName}
-                onPress={() => setIcon(iconName)}
-                accessibilityRole="button"
-                accessibilityLabel={`${iconName.replace(/-/g, ' ')} icon`}
-                accessibilityState={{ selected: icon === iconName }}
-                style={withPressed([
-                  styles.iconChoice,
-                  cellSize,
-                  icon === iconName && [
-                    styles.iconChoiceActive,
-                    { backgroundColor: tone?.fill ?? theme.colors.surfaceAlt },
-                  ],
-                ])}
-              >
-                <CategoryGlyph
-                  name={iconName}
-                  color={icon === iconName ? (tone?.glyph ?? theme.colors.ink) : theme.colors.ink}
-                  size={22}
-                />
-              </Pressable>
-            ))}
+            (showAllIcons ? CATEGORY_ICON_CHOICES.slice(0, PREVIEW_ICON_COUNT) : previewIcons).map(iconCell)}
         </View>
+        <Collapsible open={showAllIcons}>
+          {() => (
+            <View style={[styles.iconGrid, styles.iconGridMore]}>
+              {gridWidth > 0 && CATEGORY_ICON_CHOICES.slice(PREVIEW_ICON_COUNT).map(iconCell)}
+            </View>
+          )}
+        </Collapsible>
         <Pressable
           onPress={() => setShowAllIcons((v) => !v)}
           accessibilityRole="button"

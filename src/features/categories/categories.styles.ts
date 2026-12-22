@@ -135,6 +135,7 @@ export const styles = themedStyles(() =>
       marginBottom: 8,
     },
     iconGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: GRID_GAP },
+    iconGridMore: { paddingTop: GRID_GAP },
     iconChoice: {
       alignItems: 'center',
       justifyContent: 'center',

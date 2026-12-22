@@ -1,6 +1,9 @@
 /** The "budgets ended last month" strip: one pill for all, a chevron for one by one. Names and amounts are made up. */
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 import { Text } from 'react-native';
+
+jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
+
 import { LapsedBudgetsCard } from './LapsedBudgetsCard';
 import type { LapsedBudget } from '@/db/budgets';
 

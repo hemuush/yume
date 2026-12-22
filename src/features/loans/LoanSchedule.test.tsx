@@ -5,6 +5,7 @@ import type { LoanPayment } from '@/types';
 import { dayMonthYear } from '@/lib/dateLabels';
 import { SheetLink } from '@/components/SheetActions';
 
+jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('@/theme/AccentContext', () => ({ useAccent: () => ({ accent: '#8FCBFF' }) }));
 const entry = (over: Partial<LoanPayment>) =>
   ({

@@ -84,8 +84,15 @@ describe('Categories · tile grid', () => {
     expect(texts(tree)).toEqual(expect.arrayContaining(['Swiggy', 'Cafes']));
     expect(pressable(tree, label).props.accessibilityState).toEqual({ expanded: true });
 
-    act(() => pressable(tree, label).props.onPress());
-    expect(texts(tree)).not.toContain('Swiggy');
+    // It leaves the tree once it has glided shut.
+    jest.useFakeTimers();
+    try {
+      act(() => pressable(tree, label).props.onPress());
+      act(() => jest.advanceTimersByTime(1000));
+      expect(texts(tree)).not.toContain('Swiggy');
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('edits the parent from the panel header and a subcategory from its row', async () => {

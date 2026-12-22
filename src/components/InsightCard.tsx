@@ -1,6 +1,7 @@
 import { ReactNode, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
+import { Collapsible } from './Collapsible';
 import { Text } from './Text';
 import { theme } from '@/constants/theme';
 import { useSheetSurface } from './SheetSurface';
@@ -102,7 +103,9 @@ export function InsightDisclosure({
         <Text style={insight.link}>{title}</Text>
         <Feather name={open ? 'chevron-up' : 'chevron-down'} size={16} color={theme.colors.textSecondary} />
       </Pressable>
-      {open && <View style={[insight.content, inSheet && insight.sheetDisclosureContent]}>{children}</View>}
+      <Collapsible open={open}>
+        <View style={[insight.content, inSheet && insight.sheetDisclosureContent]}>{children}</View>
+      </Collapsible>
     </View>
   );
 }

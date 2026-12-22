@@ -4,7 +4,7 @@ import { wishStyles as s } from './wish.styles';
 import { useState, useEffect } from 'react';
 import { dayMonthYear } from '@/lib/dateLabels';
 import { ScaleButton } from '@/components/ScaleButton';
-import { SolidFade } from '@/components/SolidFade';
+import { Collapsible } from '@/components/Collapsible';
 import { View } from 'react-native';
 import { wishPrices, type Wish } from '@/db/wishlist';
 
@@ -45,16 +45,16 @@ export function Prices({ item }: { item: Wish }) {
               : money(Math.abs(change)) + (change < 0 ? ' lower' : ' higher')}
         </Text>
       </ScaleButton>
-      {expanded && (
-        <SolidFade>
+      <Collapsible open={expanded}>
+        <View style={{ gap: 5 }}>
           {prices.map((p, i) => (
             <View key={prices.length - i} style={s.line}>
               <Text style={s.meta}>{dayMonthYear(p.date)}</Text>
               <Text style={s.title}>{money(p.price)}</Text>
             </View>
           ))}
-        </SolidFade>
-      )}
+        </View>
+      </Collapsible>
     </View>
   );
 }

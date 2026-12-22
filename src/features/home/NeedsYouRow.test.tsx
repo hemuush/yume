@@ -7,6 +7,7 @@ import { create, act, ReactTestRenderer } from 'react-test-renderer';
 // First render loads RN's component tree, which can top Jest's 5s default on a cold parallel run (CI).
 // Generous, not slow.
 jest.setTimeout(30000);
+jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 import { Text } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { NeedsYouRow } from './NeedsYouRow';

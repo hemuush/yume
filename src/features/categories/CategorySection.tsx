@@ -1,10 +1,10 @@
-import { memo, ReactNode, useMemo, useState } from 'react';
+import { memo, ReactNode, useEffect, useMemo, useState } from 'react';
 import { View, Pressable, Animated } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
 import { withPressedTint } from '@/lib/pressed';
-import Reanimated from 'react-native-reanimated';
-import { PANEL_ENTER } from '@/lib/animation';
+import { Collapsible } from '@/components/Collapsible';
+import { DURATIONS } from '@/lib/motionTimings';
 import { MovingRow } from '@/components/MovingRow';
 import { Text } from '@/components/Text';
 import { Category } from '@/types';
@@ -114,27 +114,44 @@ export function CategoryTile({
 /** The tile that is drawn again only when what it shows changes. */
 export const MemoCategoryTile = memo(CategoryTile);
 
+/** A panel has opened or closed by then: Collapsible's wait for its first measure, its glide, and a little over. */
+const PANEL_SETTLED = 150 + DURATIONS.standard + 50;
+
 /** A single list keeps an expanded group attached to its own parent. */
 export function CategoryRows<T extends { id: string }>({
   items,
   searching = false,
+  moving = true,
   renderRow,
   panelAfter,
 }: {
   items: T[];
   searching?: boolean;
+  /** False while a panel glides: the rows below follow its height, and must not also slide on their own. */
+  moving?: boolean;
   renderRow: (item: T) => ReactNode;
   panelAfter?: (item: T) => ReactNode;
 }) {
-  const Row = searching ? View : MovingRow;
   return (
     <View style={styles.categoryList}>
-      {items.map((item, index) => (
-        <Row key={item.id} style={index > 0 ? styles.categoryDivider : undefined}>
-          {renderRow(item)}
-          {panelAfter?.(item)}
-        </Row>
-      ))}
+      {items.map((item, index) => {
+        const style = index > 0 ? styles.categoryDivider : undefined;
+        const content = (
+          <>
+            {renderRow(item)}
+            {panelAfter?.(item)}
+          </>
+        );
+        return searching ? (
+          <View key={item.id} style={style}>
+            {content}
+          </View>
+        ) : (
+          <MovingRow key={item.id} moving={moving} style={style}>
+            {content}
+          </MovingRow>
+        );
+      })}
     </View>
   );
 }
@@ -160,16 +177,25 @@ export function CategorySection({
   const topLevel = topLevelOnly(cats);
   const groups = useMemo(() => groupChildren(cats), [cats]);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [gliding, setGliding] = useState(false);
+  useEffect(() => {
+    if (!gliding) return;
+    const timer = setTimeout(() => setGliding(false), PANEL_SETTLED);
+    return () => clearTimeout(timer);
+  }, [gliding, openId]);
   // One function for every tile (it always acts on the categories as they are now): a parent opens or closes its panel, a
   // childless one is edited.
   const onTile = useStableCallback((cat: Category) => {
-    if (groups.has(cat.id)) setOpenId((id) => (id === cat.id ? null : cat.id));
-    else onEdit(cat);
+    if (groups.has(cat.id)) {
+      setGliding(true);
+      setOpenId((id) => (id === cat.id ? null : cat.id));
+    } else onEdit(cat);
   });
 
   return (
     <CategoryRows
       items={topLevel}
+      moving={!gliding}
       renderRow={(cat) => {
         const kids = groups.get(cat.id) ?? [];
         return (
@@ -184,30 +210,32 @@ export function CategorySection({
         );
       }}
       panelAfter={(parent) => {
-        if (parent.id !== openId) return null;
-        const kids = groups.get(parent.id) ?? [];
+        const kids = groups.get(parent.id);
+        if (!kids) return null;
         return (
-          <Reanimated.View entering={PANEL_ENTER} style={styles.panelWrap}>
-            <View>
-              {kids.map((child, index) => (
-                <View key={child.id} style={index > 0 ? styles.categoryDivider : undefined}>
-                  <MemoCategoryTile
-                    nested
-                    category={child}
-                    uses={useCounts?.get(child.id) ?? (useCounts ? 0 : undefined)}
-                    onPress={onEdit}
-                    onLongPress={onManage}
-                  />
+          <Collapsible open={parent.id === openId}>
+            {() => (
+              <View style={styles.panelWrap}>
+                {kids.map((child, index) => (
+                  <View key={child.id} style={index > 0 ? styles.categoryDivider : undefined}>
+                    <MemoCategoryTile
+                      nested
+                      category={child}
+                      uses={useCounts?.get(child.id) ?? (useCounts ? 0 : undefined)}
+                      onPress={onEdit}
+                      onLongPress={onManage}
+                    />
+                  </View>
+                ))}
+                <View style={styles.panelActions}>
+                  <PanelAction icon="edit-2" label={`Edit ${parent.name}`} onPress={() => onEdit(parent)} />
+                  {onAddSub && (
+                    <PanelAction icon="plus" label="Add subcategory" onPress={() => onAddSub(parent)} />
+                  )}
                 </View>
-              ))}
-              <View style={styles.panelActions}>
-                <PanelAction icon="edit-2" label={`Edit ${parent.name}`} onPress={() => onEdit(parent)} />
-                {onAddSub && (
-                  <PanelAction icon="plus" label="Add subcategory" onPress={() => onAddSub(parent)} />
-                )}
               </View>
-            </View>
-          </Reanimated.View>
+            )}
+          </Collapsible>
         );
       }}
     />

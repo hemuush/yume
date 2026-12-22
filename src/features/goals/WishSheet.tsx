@@ -15,6 +15,7 @@ import { useState, useRef } from 'react';
 import { View, Linking, Keyboard, type TextInputInstance } from 'react-native';
 import { Text } from '@/components/Text';
 import { Chip } from '@/components/Chip';
+import { Collapsible } from '@/components/Collapsible';
 import { ChoiceRow } from '@/components/ChoiceRow';
 import { FormInput } from '@/components/FormInput';
 import { AmountField } from '@/components/AmountField';
@@ -480,91 +481,93 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
                   : money(priceMinor - held) + ' left to reserve'}
               </Text>
             )}
-            <PrimaryButton
-              compact
-              variant="secondary"
-              title={options ? 'Hide optional details' : 'Priority, reminders, category and link'}
-              onPress={() => {
-                Keyboard.dismiss();
-                setShowCats(false);
-                setOptions(!options);
-              }}
-            />
-            {options && (
-              <>
-                <ChoiceRow<WishDraft['priority']>
-                  label="Priority"
-                  options={[
-                    { value: 'high', label: 'High' },
-                    { value: 'normal', label: 'Normal' },
-                    { value: 'later', label: 'Later' },
-                  ]}
-                  value={priority}
-                  onChange={setPriority}
-                />
-                <View style={s.line}>
-                  <Text style={s.title}>Buy by a date</Text>
-                  <ToggleSwitch
-                    accessibilityLabel="Buy by a date"
-                    value={!!target}
-                    onChange={(on) => setTarget(on ? addMonthsToIsoDate(today, 1) : null)}
+            <View>
+              <PrimaryButton
+                compact
+                variant="secondary"
+                title={options ? 'Hide optional details' : 'Priority, reminders, category and link'}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setShowCats(false);
+                  setOptions(!options);
+                }}
+              />
+              <Collapsible open={options}>
+                <View style={s.optional}>
+                  <ChoiceRow<WishDraft['priority']>
+                    label="Priority"
+                    options={[
+                      { value: 'high', label: 'High' },
+                      { value: 'normal', label: 'Normal' },
+                      { value: 'later', label: 'Later' },
+                    ]}
+                    value={priority}
+                    onChange={setPriority}
                   />
-                </View>
-                {target && <DateField label="Buy by" value={target} onChange={setTarget} />}
-                {!!planned.perMonthMinor && (
-                  <Text style={s.meta}>{money(planned.perMonthMinor)} a month to reach this price</Text>
-                )}
-                <View style={s.line}>
-                  <Text style={s.title}>Remind me to review</Text>
-                  <ToggleSwitch
-                    accessibilityLabel="Wishlist reminder"
-                    value={!!reminder}
-                    onChange={(on) =>
-                      setReminder(
-                        on ? (target && target >= tomorrow ? target : addDaysToIsoDate(today, 7)) : null
-                      )
-                    }
-                  />
-                </View>
-                {reminder && (
-                  <>
-                    <DateField
-                      label="Reminder date"
-                      value={reminder}
-                      minDate={tomorrow}
-                      onChange={setReminder}
+                  <View style={s.line}>
+                    <Text style={s.title}>Buy by a date</Text>
+                    <ToggleSwitch
+                      accessibilityLabel="Buy by a date"
+                      value={!!target}
+                      onChange={(on) => setTarget(on ? addMonthsToIsoDate(today, 1) : null)}
                     />
-                    <Text style={s.meta}>
-                      {reminder < today
-                        ? 'This reminder has passed. Choose a new date.'
-                        : 'Uses your first enabled notification time. Item names and prices stay private.'}
-                    </Text>
-                  </>
-                )}
-                {categoryField}
-                <FormInput
-                  label="Product link"
-                  keyboardType="url"
-                  returnKeyType="next"
-                  onSubmitEditing={() => noteInput.current?.focus()}
-                  placeholder="https://"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  maxLength={2048}
-                  value={url}
-                  onChangeText={setUrl}
-                />
-                <FormInput
-                  ref={noteInput}
-                  label="Note"
-                  returnKeyType="done"
-                  placeholder="Size, colour or model"
-                  value={note}
-                  onChangeText={setNote}
-                  maxLength={240}
-                />
-              </>
-            )}
+                  </View>
+                  {target && <DateField label="Buy by" value={target} onChange={setTarget} />}
+                  {!!planned.perMonthMinor && (
+                    <Text style={s.meta}>{money(planned.perMonthMinor)} a month to reach this price</Text>
+                  )}
+                  <View style={s.line}>
+                    <Text style={s.title}>Remind me to review</Text>
+                    <ToggleSwitch
+                      accessibilityLabel="Wishlist reminder"
+                      value={!!reminder}
+                      onChange={(on) =>
+                        setReminder(
+                          on ? (target && target >= tomorrow ? target : addDaysToIsoDate(today, 7)) : null
+                        )
+                      }
+                    />
+                  </View>
+                  {reminder && (
+                    <>
+                      <DateField
+                        label="Reminder date"
+                        value={reminder}
+                        minDate={tomorrow}
+                        onChange={setReminder}
+                      />
+                      <Text style={s.meta}>
+                        {reminder < today
+                          ? 'This reminder has passed. Choose a new date.'
+                          : 'Uses your first enabled notification time. Item names and prices stay private.'}
+                      </Text>
+                    </>
+                  )}
+                  {categoryField}
+                  <FormInput
+                    label="Product link"
+                    keyboardType="url"
+                    returnKeyType="next"
+                    onSubmitEditing={() => noteInput.current?.focus()}
+                    placeholder="https://"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    maxLength={2048}
+                    value={url}
+                    onChangeText={setUrl}
+                  />
+                  <FormInput
+                    ref={noteInput}
+                    label="Note"
+                    returnKeyType="done"
+                    placeholder="Size, colour or model"
+                    value={note}
+                    onChangeText={setNote}
+                    maxLength={240}
+                  />
+                </View>
+              </Collapsible>
+            </View>
           </>
         )}
         {page === 'buy' && item && (
