@@ -12,13 +12,13 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 const mockPush = jest.fn();
-const mockFocusCallbacks = new Set<() => void>();
+const mockFocusCallbacks = new Set<() => (() => void) | void>();
 jest.mock('expo-router', () => ({
   router: { push: (...a: unknown[]) => mockPush(...a), navigate: jest.fn() },
   useFocusEffect: (cb: () => (() => void) | void) =>
     require('react').useEffect(() => {
       const cleanup = cb();
-      if (!cleanup) mockFocusCallbacks.add(cb);
+      mockFocusCallbacks.add(cb);
       return () => {
         mockFocusCallbacks.delete(cb);
         if (typeof cleanup === 'function') cleanup();
@@ -202,7 +202,7 @@ describe('Investments page', () => {
     const tree = await render();
     mockAccounts.mockRejectedValueOnce(new Error('Refresh failed'));
     await act(async () => {
-      for (const focus of mockFocusCallbacks) focus();
+      for (const focus of [...mockFocusCallbacks]) focus()?.();
     });
     expect(texts(tree)).toContain('Refresh failed');
     expect(texts(tree)).toContain('Nifty 50');

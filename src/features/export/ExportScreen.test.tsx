@@ -10,13 +10,13 @@ jest.mock('react-native-safe-area-context', () => ({
   SafeAreaInsetsContext: require('react').createContext(null),
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
-const mockFocusCallbacks = new Set<() => void>();
+const mockFocusCallbacks = new Set<() => (() => void) | void>();
 jest.mock('expo-router', () => ({
   router: { replace: jest.fn(), push: jest.fn() },
   useFocusEffect: (cb: () => (() => void) | void) =>
     require('react').useEffect(() => {
       const cleanup = cb();
-      if (!cleanup) mockFocusCallbacks.add(cb);
+      mockFocusCallbacks.add(cb);
       return () => {
         mockFocusCallbacks.delete(cb);
         cleanup?.();
@@ -85,7 +85,7 @@ beforeEach(() => {
 describe('Reports & exports', () => {
   const refresh = async () => {
     await act(async () => {
-      for (const focus of mockFocusCallbacks) focus();
+      for (const focus of [...mockFocusCallbacks]) focus()?.();
     });
   };
 
