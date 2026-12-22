@@ -9,7 +9,6 @@ import { useSwipeStep } from '@/hooks/useSwipeStep';
 import { Skeleton } from '@/components/Skeleton';
 import { EmptyState } from '@/components/EmptyState';
 import { ModalSheet } from '@/components/ModalSheet';
-import { haptics } from '@/lib/haptics';
 import type { LargestExpense, PeriodComparison } from '@/db/reports';
 import { parseLocalIsoDate } from '@/lib/date';
 import type { ReportWindow } from '@/lib/period';
@@ -128,10 +127,7 @@ export const OverviewTab = memo(function OverviewTab({
       : null;
 
   const swipe = useSwipeStep(
-    () => {
-      haptics.tap();
-      onStep(-1);
-    },
+    () => onStep(-1),
     () => onStep(1)
   );
   const prior = useMemo(() => previousWindowRange(cursor), [cursor]);
@@ -176,6 +172,17 @@ export const OverviewTab = memo(function OverviewTab({
     />
   );
 
+  const where = (
+    <WhereItWent
+      key={cursorKey}
+      categories={current.categoryBreakdown}
+      budget={detailsReady ? budget : null}
+      budgetRows={detailsReady ? budgetRows : []}
+      iconOf={(id) => catById.get(id)?.icon}
+      onOpen={onOpen}
+      onBreakdown={() => onJump('cats')}
+    />
+  );
   const figures = (
     <View {...swipe.panHandlers}>
       <OverviewFigures
@@ -196,15 +203,7 @@ export const OverviewTab = memo(function OverviewTab({
         versus={versusLines({ cursor, inProgress, current, previous })}
         onJump={onJump}
       />
-      <WhereItWent
-        key={cursorKey}
-        categories={current.categoryBreakdown}
-        budget={detailsReady ? budget : null}
-        budgetRows={detailsReady ? budgetRows : []}
-        iconOf={(id) => catById.get(id)?.icon}
-        onOpen={onOpen}
-        onBreakdown={() => onJump('cats')}
-      />
+      {where}
     </View>
   );
 
@@ -244,11 +243,14 @@ export const OverviewTab = memo(function OverviewTab({
       !!series?.current.length;
     return (
       <>
-        {(showCalendar || hasActivity) && (
+        {showCalendar || hasActivity ? (
           <>
             {figures}
             {summary}
           </>
+        ) : (
+          // An empty period still shows its budgets.
+          where
         )}
         {daySheet}
         {!showCalendar && !hasActivity && (

@@ -128,11 +128,26 @@ export function OverviewFigures({
   const income = current.incomeMinor;
   const spent = current.expenseMinor;
   const excess = current.excessRefundMinor ?? 0;
-  const refunds = current.categoryBreakdown.reduce((sum, c) => sum + c.totalMinor, 0) - spent + excess;
-  const kept = income - spent;
+  // Rounded parts, so the figures add up as they read. Rows above the spending are refunds in other categories.
+  const gross = current.categoryBreakdown.reduce((sum, c) => sum + Math.max(0, c.totalMinor), 0);
+  const refunds = Math.max(0, roundedMinor(gross) - roundedMinor(spent));
+  const kept = roundedMinor(income) - roundedMinor(spent);
   const end = range.end < today ? range.end : today;
   const spark = points && <Spark points={points} end={end} />;
 
+  const keptTile: ReportTileProps = {
+    label: (kept < 0 ? 'Shortfall' : 'Kept') + (inProgress ? ' so far' : ''),
+    value: money(Math.abs(kept)),
+    note:
+      income > 0
+        ? kept < 0
+          ? `Income covered ${Math.round((100 * income) / spent)}%`
+          : `${100 - Math.round((spent / income) * 100)}% of income, with savings`
+        : 'no income',
+    color: kept < 0 ? colors.expenseText : colors.incomeText,
+    lead: true,
+    visual: income > 0 ? <Ring share={kept / income} /> : undefined,
+  };
   const spentTile: ReportTileProps = {
     label: 'Spent',
     value: money(outlook?.spentMinor ?? spent),
@@ -171,7 +186,12 @@ export function OverviewFigures({
         lead: true,
       });
     } else {
-      tiles.push({ ...incomeTile, lead: true });
+      // Too early in the month for an estimate: what is kept so far, which opens the income.
+      tiles.push(
+        income > 0
+          ? { ...keptTile, onPress: () => onJump('income'), actionLabel: 'Explore income' }
+          : { ...incomeTile, lead: true }
+      );
     }
     if (inputs) {
       tiles.push({
@@ -187,23 +207,10 @@ export function OverviewFigures({
           label: 'A day',
           value: money(inputs.everydaySpentMinor / countedDays),
           note: 'bills aside',
-          visual: spark,
         });
     }
   } else {
-    tiles.push({
-      label: kept < 0 ? 'Shortfall' : 'Kept',
-      value: money(Math.abs(kept)),
-      note:
-        income > 0
-          ? kept < 0
-            ? `Income covered ${Math.round((100 * income) / spent)}%`
-            : `${100 - Math.round((spent / income) * 100)}% of income, with savings`
-          : 'no income',
-      color: kept < 0 ? colors.expenseText : colors.incomeText,
-      lead: true,
-      visual: income > 0 ? <Ring share={kept / income} /> : undefined,
-    });
+    tiles.push(keptTile);
     tiles.push(incomeTile);
     if (countedDays > 0 && spentToDateMinor > 0) {
       const months = Math.max(1, countedDays / (365.25 / 12));
@@ -216,12 +223,14 @@ export function OverviewFigures({
     }
   }
 
+  const keptSoFar = outlook ? roundedMinor(outlook.incomeMinor) - roundedMinor(outlook.spentMinor) : 0;
   const ahead =
     outlook &&
     `On track to ${outlook.leftMinor < 0 ? 'overspend' : 'keep'} by ${dayMonth(outlook.monthEnd)}.` +
       (outlook.daysLeft > 0
         ? ` Everyday spending: about ${money(outlook.everydayPerDayMinor)} a day for ${outlook.daysLeft} more ${outlook.daysLeft === 1 ? 'day' : 'days'}.`
-        : '');
+        : '') +
+      (keptSoFar < 0 ? ` ${money(-keptSoFar)} over income so far.` : ` ${money(keptSoFar)} kept so far.`);
 
   return (
     <View style={s.block}>

@@ -12,7 +12,7 @@ import { themedStyles } from '@/theme/themedStyles';
 import type { CategoryBreakdownItem } from '@/db/reports';
 import { reportColor } from '@/lib/categoryTone';
 import { formatMoneyDisplay } from '@/lib/money';
-import { roundedMinor } from '@/lib/round';
+import { allocateRoundedMinor, roundedMinor } from '@/lib/round';
 import { withPressed, withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
 import { styles as shared } from './reports.styles';
@@ -45,12 +45,15 @@ export function WhereItWent({
   const [expanded, setExpanded] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const rows = categories.filter((c) => c.totalMinor > 0).sort((a, b) => b.totalMinor - a.totalMinor);
-  if (rows.length === 0) return null;
+  if (rows.length === 0 && !budget) return null;
+  // Whole rupees that add up to the total, as the Breakdown list's do.
+  const amounts = allocateRoundedMinor(rows.map((c) => c.totalMinor));
   const total = rows.reduce((sum, c) => sum + c.totalMinor, 0);
   const limits = new Map(budgetRows.map((b) => [b.id, b]));
   const pickedAt = rows.findIndex((c) => c.categoryId === picked);
   const open = expanded || pickedAt >= SHOWN;
-  const over = budgetRows.filter((b) => b.spentMinor > b.limitMinor).length;
+  // Every budget over its limit is named, including one on a subcategory, which has no row here.
+  const over = budgetRows.filter((b) => b.spentMinor > b.limitMinor).map((b) => b.name);
 
   const row = (c: CategoryBreakdownItem, i: number) => {
     const limit = limits.get(c.categoryId);
@@ -89,7 +92,7 @@ export function WhereItWent({
                 </View>
               )}
             </View>
-            <Amount minor={roundedMinor(c.totalMinor)} sensitive={c.isSensitive} style={s.amount} />
+            <Amount minor={amounts[i]} sensitive={c.isSensitive} style={s.amount} />
           </View>
           <View style={s.track}>
             <GrowFill
@@ -109,34 +112,38 @@ export function WhereItWent({
     <View style={s.block}>
       <View style={shared.storyHead}>
         <Text style={shared.blockTitle} accessibilityRole="header">
-          Where it went
+          {rows.length ? 'Where it went' : 'Budgets'}
         </Text>
-        <Pressable
-          onPress={onBreakdown}
-          style={withPressed(s.headLink)}
-          accessibilityRole="button"
-          accessibilityLabel="Open breakdown"
-        >
-          <Text style={s.link}>Breakdown ›</Text>
-        </Pressable>
-      </View>
-      <View style={s.bar}>
-        {rows.map((c) => (
+        {rows.length > 0 && (
           <Pressable
-            key={c.categoryId}
-            hitSlop={{ top: 14, bottom: 14 }}
-            onPress={() => setPicked((id) => (id === c.categoryId ? null : c.categoryId))}
+            onPress={onBreakdown}
+            style={withPressed(s.headLink)}
             accessibilityRole="button"
-            accessibilityLabel={`Mark ${c.name}`}
-            accessibilityState={{ selected: picked === c.categoryId }}
-            style={[
-              s.segment,
-              { flexGrow: c.totalMinor, backgroundColor: reportColor(c.color) },
-              picked != null && picked !== c.categoryId && s.faded,
-            ]}
-          />
-        ))}
+            accessibilityLabel="Open breakdown"
+          >
+            <Text style={s.link}>Breakdown ›</Text>
+          </Pressable>
+        )}
       </View>
+      {rows.length > 0 && (
+        <View style={s.bar}>
+          {rows.map((c) => (
+            <Pressable
+              key={c.categoryId}
+              hitSlop={{ top: 14, bottom: 14 }}
+              onPress={() => setPicked((id) => (id === c.categoryId ? null : c.categoryId))}
+              accessibilityRole="button"
+              accessibilityLabel={`Mark ${c.name}`}
+              accessibilityState={{ selected: picked === c.categoryId }}
+              style={[
+                s.segment,
+                { flexGrow: c.totalMinor, backgroundColor: reportColor(c.color) },
+                picked != null && picked !== c.categoryId && s.faded,
+              ]}
+            />
+          ))}
+        </View>
+      )}
       <View style={s.card}>
         {rows.slice(0, SHOWN).map(row)}
         <Collapsible open={open}>
@@ -158,13 +165,13 @@ export function WhereItWent({
         {budget && (
           <Pressable
             onPress={() => router.push('/budgets')}
-            style={withPressed([s.foot, s.divided])}
+            style={withPressed([s.foot, rows.length > 0 && s.divided])}
             accessibilityRole="button"
             accessibilityLabel="Open budgets"
           >
             <Text style={s.budgets}>
               Budgets: {money(budget.spentMinor)} of {money(budget.limitMinor)}
-              {over > 0 ? ` · ${over} over` : ''} ›
+              {over.length > 0 ? ` · over: ${over.join(', ')}` : ''} ›
             </Text>
           </Pressable>
         )}
@@ -179,7 +186,14 @@ const s = themedStyles(() =>
     headLink: { minHeight: 44, justifyContent: 'center' },
     link: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
     bar: { flexDirection: 'row', gap: 2, height: 10, marginBottom: 8 },
-    segment: { flexBasis: 0, minWidth: 4, height: 10, borderRadius: 3 },
+    segment: {
+      flexBasis: 0,
+      minWidth: 4,
+      height: 10,
+      borderRadius: 3,
+      // Keeps the palest category colours readable, as on the Breakdown bar.
+      boxShadow: `inset 0px 0px 0px 1px ${theme.colors.inkHairline}`,
+    },
     faded: { opacity: 0.3 },
     card: {
       paddingHorizontal: 12,
@@ -212,8 +226,13 @@ const s = themedStyles(() =>
       fontVariant: ['tabular-nums'],
     },
     track: { height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: theme.colors.inkHairline },
-    sub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
-    foot: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-    budgets: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textSecondary },
+    sub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
+    foot: { minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingVertical: 8 },
+    budgets: {
+      fontFamily: theme.font.body,
+      fontSize: 13,
+      color: theme.colors.textSecondary,
+      textAlign: 'center',
+    },
   })
 );

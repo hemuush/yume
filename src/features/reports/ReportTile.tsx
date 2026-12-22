@@ -84,7 +84,7 @@ function Tile({
       style={style}
       accessibilityRole="button"
       accessibilityLabel={actionLabel ?? label}
-      accessibilityValue={{ text: value }}
+      accessibilityValue={{ text: [value, note].filter(Boolean).join(', ') }}
       onPress={onPress}
     >
       {body}

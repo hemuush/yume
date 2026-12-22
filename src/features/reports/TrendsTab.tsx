@@ -5,7 +5,7 @@ import { isCustomWindow } from '@/lib/period';
 import type { Category, DateRange } from '@/types';
 import { CategoryTracks } from './CategoryTracks';
 import { ReportTrends, type HistoryMetric } from './ReportTrends';
-import { baselineFromTrend, categoriesAgainstUsual, keptSummary } from './reportsInsights';
+import { baselineFromTrend, categoriesAgainstUsual, displayedKept, keptSummary } from './reportsInsights';
 import { ReportTiles } from './ReportTile';
 import { theme } from '@/constants/theme';
 import { formatMoneyDisplay } from '@/lib/money';
@@ -86,7 +86,11 @@ export const TrendsTab = memo(function TrendsTab({
   );
   const openCategory = useCallback((id: string) => onOpenCategory(id), [onOpenCategory]);
 
-  const kept = keptSummary(cashFlow, historyInProgress);
+  // Averages of money kept say nothing for a history with no income in it.
+  const kept = cashFlow.some((p) => p.incomeMinor > 0) ? keptSummary(cashFlow, historyInProgress) : null;
+  // The best month's figure as its bar reads it.
+  const bestPoint = kept && cashFlow.find((p) => p.label === kept.best.label);
+  const bestKept = bestPoint ? displayedKept(bestPoint) : 0;
   const money = (minor: number) => (minor < 0 ? '−' : '') + formatMoneyDisplay(roundedMinor(Math.abs(minor)));
 
   return (
@@ -103,9 +107,9 @@ export const TrendsTab = memo(function TrendsTab({
               },
               {
                 label: 'Best month',
-                value: money(kept.best.keptMinor),
+                value: money(bestKept),
                 note: kept.best.label,
-                color: kept.best.keptMinor >= 0 ? theme.colors.incomeText : theme.colors.expenseText,
+                color: bestKept >= 0 ? theme.colors.incomeText : theme.colors.expenseText,
                 lead: true,
               },
             ]}

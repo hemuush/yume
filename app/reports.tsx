@@ -8,6 +8,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/Text';
 import { isIsoDate } from '@/lib/date';
+import { haptics } from '@/lib/haptics';
 import {
   CURRENT_PERIOD,
   canStepWindowForward,
@@ -226,6 +227,7 @@ export default function ReportsScreen() {
   const stepPeriod = useCallback(
     (direction: -1 | 1) => {
       if (direction > 0 && !canStepWindowForward(cursor)) return;
+      haptics.tap();
       setCursor(stepWindow(cursor, direction));
     },
     [cursor]

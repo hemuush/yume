@@ -72,6 +72,49 @@ it('marks a category over its budget and links to budgets', () => {
     );
   });
   expect(texts(tree)).toContain('Over budget');
-  expect(texts(tree).join(' ')).toContain('1 over');
+  expect(texts(tree).join(' ')).toContain('over: Food');
+  act(() => tree.unmount());
+});
+
+it('keeps the budgets on show in a period with nothing spent', () => {
+  let tree!: ReactTestRenderer;
+  act(() => {
+    tree = create(
+      <WhereItWent
+        categories={[]}
+        budget={{ limitMinor: 50000, spentMinor: 0, count: 1 }}
+        budgetRows={[]}
+        iconOf={() => undefined}
+        onOpen={() => {}}
+        onBreakdown={() => {}}
+      />
+    );
+  });
+  expect(texts(tree)).toContain('Budgets');
+  expect(texts(tree)).not.toContain('Breakdown ›');
+  act(() => tree.unmount());
+});
+
+it('shows what is kept so far before a month has an estimate', () => {
+  let tree!: ReactTestRenderer;
+  act(() => {
+    tree = create(<OverviewFigures {...past} running inProgress />);
+  });
+  expect(texts(tree)).toContain('Shortfall so far');
+  act(() => tree.unmount());
+});
+
+it('does not count refunds that exceed spending twice', () => {
+  let tree!: ReactTestRenderer;
+  const refunded = {
+    ...current,
+    expenseMinor: 0,
+    excessRefundMinor: 50000,
+    categoryBreakdown: [category('Food', 100000)],
+  };
+  act(() => {
+    tree = create(<OverviewFigures {...past} current={refunded} />);
+  });
+  expect(texts(tree).join(' ')).toMatch(/1,000 in refunds offset category spending/);
   act(() => tree.unmount());
 });
