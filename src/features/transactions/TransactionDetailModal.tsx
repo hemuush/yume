@@ -216,7 +216,7 @@ export function TransactionDetailModal({
 
   const confirmUndoLoan = (loanPaymentId: string) => {
     showAlert(
-      'Undo this EMI payment',
+      'Undo this EMI payment?',
       'The instalment goes back to pending and the loan’s outstanding balance is restored. You can then re-enter it correctly.',
       [
         { text: 'Cancel', style: 'cancel' },
@@ -242,7 +242,7 @@ export function TransactionDetailModal({
 
   const confirmUndoPerson = () => {
     showAlert(
-      'Undo this entry',
+      'Undo this entry?',
       'This removes both the account entry and the Friends & family entry it created.',
       [
         { text: 'Cancel', style: 'cancel' },

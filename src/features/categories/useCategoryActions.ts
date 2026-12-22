@@ -45,7 +45,7 @@ export function useCategoryActions({
 
   const onUnarchive = useStableCallback((cat: Category) => {
     showAlert(
-      'Unarchive category',
+      'Unarchive category?',
       `Bring “${cat.name}” back into pickers? Paused recurring entries stay paused until you resume them in Scheduled.`,
       [
         { text: 'Cancel', style: 'cancel' },

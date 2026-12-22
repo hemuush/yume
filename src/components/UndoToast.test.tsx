@@ -11,11 +11,12 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
 
+import { onTransactionsChanged } from '@/lib/dataEvents';
 import { UndoToastProvider, useUndoToast } from './UndoToast';
 
 jest.useFakeTimers();
 
-let show!: (message: string, onUndo: () => void) => void;
+let show!: (message: string, onUndo: () => void | Promise<void>) => void;
 function Probe() {
   const ctx = useUndoToast();
   useEffect(() => {
@@ -112,6 +113,19 @@ describe('UndoToast', () => {
     act(() => undo.props.onPress());
     expect(onUndo).toHaveBeenCalledTimes(1);
     expect(texts(tree)).not.toContain('Deleted Lunch');
+  });
+
+  it('tells the screen in front that the data went back, only once the undo has finished', async () => {
+    const heard = jest.fn();
+    const stop = onTransactionsChanged(heard);
+    const tree = render();
+    let finish!: () => void;
+    act(() => show('Deleted Lunch', () => new Promise<void>((resolve) => (finish = resolve))));
+    act(() => undoButton(tree)!.props.onPress());
+    expect(heard).not.toHaveBeenCalled();
+    await act(async () => finish());
+    expect(heard).toHaveBeenCalledTimes(1);
+    stop();
   });
 
   it('gives the Undo link a touch target past its ~18dp word', () => {

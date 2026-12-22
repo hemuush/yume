@@ -8,6 +8,7 @@ jest.mock('expo-router', () => ({
 }));
 
 import { useScreenLoad } from './useScreenLoad';
+import { emitTransactionsChanged } from '@/lib/dataEvents';
 import { bumpDataVersion, trackDataVersion } from '@/db/dataVersion';
 
 function setup(loadFn: () => Promise<void>) {
@@ -70,6 +71,25 @@ describe('useScreenLoad', () => {
       mockFocus();
     });
     expect(load).toHaveBeenCalledTimes(3);
+  });
+  it('reloads in place when data changes while the screen is in front, and stops listening once it is not', async () => {
+    trackDataVersion();
+    const load = jest.fn().mockResolvedValue(undefined);
+    setup(load);
+    let blur!: () => void;
+    await act(async () => {
+      blur = mockFocus() as unknown as () => void;
+    });
+    // Nothing was written since: an announcement alone reads nothing again.
+    await act(async () => emitTransactionsChanged());
+    expect(load).toHaveBeenCalledTimes(1);
+    bumpDataVersion();
+    await act(async () => emitTransactionsChanged());
+    expect(load).toHaveBeenCalledTimes(2);
+    blur();
+    bumpDataVersion();
+    await act(async () => emitTransactionsChanged());
+    expect(load).toHaveBeenCalledTimes(2);
   });
   it('distinguishes an initial failure from usable data and retains data after a refresh fails', async () => {
     const load = jest

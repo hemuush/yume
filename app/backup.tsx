@@ -135,8 +135,10 @@ export default function BackupScreen() {
   // call-to-action to someone with a folder configured; `loadError` says so if the settings can't be read.
   const { loaded, hasData, loadError, reload: load } = useScreenLoad(loadData, { skipWhenUnchanged: false });
 
-  const run = (label: string, fn: () => Promise<void>, opts?: { confirm?: boolean }) =>
-    runAction(async () => {
+  const run = async (label: string, fn: () => Promise<void>, opts?: { confirm?: boolean }) => {
+    let ran = false;
+    await runAction(async () => {
+      ran = true;
       setBusy(label);
       try {
         await fn();
@@ -151,9 +153,12 @@ export default function BackupScreen() {
         showAlert('Something went wrong', errorMessage(e));
       } finally {
         setBusy(null);
-        await load();
       }
     });
+    // Outside the lock: reading a big folder again takes a moment, and a tap on the dialog this action opened ("Keep
+    // current data") must not be dropped while it does.
+    if (ran) await load();
+  };
 
   const onChangeFrequency = (f: BackupFrequency) =>
     run('frequency', async () => setBackupFrequency(f).then(() => setFrequency(f)));

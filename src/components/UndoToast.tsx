@@ -14,6 +14,7 @@ import { useAccent } from '@/theme/AccentContext';
 import { useSchemeVersion } from '@/theme/SchemeBoundary';
 import { themeInk } from '@/theme/interactionColors';
 import { showAlert } from '@/components/AppDialog';
+import { emitTransactionsChanged } from '@/lib/dataEvents';
 import { errorMessage } from '@/lib/errorMessage';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -92,7 +93,8 @@ export function UndoToastProvider({ children }: { children: React.ReactNode }) {
       haptics.tap();
       const fail = (e: unknown) => showAlert('Couldn’t undo', errorMessage(e));
       try {
-        void Promise.resolve(current.onUndo()).catch(fail);
+        // The toast outlives the screen that showed it: whatever is open now has to hear that the data went back.
+        void Promise.resolve(current.onUndo()).then(emitTransactionsChanged).catch(fail);
       } catch (e) {
         fail(e);
       }

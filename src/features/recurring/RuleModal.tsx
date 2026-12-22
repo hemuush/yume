@@ -26,6 +26,7 @@ import { hexToRgba, shade } from '@/lib/color';
 import { weekdayDayMonth, dayMonth } from '@/lib/dateLabels';
 import { DateTile } from '@/components/DateTile';
 import { FormInput } from '@/components/FormInput';
+import { SearchBox } from '@/components/SearchBox';
 import { AmountField } from '@/components/AmountField';
 import { SheetTabs } from '@/components/SheetTabs';
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -85,13 +86,11 @@ function AccountChoices({
   return (
     <View style={styles.rowPanelGrid}>
       {searchable && (
-        <FormInput
+        <SearchBox
           label="Find an account"
+          placeholder="Find an account"
           value={query}
           onChangeText={setQuery}
-          autoCapitalize="none"
-          autoCorrect={false}
-          returnKeyType="search"
         />
       )}
       {matches.length === 0 ? (

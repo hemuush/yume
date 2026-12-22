@@ -345,6 +345,40 @@ it('scans an occupied folder and reviews its latest backup before any write or a
   act(() => tree.unmount());
 });
 
+it('acts on "Keep current data" even while the page is still reading a slow folder again', async () => {
+  const { showAlert } = jest.requireMock('@/components/AppDialog') as { showAlert: jest.Mock };
+  const local = jest.requireMock('@/lib/localBackup');
+  mockState.folder = 'content://slow';
+  mockState.files = [file(1)];
+  local.pickBackupFolder.mockResolvedValue('content://occupied');
+  // The folder in use can’t be read, so the page offers another.
+  local.listLocalBackups.mockRejectedValueOnce(new Error('No access'));
+  const tree = await render();
+  let release!: () => void;
+  // The chosen folder answers; the page's own list, read again afterwards, does not until released.
+  local.listLocalBackups
+    .mockImplementationOnce(async () => [file(2)])
+    .mockImplementationOnce(() => new Promise((resolve) => (release = () => resolve([file(1)]))));
+  showAlert.mockClear();
+  await act(async () => {
+    void tree.root.findAll((n) => typeof n.props.onAction === 'function')[0].props.onAction();
+    await new Promise((r) => setTimeout(r, 10));
+  });
+  const answers = showAlert.mock.calls.at(-1)![2] as { text: string; onPress?: () => void }[];
+  await act(async () => {
+    answers.find((b) => b.text === 'Keep current data')!.onPress!();
+    await new Promise((r) => setTimeout(r, 10));
+  });
+  expect(local.writeLocalBackupNow).toHaveBeenCalledWith(
+    'content://occupied',
+    expect.objectContaining({ preserveExisting: true, adopt: true })
+  );
+  await act(async () => release());
+  mockState.folder = null;
+  mockState.files = [];
+  act(() => tree.unmount());
+});
+
 it('names the entries in the latest backup of an occupied folder in the singular or plural', async () => {
   const { pickBackupFolder } = jest.requireMock('@/lib/localBackup');
   const { showAlert } = jest.requireMock('@/components/AppDialog');
