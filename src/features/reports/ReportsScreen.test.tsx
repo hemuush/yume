@@ -708,6 +708,9 @@ describe('Reports screen', () => {
         await act(async () => byLabel(tree, 'View all biggest purchases').props.onPress());
         expect(texts(tree)).toContain('Purchase 4');
         await act(async () => byLabel(tree, 'Show fewer biggest purchases').props.onPress());
+        // The extra rows leave once the panel has closed.
+        await settle();
+        await settle();
         expect(texts(tree)).not.toContain('Purchase 4');
       } finally {
         if (tree) act(() => tree.unmount());

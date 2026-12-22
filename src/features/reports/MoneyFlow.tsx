@@ -1,16 +1,14 @@
 import { reportColor } from '@/lib/categoryTone';
 import { useStacked } from '@/hooks/useStacked';
-import { LinearGradient as SurfaceGradient } from 'expo-linear-gradient';
-import { Amount } from '@/components/Amount';
-import { GrowFill } from '@/components/GrowFill';
+import { SegmentedControl } from '@/components/SegmentedControl';
 import { memo, useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { Defs, LinearGradient, Stop, Rect, Path } from 'react-native-svg';
 import Animated, { useAnimatedProps, withTiming } from 'react-native-reanimated';
 import Feather from '@expo/vector-icons/Feather';
 import { softTint } from '@/components/softTint';
-import { homeInk } from '@/features/home/homeInk';
 import { theme } from '@/constants/theme';
+import { styles as shared } from './reports.styles';
 import { themedStyles } from '@/theme/themedStyles';
 import { Text } from '@/components/Text';
 import { ScaleButton } from '@/components/ScaleButton';
@@ -50,34 +48,28 @@ export const MoneyFlow = memo(function MoneyFlow({
   current,
   previous,
   inProgress,
-  periodName,
+  byMonth,
   onJump,
   onOpen,
   calendar,
   preferredChart,
   onChart,
   timeline,
-  versus,
-  facts,
-  outlook,
 }: {
   current: PeriodComparison['current'];
   previous: PeriodComparison['previous'];
   inProgress: boolean;
-  periodName: string;
+  /** A year or a long range, which is not "the month". */
+  byMonth: boolean;
   onJump: (target: FlowDestination) => void;
   onOpen: (id: string) => void;
   calendar?: ReactNode;
   preferredChart: OverviewChart;
   onChart: (chart: OverviewChart) => void;
   timeline?: ReactNode;
-  versus?: string[];
-  facts?: ReactNode;
-  /** A running month's head (where it is heading), shown in place of the Kept figures. */
-  outlook?: ReactNode;
 }) {
   const model = useMemo(() => moneyFlow(current, previous), [current, previous]);
-  const { income, spent, kept, gap, refunds, total, branches, delta, driver, excess } = model;
+  const { income, gap, refunds, total, branches, delta, driver } = model;
   const [picked, setPicked] = useState<string | null>(null);
   const [changedChart, setChangedChart] = useState(false);
   const { fontScale } = useWindowDimensions();
@@ -134,7 +126,6 @@ export const MoneyFlow = memo(function MoneyFlow({
       : total > 0
         ? 'Money flow'
         : 'Calendar';
-  const outcomeColor = gap ? colors.expenseText : colors.textPrimary;
   const detail = active && (
     <View>
       <View style={s.head}>
@@ -158,117 +149,23 @@ export const MoneyFlow = memo(function MoneyFlow({
   );
   return (
     <View>
-      <View style={s.statement}>
-        <SurfaceGradient
-          pointerEvents="none"
-          style={StyleSheet.absoluteFill}
-          colors={[homeInk.panelTop, homeInk.panelBottom]}
-        />
-        {outlook ?? (
-          <>
-            <View style={s.head}>
-              <Text style={s.eyebrow}>
-                {gap ? 'Shortfall' : 'Kept'} · {periodName}
-                {inProgress ? ' so far' : ''}
-              </Text>
-            </View>
-            <Amount
-              minor={gap || kept}
-              style={[s.amount, { color: outcomeColor }]}
-              adjustsFontSizeToFit
-              numberOfLines={1}
-            />
-            {income > 0 && (
-              <Text style={s.sub}>
-                {gap
-                  ? 'Income covered ' + Math.round((100 * income) / spent) + '% of spending'
-                  : 100 - Math.round((spent / income) * 100) + '% of income kept, including savings'}
-              </Text>
-            )}
-            <View style={[s.metrics, stacked && { flexDirection: 'column' }]}>
-              {(['Income', 'Spent'] as const).map((label) => {
-                const incoming = label === 'Income';
-                const color = incoming ? colors.incomeText : colors.expenseText;
-                const value = incoming ? income : spent;
-                return (
-                  <ScaleButton
-                    key={label}
-                    style={[s.metric, !stacked && { flex: 1 }, { backgroundColor: colors.home.surface }]}
-                    accessibilityRole="button"
-                    accessibilityLabel={incoming ? 'Explore income' : 'Explore spending'}
-                    accessibilityValue={{ text: money(value) }}
-                    onPress={() => onJump(incoming ? 'income' : 'cats')}
-                  >
-                    <View style={s.line}>
-                      <Feather
-                        name={incoming ? 'arrow-down-left' : 'arrow-up-right'}
-                        color={color}
-                        size={15}
-                      />
-                      <Text style={[s.caption, { color }]}>{label}</Text>
-                      <Feather name="chevron-right" size={14} color={color} />
-                    </View>
-                    <Amount style={s.metricAmount} minor={value} adjustsFontSizeToFit numberOfLines={1} />
-                    <View style={s.track}>
-                      <GrowFill
-                        animKey={'snapshot:' + periodName + label}
-                        pct={(100 * value) / Math.max(1, income, spent)}
-                        style={{ height: 4, backgroundColor: incoming ? colors.slice.saved : colors.coral }}
-                      />
-                    </View>
-                  </ScaleButton>
-                );
-              })}
-            </View>
-          </>
-        )}
-        {refunds > 0 && <Text style={s.sub}>{money(refunds)} in refunds offset category spending.</Text>}
-        {excess > 0 && <Text style={s.sub}>Refunds exceeded spending by {money(excess)}.</Text>}
-        {versus?.map((line) => (
-          <View key={line} style={s.versus}>
-            <Feather
-              name={line.includes(' more ') ? 'trending-up' : 'trending-down'}
-              size={15}
-              color={
-                line.includes(' spent ') === line.includes(' more ') ? colors.expenseText : colors.incomeText
-              }
-            />
-            <Text style={s.versusText}>{line}</Text>
-          </View>
-        ))}
-      </View>
-      {facts}
-      {available.length > 1 && (
-        <View accessibilityRole="tablist" style={s.views}>
-          {available.map((label) => {
-            const selected = label === chart;
-            return (
-              <ScaleButton
-                key={label}
-                accessibilityRole="tab"
-                accessibilityState={{ selected }}
-                onPress={() => {
-                  if (!selected) {
-                    setChangedChart(true);
-                    onChart(label);
-                  }
-                }}
-                style={[s.view, selected && s.chosen]}
-              >
-                {!stacked && (
-                  <Feather
-                    name={label === 'Pace' ? 'activity' : label === 'Calendar' ? 'calendar' : 'git-branch'}
-                    size={15}
-                    color={selected ? colors.link : colors.textSecondary}
-                  />
-                )}
-                <Text style={selected ? s.linkText : s.sub}>{label}</Text>
-              </ScaleButton>
-            );
-          })}
-        </View>
+      {available.length > 0 && (
+        <Text style={shared.blockTitle} accessibilityRole="header">
+          {byMonth ? 'Through the period' : 'Through the month'}
+        </Text>
       )}
-      <SolidFade key={chart} play={changedChart} style={available.length === 1 && { marginTop: 8 }}>
+      {available.length > 1 && (
+        <SegmentedControl<OverviewChart>
+          ledgerStyle
+          options={available.map((label) => ({ label, value: label }))}
+          value={chart}
+          onChange={(label) => {
+            setChangedChart(true);
+            onChart(label);
+          }}
+        />
+      )}
+      <SolidFade key={chart} play={changedChart} style={s.body}>
         {chart === 'Calendar' ? (
           calendar
         ) : chart === 'Pace' ? (
@@ -412,68 +309,14 @@ export const MoneyFlow = memo(function MoneyFlow({
 const s = themedStyles(() =>
   StyleSheet.create({
     sub: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textSecondary },
-    statement: {
-      overflow: 'hidden',
-      backgroundColor: theme.colors.home.surface,
-      borderRadius: 24,
-      paddingHorizontal: 14,
-      paddingBottom: 12,
-      paddingTop: 2,
-      gap: 2,
-    },
-    versus: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 8,
-      marginTop: 8,
-    },
-    versusText: {
-      flex: 1,
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
-      color: theme.colors.textPrimary,
-    },
-    eyebrow: {
-      flex: 1,
-      paddingVertical: 12,
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 14,
-      color: theme.colors.textSecondary,
-    },
-    amount: {
-      fontSize: 38,
-      letterSpacing: -1.4,
-      fontFamily: theme.font.bodyBold,
-      fontVariant: ['tabular-nums'],
-    },
-    metrics: { flexDirection: 'row', gap: 10, marginTop: 12 },
-    metric: { padding: 11, borderRadius: 16, gap: 5 },
-    line: { flexDirection: 'row', gap: 4, alignItems: 'center' },
-    caption: { fontSize: 13, fontFamily: theme.font.bodyMedium, flex: 1 },
-    metricAmount: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 18,
-      color: theme.colors.textPrimary,
-      fontVariant: ['tabular-nums'],
-    },
-    track: { height: 4, backgroundColor: theme.colors.inkHairline, borderRadius: 3, overflow: 'hidden' },
-    views: { flexDirection: 'row', flexWrap: 'wrap', gap: 3, marginVertical: 4 },
-    view: {
-      flexGrow: 1,
-      paddingHorizontal: 6,
-      minHeight: 44,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 5,
-      borderRadius: 16,
-    },
-    chosen: { backgroundColor: theme.colors.home.selected },
+    body: { marginBottom: 2 },
     plot: {
       paddingHorizontal: 12,
       paddingVertical: 6,
       backgroundColor: theme.colors.home.surface,
-      borderRadius: 18,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.borderSoft,
+      borderRadius: theme.radius.xl,
       marginBottom: 10,
     },
     copy: { fontFamily: theme.font.body, fontSize: 13, lineHeight: 18, color: theme.colors.textSecondary },
@@ -505,7 +348,7 @@ const s = themedStyles(() =>
       fontVariant: ['tabular-nums'],
     },
     card: {
-      borderRadius: 17,
+      borderRadius: theme.radius.xl,
       backgroundColor: theme.colors.home.surface,
       paddingHorizontal: 16,
       paddingTop: 11,

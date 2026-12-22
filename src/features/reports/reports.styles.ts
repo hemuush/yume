@@ -20,7 +20,12 @@ const BLOCK_GAP = 10;
 export const styles = themedStyles(() =>
   StyleSheet.create({
     // Report cards have no outer margin. The page owns their shared gutter.
-    pageTabs: { paddingHorizontal: SCREEN.gutter, paddingVertical: 0 },
+    pageTabs: {
+      paddingHorizontal: SCREEN.gutter,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: 'transparent',
+    },
+    pageTabsScrolled: { borderBottomColor: theme.colors.divider },
     scrollContent: { paddingTop: 0, paddingHorizontal: SCREEN.gutter },
     container: { flex: 1, backgroundColor: theme.colors.background },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
@@ -32,7 +37,6 @@ export const styles = themedStyles(() =>
       marginTop: 4,
       textAlign: 'center',
     },
-    errRetry: { marginTop: 16, alignSelf: 'stretch' },
     empty: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted, marginVertical: 16 },
 
     periodRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },

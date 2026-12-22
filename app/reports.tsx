@@ -6,13 +6,20 @@ import Feather from '@expo/vector-icons/Feather';
 import { SolidFade } from '@/components/SolidFade';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { PrimaryButton } from '@/components/PrimaryButton';
 import { Text } from '@/components/Text';
 import { isIsoDate } from '@/lib/date';
-import { CURRENT_PERIOD, isCustomWindow, type ReportWindow } from '@/lib/period';
+import {
+  CURRENT_PERIOD,
+  canStepWindowForward,
+  isCustomWindow,
+  stepWindow,
+  type ReportWindow,
+} from '@/lib/period';
 import { theme } from '@/constants/theme';
 import { HomeWallpaper } from '@/features/home/HomeWallpaper';
-import { SheetTabs } from '@/components/SheetTabs';
+import { SegmentedControl } from '@/components/SegmentedControl';
+import { ScreenLoadError } from '@/components/ScreenLoadError';
+import { ReportError } from '@/features/reports/ReportError';
 import { BreakdownTab } from '@/features/reports/BreakdownTab';
 import type { HistoryMetric } from '@/features/reports/ReportTrends';
 import type { FlowDestination, OverviewChart } from '@/features/reports/MoneyFlow';
@@ -88,6 +95,8 @@ export default function ReportsScreen() {
   const scrollRef = useRef<ScrollViewInstance>(null);
   const data = useReportsData(cursor);
   const [refreshing, setRefreshing] = useState(false);
+  // A hairline under the tabs once the report has moved beneath them.
+  const [scrolled, setScrolled] = useState(false);
   const refresh = async () => {
     setRefreshing(true);
     try {
@@ -157,6 +166,7 @@ export default function ReportsScreen() {
 
   useLayoutEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
+    setScrolled(false);
   }, [page, cursorKey]);
 
   // The handlers below keep one identity, so the tabs (which compare their props) are drawn again only for what
@@ -213,6 +223,13 @@ export default function ReportsScreen() {
     (a: CategoryBreakdownItem) => setSelectedAccount((id) => (id === a.categoryId ? null : a.categoryId)),
     []
   );
+  const stepPeriod = useCallback(
+    (direction: -1 | 1) => {
+      if (direction > 0 && !canStepWindowForward(cursor)) return;
+      setCursor(stepWindow(cursor, direction));
+    },
+    [cursor]
+  );
   const retryDay = dayEntries.retry;
 
   // What the tabs share about the period on show.
@@ -247,8 +264,8 @@ export default function ReportsScreen() {
   const header = (
     <>
       <Header key={today} cursor={cursor} onChange={setCursor} />
-      <View style={styles.pageTabs}>
-        <SheetTabs variant="underline" options={pages} value={page} onChange={setPage} />
+      <View style={[styles.pageTabs, scrolled && styles.pageTabsScrolled]}>
+        <SegmentedControl ledgerStyle options={pages} value={page} onChange={setPage} />
       </View>
     </>
   );
@@ -257,16 +274,12 @@ export default function ReportsScreen() {
       <View style={styles.container}>
         <HomeWallpaper />
         {header}
-        <View style={styles.center}>
-          <Text style={styles.errTitle}>Couldn&rsquo;t build your report</Text>
-          <Text style={styles.errDetail}>{errorText}</Text>
-          <PrimaryButton
-            title="Try again"
-            variant="secondary"
-            onPress={() => void load(cursor)}
-            style={styles.errRetry}
-          />
-        </View>
+        <ScreenLoadError
+          embedded
+          title="Reports"
+          message={errorText ?? 'Couldn’t build your report.'}
+          onRetry={() => void load(cursor)}
+        />
       </View>
     );
   }
@@ -291,6 +304,8 @@ export default function ReportsScreen() {
         showsVerticalScrollIndicator={false}
         ref={scrollRef}
         testID="reports-content"
+        scrollEventThrottle={16}
+        onScroll={(e) => setScrolled(e.nativeEvent.contentOffset.y > 4)}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={refresh} {...pullRefreshColors()} />
         }
@@ -311,25 +326,28 @@ export default function ReportsScreen() {
           </ScaleButton>
         )}
         {status === 'error' && (
-          <View style={styles.tidyNudge}>
-            <Text style={styles.errTitle}>Couldn’t refresh your report</Text>
-            <Text style={styles.errDetail}>{errorText}</Text>
-            <PrimaryButton title="Retry" variant="secondary" onPress={() => void load(cursor)} />
-          </View>
+          <ReportError
+            title="Couldn’t refresh your report"
+            detail={errorText}
+            action="Retry"
+            onRetry={() => void load(cursor)}
+          />
         )}
         {page !== 'trends' && Object.keys(details.errors).length > 0 && (
-          <View style={styles.tidyNudge}>
-            <Text style={styles.errTitle}>Some report details couldn’t load</Text>
-            <Text style={styles.errDetail}>{Object.values(details.errors).join('\n')}</Text>
-            <PrimaryButton title="Retry details" variant="secondary" onPress={retryDetails} />
-          </View>
+          <ReportError
+            title="Some report details couldn’t load"
+            detail={Object.values(details.errors).join('\n')}
+            action="Retry details"
+            onRetry={retryDetails}
+          />
         )}
         {page !== 'trends' && sectionError && (
-          <View style={styles.tidyNudge}>
-            <Text style={styles.errTitle}>Some report details couldn’t load</Text>
-            <Text style={styles.errDetail}>{sectionError}</Text>
-            <PrimaryButton title="Retry details" variant="secondary" onPress={retrySection} />
-          </View>
+          <ReportError
+            title="Some report details couldn’t load"
+            detail={sectionError}
+            action="Retry details"
+            onRetry={retrySection}
+          />
         )}
         <SolidFade key={page}>
           {page === 'summary' ? (
@@ -366,6 +384,7 @@ export default function ReportsScreen() {
               onCloseSheet={closeDay}
               onShowBiggestDay={showBiggestDay}
               onRetryDay={retryDay}
+              onStep={stepPeriod}
             />
           ) : page === 'cats' ? (
             <View testID="reports-cats">
@@ -404,13 +423,12 @@ export default function ReportsScreen() {
           ) : (
             <View testID="reports-trends">
               {trendsError && (
-                <View style={styles.tidyNudge}>
-                  <Text style={styles.errTitle}>
-                    {trendsReady ? 'Could not refresh trends' : 'Could not load trends'}
-                  </Text>
-                  <Text style={styles.errDetail}>{trendsError}</Text>
-                  <PrimaryButton title="Retry trends" variant="secondary" onPress={retryTrends} />
-                </View>
+                <ReportError
+                  title={trendsReady ? 'Could not refresh trends' : 'Could not load trends'}
+                  detail={trendsError}
+                  action="Retry trends"
+                  onRetry={retryTrends}
+                />
               )}
               {trendsReady ? (
                 <TrendsTab

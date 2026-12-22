@@ -3,6 +3,7 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { Amount } from '@/components/Amount';
 import { CategoryIcon } from '@/components/CategoryIcon';
+import { Collapsible } from '@/components/Collapsible';
 import { parseLocalIsoDate } from '@/lib/date';
 import { inParent, joinSub, parentNameOf } from '@/lib/categoryLabel';
 import { theme } from '@/constants/theme';
@@ -35,7 +36,6 @@ export function BiggestSpends({
 }) {
   const { accent } = useAccent();
   const [expanded, setExpanded] = useState(false);
-  const shown = expanded ? items : items.slice(0, 3);
   if (items.length < BIGGEST_MIN_ENTRIES) return null;
   return (
     <View style={styles.bigBlock}>
@@ -53,57 +53,56 @@ export function BiggestSpends({
             </Text>
           </Pressable>
         ) : (
-          <Text style={styles.storyPos}>Top {shown.length}</Text>
+          <Text style={styles.storyPos}>Top {Math.min(3, items.length)}</Text>
         )}
       </View>
       <View style={styles.bigCard}>
-        {shown.map((e, i) => {
-          const cat = e.categoryId ? catById.get(e.categoryId) : undefined;
-          const catName = cat?.name ?? 'Expense';
-          const note = e.note && e.note !== catName ? e.note : null;
-          const day = parseLocalIsoDate(e.date).toLocaleDateString(undefined, {
-            weekday: 'short',
-            day: 'numeric',
-            month: 'short',
-          });
-          const sub = joinSub([day, note ? catName : inParent(parentNameOf(e.categoryId, catById))]);
-          return (
-            <Pressable
-              key={e.id}
-              onPress={() => onOpenDay(e.date)}
-              style={withPressedTint(accent, [
-                styles.dayRow,
-                compact.row,
-                i === 0 && { borderTopWidth: 0 },
-                openIso === e.date && { backgroundColor: softTint(accent, 0.16) },
-              ])}
-              accessibilityRole="button"
-              accessibilityLabel={`${note ?? catName}, ${day}. Show this day`}
-            >
-              <CategoryIcon
-                name={cat?.icon ?? 'swap-horizontal'}
-                color={cat?.color}
-                size={14}
-                square={28}
-                round
-              />
-              <View style={styles.dayMid}>
-                <Text style={styles.dayName} numberOfLines={2}>
-                  {note ?? catName}
-                </Text>
-                <Text style={[styles.daySub, compact.sub]} numberOfLines={1}>
-                  {sub}
-                </Text>
-              </View>
-              <Text style={styles.dayAmt}>
-                −<Amount minor={e.amountMinor} sensitive={cat?.isSensitive} />
-              </Text>
-            </Pressable>
-          );
-        })}
+        {items.slice(0, 3).map(row)}
+        <Collapsible open={expanded}>
+          {() => <View>{items.slice(3).map((e, i) => row(e, i + 3))}</View>}
+        </Collapsible>
       </View>
     </View>
   );
+
+  function row(e: LargestExpense, i: number) {
+    const cat = e.categoryId ? catById.get(e.categoryId) : undefined;
+    const catName = cat?.name ?? 'Expense';
+    const note = e.note && e.note !== catName ? e.note : null;
+    const day = parseLocalIsoDate(e.date).toLocaleDateString(undefined, {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+    });
+    const sub = joinSub([day, note ? catName : inParent(parentNameOf(e.categoryId, catById))]);
+    return (
+      <Pressable
+        key={e.id}
+        onPress={() => onOpenDay(e.date)}
+        style={withPressedTint(accent, [
+          styles.dayRow,
+          compact.row,
+          i === 0 && { borderTopWidth: 0 },
+          openIso === e.date && { backgroundColor: softTint(accent, 0.16) },
+        ])}
+        accessibilityRole="button"
+        accessibilityLabel={`${note ?? catName}, ${day}. Show this day`}
+      >
+        <CategoryIcon name={cat?.icon ?? 'swap-horizontal'} color={cat?.color} size={14} square={28} round />
+        <View style={styles.dayMid}>
+          <Text style={styles.dayName} numberOfLines={2}>
+            {note ?? catName}
+          </Text>
+          <Text style={[styles.daySub, compact.sub]} numberOfLines={1}>
+            {sub}
+          </Text>
+        </View>
+        <Text style={styles.dayAmt}>
+          −<Amount minor={e.amountMinor} sensitive={cat?.isSensitive} />
+        </Text>
+      </Pressable>
+    );
+  }
 }
 
 // This list only: the day sheet's rows keep the shared, roomier size.
