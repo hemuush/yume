@@ -26,9 +26,9 @@ export interface CreateTransactionInput {
   ruleId?: string | null;
 }
 
-export async function assertActiveRuleAccounts(
+export async function assertActiveRuleTargets(
   db: AppDb,
-  rule: { accountId: string; toAccountId?: string | null }
+  rule: { type: TransactionType; accountId: string; toAccountId?: string | null; categoryId?: string | null }
 ): Promise<void> {
   const archived = await db.getFirstAsync(
     'SELECT id FROM accounts WHERE archived = 1 AND (id = ? OR id = ?) LIMIT 1',
@@ -37,6 +37,16 @@ export async function assertActiveRuleAccounts(
   if (archived)
     throw new TransactionValidationError(
       'Unarchive the account or choose an active account before running this rule.'
+    );
+  if (rule.type === 'transfer') return;
+  const archivedCategory = await db.getFirstAsync(
+    `SELECT c.id FROM categories c LEFT JOIN categories p ON p.id = c.parent_id
+     WHERE c.id = ? AND (c.archived = 1 OR p.archived = 1)`,
+    [rule.categoryId ?? null]
+  );
+  if (archivedCategory)
+    throw new TransactionValidationError(
+      'Unarchive the category or choose an active category before running this rule.'
     );
 }
 
