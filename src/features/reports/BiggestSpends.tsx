@@ -1,4 +1,4 @@
-import { chartColor } from '@/lib/categoryTone';
+import { reportColor } from '@/lib/categoryTone';
 import { useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
@@ -79,7 +79,7 @@ export function BiggestSpends({
                   key={item.id}
                   style={{
                     flex: item.amountMinor,
-                    backgroundColor: chartColor(
+                    backgroundColor: reportColor(
                       (item.categoryId && catById.get(item.categoryId)?.color) || accent
                     ),
                   }}

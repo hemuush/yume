@@ -1,3 +1,5 @@
+import { dayMonth } from '@/lib/dateLabels';
+import { roundedMinor } from '@/lib/round';
 import { memo, useMemo, useRef, useState } from 'react';
 import { ScaleButton } from '@/components/ScaleButton';
 import Feather from '@expo/vector-icons/Feather';
@@ -44,13 +46,23 @@ export function running(points: DailyExpensePoint[], range: DateRange, today: st
   return rows;
 }
 const W = 300;
-function plot(series: SpendSeries, range: DateRange, prior: DateRange, today: string) {
+const monthName = (iso: string) => parseLocalIsoDate(iso).toLocaleDateString(undefined, { month: 'long' });
+function plot(
+  series: SpendSeries,
+  range: DateRange,
+  prior: DateRange,
+  today: string,
+  estimate: number | null
+) {
   const now = running(series.current, range, today);
   const past = series.previous?.length ? running(series.previous, prior, today) : [];
   const values = [...now, ...past].map((r) => r.total);
+  if (estimate != null) values.push(estimate);
   const min = Math.min(0, ...values),
     span = Math.max(1, Math.max(0, ...values) - min);
-  const x = (i: number) => 6 + (288 * i) / Math.max(1, Math.max(now.length, past.length) - 1);
+  // With an estimate the chart runs to the end of the period, not only to today.
+  const points = estimate != null ? rangeDays(range) : Math.max(now.length, past.length);
+  const x = (i: number) => 6 + (288 * i) / Math.max(1, points - 1);
   const y = (n: number) => 106 - (98 * (n - min)) / span;
   const line = (rows: typeof now) => rows.map((r, i) => (i ? 'L' : 'M') + x(i) + ' ' + y(r.total)).join(' ');
   return { daily: rangeDays(range) <= MAX_POINTS, now, past, x, y, current: line(now), previous: line(past) };
@@ -62,16 +74,19 @@ export const RunningSpend = memo(function RunningSpend({
   prior,
   today,
   onOpenDay,
+  estimateMinor = null,
 }: {
   series: SpendSeries;
   range: DateRange;
   prior: DateRange;
   today: string;
   onOpenDay?: (iso: string) => void;
+  /** Where the running month is heading; drawn dashed from today to its last day. */
+  estimateMinor?: number | null;
 }) {
   const { daily, now, past, x, y, current, previous } = useMemo(
-    () => plot(series, range, prior, today),
-    [series, range, prior, today]
+    () => plot(series, range, prior, today, estimateMinor),
+    [series, range, prior, today, estimateMinor]
   );
   const [picked, pick] = useState<number | null>(null);
   const width = useRef(W);
@@ -84,6 +99,7 @@ export const RunningSpend = memo(function RunningSpend({
   const label = row.label + ' · ' + formatMoneyDisplay(row.total);
   const end = Math.max(last, past.length - 1);
   const canOpen = daily && !!onOpenDay && row.date <= today;
+  const estimate = daily ? estimateMinor : null;
   const ticks = Array.from(new Set([0, Math.floor(end / 2), end]));
   return (
     <>
@@ -141,12 +157,23 @@ export const RunningSpend = memo(function RunningSpend({
               <Path
                 d={previous}
                 stroke={theme.colors.textSecondary}
-                strokeDasharray="4 4"
+                strokeDasharray="3 5"
                 strokeWidth={1.5}
                 fill="none"
               />
             ) : null}
             <Path d={current} stroke={color} strokeWidth={2.6} strokeLinejoin="round" fill="none" />
+            {estimate != null && (
+              <Line
+                x1={x(last)}
+                y1={y(now[last].total)}
+                x2={x(rangeDays(range) - 1)}
+                y2={y(estimate)}
+                stroke={color}
+                strokeWidth={2.4}
+                strokeDasharray="7 5"
+              />
+            )}
             <Line x1={x(i)} x2={x(i)} y1={y(row.total)} y2={106} stroke={color} strokeDasharray="3 3" />
             <Circle
               cx={x(i)}
@@ -166,18 +193,32 @@ export const RunningSpend = memo(function RunningSpend({
           </Svg>
         </View>
       </ChartTouch>
-      <View style={s.head}>
-        {ticks.map((t) => (
-          <Text key={t} style={s.label}>
-            {now[t]?.label ??
-              'Day ' + Math.min(rangeDays(prior), (t + 1) * Math.ceil(rangeDays(prior) / MAX_POINTS))}
-          </Text>
-        ))}
-      </View>
-      {past.length > 0 && (
-        <Text style={s.label}>
-          ┄ Previous period{past[i] ? ' · ' + past[i].label + ' · ' + formatMoneyDisplay(past[i].total) : ''}
+      {estimate != null ? (
+        <View style={s.head}>
+          <Text style={s.label}>{dayMonth(range.start)}</Text>
+          <Text style={s.label}>{dayMonth(range.end)}</Text>
+        </View>
+      ) : (
+        <View style={s.head}>
+          {ticks.map((t) => (
+            <Text key={t} style={s.label}>
+              {now[t]?.label ??
+                'Day ' + Math.min(rangeDays(prior), (t + 1) * Math.ceil(rangeDays(prior) / MAX_POINTS))}
+            </Text>
+          ))}
+        </View>
+      )}
+      {estimate != null && picked == null ? (
+        <Text style={[s.label, s.caption]}>
+          {`Dotted: ${monthName(prior.start)} · Dashed: estimate ${formatMoneyDisplay(roundedMinor(estimate))}`}
         </Text>
+      ) : (
+        past.length > 0 && (
+          <Text style={s.label}>
+            ┄ Previous period
+            {past[i] ? ' · ' + past[i].label + ' · ' + formatMoneyDisplay(past[i].total) : ''}
+          </Text>
+        )
       )}
     </>
   );
@@ -208,6 +249,7 @@ const s = themedStyles(() =>
       backgroundColor: theme.colors.home.control,
       borderRadius: 14,
     },
+    caption: { textAlign: 'center' },
     dateLabel: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
   })
 );

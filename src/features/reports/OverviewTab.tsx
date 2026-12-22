@@ -1,3 +1,4 @@
+import { roundedMinor } from '@/lib/round';
 import { useContentWidth } from '@/components/ColumnFrame';
 import { SCREEN } from '@/components/screenStyles';
 import { SpendingCalendar } from './SpendingCalendar';
@@ -16,7 +17,8 @@ import { isCustomWindow, previousPeriodLabel, type ReportWindow } from '@/lib/pe
 import type { Category, DateRange, Transaction } from '@/types';
 import { BiggestSpends } from './BiggestSpends';
 import { DayCard } from './DayCard';
-import { MonthFacts } from './MonthFacts';
+import { MonthStrip } from './MonthStrip';
+import { BudgetsBlock } from './BudgetsBlock';
 import { versusLines } from './versus';
 import type { BudgetRowLine, MonthInputs } from './useReportsData';
 import { MoneyFlow, type FlowDestination, type OverviewChart } from './MoneyFlow';
@@ -143,6 +145,12 @@ export const OverviewTab = memo(function OverviewTab({
             pctChange: topGrowing.pctChange,
             totalMinor:
               current.categoryBreakdown.find((c) => c.categoryId === topGrowing.categoryId)?.totalMinor ?? 0,
+            deltaMinor: roundedMinor(
+              (current.categoryBreakdown.find((c) => c.categoryId === topGrowing.categoryId)?.totalMinor ??
+                0) -
+                (previous.categoryBreakdown.find((c) => c.categoryId === topGrowing.categoryId)?.totalMinor ??
+                  0)
+            ),
           }
         : null,
       comparisonLabel: inProgress
@@ -188,6 +196,7 @@ export const OverviewTab = memo(function OverviewTab({
             range={range}
             prior={prior}
             today={today}
+            estimateMinor={estimateMinor}
           />
         ) : (
           !detailsFailed && <Skeleton height={176} width={plotWidth} radius={14} />
@@ -214,7 +223,7 @@ export const OverviewTab = memo(function OverviewTab({
       inProgress={inProgress}
       versus={versusLines({ cursor, inProgress, current, previous })}
       facts={
-        <MonthFacts
+        <MonthStrip
           income={current.incomeMinor}
           spent={facts.spentToDateMinor}
           countedDays={facts.countedDays}
@@ -223,12 +232,14 @@ export const OverviewTab = memo(function OverviewTab({
           running={cursor.granularity === 'month' && cursor.offset === 0}
           inputs={monthInputs}
           estimateMinor={estimateMinor}
-          budget={budget}
-          budgetRows={budgetRows}
           ready={detailsReady}
         />
       }
     />
+  );
+
+  const budgets = detailsReady && budget && (
+    <BudgetsBlock key={'budgets:' + cursorKey} budget={budget} rows={budgetRows} />
   );
 
   const daySheet = sheetOpen && (
@@ -268,6 +279,7 @@ export const OverviewTab = memo(function OverviewTab({
     return (
       <>
         {(showCalendar || hasActivity) && summary}
+        {budgets}
         {daySheet}
         {!showCalendar && !hasActivity && (
           <EmptyState
@@ -290,6 +302,7 @@ export const OverviewTab = memo(function OverviewTab({
   return (
     <>
       {summary}
+      {budgets}
       <Insights key={'insights:' + cursorKey} title="Highlights" cards={stories} onAction={onStoryAction} />
       {daySheet}
       {!byMonth && (

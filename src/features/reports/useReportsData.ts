@@ -40,7 +40,14 @@ import { budgetCover, type BudgetCover } from './reportsInsights';
 
 const NO_NAMES: string[] = [];
 const NO_BUDGET_ROWS: BudgetRowLine[] = [];
-export type BudgetRowLine = { id: string; name: string; spentMinor: number; limitMinor: number };
+export type BudgetRowLine = {
+  id: string;
+  name: string;
+  icon: string;
+  color: string;
+  spentMinor: number;
+  limitMinor: number;
+};
 export type MonthInputs = Awaited<ReturnType<typeof getReportsMonthInputs>>;
 const NO_DAILY: DailyExpensePoint[] = [];
 const NO_CHART_POINTS: never[] = [];
@@ -166,6 +173,8 @@ export function useReportsData(cursor: ReportWindow) {
                 rows: list.map((b) => ({
                   id: b.budget.categoryId,
                   name: b.categoryName,
+                  icon: b.categoryIcon,
+                  color: b.categoryColor,
                   spentMinor: b.spentMinor,
                   limitMinor: b.effectiveLimitMinor,
                 })),

@@ -1,8 +1,8 @@
+import { reportColor } from '@/lib/categoryTone';
 import { Pressable, View, StyleSheet } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { Text } from '@/components/Text';
 import type { CategoryBreakdownItem } from '@/db/reports';
-import { chartColor } from '@/lib/categoryTone';
 import { theme } from '@/constants/theme';
 
 const size = 132;
@@ -56,7 +56,7 @@ export function ShareRing({
                 r={radius}
                 transform={'rotate(' + ((offset / length) * 360 - 90) + ' 66 66)'}
                 fill="none"
-                stroke={chartColor(row.color)}
+                stroke={reportColor(row.color)}
                 strokeWidth={focus === row ? 18 : 13}
                 strokeDasharray={[arc - gap, length - arc + gap]}
               />

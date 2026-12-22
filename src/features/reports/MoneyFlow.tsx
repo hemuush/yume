@@ -1,3 +1,4 @@
+import { reportColor } from '@/lib/categoryTone';
 import { useStacked } from '@/hooks/useStacked';
 import { LinearGradient as SurfaceGradient } from 'expo-linear-gradient';
 import { Amount } from '@/components/Amount';
@@ -8,7 +9,7 @@ import Svg, { Defs, LinearGradient, Stop, Rect, Path } from 'react-native-svg';
 import Animated, { useAnimatedProps, withTiming } from 'react-native-reanimated';
 import Feather from '@expo/vector-icons/Feather';
 import { softTint } from '@/components/softTint';
-import { chartColor } from '@/lib/categoryTone';
+import { homeInk } from '@/features/home/homeInk';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 import { Text } from '@/components/Text';
@@ -91,7 +92,7 @@ export const MoneyFlow = memo(function MoneyFlow({
     branch.key === 'kept'
       ? colors.slice.saved
       : branch.color && /^#([a-f0-9]{3}|[a-f0-9]{6})$/i.test(branch.color)
-        ? chartColor(branch.color)
+        ? reportColor(branch.color)
         : colors.otherSlice
   );
   const accent = shades[branches.indexOf(active)] ?? colors.primary;
@@ -130,7 +131,7 @@ export const MoneyFlow = memo(function MoneyFlow({
       : total > 0
         ? 'Money flow'
         : 'Calendar';
-  const outcomeColor = gap ? colors.expenseText : kept ? colors.incomeText : colors.textPrimary;
+  const outcomeColor = gap ? colors.expenseText : colors.textPrimary;
   const detail = active && (
     <View>
       <View style={s.head}>
@@ -158,13 +159,7 @@ export const MoneyFlow = memo(function MoneyFlow({
         <SurfaceGradient
           pointerEvents="none"
           style={StyleSheet.absoluteFill}
-          start={{ x: 1, y: 0 }}
-          end={{ x: 0.12, y: 1 }}
-          colors={[
-            softTint(gap ? colors.coral : colors.collection.goals, 0.26),
-            softTint(colors.collection.budgets, 0.09),
-            softTint(colors.collection.budgets, 0),
-          ]}
+          colors={[homeInk.panelTop, homeInk.panelBottom]}
         />
         <View style={s.head}>
           <Text style={s.eyebrow}>
@@ -193,11 +188,7 @@ export const MoneyFlow = memo(function MoneyFlow({
             return (
               <ScaleButton
                 key={label}
-                style={[
-                  s.metric,
-                  !stacked && { flex: 1 },
-                  { backgroundColor: incoming ? colors.incomeTint : colors.expenseTint },
-                ]}
+                style={[s.metric, !stacked && { flex: 1 }, { backgroundColor: colors.home.surface }]}
                 accessibilityRole="button"
                 accessibilityLabel={incoming ? 'Explore income' : 'Explore spending'}
                 accessibilityValue={{ text: money(value) }}
@@ -418,7 +409,8 @@ const s = themedStyles(() =>
       paddingHorizontal: 10,
       paddingVertical: 5,
       borderRadius: 12,
-      backgroundColor: theme.colors.tray,
+      overflow: 'hidden',
+      backgroundColor: theme.colors.home.surface,
       fontFamily: theme.font.bodyMedium,
       fontSize: 13,
       color: theme.colors.textPrimary,

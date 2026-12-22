@@ -255,7 +255,13 @@ export interface StoryCard {
 export interface StoryInput {
   categories?: readonly Pick<CategoryBreakdownItem, 'categoryId' | 'name' | 'totalMinor'>[];
   /** The category that grew most vs the comparison period, with this period's total. */
-  mover: { categoryId: string; name: string; pctChange: number; totalMinor: number } | null;
+  mover: {
+    categoryId: string;
+    name: string;
+    pctChange: number;
+    totalMinor: number;
+    deltaMinor?: number;
+  } | null;
   /** "the month before" / "last year" — previousPeriodLabel. */
   comparisonLabel: string;
   /** patternFacts — pass [] for a year view: they describe a month's daily shape. */
@@ -313,7 +319,10 @@ export function buildStoryCards(input: StoryInput): StoryCard[] {
     cards.push({
       key: 'mover',
       kicker: 'What moved',
-      big: `${input.mover.name} +${formatPctChange(input.mover.pctChange)}`,
+      big:
+        input.mover.deltaMinor != null
+          ? `${input.mover.name} +${formatMoney(input.mover.deltaMinor)}`
+          : `${input.mover.name} +${formatPctChange(input.mover.pctChange)}`,
       // "this month" is only true of the one in progress: a past month (or year) is "that" one.
       detail: `The biggest jump on ${input.comparisonLabel}. It took ${formatMoney(input.mover.totalMinor)} ${
         input.isCurrentPeriod

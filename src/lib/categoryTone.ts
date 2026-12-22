@@ -38,3 +38,10 @@ export function chartColor(color: string): string {
   if (getScheme() === 'light') return contrastRatio(color, palette.surface) >= 3 ? color : shade(color, 24);
   return contrastRatio(color, palette.home.control) >= 4.5 ? color : shade(color, 20);
 }
+
+/**
+ * A category's colour on Reports: its own pastel on light, as picked; on dark still lifted when too dim to see.
+ */
+export function reportColor(color: string): string {
+  return getScheme() === 'light' ? color : chartColor(color);
+}

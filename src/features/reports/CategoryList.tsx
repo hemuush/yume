@@ -1,4 +1,4 @@
-import { chartColor } from '@/lib/categoryTone';
+import { reportColor } from '@/lib/categoryTone';
 import { View, Pressable, ActivityIndicator } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { CategoryIcon } from '@/components/CategoryIcon';
@@ -81,7 +81,7 @@ export function CategoryList({
           )}
         </View>
         {shown.map((row, i) => {
-          const color = chartColor(row.color);
+          const color = reportColor(row.color);
           const delta = deltas.get(row.categoryId);
           const share = spentMinor > 0 ? Math.max(0, Math.min(100, (row.totalMinor / spentMinor) * 100)) : 0;
 
@@ -224,7 +224,7 @@ export function CategoryList({
                   {splitCaption && <Text style={styles.catSplitCaption}>{splitCaption}</Text>}
                   {split.map((row) => (
                     <View key={row.categoryId} style={styles.catSplitRow}>
-                      <View style={[styles.catDot, { backgroundColor: chartColor(row.color) }]} />
+                      <View style={[styles.catDot, { backgroundColor: reportColor(row.color) }]} />
                       <Text style={styles.catSplitName}>{row.name}</Text>
                       <Text style={styles.catPct}>
                         {selected.totalMinor > 0

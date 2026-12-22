@@ -15,6 +15,7 @@ import type { Category, DateRange } from '@/types';
 import { CategoryList } from './CategoryList';
 import { ComparisonNote, FlowSwitch, ExpenseLabelsButton } from './ReportControls';
 import { ExpenseLabelsReport } from './ExpenseLabelsReport';
+import { dayMonth } from '@/lib/dateLabels';
 import { accountRows, categoryChanges, categoryDeltas } from './reportsInsights';
 import type { CategoryGroup } from './useReportDetails';
 import { styles } from './reports.styles';
@@ -172,6 +173,9 @@ export const BreakdownTab = memo(function BreakdownTab({
             { color: income ? theme.colors.incomeText : theme.colors.expenseText },
           ]}
         />
+      )}
+      {inProgress && today >= range.start && (
+        <Text style={styles.stripSub}>{`${dayMonth(range.start)} to ${dayMonth(today)}`}</Text>
       )}
     </View>
   );
