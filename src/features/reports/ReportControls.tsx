@@ -73,16 +73,12 @@ export function ComparisonNote({ label, partial }: { label: string; partial: boo
       <ModalSheet visible={open} onClose={() => setOpen(false)} title="About comparisons">
         <Text style={s.explanation}>
           {partial
-            ? 'This period is still in progress. Changes compare the amount recorded so far with the full previous period. They do not predict the final total.'
+            ? 'This period is still in progress. Changes compare what is recorded so far with the same number of days in the period before.'
             : 'Changes compare this selected period with the full previous period.'}
         </Text>
         <Text style={s.explanation}>
           A decrease is favourable for spending; an increase is favourable for income. Small changes are left
           unmarked. All shares and totals follow your saved privacy setting.
-        </Text>
-        <Text style={s.explanation}>
-          The “What changed?” insight inside a category compares matching days instead. Its amount can differ
-          from this full-period comparison.
         </Text>
       </ModalSheet>
     </>

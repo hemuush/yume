@@ -1,7 +1,6 @@
 import { useStacked } from '@/hooks/useStacked';
 import { LinearGradient as SurfaceGradient } from 'expo-linear-gradient';
 import { Amount } from '@/components/Amount';
-import { ModalSheet } from '@/components/ModalSheet';
 import { GrowFill } from '@/components/GrowFill';
 import { memo, useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -57,7 +56,8 @@ export const MoneyFlow = memo(function MoneyFlow({
   preferredChart,
   onChart,
   timeline,
-  children,
+  versus,
+  facts,
 }: {
   current: PeriodComparison['current'];
   previous: PeriodComparison['previous'];
@@ -69,13 +69,13 @@ export const MoneyFlow = memo(function MoneyFlow({
   preferredChart: OverviewChart;
   onChart: (chart: OverviewChart) => void;
   timeline?: ReactNode;
-  children: ReactNode;
+  versus?: string[];
+  facts?: ReactNode;
 }) {
   const model = useMemo(() => moneyFlow(current, previous), [current, previous]);
   const { income, spent, kept, gap, refunds, total, branches, delta, driver, excess } = model;
   const [picked, setPicked] = useState<string | null>(null);
   const [changedChart, setChangedChart] = useState(false);
-  const [compare, setCompare] = useState(false);
   const { fontScale } = useWindowDimensions();
   const layout = useMemo(
     () => ribbons(branches, total, Math.ceil(46 * Math.max(1, fontScale))),
@@ -106,7 +106,7 @@ export const MoneyFlow = memo(function MoneyFlow({
         : active?.key === 'unassigned'
           ? 'Spending without a matching category.'
           : inProgress
-            ? money(active?.prior ?? 0) + ' last full period.'
+            ? money(active?.prior ?? 0) + ' by the same day before.'
             : active &&
                 diff !== 0 &&
                 delta !== 0 &&
@@ -171,16 +171,6 @@ export const MoneyFlow = memo(function MoneyFlow({
             {gap ? 'Shortfall' : 'Kept'} · {periodName}
             {inProgress ? ' so far' : ''}
           </Text>
-          <ScaleButton
-            accessibilityRole="button"
-            accessibilityLabel="Compare spending"
-            accessibilityState={{ expanded: compare }}
-            onPress={() => setCompare(true)}
-            style={s.compare}
-          >
-            <Feather name="repeat" size={14} color={colors.link} />
-            <Text style={s.linkText}>Compare</Text>
-          </ScaleButton>
         </View>
         <Amount
           minor={gap || kept}
@@ -232,7 +222,13 @@ export const MoneyFlow = memo(function MoneyFlow({
         </View>
         {refunds > 0 && <Text style={s.sub}>{money(refunds)} in refunds offset category spending.</Text>}
         {excess > 0 && <Text style={s.sub}>Refunds exceeded spending by {money(excess)}.</Text>}
+        {versus?.map((line) => (
+          <Text key={line} style={s.versus}>
+            {line}
+          </Text>
+        ))}
       </View>
+      {facts}
       {available.length > 1 && (
         <View accessibilityRole="tablist" style={s.views}>
           {available.map((label) => {
@@ -401,11 +397,6 @@ export const MoneyFlow = memo(function MoneyFlow({
           )
         )}
       </SolidFade>
-      {compare && (
-        <ModalSheet visible ledgerStyle title="Compare spending" onClose={() => setCompare(false)}>
-          {children}
-        </ModalSheet>
-      )}
     </View>
   );
 });
@@ -421,8 +412,24 @@ const s = themedStyles(() =>
       paddingTop: 5,
       gap: 3,
     },
-    eyebrow: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 14, color: theme.colors.textSecondary },
-    compare: { flexDirection: 'row', minHeight: 44, alignItems: 'center', gap: 6, paddingHorizontal: 5 },
+    versus: {
+      alignSelf: 'flex-start',
+      marginTop: 8,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: 12,
+      backgroundColor: theme.colors.tray,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 13,
+      color: theme.colors.textPrimary,
+    },
+    eyebrow: {
+      flex: 1,
+      paddingVertical: 12,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 14,
+      color: theme.colors.textSecondary,
+    },
     amount: {
       fontSize: 38,
       letterSpacing: -1.4,

@@ -15,7 +15,7 @@ import type { Category, DateRange } from '@/types';
 import { CategoryList } from './CategoryList';
 import { ComparisonNote, FlowSwitch, ExpenseLabelsButton } from './ReportControls';
 import { ExpenseLabelsReport } from './ExpenseLabelsReport';
-import { accountRows, categoryDeltas } from './reportsInsights';
+import { accountRows, categoryChanges, categoryDeltas } from './reportsInsights';
 import type { CategoryGroup } from './useReportDetails';
 import { styles } from './reports.styles';
 
@@ -111,6 +111,13 @@ export const BreakdownTab = memo(function BreakdownTab({
     [income, current, previous]
   );
   // A starting balance logged as income, making up over half of it: worth tidying.
+  const changes = useMemo(
+    () =>
+      income
+        ? categoryChanges(current.incomeBreakdown, previous.incomeBreakdown)
+        : categoryChanges(current.categoryBreakdown, previous.categoryBreakdown),
+    [income, current, previous]
+  );
   const startingHeavy = income
     ? current.incomeBreakdown.find(
         (c) => startingBalanceNames.includes(c.name) && c.totalMinor * 2 > current.incomeMinor
@@ -223,6 +230,7 @@ export const BreakdownTab = memo(function BreakdownTab({
           breakdown={shownBreakdown}
           spentMinor={shownTotal}
           deltas={deltas}
+          changes={changes}
           splitError={splitError}
           onRetrySplit={onRetrySplit}
           expanded={expanded}
@@ -239,7 +247,7 @@ export const BreakdownTab = memo(function BreakdownTab({
         <ComparisonNote
           label={
             inProgress
-              ? `So far vs ${custom ? 'the whole previous period' : cursor.granularity === 'year' ? 'all of last year' : 'the whole month before'}`
+              ? `So far vs the same days ${custom ? 'of the period before' : cursor.granularity === 'year' ? 'last year' : 'last month'}`
               : `Vs ${isCustomWindow(cursor) ? 'previous period' : previousPeriodLabel(cursor)}`
           }
           partial={inProgress}

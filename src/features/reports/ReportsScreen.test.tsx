@@ -181,6 +181,7 @@ jest.mock('@/db/reports', () => ({
   getSubcategoryBreakdown: (...args: unknown[]) => mockSubs(...args),
   getLargestExpenses: (...args: unknown[]) => mockLargest(...args),
   getAccountBreakdown: (...args: unknown[]) => mockAccounts(...args),
+  getReportsMonthInputs: async () => ({ everydaySpentMinor: 10049, stillDueMinor: 5000 }),
 }));
 const mockListTransactions = jest.fn(async () => [
   {
@@ -389,9 +390,6 @@ describe('Reports screen', () => {
       .mockReturnValue({ width, height: 800, scale: 2, fontScale });
     try {
       const tree = await render();
-      const compare = byLabel(tree, 'Compare spending');
-      const flatten = require('react-native').StyleSheet.flatten;
-      expect(flatten(compare.props.style).minHeight).toBeGreaterThanOrEqual(44);
       expect(texts(tree)).toEqual(expect.arrayContaining(['Overview', 'History', 'Breakdown']));
       await pressText(tree, 'Money flow');
       expect(texts(tree)).toContain('Food');
@@ -499,8 +497,9 @@ describe('Reports screen', () => {
     mockDaily.mockResolvedValueOnce([{ date: '2026-10-03', totalMinor: 10049 }]);
     const tree = await render();
     await pressText(tree, 'History');
+    // Spent so far, plus the everyday rate over the 11 days left, plus what is still due.
     expect(tree.root.findByType(require('./TrendChart').TrendChart).props.projectedMinor).toBe(
-      Math.round((10049 * 31) / 20)
+      Math.round(10049 + (10049 / 20) * 11 + 5000)
     );
   });
   it('reveals the grouped categories even when the list was collapsed', async () => {
@@ -556,18 +555,20 @@ describe('Reports screen', () => {
     await act(async () => byLabel(tree, 'Next period').props.onPress());
     expect(byLabel(tree, 'Next period').props.disabled).toBe(true);
   });
-  it('compares spending on demand and closes the comparison on period change', async () => {
+  it('sets a month in progress against the same days of the month before', async () => {
     const tree = await render();
-    const compare = () => byLabel(tree, 'Compare spending');
-    expect(compare().props.accessibilityState.expanded).toBe(false);
-    await act(async () => compare().props.onPress());
-    expect(compare().props.accessibilityState.expanded).toBe(true);
-    expect(texts(tree)).toContain('The previous period includes all days.');
-    await act(async () => byLabel(tree, 'Close').props.onPress());
-    expect(compare().props.accessibilityState.expanded).toBe(false);
-    await act(async () => compare().props.onPress());
-    await act(async () => byLabel(tree, 'Previous period').props.onPress());
-    expect(compare().props.accessibilityState.expanded).toBe(false);
+    expect(getRangeComparison).toHaveBeenLastCalledWith(
+      { start: '2026-10-01', end: '2026-10-31' },
+      { start: '2026-09-01', end: '2026-09-20' },
+      'month'
+    );
+    expect(
+      texts(tree).some(
+        (t) =>
+          t.endsWith('more spent than 1 Sept to 20 Sept') || t.endsWith('more spent than 1 Sep to 20 Sep')
+      )
+    ).toBe(true);
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Month end, kept', 'Everyday spend', 'Still due']));
   });
   it('returns from a past month in one tap and disables forward navigation at the current month', async () => {
     const tree = await render();
@@ -602,10 +603,6 @@ describe('Reports screen', () => {
   it('scales category bars to their share of all spending', async () => {
     const tree = await render();
     const Fill = require('@/components/GrowFill').GrowFill;
-    await act(async () => byLabel(tree, 'Compare spending').props.onPress());
-    const fills = tree.root.findAllByType(Fill);
-    const coverage = fills.find((n) => n.props.animKey.startsWith('coverage:'));
-    expect(coverage?.props.pct).toBeCloseTo((2420000 / 16700000) * 100);
     await pressText(tree, 'Breakdown');
     const bars = tree.root
       .findAllByType(Fill)

@@ -197,7 +197,7 @@ export function CashFlowCard({
           {cashFlowReadLine(
             points[selI],
             points[selI].month ? points[selI].month === currentMonth : inProgress && selI === lastI,
-            null
+            summary?.usualRatePct ?? null
           )}
         </Text>
         {link && (

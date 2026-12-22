@@ -12,7 +12,7 @@ jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => {} }
 
 import { CREATE_TABLES_SQL } from '@/db/schema';
 import { createAccount, createCategory, createTransaction } from '@/db/ledger';
-import { getMonthPaceInputs, getStillToPayThisMonth } from '@/db/reports';
+import { getMonthPaceInputs, getReportsMonthInputs, getStillToPayThisMonth } from '@/db/reports';
 
 const run = (sql: string, params: any[] = []) => mockTestDb.runAsync(sql, params);
 
@@ -125,4 +125,26 @@ describe('with savings & investment amounts hidden', () => {
     expect(paceShown.everydaySpentMinor - paceHidden.everydaySpentMinor).toBe(500000);
     expect(paceShown.dueRestOfMonthMinor - paceHidden.dueRestOfMonthMinor).toBe(1000000);
   });
+});
+
+it('leaves rent and its subcategories out of everyday spending on Reports', async () => {
+  const bank = (
+    await createAccount({ name: 'Rent bank', type: 'bank', currency: 'INR', openingBalanceMinor: 0 })
+  ).id;
+  const rent = (await createCategory({ name: 'Rent', kind: 'expense' })).id;
+  const flat = (await createCategory({ name: 'Flat', kind: 'expense', parentId: rent })).id;
+  const tea = (await createCategory({ name: 'Tea', kind: 'expense' })).id;
+  for (const [categoryId, amountMinor] of [
+    [rent, 1800000],
+    [flat, 200000],
+    [tea, 4000],
+  ] as const)
+    await createTransaction({
+      type: 'expense',
+      accountId: bank,
+      categoryId,
+      amountMinor,
+      date: '2027-03-02',
+    });
+  expect((await getReportsMonthInputs('2027-03-10')).everydaySpentMinor).toBe(4000);
 });

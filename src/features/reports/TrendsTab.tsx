@@ -7,9 +7,6 @@ import { CategoryTracks } from './CategoryTracks';
 import { ReportTrends, type HistoryMetric } from './ReportTrends';
 import { baselineFromTrend, categoriesAgainstUsual } from './reportsInsights';
 
-import type { periodModel } from './periodModel';
-type DaySpendFacts = ReturnType<typeof periodModel>['facts'];
-
 const Trends = memo(ReportTrends);
 const Tracks = memo(CategoryTracks);
 
@@ -24,7 +21,7 @@ export const TrendsTab = memo(function TrendsTab({
   range,
   cursorKey,
   periodName,
-  daysInPeriod,
+  estimateMinor,
   today,
   spentMinor,
   trend,
@@ -32,7 +29,6 @@ export const TrendsTab = memo(function TrendsTab({
   cashFlow,
   catTracks,
   catById,
-  facts,
   onStepCursor,
   onOpenCategory,
 }: {
@@ -42,7 +38,7 @@ export const TrendsTab = memo(function TrendsTab({
   range: DateRange;
   cursorKey: string;
   periodName: string;
-  daysInPeriod: number;
+  estimateMinor: number | null;
   /** Today's date (ISO). */
   today: string;
   spentMinor: number;
@@ -51,7 +47,6 @@ export const TrendsTab = memo(function TrendsTab({
   cashFlow: CashFlowPoint[];
   catTracks: CategoryTrack[];
   catById: Map<string, Category>;
-  facts: DaySpendFacts | null;
   /** A point on the trend chart stands for a month: this opens Reports on it. */
   onStepCursor: (cursor: ReportWindow) => void;
   onOpenCategory: (categoryId: string) => void;
@@ -100,11 +95,7 @@ export const TrendsTab = memo(function TrendsTab({
         inProgress={monthInProgress}
         netWorthTrend={netWorthTrend}
         monthLink={monthLink}
-        projectedMinor={
-          monthInProgress && facts && facts.countedDays > 0
-            ? Math.round((facts.spentToDateMinor / facts.countedDays) * daysInPeriod)
-            : null
-        }
+        projectedMinor={monthInProgress ? estimateMinor : null}
       />
       <Tracks
         key={cursorKey}

@@ -24,6 +24,7 @@ import { ReportsSkeleton } from '@/features/reports/ReportsSkeleton';
 import { TrendsTab } from '@/features/reports/TrendsTab';
 import { useDayEntries } from '@/features/reports/useDayEntries';
 import { useReportDetails, type CategoryGroup } from '@/features/reports/useReportDetails';
+import { monthPace } from '@/lib/pace';
 import { useReportsData } from '@/features/reports/useReportsData';
 import type { StoryAction } from '@/features/reports/reportsInsights';
 import { styles } from '@/features/reports/reports.styles';
@@ -106,6 +107,8 @@ export default function ReportsScreen() {
     savingsIds,
     daily,
     budget,
+    budgetRows,
+    monthInputs,
     startingBalanceNames,
     trend,
     netWorthTrend,
@@ -258,6 +261,18 @@ export default function ReportsScreen() {
   );
 
   // Use the same stable header in loading, error and ready states.
+  const runningMonth = cursor.granularity === 'month' && cursor.offset === 0;
+  // One month-end estimate for Overview and History: bills still due are added once, never averaged over days.
+  const estimateMinor =
+    runningMonth && monthInputs && model
+      ? monthPace({
+          spentMinor: model.facts.spentToDateMinor + model.facts.laterMinor,
+          everydaySpentMinor: monthInputs.everydaySpentMinor,
+          dueRestOfMonthMinor: monthInputs.stillDueMinor,
+          today,
+        })
+      : null;
+
   const header = (
     <>
       <Header key={today} cursor={cursor} onChange={setCursor} />
@@ -350,7 +365,6 @@ export default function ReportsScreen() {
             <OverviewTab
               onOpen={openCategory}
               onJump={jumpToReport}
-
               series={data.series}
               chart={chart}
               onChart={setChart}
@@ -370,6 +384,9 @@ export default function ReportsScreen() {
               daily={daily}
               facts={model.facts}
               budget={budget}
+              budgetRows={budgetRows}
+              monthInputs={runningMonth ? monthInputs : null}
+              estimateMinor={estimateMinor}
               catById={catById}
               selectedDay={selectedDay}
               inspectIso={inspectIso}
@@ -437,7 +454,7 @@ export default function ReportsScreen() {
                   range={range}
                   cursorKey={cursorKey}
                   periodName={model.periodName}
-                  daysInPeriod={model.daysInPeriod}
+                  estimateMinor={estimateMinor}
                   today={today}
                   spentMinor={current.expenseMinor}
                   trend={trend}
@@ -445,7 +462,6 @@ export default function ReportsScreen() {
                   cashFlow={cashFlow}
                   catTracks={catTracks}
                   catById={catById}
-                  facts={sectionReady ? model.facts : null}
                   onStepCursor={(next) => {
                     setCursor(next);
                     setPage('summary');

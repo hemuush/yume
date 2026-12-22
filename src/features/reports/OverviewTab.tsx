@@ -12,12 +12,13 @@ import { theme } from '@/constants/theme';
 import type { DailyExpensePoint, LargestExpense, PeriodComparison } from '@/db/reports';
 import { findTopGrowingCategory } from '@/db/reports';
 import { parseLocalIsoDate } from '@/lib/date';
-import { roundedMinor } from '@/lib/round';
 import { isCustomWindow, previousPeriodLabel, type ReportWindow } from '@/lib/period';
 import type { Category, DateRange, Transaction } from '@/types';
 import { BiggestSpends } from './BiggestSpends';
 import { DayCard } from './DayCard';
-import { ReportHero } from './ReportHero';
+import { MonthFacts } from './MonthFacts';
+import { versusLines } from './versus';
+import type { BudgetRowLine, MonthInputs } from './useReportsData';
 import { MoneyFlow, type FlowDestination, type OverviewChart } from './MoneyFlow';
 import { ReportInsights } from './ReportInsights';
 import { CardRowsSkeleton } from '@/features/home/HomeSkeleton';
@@ -34,7 +35,6 @@ import type { periodModel } from './periodModel';
 type DaySpendFacts = ReturnType<typeof periodModel>['facts'];
 
 // Each section compares its props by identity; the tab hands them values that keep theirs until what is in them changes.
-const Hero = memo(ReportHero);
 const Insights = memo(ReportInsights);
 const Biggest = memo(BiggestSpends);
 
@@ -59,6 +59,9 @@ export const OverviewTab = memo(function OverviewTab({
   onChart,
   facts,
   budget,
+  budgetRows,
+  monthInputs,
+  estimateMinor,
   catById,
   selectedDay,
   inspectIso,
@@ -96,6 +99,9 @@ export const OverviewTab = memo(function OverviewTab({
   onChart: (chart: OverviewChart) => void;
   facts: DaySpendFacts;
   budget: BudgetCover | null;
+  budgetRows: BudgetRowLine[];
+  monthInputs: MonthInputs | null;
+  estimateMinor: number | null;
   catById: Map<string, Category>;
   selectedDay: string | null;
   /** The day under the inspector. */
@@ -115,7 +121,6 @@ export const OverviewTab = memo(function OverviewTab({
   onRetryDay: () => void;
 }) {
   const plotWidth = Math.max(0, useContentWidth() - 2 * SCREEN.gutter - 28);
-  const dispExpense = roundedMinor(current.expenseMinor);
   const hasSpend = current.expenseMinor !== 0;
   // A period with money in but nothing spent still has an Income breakdown and Trends to show.
   const hasData = hasSpend || current.incomeMinor > 0;
@@ -140,7 +145,11 @@ export const OverviewTab = memo(function OverviewTab({
               current.categoryBreakdown.find((c) => c.categoryId === topGrowing.categoryId)?.totalMinor ?? 0,
           }
         : null,
-      comparisonLabel: isCustomWindow(cursor) ? 'the period before' : previousPeriodLabel(cursor),
+      comparisonLabel: inProgress
+        ? `the same days ${custom ? 'of the period before' : isYear ? 'last year' : 'last month'}`
+        : isCustomWindow(cursor)
+          ? 'the period before'
+          : previousPeriodLabel(cursor),
       patterns: byMonth ? [] : patternFacts(daily, daysInPeriod, range, today),
       recurringMinor,
       discretionaryMinor,
@@ -162,6 +171,7 @@ export const OverviewTab = memo(function OverviewTab({
     range,
     today,
     facts,
+    inProgress,
   ]);
 
   const prior = useMemo(() => previousWindowRange(cursor), [cursor]);
@@ -202,20 +212,23 @@ export const OverviewTab = memo(function OverviewTab({
       onOpen={onOpen}
       periodName={periodName}
       inProgress={inProgress}
-    >
-      <Hero
-        animKey={cursorKey}
-        periodName={periodName}
-        inProgress={inProgress}
-        spentMinor={dispExpense}
-        previousSpentMinor={roundedMinor(previous.expenseMinor)}
-        perDayMinor={detailsReady && facts.countedDays > 0 ? facts.perDayMinor : null}
-        budget={budget}
-        incomeMinor={roundedMinor(current.incomeMinor)}
-        previousIncomeMinor={roundedMinor(previous.incomeMinor)}
-        comparedTo={isCustomWindow(cursor) ? 'the period before' : previousPeriodLabel(cursor)}
-      />
-    </MoneyFlow>
+      versus={versusLines({ cursor, inProgress, current, previous })}
+      facts={
+        <MonthFacts
+          income={current.incomeMinor}
+          spent={facts.spentToDateMinor}
+          countedDays={facts.countedDays}
+          byMonth={byMonth}
+          inProgress={inProgress}
+          running={cursor.granularity === 'month' && cursor.offset === 0}
+          inputs={monthInputs}
+          estimateMinor={estimateMinor}
+          budget={budget}
+          budgetRows={budgetRows}
+          ready={detailsReady}
+        />
+      }
+    />
   );
 
   const daySheet = sheetOpen && (

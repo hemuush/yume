@@ -27,6 +27,7 @@ export function CategoryList({
   breakdown,
   spentMinor,
   deltas,
+  changes,
   expanded,
   onToggleExpanded,
   selectedId,
@@ -43,6 +44,7 @@ export function CategoryList({
   breakdown: CategoryBreakdownItem[];
   spentMinor: number;
   deltas: Map<string, number | null>;
+  changes?: Map<string, number>;
   expanded: boolean;
   onToggleExpanded: () => void;
   selectedId: string | null;
@@ -137,8 +139,15 @@ export function CategoryList({
                         },
                       ]}
                     >
-                      {delta > 0 ? '↑' : '↓'}
-                      {formatPctChange(delta)}
+                      {delta > 0 ? '↑ ' : '↓ '}
+                      {changes?.has(row.categoryId) ? (
+                        <Amount
+                          minor={roundedMinor(Math.abs(changes.get(row.categoryId)!))}
+                          sensitive={row.isSensitive}
+                        />
+                      ) : (
+                        formatPctChange(delta)
+                      )}
                     </Text>
                   )}
                 </View>

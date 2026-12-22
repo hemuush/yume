@@ -78,6 +78,20 @@ export function categoryDeltas(
   return out;
 }
 
+/** How far each category moved from the period before, in money; categories new this period are left out. */
+export function categoryChanges(
+  current: CategoryBreakdownItem[],
+  previous: CategoryBreakdownItem[]
+): Map<string, number> {
+  const prev = new Map(previous.map((c) => [c.categoryId, c.totalMinor]));
+  const out = new Map<string, number>();
+  for (const c of current) {
+    const p = prev.get(c.categoryId);
+    if (p) out.set(c.categoryId, c.totalMinor - p);
+  }
+  return out;
+}
+
 const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 /** One notable thing about a period's daily-spend shape, as a story card: its label, headline and detail. */
@@ -218,7 +232,9 @@ export function patternFacts(
 
 /** What tapping a story card does on the page: show its day, open its category row, or go to Categories. */
 export type StoryAction =
-  { type: 'day'; iso: string } | { type: 'category'; id: string } | { type: 'categories' };
+  | { type: 'day'; iso: string }
+  | { type: 'category'; id: string }
+  | { type: 'categories' };
 type StoryTone = 'coral' | 'sky' | 'lavender' | 'mint' | 'gold';
 
 export interface StoryCard {
