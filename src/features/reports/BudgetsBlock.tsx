@@ -53,11 +53,13 @@ export function BudgetsBlock({
               accessible
               accessibilityLabel={`${b.name}, ${figures}, ${gap}${over ? ', over budget' : ''}`}
             >
-              <CategoryIcon name={b.icon} color={b.color} size={15} square={32} round />
+              <CategoryIcon name={b.icon} color={b.color} size={14} square={28} round />
               <View style={s.body}>
                 <View style={s.head}>
                   <Text style={s.name}>{b.name}</Text>
-                  <Text style={over ? s.over : s.left}>{gap}</Text>
+                  <Text style={s.figures}>
+                    <Text style={over ? s.over : s.left}>{gap}</Text> of {money(b.limitMinor)}
+                  </Text>
                 </View>
                 <View>
                   <View style={s.track}>
@@ -75,7 +77,6 @@ export function BudgetsBlock({
                     <View testID="today-mark" style={[s.today, { left: `${todayShare * 100}%` }]} />
                   )}
                 </View>
-                <Text style={s.figures}>{figures}</Text>
               </View>
             </View>
           );
@@ -97,7 +98,7 @@ export function BudgetsBlock({
 
 const s = themedStyles(() =>
   StyleSheet.create({
-    block: { marginBottom: 14 },
+    block: { marginBottom: 10 },
     card: {
       paddingHorizontal: 14,
       borderRadius: theme.radius.xl,
@@ -105,11 +106,11 @@ const s = themedStyles(() =>
       borderColor: theme.colors.borderSoft,
       backgroundColor: theme.colors.home.surface,
     },
-    row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 62, paddingVertical: 10 },
+    row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 46, paddingVertical: 7 },
     divided: { borderTopWidth: 1, borderTopColor: theme.colors.divider },
-    body: { flex: 1, minWidth: 0, gap: 6 },
+    body: { flex: 1, minWidth: 0, gap: 5 },
     head: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 6 },
-    name: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
+    name: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 14, color: theme.colors.textPrimary },
     figures: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
     left: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
     today: {

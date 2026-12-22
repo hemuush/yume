@@ -103,7 +103,7 @@ const s = themedStyles(() =>
       overflow: 'hidden',
     },
     stacked: { flexDirection: 'column' },
-    cell: { flex: 1, minWidth: 0, paddingHorizontal: 11, paddingVertical: 9, gap: 3 },
+    cell: { flex: 1, minWidth: 0, paddingHorizontal: 11, paddingVertical: 6, gap: 1 },
     cellStacked: { flex: 0 },
     beside: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.colors.borderSoft },
     above: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },

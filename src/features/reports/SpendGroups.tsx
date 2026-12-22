@@ -76,8 +76,8 @@ export function SpendGroups({
         <CategoryIcon
           name={iconOf?.(item.categoryId) ?? 'tag'}
           color={item.color}
-          size={15}
-          square={32}
+          size={14}
+          square={28}
           round
         />
         <View style={s.main}>
@@ -117,11 +117,14 @@ export function SpendGroups({
     );
   };
 
-  const title = (label: string, total: number) => (
+  const title = (label: string, total: number, color: string) => (
     <View style={shared.storyHead}>
-      <Text style={shared.blockTitle} accessibilityRole="header">
-        {label}
-      </Text>
+      <View style={s.key}>
+        <View style={[s.swatch, { backgroundColor: color }]} />
+        <Text style={[shared.blockTitle, { marginBottom: 0 }]} accessibilityRole="header">
+          {label}
+        </Text>
+      </View>
       <Text style={shared.storyPos}>{money(total)}</Text>
     </View>
   );
@@ -134,20 +137,10 @@ export function SpendGroups({
           {billsTotal > 0 && <View style={[s.segment, { flex: billsTotal, backgroundColor: blue }]} />}
           {everydayTotal > 0 && <View style={[s.segment, { flex: everydayTotal, backgroundColor: coral }]} />}
         </View>
-        <View style={s.legend}>
-          <View style={s.key}>
-            <View style={[s.swatch, { backgroundColor: blue }]} />
-            <Text style={s.keyText}>Bills {money(billsTotal)}</Text>
-          </View>
-          <View style={s.key}>
-            <View style={[s.swatch, { backgroundColor: coral }]} />
-            <Text style={s.keyText}>Everyday {money(everydayTotal)}</Text>
-          </View>
-        </View>
       </View>
       {everyday.length > 0 && (
         <View>
-          {title('Everyday', everydayTotal)}
+          {title('Everyday', everydayTotal, coral)}
           <View style={s.card}>
             {shown.map((item, i) => row(item, i, true))}
             {everyday.length > EVERYDAY_SHOWN && (
@@ -170,7 +163,7 @@ export function SpendGroups({
       )}
       {bills.length > 0 && (
         <View>
-          {title('Bills', billsTotal)}
+          {title('Bills', billsTotal, blue)}
           <View style={s.card}>{bills.map((item, i) => row(item, i, false))}</View>
         </View>
       )}
@@ -186,18 +179,16 @@ const s = themedStyles(() => {
     backgroundColor: theme.colors.home.surface,
   };
   return StyleSheet.create({
-    groups: { gap: 14, marginBottom: 14 },
-    summary: { ...card, padding: 16, gap: 10 },
-    bar: { flexDirection: 'row', gap: 2, height: 14 },
+    groups: { gap: 10, marginBottom: 10 },
+    summary: { ...card, paddingHorizontal: 14, paddingVertical: 10, gap: 6 },
+    bar: { flexDirection: 'row', gap: 2, height: 10 },
     segment: { borderRadius: 4, minWidth: 3 },
-    legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 },
     key: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     swatch: { width: 10, height: 10, borderRadius: 3 },
-    keyText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
     card: { ...card, paddingHorizontal: 14, overflow: 'hidden' },
-    row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingVertical: 10 },
+    row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingVertical: 5 },
     divided: { borderTopWidth: 1, borderTopColor: theme.colors.divider },
-    main: { flex: 1, minWidth: 0, gap: 6 },
+    main: { flex: 1, minWidth: 0, gap: 3 },
     top: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
     name: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
     amount: {

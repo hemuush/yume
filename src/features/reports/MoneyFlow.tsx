@@ -224,19 +224,19 @@ export const MoneyFlow = memo(function MoneyFlow({
         )}
         {refunds > 0 && <Text style={s.sub}>{money(refunds)} in refunds offset category spending.</Text>}
         {excess > 0 && <Text style={s.sub}>Refunds exceeded spending by {money(excess)}.</Text>}
+        {versus?.map((line) => (
+          <View key={line} style={s.versus}>
+            <Feather
+              name={line.includes(' more ') ? 'trending-up' : 'trending-down'}
+              size={15}
+              color={
+                line.includes(' spent ') === line.includes(' more ') ? colors.expenseText : colors.incomeText
+              }
+            />
+            <Text style={s.versusText}>{line}</Text>
+          </View>
+        ))}
       </View>
-      {versus?.map((line) => (
-        <View key={line} style={s.versus}>
-          <Feather
-            name={line.includes(' more ') ? 'trending-up' : 'trending-down'}
-            size={15}
-            color={
-              line.includes(' spent ') === line.includes(' more ') ? colors.expenseText : colors.incomeText
-            }
-          />
-          <Text style={s.versusText}>{line}</Text>
-        </View>
-      ))}
       {facts}
       {available.length > 1 && (
         <View accessibilityRole="tablist" style={s.views}>
@@ -416,22 +416,16 @@ const s = themedStyles(() =>
       overflow: 'hidden',
       backgroundColor: theme.colors.home.surface,
       borderRadius: 24,
-      paddingHorizontal: 16,
-      paddingBottom: 16,
-      paddingTop: 5,
-      gap: 3,
+      paddingHorizontal: 14,
+      paddingBottom: 12,
+      paddingTop: 2,
+      gap: 2,
     },
     versus: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
       marginTop: 8,
-      paddingHorizontal: 14,
-      paddingVertical: 10,
-      borderRadius: 14,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
-      backgroundColor: theme.colors.home.surface,
     },
     versusText: {
       flex: 1,
@@ -463,7 +457,7 @@ const s = themedStyles(() =>
       fontVariant: ['tabular-nums'],
     },
     track: { height: 4, backgroundColor: theme.colors.inkHairline, borderRadius: 3, overflow: 'hidden' },
-    views: { flexDirection: 'row', flexWrap: 'wrap', gap: 3, marginVertical: 6 },
+    views: { flexDirection: 'row', flexWrap: 'wrap', gap: 3, marginVertical: 4 },
     view: {
       flexGrow: 1,
       paddingHorizontal: 6,
@@ -476,11 +470,11 @@ const s = themedStyles(() =>
     },
     chosen: { backgroundColor: theme.colors.home.selected },
     plot: {
-      paddingHorizontal: 14,
-      paddingVertical: 12,
+      paddingHorizontal: 12,
+      paddingVertical: 6,
       backgroundColor: theme.colors.home.surface,
-      borderRadius: 20,
-      marginBottom: 12,
+      borderRadius: 18,
+      marginBottom: 10,
     },
     copy: { fontFamily: theme.font.body, fontSize: 13, lineHeight: 18, color: theme.colors.textSecondary },
     bold: { fontFamily: theme.font.bodyBold, fontSize: 14, color: theme.colors.textPrimary },

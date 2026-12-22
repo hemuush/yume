@@ -83,8 +83,8 @@ export function BiggestSpends({
               <CategoryIcon
                 name={cat?.icon ?? 'swap-horizontal'}
                 color={cat?.color}
-                size={15}
-                square={32}
+                size={14}
+                square={28}
                 round
               />
               <View style={styles.dayMid}>
@@ -101,7 +101,6 @@ export function BiggestSpends({
             </Pressable>
           );
         })}
-        <Text style={compact.note}>Rent, EMI and other bills are not listed here</Text>
       </View>
     </View>
   );
@@ -110,17 +109,7 @@ export function BiggestSpends({
 // This list only: the day sheet's rows keep the shared, roomier size.
 const compact = themedStyles(() =>
   StyleSheet.create({
-    row: { minHeight: 48, gap: 8, paddingVertical: 6, paddingHorizontal: 12 },
+    row: { minHeight: 44, gap: 10, paddingVertical: 4, paddingHorizontal: 12 },
     sub: { fontFamily: theme.font.body, fontSize: 12, marginTop: 1 },
-    note: {
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: theme.colors.divider,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
-      textAlign: 'center',
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      color: theme.colors.textMuted,
-    },
   })
 );

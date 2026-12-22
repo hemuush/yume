@@ -1,5 +1,4 @@
-import { dayMonth } from '@/lib/dateLabels';
-import { roundedMinor } from '@/lib/round';
+import { dayMonth, shortMonth } from '@/lib/dateLabels';
 import { memo, useMemo, useRef, useState } from 'react';
 import { ScaleButton } from '@/components/ScaleButton';
 import Feather from '@expo/vector-icons/Feather';
@@ -46,7 +45,6 @@ export function running(points: DailyExpensePoint[], range: DateRange, today: st
   return rows;
 }
 const W = 300;
-const monthName = (iso: string) => parseLocalIsoDate(iso).toLocaleDateString(undefined, { month: 'long' });
 function plot(
   series: SpendSeries,
   range: DateRange,
@@ -105,8 +103,13 @@ export const RunningSpend = memo(function RunningSpend({
     <>
       <View style={[s.head, { minHeight: 44 }]}>
         <View style={{ flexShrink: 1 }}>
-          <Text style={s.label}>Running total</Text>
-          <Text style={s.amount}>{formatMoneyDisplay(row.total)}</Text>
+          {picked != null ? (
+            <Text style={s.amount}>{formatMoneyDisplay(row.total)}</Text>
+          ) : estimate != null ? (
+            <Text style={s.label}>{`Dotted: ${shortMonth(prior.start)} · Dashed: estimate`}</Text>
+          ) : (
+            past.length > 0 && <Text style={s.label}>┄ Previous period</Text>
+          )}
         </View>
         {canOpen ? (
           <ScaleButton
@@ -125,7 +128,7 @@ export const RunningSpend = memo(function RunningSpend({
       </View>
       <ChartTouch
         onPick={move}
-        style={{ height: 114 }}
+        style={{ height: 92 }}
         onLayout={(e) => {
           width.current = e.nativeEvent.layout.width || W;
         }}
@@ -139,7 +142,7 @@ export const RunningSpend = memo(function RunningSpend({
         }
       >
         <View pointerEvents="none">
-          <Svg width="100%" height={114} viewBox="0 0 300 114" preserveAspectRatio="none">
+          <Svg width="100%" height={92} viewBox="0 0 300 114" preserveAspectRatio="none">
             <Defs>
               <LinearGradient id="runningShade" x1="0" y1="0" x2="0" y2="100%">
                 <Stop offset="0" stopColor={color} stopOpacity={0.26} />
@@ -208,18 +211,11 @@ export const RunningSpend = memo(function RunningSpend({
           ))}
         </View>
       )}
-      {estimate != null && picked == null ? (
-        <Text style={[s.label, s.caption]}>
-          {`Dotted: ${monthName(prior.start)} · Dashed: estimate ${formatMoneyDisplay(roundedMinor(estimate))}`}
+      {picked != null && past[i] ? (
+        <Text style={s.label}>
+          ┄ Previous period · {past[i].label} · {formatMoneyDisplay(past[i].total)}
         </Text>
-      ) : (
-        past.length > 0 && (
-          <Text style={s.label}>
-            ┄ Previous period
-            {past[i] ? ' · ' + past[i].label + ' · ' + formatMoneyDisplay(past[i].total) : ''}
-          </Text>
-        )
-      )}
+      ) : null}
     </>
   );
 });
@@ -231,7 +227,7 @@ const s = themedStyles(() =>
       alignItems: 'center',
       flexWrap: 'wrap',
       gap: 5,
-      marginVertical: 4,
+      marginVertical: 2,
     },
     label: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     amount: {
@@ -249,7 +245,6 @@ const s = themedStyles(() =>
       backgroundColor: theme.colors.home.control,
       borderRadius: 14,
     },
-    caption: { textAlign: 'center' },
     dateLabel: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
   })
 );

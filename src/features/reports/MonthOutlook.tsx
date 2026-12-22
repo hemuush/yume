@@ -84,9 +84,22 @@ export function MonthOutlook({
   ];
   return (
     <View>
-      <Text style={s.kicker}>
-        {short ? 'On track to overspend' : 'On track to keep'}, by {dayMonth(monthEnd)}
-      </Text>
+      <View style={s.top}>
+        <Text style={s.kicker}>
+          {short ? 'On track to overspend' : 'On track to keep'}, by {dayMonth(monthEnd)}
+        </Text>
+        <ScaleButton
+          style={s.income}
+          accessibilityRole="button"
+          accessibilityLabel="Explore income"
+          accessibilityValue={{ text: money(incomeMinor) }}
+          onPress={onIncome}
+          hitSlop={6}
+        >
+          <Text style={s.incomeText}>of {money(incomeMinor)}</Text>
+          <Feather name="chevron-right" size={14} color={colors.link} />
+        </ScaleButton>
+      </View>
       <Text
         style={[s.hero, { color: short ? colors.expenseText : colors.incomeText }]}
         numberOfLines={1}
@@ -98,16 +111,6 @@ export function MonthOutlook({
         {keptSoFar < 0 ? `${money(-keptSoFar)} over income so far` : `${money(keptSoFar)} kept so far`}
         {daysLeft > 0 ? ` · ${days} to go` : ''}
       </Text>
-      <ScaleButton
-        style={s.income}
-        accessibilityRole="button"
-        accessibilityLabel="Explore income"
-        accessibilityValue={{ text: money(incomeMinor) }}
-        onPress={onIncome}
-      >
-        <Text style={s.incomeText}>Your {money(incomeMinor)} income</Text>
-        <Feather name="chevron-right" size={14} color={colors.link} />
-      </ScaleButton>
       <View style={s.bar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {parts.map((p) =>
           p.minor > 0 ? (
@@ -116,33 +119,47 @@ export function MonthOutlook({
         )}
       </View>
       <View style={s.legend}>
-        {parts.map((p) => {
-          const row = (
-            <View style={s.row}>
-              <View style={[s.swatch, { backgroundColor: p.color }]} />
-              <Text style={s.label}>{p.label}</Text>
-              <Text style={s.value}>{p.value}</Text>
-              <View style={s.chevron}>
-                {p.open && <Feather name="chevron-right" size={14} color={colors.textMuted} />}
+        {parts
+          .filter((p) => p.key !== 'left')
+          .map((p) => {
+            const cell = (
+              <View style={s.cell}>
+                <View style={s.cellHead}>
+                  <View style={[s.swatch, { backgroundColor: p.color }]} />
+                  <Text style={s.label} numberOfLines={1}>
+                    {p.key === 'spent' ? 'Spent' : p.key === 'due' ? 'Bills due' : 'Everyday'}
+                  </Text>
+                  {p.open && <Feather name="chevron-right" size={13} color={colors.textMuted} />}
+                </View>
+                <Text style={s.value} numberOfLines={1} adjustsFontSizeToFit>
+                  {p.value}
+                </Text>
+                <Text style={s.note} numberOfLines={1}>
+                  {p.key === 'spent'
+                    ? 'so far'
+                    : p.key === 'due'
+                      ? 'still to pay'
+                      : `${money(everydayPerDayMinor)} a day`}
+                </Text>
               </View>
-            </View>
-          );
-          return p.open ? (
-            <ScaleButton
-              key={p.key}
-              accessibilityRole="button"
-              accessibilityLabel={p.open.label}
-              accessibilityValue={{ text: p.value }}
-              onPress={p.open.press}
-            >
-              {row}
-            </ScaleButton>
-          ) : (
-            <View key={p.key} accessible accessibilityLabel={`${p.label}, ${p.value}`}>
-              {row}
-            </View>
-          );
-        })}
+            );
+            return p.open ? (
+              <ScaleButton
+                key={p.key}
+                style={s.column}
+                accessibilityRole="button"
+                accessibilityLabel={p.open.label}
+                accessibilityValue={{ text: p.value }}
+                onPress={p.open.press}
+              >
+                {cell}
+              </ScaleButton>
+            ) : (
+              <View key={p.key} style={s.column} accessible accessibilityLabel={`${p.label}, ${p.value}`}>
+                {cell}
+              </View>
+            );
+          })}
       </View>
     </View>
   );
@@ -150,39 +167,37 @@ export function MonthOutlook({
 
 const s = themedStyles(() =>
   StyleSheet.create({
-    kicker: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 14,
-      color: theme.colors.textSecondary,
-      paddingTop: 12,
-      paddingBottom: 8,
+    top: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingTop: 7,
     },
+    kicker: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textSecondary },
     hero: {
-      fontSize: 40,
-      letterSpacing: -1.4,
+      fontSize: 34,
+      letterSpacing: -1.2,
       fontFamily: theme.font.bodyBold,
       fontVariant: ['tabular-nums'],
     },
     sub: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textSecondary },
-    income: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', minHeight: 36 },
+    income: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 32 },
     incomeText: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textSecondary },
-    bar: { flexDirection: 'row', gap: 2, height: 14, marginBottom: 10 },
-    segment: { borderRadius: 4, minWidth: 3 },
-    legend: {
-      backgroundColor: theme.colors.home.surface,
-      borderRadius: 16,
-      paddingHorizontal: 12,
-      paddingVertical: 4,
-    },
-    row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 36 },
-    swatch: { width: 10, height: 10, borderRadius: 3 },
-    label: { flex: 1, fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textPrimary },
+    bar: { flexDirection: 'row', gap: 2, height: 10, marginTop: 8, marginBottom: 8 },
+    segment: { borderRadius: 3, minWidth: 3 },
+    legend: { flexDirection: 'row', backgroundColor: theme.colors.home.surface, borderRadius: 14 },
+    column: { flex: 1, minWidth: 0 },
+    cell: { paddingHorizontal: 10, paddingVertical: 7, gap: 1, minHeight: 48 },
+    cellHead: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+    swatch: { width: 8, height: 8, borderRadius: 2 },
+    label: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     value: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 13,
+      fontSize: 15,
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
-    chevron: { width: 14 },
+    note: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
   })
 );

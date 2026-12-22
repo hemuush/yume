@@ -17,7 +17,7 @@ import { styles } from './reports.styles';
 import { useAccent } from '@/theme/AccentContext';
 import { toLocalIsoDate } from '@/lib/date';
 
-const BAR_MAX = 110;
+const BAR_MAX = 76;
 
 /** A bar's figure in a few characters: "19.5k", "1.2L", "−2.6k". */
 export function shortAmount(minor: number): string {
@@ -120,24 +120,25 @@ export function CashFlowCard({
   return (
     <View style={styles.trendBlock}>
       <View style={styles.trendCard}>
-        <Text style={styles.trendTitle} accessibilityRole="header">
-          Kept each month
-        </Text>
-        {summary && (
-          <View style={styles.keptHead}>
-            <Text
-              style={[
-                styles.keptAverage,
-                { color: summary.avgKeptMinor < 0 ? theme.colors.expenseText : theme.colors.incomeText },
-              ]}
-            >
-              {formatMoneyDisplay(roundedMinor(summary.avgKeptMinor))}
-            </Text>
+        <View style={styles.keptHead}>
+          <Text style={styles.trendTitle} accessibilityRole="header">
+            Kept each month
+          </Text>
+          {summary && (
             <Text style={styles.stripSub}>
-              on average, {summary.from} to {summary.to}
+              {'avg '}
+              <Text
+                style={[
+                  styles.keptAverage,
+                  { color: summary.avgKeptMinor < 0 ? theme.colors.expenseText : theme.colors.incomeText },
+                ]}
+              >
+                {formatMoneyDisplay(roundedMinor(summary.avgKeptMinor))}
+              </Text>
+              {`  ${summary.from} to ${summary.to}`}
             </Text>
-          </View>
-        )}
+          )}
+        </View>
         <ScrollView
           ref={chartScroll}
           onContentSizeChange={() => {
@@ -163,7 +164,7 @@ export function CashFlowCard({
                 onPress={() => pick(i)}
                 style={withPressedTint(accent, [
                   styles.flowCol,
-                  { minWidth: 44, opacity: p.recorded === false ? 0.35 : 1 },
+                  { minWidth: 40, opacity: p.recorded === false ? 0.35 : 1 },
                   on && { backgroundColor: softTint(accent, 0.16) },
                 ])}
                 accessibilityRole="button"

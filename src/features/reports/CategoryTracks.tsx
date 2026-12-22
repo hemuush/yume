@@ -41,8 +41,8 @@ function TrackRow({
       accessibilityLabel={`${r.name}, ${now}${inProgress ? ' so far' : ''}, ${gap}, usual ${usual}. Open`}
     >
       <CategoryIcon
-        size={15}
-        square={32}
+        size={14}
+        square={28}
         round
         name={cat?.icon ?? 'shape-outline'}
         color={cat?.color ?? r.color}

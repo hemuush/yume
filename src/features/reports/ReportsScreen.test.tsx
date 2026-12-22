@@ -478,7 +478,7 @@ describe('Reports screen', () => {
       await pressText(tree, 'Overview');
       await pressText(tree, 'Calendar');
       await pickPeriodType(tree, 'Year');
-      expect(texts(tree)).toContain('Running total');
+      expect(texts(tree)).toContain('┄ Previous period');
       expect(texts(tree)).not.toContain('Calendar');
     } finally {
       applyScheme(before);
@@ -567,7 +567,7 @@ describe('Reports screen', () => {
       )
     ).toBe(true);
     expect(texts(tree).some((t) => t.startsWith('On track to '))).toBe(true);
-    expect(texts(tree)).toEqual(expect.arrayContaining(['Spent so far', 'Bills still due']));
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Spent', 'Bills due']));
   });
   it('returns from a past month in one tap and disables forward navigation at the current month', async () => {
     const tree = await render();

@@ -32,7 +32,8 @@ describe('CashFlowCard', () => {
   it('leads with the average kept, reads the latest month as so far and counts the months that kept money', () => {
     const shown = texts(render(<CashFlowCard points={flow} inProgress />));
     expect(shown.some((t) => t.startsWith('Oct so far:'))).toBe(true);
-    expect(shown).toEqual(expect.arrayContaining(['Kept each month', 'on average, Apr to Sep']));
+    expect(shown).toContain('Kept each month');
+    expect(shown.some((t) => t.startsWith('avg ') && t.endsWith('Apr to Sep'))).toBe(true);
     expect(shown).toContain('5 of the last 6 months ended with money left.');
     // June spent more than it took in.
     expect(shown).toContain('−10k');
