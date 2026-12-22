@@ -2,6 +2,7 @@ import { reportColor } from '@/lib/categoryTone';
 import { View, Pressable, ActivityIndicator } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { CategoryIcon } from '@/components/CategoryIcon';
+import { Collapsible } from '@/components/Collapsible';
 import { ShareRing } from './ShareRing';
 import { SpendGroups } from './SpendGroups';
 import { isFixedCategoryName } from '@/lib/fixedCategory';
@@ -64,7 +65,6 @@ export function CategoryList({
 }) {
   const { accent } = useAccent();
   const stacked = useStacked();
-  const shown = expanded ? breakdown : breakdown.slice(0, COLLAPSED_COUNT);
   const rounded = allocateRoundedMinor(
     breakdown.map((row) => row.totalMinor),
     spentMinor
@@ -76,6 +76,80 @@ export function CategoryList({
   };
   const bills = grouped ? breakdown.filter((row) => isFixedCategoryName(row.name)) : [];
   const everyday = grouped ? breakdown.filter((row) => !isFixedCategoryName(row.name)) : [];
+  function categoryRow(row: CategoryBreakdownItem, i: number) {
+    const color = reportColor(row.color);
+    const delta = deltas.get(row.categoryId);
+    const share = spentMinor > 0 ? Math.max(0, Math.min(100, (row.totalMinor / spentMinor) * 100)) : 0;
+
+    return (
+      <Pressable
+        key={row.categoryId}
+        onPress={() => onSelect(row)}
+        style={withPressedTint(accent, [
+          styles.catRow,
+          selectedId === row.categoryId && { backgroundColor: theme.colors.home.selected },
+        ])}
+        accessibilityRole="button"
+        accessibilityLabel={`${row.name}. Open breakdown`}
+        accessibilityState={{ selected: selectedId === row.categoryId }}
+      >
+        <CategoryIcon
+          name={iconOf?.(row.categoryId) ?? (splitCaption ? 'wallet-outline' : 'tag')}
+          color={row.color}
+          size={15}
+          square={32}
+          round
+        />
+        <View style={styles.catMain}>
+          <View style={styles.catTop}>
+            <Text style={styles.catName} numberOfLines={stacked ? 2 : 1}>
+              {row.name}
+            </Text>
+            <Amount
+              minor={rounded[i]}
+              sensitive={row.isSensitive}
+              style={styles.catAmt}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+            />
+          </View>
+          <View style={styles.catStats}>
+            <View style={styles.catTrack}>
+              <GrowFill
+                animKey={`reports:${kind}:${splitCaption ? 'account' : 'category'}:${row.categoryId}`}
+                pct={share}
+                style={{ height: '100%', borderRadius: 4, backgroundColor: color }}
+              />
+            </View>
+            <Text style={styles.stripSub}>{share > 0 && share < 1 ? '<1' : Math.round(share)}%</Text>
+            {delta != null && Math.abs(delta) >= DELTA_MIN_PCT && (
+              <Text
+                style={[
+                  styles.catDelta,
+                  {
+                    color:
+                      delta > 0 === (kind === 'expense') ? theme.colors.expenseText : theme.colors.incomeText,
+                  },
+                ]}
+              >
+                {delta > 0 ? '↑ ' : '↓ '}
+                {changes?.has(row.categoryId) ? (
+                  <Amount
+                    minor={roundedMinor(Math.abs(changes.get(row.categoryId)!))}
+                    sensitive={row.isSensitive}
+                  />
+                ) : (
+                  formatPctChange(delta)
+                )}
+              </Text>
+            )}
+          </View>
+        </View>
+        <Feather name="chevron-right" size={14} color={theme.colors.textMuted} />
+      </Pressable>
+    );
+  }
   const list = grouped ? (
     <SpendGroups
       heading={heading}
@@ -99,82 +173,14 @@ export function CategoryList({
           <ShareRing diameter={104} rows={breakdown} selected={selected} onSelect={onSelect} />
         )}
       </View>
-      {shown.map((row, i) => {
-        const color = reportColor(row.color);
-        const delta = deltas.get(row.categoryId);
-        const share = spentMinor > 0 ? Math.max(0, Math.min(100, (row.totalMinor / spentMinor) * 100)) : 0;
-
-        return (
-          <Pressable
-            key={row.categoryId}
-            onPress={() => onSelect(row)}
-            style={withPressedTint(accent, [
-              styles.catRow,
-              selectedId === row.categoryId && { backgroundColor: theme.colors.home.selected },
-            ])}
-            accessibilityRole="button"
-            accessibilityLabel={`${row.name}. Open breakdown`}
-            accessibilityState={{ selected: selectedId === row.categoryId }}
-          >
-            <CategoryIcon
-              name={iconOf?.(row.categoryId) ?? (splitCaption ? 'wallet-outline' : 'tag')}
-              color={row.color}
-              size={15}
-              square={32}
-              round
-            />
-            <View style={styles.catMain}>
-              <View style={styles.catTop}>
-                <Text style={styles.catName} numberOfLines={stacked ? 2 : 1}>
-                  {row.name}
-                </Text>
-                <Amount
-                  minor={rounded[i]}
-                  sensitive={row.isSensitive}
-                  style={styles.catAmt}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.8}
-                />
-              </View>
-              <View style={styles.catStats}>
-                <View style={styles.catTrack}>
-                  <GrowFill
-                    animKey={`reports:${kind}:${splitCaption ? 'account' : 'category'}:${row.categoryId}`}
-                    pct={share}
-                    style={{ height: '100%', borderRadius: 4, backgroundColor: color }}
-                  />
-                </View>
-                <Text style={styles.stripSub}>{share > 0 && share < 1 ? '<1' : Math.round(share)}%</Text>
-                {delta != null && Math.abs(delta) >= DELTA_MIN_PCT && (
-                  <Text
-                    style={[
-                      styles.catDelta,
-                      {
-                        color:
-                          delta > 0 === (kind === 'expense')
-                            ? theme.colors.expenseText
-                            : theme.colors.incomeText,
-                      },
-                    ]}
-                  >
-                    {delta > 0 ? '↑ ' : '↓ '}
-                    {changes?.has(row.categoryId) ? (
-                      <Amount
-                        minor={roundedMinor(Math.abs(changes.get(row.categoryId)!))}
-                        sensitive={row.isSensitive}
-                      />
-                    ) : (
-                      formatPctChange(delta)
-                    )}
-                  </Text>
-                )}
-              </View>
-            </View>
-            <Feather name="chevron-right" size={14} color={theme.colors.textMuted} />
-          </Pressable>
-        );
-      })}
+      {breakdown.slice(0, COLLAPSED_COUNT).map(categoryRow)}
+      <Collapsible open={expanded}>
+        {() => (
+          <View>
+            {breakdown.slice(COLLAPSED_COUNT).map((row, i) => categoryRow(row, i + COLLAPSED_COUNT))}
+          </View>
+        )}
+      </Collapsible>
       {breakdown.length > COLLAPSED_COUNT && (
         <Pressable
           onPress={onToggleExpanded}

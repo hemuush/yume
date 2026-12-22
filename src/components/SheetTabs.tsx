@@ -6,8 +6,6 @@ import { haptics } from '@/lib/haptics';
 import { withPressed } from '@/lib/pressed';
 import { tooTight } from '@/lib/tooTight';
 
-import { useAccent } from '@/theme/AccentContext';
-import { interactionColors } from '@/theme/interactionColors';
 import { themedStyles } from '@/theme/themedStyles';
 
 /**
@@ -18,45 +16,31 @@ export function SheetTabs<T extends string>({
   options,
   value,
   onChange,
-  variant = 'pill',
   ledgerStyle = false,
 }: {
   options: { label: string; value: T }[];
   value: T;
   onChange: (value: T) => void;
-  variant?: 'underline' | 'pill';
   ledgerStyle?: boolean;
 }) {
-  const { accent } = useAccent();
-  const colors = interactionColors(accent);
   const { width, fontScale } = useWindowDimensions();
 
-  const pill = variant === 'pill';
-  const pad = pill ? 3 : 0;
+  const pad = 3;
   const { width: track, onLayout } = useTabTrack();
-  const available = track ? track - 2 * pad - (pill ? (options.length - 1) * 4 : 0) : undefined;
+  const available = track ? track - 2 * pad - (options.length - 1) * 4 : undefined;
   const wrap = tooTight(options, width, fontScale, available, 4);
   const indicator = useTabIndicator(
     wrap ? 0 : track,
     options.findIndex((o) => o.value === value),
     options.length,
     pad + (ledgerStyle ? StyleSheet.hairlineWidth : 0),
-    pill ? 4 : 0
+    4
   );
-  const picked = pill
-    ? ledgerStyle
-      ? styles.ledgerPicked
-      : styles.pillPicked
-    : [styles.selected, { borderBottomColor: colors.ink }];
+  const picked = ledgerStyle ? styles.ledgerPicked : styles.pillPicked;
   return (
     <View
       onLayout={onLayout}
-      style={[
-        styles.row,
-        variant === 'pill' && styles.pillRow,
-        ledgerStyle && styles.ledgerRow,
-        wrap && styles.rowWrap,
-      ]}
+      style={[styles.row, ledgerStyle && styles.ledgerRow, wrap && styles.rowWrap]}
       accessibilityRole="tablist"
     >
       {!wrap && indicator && (
@@ -64,7 +48,7 @@ export function SheetTabs<T extends string>({
           pointerEvents="none"
           style={[
             { position: 'absolute', start: pad, top: pad, bottom: pad },
-            pill ? styles.pillTab : { borderBottomWidth: 2 },
+            styles.pillTab,
             picked,
             indicator,
           ]}
@@ -83,18 +67,13 @@ export function SheetTabs<T extends string>({
           style={withPressed([
             styles.tab,
             wrap && styles.tabWrap,
-            variant === 'pill' && styles.pillTab,
+            styles.pillTab,
             ledgerStyle && styles.ledgerTab,
             (wrap || !indicator) && option.value === value && picked,
           ])}
         >
           <Text
-            style={[
-              styles.label,
-              ledgerStyle && styles.ledgerLabel,
-              option.value === value && styles.active,
-              variant === 'pill' && option.value === value && styles.pillActive,
-            ]}
+            style={[styles.label, ledgerStyle && styles.ledgerLabel, option.value === value && styles.active]}
           >
             {option.label}
           </Text>
@@ -108,9 +87,11 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     row: {
       flexDirection: 'row',
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.borderSoft,
       marginBottom: 12,
+      padding: 3,
+      gap: 4,
+      borderRadius: 24,
+      backgroundColor: theme.colors.surfaceAlt,
     },
     tab: {
       flex: 1,
@@ -119,29 +100,13 @@ const styles = themedStyles(() =>
       paddingVertical: 10,
       alignItems: 'center',
       justifyContent: 'center',
-      borderBottomWidth: 2,
-      borderBottomColor: 'transparent',
-    },
-    selected: {
-      borderBottomColor: theme.colors.ink,
-      backgroundColor: theme.colors.surface,
-      borderTopLeftRadius: 12,
-      borderTopRightRadius: 12,
     },
     rowWrap: { flexWrap: 'wrap' },
     // A share of the row that fits two to a line (a zero basis would let all of them squeeze onto one).
     tabWrap: { flex: undefined, flexGrow: 1, flexBasis: '45%' },
-    pillRow: {
-      borderBottomWidth: 0,
-      padding: 3,
-      gap: 4,
-      borderRadius: 24,
-      backgroundColor: theme.colors.surfaceAlt,
-    },
     // The picked tab is a white piece raised from the warm track.
     pillPicked: { backgroundColor: theme.colors.pill, boxShadow: '0px 1px 2px rgba(60,50,20,0.12)' },
-    pillTab: { borderBottomWidth: 0, borderRadius: 21 },
-    pillActive: { color: theme.colors.textPrimary },
+    pillTab: { borderRadius: 21 },
     label: {
       fontFamily: theme.font.body,
       fontSize: 13,

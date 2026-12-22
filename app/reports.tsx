@@ -306,7 +306,7 @@ export default function ReportsScreen() {
         showsVerticalScrollIndicator={false}
         ref={scrollRef}
         testID="reports-content"
-        scrollEventThrottle={16}
+        scrollEventThrottle={32}
         onScroll={(e) => setScrolled(e.nativeEvent.contentOffset.y > 4)}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={refresh} {...pullRefreshColors()} />

@@ -1,7 +1,7 @@
 import { useContentWidth } from '@/components/ColumnFrame';
 import { SCREEN } from '@/components/screenStyles';
 import { SpendingCalendar } from './SpendingCalendar';
-import { memo, useMemo } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 import { RunningSpend, type SpendSeries } from './RunningSpend';
 import { previousWindowRange } from '@/lib/period';
 import { View } from 'react-native';
@@ -29,6 +29,7 @@ type DaySpendFacts = ReturnType<typeof periodModel>['facts'];
 
 // Each section compares its props by identity; the tab hands them values that keep theirs until what is in them changes.
 const Biggest = memo(BiggestSpends);
+const NO_BUDGETS: BudgetRowLine[] = [];
 
 /** The figures, the categories, the charts and the day inspector share a single period. */
 export const OverviewTab = memo(function OverviewTab({
@@ -111,26 +112,35 @@ export const OverviewTab = memo(function OverviewTab({
   const hasData = hasSpend || current.incomeMinor > 0;
   const inProgress = range.end >= today;
 
-  // With a category chosen from the breakdown nothing narrows the day lists any more: they show the whole period.
-  const shownDayTx = dayTx;
   // A running month with income and enough days behind it opens on where it is heading.
   const runningMonth = cursor.granularity === 'month' && cursor.offset === 0;
-  const outlook =
-    runningMonth && detailsReady && monthInputs
-      ? monthOutlook({
-          today,
-          incomeMinor: current.incomeMinor,
-          spentMinor: facts.spentToDateMinor + facts.laterMinor,
-          stillDueMinor: monthInputs.stillDueMinor,
-          estimateMinor,
-        })
-      : null;
+  const spentMinor = facts.spentToDateMinor + facts.laterMinor;
+  const outlook = useMemo(
+    () =>
+      runningMonth && detailsReady && monthInputs
+        ? monthOutlook({
+            today,
+            incomeMinor: current.incomeMinor,
+            spentMinor,
+            stillDueMinor: monthInputs.stillDueMinor,
+            estimateMinor,
+          })
+        : null,
+    [runningMonth, detailsReady, monthInputs, today, current.incomeMinor, spentMinor, estimateMinor]
+  );
 
   const swipe = useSwipeStep(
     () => onStep(-1),
     () => onStep(1)
   );
   const prior = useMemo(() => previousWindowRange(cursor), [cursor]);
+  // Stable values, so opening a day or switching a chart leaves the figures and categories alone.
+  const versus = useMemo(
+    () => versusLines({ cursor, inProgress, current, previous }),
+    [cursor, inProgress, current, previous]
+  );
+  const iconOf = useCallback((id: string) => catById.get(id)?.icon, [catById]);
+  const openBreakdown = useCallback(() => onJump('cats'), [onJump]);
   const summary = (
     <MoneyFlow
       key={cursorKey}
@@ -177,10 +187,10 @@ export const OverviewTab = memo(function OverviewTab({
       key={cursorKey}
       categories={current.categoryBreakdown}
       budget={detailsReady ? budget : null}
-      budgetRows={detailsReady ? budgetRows : []}
-      iconOf={(id) => catById.get(id)?.icon}
+      budgetRows={detailsReady ? budgetRows : NO_BUDGETS}
+      iconOf={iconOf}
       onOpen={onOpen}
-      onBreakdown={() => onJump('cats')}
+      onBreakdown={openBreakdown}
     />
   );
   const figures = (
@@ -200,7 +210,7 @@ export const OverviewTab = memo(function OverviewTab({
         today={today}
         periodName={periodName}
         points={series?.current}
-        versus={versusLines({ cursor, inProgress, current, previous })}
+        versus={versus}
         onJump={onJump}
       />
       {where}
@@ -218,15 +228,13 @@ export const OverviewTab = memo(function OverviewTab({
         month: 'long',
       })}
       subtitle={
-        shownDayTx && shownDayTx.length > 0
-          ? `${shownDayTx.length} transaction${shownDayTx.length === 1 ? '' : 's'}`
-          : undefined
+        dayTx && dayTx.length > 0 ? `${dayTx.length} transaction${dayTx.length === 1 ? '' : 's'}` : undefined
       }
     >
       <DayCard
         embedded
         iso={inspectIso}
-        txs={shownDayTx}
+        txs={dayTx}
         catById={catById}
         onClose={onCloseSheet}
         error={dayError}

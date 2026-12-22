@@ -28,7 +28,6 @@ export const styles = themedStyles(() =>
     pageTabsScrolled: { borderBottomColor: theme.colors.divider },
     scrollContent: { paddingTop: 0, paddingHorizontal: SCREEN.gutter },
     container: { flex: 1, backgroundColor: theme.colors.background },
-    center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
     errTitle: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.expenseText },
     errDetail: {
       fontFamily: theme.font.body,
@@ -400,7 +399,6 @@ export const styles = themedStyles(() =>
       columnGap: 8,
       marginBottom: 1,
     },
-    catChevron: { alignSelf: 'center' },
     catLinkText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
     catName: {
       flexShrink: 1,

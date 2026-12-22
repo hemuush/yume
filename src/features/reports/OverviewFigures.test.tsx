@@ -62,9 +62,7 @@ it('marks a category over its budget and links to budgets', () => {
       <WhereItWent
         categories={[category('Food', 90000)]}
         budget={{ limitMinor: 50000, spentMinor: 90000, count: 1 }}
-        budgetRows={[
-          { id: 'Food', name: 'Food', icon: 'x', color: '#000', spentMinor: 90000, limitMinor: 50000 },
-        ]}
+        budgetRows={[{ id: 'Food', name: 'Food', spentMinor: 90000, limitMinor: 50000 }]}
         iconOf={() => undefined}
         onOpen={() => {}}
         onBreakdown={() => {}}

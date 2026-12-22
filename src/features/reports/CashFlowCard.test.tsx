@@ -115,7 +115,7 @@ describe('CategoryTracks', () => {
   const press = (r: ReactTestRenderer, match: (label?: string) => boolean) => {
     act(() => r.root.findAll((n) => n.props.onPress && match(n.props.accessibilityLabel))[0].props.onPress());
     act(() => {
-      jest.advanceTimersByTime(200);
+      jest.advanceTimersByTime(300);
     });
   };
   beforeAll(() => jest.useFakeTimers());

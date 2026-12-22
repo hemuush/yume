@@ -1,92 +1,29 @@
+import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import Feather from '@expo/vector-icons/Feather';
-import Svg, { Circle } from 'react-native-svg';
 import { Text } from '@/components/Text';
 import { Skeleton } from '@/components/Skeleton';
 import { useContentWidth } from '@/components/ColumnFrame';
 import { SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
-import { addDaysToIsoDate } from '@/lib/date';
 import { dayMonth } from '@/lib/dateLabels';
-import { formatMoneyDisplay } from '@/lib/money';
+import { reportMoney as money } from './reportMoney';
 import { roundedMinor } from '@/lib/round';
 import type { DailyExpensePoint, PeriodComparison } from '@/db/reports';
 import type { DateRange } from '@/types';
 import type { FlowDestination } from './MoneyFlow';
 import type { Outlook } from './outlook';
 import { ReportTiles, type ReportTileProps } from './ReportTile';
+import { Ring, Share, Spark } from './tileGraphics';
 import type { MonthInputs } from './useReportsData';
-
-const money = (minor: number) => formatMoneyDisplay(roundedMinor(minor));
-const RING = 2 * Math.PI * 9;
-const SPARK_DAYS = 7;
-
-/** The share of income kept, as a small ring. It shows its value at once: nothing draws in from empty. */
-function Ring({ share }: { share: number }) {
-  const part = Math.max(0, Math.min(1, share));
-  return (
-    <Svg width={24} height={24} viewBox="0 0 24 24">
-      <Circle cx={12} cy={12} r={9} fill="none" stroke={theme.colors.inkHairline} strokeWidth={4} />
-      {part > 0 && (
-        <Circle
-          cx={12}
-          cy={12}
-          r={9}
-          fill="none"
-          stroke={theme.colors.slice.saved}
-          strokeWidth={4}
-          strokeLinecap="round"
-          strokeDasharray={`${RING * part} ${RING}`}
-          transform="rotate(-90 12 12)"
-        />
-      )}
-    </Svg>
-  );
-}
-
-/** The last week's spending as seven bars, the latest day marked. */
-function Spark({ points, end }: { points: DailyExpensePoint[]; end: string }) {
-  const days = Array.from({ length: SPARK_DAYS }, (_, i) => addDaysToIsoDate(end, i - SPARK_DAYS + 1));
-  const totals = days.map((day) =>
-    Math.max(
-      0,
-      points.filter((p) => p.date === day).reduce((sum, p) => sum + p.totalMinor, 0)
-    )
-  );
-  const most = Math.max(1, ...totals);
-  return (
-    <View style={s.spark}>
-      {totals.map((total, i) => (
-        <View
-          key={days[i]}
-          style={[
-            s.sparkBar,
-            { height: 3 + (19 * total) / most },
-            i === SPARK_DAYS - 1 && { backgroundColor: theme.colors.link },
-          ]}
-        />
-      ))}
-    </View>
-  );
-}
-
-function Share({ part, color }: { part: number; color: string }) {
-  return (
-    <View style={s.share}>
-      <View
-        style={[s.shareFill, { width: `${Math.max(0, Math.min(1, part)) * 100}%`, backgroundColor: color }]}
-      />
-    </View>
-  );
-}
 
 /**
  * The four figures a period leads with. A running month says where it is heading and what is still due; any other
  * period says what was kept, what came in and what a day cost.
  */
-export function OverviewFigures({
+export const OverviewFigures = memo(function OverviewFigures({
   current,
   outlook,
   running,
@@ -260,7 +197,7 @@ export function OverviewFigures({
       ))}
     </View>
   );
-}
+});
 
 const s = themedStyles(() =>
   StyleSheet.create({
@@ -274,15 +211,5 @@ const s = themedStyles(() =>
     },
     versus: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4 },
     versusText: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
-    spark: { flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 22 },
-    sparkBar: { width: 4, borderRadius: 2, backgroundColor: theme.colors.slice.free },
-    share: {
-      width: 44,
-      height: 6,
-      borderRadius: 3,
-      overflow: 'hidden',
-      backgroundColor: theme.colors.inkHairline,
-    },
-    shareFill: { height: 6, borderRadius: 3 },
   })
 );

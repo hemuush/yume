@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import Feather from '@expo/vector-icons/Feather';
@@ -11,7 +11,7 @@ import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 import type { CategoryBreakdownItem } from '@/db/reports';
 import { reportColor } from '@/lib/categoryTone';
-import { formatMoneyDisplay } from '@/lib/money';
+import { reportMoney as money } from './reportMoney';
 import { allocateRoundedMinor, roundedMinor } from '@/lib/round';
 import { withPressed, withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
@@ -20,13 +20,12 @@ import type { BudgetCover } from './reportsInsights';
 import type { BudgetRowLine } from './useReportsData';
 
 const SHOWN = 5;
-const money = (minor: number) => formatMoneyDisplay(roundedMinor(minor));
 
 /**
  * The period's spending by category: one bar of colours over the biggest rows. A row says when its category has a
  * budget, and tapping a colour marks its row. A row opens the category's own page.
  */
-export function WhereItWent({
+export const WhereItWent = memo(function WhereItWent({
   categories,
   budget,
   budgetRows,
@@ -178,7 +177,7 @@ export function WhereItWent({
       </View>
     </View>
   );
-}
+});
 
 const s = themedStyles(() =>
   StyleSheet.create({
