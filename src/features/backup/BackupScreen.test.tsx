@@ -239,7 +239,7 @@ describe('Backup & restore · restore points', () => {
     expect(texts(tree).filter((t) => t === 'Latest')).toHaveLength(1);
 
     const showLess = tree.root.find(
-      (n) => n.props.accessibilityLabel === 'Show fewer backups' && typeof n.props.onPress === 'function'
+      (n) => n.props.accessibilityLabel === 'Show less, backups' && typeof n.props.onPress === 'function'
     );
     act(() => showLess.props.onPress());
     await act(async () => {

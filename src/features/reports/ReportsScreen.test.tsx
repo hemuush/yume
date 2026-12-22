@@ -519,7 +519,7 @@ describe('Reports screen', () => {
     read.mockResolvedValueOnce(await read.mock.results.at(-1)!.value);
     await act(async () => scroll.props.refreshControl.props.onRefresh());
     expect(texts(tree)).toContain('Item 7');
-    expect(byLabel(tree, 'Show fewer categories')).toBeTruthy();
+    expect(byLabel(tree, 'Show less, categories')).toBeTruthy();
   });
   it('hides the previous report while stepping periods and ignores an older response', async () => {
     const tree = await render();
@@ -705,9 +705,9 @@ describe('Reports screen', () => {
         tree = await render();
         expect(texts(tree)).toContain('Purchase 2');
         expect(texts(tree)).not.toContain('Purchase 4');
-        await act(async () => byLabel(tree, 'See all biggest purchases').props.onPress());
+        await act(async () => byLabel(tree, 'See all 5 biggest spends').props.onPress());
         expect(texts(tree)).toContain('Purchase 4');
-        await act(async () => byLabel(tree, 'Show fewer biggest purchases').props.onPress());
+        await act(async () => byLabel(tree, 'Show less, biggest spends').props.onPress());
         // The extra rows leave once the panel has closed.
         await settle();
         await settle();

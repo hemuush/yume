@@ -76,7 +76,7 @@ export async function getDailySpendingGoal(): Promise<number | null> {
 
 export async function setDailySpendingGoal(minor: number | null): Promise<void> {
   if (minor != null && (!Number.isSafeInteger(minor) || minor < 0)) {
-    throw new Error('Enter a valid daily spending goal');
+    throw new Error('Enter a valid daily goal');
   }
   const db = await getDb();
   if (minor == null) {

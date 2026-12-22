@@ -156,9 +156,7 @@ export function SpendGroups({
                 accessibilityRole="button"
                 accessibilityState={{ expanded }}
                 accessibilityLabel={
-                  expanded
-                    ? 'Show fewer categories'
-                    : `Show ${everyday.length - EVERYDAY_SHOWN} more categories`
+                  expanded ? 'Show less, categories' : `See all ${everyday.length} categories`
                 }
               >
                 <Text style={s.link}>{expanded ? 'Show less' : `See all ${everyday.length}`}</Text>

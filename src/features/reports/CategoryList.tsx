@@ -189,9 +189,7 @@ export function CategoryList({
           style={withPressedTint(accent, styles.catMore)}
           accessibilityRole="button"
           accessibilityLabel={
-            expanded
-              ? `Show fewer ${groupLabel}`
-              : `Show ${breakdown.length - COLLAPSED_COUNT} more ${groupLabel}`
+            expanded ? `Show less, ${groupLabel}` : `See all ${breakdown.length} ${groupLabel}`
           }
         >
           <Text style={styles.catMoreText}>{expanded ? 'Show less' : `See all ${breakdown.length}`}</Text>

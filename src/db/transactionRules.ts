@@ -36,7 +36,7 @@ export async function assertActiveRuleTargets(
   );
   if (archived)
     throw new TransactionValidationError(
-      'Unarchive the account or choose an active account before running this rule.'
+      'Unarchive the account or choose an active account before using this recurring entry.'
     );
   if (rule.type === 'transfer') return;
   const archivedCategory = await db.getFirstAsync(
@@ -46,7 +46,7 @@ export async function assertActiveRuleTargets(
   );
   if (archivedCategory)
     throw new TransactionValidationError(
-      'Unarchive the category or choose an active category before running this rule.'
+      'Unarchive the category or choose an active category before using this recurring entry.'
     );
 }
 

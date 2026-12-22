@@ -76,7 +76,7 @@ export function DailyGoalSheet({
       visible={visible}
       onClose={onClose}
       dismissible={!saving}
-      title="Daily spending goal"
+      title="Daily goal"
       subtitle="Home shows what is left of it each day, and Suu’s garden counts the days under it"
       footer={<PrimaryButton title={saving ? 'Saving…' : 'Save goal'} loading={saving} onPress={save} />}
     >

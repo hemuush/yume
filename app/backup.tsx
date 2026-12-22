@@ -252,7 +252,7 @@ export default function BackupScreen() {
         : '';
     const folderNote = folderSaved
       ? ''
-      : '\n\nYour data is restored, but backup folder settings couldn’t be saved. Choose the folder again in Backup.';
+      : '\n\nYour data is restored, but backup folder settings couldn’t be saved. Choose the folder again in Backup & restore.';
     showAlert(
       'Restore complete',
       undoAvailable
@@ -540,7 +540,7 @@ Restore anyway? Your current data would be replaced with no way back.`,
                 hitSlop={8}
                 accessibilityRole="button"
                 accessibilityState={{ expanded: showAll }}
-                accessibilityLabel={showAll ? 'Show fewer backups' : `See all ${files.length} backups`}
+                accessibilityLabel={showAll ? 'Show less, backups' : `See all ${files.length} backups`}
                 style={styles.linkAction}
               >
                 <Text style={styles.seeAll}>{showAll ? 'Show less' : `See all ${files.length}`}</Text>

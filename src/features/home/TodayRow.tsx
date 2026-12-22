@@ -56,7 +56,7 @@ export const TodayRow = memo(function TodayRow({
     <View style={[styles.row, stacked && styles.stacked]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={hasGoal ? `${title}, ${sub}. Edit daily goal` : 'Set a daily spending goal'}
+        accessibilityLabel={hasGoal ? `${title}, ${sub}. Edit daily goal` : 'Set a daily goal'}
         onPress={onEditGoal}
         style={withPressed([styles.main, stacked && styles.mainStacked])}
       >

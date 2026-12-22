@@ -149,7 +149,7 @@ describe('workbook export', () => {
     mockListTransactions.mockResolvedValueOnce(
       new Array(MAX_EXPORT_TRANSACTIONS + 1).fill(tx('x', 100, 'expense'))
     );
-    await expect(generateExportWorkbookBytes()).rejects.toThrow('Use Backup instead');
+    await expect(generateExportWorkbookBytes()).rejects.toThrow('Use Backup & restore instead');
     expect(mockListTransactions).toHaveBeenCalledWith({ limit: MAX_EXPORT_TRANSACTIONS + 1 });
   });
 

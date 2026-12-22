@@ -23,7 +23,7 @@ export async function loadReportInput(period: ReportPeriod) {
   ]);
   if (transactions.length > MAX_EXPORT_TRANSACTIONS) {
     throw new Error(
-      `This export period has more than ${MAX_EXPORT_TRANSACTIONS.toLocaleString()} entries, too many for one export. Use Backup instead.`
+      `This export period has more than ${MAX_EXPORT_TRANSACTIONS.toLocaleString()} entries, too many for one export. Use Backup & restore instead.`
     );
   }
   return { currency, accounts, categories, transactions, loans, people };

@@ -246,7 +246,7 @@ describe('AddCategoryModal — new category', () => {
     expect(pressable(tree, iconLabel)).toBeUndefined();
     act(() => pressable(tree, 'Browse all icons').props.onPress());
     act(() => pressable(tree, iconLabel).props.onPress());
-    act(() => pressable(tree, 'Show fewer icons').props.onPress());
+    act(() => pressable(tree, 'Show less, icons').props.onPress());
     expect(pressable(tree, iconLabel).props.accessibilityState).toEqual({ selected: true });
     await type(tree, 'My category');
     await save(tree);

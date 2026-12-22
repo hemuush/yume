@@ -56,7 +56,7 @@ export function HomeRefunds({
     return (
       <View style={styles.body}>
         <Text style={styles.title}>Couldn’t load refunds</Text>
-        <Text style={styles.hint}>Try again to check what’s still expected.</Text>
+        <Text style={styles.hint}>Retry to check what’s still expected.</Text>
         <PrimaryButton title="Retry refunds" variant="secondary" compact onPress={() => onRetry?.()} />
       </View>
     );
@@ -165,7 +165,8 @@ export function HomeRefunds({
       <Collapsible open={expanded}>{() => ordered.slice(REFUNDS_SHOWN).map(row)}</Collapsible>
       {ordered.length > REFUNDS_SHOWN && (
         <PrimaryButton
-          title={expanded ? 'Show fewer refunds' : `See all ${ordered.length} refunds`}
+          title={expanded ? 'Show less' : `See all ${ordered.length} refunds`}
+          accessibilityLabel={expanded ? 'Show less, refunds' : undefined}
           compact
           variant="secondary"
           onPress={() => setExpanded((v) => !v)}

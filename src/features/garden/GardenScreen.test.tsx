@@ -89,7 +89,7 @@ it('shows the allowance with sensitive spending excluded', async () => {
 it('keeps first-run setup and skips the allowance query without a daily goal', async () => {
   mockGoal = null;
   const tree = await render();
-  expect(texts(tree)).toContain('Set a daily spending goal to start');
+  expect(texts(tree)).toContain('Set a daily goal to start');
   expect(getTodaySpend).not.toHaveBeenCalled();
   act(() => tree.unmount());
 });

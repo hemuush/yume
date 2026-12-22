@@ -303,11 +303,11 @@ export function AddCategoryModal({
         <Pressable
           onPress={() => setShowAllIcons((v) => !v)}
           accessibilityRole="button"
-          accessibilityLabel={showAllIcons ? 'Show fewer icons' : 'Browse all icons'}
+          accessibilityLabel={showAllIcons ? 'Show less, icons' : 'Browse all icons'}
           accessibilityState={{ expanded: showAllIcons }}
           style={withPressed(styles.moreIcons)}
         >
-          <Text style={styles.moreIconsText}>{showAllIcons ? 'Show fewer icons' : 'Browse all icons'}</Text>
+          <Text style={styles.moreIconsText}>{showAllIcons ? 'Show less' : 'Browse all icons'}</Text>
           <Feather
             name={showAllIcons ? 'chevron-up' : 'chevron-down'}
             size={15}

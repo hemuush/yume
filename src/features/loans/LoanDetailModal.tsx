@@ -521,7 +521,7 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
                 {detailsLoaded ? (
                   <LoanSchedule schedule={schedule} direction={liveLoan.direction} />
                 ) : loadError ? (
-                  <Text style={styles.hintText}>Schedule unavailable. Try again.</Text>
+                  <Text style={styles.hintText}>Couldn’t load the schedule.</Text>
                 ) : (
                   <LoadingRows label="Loading schedule" rows={4} />
                 )}
