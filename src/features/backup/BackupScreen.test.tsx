@@ -236,6 +236,16 @@ describe('Backup & restore · restore points', () => {
     act(() => seeAll.props.onPress());
     expect(buttons(tree, 'Restore')).toHaveLength(5);
     expect(texts(tree)).toContain('Show less');
+    expect(texts(tree).filter((t) => t === 'Latest')).toHaveLength(1);
+
+    const showLess = tree.root.find(
+      (n) => n.props.accessibilityLabel === 'Show fewer backups' && typeof n.props.onPress === 'function'
+    );
+    act(() => showLess.props.onPress());
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    });
+    expect(buttons(tree, 'Restore')).toHaveLength(3);
   });
 
   it('restoring a backup reads that file for the preview', async () => {

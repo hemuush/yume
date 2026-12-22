@@ -2,6 +2,7 @@ import { pickSnapshot, previewSnapshot } from '@/lib/backupImport';
 import { ScaleButton } from '@/components/ScaleButton';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { Appear } from '@/components/Appear';
+import { Collapsible } from '@/components/Collapsible';
 import { LoadFade } from '@/components/LoadFade';
 import { Skeleton } from '@/components/Skeleton';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
@@ -420,7 +421,26 @@ Restore anyway? Your current data would be replaced with no way back.`,
     existingOnly: folderNeedsReview,
     now: new Date(),
   });
-  const shownFiles = files ? (showAll ? files : files.slice(0, COLLAPSED_FILES)) : [];
+  const allFiles = files ?? [];
+  const fileRow = (file: LocalBackupFile, i: number) => (
+    <BackupRow
+      key={file.uri}
+      divider={i > 0 || !!safetyInfo || safetyUnavailable}
+      latest={i === 0 && !!file.summary}
+      title={file.exportedAt ? formatWhen(file.exportedAt) : 'Backup file'}
+      sub={
+        file.summary
+          ? `${file.summary.entries} ${file.summary.entries === 1 ? 'entry' : 'entries'} · ${formatBytes(file.sizeBytes)}`
+          : 'Couldn’t read this file'
+      }
+      action="Restore"
+      accessibilityLabel={`Restore the backup from ${
+        file.exportedAt ? formatWhen(file.exportedAt) : 'this file'
+      }`}
+      onPress={() => restoreFile(file)}
+      disabled={!!busy || !file.summary}
+    />
+  );
   const hasFolder = !!localFolderUri;
 
   if (!hasData && loadError)
@@ -522,7 +542,7 @@ Restore anyway? Your current data would be replaced with no way back.`,
             )}
           </View>
         )}
-        {(safetyInfo || safetyUnavailable || shownFiles.length > 0) && (
+        {(safetyInfo || safetyUnavailable || allFiles.length > 0) && (
           <ListCard style={styles.timeline}>
             {safetyInfo && (
               <BackupRow
@@ -549,28 +569,13 @@ Restore anyway? Your current data would be replaced with no way back.`,
                 accessibilityLabel="Recovery snapshot unavailable"
               />
             )}
-            {shownFiles.map((file, i) => (
-              <BackupRow
-                key={file.uri}
-                divider={i > 0 || !!safetyInfo || safetyUnavailable}
-                latest={i === 0 && !!file.summary}
-                title={file.exportedAt ? formatWhen(file.exportedAt) : 'Backup file'}
-                sub={
-                  file.summary
-                    ? `${file.summary.entries} ${file.summary.entries === 1 ? 'entry' : 'entries'} · ${formatBytes(file.sizeBytes)}`
-                    : 'Couldn’t read this file'
-                }
-                action="Restore"
-                accessibilityLabel={`Restore the backup from ${
-                  file.exportedAt ? formatWhen(file.exportedAt) : 'this file'
-                }`}
-                onPress={() => restoreFile(file)}
-                disabled={!!busy || !file.summary}
-              />
-            ))}
+            {allFiles.slice(0, COLLAPSED_FILES).map(fileRow)}
+            <Collapsible open={showAll}>
+              {() => allFiles.slice(COLLAPSED_FILES).map((file, i) => fileRow(file, i + COLLAPSED_FILES))}
+            </Collapsible>
           </ListCard>
         )}
-        {loaded && hasFolder && !folderError && shownFiles.length === 0 && (
+        {loaded && hasFolder && !folderError && allFiles.length === 0 && (
           <ListCard style={[styles.emptyCard, (safetyInfo || safetyUnavailable) && styles.emptyAfter]}>
             <Text style={styles.emptyTitle}>No backups yet</Text>
             <Text style={styles.emptySub}>

@@ -108,6 +108,38 @@ it('expands all purchases and reports query failure with retry', () => {
   );
   expect(retry).toHaveBeenCalledTimes(1);
 });
+it.each([true, false])('closes the opened refunds smoothly, then drops them (compact: %s)', (compact) => {
+  jest.useFakeTimers();
+  try {
+    const refunds = ['a', 'b', 'c', 'd'].map((id) => refund(id));
+    const tree = render(
+      <HomeRefunds refunds={refunds} failed={false} onOpen={jest.fn()} compact={compact} />
+    );
+    const toggle = () =>
+      act(() =>
+        tree.root
+          .findAll(
+            (n) =>
+              n.props.onPress &&
+              (/refunds pending across/.test(String(n.props.accessibilityLabel ?? '')) ||
+                /^(View all|Show fewer)/.test(String(n.props.title ?? '')))
+          )[0]
+          .props.onPress()
+      );
+    toggle();
+    // Each purchase once: the first three are not repeated by the panel.
+    expect(texts(tree).match(/Purchase d/g)).toHaveLength(1);
+    expect(texts(tree).match(/Purchase a/g)).toHaveLength(1);
+    toggle();
+    expect(texts(tree)).toContain('Purchase d');
+    act(() => {
+      jest.advanceTimersByTime(500);
+    });
+    expect(texts(tree)).not.toContain('Purchase d');
+  } finally {
+    jest.useRealTimers();
+  }
+});
 const comingUpProps = {
   upcoming: { items: [], next: null },
   budgets: [],

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
+import { Collapsible } from '@/components/Collapsible';
 import { Text } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import type { ExpectedRefund } from '@/db/refundTracking';
@@ -12,6 +13,9 @@ import { toLocalIsoDate } from '@/lib/date';
 import { withPressed } from '@/lib/pressed';
 import { SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
+
+/** How many refunds the full list shows before "View all". */
+const REFUNDS_SHOWN = 3;
 
 export function HomeRefunds({
   refunds,
@@ -86,33 +90,69 @@ export function HomeRefunds({
           </View>
           <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={theme.colors.textMuted} />
         </Pressable>
-        {expanded &&
-          ordered.map((r) => {
-            const { overdue, date, amount } = describe(r);
-            return (
-              <Pressable
-                key={r.id}
-                onPress={() => onOpen?.(r.transactionId)}
-                disabled={!!openingId || !onOpen}
-                accessibilityRole="button"
-                accessibilityLabel={`${r.label}, ${amount} remaining, ${date}`}
-                accessibilityState={{ disabled: !!openingId || !onOpen, busy: openingId === r.transactionId }}
-                style={withPressed([styles.row, styles.compactRow])}
-              >
-                <View style={styles.copy}>
-                  <Text style={styles.title}>{r.label}</Text>
-                  <Text style={[styles.hint, overdue && styles.overdue]}>
-                    {openingId === r.transactionId ? 'Opening…' : date}
-                  </Text>
-                </View>
-                <Text style={styles.amount}>{amount}</Text>
-                <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
-              </Pressable>
-            );
-          })}
+        <Collapsible open={expanded}>
+          {() =>
+            ordered.map((r) => {
+              const { overdue, date, amount } = describe(r);
+              return (
+                <Pressable
+                  key={r.id}
+                  onPress={() => onOpen?.(r.transactionId)}
+                  disabled={!!openingId || !onOpen}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${r.label}, ${amount} remaining, ${date}`}
+                  accessibilityState={{
+                    disabled: !!openingId || !onOpen,
+                    busy: openingId === r.transactionId,
+                  }}
+                  style={withPressed([styles.row, styles.compactRow])}
+                >
+                  <View style={styles.copy}>
+                    <Text style={styles.title}>{r.label}</Text>
+                    <Text style={[styles.hint, overdue && styles.overdue]}>
+                      {openingId === r.transactionId ? 'Opening…' : date}
+                    </Text>
+                  </View>
+                  <Text style={styles.amount}>{amount}</Text>
+                  <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
+                </Pressable>
+              );
+            })
+          }
+        </Collapsible>
       </View>
     );
   }
+  const row = (r: ExpectedRefund) => {
+    const { overdue, date, amount } = describe(r);
+    return (
+      <Pressable
+        key={r.id}
+        onPress={() => onOpen?.(r.transactionId)}
+        disabled={!!openingId || !onOpen}
+        accessibilityRole="button"
+        accessibilityLabel={`${r.label}, ${amount} remaining, ${date}`}
+        accessibilityState={{ disabled: !!openingId || !onOpen, busy: openingId === r.transactionId }}
+        style={withPressed([styles.row, compact && styles.compactRow])}
+      >
+        <View style={[styles.icon, compact && { backgroundColor: 'transparent' }]}>
+          <Feather name="corner-down-left" size={18} color={theme.colors.ink} />
+        </View>
+        <View style={styles.copy}>
+          <Text style={styles.title}>{compact ? `${amount} refund pending` : r.label}</Text>
+          <Text style={[styles.hint, overdue && styles.overdue]}>
+            {openingId === r.transactionId
+              ? 'Opening…'
+              : compact
+                ? `${r.label} · ${r.dueDate ? date + ' · ' : ''}excluded from balance`
+                : date}
+          </Text>
+        </View>
+        {!compact && <Text style={styles.amount}>{amount}</Text>}
+        <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
+      </Pressable>
+    );
+  };
   return (
     <View>
       {!compact && (
@@ -121,37 +161,9 @@ export function HomeRefunds({
           <Text style={styles.hint}>Expected money · not included in your balance</Text>
         </View>
       )}
-      {ordered.slice(0, expanded ? ordered.length : 3).map((r) => {
-        const { overdue, date, amount } = describe(r);
-        return (
-          <Pressable
-            key={r.id}
-            onPress={() => onOpen?.(r.transactionId)}
-            disabled={!!openingId || !onOpen}
-            accessibilityRole="button"
-            accessibilityLabel={`${r.label}, ${amount} remaining, ${date}`}
-            accessibilityState={{ disabled: !!openingId || !onOpen, busy: openingId === r.transactionId }}
-            style={withPressed([styles.row, compact && styles.compactRow])}
-          >
-            <View style={[styles.icon, compact && { backgroundColor: 'transparent' }]}>
-              <Feather name="corner-down-left" size={18} color={theme.colors.ink} />
-            </View>
-            <View style={styles.copy}>
-              <Text style={styles.title}>{compact ? `${amount} refund pending` : r.label}</Text>
-              <Text style={[styles.hint, overdue && styles.overdue]}>
-                {openingId === r.transactionId
-                  ? 'Opening…'
-                  : compact
-                    ? `${r.label} · ${r.dueDate ? date + ' · ' : ''}excluded from balance`
-                    : date}
-              </Text>
-            </View>
-            {!compact && <Text style={styles.amount}>{amount}</Text>}
-            <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
-          </Pressable>
-        );
-      })}
-      {ordered.length > 3 && (
+      {ordered.slice(0, REFUNDS_SHOWN).map(row)}
+      <Collapsible open={expanded}>{() => ordered.slice(REFUNDS_SHOWN).map(row)}</Collapsible>
+      {ordered.length > REFUNDS_SHOWN && (
         <PrimaryButton
           title={expanded ? 'Show fewer refunds' : `View all ${ordered.length} refunds`}
           compact
