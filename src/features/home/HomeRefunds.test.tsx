@@ -122,7 +122,7 @@ it.each([true, false])('closes the opened refunds smoothly, then drops them (com
             (n) =>
               n.props.onPress &&
               (/refunds pending across/.test(String(n.props.accessibilityLabel ?? '')) ||
-                /^(View all|Show fewer)/.test(String(n.props.title ?? '')))
+                /^(See all|Show fewer)/.test(String(n.props.title ?? '')))
           )[0]
           .props.onPress()
       );

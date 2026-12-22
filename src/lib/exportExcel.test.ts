@@ -309,7 +309,7 @@ it('exports account-based transactions without a payment-method column', () => {
     loans: [],
     people: [],
   });
-  const rows = XLSX.utils.sheet_to_json<string[]>(workbook.Sheets.Transactions, { header: 1 });
+  const rows = XLSX.utils.sheet_to_json<string[]>(workbook.Sheets.Entries, { header: 1 });
   expect(rows[0]).toContain('Account');
   expect(rows[0]).not.toContain('Payment Mode');
 });

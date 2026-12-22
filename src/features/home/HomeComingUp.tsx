@@ -187,7 +187,7 @@ export function HomeComingUp({
           {open && rest.length > 0 && (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Show fewer"
+              accessibilityLabel="Show less"
               accessibilityState={{ expanded: true }}
               onPress={() => {
                 haptics.tap();

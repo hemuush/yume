@@ -61,7 +61,7 @@ export function buildExportWorkbook(data: ExportData, period: ReportPeriod = { k
   const sorted = [...transactions].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   // Totals add up the default currency only, as every total in the app does: other currencies' amounts have
   // no conversion, so adding them would sum face values. Archived accounts are loaded too so history keeps
-  // its currency; the balance headline excludes them. Every entry is listed on the Transactions sheet.
+  // its currency; the balance headline excludes them. Every entry is listed on the Entries sheet.
   const currencyOf = new Map(accounts.map((a) => [a.id, a.currency]));
   const counted = transactions.filter((t) => (currencyOf.get(t.accountId) ?? currency) === currency);
   // Refunds count against spending, never as income — the same rule as everywhere in the app.
@@ -181,7 +181,7 @@ export function buildExportWorkbook(data: ExportData, period: ReportPeriod = { k
   ];
   XLSX.utils.book_append_sheet(wb, summary, 'Summary');
 
-  // ----------------------------------------------------------- Transactions
+  // ----------------------------------------------------------- Entries
   // Money in, Money out and Transfer are separate columns so Excel can sum each. A refund is negative
   // money out, so the Money out total is the spending the Summary shows, as everywhere in the app.
   const txHeaders = [

@@ -887,7 +887,10 @@ describe('Activity period and day views', () => {
     await toggleCalendar(tree, 'Choose a day');
     await act(async () => dayButton(tree, 5).props.onPress());
     expect(texts(tree)).not.toContain('Late dinner');
-    await toggleCalendar(tree, texts(tree).find((label) => label.startsWith('Change day'))!);
+    await toggleCalendar(
+      tree,
+      texts(tree).find((label) => label.startsWith('Change day'))!
+    );
     await act(async () => dayButton(tree, 5).props.onPress());
     expect(texts(tree)).toContain('Late dinner');
   });

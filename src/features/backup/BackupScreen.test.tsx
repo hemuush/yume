@@ -231,7 +231,7 @@ describe('Backup & restore · restore points', () => {
     expect(texts(tree)).toContain('See all 5');
 
     const seeAll = tree.root.find(
-      (n) => n.props.accessibilityLabel === 'Show all 5 backups' && typeof n.props.onPress === 'function'
+      (n) => n.props.accessibilityLabel === 'See all 5 backups' && typeof n.props.onPress === 'function'
     );
     act(() => seeAll.props.onPress());
     expect(buttons(tree, 'Restore')).toHaveLength(5);
