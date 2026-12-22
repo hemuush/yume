@@ -11,7 +11,14 @@ jest.mock('@/db/client', () => ({
 jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => {} }));
 
 import { CREATE_TABLES_SQL } from '@/db/schema';
-import { archiveAccount, createAccount, createCategory, listTransactions } from '@/db/ledger';
+import {
+  archiveAccount,
+  archiveCategory,
+  createAccount,
+  createCategory,
+  listTransactions,
+  unarchiveCategory,
+} from '@/db/ledger';
 import {
   createRecurringRule,
   listRecurringRules,
@@ -404,5 +411,37 @@ describe('recurring rules', () => {
       [rule.id]
     );
     expect(row?.active).toBe(0);
+  });
+
+  it('archiving a category pauses its rules, and unarchiving leaves them paused', async () => {
+    const parent = await createCategory({ name: 'Gym', kind: 'expense' });
+    const child = await createCategory({ name: 'Classes', kind: 'expense', parentId: parent.id });
+    const base = {
+      type: 'expense' as const,
+      accountId,
+      amountMinor: 700,
+      note: 'Archived Category Rule',
+      frequency: 'monthly' as const,
+      intervalCount: 1,
+      nextRunDate: '2035-01-01',
+    };
+    const rules = [
+      await createRecurringRule({ ...base, categoryId: parent.id }),
+      await createRecurringRule({ ...base, categoryId: child.id, postingMode: 'confirm' }),
+    ];
+    const activeFlags = async () =>
+      (await listRecurringRules()).filter((r) => rules.some((x) => x.id === r.id)).map((r) => r.active);
+
+    await archiveCategory(parent.id);
+    expect(await activeFlags()).toEqual([false, false]);
+    await runDueRecurringRules('2035-03-01');
+    const posted = (await listTransactions({ limit: 1000 })).filter((t) => t.note === base.note);
+    expect(posted).toHaveLength(0);
+    await expect(setRecurringRuleActive(rules[0].id, true, '2035-03-01')).rejects.toThrow('Unarchive');
+    await expect(createRecurringRule({ ...base, categoryId: child.id })).rejects.toThrow('Unarchive');
+
+    await unarchiveCategory(child.id);
+    expect(await activeFlags()).toEqual([false, false]);
+    await setRecurringRuleActive(rules[0].id, true, '2035-03-01');
   });
 });

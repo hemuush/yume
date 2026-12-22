@@ -1,7 +1,7 @@
 import { found } from './found';
 import { RecurringRuleRow } from './rows';
 import { getDb } from './client';
-import { assertActiveRuleAccounts, TransactionValidationError } from './transactionRules';
+import { assertActiveRuleTargets, TransactionValidationError } from './transactionRules';
 import { newId } from '@/lib/id';
 import {
   assertValidTransactionInput,
@@ -125,7 +125,7 @@ export async function createRecurringRule(input: RecurringRuleInput): Promise<Re
   let created: RecurringRule | null = null;
   await db.withTransactionAsync(async (tx) => {
     await assertValidTransactionInput({ ...input, date: input.nextRunDate }, tx);
-    await assertActiveRuleAccounts(tx, {
+    await assertActiveRuleTargets(tx, {
       ...input,
       toAccountId: input.type === 'transfer' ? input.toAccountId : null,
     });
@@ -180,7 +180,7 @@ export async function updateRecurringRule(id: string, input: RecurringRuleInput)
       throw new Error('This recurring entry changed. Close and reopen it.');
     await assertValidTransactionInput({ ...input, date: input.nextRunDate }, tx);
     if (live.active)
-      await assertActiveRuleAccounts(tx, {
+      await assertActiveRuleTargets(tx, {
         ...input,
         toAccountId: input.type === 'transfer' ? input.toAccountId : null,
       });
@@ -251,7 +251,7 @@ export async function setRecurringRuleActive(
       await tx.getFirstAsync<RecurringRuleRow>('SELECT * FROM recurring_rules WHERE id = ?', [id]),
       'recurring entry'
     );
-    await assertActiveRuleAccounts(tx, { accountId: row.account_id, toAccountId: row.to_account_id });
+    await assertActiveRuleTargets(tx, rowToRule(row));
     await assertValidTransactionInput({ ...rowToRule(row), date: row.next_run_date }, tx);
     const anchorDay = row.anchor_day ?? dayOfIsoDate(row.next_run_date);
     let next = row.next_run_date;
@@ -383,7 +383,7 @@ async function runDueRecurringRulesOnce(referenceDate: string): Promise<number> 
           }
           try {
             await assertValidTransactionInput(input, tx);
-            await assertActiveRuleAccounts(tx, input);
+            await assertActiveRuleTargets(tx, input);
           } catch (error) {
             if (!(error instanceof TransactionValidationError)) throw error;
             await tx.runAsync('UPDATE recurring_rules SET active = 0 WHERE id = ?', [rule.id]);

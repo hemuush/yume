@@ -152,7 +152,8 @@ export async function createCategory(
 
 /**
  * Archiving a parent cascades to its subcategories, else an active child would be orphaned: its parent gone
- * from every picker and nobody able to find it again on purpose.
+ * from every picker and nobody able to find it again on purpose. Recurring entries filed under any of them are
+ * paused, or they'd keep posting there. Unarchiving leaves them paused to resume by hand, like accounts.
  */
 export async function archiveCategory(id: string, onReminderRefreshFailed?: () => void): Promise<void> {
   const db = await getDb();
@@ -160,6 +161,11 @@ export async function archiveCategory(id: string, onReminderRefreshFailed?: () =
     await assertNotSystemCategory(tx, id, 'archived');
     await tx.runAsync('UPDATE categories SET archived = 1 WHERE id = ?', [id]);
     await tx.runAsync('UPDATE categories SET archived = 1 WHERE parent_id = ?', [id]);
+    await tx.runAsync(
+      `UPDATE recurring_rules SET active = 0
+       WHERE category_id IN (SELECT id FROM categories WHERE id = ? OR parent_id = ?)`,
+      [id, id]
+    );
   });
   await refreshCategoryPrivacy(onReminderRefreshFailed);
 }

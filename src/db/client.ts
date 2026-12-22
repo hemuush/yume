@@ -215,7 +215,7 @@ export async function runMigrations(
  * otherwise ran at every launch (tens of ms on a phone) before any screen could read. The stamp lives in the
  * file's settings, so a restored backup brings its own and an older one is repaired again on the next launch.
  */
-export const REPAIRS_VERSION = 1;
+export const REPAIRS_VERSION = 2;
 
 async function applyRepairsOnce(db: AppDb): Promise<void> {
   const hasSettings = await db.getFirstAsync<{ name: string }>(
@@ -356,6 +356,15 @@ async function applyIdempotentMigrations(db: AppDb): Promise<void> {
   );
 
   await repairLoanDueDates(db);
+
+  // Archiving a category now pauses its recurring entries; this pauses the ones archived before it did.
+  await db.runAsync(
+    `UPDATE recurring_rules SET active = 0
+     WHERE active = 1 AND category_id IN (
+       SELECT c.id FROM categories c LEFT JOIN categories p ON p.id = c.parent_id
+       WHERE c.archived = 1 OR p.archived = 1
+     )`
+  );
 
   // One value update per account per day (addValuation already upserts). An install that raced its way to two
   // keeps the newest; the unique index then makes a second one impossible. Not in CREATE_TABLES_SQL, which

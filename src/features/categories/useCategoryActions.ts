@@ -44,17 +44,21 @@ export function useCategoryActions({
     });
 
   const onUnarchive = useStableCallback((cat: Category) => {
-    showAlert('Restore category', `Bring "${cat.name}" back into pickers?`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Restore',
-        onPress: () =>
-          guarded('Couldn’t restore category', async () => {
-            await unarchiveCategory(cat.id, showPrivacyReminderWarning);
-            await reload();
-          }),
-      },
-    ]);
+    showAlert(
+      'Restore category',
+      `Bring "${cat.name}" back into pickers? Paused repeating entries stay paused until you resume them in Recurring.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Restore',
+          onPress: () =>
+            guarded('Couldn’t restore category', async () => {
+              await unarchiveCategory(cat.id, showPrivacyReminderWarning);
+              await reload();
+            }),
+        },
+      ]
+    );
   });
 
   const onArchive = useStableCallback((cat: Category) => {
@@ -62,8 +66,8 @@ export function useCategoryActions({
     showAlert(
       `Archive "${cat.name}"?`,
       childCount > 0
-        ? `Hides it and its ${childCount} subcategor${childCount === 1 ? 'y' : 'ies'} from pickers. Past transactions keep them. Recurring entries keep running; pause them in Recurring if needed.`
-        : `Hides it from pickers. Past transactions keep it. Recurring entries keep running; pause them in Recurring if needed.`,
+        ? `Hides it and its ${childCount} subcategor${childCount === 1 ? 'y' : 'ies'} from pickers. Past transactions keep them. Any repeating entries in them are paused until you resume them in Recurring.`
+        : `Hides it from pickers. Past transactions keep it. Any repeating entries in it are paused until you resume them in Recurring.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
