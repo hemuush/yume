@@ -132,7 +132,7 @@ export function WhereItWent({
             style={[
               s.segment,
               { flexGrow: c.totalMinor, backgroundColor: reportColor(c.color) },
-              picked != null && picked !== c.categoryId && s.dimmed,
+              picked != null && picked !== c.categoryId && s.faded,
             ]}
           />
         ))}
@@ -180,7 +180,7 @@ const s = themedStyles(() =>
     link: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
     bar: { flexDirection: 'row', gap: 2, height: 10, marginBottom: 8 },
     segment: { flexBasis: 0, minWidth: 4, height: 10, borderRadius: 3 },
-    dimmed: { opacity: 0.3 },
+    faded: { opacity: 0.3 },
     card: {
       paddingHorizontal: 12,
       overflow: 'hidden',
