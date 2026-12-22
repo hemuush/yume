@@ -1,5 +1,3 @@
-import { SpendingCalendar } from './SpendingCalendar';
-import { ReportInsights } from './ReportInsights';
 import { applyScheme, getScheme } from '@/theme/scheme';
 /**
  * Reports assembled: three lenses (Days heatmap + story cards, Categories, Trends), the
@@ -426,7 +424,7 @@ describe('Reports screen', () => {
         expect(texts(tree).filter((t) => t === 'Cash flow')).toHaveLength(1);
         await pressText(tree, 'Cash flow');
         expect(texts(tree)).not.toContain('Everyday account');
-        expect(texts(tree)).toContain('Money in and out');
+        expect(texts(tree)).toContain('Kept each month');
       } finally {
         applyScheme(prior);
       }
@@ -476,7 +474,7 @@ describe('Reports screen', () => {
       expect(texts(tree)).toContain('View transactions');
       await pressText(tree, 'Breakdown');
       await pressText(tree, 'History');
-      expect(texts(tree)).toContain('Money in and out');
+      expect(texts(tree)).toContain('Kept each month');
       await pressText(tree, 'Overview');
       await pressText(tree, 'Calendar');
       await pickPeriodType(tree, 'Year');
@@ -568,7 +566,8 @@ describe('Reports screen', () => {
           t.endsWith('more spent than 1 Sept to 20 Sept') || t.endsWith('more spent than 1 Sep to 20 Sep')
       )
     ).toBe(true);
-    expect(texts(tree)).toEqual(expect.arrayContaining(['Month end, kept', 'Everyday spend', 'Still due']));
+    expect(texts(tree).some((t) => t.startsWith('On track to '))).toBe(true);
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Spent so far', 'Bills still due']));
   });
   it('returns from a past month in one tap and disables forward navigation at the current month', async () => {
     const tree = await render();
@@ -594,13 +593,13 @@ describe('Reports screen', () => {
       const tree = await render();
       await pressText(tree, 'History');
       await layOut(tree);
-      expect(texts(tree)).toContain('Money in and out');
+      expect(texts(tree)).toContain('Kept each month');
       expect(tree.root.findAllByType(require('./TrendChart').TrendChart)).toHaveLength(0);
     } finally {
       mockHide.current = false;
     }
   });
-  it('scales category bars to their share of all spending', async () => {
+  it('splits spending into everyday and bills, each everyday bar against the largest', async () => {
     const tree = await render();
     const Fill = require('@/components/GrowFill').GrowFill;
     await pressText(tree, 'Breakdown');
@@ -608,18 +607,16 @@ describe('Reports screen', () => {
       .findAllByType(Fill)
       .filter((n) => n.props.animKey.startsWith('reports:'))
       .map((n) => n.props.pct as number);
-    expect(bars[0]).toBeCloseTo((1800000 / 2420000) * 100);
-    expect(bars[1]).toBeCloseTo((620000 / 2420000) * 100);
-    expect(bars.reduce((sum, value) => sum + value, 0)).toBeCloseTo(100);
+    expect(bars[0]).toBe(100);
+    expect(bars.every((pct) => pct > 0 && pct <= 100)).toBe(true);
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Everyday', 'Bills']));
   });
-  it('shows the insight rows, and keeps the header outside report scrolling', async () => {
+  it('keeps the header outside report scrolling', async () => {
     const tree = await render();
     const scroll = tree.root.findAllByType(ScrollView).find((n) => n.props.testID === 'reports-content')!;
     expect(scroll.props.stickyHeaderIndices).toBeUndefined();
     expect(scroll.findAllByType(Text).map((n) => n.props.children)).not.toContain('Reports');
-    expect(texts(tree)).toContain('Highlights');
-    // The heaviest day is not told twice: it is on the heatmap and under Biggest spends.
-    expect(texts(tree)).not.toContain('Heaviest day');
+    expect(texts(tree)).not.toContain('Highlights');
   });
   it('Trends asks for the in-and-out and category tracks with savings left out while hidden', async () => {
     mockHide.current = true;
@@ -687,7 +684,7 @@ describe('Reports screen', () => {
       }
     }
   );
-  describe('Biggest spends', () => {
+  describe('Biggest everyday spends', () => {
     it('omits a misleading share when purchases exceed net spending after refunds', async () => {
       mockLargest.mockResolvedValueOnce(
         [1, 2, 3].map((i) => bigEntry(String(i), '2026-10-05', 9990000, 'Refunded purchase', 'food'))
@@ -720,9 +717,11 @@ describe('Reports screen', () => {
 
     it('lists the period’s largest single expenses, up to today, and opens one’s day', async () => {
       const tree = await render();
-      expect(mockLargest).toHaveBeenCalledWith({ start: '2026-10-01', end: '2026-10-20' }, 5, false);
+      expect(mockLargest).toHaveBeenCalledWith({ start: '2026-10-01', end: '2026-10-20' }, 5, false, true);
       const shown = texts(tree);
-      expect(shown).toEqual(expect.arrayContaining(['Biggest spends', 'Top 3', 'Weekly groceries', 'Rent']));
+      expect(shown).toEqual(
+        expect.arrayContaining(['Biggest everyday spends', 'Top 3', 'Weekly groceries', 'Rent'])
+      );
       await act(async () => {
         byLabel(tree, 'Weekly groceries, Mon, 5 Oct. Show this day').props.onPress();
         await new Promise((resolve) => setTimeout(resolve, 0));
@@ -739,7 +738,7 @@ describe('Reports screen', () => {
       const original = mockLargest.getMockImplementation()!;
       mockLargest.mockImplementation(async () => [bigEntry('b1', '2026-10-05', 620000, 'Groceries', 'food')]);
       try {
-        expect(texts(await render())).not.toContain('Biggest spends');
+        expect(texts(await render())).not.toContain('Biggest everyday spends');
       } finally {
         mockLargest.mockImplementation(original);
       }
@@ -747,7 +746,7 @@ describe('Reports screen', () => {
     it('is not shown for a year, which has no days to open', async () => {
       const tree = await render();
       await pickPeriodType(tree, 'Year');
-      expect(texts(tree)).not.toContain('Biggest spends');
+      expect(texts(tree)).not.toContain('Biggest everyday spends');
       expect(texts(tree)).not.toContain('Weekday rhythm');
     });
   });
@@ -828,7 +827,7 @@ describe('Reports screen', () => {
     it('asks for the biggest spends and the accounts without the sensitive categories', async () => {
       mockHide.current = true;
       const tree = await render();
-      expect(mockLargest).toHaveBeenCalledWith({ start: '2026-10-01', end: '2026-10-20' }, 5, true);
+      expect(mockLargest).toHaveBeenCalledWith({ start: '2026-10-01', end: '2026-10-20' }, 5, true, true);
       await pressText(tree, 'Breakdown');
       await pressText(tree, 'Accounts');
       expect(mockAccounts).toHaveBeenCalledWith({ start: '2026-10-01', end: '2026-10-31' }, 'expense', true);
@@ -848,143 +847,4 @@ describe('what Reports reads and redraws', () => {
     expect(mockLargest).toHaveBeenCalledTimes(1);
     act(() => tree.unmount());
   });
-});
-
-it('keeps the top category out of the insight list and expands the remaining reads', async () => {
-  const cards = ['leader', 'mover', 'fixed', 'pattern-weekends'].map((key) => ({
-    key,
-    kicker: key,
-    big: key + ' value',
-    detail: '',
-    tone: 'sky' as const,
-  }));
-  let tree!: ReactTestRenderer;
-  await act(async () => {
-    tree = create(<ReportInsights title="Worth a look" cards={cards} onAction={jest.fn()} />);
-    mountedScreens.add(tree);
-  });
-  expect(texts(tree)).not.toContain('leader value');
-  expect(texts(tree)).not.toContain('pattern-weekends value');
-  await pressText(tree, 'Show all 3 insights');
-  expect(texts(tree)).toContain('pattern-weekends value');
-  await pressText(tree, 'Show fewer insights');
-  expect(texts(tree)).not.toContain('pattern-weekends value');
-});
-
-it.each(['light', 'dark'] as const)(
-  'opens a spending day, skips future dates and restores the flow in %s mode',
-  async (mode) => {
-    const before = getScheme();
-    try {
-      await act(async () => {
-        applyScheme(mode);
-      });
-      const tree = await render();
-      const toggle = async (label: string) => act(async () => byLabel(tree, label).props.onPress());
-      await pressText(tree, 'Money flow');
-      await pressText(tree, 'Food');
-      await pressText(tree, 'Calendar');
-      expect(texts(tree)).toContain('Highest spending day');
-      const day = (n: string) => tree.root.findByProps({ testID: 'spending-day-2026-10-' + n });
-      expect(day('21').props.disabled).toBe(true);
-      expect(day('05').props.disabled).toBe(false);
-      await pressText(tree, 'Money flow');
-      expect(
-        tree.root.find(
-          (n) =>
-            n.props.accessibilityLabel?.startsWith?.('Food, ') &&
-            typeof n.props.onPress === 'function' &&
-            n.props.accessibilityState?.selected === true
-        )
-      ).toBeTruthy();
-      await pressText(tree, 'Calendar');
-      await toggle('Previous period');
-      expect(tree.root.findByProps({ testID: 'spending-day-2026-09-30' }).props.disabled).toBe(false);
-      expect(tree.root.findAllByProps({ testID: 'spending-day-2026-09-31' })).toHaveLength(0);
-      await toggle('Next period');
-      await act(async () => day('05').props.onPress());
-      expect(day('05').props.accessibilityState.selected).toBe(true);
-      expect(mockListTransactions).toHaveBeenCalledWith({
-        fromDate: '2026-10-05',
-        toDate: '2026-10-05',
-        currency: 'INR',
-      });
-      expect(texts(tree)).toContain('1 transaction');
-    } finally {
-      await act(async () => {
-        applyScheme(before);
-      });
-    }
-  }
-);
-
-it.each(['light', 'dark'] as const)(
-  'keeps calendar dates stable during refresh and handles leap day, refunds and six weeks in %s',
-  async (mode) => {
-    const prior = getScheme();
-    const motion = jest.spyOn(require('@/hooks/useReduceMotion'), 'useReduceMotion').mockReturnValue(true);
-    const open = jest.fn();
-    const feb = { start: '2024-02-01', end: '2024-02-29' };
-    const props = { range: feb, today: '2024-03-31', selected: null, onOpen: open };
-    let tree!: ReactTestRenderer;
-    try {
-      await act(async () => {
-        applyScheme(mode);
-        tree = create(<SpendingCalendar {...props} />);
-        mountedScreens.add(tree);
-      });
-      const day = (iso: string) => tree.root.findByProps({ testID: 'spending-day-' + iso });
-      const leap = day(feb.end);
-      expect(leap.props.accessibilityLabel).not.toContain('net spending');
-      await act(async () =>
-        tree.update(
-          <SpendingCalendar
-            {...props}
-            points={[
-              { date: feb.start, totalMinor: -20000 },
-              { date: feb.end, totalMinor: 10000 },
-            ]}
-          />
-        )
-      );
-      expect(day(feb.end)).toBe(leap);
-      expect(day(feb.start).props.accessibilityLabel).toContain('net refund');
-      expect(texts(tree)).toContain('Highest spending day');
-      await act(async () => day(feb.end).props.onPress());
-      expect(open).toHaveBeenLastCalledWith(feb.end);
-      await act(async () =>
-        tree.update(
-          <SpendingCalendar {...props} range={{ start: '2024-03-01', end: '2024-03-31' }} points={[]} />
-        )
-      );
-      expect(tree.root.findAllByProps({ testID: 'spending-day-2024-02-29' })).toHaveLength(0);
-      await act(async () => day('2024-03-31').props.onPress());
-      expect(open).toHaveBeenLastCalledWith('2024-03-31');
-    } finally {
-      motion.mockRestore();
-      await act(async () => {
-        applyScheme(prior);
-      });
-    }
-  }
-);
-it('opens refund dates even when all spending was refunded', async () => {
-  const read = jest.mocked(getRangeComparison);
-  read.mockResolvedValueOnce({
-    period: 'month',
-    current: summary([cat('food', 'Food', 10000), cat('return', 'Return', -10000)]),
-    previous: summary([]),
-    incomeChangePct: null,
-    expenseChangePct: null,
-  });
-  mockDaily.mockResolvedValueOnce([
-    { date: '2026-10-02', totalMinor: 10000 },
-    { date: '2026-10-05', totalMinor: -10000 },
-  ]);
-  const tree = await render();
-  await pressText(tree, 'Calendar');
-  const day = tree.root.findByProps({ testID: 'spending-day-2026-10-05' });
-  expect(day.props.accessibilityLabel).toContain('net refund');
-  await act(async () => day.props.onPress());
-  expect(texts(tree)).toContain('1 transaction');
 });

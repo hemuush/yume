@@ -67,7 +67,12 @@ export function ReportTrends({ cashFlow, metric, onMetric, ...props }: Props) {
       )}
       <SolidFade key={selected} play={picked}>
         {selected === 'flow' ? (
-          <CashFlowCard points={cashFlow} inProgress={!!props.inProgress} monthLink={props.monthLink} />
+          <CashFlowCard
+            points={cashFlow}
+            inProgress={!!props.inProgress}
+            monthLink={props.monthLink}
+            estimateMinor={props.projectedMinor}
+          />
         ) : (
           <TrendChart key={selected} {...props} fixedKind={selected === 'netWorth' ? 'netWorth' : 'spend'} />
         )}

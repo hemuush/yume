@@ -16,7 +16,7 @@ const CARD = themedValue(() => ({
 /** The even gap between Reports' blocks (heatmap card, day card, story cards, "Where it went"). */
 const BLOCK_GAP = SCREEN.sectionGap;
 
-// Shared by the Reports screen and its pieces (PeriodRow, HeatmapCard, DayCard, ReportInsights, CategoryBar, CategoryList, TrendChart, DayTotal).
+// Shared by the Reports screen and its pieces (PeriodRow, HeatmapCard, DayCard, CategoryBar, CategoryList, TrendChart, DayTotal).
 export const styles = themedStyles(() =>
   StyleSheet.create({
     // Report cards have no outer margin. The page owns their shared gutter.
@@ -175,7 +175,6 @@ export const styles = themedStyles(() =>
       paddingBottom: 8,
       overflow: 'hidden',
     },
-    bigFootStrong: { fontFamily: theme.font.bodyMedium, color: theme.colors.textPrimary },
 
     // Categories: how the list is grouped (by category or by account).
     catSplitCaption: {
@@ -218,40 +217,24 @@ export const styles = themedStyles(() =>
 
     trendBlock: { gap: 6 },
 
-    // Money in and out: paired bars per month with what was kept under each, then a three-cell summary.
-    flowLegend: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-    flowLegendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-    flowLegendDot: { width: 10, height: 10, borderRadius: 3 },
-    flowLegendText: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
+    // Kept each month: one bar a month from a zero line, the running one dashed.
     flowChart: { flexDirection: 'row', alignItems: 'flex-end', gap: 2, paddingTop: 6 },
     flowCol: { flex: 1, alignItems: 'center', gap: 6, paddingTop: 6, paddingBottom: 6, borderRadius: 12 },
-    flowBars: { height: 100, flexDirection: 'row', alignItems: 'flex-end', gap: 2 },
-    flowBar: { width: 10, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
-    flowBarEdge: {
-      borderWidth: 1,
-      borderBottomWidth: 0,
-      borderColor: theme.colors.textMuted,
+    keptHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 8 },
+    keptAverage: { fontFamily: theme.font.bodyBold, fontSize: 28, fontVariant: ['tabular-nums'] },
+    keptAbove: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'flex-end', gap: 3 },
+    keptBelow: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'flex-start', gap: 3 },
+    keptBar: { width: 28, borderRadius: 6 },
+    keptZero: {
+      alignSelf: 'stretch',
+      height: 1,
+      marginVertical: -6,
+      backgroundColor: theme.colors.borderSoft,
     },
-    flowBarLive: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: theme.colors.ink },
+    keptFigure: { fontFamily: theme.font.bodyMedium, fontSize: 11, color: theme.colors.textPrimary },
+    keptAverageLine: { position: 'absolute', left: -2, right: 0, height: 2 },
     flowLabel: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
     flowLabelOn: { fontFamily: theme.font.bodyMedium, color: theme.colors.textPrimary },
-    stripCard: {
-      flexDirection: 'row',
-      ...CARD,
-      overflow: 'hidden',
-    },
-    stripCardStack: { flexDirection: 'column' },
-    stripCell: { flex: 1, minWidth: 0, paddingHorizontal: 9, paddingVertical: 9, gap: 3 },
-    stripFull: { flex: 0 },
-    stripCellStacked: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
-    stripCellDivided: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.colors.borderSoft },
-    stripLabel: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
-    stripValue: {
-      fontVariant: ['tabular-nums'],
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 15,
-      color: theme.colors.textPrimary,
-    },
     stripSub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
 
     // Against your usual: each category's month beside its own earlier months.
@@ -274,20 +257,9 @@ export const styles = themedStyles(() =>
     trackMid: { flex: 1, minWidth: 0 },
     trackName: { fontFamily: theme.font.bodyMedium, fontSize: 14.5, color: theme.colors.textPrimary },
     trackSub: { fontFamily: theme.font.body, fontSize: 12.5, color: theme.colors.textMuted, marginTop: 2 },
-    trackPill: {
-      minWidth: 74,
-      minHeight: 24,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: 8,
-      borderRadius: 12,
-      backgroundColor: theme.colors.tray,
-    },
-    trackPillOver: { backgroundColor: theme.colors.expenseTint },
-    trackPillUnder: { backgroundColor: theme.colors.incomeTint },
-    trackPct: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textMuted },
-    trackPctOver: { color: theme.colors.expenseText },
-    trackPctUnder: { color: theme.colors.incomeText },
+    trackGap: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textSecondary },
+    trackGapOver: { color: theme.colors.expenseText },
+    trackGapUnder: { color: theme.colors.incomeText },
     trackFoot: {
       flexDirection: 'row',
       alignItems: 'center',

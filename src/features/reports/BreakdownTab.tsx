@@ -27,8 +27,8 @@ const List = memo(CategoryList);
 const NO_DELTAS = new Map<string, number | null>();
 
 /**
- * Reports' "Breakdown": where the period's spending (or income) went, by category or by account, as one bar and a list
- * whose rows open to their subcategories. It compares its props by identity, so picking a row or the subcategories
+ * Reports' "Breakdown": where the period's spending (or income) went, by category or by account, as a list
+ * (spending: bills apart from everyday) whose rows open to their subcategories. It compares its props by identity, so picking a row or the subcategories
  * arriving redraws the list, not the page.
  */
 export const BreakdownTab = memo(function BreakdownTab({
@@ -245,6 +245,7 @@ export const BreakdownTab = memo(function BreakdownTab({
           onOpen={onOpenCategory}
           kind={flow}
           iconOf={iconOf}
+          grouped={!income}
         />
       )}
       {!byAccount && shownBreakdown.length > 0 && (

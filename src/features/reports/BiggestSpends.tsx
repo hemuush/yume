@@ -1,4 +1,3 @@
-import { reportColor } from '@/lib/categoryTone';
 import { useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
@@ -19,38 +18,29 @@ import { themedStyles } from '@/theme/themedStyles';
 const BIGGEST_MIN_ENTRIES = 3;
 
 /**
- * The period's largest single expenses, in the day card's row; tapping one opens its day on the heatmap.
- * `shareOfMinor` is what the list's total is measured against ("Together 46% of what you've spent so far").
+ * The period's largest single everyday expenses (bills left out), in the day card's row; tapping one opens its day
+ * on the heatmap.
  */
 export function BiggestSpends({
   items,
   catById,
-  shareOfMinor,
   openIso,
   onOpenDay,
-  inProgress,
 }: {
   items: LargestExpense[];
   catById: Map<string, Category>;
-  shareOfMinor: number;
   /** The heatmap day currently open, marked in the list. */
   openIso: string | null;
   onOpenDay: (iso: string) => void;
-  /** The period isn't over: "so far". */
-  inProgress: boolean;
-  /** The category the heatmap is narrowed to, when it is. */
 }) {
   const { accent } = useAccent();
   const [expanded, setExpanded] = useState(false);
   const shown = expanded ? items : items.slice(0, 3);
   if (items.length < BIGGEST_MIN_ENTRIES) return null;
-  const together = shown.reduce((s, e) => s + e.amountMinor, 0);
-  const share =
-    shareOfMinor > 0 && together <= shareOfMinor ? Math.round((together / shareOfMinor) * 100) : null;
   return (
     <View style={styles.bigBlock}>
       <View style={styles.storyHead}>
-        <Text style={styles.blockTitle}>Biggest spends</Text>
+        <Text style={styles.blockTitle}>Biggest everyday spends</Text>
         {items.length > 3 ? (
           <Pressable
             accessibilityRole="button"
@@ -67,28 +57,6 @@ export function BiggestSpends({
         )}
       </View>
       <View style={styles.bigCard}>
-        {share !== null && (
-          <View style={compact.summary}>
-            <Text style={compact.foot}>
-              <Text style={styles.bigFootStrong}>{share === 0 && together > 0 ? '<1' : share}%</Text> of
-              spending{inProgress ? ' so far' : ''}
-            </Text>
-            <View style={compact.bar}>
-              {shown.map((item) => (
-                <View
-                  key={item.id}
-                  style={{
-                    flex: item.amountMinor,
-                    backgroundColor: reportColor(
-                      (item.categoryId && catById.get(item.categoryId)?.color) || accent
-                    ),
-                  }}
-                />
-              ))}
-              {shareOfMinor > together && <View style={{ flex: shareOfMinor - together }} />}
-            </View>
-          </View>
-        )}
         {shown.map((e, i) => {
           const cat = e.categoryId ? catById.get(e.categoryId) : undefined;
           const catName = cat?.name ?? 'Expense';
@@ -133,6 +101,7 @@ export function BiggestSpends({
             </Pressable>
           );
         })}
+        <Text style={compact.note}>Rent, EMI and other bills are not listed here</Text>
       </View>
     </View>
   );
@@ -143,15 +112,15 @@ const compact = themedStyles(() =>
   StyleSheet.create({
     row: { minHeight: 48, gap: 8, paddingVertical: 6, paddingHorizontal: 12 },
     sub: { fontFamily: theme.font.body, fontSize: 12, marginTop: 1 },
-    summary: { paddingHorizontal: 12, paddingVertical: 8, gap: 7 },
-    bar: {
-      height: 6,
-      backgroundColor: theme.colors.inkHairline,
-      flexDirection: 'row',
-      borderRadius: 3,
-      overflow: 'hidden',
-      gap: 2,
+    note: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: theme.colors.divider,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      textAlign: 'center',
+      fontFamily: theme.font.body,
+      fontSize: 12,
+      color: theme.colors.textMuted,
     },
-    foot: { color: theme.colors.textSecondary, fontFamily: theme.font.body, fontSize: 12 },
   })
 );

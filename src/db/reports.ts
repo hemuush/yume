@@ -173,10 +173,13 @@ export interface LargestExpense {
 export async function getLargestExpenses(
   range: DateRange,
   limit = 5,
-  excludeSensitive = false
+  excludeSensitive = false,
+  /** Leave bills out, as "everyday spend" does: fixed categories, repeating rules and self-filed categories. */
+  everydayOnly = false
 ): Promise<LargestExpense[]> {
   const db = await getDb();
   const currency = await getDefaultCurrency();
+  const fixed = FIXED_CATEGORY_NAMES.map(() => '?').join(', ');
   const rows = await db.getAllAsync<{
     id: string;
     date: string;
@@ -187,12 +190,25 @@ export async function getLargestExpenses(
     `SELECT t.id as id, t.date as date, t.amount_minor as amount, t.category_id as categoryId, t.note as note
      FROM transactions t
      JOIN accounts a ON a.id = t.account_id
+     LEFT JOIN categories c ON c.id = t.category_id
+     LEFT JOIN categories pc ON pc.id = c.parent_id
      WHERE t.type = 'expense' AND a.currency = ? AND t.date >= ? AND t.date <= ?${
        excludeSensitive ? ` AND ${NOT_SENSITIVE}` : ''
+     }${
+       everydayOnly
+         ? ` AND IFNULL(c.is_system, 0) = 0 AND t.rule_id IS NULL
+             AND IFNULL(c.name, '') NOT IN (${fixed}) AND IFNULL(pc.name, '') NOT IN (${fixed})`
+         : ''
      }
      ORDER BY t.amount_minor DESC, t.date DESC, t.id
      LIMIT ?`,
-    [currency, range.start, range.end, limit]
+    [
+      currency,
+      range.start,
+      range.end,
+      ...(everydayOnly ? [...FIXED_CATEGORY_NAMES, ...FIXED_CATEGORY_NAMES] : []),
+      limit,
+    ]
   );
   return rows.map((r) => ({
     id: r.id,

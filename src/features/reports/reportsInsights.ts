@@ -1,7 +1,5 @@
-import { isFixedCategoryName } from '@/lib/fixedCategory';
-import { addDaysToIsoDate, parseLocalIsoDate, toLocalIsoDate } from '@/lib/date';
+import { parseLocalIsoDate, toLocalIsoDate } from '@/lib/date';
 import { formatMoney } from '@/lib/money';
-import { formatPctChange } from '@/lib/format';
 import type {
   AccountBreakdownItem,
   CashFlowPoint,
@@ -11,7 +9,6 @@ import type {
   TrendPoint,
 } from '@/db/reports';
 import { roundedMinor } from '@/lib/round';
-import { dayMonth } from '@/lib/dateLabels';
 
 /** A period up to this many days is drawn day by day; a longer one by month. */
 export const RANGE_DAY_GRID_MAX_DAYS = 62;
@@ -50,20 +47,6 @@ export function baselineFromTrend(trend: TrendPoint[]): number | null {
   return prior.reduce((a, b) => a + b, 0) / prior.length;
 }
 
-/** Split this period's category spend into the fixed load vs. everything else. */
-export function recurringVsDiscretionary(breakdown: CategoryBreakdownItem[]): {
-  recurringMinor: number;
-  discretionaryMinor: number;
-} {
-  let recurringMinor = 0;
-  let discretionaryMinor = 0;
-  for (const c of breakdown) {
-    if (isFixedCategoryName(c.name)) recurringMinor += c.totalMinor;
-    else discretionaryMinor += c.totalMinor;
-  }
-  return { recurringMinor, discretionaryMinor };
-}
-
 /** Per-category % change vs the same category last period, keyed by categoryId. */
 export function categoryDeltas(
   current: CategoryBreakdownItem[],
@@ -90,285 +73,6 @@ export function categoryChanges(
     if (p) out.set(c.categoryId, c.totalMinor - p);
   }
   return out;
-}
-
-const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-
-/** One notable thing about a period's daily-spend shape, as a story card: its label, headline and detail. */
-interface PatternFact {
-  key: 'heaviest' | 'frontLoaded' | 'weekends' | 'noSpend' | 'busiestDay';
-  kicker: string;
-  big: string;
-  /** The rest of the card, under `big`. */
-  detail: string;
-  /** The day itself, when the fact is about one (the heaviest day). */
-  date?: string;
-}
-
-/**
- * The notable reads of a month's daily-spend shape, most telling first, at most three; a flat month gets
- * fewer. The weekend read averages over every day so far, spend-free ones included.
- */
-export function patternFacts(
-  daily: DailyExpensePoint[],
-  totalDaysInPeriod: number,
-  range: { start: string; end: string },
-  today: string
-): PatternFact[] {
-  const spent = daily.filter((d) => d.totalMinor > 0);
-  if (spent.length < 3) return [];
-
-  const facts: PatternFact[] = [];
-  const total = spent.reduce((s, d) => s + d.totalMinor, 0);
-  // A custom range (a trip, the last 30 days) isn't "the month", and its first days aren't the 1st–8th.
-  const wholeMonth =
-    range.start.endsWith('-01') &&
-    addDaysToIsoDate(range.end, 1).endsWith('-01') &&
-    range.start.slice(0, 7) === range.end.slice(0, 7);
-  const span = wholeMonth ? 'the month' : 'the period';
-  // The period is still going: shares are of what has been spent so far, and say so.
-  const live = range.end >= today;
-  // The last day there is anything to count: today for the period in progress, else its end.
-  const lastDay = today < range.end ? today : range.end;
-
-  // 1 — heaviest day
-  const heaviest = spent.reduce((a, b) => (b.totalMinor > a.totalMinor ? b : a));
-  const heaviestShare = heaviest.totalMinor / total;
-  if (heaviestShare > 0.2) {
-    const day = dayMonth(heaviest.date);
-    const pct = Math.round(heaviestShare * 100);
-    facts.push({
-      key: 'heaviest',
-      kicker: 'Heaviest day',
-      big: day,
-      detail: `${formatMoney(heaviest.totalMinor)} went out — ${pct}% of ${span}${live ? ' so far' : ''} in one day.`,
-      date: heaviest.date,
-    });
-  }
-
-  // 2 — front-loaded (bills week)
-  const eighthDay = addDaysToIsoDate(range.start, 7);
-  const firstWeek = spent.filter((d) => d.date <= eighthDay).reduce((s, d) => s + d.totalMinor, 0);
-  // Only once there is a day after the first eight to compare them with: on the 3rd, everything so far is in the
-  // "first eight days", and so is every day of a trip shorter than that.
-  if (total > 0 && lastDay > eighthDay && firstWeek / total > 0.55) {
-    const pct = Math.round((firstWeek / total) * 100);
-    facts.push({
-      key: 'frontLoaded',
-      kicker: 'Front-loaded',
-      big: `${pct}% in 8 days`,
-      detail: `Most of ${span} went out in its first eight days.`,
-    });
-  }
-
-  // 3 — weekday vs weekend
-  const wk = { wdSum: 0, wdN: 0, weSum: 0, weN: 0 };
-  const spentOn = new Map(daily.map((d) => [d.date, d.totalMinor]));
-  for (let d = parseLocalIsoDate(range.start); toLocalIsoDate(d) <= lastDay; d.setDate(d.getDate() + 1)) {
-    const day = d.getDay();
-    const amount = spentOn.get(toLocalIsoDate(d)) ?? 0;
-    if (day === 0 || day === 6) {
-      wk.weSum += amount;
-      wk.weN += 1;
-    } else {
-      wk.wdSum += amount;
-      wk.wdN += 1;
-    }
-  }
-  if (wk.weN > 0 && wk.wdN > 0) {
-    const wdAvg = wk.wdSum / wk.wdN;
-    const weAvg = wk.weSum / wk.weN;
-    if (wdAvg > 0 && weAvg < wdAvg * 0.6) {
-      const pct = Math.round((1 - weAvg / wdAvg) * 100);
-      facts.push({
-        key: 'weekends',
-        kicker: 'Your rhythm',
-        big: `Weekends −${pct}%`,
-        detail: 'Saturdays and Sundays ran below your weekday average.',
-      });
-    } else if (wdAvg > 0 && weAvg > wdAvg * 1.4) {
-      const pct = Math.round((weAvg / wdAvg - 1) * 100);
-      facts.push({
-        key: 'weekends',
-        kicker: 'Your rhythm',
-        big: `Weekends +${pct}%`,
-        detail: 'Saturdays and Sundays ran above your weekday average.',
-      });
-    }
-  }
-
-  // 4 — quiet stretch (fallback so there's usually at least one read). Only days so far count: a month in
-  // progress has days still to come, which aren't "no-spend" yet.
-  if (facts.length === 0) {
-    const countedDays = Math.min(totalDaysInPeriod, wk.wdN + wk.weN);
-    const noSpend = countedDays - spent.filter((d) => d.date <= lastDay).length;
-    if (noSpend >= 3) {
-      facts.push({
-        key: 'noSpend',
-        kicker: 'Quiet days',
-        big: `${noSpend} no-spend days`,
-        detail: 'Days nothing went out at all.',
-      });
-    }
-  }
-
-  // 5 — busiest weekday
-  if (facts.length < 3) {
-    const byDow = new Array(7).fill(0);
-    for (const d of daily) byDow[parseLocalIsoDate(d.date).getDay()] += d.totalMinor;
-    const maxDow = byDow.indexOf(Math.max(...byDow));
-    if (byDow[maxDow] > 0) {
-      facts.push({
-        key: 'busiestDay',
-        kicker: 'Your rhythm',
-        big: `${WEEKDAY[maxDow]}s`,
-        detail: 'Your biggest spending day of the week.',
-      });
-    }
-  }
-
-  return facts.slice(0, 3);
-}
-
-/** What tapping a story card does on the page: show its day, open its category row, or go to Categories. */
-export type StoryAction =
-  { type: 'day'; iso: string } | { type: 'category'; id: string } | { type: 'categories' };
-type StoryTone = 'coral' | 'sky' | 'lavender' | 'mint' | 'gold';
-
-export interface StoryCard {
-  key: string;
-  kicker: string;
-  big: string;
-  detail: string;
-  /** A quieter line at the bottom, if any. */
-  foot?: string;
-  tone: StoryTone;
-  /** What tapping the card does, if anything; `cta` is its label at the bottom of the card. */
-  action?: StoryAction;
-  cta?: string;
-  /** For the "already spoken for" card: the fixed share, drawn as a moon. */
-  moonFraction?: number;
-  /** A slim one-line card (the "too early" note) rather than a full-height one. */
-  compact?: boolean;
-}
-
-export interface StoryInput {
-  categories?: readonly Pick<CategoryBreakdownItem, 'categoryId' | 'name' | 'totalMinor'>[];
-  /** The category that grew most vs the comparison period, with this period's total. */
-  mover: {
-    categoryId: string;
-    name: string;
-    pctChange: number;
-    totalMinor: number;
-    deltaMinor?: number;
-  } | null;
-  /** "the month before" / "last year" — previousPeriodLabel. */
-  comparisonLabel: string;
-  /** patternFacts — pass [] for a year view: they describe a month's daily shape. */
-  patterns: PatternFact[];
-  recurringMinor: number;
-  discretionaryMinor: number;
-  /** Days in the period with any spending. */
-  spendDays: number;
-  /** True when the period is the one in progress (this month / this year). */
-  isCurrentPeriod: boolean;
-  /** "month" or "year" — used in the wording. */
-  unit: 'month' | 'year' | 'period';
-}
-
-const PATTERN_TONE: StoryTone[] = ['sky', 'gold'];
-
-/**
- * Reports' story cards: the period in a few big answers, most telling first (what moved, daily rhythm, fixed-vs-
- * flexible moon, quiet days), from figures Reports computes. Use recorded amounts even when it is too early to infer a trend.
- */
-export function buildStoryCards(input: StoryInput): StoryCard[] {
-  const cards: StoryCard[] = [];
-  const early = input.isCurrentPeriod && input.spendDays < 3;
-  const categories = input.categories?.filter((c) => c.totalMinor > 0) ?? [];
-  const leader = categories.reduce<(typeof categories)[number] | undefined>(
-    (best, c) => (!best || c.totalMinor > best.totalMinor ? c : best),
-    undefined
-  );
-  if (leader && (early || leader.categoryId !== input.mover?.categoryId)) {
-    const total = categories.reduce((sum, c) => sum + c.totalMinor, 0);
-    cards.push({
-      key: 'leader',
-      kicker: 'Top spending category',
-      big: leader.name + ' · ' + formatMoney(leader.totalMinor),
-      detail: Math.round((leader.totalMinor / total) * 100) + '% of spending across categories.',
-      tone: 'sky',
-      action: { type: 'category', id: leader.categoryId },
-      cta: 'See category',
-    });
-  }
-  if (early && !leader)
-    return [
-      {
-        key: 'early',
-        kicker: 'Spending so far',
-        big: 'View entries',
-        detail: 'Review the entries behind this total.',
-        tone: 'mint',
-        compact: true,
-        action: { type: 'categories' },
-        cta: 'See categories',
-      },
-    ];
-  if (!early && input.mover) {
-    cards.push({
-      key: 'mover',
-      kicker: 'What moved',
-      big:
-        input.mover.deltaMinor != null
-          ? `${input.mover.name} +${formatMoney(input.mover.deltaMinor)}`
-          : `${input.mover.name} +${formatPctChange(input.mover.pctChange)}`,
-      // "this month" is only true of the one in progress: a past month (or year) is "that" one.
-      detail: `The biggest jump on ${input.comparisonLabel}. It took ${formatMoney(input.mover.totalMinor)} ${
-        input.isCurrentPeriod
-          ? `this ${input.unit}`
-          : input.unit === 'period'
-            ? 'in the period'
-            : `that ${input.unit}`
-      }.`,
-      tone: 'coral',
-      action: { type: 'category', id: input.mover.categoryId },
-      cta: 'Show in categories',
-    });
-  }
-  (early ? [] : input.patterns)
-    // The heaviest day is already on the heatmap and, as its biggest payment, under Biggest spends.
-    .filter((p) => p.key !== 'noSpend' && p.key !== 'heaviest')
-    .slice(0, 1)
-    .forEach((p, i) => {
-      cards.push({
-        key: `pattern-${p.key}`,
-        kicker: p.kicker,
-        big: p.big,
-        // "74% in 8 days" already says what the sentence would; the card drops it to save a line.
-        detail: p.key === 'frontLoaded' ? '' : p.detail,
-        tone: PATTERN_TONE[i % PATTERN_TONE.length],
-        ...(p.date ? { action: { type: 'day' as const, iso: p.date }, cta: 'Show on the heatmap' } : {}),
-      });
-    });
-
-  const total = input.recurringMinor + input.discretionaryMinor;
-  if (total > 0 && input.recurringMinor > 0) {
-    const share = input.recurringMinor / total;
-    cards.push({
-      key: 'fixed',
-      kicker: 'Already spoken for',
-      big: `${Math.round(share * 100)}%`,
-      detail: `${formatMoney(input.recurringMinor)} is EMI, rent, insurance and subscriptions.`,
-      foot: `${formatMoney(input.discretionaryMinor)} flexible`,
-      tone: 'lavender',
-      action: { type: 'categories' },
-      cta: 'See categories',
-      moonFraction: share,
-    });
-  }
-
-  return cards;
 }
 
 /** Accounts have no colour of their own, so each takes the next of these pastel tones by its place in the list. */
@@ -421,6 +125,9 @@ export function daySpendFacts(
 interface KeptSummary {
   /** Finished months with any activity: the ones the figures below are over. */
   months: number;
+  /** The first and last of them, by label. */
+  from: string;
+  to: string;
   avgKeptMinor: number;
   best: { label: string; keptMinor: number; ratePct: number | null };
   /** Finished months that kept something. */
@@ -460,6 +167,8 @@ export function keptSummary(points: CashFlowPoint[], inProgress: boolean): KeptS
   });
   return {
     months: done.length,
+    from: done[0].label,
+    to: done[done.length - 1].label,
     avgKeptMinor: Math.round(kept.reduce((a, b) => a + b, 0) / done.length),
     best: { label: done[bestAt].label, keptMinor: kept[bestAt], ratePct: keptRatePct(done[bestAt]) },
     inBlack: kept.filter((v) => v > 0).length,

@@ -52,7 +52,8 @@ it('reads the biggest spends of the period up to today, once, and keys them to w
   expect(mockLargest).toHaveBeenCalledTimes(1);
   const [range, count, hide, cat] = mockLargest.mock.calls[0];
   expect(count).toBe(BIGGEST_COUNT);
-  expect([hide, cat]).toEqual([false, undefined]);
+  // Everyday spends only: bills are left out.
+  expect([hide, cat]).toEqual([false, true]);
   expect(range.start).toMatch(/^\d{4}-\d{2}-01$/);
   expect(hook.result.current.largest?.key).toBe(hook.result.current.largestKey);
 });

@@ -59,6 +59,7 @@ export const MoneyFlow = memo(function MoneyFlow({
   timeline,
   versus,
   facts,
+  outlook,
 }: {
   current: PeriodComparison['current'];
   previous: PeriodComparison['previous'];
@@ -72,6 +73,8 @@ export const MoneyFlow = memo(function MoneyFlow({
   timeline?: ReactNode;
   versus?: string[];
   facts?: ReactNode;
+  /** A running month's head (where it is heading), shown in place of the Kept figures. */
+  outlook?: ReactNode;
 }) {
   const model = useMemo(() => moneyFlow(current, previous), [current, previous]);
   const { income, spent, kept, gap, refunds, total, branches, delta, driver, excess } = model;
@@ -161,64 +164,79 @@ export const MoneyFlow = memo(function MoneyFlow({
           style={StyleSheet.absoluteFill}
           colors={[homeInk.panelTop, homeInk.panelBottom]}
         />
-        <View style={s.head}>
-          <Text style={s.eyebrow}>
-            {gap ? 'Shortfall' : 'Kept'} · {periodName}
-            {inProgress ? ' so far' : ''}
-          </Text>
-        </View>
-        <Amount
-          minor={gap || kept}
-          style={[s.amount, { color: outcomeColor }]}
-          adjustsFontSizeToFit
-          numberOfLines={1}
-        />
-        {income > 0 && (
-          <Text style={s.sub}>
-            {gap
-              ? 'Income covered ' + Math.round((100 * income) / spent) + '% of spending'
-              : 100 - Math.round((spent / income) * 100) + '% of income kept, including savings'}
-          </Text>
+        {outlook ?? (
+          <>
+            <View style={s.head}>
+              <Text style={s.eyebrow}>
+                {gap ? 'Shortfall' : 'Kept'} · {periodName}
+                {inProgress ? ' so far' : ''}
+              </Text>
+            </View>
+            <Amount
+              minor={gap || kept}
+              style={[s.amount, { color: outcomeColor }]}
+              adjustsFontSizeToFit
+              numberOfLines={1}
+            />
+            {income > 0 && (
+              <Text style={s.sub}>
+                {gap
+                  ? 'Income covered ' + Math.round((100 * income) / spent) + '% of spending'
+                  : 100 - Math.round((spent / income) * 100) + '% of income kept, including savings'}
+              </Text>
+            )}
+            <View style={[s.metrics, stacked && { flexDirection: 'column' }]}>
+              {(['Income', 'Spent'] as const).map((label) => {
+                const incoming = label === 'Income';
+                const color = incoming ? colors.incomeText : colors.expenseText;
+                const value = incoming ? income : spent;
+                return (
+                  <ScaleButton
+                    key={label}
+                    style={[s.metric, !stacked && { flex: 1 }, { backgroundColor: colors.home.surface }]}
+                    accessibilityRole="button"
+                    accessibilityLabel={incoming ? 'Explore income' : 'Explore spending'}
+                    accessibilityValue={{ text: money(value) }}
+                    onPress={() => onJump(incoming ? 'income' : 'cats')}
+                  >
+                    <View style={s.line}>
+                      <Feather
+                        name={incoming ? 'arrow-down-left' : 'arrow-up-right'}
+                        color={color}
+                        size={15}
+                      />
+                      <Text style={[s.caption, { color }]}>{label}</Text>
+                      <Feather name="chevron-right" size={14} color={color} />
+                    </View>
+                    <Amount style={s.metricAmount} minor={value} adjustsFontSizeToFit numberOfLines={1} />
+                    <View style={s.track}>
+                      <GrowFill
+                        animKey={'snapshot:' + periodName + label}
+                        pct={(100 * value) / Math.max(1, income, spent)}
+                        style={{ height: 4, backgroundColor: incoming ? colors.slice.saved : colors.coral }}
+                      />
+                    </View>
+                  </ScaleButton>
+                );
+              })}
+            </View>
+          </>
         )}
-        <View style={[s.metrics, stacked && { flexDirection: 'column' }]}>
-          {(['Income', 'Spent'] as const).map((label) => {
-            const incoming = label === 'Income';
-            const color = incoming ? colors.incomeText : colors.expenseText;
-            const value = incoming ? income : spent;
-            return (
-              <ScaleButton
-                key={label}
-                style={[s.metric, !stacked && { flex: 1 }, { backgroundColor: colors.home.surface }]}
-                accessibilityRole="button"
-                accessibilityLabel={incoming ? 'Explore income' : 'Explore spending'}
-                accessibilityValue={{ text: money(value) }}
-                onPress={() => onJump(incoming ? 'income' : 'cats')}
-              >
-                <View style={s.line}>
-                  <Feather name={incoming ? 'arrow-down-left' : 'arrow-up-right'} color={color} size={15} />
-                  <Text style={[s.caption, { color }]}>{label}</Text>
-                  <Feather name="chevron-right" size={14} color={color} />
-                </View>
-                <Amount style={s.metricAmount} minor={value} adjustsFontSizeToFit numberOfLines={1} />
-                <View style={s.track}>
-                  <GrowFill
-                    animKey={'snapshot:' + periodName + label}
-                    pct={(100 * value) / Math.max(1, income, spent)}
-                    style={{ height: 4, backgroundColor: incoming ? colors.slice.saved : colors.coral }}
-                  />
-                </View>
-              </ScaleButton>
-            );
-          })}
-        </View>
         {refunds > 0 && <Text style={s.sub}>{money(refunds)} in refunds offset category spending.</Text>}
         {excess > 0 && <Text style={s.sub}>Refunds exceeded spending by {money(excess)}.</Text>}
-        {versus?.map((line) => (
-          <Text key={line} style={s.versus}>
-            {line}
-          </Text>
-        ))}
       </View>
+      {versus?.map((line) => (
+        <View key={line} style={s.versus}>
+          <Feather
+            name={line.includes(' more ') ? 'trending-up' : 'trending-down'}
+            size={15}
+            color={
+              line.includes(' spent ') === line.includes(' more ') ? colors.expenseText : colors.incomeText
+            }
+          />
+          <Text style={s.versusText}>{line}</Text>
+        </View>
+      ))}
       {facts}
       {available.length > 1 && (
         <View accessibilityRole="tablist" style={s.views}>
@@ -404,13 +422,19 @@ const s = themedStyles(() =>
       gap: 3,
     },
     versus: {
-      alignSelf: 'flex-start',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
       marginTop: 8,
-      paddingHorizontal: 10,
-      paddingVertical: 5,
-      borderRadius: 12,
-      overflow: 'hidden',
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+      borderRadius: 14,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.borderSoft,
       backgroundColor: theme.colors.home.surface,
+    },
+    versusText: {
+      flex: 1,
       fontFamily: theme.font.bodyMedium,
       fontSize: 13,
       color: theme.colors.textPrimary,

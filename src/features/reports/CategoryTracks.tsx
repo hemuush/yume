@@ -29,12 +29,16 @@ function TrackRow({
   const { accent } = useAccent();
   const now = formatMoney(roundedMinor(r.nowMinor));
   const usual = formatMoney(roundedMinor(r.usualMinor));
+  // The difference in money, "₹1,900 more": a percentage of an average says less.
+  const diff = roundedMinor(r.nowMinor) - roundedMinor(r.usualMinor);
+  const near = r.pct >= 95 && r.pct <= 105;
+  const gap = near ? 'As usual' : `${formatMoney(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'}`;
   return (
     <Pressable
       onPress={() => onOpen(r.categoryId)}
       style={withPressedTint(accent, [styles.trackRow, first && { borderTopWidth: 0 }])}
       accessibilityRole="button"
-      accessibilityLabel={`${r.name}, ${now}${inProgress ? ' so far' : ''}, ${r.pct}% of your usual ${usual}. Open`}
+      accessibilityLabel={`${r.name}, ${now}${inProgress ? ' so far' : ''}, ${gap}, usual ${usual}. Open`}
     >
       <CategoryIcon
         size={15}
@@ -49,15 +53,9 @@ function TrackRow({
         </Text>
         <Text style={styles.trackSub}>{`${now}${inProgress ? ' so far' : ''} · usual\u00A0${usual}`}</Text>
       </View>
-      <View
-        style={[styles.trackPill, r.pct > 105 && styles.trackPillOver, r.pct < 95 && styles.trackPillUnder]}
-      >
-        <Text
-          style={[styles.trackPct, r.pct > 105 && styles.trackPctOver, r.pct < 95 && styles.trackPctUnder]}
-        >
-          {r.pct}%
-        </Text>
-      </View>
+      <Text style={[styles.trackGap, !near && (diff > 0 ? styles.trackGapOver : styles.trackGapUnder)]}>
+        {gap}
+      </Text>
     </Pressable>
   );
 }

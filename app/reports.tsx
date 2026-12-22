@@ -26,7 +26,6 @@ import { useDayEntries } from '@/features/reports/useDayEntries';
 import { useReportDetails, type CategoryGroup } from '@/features/reports/useReportDetails';
 import { monthPace } from '@/lib/pace';
 import { useReportsData } from '@/features/reports/useReportsData';
-import type { StoryAction } from '@/features/reports/reportsInsights';
 import { styles } from '@/features/reports/reports.styles';
 import type { CategoryBreakdownItem } from '@/db/reports';
 const pages = [
@@ -34,9 +33,6 @@ const pages = [
   { label: 'Breakdown', value: 'cats' },
   { label: 'History', value: 'trends' },
 ] satisfies { label: string; value: 'summary' | 'cats' | 'trends' }[];
-
-/** Rows shown before "N more" in Categories (CategoryList's own limit). */
-const CATEGORIES_COLLAPSED = 5;
 
 const Header = memo(ReportsHeader);
 
@@ -165,37 +161,12 @@ export default function ReportsScreen() {
 
   // The handlers below keep one identity, so the tabs (which compare their props) are drawn again only for what
   // changed. What they read that changes is read through a ref.
-  const breakdownRef = useRef(comparison?.current.categoryBreakdown);
-  useEffect(() => {
-    breakdownRef.current = comparison?.current.categoryBreakdown;
-  });
-  // A day's sheet opens from a story or a biggest spend.
+  // A day's sheet opens from the chart or a biggest spend.
   const closeDay = useCallback(() => setSheetOpen(false), []);
   const showBiggestDay = useCallback((iso: string) => {
     setSelectedDay(iso);
     setSheetOpen(true);
   }, []);
-  const pickCategory = useCallback((id: string) => {
-    setSelectedCat(id);
-    if ((breakdownRef.current ?? []).findIndex((c) => c.categoryId === id) >= CATEGORIES_COLLAPSED) {
-      setCatExpanded(true);
-    }
-  }, []);
-  const onStoryAction = useCallback(
-    (a: StoryAction) => {
-      if (a.type === 'day') {
-        setSelectedDay(a.iso);
-        setSheetOpen(true);
-        return;
-      }
-      setGroup('category');
-      setFlow('expense');
-      if (a.type === 'category') pickCategory(a.id);
-      else setSelectedCat(null);
-      setPage('cats');
-    },
-    [pickCategory]
-  );
   // A category opens its own page (app/category/[id].tsx), on this same period.
   const openCategory = useCallback(
     (categoryId: string) => {
@@ -371,17 +342,13 @@ export default function ReportsScreen() {
               cursor={cursor}
               range={range}
               periodName={model.periodName}
-              custom={model.custom}
-              isYear={model.isYear}
               byMonth={model.byMonth}
-              daysInPeriod={model.daysInPeriod}
               cursorKey={cursorKey}
               today={today}
               current={current}
               previous={previous}
               detailsReady={sectionReady}
               detailsFailed={sectionError != null}
-              daily={daily}
               facts={model.facts}
               budget={budget}
               budgetRows={budgetRows}
@@ -397,7 +364,6 @@ export default function ReportsScreen() {
               largestKey={details.largestKey}
               largestError={details.errors.largest}
               onCloseSheet={closeDay}
-              onStoryAction={onStoryAction}
               onShowBiggestDay={showBiggestDay}
               onRetryDay={retryDay}
             />
