@@ -120,7 +120,7 @@ export const TrendsTab = memo(function TrendsTab({
         metric={metric}
         onMetric={onMetric}
         cashFlow={cashFlow}
-        key={cursorKey}
+        key={`trends:${cursorKey}`}
         periodName={periodName}
         spentMinor={spentMinor}
         trend={trend}
@@ -131,7 +131,7 @@ export const TrendsTab = memo(function TrendsTab({
         projectedMinor={monthInProgress ? estimateMinor : null}
       />
       <Tracks
-        key={cursorKey}
+        key={`tracks:${cursorKey}`}
         rows={rows}
         catById={catById}
         inProgress={historyInProgress}

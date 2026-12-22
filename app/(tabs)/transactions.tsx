@@ -520,16 +520,15 @@ export default function TransactionsScreen() {
               scrollEnabled={!dragging}
               // Search results are a lookup, not a period: nothing to reload there.
               refreshControl={
-                searching ? undefined : (
-                  <RefreshControl
-                    enabled={!dragging}
-                    refreshing={refreshing}
-                    onRefresh={pullToRefresh}
-                    {...pullRefreshColors()}
-                    // Android draws the spinner at the list's top edge, which is under the header.
-                    progressViewOffset={headerHeight}
-                  />
-                )
+                <RefreshControl
+                  // Off, not absent: taking the control away would build the whole list again on Android.
+                  enabled={!dragging && !searching}
+                  refreshing={refreshing}
+                  onRefresh={pullToRefresh}
+                  {...pullRefreshColors()}
+                  // Android draws the spinner at the list's top edge, which is under the header.
+                  progressViewOffset={headerHeight}
+                />
               }
               data={displayedGroups}
               keyExtractor={(group) => group.date}
