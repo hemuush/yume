@@ -14,7 +14,7 @@ import {
   restoreCategory,
   unarchiveCategory,
 } from './categories';
-import { createRecurringRule, listRecurringRules } from './recurring';
+import { createRecurringRule, listRecurringRules, setRecurringRuleActive } from './recurring';
 import { changeNextOccurrence } from './recurringOccurrence';
 import { createBudget } from './budgets';
 import {
@@ -400,11 +400,14 @@ it('cancels bill reminders on account archive after pausing its rules, with exac
   expect(N.getAllScheduledNotificationsAsync).toHaveBeenCalledTimes(1);
 });
 
-it('refreshes bill eligibility when a category is archived and restored, without pausing the rule', async () => {
+it('cancels bill reminders on category archive, and restores them once the paused rule is resumed', async () => {
   await archiveCategory(categoryId);
   expect(scheduledText()).not.toContain('Private bill');
-  expect((await listRecurringRules())[0].active).toBe(true);
+  const [rule] = await listRecurringRules();
+  expect(rule.active).toBe(false);
   await unarchiveCategory(categoryId);
+  expect(scheduledText()).not.toContain('Private bill');
+  await setRecurringRuleActive(rule.id, true);
   expect(scheduledText()).toContain('Private bill');
 });
 
