@@ -295,7 +295,7 @@ export async function deleteCategory(
     if ((ruleCount?.count ?? 0) > 0) {
       const n = ruleCount!.count;
       throw new Error(
-        `This category is used by ${n} recurring rule${n === 1 ? '' : 's'} — remove or reassign ${n === 1 ? 'it' : 'them'} first, so automatic entries don’t break.`
+        `This category is used by ${n} recurring ${n === 1 ? 'entry' : 'entries'} — remove or reassign ${n === 1 ? 'it' : 'them'} first, so automatic entries don’t break.`
       );
     }
 

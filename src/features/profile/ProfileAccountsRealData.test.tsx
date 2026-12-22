@@ -434,7 +434,7 @@ describe('archiving, unarchiving and deleting an account', () => {
     };
   }
 
-  it('says nothing about repeating entries when the account has none', async () => {
+  it('says nothing about recurring entries when the account has none', async () => {
     const { id } = await bank();
     await spend(id);
     const { tree } = await openDetail(id);
@@ -443,7 +443,7 @@ describe('archiving, unarchiving and deleting an account', () => {
     act(() => tree.unmount());
   });
 
-  it('says its repeating entries will be paused, and stay paused, before archiving', async () => {
+  it('says its recurring entries will be paused, and stay paused, before archiving', async () => {
     const { id } = await bank();
     await spend(id);
     const cat = await food();
@@ -452,7 +452,7 @@ describe('archiving, unarchiving and deleting an account', () => {
     const { tree } = await openDetail(id);
     const { message, confirm } = await archiveFlow(tree, id);
     expect(message).toContain(
-      'Its 2 repeating entries are paused too, and stay paused until you resume them in Recurring.'
+      'Its 2 recurring entries are paused too, and stay paused until you resume them in Scheduled.'
     );
     await confirm();
     expect((await accounts())[0].archived).toBe(1);
@@ -463,7 +463,7 @@ describe('archiving, unarchiving and deleting an account', () => {
     act(() => tree.unmount());
   });
 
-  it('uses the singular for one repeating entry, and only counts the ones that are running', async () => {
+  it('uses the singular for one recurring entry, and only counts the ones that are running', async () => {
     const { id } = await bank();
     await spend(id);
     const cat = await food();
@@ -473,7 +473,7 @@ describe('archiving, unarchiving and deleting an account', () => {
     const { tree } = await openDetail(id);
     const { message } = await archiveFlow(tree, id);
     expect(message).toContain(
-      'Its 1 repeating entry is paused too, and stays paused until you resume it in Recurring.'
+      'Its 1 recurring entry is paused too, and stays paused until you resume it in Scheduled.'
     );
     act(() => tree.unmount());
   });
@@ -498,7 +498,7 @@ describe('archiving, unarchiving and deleting an account', () => {
     expect(onChanged).toHaveBeenCalled();
     expect(mockAlert).toHaveBeenCalledWith(
       'Unarchived',
-      'Its 2 repeating entries are still paused. Resume them in Recurring if you want them to post again.'
+      'Its 2 recurring entries are still paused. Resume them in Scheduled if you want them to post again.'
     );
     expect((await activeRules()).every((r) => r.active === 0)).toBe(true);
     act(() => tree.unmount());
@@ -544,7 +544,7 @@ describe('archiving, unarchiving and deleting an account', () => {
     act(() => tree.unmount());
   });
 
-  it('explains why an account with only a repeating entry cannot be deleted, and keeps it', async () => {
+  it('explains why an account with only a recurring entry cannot be deleted, and keeps it', async () => {
     const { id } = await bank();
     await rule(id, await food(), 'Gym');
     const { tree } = await openDetail(id);
@@ -558,7 +558,7 @@ describe('archiving, unarchiving and deleting an account', () => {
     });
     expect(await accounts()).toHaveLength(1);
     expect(lastAlert()[0]).toBe('Couldn’t delete');
-    expect(lastAlert()[1]).toMatch(/repeating entries/);
+    expect(lastAlert()[1]).toMatch(/recurring entries/);
     act(() => tree.unmount());
   });
 });

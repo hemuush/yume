@@ -87,7 +87,7 @@ export default function RecurringWorkspace({
   if (loadError)
     return (
       <ScreenLoadError
-        title="Other recurring rules"
+        title="other recurring entries"
         message={loadError}
         onRetry={() => void load()}
         embedded
@@ -110,7 +110,7 @@ export default function RecurringWorkspace({
       )}
       {paused.length > 0 && (
         <>
-          <SectionHead title="Paused rules" />
+          <SectionHead title="Paused entries" />
           <ListCard style={[styles.list, planWorkspaceCard]}>
             {paused.map((rule, index) => ruleRow(rule, index, true))}
           </ListCard>

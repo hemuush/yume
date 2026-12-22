@@ -209,7 +209,7 @@ export function AccountDetailModal({
     });
 
   const confirmArchive = async () => {
-    // Archiving pauses the repeating entries on the account and unarchiving does not resume them, so the
+    // Archiving pauses the recurring entries on the account and unarchiving does not resume them, so the
     // person is told before, not left to find them paused.
     const counts = await getAccountRuleCounts(account.id).catch(() => null);
     const active = counts?.active ?? 0;
@@ -217,9 +217,9 @@ export function AccountDetailModal({
       'Archive this account?',
       `It disappears from account pickers and totals, but every past transaction against it stays exactly as it is. You can unarchive it later.${
         active > 0
-          ? ` Its ${active} repeating ${active === 1 ? 'entry is' : 'entries are'} paused too, and stay${active === 1 ? 's' : ''} paused until you resume ${active === 1 ? 'it' : 'them'} in Recurring.`
+          ? ` Its ${active} recurring ${active === 1 ? 'entry is' : 'entries are'} paused too, and stay${active === 1 ? 's' : ''} paused until you resume ${active === 1 ? 'it' : 'them'} in Scheduled.`
           : counts === null
-            ? ' Any repeating entries on this account will pause until you resume them in Recurring.'
+            ? ' Any recurring entries on this account will pause until you resume them in Scheduled.'
             : ''
       }`,
       [
@@ -254,7 +254,7 @@ export function AccountDetailModal({
         if (paused > 0) {
           showAlert(
             'Unarchived',
-            `Its ${paused} repeating ${paused === 1 ? 'entry is' : 'entries are'} still paused. Resume ${paused === 1 ? 'it' : 'them'} in Recurring if you want ${paused === 1 ? 'it' : 'them'} to post again.`
+            `Its ${paused} recurring ${paused === 1 ? 'entry is' : 'entries are'} still paused. Resume ${paused === 1 ? 'it' : 'them'} in Scheduled if you want ${paused === 1 ? 'it' : 'them'} to post again.`
           );
         }
       } catch (e) {

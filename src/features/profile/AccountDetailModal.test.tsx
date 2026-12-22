@@ -85,7 +85,7 @@ async function render(acc = account()) {
 beforeEach(() => mockCount.mockReset());
 
 describe('AccountDetailModal usage check', () => {
-  it('warns about pausing repeating entries when their count cannot load', async () => {
+  it('warns about pausing recurring entries when their count cannot load', async () => {
     mockCount.mockResolvedValue(3);
     mockRuleCounts.mockRejectedValueOnce(new Error('read failed'));
     const tree = await render();
@@ -93,7 +93,7 @@ describe('AccountDetailModal usage check', () => {
     await act(async () => archive.props.onPress());
     expect(showAlert).toHaveBeenCalledWith(
       'Archive this account?',
-      expect.stringContaining('Any repeating entries on this account will pause'),
+      expect.stringContaining('Any recurring entries on this account will pause'),
       expect.any(Array)
     );
   });

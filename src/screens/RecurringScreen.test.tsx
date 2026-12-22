@@ -197,7 +197,7 @@ it('draws nothing again for a reload that found the same rules', async () => {
   expect(mockDrawn.rows.length).toBe(drawn);
 });
 
-it('moves a paused rule under "Paused rules", writes it, and leaves the other rules’ rows alone', async () => {
+it('moves a paused rule under "Paused entries", writes it, and leaves the other rules’ rows alone', async () => {
   const tree = await openRecurring();
   await settle(200);
   const drawn = mockDrawn.rows.length;
@@ -205,7 +205,7 @@ it('moves a paused rule under "Paused rules", writes it, and leaves the other ru
   await act(async () => netflix.props.onTogglePause());
   await settle(100);
   await settle(100);
-  expect(texts(tree)).toContain('Paused rules');
+  expect(texts(tree)).toContain('Paused entries');
   const saved = await mockDb.getFirstAsync<{ active: number }>(
     'SELECT active FROM recurring_rules WHERE id = ?',
     [ids.Netflix]

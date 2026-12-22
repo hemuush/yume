@@ -360,7 +360,7 @@ export async function updateAccount(id: string, input: UpdateAccountInput): Prom
       );
       if (blockingRule) {
         throw new Error(
-          `A recurring rule${blockingRule.note ? ` ("${blockingRule.note}")` : ''} still posts income/expenses from this account — pause or reassign it first.`
+          `A recurring entry${blockingRule.note ? ` ("${blockingRule.note}")` : ''} still posts income/expenses from this account — pause or reassign it first.`
         );
       }
     }
@@ -476,7 +476,7 @@ export async function getAccountTransactionCount(accountId: string): Promise<num
   return row?.total ?? 0;
 }
 
-/** The repeating entries that post into or out of an account: running now, and paused. */
+/** The recurring entries that post into or out of an account: running now, and paused. */
 export async function getAccountRuleCounts(accountId: string): Promise<{ active: number; paused: number }> {
   const db = await getDb();
   const row = await db.getFirstAsync<{ active: number | null; paused: number | null }>(
@@ -562,7 +562,7 @@ export async function deleteAccount(id: string): Promise<DeletedAccount> {
     );
     if ((rules?.total ?? 0) > 0) {
       throw new Error(
-        'This account has repeating entries set up against it — delete those first, or archive the account instead.'
+        'This account has recurring entries set up against it — delete those first, or archive the account instead.'
       );
     }
     const row = await captureRow(tx, 'accounts', id);
