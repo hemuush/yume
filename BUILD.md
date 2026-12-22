@@ -35,7 +35,7 @@ npx expo export --platform android
 
 Type checking includes unused locals/parameters. Markdown is excluded by the repository's default Prettier ignore file; format edited Markdown explicitly with an empty ignore file or Prettier's API. Historical reports and generated coverage CSV snapshots retain their own dates/results.
 
-The audit gate rejects high/critical advisories and currently exempts none. The lockfile uses the compatible patched node-forge 1.4.3 build dependency. A passing gate does not mean zero lower-severity advisories. Keep Expo-compatible native versions together rather than independently installing every package's latest release. See [security boundaries](SECURITY.md) and [current verification](docs/reports/REPOSITORY_REAUDIT_2026_10_25.md).
+The audit gate rejects high/critical advisories and currently exempts none. The lockfile uses the compatible patched node-forge 1.4.3 build dependency. `overrides` pins `domutils` 4.1.2, the patched release, under `react-native-svg` (22 December 2026): only its `react-native-svg/css` entry loads it, which Yume does not import, so none of it is in the app. Before using `react-native-svg/css`, check that its `css-select` works with that version, and drop the pin once `react-native-svg` asks for a patched one. A passing gate does not mean zero lower-severity advisories. Keep Expo-compatible native versions together rather than independently installing every package's latest release. See [security boundaries](SECURITY.md) and [current verification](docs/reports/REPOSITORY_REAUDIT_2026_10_25.md).
 
 ## Native checks
 
