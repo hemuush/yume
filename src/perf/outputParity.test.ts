@@ -32,7 +32,6 @@ import {
   getAccountBreakdown,
   getLargestExpenses,
   getSubcategoryBreakdown,
-  getCategoryMonthlyAverages,
   getDailyGoalStreakSeries,
   getMonthPaceInputs,
   getStillToPayThisMonth,
@@ -78,7 +77,6 @@ run('output parity', () => {
     await put('tidyUp', () => getTidyUpReport());
     await put('monthlyPatterns', () => findMonthlyPatterns());
     await put('unscheduledSubscriptions', () => findUnscheduledSubscriptions());
-    await put('categoryAverages', () => getCategoryMonthlyAverages(3));
     await put('netWorth 7', () => getNetWorthTrend(7, new Date()));
     await put('netWorth 24', () => getNetWorthTrend(24, new Date()));
     await put('streak', () => getDailyGoalStreakSeries(150000, 30));

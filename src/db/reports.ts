@@ -1,11 +1,5 @@
 import { getDb } from './client';
-import {
-  toLocalIsoDate,
-  addDaysToIsoDate,
-  isoDatesInRange,
-  monthsBetweenIsoDates,
-  dayOfIsoDate,
-} from '@/lib/date';
+import { toLocalIsoDate, addDaysToIsoDate, isoDatesInRange, dayOfIsoDate } from '@/lib/date';
 import { runsBetween } from '@/lib/recurrence';
 import { FIXED_CATEGORY_NAMES } from '@/lib/fixedCategory';
 import { cachedRead } from './readCache';
@@ -563,33 +557,6 @@ export async function getDailyGoalStreakSeries(
     streak = tracked && !overGoal.has(date) ? streak + 1 : 0;
     return { date, streakDays: streak, tracked };
   });
-}
-
-/**
- * A category's average monthly expense over the last `months` full months (current partial month excluded),
- * for the what-if sandbox. Reuses getPeriodSummary's category-breakdown query.
- */
-export async function getCategoryMonthlyAverages(
-  months = 3,
-  reference: Date = new Date()
-): Promise<CategoryBreakdownItem[]> {
-  const db = await getDb();
-  const currency = await getDefaultCurrency();
-  const end = toIso(new Date(reference.getFullYear(), reference.getMonth(), 0)); // last day of the previous month
-  const start = toIso(new Date(reference.getFullYear(), reference.getMonth() - months, 1));
-
-  // Divide by months that actually have expense history, not the window size: one real month over a
-  // 3-month window reads as a third of the truth. Same type/currency scoping as getPeriodSummary.
-  const earliestRow = await db.getFirstAsync<{ earliest: string | null }>(
-    `SELECT MIN(t.date) as earliest FROM transactions t
-     JOIN accounts a ON a.id = t.account_id
-     WHERE t.type = 'expense' AND a.currency = ? AND t.date >= ? AND t.date <= ?`,
-    [currency, start, end]
-  );
-  const { categoryBreakdown } = await getPeriodSummary({ start, end });
-  const earliestExpenseDate = earliestRow?.earliest ?? start;
-  const actualMonths = Math.min(months, Math.max(1, monthsBetweenIsoDates(earliestExpenseDate, end) + 1));
-  return categoryBreakdown.map((c) => ({ ...c, totalMinor: Math.round(c.totalMinor / actualMonths) }));
 }
 
 export interface PeriodComparison {

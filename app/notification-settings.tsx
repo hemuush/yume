@@ -492,7 +492,6 @@ const styles = themedStyles(() =>
       fontSize: 13,
       color: theme.colors.textPrimary,
     },
-    deliveryCard: { paddingHorizontal: 14, paddingBottom: 8 },
     deliveryHint: {
       fontFamily: theme.font.body,
       fontSize: 12,
@@ -500,7 +499,6 @@ const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
       marginTop: 6,
     },
-    deliveryActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
     warn: {
       fontFamily: theme.font.body,
       fontSize: 12,

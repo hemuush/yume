@@ -59,7 +59,12 @@ jest.mock('expo-router', () => {
     useLocalSearchParams: () => mockParams,
     useGlobalSearchParams: () => mockParams,
     useFocusEffect: (cb: () => void | (() => void)) => React.useEffect(cb, [cb]),
-    useNavigation: () => ({ setOptions: noop, addListener: () => noop, goBack: noop, getState: () => ({ routes: [], index: 0 }) }),
+    useNavigation: () => ({
+      setOptions: noop,
+      addListener: () => noop,
+      goBack: noop,
+      getState: () => ({ routes: [], index: 0 }),
+    }),
     useSegments: () => [],
     usePathname: () => '/',
     Stack: Object.assign(() => null, { Screen: () => null }),
