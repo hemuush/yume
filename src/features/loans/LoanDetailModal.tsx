@@ -365,7 +365,6 @@ function LoanDetailContent({
               }
             />
             <SheetTabs
-              variant="pill"
               options={[
                 { label: 'Overview', value: 'overview' },
                 { label: 'Schedule', value: 'schedule' },
