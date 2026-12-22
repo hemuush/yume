@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { theme } from '@/constants/theme';
 
 interface Props {
@@ -6,7 +6,7 @@ interface Props {
   height: number;
   radius?: number;
   circle?: boolean;
-  style?: object;
+  style?: StyleProp<ViewStyle>;
 }
 
 /** Reserves space for the loaded content without starting an animation for every shape. */

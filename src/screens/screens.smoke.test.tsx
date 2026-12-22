@@ -59,7 +59,7 @@ jest.mock('expo-router', () => {
     useLocalSearchParams: () => mockParams,
     useGlobalSearchParams: () => mockParams,
     useFocusEffect: (cb: () => void | (() => void)) => React.useEffect(cb, [cb]),
-    useNavigation: () => ({ setOptions: noop, addListener: () => noop, goBack: noop }),
+    useNavigation: () => ({ setOptions: noop, addListener: () => noop, goBack: noop, getState: () => ({ routes: [], index: 0 }) }),
     useSegments: () => [],
     usePathname: () => '/',
     Stack: Object.assign(() => null, { Screen: () => null }),
@@ -583,6 +583,78 @@ describe('every screen on a lived-in phone', () => {
     expectHealthy(name, tree);
     act(() => tree.unmount());
   });
+});
+
+/**
+ * Presses each button a screen shows, one at a time on a fresh copy of the screen, then looks at whatever opened. React's
+ * own complaints count as failures here: two siblings with one key once drew the Reports charts twice.
+ */
+describe('every button on every screen of a lived-in phone', () => {
+  const complaints: string[] = [];
+  type Node = ReturnType<ReactTestRenderer['root']['find']>;
+  const pressable = (n: Node) => typeof n.props.onPress === 'function' && typeof n.type !== 'string';
+  const labelOf = (n: Node) =>
+    String(
+      n.props.accessibilityLabel ??
+        n.props.title ??
+        n.props.label ??
+        n
+          .findAllByType(Text)
+          .map((t) => [t.props.children].flat(Infinity).join(''))
+          .join(' ')
+    );
+  /** The innermost component of each button, by its spoken label. */
+  const buttons = (tree: ReactTestRenderer) => {
+    const found = new Map<string, Node>();
+    for (const n of tree.root.findAll(pressable)) {
+      if (n.props.disabled || n.findAll((m) => m !== n && pressable(m)).length > 0) continue;
+      if (!found.has(labelOf(n))) found.set(labelOf(n), n);
+    }
+    return found;
+  };
+
+  beforeAll(async () => {
+    await livedIn();
+  });
+  beforeEach(() => {
+    mockHide = false;
+    mockParams = { id: seededCategoryId };
+    complaints.length = 0;
+    jest.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
+      const text = args.map(String).join(' ');
+      if (/same key|Cannot update a component|unmounted|Invalid prop|Failed prop/.test(text)) {
+        complaints.push(text.slice(0, 300));
+      }
+    });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it.each(SCREENS.filter(([name]) => !['split', 'notification settings'].includes(name)))(
+    '%s',
+    async (name, load) => {
+      let tree = await open(load);
+      const labels = [...buttons(tree).keys()].slice(0, 25);
+      for (const label of labels) {
+        const button = buttons(tree).get(label);
+        if (!button) continue;
+        await act(async () => {
+          await button.props.onPress({
+            nativeEvent: { locationX: 1, locationY: 1 },
+            stopPropagation() {},
+            preventDefault() {},
+          });
+        });
+        await act(async () => {
+          await new Promise((r) => setTimeout(r, 20));
+        });
+        expectHealthy(`${name}, after “${label}”`, tree);
+        expect({ label, complaints }).toEqual({ label, complaints: [] });
+        act(() => tree.unmount());
+        tree = await open(load);
+      }
+      act(() => tree.unmount());
+    }
+  );
 });
 
 describe('every screen on a phone full of awkward data', () => {

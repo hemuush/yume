@@ -72,7 +72,7 @@ export function DayCard({
           </Pressable>
         </View>
       ) : txs === null ? (
-        <LoadingRows label="Loading this day" />
+        <LoadingRows label="Loading this day" style={styles.dayLoading} />
       ) : txs.length === 0 ? (
         <View style={styles.dayEmpty}>
           <SuuIllustration size={72} pose="sleepy" />

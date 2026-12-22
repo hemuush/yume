@@ -81,9 +81,13 @@ export default function CategoryScreen() {
   const [entries, setEntries] = useState<Transaction[]>([]);
   const [detailTx, setDetailTx] = useState<Transaction | null>(null);
   const request = useRef(0);
-  const scopeKey = `${params.id}|${JSON.stringify(cursor)}|${hideAmounts}`;
+  // Another category or a change of privacy starts from placeholders. Another period keeps the last one on screen, under
+  // its own name, until the new figures arrive: stepping through months must not blank the page each time.
+  const scopeKey = `${params.id}|${hideAmounts}`;
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const [loadedCursor, setLoadedCursor] = useState<ReportWindow>(cursor);
   const loadingScope = loadedKey !== scopeKey;
+  const shown = loadingScope ? cursor : loadedCursor;
   useEffect(
     () => () => {
       request.current++;
@@ -125,11 +129,12 @@ export default function CategoryScreen() {
     setEntries(list);
     setBudget(budgets.find((b) => b.budget.categoryId === cat?.id) ?? null);
     setLoadedKey(scopeKey);
+    setLoadedCursor(cursor);
   }, [cursor, params.id, hideAmounts, scopeKey]);
   const { loaded, hasData, loadError, reload } = useScreenLoad(load);
 
-  const range = windowRange(cursor);
-  const periodName = windowLabel(cursor);
+  const range = windowRange(shown);
+  const periodName = windowLabel(shown);
   const spend = category?.kind !== 'income';
   // Days the period has run so far, for the per-day figure.
   const today = toLocalIsoDate(new Date());
@@ -140,7 +145,7 @@ export default function CategoryScreen() {
       (parseLocalIsoDate(lastCountedDay).getTime() - parseLocalIsoDate(range.start).getTime()) / 86400000
     ) + 1
   );
-  const usual = overview && cursor.granularity === 'month' ? usualMonthly(overview.months) : null;
+  const usual = overview && shown.granularity === 'month' ? usualMonthly(overview.months) : null;
   const split = overview?.split ?? [];
   const splitRest = split.slice(SPLIT_SHOWN);
   const splitShown = split.slice(0, splitRest.length === 1 ? SPLIT_SHOWN + 1 : SPLIT_SHOWN);
@@ -166,7 +171,7 @@ export default function CategoryScreen() {
     router.push(`/category/${parent.id}?${period}`);
   };
 
-  if ((!hasData || loadingScope) && loadError)
+  if ((!hasData || loadingScope || shown !== cursor) && loadError)
     return <ScreenLoadError title="Category" message={loadError} onRetry={() => void reload()} />;
 
   if (loaded && !loadingScope && !category) {
@@ -347,7 +352,7 @@ export default function CategoryScreen() {
                 </View>
               )}
 
-              {spend && isThisMonth(cursor) && (!loanRepayments || budget) && (
+              {spend && isThisMonth(shown) && (!loanRepayments || budget) && (
                 <Section title="Budget">
                   {budget ? (
                     <ListCard>

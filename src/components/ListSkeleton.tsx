@@ -1,4 +1,4 @@
-import { View, StyleSheet } from 'react-native';
+import { View, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { theme } from '@/constants/theme';
 import { Skeleton } from './Skeleton';
 import { SCREEN } from '@/components/screenStyles';
@@ -54,16 +54,24 @@ export function CardRowsSkeleton({
  * Placeholder rows for a list inside a sheet or a card that is already on screen, with no card of their own.
  * `label` is what a screen reader hears while they show.
  */
-export function LoadingRows({ label, rows = 3 }: { label: string; rows?: number }) {
+export function LoadingRows({
+  label,
+  rows = 3,
+  style,
+}: {
+  label: string;
+  rows?: number;
+  style?: StyleProp<ViewStyle>;
+}) {
   return (
-    <View accessible accessibilityRole="progressbar" accessibilityLabel={label} style={styles.plain}>
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={label} style={[styles.plain, style]}>
       {Array.from({ length: rows }, (_, i) => (
         <View key={i} style={styles.plainRow}>
           <View style={styles.rowMid}>
-            <Skeleton width={130} height={11} radius={4} />
-            <Skeleton width={70} height={8} radius={3} style={{ marginTop: 6 }} />
+            <Skeleton width={130} height={11} radius={4} style={styles.plainMark} />
+            <Skeleton width={70} height={8} radius={3} style={[styles.plainMark, { marginTop: 6 }]} />
           </View>
-          <Skeleton width={48} height={11} radius={4} />
+          <Skeleton width={48} height={11} radius={4} style={styles.plainMark} />
         </View>
       ))}
     </View>
@@ -94,6 +102,8 @@ const styles = themedStyles(() =>
     row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14 },
     rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
     rowMid: { flex: 1 },
+    // Seen on a sheet's grey page as well as on a white card.
+    plainMark: { backgroundColor: theme.colors.inkHairline },
     plain: { alignSelf: 'stretch' },
     plainRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   })

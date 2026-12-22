@@ -440,6 +440,7 @@ export const styles = themedStyles(() =>
     catMoreText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
 
     // day rows
+    dayLoading: { paddingHorizontal: 12 },
     dayRow: {
       flexDirection: 'row',
       alignItems: 'center',
