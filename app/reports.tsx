@@ -24,8 +24,8 @@ import { ReportsSkeleton } from '@/features/reports/ReportsSkeleton';
 import { TrendsTab } from '@/features/reports/TrendsTab';
 import { useDayEntries } from '@/features/reports/useDayEntries';
 import { useReportDetails, type CategoryGroup } from '@/features/reports/useReportDetails';
+import { monthPace } from '@/lib/pace';
 import { useReportsData } from '@/features/reports/useReportsData';
-import type { StoryAction } from '@/features/reports/reportsInsights';
 import { styles } from '@/features/reports/reports.styles';
 import type { CategoryBreakdownItem } from '@/db/reports';
 const pages = [
@@ -33,9 +33,6 @@ const pages = [
   { label: 'Breakdown', value: 'cats' },
   { label: 'History', value: 'trends' },
 ] satisfies { label: string; value: 'summary' | 'cats' | 'trends' }[];
-
-/** Rows shown before "N more" in Categories (CategoryList's own limit). */
-const CATEGORIES_COLLAPSED = 5;
 
 const Header = memo(ReportsHeader);
 
@@ -106,6 +103,8 @@ export default function ReportsScreen() {
     savingsIds,
     daily,
     budget,
+    budgetRows,
+    monthInputs,
     startingBalanceNames,
     trend,
     netWorthTrend,
@@ -162,37 +161,12 @@ export default function ReportsScreen() {
 
   // The handlers below keep one identity, so the tabs (which compare their props) are drawn again only for what
   // changed. What they read that changes is read through a ref.
-  const breakdownRef = useRef(comparison?.current.categoryBreakdown);
-  useEffect(() => {
-    breakdownRef.current = comparison?.current.categoryBreakdown;
-  });
-  // A day's sheet opens from a story or a biggest spend.
+  // A day's sheet opens from the chart or a biggest spend.
   const closeDay = useCallback(() => setSheetOpen(false), []);
   const showBiggestDay = useCallback((iso: string) => {
     setSelectedDay(iso);
     setSheetOpen(true);
   }, []);
-  const pickCategory = useCallback((id: string) => {
-    setSelectedCat(id);
-    if ((breakdownRef.current ?? []).findIndex((c) => c.categoryId === id) >= CATEGORIES_COLLAPSED) {
-      setCatExpanded(true);
-    }
-  }, []);
-  const onStoryAction = useCallback(
-    (a: StoryAction) => {
-      if (a.type === 'day') {
-        setSelectedDay(a.iso);
-        setSheetOpen(true);
-        return;
-      }
-      setGroup('category');
-      setFlow('expense');
-      if (a.type === 'category') pickCategory(a.id);
-      else setSelectedCat(null);
-      setPage('cats');
-    },
-    [pickCategory]
-  );
   // A category opens its own page (app/category/[id].tsx), on this same period.
   const openCategory = useCallback(
     (categoryId: string) => {
@@ -258,6 +232,18 @@ export default function ReportsScreen() {
   );
 
   // Use the same stable header in loading, error and ready states.
+  const runningMonth = cursor.granularity === 'month' && cursor.offset === 0;
+  // One month-end estimate for Overview and History: bills still due are added once, never averaged over days.
+  const estimateMinor =
+    runningMonth && monthInputs && model
+      ? monthPace({
+          spentMinor: model.facts.spentToDateMinor + model.facts.laterMinor,
+          everydaySpentMinor: monthInputs.everydaySpentMinor,
+          dueRestOfMonthMinor: monthInputs.stillDueMinor,
+          today,
+        })
+      : null;
+
   const header = (
     <>
       <Header key={today} cursor={cursor} onChange={setCursor} />
@@ -350,26 +336,24 @@ export default function ReportsScreen() {
             <OverviewTab
               onOpen={openCategory}
               onJump={jumpToReport}
-
               series={data.series}
               chart={chart}
               onChart={setChart}
               cursor={cursor}
               range={range}
               periodName={model.periodName}
-              custom={model.custom}
-              isYear={model.isYear}
               byMonth={model.byMonth}
-              daysInPeriod={model.daysInPeriod}
               cursorKey={cursorKey}
               today={today}
               current={current}
               previous={previous}
               detailsReady={sectionReady}
               detailsFailed={sectionError != null}
-              daily={daily}
               facts={model.facts}
               budget={budget}
+              budgetRows={budgetRows}
+              monthInputs={runningMonth ? monthInputs : null}
+              estimateMinor={estimateMinor}
               catById={catById}
               selectedDay={selectedDay}
               inspectIso={inspectIso}
@@ -380,7 +364,6 @@ export default function ReportsScreen() {
               largestKey={details.largestKey}
               largestError={details.errors.largest}
               onCloseSheet={closeDay}
-              onStoryAction={onStoryAction}
               onShowBiggestDay={showBiggestDay}
               onRetryDay={retryDay}
             />
@@ -437,7 +420,7 @@ export default function ReportsScreen() {
                   range={range}
                   cursorKey={cursorKey}
                   periodName={model.periodName}
-                  daysInPeriod={model.daysInPeriod}
+                  estimateMinor={estimateMinor}
                   today={today}
                   spentMinor={current.expenseMinor}
                   trend={trend}
@@ -445,7 +428,6 @@ export default function ReportsScreen() {
                   cashFlow={cashFlow}
                   catTracks={catTracks}
                   catById={catById}
-                  facts={sectionReady ? model.facts : null}
                   onStepCursor={(next) => {
                     setCursor(next);
                     setPage('summary');

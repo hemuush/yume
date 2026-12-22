@@ -76,7 +76,7 @@ import { LoanDetailModal } from './LoanDetailModal';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { formatMoney } from '@/lib/money';
 import { toLocalIsoDate, addDaysToIsoDate } from '@/lib/date';
-import { weekdayDayMonth } from '@/lib/dateLabels';
+import { weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
 import type { Loan, LoanPayment } from '@/types';
 
 const todayIso = toLocalIsoDate(new Date());
@@ -150,7 +150,7 @@ describe('next installment', () => {
     ]);
     const tree = await render();
     const shown = texts(tree);
-    expect(shown).toContain(`${weekdayDayMonth(due)} · overdue`);
+    expect(shown).toContain(`${weekdayDayMonthMaybeYear(due)} · overdue`);
     expect(tree.root.findByProps({ testID: 'card' }).props.paid).toEqual({ figure: '1 of 3' });
     expect(payButton(tree).props.title).toBe(`Record EMI 2 · ${formatMoney(100_000)}`);
     expect(payButton(tree).props.disabled).toBe(false);
@@ -160,7 +160,7 @@ describe('next installment', () => {
     const due = addDaysToIsoDate(todayIso, 10);
     setup([installment(1, due)]);
     const tree = await render();
-    expect(texts(tree)).toContain(weekdayDayMonth(due));
+    expect(texts(tree)).toContain(weekdayDayMonthMaybeYear(due));
     expect(texts(tree).some((t) => t.includes('overdue'))).toBe(false);
     expect(payButton(tree).props.title).toBe(`Record EMI 1 · ${formatMoney(100_000)} · early`);
   });

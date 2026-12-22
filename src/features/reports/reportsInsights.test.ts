@@ -1,10 +1,6 @@
 import {
   baselineFromTrend,
-  recurringVsDiscretionary,
   categoryDeltas,
-  buildStoryCards,
-  patternFacts,
-  StoryInput,
   summariseDayTotal,
   budgetCover,
   daySpendFacts,
@@ -13,7 +9,6 @@ import {
   categoriesAgainstUsual,
 } from './reportsInsights';
 import type { CategoryBreakdownItem } from '@/db/reports';
-import { parseLocalIsoDate } from '@/lib/date';
 
 const cat = (id: string, name: string, totalMinor: number): CategoryBreakdownItem => ({
   categoryId: id,
@@ -63,16 +58,6 @@ describe('baselineFromTrend', () => {
   });
 });
 
-describe('recurringVsDiscretionary', () => {
-  it('splits by the fixed-category name set', () => {
-    const bd = [cat('a', 'Loan EMI', 2000000), cat('b', 'Rent', 700000), cat('c', 'Food & Dining', 500000)];
-    expect(recurringVsDiscretionary(bd)).toEqual({
-      recurringMinor: 2700000,
-      discretionaryMinor: 500000,
-    });
-  });
-});
-
 describe('categoryDeltas', () => {
   it('is a percentage vs the same category last period, null when it is new', () => {
     const cur = [cat('a', 'Food', 2000), cat('b', 'Fuel', 1000)];
@@ -80,101 +65,6 @@ describe('categoryDeltas', () => {
     const d = categoryDeltas(cur, prev);
     expect(d.get('a')).toBe(100);
     expect(d.get('b')).toBeNull();
-  });
-});
-
-// September 2026, over by the time "today" comes.
-const SEPTEMBER = { start: '2026-09-01', end: '2026-09-30' };
-// One Monday-to-Sunday week.
-const WEEK = { start: '2026-09-07', end: '2026-09-13' };
-
-describe('patternFacts: the heaviest day', () => {
-  it('returns nothing for a near-empty month', () => {
-    expect(patternFacts([{ date: '2026-09-03', totalMinor: 500 }], 30, SEPTEMBER, '2026-10-20')).toEqual([]);
-  });
-  it('calls out a dominant single day', () => {
-    const daily = [
-      { date: '2026-09-01', totalMinor: 100000 },
-      { date: '2026-09-05', totalMinor: 2000 },
-      { date: '2026-09-09', totalMinor: 2000 },
-      { date: '2026-09-15', totalMinor: 2000 },
-    ];
-    // Built with the same toLocaleDateString call as the code: day/month order differs by locale.
-    const expectedDate = parseLocalIsoDate('2026-09-01').toLocaleDateString(undefined, {
-      day: 'numeric',
-      month: 'short',
-    });
-    const heaviest = patternFacts(daily, 30, SEPTEMBER, '2026-10-20').find((f) => f.key === 'heaviest')!;
-    expect(heaviest.kicker).toBe('Heaviest day');
-    expect(heaviest.big).toBe(expectedDate);
-    expect(heaviest.detail).toMatch(/94% of the month in one day/);
-  });
-});
-
-describe('patternFacts while the period is still going', () => {
-  const daily = (days: number[], amount = 10000) =>
-    days.map((d) => ({ date: `2026-09-${String(d).padStart(2, '0')}`, totalMinor: amount }));
-
-  it('says a share is of the month so far, not of the whole month, until the month is over', () => {
-    const rows = [
-      { date: '2026-09-01', totalMinor: 100000 },
-      { date: '2026-09-05', totalMinor: 2000 },
-      { date: '2026-09-09', totalMinor: 2000 },
-    ];
-    const live = patternFacts(rows, 30, SEPTEMBER, '2026-09-12').find((f) => f.key === 'heaviest')!;
-    expect(live.detail).toMatch(/96% of the month so far in one day/);
-    const over = patternFacts(rows, 30, SEPTEMBER, '2026-10-20').find((f) => f.key === 'heaviest')!;
-    expect(over.detail).toMatch(/96% of the month in one day/);
-    expect(over.detail).not.toContain('so far');
-  });
-
-  it('does not call a month front-loaded before it has had a ninth day to be compared with', () => {
-    // Everything so far is in the first eight days, because those are all the days there have been.
-    const early = patternFacts(daily([1, 2, 3]), 30, SEPTEMBER, '2026-09-03');
-    expect(early.some((f) => f.key === 'frontLoaded')).toBe(false);
-    const eighth = patternFacts(daily([1, 2, 3, 4]), 30, SEPTEMBER, '2026-09-08');
-    expect(eighth.some((f) => f.key === 'frontLoaded')).toBe(false);
-    // Once the ninth day has come and nothing much went out after the first eight, it is.
-    const ninth = patternFacts(
-      [...daily([1, 2, 3, 4]), { date: '2026-09-09', totalMinor: 1000 }],
-      30,
-      SEPTEMBER,
-      '2026-09-09'
-    );
-    expect(ninth.some((f) => f.key === 'frontLoaded')).toBe(true);
-  });
-
-  it('does not call a trip shorter than eight days front-loaded', () => {
-    const trip = { start: '2026-09-01', end: '2026-09-05' };
-    expect(patternFacts(daily([1, 2, 3]), 5, trip, '2026-10-20').some((f) => f.key === 'frontLoaded')).toBe(
-      false
-    );
-  });
-});
-
-describe('the "what moved" card names the period it is about', () => {
-  const base: StoryInput = {
-    mover: { categoryId: 'food', name: 'Food', pctChange: 32.4, totalMinor: 2600000 },
-    comparisonLabel: 'the month before',
-    patterns: [],
-    recurringMinor: 0,
-    discretionaryMinor: 0,
-    spendDays: 10,
-    isCurrentPeriod: true,
-    unit: 'month',
-  };
-  const mover = (over: Partial<StoryInput>) =>
-    buildStoryCards({ ...base, ...over }).find((c) => c.key === 'mover')!.detail;
-
-  it('says "this month" only for the one in progress, and "that month" (or year) for a past one', () => {
-    expect(mover({})).toMatch(/It took .* this month\./);
-    expect(mover({ isCurrentPeriod: false })).toMatch(/It took .* that month\./);
-    expect(mover({ isCurrentPeriod: false, unit: 'year', comparisonLabel: 'last year' })).toMatch(
-      /It took .* that year\./
-    );
-    expect(mover({ isCurrentPeriod: false, unit: 'period', comparisonLabel: 'the period before' })).toMatch(
-      /It took .* in the period\./
-    );
   });
 });
 
@@ -221,158 +111,6 @@ describe('summariseDayTotal', () => {
       amountMinor: 0,
       sign: '',
     });
-  });
-});
-
-describe('patternFacts on a custom range or a month in progress', () => {
-  // Seven even days spread over the first fortnight (no heavy day, not front-loaded, weekends like
-  // weekdays), so only the fallback reads apply.
-  const even = ['03', '05', '09', '10', '11', '13', '14'].map((d) => ({
-    date: `2026-09-${d}`,
-    totalMinor: 10000,
-  }));
-
-  it('counts no-spend days only up to today in a month still going, not the days to come', () => {
-    const facts = patternFacts(even, 30, { start: '2026-09-01', end: '2026-09-30' }, '2026-09-14');
-    // 14 days so far, 7 with spending; the 16 days still to come aren't counted.
-    expect(facts.find((f) => f.key === 'noSpend')?.big).toBe('7 no-spend days');
-  });
-
-  it('says "the period", and looks at its own first eight days, for a range that is not a whole month', () => {
-    const range = { start: '2026-09-20', end: '2026-10-10' };
-    const daily = [
-      { date: '2026-09-20', totalMinor: 90000 },
-      { date: '2026-09-22', totalMinor: 10000 },
-      { date: '2026-10-05', totalMinor: 5000 },
-    ];
-    const facts = patternFacts(daily, 21, range, '2026-10-20');
-    expect(facts.find((f) => f.key === 'heaviest')?.detail).toMatch(/of the period in one day/);
-    expect(facts.find((f) => f.key === 'frontLoaded')?.detail).toBe(
-      'Most of the period went out in its first eight days.'
-    );
-  });
-});
-
-describe('patternFacts', () => {
-  it('gives each read a card label, headline and detail', () => {
-    // Four quiet weekdays, then a heavy weekend: weekends run well above weekdays.
-    const daily = [
-      { date: '2026-09-07', totalMinor: 10000 },
-      { date: '2026-09-08', totalMinor: 10000 },
-      { date: '2026-09-09', totalMinor: 10000 },
-      { date: '2026-09-10', totalMinor: 10000 },
-      { date: '2026-09-12', totalMinor: 30000 },
-      { date: '2026-09-13', totalMinor: 30000 },
-    ];
-    const facts = patternFacts(daily, 7, WEEK, '2026-10-20');
-    const weekend = facts.find((f) => f.key === 'weekends')!;
-    // Weekdays average 8,000 over five days (Friday spent nothing); weekends 30,000.
-    expect(weekend.big).toBe('Weekends +275%');
-    expect(weekend.kicker).toBeTruthy();
-    expect(weekend.detail).toBeTruthy();
-  });
-
-  it('counts spend-free days in the weekend read', () => {
-    // Two weeks (Mon–Sun), spent every weekday and each Saturday, never on a Sunday. Over spend days alone
-    // weekends would match weekdays (10,000 each); counting the quiet Sundays they run well below.
-    const range = { start: '2026-09-07', end: '2026-09-20' };
-    const days = [7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18, 19];
-    const daily = days.map((d) => ({ date: `2026-09-${String(d).padStart(2, '0')}`, totalMinor: 10000 }));
-    const weekend = patternFacts(daily, 14, range, '2026-10-20').find((f) => f.key === 'weekends')!;
-    expect(weekend.big).toBe('Weekends −50%');
-  });
-
-  it('leaves out days after today in the weekend read', () => {
-    // Today is Friday the 11th: Saturday and Sunday are not here yet, so there is no weekend to compare.
-    const daily = ['2026-09-07', '2026-09-08', '2026-09-09', '2026-09-10'].map((date) => ({
-      date,
-      totalMinor: 10000,
-    }));
-    expect(patternFacts(daily, 7, WEEK, '2026-09-11').some((f) => f.key === 'weekends')).toBe(false);
-  });
-});
-
-describe('buildStoryCards', () => {
-  const base: StoryInput = {
-    mover: null,
-    comparisonLabel: 'the month before',
-    patterns: [],
-    recurringMinor: 0,
-    discretionaryMinor: 0,
-    spendDays: 21,
-    isCurrentPeriod: true,
-    unit: 'month',
-  };
-  const facts = patternFacts(
-    [
-      { date: '2026-09-07', totalMinor: 10000 },
-      { date: '2026-09-08', totalMinor: 10000 },
-      { date: '2026-09-09', totalMinor: 10000 },
-      { date: '2026-09-10', totalMinor: 10000 },
-      { date: '2026-09-12', totalMinor: 30000 },
-      { date: '2026-09-13', totalMinor: 30000 },
-    ],
-    7,
-    WEEK,
-    '2026-10-20'
-  );
-
-  it('tells the period in order: what moved, one rhythm other than the heaviest day, what was spoken for', () => {
-    const cards = buildStoryCards({
-      ...base,
-      mover: { categoryId: 'food', name: 'Food', pctChange: 32.4, totalMinor: 2600000 },
-      patterns: facts,
-      recurringMinor: 2500000,
-      discretionaryMinor: 7500000,
-    });
-    expect(cards.map((c) => c.key)).toEqual([
-      'mover',
-      ...facts
-        .filter((f) => f.key !== 'heaviest' && f.key !== 'noSpend')
-        .slice(0, 1)
-        .map((f) => `pattern-${f.key}`),
-      'fixed',
-    ]);
-    // The cards that point somewhere act on the page; the rest are plain.
-    expect(cards[0].action).toEqual({ type: 'category', id: 'food' });
-    expect(cards.find((c) => c.key === 'fixed')!.action).toEqual({ type: 'categories' });
-    // The heaviest day is left to the heatmap and Biggest spends.
-    expect(cards.find((c) => c.key === 'pattern-heaviest')).toBeUndefined();
-    expect(cards[0].big).toBe('Food +32%');
-    const fixed = cards.find((c) => c.key === 'fixed')!;
-    expect(fixed.big).toBe('25%');
-    expect(fixed.moonFraction).toBeCloseTo(0.25, 3);
-  });
-
-  it('leaves out the fixed card when nothing fixed was paid', () => {
-    const cards = buildStoryCards({ ...base, discretionaryMinor: 5000 });
-    expect(cards.some((c) => c.key === 'fixed')).toBe(false);
-  });
-
-  it('opens the leading category on day one and excludes net refunds from the category shares', () => {
-    const cards = buildStoryCards({
-      ...base,
-      spendDays: 1,
-      patterns: facts,
-      categories: [
-        { categoryId: 'ride', name: 'Ride', totalMinor: 1000 },
-        { categoryId: 'food', name: 'Food', totalMinor: 3000 },
-        { categoryId: 'refund', name: 'Refund', totalMinor: -500 },
-      ],
-    });
-    expect(cards).toHaveLength(1);
-    expect(cards[0].action).toEqual({ type: 'category', id: 'food' });
-    expect(cards[0].detail).toContain('75%');
-  });
-
-  it('offers a breakdown without guessing trends when category totals are unavailable', () => {
-    expect(buildStoryCards({ ...base, spendDays: 2 }).map((c) => c.key)).toEqual(['early']);
-    // It is a slim note, not a full-height card.
-    expect(buildStoryCards({ ...base, spendDays: 2 })[0].compact).toBe(true);
-    // A finished period is never "too early".
-    expect(
-      buildStoryCards({ ...base, spendDays: 2, isCurrentPeriod: false }).map((c) => c.key)
-    ).not.toContain('early');
   });
 });
 

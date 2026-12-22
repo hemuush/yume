@@ -7,6 +7,7 @@ import {
   dayOfIsoDate,
 } from '@/lib/date';
 import { runsBetween } from '@/lib/recurrence';
+import { FIXED_CATEGORY_NAMES } from '@/lib/fixedCategory';
 import { cachedRead } from './readCache';
 import { rangeDays } from '@/lib/period';
 import { getDefaultCurrency } from './settings';
@@ -172,10 +173,13 @@ export interface LargestExpense {
 export async function getLargestExpenses(
   range: DateRange,
   limit = 5,
-  excludeSensitive = false
+  excludeSensitive = false,
+  /** Leave bills out, as "everyday spend" does: fixed categories, repeating rules and self-filed categories. */
+  everydayOnly = false
 ): Promise<LargestExpense[]> {
   const db = await getDb();
   const currency = await getDefaultCurrency();
+  const fixed = FIXED_CATEGORY_NAMES.map(() => '?').join(', ');
   const rows = await db.getAllAsync<{
     id: string;
     date: string;
@@ -186,12 +190,25 @@ export async function getLargestExpenses(
     `SELECT t.id as id, t.date as date, t.amount_minor as amount, t.category_id as categoryId, t.note as note
      FROM transactions t
      JOIN accounts a ON a.id = t.account_id
+     LEFT JOIN categories c ON c.id = t.category_id
+     LEFT JOIN categories pc ON pc.id = c.parent_id
      WHERE t.type = 'expense' AND a.currency = ? AND t.date >= ? AND t.date <= ?${
        excludeSensitive ? ` AND ${NOT_SENSITIVE}` : ''
+     }${
+       everydayOnly
+         ? ` AND IFNULL(c.is_system, 0) = 0 AND t.rule_id IS NULL
+             AND IFNULL(c.name, '') NOT IN (${fixed}) AND IFNULL(pc.name, '') NOT IN (${fixed})`
+         : ''
      }
      ORDER BY t.amount_minor DESC, t.date DESC, t.id
      LIMIT ?`,
-    [currency, range.start, range.end, limit]
+    [
+      currency,
+      range.start,
+      range.end,
+      ...(everydayOnly ? [...FIXED_CATEGORY_NAMES, ...FIXED_CATEGORY_NAMES] : []),
+      limit,
+    ]
   );
   return rows.map((r) => ({
     id: r.id,
@@ -385,6 +402,33 @@ export async function getMonthPaceInputs(
   return {
     everydaySpentMinor: Math.max(0, everyday?.total ?? 0),
     dueRestOfMonthMinor: (emis?.total ?? 0) + (await recurringExpensesDue(today, monthEnd, excludeSensitive)),
+  };
+}
+
+/**
+ * Reports' month-end inputs. "Everyday" leaves out what does not recur daily: system categories, the fixed ones
+ * (rent, insurance, subscriptions, EMIs) with their subcategories, and anything a repeating rule posted.
+ */
+export async function getReportsMonthInputs(
+  today: string = toIso(new Date()),
+  excludeSensitive = false
+): Promise<{ everydaySpentMinor: number; stillDueMinor: number }> {
+  const db = await getDb();
+  const currency = await getDefaultCurrency();
+  const fixed = FIXED_CATEGORY_NAMES.map(() => '?').join(', ');
+  const everyday = await db.getFirstAsync<{ total: number | null }>(
+    `SELECT SUM(${SPEND_AMOUNT}) AS total FROM transactions t
+     JOIN accounts a ON a.id = t.account_id
+     LEFT JOIN categories c ON c.id = t.category_id
+     LEFT JOIN categories pc ON pc.id = c.parent_id
+     WHERE ${SPEND_ROWS} AND a.currency = ? AND IFNULL(c.is_system, 0) = 0 AND t.rule_id IS NULL
+       AND IFNULL(c.name, '') NOT IN (${fixed}) AND IFNULL(pc.name, '') NOT IN (${fixed})
+       AND t.date >= ? AND t.date <= ?${excludeSensitive ? ` AND ${NOT_SENSITIVE}` : ''}`,
+    [currency, ...FIXED_CATEGORY_NAMES, ...FIXED_CATEGORY_NAMES, `${today.slice(0, 7)}-01`, today]
+  );
+  return {
+    everydaySpentMinor: Math.max(0, everyday?.total ?? 0),
+    stillDueMinor: await getStillToPayThisMonth(today, excludeSensitive),
   };
 }
 

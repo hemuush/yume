@@ -189,3 +189,16 @@ export function customRangeLabel(range: DateRange): string {
 export function windowLabel(w: ReportWindow, reference: Date = new Date()): string {
   return isCustomWindow(w) ? customRangeLabel(w) : periodLabel(w, reference);
 }
+
+/**
+ * What Reports sets a window against: the step before it, cut to the same number of days while the window
+ * is still running, so three weeks are never compared with a whole month.
+ */
+export function comparisonWindowRange(w: ReportWindow, reference: Date = new Date()): DateRange {
+  const range = windowRange(w, reference);
+  const previous = previousWindowRange(w, reference);
+  const today = toLocalIsoDate(reference);
+  if (today < range.start || today >= range.end) return previous;
+  const end = addDaysToIsoDate(previous.start, rangeDays({ start: range.start, end: today }) - 1);
+  return { start: previous.start, end: end < previous.end ? end : previous.end };
+}

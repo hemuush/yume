@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { View, Pressable, ScrollView, useWindowDimensions, ScrollViewInstance } from 'react-native';
+import { View, Pressable, ScrollView, ScrollViewInstance } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
@@ -7,7 +7,7 @@ import type { CashFlowPoint } from '@/db/reports';
 import { formatMoney, formatMoneyDisplay } from '@/lib/money';
 import { roundedMinor } from '@/lib/round';
 import { haptics } from '@/lib/haptics';
-import { CountUpAmount } from '@/components/CountUpAmount';
+import Svg, { Line } from 'react-native-svg';
 import { useDrawnValue } from '@/hooks/useDrawnValue';
 import { withPressed, withPressedTint } from '@/lib/pressed';
 import { softTint } from '@/components/softTint';
@@ -17,80 +17,100 @@ import { styles } from './reports.styles';
 import { useAccent } from '@/theme/AccentContext';
 import { toLocalIsoDate } from '@/lib/date';
 
-const BAR_MAX = 100;
-/** From this system font scale the summary strip stacks, so each figure keeps a full row. */
-const STACK_STRIP_AT = 1.3;
+const BAR_MAX = 76;
+
+/** A bar's figure in a few characters: "19.5k", "1.2L", "−2.6k". */
+export function shortAmount(minor: number): string {
+  const major = Math.abs(minor) / 100;
+  const text =
+    major >= 100_000
+      ? `${+(major / 100_000).toFixed(1)}L`
+      : major >= 1000
+        ? `${+(major / 1000).toFixed(1)}k`
+        : String(Math.round(major));
+  return (minor < 0 ? '−' : '') + text;
+}
 
 /** Bars draw together once after app open and glide only when their figures change. */
-function FlowBar({
+function KeptBar({
   animKey,
   heightPx,
-  color,
-  narrow,
-  live,
+  below,
+  dashed,
 }: {
   animKey: string;
   heightPx: number;
-  color: string;
-  narrow: boolean;
-  live: boolean;
+  below: boolean;
+  dashed: boolean;
 }) {
   const height = useDrawnValue(animKey, heightPx);
-  const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scaleY: height.value / BAR_MAX }] }));
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scaleY: heightPx > 0 ? height.value / heightPx : 0 }],
+  }));
+  const color = below ? theme.colors.coral : theme.colors.slice.saved;
   return (
     <Animated.View
       style={[
-        styles.flowBar,
-        styles.flowBarEdge,
-        narrow && { width: 5 },
-        { backgroundColor: color, height: BAR_MAX, transformOrigin: 'bottom' },
+        styles.keptBar,
+        { height: heightPx, transformOrigin: below ? 'top' : 'bottom' },
+        dashed ? { borderWidth: 1.5, borderStyle: 'dashed', borderColor: color } : { backgroundColor: color },
         animatedStyle,
-        live && styles.flowBarLive,
       ]}
     />
   );
 }
 
 /**
- * Trends: income beside spending for each month, what was kept under each bar (tap one to read it) and a
- * summary of the finished months. Left out when there is no income to compare against.
+ * History's cash flow: what was kept in each month, against the average of the finished ones (tap a month to read
+ * what came in and went out). A running month is drawn dashed, at its month-end estimate when there is one. Left out
+ * when there is no income to compare against.
  */
 export function CashFlowCard({
   points,
   inProgress,
   monthLink,
+  estimateMinor,
 }: {
   points: CashFlowPoint[];
-  /** The last month is still going: its spending bar is dashed and its figures read "so far". */
+  /** The last month is still going: its bar is dashed and its figures read "so far". */
   inProgress: boolean;
   /** For the picked month (its index and the point count): the month it stands for and how to open it; null if it can't be. */
   monthLink?: (index: number, count: number) => { name: string; open: () => void } | null;
+  /** The running month's estimated spending by its end. */
+  estimateMinor?: number | null;
 }) {
   const [sel, setSel] = useState<number | null>(null);
   const chartScroll = useRef<ScrollViewInstance>(null);
-  const { width, fontScale } = useWindowDimensions();
   const { accent } = useAccent();
   if (points.length < MIN_TREND_POINTS || !points.some((p) => p.recorded !== false && p.incomeMinor > 0))
     return null;
 
   const lastI = points.findLastIndex((p) => p.recorded !== false);
   const selI = sel != null && points[sel] && points[sel].recorded !== false ? sel : lastI;
-  const max = Math.max(
-    1,
-    ...points.map((p) => (p.recorded === false ? 0 : Math.max(p.incomeMinor, p.expenseMinor)))
-  );
   const summary = keptSummary(points, inProgress);
   // Keep the last recorded month in view even when the year ends in future slots.
   // Keep the original indices and point count for the month links.
   const columns = points.slice(0, lastI + 1);
   const currentMonth = toLocalIsoDate(new Date()).slice(0, 7);
+  const isLive = (p: CashFlowPoint, i: number) =>
+    p.month ? p.month === currentMonth : inProgress && i === lastI;
+  const drawn = columns.map((p, i) => {
+    if (p.recorded === false) return { value: 0, estimated: false };
+    const estimated = isLive(p, i) && estimateMinor != null && p.incomeMinor > 0;
+    return {
+      value: estimated ? roundedMinor(p.incomeMinor - estimateMinor) : displayedKept(p),
+      estimated,
+    };
+  });
+  const average = summary ? roundedMinor(summary.avgKeptMinor) : null;
+  const most = Math.max(0, ...drawn.map((d) => d.value), average ?? 0);
+  const least = Math.max(0, ...drawn.map((d) => -d.value));
+  const scale = BAR_MAX / Math.max(1, most + least);
+  const above = most * scale;
+  const below = least * scale;
   const narrow = columns.length > 12;
   const labelEvery = narrow ? 3 : 1;
-  const stacked = width < 360 || fontScale >= STACK_STRIP_AT;
-  const cell = stacked ? [styles.stripCell, styles.stripFull] : styles.stripCell;
-  const divided = stacked ? styles.stripCellStacked : styles.stripCellDivided;
   const link = monthLink ? monthLink(selI, points.length) : null;
-  const height = (v: number) => (v > 0 ? Math.max(3, (v / max) * BAR_MAX) : 0);
   const pick = (i: number) => {
     if (i === selI) return;
     haptics.tap();
@@ -100,18 +120,24 @@ export function CashFlowCard({
   return (
     <View style={styles.trendBlock}>
       <View style={styles.trendCard}>
-        <View style={styles.trendHead}>
-          <Text style={styles.trendTitle}>Money in and out</Text>
-          <View style={styles.flowLegend}>
-            <View style={styles.flowLegendItem}>
-              <View style={[styles.flowLegendDot, { backgroundColor: theme.colors.incomeText }]} />
-              <Text style={styles.flowLegendText}>In</Text>
-            </View>
-            <View style={styles.flowLegendItem}>
-              <View style={[styles.flowLegendDot, { backgroundColor: theme.colors.expenseText }]} />
-              <Text style={styles.flowLegendText}>Out</Text>
-            </View>
-          </View>
+        <View style={styles.keptHead}>
+          <Text style={styles.trendTitle} accessibilityRole="header">
+            Kept each month
+          </Text>
+          {summary && (
+            <Text style={styles.stripSub}>
+              {'avg '}
+              <Text
+                style={[
+                  styles.keptAverage,
+                  { color: summary.avgKeptMinor < 0 ? theme.colors.expenseText : theme.colors.incomeText },
+                ]}
+              >
+                {formatMoneyDisplay(roundedMinor(summary.avgKeptMinor))}
+              </Text>
+              {`  ${summary.from} to ${summary.to}`}
+            </Text>
+          )}
         </View>
         <ScrollView
           ref={chartScroll}
@@ -124,9 +150,13 @@ export function CashFlowCard({
         >
           {columns.map((p, i) => {
             const on = i === selI;
-            const live = p.month ? p.month === currentMonth : inProgress && i === lastI;
+            const live = isLive(p, i);
             const kept = displayedKept(p);
             const keptWord = kept < 0 ? 'overspent' : 'kept';
+            const { value, estimated } = drawn[i];
+            const height = value === 0 ? 0 : Math.max(3, Math.abs(value) * scale);
+            const figure =
+              p.recorded !== false && (!narrow || on) ? (estimated ? '≈' : '') + shortAmount(value) : '';
             return (
               <Pressable
                 key={i}
@@ -134,33 +164,71 @@ export function CashFlowCard({
                 onPress={() => pick(i)}
                 style={withPressedTint(accent, [
                   styles.flowCol,
-                  { minWidth: 44, opacity: p.recorded === false ? 0.35 : 1 },
+                  { minWidth: 40, opacity: p.recorded === false ? 0.35 : 1 },
                   on && { backgroundColor: softTint(accent, 0.16) },
                 ])}
                 accessibilityRole="button"
                 accessibilityLabel={
                   p.recorded === false
                     ? `${p.label}, outside recorded history or in the future`
-                    : `${p.label}${live ? ' so far' : ''}, ${formatMoney(roundedMinor(p.incomeMinor))} in, ${formatMoney(roundedMinor(p.expenseMinor))} out, ${keptWord} ${formatMoney(roundedMinor(Math.abs(kept)))}`
+                    : `${p.label}${live ? ' so far' : ''}, ${formatMoney(roundedMinor(p.incomeMinor))} in, ${formatMoney(roundedMinor(p.expenseMinor))} out, ${keptWord} ${formatMoney(roundedMinor(Math.abs(kept)))}${estimated ? `, on track to keep about ${formatMoney(value)}` : ''}`
                 }
                 accessibilityState={{ selected: on, disabled: p.recorded === false }}
               >
-                <View style={styles.flowBars}>
-                  <FlowBar
-                    animKey={`flow:${p.month ?? p.label}:${i}:in`}
-                    heightPx={p.recorded === false ? 0 : height(p.incomeMinor)}
-                    color={theme.colors.incomeText}
-                    narrow={narrow}
-                    live={live}
-                  />
-                  <FlowBar
-                    animKey={`flow:${p.month ?? p.label}:${i}:out`}
-                    heightPx={p.recorded === false ? 0 : height(p.expenseMinor)}
-                    color={theme.colors.expenseText}
-                    narrow={narrow}
-                    live={live}
-                  />
+                <View style={[styles.keptAbove, { height: above + 18 }]}>
+                  {value >= 0 && (
+                    <>
+                      <Text style={styles.keptFigure} numberOfLines={1}>
+                        {figure}
+                      </Text>
+                      <KeptBar
+                        animKey={`kept:${p.month ?? p.label}:${i}`}
+                        heightPx={height}
+                        below={false}
+                        dashed={live}
+                      />
+                    </>
+                  )}
                 </View>
+                <View style={styles.keptZero} />
+                {below > 0 && (
+                  <View style={[styles.keptBelow, { height: below + 18 }]}>
+                    {value < 0 && (
+                      <>
+                        <KeptBar
+                          animKey={`kept:${p.month ?? p.label}:${i}`}
+                          heightPx={height}
+                          below
+                          dashed={live}
+                        />
+                        <Text
+                          style={[styles.keptFigure, { color: theme.colors.expenseText }]}
+                          numberOfLines={1}
+                        >
+                          {figure}
+                        </Text>
+                      </>
+                    )}
+                  </View>
+                )}
+                {average != null && average > 0 && (
+                  <View
+                    pointerEvents="none"
+                    style={[styles.keptAverageLine, { top: 6 + above + 18 - average * scale }]}
+                  >
+                    <Svg width="100%" height={2}>
+                      <Line
+                        x1="0"
+                        y1="1"
+                        x2="100%"
+                        y2="1"
+                        stroke={theme.colors.ink}
+                        strokeWidth={1}
+                        strokeDasharray="3 4"
+                      />
+                    </Svg>
+                  </View>
+                )}
                 <Text style={[styles.flowLabel, on && styles.flowLabelOn]} numberOfLines={1}>
                   {on || (lastI - i) % labelEvery === 0 ? p.label : ''}
                 </Text>
@@ -168,38 +236,16 @@ export function CashFlowCard({
             );
           })}
         </ScrollView>
-        <View style={[styles.stripCard, stacked && styles.stripCardStack]}>
-          {[
-            { label: 'Income', value: points[selI].incomeMinor },
-            { label: 'Spent', value: points[selI].expenseMinor },
-            // "Kept", as on Overview: one word, so the three figures share a baseline instead of the third dropping under a two-line label.
-            { label: 'Kept', value: displayedKept(points[selI]) },
-          ].map((item) => (
-            <View key={item.label} style={cell}>
-              <Text style={styles.stripLabel}>{item.label}</Text>
-              <Text
-                style={[
-                  styles.stripValue,
-                  item.label === 'Kept' && {
-                    color: item.value < 0 ? theme.colors.expenseText : theme.colors.incomeText,
-                  },
-                ]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.75}
-              >
-                {formatMoneyDisplay(roundedMinor(item.value))}
-              </Text>
-            </View>
-          ))}
-        </View>
-        <Text style={styles.trendRead}>
-          {cashFlowReadLine(
-            points[selI],
-            points[selI].month ? points[selI].month === currentMonth : inProgress && selI === lastI,
-            null
+        <View style={styles.trendReadTray}>
+          <Text style={styles.trendRead}>
+            {cashFlowReadLine(points[selI], isLive(points[selI], selI), summary?.usualRatePct ?? null)}
+          </Text>
+          {summary && (
+            <Text style={styles.stripSub}>
+              {summary.inBlack} of the last {summary.months} months ended with money left.
+            </Text>
           )}
-        </Text>
+        </View>
         {link && (
           <Pressable
             onPress={link.open}
@@ -211,43 +257,6 @@ export function CashFlowCard({
           </Pressable>
         )}
       </View>
-      {summary && (
-        <View style={[styles.stripCard, stacked && styles.stripCardStack]}>
-          <View style={cell}>
-            <Text style={styles.stripLabel}>Avg kept</Text>
-            <CountUpAmount
-              minor={roundedMinor(summary.avgKeptMinor)}
-              style={[
-                styles.stripValue,
-                { color: summary.avgKeptMinor < 0 ? theme.colors.expenseText : theme.colors.incomeText },
-              ]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-            />
-            <Text style={styles.stripSub}>a month</Text>
-          </View>
-          <View style={[cell, divided]}>
-            <Text style={styles.stripLabel}>Best month</Text>
-            <CountUpAmount
-              minor={roundedMinor(summary.best.keptMinor)}
-              style={styles.stripValue}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-            />
-            <Text style={styles.stripSub}>
-              {summary.best.label}
-              {summary.best.ratePct != null ? `, ${summary.best.ratePct}% kept` : ''}
-            </Text>
-          </View>
-          <View style={[cell, divided]}>
-            <Text style={styles.stripLabel}>Months kept</Text>
-            <Text style={styles.stripValue} numberOfLines={1}>
-              {summary.inBlack} of {summary.months}
-            </Text>
-            <Text style={styles.stripSub}>finished months</Text>
-          </View>
-        </View>
-      )}
     </View>
   );
 }

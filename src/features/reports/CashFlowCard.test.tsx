@@ -29,20 +29,19 @@ function render(ui: React.ReactElement) {
 }
 
 describe('CashFlowCard', () => {
-  it('reads the latest month as so far and shows the summary strip', () => {
+  it('leads with the average kept, reads the latest month as so far and counts the months that kept money', () => {
     const shown = texts(render(<CashFlowCard points={flow} inProgress />));
     expect(shown.some((t) => t.startsWith('Oct so far:'))).toBe(true);
-    expect(shown).toEqual(
-      expect.arrayContaining(['Money in and out', 'Avg kept', 'Best month', 'Months kept'])
-    );
-    expect(shown).toContain('5 of 6');
+    expect(shown).toContain('Kept each month');
+    expect(shown.some((t) => t.startsWith('avg ') && t.endsWith('Apr to Sep'))).toBe(true);
+    expect(shown).toContain('5 of the last 6 months ended with money left.');
+    // June spent more than it took in.
+    expect(shown).toContain('−10k');
   });
 
-  it('names the three figures of the month as one-line labels, Kept as on Overview, so they share a baseline', () => {
-    const shown = texts(render(<CashFlowCard points={flow} inProgress />));
-    expect(shown).toEqual(expect.arrayContaining(['Income', 'Spent', 'Kept']));
-    // A two-line label ("Left after spending") dropped the third figure below the other two.
-    expect(shown).not.toContain('Left after spending');
+  it('draws a running month at its month-end estimate', () => {
+    const r = render(<CashFlowCard points={flow} inProgress estimateMinor={6_000_000} />);
+    expect(texts(r)).toContain('≈20k');
   });
 
   it('reads the month in full for a screen reader, with what was kept', () => {
@@ -53,23 +52,6 @@ describe('CashFlowCard', () => {
     expect(labels.find((l) => l.startsWith('Oct so far,'))).toBeDefined();
     expect(labels.find((l) => l.startsWith('Jun,'))).toMatch(/overspent/);
     expect(labels.find((l) => l.startsWith('Apr,'))).toMatch(/, kept /);
-  });
-
-  it.each([
-    { width: 360, fontScale: 1.3 },
-    { width: 320, fontScale: 1 },
-  ])('stacks the summary strip at $width dp and $fontScale text scale', (size) => {
-    const RN = require('react-native');
-    const stacked = (width: number, fontScale: number) => {
-      const spy = jest
-        .spyOn(RN, 'useWindowDimensions')
-        .mockReturnValue({ width, height: 800, scale: 2, fontScale });
-      const r = render(<CashFlowCard points={flow} inProgress />);
-      spy.mockRestore();
-      return r.root.findAll((n) => [n.props.style].flat(Infinity).some((x) => x?.flexDirection === 'column'))
-        .length;
-    };
-    expect(stacked(size.width, size.fontScale)).toBeGreaterThan(stacked(390, 1));
   });
 
   it('ends at the last recorded bars and keeps the year-relative month link', () => {
@@ -152,6 +134,20 @@ describe('CategoryTracks', () => {
     expect(texts(r)).toContain('Show less');
     press(r, (l) => l === undefined);
     expect(texts(r)).not.toContain('Cat D');
+  });
+
+  it('says how far from usual in money, or that it is as usual', () => {
+    const shown = texts(
+      render(
+        <CategoryTracks
+          rows={[row('up', 'Up', 590_000), row('down', 'Down', 320_000), row('flat', 'Flat', 408_000)]}
+          catById={new Map()}
+          inProgress={false}
+          onOpen={jest.fn()}
+        />
+      )
+    );
+    expect(shown).toEqual(expect.arrayContaining(['₹1,900 more', '₹800 less', 'As usual']));
   });
 
   it('keeps the usual amount with its word, so a wrapped line never strands the figure', () => {

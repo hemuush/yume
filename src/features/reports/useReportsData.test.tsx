@@ -29,6 +29,7 @@ jest.mock('@/db/reports', () => ({
     { categoryId: 'food', name: 'Food', color: '#fff', totalsMinor: [1] },
   ],
   getDailyExpenseTotals: (...a: unknown[]) => mockDaily(...a),
+  getReportsMonthInputs: async () => ({ everydaySpentMinor: 0, stillDueMinor: 0 }),
 }));
 jest.mock('@/db/ledger', () => ({
   listCategories: async () => [{ id: 'food', name: 'Food' }],

@@ -106,7 +106,8 @@ export function useReportDetails({
     setLargest(null);
     const r = windowRange(cursor);
     const today = toLocalIsoDate(new Date());
-    getLargestExpenses({ start: r.start, end: r.end < today ? r.end : today }, BIGGEST_COUNT, hideAmounts)
+    const upToToday = { start: r.start, end: r.end < today ? r.end : today };
+    getLargestExpenses(upToToday, BIGGEST_COUNT, hideAmounts, true)
       .then((items) => live && setLargest({ key: largestKey, items }))
       .catch((e) => {
         if (live) setError('largest', errorMessage(e));

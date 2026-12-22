@@ -1,3 +1,4 @@
+import { dayMonth, shortMonth } from '@/lib/dateLabels';
 import { memo, useMemo, useRef, useState } from 'react';
 import { ScaleButton } from '@/components/ScaleButton';
 import Feather from '@expo/vector-icons/Feather';
@@ -44,13 +45,22 @@ export function running(points: DailyExpensePoint[], range: DateRange, today: st
   return rows;
 }
 const W = 300;
-function plot(series: SpendSeries, range: DateRange, prior: DateRange, today: string) {
+function plot(
+  series: SpendSeries,
+  range: DateRange,
+  prior: DateRange,
+  today: string,
+  estimate: number | null
+) {
   const now = running(series.current, range, today);
   const past = series.previous?.length ? running(series.previous, prior, today) : [];
   const values = [...now, ...past].map((r) => r.total);
+  if (estimate != null) values.push(estimate);
   const min = Math.min(0, ...values),
     span = Math.max(1, Math.max(0, ...values) - min);
-  const x = (i: number) => 6 + (288 * i) / Math.max(1, Math.max(now.length, past.length) - 1);
+  // With an estimate the chart runs to the end of the period, not only to today.
+  const points = estimate != null ? rangeDays(range) : Math.max(now.length, past.length);
+  const x = (i: number) => 6 + (288 * i) / Math.max(1, points - 1);
   const y = (n: number) => 106 - (98 * (n - min)) / span;
   const line = (rows: typeof now) => rows.map((r, i) => (i ? 'L' : 'M') + x(i) + ' ' + y(r.total)).join(' ');
   return { daily: rangeDays(range) <= MAX_POINTS, now, past, x, y, current: line(now), previous: line(past) };
@@ -62,16 +72,19 @@ export const RunningSpend = memo(function RunningSpend({
   prior,
   today,
   onOpenDay,
+  estimateMinor = null,
 }: {
   series: SpendSeries;
   range: DateRange;
   prior: DateRange;
   today: string;
   onOpenDay?: (iso: string) => void;
+  /** Where the running month is heading; drawn dashed from today to its last day. */
+  estimateMinor?: number | null;
 }) {
   const { daily, now, past, x, y, current, previous } = useMemo(
-    () => plot(series, range, prior, today),
-    [series, range, prior, today]
+    () => plot(series, range, prior, today, estimateMinor),
+    [series, range, prior, today, estimateMinor]
   );
   const [picked, pick] = useState<number | null>(null);
   const width = useRef(W);
@@ -84,13 +97,19 @@ export const RunningSpend = memo(function RunningSpend({
   const label = row.label + ' · ' + formatMoneyDisplay(row.total);
   const end = Math.max(last, past.length - 1);
   const canOpen = daily && !!onOpenDay && row.date <= today;
+  const estimate = daily ? estimateMinor : null;
   const ticks = Array.from(new Set([0, Math.floor(end / 2), end]));
   return (
     <>
       <View style={[s.head, { minHeight: 44 }]}>
         <View style={{ flexShrink: 1 }}>
-          <Text style={s.label}>Running total</Text>
-          <Text style={s.amount}>{formatMoneyDisplay(row.total)}</Text>
+          {picked != null ? (
+            <Text style={s.amount}>{formatMoneyDisplay(row.total)}</Text>
+          ) : estimate != null ? (
+            <Text style={s.label}>{`Dotted: ${shortMonth(prior.start)} · Dashed: estimate`}</Text>
+          ) : (
+            past.length > 0 && <Text style={s.label}>┄ Previous period</Text>
+          )}
         </View>
         {canOpen ? (
           <ScaleButton
@@ -109,7 +128,7 @@ export const RunningSpend = memo(function RunningSpend({
       </View>
       <ChartTouch
         onPick={move}
-        style={{ height: 114 }}
+        style={{ height: 92 }}
         onLayout={(e) => {
           width.current = e.nativeEvent.layout.width || W;
         }}
@@ -123,7 +142,7 @@ export const RunningSpend = memo(function RunningSpend({
         }
       >
         <View pointerEvents="none">
-          <Svg width="100%" height={114} viewBox="0 0 300 114" preserveAspectRatio="none">
+          <Svg width="100%" height={92} viewBox="0 0 300 114" preserveAspectRatio="none">
             <Defs>
               <LinearGradient id="runningShade" x1="0" y1="0" x2="0" y2="100%">
                 <Stop offset="0" stopColor={color} stopOpacity={0.26} />
@@ -141,12 +160,23 @@ export const RunningSpend = memo(function RunningSpend({
               <Path
                 d={previous}
                 stroke={theme.colors.textSecondary}
-                strokeDasharray="4 4"
+                strokeDasharray="3 5"
                 strokeWidth={1.5}
                 fill="none"
               />
             ) : null}
             <Path d={current} stroke={color} strokeWidth={2.6} strokeLinejoin="round" fill="none" />
+            {estimate != null && (
+              <Line
+                x1={x(last)}
+                y1={y(now[last].total)}
+                x2={x(rangeDays(range) - 1)}
+                y2={y(estimate)}
+                stroke={color}
+                strokeWidth={2.4}
+                strokeDasharray="7 5"
+              />
+            )}
             <Line x1={x(i)} x2={x(i)} y1={y(row.total)} y2={106} stroke={color} strokeDasharray="3 3" />
             <Circle
               cx={x(i)}
@@ -166,19 +196,26 @@ export const RunningSpend = memo(function RunningSpend({
           </Svg>
         </View>
       </ChartTouch>
-      <View style={s.head}>
-        {ticks.map((t) => (
-          <Text key={t} style={s.label}>
-            {now[t]?.label ??
-              'Day ' + Math.min(rangeDays(prior), (t + 1) * Math.ceil(rangeDays(prior) / MAX_POINTS))}
-          </Text>
-        ))}
-      </View>
-      {past.length > 0 && (
-        <Text style={s.label}>
-          ┄ Previous period{past[i] ? ' · ' + past[i].label + ' · ' + formatMoneyDisplay(past[i].total) : ''}
-        </Text>
+      {estimate != null ? (
+        <View style={s.head}>
+          <Text style={s.label}>{dayMonth(range.start)}</Text>
+          <Text style={s.label}>{dayMonth(range.end)}</Text>
+        </View>
+      ) : (
+        <View style={s.head}>
+          {ticks.map((t) => (
+            <Text key={t} style={s.label}>
+              {now[t]?.label ??
+                'Day ' + Math.min(rangeDays(prior), (t + 1) * Math.ceil(rangeDays(prior) / MAX_POINTS))}
+            </Text>
+          ))}
+        </View>
       )}
+      {picked != null && past[i] ? (
+        <Text style={s.label}>
+          ┄ Previous period · {past[i].label} · {formatMoneyDisplay(past[i].total)}
+        </Text>
+      ) : null}
     </>
   );
 });
@@ -190,7 +227,7 @@ const s = themedStyles(() =>
       alignItems: 'center',
       flexWrap: 'wrap',
       gap: 5,
-      marginVertical: 4,
+      marginVertical: 2,
     },
     label: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     amount: {
