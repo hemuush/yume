@@ -1,4 +1,4 @@
-import { pullRefreshColors } from '@/components/pullRefreshColors';
+import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet, RefreshControl } from 'react-native';
 import Animated, { useSharedValue, useAnimatedScrollHandler } from 'react-native-reanimated';
@@ -72,7 +72,6 @@ export default function DashboardScreen() {
   const insets = useSafeAreaInsets();
   const tabScrollPad = useTabScrollPad();
   const { accent, secondary } = useAccent();
-  const [refreshing, setRefreshing] = useState(false);
   const [cursor, setCursor] = useState<PeriodCursor>(CURRENT_PERIOD);
   // The period the header's chip shows: the month card turns its page on it, so a new month name never shows the old
   // month's numbers.
@@ -203,11 +202,7 @@ export default function DashboardScreen() {
     [handleCursorChange]
   );
 
-  const onRefresh = async () => {
-    setRefreshing(true);
-    await reload();
-    setRefreshing(false);
-  };
+  const pull = usePullRefresh(reload, headerHeight);
 
   // What the sections below say of accounts, categories and savings: only names, currencies and which are savings or
   // investments. Balances move with every entry, and must not redraw sections that do not show them.
@@ -354,16 +349,7 @@ export default function DashboardScreen() {
           paddingTop: headerHeight,
           paddingBottom: tabScrollPad + insets.bottom,
         }}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            {...pullRefreshColors()}
-            // Android draws the spinner at the ScrollView's top edge, which is
-            // under the header — start it below the header instead.
-            progressViewOffset={headerHeight}
-          />
-        }
+        refreshControl={<RefreshControl {...pull} />}
       >
         {loadError && (
           <Appear style={styles.errorBanner}>
@@ -471,7 +457,7 @@ export default function DashboardScreen() {
         )}
       </Animated.ScrollView>
 
-      <SuuRefreshBadge refreshing={refreshing} />
+      <SuuRefreshBadge refreshing={pull.refreshing} />
 
       <HomeSheets
         shortfalls={shortfalls}

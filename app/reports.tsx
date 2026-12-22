@@ -1,4 +1,4 @@
-import { pullRefreshColors } from '@/components/pullRefreshColors';
+import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { View, ScrollView, ScrollViewInstance, RefreshControl } from 'react-native';
 import { ScaleButton } from '@/components/ScaleButton';
@@ -95,17 +95,10 @@ export default function ReportsScreen() {
   // Stable header and tabs are normal-flow siblings, so neither can cover content.
   const scrollRef = useRef<ScrollViewInstance>(null);
   const data = useReportsData(cursor);
-  const [refreshing, setRefreshing] = useState(false);
+  // The header is in normal flow here, so the spinner needs no offset.
+  const pull = usePullRefresh(data.reload, 0);
   // A hairline under the tabs once the report has moved beneath them.
   const [scrolled, setScrolled] = useState(false);
-  const refresh = async () => {
-    setRefreshing(true);
-    try {
-      await data.reload();
-    } finally {
-      setRefreshing(false);
-    }
-  };
   const {
     hideAmounts,
     comparison,
@@ -308,9 +301,7 @@ export default function ReportsScreen() {
         testID="reports-content"
         scrollEventThrottle={32}
         onScroll={(e) => setScrolled(e.nativeEvent.contentOffset.y > 4)}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={refresh} {...pullRefreshColors()} />
-        }
+        refreshControl={<RefreshControl {...pull} />}
         contentContainerStyle={[
           styles.scrollContent,
           { paddingBottom: theme.layout.screenScrollPad + insets.bottom },
