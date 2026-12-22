@@ -43,7 +43,7 @@ export async function migrateDbFilename(): Promise<void> {
     }
     console.warn('Existing database upgrade failed:', error);
     throw new Error(
-      'Your existing data could not be upgraded. The original database is kept; free some storage and try again.'
+      'Your existing data couldn’t be upgraded. The original database is kept; free some storage and try again.'
     );
   }
 }

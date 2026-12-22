@@ -161,7 +161,7 @@ export async function applyRateChange(
       : loan.outstanding_principal_minor;
     if (mode === 'keepEmi' && stillOwesAfterSchedule > 0) {
       throw new Error(
-        `At ${(opts.newAnnualRateBp / 100).toFixed(2)}% p.a., the current EMI of ${formatMoney(loan.emi_amount_minor)} doesn’t even cover the monthly interest — this loan would never pay off. Increase the EMI (via a new loan entry) or choose a lower rate.`
+        `At ${(opts.newAnnualRateBp / 100).toFixed(2)}% p.a., the current EMI of ${formatMoney(loan.emi_amount_minor)} doesn’t even cover the monthly interest, so this loan would never pay off. Increase the EMI (via a new loan entry) or choose a lower rate.`
       );
     }
 
@@ -230,7 +230,7 @@ export async function undoInstallmentPayment(loanPaymentId: string): Promise<voi
   );
   if (laterPaid) {
     throw new Error(
-      'Undo the most recently paid instalment first — earlier ones can’t be undone out of order.'
+      'Undo the most recently paid instalment first. Earlier ones can’t be undone out of order.'
     );
   }
 
@@ -251,7 +251,7 @@ export async function undoInstallmentPayment(loanPaymentId: string): Promise<voi
     );
     if (stillLaterPaid) {
       throw new Error(
-        'Undo the most recently paid instalment first — earlier ones can’t be undone out of order.'
+        'Undo the most recently paid instalment first. Earlier ones can’t be undone out of order.'
       );
     }
     const loanNow = await tx.getFirstAsync<LoanRow>('SELECT * FROM loans WHERE id = ?', [current.loan_id]);
@@ -492,7 +492,7 @@ export async function applyPrepayment(
     await assertSpendableAccount(type, opts.accountId, tx);
     await assertDefaultCurrencyAccount(tx, opts.accountId, 'Loans');
     if (opts.amountMinor > loan.outstanding_principal_minor) {
-      throw new Error('Prepayment cannot exceed the outstanding balance');
+      throw new Error('Prepayment can’t exceed the outstanding balance');
     }
     const plan = await planPrepayment(tx, loan, opts.amountMinor, opts.date);
     const { newOutstanding, newSchedule } = plan;
@@ -501,7 +501,7 @@ export async function applyPrepayment(
     // silently truncated, leaving the loan active with no installments to close it.
     if (plan.neverPaysOff) {
       throw new Error(
-        `The current EMI of ${formatMoney(loan.emi_amount_minor)} doesn’t cover the interest on the remaining balance after this prepayment — this loan would never pay off. Try a larger prepayment amount.`
+        `The current EMI of ${formatMoney(loan.emi_amount_minor)} doesn’t cover the interest on the remaining balance after this prepayment, so this loan would never pay off. Try a larger prepayment amount.`
       );
     }
     await tx.runAsync(

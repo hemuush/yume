@@ -253,7 +253,7 @@ export async function createBudget(input: BudgetInput): Promise<Budget> {
     );
     if (existing) {
       throw new Error(
-        'This category already has a budget for this month — edit it instead of adding another.'
+        'This category already has a budget for this month. Edit it instead of adding another.'
       );
     }
     await tx.runAsync(

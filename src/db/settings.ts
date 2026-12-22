@@ -43,7 +43,7 @@ export async function setDefaultCurrency(code: string): Promise<void> {
         (SELECT COUNT(*) FROM person_ledger_entries) + (SELECT COUNT(*) FROM budgets) AS count`);
       if (owned && owned.count > 0)
         throw new Error(
-          'The default currency cannot change while loans, goals, IOUs or budgets use it. Their amounts cannot be converted automatically.'
+          'The default currency can’t change while loans, goals, IOUs or budgets use it. Their amounts can’t be converted automatically.'
         );
     }
     await tx.runAsync(

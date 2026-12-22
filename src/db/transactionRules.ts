@@ -64,7 +64,7 @@ export async function assertSpendableAccount(
   const acc = await db.getFirstAsync<{ type: string }>('SELECT type FROM accounts WHERE id = ?', [accountId]);
   if (acc?.type === 'savings') {
     throw new TransactionValidationError(
-      'Savings accounts can’t be used for income or expenses — transfer to a spendable account first.'
+      'Savings accounts can’t be used for income or expenses. Transfer to a spendable account first.'
     );
   }
 }
@@ -89,7 +89,7 @@ async function assertSameCurrencyTransfer(
   const to = rows.find((r) => r.id === toAccountId)?.currency;
   if (from && to && from !== to) {
     throw new TransactionValidationError(
-      `These accounts use different currencies (${from} and ${to}) — Yume can’t convert between them, so a transfer between them isn’t supported.`
+      `These accounts use different currencies (${from} and ${to}). Yume can’t convert between them, so a transfer between them isn’t supported.`
     );
   }
 }
@@ -117,7 +117,7 @@ export async function assertValidTransactionInput(
     throw new TransactionValidationError('Transfer requires a destination account');
   }
   if (input.type === 'transfer' && input.toAccountId === input.accountId) {
-    throw new TransactionValidationError('Cannot transfer to the same account');
+    throw new TransactionValidationError('Can’t transfer to the same account');
   }
   if (input.type !== 'transfer' && !input.categoryId) {
     throw new TransactionValidationError('Income/expense requires a category');

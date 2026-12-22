@@ -220,7 +220,7 @@ describe('subcategories', () => {
       amountMinor: 500,
       date: '2031-02-01',
     });
-    await expect(deleteCategory(used.id)).rejects.toThrow('archive it instead');
+    await expect(deleteCategory(used.id)).rejects.toThrow('Archive it instead');
     expect((await listCategories(true)).some((c) => c.id === used.id)).toBe(true);
   });
 

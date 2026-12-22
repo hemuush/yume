@@ -56,7 +56,7 @@ async function assertValidParent(
   if (!parent) throw new Error('Parent category not found');
   if (parent.parent_id) {
     throw new Error(
-      'Subcategories can only be one level deep — pick a top-level category as the parent instead.'
+      'Subcategories can only be one level deep. Pick a top-level category as the parent instead.'
     );
   }
   if (parent.kind !== kind) {
@@ -86,8 +86,8 @@ async function assertUniqueCategoryName(
   if (clash)
     throw new Error(
       restoring
-        ? `There’s already an active category called "${name}" here. Rename that category before restoring this one.`
-        : `There’s already a category called "${name}" here.`
+        ? `There’s already an active category called “${name}” here. Rename that category before unarchiving this one.`
+        : `There’s already a category called “${name}” here.`
     );
 }
 
@@ -185,7 +185,7 @@ async function assertNotSystemCategory(
   );
   if (row?.is_system) {
     throw new Error(
-      `"${row.name}" is a built-in category Yume uses to auto-categorise EMI, fees and Friends & Family entries — it can’t be ${action}.`
+      `“${row.name}” is a built-in category Yume uses to auto-categorise EMI, fees and Friends & family entries, so it can’t be ${action}.`
     );
   }
 }
@@ -244,7 +244,7 @@ export async function updateCategory(
       );
       if (hasChildren) {
         throw new Error(
-          'This category already has subcategories of its own — it can’t also become a subcategory.'
+          'This category already has subcategories of its own, so it can’t also become a subcategory.'
         );
       }
       await assertValidParent(tx, nextParentId, current.kind, id);
@@ -284,7 +284,7 @@ export async function deleteCategory(
     if ((txCount?.count ?? 0) > 0) {
       const n = txCount!.count;
       throw new Error(
-        `This category has ${n} transaction${n === 1 ? '' : 's'} against it${children.length ? ' (including its subcategories)' : ''} — archive it instead, so its history stays intact.`
+        `This category has ${n} ${n === 1 ? 'entry' : 'entries'} against it${children.length ? ' (including its subcategories)' : ''}. Archive it instead, so its history stays intact.`
       );
     }
 
@@ -295,7 +295,7 @@ export async function deleteCategory(
     if ((ruleCount?.count ?? 0) > 0) {
       const n = ruleCount!.count;
       throw new Error(
-        `This category is used by ${n} recurring ${n === 1 ? 'entry' : 'entries'} — remove or reassign ${n === 1 ? 'it' : 'them'} first, so automatic entries don’t break.`
+        `This category is used by ${n} recurring ${n === 1 ? 'entry' : 'entries'}. Remove or reassign ${n === 1 ? 'it' : 'them'} first, so automatic entries don’t break.`
       );
     }
 

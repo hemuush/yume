@@ -118,7 +118,7 @@ export async function addLedgerEntry(input: {
         'SELECT account_id FROM transactions WHERE id = ?',
         [input.transactionId]
       );
-      if (!linked) throw new Error('Linked transaction not found');
+      if (!linked) throw new Error('Linked entry not found');
       await assertDefaultCurrencyAccount(tx, linked.account_id, 'Friends & family entries');
     }
     await tx.runAsync(
@@ -240,7 +240,7 @@ export async function undoPersonTransaction(transactionId: string): Promise<void
       [transactionId]
     );
     // Any other transaction has its own undo or delete path, which this must not bypass.
-    if (!entry) throw new Error('That transaction is not a Friends & Family entry');
+    if (!entry) throw new Error('That isn’t a Friends & family entry');
     await tx.runAsync('DELETE FROM person_ledger_entries WHERE id = ?', [entry.id]);
     await tx.runAsync('DELETE FROM transactions WHERE id = ?', [transactionId]);
   });

@@ -83,7 +83,7 @@ function validate(input: RecurringRuleInput) {
     throw new Error('Transfer requires a destination account');
   }
   if (input.type === 'transfer' && input.toAccountId === input.accountId) {
-    throw new Error('Cannot transfer to the same account');
+    throw new Error('Can’t transfer to the same account');
   }
   if (input.type !== 'transfer' && !input.categoryId) {
     throw new Error('Income/expense requires a category');

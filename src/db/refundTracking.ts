@@ -132,11 +132,11 @@ export async function expectRefund(
       [transactionId]
     );
     if (!purchase) throw new Error('Choose an ordinary purchase to track a refund.');
-    if (amountMinor > purchase.amount_minor) throw new Error('Expected refund cannot exceed this purchase.');
-    if (dueDate && dueDate < purchase.date) throw new Error('Expected date cannot be before the purchase.');
+    if (amountMinor > purchase.amount_minor) throw new Error('Expected refund can’t exceed this purchase.');
+    if (dueDate && dueDate < purchase.date) throw new Error('Expected date can’t be before the purchase.');
     const current = await readOn(db, transactionId);
     if (current && amountMinor < current.receivedMinor)
-      throw new Error('Expected amount cannot be below money already received.');
+      throw new Error('Expected amount can’t be below money already received.');
     if (current)
       await db.runAsync(
         'UPDATE refund_expectations SET expected_amount_minor = ?, due_date = ?, closed = 0 WHERE id = ?',

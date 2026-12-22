@@ -133,7 +133,7 @@ export async function updateValuation(
       'SELECT id FROM account_valuations WHERE account_id = ? AND date = ? AND id != ?',
       [current.account_id, input.date, id]
     );
-    if (clash) throw new Error('You already have a value update for that date — edit that one instead.');
+    if (clash) throw new Error('You already have a value update for that date. Edit that one instead.');
     await tx.runAsync('UPDATE account_valuations SET date = ?, value_minor = ? WHERE id = ?', [
       input.date,
       input.valueMinor,

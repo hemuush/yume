@@ -141,7 +141,7 @@ async function resolveInvestmentLinks(
   if (!isInvestment) return { kind: null, fundingAccountId: null };
   if (kind != null && !INVESTMENT_KINDS.includes(kind)) throw new Error('Choose a valid kind of investment.');
   if (fundingAccountId == null) return { kind: kind ?? null, fundingAccountId: null };
-  if (fundingAccountId === accountId) throw new Error('An investment cannot be paid from itself.');
+  if (fundingAccountId === accountId) throw new Error('An investment can’t be paid from itself.');
   const funding = await db.getFirstAsync<{ type: string; currency: string; tracked: number }>(
     'SELECT type, currency, tracked FROM accounts WHERE id = ?',
     [fundingAccountId]
@@ -360,7 +360,7 @@ export async function updateAccount(id: string, input: UpdateAccountInput): Prom
       );
       if (blockingRule) {
         throw new Error(
-          `A recurring entry${blockingRule.note ? ` ("${blockingRule.note}")` : ''} still posts income/expenses from this account — pause or reassign it first.`
+          `A recurring entry${blockingRule.note ? ` (“${blockingRule.note}”)` : ''} still posts income/expenses from this account. Pause or reassign it first.`
         );
       }
     }
@@ -542,7 +542,7 @@ export async function deleteAccount(id: string): Promise<DeletedAccount> {
     );
     if ((valuations?.total ?? 0) > 0) {
       throw new Error(
-        'This account has value updates against it — archive it instead of deleting, so its history stays intact.'
+        'This account has value updates against it. Archive it instead of deleting, so its history stays intact.'
       );
     }
     const countRow = await tx.getFirstAsync<{ total: number }>(
@@ -552,7 +552,7 @@ export async function deleteAccount(id: string): Promise<DeletedAccount> {
     const count = countRow?.total ?? 0;
     if (count > 0) {
       throw new Error(
-        `This account has ${count} transaction${count === 1 ? '' : 's'} against it — archive it instead of deleting, so its history stays intact.`
+        `This account has ${count} ${count === 1 ? 'entry' : 'entries'} against it. Archive it instead of deleting, so its history stays intact.`
       );
     }
     // recurring_rules cascade on delete and Undo only restores the account row, so a rule would be lost for good.
@@ -562,7 +562,7 @@ export async function deleteAccount(id: string): Promise<DeletedAccount> {
     );
     if ((rules?.total ?? 0) > 0) {
       throw new Error(
-        'This account has recurring entries set up against it — delete those first, or archive the account instead.'
+        'This account has recurring entries set up against it. Delete those first, or archive the account instead.'
       );
     }
     const row = await captureRow(tx, 'accounts', id);

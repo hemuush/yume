@@ -522,7 +522,7 @@ describe('transaction-wrapped writes against a real SQLite engine', () => {
     });
     const sched = await getLoanSchedule(realLoan.id);
     await payInstallment(sched[0].id, { accountId, categoryId: expenseCategoryId, paidDate: '2026-02-01' });
-    await expect(deleteLoan(realLoan.id)).rejects.toThrow('undo those first');
+    await expect(deleteLoan(realLoan.id)).rejects.toThrow('Undo those first');
     expect(await getLoanById(realLoan.id)).not.toBeNull();
   });
 
@@ -621,7 +621,7 @@ describe('transaction-wrapped writes against a real SQLite engine', () => {
       amountMinor: 5000,
       date: '2026-03-06',
     });
-    await expect(undoPersonTransaction(plain.id)).rejects.toThrow('not a Friends & Family entry');
+    await expect(undoPersonTransaction(plain.id)).rejects.toThrow('isn’t a Friends & family entry');
     expect((await listTransactions({})).some((t) => t.id === plain.id)).toBe(true);
   });
 

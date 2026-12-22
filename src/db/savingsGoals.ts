@@ -93,7 +93,7 @@ interface SavingsGoalInput {
 
 function validateInput(input: SavingsGoalInput): void {
   if (input.reservesAccount && (!input.linkedAccountId || input.tracksAccount))
-    throw new Error('Reservations need an account and cannot follow its whole balance.');
+    throw new Error('Reservations need an account and can’t follow its whole balance.');
   if (input.targetDate) assertValidIsoDate(input.targetDate);
   if (!input.name.trim()) throw new Error('Goal name is required');
   if (!Number.isSafeInteger(input.targetAmountMinor) || input.targetAmountMinor <= 0) {
@@ -207,7 +207,7 @@ export async function contributeToGoal(id: string, deltaMinor: number): Promise<
     }
     if (existing.archived) throw new Error('Unarchive this goal before changing its progress.');
     if (existing.track_account && existing.linked_account_id) {
-      throw new Error('This goal follows its account’s balance — move money into the account instead.');
+      throw new Error('This goal follows its account’s balance. Move money into the account instead.');
     }
     const next = existing.current_amount_minor + deltaMinor;
     if (next < 0)
@@ -276,7 +276,7 @@ export async function deleteSavingsGoal(id: string): Promise<RowSnapshot> {
     );
     if (existing && (existing.current_amount_minor > 0 || existing.reserved_amount_minor > 0)) {
       throw new Error(
-        'This goal already has money saved toward it — archive it instead, so its progress stays intact.'
+        'This goal already has money saved toward it. Archive it instead, so its progress stays intact.'
       );
     }
     if (await tx.getFirstAsync('SELECT id FROM goal_activity WHERE goal_id = ? LIMIT 1', [id]))
