@@ -182,7 +182,12 @@ export default function NotificationSettingsScreen() {
   });
 
   const settingsError = loadError ? (
-    <ScreenLoadError title="Notifications" message={loadError} onRetry={() => void load()} embedded />
+    <ScreenLoadError
+      title="your notification settings"
+      message={loadError}
+      onRetry={() => void load()}
+      embedded
+    />
   ) : null;
 
   if (!prefs) {

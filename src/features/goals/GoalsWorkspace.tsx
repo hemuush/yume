@@ -223,7 +223,7 @@ export default function GoalsWorkspace() {
   }, [loaded, loadError, editingGoal, selectedGoal]);
 
   if (!hasData && loadError)
-    return <ScreenLoadError title="Savings goals" message={loadError} onRetry={() => void load()} />;
+    return <ScreenLoadError title="Goals" message={loadError} onRetry={() => void load()} />;
 
   if (!loaded && !loadError) {
     return (

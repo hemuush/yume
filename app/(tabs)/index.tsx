@@ -371,7 +371,7 @@ export default function DashboardScreen() {
             <Text style={styles.errorDetail}>{loadError}</Text>
             {/* Pulling down also retries, but nothing says so: offer it where the problem is said. */}
             <PrimaryButton
-              title="Try again"
+              title="Retry"
               compact
               variant="secondary"
               onPress={retryLoad}

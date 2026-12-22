@@ -23,7 +23,7 @@ export function ActivityBanners({
         <Appear style={styles.errorBanner}>
           <Text style={styles.errorTitle}>Couldn’t load your transactions</Text>
           <Text style={styles.errorDetail}>{loadError}</Text>
-          <PrimaryButton title="Try again" compact variant="secondary" onPress={onRetry} />
+          <PrimaryButton title="Retry" compact variant="secondary" onPress={onRetry} />
         </Appear>
       )}
 
@@ -31,13 +31,13 @@ export function ActivityBanners({
         <Appear style={styles.errorBanner}>
           <Text style={styles.errorTitle}>Couldn’t refresh the period comparison</Text>
           <Text style={styles.errorDetail}>Spending and entries are still available.</Text>
-          <PrimaryButton title="Try again" compact variant="secondary" onPress={onRetry} />
+          <PrimaryButton title="Retry" compact variant="secondary" onPress={onRetry} />
         </Appear>
       )}
       {notesFailed && (
         <Appear style={styles.errorBanner}>
           <Text style={styles.errorTitle}>Couldn’t load investment value updates</Text>
-          <PrimaryButton title="Try again" compact variant="secondary" onPress={onRetryNotes} />
+          <PrimaryButton title="Retry" compact variant="secondary" onPress={onRetryNotes} />
         </Appear>
       )}
     </>

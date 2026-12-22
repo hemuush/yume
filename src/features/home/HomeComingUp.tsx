@@ -121,7 +121,7 @@ export function HomeComingUp({
             onPress={onRetry}
             style={withPressed(styles.retry)}
           >
-            <Text style={styles.retryText}>Some upcoming items couldn’t load. Try again</Text>
+            <Text style={styles.retryText}>Some upcoming items couldn’t load. Retry</Text>
           </Pressable>
         )}
         {/* No layout animation on the card: the panels in it animate their own height, frame by frame. */}

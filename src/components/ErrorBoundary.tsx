@@ -45,10 +45,10 @@ function ErrorFallback({ error, onRetry }: { error: Error; onRetry: () => void }
     <View style={styles.container}>
       <Text style={styles.title}>Something went wrong</Text>
       <Text style={styles.body}>
-        Your entries are safe on this phone. Try again, and if it keeps happening, close Yume and reopen it.
+        Your entries are safe on this phone. Tap Retry, and if it keeps happening, close Yume and reopen it.
       </Text>
       <Text style={styles.detail}>{error.message}</Text>
-      <PrimaryButton title="Try again" onPress={onRetry} style={{ marginTop: 20, minWidth: 160 }} />
+      <PrimaryButton title="Retry" onPress={onRetry} style={{ marginTop: 20, minWidth: 160 }} />
     </View>
   );
 }

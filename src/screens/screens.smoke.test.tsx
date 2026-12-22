@@ -829,7 +829,7 @@ describe('Home when the data cannot be read', () => {
     const shown = textOf(tree);
     expect(shown).toContain('Couldn’t load your data');
     expect(shown).not.toContain('Add your first account');
-    const retry = tree.root.findAllByType(PrimaryButton).find((b) => b.props.title === 'Try again');
+    const retry = tree.root.findAllByType(PrimaryButton).find((b) => b.props.title === 'Retry');
     expect(retry).toBeDefined();
     // The data comes back: trying again shows it and clears the notice.
     fail.mockRestore();

@@ -121,7 +121,12 @@ export default function InvestmentsWorkspace() {
       >
         <LoadFade loaded={loaded || !!loadError}>
           {loadError && (
-            <ScreenLoadError title="Investments" message={loadError} onRetry={() => void reload()} embedded />
+            <ScreenLoadError
+              title="your investments"
+              message={loadError}
+              onRetry={() => void reload()}
+              embedded
+            />
           )}
           {!loaded && !loadError ? (
             // The same placeholders every other screen shows while it loads, instead of an empty screen.

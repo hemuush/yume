@@ -444,7 +444,7 @@ Restore anyway? Your current data would be replaced with no way back.`,
   const hasFolder = !!localFolderUri;
 
   if (!hasData && loadError)
-    return <ScreenLoadError title="Backup" message={loadError} onRetry={() => void load()} />;
+    return <ScreenLoadError title="Backup & restore" message={loadError} onRetry={() => void load()} />;
 
   return (
     <View style={styles.container}>

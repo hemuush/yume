@@ -9,10 +9,10 @@ export function CaptureReleaseFeedback({ protection }: { protection: ScreenCaptu
     if (!isRequired && errorAttempt !== null) {
       showAlert(
         'Screenshot setting not updated',
-        'Android couldn’t update screenshot settings. Try again to apply your choice.',
+        'Android couldn’t update screenshot settings. Retry to apply your choice.',
         [
           { text: 'Later', style: 'cancel' },
-          { text: 'Try again', onPress: retry },
+          { text: 'Retry', onPress: retry },
         ]
       );
     }
