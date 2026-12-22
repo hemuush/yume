@@ -129,7 +129,7 @@ it('requires installments to be paid in order, preserving the loan on rejection'
   const schedule = await getLoanSchedule(loan.id);
   await expect(
     payInstallment(schedule[1].id, { accountId: bank, categoryId: food, paidDate: '2026-02-01' })
-  ).rejects.toThrow('earlier installments');
+  ).rejects.toThrow('earlier instalments');
   expect((await getLoanSchedule(loan.id)).every((entry) => entry.status === 'pending')).toBe(true);
   expect(await listTransactions()).toHaveLength(0);
 });

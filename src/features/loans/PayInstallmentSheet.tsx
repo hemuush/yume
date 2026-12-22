@@ -189,8 +189,8 @@ export function PayInstallmentSheet({
       )}
       {early && (
         <Text style={styles.hintText}>
-          Paying ahead of schedule completes this installment early. For an extra principal payment, use
-          Prepay on the loan.
+          Paying ahead of schedule completes this instalment early. For an extra principal payment, use Prepay
+          on the loan.
         </Text>
       )}
       {busy ? (

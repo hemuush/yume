@@ -355,7 +355,7 @@ export function AddLoanModal({
         }
       />
       <Text style={styles.wizardEyebrow}>
-        STEP {wizardStep} OF 2 · {wizardStep === 1 ? "WHAT'S THE LOAN?" : 'HOW DID IT START?'}
+        STEP {wizardStep} OF 2 · {wizardStep === 1 ? 'WHAT’S THE LOAN?' : 'HOW DID IT START?'}
       </Text>
       <View style={styles.progressRow}>
         <View style={styles.progressSeg} />

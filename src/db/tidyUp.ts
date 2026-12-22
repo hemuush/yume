@@ -288,7 +288,7 @@ export async function moveToOpeningBalance(group: StartingBalanceGroup): Promise
     const account = await tx.getFirstAsync<{ id: string }>('SELECT id FROM accounts WHERE id = ?', [
       group.accountId,
     ]);
-    if (!account) throw new Error("These entries' account no longer exists.");
+    if (!account) throw new Error('These entries’ account no longer exists.');
     for (const id of group.ids) {
       const snapshot = await captureRow(tx, 'transactions', id);
       if (!snapshot) throw new Error('Some of these entries are already gone — open Tidy up again.');

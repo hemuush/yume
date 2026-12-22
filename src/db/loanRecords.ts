@@ -76,7 +76,7 @@ export async function createLoan(input: CreateLoanInput): Promise<Loan> {
     input.alreadyPaidInstallments != null &&
     (!Number.isSafeInteger(input.alreadyPaidInstallments) || input.alreadyPaidInstallments < 0)
   )
-    throw new Error('Installments paid must be a non-negative whole number');
+    throw new Error('Instalments paid must be a non-negative whole number');
   if (input.disbursement && (input.alreadyPaidInstallments ?? 0) > 0)
     throw new Error('An existing loan cannot also record a new disbursement');
   const limitProblem = rateProblem(input.interestRateAnnualBp) ?? tenureProblem(input.tenureMonths);

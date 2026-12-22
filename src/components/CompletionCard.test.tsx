@@ -15,7 +15,7 @@ it('uses one native fade and cancels it when reduced motion is enabled', () => {
   const timing = jest.spyOn(Animated, 'timing').mockReturnValue({ start: jest.fn(), stop, reset: jest.fn() });
   let tree!: ReturnType<typeof create>;
   act(() => {
-    tree = create(<CompletionCard title="Loan closed" detail="No installments remain." />);
+    tree = create(<CompletionCard title="Loan closed" detail="No instalments remain." />);
   });
   expect(timing).toHaveBeenCalledTimes(1);
   expect(timing).toHaveBeenCalledWith(
@@ -24,7 +24,7 @@ it('uses one native fade and cancels it when reduced motion is enabled', () => {
   );
   mockReduce = true;
   act(() => {
-    tree.update(<CompletionCard title="Loan closed" detail="No installments remain." />);
+    tree.update(<CompletionCard title="Loan closed" detail="No instalments remain." />);
   });
   expect(stop).toHaveBeenCalled();
   expect(timing).toHaveBeenCalledTimes(1);

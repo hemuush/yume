@@ -81,7 +81,7 @@ describe('paying an installment from Coming up', () => {
     const sheets = createPlanSheets();
     mockContext.mockResolvedValueOnce(null);
     await sheets.payEmi('l1');
-    expect(mockAlert).toHaveBeenCalledWith('Nothing to pay', expect.stringContaining('no installment'));
+    expect(mockAlert).toHaveBeenCalledWith('Nothing to pay', expect.stringContaining('no instalment'));
     mockContext.mockRejectedValueOnce(new Error('db locked'));
     await sheets.payEmi('l1');
     expect(mockAlert).toHaveBeenLastCalledWith('Couldn’t open the payment', 'db locked');

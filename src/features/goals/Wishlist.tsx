@@ -74,7 +74,7 @@ export function Wishlist({
         <PrimaryButton compact title="Retry" onPress={() => void reload()} />
       </EmptyState>
     );
-  if (!data) return <Text style={s.loading}>Loading wishlist...</Text>;
+  if (!data) return <Text style={s.loading}>Loading wishlist…</Text>;
   const { active, groups, total, saved, canArrange } = data;
   if (ordering && !adding)
     return (

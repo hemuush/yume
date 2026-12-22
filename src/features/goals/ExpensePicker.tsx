@@ -67,7 +67,7 @@ export function ExpensePicker({
           </ScaleButton>
         ))}
       {loading ? (
-        <Text style={s.meta}>Loading expenses...</Text>
+        <Text style={s.meta}>Loading expenses…</Text>
       ) : error ? (
         <>
           <Text style={s.error}>{error}</Text>

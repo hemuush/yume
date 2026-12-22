@@ -217,7 +217,7 @@ export function TransactionDetailModal({
   const confirmUndoLoan = (loanPaymentId: string) => {
     showAlert(
       'Undo this EMI payment',
-      'The installment goes back to pending and the loan’s outstanding balance is restored. You can then re-enter it correctly.',
+      'The instalment goes back to pending and the loan’s outstanding balance is restored. You can then re-enter it correctly.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -597,8 +597,7 @@ export function TransactionDetailModal({
             </Text>
           ) : link.kind === 'loan' ? (
             <Text style={styles.hintText}>
-              A loan EMI payment — it can’t be edited directly. Undo it to put the installment back to
-              pending.
+              A loan EMI payment — it can’t be edited directly. Undo it to put the instalment back to pending.
             </Text>
           ) : link.kind === 'person' ? (
             <Text style={styles.hintText}>
