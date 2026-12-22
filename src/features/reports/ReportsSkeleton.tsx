@@ -6,6 +6,7 @@ import { SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 
 const TILE_H = 96;
+const BLOCK_H = 392;
 const TRENDS_H = 216;
 const CATEGORIES_H = 186;
 
@@ -18,11 +19,13 @@ export function ReportsSkeleton({
   return (
     <View style={[styles.wrap, !inline && styles.inset]} accessibilityLabel="Loading report">
       {tab === 'days' ? (
-        <View style={styles.tiles}>
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} width={(width - 8) / 2} height={TILE_H} radius={theme.radius.xl} />
-          ))}
-        </View>
+        <>
+          <View style={styles.figures}>
+            <Skeleton width={110} height={44} radius={theme.radius.md} />
+            <Skeleton width={110} height={44} radius={theme.radius.md} />
+          </View>
+          <Skeleton width={width} height={BLOCK_H} radius={theme.radius.xl} />
+        </>
       ) : (
         <Skeleton width={width} height={tab === 'trends' ? TRENDS_H : TILE_H} radius={theme.radius.xl} />
       )}
@@ -33,7 +36,7 @@ export function ReportsSkeleton({
 const styles = themedStyles(() =>
   StyleSheet.create({
     wrap: { gap: 8 },
-    tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    figures: { flexDirection: 'row', justifyContent: 'space-between' },
     inset: { paddingHorizontal: SCREEN.gutter, paddingTop: theme.layout.screenTopGap },
   })
 );

@@ -13,28 +13,6 @@ import { roundedMinor } from '@/lib/round';
 /** A period up to this many days is drawn day by day; a longer one by month. */
 export const RANGE_DAY_GRID_MAX_DAYS = 62;
 
-/**
- * The day-detail popup's footer figure: net (income − expense, signed) when the day has income, else the
- * total spent. Transfers between your own accounts never count.
- */
-export function summariseDayTotal(txs: { type: 'income' | 'expense' | 'transfer'; amountMinor: number }[]): {
-  label: 'Net this day' | 'Total spent';
-  amountMinor: number;
-  sign: '+' | '−' | '';
-} {
-  let inMinor = 0;
-  let outMinor = 0;
-  for (const t of txs) {
-    if (t.type === 'income') inMinor += t.amountMinor;
-    else if (t.type === 'expense') outMinor += t.amountMinor;
-  }
-  if (inMinor > 0) {
-    const net = inMinor - outMinor;
-    return { label: 'Net this day', amountMinor: Math.abs(net), sign: net >= 0 ? '+' : '−' };
-  }
-  return { label: 'Total spent', amountMinor: outMinor, sign: outMinor > 0 ? '−' : '' };
-}
-
 /** Rolling average of the prior months in a monthly trend (excludes the last / current point). */
 export function baselineFromTrend(trend: TrendPoint[]): number | null {
   const nowMonth = toLocalIsoDate(new Date()).slice(0, 7);
@@ -139,7 +117,7 @@ interface KeptSummary {
 /** What was left after spending (income minus spending), which can be negative. */
 const keptOf = (p: CashFlowPoint) => p.incomeMinor - p.expenseMinor;
 
-// Match the visible income and spending in MoneyFlow. Keep analytics on exact amounts.
+// Match the income and spending as they read, in whole units. Keep analytics on exact amounts.
 export const displayedKept = (p: CashFlowPoint) => roundedMinor(p.incomeMinor) - roundedMinor(p.expenseMinor);
 
 /** How much of a month's income was kept, as a %; null when it had no income. */

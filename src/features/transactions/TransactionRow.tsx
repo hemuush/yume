@@ -1,4 +1,5 @@
 import { View, Pressable, Animated, StyleSheet } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
 import { keepTogether } from '@/lib/keepTogether';
 import { Text } from '@/components/Text';
 import { Category, Transaction } from '@/types';
@@ -28,6 +29,7 @@ export function TransactionRow({
   savingsTransfer = false,
   contextCategoryId,
   currency,
+  expanded,
 }: {
   tx: Transaction;
   cat: Category | undefined;
@@ -40,6 +42,8 @@ export function TransactionRow({
   /** Category details already name the parent: use a date badge and note-first title. */
   contextCategoryId?: string;
   currency?: string;
+  /** The row opens in place under itself: draws which way it goes. Left out, the row opens a sheet. */
+  expanded?: boolean;
 }) {
   const { hideAmounts } = usePrivacy();
   const stacked = useStacked();
@@ -73,6 +77,7 @@ export function TransactionRow({
       style={[h.row, stacked && local.stacked, divider && h.divider, animatedStyle]}
       accessibilityRole="button"
       accessibilityLabel={spoken}
+      accessibilityState={expanded == null ? undefined : { expanded }}
       onPress={onPress}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
@@ -117,6 +122,9 @@ export function TransactionRow({
         {tx.type === 'expense' ? '−' : tx.type === 'income' ? '+' : ''}
         <Amount minor={tx.amountMinor} currency={currency} sensitive={cat?.isSensitive || savingsTransfer} />
       </Text>
+      {expanded != null && (
+        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={theme.colors.textMuted} />
+      )}
     </AnimatedRowPressable>
   );
 }

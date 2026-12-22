@@ -13,10 +13,10 @@ const CARD = themedValue(() => ({
   borderRadius: theme.radius.xl,
 }));
 
-/** The even gap between Reports' blocks (heatmap card, day card, story cards, "Where it went"). */
+/** The even gap between Reports' blocks (cards and "Where it went"). */
 const BLOCK_GAP = 10;
 
-// Shared by the Reports screen and its pieces (PeriodRow, HeatmapCard, DayCard, CategoryBar, CategoryList, TrendChart, DayTotal).
+// Shared by the Reports screen and its pieces (PeriodRow, CategoryBar, CategoryList, TrendChart, WhatChanged).
 export const styles = themedStyles(() =>
   StyleSheet.create({
     // Report cards have no outer margin. The page owns their shared gutter.
@@ -115,8 +115,6 @@ export const styles = themedStyles(() =>
       borderRadius: theme.radius.pill,
     },
     granChipText: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.ink },
-    // The Days tab's heatmap card.
-
     // Shared section headings.
     storyHead: {
       flexDirection: 'row',
@@ -125,59 +123,6 @@ export const styles = themedStyles(() =>
       justifyContent: 'space-between',
     },
     storyPos: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted },
-
-    // The day open under the heatmap.
-    dayCard: {
-      ...CARD,
-      paddingTop: 10,
-      paddingBottom: 12,
-      marginBottom: BLOCK_GAP,
-    },
-    dayCardEmbedded: {
-      backgroundColor: 'transparent',
-      borderWidth: 0,
-      paddingTop: 0,
-      paddingBottom: 0,
-      marginBottom: 0,
-      marginHorizontal: -16,
-    },
-    dayHead: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 8,
-      paddingHorizontal: 16,
-      paddingBottom: 8,
-    },
-    dayHeadText: { flex: 1, minWidth: 0 },
-    dayTitle: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
-    dayClose: {
-      width: 44,
-      height: 44,
-      borderRadius: 18,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: theme.colors.surface,
-    },
-    dayFoot: {
-      marginTop: 4,
-      paddingTop: 10,
-      paddingHorizontal: 16,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: theme.colors.borderSoft,
-    },
-
-    // Weekday rhythm: seven bars, a dashed "usual day" line, and a read line.
-
-    // Biggest spends: the period's largest single expenses, in the day card's row.
-    bigBlock: { marginBottom: BLOCK_GAP },
-    bigCard: {
-      ...CARD,
-      paddingHorizontal: 0,
-      paddingTop: 4,
-      paddingBottom: 8,
-      overflow: 'hidden',
-    },
 
     // Categories: how the list is grouped (by category or by account).
     catSplitCaption: {
@@ -438,56 +383,5 @@ export const styles = themedStyles(() =>
       gap: 4,
     },
     catMoreText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
-
-    // day rows
-    dayLoading: { paddingHorizontal: 12 },
-    dayRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 12,
-      minHeight: 44,
-      paddingVertical: 4,
-      paddingHorizontal: 12,
-      borderTopWidth: 1,
-      borderTopColor: theme.colors.divider,
-    },
-    dayMid: { flex: 1, minWidth: 0 },
-    dayName: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 15,
-      lineHeight: 20,
-      color: theme.colors.textPrimary,
-    },
-    daySub: {
-      fontFamily: theme.font.body,
-      fontSize: 13,
-      color: theme.colors.textMuted,
-      marginTop: 2,
-    },
-    dayAmt: {
-      fontVariant: ['tabular-nums'],
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 15,
-      color: theme.colors.textPrimary,
-    },
-    dayEmpty: { alignItems: 'center', paddingVertical: 8, gap: 4 },
-    dayTotalRow: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: 8,
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    },
-    dayTotalLabel: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
-      color: theme.colors.textSecondary,
-    },
-    dayTotalValue: {
-      fontVariant: ['tabular-nums'],
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 15,
-      color: theme.colors.textPrimary,
-    },
   })
 );

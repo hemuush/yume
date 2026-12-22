@@ -17,6 +17,8 @@ export const DURATIONS = {
   slideIn: 145,
   /** A goal ring or bar filling after a real change. Nothing draws in from empty on first view. */
   draw: 240,
+  /** A block on Reports growing into its category's page, and back. */
+  zoom: 320,
   /** The opening fade-in of a row. */
   enter: 180,
   /** Duration for customizable iOS native screen transitions. */

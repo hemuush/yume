@@ -42,6 +42,7 @@ export function SkyHeader({
   actions,
   children,
   showBack,
+  onBack,
   hideUser,
   collapse,
   listInset,
@@ -58,6 +59,8 @@ export function SkyHeader({
   actions?: React.ReactNode;
   children?: React.ReactNode;
   showBack?: boolean;
+  /** What Back does first, instead of leaving the screen. */
+  onBack?: () => void;
   hideUser?: boolean;
   collapse?: CollapsingHeader;
   /** Cancel the list's matching top inset in native layout, leaving the real header height in flow. */
@@ -183,7 +186,7 @@ export function SkyHeader({
         >
           {showBack && (
             <Pressable
-              onPress={() => router.back()}
+              onPress={onBack ?? (() => router.back())}
               hitSlop={12}
               style={withPressed(styles.backBtn)}
               accessibilityRole="button"
