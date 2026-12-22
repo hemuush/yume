@@ -71,6 +71,9 @@ export function MonthFacts({
     .filter((b) => b.spentMinor > b.limitMinor)
     .sort((a, b) => b.spentMinor - b.limitMinor - (a.spentMinor - a.limitMinor));
   if (facts.length === 0 && !budget) return null;
+  // Counted as listed: a budget inside a budgeted category has its own row but is not added to the total twice.
+  const count = budgetRows.length || budget?.count || 0;
+  const countLabel = `${count} budget${count === 1 ? '' : 's'}`;
   return (
     <View style={s.card}>
       {facts.length > 0 && (
@@ -95,14 +98,14 @@ export function MonthFacts({
         <ScaleButton
           style={[s.budgets, facts.length > 0 && s.divided]}
           accessibilityRole="button"
-          accessibilityLabel={`${budget.count} budget${budget.count === 1 ? '' : 's'}: ${money(budget.spentMinor)} of ${money(budget.limitMinor)} used. ${open ? 'Hide' : 'Show'}`}
+          accessibilityLabel={`${countLabel}: ${money(budget.spentMinor)} of ${money(budget.limitMinor)} used. ${open ? 'Hide' : 'Show'}`}
           accessibilityState={{ expanded: open }}
           onPress={() => setOpen((v) => !v)}
         >
           <View style={s.row}>
             <Text
               style={s.title}
-            >{`${budget.count} budget${budget.count === 1 ? '' : 's'}: ${money(budget.spentMinor)} of ${money(budget.limitMinor)}`}</Text>
+            >{`${countLabel}: ${money(budget.spentMinor)} of ${money(budget.limitMinor)}`}</Text>
             {budgetRows.length > 0 && <Text style={s.link}>{open ? 'Hide' : 'Show'}</Text>}
           </View>
           <Bar used={budget.spentMinor / budget.limitMinor} />
