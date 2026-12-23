@@ -126,9 +126,9 @@ describe('the closed first view', () => {
   it('shows the most pressing row and names what else follows', () => {
     const r = render({}, true);
     expect(texts(r)).toContain('Rent');
-    expect(texts(r)).toContain('Gym, Net');
+    expect(moreButton(r).props.accessibilityHint).toBe('Gym, Net');
     expect(texts(r)).not.toContain('Gym');
-    expect(texts(r)).toContain('+2');
+    expect(texts(r).some((t) => /^2 more (this month|soon)$/.test(t))).toBe(true);
     act(() => r.unmount());
   });
   it('opens the rest in place, and Show less folds it again', () => {
@@ -137,14 +137,14 @@ describe('the closed first view', () => {
     expect(texts(r)).toEqual(expect.arrayContaining(['Rent', 'Gym', 'Net', 'Show less']));
     expect(router.push).not.toHaveBeenCalled();
     press(r, 'Show less');
-    expect(texts(r)).toContain('Gym, Net');
+    expect(moreButton(r).props.accessibilityHint).toBe('Gym, Net');
     // Still there while the panel closes, so nothing snaps shut.
     expect(texts(r)).toContain('Gym');
     act(() => {
       jest.advanceTimersByTime(500);
     });
     expect(texts(r)).not.toContain('Gym');
-    expect(texts(r)).toContain('+2');
+    expect(texts(r).some((t) => t.startsWith('2 more '))).toBe(true);
     act(() => r.unmount());
   });
   it('has no more row when only one thing is coming up', () => {
@@ -159,5 +159,15 @@ it('says "Due soon" once for payments due the same day, and again on a new day',
     upcoming: { items: [payment('A', 5), payment('B', 5), payment('C', 6)], next: null },
   });
   expect(texts(r).filter((t) => t === 'Due soon')).toHaveLength(2);
+  act(() => r.unmount());
+});
+
+it('puts today first in the card, and does not claim nothing is due while the payments load', () => {
+  const empty = { items: [], next: null };
+  const r = render({ lead: <Text>Today</Text>, waiting: true, upcoming: empty });
+  expect(texts(r)).toContain('Today');
+  expect(texts(r)).not.toContain('Nothing due in the next 10 days');
+  act(() => r.update(<HomeComingUp {...base} lead={<Text>Today</Text>} />));
+  expect(texts(r).indexOf('Today')).toBeLessThan(texts(r).indexOf('Rent'));
   act(() => r.unmount());
 });

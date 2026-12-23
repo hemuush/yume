@@ -1,6 +1,5 @@
 import { memo } from 'react';
 import { View, StyleSheet, useWindowDimensions } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Text } from '@/components/Text';
@@ -13,11 +12,9 @@ import { ScaleButton } from '@/components/ScaleButton';
 import { useStacked } from '@/hooks/useStacked';
 import { Skeleton } from '@/components/Skeleton';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { hueWash } from './homeTones';
 
 type Shortcut = {
   key: string;
-  tone: keyof typeof HUES;
   label: string;
   icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
   route:
@@ -33,19 +30,17 @@ type Shortcut = {
 
 /** The screens people can reach directly from Home. */
 export const SHORTCUTS: Shortcut[] = [
-  { key: 'bills', label: 'Scheduled', icon: 'calendar-clock-outline', tone: 'sky', route: '/recurring' },
-  { key: 'budgets', label: 'Budgets', icon: 'wallet-outline', tone: 'mint', route: '/budgets' },
-  { key: 'goals', label: 'Goals', icon: 'bullseye-arrow', tone: 'iris', route: '/savings-goals' },
-  { key: 'loans', label: 'Loans', icon: 'hand-coin-outline', tone: 'honey', route: '/loans' },
-  { key: 'invest', label: 'Invest', icon: 'chart-line', tone: 'mint', route: '/investments' },
-  { key: 'friends', label: 'Friends', icon: 'account-group-outline', tone: 'iris', route: '/people' },
-  { key: 'reports', label: 'Reports', icon: 'chart-box-outline', tone: 'sky', route: '/reports' },
-  { key: 'categories', label: 'Categories', icon: 'shape-outline', tone: 'honey', route: '/categories' },
+  { key: 'bills', label: 'Scheduled', icon: 'calendar-clock-outline', route: '/recurring' },
+  { key: 'budgets', label: 'Budgets', icon: 'wallet-outline', route: '/budgets' },
+  { key: 'goals', label: 'Goals', icon: 'bullseye-arrow', route: '/savings-goals' },
+  { key: 'loans', label: 'Loans', icon: 'hand-coin-outline', route: '/loans' },
+  { key: 'invest', label: 'Invest', icon: 'chart-line', route: '/investments' },
+  { key: 'friends', label: 'Friends', icon: 'account-group-outline', route: '/people' },
+  { key: 'reports', label: 'Reports', icon: 'chart-box-outline', route: '/reports' },
+  { key: 'categories', label: 'Categories', icon: 'shape-outline', route: '/categories' },
 ];
-/** One hue for each kind of screen, washed out for its tile (see hueWash). */
-const HUES = { sky: '#9EC5FC', mint: '#8FE8C8', honey: '#E0AC3F', iris: '#C9B8FF' } as const;
-const TILE = 44;
-const WIGGLE_MS = 560;
+const TILE = 42;
+const HOP_MS = 620;
 
 export const QuickIcons = memo(function QuickIcons({
   billsDue = 0,
@@ -95,7 +90,7 @@ export const QuickIcons = memo(function QuickIcons({
   );
 });
 
-/** One shortcut: its tile gives a small wiggle as it is tapped. */
+/** One shortcut: its tile hops and turns a little to each side as it is tapped. */
 function ShortcutTile({
   shortcut: s,
   badge,
@@ -108,15 +103,15 @@ function ShortcutTile({
   style: React.ComponentProps<typeof ScaleButton>['style'];
 }) {
   const reduce = useReduceMotion();
-  const wash = hueWash(HUES[s.tone], true);
   const shake = useSharedValue(1);
   const wiggle = useAnimatedStyle(() => {
     const k = shake.value;
     const left = 1 - k;
     return {
       transform: [
-        { rotate: `${Math.sin(k * Math.PI * 4) * 0.14 * left}rad` },
-        { scale: 1 + 0.16 * Math.sin(k * Math.PI * 3) * left },
+        { perspective: 200 },
+        { translateY: -5 * Math.sin(k * Math.PI) * left },
+        { rotateY: `${Math.sin(k * Math.PI * 3) * 28 * left}deg` },
       ],
     };
   });
@@ -128,20 +123,14 @@ function ShortcutTile({
         haptics.tap();
         if (!reduce) {
           shake.set(0);
-          shake.set(withTiming(1, { duration: WIGGLE_MS, easing: Easing.linear }));
+          shake.set(withTiming(1, { duration: HOP_MS, easing: Easing.linear }));
         }
         pushOnce(s.route);
       }}
       style={style}
     >
       <Animated.View style={[styles.tile, wiggle]}>
-        <LinearGradient
-          colors={wash.slope}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.tileFace}
-        />
-        <MaterialCommunityIcons name={s.icon} size={22} color={wash.glyph} />
+        <MaterialCommunityIcons name={s.icon} size={23} color={theme.colors.link} />
         {badge > 0 && (
           <View style={styles.badge}>
             <Text style={styles.badgeText}>{badge}</Text>
@@ -156,27 +145,33 @@ function ShortcutTile({
 // Drawn at the design's own measures, not through the app's density scale.
 const styles = themedValue(() =>
   StyleSheet.create({
-    // Eight tiles in their own hues straight on the page, no card behind them.
-    card: { marginHorizontal: SCREEN.gutter, gap: 8 },
+    // Eight white tiles straight on the page, no card behind them.
+    card: { marginHorizontal: SCREEN.gutter, gap: 12 },
     row: { flexDirection: 'row' },
-    item: { flex: 1, minWidth: 0, minHeight: 66, paddingHorizontal: 3, alignItems: 'center', gap: 6 },
+    item: { flex: 1, minWidth: 0, minHeight: 62, paddingHorizontal: 3, alignItems: 'center', gap: 5 },
     inline: { flexDirection: 'row', minHeight: 48, gap: 8 },
     inlineLabel: { flexShrink: 1, textAlign: 'left' },
-    tile: { width: TILE, height: TILE, alignItems: 'center', justifyContent: 'center' },
-    tileFace: { ...StyleSheet.absoluteFill, borderRadius: 14 },
+    tile: {
+      width: TILE,
+      height: TILE,
+      borderRadius: 14,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: theme.colors.home.surface,
+    },
     badge: {
       position: 'absolute',
-      top: -5,
-      right: -5,
-      minWidth: 18,
-      height: 18,
+      top: -4,
+      right: -4,
+      minWidth: 17,
+      height: 17,
       paddingHorizontal: 4,
-      borderRadius: 9,
+      borderRadius: 8.5,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: theme.colors.coral,
     },
-    badgeText: { fontFamily: theme.font.bodyBold, fontSize: 11, lineHeight: 13, color: theme.colors.onCoral },
+    badgeText: { fontFamily: theme.font.bodyBold, fontSize: 10, lineHeight: 12, color: theme.colors.onCoral },
     label: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 12,

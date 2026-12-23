@@ -1,5 +1,4 @@
 import { View, StyleSheet } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
@@ -9,12 +8,11 @@ import { Text } from '@/components/Text';
 import { ScaleButton } from '@/components/ScaleButton';
 import { useStacked } from '@/hooks/useStacked';
 import { themedValue } from '@/theme/themedStyles';
-import { homeTones } from './homeTones';
 
 /**
  * One Upcoming row (loan EMI or recurring rule's next occurrence): the due date as a tile, the title and when, and the
- * amount or Pay at the right. A bill that is close stands on a soft amber slope, a late one on a red one, inset in the
- * card. The row is one button; Pay is where it leads.
+ * amount or Pay at the right. Only a late bill or one due today is coloured, in red words. The row is one button; Pay is
+ * where it leads.
  */
 export function UpcomingRow({
   icon,
@@ -30,7 +28,6 @@ export function UpcomingRow({
   date,
   dueDate = date,
   actionLabel,
-  highlight,
   payInline = false,
 }: {
   icon: React.ComponentProps<typeof Feather>['name'];
@@ -43,7 +40,7 @@ export function UpcomingRow({
   onPress: () => void;
   /** Due today or already overdue: the red "worth a look" tone. */
   urgent?: boolean;
-  /** Due within the next few days but not yet today: the amber tone between neutral and urgent. */
+  /** Due within the next few days but not yet today: said in words, in the row's usual ink. */
   soon?: boolean;
   /** The due date (YYYY-MM-DD): shown as a date tile ("01 OCT") in place of the icon, as Plan does. */
   date?: string;
@@ -51,8 +48,6 @@ export function UpcomingRow({
   dueDate?: string;
   /** An explicit action at the end of the row. Tapping anywhere on the row opens it. */
   actionLabel?: string;
-  /** Due soon (pinned): the row stands on its own slope so it is seen before the rest of the week. */
-  highlight?: boolean;
   /** A payable bill says its amount beside the due date, leaving Pay as the row's ending. */
   payInline?: boolean;
 }) {
@@ -67,8 +62,7 @@ export function UpcomingRow({
     : soon
       ? 'Due soon'
       : undefined;
-  const tone = urgent ? styles.bad : soon ? styles.warn : null;
-  const slope = highlight ? (urgent ? homeTones.late : homeTones.soon) : null;
+  const tone = urgent ? styles.bad : null;
   // A bill with a Pay or Review button leads with what it costs, then when ("₹12,455 · Overdue by 400 days"), so the
   // button is the row's only ending. The button already says it is money going out, so the amount carries no minus.
   const when = subtitle || chip;
@@ -85,18 +79,10 @@ export function UpcomingRow({
       ]
         .filter(Boolean)
         .join(', ')}
-      style={[styles.row, slope ? styles.rowOn : null]}
+      style={styles.row}
     >
-      {slope && (
-        <LinearGradient
-          colors={slope}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          style={[StyleSheet.absoluteFill, styles.slope]}
-        />
-      )}
       {date ? (
-        <DayTile iso={date} fill={slope ? homeTones.soonTile : homeTones.spent.fill} tone={tone} />
+        <DayTile iso={date} tone={tone} />
       ) : (
         <View style={[styles.tile, { backgroundColor: urgent ? theme.colors.expenseTint : iconBg }]}>
           <Feather name={icon} size={16} color={urgent ? theme.colors.expense : iconColor} />
@@ -110,7 +96,7 @@ export function UpcomingRow({
               <Text style={[styles.inlineAmount, sign === '+' && styles.good]}>
                 {sign === '+' ? money : formatMoney(amountMinor)}
               </Text>
-              {when ? <Text style={[styles.when, tone]}>{` · ${when}`}</Text> : null}
+              {when ? <Text style={tone}>{` · ${when}`}</Text> : null}
             </Text>
           ) : subtitle ? (
             <Text style={[styles.detail, tone]}>{subtitle}</Text>
@@ -134,10 +120,10 @@ export function UpcomingRow({
 }
 
 /** The due date as a small tile ("24" over "DEC"). */
-function DayTile({ iso, fill, tone }: { iso: string; fill: string; tone: { color: string } | null }) {
+function DayTile({ iso, tone }: { iso: string; tone: { color: string } | null }) {
   const day = parseLocalIsoDate(iso);
   return (
-    <View style={[styles.tile, { backgroundColor: fill }]}>
+    <View style={[styles.tile, styles.dayTile]}>
       <Text style={[styles.day, tone]}>{String(day.getDate()).padStart(2, '0')}</Text>
       <Text style={[styles.month, tone]}>
         {day.toLocaleDateString(undefined, { month: 'short' }).toUpperCase()}
@@ -150,36 +136,34 @@ function DayTile({ iso, fill, tone }: { iso: string; fill: string; tone: { color
 const styles = themedValue(() =>
   StyleSheet.create({
     row: {
-      minHeight: 52,
+      minHeight: 54,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 12,
-      paddingHorizontal: 12,
-      paddingVertical: 7,
+      gap: 10,
+      paddingHorizontal: 14,
+      paddingVertical: 6,
     },
-    // The slope sits 4 inside the card; its content keeps the line of the rows without one.
-    rowOn: { minHeight: 54, margin: 4, paddingHorizontal: 8 },
-    slope: { borderRadius: 11 },
     tile: {
-      minWidth: 38,
-      minHeight: 38,
+      minWidth: 40,
+      minHeight: 40,
       paddingHorizontal: 5,
-      borderRadius: 11,
+      borderRadius: 13,
       alignItems: 'center',
       justifyContent: 'center',
     },
+    dayTile: { backgroundColor: theme.colors.home.control },
     day: {
       fontFamily: theme.font.roundedBold,
       fontSize: 15,
       lineHeight: 17,
-      color: homeTones.spent.ink,
+      color: theme.colors.textPrimary,
     },
     month: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 10,
-      lineHeight: 12,
-      letterSpacing: 0.6,
-      color: homeTones.spent.ink,
+      fontSize: 11,
+      lineHeight: 13,
+      letterSpacing: 0.7,
+      color: theme.colors.textSecondary,
     },
     line: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
     lineStacked: { flexDirection: 'column', alignItems: 'flex-start', gap: 2 },
@@ -187,7 +171,7 @@ const styles = themedValue(() =>
     title: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 15,
-      lineHeight: 19,
+      lineHeight: 20,
       color: theme.colors.textPrimary,
     },
     detail: {
@@ -196,7 +180,6 @@ const styles = themedValue(() =>
       lineHeight: 16,
       color: theme.colors.home.secondaryText,
     },
-    when: { fontFamily: theme.font.bodyMedium },
     inlineAmount: {
       fontFamily: theme.font.bodyBold,
       color: theme.colors.textPrimary,
@@ -204,13 +187,13 @@ const styles = themedValue(() =>
     },
     figure: { alignItems: 'flex-end' },
     value: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 13,
-      lineHeight: 18,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
+      lineHeight: 20,
+      letterSpacing: -0.2,
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
-    warn: { color: theme.colors.warnInk },
     bad: { color: theme.colors.expenseText },
     good: { color: theme.colors.incomeText },
     action: {
@@ -218,8 +201,8 @@ const styles = themedValue(() =>
       justifyContent: 'center',
       paddingHorizontal: 16,
       borderRadius: 17,
-      backgroundColor: theme.colors.action,
+      backgroundColor: theme.colors.primaryTint,
     },
-    actionText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.onInk },
+    actionText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
   })
 );

@@ -57,6 +57,8 @@ export function createReanimatedMock() {
     withTiming: (toValue: unknown) => toValue,
     withSpring: (toValue: unknown) => toValue,
     withDelay: (_delay: number, toValue: unknown) => toValue,
+    // Ends where the last step ends.
+    withSequence: (...steps: unknown[]) => steps.at(-1),
     cancelAnimation: (...args: unknown[]) => mockCancelAnimation(...args),
     // src/lib/animation.ts builds its shared curve at import time.
     Easing: {
@@ -65,6 +67,7 @@ export function createReanimatedMock() {
       inOut: (f: unknown) => f,
       cubic: (t: number) => t,
       quad: (t: number) => t,
+      back: () => (t: number) => t,
       bezier: () => (t: number) => t,
       linear: (t: number) => t,
     },

@@ -1,40 +1,34 @@
-import { useState } from 'react';
-import { Animated as CoreAnimated, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { ScaleButton } from '@/components/ScaleButton';
+import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Text } from '@/components/Text';
-import { usePressScale } from '@/hooks/usePressScale';
-import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { useStacked } from '@/hooks/useStacked';
-import { timing } from '@/lib/animation';
-import { haptics } from '@/lib/haptics';
 import { openAddOfType } from '@/lib/openAdd';
 import { theme } from '@/constants/theme';
-import { SCREEN } from '@/components/screenStyles';
+import { haptics } from '@/lib/haptics';
 import { themedValue } from '@/theme/themedStyles';
-import { homeTones } from './homeTones';
+import { SCREEN } from '@/components/screenStyles';
+import { useStacked } from '@/hooks/useStacked';
 
-type ActionType = 'expense' | 'income' | 'transfer';
-const ACTIONS: { type: ActionType; label: string; icon: React.ComponentProps<typeof Feather>['name'] }[] = [
+const ACTIONS: {
+  type: 'expense' | 'income' | 'transfer';
+  label: string;
+  icon: React.ComponentProps<typeof Feather>['name'];
+}[] = [
   { type: 'expense', label: 'Add expense', icon: 'plus' },
   { type: 'income', label: 'Income', icon: 'arrow-down-left' },
   { type: 'transfer', label: 'Transfer', icon: 'repeat' },
 ];
-/** Below this width the plus and its circle are smaller, so the words keep to one line. */
-const NARROW = 390;
+
 const HEIGHT = 46;
 const GAP = 8;
 /** The main action is half as wide again as the other two. */
 const MAIN_SHARE = 1.5;
-/** The ripple under a finger, and the plus turning. */
-const RIPPLE_MS = 520;
 
-/** The middle of the Add expense button, in the row's own coordinates: where an added expense sets off from. */
-export function addButtonCentre(contentWidth: number, stacked: boolean) {
+/** Where the drop of an added expense sets off, in the row's own coordinates: the plus on Add expense. */
+export function addButtonPlus(contentWidth: number, stacked: boolean) {
   const inner = contentWidth - 2 * SCREEN.gutter;
   const width = stacked ? inner : ((inner - 2 * GAP) * MAIN_SHARE) / (MAIN_SHARE + 2);
-  return { x: SCREEN.gutter + width / 2, y: HEIGHT / 2 };
+  return { x: SCREEN.gutter + width * (stacked ? 0.4 : 0.2), y: HEIGHT / 2 };
 }
 
 function useActionLayout() {
@@ -42,112 +36,55 @@ function useActionLayout() {
   const { width, fontScale } = useWindowDimensions();
   // Preserve the label when the two narrower buttons have no room for a glyph.
   const secondaryWidth = (width - 2 * SCREEN.gutter - 2 * GAP) / (MAIN_SHARE + 2);
-  return {
-    stacked,
-    tight: width < NARROW,
-    showIcons: stacked || secondaryWidth >= 34 + 55 * Math.max(1, fontScale),
-  };
+  return { stacked, showIcons: stacked || secondaryWidth >= 34 + 55 * Math.max(1, fontScale) };
 }
-
-const AnimatedPressable = CoreAnimated.createAnimatedComponent(Pressable);
-
 function Action({
   type,
   label,
   icon,
   stacked,
-  tight,
   showIcons,
 }: (typeof ACTIONS)[number] & ReturnType<typeof useActionLayout>) {
-  const main = type === 'expense';
-  const reduce = useReduceMotion();
-  const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.95);
-  const wave = useSharedValue(0);
-  const [origin, setOrigin] = useState(0);
-  const [width, setWidth] = useState(0);
-  const turn = useSharedValue(0);
-  const ink = main ? theme.colors.onCoral : type === 'income' ? theme.colors.incomeText : theme.colors.link;
-  const ripple = useAnimatedStyle(() => ({
-    opacity: wave.value <= 0 || wave.value >= 1 ? 0 : (1 - wave.value) * (main ? 0.4 : 0.22),
-    transform: [{ scale: wave.value }],
-  }));
-  const spin = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value * 180}deg` }] }));
-  const glyph = main ? (
-    <View style={[styles.plus, tight && styles.plusTight]}>
-      <Animated.View style={spin}>
-        <Feather name={icon} size={tight ? 14 : 17} color={ink} />
-      </Animated.View>
-    </View>
-  ) : (
-    showIcons && <Feather name={icon} size={15} color={ink} />
-  );
+  const tone = type === 'expense' ? theme.colors.onCoral : theme.colors.textPrimary;
   return (
-    <AnimatedPressable
-      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-      onPressIn={(event) => {
-        onPressIn();
-        if (reduce) return;
-        setOrigin(event.nativeEvent.locationX);
-        wave.set(0);
-        wave.set(withTiming(1, timing(RIPPLE_MS)));
-      }}
-      onPressOut={onPressOut}
+    <ScaleButton
       onPress={() => {
         haptics.tap();
-        if (main && !reduce) {
-          turn.set(0);
-          turn.set(withTiming(1, timing(RIPPLE_MS)));
-        }
         void openAddOfType(type);
       }}
       style={[
         styles.wrap,
-        main && styles.main,
-        !stacked && (main ? styles.mainWide : styles.equalWidth),
-        animatedStyle,
+        type === 'expense' ? styles.fillExpense : styles.fill,
+        !stacked && type === 'expense' && styles.expenseWide,
+        !stacked && type !== 'expense' && styles.equalWidth,
       ]}
       accessibilityRole="button"
-      accessibilityLabel={main ? 'Add expense' : `Add ${label.toLowerCase()}`}
+      accessibilityLabel={type === 'expense' ? 'Add expense' : `Add ${label.toLowerCase()}`}
     >
-      <View style={styles.face} pointerEvents="none">
-        <LinearGradient colors={homeTones[type]} style={StyleSheet.absoluteFill} />
-        <Animated.View
-          style={[
-            styles.ripple,
-            {
-              width: width * 2.2,
-              height: width * 2.2,
-              borderRadius: width * 1.1,
-              left: origin - width * 1.1,
-              top: HEIGHT / 2 - width * 1.1,
-              backgroundColor: main ? theme.colors.white : ink,
-            },
-            ripple,
-          ]}
-        />
+      <View style={styles.action}>
+        {(type === 'expense' || showIcons) && (
+          <Feather name={icon} size={type === 'expense' ? 19 : 16} color={tone} />
+        )}
+        <Text style={[styles.label, type === 'expense' && styles.labelMain, { color: tone }]}>{label}</Text>
       </View>
-      <View style={styles.action} pointerEvents="none">
-        {glyph}
-        <Text style={[styles.label, main && styles.labelMain, { color: ink }]}>{label}</Text>
-      </View>
-    </AnimatedPressable>
+    </ScaleButton>
   );
 }
 
 /** Quick entry shortcuts. Each opens Add with its entry type selected. */
 export function HeroActions() {
-  const layout = useActionLayout();
+  const { stacked, showIcons } = useActionLayout();
   return (
-    <View style={[styles.row, layout.stacked && styles.stacked]}>
+    <View style={[styles.row, stacked && styles.stacked]}>
       {ACTIONS.map((a) => (
-        <Action key={a.type} {...a} {...layout} />
+        <Action key={a.type} {...a} stacked={stacked} showIcons={showIcons} />
       ))}
     </View>
   );
 }
 
 export function HeroActionsSkeleton() {
-  const { stacked } = useActionLayout();
+  const { stacked, showIcons } = useActionLayout();
   return (
     <View
       style={[styles.row, stacked && styles.stacked]}
@@ -157,12 +94,13 @@ export function HeroActionsSkeleton() {
       {ACTIONS.map(({ type }) => (
         <View
           key={type}
-          style={[
-            styles.wrap,
-            styles.placeholder,
-            !stacked && (type === 'expense' ? styles.mainWide : styles.equalWidth),
-          ]}
-        />
+          style={[styles.wrap, !stacked && (type === 'expense' ? styles.expenseWide : styles.equalWidth)]}
+        >
+          <View style={styles.action}>
+            {(type === 'expense' || showIcons) && <View style={styles.chip} />}
+            <View style={styles.placeholderLabel} />
+          </View>
+        </View>
       ))}
     </View>
   );
@@ -173,14 +111,28 @@ const styles = themedValue(() =>
   StyleSheet.create({
     row: { marginHorizontal: SCREEN.gutter, flexDirection: 'row', gap: GAP },
     stacked: { flexDirection: 'column' },
-    wrap: { minWidth: 0, minHeight: HEIGHT, borderRadius: 14, justifyContent: 'center' },
-    // The shadow needs a fill of its own under the gradient.
-    main: { backgroundColor: theme.colors.coral, ...theme.shadow.coral },
-    mainWide: { flex: MAIN_SHARE },
+    // The logo's coral for spending, the one bright thing on Home; white for the other two.
+    wrap: { minWidth: 0, borderRadius: 18 },
+    fillExpense: { backgroundColor: theme.colors.coral },
+    // The main action is the widest.
+    expenseWide: { flex: MAIN_SHARE },
+    fill: { backgroundColor: theme.colors.home.surface },
     equalWidth: { flex: 1 },
-    face: { ...StyleSheet.absoluteFill, borderRadius: 14, overflow: 'hidden' },
-    ripple: { position: 'absolute' },
-    placeholder: { height: HEIGHT, backgroundColor: theme.colors.home.control },
+    chip: {
+      width: 16,
+      height: 16,
+      borderRadius: theme.radius.md,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: theme.colors.home.control,
+    },
+    placeholderLabel: {
+      width: 44,
+      height: 10,
+      borderRadius: 5,
+      backgroundColor: theme.colors.home.control,
+    },
+    // One slim line, icon beside its name, so the three shortcuts take less of the first screen.
     action: {
       minHeight: HEIGHT,
       paddingHorizontal: 6,
@@ -188,18 +140,14 @@ const styles = themedValue(() =>
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 7,
+      gap: 5,
     },
-    plus: {
-      width: 25,
-      height: 25,
-      borderRadius: 12.5,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: 'rgba(255,255,255,0.34)',
+    label: {
+      fontFamily: theme.font.bodyMedium,
+      flexShrink: 1,
+      textAlign: 'center',
+      fontSize: 13,
     },
-    plusTight: { width: 19, height: 19, borderRadius: 9.5 },
-    label: { fontFamily: theme.font.bodyMedium, flexShrink: 1, textAlign: 'center', fontSize: 13 },
     labelMain: { fontFamily: theme.font.bodyBold, fontSize: 15 },
   })
 );

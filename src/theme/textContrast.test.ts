@@ -1,8 +1,6 @@
 import { PALETTES } from './palette';
 import { HOME_INK } from '@/features/home/homeInk';
 import { contrastRatio as contrast } from '@/lib/color';
-import { HOME_TONES, hueWash } from '@/features/home/homeTones';
-import { applyScheme, getScheme } from './scheme';
 
 describe.each(['light', 'dark'] as const)('body text in %s mode', (scheme) => {
   const c = PALETTES[scheme];
@@ -32,51 +30,16 @@ describe.each(['light', 'dark'] as const)('body text in %s mode', (scheme) => {
     for (const [text, fill] of pairs) expect(contrast(text, fill)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('keeps Home’s own panel, buttons, bills and signs readable', () => {
-    const tones = HOME_TONES[scheme];
-    const pairs = [
-      ...tones.panel.flatMap((fill) => [
-        [c.textPrimary, fill],
-        [c.textSecondary, fill],
-        [c.link, fill],
-      ]),
-      ...tones.expense.map((fill) => [c.onCoral, fill]),
-      ...tones.income.map((fill) => [c.incomeText, fill]),
-      ...tones.transfer.map((fill) => [c.link, fill]),
-      ...tones.soon.flatMap((fill) => [
-        [c.textPrimary, fill],
-        [c.warnInk, fill],
-      ]),
-      ...tones.late.flatMap((fill) => [
-        [c.textPrimary, fill],
-        [c.expenseText, fill],
-      ]),
-      [c.warnInk, tones.soonTile],
-      [c.expenseText, tones.soonTile],
-      ...[tones.spent, tones.saved, tones.due].map((tone) => [tone.ink, tone.fill]),
-    ];
+  it('keeps Home’s words readable on its page, its white cards and the ring’s face', () => {
+    const pairs = [c.home.background, c.home.surface].flatMap((fill) => [
+      [c.textPrimary, fill],
+      [c.textSecondary, fill],
+      [c.link, fill],
+      [c.expenseText, fill],
+    ]);
+    pairs.push([c.onCoral, c.coral], [c.link, c.primaryTint], [c.textSecondary, c.home.control]);
     for (const [text, fill] of pairs) {
       expect({ text, fill, ok: contrast(text, fill) >= 4.5 }).toEqual({ text, fill, ok: true });
-    }
-  });
-
-  it('keeps an account’s name and balance readable on every account colour', () => {
-    const before = getScheme();
-    applyScheme(scheme);
-    try {
-      for (const hue of [c.flatBlue, c.flatLime, c.secondary, c.idGoldDeep, c.idCoralDeep]) {
-        for (const fill of hueWash(hue).slope) {
-          for (const text of [
-            c.textPrimary,
-            HOME_TONES[scheme].owed,
-            scheme === 'dark' ? c.textSecondary : '#35435A',
-          ]) {
-            expect({ text, fill, ok: contrast(text, fill) >= 4.5 }).toEqual({ text, fill, ok: true });
-          }
-        }
-      }
-    } finally {
-      applyScheme(before);
     }
   });
 

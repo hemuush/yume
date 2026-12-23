@@ -6,21 +6,19 @@ import Feather from '@expo/vector-icons/Feather';
 import { router } from 'expo-router';
 import { Text } from '@/components/Text';
 import { Collapsible } from '@/components/Collapsible';
+import { Skeleton } from '@/components/Skeleton';
 import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 import { ROW_LAYOUT, ROW_EXIT } from '@/lib/animation';
 import { SCREEN } from '@/components/screenStyles';
-import { formatMoney } from '@/lib/money';
 import { withPressed } from '@/lib/pressed';
 import type { ExpectedRefund } from '@/db/refundTracking';
-import { homeInk } from './homeInk';
-import { homeTones } from './homeTones';
 import { buildComingUp, type ComingUpItem } from './comingUp';
 import type { Upcoming } from './upcomingItems';
 import { UpcomingRow } from './UpcomingRow';
 import { HomeRefunds } from './HomeRefunds';
 import { themedValue } from '@/theme/themedStyles';
-import { HomeHead } from './HomeHead';
+import { Fold } from './Fold';
 
 function PaymentRow({
   entry,
@@ -34,7 +32,7 @@ function PaymentRow({
   return (
     <UpcomingRow
       icon={item.icon}
-      iconBg={homeTones.spent.fill}
+      iconBg={theme.colors.home.control}
       iconColor={item.iconColor}
       title={item.title}
       subtitle={repeatDate ? '' : item.subtitle}
@@ -53,7 +51,6 @@ function PaymentRow({
       date={item.sortDate}
       dueDate={item.sortDate}
       actionLabel={item.pinned && item.payable ? 'Pay' : item.urgent ? 'Review' : undefined}
-      highlight={item.pinned}
       payInline
     />
   );
@@ -68,8 +65,9 @@ function sameDayAsPrev(list: ComingUpItem[], i: number) {
 }
 
 /**
- * Home's Upcoming: only the payments due in the next 10 days (and any overdue), the most pressing first. Closed, it
- * shows the first and says what else follows; "+N more" opens the rest in place and "Show less" folds them again.
+ * Home's one card: today against the daily goal (`lead`), then the payments due in the next 10 days (and any overdue),
+ * the most pressing first. Closed, it shows the first and says how many follow; they unfold in place and "Show less"
+ * folds them again.
  * Budgets and goals have their own screens. Pending refunds sit under the payments.
  */
 export function HomeComingUp({
@@ -81,7 +79,8 @@ export function HomeComingUp({
   openingRefund,
   onOpenRefund,
   onRetryRefunds,
-  stillToPayMinor = 0,
+  lead,
+  waiting = false,
   loadFailed = false,
   onRetry,
 }: {
@@ -93,8 +92,10 @@ export function HomeComingUp({
   openingRefund?: string | null;
   onOpenRefund?: (transactionId: string) => void;
   onRetryRefunds?: () => void;
-  /** Unpaid EMIs and bills left this month: the heading's summary line (0 = nothing said). */
-  stillToPayMinor?: number;
+  /** The card's first row. */
+  lead?: React.ReactNode;
+  /** The payments are still loading: the first row stands on its own over their place. */
+  waiting?: boolean;
   loadFailed?: boolean;
   onRetry?: () => void;
 }) {
@@ -105,15 +106,11 @@ export function HomeComingUp({
     .slice(0, 2)
     .map((entry) => entry.item.title)
     .join(', ');
+  // An overdue bill is still this month's to pay.
+  const thisMonth = rest.every((entry) => entry.item.sortDate.slice(0, 7) <= today.slice(0, 7));
   const showRefunds = refunds.length > 0 || refundError;
   return (
     <View style={styles.section}>
-      <HomeHead
-        title="Upcoming"
-        detail={stillToPayMinor > 0 ? `${formatMoney(stillToPayMinor)} to pay` : undefined}
-        onSeeAll={onSeeAll}
-        actionLabel="View scheduled"
-      />
       <View style={styles.sectionContent}>
         {loadFailed && (
           <Pressable
@@ -127,7 +124,14 @@ export function HomeComingUp({
         )}
         {/* No layout animation on the card: the panels in it animate their own height, frame by frame. */}
         <View style={styles.card}>
-          {first ? (
+          {lead}
+          {lead && <View style={styles.listDivider} />}
+          {waiting ? (
+            <View style={styles.waiting}>
+              <Skeleton width={40} height={40} radius={13} />
+              <Skeleton width={150} height={14} />
+            </View>
+          ) : first ? (
             <Animated.View key={first.key} exiting={ROW_EXIT} layout={ROW_LAYOUT}>
               {first.kind === 'payment' && <PaymentRow entry={first} repeatDate={false} />}
             </Animated.View>
@@ -156,10 +160,12 @@ export function HomeComingUp({
             {() =>
               rest.map((entry, i) => (
                 <View key={entry.key}>
-                  {i > 0 && <View style={styles.listDivider} />}
-                  {entry.kind === 'payment' && (
-                    <PaymentRow entry={entry} repeatDate={sameDayAsPrev(items, i + 1)} />
-                  )}
+                  <Fold open={open} order={i}>
+                    <View style={styles.listDivider} />
+                    {entry.kind === 'payment' && (
+                      <PaymentRow entry={entry} repeatDate={sameDayAsPrev(items, i + 1)} />
+                    )}
+                  </Fold>
                 </View>
               ))
             }
@@ -174,15 +180,10 @@ export function HomeComingUp({
                 haptics.tap();
                 setOpen(!open);
               }}
-              style={withPressed([styles.more, open && styles.moreOpen])}
+              style={withPressed(styles.more)}
             >
-              {!open && (
-                <View style={styles.moreCount}>
-                  <Text style={styles.moreCountText}>{`+${rest.length}`}</Text>
-                </View>
-              )}
               <Text style={styles.moreText} numberOfLines={1}>
-                {open ? 'Show less' : preview || 'More payments'}
+                {open ? 'Show less' : `${rest.length} more ${thisMonth ? 'this month' : 'soon'}`}
               </Text>
               <Chevron up={open} />
             </Pressable>
@@ -219,42 +220,30 @@ function Chevron({ up }: { up: boolean }) {
 // Drawn at the design's own measures, not through the app's density scale.
 const styles = themedValue(() =>
   StyleSheet.create({
-    section: { gap: 4 },
+    section: { marginTop: 12 },
+    waiting: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
     sectionContent: { marginHorizontal: SCREEN.gutter, gap: 4 },
     more: {
       minHeight: 44,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 12,
-      paddingHorizontal: 12,
+      gap: 10,
+      marginTop: -4,
+      // Under the words of the rows above it.
+      paddingLeft: 64,
+      paddingRight: 14,
     },
-    moreOpen: {
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: theme.colors.home.edge,
-    },
-    // As wide as a date tile, so the names after it start where the titles do.
-    moreCount: {
-      minWidth: 38,
-      alignItems: 'center',
-      paddingHorizontal: 8,
-      paddingVertical: 2,
-      borderRadius: 10,
-      backgroundColor: homeTones.spent.fill,
-    },
-    moreCountText: { fontFamily: theme.font.bodyBold, fontSize: 12, lineHeight: 16, color: homeInk.link },
-    moreText: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.link },
+    moreText: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
     retry: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
     retryText: { color: theme.colors.link, fontFamily: theme.font.bodyMedium, fontSize: 13 },
     card: {
       backgroundColor: theme.colors.home.surface,
-      borderRadius: 14,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
+      borderRadius: 22,
       overflow: 'hidden',
     },
     listDivider: {
-      marginLeft: 62,
-      marginRight: 12,
+      marginLeft: 64,
+      marginRight: 14,
       height: StyleSheet.hairlineWidth,
       backgroundColor: theme.colors.home.edge,
     },
@@ -265,20 +254,18 @@ const styles = themedValue(() =>
       backgroundColor: theme.colors.home.surface,
     },
     empty: {
-      minHeight: 52,
+      minHeight: 54,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 12,
-      paddingHorizontal: 12,
+      gap: 10,
+      paddingHorizontal: 14,
       paddingVertical: 7,
     },
     emptyIconBadge: {
-      width: 36,
-      height: 36,
-      borderRadius: 12,
+      width: 40,
+      height: 40,
+      borderRadius: 13,
       backgroundColor: theme.colors.home.control,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -287,10 +274,10 @@ const styles = themedValue(() =>
     },
     copy: { flex: 1, minWidth: 0, gap: 3 },
     emptyTitle: {
-      fontFamily: theme.font.bodyBold,
+      fontFamily: theme.font.bodyMedium,
       fontSize: 15,
+      lineHeight: 20,
       color: theme.colors.textPrimary,
-      letterSpacing: -0.1,
     },
   })
 );

@@ -2,11 +2,11 @@ import { View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import Animated, { useAnimatedProps } from 'react-native-reanimated';
 import { useDrawnValue } from '@/hooks/useDrawnValue';
-import { homeTones } from './homeTones';
+import { homeInk } from './homeInk';
 import { openingPart, useOpening } from './homeOpening';
 
 const ArcCircle = Animated.createAnimatedComponent(Circle);
-const STROKE = 4.5;
+const STROKE = 5;
 const GLIDE_MS = 560;
 
 /** How much of the daily goal today has used, as a small ring. Decorative: the row says the same in words. */
@@ -22,7 +22,7 @@ export function DayRing({ share, color, size }: { share: number; color: string; 
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Svg width={size} height={size}>
-        <Circle {...place} stroke={homeTones.bar} />
+        <Circle {...place} stroke={homeInk.rest} />
         {share > 0 && (
           <ArcCircle
             {...place}

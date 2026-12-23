@@ -90,7 +90,12 @@ it('leaves everything in place from the first frame with reduced motion', () => 
     </HomeOpening>
   );
   const styles = r.root.findAllByType(View).map((n) => Object.assign({}, ...[n.props.style].flat()));
-  expect(styles).toContainEqual(expect.objectContaining({ opacity: 1, transform: [{ translateY: 0 }] }));
+  expect(styles).toContainEqual(
+    expect.objectContaining({
+      opacity: 1,
+      transform: [{ perspective: 700 }, { translateY: 0 }, { rotateX: '0deg' }],
+    })
+  );
 });
 
 describe('an expense just added', () => {

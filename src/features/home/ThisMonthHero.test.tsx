@@ -149,28 +149,28 @@ describe('month card', () => {
     expect(all.some((t) => t.startsWith('On track'))).toBe(false);
   });
 
-  it('shows what went out today under the daily figure, for the current month only', () => {
+  it('shows what went out today against the day’s share when no goal is set, for the current month only', () => {
     // The week chart also says "Today", so look at the daily figure's own spoken label.
     const spoken = (r: ReactTestRenderer) =>
       r.root
         .findAll((n) => typeof n.props.accessibilityLabel === 'string')
         .map((n) => n.props.accessibilityLabel as string)
         .filter((label) => label.includes('a day'));
-    const now = render({ todaySpentMinor: 12_500 });
+    const now = render({ today: null, todaySpentMinor: 12_500 });
     expect(spoken(now).some((label) => label.includes('Today ₹125 spent'))).toBe(true);
     act(() => now.unmount());
     // An earlier month has no daily pace, so no bar either.
-    const past = render({ periodKey: 'month:-1', todaySpentMinor: 12_500 });
+    const past = render({ today: null, periodKey: 'month:-1', todaySpentMinor: 12_500 });
     expect(spoken(past).some((label) => label.includes('Today'))).toBe(false);
     act(() => past.unmount());
-    const none = render({ todaySpentMinor: null });
+    const none = render({ today: null, todaySpentMinor: null });
     expect(spoken(none).some((label) => label.includes('Today'))).toBe(false);
     act(() => none.unmount());
   });
 
   it('keeps today’s allowance visible on the last day of the month', () => {
     jest.setSystemTime(new Date(2026, 9, 31, 12));
-    const r = render({ surplusMinor: 79_400, todaySpentMinor: 12_500 });
+    const r = render({ today: null, surplusMinor: 79_400, todaySpentMinor: 12_500 });
     try {
       expect(texts(r)).toEqual(expect.arrayContaining(['₹794 left today', '₹125 spent']));
       expect(texts(r).some((line) => line.includes('a day'))).toBe(false);
@@ -635,8 +635,9 @@ describe('month card: today and the free figure', () => {
 describe('month card: what can be spent a day', () => {
   it('shows the days left and a day’s allowance for the current month', () => {
     // ₹794 free over the 9 days after 22 October.
-    const r = render();
-    expect(texts(r)).toContain('₹88 a day');
+    expect(texts(render())).toContain('₹88 a day');
+    // With a goal set, the card under the buttons speaks for today instead.
+    const r = render({ today: null });
     expect(
       r.root.findAll((n) => n.props.accessibilityLabel === '9 days left, about ₹88 a day').length
     ).toBeGreaterThan(0);
@@ -681,43 +682,6 @@ it('keeps the week card and insights attached to the displayed period', () => {
   act(() => r.unmount());
 });
 
-jest.mock('@/components/ActionSheet', () => ({ ActionSheet: () => null }));
-
-it('offers a day selector with only elapsed dates and opens the chosen day', () => {
-  const { ActionSheet } = require('@/components/ActionSheet');
-  const r = render({ spendingTrend: { daily: [], today: '2026-10-03' } });
-  try {
-    act(() => byLabel(r, 'Choose day').props.onPress());
-    const menu = r.root.findByType(ActionSheet);
-    expect(menu.props.items.map((item: { key: string }) => item.key)).toEqual(['3', '2', '1']);
-    act(() => {
-      menu.props.onClose();
-      menu.props.items[1].onPress();
-    });
-    const selected = r.root.find(
-      (node) => /Tap to go back$/.test(node.props.accessibilityLabel ?? '') && node.props.onPress
-    );
-    expect(selected.props.accessibilityLabel).toMatch(/(?:2 Oct|Oct 2)/);
-    const change = r.root.find(
-      (node) => /^Change day, /.test(node.props.accessibilityLabel ?? '') && node.props.onPress
-    );
-    act(() => change.props.onPress());
-    const items = r.root.findByType(ActionSheet).props.items;
-    expect(
-      items
-        .filter((item: { icon?: string }) => item.icon === 'check')
-        .map((item: { key: string }) => item.key)
-    ).toEqual(['2']);
-    act(() => {
-      r.root.findByType(ActionSheet).props.onClose();
-      items[0].onPress();
-    });
-    expect(byLabel(r, 'Choose day').props.accessibilityState.expanded).toBe(false);
-  } finally {
-    act(() => r.unmount());
-  }
-});
-
 describe('the allocation breakdown', () => {
   const { HeroLegend } = require('./HeroLegend');
   const { MonthDial } = require('./MonthDial');
@@ -747,7 +711,6 @@ describe('the allocation breakdown', () => {
       expect(legends).toHaveLength(1);
       expect((legends[0].props.items as unknown[]).length).toBe(3);
       expect(legends[0].props.layout).toBe('beside');
-      expect(StyleSheet.flatten(legends[0].findAllByType(View)[0].props.style)?.flexDirection).toBe('column');
       const dial = r.root.findByType(MonthDial);
       expect(dial.findAllByProps({ accessibilityHint: 'How it adds up' }).length).toBeGreaterThan(0);
       const nodes = r.root.findAll(() => true);
@@ -765,19 +728,19 @@ describe('the allocation breakdown', () => {
     withScreen({ width: 360, fontScale: 1 }, () => {
       const r = render({ dueMinor: 10_000 });
       expect(r.root.findByType(HeroLegend).props.layout).toBe('beside');
-      expect(r.root.findByType(MonthDial).props.size).toBe(162);
+      expect(r.root.findByType(MonthDial).props.size).toBe(208);
       act(() => r.unmount());
     }));
 
-  it('shows a year without a ring, its metrics in a row and its own words', () =>
+  it('shows a year without a ring, its metrics in a row', () =>
     withScreen({ width: 412, fontScale: 1 }, () => {
       const line = jest.fn(() => null);
       const r = render({ periodKey: 'year:0', spendingTrend: null, dueMinor: null, renderPeriod: line });
       expect(r.root.findAllByType(MonthDial)).toHaveLength(0);
       expect(r.root.findByType(HeroLegend).props.layout).toBe('row');
-      expect(line).toHaveBeenLastCalledWith('year:0', 'So far');
+      expect(line).toHaveBeenLastCalledWith('year:0');
       act(() => r.update(hero({ periodKey: 'year:-1', spendingTrend: null, renderPeriod: line })));
-      expect(line).toHaveBeenLastCalledWith('year:-1', 'Whole year');
+      expect(line).toHaveBeenLastCalledWith('year:-1');
       act(() => r.unmount());
     }));
 
@@ -813,9 +776,7 @@ describe('the allocation breakdown', () => {
         const r = render({ dueMinor: 10_000 });
         const legends = r.root.findAllByType(HeroLegend);
         expect(legends).toHaveLength(1);
-        expect(StyleSheet.flatten(legends[0].findAllByType(View)[0].props.style)?.flexDirection).toBe(
-          'column'
-        );
+        expect(legends[0].props.layout).toBe('lines');
         act(() => r.unmount());
       });
     }
@@ -830,13 +791,13 @@ describe('the allocation breakdown', () => {
       );
       expect(days.length).toBeGreaterThan(0);
       act(() => days[0].props.onPress());
-      expect(texts(r).some((t) => t.endsWith('tap to go back'))).toBe(true);
+      expect(texts(r).some((t) => /^(spent that day|nothing spent)$/.test(t))).toBe(true);
       act(() =>
         r.root
           .find((n) => /Tap to go back$/.test(n.props.accessibilityLabel ?? '') && n.props.onPress)
           .props.onPress()
       );
-      expect(texts(r).some((t) => t.endsWith('tap to go back'))).toBe(false);
+      expect(texts(r).some((t) => /^(spent that day|nothing spent)$/.test(t))).toBe(false);
       act(() => r.unmount());
     }));
 

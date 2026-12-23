@@ -24,7 +24,6 @@ import { useStableSet, useStableValue } from '@/lib/stableData';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useTabScrollPad } from '@/lib/uiScale';
 import { useAccent } from '@/theme/AccentContext';
-import { HomeHead } from '@/features/home/HomeHead';
 import { HomeOpening, Rise } from '@/features/home/homeOpening';
 import { HomeHeader } from '@/features/home/HomeHeader';
 import { ThisMonthHero } from '@/features/home/ThisMonthHero';
@@ -37,6 +36,8 @@ import { HomeSheets } from '@/features/home/HomeSheets';
 import { createHomeSheets } from '@/features/home/homeSheetsStore';
 import { SuuRefreshBadge } from '@/features/home/SuuRefreshBadge';
 import { QuickIcons } from '@/features/home/QuickIcons';
+import { TodayRow } from '@/features/home/TodayRow';
+import { dailyAllowance, daysLeftInMonth } from '@/features/home/allowance';
 import { buildUpcomingItems } from '@/features/home/upcomingItems';
 import { useHomeData } from '@/features/home/useHomeData';
 import { useOpenRefund } from '@/features/home/useOpenRefund';
@@ -189,13 +190,13 @@ export default function DashboardScreen() {
     [reduceMotion]
   );
   const renderPeriod = useCallback(
-    (key: string, line: string) => {
+    (key: string) => {
       const [kind, offset] = key.split(':');
       return (
         <MonthPill
           cursor={{ granularity: kind === 'year' ? 'year' : 'month', offset: Number(offset) }}
           onChange={handleCursorChange}
-          line={line}
+          plain
         />
       );
     },
@@ -324,6 +325,26 @@ export default function DashboardScreen() {
   const openGoalSheet = useCallback((paceMinor: number | null) => setGoalSheet({ paceMinor }), []);
   const closeGoalSheet = useCallback(() => setGoalSheet(null), []);
   const openGarden = useCallback(() => pushOnce('/garden'), []);
+  // What the month leaves for each day after today: the goal sheet mentions it.
+  const freeMinor = surplusInPeriod - roundedMinor(stillToPayMinor);
+  const perDayMinor =
+    freeMinor > 0 && carryIn + dispIncome > 0 ? dailyAllowance(freeMinor, daysLeftInMonth(new Date())) : null;
+  // The first row of the card under the buttons: today is only ever about the current month.
+  const goalMinor = todayGoal?.goalMinor ?? null;
+  const goalSpentMinor = todayGoal?.spentMinor ?? 0;
+  const todayRow = useMemo(
+    () =>
+      isThisMonth ? (
+        <TodayRow
+          goalMinor={goalMinor}
+          spentMinor={goalSpentMinor}
+          streakDays={streakDays}
+          onEditGoal={() => openGoalSheet(perDayMinor)}
+          onOpenGarden={openGarden}
+        />
+      ) : undefined,
+    [isThisMonth, goalMinor, goalSpentMinor, streakDays, perDayMinor, openGoalSheet, openGarden]
+  );
   const retryLoad = useCallback(() => void reload(), [reload]);
   const openRefundById = useCallback((id: string) => void openRefundPurchase(id), [openRefundPurchase]);
 
@@ -389,9 +410,6 @@ export default function DashboardScreen() {
                 todaySpentMinor={isThisMonth ? todayEverydayMinor : null}
                 pace={pace}
                 billDays={billDays}
-                streakDays={streakDays}
-                onEditGoal={openGoalSheet}
-                onOpenGarden={openGarden}
                 savedExpenseIds={isThisMonth ? savedExpenseIds : undefined}
                 scrollY={scrollY}
               />
@@ -402,7 +420,9 @@ export default function DashboardScreen() {
 
           {!loaded && (
             <>
-              <UpcomingSkeleton />
+              <View style={styles.cardWait}>
+                <CardRowsSkeleton rows={2} subtitle />
+              </View>
               <View style={styles.accountsWait}>
                 <AccountTilesSkeleton />
               </View>
@@ -413,9 +433,8 @@ export default function DashboardScreen() {
           )}
 
           {/* Next payments and pending refunds stay visible without tabs. */}
-          {loaded && historyAccounts.length > 0 && !comingUpReady && <UpcomingSkeleton />}
-          {loaded && historyAccounts.length > 0 && comingUpReady && (
-            <Rise order={3}>
+          {loaded && historyAccounts.length > 0 && (
+            <Rise order={1}>
               <ComingUp
                 upcoming={upcoming}
                 today={todayIso}
@@ -425,7 +444,8 @@ export default function DashboardScreen() {
                 onOpenRefund={openRefundById}
                 onRetryRefunds={retryLoad}
                 onSeeAll={openComingUp}
-                stillToPayMinor={roundedMinor(stillToPayMinor)}
+                lead={todayRow}
+                waiting={!comingUpReady}
                 loadFailed={comingUpError}
                 onRetry={retryLoad}
               />
@@ -434,7 +454,7 @@ export default function DashboardScreen() {
           {/* After a failed first load nothing is known yet, so
             the "fresh start" card would tell someone with accounts that they have none. */}
           {loaded && !(loadError && historyAccounts.length === 0) && (
-            <Rise order={4}>
+            <Rise order={2}>
               <Accounts
                 accounts={accounts}
                 currency={currency}
@@ -445,7 +465,7 @@ export default function DashboardScreen() {
             </Rise>
           )}
           {loaded && historyAccounts.length > 0 && (
-            <Rise order={5} style={styles.shortcuts}>
+            <Rise order={3} style={styles.shortcuts}>
               <QuickIcons billsDue={upcoming.items.filter((item) => item.payable || item.urgent).length} />
             </Rise>
           )}
@@ -475,24 +495,14 @@ export default function DashboardScreen() {
   );
 }
 
-/** Upcoming's place while it loads. */
-function UpcomingSkeleton() {
-  return (
-    <View style={styles.wait}>
-      <HomeHead title="Upcoming" />
-      <CardRowsSkeleton rows={1} subtitle />
-    </View>
-  );
-}
-
 const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.home.background },
     scroll: { flex: 1 },
     heroGap: { marginTop: theme.layout.screenTopGap },
-    shortcuts: { marginTop: 19 },
-    wait: { gap: 5 },
-    accountsWait: { marginTop: SCREEN.sectionGap },
+    shortcuts: { marginTop: 24 },
+    cardWait: { marginTop: 14 },
+    accountsWait: { marginTop: 60 },
     errorBanner: {
       marginHorizontal: SCREEN.gutter,
       marginTop: 16,

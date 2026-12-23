@@ -758,8 +758,9 @@ describe('Home, stepping between months on a lived-in phone', () => {
     expect(back).toContain(monthName(-1));
     expect(back).not.toContain('Bills left');
     expect(back).not.toContain('Short for bills');
-    // The short caption names deductions; the expanded sum below retains income and carryover.
-    expect(back).toContain('after spending and savings');
+    // The spoken figure names deductions; the expanded sum below retains income and carryover.
+    const spoken = tree.root.find((n) => n.props.accessibilityHint === 'How it adds up' && n.props.onPress);
+    expect(spoken.props.accessibilityLabel).toContain('after spending and savings');
     // And the sum behind "How it adds up" itemises both.
     await act(async () => {
       tree.root
@@ -784,7 +785,7 @@ describe('Home, stepping between months on a lived-in phone', () => {
     expect(textOf(tree)).toContain('Bank');
     for (let i = 0; i < 4; i++) {
       await step(tree, 'decrement');
-      expect(textOf(tree)).toContain('Your accounts');
+      expect(textOf(tree)).toContain('Accounts');
       expect(textOf(tree)).toContain('Bank');
     }
     await settle();
@@ -818,9 +819,13 @@ describe('Home, stepping between months on a lived-in phone', () => {
     const tree = await open(SCREENS[0][1]);
     const { HomeHead } = require('@/features/home/HomeHead');
     const titles = tree.root.findAllByType(HomeHead).map((n) => n.props.title);
-    expect(titles.indexOf('Your accounts')).toBeGreaterThanOrEqual(0);
-    expect(titles.indexOf('Your accounts')).toBeGreaterThan(titles.indexOf('Upcoming'));
-    expect(titles).not.toContain('Spending');
+    expect(titles).toEqual(['Accounts']);
+    const { HomeComingUp } = require('@/features/home/HomeComingUp');
+    const { HomeAccounts } = require('@/features/home/HomeAccounts');
+    const nodes = tree.root.findAll(() => true);
+    expect(nodes.indexOf(tree.root.findByType(HomeComingUp))).toBeLessThan(
+      nodes.indexOf(tree.root.findByType(HomeAccounts))
+    );
     expect(tree.root.findAllByProps({ testID: 'home-swipe-pages' })).toHaveLength(0);
     const { RecentTransactionRow } = require('@/features/home/RecentTransactionRow');
     expect(tree.root.findAllByType(RecentTransactionRow)).toHaveLength(0);

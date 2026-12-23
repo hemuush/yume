@@ -3,140 +3,68 @@ import { homeInk as summaryInk } from './homeInk';
 import { theme } from '@/constants/theme';
 import { themedValue } from '@/theme/themedStyles';
 
-/** The month panel's own measures, which the ring's place in it is worked out from. */
-export const PANEL = {
+/** The month's own measures, which the ring's place on the page is worked out from. */
+export const MONTH = {
   side: 16,
-  pad: 14,
-  top: 4,
+  /** The row with the month's name. */
   bar: 44,
-  barGap: 4,
+  /** The ring's marks stand inside its square, so the square reaches past the margin and up under the name. */
+  bleed: 10,
+  lift: 7,
   /** Between the ring and the figures beside it. */
-  gap: 10,
+  gap: 18,
 } as const;
+const RING = 236;
+const NARROW_RING = 208;
 
-/** The ring's side and the width of the figures beside it, for a panel `width` dp wide on the page. */
-export function panelLayout(contentWidth: number) {
-  const inner = contentWidth - 2 * PANEL.side - 2 * PANEL.pad;
-  const figures = Math.min(150, Math.max(128, Math.floor(inner * 0.42)));
-  const ring = Math.min(192, inner - figures - PANEL.gap);
-  return { inner, ring, figures: Math.min(220, inner - ring - PANEL.gap) };
+/** The ring's side and the width of the figures beside it, on a page `contentWidth` dp wide. */
+export function monthLayout(contentWidth: number) {
+  const inner = contentWidth - 2 * MONTH.side;
+  const ring = inner >= 348 ? RING : NARROW_RING;
+  return { inner, ring, figures: inner + MONTH.bleed - ring - MONTH.gap };
 }
 
 // Drawn at the design's own measures, not through the app's density scale.
 export const styles = themedValue(() =>
   StyleSheet.create({
-    panel: {
-      marginHorizontal: PANEL.side,
-      paddingHorizontal: PANEL.pad,
-      paddingTop: PANEL.top,
-      borderRadius: 24,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      overflow: 'hidden',
-    },
-    // What follows the month slides over it as Home scrolls, so it carries the page's own colour.
-    rest: {
-      paddingTop: 8,
-      gap: 8,
-    },
-    restFace: {
-      borderTopLeftRadius: 26,
-      borderTopRightRadius: 26,
-      backgroundColor: theme.colors.home.background,
-    },
-    restGroup: { gap: 8 },
-    restEdge: { position: 'absolute', left: 0, right: 0, top: -14, height: 40 },
-    card: { marginHorizontal: PANEL.side },
+    month: { marginHorizontal: MONTH.side },
+    rest: { marginTop: 5, gap: 12 },
     allowance: {
-      paddingHorizontal: 12,
+      marginHorizontal: MONTH.side,
+      paddingHorizontal: 14,
       paddingVertical: 10,
-      borderRadius: 14,
+      borderRadius: 22,
       backgroundColor: theme.colors.home.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
     },
     dialTop: { alignItems: 'center', justifyContent: 'center', gap: 8 },
-    dialInline: { flexDirection: 'row', justifyContent: 'space-between', gap: PANEL.gap },
+    dialInline: {
+      flexDirection: 'row',
+      justifyContent: 'flex-start',
+      gap: MONTH.gap,
+      marginLeft: -MONTH.bleed,
+      marginVertical: -MONTH.lift,
+    },
     dialBalance: { alignItems: 'center' },
-    dialLabel: { fontFamily: theme.font.bodyMedium, fontSize: 12, lineHeight: 16 },
-    dialCaption: {
+    dialPerDay: {
       fontFamily: theme.font.body,
-      fontSize: 11,
-      lineHeight: 14,
+      fontSize: 13,
+      lineHeight: 18,
       textAlign: 'center',
       color: summaryInk.secondary,
-    },
-    dialPerDay: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 12,
-      lineHeight: 15,
-      textAlign: 'center',
-      color: summaryInk.text,
       fontVariant: ['tabular-nums'],
     },
     step: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-    stepDisc: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
     stepOff: { opacity: theme.opacity.disabled },
     balanceLabel: {
-      fontFamily: theme.font.bodyMedium,
+      fontFamily: theme.font.body,
       fontSize: 13,
-      lineHeight: 17,
+      lineHeight: 18,
       textAlign: 'center',
       color: summaryInk.secondary,
     },
-    breakdown: {
-      alignSelf: 'center',
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      minHeight: 38,
-      gap: 4,
-      paddingHorizontal: 12,
-    },
-    noBreakdown: { height: 14 },
-    linkRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      borderRadius: 14,
-      backgroundColor: theme.colors.home.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-    },
-    linkRowWrap: { flexWrap: 'wrap' },
-    linkChipWrap: { flexBasis: 'auto', paddingHorizontal: 10 },
-    linkSlot: { flexGrow: 1, flexDirection: 'row', alignItems: 'center' },
-    linkDivider: {
-      flexShrink: 0,
-      width: StyleSheet.hairlineWidth,
-      height: 16,
-      backgroundColor: theme.colors.home.edge,
-    },
-    activeDay: { backgroundColor: theme.colors.primaryTint, borderRadius: 14 },
-    linkChip: {
-      minHeight: 44,
-      flexGrow: 1,
-      flexShrink: 1,
-      flexBasis: 0,
-      maxWidth: '100%',
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 6,
-      paddingHorizontal: 4,
-    },
-    linkChipText: {
-      flexShrink: 1,
-      textAlign: 'center',
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
-      color: summaryInk.link,
-    },
+    links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 24, marginTop: 2 },
+    link: { minHeight: 44, justifyContent: 'center' },
+    linkText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: summaryInk.link },
     footer: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -153,21 +81,14 @@ export const styles = themedValue(() =>
       color: theme.colors.textPrimary,
       marginBottom: 4,
     },
-    bar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      minHeight: PANEL.bar,
-      marginBottom: PANEL.barGap,
-      marginHorizontal: -4,
-    },
-    barName: { flex: 1, minWidth: 0, flexDirection: 'row', justifyContent: 'center' },
+    bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', minHeight: MONTH.bar },
+    barName: { flexShrink: 1, minWidth: 0 },
     body: { gap: 4 },
     headValue: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 30,
-      lineHeight: 36,
-      letterSpacing: -0.8,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 31,
+      lineHeight: 40,
+      letterSpacing: -1,
       textAlign: 'center',
       fontVariant: ['tabular-nums'],
       color: summaryInk.text,
@@ -193,10 +114,10 @@ export const styles = themedValue(() =>
     },
     insightsText: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.link },
     working: {
-      marginBottom: PANEL.pad,
-      borderRadius: 14,
+      marginBottom: 12,
+      borderRadius: 22,
       backgroundColor: theme.colors.home.surface,
-      paddingHorizontal: 12,
+      paddingHorizontal: 16,
       paddingVertical: 8,
     },
     workingRow: {

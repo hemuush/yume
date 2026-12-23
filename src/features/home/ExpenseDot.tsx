@@ -22,7 +22,7 @@ export interface Flight {
 }
 
 /**
- * An expense just saved, on its way: a small coral dot goes from the Add button to today's mark on the ring, and
+ * An expense just saved, on its way: a coral drop goes in an arc from the Add button to today's mark on the ring, and
  * `onLand` answers it there. Each entry flies once. With reduced motion, or nowhere to fly (`route` gives null), it
  * lands at once.
  */
@@ -77,9 +77,9 @@ export function ExpenseDot({
     return {
       opacity: k <= 0 || k >= 1 ? 0 : Math.min(1, k * 8),
       transform: [
-        { translateX: from.x + (to.x - from.x) * k - Math.sin(k * Math.PI) * 40 },
-        { translateY: from.y + (to.y - from.y) * k },
-        { scale: 1 - 0.55 * k },
+        { translateX: from.x + (to.x - from.x) * k - Math.sin(k * Math.PI) * 25 },
+        { translateY: from.y + (to.y - from.y) * k - Math.sin(k * Math.PI) * 46 },
+        { scale: (1 + 0.9 * Math.sin(k * Math.PI)) * (1 - 0.45 * k) },
       ],
     };
   });

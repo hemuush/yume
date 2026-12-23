@@ -1,10 +1,11 @@
 import { memo } from 'react';
 import { View, Pressable, StyleSheet, Animated as CoreAnimated } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import Animated, {
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
+  withSequence,
+  withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
 import Feather from '@expo/vector-icons/Feather';
@@ -14,15 +15,12 @@ import { usePrivacy } from '@/theme/PrivacyContext';
 import { CategoryGlyph } from '@/components/CategoryGlyph';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
-import { accountTypeLabel, accountIcon, accountHue } from '@/lib/account';
+import { accountTypeLabel, accountIcon } from '@/lib/account';
 import { withPressed } from '@/lib/pressed';
-import { getScheme } from '@/theme/scheme';
-import { useContentWidth } from '@/components/ColumnFrame';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { usePressScale } from '@/hooks/usePressScale';
 import { HomeHead } from './HomeHead';
 import { openingPart, useOpening } from './homeOpening';
-import { homeTones, hueWash } from './homeTones';
 import { haptics } from '@/lib/haptics';
 import { useAccent } from '@/theme/AccentContext';
 import type { Account } from '@/types';
@@ -56,9 +54,16 @@ export function HomeAccounts({
   const { accent } = useAccent();
   const { hideAmounts } = usePrivacy();
   const width = useAccountTileWidth();
+  // The tiles lean with the speed of the swipe and settle flat.
+  const reduce = useReduceMotion();
   const offset = useSharedValue(0);
+  const lean = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((event) => {
+    const moved = event.contentOffset.x - offset.value;
     offset.value = event.contentOffset.x;
+    if (reduce) return;
+    const to = Math.max(-LEAN, Math.min(LEAN, moved * 1.6));
+    lean.value = withSequence(withTiming(to, { duration: 70 }), withTiming(0, { duration: 320 }));
   });
   if (accounts.length === 0) {
     return (
@@ -108,11 +113,11 @@ export function HomeAccounts({
       ? `${formatMoney(
           inHand.reduce((sum, a) => sum + a.currentBalanceMinor, 0),
           currency
-        )} everyday`
+        )} in hand`
       : undefined;
   return (
     <View style={styles.section}>
-      <HomeHead title="Your accounts" detail={inHandLine} onSeeAll={onOpenAccounts} actionLabel="See all" />
+      <HomeHead title="Accounts" action={inHandLine ?? 'See all'} onPress={onOpenAccounts} />
       <Animated.ScrollView
         horizontal
         onScroll={onScroll}
@@ -127,15 +132,7 @@ export function HomeAccounts({
         contentContainerStyle={styles.row}
       >
         {preview.map((a, i) => (
-          <AccountTile
-            key={a.id}
-            account={a}
-            width={width}
-            accent={accent}
-            onOpen={onOpenAccount}
-            order={i}
-            offset={offset}
-          />
+          <AccountTile key={a.id} account={a} width={width} onOpen={onOpenAccount} order={i} lean={lean} />
         ))}
         <Pressable
           onPress={() => {
@@ -150,9 +147,7 @@ export function HomeAccounts({
             { minHeight: TILE_HEIGHT, width: Math.round(width * 0.72) },
           ])}
         >
-          <View style={styles.addIconCircle}>
-            <Feather name="plus" size={15} color={theme.colors.textPrimary} />
-          </View>
+          <Feather name="plus" size={15} color={theme.colors.textPrimary} />
           <Text style={styles.addText}>Add account</Text>
         </Pressable>
       </Animated.ScrollView>
@@ -160,51 +155,39 @@ export function HomeAccounts({
   );
 }
 
-/** How much smaller a tile gets as it leaves the edge of the screen. */
-const EDGE_SHRINK = 0.045;
+/** The furthest the tiles lean, in degrees. */
+const LEAN = 16;
 
-/** One account in its own colour, memoised so scrolling the row re-renders none of them. */
+/** One account on a quiet white tile, memoised so scrolling the row re-renders none of them. */
 const AccountTile = memo(function AccountTile({
   account: a,
   width,
-  accent,
   onOpen,
   order,
-  offset,
+  lean,
 }: {
   account: Account;
   width: number;
-  accent: string;
   onOpen: (account: Account) => void;
-  /** Its place in the row, and how far the row has been swiped: together, where the tile is on screen. */
+  /** Its place in the row. */
   order: number;
-  offset: SharedValue<number>;
+  /** How far the row leans with the swipe, in degrees. */
+  lean: SharedValue<number>;
 }) {
   const icon = accountIcon(a.type, a.investment);
-  const wash = hueWash(accountHue(a.type, accent));
   const { hideAmounts } = usePrivacy();
   const typeLabel = accountTypeLabel(a);
   const sensitive = a.type === 'savings';
   const masked = hideAmounts && sensitive;
-  const isOwed = a.currentBalanceMinor < 0 && !masked;
   const balanceLabel = masked ? 'Balance hidden' : formatMoney(a.currentBalanceMinor, a.currency);
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.95);
-  const reduce = useReduceMotion();
-  const half = useContentWidth() / 2;
   const clock = useOpening();
-  // The tile's middle from the middle of the screen, -1 at its left edge and 1 at its right.
   const place = useAnimatedStyle(() => {
-    const mid = (SCREEN.gutter + order * (width + TILE_GAP) - offset.value + width / 2 - half) / half;
     const t = openingPart(clock.value, 420 + order * 90, 480);
-    const edge = reduce ? 0 : Math.min(1, Math.max(0, Math.abs(mid) - 0.8));
     return {
       opacity: t,
-      transform: [{ translateX: (1 - t) * 46 }, { scale: 1 - EDGE_SHRINK * edge }],
+      transform: [{ perspective: 520 }, { translateX: (1 - t) * 46 }, { rotateY: `${lean.value}deg` }],
     };
-  });
-  const drift = useAnimatedStyle(() => {
-    const mid = (SCREEN.gutter + order * (width + TILE_GAP) - offset.value + width / 2 - half) / half;
-    return { transform: [{ translateX: reduce ? 0 : -mid * 22 }] };
   });
 
   return (
@@ -220,31 +203,17 @@ const AccountTile = memo(function AccountTile({
         accessibilityLabel={`${a.name}, ${typeLabel}, ${balanceLabel}. Open summary`}
         style={[styles.tile, { width, minHeight: TILE_HEIGHT }, animatedStyle]}
       >
-        <View style={styles.face} pointerEvents="none">
-          <LinearGradient
-            colors={wash.slope}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={StyleSheet.absoluteFill}
-          />
-          <Animated.View style={[styles.moon, drift]} />
-        </View>
         <View style={styles.identity}>
-          <View style={styles.iconChip}>
-            <CategoryGlyph name={icon} size={16} color={wash.glyph} />
-          </View>
-          <Text style={styles.type} numberOfLines={a.investment ? 2 : 1}>
-            {typeLabel}
+          <CategoryGlyph name={icon} size={15} color={theme.colors.textSecondary} />
+          <Text style={styles.name} numberOfLines={1}>
+            {a.name}
           </Text>
         </View>
-        <Text style={styles.name} numberOfLines={1}>
-          {a.name}
-        </Text>
         <Amount
           minor={a.currentBalanceMinor}
           currency={a.currency}
           sensitive={sensitive}
-          style={[styles.balance, isOwed && styles.balanceOwed]}
+          style={styles.balance}
           numberOfLines={1}
           adjustsFontSizeToFit
         />
@@ -253,79 +222,38 @@ const AccountTile = memo(function AccountTile({
   );
 });
 
-const onPale = (light: string, dark: string) => (getScheme() === 'dark' ? dark : light);
-
+// Drawn at the design's own measures, not through the app's density scale.
 const styles = themedValue(() =>
   StyleSheet.create({
-    // A horizontally-scrolling strip of modern cards with gentle gaps between them.
-    section: { gap: 4 },
+    section: { gap: 9, marginTop: 23 },
     strip: { overflow: 'visible' },
-    row: { paddingHorizontal: 16, columnGap: TILE_GAP },
-    tile: { padding: 10, justifyContent: 'center', borderRadius: 14 },
-    face: { ...StyleSheet.absoluteFill, borderRadius: 14, overflow: 'hidden' },
-    // One soft circle in the corner, which drifts a little against the swipe.
-    moon: {
-      position: 'absolute',
-      right: -30,
-      top: -32,
-      width: 84,
-      height: 84,
-      borderRadius: 42,
-      backgroundColor: onPale('rgba(255,255,255,0.32)', 'rgba(255,255,255,0.05)'),
-    },
-    identity: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 4 },
-    iconChip: {
-      width: 28,
-      height: 28,
-      borderRadius: 9,
-      alignItems: 'center',
+    row: { paddingHorizontal: SCREEN.gutter, columnGap: TILE_GAP },
+    tile: {
+      paddingHorizontal: 14,
+      paddingVertical: 11,
       justifyContent: 'center',
-      backgroundColor: onPale('rgba(255,255,255,0.8)', 'rgba(255,255,255,0.12)'),
+      gap: 1,
+      borderRadius: 22,
+      backgroundColor: theme.colors.home.surface,
     },
+    identity: { flexDirection: 'row', alignItems: 'center', gap: 5 },
     name: {
-      minWidth: 0,
-      fontFamily: theme.font.bodyBold,
-      fontSize: 13,
-      lineHeight: 16,
-      color: theme.colors.textPrimary,
-    },
-    type: {
       flexShrink: 1,
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 12,
-      lineHeight: 14,
-      textTransform: 'capitalize',
-      // Deeper than the usual secondary ink on light: it stands on a colour, not on white.
-      color: onPale('#35435A', theme.colors.textSecondary),
+      minWidth: 0,
+      fontFamily: theme.font.body,
+      fontSize: 13,
+      lineHeight: 17,
+      color: theme.colors.textSecondary,
     },
     balance: {
-      fontFamily: theme.font.bodyBold,
+      fontFamily: theme.font.bodyMedium,
       fontSize: 17,
-      lineHeight: 20,
-      letterSpacing: -0.2,
+      lineHeight: 22,
+      letterSpacing: -0.3,
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,
     },
-    balanceOwed: { color: homeTones.owed },
-    addTile: {
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 8,
-      backgroundColor: theme.colors.home.control,
-      borderWidth: 1,
-      borderStyle: 'dashed',
-      borderColor: theme.colors.home.edge,
-    },
-    addIconCircle: {
-      width: 28,
-      height: 28,
-      borderRadius: 10,
-      backgroundColor: theme.colors.surface,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
-    },
+    addTile: { alignItems: 'center', gap: 4 },
     addText: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 12,
