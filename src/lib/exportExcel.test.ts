@@ -146,12 +146,12 @@ describe('buildExportWorkbook', () => {
     const wb = buildExportWorkbook(data);
     expect(wb.SheetNames).toEqual([
       'Summary',
-      'Transactions',
+      'Entries',
       'Accounts',
       'Categories',
       'Months',
       'Loans',
-      'Friends & Family',
+      'Friends & family',
     ]);
   });
 
@@ -197,12 +197,12 @@ describe('buildExportWorkbook', () => {
 
   it('omits the Loans/Friends & Family sheets when there is nothing to show, without breaking anything else', () => {
     const wb = buildExportWorkbook({ ...data, loans: [], people: [] });
-    expect(wb.SheetNames).toEqual(['Summary', 'Transactions', 'Accounts', 'Categories', 'Months']);
+    expect(wb.SheetNames).toEqual(['Summary', 'Entries', 'Accounts', 'Categories', 'Months']);
   });
 
   it('writes real numeric amounts (not pre-formatted text) so Excel can sort/filter/sum them', () => {
     const wb = buildExportWorkbook(data);
-    const ws = wb.Sheets['Transactions'];
+    const ws = wb.Sheets['Entries'];
     // Row 1 (0-indexed) is the most recent transaction after sorting desc: tx-4 (transfer, 2026-03-04).
     const amountCell = ws['I2']; // the Transfer column
     expect(amountCell.t).toBe('n');
@@ -252,20 +252,20 @@ describe('buildExportWorkbook', () => {
     const flat = summary.flat();
     expect(flat).toContain(750); // Total expense, INR only
     expect(flat).toContain(4800); // Combined balance: 5,000 − 200, not counting the USD account
-    const txs = XLSX.utils.sheet_to_json<any[]>(wb.Sheets['Transactions'], { header: 1 });
+    const txs = XLSX.utils.sheet_to_json<any[]>(wb.Sheets['Entries'], { header: 1 });
     expect(txs.some((r) => r[2] === 'Chase')).toBe(true);
     const foreignRow = txs.find((r) => r[2] === 'Chase')!;
     expect(foreignRow[10]).toBe('USD');
     const rowIndex = txs.indexOf(foreignRow) + 1;
-    expect(wb.Sheets['Transactions'][`H${rowIndex}`].s.numFmt).toContain('$');
-    const total = wb.Sheets['Transactions'][`H${txs.length}`];
+    expect(wb.Sheets['Entries'][`H${rowIndex}`].s.numFmt).toContain('$');
+    const total = wb.Sheets['Entries'][`H${txs.length}`];
     expect(total.f).toBeUndefined();
     expect(total.v).toBe('');
   });
 
   it('the Transactions total row is a SUBTOTAL formula, not a hardcoded value', () => {
     const wb = buildExportWorkbook(data);
-    const ws = wb.Sheets['Transactions'];
+    const ws = wb.Sheets['Entries'];
     // header + 4 data rows -> totals on row 6 (1-indexed): Money in, Money out and Transfer each sum their column.
     expect(ws['G6'].f).toBe('SUBTOTAL(9,G2:G5)');
     expect(ws['H6'].f).toBe('SUBTOTAL(9,H2:H5)');
@@ -279,7 +279,7 @@ describe('buildExportWorkbook', () => {
     expect(arr.length).toBeGreaterThan(0);
     const reread = XLSX.read(arr, { type: 'array' });
     expect(reread.SheetNames).toEqual(wb.SheetNames);
-    const txRows = XLSX.utils.sheet_to_json<any[]>(reread.Sheets['Transactions'], { header: 1 });
+    const txRows = XLSX.utils.sheet_to_json<any[]>(reread.Sheets['Entries'], { header: 1 });
     // header + 4 data rows + 1 total row
     expect(txRows.length).toBe(6);
   });
@@ -309,7 +309,7 @@ it('exports account-based transactions without a payment-method column', () => {
     loans: [],
     people: [],
   });
-  const rows = XLSX.utils.sheet_to_json<string[]>(workbook.Sheets.Transactions, { header: 1 });
+  const rows = XLSX.utils.sheet_to_json<string[]>(workbook.Sheets.Entries, { header: 1 });
   expect(rows[0]).toContain('Account');
   expect(rows[0]).not.toContain('Payment Mode');
 });
@@ -337,13 +337,13 @@ describe('a period export', () => {
   it('lists only that month, with the title naming it and no month-by-month sheet', () => {
     const wb = buildExportWorkbook(ledger, sept);
     expect(wb.SheetNames).not.toContain('Months');
-    const rows = XLSX.utils.sheet_to_json<any[]>(wb.Sheets['Transactions'], { header: 1 });
+    const rows = XLSX.utils.sheet_to_json<any[]>(wb.Sheets['Entries'], { header: 1 });
     expect(rows).toHaveLength(1 + 3 + 1); // header, three September entries, totals
-    expect(wb.Sheets['Summary']['A1'].v).toBe('Yume — September 2026');
+    expect(wb.Sheets['Summary']['A1'].v).toBe('Yume · September 2026');
   });
 
   it('writes real dates and splits Category from Subcategory', () => {
-    const ws = buildExportWorkbook(ledger, sept).Sheets['Transactions'];
+    const ws = buildExportWorkbook(ledger, sept).Sheets['Entries'];
     expect(ws['A2'].t).toBe('d');
     expect(ws['A2'].z).toBe('yyyy-mm-dd');
     const rows = XLSX.utils.sheet_to_json<any[]>(ws, { header: 1 });
@@ -353,7 +353,7 @@ describe('a period export', () => {
   });
 
   it('keeps refunds as negative money out so the column adds up to spending', () => {
-    const ws = buildExportWorkbook(ledger, sept).Sheets['Transactions'];
+    const ws = buildExportWorkbook(ledger, sept).Sheets['Entries'];
     const rows = XLSX.utils.sheet_to_json<any[]>(ws, { header: 1 });
     const out = rows.slice(1, 4).map((r) => r[7]);
     expect(out.reduce((a: number, b: number) => a + b, 0)).toBe(240); // 200 + 50 − 10
@@ -374,7 +374,7 @@ describe('a period export', () => {
     const wb = buildExportWorkbook(ledger, sept);
     const bytes = XLSX.write(wb, { bookType: 'xlsx', type: 'array', cellDates: true }) as ArrayBuffer;
     const back = XLSX.read(new Uint8Array(bytes), { type: 'array', cellDates: true });
-    expect(back.Sheets['Transactions']['A2'].t).toBe('d');
+    expect(back.Sheets['Entries']['A2'].t).toBe('d');
   });
 });
 
@@ -438,7 +438,7 @@ describe('investing entries and holdings in the export', () => {
   };
 
   it('writes SIP, Invested and Withdrawn in the Type column and Transfer for the rest', () => {
-    const rows = XLSX.utils.sheet_to_json<any[]>(buildExportWorkbook(ledger).Sheets['Transactions'], {
+    const rows = XLSX.utils.sheet_to_json<any[]>(buildExportWorkbook(ledger).Sheets['Entries'], {
       header: 1,
     });
     expect(rows.slice(1, 5).map((r) => r[1])).toEqual(['SIP', 'Invested', 'Withdrawn', 'Transfer']);

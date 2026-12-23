@@ -26,6 +26,7 @@ import { hexToRgba, shade } from '@/lib/color';
 import { weekdayDayMonth, dayMonth } from '@/lib/dateLabels';
 import { DateTile } from '@/components/DateTile';
 import { FormInput } from '@/components/FormInput';
+import { SearchBox } from '@/components/SearchBox';
 import { AmountField } from '@/components/AmountField';
 import { SheetTabs } from '@/components/SheetTabs';
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -85,13 +86,11 @@ function AccountChoices({
   return (
     <View style={styles.rowPanelGrid}>
       {searchable && (
-        <FormInput
+        <SearchBox
           label="Find an account"
+          placeholder="Find an account"
           value={query}
           onChangeText={setQuery}
-          autoCapitalize="none"
-          autoCorrect={false}
-          returnKeyType="search"
         />
       )}
       {matches.length === 0 ? (
@@ -125,7 +124,6 @@ export function RuleModal({
   onDeleted,
   prefill,
   backLabel,
-  ledgerStyle,
 }: {
   visible: boolean;
   editing: RecurringRule | null;
@@ -135,7 +133,6 @@ export function RuleModal({
   onSaved: () => void;
   onDeleted: () => void;
   backLabel?: string;
-  ledgerStyle?: boolean;
   /** A new rule's starting values — "Make it recurring" on an entry fills the form from it. */
   prefill?: {
     type: TransactionType;
@@ -366,7 +363,7 @@ export function RuleModal({
     if (!editing || saving) return;
     showAlert(
       editing.active ? 'Pause this recurring entry?' : 'Resume this recurring entry?',
-      'This changes its running status. Unsaved edits in this sheet will not be saved.',
+      'This changes its running status. Unsaved edits in this sheet won’t be saved.',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: editing.active ? 'Pause' : 'Resume', onPress: () => void toggleActive() },
@@ -407,7 +404,6 @@ export function RuleModal({
   return (
     <SheetFlow visible={visible}>
       <ModalSheet
-        ledgerStyle={ledgerStyle}
         flowPage
         backLabel={backLabel}
         dismissible={!saving}
@@ -427,7 +423,6 @@ export function RuleModal({
         }
       >
         <DraftCard
-          ledgerStyle={ledgerStyle}
           hue={type === 'transfer' ? secondary : (cat?.color ?? accent)}
           icon={type === 'transfer' ? 'swap-horizontal' : (cat?.icon ?? 'repeat')}
           kicker={joinSub([

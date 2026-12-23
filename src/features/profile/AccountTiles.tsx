@@ -182,7 +182,7 @@ const styles = themedStyles(() =>
       paddingHorizontal: 12,
       gap: 3,
       backgroundColor: theme.colors.surface,
-      borderRadius: 18,
+      borderRadius: theme.radius.xl,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
       ...theme.shadow.card,
@@ -196,7 +196,7 @@ const styles = themedStyles(() =>
     kind: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
     name: {
       fontFamily: theme.font.bodyMedium,
-      fontSize: 14,
+      fontSize: 15,
       lineHeight: 18,
       color: theme.colors.textPrimary,
     },

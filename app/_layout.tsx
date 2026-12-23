@@ -86,7 +86,7 @@ function RootGate() {
   const [needsOnboarding, setNeedsOnboarding] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [initialLocked, setInitialLocked] = useState(false);
-  // Bumped by "Try again" so the startup effect runs again after a failed database start.
+  // Bumped by "Retry" so the startup effect runs again after a failed database start.
   const [startAttempt, setStartAttempt] = useState(0);
   const [fontsLoaded, fontsError] = useFonts({
     Archivo_300Light,
@@ -142,7 +142,7 @@ function RootGate() {
         <Text style={styles.errorText}>Database failed to start</Text>
         <Text style={styles.errorDetail}>{error}</Text>
         <PrimaryButton
-          title="Try again"
+          title="Retry"
           onPress={() => {
             // getDb() clears its cached failure, so a second call really does retry the setup.
             setError(null);
@@ -293,7 +293,7 @@ function AppGate({ needsOnboarding, initialLocked }: { needsOnboarding: boolean;
 
   // Kept apart from the lock effect (runs only with app-lock on). Real 'background' (not 'inactive')
   // refreshes home-screen widgets (30-min refresh is too slow); foreground runs the daily backup and posts
-  // repeating entries that fell due while away (Android can keep Yume alive for days without a cold start).
+  // recurring entries that fell due while away (Android can keep Yume alive for days without a cold start).
   useEffect(() => {
     const sub = AppState.addEventListener('change', (next: AppStateStatus) => {
       if (next === 'background') {

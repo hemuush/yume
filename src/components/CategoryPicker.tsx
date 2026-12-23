@@ -8,8 +8,8 @@ import {
   LayoutChangeEvent,
   useWindowDimensions,
 } from 'react-native';
-import Feather from '@expo/vector-icons/Feather';
-import { Text, TextInput, MAX_FONT_SCALE } from '@/components/Text';
+import { Text, MAX_FONT_SCALE } from '@/components/Text';
+import { SearchBox } from '@/components/SearchBox';
 import { Category } from '@/types';
 import { theme } from '@/constants/theme';
 import { CategoryIcon } from './CategoryIcon';
@@ -270,32 +270,13 @@ export function CategoryPicker({
   // 'medal' — the icon-tile picker.
   const search = searchable && (
     <View style={[styles.search, compact && styles.searchCompact]}>
-      <Feather name="search" size={14} color={theme.colors.textMuted} />
-      <TextInput
+      <SearchBox
+        label="Find a category"
+        placeholder="Find a category"
         value={query}
         onChangeText={setQuery}
-        placeholder="Find a category"
-        placeholderTextColor={theme.colors.textMuted}
-        style={styles.searchInput}
-        // A search box, not a sentence: no capital at the start, no autocorrect.
-        autoCapitalize="none"
-        autoCorrect={false}
-        returnKeyType="done"
-        onFocus={() => onSearchFocusChange?.(true)}
-        onBlur={() => onSearchFocusChange?.(false)}
-        accessibilityLabel="Find a category"
+        onFocusChange={onSearchFocusChange}
       />
-      {query !== '' && (
-        <Pressable
-          style={withPressed()}
-          onPress={() => setQuery('')}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel="Clear search"
-        >
-          <Feather name="x" size={14} color={theme.colors.textMuted} />
-        </Pressable>
-      )}
     </View>
   );
 
@@ -307,7 +288,7 @@ export function CategoryPicker({
         {search}
         {matches.length === 0 ? (
           <View>
-            <Text style={styles.noMatch}>No category called "{query.trim()}"</Text>
+            <Text style={styles.noMatch}>No category called “{query.trim()}”</Text>
             {onAddCategory && (
               <Pressable
                 accessibilityRole="button"
@@ -527,7 +508,7 @@ const styles = themedStyles(() =>
       letterSpacing: 0.7,
       color: theme.colors.textSecondary,
     },
-    quickPicked: { flexShrink: 1, fontFamily: theme.font.bodyBold, fontSize: 12.5, color: theme.colors.link },
+    quickPicked: { flexShrink: 1, fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.link },
     quickRow: { flexDirection: 'row' },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     // Columns are an equal share of the width (see `cols` above), so only rows need a gap.
@@ -562,29 +543,8 @@ const styles = themedStyles(() =>
       color: theme.colors.textMuted,
       textAlign: 'center',
     },
-    search: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 8,
-      marginBottom: 12,
-      paddingHorizontal: 12,
-      borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.inkWash,
-    },
-    searchInput: {
-      flex: 1,
-      paddingVertical: 9,
-      fontFamily: theme.font.body,
-      fontSize: 13,
-      color: theme.colors.textPrimary,
-    },
-    searchCompact: {
-      marginBottom: 8,
-      minHeight: 44,
-      backgroundColor: theme.colors.home.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-    },
+    search: { marginBottom: 12 },
+    searchCompact: { marginBottom: 8 },
     noMatch: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted, paddingVertical: 8 },
     noMatchAdd: { minHeight: 44, justifyContent: 'center' },
     noMatchAddText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textSecondary },

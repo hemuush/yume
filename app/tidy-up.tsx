@@ -349,7 +349,7 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
     hero: { marginTop: theme.layout.screenTopGap },
-    heroLine: { fontFamily: theme.font.body, fontSize: 12.5, color: homeInk.secondary },
+    heroLine: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
     pill: {
       marginTop: 2,
       paddingHorizontal: 10,
@@ -358,7 +358,7 @@ const styles = themedStyles(() =>
       backgroundColor: homeInk.chip,
     },
     pillOk: { backgroundColor: theme.colors.incomeTint },
-    pillText: { fontFamily: theme.font.bodyBold, fontSize: 12.5, color: homeInk.link },
+    pillText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.link },
     pillTextOk: { color: theme.colors.incomeText },
     checks: {
       marginTop: 8,
@@ -372,7 +372,7 @@ const styles = themedStyles(() =>
     checkTodo: { backgroundColor: theme.colors.expenseTint },
     checkLabel: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.text },
     checkFoundTodo: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
-    checkFound: { fontFamily: theme.font.bodyMedium, fontSize: 12.5, color: homeInk.secondary },
+    checkFound: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: homeInk.secondary },
     // What a fix changes: one small pane per line under the item.
     afterPane: {
       flexDirection: 'row',

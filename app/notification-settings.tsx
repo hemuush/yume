@@ -99,7 +99,7 @@ export default function NotificationSettingsScreen() {
         if (focused.current) await onScheduled(rebuilt);
         if (!rebuilt)
           throw new Error(
-            'Could not rebuild reminders. Check phone permission and the Yume reminders category, then try again.'
+            'Couldn’t rebuild reminders. Check phone permission and the Yume reminders category, then try again.'
           );
       }
       if (action !== 'rebuild') await refreshDelivery();
@@ -182,7 +182,12 @@ export default function NotificationSettingsScreen() {
   });
 
   const settingsError = loadError ? (
-    <ScreenLoadError title="Notifications" message={loadError} onRetry={() => void load()} embedded />
+    <ScreenLoadError
+      title="your notification settings"
+      message={loadError}
+      onRetry={() => void load()}
+      embedded
+    />
   ) : null;
 
   if (!prefs) {
@@ -213,7 +218,7 @@ export default function NotificationSettingsScreen() {
     !noTimesEarly(prefs) &&
     (delivery.scheduledCount > 0 || idleMorning);
   const deliveryTitle = deliveryError
-    ? 'Could not check notifications'
+    ? 'Couldn’t check notifications'
     : !delivery
       ? 'Checking…'
       : !delivery.permitted
@@ -487,7 +492,6 @@ const styles = themedStyles(() =>
       fontSize: 13,
       color: theme.colors.textPrimary,
     },
-    deliveryCard: { paddingHorizontal: 14, paddingBottom: 8 },
     deliveryHint: {
       fontFamily: theme.font.body,
       fontSize: 12,
@@ -495,7 +499,6 @@ const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
       marginTop: 6,
     },
-    deliveryActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
     warn: {
       fontFamily: theme.font.body,
       fontSize: 12,

@@ -228,14 +228,24 @@ describe('Backup & restore · restore points', () => {
     const tree = await render();
     expect(buttons(tree, 'Restore')).toHaveLength(3);
     expect(texts(tree)).toContain('Latest');
-    expect(texts(tree)).toContain('See all 5 →');
+    expect(texts(tree)).toContain('See all 5');
 
     const seeAll = tree.root.find(
-      (n) => n.props.accessibilityLabel === 'Show all 5 backups' && typeof n.props.onPress === 'function'
+      (n) => n.props.accessibilityLabel === 'See all 5 backups' && typeof n.props.onPress === 'function'
     );
     act(() => seeAll.props.onPress());
     expect(buttons(tree, 'Restore')).toHaveLength(5);
     expect(texts(tree)).toContain('Show less');
+    expect(texts(tree).filter((t) => t === 'Latest')).toHaveLength(1);
+
+    const showLess = tree.root.find(
+      (n) => n.props.accessibilityLabel === 'Show less, backups' && typeof n.props.onPress === 'function'
+    );
+    act(() => showLess.props.onPress());
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    });
+    expect(buttons(tree, 'Restore')).toHaveLength(3);
   });
 
   it('restoring a backup reads that file for the preview', async () => {
@@ -335,6 +345,40 @@ it('scans an occupied folder and reviews its latest backup before any write or a
   act(() => tree.unmount());
 });
 
+it('acts on "Keep current data" even while the page is still reading a slow folder again', async () => {
+  const { showAlert } = jest.requireMock('@/components/AppDialog') as { showAlert: jest.Mock };
+  const local = jest.requireMock('@/lib/localBackup');
+  mockState.folder = 'content://slow';
+  mockState.files = [file(1)];
+  local.pickBackupFolder.mockResolvedValue('content://occupied');
+  // The folder in use can’t be read, so the page offers another.
+  local.listLocalBackups.mockRejectedValueOnce(new Error('No access'));
+  const tree = await render();
+  let release!: () => void;
+  // The chosen folder answers; the page's own list, read again afterwards, does not until released.
+  local.listLocalBackups
+    .mockImplementationOnce(async () => [file(2)])
+    .mockImplementationOnce(() => new Promise((resolve) => (release = () => resolve([file(1)]))));
+  showAlert.mockClear();
+  await act(async () => {
+    void tree.root.findAll((n) => typeof n.props.onAction === 'function')[0].props.onAction();
+    await new Promise((r) => setTimeout(r, 10));
+  });
+  const answers = showAlert.mock.calls.at(-1)![2] as { text: string; onPress?: () => void }[];
+  await act(async () => {
+    answers.find((b) => b.text === 'Keep current data')!.onPress!();
+    await new Promise((r) => setTimeout(r, 10));
+  });
+  expect(local.writeLocalBackupNow).toHaveBeenCalledWith(
+    'content://occupied',
+    expect.objectContaining({ preserveExisting: true, adopt: true })
+  );
+  await act(async () => release());
+  mockState.folder = null;
+  mockState.files = [];
+  act(() => tree.unmount());
+});
+
 it('names the entries in the latest backup of an occupied folder in the singular or plural', async () => {
   const { pickBackupFolder } = jest.requireMock('@/lib/localBackup');
   const { showAlert } = jest.requireMock('@/components/AppDialog');
@@ -407,7 +451,7 @@ it('reports a committed restore and resyncs even if adopting its backup folder f
   expect(resyncAfterRestore).toHaveBeenCalled();
   expect(showAlert).toHaveBeenCalledWith(
     'Restore complete',
-    expect.stringContaining('backup folder settings could not be saved'),
+    expect.stringContaining('backup folder settings couldn’t be saved'),
     expect.any(Array)
   );
   expect(showAlert.mock.calls.some((call: unknown[]) => call[0] === 'Something went wrong')).toBe(false);

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
+import { LoadingRows } from '@/components/ListSkeleton';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { listGoalActivity, type GoalActivity } from '@/db/goalHistory';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -101,12 +102,12 @@ export function GoalHistory({ goalId, refreshToken }: { goalId: string; refreshT
         </View>
       ))}
       {rows.length > 0 && (
-        <Text style={styles.hint}>Earlier progress and automatic account changes are not reconstructed.</Text>
+        <Text style={styles.hint}>Earlier progress and automatic account changes aren’t reconstructed.</Text>
       )}
       {!busy && !error && rows.length === 0 && (
         <Text style={styles.hint}>No changes recorded yet. Your next change will appear here.</Text>
       )}
-      {busy && <Text style={styles.hint}>Loading history…</Text>}
+      {busy && <LoadingRows label="Loading history" rows={rows.length > 0 ? 1 : 3} />}
       {(error || (more && rows.length > 0)) && (
         <PrimaryButton
           compact

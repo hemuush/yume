@@ -13,7 +13,7 @@ export const styles = themedStyles(() =>
     dialTopStacked: { flexDirection: 'column', alignItems: 'stretch' },
     balanceValue: { flexGrow: 1, alignItems: 'stretch', gap: 2 },
     dialBalance: { flexGrow: 0 },
-    dialLabel: { fontFamily: theme.font.bodyMedium, fontSize: 11.5, textAlign: 'center' },
+    dialLabel: { fontFamily: theme.font.bodyMedium, fontSize: 12, textAlign: 'center' },
     dialAmount: {
       fontFamily: theme.font.bodyBold,
       fontSize: 30,
@@ -37,7 +37,7 @@ export const styles = themedStyles(() =>
       justifyContent: 'center',
     },
     stepOff: { opacity: theme.opacity.disabled },
-    balanceLabel: { fontFamily: theme.font.bodyMedium, fontSize: 14, color: summaryInk.secondary },
+    balanceLabel: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: summaryInk.secondary },
     breakdown: {
       alignSelf: 'center',
       flexDirection: 'row',

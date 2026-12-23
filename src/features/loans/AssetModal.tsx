@@ -72,7 +72,6 @@ export function AssetModal({
   return (
     <ModalSheet
       backLabel={backLabel}
-      ledgerStyle={!!backLabel}
       dismissible={!saving}
       visible
       onClose={onClose}

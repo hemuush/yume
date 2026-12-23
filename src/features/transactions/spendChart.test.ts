@@ -79,7 +79,7 @@ describe('buildWeeklySpendBars', () => {
     expect(bars).toEqual([{ key: '2026-09-27', label: '27', totalMinor: 0, segments: [], isCurrent: true }]);
   });
 
-  it('counts an uncategorised expense (e.g. a loan EMI) in the total and an Uncategorized segment', () => {
+  it('counts an uncategorised expense (e.g. a loan EMI) in the total and an Uncategorised segment', () => {
     const transactions = [
       tx({ id: 'a', categoryId: 'food', amountMinor: 5000, date: '2026-09-10' }),
       tx({ id: 'b', categoryId: null, amountMinor: 180700, date: '2026-09-10' }),
@@ -92,7 +92,7 @@ describe('buildWeeklySpendBars', () => {
       '2026-09-10'
     );
     expect(bars[0].totalMinor).toBe(185700);
-    expect(bars[0].segments.find((x) => x.name === 'Uncategorized')?.amountMinor).toBe(180700);
+    expect(bars[0].segments.find((x) => x.name === 'Uncategorised')?.amountMinor).toBe(180700);
   });
 
   it('rolls subcategory spend up to the parent', () => {

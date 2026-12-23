@@ -5,7 +5,12 @@ import { isCustomWindow } from '@/lib/period';
 import type { Category, DateRange } from '@/types';
 import { CategoryTracks } from './CategoryTracks';
 import { ReportTrends, type HistoryMetric } from './ReportTrends';
-import { baselineFromTrend, categoriesAgainstUsual } from './reportsInsights';
+import { baselineFromTrend, categoriesAgainstUsual, displayedKept, keptSummary } from './reportsInsights';
+import { ReportTiles } from './ReportTile';
+import { theme } from '@/constants/theme';
+import { formatMoneyDisplay } from '@/lib/money';
+import { roundedMinor } from '@/lib/round';
+import { View } from 'react-native';
 
 const Trends = memo(ReportTrends);
 const Tracks = memo(CategoryTracks);
@@ -81,13 +86,41 @@ export const TrendsTab = memo(function TrendsTab({
   );
   const openCategory = useCallback((id: string) => onOpenCategory(id), [onOpenCategory]);
 
+  // Averages of money kept say nothing for a history with no income in it.
+  const kept = cashFlow.some((p) => p.incomeMinor > 0) ? keptSummary(cashFlow, historyInProgress) : null;
+  // The best month's figure as its bar reads it.
+  const bestPoint = kept && cashFlow.find((p) => p.label === kept.best.label);
+  const bestKept = bestPoint ? displayedKept(bestPoint) : 0;
+  const money = (minor: number) => (minor < 0 ? '−' : '') + formatMoneyDisplay(roundedMinor(Math.abs(minor)));
+
   return (
     <>
+      {kept && (
+        <View style={{ marginBottom: 10 }}>
+          <ReportTiles
+            items={[
+              {
+                label: 'Kept a month',
+                value: money(kept.avgKeptMinor),
+                note: `average of ${kept.months} months`,
+                lead: true,
+              },
+              {
+                label: 'Best month',
+                value: money(bestKept),
+                note: kept.best.label,
+                color: bestKept >= 0 ? theme.colors.incomeText : theme.colors.expenseText,
+                lead: true,
+              },
+            ]}
+          />
+        </View>
+      )}
       <Trends
         metric={metric}
         onMetric={onMetric}
         cashFlow={cashFlow}
-        key={cursorKey}
+        key={`trends:${cursorKey}`}
         periodName={periodName}
         spentMinor={spentMinor}
         trend={trend}
@@ -98,7 +131,7 @@ export const TrendsTab = memo(function TrendsTab({
         projectedMinor={monthInProgress ? estimateMinor : null}
       />
       <Tracks
-        key={cursorKey}
+        key={`tracks:${cursorKey}`}
         rows={rows}
         catById={catById}
         inProgress={historyInProgress}

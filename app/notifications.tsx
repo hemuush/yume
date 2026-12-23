@@ -93,7 +93,7 @@ export default function NeedsYouScreen() {
         Math.abs(pct) < 0.5
           ? 'Your spending is about the same as at this point last month.'
           : pct < 0
-            ? `You’re spending ${formatPctChange(pct)} less than at this point last month — nice pace.`
+            ? `You’re spending ${formatPctChange(pct)} less than at this point last month. Nice pace.`
             : `You’re spending ${formatPctChange(pct)} more than at this point last month. A lighter week would even it out.`
       );
     }

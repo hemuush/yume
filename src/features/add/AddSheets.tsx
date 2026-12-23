@@ -39,7 +39,6 @@ export function AddSheets({
   return (
     <>
       <ModalSheet
-        ledgerStyle
         size="compact"
         visible={accountSheet.open}
         onClose={accountSheet.onClose}
@@ -54,7 +53,7 @@ export function AddSheets({
 
       <AddAccountModal {...addAccount} />
 
-      <AddPersonModal {...addPerson} ledgerStyle />
+      <AddPersonModal {...addPerson} />
 
       <AddCategoryModal
         visible={addCategory.visible}
@@ -66,7 +65,6 @@ export function AddSheets({
       />
 
       <CalendarSheet
-        ledgerStyle
         visible={calendar.visible}
         value={calendar.value}
         quickPicks

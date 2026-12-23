@@ -59,12 +59,10 @@ function tenureLabel(months: number): string {
 export function AddLoanModal({
   visible,
   onClose,
-  ledgerStyle,
   onCreated,
 }: {
   visible: boolean;
   onClose: () => void;
-  ledgerStyle?: boolean;
   onCreated: () => void;
 }) {
   const { accent } = useAccent();
@@ -303,7 +301,6 @@ export function AddLoanModal({
 
   return (
     <ModalSheet
-      ledgerStyle={ledgerStyle}
       dismissible={!saving}
       title="Loan setup"
       visible={visible}
@@ -355,7 +352,7 @@ export function AddLoanModal({
         }
       />
       <Text style={styles.wizardEyebrow}>
-        STEP {wizardStep} OF 2 · {wizardStep === 1 ? "WHAT'S THE LOAN?" : 'HOW DID IT START?'}
+        STEP {wizardStep} OF 2 · {wizardStep === 1 ? 'WHAT’S THE LOAN?' : 'HOW DID IT START?'}
       </Text>
       <View style={styles.progressRow}>
         <View style={styles.progressSeg} />
@@ -461,7 +458,11 @@ export function AddLoanModal({
                       : 'Leave off for a personal loan or card: it counts as plain debt.'}
                   </Text>
                 </View>
-                <ToggleSwitch value={trackAsset} onChange={setTrackAsset} />
+                <ToggleSwitch
+                  accessibilityLabel="Track what it paid for"
+                  value={trackAsset}
+                  onChange={setTrackAsset}
+                />
               </View>
               {trackAsset && (
                 <View style={styles.pairRow}>

@@ -16,14 +16,14 @@ export async function pickSnapshot() {
   if (result.canceled || !result.assets?.[0]) return;
   const picked = new File(result.assets[0].uri);
   if (isTooLargeForBackup(result.assets[0].size ?? picked.size)) {
-    throw new Error('That file is far too large to be a Yume backup — pick a full backup Yume exported.');
+    throw new Error('That file is far too large to be a Yume backup. Pick a full backup Yume exported.');
   }
   const content = await picked.text();
   let snapshot: BackupSnapshot;
   try {
     snapshot = JSON.parse(content);
   } catch {
-    throw new Error('That file isn’t valid JSON — pick a full backup Yume exported.');
+    throw new Error('That file isn’t valid JSON. Pick a full backup Yume exported.');
   }
 
   return snapshot;
@@ -31,7 +31,7 @@ export async function pickSnapshot() {
 
 export async function previewSnapshot(snapshot: BackupSnapshot) {
   const backup = summarizeSnapshot(snapshot);
-  if (!backup) throw new Error('That file isn’t a Yume backup — pick a full backup Yume exported.');
+  if (!backup) throw new Error('That file isn’t a Yume backup. Pick a full backup Yume exported.');
   const exportedAt =
     typeof snapshot.exportedAt === 'string' && Number.isFinite(Date.parse(snapshot.exportedAt))
       ? snapshot.exportedAt

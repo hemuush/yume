@@ -5,10 +5,11 @@ import { Appear } from '@/components/Appear';
 import { LoadFade } from '@/components/LoadFade';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useMemo, useState } from 'react';
-import { Keyboard, View } from 'react-native';
+import { Keyboard, View, RefreshControl } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { SearchBox } from '@/components/SearchBox';
 import { Text } from '@/components/Text';
+import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '@/constants/theme';
 import { SkyHeader, HeaderSummary } from '@/features/home/SkyHeader';
@@ -40,6 +41,7 @@ export default function PeopleScreen() {
   // Which sheet is open lives outside React state: opening or closing one does not redraw the page behind it.
   const [sheets] = useState(createPeopleSheets);
   const { people, loaded, hasData, loadError, reload } = usePeopleData();
+  const pull = usePullRefresh(reload, headerHeight);
   const [settledOpen, setSettledOpen] = useState(false);
   const loading = !loaded && !loadError;
   const [query, setQuery] = useState('');
@@ -78,13 +80,15 @@ export default function PeopleScreen() {
               Keyboard.dismiss();
               sheets.openAdd();
             }}
-            label="+ Person"
+            label="+ Add"
+            accessibilityLabel="Add a person"
           />
         }
       />
       <ReanimatedAnimated.ScrollView
         ref={scrollRef}
         onScroll={scrollHandler}
+        refreshControl={<RefreshControl {...pull} />}
         scrollEventThrottle={16}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
@@ -148,9 +152,13 @@ export default function PeopleScreen() {
                 />
               )}
               {!!term && !owed.length && !owe.length && !settled.length && (
-                <Text style={styles.settledTitle} accessibilityLiveRegion="polite">
-                  No matching people
-                </Text>
+                <View accessibilityLiveRegion="polite">
+                  <EmptyState
+                    scene="search"
+                    title={`No matches for “${query.trim()}”`}
+                    subtitle="Try part of a name."
+                  />
+                </View>
               )}
               {[
                 {

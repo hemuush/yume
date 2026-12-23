@@ -131,8 +131,15 @@ describe('LoansHero', () => {
     expect(shown).toEqual(
       expect.arrayContaining(['Car loan', 'Jun 2028', 'Home loan', 'Now', '2035', 'Debt-free 2045'])
     );
-    act(() => disclosure.props.onPress());
-    expect(texts(tree)).not.toContain('Car loan');
+    // It leaves the tree once it has glided shut.
+    jest.useFakeTimers();
+    try {
+      act(() => disclosure.props.onPress());
+      act(() => jest.advanceTimersByTime(1000));
+      expect(texts(tree)).not.toContain('Car loan');
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('keeps the split bar when a loan you owe on has no end date to put on the timeline', () => {

@@ -30,3 +30,24 @@ it('repairs an unstamped database, stamps it, and skips the repairs next launch'
   await runMigrations(db);
   expect(await db.getFirstAsync("SELECT value FROM settings WHERE key = 'theme_id'")).toBeNull();
 });
+
+it('pauses recurring entries left running on categories archived before archiving paused them', async () => {
+  const db = createRealDataTestDb();
+  await db.execAsync(CREATE_TABLES_SQL);
+  await db.runAsync("INSERT INTO accounts (id, name, type) VALUES ('bank', 'Bank', 'bank')");
+  await db.runAsync("INSERT INTO categories (id, name, kind, archived) VALUES ('old', 'Old', 'expense', 1)");
+  await db.runAsync("INSERT INTO categories (id, name, kind) VALUES ('live', 'Live', 'expense')");
+  for (const id of ['old', 'live'])
+    await db.runAsync(
+      `INSERT INTO recurring_rules (id, type, account_id, category_id, amount_minor, frequency, next_run_date)
+       VALUES (?, 'expense', 'bank', ?, 100, 'monthly', '2027-01-01')`,
+      [id, id]
+    );
+
+  await runMigrations(db);
+
+  expect(await db.getAllAsync('SELECT id, active FROM recurring_rules ORDER BY id')).toEqual([
+    { id: 'live', active: 1 },
+    { id: 'old', active: 0 },
+  ]);
+});

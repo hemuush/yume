@@ -115,9 +115,9 @@ describe('month card', () => {
     const action = byLabel(r, 'How today’s allowance');
     expect(action.props.accessibilityState.expanded).toBe(false);
     act(() => action.props.onPress());
-    expect(texts(r)).toContain('Daily limit');
+    expect(texts(r)).toContain('Daily goal');
     expect(texts(r)).toContain('Expenses today');
-    expect(texts(r)).toContain('Refunds and income do not refill your daily limit. Transfers are excluded.');
+    expect(texts(r)).toContain('Refunds and income don’t refill your daily goal. Transfers are excluded.');
     expect(texts(r)).toContain('₹230 left');
   });
 
@@ -146,7 +146,7 @@ describe('month card', () => {
     expect(all.filter((t) => t === 'Left to spend')).toHaveLength(1);
     // The shares are in the bar and the tray, not a chip; the pace waits under Details.
     expect(all.some((t) => t.endsWith('% spent'))).toBe(false);
-    expect(all.some((t) => t.startsWith('On pace'))).toBe(false);
+    expect(all.some((t) => t.startsWith('On track'))).toBe(false);
   });
 
   it('shows what went out today under the daily figure, for the current month only', () => {
@@ -667,7 +667,7 @@ it('keeps the week card and insights attached to the displayed period', () => {
   const { SpendBars } = require('./SpendBars');
   expect(r.root.findAllByType(SpendBars)).toHaveLength(1);
   act(() => byLabel(r, 'Last 7 days').props.onPress());
-  act(() => byLabel(r, 'Insights — Last 7 days').props.onPress());
+  act(() => byLabel(r, 'Insights, last 7 days').props.onPress());
   expect(onSeeInsights).toHaveBeenLastCalledWith('month:0');
   act(() => r.update(hero({ periodKey: 'year:0', spendingTrend: null, onSeeInsights })));
   expect(r.root.findAllByType(SpendBars)).toHaveLength(0);

@@ -54,12 +54,12 @@ export const styles = themedStyles(() =>
     transferMid: { flex: 1, minWidth: 0 },
     transferLabel: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 11.5,
+      fontSize: 12,
       letterSpacing: 0.5,
       textTransform: 'uppercase',
       color: theme.colors.textMuted,
     },
-    transferName: { fontFamily: theme.font.bodyBold, fontSize: 14.5, color: theme.colors.textPrimary },
+    transferName: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
     transferBal: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
     swapBtn: {
       width: theme.accessibility.minTouchTarget,

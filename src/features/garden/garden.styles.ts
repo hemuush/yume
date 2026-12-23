@@ -39,7 +39,7 @@ export const styles = themedStyles(() =>
     },
     summaryGoal: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     editGoal: { minHeight: 44, paddingHorizontal: 4, justifyContent: 'center' },
-    editGoalText: { fontFamily: theme.font.bodyBold, fontSize: 12.5, color: theme.colors.link },
+    editGoalText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.link },
     introHint: {
       fontFamily: theme.font.body,
       fontSize: 12,

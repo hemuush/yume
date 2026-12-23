@@ -109,10 +109,10 @@ function PrepaymentReveal({ summary, lent }: { summary: PrepaymentSummary; lent:
   const closed = summary.newRemainingCount === 0;
   const detail = closed
     ? lent
-      ? 'Fully repaid. No installments remain.'
-      : 'Fully paid off. No installments remain.'
+      ? 'Fully repaid. No instalments remain.'
+      : 'Fully paid off. No instalments remain.'
     : summary.monthsShaved > 0
-      ? `${summary.monthsShaved} fewer installment${summary.monthsShaved === 1 ? '' : 's'}. Your new payoff date is ${shortMonthYear(summary.newPayoffDate)}.`
+      ? `${summary.monthsShaved} fewer instalment${summary.monthsShaved === 1 ? '' : 's'}. Your new payoff date is ${shortMonthYear(summary.newPayoffDate)}.`
       : 'Your balance is lower. The payoff date stays the same.';
   return (
     <CompletionCard title={closed ? 'Loan closed' : 'Prepayment saved'} detail={detail}>
@@ -250,7 +250,6 @@ export function PrepayModal({
     return (
       <ModalSheet
         backLabel={backLabel}
-        ledgerStyle={!!backLabel}
         dismissible={!saving}
         visible
         onClose={onDone}
@@ -265,7 +264,6 @@ export function PrepayModal({
   return (
     <ModalSheet
       backLabel={backLabel}
-      ledgerStyle={!!backLabel}
       dismissible={!saving}
       visible
       onClose={onClose}

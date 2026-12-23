@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { View, Pressable, Keyboard, StyleSheet } from 'react-native';
 import { ModalSheet } from '@/components/ModalSheet';
-import { Text, TextInput } from '@/components/Text';
+import { Text } from '@/components/Text';
+import { SearchBox } from '@/components/SearchBox';
+import { withPressed } from '@/lib/pressed';
 import { Amount } from '@/components/Amount';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { expenseLabelTotals } from '@/db/expenseLabels';
@@ -79,36 +81,17 @@ export function ExpenseLabelsReport({
           After refunds · includes unlabelled expenses
         </Text>
       </View>
-      <View style={s.search}>
-        <TextInput
-          accessibilityLabel="Search report labels"
-          placeholder="Find a label"
-          autoCapitalize="none"
-          autoCorrect={false}
-          value={query}
-          onChangeText={(text) => {
-            setQuery(text);
-            setLimit(8);
-          }}
-          returnKeyType="done"
-          onSubmitEditing={() => Keyboard.dismiss()}
-          editable={status === 'ready'}
-          style={s.input}
-        />
-        {!!query && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Clear label search"
-            onPress={() => {
-              setQuery('');
-              setLimit(8);
-            }}
-            style={s.clear}
-          >
-            <Text style={{ color: theme.colors.link }}>Clear</Text>
-          </Pressable>
-        )}
-      </View>
+      <SearchBox
+        label="Search report labels"
+        placeholder="Find a label"
+        value={query}
+        onChangeText={(text) => {
+          setQuery(text);
+          setLimit(8);
+        }}
+        onSubmit={() => Keyboard.dismiss()}
+        editable={status === 'ready'}
+      />
       {status === 'error' && (
         <View style={{ marginTop: 16 }}>
           <PrimaryButton
@@ -162,7 +145,7 @@ export function ExpenseLabelsReport({
             Keyboard.dismiss();
             setLimit((value) => value + 20);
           }}
-          style={{ minHeight: 44, justifyContent: 'center' }}
+          style={withPressed({ minHeight: 44, justifyContent: 'center' })}
         >
           <Text style={{ color: theme.colors.link }}>Show more labels</Text>
         </Pressable>
@@ -179,14 +162,6 @@ const s = themedStyles(() =>
       color: theme.colors.textSecondary,
       paddingVertical: 4,
     },
-    search: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      backgroundColor: theme.colors.surfaceAlt,
-      borderRadius: theme.radius.md,
-    },
-    input: { flex: 1, minWidth: 0, minHeight: 48, padding: 12, color: theme.colors.textPrimary },
-    clear: { minHeight: 44, minWidth: 44, paddingHorizontal: 12, justifyContent: 'center' },
     caption: {
       fontFamily: theme.font.body,
       color: theme.colors.textMuted,

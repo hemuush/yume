@@ -91,7 +91,7 @@ export function RecentTransactionRow({
     <Container
       onPress={handlePress}
       accessibilityRole={handlePress ? 'button' : undefined}
-      accessibilityHint={handlePress ? 'Opens transaction details' : undefined}
+      accessibilityHint={handlePress ? 'Opens entry details' : undefined}
       style={
         handlePress
           ? withPressedTint(accent, [

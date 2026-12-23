@@ -1,8 +1,10 @@
-import { memo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { ActionSheet } from '@/components/ActionSheet';
+import { LoadingRows } from '@/components/ListSkeleton';
+import { SheetLink } from '@/components/SheetActions';
 import { theme } from '@/constants/theme';
 import { dayMonthYear } from '@/lib/dateLabels';
 import { formatMoney } from '@/lib/money';
@@ -10,16 +12,38 @@ import { withPressed } from '@/lib/pressed';
 import type { PersonLedgerEntry } from '@/types';
 import { styles } from './people.styles';
 
-const entryLabel = (entry: PersonLedgerEntry) => entry.note || (entry.amountMinor >= 0 ? 'Lent' : 'Repaid');
+/** Rows drawn at a time, so the history of someone you settle with every day opens at once. */
+const PAGE = 50;
+
+/**
+ * What each entry was, by id: its note, or a word for it. Money out is "Lent", or "Paid back" while you owed them;
+ * the other way it is "Repaid" while they owed you, or "Borrowed". `ledger` is newest first, so it is read backwards.
+ */
+export function entryLabels(ledger: PersonLedgerEntry[]): Map<string, string> {
+  const labels = new Map<string, string>();
+  const balance = new Map<string | undefined, number>();
+  for (let i = ledger.length - 1; i >= 0; i--) {
+    const entry = ledger[i];
+    const code = entry.currency ?? undefined;
+    const before = balance.get(code) ?? 0;
+    const word =
+      entry.amountMinor >= 0 ? (before < 0 ? 'Paid back' : 'Lent') : before > 0 ? 'Repaid' : 'Borrowed';
+    labels.set(entry.id, entry.note || word);
+    balance.set(code, before + entry.amountMinor);
+  }
+  return labels;
+}
 
 /** One line of a person's history: what, when, how much, and a ⋯ button for its menu. */
 const HistoryRow = memo(function HistoryRow({
   entry,
+  label,
   amountMinor,
   saving,
   onMenu,
 }: {
   entry: PersonLedgerEntry;
+  label: string;
   /** The amount as shown (rounded so the list adds up to the balance), unsigned. */
   amountMinor: number;
   saving: boolean;
@@ -31,7 +55,7 @@ const HistoryRow = memo(function HistoryRow({
       onPress={() => onMenu(entry)}
       onLongPress={() => onMenu(entry)}
       accessibilityRole="button"
-      accessibilityLabel={`${entryLabel(entry)}, ${formatMoney(Math.abs(amountMinor), entry.currency)}, ${dayMonthYear(entry.date)}`}
+      accessibilityLabel={`${label}, ${formatMoney(Math.abs(amountMinor), entry.currency)}, ${dayMonthYear(entry.date)}`}
       accessibilityHint="Opens entry actions"
       disabled={saving}
     >
@@ -48,7 +72,7 @@ const HistoryRow = memo(function HistoryRow({
         />
       </View>
       <View style={styles.detailCopy}>
-        <Text style={styles.rowLabel}>{entryLabel(entry)}</Text>
+        <Text style={styles.rowLabel}>{label}</Text>
         <Text style={styles.rowSub}>{dayMonthYear(entry.date)}</Text>
       </View>
       <Text
@@ -100,29 +124,42 @@ export const PersonHistory = memo(function PersonHistory({
 }) {
   // The entry whose ⋯ menu is open.
   const [menuEntry, setMenuEntry] = useState<PersonLedgerEntry | null>(null);
+  const [shown, setShown] = useState(PAGE);
+  const labels = useMemo(() => entryLabels(ledger), [ledger]);
   return (
     <>
       {!loaded ? (
-        <Text style={styles.emptyText}>
-          {loadError ? 'History unavailable. Tap Retry above.' : 'Loading history…'}
-        </Text>
+        loadError ? (
+          <Text style={styles.emptyText}>History unavailable. Tap Retry above.</Text>
+        ) : (
+          <LoadingRows label="Loading history" />
+        )
       ) : ledger.length === 0 ? (
         <Text style={styles.emptyText}>No entries yet.</Text>
       ) : (
-        ledger.map((entry, i) => (
-          <HistoryRow
-            key={entry.id}
-            entry={entry}
-            amountMinor={amounts[i]}
-            saving={saving}
-            onMenu={setMenuEntry}
-          />
-        ))
+        ledger
+          .slice(0, shown)
+          .map((entry, i) => (
+            <HistoryRow
+              key={entry.id}
+              label={labels.get(entry.id)!}
+              entry={entry}
+              amountMinor={amounts[i]}
+              saving={saving}
+              onMenu={setMenuEntry}
+            />
+          ))
+      )}
+      {loaded && ledger.length > shown && (
+        <SheetLink
+          label={`Show ${Math.min(PAGE, ledger.length - shown)} more`}
+          onPress={() => setShown((n) => n + PAGE)}
+        />
       )}
       <ActionSheet
         visible={!!menuEntry}
         onClose={() => setMenuEntry(null)}
-        title={menuEntry ? `${entryLabel(menuEntry)} · ${dayMonthYear(menuEntry.date)}` : undefined}
+        title={menuEntry ? `${labels.get(menuEntry.id)} · ${dayMonthYear(menuEntry.date)}` : undefined}
         items={
           menuEntry
             ? [

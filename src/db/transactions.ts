@@ -111,7 +111,7 @@ export async function assertEditableTransactionOn(
   );
   if (await transactionLinkOn(db, id)) {
     throw new Error(
-      'This transaction is linked to a loan or person entry, or a tracked refund — open its detail and undo it from there.'
+      'This entry is linked to a loan or a person, or is a tracked refund. Open its details and undo it from there.'
     );
   }
   if (row.split_id && !allowSplit) throw new Error('This is part of a split. Edit the whole split instead.');
@@ -237,11 +237,11 @@ export async function deleteTransaction(
   await db.withTransactionAsync(async (tx) => {
     if ((await transactionLinkOn(tx, id)) !== null) {
       throw new Error(
-        'This transaction is linked to a loan or person entry, or a tracked refund — open its detail and undo it from there.'
+        'This entry is linked to a loan or a person, or is a tracked refund. Open its details and undo it from there.'
       );
     }
     const captured = await captureRow(tx, 'transactions', id);
-    if (!captured) throw new Error('This transaction is already deleted.');
+    if (!captured) throw new Error('This entry is already deleted.');
     // One part alone would leave half a payment behind; a split is deleted whole (db/splits.ts).
     if (captured.row.split_id) throw new Error('This is part of a split. Delete the whole split instead.');
     await tx.runAsync('DELETE FROM transactions WHERE id = ?', [id]);

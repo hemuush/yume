@@ -288,10 +288,10 @@ export async function moveToOpeningBalance(group: StartingBalanceGroup): Promise
     const account = await tx.getFirstAsync<{ id: string }>('SELECT id FROM accounts WHERE id = ?', [
       group.accountId,
     ]);
-    if (!account) throw new Error("These entries' account no longer exists.");
+    if (!account) throw new Error('These entries’ account no longer exists.');
     for (const id of group.ids) {
       const snapshot = await captureRow(tx, 'transactions', id);
-      if (!snapshot) throw new Error('Some of these entries are already gone — open Tidy up again.');
+      if (!snapshot) throw new Error('Some of these entries are already gone. Open Tidy up again.');
       const category = await tx.getFirstAsync<{ name: string }>(
         `SELECT c.name FROM transactions t JOIN categories c ON c.id = t.category_id
          WHERE t.id = ? AND t.type = 'income' AND t.is_refund = 0 AND c.is_system = 0 AND ${PLAIN}`,
@@ -303,13 +303,13 @@ export async function moveToOpeningBalance(group: StartingBalanceGroup): Promise
         !category ||
         !STARTING_BALANCE_NAME.test(category.name)
       ) {
-        throw new Error('Some of these entries changed — open Tidy up again.');
+        throw new Error('Some of these entries changed. Open Tidy up again.');
       }
       movedMinor += Number(snapshot.row.amount_minor);
       transactions.push(snapshot);
     }
     if (movedMinor !== group.totalMinor)
-      throw new Error('Some of these entries changed — open Tidy up again.');
+      throw new Error('Some of these entries changed. Open Tidy up again.');
     await tx.runAsync('UPDATE accounts SET opening_balance_minor = opening_balance_minor + ? WHERE id = ?', [
       movedMinor,
       group.accountId,

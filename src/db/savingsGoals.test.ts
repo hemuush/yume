@@ -177,7 +177,7 @@ describe('savings goals', () => {
       linkedAccountId: null,
     });
     await contributeToGoal(goal.id, 10000);
-    await expect(deleteSavingsGoal(goal.id)).rejects.toThrow('archive it instead');
+    await expect(deleteSavingsGoal(goal.id)).rejects.toThrow(/archive it instead/i);
   });
 
   it('deletes an unfunded goal and restores it via the undo snapshot, unchanged', async () => {

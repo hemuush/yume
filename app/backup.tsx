@@ -2,6 +2,7 @@ import { pickSnapshot, previewSnapshot } from '@/lib/backupImport';
 import { ScaleButton } from '@/components/ScaleButton';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { Appear } from '@/components/Appear';
+import { Collapsible } from '@/components/Collapsible';
 import { LoadFade } from '@/components/LoadFade';
 import { Skeleton } from '@/components/Skeleton';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
@@ -9,6 +10,7 @@ import { useStacked } from '@/hooks/useStacked';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/Text';
+import { EmptyState } from '@/components/EmptyState';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
@@ -133,8 +135,10 @@ export default function BackupScreen() {
   // call-to-action to someone with a folder configured; `loadError` says so if the settings can't be read.
   const { loaded, hasData, loadError, reload: load } = useScreenLoad(loadData, { skipWhenUnchanged: false });
 
-  const run = (label: string, fn: () => Promise<void>, opts?: { confirm?: boolean }) =>
-    runAction(async () => {
+  const run = async (label: string, fn: () => Promise<void>, opts?: { confirm?: boolean }) => {
+    let ran = false;
+    await runAction(async () => {
+      ran = true;
       setBusy(label);
       try {
         await fn();
@@ -149,9 +153,12 @@ export default function BackupScreen() {
         showAlert('Something went wrong', errorMessage(e));
       } finally {
         setBusy(null);
-        await load();
       }
     });
+    // Outside the lock: reading a big folder again takes a moment, and a tap on the dialog this action opened ("Keep
+    // current data") must not be dropped while it does.
+    if (ran) await load();
+  };
 
   const onChangeFrequency = (f: BackupFrequency) =>
     run('frequency', async () => setBackupFrequency(f).then(() => setFrequency(f)));
@@ -245,7 +252,7 @@ export default function BackupScreen() {
         : '';
     const folderNote = folderSaved
       ? ''
-      : '\n\nYour data is restored, but backup folder settings could not be saved. Choose the folder again in Backup.';
+      : '\n\nYour data is restored, but backup folder settings couldn’t be saved. Choose the folder again in Backup & restore.';
     showAlert(
       'Restore complete',
       undoAvailable
@@ -420,11 +427,30 @@ Restore anyway? Your current data would be replaced with no way back.`,
     existingOnly: folderNeedsReview,
     now: new Date(),
   });
-  const shownFiles = files ? (showAll ? files : files.slice(0, COLLAPSED_FILES)) : [];
+  const allFiles = files ?? [];
+  const fileRow = (file: LocalBackupFile, i: number) => (
+    <BackupRow
+      key={file.uri}
+      divider={i > 0 || !!safetyInfo || safetyUnavailable}
+      latest={i === 0 && !!file.summary}
+      title={file.exportedAt ? formatWhen(file.exportedAt) : 'Backup file'}
+      sub={
+        file.summary
+          ? `${file.summary.entries} ${file.summary.entries === 1 ? 'entry' : 'entries'} · ${formatBytes(file.sizeBytes)}`
+          : 'Couldn’t read this file'
+      }
+      action="Restore"
+      accessibilityLabel={`Restore the backup from ${
+        file.exportedAt ? formatWhen(file.exportedAt) : 'this file'
+      }`}
+      onPress={() => restoreFile(file)}
+      disabled={!!busy || !file.summary}
+    />
+  );
   const hasFolder = !!localFolderUri;
 
   if (!hasData && loadError)
-    return <ScreenLoadError title="Backup" message={loadError} onRetry={() => void load()} />;
+    return <ScreenLoadError title="Backup & restore" message={loadError} onRetry={() => void load()} />;
 
   return (
     <View style={styles.container}>
@@ -514,15 +540,15 @@ Restore anyway? Your current data would be replaced with no way back.`,
                 hitSlop={8}
                 accessibilityRole="button"
                 accessibilityState={{ expanded: showAll }}
-                accessibilityLabel={showAll ? 'Show fewer backups' : `Show all ${files.length} backups`}
+                accessibilityLabel={showAll ? 'Show less, backups' : `See all ${files.length} backups`}
                 style={styles.linkAction}
               >
-                <Text style={styles.seeAll}>{showAll ? 'Show less' : `See all ${files.length} →`}</Text>
+                <Text style={styles.seeAll}>{showAll ? 'Show less' : `See all ${files.length}`}</Text>
               </ScaleButton>
             )}
           </View>
         )}
-        {(safetyInfo || safetyUnavailable || shownFiles.length > 0) && (
+        {(safetyInfo || safetyUnavailable || allFiles.length > 0) && (
           <ListCard style={styles.timeline}>
             {safetyInfo && (
               <BackupRow
@@ -549,33 +575,18 @@ Restore anyway? Your current data would be replaced with no way back.`,
                 accessibilityLabel="Recovery snapshot unavailable"
               />
             )}
-            {shownFiles.map((file, i) => (
-              <BackupRow
-                key={file.uri}
-                divider={i > 0 || !!safetyInfo || safetyUnavailable}
-                latest={i === 0 && !!file.summary}
-                title={file.exportedAt ? formatWhen(file.exportedAt) : 'Backup file'}
-                sub={
-                  file.summary
-                    ? `${file.summary.entries} ${file.summary.entries === 1 ? 'entry' : 'entries'} · ${formatBytes(file.sizeBytes)}`
-                    : 'Couldn’t read this file'
-                }
-                action="Restore"
-                accessibilityLabel={`Restore the backup from ${
-                  file.exportedAt ? formatWhen(file.exportedAt) : 'this file'
-                }`}
-                onPress={() => restoreFile(file)}
-                disabled={!!busy || !file.summary}
-              />
-            ))}
+            {allFiles.slice(0, COLLAPSED_FILES).map(fileRow)}
+            <Collapsible open={showAll}>
+              {() => allFiles.slice(COLLAPSED_FILES).map((file, i) => fileRow(file, i + COLLAPSED_FILES))}
+            </Collapsible>
           </ListCard>
         )}
-        {loaded && hasFolder && !folderError && shownFiles.length === 0 && (
+        {loaded && hasFolder && !folderError && allFiles.length === 0 && (
           <ListCard style={[styles.emptyCard, (safetyInfo || safetyUnavailable) && styles.emptyAfter]}>
-            <Text style={styles.emptyTitle}>No backups yet</Text>
-            <Text style={styles.emptySub}>
-              Nothing in this folder yet. Tap Back up now to write the first one.
-            </Text>
+            <EmptyState
+              title="No backups yet"
+              subtitle="Nothing in this folder yet. Tap Back up now to write the first one."
+            />
           </ListCard>
         )}
       </ReanimatedAnimated.ScrollView>

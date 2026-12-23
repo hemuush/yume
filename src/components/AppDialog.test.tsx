@@ -60,6 +60,21 @@ describe('showAlert', () => {
     act(() => tree.unmount());
   });
 
+  it('tells whoever waits on a replaced dialog that it was cancelled', async () => {
+    const tree = await render();
+    const answer = jest.fn();
+    act(() =>
+      showAlert('Stop tracking?', undefined, [
+        { text: 'Cancel', style: 'cancel', onPress: () => answer(false) },
+        { text: 'Stop', onPress: () => answer(true) },
+      ])
+    );
+    act(() => showAlert('Something else'));
+    expect(answer.mock.calls).toEqual([[false]]);
+    expect(texts(tree)).toContain('Something else');
+    act(() => tree.unmount());
+  });
+
   it('keeps a follow-up dialog open when the old confirmation receives another tap', async () => {
     const tree = await render();
     const confirm = jest.fn(() => showAlert('Saved'));

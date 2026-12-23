@@ -1,5 +1,5 @@
 import { wishStyles as s } from './wish.styles';
-import { Prices } from './Prices';
+import { WishConfirmNote, WishDetails, WishSummary, type WishPage } from './WishPages';
 import { AllocationPreview } from './AllocationPreview';
 import { ExpensePicker } from './ExpensePicker';
 import { SolidFade } from '@/components/SolidFade';
@@ -10,11 +10,11 @@ import {
   rebuildFailed,
 } from '@/lib/notifications';
 import { showAlert } from '@/components/AppDialog';
-import { validProductUrl } from '@/lib/productLink';
 import { useState, useRef } from 'react';
-import { View, Linking, Keyboard, type TextInputInstance } from 'react-native';
+import { View, Keyboard, type TextInputInstance } from 'react-native';
 import { Text } from '@/components/Text';
 import { Chip } from '@/components/Chip';
+import { Collapsible } from '@/components/Collapsible';
 import { ChoiceRow } from '@/components/ChoiceRow';
 import { FormInput } from '@/components/FormInput';
 import { AmountField } from '@/components/AmountField';
@@ -41,7 +41,6 @@ import { toMinor, formatMoneyExact as money } from '@/lib/money';
 import { goalPlan } from './goalPlan';
 import type { WishData } from './wishlistData';
 
-type Page = 'details' | 'edit' | 'buy' | 'link' | 'remove' | 'restore' | 'unlink' | 'delete';
 type Props = {
   shared?: { url: string; name: string } | null;
   item?: Wish;
@@ -73,7 +72,7 @@ async function checkReminder() {
 }
 
 export function WishSheet({ item, data, close, onChanged, shared }: Props) {
-  const [page, setPage] = useState<Page>(item ? 'details' : 'edit');
+  const [page, setPage] = useState<WishPage>(item ? 'details' : 'edit');
   const today = useToday();
   const [name, setName] = useState(item?.name ?? shared?.name ?? '');
   const [price, setPrice] = useState(decimal(item?.price ?? 0));
@@ -203,7 +202,7 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
         if ((item?.reminder || reminder) && rebuildFailed())
           showAlert(
             'Changes saved',
-            'Your phone could not refresh reminders. Check Notifications in Settings.'
+            'Your phone couldn’t refresh reminders. Check Notifications in Settings.'
           );
       }
     );
@@ -310,90 +309,10 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
         pointerEvents={pending || saved ? 'none' : 'auto'}
       >
         {item && page !== 'edit' && (
-          <View style={s.panel}>
-            <Text style={s.title}>{item.name}</Text>
-            <Text style={s.price}>{money(item.actual ?? item.price)}</Text>
-            <Text style={s.meta}>
-              {item.purchase
-                ? item.bought
-                  ? 'Paid from ' +
-                    item.paidFrom +
-                    ' on ' +
-                    dayMonthYear(item.bought) +
-                    ' · planned ' +
-                    money(item.price)
-                  : 'Linked expense unavailable. Restore it in Activity or unlink this wish.'
-                : item.archived
-                  ? 'Removed · no funds held'
-                  : item.account
-                    ? money(item.reserved) +
-                      ' reserved in ' +
-                      (source?.name ?? 'an archived account') +
-                      (data.underfunded.has(item.id)
-                        ? ''
-                        : ' · ' + money(item.price - item.reserved) + ' remaining')
-                    : 'No money set aside'}
-            </Text>
-            {data.underfunded.has(item.id) && (
-              <Text style={s.error}>
-                This account is unavailable or no longer covers all reservations. Review it before buying.
-              </Text>
-            )}
-            {item.target && <Text style={s.meta}>Target · {dayMonthYear(item.target)}</Text>}
-          </View>
+          <WishSummary item={item} sourceName={source?.name} underfunded={data.underfunded.has(item.id)} />
         )}
         {page === 'details' && item && (
-          <>
-            {item.reminder && item.reminder >= today && (
-              <Text style={s.meta}>Reminder · {dayMonthYear(item.reminder)}</Text>
-            )}
-            <Prices item={item} />
-            {!!item.note && <Text style={s.meta}>{item.note}</Text>}
-            {!!item.url && (
-              <PrimaryButton
-                compact
-                variant="secondary"
-                title="Open product link"
-                onPress={() => {
-                  if (validProductUrl(item.url))
-                    void Linking.openURL(item.url).catch(() => setError('Could not open this link.'));
-                }}
-              />
-            )}
-            {item.archived && (
-              <PrimaryButton
-                compact
-                variant="secondary"
-                title="Delete permanently"
-                onPress={() => setPage('delete')}
-              />
-            )}
-            {!item.archived && (
-              <>
-                {!item.purchase && (
-                  <>
-                    <PrimaryButton
-                      variant="secondary"
-                      title="Edit or set money aside"
-                      onPress={() => setPage('edit')}
-                    />
-                    <PrimaryButton
-                      compact
-                      variant="secondary"
-                      title="Already bought? Link an expense"
-                      onPress={() => setPage('link')}
-                    />
-                  </>
-                )}
-                <PrimaryButton
-                  compact
-                  variant="secondary"
-                  title="Remove wish"
-                  onPress={() => setPage('remove')}
-                />
-              </>
-            )}
-          </>
+          <WishDetails item={item} today={today} onPage={setPage} onError={setError} />
         )}
         {page === 'edit' && (
           <>
@@ -480,91 +399,93 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
                   : money(priceMinor - held) + ' left to reserve'}
               </Text>
             )}
-            <PrimaryButton
-              compact
-              variant="secondary"
-              title={options ? 'Hide optional details' : 'Priority, reminders, category and link'}
-              onPress={() => {
-                Keyboard.dismiss();
-                setShowCats(false);
-                setOptions(!options);
-              }}
-            />
-            {options && (
-              <>
-                <ChoiceRow<WishDraft['priority']>
-                  label="Priority"
-                  options={[
-                    { value: 'high', label: 'High' },
-                    { value: 'normal', label: 'Normal' },
-                    { value: 'later', label: 'Later' },
-                  ]}
-                  value={priority}
-                  onChange={setPriority}
-                />
-                <View style={s.line}>
-                  <Text style={s.title}>Buy by a date</Text>
-                  <ToggleSwitch
-                    accessibilityLabel="Buy by a date"
-                    value={!!target}
-                    onChange={(on) => setTarget(on ? addMonthsToIsoDate(today, 1) : null)}
+            <View>
+              <PrimaryButton
+                compact
+                variant="secondary"
+                title={options ? 'Hide optional details' : 'Priority, reminders, category and link'}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setShowCats(false);
+                  setOptions(!options);
+                }}
+              />
+              <Collapsible open={options}>
+                <View style={s.optional}>
+                  <ChoiceRow<WishDraft['priority']>
+                    label="Priority"
+                    options={[
+                      { value: 'high', label: 'High' },
+                      { value: 'normal', label: 'Normal' },
+                      { value: 'later', label: 'Later' },
+                    ]}
+                    value={priority}
+                    onChange={setPriority}
                   />
-                </View>
-                {target && <DateField label="Buy by" value={target} onChange={setTarget} />}
-                {!!planned.perMonthMinor && (
-                  <Text style={s.meta}>{money(planned.perMonthMinor)} a month to reach this price</Text>
-                )}
-                <View style={s.line}>
-                  <Text style={s.title}>Remind me to review</Text>
-                  <ToggleSwitch
-                    accessibilityLabel="Wishlist reminder"
-                    value={!!reminder}
-                    onChange={(on) =>
-                      setReminder(
-                        on ? (target && target >= tomorrow ? target : addDaysToIsoDate(today, 7)) : null
-                      )
-                    }
-                  />
-                </View>
-                {reminder && (
-                  <>
-                    <DateField
-                      label="Reminder date"
-                      value={reminder}
-                      minDate={tomorrow}
-                      onChange={setReminder}
+                  <View style={s.line}>
+                    <Text style={s.title}>Buy by a date</Text>
+                    <ToggleSwitch
+                      accessibilityLabel="Buy by a date"
+                      value={!!target}
+                      onChange={(on) => setTarget(on ? addMonthsToIsoDate(today, 1) : null)}
                     />
-                    <Text style={s.meta}>
-                      {reminder < today
-                        ? 'This reminder has passed. Choose a new date.'
-                        : 'Uses your first enabled notification time. Item names and prices stay private.'}
-                    </Text>
-                  </>
-                )}
-                {categoryField}
-                <FormInput
-                  label="Product link"
-                  keyboardType="url"
-                  returnKeyType="next"
-                  onSubmitEditing={() => noteInput.current?.focus()}
-                  placeholder="https://"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  maxLength={2048}
-                  value={url}
-                  onChangeText={setUrl}
-                />
-                <FormInput
-                  ref={noteInput}
-                  label="Note"
-                  returnKeyType="done"
-                  placeholder="Size, colour or model"
-                  value={note}
-                  onChangeText={setNote}
-                  maxLength={240}
-                />
-              </>
-            )}
+                  </View>
+                  {target && <DateField label="Buy by" value={target} onChange={setTarget} />}
+                  {!!planned.perMonthMinor && (
+                    <Text style={s.meta}>{money(planned.perMonthMinor)} a month to reach this price</Text>
+                  )}
+                  <View style={s.line}>
+                    <Text style={s.title}>Remind me to review</Text>
+                    <ToggleSwitch
+                      accessibilityLabel="Wishlist reminder"
+                      value={!!reminder}
+                      onChange={(on) =>
+                        setReminder(
+                          on ? (target && target >= tomorrow ? target : addDaysToIsoDate(today, 7)) : null
+                        )
+                      }
+                    />
+                  </View>
+                  {reminder && (
+                    <>
+                      <DateField
+                        label="Reminder date"
+                        value={reminder}
+                        minDate={tomorrow}
+                        onChange={setReminder}
+                      />
+                      <Text style={s.meta}>
+                        {reminder < today
+                          ? 'This reminder has passed. Choose a new date.'
+                          : 'Uses your first enabled notification time. Item names and prices stay private.'}
+                      </Text>
+                    </>
+                  )}
+                  {categoryField}
+                  <FormInput
+                    label="Product link"
+                    keyboardType="url"
+                    returnKeyType="next"
+                    onSubmitEditing={() => noteInput.current?.focus()}
+                    placeholder="https://"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    maxLength={2048}
+                    value={url}
+                    onChangeText={setUrl}
+                  />
+                  <FormInput
+                    ref={noteInput}
+                    label="Note"
+                    returnKeyType="done"
+                    placeholder="Size, colour or model"
+                    value={note}
+                    onChangeText={setNote}
+                    maxLength={240}
+                  />
+                </View>
+              </Collapsible>
+            </View>
           </>
         )}
         {page === 'buy' && item && (
@@ -650,7 +571,7 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
             <Text style={s.meta}>
               This records one expense
               {item.reserved ? ' and releases ' + money(item.reserved) + ' reserved for this wish' : ''}.{' '}
-              {canMove ? 'Only include the transfer if it happened and is not already recorded.' : ''}
+              {canMove ? 'Only include the transfer if it happened and isn’t already recorded.' : ''}
             </Text>
           </>
         )}
@@ -676,26 +597,7 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
             <ExpensePicker selected={match} onPick={setMatch} />
           </>
         )}
-        {page === 'delete' && (
-          <Text style={s.meta}>
-            Delete this wish and its price history? This cannot be undone. Expenses and transfers stay in
-            Activity.
-          </Text>
-        )}
-        {page === 'remove' && (
-          <Text style={s.meta}>
-            Release reserved money and move this item to Removed. Any recorded expense stays in Activity.
-          </Text>
-        )}
-        {page === 'restore' && (
-          <Text style={s.meta}>Restore the wish without reserving money or changing your accounts.</Text>
-        )}
-        {page === 'unlink' && (
-          <Text style={s.meta}>
-            Return this wish to Active. The original expense and any transfer stay in Activity. No money is
-            reserved automatically.
-          </Text>
-        )}
+        <WishConfirmNote page={page} />
       </SolidFade>
     </ModalSheet>
   );

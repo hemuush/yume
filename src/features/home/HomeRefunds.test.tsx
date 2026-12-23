@@ -99,7 +99,7 @@ it('expands all purchases and reports query failure with retry', () => {
     <HomeRefunds refunds={['a', 'b', 'c', 'd'].map((id) => refund(id))} failed={false} onOpen={jest.fn()} />
   );
   expect(texts(tree)).not.toContain('Purchase d');
-  const button = tree.root.findAll((n) => n.props.title === 'View all 4 refunds' && n.props.onPress)[0];
+  const button = tree.root.findAll((n) => n.props.title === 'See all 4 refunds' && n.props.onPress)[0];
   act(() => button.props.onPress());
   expect(texts(tree)).toContain('Purchase d');
   act(() => tree.update(<HomeRefunds refunds={[]} failed onRetry={retry} />));
@@ -107,6 +107,38 @@ it('expands all purchases and reports query failure with retry', () => {
     tree.root.findAll((n) => n.props.title === 'Retry refunds' && n.props.onPress)[0].props.onPress()
   );
   expect(retry).toHaveBeenCalledTimes(1);
+});
+it.each([true, false])('closes the opened refunds smoothly, then drops them (compact: %s)', (compact) => {
+  jest.useFakeTimers();
+  try {
+    const refunds = ['a', 'b', 'c', 'd'].map((id) => refund(id));
+    const tree = render(
+      <HomeRefunds refunds={refunds} failed={false} onOpen={jest.fn()} compact={compact} />
+    );
+    const toggle = () =>
+      act(() =>
+        tree.root
+          .findAll(
+            (n) =>
+              n.props.onPress &&
+              (/refunds pending across/.test(String(n.props.accessibilityLabel ?? '')) ||
+                /^(See all|Show less)/.test(String(n.props.title ?? '')))
+          )[0]
+          .props.onPress()
+      );
+    toggle();
+    // Each purchase once: the first three are not repeated by the panel.
+    expect(texts(tree).match(/Purchase d/g)).toHaveLength(1);
+    expect(texts(tree).match(/Purchase a/g)).toHaveLength(1);
+    toggle();
+    expect(texts(tree)).toContain('Purchase d');
+    act(() => {
+      jest.advanceTimersByTime(500);
+    });
+    expect(texts(tree)).not.toContain('Purchase d');
+  } finally {
+    jest.useRealTimers();
+  }
 });
 const comingUpProps = {
   upcoming: { items: [], next: null },
@@ -160,7 +192,7 @@ it('lists payments in Upcoming and keeps the full schedule reachable', () => {
   expect(texts(tree)).toContain('Third');
   act(() => tree.root.findAllByType(UpcomingRow)[0].props.onPress());
   expect(router.push).toHaveBeenCalledWith('/recurring');
-  press(tree, 'View scheduled — Upcoming');
+  press(tree, 'View scheduled, Upcoming');
   expect(all).toHaveBeenCalled();
 });
 

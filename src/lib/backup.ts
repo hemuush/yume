@@ -152,7 +152,7 @@ function validateRows(snapshot: BackupSnapshot) {
     if (rows === undefined) continue;
     if (!Array.isArray(rows) || rows.some((r) => !r || typeof r !== 'object' || Array.isArray(r))) {
       throw new Error(
-        `This backup file is damaged (the "${table}" section isn’t readable) — nothing was changed.`
+        `This backup file is damaged (the “${table}” section isn’t readable). Nothing was changed.`
       );
     }
     // Money is whole minor units everywhere: text or a fraction there would be stored as-is (SQLite accepts
@@ -186,7 +186,7 @@ function validateRows(snapshot: BackupSnapshot) {
     );
     if (badAmount) {
       throw new Error(
-        `This backup file is damaged (an amount in "${table}" isn’t a number) — nothing was changed.`
+        `This backup file is damaged (an amount in “${table}” isn’t a number). Nothing was changed.`
       );
     }
   }
@@ -516,7 +516,7 @@ export async function restoreFromSnapshotOn(
     const broken = await tx.getAllAsync<{ table: string }>('PRAGMA foreign_key_check');
     if (broken.length > 0) {
       throw new Error(
-        `This backup file is incomplete — ${broken.length} record${broken.length === 1 ? '' : 's'} in it point${
+        `This backup file is incomplete: ${broken.length} record${broken.length === 1 ? '' : 's'} in it point${
           broken.length === 1 ? 's' : ''
         } at data that isn’t in the file. Nothing was changed.`
       );

@@ -18,7 +18,7 @@ export const s = themedStyles(() =>
     bubbleYou: { backgroundColor: theme.colors.action, borderTopRightRadius: 6 },
     bubbleText: {
       fontFamily: theme.font.body,
-      fontSize: 14,
+      fontSize: 15,
       lineHeight: 20,
       color: theme.colors.textPrimary,
     },
@@ -37,7 +37,7 @@ export const s = themedStyles(() =>
       gap: 4,
       justifyContent: 'center',
     },
-    typeLabel: { flexShrink: 1, fontFamily: theme.font.bodyBold, fontSize: 16 },
+    typeLabel: { flexShrink: 1, fontFamily: theme.font.bodyBold, fontSize: 17 },
     typeHint: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     pickCard: {
       marginHorizontal: 16,
@@ -76,7 +76,7 @@ export const s = themedStyles(() =>
       gap: 8,
       paddingHorizontal: 8,
     },
-    noneText: { fontFamily: theme.font.bodyMedium, fontSize: 14, color: theme.colors.textPrimary },
+    noneText: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 6 },
     twoCards: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, marginTop: 14 },
     bigCard: {

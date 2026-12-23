@@ -12,6 +12,7 @@ import { SheetTabs } from '@/components/SheetTabs';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ModalSheet, SheetLink } from '@/components/ModalSheet';
 import { SwitchRow } from '@/components/SwitchRow';
+import { Collapsible } from '@/components/Collapsible';
 import { InsightDisclosure } from '@/components/InsightCard';
 import { CATEGORY_COLOR_PALETTE, modalFooterStyles as f, theme } from '@/constants/theme';
 import { CATEGORY_ICON_CHOICES } from '@/constants/categories';
@@ -150,10 +151,31 @@ export function AddCategoryModal({
   // The first icons, with the picked one in the last place when it is further down the list (or not on it).
   const previewIcons = CATEGORY_ICON_CHOICES.slice(0, PREVIEW_ICON_COUNT);
   if (!previewIcons.includes(icon)) previewIcons[previewIcons.length - 1] = icon;
-  const visibleIcons = showAllIcons ? CATEGORY_ICON_CHOICES : previewIcons;
+  const iconCell = (iconName: string) => (
+    <Pressable
+      key={iconName}
+      onPress={() => setIcon(iconName)}
+      accessibilityRole="button"
+      accessibilityLabel={`${iconName.replace(/-/g, ' ')} icon`}
+      accessibilityState={{ selected: icon === iconName }}
+      style={withPressed([
+        styles.iconChoice,
+        cellSize,
+        icon === iconName && [
+          styles.iconChoiceActive,
+          { backgroundColor: tone?.fill ?? theme.colors.surfaceAlt },
+        ],
+      ])}
+    >
+      <CategoryGlyph
+        name={iconName}
+        color={icon === iconName ? (tone?.glyph ?? theme.colors.ink) : theme.colors.ink}
+        size={22}
+      />
+    </Pressable>
+  );
   return (
     <ModalSheet
-      ledgerStyle
       dismissible={!saving}
       title={category ? 'Edit category' : 'New category'}
       visible={visible}
@@ -190,15 +212,15 @@ export function AddCategoryModal({
       </View>
       {isSystem ? (
         <Text style={styles.modalHint}>
-          Built-in category — its name, type and parent are fixed because Yume files loan and Friends & Family
+          Built-in category. Its name, type and parent are fixed because Yume files loan and Friends & family
           entries under it. Colour, icon and sensitivity can still be changed.
         </Text>
       ) : category ? (
         <Text style={styles.modalHint}>
-          Type ({kind}) can’t be changed once a category exists — archive and recreate it instead.
+          Type ({kind}) can’t be changed once a category exists. Archive and recreate it instead.
         </Text>
       ) : (
-        <SheetTabs ledgerStyle options={KINDS} value={kind} onChange={onKindChange} />
+        <SheetTabs options={KINDS} value={kind} onChange={onKindChange} />
       )}
       {showParentPicker && (
         <InsightDisclosure
@@ -241,7 +263,7 @@ export function AddCategoryModal({
           {parentId && (
             <Text style={styles.modalHint}>
               {category?.parentId && parentId !== category.parentId ? 'Will move to' : 'A subcategory of'}{' '}
-              {allCategories.find((c) => c.id === parentId)?.name} — its spend rolls up into that category’s
+              {allCategories.find((c) => c.id === parentId)?.name}. Its spend rolls up into that category’s
               total in Reports.
             </Text>
           )}
@@ -269,38 +291,23 @@ export function AddCategoryModal({
         <Text style={styles.pickerLabel}>Icon</Text>
         <View style={styles.iconGrid}>
           {gridWidth > 0 &&
-            visibleIcons.map((iconName) => (
-              <Pressable
-                key={iconName}
-                onPress={() => setIcon(iconName)}
-                accessibilityRole="button"
-                accessibilityLabel={`${iconName.replace(/-/g, ' ')} icon`}
-                accessibilityState={{ selected: icon === iconName }}
-                style={withPressed([
-                  styles.iconChoice,
-                  cellSize,
-                  icon === iconName && [
-                    styles.iconChoiceActive,
-                    { backgroundColor: tone?.fill ?? theme.colors.surfaceAlt },
-                  ],
-                ])}
-              >
-                <CategoryGlyph
-                  name={iconName}
-                  color={icon === iconName ? (tone?.glyph ?? theme.colors.ink) : theme.colors.ink}
-                  size={22}
-                />
-              </Pressable>
-            ))}
+            (showAllIcons ? CATEGORY_ICON_CHOICES.slice(0, PREVIEW_ICON_COUNT) : previewIcons).map(iconCell)}
         </View>
+        <Collapsible open={showAllIcons}>
+          {() => (
+            <View style={[styles.iconGrid, styles.iconGridMore]}>
+              {gridWidth > 0 && CATEGORY_ICON_CHOICES.slice(PREVIEW_ICON_COUNT).map(iconCell)}
+            </View>
+          )}
+        </Collapsible>
         <Pressable
           onPress={() => setShowAllIcons((v) => !v)}
           accessibilityRole="button"
-          accessibilityLabel={showAllIcons ? 'Show fewer icons' : 'Browse all icons'}
+          accessibilityLabel={showAllIcons ? 'Show less, icons' : 'Browse all icons'}
           accessibilityState={{ expanded: showAllIcons }}
           style={withPressed(styles.moreIcons)}
         >
-          <Text style={styles.moreIconsText}>{showAllIcons ? 'Show fewer icons' : 'Browse all icons'}</Text>
+          <Text style={styles.moreIconsText}>{showAllIcons ? 'Show less' : 'Browse all icons'}</Text>
           <Feather
             name={showAllIcons ? 'chevron-up' : 'chevron-down'}
             size={15}
@@ -313,7 +320,7 @@ export function AddCategoryModal({
         hint={
           hiddenWithParent
             ? `Hidden along with ${parentName}, which is marked sensitive. Change it there.`
-            : 'Amounts show masked while "Hide savings & investment amounts" is on (Settings, or the eye icon).'
+            : 'Amounts show masked while “Hide savings & investment amounts” is on (Settings, or the eye icon).'
         }
         value={isSensitive || hiddenWithParent}
         onChange={setIsSensitive}

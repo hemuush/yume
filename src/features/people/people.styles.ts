@@ -33,7 +33,7 @@ export const styles = themedStyles(() =>
     groupTotal: {
       marginStart: 'auto',
       fontFamily: theme.font.bodyBold,
-      fontSize: 14,
+      fontSize: 15,
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
@@ -58,19 +58,19 @@ export const styles = themedStyles(() =>
       flexShrink: 1,
       fontVariant: ['tabular-nums'],
       fontFamily: theme.font.bodyMedium,
-      fontSize: 15.5,
+      fontSize: 15,
       letterSpacing: -0.2,
     },
     tileAvatar: {
       width: 40,
       height: 40,
-      borderRadius: 20,
+      borderRadius: theme.radius.xl,
       // A full pixel: the palest avatars (lime, mint) melt into the card with a half-pixel edge.
       backgroundColor: theme.colors.home.selected,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    tileInitial: { fontFamily: theme.font.bodyBold, fontSize: 14, color: theme.colors.link },
+    tileInitial: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.link },
     shareTrack: {
       height: 4,
       borderRadius: 2,
@@ -109,12 +109,12 @@ export const styles = themedStyles(() =>
     quietAvatar: {
       width: 40,
       height: 40,
-      borderRadius: 20,
+      borderRadius: theme.radius.xl,
       backgroundColor: theme.colors.home.selected,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    quietInitial: { fontFamily: theme.font.bodyBold, fontSize: 14, color: theme.colors.link },
+    quietInitial: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.link },
     quietName: {
       minWidth: 0,
       fontFamily: theme.font.roundedMedium,

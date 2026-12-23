@@ -64,7 +64,7 @@ it('opens the goal sheet from the left and the garden from the right', () => {
   const { tree, onEditGoal, onOpenGarden } = render();
   press(tree, /Edit daily goal/);
   expect(onEditGoal).toHaveBeenCalledTimes(1);
-  press(tree, /Suu’s Garden/);
+  press(tree, /Suu’s garden/);
   expect(onOpenGarden).toHaveBeenCalledTimes(1);
 });
 

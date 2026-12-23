@@ -43,7 +43,7 @@ export const SettingsSafety = memo(function SettingsSafety({
         ? 'Back up soon'
         : 'Your data is safe';
   const chips = [
-    { text: lockOn ? 'Unlock on' : 'Unlock off', good: lockOn, warn: !lockOn },
+    { text: lockOn ? 'App lock on' : 'App lock off', good: lockOn, warn: !lockOn },
     { text: amountsHidden ? 'Amounts hidden' : 'Amounts shown' },
     ...(alertsOn == null ? [] : [{ text: `${alertsOn} of ${alertsTotal} alerts` }]),
   ] as { text: string; good?: boolean; warn?: boolean }[];
@@ -119,7 +119,7 @@ const styles = themedStyles(() =>
     discDue: { backgroundColor: theme.colors.goldTint },
     copy: { flexGrow: 1, flexShrink: 1, flexBasis: 140, minWidth: 0 },
     title: { fontFamily: theme.font.bodyBold, fontSize: 17, lineHeight: 22, color: theme.colors.textPrimary },
-    sub: { fontFamily: theme.font.body, fontSize: 12.5, lineHeight: 17, color: theme.colors.textSecondary },
+    sub: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textSecondary },
     button: {
       minHeight: 44,
       paddingHorizontal: 12,
@@ -129,7 +129,7 @@ const styles = themedStyles(() =>
       backgroundColor: homeInk.chip,
     },
     buttonDue: { backgroundColor: theme.colors.coral },
-    buttonText: { fontFamily: theme.font.bodyBold, fontSize: 13.5, color: homeInk.link },
+    buttonText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: homeInk.link },
     buttonDueText: { color: theme.colors.onFlat },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
     chip: {

@@ -28,7 +28,7 @@ export const styles = themedStyles(() =>
       minHeight: 88,
       padding: 12,
       gap: 2,
-      borderRadius: 20,
+      borderRadius: theme.radius.xl,
       backgroundColor: theme.colors.surface,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.borderSoft,
@@ -44,7 +44,7 @@ export const styles = themedStyles(() =>
       justifyContent: 'center',
       backgroundColor: theme.colors.home.selected,
     },
-    fileLabel: { fontFamily: theme.font.bodyMedium, fontSize: 14.5, color: theme.colors.textPrimary },
+    fileLabel: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
     fileSub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     titleRow: {
       flexDirection: 'row',
@@ -57,15 +57,6 @@ export const styles = themedStyles(() =>
     timeline: { overflow: 'hidden' },
     emptyCard: { padding: 16, alignItems: 'center' },
     emptyAfter: { marginTop: 12 },
-    emptyTitle: { fontFamily: theme.font.roundedBold, fontSize: 15, color: theme.colors.textPrimary },
-    emptySub: {
-      fontFamily: theme.font.body,
-      fontSize: 13,
-      color: theme.colors.textSecondary,
-      lineHeight: 19,
-      marginTop: 4,
-      textAlign: 'center',
-    },
     linkAction: { minHeight: 48, justifyContent: 'center' },
   })
 );

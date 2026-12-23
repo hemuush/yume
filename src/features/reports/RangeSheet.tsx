@@ -218,7 +218,7 @@ export function RangeSheet({
       <Text style={styles.summary}>
         {end
           ? `From ${dayMonthYear(start)} to ${dayMonthYear(end)}`
-          : `From ${dayMonthYear(start)} — now tap the last day`}
+          : `From ${dayMonthYear(start)}. Now tap the last day`}
       </Text>
     </ModalSheet>
   );

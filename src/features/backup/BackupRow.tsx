@@ -95,13 +95,13 @@ const styles = themedStyles(() =>
       fontSize: 15,
       color: theme.colors.textPrimary,
     },
-    sub: { fontFamily: theme.font.body, fontSize: 12.5, color: theme.colors.textSecondary },
+    sub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     latest: {
       paddingHorizontal: 7,
       paddingVertical: 2,
       borderRadius: theme.radius.pill,
       backgroundColor: theme.colors.idSage,
     },
-    latestText: { fontFamily: theme.font.bodyBold, fontSize: 11.5, color: theme.colors.incomeText },
+    latestText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.incomeText },
   })
 );

@@ -77,7 +77,7 @@ it('uses the selected dates/privacy scope and searches label totals', async () =
   expect(visible).not.toContain('No label');
   expect(visible).toContain(3100);
   expect(expenseLabelTotals).toHaveBeenCalledTimes(1);
-  act(() => tree.root.findByProps({ accessibilityLabel: 'Clear label search' }).props.onPress());
+  act(() => tree.root.findByProps({ accessibilityLabel: 'Clear search' }).props.onPress());
   expect(tree.root.findByType(TextInput).props.value).toBe('');
 });
 it('dismisses the keyboard on done and close without forcing focus', async () => {

@@ -41,7 +41,7 @@ export function CaptureProtectionScreen({
       </Text>
       {isFailed ? (
         <PrimaryButton
-          title="Try again"
+          title="Retry"
           accessibilityLabel="Retry screen protection"
           onPress={onRetry}
           style={styles.retry}

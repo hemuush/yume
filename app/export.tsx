@@ -154,7 +154,7 @@ export default function ExportScreen() {
         ]}
       >
         {loadError && (
-          <ScreenLoadError title="Export" message={loadError} onRetry={() => void reload()} embedded />
+          <ScreenLoadError title="your months" message={loadError} onRetry={() => void reload()} embedded />
         )}
         <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={styles.card}>
           <SegmentedControl
@@ -209,9 +209,7 @@ export default function ExportScreen() {
           <View style={styles.facts}>
             <View style={styles.fact}>
               <Text style={styles.factLabel}>Entries included</Text>
-              <Text style={styles.factValue}>
-                {loaded && !empty ? preview.count.toLocaleString('en-IN') : '—'}
-              </Text>
+              <Text style={styles.factValue}>{loaded && !empty ? preview.count.toLocaleString() : '—'}</Text>
             </View>
             <View style={[styles.fact, styles.factDivider]}>
               <Text style={styles.factLabel}>Spent</Text>
@@ -270,7 +268,7 @@ export default function ExportScreen() {
         <PrimaryButton
           title={`${format === 'pdf' ? 'Create PDF' : 'Create Excel file'}${
             loaded && !empty
-              ? ` · ${preview.count.toLocaleString('en-IN')} ${preview.count === 1 ? 'entry' : 'entries'}`
+              ? ` · ${preview.count.toLocaleString()} ${preview.count === 1 ? 'entry' : 'entries'}`
               : ''
           }`}
           loading={busy}
@@ -300,7 +298,7 @@ const styles = themedStyles(() =>
     },
     label: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 12.5,
+      fontSize: 12,
       color: theme.colors.textSecondary,
       marginTop: 4,
       marginHorizontal: 6,
@@ -328,7 +326,7 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    formatTitle: { fontFamily: theme.font.bodyBold, fontSize: 14.5, color: theme.colors.textPrimary },
+    formatTitle: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
     radio: {
       position: 'absolute',
       top: 12,
@@ -370,7 +368,7 @@ const styles = themedStyles(() =>
     factLabel: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
     factValue: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 16,
+      fontSize: 17,
       color: homeInk.text,
       fontVariant: ['tabular-nums'],
     },

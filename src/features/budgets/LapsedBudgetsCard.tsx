@@ -5,6 +5,7 @@ import { View, Pressable, type StyleProp, type ViewStyle } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { CategoryIcon } from '@/components/CategoryIcon';
+import { Collapsible } from '@/components/Collapsible';
 import { LapsedBudget } from '@/db/budgets';
 import { formatMoney } from '@/lib/money';
 import { theme } from '@/constants/theme';
@@ -56,7 +57,7 @@ export function LapsedBudgetsCard({
           accessibilityLabel={many ? 'Continue all budgets' : 'Continue budget'}
         >
           <Text style={styles.continueBtnText}>
-            {continuingAll ? '…' : many ? 'Continue all' : 'Continue'}
+            {continuingAll ? 'Continuing…' : many ? 'Continue all' : 'Continue'}
           </Text>
         </Pressable>
         {many && (
@@ -76,26 +77,29 @@ export function LapsedBudgetsCard({
           </Pressable>
         )}
       </View>
-      {open &&
-        items.map((item) => (
-          <View key={item.categoryId} style={styles.lapsedRow}>
-            <CategoryIcon name={item.categoryIcon} color={item.categoryColor} square={30} size={14} />
-            <Text style={styles.lapsedName}>{categorySentence(item.categoryName, item.parentName)}</Text>
-            <Text style={styles.lapsedAmount}>{formatMoney(item.limitAmountMinor)}/mo</Text>
-            <Pressable
-              style={withPressed([styles.continueBtn, { backgroundColor: ink }])}
-              onPress={() => onContinue(item)}
-              disabled={busy}
-              accessibilityRole="button"
-              accessibilityLabel={`Continue ${categorySentence(item.categoryName, item.parentName)} budget`}
-              accessibilityState={{ disabled: busy, busy: continuingId === item.categoryId }}
-            >
-              <Text style={styles.continueBtnText}>
-                {continuingId === item.categoryId ? '…' : 'Continue'}
-              </Text>
-            </Pressable>
-          </View>
-        ))}
+      <Collapsible open={open}>
+        {() =>
+          items.map((item) => (
+            <View key={item.categoryId} style={styles.lapsedRow}>
+              <CategoryIcon name={item.categoryIcon} color={item.categoryColor} square={30} size={14} />
+              <Text style={styles.lapsedName}>{categorySentence(item.categoryName, item.parentName)}</Text>
+              <Text style={styles.lapsedAmount}>{formatMoney(item.limitAmountMinor)} a month</Text>
+              <Pressable
+                style={withPressed([styles.continueBtn, { backgroundColor: ink }])}
+                onPress={() => onContinue(item)}
+                disabled={busy}
+                accessibilityRole="button"
+                accessibilityLabel={`Continue ${categorySentence(item.categoryName, item.parentName)} budget`}
+                accessibilityState={{ disabled: busy, busy: continuingId === item.categoryId }}
+              >
+                <Text style={styles.continueBtnText}>
+                  {continuingId === item.categoryId ? 'Continuing…' : 'Continue'}
+                </Text>
+              </Pressable>
+            </View>
+          ))
+        }
+      </Collapsible>
     </View>
   );
 }

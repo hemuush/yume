@@ -16,6 +16,6 @@ export async function assertDefaultCurrencyAccount(
   if (!account) throw new Error('Account not found');
   if (account.currency !== currency)
     throw new Error(
-      `${feature} use ${currency}. Choose an account in ${currency}; currency conversion is not supported.`
+      `${feature} use ${currency}. Choose an account in ${currency}; currency conversion isn’t supported.`
     );
 }

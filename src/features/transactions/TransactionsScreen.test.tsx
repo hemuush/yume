@@ -239,7 +239,7 @@ it('clears search in place and ignores results from the cleared query', async ()
   const tree = await render();
   const headerAction = (label: string) =>
     tree.root.findAllByType(HeaderIconButton).find((n) => n.props.label === label)!;
-  act(() => headerAction('Search transactions').props.onPress());
+  act(() => headerAction('Search entries').props.onPress());
   act(() => tree.root.findByType(TextInput).props.onChangeText('coffee'));
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 350));
@@ -618,7 +618,7 @@ describe('Activity search results', () => {
     act(() =>
       tree.root
         .findAllByType(HeaderIconButton)
-        .find((n) => n.props.label === 'Search transactions')!
+        .find((n) => n.props.label === 'Search entries')!
         .props.onPress()
     );
     act(() => tree.root.findByType(TextInput).props.onChangeText('coffee'));
@@ -732,7 +732,7 @@ describe('Activity search and the back button', () => {
       expect(add).not.toHaveBeenCalledWith('hardwareBackPress', expect.any(Function));
       const action = (label: string) =>
         tree.root.findAllByType(HeaderIconButton).find((n) => n.props.label === label);
-      act(() => action('Search transactions')!.props.onPress());
+      act(() => action('Search entries')!.props.onPress());
       const registered = add.mock.calls.filter(([name]) => name === 'hardwareBackPress');
       expect(registered.length).toBeGreaterThan(0);
       const handler = registered[registered.length - 1][1] as () => boolean;
@@ -742,7 +742,7 @@ describe('Activity search and the back button', () => {
       });
       // Back was taken (it did not leave), and search is closed again.
       expect(handled).toBe(true);
-      expect(action('Search transactions')).toBeDefined();
+      expect(action('Search entries')).toBeDefined();
       expect(action('Close search')).toBeUndefined();
       // The listener goes with the search it belonged to.
       expect(remove).toHaveBeenCalled();

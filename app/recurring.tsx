@@ -1,6 +1,6 @@
-import { pullRefreshColors } from '@/components/pullRefreshColors';
-import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { RefreshControl, StyleSheet, View } from 'react-native';
+import ReanimatedAnimated from 'react-native-reanimated';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { SolidFade } from '@/components/SolidFade';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,9 +9,10 @@ import { CardRowsSkeleton } from '@/components/ListSkeleton';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { errorBannerStyles, SCREEN } from '@/components/screenStyles';
 import { Text } from '@/components/Text';
+import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { theme } from '@/constants/theme';
 import { AddButton } from '@/components/AddButton';
-import { SkyHeader } from '@/features/home/SkyHeader';
+import { HeaderSummary, SkyHeader } from '@/features/home/SkyHeader';
 import { PlanSheets } from '@/features/plan/PlanSheets';
 import { PlanUpcomingTab } from '@/features/plan/PlanUpcomingTab';
 import type { PlanActions } from '@/features/plan/planActions';
@@ -19,7 +20,9 @@ import { createPlanSheets } from '@/features/plan/planSheetsStore';
 import { upcomingSelection } from '@/features/plan/UpcomingDates';
 import { usePlanData } from '@/features/plan/usePlanData';
 import { isIsoDate, toLocalIsoDate } from '@/lib/date';
-import { useSaveOnce } from '@/hooks/useSaveOnce';
+import { PLAN_DAYS } from '@/features/plan/planOverview';
+import { formatMoney } from '@/lib/money';
+import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { themedStyles } from '@/theme/themedStyles';
 
 /** The standalone screen that took over a part of the old Plan hub, or undefined for what Plan still shows. */
@@ -42,19 +45,12 @@ export default function PlanScreen() {
   // Which sheet is open is kept outside React state, so opening or closing one does not redraw the page behind it.
   const [sheets] = useState(createPlanSheets);
   const { hideAmounts, scoped, collectionsReady, loadError, reload } = usePlanData();
-  const [refreshing, setRefreshing] = useState(false);
   const reloadUpcoming = useCallback(async () => {
     await Promise.all([reload(), recurringRefreshRef.current?.()]);
   }, [reload]);
-  const refresh = useSaveOnce(async () => {
-    setRefreshing(true);
-    try {
-      await reloadUpcoming();
-    } finally {
-      setRefreshing(false);
-    }
-  });
-  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  // The header sits over the page and shrinks as it scrolls.
+  const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('scheduled');
+  const pull = usePullRefresh(reloadUpcoming, headerHeight);
   // Home's "See all upcoming" arrives with ?tab=upcoming; the param is spent once it has picked the tab.
   const {
     tab: tabParam,
@@ -84,7 +80,7 @@ export default function PlanScreen() {
       ...(upcoming ? { upcoming: undefined } : {}),
       ...(rule ? { rule: undefined } : {}),
     });
-  }, [tabParam, collection, upcoming, rule, sheets]);
+  }, [tabParam, collection, upcoming, rule, sheets, scrollRef]);
   // Leaving Plan drops a payment lookup still in flight.
   useFocusEffect(useCallback(() => () => sheets.cancelPayment(), [sheets]));
   useEffect(() => () => sheets.cancelPayment(), [sheets]);
@@ -102,9 +98,26 @@ export default function PlanScreen() {
     [sheets]
   );
 
+  // What the whole window still asks for, beside the title once the header has shrunk.
+  const dueMinor = useMemo(
+    () => scoped?.schedule.days.reduce((sum, day) => sum + day.outMinor, 0) ?? 0,
+    [scoped]
+  );
+
   return (
     <View style={styles.container}>
       <SkyHeader
+        collapse={collapse}
+        listInset={headerHeight}
+        summary={
+          dueMinor > 0 ? (
+            <HeaderSummary
+              figure={formatMoney(dueMinor, scoped?.currency)}
+              rest={`due in ${PLAN_DAYS} days`}
+              dot={theme.colors.slice.spent}
+            />
+          ) : undefined
+        }
         title="Scheduled"
         showBack
         hideUser
@@ -118,15 +131,15 @@ export default function PlanScreen() {
         }
         wallpaper
       />
-      <ScrollView
+      <ReanimatedAnimated.ScrollView
         ref={scrollRef}
+        onScroll={scrollHandler}
+        scrollEventThrottle={16}
         style={styles.scroll}
         testID="plan-content"
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={refresh} {...pullRefreshColors()} />
-        }
+        refreshControl={<RefreshControl {...pull} />}
         contentContainerStyle={{
-          paddingTop: 0,
+          paddingTop: headerHeight,
           paddingBottom: theme.layout.screenScrollPad + insets.bottom,
         }}
       >
@@ -134,7 +147,7 @@ export default function PlanScreen() {
           <Appear style={styles.errorBanner}>
             <Text style={styles.errorTitle}>Couldn’t load your schedule</Text>
             <Text style={styles.errorDetail}>{loadError}</Text>
-            <PrimaryButton title="Try again" onPress={() => void reload()} />
+            <PrimaryButton title="Retry" compact variant="secondary" onPress={() => void reload()} />
           </Appear>
         )}
 
@@ -157,7 +170,7 @@ export default function PlanScreen() {
             />
           </SolidFade>
         )}
-      </ScrollView>
+      </ReanimatedAnimated.ScrollView>
       <PlanSheets
         sheets={sheets}
         data={scoped}

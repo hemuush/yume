@@ -41,7 +41,7 @@ export function useSheetMutation() {
       await refresh(result);
     } catch {
       if (active.current)
-        setError('Your change was saved, but the screen could not refresh. Close and reopen to see it.');
+        setError('Your change was saved, but the screen couldn’t refresh. Close and reopen to see it.');
     } finally {
       running.current = false;
       if (active.current) setPending(false);

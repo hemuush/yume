@@ -1,6 +1,9 @@
 /** The "budgets ended last month" strip: one pill for all, a chevron for one by one. Names and amounts are made up. */
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 import { Text } from 'react-native';
+
+jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
+
 import { LapsedBudgetsCard } from './LapsedBudgetsCard';
 import type { LapsedBudget } from '@/db/budgets';
 
@@ -45,9 +48,9 @@ describe('LapsedBudgetsCard', () => {
 
   it('opens the list to continue one at a time', () => {
     const { r, props } = render([item('a', 'Groceries'), item('b', 'Fuel')]);
-    expect(texts(r)).not.toContain('₹5,000/mo');
+    expect(texts(r)).not.toContain('₹5,000 a month');
     press(r, 'Choose which to continue');
-    expect(texts(r)).toContain('₹5,000/mo');
+    expect(texts(r)).toContain('₹5,000 a month');
     const second = r.root.findAll(
       (n) => typeof n.props.onPress === 'function' && n.props.accessibilityLabel === 'Continue Fuel budget'
     );

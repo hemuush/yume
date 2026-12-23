@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { View, Pressable, Animated, StyleSheet } from 'react-native';
+import { Collapsible } from '@/components/Collapsible';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
@@ -118,7 +119,7 @@ export function NeedsYouRow({
           </Pressable>
         )}
       </View>
-      {menu && !restoring && (
+      <Collapsible open={menu && !restoring}>
         <View style={styles.menu}>
           {item.snoozable && (
             <Pressable
@@ -147,7 +148,7 @@ export function NeedsYouRow({
             </Pressable>
           )}
         </View>
-      )}
+      </Collapsible>
     </View>
   );
 }

@@ -61,7 +61,7 @@ export function buildExportWorkbook(data: ExportData, period: ReportPeriod = { k
   const sorted = [...transactions].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   // Totals add up the default currency only, as every total in the app does: other currencies' amounts have
   // no conversion, so adding them would sum face values. Archived accounts are loaded too so history keeps
-  // its currency; the balance headline excludes them. Every entry is listed on the Transactions sheet.
+  // its currency; the balance headline excludes them. Every entry is listed on the Entries sheet.
   const currencyOf = new Map(accounts.map((a) => [a.id, a.currency]));
   const counted = transactions.filter((t) => (currencyOf.get(t.accountId) ?? currency) === currency);
   // Refunds count against spending, never as income — the same rule as everywhere in the app.
@@ -93,7 +93,7 @@ export function buildExportWorkbook(data: ExportData, period: ReportPeriod = { k
     extendRef(summary, ref);
   };
   const SUMMARY_COLS = 6; // 3 tiles across, 2 columns wide each
-  put('A1', period.kind === 'all' ? 'Yume — Financial Export' : `Yume — ${periodLabel(period)}`, titleStyle);
+  put('A1', period.kind === 'all' ? 'Yume · Financial export' : `Yume · ${periodLabel(period)}`, titleStyle);
   put('A2', `Generated ${new Date().toLocaleString()}`, subtitleStyle);
   summary['!merges'] = [
     { s: { r: 0, c: 0 }, e: { r: 0, c: SUMMARY_COLS - 1 } },
@@ -162,9 +162,9 @@ export function buildExportWorkbook(data: ExportData, period: ReportPeriod = { k
   const footerRow = TILE_BASE_ROW + 5; // one blank row after the two tile rows
   put(
     XLSX.utils.encode_cell({ r: footerRow, c: 0 }),
-    `${transactions.length} transaction${transactions.length === 1 ? '' : 's'} exported` +
-      (dateRange ? ` · ${dateRange.from} to ${dateRange.to}` : ' · no transactions') +
-      ' · Exported from Yume — a point-in-time snapshot of your own on-device data.',
+    `${transactions.length} ${transactions.length === 1 ? 'entry' : 'entries'} exported` +
+      (dateRange ? ` · ${dateRange.from} to ${dateRange.to}` : ' · no entries') +
+      ' · Exported from Yume · a point-in-time snapshot of your own on-device data.',
     { font: { name: FONT_NAME, italic: true, sz: 9.5, color: { rgb: C.textMuted } } }
   );
   summary['!cols'] = Array.from({ length: SUMMARY_COLS }, () => ({ wch: 18 }));
@@ -181,7 +181,7 @@ export function buildExportWorkbook(data: ExportData, period: ReportPeriod = { k
   ];
   XLSX.utils.book_append_sheet(wb, summary, 'Summary');
 
-  // ----------------------------------------------------------- Transactions
+  // ----------------------------------------------------------- Entries
   // Money in, Money out and Transfer are separate columns so Excel can sum each. A refund is negative
   // money out, so the Money out total is the spending the Summary shows, as everywhere in the app.
   const txHeaders = [
@@ -264,7 +264,7 @@ export function buildExportWorkbook(data: ExportData, period: ReportPeriod = { k
     txSheet,
     XLSX.utils.encode_cell({ r: totalRowIdx, c: 0 }),
     mixedCurrencies
-      ? 'Mixed currencies — no combined total'
+      ? 'Mixed currencies, so no combined total'
       : 'Totals of the entries listed (follows any filter)',
     totalRowStyle()
   );
@@ -308,7 +308,7 @@ export function buildExportWorkbook(data: ExportData, period: ReportPeriod = { k
     { wch: 32 },
     { wch: 10 },
   ];
-  XLSX.utils.book_append_sheet(wb, txSheet, 'Transactions');
+  XLSX.utils.book_append_sheet(wb, txSheet, 'Entries');
 
   // --------------------------------------------------------------- Accounts
   // Tracked (investment) accounts add what was put in and the gain; the balance column is then their value.
@@ -399,7 +399,7 @@ export function buildExportWorkbook(data: ExportData, period: ReportPeriod = { k
   // badges in the app, so the sheet ties back to how the category looks in Yume.
   const kindTotal = (kind: string) =>
     catRowsData.filter((c) => c.kind === kind).reduce((n, c) => n + c.total, 0);
-  const catHeaders = ['', 'Category', 'Kind', 'Total', 'Transactions', 'Share'];
+  const catHeaders = ['', 'Category', 'Kind', 'Total', 'Entries', 'Share'];
   const catSheet = XLSX.utils.aoa_to_sheet([
     catHeaders,
     ...catRowsData.map((c) => ['', c.name, c.kind, toMajor(c.total), c.count, c.total / kindTotal(c.kind)]),
@@ -564,7 +564,7 @@ export function buildExportWorkbook(data: ExportData, period: ReportPeriod = { k
       }),
     };
     peopleSheet['!cols'] = [{ wch: 20 }, { wch: 16 }, { wch: 12 }];
-    XLSX.utils.book_append_sheet(wb, peopleSheet, 'Friends & Family');
+    XLSX.utils.book_append_sheet(wb, peopleSheet, 'Friends & family');
   }
 
   return wb;

@@ -54,7 +54,6 @@ export function AccountModal({
   return (
     <ModalSheet
       backLabel={backLabel}
-      ledgerStyle={!!backLabel}
       dismissible={!saving}
       visible
       onClose={onClose}
@@ -76,7 +75,7 @@ export function AccountModal({
         {direction === 'lent'
           ? 'Choose the account future repayments arrive in.'
           : 'Choose the account future EMIs come out of.'}{' '}
-        Recorded transactions stay unchanged.
+        Recorded entries stay unchanged.
       </Text>
       <View style={styles.chipRow}>
         {defaultCurrencyAccountsOf(spendableAccountsOf(accounts)).map((acc) => (

@@ -146,7 +146,7 @@ describe('Profile · Settings section', () => {
   it('asks for a fresh backup once the last one is a week old', async () => {
     mockBackupResult.mockResolvedValue({ at: daysAgo(9), ok: true });
     const tree = await render();
-    expect(texts(tree)).toContain('Last backup 9 days ago — back up soon');
+    expect(texts(tree)).toContain('Last backup 9 days ago · back up soon');
     mockBackupResult.mockResolvedValue({ at: daysAgo(1), ok: true });
     act(() => tree.unmount());
   });
@@ -154,7 +154,7 @@ describe('Profile · Settings section', () => {
   it('shows a failed backup on the Backup & restore row', async () => {
     mockBackupResult.mockResolvedValue({ at: daysAgo(0), ok: false, error: 'folder gone' });
     const tree = await render();
-    expect(texts(tree)).toContain('Last backup failed — tap to check');
+    expect(texts(tree)).toContain('Last backup failed · tap to check');
     await press(tree, 'Backup & restore');
     expect(router.push).toHaveBeenCalledWith('/backup');
   });
@@ -174,7 +174,7 @@ describe('Profile · Settings section', () => {
     const { ToggleSwitch } = require('@/components/ToggleSwitch');
     const toggle = tree.root
       .findAllByType(ToggleSwitch)
-      .find((node) => node.props.accessibilityLabel === 'Require unlock')!;
+      .find((node) => node.props.accessibilityLabel === 'App lock')!;
     await act(async () => {
       await toggle.props.onChange(true);
     });
@@ -206,7 +206,7 @@ describe('Profile · Settings section', () => {
       expect.arrayContaining([
         'Default currency',
         'INR',
-        'Require unlock',
+        'App lock',
         'Hide savings & investment amounts',
         'Notifications',
         '3 of 7 on',
@@ -259,7 +259,7 @@ describe('Profile · Settings section', () => {
   it('opens with a safety card that says the data is safe and offers a backup', async () => {
     mockBackupResult.mockReturnValue({ ok: true, at: new Date().toISOString() });
     const tree = await render();
-    expect(texts(tree)).toEqual(expect.arrayContaining(['Your data is safe', 'Back up', 'Unlock on']));
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Your data is safe', 'Back up', 'App lock on']));
     await press(tree, 'Back up');
     expect(router.push).toHaveBeenLastCalledWith('/backup');
   });

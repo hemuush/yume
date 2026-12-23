@@ -1,7 +1,9 @@
+import { useId } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Text } from '@/components/Text';
+import { GrowFill } from '@/components/GrowFill';
 import type { McIconName } from '@/components/iconName';
 import { theme } from '@/constants/theme';
 import { shade } from '@/lib/color';
@@ -34,6 +36,8 @@ export function LoanHero({
   /** "Debt-free October 2030" on the right of that line. */
   ends?: string;
 }) {
+  // This bar only: each opening starts at its own figure, then a change glides.
+  const barKey = useId();
   return (
     <View style={styles.card}>
       <LinearGradient
@@ -57,11 +61,10 @@ export function LoanHero({
         <Text style={styles.amount}>{outstanding}</Text>
       </View>
       <View style={styles.track}>
-        <View
-          style={[
-            styles.fill,
-            { backgroundColor: shade(hue, 46), width: `${Math.min(100, Math.max(0, fraction * 100))}%` },
-          ]}
+        <GrowFill
+          animKey={barKey}
+          pct={fraction * 100}
+          style={[styles.fill, { backgroundColor: shade(hue, 46) }]}
         />
       </View>
       <View style={styles.line}>

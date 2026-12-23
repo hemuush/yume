@@ -76,7 +76,7 @@ export function goalPlan(goal: PlanGoal, today: string): GoalPlan {
 
 export const GOAL_PACE_LABEL: Record<GoalPace, string> = {
   ahead: 'Ahead',
-  onPace: 'On pace',
+  onPace: 'On track',
   behind: 'Behind',
 };
 

@@ -1,6 +1,7 @@
 import { act, create } from 'react-test-renderer';
 import { Text } from 'react-native';
 
+jest.mock('@/components/GrowFill', () => ({ GrowFill: () => null }));
 jest.mock('expo-linear-gradient', () => ({ LinearGradient: () => null }));
 
 import { GoalHero } from './GoalHero';

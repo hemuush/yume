@@ -83,7 +83,7 @@ export function createPlanSheets() {
         const context = await getLoanPaymentContext(loanId);
         if (mine !== ticket) return;
         if (context) set({ paying: context });
-        else showAlert('Nothing to pay', 'This loan has no installment due right now.');
+        else showAlert('Nothing to pay', 'This loan has no instalment due right now.');
       } catch (e) {
         if (mine === ticket) showAlert('Couldn’t open the payment', errorMessage(e));
       } finally {

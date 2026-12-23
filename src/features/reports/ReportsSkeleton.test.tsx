@@ -1,4 +1,4 @@
-/** The loading placeholder is the Overview's two cards at the loaded page's width and top gap, not a guess. */
+/** The loading placeholder is the Overview's figures and block at the loaded page's width and top gap, not a guess. */
 import { StyleSheet } from 'react-native';
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 
@@ -9,7 +9,7 @@ jest.mock('expo-linear-gradient', () => ({ LinearGradient: () => null }));
 import { ReportsSkeleton } from './ReportsSkeleton';
 import { theme } from '@/constants/theme';
 
-it('draws a short summary card then a category preview, as wide as the loaded cards and below the same gap', () => {
+it('draws the two figures and the block, then a card, as wide as the loaded cards and below the same gap', () => {
   const dimensions = jest
     .spyOn(require('react-native'), 'useWindowDimensions')
     .mockReturnValue({ width: 400, height: 800, fontScale: 1, scale: 1 });
@@ -23,7 +23,7 @@ it('draws a short summary card then a category preview, as wide as the loaded ca
     .filter((s) => typeof s.height === 'number' && s.height >= 100);
   // 400 wide less a 16 dp gutter each side.
   expect(blocks.map((b) => [b.width, b.height])).toEqual([
-    [368, 216],
+    [368, 392],
     [368, 186],
   ]);
   const wrap = tree.root.findByProps({ accessibilityLabel: 'Loading report' });

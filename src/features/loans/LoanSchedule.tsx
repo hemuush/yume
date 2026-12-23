@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { Collapsible } from '@/components/Collapsible';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
@@ -63,6 +64,60 @@ export function LoanSchedule({
   const endIndex = currentIndex + 1 + laterCount;
   const { accent } = useAccent();
 
+  const row = (p: LoanPayment) => {
+    // Principal and interest rounded so they add up to the rounded EMI exactly
+    // (the stored paise components already sum to it; this keeps that true on screen).
+    const [dispPrincipal, dispInterest] = allocateRoundedMinor(
+      [p.principalComponentMinor, p.interestComponentMinor],
+      p.emiAmountMinor
+    );
+    const isNext = p.id === nextId;
+    const overdue = isOverdueInstallment(p, todayIso);
+    return (
+      <View
+        key={p.id}
+        style={[
+          shared.scheduleRow,
+          styles.row,
+          isNext && [styles.rowNext, { backgroundColor: shade(accent, 95) }],
+        ]}
+      >
+        <Marker status={p.status} isNext={isNext} />
+        <View style={styles.content}>
+          <View style={[styles.payment, stacked && styles.paymentStacked]}>
+            <View style={styles.description}>
+              <Text style={shared.rowLabel}>
+                #{p.installmentNumber} · {dayMonthYear(p.dueDate)}
+              </Text>
+              <Text style={shared.rowSub}>
+                Principal {formatMoney(dispPrincipal)} · Interest {formatMoney(dispInterest)}
+              </Text>
+              {p.status === 'paid' && (
+                <Text style={shared.rowSub}>
+                  {p.paidDate
+                    ? `${direction === 'lent' ? 'Received' : 'Paid'} ${dayMonthYear(p.paidDate)}`
+                    : p.transactionId
+                      ? 'Recorded payment · date unavailable'
+                      : 'Paid before tracking · no account entry'}
+                </Text>
+              )}
+            </View>
+            <View style={[styles.amount, stacked && styles.amountStacked]}>
+              <Text style={shared.rowValue}>{formatMoney(p.emiAmountMinor)}</Text>
+              {overdue ? (
+                <Text style={[shared.statusTag, styles.overdueTag]}>Overdue</Text>
+              ) : isNext ? (
+                <Text style={[shared.statusTag, styles.nextTag]}>Next</Text>
+              ) : p.status === 'prepaid' ? (
+                <Text style={shared.statusTag}>{p.status}</Text>
+              ) : null}
+            </View>
+          </View>
+        </View>
+      </View>
+    );
+  };
+
   return (
     <>
       {firstIndex > 0 && (
@@ -76,9 +131,12 @@ export function LoanSchedule({
         const open = (y.year === startYear) !== !!toggled[y.year];
         // A year with EMIs still to pay opens on those: the ones already paid fold into one line, so the next EMI is in view.
         const donePayments = y.payments.filter((p) => !isUnpaidInstallment(p));
-        const folded =
-          !showPaid[y.year] && donePayments.length > 0 && donePayments.length < y.payments.length;
-        const rows = folded ? y.payments.filter(isUnpaidInstallment) : y.payments;
+        const unpaid = y.payments.filter(isUnpaidInstallment);
+        const foldable = donePayments.length > 0 && unpaid.length > 0;
+        const folded = foldable && !showPaid[y.year];
+        // The paid ones glide open above the rest; a year where they are mixed in keeps its date order instead.
+        const paidFirst =
+          foldable && y.payments.slice(0, donePayments.length).every((p) => !isUnpaidInstallment(p));
         return (
           <View key={y.year}>
             <Pressable
@@ -104,77 +162,33 @@ export function LoanSchedule({
                 color={theme.colors.textMuted}
               />
             </Pressable>
-            {open && (
-              <>
-                {folded && (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => {
-                      haptics.tap();
-                      setShowPaid((v) => ({ ...v, [y.year]: true }));
-                    }}
-                    style={({ pressed }) => [styles.paidFold, pressed && { opacity: theme.opacity.pressed }]}
-                  >
-                    <Text style={styles.paidFoldText}>
-                      {donePayments.length} {direction === 'lent' ? 'received' : 'paid'} · Show
-                    </Text>
-                  </Pressable>
-                )}
-                {rows.map((p) => {
-                  // Principal and interest rounded so they add up to the rounded EMI exactly
-                  // (the stored paise components already sum to it; this keeps that true on screen).
-                  const [dispPrincipal, dispInterest] = allocateRoundedMinor(
-                    [p.principalComponentMinor, p.interestComponentMinor],
-                    p.emiAmountMinor
-                  );
-                  const isNext = p.id === nextId;
-                  const overdue = isOverdueInstallment(p, todayIso);
-                  return (
-                    <View
-                      key={p.id}
-                      style={[
-                        shared.scheduleRow,
-                        styles.row,
-                        isNext && [styles.rowNext, { backgroundColor: shade(accent, 95) }],
+            <Collapsible open={open}>
+              {() => (
+                <View>
+                  {folded && (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => {
+                        haptics.tap();
+                        setShowPaid((v) => ({ ...v, [y.year]: true }));
+                      }}
+                      style={({ pressed }) => [
+                        styles.paidFold,
+                        pressed && { opacity: theme.opacity.pressed },
                       ]}
                     >
-                      <Marker status={p.status} isNext={isNext} />
-                      <View style={styles.content}>
-                        <View style={[styles.payment, stacked && styles.paymentStacked]}>
-                          <View style={styles.description}>
-                            <Text style={shared.rowLabel}>
-                              #{p.installmentNumber} · {dayMonthYear(p.dueDate)}
-                            </Text>
-                            <Text style={shared.rowSub}>
-                              Principal {formatMoney(dispPrincipal)} · Interest {formatMoney(dispInterest)}
-                            </Text>
-                            {p.status === 'paid' && (
-                              <Text style={shared.rowSub}>
-                                {p.paidDate
-                                  ? `${direction === 'lent' ? 'Received' : 'Paid'} ${dayMonthYear(p.paidDate)}`
-                                  : p.transactionId
-                                    ? 'Recorded payment · date unavailable'
-                                    : 'Paid before tracking · no account entry'}
-                              </Text>
-                            )}
-                          </View>
-                          <View style={[styles.amount, stacked && styles.amountStacked]}>
-                            <Text style={shared.rowValue}>{formatMoney(p.emiAmountMinor)}</Text>
-                            {overdue ? (
-                              <Text style={[shared.statusTag, styles.overdueTag]}>Overdue</Text>
-                            ) : isNext ? (
-                              <Text style={[shared.statusTag, styles.nextTag]}>Next</Text>
-                            ) : p.status === 'prepaid' ? (
-                              <Text style={shared.statusTag}>{p.status}</Text>
-                            ) : null}
-                          </View>
-                        </View>
-                      </View>
-                    </View>
-                  );
-                })}
-              </>
-            )}
+                      <Text style={styles.paidFoldText}>
+                        {donePayments.length} {direction === 'lent' ? 'received' : 'paid'} · Show
+                      </Text>
+                    </Pressable>
+                  )}
+                  {paidFirst && (
+                    <Collapsible open={!folded}>{() => <View>{donePayments.map(row)}</View>}</Collapsible>
+                  )}
+                  {(folded || paidFirst ? unpaid : y.payments).map(row)}
+                </View>
+              )}
+            </Collapsible>
           </View>
         );
       })}

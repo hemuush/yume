@@ -132,7 +132,7 @@ const styles = themedStyles(() =>
     },
     forgetText: {
       fontFamily: theme.font.bodyMedium,
-      fontSize: 12.5,
+      fontSize: 12,
       color: homeInk.link,
     },
     disabled: { opacity: theme.opacity.disabled },

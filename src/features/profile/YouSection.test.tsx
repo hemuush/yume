@@ -164,7 +164,7 @@ describe('Profile · You section', () => {
         '+₹99,999',
         'Loans',
         '−₹5,00,000',
-        'Friends & Family',
+        'Friends & family',
         '+₹2,500',
       ])
     );
@@ -278,7 +278,7 @@ describe('Profile · You section', () => {
       'Savings goals',
       'Recurring',
       'What if?',
-      'Suu’s Garden — see what’s grown',
+      'Suu’s garden — see what’s grown',
     ]) {
       expect(shown).not.toContain(gone);
     }

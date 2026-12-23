@@ -3,7 +3,8 @@ import { Appear } from '@/components/Appear';
 import { LoadFade } from '@/components/LoadFade';
 import { memo, useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { View } from 'react-native';
+import { usePullRefresh } from '@/hooks/usePullRefresh';
+import { View, RefreshControl } from 'react-native';
 import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EmptyState } from '@/components/EmptyState';
@@ -52,6 +53,7 @@ export default function LoansWorkspace() {
   // Which sheet is open is kept outside React state, so opening or closing one does not redraw the page behind it.
   const [sheets] = useState(createLoansSheets);
   const { loans, progress, today, loaded, hasData, loadError, reload: load } = useLoansData();
+  const pull = usePullRefresh(load, headerHeight);
   const { pay: payLoanId, loan: detailLoanId } = useLocalSearchParams<{ pay?: string; loan?: string }>();
   const loading = !loaded && !loadError;
   useEffect(() => {
@@ -193,11 +195,12 @@ export default function LoansWorkspace() {
         showBack
         hideUser
         wallpaper
-        actions={<AddButton onPress={sheets.openAdd} label="+ Loan" />}
+        actions={<AddButton onPress={sheets.openAdd} label="+ Add" accessibilityLabel="Add a loan" />}
       />
       <ReanimatedAnimated.ScrollView
         ref={scrollRef}
         onScroll={scrollHandler}
+        refreshControl={<RefreshControl {...pull} />}
         scrollEventThrottle={16}
         contentContainerStyle={{
           paddingTop: headerHeight,

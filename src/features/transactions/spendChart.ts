@@ -58,7 +58,7 @@ function summariseExpenses(
       return {
         categoryId,
         amountMinor,
-        name: cat?.name ?? 'Uncategorized',
+        name: cat?.name ?? 'Uncategorised',
         color: cat?.color ?? theme.colors.textMuted,
       };
     })

@@ -97,7 +97,7 @@ const styles = themedStyles(() =>
     },
     divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
     mid: { flex: 1, minWidth: 0, marginLeft: 6 },
-    label: { fontFamily: theme.font.bodyBold, fontSize: 14, color: theme.colors.textPrimary },
+    label: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
     sub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     step: { width: 34, height: 44, alignItems: 'center', justifyContent: 'center' },
     amount: {
@@ -107,7 +107,7 @@ const styles = themedStyles(() =>
       borderRadius: theme.radius.md,
       backgroundColor: theme.colors.surfaceAlt,
       fontFamily: theme.font.bodyBold,
-      fontSize: 14,
+      fontSize: 15,
       color: theme.colors.textPrimary,
       textAlign: 'right',
     },

@@ -58,7 +58,7 @@ export const AboutYume = memo(function AboutYume() {
             <View style={[h.card, cardSurface.neutral, styles.aboutCard]}>
               <Text style={styles.aboutTagline}>Track every rupee, on your terms.</Text>
               <View style={styles.aboutFacts}>
-                <AboutFact icon="wifi-off" text="Works fully offline — no account, no server, no signup." />
+                <AboutFact icon="wifi-off" text="Works fully offline: no account, no server, no signup." />
                 <AboutFact
                   icon="lock-outline"
                   text="Your data never leaves this device unless you back it up."

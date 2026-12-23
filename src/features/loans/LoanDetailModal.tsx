@@ -5,6 +5,7 @@ import { SheetFlow } from '@/components/SheetFlow';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/Text';
+import { LoadingRows } from '@/components/ListSkeleton';
 import { useFocusEffect } from 'expo-router';
 import {
   getLoanSchedule,
@@ -53,7 +54,6 @@ const PAYOFF_LINE_HEIGHT = 40;
 type LoanDetailProps = {
   loan: Loan;
   onClose: () => void;
-  ledgerStyle?: boolean;
   /** May be async: the sheet waits for it before it finishes. */
   onChanged: () => void | Promise<void>;
   startWithPay?: boolean;
@@ -69,14 +69,7 @@ export function LoanDetailModal(props: LoanDetailProps) {
   );
 }
 
-function LoanDetailContent({
-  loan,
-  onClose,
-  onChanged,
-  startWithPay = false,
-  hue,
-  ledgerStyle,
-}: LoanDetailProps) {
+function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue }: LoanDetailProps) {
   const { show: showUndo } = useUndoToast();
   const runAction = useSaveOnce(async (action: () => Promise<void>) => {
     await action();
@@ -233,7 +226,7 @@ function LoanDetailContent({
         haptics.warn();
         void onChanged();
         onClose();
-        showUndo(`Deleted "${liveLoan.counterparty}"`, async () => {
+        showUndo(`Deleted “${liveLoan.counterparty}”`, async () => {
           await restoreLoan(snapshot);
           await onChanged();
         });
@@ -248,8 +241,8 @@ function LoanDetailContent({
   // single transaction or account it always confirms before the instant-delete + undo toast.
   const confirmDelete = () => {
     showAlert(
-      `Delete "${liveLoan.counterparty}"?`,
-      'This also removes its payment schedule and any transactions it recorded. You can undo right after, if needed.',
+      `Delete “${liveLoan.counterparty}”?`,
+      'This also removes its payment schedule and any entries it recorded. You can undo right after, if needed.',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Delete', style: 'destructive', onPress: () => runDelete() },
@@ -277,7 +270,6 @@ function LoanDetailContent({
   return (
     <>
       <ModalSheet
-        ledgerStyle={ledgerStyle}
         flowPage
         // The schedule is a long list and the action list a short one: neither should set the height that the
         // pay, prepay and edit pages open at (they would open mostly empty).
@@ -365,7 +357,6 @@ function LoanDetailContent({
               }
             />
             <SheetTabs
-              variant="pill"
               options={[
                 { label: 'Overview', value: 'overview' },
                 { label: 'Schedule', value: 'schedule' },
@@ -412,7 +403,7 @@ function LoanDetailContent({
                 />
                 {incompleteSchedule && (
                   <Text style={styles.hintText}>
-                    The remaining schedule does not show a complete payoff. The outstanding balance is still
+                    The remaining schedule doesn’t show a complete payoff. The outstanding balance is still
                     owed; review the loan data before relying on a payoff date.
                   </Text>
                 )}
@@ -493,12 +484,12 @@ function LoanDetailContent({
                 )}
                 {detailsLoaded && !!defaultAccount && !emiCategory && (
                   <Text style={styles.hintText}>
-                    The built-in "{emiCategoryName}" category is missing — payments need it to record against.
+                    The built-in “{emiCategoryName}” category is missing. Payments need it to record against.
                   </Text>
                 )}
                 {linkedAccountMissing && defaultAccount && (
                   <Text style={styles.hintText}>
-                    This loan’s original account is unavailable — payments will go through{' '}
+                    This loan’s original account is unavailable. Payments will go through{' '}
                     {defaultAccount.name} instead.
                   </Text>
                 )}
@@ -529,10 +520,10 @@ function LoanDetailContent({
                 )}
                 {detailsLoaded ? (
                   <LoanSchedule schedule={schedule} direction={liveLoan.direction} />
+                ) : loadError ? (
+                  <Text style={styles.hintText}>Couldn’t load the schedule.</Text>
                 ) : (
-                  <Text style={styles.hintText}>
-                    {loadError ? 'Schedule unavailable. Try again.' : 'Loading schedule…'}
-                  </Text>
+                  <LoadingRows label="Loading schedule" rows={4} />
                 )}
               </>
             )}
@@ -542,7 +533,6 @@ function LoanDetailContent({
 
       {payment && (
         <PayInstallmentSheet
-          ledgerStyle
           backLabel="Back to loan"
           installment={payment.installment}
           direction={liveLoan.direction}

@@ -165,7 +165,9 @@ it('opens a person from their tile and from the settled list, and the form from 
   act(() => mockSheet.closePerson!());
   tapPerson(tree, 'Riya');
   expect(mockSheet.person).toBe(ids.Riya);
-  const add = tree.root.find((n) => typeof n.props.onPress === 'function' && n.props.label === '+ Person');
+  const add = tree.root.find(
+    (n) => typeof n.props.onPress === 'function' && n.props.accessibilityLabel === 'Add a person'
+  );
   act(() => add.props.onPress());
   expect(mockSheet.adding).toBe(true);
   act(() => mockSheet.closeAdd!());
@@ -182,7 +184,9 @@ it('does not redraw a tile or a row when a sheet opens or closes', async () => {
   act(() => mockSheet.closePerson!());
   tapPerson(tree, 'Riya');
   act(() => mockSheet.closePerson!());
-  const add = tree.root.find((n) => typeof n.props.onPress === 'function' && n.props.label === '+ Person');
+  const add = tree.root.find(
+    (n) => typeof n.props.onPress === 'function' && n.props.accessibilityLabel === 'Add a person'
+  );
   act(() => add.props.onPress());
   act(() => mockSheet.closeAdd!());
   expect(mockDrawn.people.length).toBe(drawn);

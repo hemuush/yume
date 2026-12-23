@@ -308,7 +308,7 @@ export function SearchStatus({
     return (
       <EmptyState
         scene="search"
-        title={`No matches for "${query}"`}
+        title={`No matches for “${query}”`}
         subtitle="Try a shorter word or check the spelling."
       >
         {onPick && <PrimaryButton title="Clear search" variant="secondary" onPress={() => onPick('')} />}

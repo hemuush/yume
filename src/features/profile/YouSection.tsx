@@ -113,7 +113,7 @@ export function YouSection({
   );
 
   if (!hasData && loadError)
-    return <ScreenLoadError title="Profile" message={loadError} onRetry={() => void load()} embedded />;
+    return <ScreenLoadError title="your accounts" message={loadError} onRetry={() => void load()} embedded />;
 
   if (!loaded && !loadError) {
     // Not a full-screen gate: the shell's header, identity and tabs are already visible; this only fills

@@ -165,7 +165,7 @@ const styles = themedStyles(() =>
     tileDone: { backgroundColor: theme.colors.incomeTint },
     fullWidth: { flexBasis: '100%' },
     details: { flexGrow: 1, justifyContent: 'space-between', gap: 7, padding: 12 },
-    name: { fontFamily: theme.font.bodyBold, fontSize: 14, lineHeight: 19, color: theme.colors.textPrimary },
+    name: { fontFamily: theme.font.bodyBold, fontSize: 15, lineHeight: 19, color: theme.colors.textPrimary },
     // Room for the corner button, which is 30 dp wide at 14 dp from the edge.
     nameClear: { paddingRight: 34 },
     lower: { gap: 0 },

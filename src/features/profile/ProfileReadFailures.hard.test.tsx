@@ -74,7 +74,7 @@ it('Settings renders with every read failing, says so, and invents no backup or 
   const shown = texts(tree);
   expect(shown).toContain('Some settings couldn’t be read');
   expect(shown).not.toContain('Never backed up');
-  expect(shown).not.toContain('Last backup failed — tap to check');
+  expect(shown).not.toContain('Last backup failed · tap to check');
   expect(shown).toContain('Retry');
   await act(async () => {
     tree.unmount();

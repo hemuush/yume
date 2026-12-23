@@ -4,11 +4,12 @@ import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { Amount } from '@/components/Amount';
 import { CategoryIcon } from '@/components/CategoryIcon';
+import { Collapsible } from '@/components/Collapsible';
 import { GrowFill } from '@/components/GrowFill';
 import { theme } from '@/constants/theme';
 import type { CategoryBreakdownItem } from '@/db/reports';
 import { reportColor } from '@/lib/categoryTone';
-import { formatMoneyDisplay } from '@/lib/money';
+import { reportMoney as money } from './reportMoney';
 import { roundedMinor } from '@/lib/round';
 import { withPressed, withPressedTint } from '@/lib/pressed';
 import { useStacked } from '@/hooks/useStacked';
@@ -19,7 +20,6 @@ import { styles as shared } from './reports.styles';
 const EVERYDAY_SHOWN = 5;
 /** The two halves of the bar, from the category marks: rent's neighbour blue and the logo's coral. */
 const BILLS_BLUE = '#A8B8FF';
-const money = (minor: number) => formatMoneyDisplay(roundedMinor(minor));
 
 /** Spending as two lists, everyday first: it is the part that can still be changed. */
 export function SpendGroups({
@@ -56,7 +56,6 @@ export function SpendGroups({
   const largest = Math.max(1, ...everyday.map((r) => r.totalMinor));
   const blue = reportColor(BILLS_BLUE);
   const coral = theme.colors.coral;
-  const shown = expanded ? everyday : everyday.slice(0, EVERYDAY_SHOWN);
 
   const row = (item: CategoryBreakdownItem, i: number, detail: boolean) => {
     const change = detail ? roundedMinor(changes?.get(item.categoryId) ?? 0) : 0;
@@ -142,7 +141,14 @@ export function SpendGroups({
         <View>
           {title('Everyday', everydayTotal, coral)}
           <View style={s.card}>
-            {shown.map((item, i) => row(item, i, true))}
+            {everyday.slice(0, EVERYDAY_SHOWN).map((item, i) => row(item, i, true))}
+            <Collapsible open={expanded}>
+              {() => (
+                <View>
+                  {everyday.slice(EVERYDAY_SHOWN).map((item, i) => row(item, i + EVERYDAY_SHOWN, true))}
+                </View>
+              )}
+            </Collapsible>
             {everyday.length > EVERYDAY_SHOWN && (
               <Pressable
                 onPress={onToggleExpanded}
@@ -150,12 +156,10 @@ export function SpendGroups({
                 accessibilityRole="button"
                 accessibilityState={{ expanded }}
                 accessibilityLabel={
-                  expanded
-                    ? 'Show fewer categories'
-                    : `Show ${everyday.length - EVERYDAY_SHOWN} more categories`
+                  expanded ? 'Show less, categories' : `See all ${everyday.length} categories`
                 }
               >
-                <Text style={s.link}>{expanded ? 'Show less' : `View all ${everyday.length}`}</Text>
+                <Text style={s.link}>{expanded ? 'Show less' : `See all ${everyday.length}`}</Text>
               </Pressable>
             )}
           </View>

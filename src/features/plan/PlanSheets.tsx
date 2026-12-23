@@ -71,7 +71,6 @@ export function PlanSheets({
     <>
       {data && (
         <LoanComparison
-          ledgerStyle
           refreshToken={data}
           visible={comparisonOpen}
           hidden={hideAmounts}
@@ -97,7 +96,6 @@ export function PlanSheets({
       )}
       {detail?.kind === 'new-loan' && data && (
         <AddLoanModal
-          ledgerStyle
           visible
           onClose={sheets.closeDetail}
           onCreated={() => {
@@ -108,7 +106,6 @@ export function PlanSheets({
       )}
       {selectedLoan && data && (
         <LoanDetailModal
-          ledgerStyle
           key={selectedLoan.id}
           loan={selectedLoan}
           hue={hues[selectedLoan.id]}
@@ -118,7 +115,6 @@ export function PlanSheets({
       )}
       {selectedBudget && data && (
         <BudgetDetailModal
-          ledgerStyle
           key={selectedBudget.budget.id}
           progress={selectedBudget}
           accounts={data.accounts}
@@ -130,7 +126,6 @@ export function PlanSheets({
       )}
       {selectedPerson && (
         <PersonDetailModal
-          ledgerStyle
           key={selectedPerson.id}
           person={selectedPerson}
           initialTab="history"
@@ -140,7 +135,6 @@ export function PlanSheets({
       )}
       {selectedGoal && data && (
         <GoalOverviewModal
-          ledgerStyle
           key={selectedGoal.id}
           goal={selectedGoal}
           accounts={data.accounts}
@@ -157,7 +151,6 @@ export function PlanSheets({
       )}
       {detail?.kind === 'new-goal' && data && (
         <AddGoalModal
-          ledgerStyle
           visible
           accounts={data.accounts}
           onClose={sheets.closeDetail}
@@ -169,7 +162,6 @@ export function PlanSheets({
       )}
       {detail?.kind === 'new-budget' && data && collectionsReady && (
         <AddBudgetModal
-          ledgerStyle
           visible
           editing={null}
           categories={budgetCategories(data.categories, hideAmounts)}
@@ -183,7 +175,6 @@ export function PlanSheets({
       )}
       {(selectedRule || detail?.kind === 'new-rule') && data && (
         <RuleModal
-          ledgerStyle
           key={selectedRule?.id ?? 'new-rule'}
           visible
           editing={selectedRule ?? null}
@@ -219,7 +210,6 @@ export function PlanSheets({
       )}
       {paying && (
         <PayInstallmentSheet
-          ledgerStyle
           installment={paying.installment}
           direction={paying.direction}
           account={paying.account}

@@ -84,18 +84,18 @@ it('retargets the same native highlight and resizes without another slide', () =
     layout(310);
     const highlight = () => tree.root.findByType(Animated.View);
     const first = highlight();
-    expect(StyleSheet.flatten(first.props.style).width).toBe(150);
+    expect(StyleSheet.flatten(first.props.style).width).toBe(149.5);
     act(() => tree.update(content('b')));
     expect(timing).toHaveBeenLastCalledWith(
       expect.anything(),
-      expect.objectContaining({ toValue: 154, useNativeDriver: true, isInteraction: false })
+      expect.objectContaining({ toValue: 153.5, useNativeDriver: true, isInteraction: false })
     );
     act(() => tree.update(content('a')));
     expect(highlight()).toBe(first);
     expect(timing).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ toValue: 0 }));
     timing.mockClear();
     layout(330);
-    expect(StyleSheet.flatten(highlight().props.style).width).toBe(160);
+    expect(StyleSheet.flatten(highlight().props.style).width).toBe(159.5);
     expect(timing).not.toHaveBeenCalled();
   } finally {
     act(() => tree.unmount());

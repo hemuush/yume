@@ -24,14 +24,12 @@ export function GoalOverviewModal({
   goal,
   accounts,
   onClose,
-  ledgerStyle,
   onChanged,
   onMoveMoney,
 }: {
   goal: SavingsGoal;
   accounts: Account[];
   onClose: () => void;
-  ledgerStyle?: boolean;
   onChanged: () => void | Promise<void>;
   onMoveMoney: (accountId: string) => void;
 }) {
@@ -50,7 +48,6 @@ export function GoalOverviewModal({
   return (
     <SheetFlow>
       <ModalSheet
-        ledgerStyle={ledgerStyle}
         flowPage
         visible={page === 'overview'}
         title="Goal overview"
@@ -103,7 +100,7 @@ export function GoalOverviewModal({
           }
           perMonth={
             !hideAmounts && plan.perMonthMinor != null
-              ? `${formatMoney(plan.perMonthMinor)} a month to stay on pace`
+              ? `${formatMoney(plan.perMonthMinor)} a month to stay on track`
               : undefined
           }
         />
@@ -127,7 +124,7 @@ export function GoalOverviewModal({
                 : 'Edit the goal to choose an available account before moving money.'
               : goal.reservesAccount
                 ? 'Manage reserved money without creating a new bank transfer.'
-                : 'Adding money updates goal progress; it does not create a bank transfer.'}
+                : 'Adding money updates goal progress; it doesn’t create a bank transfer.'}
           </Text>
         </View>
         <GoalHistory

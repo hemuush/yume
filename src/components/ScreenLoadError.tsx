@@ -2,14 +2,19 @@ import { useContext } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { Text } from '@/components/Text';
+import { Appear } from '@/components/Appear';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { SkyHeader } from '@/features/home/SkyHeader';
 import { HomeWallpaper } from '@/features/home/HomeWallpaper';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
-import { SCREEN } from './screenStyles';
+import { errorBannerStyles, SCREEN } from './screenStyles';
 
-/** Initial fetch failure: show an honest, recoverable state instead of invented empty data. */
+/**
+ * Initial fetch failure: show an honest, recoverable state instead of invented empty data. A whole screen carries its
+ * name in the header; `embedded` is the red banner the other screens show above what they have, and its title is what
+ * could not be loaded ("your investments").
+ */
 export function ScreenLoadError({
   title,
   message,
@@ -22,6 +27,14 @@ export function ScreenLoadError({
   embedded?: boolean;
 }) {
   const bottom = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
+  if (embedded)
+    return (
+      <Appear style={styles.errorBanner} accessibilityLiveRegion="polite">
+        <Text style={styles.errorTitle}>Couldn’t load {title}</Text>
+        <Text style={styles.errorDetail}>{message}</Text>
+        <PrimaryButton title="Retry" compact variant="secondary" onPress={onRetry} />
+      </Appear>
+    );
   const content = (
     <View style={styles.card}>
       <Text style={styles.heading} accessibilityRole="header" accessibilityLiveRegion="polite">
@@ -31,7 +44,6 @@ export function ScreenLoadError({
       <PrimaryButton title="Retry" variant="secondary" onPress={onRetry} />
     </View>
   );
-  if (embedded) return content;
   return (
     <View style={styles.page}>
       <HomeWallpaper />
@@ -43,6 +55,7 @@ export function ScreenLoadError({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
+    ...errorBannerStyles('section'),
     page: { flex: 1, backgroundColor: theme.colors.background },
     card: {
       marginHorizontal: SCREEN.gutter,

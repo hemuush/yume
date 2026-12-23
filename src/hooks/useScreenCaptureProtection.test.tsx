@@ -206,7 +206,7 @@ it('reports a failed release without claiming capture is required and retries fr
   await view.rerender(<Probe isRequired={false} />);
   expect(screen.getByText('Financial screens')).toBeOnTheScreen();
   expect(screen.getByText('Screenshot setting not updated')).toBeOnTheScreen();
-  await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
   expect(screen.queryByText('Screenshot setting not updated')).toBeNull();
   expect(nativeCapture.allowScreenCapture).toHaveBeenCalledTimes(2);
 });

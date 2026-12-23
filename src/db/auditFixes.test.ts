@@ -201,7 +201,7 @@ it('blocks relabelling existing default-currency goals but permits a currency ch
     targetDate: null,
     tracksAccount: true,
   });
-  await expect(setDefaultCurrency('INR')).rejects.toThrow('cannot change');
+  await expect(setDefaultCurrency('INR')).rejects.toThrow('can’t change');
   expect(await getDefaultCurrency()).toBe('USD');
 });
 

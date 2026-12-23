@@ -11,7 +11,7 @@ import { BalanceFact, BalanceLabel, balanceStyles as balance } from '@/component
 import { LinearGradient } from 'expo-linear-gradient';
 import type { BudgetsHeroFigures, BudgetsTone } from './budgetsOverview';
 
-const PILL: Record<BudgetsTone, string> = { ok: 'On pace', ahead: 'Ahead of pace', over: 'Over budget' };
+const PILL: Record<BudgetsTone, string> = { ok: 'On track', ahead: 'Ahead of pace', over: 'Over budget' };
 
 /** One budget's share of the month's spending, drawn as a segment of the card's bar in its category colour. */
 export interface HeroSegment {
@@ -105,9 +105,9 @@ const styles = themedStyles(() =>
     pill_ok: { backgroundColor: theme.colors.incomeTint },
     pill_ahead: { backgroundColor: theme.colors.dueRow },
     pill_over: { backgroundColor: theme.colors.expenseTint },
-    pillText_ok: { fontFamily: theme.font.bodyBold, fontSize: 12.5, color: homeInk.positive },
-    pillText_ahead: { fontFamily: theme.font.bodyBold, fontSize: 12.5, color: theme.colors.warnInk },
-    pillText_over: { fontFamily: theme.font.bodyBold, fontSize: 12.5, color: homeInk.negative },
+    pillText_ok: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.positive },
+    pillText_ahead: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.warnInk },
+    pillText_over: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.negative },
     note: {
       marginTop: 8,
       fontFamily: theme.font.body,

@@ -44,7 +44,10 @@ export function AppDialogHost() {
   const current = useRef<Dialog | null>(null);
   useEffect(() => {
     const present = (next: Dialog) => {
+      const replaced = current.current;
       current.current = next;
+      // A dialog replaced before it was answered was not agreed to: whoever waits on it hears Cancel.
+      replaced?.buttons.find((b) => b.style === 'cancel')?.onPress?.();
       setDialog(next);
     };
     show = present;
@@ -79,6 +82,7 @@ export function AppDialogHost() {
       visible
       onClose={() => (cancel ? press(cancel) : close())}
       variant="center"
+      onCard
       scrollable
       showClose={false}
       footer={

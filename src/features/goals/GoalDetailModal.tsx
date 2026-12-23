@@ -128,7 +128,7 @@ function GoalDetailForm({
       () => deleteSavingsGoal(goal.id),
       async (snapshot) => {
         haptics.warn();
-        showUndo(`Deleted "${goal.name}"`, async () => {
+        showUndo(`Deleted “${goal.name}”`, async () => {
           await restoreSavingsGoal(snapshot);
           await onChanged();
         });
@@ -199,7 +199,11 @@ function GoalDetailForm({
 
           <View style={styles.toggleRow}>
             <Text style={styles.fieldLabel}>By a specific date</Text>
-            <ToggleSwitch value={hasTargetDate} onChange={setHasTargetDate} />
+            <ToggleSwitch
+              accessibilityLabel="By a specific date"
+              value={hasTargetDate}
+              onChange={setHasTargetDate}
+            />
           </View>
           {hasTargetDate && (
             <DateField label="Target date" value={targetDateValue} onChange={setTargetDateValue} />
@@ -284,7 +288,7 @@ function GoalDetailForm({
             await (onRefresh ?? onChanged)();
           } catch {
             setError(
-              'Your reservation was saved, but the goal could not refresh. Reopen it to see the updated progress.'
+              'Your reservation was saved, but the goal couldn’t refresh. Reopen it to see the updated progress.'
             );
           }
         }}

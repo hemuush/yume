@@ -194,7 +194,7 @@ describe('when paying cannot work', () => {
     });
     const tree = await render();
     expect(payButton(tree).props.disabled).toBe(true);
-    expect(texts(tree).some((t) => t.includes('The built-in "Loan EMI" category is missing'))).toBe(true);
+    expect(texts(tree).some((t) => t.includes('The built-in “Loan EMI” category is missing'))).toBe(true);
   });
 
   it('uses the repayment category for a loan you lent, never an expense one', async () => {
@@ -206,7 +206,7 @@ describe('when paying cannot work', () => {
     mockListCategories.mockImplementation(async () => [cat('c1', 'Loan EMI', 'expense')]);
     const tree = await render(lent);
     expect(payButton(tree).props.disabled).toBe(true);
-    expect(texts(tree).some((t) => t.includes('"Loan Repayment" category is missing'))).toBe(true);
+    expect(texts(tree).some((t) => t.includes('“Loan Repayment” category is missing'))).toBe(true);
   });
 
   it('disables Pay and asks for an account when there are none', async () => {

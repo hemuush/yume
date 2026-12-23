@@ -139,14 +139,10 @@ export function LoansHero({
             >
               {segments.map((s) => (
                 <View key={s.id} style={[styles.segment, styles.segmentRest, { flexGrow: s.principalMinor }]}>
-                  <View
-                    style={[
-                      styles.segmentFill,
-                      {
-                        width: `${Math.max(0, Math.min(1, s.repaidFraction)) * 100}%`,
-                        backgroundColor: tone(s.id),
-                      },
-                    ]}
+                  <GrowFill
+                    animKey={`loans-hero:${s.id}`}
+                    pct={s.repaidFraction * 100}
+                    style={[styles.segmentFill, { backgroundColor: tone(s.id) }]}
                   />
                 </View>
               ))}
@@ -172,7 +168,7 @@ export function LoansHero({
           <SummaryFacts facts={facts} />
           {owes && next && onPay && <NextStrip next={next} onPay={onPay} />}
           {owes && !totals.debtFreeDate && (
-            <Text style={styles.note}>A complete payoff schedule is not available for every loan.</Text>
+            <Text style={styles.note}>A complete payoff schedule isn’t available for every loan.</Text>
           )}
 
           {owes && <LoanPayoffTools timeline={timeline} shares={shares} />}
@@ -278,7 +274,7 @@ const styles = themedStyles(() =>
       borderColor: theme.colors.home.edge,
     },
     stripCopy: { flex: 1, minWidth: 0, paddingVertical: 8, gap: 3 },
-    stripTag: { fontFamily: theme.font.bodyBold, fontSize: 12.5, color: homeInk.secondary },
+    stripTag: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.secondary },
     stripSoon: { color: theme.colors.warnInk },
     stripLate: { color: theme.colors.expenseText },
     stripText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.text },
@@ -289,7 +285,7 @@ const styles = themedStyles(() =>
       borderRadius: 17,
       backgroundColor: theme.colors.coral,
     },
-    stripPayText: { fontFamily: theme.font.bodyBold, fontSize: 13.5, color: theme.colors.onCoral },
+    stripPayText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.onCoral },
     note: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textSecondary },
     clear: { gap: 8, paddingBottom: 10 },
     clearSub: {

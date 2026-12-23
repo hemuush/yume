@@ -172,7 +172,7 @@ const styles = themedStyles(() =>
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.borderSoft,
     },
-    text: { fontFamily: theme.font.bodyMedium, fontSize: 14, textAlign: 'center', flexShrink: 1 },
+    text: { fontFamily: theme.font.bodyMedium, fontSize: 15, textAlign: 'center', flexShrink: 1 },
     disabled: { opacity: theme.opacity.disabled },
   })
 );

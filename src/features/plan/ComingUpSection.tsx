@@ -293,13 +293,13 @@ const s = themedStyles(() =>
     endStacked: { flexWrap: 'wrap', justifyContent: 'flex-end' },
     title: {
       fontFamily: theme.font.bodyMedium,
-      fontSize: 14.5,
+      fontSize: 15,
       lineHeight: 19,
       color: theme.colors.textPrimary,
     },
     sub: {
       fontFamily: theme.font.body,
-      fontSize: 12.5,
+      fontSize: 12,
       lineHeight: 16,
       color: theme.colors.home.secondaryText,
     },

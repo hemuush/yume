@@ -237,7 +237,6 @@ export function AccountSummarySheet({
   return (
     <SheetFlow key={account.id}>
       <ModalSheet
-        ledgerStyle
         flowPage
         size="expanded"
         title="Account details"
@@ -260,7 +259,6 @@ export function AccountSummarySheet({
         }
       >
         <DraftCard
-          ledgerStyle
           hue={accountHue(account.type, accent)}
           icon={accountIcon(account.type, account.investment)}
           title={account.name}
@@ -285,7 +283,6 @@ export function AccountSummarySheet({
         )}
         <AccountReservations account={account} onNavigate={onClose} />
         <SheetTabs
-          ledgerStyle
           options={[
             ...(inv ? [{ label: 'Value', value: 'value' as const }] : []),
             { label: periodLabel(cursor), value: 'flow' as const },
@@ -419,7 +416,6 @@ export function AccountSummarySheet({
       </ModalSheet>
       {valueSheet && inv && (
         <UpdateValueSheet
-          ledgerStyle
           backLabel="Back to account"
           visible
           account={account}

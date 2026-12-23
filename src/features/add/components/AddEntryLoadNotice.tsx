@@ -28,14 +28,14 @@ export function AddEntryLoadNotice({ model }: Props): ReactElement {
     <>
       {!formReady && (!!error || slow) && (
         <View style={styles.section}>
-          <Text style={styles.formHint}>{error ? 'The entry could not be loaded.' : 'Loading entry…'}</Text>
+          <Text style={styles.formHint}>{error ? 'The entry couldn’t be loaded.' : 'Loading entry…'}</Text>
           {error && <PrimaryButton compact variant="secondary" title="Retry loading" onPress={retryLoad} />}
         </View>
       )}
       {isLinked && (
         <View style={[styles.noteCard, styles.linkedNote]}>
           <Text style={styles.linkedText}>
-            This entry is tied to a loan or a person&rsquo;s ledger — edit it from there.
+            This entry is tied to a loan or a person&rsquo;s ledger. Edit it from there.
           </Text>
         </View>
       )}

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View, Pressable } from 'react-native';
 import { Text } from '@/components/Text';
 import { CategoryIcon } from '@/components/CategoryIcon';
+import { Collapsible } from '@/components/Collapsible';
 import { formatMoney } from '@/lib/money';
 import { roundedMinor } from '@/lib/round';
 import { withPressedTint } from '@/lib/pressed';
@@ -79,9 +80,18 @@ export function CategoryTracks({
   const { accent } = useAccent();
   const [expanded, setExpanded] = useState(false);
   if (rows.length === 0) return null;
-  const shown = expanded ? rows : rows.slice(0, TRACKS_SHOWN);
   const hidden = rows.length - TRACKS_SHOWN;
   const months = rows[0].totalsMinor.length;
+  const track = (r: CategoryAgainstUsual, i: number) => (
+    <TrackRow
+      key={r.categoryId}
+      row={r}
+      cat={catById.get(r.categoryId)}
+      first={i === 0}
+      inProgress={inProgress}
+      onOpen={onOpen}
+    />
+  );
 
   return (
     <View style={styles.tracksBlock}>
@@ -90,16 +100,10 @@ export function CategoryTracks({
         <Text style={styles.storyPos}>Last {months} months</Text>
       </View>
       <View style={styles.tracksCard}>
-        {shown.map((r, i) => (
-          <TrackRow
-            key={r.categoryId}
-            row={r}
-            cat={catById.get(r.categoryId)}
-            first={i === 0}
-            inProgress={inProgress}
-            onOpen={onOpen}
-          />
-        ))}
+        {rows.slice(0, TRACKS_SHOWN).map(track)}
+        <Collapsible open={expanded}>
+          {() => <View>{rows.slice(TRACKS_SHOWN).map((r, i) => track(r, i + TRACKS_SHOWN))}</View>}
+        </Collapsible>
         {hidden > 0 && (
           <Pressable
             onPress={() => setExpanded((v) => !v)}
@@ -111,7 +115,7 @@ export function CategoryTracks({
                 ? `All ${rows.length} categories`
                 : `${hidden} more ${hidden === 1 ? 'category' : 'categories'}`}
             </Text>
-            <Text style={styles.trackFootLink}>{expanded ? 'Show less' : 'See all →'}</Text>
+            <Text style={styles.trackFootLink}>{expanded ? 'Show less' : 'See all'}</Text>
           </Pressable>
         )}
       </View>

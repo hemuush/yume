@@ -79,7 +79,7 @@ export function HeaderUserButton({
       onPressOut={onPressOut}
       hitSlop={8}
       accessibilityRole="button"
-      accessibilityLabel="Your profile"
+      accessibilityLabel="You"
       style={[
         styles.iconBtn,
         size != null && { width: size, height: size, borderRadius: size / 2 },

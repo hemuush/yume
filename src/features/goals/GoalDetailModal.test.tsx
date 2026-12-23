@@ -290,7 +290,7 @@ describe('archive and delete', () => {
       });
       expect(mockDelete).toHaveBeenCalledWith('g1');
       expect(onChanged).toHaveBeenCalledTimes(1);
-      expect(mockShowUndo).toHaveBeenCalledWith('Deleted "Test Goal"', expect.any(Function));
+      expect(mockShowUndo).toHaveBeenCalledWith('Deleted “Test Goal”', expect.any(Function));
       await act(async () => {
         await mockShowUndo.mock.calls[0][1]();
       });

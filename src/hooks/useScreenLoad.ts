@@ -2,6 +2,7 @@ import { useLocalDayRefresh } from './useLocalDayRefresh';
 import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { errorMessage } from '@/lib/errorMessage';
+import { onTransactionsChanged } from '@/lib/dataEvents';
 import { useFreshness } from '@/hooks/useFreshness';
 
 /**
@@ -53,8 +54,11 @@ export function useScreenLoad(loadFn: () => Promise<void>, opts: { skipWhenUncha
 
   useFocusEffect(
     useCallback(() => {
-      if (skipWhenUnchanged && freshness.isFresh([loadFn])) return;
-      void run();
+      if (!skipWhenUnchanged || !freshness.isFresh([loadFn])) void run();
+      // A write that leaves this screen in front (an Undo pressed after moving here, the + sheet) reloads it in place.
+      return onTransactionsChanged(() => {
+        if (!freshness.isFresh([loadFn])) void run();
+      });
     }, [run, loadFn, skipWhenUnchanged, freshness])
   );
 

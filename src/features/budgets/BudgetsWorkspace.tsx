@@ -3,7 +3,8 @@ import { Appear } from '@/components/Appear';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { View } from 'react-native';
+import { usePullRefresh } from '@/hooks/usePullRefresh';
+import { View, RefreshControl } from 'react-native';
 import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BudgetProgress } from '@/db/budgets';
@@ -56,6 +57,7 @@ export default function BudgetsWorkspace() {
     loadError,
     reload: load,
   } = useBudgetsData(periodMonth, hideAmounts);
+  const pull = usePullRefresh(load, headerHeight);
   const { busy, continuingId, continuingAll, onContinue, onContinueAll, onDelete, isBusy } = useBudgetActions(
     {
       periodMonth,
@@ -207,6 +209,7 @@ export default function BudgetsWorkspace() {
         <ReanimatedAnimated.ScrollView
           ref={scrollRef}
           onScroll={scrollHandler}
+          refreshControl={<RefreshControl {...pull} />}
           scrollEventThrottle={16}
           contentContainerStyle={{
             paddingTop: headerHeight,

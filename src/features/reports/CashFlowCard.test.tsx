@@ -33,7 +33,7 @@ describe('CashFlowCard', () => {
     const shown = texts(render(<CashFlowCard points={flow} inProgress />));
     expect(shown.some((t) => t.startsWith('Oct so far:'))).toBe(true);
     expect(shown).toContain('Kept each month');
-    expect(shown.some((t) => t.startsWith('avg ') && t.endsWith('Apr to Sep'))).toBe(true);
+    expect(shown.some((t) => t.startsWith('average ') && t.endsWith('Apr to Sep'))).toBe(true);
     expect(shown).toContain('5 of the last 6 months ended with money left.');
     // June spent more than it took in.
     expect(shown).toContain('−10k');
@@ -115,7 +115,7 @@ describe('CategoryTracks', () => {
   const press = (r: ReactTestRenderer, match: (label?: string) => boolean) => {
     act(() => r.root.findAll((n) => n.props.onPress && match(n.props.accessibilityLabel))[0].props.onPress());
     act(() => {
-      jest.advanceTimersByTime(200);
+      jest.advanceTimersByTime(300);
     });
   };
   beforeAll(() => jest.useFakeTimers());

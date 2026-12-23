@@ -76,8 +76,8 @@ export function DailyGoalSheet({
       visible={visible}
       onClose={onClose}
       dismissible={!saving}
-      title="Daily spending goal"
-      subtitle="Home shows what is left of it each day, and Suu’s Garden counts the days under it"
+      title="Daily goal"
+      subtitle="Home shows what is left of it each day, and Suu’s garden counts the days under it"
       footer={<PrimaryButton title={saving ? 'Saving…' : 'Save goal'} loading={saving} onPress={save} />}
     >
       <AmountField label="A day" value={input} onChangeText={setInput} placeholder="e.g. 2000" />
@@ -107,11 +107,11 @@ const styles = themedStyles(() =>
     picks: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
     hint: {
       fontFamily: theme.font.body,
-      fontSize: 12.5,
+      fontSize: 12,
       lineHeight: 18,
       color: theme.colors.textSecondary,
       marginTop: 10,
     },
-    error: { fontFamily: theme.font.body, fontSize: 12.5, color: theme.colors.expenseText, marginTop: 8 },
+    error: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.expenseText, marginTop: 8 },
   })
 );

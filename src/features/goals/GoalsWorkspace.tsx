@@ -6,8 +6,10 @@ import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { Appear } from '@/components/Appear';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { usePullRefresh } from '@/hooks/usePullRefresh';
+import { Pressable, View, RefreshControl } from 'react-native';
 import { Text } from '@/components/Text';
+import { withPressed } from '@/lib/pressed';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { listAccounts } from '@/db/ledger';
 import { listSavingsGoals, markGoalLetterRevealed } from '@/db/savingsGoals';
@@ -100,6 +102,7 @@ export default function GoalsWorkspace() {
     }
   }, []);
   const { loaded, hasData, loadError, reload: load } = useScreenLoad(loadGoals);
+  const pull = usePullRefresh(load, headerHeight);
   const {
     view,
     goal: goalId,
@@ -131,7 +134,7 @@ export default function GoalsWorkspace() {
           setNewWish(true);
         } else showAlert('No product link found', 'Share a product page with an https:// link.');
       } catch {
-        showAlert('Could not read this share', 'Paste the product link into a new wish instead.');
+        showAlert('Couldn’t read this share', 'Paste the product link into a new wish instead.');
       }
     }
     router.setParams({ view: undefined });
@@ -223,7 +226,7 @@ export default function GoalsWorkspace() {
   }, [loaded, loadError, editingGoal, selectedGoal]);
 
   if (!hasData && loadError)
-    return <ScreenLoadError title="Savings goals" message={loadError} onRetry={() => void load()} />;
+    return <ScreenLoadError title="Goals" message={loadError} onRetry={() => void load()} />;
 
   if (!loaded && !loadError) {
     return (
@@ -264,7 +267,7 @@ export default function GoalsWorkspace() {
           subtitle={
             showArchived
               ? undefined
-              : 'Set something you’re saving toward — a trip, an emergency fund, a big purchase.'
+              : 'Set something you’re saving toward: a trip, an emergency fund, a big purchase.'
           }
         >
           {!showArchived && <PrimaryButton title="Create a goal" onPress={() => setAddVisible(true)} />}
@@ -288,7 +291,7 @@ export default function GoalsWorkspace() {
                 accessibilityRole="button"
                 accessibilityLabel="Create a goal"
                 onPress={() => setAddVisible(true)}
-                style={styles.newTile}
+                style={withPressed(styles.newTile)}
               >
                 <View style={styles.newDisc}>
                   <Feather name="plus" size={18} color={homeInk.link} />
@@ -384,7 +387,7 @@ export default function GoalsWorkspace() {
         actions={
           wishlist ? (
             hideAmounts ? undefined : (
-              <AddButton onPress={() => setNewWish(true)} label="Add wish" />
+              <AddButton onPress={() => setNewWish(true)} label="+ Add" accessibilityLabel="Add a wish" />
             )
           ) : (
             <>
@@ -407,6 +410,7 @@ export default function GoalsWorkspace() {
         <ReanimatedAnimated.ScrollView
           ref={scrollRef}
           onScroll={scrollHandler}
+          refreshControl={<RefreshControl {...pull} enabled={!wishlist} />}
           scrollEnabled={!draggingWish}
           scrollEventThrottle={16}
           contentContainerStyle={{

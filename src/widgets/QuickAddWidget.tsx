@@ -96,7 +96,7 @@ export function QuickAddWidget({ primary, categories }: QuickAddWidgetData) {
         />
         <FlexWidget style={{ width: 6, height: 1 }} />
         <SmallAction
-          label="Move"
+          label="Transfer"
           icon="swap-horizontal"
           color={ink}
           background={widgetColor.tray}

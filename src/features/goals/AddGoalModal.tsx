@@ -28,11 +28,10 @@ interface AddGoalProps {
   visible: boolean;
   accounts: Account[];
   onClose: () => void;
-  ledgerStyle?: boolean;
   onCreated: () => void | Promise<void>;
 }
 
-function AddGoalForm({ visible, accounts, onClose, onCreated, ledgerStyle }: AddGoalProps) {
+function AddGoalForm({ visible, accounts, onClose, onCreated }: AddGoalProps) {
   const today = toLocalIsoDate(new Date());
   const [name, setName] = useState('');
   const [target, setTarget] = useState('');
@@ -100,7 +99,6 @@ function AddGoalForm({ visible, accounts, onClose, onCreated, ledgerStyle }: Add
 
   return (
     <ModalSheet
-      ledgerStyle={ledgerStyle}
       dismissible={!saving}
       title="Savings goal"
       visible={visible}
@@ -156,7 +154,11 @@ function AddGoalForm({ visible, accounts, onClose, onCreated, ledgerStyle }: Add
 
         <View style={styles.toggleRow}>
           <Text style={styles.fieldLabel}>By a specific date</Text>
-          <ToggleSwitch value={hasTargetDate} onChange={setHasTargetDate} />
+          <ToggleSwitch
+            accessibilityLabel="By a specific date"
+            value={hasTargetDate}
+            onChange={setHasTargetDate}
+          />
         </View>
         {hasTargetDate && (
           <DateField
@@ -187,7 +189,7 @@ function AddGoalForm({ visible, accounts, onClose, onCreated, ledgerStyle }: Add
           numberOfLines={3}
           style={styles.noteInput}
         />
-        <Text style={styles.modalHint}>Sealed until you finish saving — Suu hands it back to you then.</Text>
+        <Text style={styles.modalHint}>Sealed until you finish saving. Suu hands it back to you then.</Text>
       </View>
     </ModalSheet>
   );

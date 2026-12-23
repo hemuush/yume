@@ -38,7 +38,7 @@ export function suuLine(
     if (expenseChangePct > 0) {
       const base = fillSuuTemplate(pickRandom(SPEND_UP_TEMPLATES), formatPctChange(expenseChangePct));
       return {
-        text: `${base}${topCategoryName ? ` — mostly ${topCategoryName}.` : '.'}`,
+        text: `${base}${topCategoryName ? `, mostly ${topCategoryName}.` : '.'}`,
         pose: 'default',
       };
     }

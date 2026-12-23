@@ -25,7 +25,6 @@ import { errorMessage } from '@/lib/errorMessage';
 import { onTransactionsChanged } from '@/lib/dataEvents';
 import {
   isCustomWindow,
-  previousWindowRange,
   comparisonWindowRange,
   rangeDays,
   windowRange,
@@ -43,13 +42,10 @@ const NO_BUDGET_ROWS: BudgetRowLine[] = [];
 export type BudgetRowLine = {
   id: string;
   name: string;
-  icon: string;
-  color: string;
   spentMinor: number;
   limitMinor: number;
 };
 export type MonthInputs = Awaited<ReturnType<typeof getReportsMonthInputs>>;
-const NO_DAILY: DailyExpensePoint[] = [];
 const NO_CHART_POINTS: never[] = [];
 
 /**
@@ -74,11 +70,8 @@ export function useReportsData(cursor: ReportWindow) {
   const [netWorthTrend, setNetWorthTrend] = useState<NetWorthPoint[]>([]);
   const [cashFlow, setCashFlow] = useState<CashFlowPoint[]>([]);
   const [catTracks, setCatTracks] = useState<CategoryTrack[]>([]);
-  const [series, setSeries] = useState<{
-    current: DailyExpensePoint[];
-    previous: DailyExpensePoint[] | null;
-  } | null>(null);
-  const [daily, setDaily] = useState<DailyExpensePoint[]>([]);
+  // Each day's spending less its refunds; null until read.
+  const [daily, setDaily] = useState<DailyExpensePoint[] | null>(null);
   // The month's total budget when there is one.
   const [budget, setBudget] = useState<BudgetCover | null>(null);
   const [budgetRows, setBudgetRows] = useState<BudgetRowLine[]>([]);
@@ -164,7 +157,7 @@ export function useReportsData(cursor: ReportWindow) {
     const range = windowRange(cursor);
     void (async () => {
       const running = cursor.granularity === 'month' && cursor.offset === 0;
-      const [dy, bud, prior, inputs] = await Promise.all([
+      const [dy, bud, inputs] = await Promise.all([
         readDaily(range),
         cursor.granularity === 'month'
           ? listBudgetsForMonth(range.start.slice(0, 7), hideAmounts)
@@ -173,26 +166,17 @@ export function useReportsData(cursor: ReportWindow) {
                 rows: list.map((b) => ({
                   id: b.budget.categoryId,
                   name: b.categoryName,
-                  icon: b.categoryIcon,
-                  color: b.categoryColor,
                   spentMinor: b.spentMinor,
                   limitMinor: b.effectiveLimitMinor,
                 })),
               }))
               .catch(() => null)
           : Promise.resolve(null),
-        getDailyExpenseTotals(previousWindowRange(cursor), hideAmounts, 'signed').catch(() => null),
         running ? getReportsMonthInputs(today, hideAmounts).catch(() => null) : Promise.resolve(null),
       ]);
       const tidy = await findStartingBalances().catch(() => null);
       if (!active) return;
-      setSeries((prev) => keepIfEqual(prev, { current: dy, previous: prior }));
-      setDaily((prev) =>
-        keepIfEqual(
-          prev,
-          dy.filter((d) => d.totalMinor > 0)
-        )
-      );
+      setDaily((prev) => keepIfEqual(prev, dy));
       setBudget((prev) => keepIfEqual(prev, bud?.cover ?? null));
       setBudgetRows((prev) => keepIfEqual(prev, bud?.rows ?? NO_BUDGET_ROWS));
       setMonthInputs((prev) => keepIfEqual(prev, inputs));
@@ -318,8 +302,7 @@ export function useReportsData(cursor: ReportWindow) {
     cashFlow: trendsReady ? cashFlow : NO_CHART_POINTS,
     catTracks: trendsReady ? catTracks : NO_CHART_POINTS,
     trendsReady,
-    series: sectionReady ? series : null,
-    daily: sectionReady ? daily : NO_DAILY,
+    daily: sectionReady ? daily : null,
     budget: sectionReady ? budget : null,
     budgetRows: sectionReady ? budgetRows : NO_BUDGET_ROWS,
     monthInputs: sectionReady ? monthInputs : null,

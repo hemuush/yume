@@ -172,7 +172,7 @@ export default function GardenScreen() {
               {dailyGoalMinor == null ? (
                 <EmptyState
                   scene="grow"
-                  title="Set a daily spending goal to start"
+                  title="Set a daily goal to start"
                   subtitle="Every day you keep under it plants something here. You can change it any time from Today on Home."
                 >
                   <AmountField

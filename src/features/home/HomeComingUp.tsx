@@ -4,6 +4,7 @@ import Animated from 'react-native-reanimated';
 import Feather from '@expo/vector-icons/Feather';
 import { router } from 'expo-router';
 import { Text } from '@/components/Text';
+import { Collapsible } from '@/components/Collapsible';
 import { Section } from '@/components/Section';
 import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
@@ -97,9 +98,8 @@ export function HomeComingUp({
 }) {
   const [open, setOpen] = useState(false);
   const items = buildComingUp({ upcoming, today });
-  const folded = !open && items.length > 1;
-  const visible = folded ? items.slice(0, 1) : items;
-  const rest = items.slice(1);
+  const [first, ...rest] = items;
+  const folded = !open && rest.length > 0;
   const preview = rest
     .slice(0, 2)
     .map((entry) => entry.item.title)
@@ -121,19 +121,15 @@ export function HomeComingUp({
             onPress={onRetry}
             style={withPressed(styles.retry)}
           >
-            <Text style={styles.retryText}>Some upcoming items couldn’t load. Try again</Text>
+            <Text style={styles.retryText}>Some upcoming items couldn’t load. Retry</Text>
           </Pressable>
         )}
-        <Animated.View layout={ROW_LAYOUT} style={styles.card}>
-          {visible.length > 0 ? (
-            visible.map((entry, i) => (
-              <Animated.View key={entry.key} exiting={ROW_EXIT} layout={ROW_LAYOUT}>
-                {i > 0 && <View style={styles.listDivider} />}
-                {entry.kind === 'payment' && (
-                  <PaymentRow entry={entry} repeatDate={sameDayAsPrev(visible, i)} />
-                )}
-              </Animated.View>
-            ))
+        {/* No layout animation on the card: the panels in it animate their own height, frame by frame. */}
+        <View style={styles.card}>
+          {first ? (
+            <Animated.View key={first.key} exiting={ROW_EXIT} layout={ROW_LAYOUT}>
+              {first.kind === 'payment' && <PaymentRow entry={first} repeatDate={false} />}
+            </Animated.View>
           ) : loadFailed ? null : (
             <Pressable
               onPress={onSeeAll}
@@ -155,6 +151,18 @@ export function HomeComingUp({
               />
             </Pressable>
           )}
+          <Collapsible open={open && rest.length > 0}>
+            {() =>
+              rest.map((entry, i) => (
+                <View key={entry.key}>
+                  <View style={styles.listDivider} />
+                  {entry.kind === 'payment' && (
+                    <PaymentRow entry={entry} repeatDate={sameDayAsPrev(items, i + 1)} />
+                  )}
+                </View>
+              ))
+            }
+          </Collapsible>
           {folded && (
             <Pressable
               accessibilityRole="button"
@@ -176,10 +184,10 @@ export function HomeComingUp({
               <Feather name="chevron-down" size={16} color={theme.colors.link} />
             </Pressable>
           )}
-          {open && items.length > 1 && (
+          {open && rest.length > 0 && (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Show fewer"
+              accessibilityLabel="Show less"
               accessibilityState={{ expanded: true }}
               onPress={() => {
                 haptics.tap();
@@ -203,7 +211,7 @@ export function HomeComingUp({
               />
             </View>
           )}
-        </Animated.View>
+        </View>
       </View>
     </Section>
   );
@@ -228,7 +236,7 @@ const styles = themedStyles(() =>
       backgroundColor: homeInk.chip,
     },
     moreCountText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.link },
-    moreText: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 14, color: homeInk.link },
+    moreText: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 15, color: homeInk.link },
     retry: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
     retryText: { color: theme.colors.link, fontFamily: theme.font.bodyMedium, fontSize: 13 },
     card: {
@@ -274,7 +282,7 @@ const styles = themedStyles(() =>
     copy: { flex: 1, minWidth: 0, gap: 3 },
     emptyTitle: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 14,
+      fontSize: 15,
       color: theme.colors.textPrimary,
       letterSpacing: -0.1,
     },

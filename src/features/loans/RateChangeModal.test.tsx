@@ -115,7 +115,7 @@ describe('rate change', () => {
     await act(async () => byId(tree, 'rate').props.onChangeText('12'));
     await act(async () => byId(tree, 'mode').props.onChange('keepTenure'));
     const expected = formatMoney(calculateEmi(1_200_000, 1200, 10));
-    expect(texts(tree).some((t) => t.includes(`new EMI would be ${expected}`))).toBe(true);
+    expect(texts(tree).some((t) => t.includes(`New EMI would be ${expected}`))).toBe(true);
   });
 
   it('shows the failure and stays open when the database rejects', async () => {

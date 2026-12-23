@@ -129,7 +129,7 @@ export const legendStyles = themedStyles(() =>
     labelSelected: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
     amount: {
       fontFamily: theme.font.bodyMedium,
-      fontSize: 16,
+      fontSize: 17,
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },

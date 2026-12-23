@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { listScreenStyles } from '@/features/shared/listScreenStyles';
 import { SECTION_TITLE } from '@/constants/textStyles';
-import { SCREEN, flatSection, groupedSurface } from '@/components/screenStyles';
+import { SCREEN, groupedSurface } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 const GRID_GAP = 8;
@@ -17,13 +17,11 @@ export const styles = themedStyles(() =>
     searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     results: {
       fontFamily: theme.font.bodyMedium,
-      fontSize: 12.5,
+      fontSize: 12,
       color: theme.colors.textSecondary,
       marginTop: 8,
     },
     categorySearch: { flex: 1, minWidth: 0 },
-    emptyCard: { ...flatSection(), marginHorizontal: SCREEN.gutter, padding: 14, gap: 12 },
-    emptyTitle: { fontFamily: theme.font.roundedBold, fontSize: 17, color: theme.colors.textPrimary },
     categoryList: {
       ...groupedSurface.frame,
       ...theme.shadow.card,
@@ -100,14 +98,14 @@ export const styles = themedStyles(() =>
     tileText: { flex: 1, minWidth: 0 },
     tileCount: {
       fontFamily: theme.font.body,
-      fontSize: 12.5,
+      fontSize: 12,
       lineHeight: 16,
       color: theme.colors.home.secondaryText,
       marginTop: 1,
     },
-    tileUses: { maxWidth: '45%', fontFamily: theme.font.body, fontSize: 12.5, color: theme.colors.textMuted },
+    tileUses: { maxWidth: '45%', fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
     tileName: {
-      fontSize: 14.5,
+      fontSize: 15,
       lineHeight: 19,
       color: theme.colors.textPrimary,
       fontFamily: theme.font.bodyMedium,
@@ -135,6 +133,7 @@ export const styles = themedStyles(() =>
       marginBottom: 8,
     },
     iconGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: GRID_GAP },
+    iconGridMore: { paddingTop: GRID_GAP },
     iconChoice: {
       alignItems: 'center',
       justifyContent: 'center',

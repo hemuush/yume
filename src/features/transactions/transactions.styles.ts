@@ -35,7 +35,7 @@ export const styles = themedStyles(() =>
     },
     searchInput: {
       flex: 1,
-      fontSize: 16,
+      fontSize: 15,
       fontFamily: theme.font.body,
       color: theme.colors.textPrimary,
       padding: 0,
@@ -203,7 +203,7 @@ export const styles = themedStyles(() =>
     periodTitleCol: { flexShrink: 1, minWidth: 0 },
     periodTitle: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 14.5,
+      fontSize: 15,
       lineHeight: 19,
       color: theme.colors.textPrimary,
     },
@@ -252,7 +252,7 @@ export const styles = themedStyles(() =>
     chipText: {
       flexShrink: 1,
       fontFamily: theme.font.bodyMedium,
-      fontSize: 12.5,
+      fontSize: 12,
       color: theme.colors.link,
     },
 

@@ -48,8 +48,8 @@ interface Props {
   /** Bottom-anchored sheet or centred dialog, both with a stationary dimmed backdrop. */
   variant?: 'sheet' | 'center';
   size?: 'compact' | 'standard' | 'expanded';
-  /** Compact styling shared by Home and Activity's linked sheets. */
-  ledgerStyle?: boolean;
+  /** A confirmation dialog, drawn as a card. Every other sheet has the page's own background. */
+  onCard?: boolean;
   dismissible?: boolean;
   /**
    * Take the swipe-down only from the header, not the whole sheet: for a sheet with its own tall vertical list inside
@@ -169,7 +169,7 @@ function StandaloneSheet(props: Props) {
   );
 }
 
-/** The sheet has no coloured header wash any more: it is plain white. Kept so each sheet still marks where it was. */
+/** The sheet has no coloured header wash any more: it is the page's own colour. Kept so each sheet still marks where it was. */
 function SheetWash() {
   return null;
 }
@@ -179,18 +179,16 @@ function ModalCloseButton({
   disabled,
   label = 'Close',
   back = false,
-  ledgerStyle = false,
 }: {
   onClose: () => void;
   disabled: boolean;
   label?: string;
   back?: boolean;
-  ledgerStyle?: boolean;
 }) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale();
   return (
     <AnimatedPressable
-      style={[styles.closeBtn, ledgerStyle && styles.ledgerClose, animatedStyle, disabled && styles.disabled]}
+      style={[styles.closeBtn, animatedStyle, disabled && styles.disabled]}
       disabled={disabled}
       accessibilityState={{ disabled }}
       onPress={onClose}
@@ -200,11 +198,7 @@ function ModalCloseButton({
       accessibilityRole="button"
       accessibilityLabel={label}
     >
-      <Feather
-        name={back ? 'arrow-left' : 'x'}
-        size={ledgerStyle ? 17 : 20}
-        color={theme.colors.textPrimary}
-      />
+      <Feather name={back ? 'arrow-left' : 'x'} size={17} color={theme.colors.textPrimary} />
     </AnimatedPressable>
   );
 }
@@ -248,7 +242,7 @@ function ModalSheetBody({
   footer,
   strip,
   size = 'standard',
-  ledgerStyle = false,
+  onCard = false,
   dismissible = true,
   swipeFromHeader = false,
   backLabel,
@@ -332,29 +326,17 @@ function ModalSheetBody({
   // sheet that opens on its own card instead of a title.
   const header =
     title || subtitle || showClose || backLabel ? (
-      <View style={[styles.header, ledgerStyle && styles.ledgerHeader]}>
-        {backLabel && (
-          <ModalCloseButton
-            onClose={onClose}
-            disabled={!dismissible}
-            label={backLabel}
-            back
-            ledgerStyle={ledgerStyle}
-          />
-        )}
+      <View style={styles.header}>
+        {backLabel && <ModalCloseButton onClose={onClose} disabled={!dismissible} label={backLabel} back />}
         <View style={styles.headerText}>
           {title ? (
-            <Text accessibilityRole="header" style={[styles.title, ledgerStyle && styles.ledgerTitle]}>
+            <Text accessibilityRole="header" style={styles.title}>
               {title}
             </Text>
           ) : null}
-          {subtitle ? (
-            <Text style={[styles.subtitle, ledgerStyle && styles.ledgerSubtitle]}>{subtitle}</Text>
-          ) : null}
+          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
         </View>
-        {showClose && !backLabel && (
-          <ModalCloseButton onClose={onClose} disabled={!dismissible} ledgerStyle={ledgerStyle} />
-        )}
+        {showClose && !backLabel && <ModalCloseButton onClose={onClose} disabled={!dismissible} />}
       </View>
     ) : null;
 
@@ -388,7 +370,7 @@ function ModalSheetBody({
                 styles.dialogFramed,
                 dialogWidth,
                 { maxHeight },
-                ledgerStyle && styles.ledgerSurface,
+                onCard && styles.cardSurface,
                 rise,
               ]}
             >
@@ -405,13 +387,21 @@ function ModalSheetBody({
               >
                 {children}
               </KeyboardAwareScrollView>
-              <View
-                onLayout={(event) => setBand('footer', event.nativeEvent.layout.height)}
-                style={[styles.framedDialogFooter, { paddingBottom: pad ? 10 : 16 }]}
-              >
-                {footer}
-              </View>
-              {pad && <View style={styles.dialogDock}>{pad}</View>}
+              {footer !== undefined ? (
+                <View
+                  onLayout={(event) => setBand('footer', event.nativeEvent.layout.height)}
+                  style={[
+                    styles.framedDialogFooter,
+                    onCard && styles.cardSurface,
+                    { paddingBottom: pad ? 10 : 16 },
+                  ]}
+                >
+                  {footer}
+                </View>
+              ) : pad ? null : (
+                <View style={{ height: 12 }} />
+              )}
+              {pad && <View style={[styles.dialogDock, onCard && styles.cardSurface]}>{pad}</View>}
             </Animated.View>
           </SheetKeyboardFrame>
         </View>
@@ -443,18 +433,11 @@ function ModalSheetBody({
                 swipe.onLayout(event);
                 if (sharesHeight && visible) flow.measure(event.nativeEvent.layout.height);
               }}
-              style={[
-                styles.framedSheet,
-                sheetWidth,
-                { maxHeight },
-                !keyboardUp && !pad && flowFrame,
-                ledgerStyle && styles.ledgerSurface,
-                rise,
-              ]}
+              style={[styles.framedSheet, sheetWidth, { maxHeight }, !keyboardUp && !pad && flowFrame, rise]}
             >
               <SheetWash />
               <View
-                style={[styles.framedPad, ledgerStyle && styles.ledgerPad]}
+                style={styles.framedPad}
                 onLayout={
                   sharesHeight ? (event) => setBand('header', event.nativeEvent.layout.height) : undefined
                 }
@@ -484,7 +467,6 @@ function ModalSheetBody({
                   onLayout={(event) => setBand('footer', event.nativeEvent.layout.height)}
                   style={[
                     styles.framedSheetFooter,
-                    ledgerStyle && styles.ledgerFooter,
                     { paddingBottom: pad ? 10 : 12 + (keyboardUp ? 0 : insets.bottom) },
                   ]}
                 >
@@ -493,17 +475,7 @@ function ModalSheetBody({
               ) : pad ? null : (
                 <View style={{ height: keyboardUp ? 0 : insets.bottom }} />
               )}
-              {pad && (
-                <View
-                  style={[
-                    styles.sheetDock,
-                    ledgerStyle && styles.ledgerSurface,
-                    { paddingBottom: 12 + insets.bottom },
-                  ]}
-                >
-                  {pad}
-                </View>
-              )}
+              {pad && <View style={[styles.sheetDock, { paddingBottom: 12 + insets.bottom }]}>{pad}</View>}
             </Animated.View>
           </SheetKeyboardFrame>
         </View>
@@ -517,8 +489,7 @@ function ModalSheetBody({
       onLayout={isSheet ? swipe.onLayout : undefined}
       style={[
         isSheet ? [styles.sheet, sheetWidth] : [styles.dialog, dialogWidth],
-        ledgerStyle && styles.ledgerSurface,
-        ledgerStyle && isSheet && styles.ledgerPad,
+        onCard && styles.cardSurface,
         stripView && styles.dialogStriped,
         { paddingBottom: isSheet ? 24 + insets.bottom : 20 },
         rise,
@@ -594,29 +565,24 @@ const styles = themedStyles(() =>
     header: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 10,
+      gap: 8,
       marginBottom: 8,
       minHeight: 44,
     },
     headerText: { flex: 1, minWidth: 0 },
-    ledgerHeader: { gap: 8, marginBottom: 8, minHeight: 44 },
-    ledgerTitle: { fontFamily: theme.font.bodyBold, fontSize: 19 },
-    ledgerSubtitle: { color: theme.colors.home.secondaryText, marginTop: 2 },
-    ledgerSurface: { backgroundColor: theme.colors.home.background },
-    ledgerPad: { paddingTop: 12 },
-    ledgerFooter: { backgroundColor: theme.colors.home.background, borderColor: theme.colors.home.edge },
-    ledgerClose: { backgroundColor: theme.colors.home.control, borderColor: theme.colors.home.edge },
-    title: { fontFamily: theme.font.bodyBold, fontSize: 18, color: theme.colors.textPrimary },
+    // A confirmation dialog: a card over the dimmed page, not a page of its own.
+    cardSurface: { backgroundColor: theme.colors.surface },
+    title: { fontFamily: theme.font.bodyBold, fontSize: 19, color: theme.colors.textPrimary },
     subtitle: {
       fontFamily: theme.font.body,
       fontSize: 12,
       lineHeight: 18,
-      color: theme.colors.textSecondary,
-      marginTop: 4,
+      color: theme.colors.home.secondaryText,
+      marginTop: 2,
     },
 
     // --- pinned-footer layouts ---
-    framedPad: { paddingHorizontal: 20, paddingTop: 16 },
+    framedPad: { paddingHorizontal: 20, paddingTop: 12 },
     // The small bar at the top of a sheet that says it can be dragged down.
     grabber: {
       position: 'absolute',
@@ -630,7 +596,7 @@ const styles = themedStyles(() =>
     framedBody: { flexGrow: 0, flexShrink: 1 },
     flowBody: { flexGrow: 1 },
     framedSheet: {
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.home.background,
       overflow: 'hidden',
       borderTopLeftRadius: 28,
       borderTopRightRadius: 28,
@@ -641,34 +607,34 @@ const styles = themedStyles(() =>
     framedSheetFooter: {
       paddingHorizontal: 20,
       paddingTop: 12,
-      backgroundColor: theme.colors.surfaceAlt,
+      backgroundColor: theme.colors.home.background,
       borderTopWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.divider,
+      borderColor: theme.colors.home.edge,
     },
     framedDialogContent: { paddingHorizontal: 20, paddingBottom: 8 },
-    sheetDock: { paddingHorizontal: 16, paddingTop: 2, backgroundColor: theme.colors.surface },
-    dialogDock: { paddingHorizontal: 16, paddingBottom: 14, backgroundColor: theme.colors.surface },
+    sheetDock: { paddingHorizontal: 16, paddingTop: 2, backgroundColor: theme.colors.home.background },
+    dialogDock: { paddingHorizontal: 16, paddingBottom: 14, backgroundColor: theme.colors.home.background },
     inlineDock: { marginTop: 12 },
     framedDialogFooter: {
       paddingHorizontal: 20,
       paddingTop: 12,
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.home.background,
       borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: theme.colors.divider,
+      borderTopColor: theme.colors.home.edge,
     },
     disabled: { opacity: theme.opacity.disabled },
 
     sheet: {
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.home.background,
       overflow: 'hidden',
       borderTopLeftRadius: 28,
       borderTopRightRadius: 28,
       paddingHorizontal: 20,
-      paddingTop: 16,
+      paddingTop: 12,
       ...SHEET_SHADOW,
     },
     dialog: {
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.home.background,
       borderRadius: 28,
       padding: 20,
       shadowColor: theme.colors.ink,

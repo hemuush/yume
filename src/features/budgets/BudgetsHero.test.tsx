@@ -65,11 +65,11 @@ describe('BudgetsHero', () => {
         typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.includes('even month')
     );
     expect(card.props.accessibilityLabel).toContain('₹24,180 spent of ₹39,000');
-    expect(card.props.accessibilityLabel).toContain('On pace');
+    expect(card.props.accessibilityLabel).toContain('On track');
   });
 
   it('names the month on pace, ahead of pace or over budget in one pill', () => {
-    expect(texts(render())).toContain('On pace');
+    expect(texts(render())).toContain('On track');
     expect(texts(render({ aheadCount: 1, tone: 'ahead' }))).toContain('Ahead of pace');
     expect(texts(render({ overCount: 1, tone: 'over' }))).toContain('1 category over');
     expect(texts(render({ overCount: 2, tone: 'over' }))).toContain('2 categories over');

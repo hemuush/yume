@@ -26,9 +26,9 @@ export interface CreateTransactionInput {
   ruleId?: string | null;
 }
 
-export async function assertActiveRuleAccounts(
+export async function assertActiveRuleTargets(
   db: AppDb,
-  rule: { accountId: string; toAccountId?: string | null }
+  rule: { type: TransactionType; accountId: string; toAccountId?: string | null; categoryId?: string | null }
 ): Promise<void> {
   const archived = await db.getFirstAsync(
     'SELECT id FROM accounts WHERE archived = 1 AND (id = ? OR id = ?) LIMIT 1',
@@ -36,7 +36,17 @@ export async function assertActiveRuleAccounts(
   );
   if (archived)
     throw new TransactionValidationError(
-      'Unarchive the account or choose an active account before running this rule.'
+      'Unarchive the account or choose an active account before using this recurring entry.'
+    );
+  if (rule.type === 'transfer') return;
+  const archivedCategory = await db.getFirstAsync(
+    `SELECT c.id FROM categories c LEFT JOIN categories p ON p.id = c.parent_id
+     WHERE c.id = ? AND (c.archived = 1 OR p.archived = 1)`,
+    [rule.categoryId ?? null]
+  );
+  if (archivedCategory)
+    throw new TransactionValidationError(
+      'Unarchive the category or choose an active category before using this recurring entry.'
     );
 }
 
@@ -54,7 +64,7 @@ export async function assertSpendableAccount(
   const acc = await db.getFirstAsync<{ type: string }>('SELECT type FROM accounts WHERE id = ?', [accountId]);
   if (acc?.type === 'savings') {
     throw new TransactionValidationError(
-      'Savings accounts can’t be used for income or expenses — transfer to a spendable account first.'
+      'Savings accounts can’t be used for income or expenses. Transfer to a spendable account first.'
     );
   }
 }
@@ -79,7 +89,7 @@ async function assertSameCurrencyTransfer(
   const to = rows.find((r) => r.id === toAccountId)?.currency;
   if (from && to && from !== to) {
     throw new TransactionValidationError(
-      `These accounts use different currencies (${from} and ${to}) — Yume can’t convert between them, so a transfer between them isn’t supported.`
+      `These accounts use different currencies (${from} and ${to}). Yume can’t convert between them, so a transfer between them isn’t supported.`
     );
   }
 }
@@ -107,7 +117,7 @@ export async function assertValidTransactionInput(
     throw new TransactionValidationError('Transfer requires a destination account');
   }
   if (input.type === 'transfer' && input.toAccountId === input.accountId) {
-    throw new TransactionValidationError('Cannot transfer to the same account');
+    throw new TransactionValidationError('Can’t transfer to the same account');
   }
   if (input.type !== 'transfer' && !input.categoryId) {
     throw new TransactionValidationError('Income/expense requires a category');

@@ -133,7 +133,7 @@ const local = themedStyles(() =>
     text: { flex: 1, minWidth: 0, justifyContent: 'center', gap: 2 },
     textStacked: { flexBasis: '65%' },
     name: { fontFamily: theme.font.roundedBold, fontSize: 20, color: theme.colors.textPrimary },
-    sub: { fontFamily: theme.font.body, fontSize: 12.5, color: theme.colors.textMuted },
+    sub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
     editPill: {
       minHeight: theme.accessibility.minTouchTarget,
       flexDirection: 'row',

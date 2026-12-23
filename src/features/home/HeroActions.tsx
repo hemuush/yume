@@ -144,7 +144,7 @@ const styles = themedStyles(() =>
       fontFamily: theme.font.bodyMedium,
       flexShrink: 1,
       textAlign: 'center',
-      fontSize: 14,
+      fontSize: 13,
     },
     labelMain: { fontFamily: theme.font.bodyBold, fontSize: 15 },
   })

@@ -79,7 +79,7 @@ describe('excel export', () => {
 
   it('keeps formula-looking notes as text cells, never formulas', () => {
     const wb = roundTrip(buildExportWorkbook(data));
-    const ws = wb.Sheets['Transactions'];
+    const ws = wb.Sheets['Entries'];
     const hits = Object.entries(ws).filter(
       ([k, c]: [string, any]) => !k.startsWith('!') && notes.includes(c.v)
     );
@@ -110,7 +110,7 @@ describe('excel export', () => {
       ...data,
       transactions: [tx({ amountMinor: 123456789, note: 'p' }), tx({ id: 'u', amountMinor: 1 })],
     };
-    const ws = roundTrip(buildExportWorkbook(d)).Sheets['Transactions'];
+    const ws = roundTrip(buildExportWorkbook(d)).Sheets['Entries'];
     const values = Object.entries(ws)
       .filter(([k]) => !k.startsWith('!'))
       .map(([, c]: any) => c.v);

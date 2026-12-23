@@ -378,7 +378,7 @@ describe('what a reload or a step redraws', () => {
   });
 });
 
-it('says what went wrong when the first load fails, and loads on Try again', async () => {
+it('says what went wrong when the first load fails, and loads on Retry', async () => {
   const working = mockDb;
   const broken = async () => {
     throw new Error('disk full');
@@ -388,7 +388,7 @@ it('says what went wrong when the first load fails, and loads on Try again', asy
   expect(texts(tree)).toEqual(expect.arrayContaining(['Couldn’t load your data', 'disk full']));
   mockDb = working;
   clearReadCache();
-  const retry = tree.root.find((n) => n.props.title === 'Try again' && typeof n.props.onPress === 'function');
+  const retry = tree.root.find((n) => n.props.title === 'Retry' && typeof n.props.onPress === 'function');
   await act(async () => retry.props.onPress());
   await settle(100);
   await settle(100);

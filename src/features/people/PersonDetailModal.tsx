@@ -39,16 +39,20 @@ import { useAccent } from '@/theme/AccentContext';
 import { useStacked } from '@/hooks/useStacked';
 
 /** One person: their live balance, linked loans, a form to record money either way, and history. */
+const LOAN_STATUS: Record<Loan['status'], string> = {
+  active: 'Active',
+  closed: 'Closed',
+  defaulted: 'Defaulted',
+};
+
 export function PersonDetailModal({
   person,
   onClose,
-  ledgerStyle,
   onChanged,
   initialTab = 'settle',
 }: {
   person: PersonWithBalance;
   onClose: () => void;
-  ledgerStyle?: boolean;
   /** May be async: the sheet waits for it before it finishes. */
   onChanged: () => void | Promise<void>;
   initialTab?: 'settle' | 'history';
@@ -149,7 +153,7 @@ export function PersonDetailModal({
         const category = friendCategory(categories, sign);
         if (!category) {
           throw new Error(
-            `The "Friends & Family" ${sign === 1 ? 'expense' : 'income'} category is missing. Choose "Just adjust balance" instead, or add that category.`
+            `The “Friends & Family” ${sign === 1 ? 'expense' : 'income'} category is missing. Choose “Just adjust balance” instead, or add that category.`
           );
         }
         if (sign === 1) {
@@ -209,7 +213,7 @@ export function PersonDetailModal({
       } catch {
         // The parent refreshes again on focus.
       }
-      showUndo(`Deleted ${entry.note || (entry.amountMinor >= 0 ? 'Lent' : 'Repaid')}`, async () => {
+      showUndo(entry.note ? `Deleted ${entry.note}` : 'Entry deleted', async () => {
         await restoreLedgerEntry(snapshot);
         await load();
         await onChanged();
@@ -236,7 +240,7 @@ export function PersonDetailModal({
     }
     showAlert(
       'Delete this entry?',
-      'Its linked transaction will be removed too, and account balances will update immediately. You can undo right after, if needed.',
+      'The entry it made in Activity will be removed too, and account balances will update immediately. You can undo right after, if needed.',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Delete', style: 'destructive', onPress: () => runDeleteEntry(entry) },
@@ -249,7 +253,6 @@ export function PersonDetailModal({
 
   return (
     <ModalSheet
-      ledgerStyle={ledgerStyle}
       dismissible={!saving}
       visible
       title="Friends & family"
@@ -362,7 +365,7 @@ export function PersonDetailModal({
                   {loan.direction === 'borrowed' ? 'You borrowed' : 'You lent'} ·{' '}
                   {(loan.interestRateAnnualBp / 100).toFixed(2)}%
                 </Text>
-                <Text style={styles.rowSub}>{loan.status}</Text>
+                <Text style={styles.rowSub}>{LOAN_STATUS[loan.status]}</Text>
               </View>
               <Text style={styles.rowValue}>{formatMoney(roundedMinor(loan.outstandingPrincipalMinor))}</Text>
             </Pressable>

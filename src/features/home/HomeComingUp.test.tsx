@@ -119,6 +119,10 @@ it('says when nothing is due in the next 10 days and still opens Scheduled', () 
 });
 
 describe('the closed first view', () => {
+  // The rows leave once the panel has closed over them.
+  beforeAll(() => jest.useFakeTimers());
+  afterAll(() => jest.useRealTimers());
+
   it('shows the most pressing row and names what else follows', () => {
     const r = render({}, true);
     expect(texts(r)).toContain('Rent');
@@ -132,8 +136,13 @@ describe('the closed first view', () => {
     act(() => moreButton(r).props.onPress());
     expect(texts(r)).toEqual(expect.arrayContaining(['Rent', 'Gym', 'Net', 'Show less']));
     expect(router.push).not.toHaveBeenCalled();
-    press(r, 'Show fewer');
+    press(r, 'Show less');
     expect(texts(r)).toContain('Gym, Net');
+    // Still there while the panel closes, so nothing snaps shut.
+    expect(texts(r)).toContain('Gym');
+    act(() => {
+      jest.advanceTimersByTime(500);
+    });
     expect(texts(r)).not.toContain('Gym');
     expect(texts(r)).toContain('+2');
     act(() => r.unmount());

@@ -1,6 +1,6 @@
 import { applyScheme, getScheme } from '@/theme/scheme';
 /**
- * Reports assembled: three lenses (Days heatmap + story cards, Categories, Trends), the
+ * Reports assembled: three lenses (the block and its categories, Breakdown, History), the
  * Income switch, and a custom range carried to the category page. Charts draw once measured (tests give a width).
  */
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
@@ -37,7 +37,7 @@ jest.mock('@/components/AppHeader', () => ({ HeaderUserButton: () => null, Heade
 const mockSearch = { current: {} as Record<string, string> };
 let mockReportsFocus: () => void;
 jest.mock('expo-router', () => ({
-  router: { setParams: jest.fn(), push: jest.fn(), navigate: jest.fn() },
+  router: { setParams: jest.fn(), push: jest.fn(), navigate: jest.fn(), back: jest.fn() },
   useLocalSearchParams: () => mockSearch.current,
   useFocusEffect: (cb: () => void) => {
     mockReportsFocus = cb;
@@ -76,6 +76,13 @@ jest.mock('@/components/ModalSheet', () => ({
         )
       : null,
 }));
+// The entry sheet has its own tests; here it only says which entry it was opened for.
+jest.mock('@/features/transactions/TransactionDetailModal', () => ({
+  TransactionDetailModal: ({ tx }: { tx: { note: string } | null }) =>
+    tx
+      ? require('react').createElement(require('react-native').Text, null, `Entry details: ${tx.note}`)
+      : null,
+}));
 jest.mock('@/db/budgets', () => ({ listBudgetsForMonth: async () => [] }));
 jest.mock('@/db/tidyUp', () => ({
   findStartingBalances: async () => [{ categoryName: 'Previous' }],
@@ -97,18 +104,6 @@ jest.mock('@/theme/PrivacyContext', () => ({
   ...jest.requireActual('@/theme/PrivacyContext'),
   usePrivacy: () => ({ hideAmounts: mockHide.current }),
 }));
-const bigEntry = (id: string, date: string, amountMinor: number, note: string, categoryId: string) => ({
-  id,
-  date,
-  amountMinor,
-  note,
-  categoryId,
-});
-const mockLargest = jest.fn(async (..._args: unknown[]) => [
-  bigEntry('b1', '2026-10-05', 620000, 'Weekly groceries', 'food'),
-  bigEntry('b2', '2026-10-01', 1800000, '', 'rent'),
-  bigEntry('b3', '2026-10-12', 150000, 'New shoes', 'food'),
-]);
 const mockAccounts = jest.fn(async (..._args: unknown[]) => [
   {
     accountId: 'acc1',
@@ -177,20 +172,19 @@ jest.mock('@/db/reports', () => ({
   getCategoryMonthlyTotals: (...args: unknown[]) => mockTracks(...args),
   getDailyExpenseTotals: (...args: unknown[]) => mockDaily(...args),
   getSubcategoryBreakdown: (...args: unknown[]) => mockSubs(...args),
-  getLargestExpenses: (...args: unknown[]) => mockLargest(...args),
   getAccountBreakdown: (...args: unknown[]) => mockAccounts(...args),
   getReportsMonthInputs: async () => ({ everydaySpentMinor: 10049, stillDueMinor: 5000 }),
 }));
-const mockListTransactions = jest.fn(async () => [
-  {
-    id: 't1',
-    type: 'expense',
-    amountMinor: 620000,
-    date: '2026-10-05',
-    note: 'Groceries',
-    categoryId: 'food',
-  },
-]);
+const entry = (id: string, date: string, amountMinor: number, note: string) => ({
+  id,
+  type: 'expense',
+  amountMinor,
+  date,
+  note,
+  accountId: 'acc1',
+  categoryId: 'food',
+});
+const mockListTransactions = jest.fn(async () => [entry('t1', '2026-10-05', 620000, 'Groceries')]);
 jest.mock('@/db/ledger', () => ({
   listTransactions: (...args: unknown[]) => mockListTransactions(...(args as [])),
   listCategories: async () => [
@@ -362,6 +356,13 @@ const layOut = async (tree: ReactTestRenderer) => {
       .forEach((n) => n.props.onLayout({ nativeEvent: { layout: { width: 320, height: 200 } } }));
   });
 };
+/** A category's tile in Overview's block. */
+const openTile = async (tree: ReactTestRenderer, label: string) => {
+  await act(async () => {
+    byLabel(tree, `${label}. Open category`).props.onPress();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+};
 const byLabel = (tree: ReactTestRenderer, label: string) =>
   tree.root.find((n) => typeof n.props.onPress === 'function' && n.props.accessibilityLabel === label);
 // Loads React Native's lazily-required components once, with a generous budget.
@@ -373,7 +374,6 @@ describe('Reports screen', () => {
     mockDaily.mockClear();
     mockSubs.mockClear();
     mockListTransactions.mockClear();
-    mockLargest.mockClear();
     mockAccounts.mockClear();
     (require('expo-router').router.push as jest.Mock).mockClear();
     (require('expo-router').router.navigate as jest.Mock).mockClear();
@@ -382,54 +382,103 @@ describe('Reports screen', () => {
     [320, 1],
     [390, 1.5],
     [390, 1],
-  ] as const)('keeps the flow accessible at width %i and font scale %s', async (width, fontScale) => {
-    const dimensions = jest
-      .spyOn(require('react-native'), 'useWindowDimensions')
-      .mockReturnValue({ width, height: 800, scale: 2, fontScale });
-    try {
-      const tree = await render();
-      expect(texts(tree)).toEqual(expect.arrayContaining(['Overview', 'History', 'Breakdown']));
-      await pressText(tree, 'Money flow');
-      expect(texts(tree)).toContain('Food');
-      await pressText(tree, 'Breakdown');
-      await pressText(tree, 'Accounts');
-      expect(texts(tree)).toContain('Everyday account');
-    } finally {
-      dimensions.mockRestore();
+  ] as const)(
+    'keeps every tile and account within reach at width %i and font scale %s',
+    async (width, fontScale) => {
+      const dimensions = jest
+        .spyOn(require('react-native'), 'useWindowDimensions')
+        .mockReturnValue({ width, height: 800, scale: 2, fontScale });
+      try {
+        const tree = await render();
+        expect(texts(tree)).toEqual(expect.arrayContaining(['Overview', 'History', 'Breakdown']));
+        expect(byLabel(tree, 'Food, ₹6,200. Open category')).toBeTruthy();
+        await pressText(tree, 'Breakdown');
+        await pressText(tree, 'Accounts');
+        expect(texts(tree)).toContain('Everyday account');
+      } finally {
+        dimensions.mockRestore();
+      }
     }
-  });
+  );
   it.each(['light', 'dark'] as const)(
-    'selects a flow category and opens its transactions in %s mode',
+    'opens a category in its block, then its page, in %s mode',
     async (mode) => {
       const prior = getScheme();
       try {
         applyScheme(mode);
         const tree = await render();
-        await pressText(tree, 'Money flow');
-        const branch = () =>
-          tree.root.find(
-            (n) =>
-              n.props.accessibilityLabel?.startsWith?.('Food, ') &&
-              typeof n.props.onPress === 'function' &&
-              n.props.accessibilityState?.selected !== undefined
-          );
-        await act(async () => branch().props.onPress());
-        expect(branch().props.accessibilityState.selected).toBe(true);
-        await pressText(tree, 'View transactions');
+        await openTile(tree, 'Food, ₹6,200');
+        expect(tree.root.findAllByProps({ testID: 'category-panel' }).length).toBeGreaterThan(0);
+        expect(mockListTransactions).toHaveBeenLastCalledWith({
+          currency: 'INR',
+          categoryId: 'food',
+          includeSubcategories: true,
+          spendingOnly: true,
+          fromDate: '2026-10-01',
+          toDate: '2026-10-31',
+        });
+        expect(texts(tree)).toEqual(expect.arrayContaining(['26% of spending', 'Groceries']));
+        await pressText(tree, 'Open Food ›');
         expect(lastPush()).toBe('/category/food?g=month&o=0');
-        await pressText(tree, 'Breakdown');
-        await pressText(tree, 'Accounts');
-        expect(texts(tree)).toContain('Everyday account');
+        await act(async () => byLabel(tree, 'Close Food').props.onPress());
+        await settle();
+        await settle();
+        expect(tree.root.findAllByProps({ testID: 'category-panel' })).toHaveLength(0);
         await pressText(tree, 'History');
         expect(texts(tree).filter((t) => t === 'Cash flow')).toHaveLength(1);
         await pressText(tree, 'Cash flow');
-        expect(texts(tree)).not.toContain('Everyday account');
         expect(texts(tree)).toContain('Kept each month');
       } finally {
         applyScheme(prior);
       }
     }
   );
+  it('leaves only a tapped day’s entries, and opens an entry in place', async () => {
+    mockListTransactions.mockResolvedValueOnce([
+      entry('t1', '2026-10-05', 500000, 'Groceries'),
+      entry('t2', '2026-10-02', 120000, 'Dinner'),
+    ]);
+    const tree = await render();
+    await openTile(tree, 'Food, ₹6,200');
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Groceries', 'Dinner']));
+    const bar = tree.root.find(
+      (n) => typeof n.props.onPress === 'function' && /5 Oct, ₹5,000$/.test(n.props.accessibilityLabel ?? '')
+    );
+    await act(async () => bar.props.onPress());
+    expect(texts(tree)).toContain('Groceries');
+    expect(texts(tree)).not.toContain('Dinner');
+    await pressText(tree, 'Show every day');
+    expect(texts(tree)).toContain('Dinner');
+    await pressText(tree, 'Dinner');
+    await settle();
+    expect(texts(tree).some((t) => t.startsWith('19% of Food in '))).toBe(true);
+    await act(async () => tree.root.findByProps({ title: 'Edit and more' }).props.onPress());
+    expect(texts(tree)).toContain('Entry details: Dinner');
+  });
+  it('closes the open category with the header’s Back and the phone’s, before leaving Reports', async () => {
+    const { BackHandler } = require('react-native');
+    const remove = jest.fn();
+    const listen = jest.spyOn(BackHandler, 'addEventListener').mockReturnValue({ remove });
+    try {
+      const tree = await render();
+      await openTile(tree, 'Food, ₹6,200');
+      const pressed = listen.mock.calls.at(-1)![1] as () => boolean;
+      await act(async () => {
+        expect(pressed()).toBe(true);
+      });
+      expect(remove).toHaveBeenCalled();
+      await openTile(tree, 'Food, ₹6,200');
+      await act(async () => byLabel(tree, 'Back').props.onPress());
+      await settle();
+      await settle();
+      expect(tree.root.findAllByProps({ testID: 'category-panel' })).toHaveLength(0);
+      expect(require('expo-router').router.back).not.toHaveBeenCalled();
+      await act(async () => byLabel(tree, 'Back').props.onPress());
+      expect(require('expo-router').router.back).toHaveBeenCalledTimes(1);
+    } finally {
+      listen.mockRestore();
+    }
+  });
   it.each(['light', 'dark'] as const)(
     'switches reports at the top without animating long scrolls in %s mode',
     async (mode) => {
@@ -444,8 +493,7 @@ describe('Reports screen', () => {
         const scroll = tree.root.findAllByType(ScrollView).find((n) => n.props.testID === 'reports-content')!;
         const scrollTo = jest.fn();
         scroll.instance.scrollTo = scrollTo;
-        await act(async () => byLabel(tree, 'Explore income').props.onPress());
-        expect(texts(tree)).toContain('Where it came from');
+        await pressText(tree, 'Breakdown');
         expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: false });
         scrollTo.mockClear();
         await pressText(tree, 'Accounts');
@@ -454,8 +502,13 @@ describe('Reports screen', () => {
         expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: false });
         expect(tree.root.findAllByProps({ testID: 'reports-cats' })).toHaveLength(0);
         await pressText(tree, 'Overview');
-        await act(async () => byLabel(tree, 'Explore spending').props.onPress());
-        expect(texts(tree)).toContain('Where it went');
+        // A category opens from the top of the page, without a long glide under reduced motion.
+        await openTile(tree, 'Rent, ₹18,000');
+        expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: !reduce });
+        // Closing it goes back to where the page was.
+        await act(async () => scroll.props.onScroll({ nativeEvent: { contentOffset: { y: 40 } } }));
+        await act(async () => byLabel(tree, 'Close Rent').props.onPress());
+        expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: !reduce });
       } finally {
         motion.mockRestore();
         applyScheme(prior);
@@ -467,19 +520,11 @@ describe('Reports screen', () => {
     try {
       applyScheme(mode);
       const tree = await render();
-      await pressText(tree, 'Money flow');
       await pressText(tree, 'History');
       await pressText(tree, 'Cash flow');
-      await pressText(tree, 'Overview');
-      expect(texts(tree)).toContain('View transactions');
       await pressText(tree, 'Breakdown');
       await pressText(tree, 'History');
       expect(texts(tree)).toContain('Kept each month');
-      await pressText(tree, 'Overview');
-      await pressText(tree, 'Calendar');
-      await pickPeriodType(tree, 'Year');
-      expect(texts(tree)).toContain('┄ Previous period');
-      expect(texts(tree)).not.toContain('Calendar');
     } finally {
       applyScheme(before);
     }
@@ -504,22 +549,20 @@ describe('Reports screen', () => {
     const read = jest.mocked(getRangeComparison);
     read.mockResolvedValueOnce({
       period: 'month',
-      current: summary(Array.from({ length: 8 }, (_, i) => cat('item' + i, 'Item ' + i, (9 - i) * 1000))),
+      current: summary(Array.from({ length: 11 }, (_, i) => cat('item' + i, 'Item ' + i, (12 - i) * 1000))),
       previous: summary([]),
       incomeChangePct: null,
       expenseChangePct: null,
     });
     const tree = await render();
-    expect(texts(tree)).not.toContain('Item 7');
-    await pressText(tree, 'Money flow');
-    await pressText(tree, 'More categories');
-    await pressText(tree, 'View categories');
-    expect(texts(tree)).toContain('Item 7');
+    // Eight tiles by name; the smallest three share the ninth.
+    await act(async () => byLabel(tree, '3 more, ₹90. Open breakdown').props.onPress());
+    expect(texts(tree)).toContain('Item 10');
     const scroll = tree.root.findAllByType(ScrollView).find((n) => n.props.testID === 'reports-content')!;
     read.mockResolvedValueOnce(await read.mock.results.at(-1)!.value);
     await act(async () => scroll.props.refreshControl.props.onRefresh());
-    expect(texts(tree)).toContain('Item 7');
-    expect(byLabel(tree, 'Show fewer categories')).toBeTruthy();
+    expect(texts(tree)).toContain('Item 10');
+    expect(byLabel(tree, 'Show less, categories')).toBeTruthy();
   });
   it('hides the previous report while stepping periods and ignores an older response', async () => {
     const tree = await render();
@@ -560,14 +603,10 @@ describe('Reports screen', () => {
       { start: '2026-09-01', end: '2026-09-20' },
       'month'
     );
-    expect(
-      texts(tree).some(
-        (t) =>
-          t.endsWith('more spent than 1 Sept to 20 Sept') || t.endsWith('more spent than 1 Sep to 20 Sep')
-      )
-    ).toBe(true);
-    expect(texts(tree).some((t) => t.startsWith('On track to '))).toBe(true);
-    expect(texts(tree)).toEqual(expect.arrayContaining(['Spent', 'Bills due']));
+    expect(texts(tree)).toEqual(
+      expect.arrayContaining(['Spent so far', 'What changed', 'Due', 'Yours to use', '₹2,100 more'])
+    );
+    expect(texts(tree).some((t) => /^against 1 Sept? to 20 Sept?$/.test(t))).toBe(true);
   });
   it('returns from a past month in one tap and disables forward navigation at the current month', async () => {
     const tree = await render();
@@ -684,72 +723,6 @@ describe('Reports screen', () => {
       }
     }
   );
-  describe('Biggest everyday spends', () => {
-    it('omits a misleading share when purchases exceed net spending after refunds', async () => {
-      mockLargest.mockResolvedValueOnce(
-        [1, 2, 3].map((i) => bigEntry(String(i), '2026-10-05', 9990000, 'Refunded purchase', 'food'))
-      );
-      const tree = await render();
-      expect(texts(tree)).toContain('Refunded purchase');
-      expect(texts(tree)).not.toContain('100%');
-    });
-    it('previews three purchases and expands the remaining largest entries', async () => {
-      const original = mockLargest.getMockImplementation()!;
-      mockLargest.mockImplementation(async () =>
-        Array.from({ length: 5 }, (_, i) =>
-          bigEntry(`extra${i}`, '2026-10-05', 50000 - i * 1000, `Purchase ${i}`, 'food')
-        )
-      );
-      let tree!: ReactTestRenderer;
-      try {
-        tree = await render();
-        expect(texts(tree)).toContain('Purchase 2');
-        expect(texts(tree)).not.toContain('Purchase 4');
-        await act(async () => byLabel(tree, 'View all biggest purchases').props.onPress());
-        expect(texts(tree)).toContain('Purchase 4');
-        await act(async () => byLabel(tree, 'Show fewer biggest purchases').props.onPress());
-        expect(texts(tree)).not.toContain('Purchase 4');
-      } finally {
-        if (tree) act(() => tree.unmount());
-        mockLargest.mockImplementation(original);
-      }
-    });
-
-    it('lists the period’s largest single expenses, up to today, and opens one’s day', async () => {
-      const tree = await render();
-      expect(mockLargest).toHaveBeenCalledWith({ start: '2026-10-01', end: '2026-10-20' }, 5, false, true);
-      const shown = texts(tree);
-      expect(shown).toEqual(
-        expect.arrayContaining(['Biggest everyday spends', 'Top 3', 'Weekly groceries', 'Rent'])
-      );
-      await act(async () => {
-        byLabel(tree, 'Weekly groceries, Mon, 5 Oct. Show this day').props.onPress();
-        await new Promise((resolve) => setTimeout(resolve, 0));
-      });
-      await settle();
-      expect(mockListTransactions).toHaveBeenCalledWith({
-        fromDate: '2026-10-05',
-        toDate: '2026-10-05',
-        currency: 'INR',
-      });
-      expect(texts(tree)).toContain('1 transaction');
-    });
-    it('is left out when there are fewer than three entries', async () => {
-      const original = mockLargest.getMockImplementation()!;
-      mockLargest.mockImplementation(async () => [bigEntry('b1', '2026-10-05', 620000, 'Groceries', 'food')]);
-      try {
-        expect(texts(await render())).not.toContain('Biggest everyday spends');
-      } finally {
-        mockLargest.mockImplementation(original);
-      }
-    });
-    it('is not shown for a year, which has no days to open', async () => {
-      const tree = await render();
-      await pickPeriodType(tree, 'Year');
-      expect(texts(tree)).not.toContain('Biggest everyday spends');
-      expect(texts(tree)).not.toContain('Weekday rhythm');
-    });
-  });
   describe('By account', () => {
     it('groups where it went by account; an account opens its top categories and Activity on the month', async () => {
       const tree = await render();
@@ -824,10 +797,9 @@ describe('Reports screen', () => {
     afterEach(() => {
       mockHide.current = false;
     });
-    it('asks for the biggest spends and the accounts without the sensitive categories', async () => {
+    it('asks for the accounts without the sensitive categories', async () => {
       mockHide.current = true;
       const tree = await render();
-      expect(mockLargest).toHaveBeenCalledWith({ start: '2026-10-01', end: '2026-10-20' }, 5, true, true);
       await pressText(tree, 'Breakdown');
       await pressText(tree, 'Accounts');
       expect(mockAccounts).toHaveBeenCalledWith({ start: '2026-10-01', end: '2026-10-31' }, 'expense', true);
@@ -836,15 +808,18 @@ describe('Reports screen', () => {
 });
 
 describe('what Reports reads and redraws', () => {
-  it('reads the biggest spends once when the period changes, after its own data has landed', async () => {
+  it('reads a category’s entries only once it is opened, and again when the ledger changes', async () => {
     const tree = await render();
     await settle();
-    mockLargest.mockClear();
+    mockListTransactions.mockClear();
     await act(async () => byLabel(tree, 'Previous period').props.onPress());
     await settle();
+    expect(mockListTransactions).not.toHaveBeenCalled();
+    await openTile(tree, 'Food, ₹6,200');
+    expect(mockListTransactions).toHaveBeenCalledTimes(1);
+    await act(async () => emitTransactionsChanged());
     await settle();
-    // It used to be read as soon as the period changed, and again when the period's days landed.
-    expect(mockLargest).toHaveBeenCalledTimes(1);
+    expect(mockListTransactions).toHaveBeenCalledTimes(2);
     act(() => tree.unmount());
   });
 });

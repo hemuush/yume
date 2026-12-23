@@ -1,6 +1,7 @@
 import { View, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@/components/Text';
+import { GrowFill } from '@/components/GrowFill';
 import { CountUpAmount } from '@/components/CountUpAmount';
 import { BalanceFact, BalanceLabel, balanceStyles as balance } from '@/components/BalanceSummary';
 import { theme } from '@/constants/theme';
@@ -52,11 +53,10 @@ export function GoalsHero({ totals }: { totals: GoalsTotals }) {
           <View style={styles.bar} accessible={false} importantForAccessibility="no-hide-descendants">
             {[0, 1, 2, 3].map((quarter) => (
               <View key={quarter} style={styles.quarter}>
-                <View
-                  style={[
-                    styles.quarterFill,
-                    { width: `${Math.max(0, Math.min(100, (percent - quarter * 25) * 4))}%` },
-                  ]}
+                <GrowFill
+                  animKey={`goals-hero:${quarter}`}
+                  pct={(percent - quarter * 25) * 4}
+                  style={styles.quarterFill}
                 />
               </View>
             ))}
@@ -88,7 +88,7 @@ const styles = themedStyles(() =>
       borderRadius: 14,
       backgroundColor: homeInk.chip,
     },
-    pillText: { fontFamily: theme.font.bodyBold, fontSize: 12.5, color: homeInk.link },
+    pillText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.link },
     bar: { flexDirection: 'row', gap: 3, height: 8, marginTop: 10 },
     quarter: { flex: 1, borderRadius: 4, overflow: 'hidden', backgroundColor: homeInk.rest },
     quarterFill: { height: 8, backgroundColor: theme.colors.slice.saved },

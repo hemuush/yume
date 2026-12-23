@@ -202,7 +202,6 @@ export function AddAccountModal({
   // by the type you pick, with its opening balance.
   return (
     <ModalSheet
-      ledgerStyle
       dismissible={!saving}
       title="Account setup"
       visible={visible}
@@ -220,7 +219,6 @@ export function AddAccountModal({
       }
     >
       <DraftCard
-        ledgerStyle
         hue={accountHue(type, accent)}
         icon={accountIcon(type, tracked ? { kind } : false)}
         title={name.trim() || 'New account'}
@@ -266,7 +264,7 @@ export function AddAccountModal({
           />
         ))}
       </View>
-      <Text style={styles.hintText}>Fixed once the account has transactions.</Text>
+      <Text style={styles.hintText}>Fixed once the account has entries.</Text>
       <View style={styles.pairRow}>
         <View style={styles.pairCell}>
           <AmountField

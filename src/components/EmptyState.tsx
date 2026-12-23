@@ -42,7 +42,7 @@ const styles = themedStyles(() =>
     wrap: { alignItems: 'center', paddingVertical: 16, paddingHorizontal: 20 },
     title: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 16,
+      fontSize: 17,
       color: theme.colors.textPrimary,
       marginTop: 8,
       textAlign: 'center',

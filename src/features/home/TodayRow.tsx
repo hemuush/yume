@@ -56,7 +56,7 @@ export const TodayRow = memo(function TodayRow({
     <View style={[styles.row, stacked && styles.stacked]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={hasGoal ? `${title}, ${sub}. Edit daily goal` : 'Set a daily spending goal'}
+        accessibilityLabel={hasGoal ? `${title}, ${sub}. Edit daily goal` : 'Set a daily goal'}
         onPress={onEditGoal}
         style={withPressed([styles.main, stacked && styles.mainStacked])}
       >
@@ -82,8 +82,8 @@ export const TodayRow = memo(function TodayRow({
         accessibilityRole="button"
         accessibilityLabel={
           hasGoal && streakDays != null
-            ? `Suu’s Garden, ${streak} ${streak === 1 ? 'day' : 'days'} under your goal`
-            : 'Suu’s Garden'
+            ? `Suu’s garden, ${streak} ${streak === 1 ? 'day' : 'days'} under your goal`
+            : 'Suu’s garden'
         }
         onPress={onOpenGarden}
         style={withPressed([styles.garden, stacked && styles.gardenStacked])}
@@ -135,6 +135,6 @@ const styles = themedStyles(() =>
       paddingHorizontal: 4,
     },
     gardenStacked: { alignSelf: 'flex-start' },
-    gardenText: { fontFamily: theme.font.bodyBold, fontSize: 12.5, color: homeInk.positive },
+    gardenText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.positive },
   })
 );

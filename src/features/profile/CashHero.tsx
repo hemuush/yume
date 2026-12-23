@@ -77,6 +77,6 @@ const styles = themedStyles(() =>
       fontVariant: ['tabular-nums'],
       color: homeInk.text,
     },
-    sub: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 12.5, color: homeInk.secondary },
+    sub: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
   })
 );

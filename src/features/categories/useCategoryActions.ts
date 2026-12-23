@@ -44,26 +44,30 @@ export function useCategoryActions({
     });
 
   const onUnarchive = useStableCallback((cat: Category) => {
-    showAlert('Restore category', `Bring "${cat.name}" back into pickers?`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Restore',
-        onPress: () =>
-          guarded('Couldn’t restore category', async () => {
-            await unarchiveCategory(cat.id, showPrivacyReminderWarning);
-            await reload();
-          }),
-      },
-    ]);
+    showAlert(
+      'Unarchive category?',
+      `Bring “${cat.name}” back into pickers? Paused recurring entries stay paused until you resume them in Scheduled.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Unarchive',
+          onPress: () =>
+            guarded('Couldn’t unarchive category', async () => {
+              await unarchiveCategory(cat.id, showPrivacyReminderWarning);
+              await reload();
+            }),
+        },
+      ]
+    );
   });
 
   const onArchive = useStableCallback((cat: Category) => {
     const childCount = allCategories.filter((c) => c.parentId === cat.id).length;
     showAlert(
-      `Archive "${cat.name}"?`,
+      `Archive “${cat.name}”?`,
       childCount > 0
-        ? `Hides it and its ${childCount} subcategor${childCount === 1 ? 'y' : 'ies'} from pickers. Past transactions keep them. Recurring entries keep running; pause them in Recurring if needed.`
-        : `Hides it from pickers. Past transactions keep it. Recurring entries keep running; pause them in Recurring if needed.`,
+        ? `Hides it and its ${childCount} subcategor${childCount === 1 ? 'y' : 'ies'} from pickers. Past entries keep them. Any recurring entries in them are paused until you resume them in Scheduled.`
+        : `Hides it from pickers. Past entries keep it. Any recurring entries in it are paused until you resume them in Scheduled.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -84,7 +88,7 @@ export function useCategoryActions({
       const snapshot = await deleteCategory(cat.id, showPrivacyReminderWarning);
       haptics.warn();
       await reload();
-      showUndo(`Deleted "${cat.name}"`, async () => {
+      showUndo(`Deleted “${cat.name}”`, async () => {
         await restoreCategory(snapshot, showPrivacyReminderWarning);
         await reload();
       });
@@ -99,7 +103,7 @@ export function useCategoryActions({
       return;
     }
     showAlert(
-      `Delete "${cat.name}"?`,
+      `Delete “${cat.name}”?`,
       `This also deletes its ${childCount} subcategor${childCount === 1 ? 'y' : 'ies'}. You can undo right after, if needed.`,
       [
         { text: 'Cancel', style: 'cancel' },
@@ -113,7 +117,7 @@ export function useCategoryActions({
     if (cat.isSystem) {
       showAlert(
         'Built-in category',
-        `"${cat.name}" is used by Yume to auto-categorise loan EMIs, fees and Friends & Family entries, so it can’t be archived, deleted, or renamed. You can still change its icon and colour.`
+        `“${cat.name}” is used by Yume to auto-categorise loan EMIs, fees and Friends & family entries, so it can’t be archived, deleted, or renamed. You can still change its icon and colour.`
       );
       return;
     }

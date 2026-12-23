@@ -98,7 +98,7 @@ export function useBudgetActions({
         deleted = true;
         if (!mounted.current) return;
         haptics.warn();
-        showUndo(`Deleted "${categoryPath(progress.categoryName, progress.parentName)}" budget`, async () => {
+        showUndo(`Deleted “${categoryPath(progress.categoryName, progress.parentName)}” budget`, async () => {
           await restoreBudget(snapshot);
           if (mounted.current) {
             try {
@@ -106,7 +106,7 @@ export function useBudgetActions({
             } catch {
               showAlert(
                 'Budget restored',
-                'The budget was restored, but the list could not refresh. Reopen Budgets to see it.'
+                'The budget was restored, but the list couldn’t refresh. Reopen Budgets to see it.'
               );
             }
           }
@@ -117,7 +117,7 @@ export function useBudgetActions({
           showAlert(
             deleted ? 'Budget deleted' : 'Couldn’t delete budget',
             deleted
-              ? 'The budget was deleted, but the list could not refresh. Reopen Budgets to see it.'
+              ? 'The budget was deleted, but the list couldn’t refresh. Reopen Budgets to see it.'
               : errorMessage(e)
           );
       } finally {

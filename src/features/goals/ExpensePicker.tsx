@@ -1,4 +1,5 @@
 import { Text } from '@/components/Text';
+import { LoadingRows } from '@/components/ListSkeleton';
 import { formatMoneyExact as money } from '@/lib/money';
 import { wishStyles as s } from './wish.styles';
 import { useState, useEffect } from 'react';
@@ -67,7 +68,7 @@ export function ExpensePicker({
           </ScaleButton>
         ))}
       {loading ? (
-        <Text style={s.meta}>Loading expenses...</Text>
+        <LoadingRows label="Loading expenses" />
       ) : error ? (
         <>
           <Text style={s.error}>{error}</Text>

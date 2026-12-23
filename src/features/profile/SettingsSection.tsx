@@ -152,7 +152,7 @@ export function SettingsSection() {
         if (!secured) {
           showAlert(
             'No screen lock found',
-            'Set up a fingerprint, face unlock, or PIN/pattern in your phone’s own settings first — Yume locks using whatever your phone is already secured with.'
+            'Set up a fingerprint, face unlock, or PIN/pattern in your phone’s own settings first. Yume locks using whatever your phone is already secured with.'
           );
           return;
         }
@@ -177,9 +177,9 @@ export function SettingsSection() {
       ? 'Backup status unavailable'
       : 'Checking backup status…'
     : lastBackupFailed
-      ? 'Last backup failed — tap to check'
+      ? 'Last backup failed · tap to check'
       : lastBackupAt
-        ? `Last backup ${daysAgoLabel(lastBackupAt)}${backupStale ? ' — back up soon' : ''}`
+        ? `Last backup ${daysAgoLabel(lastBackupAt)}${backupStale ? ' · back up soon' : ''}`
         : 'Never backed up';
 
   return (
@@ -209,11 +209,9 @@ export function SettingsSection() {
             compact
             icon="fingerprint"
             tone="lavender"
-            label="Require unlock"
+            label="App lock"
             sub="Fingerprint, face, or your phone’s PIN"
-            right={
-              <ToggleSwitch accessibilityLabel="Require unlock" value={lockEnabled} onChange={onToggleLock} />
-            }
+            right={<ToggleSwitch accessibilityLabel="App lock" value={lockEnabled} onChange={onToggleLock} />}
           />
           <SettingsRow
             compact

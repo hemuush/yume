@@ -105,7 +105,7 @@ export function RefundTracker({
       await onChanged();
     } catch (e) {
       setError(
-        `Saved. Couldn’t refresh the refund details: ${errorMessage(e)}. Reopen this entry; do not record it again.`
+        `Saved. Couldn’t refresh the refund details: ${errorMessage(e)}. Reopen this entry; don’t record it again.`
       );
     } finally {
       setBusy(false);
@@ -156,8 +156,8 @@ export function RefundTracker({
                           showAlert(
                             'Undo this refund receipt?',
                             r.createdTransaction
-                              ? 'This removes the received refund transaction and restores the pending amount.'
-                              : 'The original refund transaction stays recorded. Only its link is removed.',
+                              ? 'This removes the received refund entry and restores the pending amount.'
+                              : 'The original refund entry stays recorded. Only its link is removed.',
                             [
                               { text: 'Cancel', style: 'cancel' },
                               {
@@ -297,7 +297,7 @@ export function RefundTracker({
                     onPress={() =>
                       showAlert(
                         'Stop awaiting this refund?',
-                        'Closing does not record additional received money. Existing refunds remain in your ledger.',
+                        'Closing doesn’t record additional received money. Existing refunds remain in your ledger.',
                         [
                           { text: 'Keep awaiting', style: 'cancel' },
                           {

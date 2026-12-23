@@ -31,7 +31,6 @@ export function LoanComparison({
   currency,
   hidden,
   onClose,
-  ledgerStyle,
   onOpenLoan,
   refreshToken,
 }: {
@@ -40,7 +39,6 @@ export function LoanComparison({
   currency: string;
   hidden: boolean;
   onClose: () => void;
-  ledgerStyle?: boolean;
   onOpenLoan: (id: string) => void;
   refreshToken?: object;
 }) {
@@ -65,7 +63,7 @@ export function LoanComparison({
   const failedRows = useEffectEvent((): Result[] =>
     loans.map((loan) => ({
       id: loan.id,
-      error: 'Could not load this loan. Retry the comparison.',
+      error: 'Couldn’t load this loan. Retry the comparison.',
     }))
   );
   useEffect(() => {
@@ -96,7 +94,6 @@ export function LoanComparison({
   const max = Math.max(1, ...(rows ?? []).map((row) => row.summary?.interestSavedMinor ?? 0));
   return (
     <ModalSheet
-      ledgerStyle={ledgerStyle}
       visible={visible}
       onClose={onClose}
       title="Compare an extra payment"

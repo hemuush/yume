@@ -170,7 +170,7 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       gap: 8,
     },
-    toggleText: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 14, color: homeInk.link },
+    toggleText: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 15, color: homeInk.link },
     summary: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     summaryStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 0 },
     metrics: { flexGrow: 1, flexShrink: 1, minWidth: 0 },

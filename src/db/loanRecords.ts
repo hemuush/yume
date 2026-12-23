@@ -76,9 +76,9 @@ export async function createLoan(input: CreateLoanInput): Promise<Loan> {
     input.alreadyPaidInstallments != null &&
     (!Number.isSafeInteger(input.alreadyPaidInstallments) || input.alreadyPaidInstallments < 0)
   )
-    throw new Error('Installments paid must be a non-negative whole number');
+    throw new Error('Instalments paid must be a non-negative whole number');
   if (input.disbursement && (input.alreadyPaidInstallments ?? 0) > 0)
-    throw new Error('An existing loan cannot also record a new disbursement');
+    throw new Error('An existing loan can’t also record a new disbursement');
   const limitProblem = rateProblem(input.interestRateAnnualBp) ?? tenureProblem(input.tenureMonths);
   if (limitProblem) throw new Error(limitProblem);
   const db = await getDb();
@@ -242,7 +242,7 @@ export async function deleteLoan(loanId: string): Promise<RowSnapshot[]> {
       [loanId]
     );
     if (linkedPayment) {
-      throw new Error('This loan has real recorded payments — undo those first before deleting it.');
+      throw new Error('This loan has real recorded payments. Undo those first before deleting it.');
     }
     const prepayment = await tx.getFirstAsync<{ id: string }>(
       `SELECT id FROM transactions WHERE loan_id = ? AND loan_tx_kind IN ('prepayment', 'prepayment_charge') LIMIT 1`,
@@ -250,7 +250,7 @@ export async function deleteLoan(loanId: string): Promise<RowSnapshot[]> {
     );
     if (prepayment) {
       throw new Error(
-        'This loan has a recorded prepayment, which can’t be undone yet — it can’t be deleted while that exists.'
+        'This loan has a recorded prepayment, which can’t be undone yet, so the loan can’t be deleted while that exists.'
       );
     }
     // Loan row first: loan_payments, loan_rate_changes and its transactions FK to it (ON DELETE CASCADE).

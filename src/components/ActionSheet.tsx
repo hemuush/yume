@@ -29,57 +29,32 @@ export function ActionSheet({
   title,
   subtitle,
   items,
-  ledgerStyle = false,
 }: {
   visible: boolean;
   onClose: () => void;
   title?: string;
   subtitle?: string;
   items: ActionSheetItem[];
-  ledgerStyle?: boolean;
 }) {
   return (
-    <ModalSheet
-      ledgerStyle={ledgerStyle}
-      size="compact"
-      visible={visible}
-      onClose={onClose}
-      title={title}
-      subtitle={subtitle}
-    >
-      <ActionList items={items} onClose={onClose} ledgerStyle={ledgerStyle} />
+    <ModalSheet size="compact" visible={visible} onClose={onClose} title={title} subtitle={subtitle}>
+      <ActionList items={items} onClose={onClose} />
     </ModalSheet>
   );
 }
 
 /** Also used inside a detail sheet, avoiding a second modal for a short menu. */
-export function ActionList({
-  items,
-  onClose,
-  ledgerStyle = false,
-}: {
-  items: ActionSheetItem[];
-  onClose: () => void;
-  ledgerStyle?: boolean;
-}) {
+export function ActionList({ items, onClose }: { items: ActionSheetItem[]; onClose: () => void }) {
   return (
     <View style={styles.list}>
       {items.map((item) => (
-        <ActionSheetRow key={item.key} item={item} onClose={onClose} ledgerStyle={ledgerStyle} />
+        <ActionSheetRow key={item.key} item={item} onClose={onClose} />
       ))}
     </View>
   );
 }
 
-function ActionSheetRow({
-  item,
-  onClose,
-  ledgerStyle,
-}: {
-  item: ActionSheetItem;
-  onClose: () => void;
-  ledgerStyle: boolean;
-}) {
+function ActionSheetRow({ item, onClose }: { item: ActionSheetItem; onClose: () => void }) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.98);
   const { accent } = useAccent();
   const colors = interactionColors(accent);
@@ -91,23 +66,11 @@ function ActionSheetRow({
       }}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
-      style={[
-        styles.row,
-        ledgerStyle && styles.ledgerRow,
-        item.destructive && styles.destructiveRow,
-        animatedStyle,
-      ]}
+      style={[styles.row, item.destructive && styles.destructiveRow, animatedStyle]}
       accessibilityRole="button"
     >
       {item.icon && (
-        <View
-          style={[
-            styles.icon,
-            { backgroundColor: colors.tint },
-            ledgerStyle && styles.ledgerIcon,
-            item.destructive && styles.iconDestructive,
-          ]}
-        >
+        <View style={[styles.icon, item.destructive && styles.iconDestructive]}>
           <Feather
             name={item.icon}
             size={16}
@@ -115,15 +78,7 @@ function ActionSheetRow({
           />
         </View>
       )}
-      <Text
-        style={[
-          styles.rowLabel,
-          ledgerStyle && styles.ledgerLabel,
-          item.destructive && styles.rowLabelDestructive,
-        ]}
-      >
-        {item.label}
-      </Text>
+      <Text style={[styles.rowLabel, item.destructive && styles.rowLabelDestructive]}>{item.label}</Text>
       {!item.destructive && <Feather name="chevron-right" size={18} color={theme.colors.textMuted} />}
     </AnimatedPressable>
   );
@@ -138,34 +93,25 @@ const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
-      minHeight: 60,
-      paddingVertical: 10,
-      paddingHorizontal: 12,
-      borderRadius: theme.radius.lg,
-      backgroundColor: theme.colors.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
-    },
-    destructiveRow: { backgroundColor: theme.colors.expenseTint, borderColor: theme.colors.expenseTint },
-    ledgerRow: {
       minHeight: 48,
       paddingVertical: 6,
+      paddingHorizontal: 12,
       borderRadius: theme.radius.lg,
       backgroundColor: theme.colors.home.surface,
+      borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
     },
+    destructiveRow: { backgroundColor: theme.colors.expenseTint, borderColor: theme.colors.expenseTint },
     icon: {
-      width: 40,
-      height: 40,
-      borderRadius: theme.radius.md,
-      backgroundColor: theme.colors.surfaceAlt,
+      width: 32,
+      height: 32,
+      borderRadius: 10,
+      backgroundColor: theme.colors.home.control,
       alignItems: 'center',
       justifyContent: 'center',
     },
     iconDestructive: { backgroundColor: theme.colors.expenseTint },
-    ledgerIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: theme.colors.home.control },
-    ledgerLabel: { fontFamily: theme.font.bodyMedium, fontSize: 13 },
-    rowLabel: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
+    rowLabel: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
     rowLabelDestructive: { color: theme.colors.expenseText },
   })
 );

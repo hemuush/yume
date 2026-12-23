@@ -209,17 +209,17 @@ export function AccountDetailModal({
     });
 
   const confirmArchive = async () => {
-    // Archiving pauses the repeating entries on the account and unarchiving does not resume them, so the
+    // Archiving pauses the recurring entries on the account and unarchiving does not resume them, so the
     // person is told before, not left to find them paused.
     const counts = await getAccountRuleCounts(account.id).catch(() => null);
     const active = counts?.active ?? 0;
     showAlert(
       'Archive this account?',
-      `It disappears from account pickers and totals, but every past transaction against it stays exactly as it is. You can unarchive it later.${
+      `It disappears from account pickers and totals, but every past entry against it stays exactly as it is. You can unarchive it later.${
         active > 0
-          ? ` Its ${active} repeating ${active === 1 ? 'entry is' : 'entries are'} paused too, and stay${active === 1 ? 's' : ''} paused until you resume ${active === 1 ? 'it' : 'them'} in Recurring.`
+          ? ` Its ${active} recurring ${active === 1 ? 'entry is' : 'entries are'} paused too, and stay${active === 1 ? 's' : ''} paused until you resume ${active === 1 ? 'it' : 'them'} in Scheduled.`
           : counts === null
-            ? ' Any repeating entries on this account will pause until you resume them in Recurring.'
+            ? ' Any recurring entries on this account will pause until you resume them in Scheduled.'
             : ''
       }`,
       [
@@ -254,7 +254,7 @@ export function AccountDetailModal({
         if (paused > 0) {
           showAlert(
             'Unarchived',
-            `Its ${paused} repeating ${paused === 1 ? 'entry is' : 'entries are'} still paused. Resume ${paused === 1 ? 'it' : 'them'} in Recurring if you want ${paused === 1 ? 'it' : 'them'} to post again.`
+            `Its ${paused} recurring ${paused === 1 ? 'entry is' : 'entries are'} still paused. Resume ${paused === 1 ? 'it' : 'them'} in Scheduled if you want ${paused === 1 ? 'it' : 'them'} to post again.`
           );
         }
       } catch (e) {
@@ -271,7 +271,7 @@ export function AccountDetailModal({
         const snapshot = await deleteAccount(account.id);
         haptics.warn();
         onChanged();
-        showUndo(`Deleted "${account.name}"`, async () => {
+        showUndo(`Deleted “${account.name}”`, async () => {
           await restoreAccount(snapshot);
           onChanged();
         });
@@ -283,7 +283,7 @@ export function AccountDetailModal({
     });
 
   const confirmDelete = () =>
-    showAlert(`Delete "${account.name}"?`, 'You can undo this right after.', [
+    showAlert(`Delete “${account.name}”?`, 'You can undo this right after.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: deleteNow },
     ]);
@@ -294,7 +294,6 @@ export function AccountDetailModal({
   // Archive/delete is a quiet link at the end, not a second button beside Save.
   return (
     <ModalSheet
-      ledgerStyle
       dismissible={!saving && !busy}
       title="Edit account"
       visible
@@ -312,7 +311,6 @@ export function AccountDetailModal({
       }
     >
       <DraftCard
-        ledgerStyle
         hue={accountHue(type, accent)}
         icon={accountIcon(type, tracked ? { kind } : false)}
         title={name.trim() || account.name}
