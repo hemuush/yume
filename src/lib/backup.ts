@@ -168,6 +168,7 @@ function validateRows(snapshot: BackupSnapshot) {
       'next_run_date',
       'scheduled_date',
       'end_date',
+      'invested_since',
     ];
     for (const row of rows) {
       for (const column of dateColumns) {

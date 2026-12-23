@@ -70,6 +70,7 @@ export function AccountDetailModal({
   const [dueDay, setDueDay] = useState('');
   const [rate, setRate] = useState('');
   const [maturity, setMaturity] = useState('');
+  const [since, setSince] = useState('');
   const [minDuePct, setMinDuePct] = useState('');
   const [minDueFloor, setMinDueFloor] = useState('');
   const [txCount, setTxCount] = useState<number | null>(null);
@@ -96,6 +97,7 @@ export function AccountDetailModal({
         : ''
     );
     setMaturity(account.investment?.maturityDate ?? '');
+    setSince(account.investment?.investedSince ?? '');
     setMinDuePct(account.minDueBp != null ? String(account.minDueBp / 100) : '');
     setMinDueFloor(account.minDueFloorMinor != null ? String(toMajor(account.minDueFloorMinor)) : '');
     setError(null);
@@ -196,6 +198,7 @@ export function AccountDetailModal({
           minDueFloorMinor: minDue.minDueFloorMinor,
           rateBp: parsedRate.rateBp,
           maturityDate: knownRate && kind === 'fixed_deposit' && maturity ? maturity : null,
+          investedSince: tracked && openingBalanceMinor > 0 && since ? since : null,
           tracked,
           investmentKind: tracked ? kind : null,
           fundingAccountId: tracked ? fundingId : null,
@@ -356,6 +359,8 @@ export function AccountDetailModal({
           onRate={setRate}
           maturity={maturity}
           onMaturity={setMaturity}
+          since={openingMinor > 0 ? since : null}
+          onSince={setSince}
           choices={fundingChoices(allAccounts, account.currency, account.id)}
         />
       )}

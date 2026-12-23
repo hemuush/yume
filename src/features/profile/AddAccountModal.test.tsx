@@ -50,6 +50,7 @@ jest.mock('@/db/settings', () => ({
   getCachedCurrency: () => 'INR',
 }));
 
+import { toLocalIsoDate } from '@/lib/date';
 import { AddAccountModal } from './AddAccountModal';
 
 // The form widgets are mocked to null; their props are still readable from the element tree.
@@ -241,6 +242,43 @@ describe('Investment account type', () => {
         investmentKind: null,
       })
     );
+  });
+});
+
+describe('Money put in before Yume', () => {
+  const today = toLocalIsoDate(new Date());
+  const fill = async (tree: ReactTestRenderer, opening: string, worth: string) => {
+    await fillTrackedSavings(tree);
+    await act(async () => byProps(tree, { label: 'Invested before Yume' }).props.onChangeText(opening));
+    await act(async () => byProps(tree, { label: 'Worth today (optional)' }).props.onChangeText(worth));
+  };
+  const saved = async (tree: ReactTestRenderer) => {
+    await save(tree);
+    return mockCreateAccount.mock.calls[0][0].investedSince;
+  };
+
+  it('leaves money that has already grown undated until its date is given', async () => {
+    const { tree } = await render();
+    await fill(tree, '10000', '12000');
+    expect(await saved(tree)).toBeNull();
+  });
+  it('keeps the date that was given', async () => {
+    const { tree } = await render();
+    await fill(tree, '10000', '12000');
+    await act(async () => byProps(tree, { label: 'Set the date' }).props.onPress());
+    await act(async () => byProps(tree, { label: 'Investing since' }).props.onChange('2021-04-05'));
+    expect(await saved(tree)).toBe('2021-04-05');
+  });
+  it('counts money that is worth just what went in from today', async () => {
+    const { tree } = await render();
+    await fill(tree, '10000', '');
+    expect(await saved(tree)).toBe(today);
+  });
+  it('asks for no date when nothing was put in before', async () => {
+    const { tree } = await render();
+    await fill(tree, '0', '');
+    expect(tree.root.findAll((n) => n.props.label === 'Set the date')).toHaveLength(0);
+    expect(await saved(tree)).toBeNull();
   });
 });
 

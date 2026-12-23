@@ -30,7 +30,10 @@ CREATE TABLE IF NOT EXISTS accounts (
   -- Only for a tracked account: the units you hold (for units x price updates) and, for a deposit or provident
   -- fund, when it matures. Its yearly rate is interest_rate_annual_bp.
   units REAL,
-  maturity_date TEXT
+  maturity_date TEXT,
+  -- Only for a tracked account: when the money put in before Yume (its opening balance) went in, so the yearly
+  -- return is worked out over the real time and not from the day the account was added.
+  invested_since TEXT
 );
 
 -- What a tracked account was worth on a date, as you entered it. The balance

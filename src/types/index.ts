@@ -40,6 +40,8 @@ export interface AccountInvestment {
   units?: number | null;
   /** For a deposit or provident fund: when it matures (YYYY-MM-DD). */
   maturityDate?: string | null;
+  /** When the money put in before Yume went in (YYYY-MM-DD); null when never set. */
+  investedSince?: string | null;
 }
 
 export type InvestmentKind = 'mutual_fund' | 'stocks' | 'gold' | 'fixed_deposit' | 'ppf_epf' | 'other';

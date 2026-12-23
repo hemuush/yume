@@ -1,211 +1,175 @@
 import { EmptyState } from '@/components/EmptyState';
 import { memo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { BalanceFact, BalanceLabel, balanceStyles as balance } from '@/components/BalanceSummary';
-import { homeInk } from '@/features/home/homeInk';
-import { Text } from '@/components/Text';
+import Animated from 'react-native-reanimated';
+import { BalanceFact } from '@/components/BalanceSummary';
 import { CountUpAmount } from '@/components/CountUpAmount';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import {
-  SummaryCard,
-  SummaryFacts,
-  SummarySide,
-  SummaryTop,
-  summaryFigureBig,
-  summaryNote,
-  type FactTone,
-  type SummaryFact,
-} from '@/components/SummaryCard';
+import { SCREEN } from '@/components/screenStyles';
+import { SummaryCard } from '@/components/SummaryCard';
+import { Text } from '@/components/Text';
+import { useContentWidth } from '@/components/ColumnFrame';
+import { homeInk } from '@/features/home/homeInk';
 import { theme } from '@/constants/theme';
+import { CONTENT_ENTER } from '@/lib/animation';
 import { formatMaskableMoney } from '@/lib/money';
-import { formatReturnPct, returnSpanLabel } from '@/lib/investment';
+import { formatReturnPct } from '@/lib/investment';
 import { usePrivacy } from '@/theme/PrivacyContext';
-import type { Portfolio } from '@/lib/portfolio';
+import type { Holding, Portfolio } from '@/lib/portfolio';
 import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
+import { HoldingsRing, RingGlow } from './HoldingsRing';
+import type { HoldingTone } from './holdingTone';
+
+/** The ring's side at most; a narrow phone gets a smaller one. */
+const RING_MAX = 266;
 
 /**
- * The first card of the Investments page: what the holdings are worth, the return, the gain and the yearly
- * rate as chips, and what went in. With amounts hidden the figures are masked and the colours neutral.
+ * The first card of the Investments page: the holdings as a ring round what they are worth, then what went in, what
+ * came out and what was earned, which add up to it. With a holding picked, all of it is about that holding.
  */
 export const InvestmentsHero = memo(function InvestmentsHero({
   portfolio,
+  tones,
   rate,
   currency,
-  sipMonthly,
-  trend,
+  picked,
+  onPick,
 }: {
   portfolio: Portfolio;
-  /** The yearly rate and the days of history it comes from; null until there is enough history. */
+  tones: Map<string, HoldingTone>;
+  /** The yearly rate; null until there is enough history to work one out. */
   rate: { rate: number; days: number } | null;
   currency: string;
-  sipMonthly: number;
-  /** The standalone page's trend (chart and range chips), drawn inside the card; without it the card is the plain one. */
-  trend?: React.ReactNode;
+  picked: Holding | null;
+  onPick: (id: string | null) => void;
 }) {
   const { hideAmounts } = usePrivacy();
   const stacked = useStacked();
+  const { fontScale } = useWindowDimensions();
+  const width = useContentWidth() - 2 * SCREEN.gutter;
+  const size = Math.min(RING_MAX, width - 28);
+  // Larger text would not fit the middle: the name and the amount go under the ring.
+  const roomy = fontScale <= 1.2;
+
+  const about = picked ?? portfolio;
+  const gain = about.gainMinor;
+  const estimated = picked ? !!picked.estimate : portfolio.estimated;
   const money = (minor: number) => formatMaskableMoney(minor, { currency, masked: hideAmounts });
-  const gain = portfolio.gainMinor;
-  const returnTone = hideAmounts || gain == null || gain === 0 ? undefined : gain > 0 ? 'good' : 'bad';
-  const facts: SummaryFact[] = [
-    { label: 'Put in', value: money(portfolio.investedMinor) },
-    ...(portfolio.takenOutMinor > 0 ? [{ label: 'Taken out', value: money(portfolio.takenOutMinor) }] : []),
+  const signed = (minor: number) => `${minor > 0 ? '+' : minor < 0 ? '−' : ''}${money(Math.abs(minor))}`;
+  const tone = hideAmounts || !gain ? 'even' : gain > 0 ? 'up' : 'down';
+  const title = picked ? picked.name : 'Worth now';
+  const growth =
+    gain == null
+      ? picked
+        ? 'No value yet'
+        : 'Update a value to see the gain'
+      : hideAmounts
+        ? picked || !rate
+          ? '••% so far'
+          : '••% a year'
+        : !picked && rate
+          ? `${formatReturnPct(rate.rate * 100).replace('+', '')} a year`
+          : about.returnPct != null
+            ? `${formatReturnPct(about.returnPct)} so far`
+            : '';
+  const gainPill = gain != null && (
+    <View style={[styles.pill, tone === 'even' && styles.pillEven, tone === 'down' && styles.pillDown]}>
+      <Text
+        style={[styles.pillText, tone === 'even' && styles.textEven, tone === 'down' && styles.textDown]}
+        numberOfLines={1}
+      >
+        {signed(gain)}
+      </Text>
+    </View>
+  );
+  const figure =
+    hideAmounts || estimated ? (
+      <Text style={styles.figure} numberOfLines={1} adjustsFontSizeToFit>
+        {estimated && !hideAmounts ? '≈' : ''}
+        {money(about.valueMinor)}
+      </Text>
+    ) : (
+      <CountUpAmount
+        minor={about.valueMinor}
+        currency={currency}
+        style={styles.figure}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+      />
+    );
+  const facts = [
+    { label: 'Put in', value: money(about.investedMinor), color: undefined },
+    ...(about.takenOutMinor > 0
+      ? [{ label: 'Taken out', value: money(about.takenOutMinor), color: undefined }]
+      : []),
     ...(gain != null
       ? [
           {
-            label: 'Gain',
-            value: hideAmounts ? '••••' : `${gain < 0 ? '−' : gain > 0 ? '+' : ''}${money(Math.abs(gain))}`,
-            tone: returnTone as FactTone | undefined,
+            label: gain < 0 && !hideAmounts ? 'Lost' : 'Earned',
+            value: gain < 0 && !hideAmounts ? money(-gain) : hideAmounts ? money(0) : signed(gain),
+            color: tone === 'up' ? homeInk.positive : tone === 'down' ? homeInk.negative : undefined,
           },
         ]
       : []),
-    ...(sipMonthly > 0 ? [{ label: 'SIPs', value: `${money(sipMonthly)} a month` }] : []),
   ];
-  const hints = (
-    <>
-      {rate && (
-        <Text style={styles.hint}>
-          {hideAmounts
-            ? '••% a year'
-            : `${formatReturnPct(rate.rate * 100).replace('+', '')} a year over ${returnSpanLabel(rate.days)}`}
-        </Text>
-      )}
-      {(gain == null || (!rate && !hideAmounts) || portfolio.unvaluedCount > 0) && (
-        <Text style={styles.hint}>
-          {gain == null
-            ? 'Update a value to see the gain.'
-            : !rate
-              ? 'A yearly rate needs three months of history.'
-              : ''}
-          {portfolio.unvaluedCount > 0 && gain != null
-            ? ` ${portfolio.unvaluedCount} ${portfolio.unvaluedCount === 1 ? 'holding has' : 'holdings have'} no value yet.`
-            : ''}
-        </Text>
-      )}
-    </>
-  );
-  if (trend !== undefined) {
-    const gainText =
-      gain == null
-        ? '—'
-        : hideAmounts
-          ? '••••'
-          : `${gain < 0 ? '−' : gain > 0 ? '+' : ''}${money(Math.abs(gain))}`;
-    const gainColor =
-      returnTone === 'good'
-        ? theme.colors.incomeText
-        : returnTone === 'bad'
-          ? theme.colors.expenseText
-          : homeInk.text;
-    return (
-      <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={balance.card}>
-        <View style={[balance.lead, stacked && balance.leadStacked]}>
-          <View style={balance.leadText}>
-            <BalanceLabel icon="chart-line">Worth now</BalanceLabel>
-            {hideAmounts ? (
-              <Text style={balance.figure}>
-                {formatMaskableMoney(portfolio.valueMinor, { currency, masked: true })}
-              </Text>
-            ) : (
-              <CountUpAmount
-                minor={portfolio.valueMinor}
-                currency={currency}
-                style={balance.figure}
-                numberOfLines={stacked ? undefined : 1}
-                adjustsFontSizeToFit={!stacked}
-              />
-            )}
-          </View>
-          {portfolio.returnPct != null && (
-            <View
-              style={[styles.pill, !returnTone && styles.pillNeutral, returnTone === 'bad' && styles.pillBad]}
-            >
-              <Text
-                style={[
-                  styles.pillText,
-                  !returnTone && styles.textNeutral,
-                  returnTone === 'bad' && styles.pillTextBad,
-                ]}
-              >
-                {hideAmounts ? '••% return' : `${formatReturnPct(portfolio.returnPct)} return`}
-              </Text>
-            </View>
-          )}
-        </View>
-        {trend}
-        <View style={[balance.facts, styles.gainFacts, stacked && balance.factsStacked]}>
-          <BalanceFact label="Put in" value={money(portfolio.investedMinor)} />
-          <BalanceFact label="Gain" value={gainText} color={gainColor} divider={!stacked} />
-          <BalanceFact
-            label="Annual return"
-            value={rate ? (hideAmounts ? '••%' : formatReturnPct(rate.rate * 100).replace('+', '')) : '—'}
-            divider={!stacked}
-          />
-        </View>
-        {(gain == null || portfolio.unvaluedCount > 0 || (!rate && !hideAmounts)) && (
-          <View style={styles.hints}>
-            {hintsWithoutRate(gain, rate, hideAmounts, portfolio.unvaluedCount)}
-          </View>
-        )}
-      </LinearGradient>
-    );
-  }
+  const showsEarned = !picked && !hideAmounts && portfolio.holdings.some((h) => (h.gainMinor ?? 0) > 0);
+
   return (
-    <SummaryCard wash>
-      <SummaryTop
-        icon="chart-line"
-        label="Worth now"
-        figure={
-          hideAmounts ? (
-            <Text style={summaryFigureBig}>
-              {formatMaskableMoney(portfolio.valueMinor, { currency, masked: true })}
-            </Text>
+    <LinearGradient
+      colors={[theme.colors.home.selected, homeInk.panelTop, homeInk.panelBottom]}
+      locations={[0, 0.5, 1]}
+      style={styles.card}
+    >
+      <View style={[styles.glow, { left: (width - 344) / 2, top: size / 2 + 12 - 172 }]} pointerEvents="none">
+        <RingGlow size={344} />
+      </View>
+      <HoldingsRing
+        holdings={portfolio.holdings}
+        tones={tones}
+        pickedId={picked?.id ?? null}
+        onPick={onPick}
+        size={size}
+        plain={hideAmounts}
+      >
+        <Animated.View key={picked?.id ?? 'all'} entering={CONTENT_ENTER} style={styles.middle}>
+          {roomy ? (
+            <>
+              <Text style={styles.title} numberOfLines={1}>
+                {title}
+              </Text>
+              {figure}
+              {gainPill}
+              {!!growth && <Text style={styles.growth}>{growth}</Text>}
+            </>
           ) : (
-            <CountUpAmount
-              minor={portfolio.valueMinor}
-              currency={currency}
-              style={summaryFigureBig}
-              numberOfLines={stacked ? undefined : 1}
-              adjustsFontSizeToFit={!stacked}
-            />
-          )
-        }
-        side={
-          portfolio.returnPct != null ? (
-            <SummarySide
-              main={hideAmounts ? '••% return' : `${formatReturnPct(portfolio.returnPct)} return`}
-              tone={returnTone}
-            />
-          ) : undefined
-        }
-      />
-      <SummaryFacts facts={facts} />
-      {hints}
-    </SummaryCard>
+            <Text style={styles.growth}>{growth}</Text>
+          )}
+        </Animated.View>
+      </HoldingsRing>
+      {!roomy && (
+        <View style={styles.under}>
+          <Text style={styles.title}>{title}</Text>
+          {figure}
+          {gainPill}
+        </View>
+      )}
+      {showsEarned && <Text style={styles.legend}>The darker end is what it earned</Text>}
+      <View style={[styles.facts, stacked && styles.factsStacked]}>
+        {facts.map((fact, i) => (
+          <BalanceFact
+            key={fact.label}
+            label={fact.label}
+            value={fact.value}
+            color={fact.color}
+            divider={i > 0 && !stacked}
+          />
+        ))}
+      </View>
+    </LinearGradient>
   );
 });
-
-/** What is still missing for the gain and the yearly rate, in the washed card's own small print. */
-function hintsWithoutRate(
-  gain: number | null,
-  rate: { rate: number; days: number } | null,
-  hideAmounts: boolean,
-  unvalued: number
-) {
-  const first =
-    gain == null
-      ? 'Update a value to see the gain.'
-      : !rate && !hideAmounts
-        ? 'A yearly rate needs three months of history.'
-        : '';
-  const second =
-    unvalued > 0 && gain != null
-      ? `${unvalued} ${unvalued === 1 ? 'holding has' : 'holdings have'} no value yet.`
-      : '';
-  return <Text style={styles.hint}>{[first, second].filter(Boolean).join(' ')}</Text>;
-}
 
 /** What a first-time visitor sees: three steps and one button. */
 export function StartTracking({ onAdd }: { onAdd: () => void }) {
@@ -224,20 +188,55 @@ export function StartTracking({ onAdd }: { onAdd: () => void }) {
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    hint: { ...summaryNote },
+    card: {
+      marginHorizontal: SCREEN.gutter,
+      paddingTop: 12,
+      paddingBottom: 12,
+      alignItems: 'center',
+      borderRadius: 30,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.home.edge,
+      overflow: 'hidden',
+    },
+    glow: { position: 'absolute' },
+    middle: { alignItems: 'center', gap: 3 },
+    title: { fontFamily: theme.font.bodyMedium, fontSize: 13, lineHeight: 17, color: homeInk.secondary },
+    figure: {
+      alignSelf: 'stretch',
+      fontFamily: theme.font.bodyBold,
+      fontSize: 28,
+      lineHeight: 34,
+      letterSpacing: -0.6,
+      textAlign: 'center',
+      color: homeInk.text,
+      fontVariant: ['tabular-nums'],
+    },
     pill: {
-      marginTop: 2,
       paddingHorizontal: 10,
       paddingVertical: 4,
-      borderRadius: 14,
+      borderRadius: theme.radius.pill,
       backgroundColor: theme.colors.incomeTint,
     },
-    pillNeutral: { backgroundColor: theme.colors.home.control },
-    textNeutral: { color: homeInk.secondary },
-    pillBad: { backgroundColor: theme.colors.expenseTint },
-    pillText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.positive },
-    pillTextBad: { color: homeInk.negative },
-    gainFacts: { marginTop: 2 },
-    hints: { marginTop: 6 },
+    pillEven: { backgroundColor: theme.colors.home.control },
+    pillDown: { backgroundColor: theme.colors.expenseTint },
+    pillText: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 13,
+      color: theme.colors.incomeText,
+      fontVariant: ['tabular-nums'],
+    },
+    textEven: { color: homeInk.secondary },
+    textDown: { color: theme.colors.expenseText },
+    growth: {
+      fontFamily: theme.font.body,
+      fontSize: 12,
+      lineHeight: 16,
+      textAlign: 'center',
+      color: homeInk.secondary,
+    },
+    under: { alignItems: 'center', gap: 4, marginTop: 8, paddingHorizontal: 14 },
+    legend: { fontFamily: theme.font.body, fontSize: 12, marginTop: 8, color: homeInk.secondary },
+    facts: { flexDirection: 'row', alignSelf: 'stretch', marginTop: 10, paddingHorizontal: 14 },
+    factsStacked: { flexDirection: 'column', gap: 6 },
   })
 );

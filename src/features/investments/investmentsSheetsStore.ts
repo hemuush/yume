@@ -1,3 +1,4 @@
+import type { Valuation } from '@/db/valuations';
 import type { Account, RecurringRule } from '@/types';
 import { createValueStore, useStoreValue } from '@/lib/valueStore';
 
@@ -9,6 +10,8 @@ export interface InvestmentsSheetsState {
   editing: Account | null;
   /** The new-investment form. */
   adding: boolean;
+  /** One holding's value update: a new one, or an earlier one to correct. */
+  valuing: { account: Account; valuation: Valuation | null } | null;
   /** The sheet that updates every holding's value. */
   updating: boolean;
   /** The list that asks which holding an investment or a SIP is for. */
@@ -21,6 +24,7 @@ const CLOSED: InvestmentsSheetsState = {
   summary: null,
   editing: null,
   adding: false,
+  valuing: null,
   updating: false,
   picking: null,
   rule: null,
@@ -41,6 +45,9 @@ export function createInvestmentsSheets() {
     edit: (editing: Account | null) => set({ editing }),
     openAdd: () => set({ adding: true }),
     closeAdd: () => set({ adding: false }),
+    openValue: (account: Account, valuation: Valuation | null = null) =>
+      set({ valuing: { account, valuation } }),
+    closeValue: () => set({ valuing: null }),
     openUpdate: () => set({ updating: true }),
     closeUpdate: () => set({ updating: false }),
     pick: (picking: 'invest' | 'sip' | null) => set({ picking }),

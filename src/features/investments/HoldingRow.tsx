@@ -5,81 +5,82 @@ import Feather from '@expo/vector-icons/Feather';
 import { PlanMoneyRow, planRowText } from '@/features/plan/PlanMoneyRow';
 import { theme } from '@/constants/theme';
 import { formatMaskableMoney } from '@/lib/money';
-import { dayMonthYear } from '@/lib/dateLabels';
-import { ageLabel, estimatedValue, INVESTMENT_KIND_LABEL } from '@/lib/investment';
+import { ageLabel, formatReturnPct, INVESTMENT_KIND_LABEL } from '@/lib/investment';
 import type { Holding } from '@/lib/portfolio';
-import type { Account } from '@/types';
-import { GainBadge } from './GainPill';
 import { themedStyles } from '@/theme/themedStyles';
+import { KIND_ICON, type HoldingTone } from './holdingTone';
 
-const KIND_ICON: Record<
-  NonNullable<Holding['kind']>,
-  'bar-chart-2' | 'trending-up' | 'hexagon' | 'briefcase' | 'shield'
-> = {
-  mutual_fund: 'bar-chart-2',
-  stocks: 'trending-up',
-  gold: 'hexagon',
-  fixed_deposit: 'briefcase',
-  ppf_epf: 'shield',
-  other: 'briefcase',
-};
+/** A holding's picture on a tile of its own colour, the one its slice has. */
+export function HoldingTile({ holding, tone }: { holding: Holding; tone?: HoldingTone }) {
+  return (
+    <View style={[styles.tile, tone && { backgroundColor: tone.tile }]}>
+      <Feather
+        name={KIND_ICON[holding.kind ?? 'other']}
+        size={17}
+        color={tone?.onTile ?? theme.colors.link}
+      />
+    </View>
+  );
+}
 
 /**
- * One holding in a list: its name, kind and how old its value is, the estimate and maturity for a deposit,
- * the value and the gain. Opens the holding's sheet.
+ * One holding in a list: its name, its share of the whole (or how old its value is, once that needs a look), what it
+ * is worth and its return.
  */
 export const HoldingRow = memo(function HoldingRow({
   holding,
-  today,
+  tone,
+  share,
   masked,
   onOpen,
   divider,
 }: {
   holding: Holding;
-  today: string;
+  tone?: HoldingTone;
+  /** Its part of everything, 0 to 1; without it (another currency) the row names its kind. */
+  share?: number;
   masked: boolean;
-  /** One function for every row (it is handed the account), so a row is drawn again only when its own holding changes. */
-  onOpen: (account: Account) => void;
+  /** One function for every row (it is handed the holding), so a row is drawn again only when its own holding changes. */
+  onOpen: (holding: Holding) => void;
   divider: boolean;
 }) {
-  const cur = holding.account.currency;
-  const estimate = estimatedValue(holding.account, today);
-  const maturity = holding.account.investment?.maturityDate;
-  const sub = [
-    holding.kind ? INVESTMENT_KIND_LABEL[holding.kind] : null,
-    holding.ageDays == null ? 'No value yet' : ageLabel(holding.ageDays),
-    estimate
-      ? `≈ ${formatMaskableMoney(estimate.valueMinor, { currency: cur, masked })} at ${estimate.rateBp / 100}%`
-      : null,
-    maturity ? `${maturity <= today ? 'Matured' : 'Matures'} ${dayMonthYear(maturity)}` : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const sub =
+    holding.ageDays == null
+      ? 'No value yet'
+      : holding.due
+        ? ageLabel(holding.ageDays)
+        : share != null
+          ? `${share > 0 && share < 0.01 ? 'Under 1' : Math.round(share * 100)}% of it all`
+          : holding.kind
+            ? INVESTMENT_KIND_LABEL[holding.kind]
+            : ageLabel(holding.ageDays);
+  const pct = holding.returnPct;
+  const up = pct != null && Math.round(pct * 10);
   return (
     <PlanMoneyRow
-      icon={
-        <View style={styles.disc}>
-          <Feather name={KIND_ICON[holding.kind ?? 'other']} size={17} color={theme.colors.link} />
-        </View>
-      }
+      icon={<HoldingTile holding={holding} tone={tone} />}
       title={holding.name}
-      subtitle={<Text style={[planRowText.subtitle, holding.stale && planRowText.warn]}>{sub}</Text>}
+      subtitle={<Text style={[planRowText.subtitle, holding.due && planRowText.warn]}>{sub}</Text>}
       value={
         <Text style={planRowText.value}>
-          {formatMaskableMoney(holding.valueMinor, { currency: cur, masked })}
+          {holding.estimate ? '≈' : ''}
+          {formatMaskableMoney(holding.valueMinor, { currency: holding.account.currency, masked })}
         </Text>
       }
       note={
-        holding.gainMinor != null ? (
-          <GainBadge
-            gainMinor={holding.gainMinor}
-            investedMinor={holding.investedMinor}
-            currency={cur}
-            moneyOnly
-          />
+        pct != null ? (
+          <Text
+            style={[
+              planRowText.note,
+              styles.pct,
+              !masked && !!up && (up > 0 ? planRowText.good : planRowText.bad),
+            ]}
+          >
+            {masked ? '••%' : formatReturnPct(pct)}
+          </Text>
         ) : undefined
       }
-      onPress={() => onOpen(holding.account)}
+      onPress={() => onOpen(holding)}
       divider={divider}
     />
   );
@@ -87,13 +88,14 @@ export const HoldingRow = memo(function HoldingRow({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    disc: {
+    tile: {
       width: 40,
       height: 40,
-      borderRadius: theme.radius.lg,
+      borderRadius: theme.radius.md,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: theme.colors.home.selected,
     },
+    pct: { fontFamily: theme.font.bodyBold, fontSize: 13, fontVariant: ['tabular-nums'] },
   })
 );

@@ -23,6 +23,7 @@ export interface AccountRow {
   min_due_floor_minor: number | null;
   units: number | null;
   maturity_date: string | null;
+  invested_since: string | null;
 }
 
 /** A row of `categories`. */

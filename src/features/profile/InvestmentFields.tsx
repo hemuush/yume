@@ -35,6 +35,8 @@ export function InvestmentFields({
   onRate,
   maturity,
   onMaturity,
+  since,
+  onSince,
 }: {
   kind: InvestmentKind | null;
   onKind: (kind: InvestmentKind | null) => void;
@@ -47,9 +49,30 @@ export function InvestmentFields({
   /** A fixed deposit's maturity date (YYYY-MM-DD), or '' for none. */
   maturity: string;
   onMaturity: (v: string) => void;
+  /** When the money put in before Yume went in, '' for not set; null when there is no such money to date. */
+  since: string | null;
+  onSince: (v: string) => void;
 }) {
+  const today = toLocalIsoDate(new Date());
   return (
     <View>
+      {since !== null && (
+        <>
+          {since ? (
+            <DateField label="Investing since" value={since} onChange={onSince} maxDate={today} />
+          ) : (
+            <>
+              <Text style={styles.fieldLabel}>Investing since</Text>
+              <View style={styles.chipRow}>
+                <Chip label="Set the date" active={false} onPress={() => onSince(today)} />
+              </View>
+            </>
+          )}
+          <Text style={styles.hintText}>
+            About when the money you put in before Yume went in. The yearly return is worked out from it.
+          </Text>
+        </>
+      )}
       <Text style={styles.fieldLabel}>Kind</Text>
       <View style={styles.chipRow}>
         {INVESTMENT_KIND_CHOICES.map((k) => (
@@ -89,7 +112,7 @@ export function InvestmentFields({
                   <Chip
                     label="Set a maturity date"
                     active={false}
-                    onPress={() => onMaturity(addDaysToIsoDate(toLocalIsoDate(new Date()), 365))}
+                    onPress={() => onMaturity(addDaysToIsoDate(today, 365))}
                   />
                 </View>
               </>

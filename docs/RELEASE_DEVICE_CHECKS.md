@@ -192,7 +192,7 @@ These are device checks to run on a release build. All are pending. For each scr
 | Schedule | Alternate Money out and Money in. Check remembered dates and rule switches. |
 | Categories | Switch kinds, clear search and open the archive. Check long names. |
 | Category detail | Use the parent link, budget action and Activity link. Check navigation returns to the right category. |
-| Investments | Change portfolio range, then open a holding. The selected range should stay visible. |
+| Investments | Turn the ring by tapping slices, open a holding, then press Back. The list should return where it was, and the ring should move smoothly. |
 | Friends | Tap open and settled people. Expand and collapse Settled while scrolled near the bottom. |
 | Reports | Change report and trend tabs, grouping and comparison. Repeated taps should leave the view stable. |
 | You and Settings | Switch sections, expand currency and About, then focus a field. Verify header and keyboard movement together. |

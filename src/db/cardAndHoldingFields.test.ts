@@ -129,6 +129,23 @@ describe('holding units, rate and maturity', () => {
     expect((await find(fund.id)).investment?.units).toBeNull();
   });
 
+  it('keeps when the money before Yume went in, through an edit and a clear', async () => {
+    const fund = await createAccount({
+      name: 'Since',
+      type: 'savings',
+      tracked: true,
+      openingBalanceMinor: 100_000,
+      investedSince: '2021-04-05',
+    });
+    const base = { name: 'Since', type: 'savings' as const, openingBalanceMinor: 100_000, tracked: true };
+    expect((await updateAccount(fund.id, base)).investment?.investedSince).toBe('2021-04-05');
+    await updateAccount(fund.id, { ...base, investedSince: '2020-01-31' });
+    expect((await find(fund.id)).investment?.investedSince).toBe('2020-01-31');
+    await updateAccount(fund.id, { ...base, investedSince: null });
+    expect((await find(fund.id)).investment?.investedSince).toBeNull();
+    await expect(updateAccount(fund.id, { ...base, investedSince: '2020-02-31' })).rejects.toThrow(/date/i);
+  });
+
   it('refuses a rate over 100%, a bad date or negative units', async () => {
     const make = (extra: object) => createAccount({ name: 'x', type: 'savings', tracked: true, ...extra });
     await expect(make({ rateBp: 10_001 })).rejects.toThrow(/rate/i);
@@ -150,7 +167,13 @@ describe('older databases and backups', () => {
     await runMigrations(db).catch(() => {});
     const cols = (await db.getAllAsync<{ name: string }>('PRAGMA table_info(accounts)')).map((c) => c.name);
     expect(cols).toEqual(
-      expect.arrayContaining(['min_due_bp', 'min_due_floor_minor', 'units', 'maturity_date'])
+      expect.arrayContaining([
+        'min_due_bp',
+        'min_due_floor_minor',
+        'units',
+        'maturity_date',
+        'invested_since',
+      ])
     );
   });
 
@@ -168,6 +191,7 @@ describe('older databases and backups', () => {
       investmentKind: 'fixed_deposit',
       rateBp: 640,
       maturityDate: '2028-01-15',
+      investedSince: '2026-01-15',
       units: 7.25,
     });
     const snapshot = await buildBackupSnapshot();
@@ -183,7 +207,11 @@ describe('older databases and backups', () => {
     });
     expect(after.find((a) => a.name === 'Backed FD')).toMatchObject({
       interestRateAnnualBp: 640,
-      investment: expect.objectContaining({ maturityDate: '2028-01-15', units: 7.25 }),
+      investment: expect.objectContaining({
+        maturityDate: '2028-01-15',
+        investedSince: '2026-01-15',
+        units: 7.25,
+      }),
     });
   });
 });

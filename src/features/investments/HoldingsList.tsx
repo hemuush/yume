@@ -1,0 +1,86 @@
+import { memo, useMemo, useState } from 'react';
+import { Pressable, StyleSheet } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
+import { ListCard } from '@/components/SummaryCard';
+import { Section } from '@/components/Section';
+import { Text } from '@/components/Text';
+import { theme } from '@/constants/theme';
+import { haptics } from '@/lib/haptics';
+import { withPressed } from '@/lib/pressed';
+import type { Holding } from '@/lib/portfolio';
+import { themedStyles } from '@/theme/themedStyles';
+import { HoldingRow } from './HoldingRow';
+import type { HoldingTone } from './holdingTone';
+
+/** Every holding on one card, the biggest first or the best return first. The order is this list's own state. */
+export const HoldingsList = memo(function HoldingsList({
+  holdings,
+  tones,
+  masked,
+  onOpen,
+}: {
+  holdings: Holding[];
+  tones: Map<string, HoldingTone>;
+  masked: boolean;
+  onOpen: (holding: Holding) => void;
+}) {
+  const [byReturn, setByReturn] = useState(false);
+  const total = holdings.reduce((sum, h) => sum + Math.max(0, h.valueMinor), 0);
+  const ordered = useMemo(
+    () =>
+      [...holdings].sort((a, b) =>
+        byReturn
+          ? (b.returnPct ?? -Infinity) - (a.returnPct ?? -Infinity) || b.valueMinor - a.valueMinor
+          : b.valueMinor - a.valueMinor
+      ),
+    [holdings, byReturn]
+  );
+  return (
+    <Section
+      compact
+      title="Holdings"
+      right={
+        holdings.length > 1 && !masked ? (
+          <Pressable
+            onPress={() => {
+              haptics.tap();
+              setByReturn((now) => !now);
+            }}
+            hitSlop={{ left: 12, right: 12 }}
+            style={withPressed(styles.sort)}
+            accessibilityRole="button"
+            accessibilityLabel={
+              byReturn
+                ? 'Best return first. Show the biggest first'
+                : 'Biggest first. Show the best return first'
+            }
+          >
+            <Text style={styles.sortText}>{byReturn ? 'Best return' : 'Biggest first'}</Text>
+            <Feather name="chevron-down" size={14} color={theme.colors.link} />
+          </Pressable>
+        ) : undefined
+      }
+    >
+      <ListCard>
+        {ordered.map((holding, i) => (
+          <HoldingRow
+            key={holding.id}
+            holding={holding}
+            tone={tones.get(holding.id)}
+            share={total > 0 ? Math.max(0, holding.valueMinor) / total : 0}
+            masked={masked}
+            onOpen={onOpen}
+            divider={i > 0}
+          />
+        ))}
+      </ListCard>
+    </Section>
+  );
+});
+
+const styles = themedStyles(() =>
+  StyleSheet.create({
+    sort: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 44 },
+    sortText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
+  })
+);
