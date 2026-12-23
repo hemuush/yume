@@ -11,7 +11,7 @@ import { useToday } from './useToday';
 function forecastNote(f: BudgetForecast, limitMinor: number): string {
   if (f.state === 'low') {
     if (f.nearlyOut) return 'nearly out';
-    return f.lastsUntil ? `lasts till ${dayMonth(f.lastsUntil)}` : 'used up';
+    return f.lastsUntil ? `till ${dayMonth(f.lastsUntil)}` : 'used up';
   }
   return `of ${formatMoney(limitMinor)}`;
 }
@@ -20,12 +20,14 @@ function forecastNote(f: BudgetForecast, limitMinor: number): string {
 export const BudgetTile = memo(function BudgetTile({
   progress,
   big,
+  reserve,
   showParent,
   onOpen,
   onMore,
 }: {
   progress: BudgetProgress;
   big?: boolean;
+  reserve?: number;
   showParent?: boolean;
   onOpen: (id: string) => void;
   onMore: (progress: BudgetProgress) => void;
@@ -39,7 +41,7 @@ export const BudgetTile = memo(function BudgetTile({
     categorySentence(progress.categoryName, progress.parentName),
     `${figure} ${over ? 'over budget' : 'left'}`,
     `${formatMoney(progress.spentMinor)} of ${formatMoney(progress.effectiveLimitMinor)} spent`,
-    ...(low ? [note] : []),
+    ...(low ? [note.replace(/^till/, 'lasts till')] : []),
   ].join(', ');
   return (
     <LevelTile
@@ -49,10 +51,12 @@ export const BudgetTile = memo(function BudgetTile({
       icon={progress.categoryIcon}
       color={progress.categoryColor}
       level={forecast.level}
-      amount={big ? `${figure} ${over ? 'over' : 'left'}` : figure}
+      amount={figure}
+      unit={over ? 'over' : 'left'}
       note={note}
       tone={over ? 'over' : low ? 'low' : 'ok'}
       big={big}
+      reserve={reserve}
       onPress={() => onOpen(progress.budget.id)}
       onLongPress={() => onMore(progress)}
       label={label}

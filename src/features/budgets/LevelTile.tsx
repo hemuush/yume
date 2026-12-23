@@ -15,12 +15,12 @@ function emptyFill(color: string): string {
   if (!categoryTone(color)) return theme.colors.home.surface;
   return getScheme() === 'dark'
     ? shade(color, 87, -Math.min(60, hexToHsl(color)[1] * 0.6))
-    : shade(color, 95);
+    : shade(color, 94);
 }
 
 /**
- * A tile as Reports' block draws one, holding a level: the category's icon on top, its name and what is left at the
- * bottom, and its colour filling the tile as far as there is money left. `big` is the size of one that needs a look.
+ * A tile as Reports' block draws one, holding a level: the category's icon and the limit on top, its name and what is
+ * left at the bottom, and its colour filling the tile as far as there is money left. `big` is the size of one that needs a look.
  */
 export function LevelTile({
   id,
@@ -30,9 +30,11 @@ export function LevelTile({
   color,
   level,
   amount,
+  unit,
   note,
   tone = 'ok',
   big = false,
+  reserve = 0,
   onPress,
   onLongPress,
   label,
@@ -47,9 +49,14 @@ export function LevelTile({
   color: string;
   level: number;
   amount: string;
+  /** The small word after the amount: "left", "over". */
+  unit?: string;
+  /** The line in the top corner: the limit, or when it runs out. */
   note: string;
   tone?: 'ok' | 'low' | 'over';
   big?: boolean;
+  /** Room kept clear at the bottom right, for a button laid over the tile. */
+  reserve?: number;
   onPress?: () => void;
   onLongPress?: () => void;
   label: string;
@@ -67,9 +74,14 @@ export function LevelTile({
           color={blockFill(color) ?? theme.colors.home.control}
         />
       )}
-      <CategoryGlyph name={icon} size={18} color={glyph} />
-      <View>
-        <Text style={[styles.name, big && styles.nameBig]} numberOfLines={big ? 1 : 2}>
+      <View style={styles.head}>
+        <CategoryGlyph name={icon} size={18} color={glyph} />
+        <Text style={[styles.note, tone === 'low' && styles.low]} numberOfLines={1} adjustsFontSizeToFit>
+          {note}
+        </Text>
+      </View>
+      <View style={reserve > 0 && { paddingRight: reserve }}>
+        <Text style={styles.name} numberOfLines={big ? 1 : 2}>
           {name}
         </Text>
         {!!parent && (
@@ -83,22 +95,12 @@ export function LevelTile({
           adjustsFontSizeToFit
         >
           {amount}
-        </Text>
-        <Text
-          style={[styles.note, tone === 'low' && styles.low, over && styles.over]}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-        >
-          {note}
+          {!!unit && <Text style={[styles.unit, over && styles.bad]}> {unit}</Text>}
         </Text>
       </View>
     </>
   );
-  const style = [
-    styles.tile,
-    big && styles.tileBig,
-    { backgroundColor: over ? theme.colors.expenseTint : emptyFill(color) },
-  ];
+  const style = [styles.tile, { backgroundColor: over ? theme.colors.expenseTint : emptyFill(color) }];
   if (!onPress)
     return (
       <View style={style} accessible accessibilityLabel={label}>
@@ -125,17 +127,16 @@ const styles = themedStyles(() =>
     tile: {
       flex: 1,
       minWidth: 0,
-      minHeight: 118,
+      minHeight: 88,
       gap: 6,
       paddingHorizontal: 10,
-      paddingVertical: 11,
+      paddingVertical: 9,
       borderRadius: 14,
       overflow: 'hidden',
       justifyContent: 'space-between',
     },
-    tileBig: { minHeight: 132 },
+    head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
     name: { fontFamily: theme.font.bodyMedium, fontSize: 12, lineHeight: 15, color: homeInk.text },
-    nameBig: { fontFamily: theme.font.bodyMedium, fontSize: 13, lineHeight: 16 },
     amount: {
       fontFamily: theme.font.bodyBold,
       fontSize: 15,
@@ -143,10 +144,10 @@ const styles = themedStyles(() =>
       color: homeInk.text,
       fontVariant: ['tabular-nums'],
     },
-    amountBig: { fontFamily: theme.font.bodyBold, fontSize: 22, lineHeight: 26, letterSpacing: -0.4 },
-    note: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 15, color: homeInk.text },
+    amountBig: { fontFamily: theme.font.bodyBold, fontSize: 17, lineHeight: 20, letterSpacing: -0.3 },
+    unit: { fontFamily: theme.font.body, fontSize: 12, letterSpacing: 0, color: homeInk.text },
+    note: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 12, lineHeight: 15, color: homeInk.text },
     low: { fontFamily: theme.font.bodyBold, color: theme.colors.warnInk },
-    over: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
     bad: { color: theme.colors.expenseText },
   })
 );

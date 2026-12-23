@@ -53,6 +53,7 @@ const SURFACES: Record<string, (icon: string) => React.ReactElement> = {
       spent="₹1"
       limit="₹2"
       outlook="O"
+      daysInMonth={31}
     />
   ),
   'a category tile': (icon) => <CategoryTile category={category(icon)} onPress={noop} onLongPress={noop} />,

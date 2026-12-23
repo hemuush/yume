@@ -61,7 +61,8 @@ export function CoverBudgetSheet({
   const toName = categorySentence(progress.categoryName, progress.parentName);
   const locked = pending || saved;
   const tile = (b: BudgetProgress, left: number, limit: number) => {
-    const figure = `${formatMoney(Math.abs(left))} ${left < 0 ? 'over' : 'left'}`;
+    const figure = formatMoney(Math.abs(left));
+    const unit = left < 0 ? 'over' : 'left';
     return (
       <LevelTile
         id={`cover:${b.budget.id}`}
@@ -70,10 +71,11 @@ export function CoverBudgetSheet({
         color={b.categoryColor}
         level={share(left, limit)}
         amount={figure}
+        unit={unit}
         note="after this"
         tone={left < 0 ? 'over' : 'ok'}
         big
-        label={`${categorySentence(b.categoryName, b.parentName)}, ${figure} after this`}
+        label={`${categorySentence(b.categoryName, b.parentName)}, ${figure} ${unit} after this`}
       />
     );
   };

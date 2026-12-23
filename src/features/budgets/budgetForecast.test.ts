@@ -20,6 +20,39 @@ const budget = (
   ...over,
 });
 
+describe('the trend of what is left', () => {
+  it('goes from the whole limit down to what is left today, floors each budget at nothing and skips paid bills', () => {
+    const { trend, leftMinor, daysInMonth } = budgetBoard(
+      [
+        budget('Food', 1000, 600, {
+          spentByDay: [
+            { date: '2026-12-02', amount: 50_000 },
+            { date: '2026-12-10', amount: 10_000 },
+          ],
+        }),
+        budget('Fun', 500, 700, { spentByDay: [{ date: '2026-12-05', amount: 70_000 }] }),
+        budget('Rent', 9000, 9000, {
+          paidOn: '2026-12-01',
+          spentByDay: [{ date: '2026-12-01', amount: 900_000 }],
+        }),
+      ],
+      TODAY
+    );
+    expect(daysInMonth).toBe(31);
+    expect(trend).toHaveLength(24);
+    expect([trend[0], trend[1], trend[2], trend[5], trend[10]]).toEqual([
+      150_000, 150_000, 100_000, 50_000, 40_000,
+    ]);
+    expect(trend[23]).toBe(leftMinor);
+  });
+
+  it('counts an entry dated ahead as spent today, as the totals do', () => {
+    const ahead = budget('Food', 1000, 300, { spentByDay: [{ date: '2026-12-30', amount: 30_000 }] });
+    const { trend, leftMinor } = budgetBoard([ahead], TODAY);
+    expect([trend[22], trend[23]]).toEqual([100_000, leftMinor]);
+  });
+});
+
 describe('budgetForecast', () => {
   it('says when a budget runs out at this month’s pace, and what a day would get it to the end', () => {
     // 6,900 in 23 days is 300 a day: 1,100 covers three more days.

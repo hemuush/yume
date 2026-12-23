@@ -164,10 +164,9 @@ it('puts the spent-of-limit figures, month and status in the one header card', a
   const tree = await render();
   const text = words(tree);
   expect(text).toContain('₹300');
-  expect(text).toContain('spent of');
+  expect(text).toContain('spent');
   expect(text).toContain('₹1,000');
   // The month is glued with a non-breaking space so a wrap never leaves the year alone on a line.
-  expect(text.replace(/\u00A0/g, ' ')).toContain('Remaining for this month · Feb 2026');
   expect(text).toContain('Feb\u00A02026');
   expect(text).toContain('₹700 left');
   expect(text).toContain('Monthly budget');

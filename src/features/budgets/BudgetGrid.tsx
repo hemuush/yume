@@ -50,7 +50,14 @@ export function BudgetGrid({
         <View key={row[0].budget.id} style={styles.row}>
           {row.map((b) => (
             <View key={b.budget.id} style={styles.slot}>
-              <BudgetTile progress={b} big showParent={shared(b)} onOpen={onOpen} onMore={onMore} />
+              <BudgetTile
+                progress={b}
+                big
+                reserve={canCover.has(b.budget.id) ? 60 * Math.max(1, fontScale) : 0}
+                showParent={shared(b)}
+                onOpen={onOpen}
+                onMore={onMore}
+              />
               {canCover.has(b.budget.id) && (
                 <ScaleButton
                   onPress={() => onCover(b.budget.id)}
@@ -85,19 +92,19 @@ export function BudgetGrid({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    block: { gap: 3.5, marginHorizontal: SCREEN.gutter, marginTop: 12 },
+    block: { gap: 3.5, marginHorizontal: SCREEN.gutter, marginTop: 8 },
     row: { flexDirection: 'row', gap: 3.5 },
     slot: { flex: 1, minWidth: 0, flexDirection: 'row' },
     cover: {
       position: 'absolute',
-      top: 6,
-      right: 6,
-      minHeight: 32,
+      bottom: 7,
+      right: 7,
+      minHeight: 28,
       justifyContent: 'center',
       paddingHorizontal: 12,
       borderRadius: theme.radius.pill,
       backgroundColor: theme.colors.glass,
     },
-    coverText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: homeInk.link },
+    coverText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.link },
   })
 );

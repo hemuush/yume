@@ -97,6 +97,17 @@ const spentOf = (entries: { amount: number }[]) =>
     entries.reduce((sum, e) => sum + e.amount, 0)
   );
 
+/** The entries added up day by day. */
+function byDay(entries: SpendEntry[]): { date: string; amount: number }[] {
+  const days: { date: string; amount: number }[] = [];
+  for (const { date, amount } of entries) {
+    const last = days[days.length - 1];
+    if (last?.date === date) last.amount += amount;
+    else days.push({ date, amount });
+  }
+  return days;
+}
+
 /** The day spending passed `limitMinor` and stayed past it; null when it is not past it now. */
 function passedOn(entries: SpendEntry[], limitMinor: number): string | null {
   let total = 0;
@@ -198,6 +209,8 @@ export interface BudgetProgress {
   overSince?: string | null;
   /** Every entry behind `spentMinor`, refunds included. */
   entryCount?: number;
+  /** What each day of the month added (a refund takes away), oldest first; days with nothing are left out. */
+  spentByDay?: { date: string; amount: number }[];
 }
 
 /**
@@ -273,6 +286,7 @@ async function readBudgetsForMonth(
       paidOn: bill?.date ?? null,
       overSince: passedOn(entries, effectiveLimitMinor),
       entryCount: entries.length,
+      spentByDay: byDay(entries),
     };
   });
 

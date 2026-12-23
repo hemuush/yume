@@ -69,6 +69,9 @@ export interface BudgetBoard {
   /** By how much the overspent ones are over, together. */
   overMinor: number;
   perDayMinor: number | null;
+  /** What was left at the start of the month and at the end of each day up to today; paid bills are left out. */
+  trend: number[];
+  daysInMonth: number;
   daysLeft: number;
   overCount: number;
   lowCount: number;
@@ -78,9 +81,26 @@ export interface BudgetBoard {
   nestedCount: number;
 }
 
+/** What `budgets` held together before the month began and at the end of each of its days up to `today`. */
+export function leftByDay(budgets: BudgetProgress[], today: string, day: number): number[] {
+  const trend = new Array<number>(day + 1).fill(0);
+  for (const b of budgets) {
+    const spent = new Array<number>(day + 1).fill(0);
+    // An entry dated ahead already counts as spent, so it counts today.
+    for (const { date, amount } of b.spentByDay ?? [])
+      spent[date > today ? day : Number(date.slice(8, 10))] += amount;
+    let total = 0;
+    for (let d = 0; d <= day; d++) {
+      total += spent[d];
+      trend[d] += Math.max(0, b.effectiveLimitMinor - Math.max(0, total));
+    }
+  }
+  return trend;
+}
+
 /** Everything the Budgets page leads with, as of `today`. */
 export function budgetBoard(budgets: BudgetProgress[], today: string): BudgetBoard {
-  const { day, daysLeft } = monthDayInfo(today);
+  const { day, daysLeft, daysInMonth } = monthDayInfo(today);
   const all = budgets.map((progress) => ({ progress, forecast: budgetForecast(progress, today) }));
   const of = (state: BudgetState) => all.filter((b) => b.forecast.state === state);
   const over = of('over').sort((a, b) => a.progress.remainingMinor - b.progress.remainingMinor);
@@ -98,6 +118,12 @@ export function budgetBoard(budgets: BudgetProgress[], today: string): BudgetBoa
     leftMinor,
     overMinor: counted.reduce((sum, b) => sum + Math.max(0, -b.remainingMinor), 0),
     perDayMinor: leftMinor > 0 && daysLeft > 0 ? Math.floor(leftMinor / daysLeft) : null,
+    trend: leftByDay(
+      counted.filter((b) => !b.paidOn),
+      today,
+      day
+    ),
+    daysInMonth,
     daysLeft,
     overCount: over.length,
     lowCount: low.length,

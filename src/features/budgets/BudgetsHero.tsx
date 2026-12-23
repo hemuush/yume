@@ -2,12 +2,13 @@ import { View, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@/components/Text';
 import { CountUpAmount } from '@/components/CountUpAmount';
-import { BalanceLabel, balanceStyles as balance } from '@/components/BalanceSummary';
+import { balanceStyles as balance } from '@/components/BalanceSummary';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
 import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
 import { homeInk } from '@/features/home/homeInk';
+import { LeftTrend } from './LeftTrend';
 import type { BudgetBoard } from './budgetForecast';
 
 /** The state of the month's budgets in a few words, and how it is coloured. */
@@ -21,17 +22,19 @@ export function boardStatus(b: Pick<BudgetBoard, 'overCount' | 'lowCount' | 'ear
   return { text: b.early ? 'Just started' : 'On track', tone: 'ok' };
 }
 
+const daysLabel = (n: number) => (n === 1 ? '1 day' : `${n} days`);
+
 /** What the money left comes to a day: "about ₹793 a day for 8 days". */
 function allowance(b: Pick<BudgetBoard, 'perDayMinor' | 'daysLeft'>): string {
-  const days = b.daysLeft === 1 ? '1 day' : `${b.daysLeft} days`;
+  const days = daysLabel(b.daysLeft);
   if (b.daysLeft === 0) return 'Last day of the month';
   return b.perDayMinor != null ? `about ${formatMoney(b.perDayMinor)} a day for ${days}` : `${days} to go`;
 }
 
 /**
- * The top card of Budgets: what the budgets still hold together, how many are over or running low, and what that
- * leaves a day. An overspent budget is counted in the pill, not taken off the others' money; with nothing left
- * anywhere the card says by how much they are over instead.
+ * The top card of Budgets: what the budgets still hold together, what that leaves a day, and how it went down so
+ * far. An overspent budget is not taken off the others' money; with nothing left anywhere the card says by how much
+ * they are over instead. How many are over or low is read out, and seen on the tiles.
  */
 export function BudgetsHero({ board }: { board: BudgetBoard }) {
   const stacked = useStacked();
@@ -47,21 +50,26 @@ export function BudgetsHero({ board }: { board: BudgetBoard }) {
       accessible
       accessibilityLabel={`${label}, ${formatMoney(minor)}, ${note}. ${status.text}.`}
     >
-      <View style={[balance.lead, stacked && balance.leadStacked]}>
-        <View style={balance.leadText}>
-          <BalanceLabel icon="wallet-outline">{label}</BalanceLabel>
+      <View style={styles.top}>
+        <View style={styles.words}>
+          <Text style={balance.label}>{label}</Text>
           <CountUpAmount
             minor={minor}
             style={[balance.figure, over && styles.figureOver]}
             numberOfLines={stacked ? undefined : 1}
             adjustsFontSizeToFit={!stacked}
           />
+          <Text style={styles.note}>
+            {board.perDayMinor != null && (
+              <Text style={styles.perDay}>{formatMoney(board.perDayMinor)} a day </Text>
+            )}
+            {board.perDayMinor != null ? `for ${daysLabel(board.daysLeft)}` : note}
+          </Text>
         </View>
-        <View style={[styles.pill, styles[`pill_${status.tone}`]]}>
-          <Text style={[styles.pillText, styles[`text_${status.tone}`]]}>{status.text}</Text>
-        </View>
+        {!stacked && board.trend.length > 2 && (
+          <LeftTrend trend={board.trend} daysInMonth={board.daysInMonth} />
+        )}
       </View>
-      <Text style={styles.note}>{note}</Text>
       {board.nestedCount > 0 && (
         <Text style={styles.note}>Subcategory limits are included in their parent budget totals.</Text>
       )}
@@ -72,14 +80,9 @@ export function BudgetsHero({ board }: { board: BudgetBoard }) {
 const styles = themedStyles(() =>
   StyleSheet.create({
     figureOver: { color: theme.colors.expenseText },
-    pill: { flexShrink: 1, marginTop: 2, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14 },
-    pill_ok: { backgroundColor: theme.colors.incomeTint },
-    pill_low: { backgroundColor: theme.colors.dueRow },
-    pill_over: { backgroundColor: theme.colors.expenseTint },
-    pillText: { fontFamily: theme.font.bodyBold, fontSize: 12 },
-    text_ok: { color: homeInk.positive },
-    text_low: { color: theme.colors.warnInk },
-    text_over: { color: homeInk.negative },
+    top: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+    words: { flexShrink: 1, minWidth: 0 },
+    perDay: { fontFamily: theme.font.bodyBold, color: homeInk.text },
     note: {
       marginTop: 1,
       fontFamily: theme.font.body,

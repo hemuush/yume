@@ -8,7 +8,8 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { RecentTransactionRow } from '@/features/home/RecentTransactionRow';
 import { BudgetHero } from './BudgetHero';
 import { BudgetMonths } from './BudgetMonths';
-import { budgetForecast } from './budgetForecast';
+import { budgetForecast, leftByDay } from './budgetForecast';
+import { monthDayInfo } from './monthDayInfo';
 import { AddBudgetModal } from './AddBudgetModal';
 import type { BudgetProgress } from '@/db/budgets';
 import { listTransactions } from '@/db/ledger';
@@ -41,10 +42,8 @@ function outlookOf(progress: BudgetProgress, today: string): string {
     return progress.overSince ? `Over since ${dayMonth(progress.overSince)}.` : 'Over budget.';
   if (f.state === 'low') {
     if (progress.remainingMinor <= 0) return 'Nothing left for the rest of the month.';
-    const lasts = f.lastsUntil
-      ? `At this pace it lasts till about ${dayMonth(f.lastsUntil)}.`
-      : 'Nearly out.';
-    return aDay ? `${lasts} ${aDay} gets you to the end of the month.` : lasts;
+    const lasts = f.lastsUntil ? `At this pace it runs out about ${dayMonth(f.lastsUntil)}.` : 'Nearly out.';
+    return aDay ? `${lasts} ${aDay} makes it last.` : lasts;
   }
   return aDay ? `${aDay} until the end of the month, at most.` : 'Last day of the month.';
 }
@@ -138,7 +137,9 @@ export function BudgetDetailModal({
   // Every entry of the month, not only the ones read for this list.
   const entryCount = Math.max(progress.entryCount ?? 0, visibleEntries.length);
   const today = toLocalIsoDate(new Date());
-  const pace = periodMonth === today.slice(0, 7) ? budgetPace(progress.percentUsed / 100, today) : null;
+  const current = periodMonth === today.slice(0, 7);
+  const { day, daysInMonth } = monthDayInfo(today);
+  const pace = current ? budgetPace(progress.percentUsed / 100, today) : null;
   return (
     <SheetFlow>
       <ModalSheet
@@ -161,13 +162,7 @@ export function BudgetDetailModal({
         <BudgetHero
           hue={progress.categoryColor}
           icon={progress.categoryIcon}
-          kicker={`${
-            progress.overBudget
-              ? 'Over budget'
-              : periodMonth === today.slice(0, 7)
-                ? 'Remaining this month'
-                : 'Remaining for this month'
-          } · ${noBreak(shortMonthYear(`${periodMonth}-01`))}`}
+          kicker={noBreak(shortMonthYear(`${periodMonth}-01`))}
           remaining={`${formatMoney(Math.abs(progress.remainingMinor), currency)} ${progress.overBudget ? 'over' : 'left'}`}
           over={progress.overBudget}
           pct={Math.min(100, Math.max(0, progress.percentUsed))}
@@ -184,6 +179,8 @@ export function BudgetDetailModal({
               : undefined
           }
           outlook={outlookOf(progress, today)}
+          trend={current ? leftByDay([progress], today, day) : undefined}
+          daysInMonth={daysInMonth}
         />
         {months && (
           <BudgetMonths

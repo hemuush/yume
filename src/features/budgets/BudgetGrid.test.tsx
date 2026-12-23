@@ -22,6 +22,8 @@ const budget = (id: string, name: string, used: number): BudgetProgress => ({
 });
 // 10 October: 12% lasts the month, 70% runs out in 4 days, 115% is over.
 const BUDGETS = [budget('c', 'Fun', 12), budget('b', 'Food', 70), budget('a', 'Rent', 115)];
+const textOf = (node: { children: unknown[] }): string =>
+  node.children.map((c) => (typeof c === 'string' ? c : textOf(c as { children: unknown[] }))).join('');
 const trees: ReactTestRenderer[] = [];
 afterEach(() => act(() => trees.splice(0).forEach((t) => t.unmount())));
 
@@ -41,7 +43,7 @@ function render(budgets = BUDGETS, canCover: string[] = []) {
     );
   });
   trees.push(tree);
-  const texts = tree.root.findAllByType(Text).map((t) => [t.props.children].flat().join(''));
+  const texts = tree.root.findAllByType(Text).map((t) => textOf(t));
   const labelled = (start: string) =>
     tree.root.findAll(
       (n) => typeof n.props.onPress === 'function' && n.props.accessibilityLabel?.startsWith(start)
@@ -57,8 +59,8 @@ it('leads with what is over, then what is running low, then the rest', () => {
     expect.arrayContaining([
       '₹150 over',
       '₹300 left',
-      `lasts till ${dayMonth('2026-10-14')}`,
-      '₹880',
+      `till ${dayMonth('2026-10-14')}`,
+      '₹880 left',
       'of ₹1,000',
     ])
   );

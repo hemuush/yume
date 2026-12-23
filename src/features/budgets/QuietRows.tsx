@@ -14,11 +14,8 @@ import { themedStyles } from '@/theme/themedStyles';
 import type { ForecastBudget } from './budgetForecast';
 import type { Unbudgeted } from './budgetHistory';
 
-/** "Health & Medical, Miscellaneous and 2 more" */
-function listed(names: string[]): string {
-  const more = names.length - 2;
-  return more > 0 ? `${names.slice(0, 2).join(', ')} and ${more} more` : names.join(', ');
-}
+/** The category, or how many there are: the row has room for one name. */
+const listed = (names: string[]) => (names.length === 1 ? names[0] : `${names.length} categories`);
 
 /** What needs nothing done: bills whose budget is already paid in full, and spending that has no budget yet. */
 export function QuietRows({
@@ -43,7 +40,7 @@ export function QuietRows({
         <Row
           key={b.budget.id}
           divided={i > 0}
-          icon={<CategoryIcon name={b.categoryIcon} color={b.categoryColor} square={32} size={16} round />}
+          icon={<CategoryIcon name={b.categoryIcon} color={b.categoryColor} square={28} size={14} />}
           title={categorySentence(b.categoryName, b.parentName)}
           note={b.paidOn ? `Paid on ${dayMonth(b.paidOn)}` : 'Paid'}
           amount={formatMoney(b.spentMinor)}
@@ -56,7 +53,7 @@ export function QuietRows({
           divided={paid.length > 0}
           icon={
             <View style={styles.plus}>
-              <Feather name="plus" size={16} color={theme.colors.ink} />
+              <Feather name="plus" size={15} color={theme.colors.ink} />
             </View>
           }
           title="No budget yet"
@@ -99,46 +96,47 @@ function Row({
       accessibilityLabel={`${title}, ${amount}, ${note}`}
     >
       {icon}
-      <View style={styles.main}>
-        <View style={styles.top}>
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.amount}>{amount}</Text>
-        </View>
-        <Text style={styles.note} numberOfLines={1}>
-          {note}
-        </Text>
-      </View>
+      <Text style={styles.title}>{title}</Text>
+      <Text style={styles.note} numberOfLines={1}>
+        {note}
+      </Text>
+      <Text style={styles.amount}>{amount}</Text>
     </ScaleButton>
   );
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: { marginTop: 12, paddingHorizontal: 14 },
-    row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 46, paddingVertical: 7 },
+    card: { marginTop: 8, paddingHorizontal: 10, borderRadius: 14 },
+    row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 42, paddingVertical: 6 },
     divided: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
     plus: {
-      width: 32,
-      height: 32,
-      borderRadius: 16,
+      width: 28,
+      height: 28,
+      borderRadius: 9,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: theme.colors.home.control,
     },
-    main: { flex: 1, minWidth: 0 },
-    top: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 8 },
     title: {
       flexShrink: 1,
       fontFamily: theme.font.bodyMedium,
-      fontSize: 15,
+      fontSize: 13,
       color: theme.colors.textPrimary,
     },
     amount: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 15,
+      fontSize: 13,
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
-    note: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 16, color: theme.colors.textSecondary },
+    note: {
+      flex: 1,
+      minWidth: 0,
+      fontFamily: theme.font.body,
+      fontSize: 12,
+      lineHeight: 18,
+      color: theme.colors.textSecondary,
+    },
   })
 );
