@@ -141,6 +141,8 @@ export interface BudgetRow {
   period_month: string;
   limit_amount_minor: number;
   rollover: number;
+  /** This month's cover from (or to) other budgets, already part of the limit. */
+  moved_minor: number;
 }
 
 /** A row of `people`. */

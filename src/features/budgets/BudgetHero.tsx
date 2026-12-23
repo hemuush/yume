@@ -1,20 +1,18 @@
 import { View, StyleSheet } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { CategoryGlyph } from '@/components/CategoryGlyph';
 import { Text } from '@/components/Text';
 import { LimitMeter, type LimitMeterTone } from '@/components/LimitMeter';
 import { theme } from '@/constants/theme';
-import { shade } from '@/lib/color';
+import { categoryTone } from '@/lib/categoryTone';
 import { themedStyles } from '@/theme/themedStyles';
 
 /**
- * The top card of a budget's overview: the category and what is left on the first line, the meter with its pace
- * marker inside the card, and one line under it saying what was spent of the limit and how the budget is doing.
+ * The top card of an opened budget, on a pale wash of its category's colour (red once it is over): what is left, the
+ * meter with its pace marker, what was spent of the limit, and in a sentence how the rest of the month looks.
  */
 export function BudgetHero({
   hue,
   icon,
-  title,
   kicker,
   remaining,
   over,
@@ -24,13 +22,13 @@ export function BudgetHero({
   animKey,
   spent,
   limit,
-  status,
+  extra,
+  outlook,
 }: {
   hue: string;
   icon: string;
-  title: string;
   kicker: string;
-  /** The amount left (or over), already formatted. */
+  /** The amount left (or over), already formatted with its word: "₹1,100 left". */
   remaining: string;
   over: boolean;
   /** 0–100, how much of the limit is used. */
@@ -41,29 +39,24 @@ export function BudgetHero({
   animKey: string;
   spent: string;
   limit: string;
-  status: string;
+  /** What else makes up the limit ("₹500 rolled over"). */
+  extra?: string;
+  outlook: string;
 }) {
+  const pair = categoryTone(hue);
   return (
-    <View style={styles.card}>
-      <LinearGradient
-        pointerEvents="none"
-        colors={[shade(hue, 89), shade(hue, 96)]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={StyleSheet.absoluteFill}
-      />
-      {/* Wraps under the name when the amount is wide or the text is enlarged. */}
+    <View
+      style={[
+        styles.card,
+        { backgroundColor: over ? theme.colors.expenseTint : (pair?.fill ?? theme.colors.surfaceAlt) },
+      ]}
+    >
       <View style={styles.top}>
-        <View style={styles.identity}>
-          <View style={[styles.icon, { backgroundColor: theme.colors.glass }]}>
-            <CategoryGlyph name={icon} size={19} color={shade(hue, 30, 10)} />
-          </View>
-          <View style={styles.names}>
-            <Text style={styles.title}>{title}</Text>
-            <Text style={styles.kicker}>{kicker}</Text>
-          </View>
+        <View style={styles.lead}>
+          <Text style={styles.kicker}>{kicker}</Text>
+          <Text style={[styles.amount, over && styles.bad]}>{remaining}</Text>
         </View>
-        <Text style={[styles.amount, over && styles.amountOver]}>{remaining}</Text>
+        <CategoryGlyph name={icon} size={24} color={pair?.glyph ?? theme.colors.ink} />
       </View>
       <View style={styles.meter}>
         <LimitMeter
@@ -75,12 +68,11 @@ export function BudgetHero({
           height={8}
         />
       </View>
-      <View style={styles.line}>
-        <Text style={styles.spent}>
-          <Text style={styles.spentFigure}>{spent}</Text> spent of {limit}
-        </Text>
-        <Text style={styles.status}>{status}</Text>
-      </View>
+      <Text style={styles.spent}>
+        <Text style={styles.spentFigure}>{spent}</Text> spent of {limit}
+        {extra ? `, ${extra}` : ''}
+      </Text>
+      <Text style={[styles.outlook, over ? styles.bad : tone === 'near' && styles.low]}>{outlook}</Text>
     </View>
   );
 }
@@ -88,44 +80,37 @@ export function BudgetHero({
 const styles = themedStyles(() =>
   StyleSheet.create({
     card: {
-      borderRadius: theme.radius.lg,
+      borderRadius: theme.radius.xl,
       paddingHorizontal: 14,
-      paddingVertical: 12,
-      overflow: 'hidden',
-      borderWidth: 1,
-      borderColor: theme.colors.glass,
-      backgroundColor: theme.colors.surface,
+      paddingVertical: 14,
       marginBottom: 8,
     },
-    top: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 8,
-    },
-    identity: {
-      flexGrow: 1,
-      flexShrink: 1,
-      flexBasis: 150,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 8,
-    },
-    icon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-    names: { flex: 1, minWidth: 0 },
-    title: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
+    top: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
+    lead: { flexShrink: 1, minWidth: 0 },
     kicker: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textSecondary },
-    amount: { fontFamily: theme.font.body, fontSize: 22, lineHeight: 26, fontVariant: ['tabular-nums'] },
-    amountOver: { color: theme.colors.expenseText },
-    meter: { marginTop: 12 },
-    line: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 4, marginTop: 8 },
-    spent: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 18, color: theme.colors.textSecondary },
+    amount: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 28,
+      lineHeight: 34,
+      letterSpacing: -0.6,
+      color: theme.colors.textPrimary,
+      fontVariant: ['tabular-nums'],
+    },
+    bad: { color: theme.colors.expenseText },
+    low: { color: theme.colors.warnInk },
+    meter: { marginTop: 10, marginBottom: 10 },
+    spent: { fontFamily: theme.font.body, fontSize: 13, lineHeight: 18, color: theme.colors.textSecondary },
     spentFigure: {
       fontFamily: theme.font.bodyMedium,
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
-    status: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 18, color: theme.colors.textSecondary },
+    outlook: {
+      marginTop: 2,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 13,
+      lineHeight: 18,
+      color: theme.colors.textPrimary,
+    },
   })
 );

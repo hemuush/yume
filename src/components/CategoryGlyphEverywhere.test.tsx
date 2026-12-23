@@ -44,7 +44,6 @@ const SURFACES: Record<string, (icon: string) => React.ReactElement> = {
     <BudgetHero
       hue="#FFC9A8"
       icon={icon}
-      title="T"
       kicker="K"
       remaining="₹1"
       over={false}
@@ -53,7 +52,7 @@ const SURFACES: Record<string, (icon: string) => React.ReactElement> = {
       animKey="k"
       spent="₹1"
       limit="₹2"
-      status="S"
+      outlook="O"
     />
   ),
   'a category tile': (icon) => <CategoryTile category={category(icon)} onPress={noop} onLongPress={noop} />,

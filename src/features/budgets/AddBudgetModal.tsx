@@ -19,14 +19,20 @@ import { categorySentence } from '@/lib/categoryLabel';
 import { useAccent } from '@/theme/AccentContext';
 
 /**
- * The category a new budget starts on: the first top-level one without a budget yet, else any without one,
- * else none (the user picks). Exported for its test.
+ * The category a new budget starts on: the one that usually costs the most and has no budget yet, else the first
+ * top-level one without one, else any, else none (the user picks). The categories the app files itself (a card
+ * payment, a loan's EMI) are never suggested. Exported for its test.
  */
 export function defaultBudgetCategoryId(
   categories: Category[],
-  budgeted: ReadonlySet<string> = new Set()
+  budgeted: ReadonlySet<string> = new Set(),
+  usual: ReadonlyMap<string, number> = new Map()
 ): string | null {
-  const free = (c: Category) => !budgeted.has(c.id);
+  const free = (c: Category) => !budgeted.has(c.id) && !c.isSystem;
+  const most = topLevelOnly(categories)
+    .filter((c) => free(c) && usual.has(c.id))
+    .sort((a, b) => usual.get(b.id)! - usual.get(a.id)!)[0];
+  if (most) return most.id;
   return (topLevelOnly(categories).find(free) ?? categories.find(free))?.id ?? null;
 }
 
@@ -43,6 +49,10 @@ interface AddBudgetProps {
   editing: BudgetProgress | null;
   categories: Category[];
   budgetedCategoryIds?: ReadonlySet<string>;
+  /** The category a new budget starts on, when it was opened for one. */
+  startCategoryId?: string;
+  /** What each category usually costs a month, to start the limit from. */
+  usual?: ReadonlyMap<string, number>;
   onClose: () => void;
   onSaved: () => void | Promise<void>;
   backLabel?: string;
@@ -53,15 +63,25 @@ function BudgetForm({
   editing,
   categories,
   budgetedCategoryIds,
+  startCategoryId,
+  usual,
   onClose,
   onSaved,
   backLabel,
 }: AddBudgetProps) {
   const { accent } = useAccent();
   const [categoryId, setCategoryId] = useState<string | null>(
-    () => editing?.budget.categoryId ?? defaultBudgetCategoryId(categories, budgetedCategoryIds)
+    () =>
+      editing?.budget.categoryId ??
+      categories.find((c) => c.id === startCategoryId)?.id ??
+      defaultBudgetCategoryId(categories, budgetedCategoryIds, usual)
   );
-  const [limit, setLimit] = useState(() => (editing ? String(editing.budget.limitAmountMinor / 100) : ''));
+  // Until a limit is typed, a new budget shows what the picked category usually costs.
+  const [typed, setLimit] = useState<string | null>(() =>
+    editing ? String(editing.budget.limitAmountMinor / 100) : null
+  );
+  const usualMinor = categoryId ? usual?.get(categoryId) : undefined;
+  const limit = typed ?? (usualMinor ? String(Math.round(usualMinor / 100)) : '');
   const [rollover, setRollover] = useState(editing?.budget.rollover ?? false);
   const { run, pending: saving, saved, error } = useSheetMutation();
 
@@ -150,6 +170,11 @@ function BudgetForm({
           placeholder="e.g. 5000"
           decimal={false}
         />
+        {!editing && usualMinor != null && (
+          <Text style={styles.modalHint}>
+            You usually spend about {formatMoney(usualMinor)} a month here.
+          </Text>
+        )}
 
         <View style={styles.toggleRow}>
           <View style={styles.rolloverCopy}>

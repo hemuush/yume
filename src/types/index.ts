@@ -169,6 +169,8 @@ export interface Budget {
   periodMonth: string; // "YYYY-MM"
   limitAmountMinor: number;
   rollover: boolean;
+  /** What other budgets covered this month (below zero: what this one gave), already part of the limit. */
+  movedMinor?: number;
 }
 
 export interface Person {

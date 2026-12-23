@@ -215,7 +215,7 @@ export async function runMigrations(
  * otherwise ran at every launch (tens of ms on a phone) before any screen could read. The stamp lives in the
  * file's settings, so a restored backup brings its own and an older one is repaired again on the next launch.
  */
-export const REPAIRS_VERSION = 2;
+export const REPAIRS_VERSION = 3;
 
 async function applyRepairsOnce(db: AppDb): Promise<void> {
   const hasSettings = await db.getFirstAsync<{ name: string }>(
@@ -328,6 +328,7 @@ async function applyIdempotentMigrations(db: AppDb): Promise<void> {
     `loan_tx_kind TEXT CHECK (loan_tx_kind IN ('disbursement','fee','prepayment','prepayment_charge'))`
   );
   await db.runAsync(BACKFILL_LOAN_TX_KIND_SQL);
+  await ensureColumn(db, 'budgets', 'moved_minor', 'moved_minor INTEGER NOT NULL DEFAULT 0');
 
   // Split payments: parts share a split_id.
   await ensureColumn(db, 'transactions', 'split_id', 'split_id TEXT');

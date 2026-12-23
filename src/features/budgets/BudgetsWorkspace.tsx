@@ -22,8 +22,17 @@ import { BudgetGrid } from '@/features/budgets/BudgetGrid';
 import { BudgetsHero } from '@/features/budgets/BudgetsHero';
 import { BudgetsSheets } from '@/features/budgets/BudgetsSheets';
 import { LapsedBudgetsCard } from '@/features/budgets/LapsedBudgetsCard';
-import { budgetsOverview } from '@/features/budgets/budgetsOverview';
-import { nonOverlappingBudgets } from '@/lib/budgetScope';
+import { BudgetsStart, type StartItem } from '@/features/budgets/BudgetsStart';
+import { QuietRows } from '@/features/budgets/QuietRows';
+import { budgetBoard, giversFor } from '@/features/budgets/budgetForecast';
+import { budgetCategories } from '@/features/budgets/budgetCategories';
+import {
+  everydaySuggestions,
+  monthsBefore,
+  monthTotals,
+  unbudgetedSpend,
+  usualSpend,
+} from '@/features/budgets/budgetHistory';
 import { createBudgetsSheets } from '@/features/budgets/budgetsSheetsStore';
 import { styles } from '@/features/budgets/budgets.styles';
 import { useBudgetActions } from '@/features/budgets/useBudgetActions';
@@ -35,7 +44,6 @@ import { showAlert } from '@/components/AppDialog';
 // The hero and the lapsed card compare their props by identity, so a reload that changed neither leaves them be.
 const Hero = memo(BudgetsHero);
 const Lapsed = memo(LapsedBudgetsCard);
-const NO_BUDGETS_STYLE = { marginTop: theme.layout.screenTopGap };
 
 export default function BudgetsWorkspace() {
   const insets = useSafeAreaInsets();
@@ -52,19 +60,15 @@ export default function BudgetsWorkspace() {
     lapsed,
     categories,
     accounts,
+    spend,
     loaded,
     hasData,
     loadError,
     reload: load,
   } = useBudgetsData(periodMonth, hideAmounts);
   const pull = usePullRefresh(load, headerHeight);
-  const { busy, continuingId, continuingAll, onContinue, onContinueAll, onDelete, isBusy } = useBudgetActions(
-    {
-      periodMonth,
-      lapsed,
-      reload: load,
-    }
-  );
+  const { busy, continuingId, continuingAll, onContinue, onContinueAll, onDelete, onStart, onMoved, isBusy } =
+    useBudgetActions({ periodMonth, lapsed, reload: load });
 
   const { budget: budgetId, add } = useLocalSearchParams<{
     budget?: string;
@@ -85,17 +89,58 @@ export default function BudgetsWorkspace() {
     router.setParams({ budget: undefined, add: undefined });
   }, [loaded, loadError, budgetId, add, budgets, sheets]);
 
-  const hero = useMemo(() => budgetsOverview(budgets, today), [budgets, today]);
-  // The hero bar: each budget's spending in its own colour, never counting a parent and its subcategory twice.
-  const segments = useMemo(
+  const board = useMemo(() => budgetBoard(budgets, today), [budgets, today]);
+  // The budgets that need a look and that another one can cover.
+  const canCover = useMemo(
     () =>
-      nonOverlappingBudgets(budgets).map((b) => ({
-        id: b.budget.id,
-        spentMinor: b.spentMinor,
-        color: b.categoryColor,
-      })),
-    [budgets]
+      new Set(
+        board.watch
+          .filter(({ progress }) => giversFor(progress, budgets, today).length > 0)
+          .map(({ progress }) => progress.budget.id)
+      ),
+    [board, budgets, today]
   );
+  const open = useMemo(() => budgetCategories(categories, hideAmounts), [categories, hideAmounts]);
+  const usual = useMemo(
+    () => usualSpend(spend, open, monthsBefore(periodMonth, 3)),
+    [spend, open, periodMonth]
+  );
+  const unbudgeted = useMemo(
+    () => unbudgetedSpend(spend, open, new Set(budgets.map((b) => b.budget.categoryId)), periodMonth),
+    [spend, open, budgets, periodMonth]
+  );
+  // A month with no budgets yet starts from last month's, or else from the biggest everyday costs.
+  const start = useMemo<StartItem[]>(() => {
+    if (budgets.length > 0) return [];
+    if (lapsed.length > 0)
+      return [...lapsed]
+        .sort((a, b) => b.limitAmountMinor - a.limitAmountMinor)
+        .map((l) => {
+          const lastMinor = monthTotals(spend, l.categoryId, monthsBefore(periodMonth, 1))[0];
+          const usualMinor = usual.get(l.categoryId) ?? 0;
+          return {
+            categoryId: l.categoryId,
+            name: l.categoryName,
+            parentName: l.parentName,
+            icon: l.categoryIcon,
+            color: l.categoryColor,
+            limitMinor: l.limitAmountMinor,
+            rollover: l.rollover,
+            tight:
+              lastMinor > l.limitAmountMinor && usualMinor > l.limitAmountMinor
+                ? { lastMinor, usualMinor }
+                : undefined,
+          };
+        });
+    return everydaySuggestions(open, usual).map((c) => ({
+      categoryId: c.id,
+      name: c.name,
+      icon: c.icon,
+      color: c.color,
+      limitMinor: usual.get(c.id)!,
+      rollover: false,
+    }));
+  }, [budgets, lapsed, open, usual, spend, periodMonth]);
   const openBudget = useCallback(
     (id: string) => {
       if (!isBusy()) sheets.openDetail(id);
@@ -109,6 +154,13 @@ export default function BudgetsWorkspace() {
     [isBusy, sheets]
   );
   const openForm = useCallback(() => sheets.openForm(null), [sheets]);
+  const openFormOn = useCallback((id: string) => sheets.openForm(null, id), [sheets]);
+  const openCover = useCallback(
+    (id: string) => {
+      if (!isBusy()) sheets.openCover(id);
+    },
+    [isBusy, sheets]
+  );
 
   if (!hasData && loadError)
     return <ScreenLoadError title="Budgets" message={loadError} onRetry={() => void load()} />;
@@ -138,20 +190,44 @@ export default function BudgetsWorkspace() {
         </Appear>
       )}
 
-      {budgets.length > 0 && <Hero figures={hero} segments={segments} />}
-
-      {lapsed.length > 0 && (
-        <Lapsed
-          items={lapsed}
-          continuingId={continuingId}
-          continuingAll={continuingAll}
-          onContinue={onContinue}
-          onContinueAll={onContinueAll}
-          style={budgets.length === 0 ? NO_BUDGETS_STYLE : undefined}
+      {budgets.length > 0 ? (
+        <>
+          <Hero board={board} />
+          {lapsed.length > 0 && (
+            <Lapsed
+              items={lapsed}
+              continuingId={continuingId}
+              continuingAll={continuingAll}
+              onContinue={onContinue}
+              onContinueAll={onContinueAll}
+            />
+          )}
+          <BudgetGrid
+            board={board}
+            canCover={canCover}
+            onOpen={openBudget}
+            onMore={openManage}
+            onCover={openCover}
+          />
+          <QuietRows
+            paid={board.paid}
+            unbudgeted={unbudgeted}
+            onOpen={openBudget}
+            onMore={openManage}
+            onAdd={openFormOn}
+            addDisabled={busy}
+          />
+        </>
+      ) : start.length > 0 ? (
+        <BudgetsStart
+          key={start.map((item) => item.categoryId).join()}
+          items={start}
+          periodMonth={periodMonth}
+          fresh={lapsed.length > 0}
+          busy={continuingAll}
+          onStart={onStart}
         />
-      )}
-
-      {budgets.length === 0 && lapsed.length === 0 ? (
+      ) : (
         <EmptyState
           scene="plan"
           title="No budgets yet"
@@ -159,19 +235,10 @@ export default function BudgetsWorkspace() {
         >
           <PrimaryButton title="Create a budget" onPress={openForm} />
         </EmptyState>
-      ) : (
-        budgets.length > 0 && (
-          <BudgetGrid
-            budgets={budgets}
-            onOpen={openBudget}
-            onMore={openManage}
-            onAdd={openForm}
-            addDisabled={busy}
-          />
-        )
       )}
     </>
   );
+  const allOver = board.leftMinor === 0 && board.overMinor > 0;
   const workspaceSheets = (
     <BudgetsSheets
       sheets={sheets}
@@ -182,6 +249,11 @@ export default function BudgetsWorkspace() {
       ready={loaded && !loadError}
       reload={load}
       onDelete={onDelete}
+      onMoved={onMoved}
+      spend={spend}
+      usual={usual}
+      canCover={canCover}
+      today={today}
     />
   );
   return (
@@ -193,9 +265,9 @@ export default function BudgetsWorkspace() {
         summary={
           budgets.length > 0 ? (
             <HeaderSummary
-              figure={formatMoney(hero.spentMinor > hero.limitMinor ? hero.overMinor : hero.leftMinor)}
-              rest={hero.spentMinor > hero.limitMinor ? 'over this month' : 'left this month'}
-              dot={hero.spentMinor > hero.limitMinor ? theme.colors.expense : theme.colors.slice.saved}
+              figure={formatMoney(allOver ? board.overMinor : board.leftMinor)}
+              rest={allOver ? 'over your budgets' : 'left to spend'}
+              dot={allOver ? theme.colors.expense : theme.colors.slice.saved}
             />
           ) : undefined
         }

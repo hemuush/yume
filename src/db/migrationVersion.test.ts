@@ -33,6 +33,23 @@ describe('schema versioning', () => {
     expect(await versionOf(db)).toBe(1);
   });
 
+  it('gives an older install’s budgets the moved amount, at zero, and keeps their limits', async () => {
+    const db = await freshDb();
+    await db.execAsync('ALTER TABLE budgets DROP COLUMN moved_minor');
+    await db.execAsync(
+      `INSERT INTO categories (id, name, kind, icon, color) VALUES ('food', 'Food', 'expense', 'food', '#FF9E7D')`
+    );
+    await db.execAsync(
+      `INSERT INTO budgets (id, category_id, period_month, limit_amount_minor) VALUES ('b', 'food', '2026-12', 600000)`
+    );
+    await db.execAsync(`INSERT OR REPLACE INTO settings (key, value) VALUES ('repairs_version', '2')`);
+    await runMigrations(db);
+    expect(await db.getFirstAsync('SELECT limit_amount_minor, moved_minor FROM budgets')).toEqual({
+      limit_amount_minor: 600000,
+      moved_minor: 0,
+    });
+  });
+
   it('runs each numbered step once, in version order, and records the highest', async () => {
     const db = await freshDb();
     const ran: number[] = [];

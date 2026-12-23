@@ -4,6 +4,7 @@ import { useUndoToast } from '@/components/UndoToast';
 import {
   createBudget,
   deleteBudget,
+  moveBudgetLimit,
   restoreBudget,
   type BudgetProgress,
   type LapsedBudget,
@@ -11,6 +12,9 @@ import {
 import { categoryPath } from '@/lib/categoryLabel';
 import { errorMessage } from '@/lib/errorMessage';
 import { haptics } from '@/lib/haptics';
+import { formatMoney } from '@/lib/money';
+import type { CoverMove } from './CoverBudgetSheet';
+import type { StartItem } from './BudgetsStart';
 import { continueBudgets } from './continueBudgets';
 
 /**
@@ -128,6 +132,41 @@ export function useBudgetActions({
     [reload, showUndo]
   );
 
+  /** Sets up the month's budgets from the ones picked on the start page. */
+  const onStart = useCallback(
+    async (items: StartItem[]) => {
+      if (!mounted.current || running.current || items.length === 0) return;
+      running.current = true;
+      setContinuingAll(true);
+      try {
+        const failures = await continueBudgets(
+          items.map((i) => ({ ...i, categoryName: i.name, limitAmountMinor: i.limitMinor })),
+          periodMonth
+        );
+        if (!mounted.current) return;
+        haptics.tap();
+        await reload();
+        if (failures.length) showAlert('Some budgets couldn’t be set up', failures.join('\n'));
+      } finally {
+        running.current = false;
+        if (mounted.current) setContinuingAll(false);
+      }
+    },
+    [periodMonth, reload]
+  );
+
+  /** After one budget covered another: shows it, with the way back. */
+  const onMoved = useCallback(
+    async (move: CoverMove) => {
+      showUndo(`Moved ${formatMoney(move.amountMinor)} from ${move.fromName} to ${move.toName}`, async () => {
+        await moveBudgetLimit(move.toId, move.fromId, move.amountMinor);
+        if (mounted.current) await reload();
+      });
+      await reload();
+    },
+    [reload, showUndo]
+  );
+
   /** Whether one of the actions is running: a row does not open while it is. */
   const isBusy = useCallback(() => running.current, []);
   return {
@@ -137,6 +176,8 @@ export function useBudgetActions({
     onContinue,
     onContinueAll,
     onDelete,
+    onStart,
+    onMoved,
     isBusy,
   };
 }

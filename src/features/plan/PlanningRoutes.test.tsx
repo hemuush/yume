@@ -39,6 +39,7 @@ jest.mock('@/db/ledger', () => ({
   ]),
   listCategories: jest.fn(async () => []),
 }));
+jest.mock('@/db/budgetHistory', () => ({ listMonthlySpend: jest.fn(async () => []) }));
 jest.mock('@/db/budgets', () => ({
   listBudgetsForMonth: jest.fn(async () => [
     {

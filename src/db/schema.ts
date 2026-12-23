@@ -222,6 +222,9 @@ CREATE TABLE IF NOT EXISTS budgets (
   period_month TEXT NOT NULL,
   limit_amount_minor INTEGER NOT NULL,
   rollover INTEGER NOT NULL DEFAULT 0,
+  -- How much of this month's limit came from (or went to) other budgets when one covered another: part of
+  -- limit_amount_minor already, kept so next month starts from the limit the person set.
+  moved_minor INTEGER NOT NULL DEFAULT 0,
   UNIQUE (category_id, period_month)
 );
 
