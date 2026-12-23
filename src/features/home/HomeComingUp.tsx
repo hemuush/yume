@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import { useDrawnValue } from '@/hooks/useDrawnValue';
 import Feather from '@expo/vector-icons/Feather';
 import { router } from 'expo-router';
 import { Text } from '@/components/Text';
 import { Collapsible } from '@/components/Collapsible';
-import { Section } from '@/components/Section';
 import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 import { ROW_LAYOUT, ROW_EXIT } from '@/lib/animation';
@@ -14,11 +14,13 @@ import { formatMoney } from '@/lib/money';
 import { withPressed } from '@/lib/pressed';
 import type { ExpectedRefund } from '@/db/refundTracking';
 import { homeInk } from './homeInk';
+import { homeTones } from './homeTones';
 import { buildComingUp, type ComingUpItem } from './comingUp';
 import type { Upcoming } from './upcomingItems';
 import { UpcomingRow } from './UpcomingRow';
 import { HomeRefunds } from './HomeRefunds';
-import { themedStyles } from '@/theme/themedStyles';
+import { themedValue } from '@/theme/themedStyles';
+import { HomeHead } from './HomeHead';
 
 function PaymentRow({
   entry,
@@ -32,7 +34,7 @@ function PaymentRow({
   return (
     <UpcomingRow
       icon={item.icon}
-      iconBg={theme.colors.home.control}
+      iconBg={homeTones.spent.fill}
       iconColor={item.iconColor}
       title={item.title}
       subtitle={repeatDate ? '' : item.subtitle}
@@ -99,20 +101,19 @@ export function HomeComingUp({
   const [open, setOpen] = useState(false);
   const items = buildComingUp({ upcoming, today });
   const [first, ...rest] = items;
-  const folded = !open && rest.length > 0;
   const preview = rest
     .slice(0, 2)
     .map((entry) => entry.item.title)
     .join(', ');
   const showRefunds = refunds.length > 0 || refundError;
   return (
-    <Section
-      compact
-      title="Upcoming"
-      subtitle={stillToPayMinor > 0 ? `${formatMoney(stillToPayMinor)} still to pay this month` : undefined}
-      onSeeAll={onSeeAll}
-      actionLabel="View scheduled"
-    >
+    <View style={styles.section}>
+      <HomeHead
+        title="Upcoming"
+        detail={stillToPayMinor > 0 ? `${formatMoney(stillToPayMinor)} to pay` : undefined}
+        onSeeAll={onSeeAll}
+        actionLabel="View scheduled"
+      />
       <View style={styles.sectionContent}>
         {loadFailed && (
           <Pressable
@@ -155,7 +156,7 @@ export function HomeComingUp({
             {() =>
               rest.map((entry, i) => (
                 <View key={entry.key}>
-                  <View style={styles.listDivider} />
+                  {i > 0 && <View style={styles.listDivider} />}
                   {entry.kind === 'payment' && (
                     <PaymentRow entry={entry} repeatDate={sameDayAsPrev(items, i + 1)} />
                   )}
@@ -163,40 +164,27 @@ export function HomeComingUp({
               ))
             }
           </Collapsible>
-          {folded && (
+          {rest.length > 0 && (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`${rest.length} more coming up. Show them`}
-              accessibilityHint={preview}
-              accessibilityState={{ expanded: false }}
+              accessibilityLabel={open ? 'Show less' : `${rest.length} more coming up. Show them`}
+              accessibilityHint={open ? undefined : preview}
+              accessibilityState={{ expanded: open }}
               onPress={() => {
                 haptics.tap();
-                setOpen(true);
+                setOpen(!open);
               }}
-              style={withPressed(styles.more)}
+              style={withPressed([styles.more, open && styles.moreOpen])}
             >
-              <View style={styles.moreCount}>
-                <Text style={styles.moreCountText}>{`+${rest.length}`}</Text>
-              </View>
+              {!open && (
+                <View style={styles.moreCount}>
+                  <Text style={styles.moreCountText}>{`+${rest.length}`}</Text>
+                </View>
+              )}
               <Text style={styles.moreText} numberOfLines={1}>
-                {preview || 'More payments'}
+                {open ? 'Show less' : preview || 'More payments'}
               </Text>
-              <Feather name="chevron-down" size={16} color={theme.colors.link} />
-            </Pressable>
-          )}
-          {open && rest.length > 0 && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Show less"
-              accessibilityState={{ expanded: true }}
-              onPress={() => {
-                haptics.tap();
-                setOpen(false);
-              }}
-              style={withPressed(styles.more)}
-            >
-              <Text style={styles.moreText}>Show less</Text>
-              <Feather name="chevron-up" size={16} color={theme.colors.link} />
+              <Chevron up={open} />
             </Pressable>
           )}
           {showRefunds && (
@@ -213,42 +201,60 @@ export function HomeComingUp({
           )}
         </View>
       </View>
-    </Section>
+    </View>
   );
 }
 
-const styles = themedStyles(() =>
+/** The row's arrow, which turns over as the list opens. */
+function Chevron({ up }: { up: boolean }) {
+  const turn = useDrawnValue('home-upcoming-chevron', up ? 1 : 0);
+  const style = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn.value * 180}deg` }] }));
+  return (
+    <Animated.View style={style}>
+      <Feather name="chevron-down" size={16} color={theme.colors.link} />
+    </Animated.View>
+  );
+}
+
+// Drawn at the design's own measures, not through the app's density scale.
+const styles = themedValue(() =>
   StyleSheet.create({
+    section: { gap: 4 },
     sectionContent: { marginHorizontal: SCREEN.gutter, gap: 4 },
     more: {
-      minHeight: 48,
+      minHeight: 44,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 10,
-      paddingHorizontal: 14,
+      gap: 12,
+      paddingHorizontal: 12,
+    },
+    moreOpen: {
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.colors.home.edge,
     },
+    // As wide as a date tile, so the names after it start where the titles do.
     moreCount: {
-      paddingHorizontal: 9,
+      minWidth: 38,
+      alignItems: 'center',
+      paddingHorizontal: 8,
       paddingVertical: 2,
       borderRadius: 10,
-      backgroundColor: homeInk.chip,
+      backgroundColor: homeTones.spent.fill,
     },
-    moreCountText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.link },
-    moreText: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 15, color: homeInk.link },
+    moreCountText: { fontFamily: theme.font.bodyBold, fontSize: 12, lineHeight: 16, color: homeInk.link },
+    moreText: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.link },
     retry: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
     retryText: { color: theme.colors.link, fontFamily: theme.font.bodyMedium, fontSize: 13 },
     card: {
       backgroundColor: theme.colors.home.surface,
-      borderRadius: theme.radius.xl,
+      borderRadius: 14,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
       overflow: 'hidden',
     },
     listDivider: {
-      marginLeft: SCREEN.rowInset + SCREEN.lead + 12,
-      marginRight: SCREEN.rowInset,
+      marginLeft: 62,
+      marginRight: 12,
       height: StyleSheet.hairlineWidth,
       backgroundColor: theme.colors.home.edge,
     },
@@ -262,9 +268,9 @@ const styles = themedStyles(() =>
       minHeight: 52,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 14,
-      paddingHorizontal: 16,
-      paddingVertical: 8,
+      gap: 12,
+      paddingHorizontal: 12,
+      paddingVertical: 7,
     },
     emptyIconBadge: {
       width: 36,

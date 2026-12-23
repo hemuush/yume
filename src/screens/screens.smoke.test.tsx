@@ -816,8 +816,8 @@ describe('Home, stepping between months on a lived-in phone', () => {
   });
   it('keeps Upcoming before Accounts, with no Recent list on Home', async () => {
     const tree = await open(SCREENS[0][1]);
-    const { Section } = require('@/components/Section');
-    const titles = tree.root.findAllByType(Section).map((n) => n.props.title);
+    const { HomeHead } = require('@/features/home/HomeHead');
+    const titles = tree.root.findAllByType(HomeHead).map((n) => n.props.title);
     expect(titles.indexOf('Your accounts')).toBeGreaterThanOrEqual(0);
     expect(titles.indexOf('Your accounts')).toBeGreaterThan(titles.indexOf('Upcoming'));
     expect(titles).not.toContain('Spending');

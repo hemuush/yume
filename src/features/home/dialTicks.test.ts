@@ -1,4 +1,4 @@
-import { dialTicks, daysInMonthOf } from './dialTicks';
+import { dayUnder, dialMarks, dialTicks, daysInMonthOf, MARKS } from './dialTicks';
 
 describe('dialTicks', () => {
   it('has one tick per day of the month', () => {
@@ -33,4 +33,40 @@ describe('dialTicks', () => {
     const ticks = dialTicks([], '2026-12-14');
     expect(ticks.slice(0, 13).every((t) => t.length === 9)).toBe(true);
   });
+});
+
+describe('dialMarks', () => {
+  it('always has a mark for each day a month can have, and hides the ones this month lacks', () => {
+    const marks = dialMarks(dialTicks([], '2026-11-30'), 192, false);
+    expect(marks.height).toHaveLength(MARKS);
+    expect(marks.on.slice(-2)).toEqual([1, 0]);
+    expect(marks.gone).toBe(1);
+  });
+
+  it('makes today thicker in the current month only, and draws days to come as dots', () => {
+    const ticks = dialTicks([], '2026-12-14');
+    const now = dialMarks(ticks, 192, true);
+    expect(now.width[13]).toBeGreaterThan(now.width[12]);
+    expect(now.height[14]).toBe(now.width[14]);
+    expect(now.ahead[14]).toBe(true);
+    expect(now.gone).toBeCloseTo(13.5 / 31);
+    const past = dialMarks(ticks, 192, false);
+    expect(past.width[13]).toBe(past.width[12]);
+  });
+
+  it('never gives a number the UI thread cannot use', () => {
+    const { ahead: _ahead, gone, ...lists } = dialMarks(dialTicks([], '2026-02-28'), 132, true);
+    for (const n of [gone, ...Object.values(lists).flat()]) expect(Number.isFinite(n)).toBe(true);
+  });
+});
+
+it('finds the day under a finger, from the top and clockwise', () => {
+  expect(dayUnder(0, -80, 31)).toBe(1);
+  expect(dayUnder(-1, -80, 31)).toBe(1);
+  expect(dayUnder(80, 0, 31)).toBe(9);
+  expect(dayUnder(-12, -80, 31)).toBe(31);
+  for (let day = 1; day <= 30; day++) {
+    const angle = ((day - 1) / 30) * 2 * Math.PI;
+    expect(dayUnder(Math.sin(angle) * 80, -Math.cos(angle) * 80, 30)).toBe(day);
+  }
 });

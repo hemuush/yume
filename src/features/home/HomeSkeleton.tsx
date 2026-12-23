@@ -1,76 +1,41 @@
-import { View } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { Skeleton } from '@/components/Skeleton';
 import { useContentWidth } from '@/components/ColumnFrame';
 import { useStacked } from '@/hooks/useStacked';
-import { styles as hero } from './hero.styles';
-import { BALANCE_DIAL_SIZE, MONTH_DIAL_SIZE } from './MonthDial';
+import { theme } from '@/constants/theme';
+import { themedValue } from '@/theme/themedStyles';
+import { PANEL, panelLayout, styles as hero } from './hero.styles';
+import { MONTH_DIAL_SIZE } from './MonthDial';
 import { useAccountTileWidth, TILE_GAP, TILE_HEIGHT } from './useAccountTileWidth';
-import { legendStyles } from './HeroLegend';
 import { HeroActionsSkeleton } from './HeroActions';
+import { homeTones } from './homeTones';
 
 export { CardRowsSkeleton } from '@/components/ListSkeleton';
 
-/**
- * Matches the balance and breakdown while the overview loads.
- */
+/** The month panel and what follows it, at their own sizes, while the overview loads. */
 export function ThisMonthHeroSkeleton() {
-  const innerWidth = Math.max(0, useContentWidth() - 94);
+  const layout = panelLayout(useContentWidth());
   const stacked = useStacked();
-  const beside = !useStacked('early');
-  const dialSize = stacked ? MONTH_DIAL_SIZE : BALANCE_DIAL_SIZE;
-  const metrics = (
-    <View style={[legendStyles.list, beside && legendStyles.sideList, stacked && legendStyles.listStacked]}>
-      {[0, 1, 2].map((i) => (
-        <View
-          key={i}
-          style={[
-            legendStyles.metric,
-            beside && legendStyles.sideMetric,
-            stacked && legendStyles.metricStacked,
-          ]}
-        >
-          <Skeleton width={46} height={12} radius={4} />
-          <Skeleton width={65} height={17} radius={4} />
-        </View>
-      ))}
-    </View>
-  );
+  const ring = stacked ? MONTH_DIAL_SIZE : layout.ring;
   return (
-    <>
-      <View style={hero.card}>
-        <View style={hero.bar}>
-          <View style={styles.stepSlot} />
-          <Skeleton width={Math.min(170, innerWidth)} height={16} radius={4} />
-          <View style={styles.stepSlot} />
+    <View>
+      <View style={[hero.panel, { backgroundColor: homeTones.panel[1] }]}>
+        <View style={[hero.bar, styles.barCentre]}>
+          <Skeleton width={Math.min(170, layout.inner)} height={16} radius={4} />
         </View>
-        <View style={hero.body}>
-          <View style={[hero.dialTop, beside && hero.dialInline, stacked && hero.dialTopStacked]}>
-            {stacked && (
-              <View style={[hero.balanceValue, hero.figureValue]}>
-                <Skeleton width={Math.min(100, innerWidth)} height={14} radius={4} />
-                <Skeleton width={Math.min(130, innerWidth)} height={42} radius={8} />
-              </View>
-            )}
-            <View style={styles.dial}>
-              <Skeleton width={dialSize} height={dialSize} radius={dialSize / 2} />
-            </View>
-            {beside && metrics}
-          </View>
-          {!beside && metrics}
+        <View style={[hero.dialTop, !stacked && hero.dialInline]}>
+          {stacked && <Skeleton width={130} height={44} radius={8} />}
+          <Skeleton width={ring} height={ring} radius={ring / 2} />
+          {!stacked && <Skeleton width={layout.figures} height={164} radius={14} />}
         </View>
+        <View style={hero.breakdown} />
       </View>
-      <View style={hero.card}>
-        <View style={styles.todayCard} />
+      <View style={hero.rest}>
+        <View style={styles.today} />
+        <HeroActionsSkeleton />
+        <View style={[hero.card, hero.linkRow, styles.links]} />
       </View>
-      <HeroActionsSkeleton />
-      <View style={hero.card}>
-        <View style={[hero.linkRow, styles.links]}>
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} width={Math.min(60, innerWidth / 3)} height={14} />
-          ))}
-        </View>
-      </View>
-    </>
+    </View>
   );
 }
 
@@ -79,16 +44,27 @@ export function AccountTilesSkeleton() {
   return (
     <View style={styles.accountTiles}>
       {[0, 1, 2].map((i) => (
-        <Skeleton key={i} width={width} height={TILE_HEIGHT} radius={22} />
+        <Skeleton key={i} width={width} height={TILE_HEIGHT} radius={14} />
       ))}
     </View>
   );
 }
 
-const styles = {
-  dial: { alignSelf: 'center' },
-  stepSlot: { width: 44, height: 44 },
-  todayCard: { height: 56, marginTop: 6, borderRadius: 22, backgroundColor: 'rgba(120,130,160,0.12)' },
-  links: { minHeight: 44, alignItems: 'center' },
-  accountTiles: { marginHorizontal: 16, flexDirection: 'row', gap: TILE_GAP, overflow: 'hidden' },
-} as const;
+const styles = themedValue(() =>
+  StyleSheet.create({
+    barCentre: { justifyContent: 'center' },
+    today: {
+      height: 52,
+      marginHorizontal: PANEL.side,
+      borderRadius: 14,
+      backgroundColor: theme.colors.home.control,
+    },
+    links: { height: 44 },
+    accountTiles: {
+      marginHorizontal: PANEL.side,
+      flexDirection: 'row',
+      gap: TILE_GAP,
+      overflow: 'hidden',
+    },
+  })
+);

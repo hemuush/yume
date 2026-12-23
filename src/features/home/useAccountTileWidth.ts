@@ -1,8 +1,8 @@
 import { useWindowDimensions } from 'react-native';
 import { useContentWidth } from '@/components/ColumnFrame';
 
-export const TILE_HEIGHT = 104;
-export const TILE_GAP = 10;
+export const TILE_HEIGHT = 88;
+export const TILE_GAP = 8;
 // Keep two account names readable on phones and leave a small peek of the next tile.
 const VISIBLE_TILES = 2.2;
 const MIN_TILE_WIDTH = 140;
