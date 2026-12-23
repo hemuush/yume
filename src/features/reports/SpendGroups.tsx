@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
@@ -20,13 +19,14 @@ import { styles as shared } from './reports.styles';
 
 const EVERYDAY_SHOWN = 5;
 /** The two halves of the bar, from the category marks: rent's neighbour blue and the logo's coral. */
-const BILLS_BLUE = '#A8B8FF';
+export const BILLS_BLUE = '#A8B8FF';
 
 /** Spending as two lists, everyday first: it is the part that can still be changed. */
 export function SpendGroups({
-  heading,
   bills,
   everyday,
+  single,
+  fallbackIcon = 'tag',
   amounts,
   changes,
   expanded,
@@ -35,9 +35,11 @@ export function SpendGroups({
   onSelect,
   iconOf,
 }: {
-  heading?: ReactNode;
   bills: CategoryBreakdownItem[];
   everyday: CategoryBreakdownItem[];
+  /** One list under this title (income, or accounts), each row with its share. */
+  single?: string;
+  fallbackIcon?: string;
   /** Each row's rounded amount, made to add up to the total above. */
   amounts: Map<string, number>;
   /** Each category's change in money against the period compared with. */
@@ -57,6 +59,7 @@ export function SpendGroups({
   const largest = Math.max(1, ...everyday.map((r) => r.totalMinor));
   const blue = reportColor(BILLS_BLUE);
   const coral = theme.colors.coral;
+  const noun = single ? single.toLowerCase() : 'categories';
 
   const row = (item: CategoryBreakdownItem, i: number, detail: boolean) => {
     const change = detail ? roundedMinor(changes?.get(item.categoryId) ?? 0) : 0;
@@ -74,7 +77,7 @@ export function SpendGroups({
         accessibilityState={{ selected: selectedId === item.categoryId }}
       >
         <CategoryIcon
-          name={iconOf?.(item.categoryId) ?? 'tag'}
+          name={iconOf?.(item.categoryId) ?? fallbackIcon}
           color={item.color}
           size={14}
           square={28}
@@ -98,13 +101,21 @@ export function SpendGroups({
             <View style={s.stats}>
               <View style={s.track}>
                 <GrowFill
-                  animKey={`reports:expense:category:${item.categoryId}`}
+                  animKey={`reports:${single ?? 'expense'}:${item.categoryId}`}
                   pct={(100 * Math.max(0, item.totalMinor)) / largest}
                   style={{ height: '100%', borderRadius: 3, backgroundColor: reportColor(item.color) }}
                 />
               </View>
+              {single && (
+                <Text style={s.share}>
+                  {everydayTotal > 0
+                    ? Math.round((100 * (amounts.get(item.categoryId) ?? 0)) / everydayTotal)
+                    : 0}
+                  %
+                </Text>
+              )}
               {change !== 0 && (
-                <Text style={[s.change, change > 0 ? s.more : s.less]}>
+                <Text style={[s.change, change > 0 === !single ? s.more : s.less]}>
                   <Amount minor={Math.abs(change)} sensitive={item.isSensitive} />
                   {change > 0 ? ' more' : ' less'}
                 </Text>
@@ -117,30 +128,23 @@ export function SpendGroups({
     );
   };
 
-  const title = (label: string, total: number, color: string) => (
+  const title = (label: string, total: number, color: string | null) => (
     <View style={shared.storyHead}>
       <View style={s.key}>
-        <View style={[s.swatch, { backgroundColor: color }]} />
+        {color && <View style={[s.swatch, { backgroundColor: color }]} />}
         <Text style={shared.blockTitle} accessibilityRole="header">
           {label}
         </Text>
       </View>
-      <Text style={shared.storyPos}>{money(total)}</Text>
+      {!single && <Text style={shared.storyPos}>{money(total)}</Text>}
     </View>
   );
 
   return (
     <View style={s.groups}>
-      <View style={s.summary}>
-        {heading}
-        <View style={s.bar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          {billsTotal > 0 && <View style={[s.segment, { flex: billsTotal, backgroundColor: blue }]} />}
-          {everydayTotal > 0 && <View style={[s.segment, { flex: everydayTotal, backgroundColor: coral }]} />}
-        </View>
-      </View>
       {everyday.length > 0 && (
         <View>
-          {title('Everyday', everydayTotal, coral)}
+          {title(single ?? 'Everyday', everydayTotal, single ? null : coral)}
           <View style={s.card}>
             {everyday.slice(0, EVERYDAY_SHOWN).map((item, i) => row(item, i, true))}
             <Collapsible open={expanded}>
@@ -156,9 +160,7 @@ export function SpendGroups({
                 style={withPressed([s.toggle, s.divided])}
                 accessibilityRole="button"
                 accessibilityState={{ expanded }}
-                accessibilityLabel={
-                  expanded ? 'Show less, categories' : `See all ${everyday.length} categories`
-                }
+                accessibilityLabel={expanded ? `Show less, ${noun}` : `See all ${everyday.length} ${noun}`}
               >
                 <Text style={s.link}>{expanded ? 'Show less' : `See all ${everyday.length}`}</Text>
               </Pressable>
@@ -185,9 +187,6 @@ const s = themedStyles(() => {
   };
   return StyleSheet.create({
     groups: { gap: SECTION_GAP.top, marginBottom: 10 },
-    summary: { ...card, paddingHorizontal: 14, paddingVertical: 10, gap: 6 },
-    bar: { flexDirection: 'row', gap: 2, height: 10 },
-    segment: { borderRadius: 4, minWidth: 3 },
     key: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     swatch: { width: 10, height: 10, borderRadius: 3 },
     card: { ...card, paddingHorizontal: 14, overflow: 'hidden' },
@@ -210,6 +209,7 @@ const s = themedStyles(() => {
       overflow: 'hidden',
       backgroundColor: theme.colors.inkHairline,
     },
+    share: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textSecondary },
     change: { fontFamily: theme.font.bodyMedium, fontSize: 12 },
     more: { color: theme.colors.expenseText },
     less: { color: theme.colors.incomeText },

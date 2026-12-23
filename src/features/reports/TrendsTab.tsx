@@ -5,12 +5,8 @@ import { isCustomWindow } from '@/lib/period';
 import type { Category, DateRange } from '@/types';
 import { CategoryTracks } from './CategoryTracks';
 import { ReportTrends, type HistoryMetric } from './ReportTrends';
-import { baselineFromTrend, categoriesAgainstUsual, displayedKept, keptSummary } from './reportsInsights';
-import { ReportTiles } from './ReportTile';
-import { theme } from '@/constants/theme';
-import { formatMoneyDisplay } from '@/lib/money';
-import { roundedMinor } from '@/lib/round';
-import { View } from 'react-native';
+import { baselineFromTrend, categoriesAgainstUsual, keptSummary } from './reportsInsights';
+import { cashFlowTop, netWorthTop, spendingTop, type TopCard } from './reportTops';
 
 const Trends = memo(ReportTrends);
 const Tracks = memo(CategoryTracks);
@@ -87,39 +83,48 @@ export const TrendsTab = memo(function TrendsTab({
   const openCategory = useCallback((id: string) => onOpenCategory(id), [onOpenCategory]);
 
   // Averages of money kept say nothing for a history with no income in it.
-  const kept = cashFlow.some((p) => p.incomeMinor > 0) ? keptSummary(cashFlow, historyInProgress) : null;
-  // The best month's figure as its bar reads it.
-  const bestPoint = kept && cashFlow.find((p) => p.label === kept.best.label);
-  const bestKept = bestPoint ? displayedKept(bestPoint) : 0;
-  const money = (minor: number) => (minor < 0 ? '−' : '') + formatMoneyDisplay(roundedMinor(Math.abs(minor)));
+  const kept = useMemo(
+    () => (cashFlow.some((p) => p.incomeMinor > 0) ? keptSummary(cashFlow, historyInProgress) : null),
+    [cashFlow, historyInProgress]
+  );
+  const nowMonth = today.slice(0, 7);
+  const topOf = useCallback(
+    (shown: HistoryMetric): TopCard =>
+      shown === 'flow'
+        ? cashFlowTop(cashFlow, kept, nowMonth, historyInProgress)
+        : shown === 'netWorth'
+          ? netWorthTop(netWorthTrend, nowMonth)
+          : spendingTop({
+              trend,
+              usualMinor: baseline,
+              estimateMinor,
+              spentMinor,
+              running: monthInProgress,
+              periodName,
+              nowMonth,
+            }),
+    [
+      cashFlow,
+      kept,
+      nowMonth,
+      historyInProgress,
+      netWorthTrend,
+      trend,
+      baseline,
+      estimateMinor,
+      spentMinor,
+      monthInProgress,
+      periodName,
+    ]
+  );
 
   return (
     <>
-      {kept && (
-        <View style={{ marginBottom: 10 }}>
-          <ReportTiles
-            items={[
-              {
-                label: 'Kept a month',
-                value: money(kept.avgKeptMinor),
-                note: `average of ${kept.months} months`,
-                lead: true,
-              },
-              {
-                label: 'Best month',
-                value: money(bestKept),
-                note: kept.best.label,
-                color: bestKept >= 0 ? theme.colors.incomeText : theme.colors.expenseText,
-                lead: true,
-              },
-            ]}
-          />
-        </View>
-      )}
       <Trends
         metric={metric}
         onMetric={onMetric}
         cashFlow={cashFlow}
+        topOf={topOf}
         key={`trends:${cursorKey}`}
         periodName={periodName}
         spentMinor={spentMinor}

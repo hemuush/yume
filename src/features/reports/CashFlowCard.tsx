@@ -4,7 +4,7 @@ import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { MAX_FONT_SCALE, Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import type { CashFlowPoint } from '@/db/reports';
-import { formatMoney, formatMoneyDisplay } from '@/lib/money';
+import { formatMoney } from '@/lib/money';
 import { roundedMinor } from '@/lib/round';
 import { haptics } from '@/lib/haptics';
 import Svg, { Line } from 'react-native-svg';
@@ -130,27 +130,8 @@ export function CashFlowCard({
   };
 
   return (
-    <View style={styles.trendBlock}>
-      <View style={styles.trendCard}>
-        <View style={styles.keptHead}>
-          <Text style={styles.trendTitle} accessibilityRole="header">
-            Kept each month
-          </Text>
-          {summary && (
-            <Text style={styles.stripSub}>
-              {'average '}
-              <Text
-                style={[
-                  styles.keptAverage,
-                  { color: summary.avgKeptMinor < 0 ? theme.colors.expenseText : theme.colors.incomeText },
-                ]}
-              >
-                {formatMoneyDisplay(roundedMinor(summary.avgKeptMinor))}
-              </Text>
-              {`  ${summary.from} to ${summary.to}`}
-            </Text>
-          )}
-        </View>
+    <View>
+      <View style={styles.chartArea}>
         <ScrollView
           ref={chartScroll}
           onContentSizeChange={() => {
@@ -251,11 +232,6 @@ export function CashFlowCard({
           <Text style={styles.trendRead}>
             {cashFlowReadLine(points[selI], isLive(points[selI], selI), summary?.usualRatePct ?? null)}
           </Text>
-          {summary && (
-            <Text style={styles.stripSub}>
-              {summary.inBlack} of the last {summary.months} months ended with money left.
-            </Text>
-          )}
         </View>
         {link && (
           <Pressable

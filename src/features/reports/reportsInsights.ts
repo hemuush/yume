@@ -25,20 +25,6 @@ export function baselineFromTrend(trend: TrendPoint[]): number | null {
   return prior.reduce((a, b) => a + b, 0) / prior.length;
 }
 
-/** Per-category % change vs the same category last period, keyed by categoryId. */
-export function categoryDeltas(
-  current: CategoryBreakdownItem[],
-  previous: CategoryBreakdownItem[]
-): Map<string, number | null> {
-  const prev = new Map(previous.map((c) => [c.categoryId, c.totalMinor]));
-  const out = new Map<string, number | null>();
-  for (const c of current) {
-    const p = prev.get(c.categoryId) ?? 0;
-    out.set(c.categoryId, p === 0 ? null : ((c.totalMinor - p) / p) * 100);
-  }
-  return out;
-}
-
 /** How far each category moved from the period before, in money; categories new this period are left out. */
 export function categoryChanges(
   current: CategoryBreakdownItem[],
@@ -100,7 +86,7 @@ export function daySpendFacts(
   return { spendDays, countedDays, laterMinor, perDayMinor };
 }
 
-interface KeptSummary {
+export interface KeptSummary {
   /** Finished months with any activity: the ones the figures below are over. */
   months: number;
   /** The first and last of them, by label. */

@@ -4,92 +4,127 @@ import { allocateRoundedMinor, roundedMinor } from '@/lib/round';
 export type Rect = { x: number; y: number; w: number; h: number };
 export type SpendBlockTile = Rect & {
   key: string;
-  /** A category opens its page; `rest` opens Breakdown; the others are only read. */
-  kind: 'category' | 'rest' | 'uncategorised' | 'due' | 'left';
+  /** A category opens its page; `rest` opens Breakdown; spending with no category is only read. */
+  kind: 'category' | 'rest' | 'uncategorised';
   name: string;
   amountMinor: number;
   category?: CategoryBreakdownItem;
 };
 
-/** Smallest side a tile you can press is given. */
-const MIN_TILE = 44;
-/** A tile thinner than this is a sliver, too thin to press. */
-const THIN = 32;
-/** Named tiles; the smaller rest share one. */
+/** Tiles in all; the smaller rest share the last. */
 const MAX_TILES = 9;
-/** The strips under the spending keep room for their figure, however small they are. */
-const MIN_STRIP = 62;
-const MIN_DUE = 72;
-const MIN_SPENT = 120;
+/** Categories under this share of the spending join "more", when there are at least two of them. */
+const SMALL = 0.028;
 
-/** Squarified treemap: rows of tiles as near square as they go, each with its share of the area. */
-export function squarify<T extends { weight: number }>(items: T[], area: Rect): (T & Rect)[] {
-  const out: (T & Rect)[] = [];
-  const total = items.reduce((sum, i) => sum + i.weight, 0);
-  if (total <= 0 || area.w <= 0 || area.h <= 0) return out;
-  const scale = (area.w * area.h) / total;
-  let { x, y, w, h } = area;
-  let left = items;
-  while (left.length > 0) {
-    const side = Math.min(w, h);
-    // How stretched the worst tile of a row would be.
-    const stretch = (row: T[]) => {
-      const depth = row.reduce((sum, i) => sum + i.weight * scale, 0) / side;
-      return Math.max(
-        ...row.map((i) => {
-          const length = (i.weight * scale) / depth;
-          return Math.max(length / depth, depth / length);
-        })
-      );
-    };
-    let n = 1;
-    while (n < left.length && stretch(left.slice(0, n + 1)) <= stretch(left.slice(0, n))) n++;
-    // A small last tile alone on a long side would be a sliver: it joins the row before it.
-    const after = left.slice(n).reduce((sum, i) => sum + i.weight * scale, 0);
-    if (left.length - n === 1 && after / side < THIN) n++;
-    const row = left.slice(0, n);
-    const last = n === left.length;
-    const wide = w >= h;
-    const depth = last ? (wide ? w : h) : row.reduce((sum, i) => sum + i.weight * scale, 0) / side;
-    // Tiles that would come out thinner than a finger take the difference from the longest beside them.
-    const lengths = row.map((item) => (item.weight * scale) / depth);
-    const least = Math.min(THIN, side / row.length);
-    const longest = lengths.indexOf(Math.max(...lengths));
-    lengths.forEach((length, i) => {
-      if (i === longest || length >= least) return;
-      lengths[longest] -= least - length;
-      lengths[i] = least;
-    });
-    let at = 0;
-    for (const [i, item] of row.entries()) {
-      const length = lengths[i];
-      out.push(
-        wide ? { ...item, x, y: y + at, w: depth, h: length } : { ...item, x: x + at, y, w: length, h: depth }
-      );
-      at += length;
-    }
-    if (wide) {
-      x += depth;
-      w -= depth;
-    } else {
-      y += depth;
-      h -= depth;
-    }
-    left = left.slice(n);
-  }
-  return out;
+/** The room a tile needs for its name and its figure. */
+const TILE_W = 100;
+const TILE_H = 60;
+
+/** Three tiles side by side, or two at large text; a narrow phone still fits three by giving each a few dp less. */
+const tilesAcross = (width: number, scale: number) =>
+  Math.max(2, Math.min(3, Math.floor((width + 12) / (TILE_W * scale))));
+
+/** How tall the block is: less for a few categories, and never less than the rows of tiles need at large text. */
+function blockHeight(count: number, width: number, scale: number): number {
+  const rows = Math.ceil(count / tilesAcross(width, scale));
+  return Math.round(
+    Math.max((count <= 1 ? 120 : count <= 3 ? 190 : 300) * Math.min(1.4, scale), rows * TILE_H * scale)
+  );
 }
 
 /**
- * One block for the period: its income, cut into the categories it went to, the bills still due and what is left.
- * With no income, or more spent than came in, the block is the spending (and the bills) alone.
+ * Tiles in rows of up to three, the largest beside two smaller ones where that is squarer. Every tile keeps room for
+ * its name and figure; past that each has its share of the area. Of all the ways to cut the rows, the one that stays
+ * nearest the shares and nearest square is drawn.
  */
+export function mosaic<T extends { weight: number }>(items: T[], area: Rect, scale = 1): (T & Rect)[] {
+  const total = items.reduce((sum, i) => sum + i.weight, 0);
+  if (total <= 0 || area.w <= 0 || area.h <= 0) return [];
+  const across = tilesAcross(area.w, scale);
+  type Row = { items: T[]; beside: boolean };
+  /** Shares `length` by weight; none comes out under `least`, and the others give what that takes. */
+  const share = (weights: number[], length: number, least: number) => {
+    const floor = Math.min(least, length / weights.length);
+    let fixed = new Set<number>();
+    for (;;) {
+      const free = weights.reduce((sum, w, i) => sum + (fixed.has(i) ? 0 : w), 0);
+      const room = length - fixed.size * floor;
+      const out = weights.map((w, i) => (fixed.has(i) ? floor : free > 0 ? (room * w) / free : 0));
+      const short = out.flatMap((v, i) => (!fixed.has(i) && v < floor - 0.01 ? [i] : []));
+      if (short.length === 0 || fixed.size + short.length >= weights.length) return out;
+      fixed = new Set([...fixed, ...short]);
+    }
+  };
+  const sum = (list: T[]) => list.reduce((acc, i) => acc + i.weight, 0);
+  const place = (rows: Row[]) => {
+    const heights = share(
+      rows.map((r) => sum(r.items)),
+      area.h,
+      TILE_H * scale
+    );
+    const out: (T & Rect)[] = [];
+    let y = area.y;
+    rows.forEach((row, r) => {
+      const h = heights[r];
+      if (row.beside) {
+        const [first, ...rest] = row.items;
+        const [w] = share([first.weight, sum(rest)], area.w, TILE_W * scale);
+        out.push({ ...first, x: area.x, y, w, h });
+        let at = y;
+        share(
+          rest.map((i) => i.weight),
+          h,
+          TILE_H * scale
+        ).forEach((part, i) => {
+          out.push({ ...rest[i], x: area.x + w, y: at, w: area.w - w, h: part });
+          at += part;
+        });
+      } else {
+        let x = area.x;
+        share(
+          row.items.map((i) => i.weight),
+          area.w,
+          TILE_W * scale
+        ).forEach((w, i) => {
+          out.push({ ...row.items[i], x, y, w, h });
+          x += w;
+        });
+      }
+      y += h;
+    });
+    return out;
+  };
+  const cost = (tiles: (T & Rect)[]) =>
+    tiles.reduce((acc, t) => {
+      const ideal = t.weight / total;
+      const got = (t.w * t.h) / (area.w * area.h);
+      const cramped = t.h < TILE_H * scale - 0.5 ? 100 : 0;
+      return acc + ideal * Math.max(t.w / t.h, t.h / t.w) + 2 * Math.abs(got - ideal) + cramped;
+    }, 0);
+  let best: (T & Rect)[] = [];
+  let bestCost = Infinity;
+  const cut = (left: T[], rows: Row[]) => {
+    if (left.length === 0) {
+      const tiles = place(rows);
+      const c = cost(tiles);
+      if (c < bestCost) [best, bestCost] = [tiles, c];
+      return;
+    }
+    if (rows.length === 0 && left.length >= 3 && across > 1)
+      cut(left.slice(3), [{ items: left.slice(0, 3), beside: true }]);
+    for (let n = 1; n <= Math.min(across, left.length); n++)
+      cut(left.slice(n), [...rows, { items: left.slice(0, n), beside: false }]);
+  };
+  cut(items, []);
+  return best;
+}
+
+/** The period's spending as tiles, one for each category, with the figures of the card above them. */
 export function spendBlocks(
   current: Pick<PeriodComparison['current'], 'incomeMinor' | 'expenseMinor' | 'categoryBreakdown'>,
   dueMinor: number,
   width: number,
-  height: number,
-  /** The phone's text size: the strips' figures need more room as it grows. */
+  /** The phone's text size: a tile's name and figure need more room as it grows. */
   scale = 1
 ) {
   const income = roundedMinor(current.incomeMinor);
@@ -108,8 +143,11 @@ export function spendBlocks(
     amountMinor: amounts[i],
     category,
   }));
-  if (parts.length > MAX_TILES) {
-    const rest = parts.splice(MAX_TILES - 1);
+  const small = parts.filter((p) => p.amountMinor < gross * SMALL).length;
+  const named = small > 1 ? parts.length - small : parts.length;
+  const keep = named <= MAX_TILES && named === parts.length ? named : Math.min(named, MAX_TILES - 1);
+  if (keep < parts.length) {
+    const rest = parts.splice(keep);
     parts.push({
       key: 'rest',
       kind: 'rest',
@@ -125,54 +163,21 @@ export function spendBlocks(
       amountMinor: spent - gross,
     });
 
-  const left = income - spent - due;
-  const low = due + Math.max(0, left);
-  const whole = spent + low;
-  let cut = whole > 0 ? (height * spent) / whole : 0;
-  if (parts.length === 0) cut = 0;
-  else if (low === 0) cut = height;
-  else cut = Math.max(MIN_SPENT, Math.min(height - MIN_STRIP * scale, cut));
-
-  // A tile too small to press is drawn a little larger than its share.
-  const total = parts.reduce((sum, p) => sum + p.amountMinor, 0);
-  const floor = cut > 0 ? (total * MIN_TILE * MIN_TILE * 1.15) / (width * cut) : 0;
-  const tiles: SpendBlockTile[] = squarify(
-    parts.map((p) => ({ ...p, weight: Math.max(p.amountMinor, floor) })).sort((a, b) => b.weight - a.weight),
-    { x: 0, y: 0, w: width, h: cut }
+  const height = blockHeight(parts.length, width, scale);
+  const tiles: SpendBlockTile[] = mosaic(
+    parts.map((p) => ({ ...p, weight: p.amountMinor })),
+    { x: 0, y: 0, w: width, h: height },
+    scale
   ).map(({ weight: _weight, ...tile }) => tile);
-
-  const strip = height - cut;
-  if (low > 0) {
-    const dueWidth =
-      due === 0
-        ? 0
-        : left <= 0
-          ? width
-          : Math.max(MIN_DUE * scale, Math.min(width - 2 * MIN_DUE * scale, (width * due) / low));
-    if (due > 0)
-      tiles.push({
-        key: 'due',
-        kind: 'due',
-        name: 'Still due',
-        amountMinor: due,
-        x: 0,
-        y: cut,
-        w: dueWidth,
-        h: strip,
-      });
-    if (left > 0)
-      tiles.push({
-        key: 'left',
-        kind: 'left',
-        name: 'Left',
-        amountMinor: left,
-        x: dueWidth,
-        y: cut,
-        w: width - dueWidth,
-        h: strip,
-      });
-  }
-  return { tiles, income, spent, due, left, refunds: Math.max(0, gross - spent) };
+  return {
+    tiles,
+    height,
+    income,
+    spent,
+    due,
+    left: income - spent - due,
+    refunds: Math.max(0, gross - spent),
+  };
 }
 
 /** The categories that moved most from the period before, in whole units, largest move first. */

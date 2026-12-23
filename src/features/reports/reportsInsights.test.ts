@@ -1,22 +1,11 @@
 import {
   baselineFromTrend,
-  categoryDeltas,
   budgetCover,
   daySpendFacts,
   keptSummary,
   cashFlowReadLine,
   categoriesAgainstUsual,
 } from './reportsInsights';
-import type { CategoryBreakdownItem } from '@/db/reports';
-
-const cat = (id: string, name: string, totalMinor: number): CategoryBreakdownItem => ({
-  categoryId: id,
-  name,
-  color: '#000',
-  totalMinor,
-  hasSubcategories: false,
-  isSensitive: false,
-});
 
 it('excludes unavailable history from an average but counts recorded zero months', () => {
   expect(
@@ -54,16 +43,6 @@ describe('baselineFromTrend', () => {
         { label: 'Jul', totalMinor: 2 },
       ])
     ).toBeNull();
-  });
-});
-
-describe('categoryDeltas', () => {
-  it('is a percentage vs the same category last period, null when it is new', () => {
-    const cur = [cat('a', 'Food', 2000), cat('b', 'Fuel', 1000)];
-    const prev = [cat('a', 'Food', 1000)];
-    const d = categoryDeltas(cur, prev);
-    expect(d.get('a')).toBe(100);
-    expect(d.get('b')).toBeNull();
   });
 });
 

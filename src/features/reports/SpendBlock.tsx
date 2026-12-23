@@ -9,7 +9,6 @@ import { ScaleButton } from '@/components/ScaleButton';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 import { blockFill, categoryTone } from '@/lib/categoryTone';
-import { hexToRgba } from '@/lib/color';
 import { compactMoney } from '@/lib/compactMoney';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { reportMoney as money, tileAmount } from './reportMoney';
@@ -17,9 +16,8 @@ import type { Rect, SpendBlockTile } from './spendBlocks';
 
 /** Half the gap between two tiles: each keeps it on every side. */
 export const TILE_GAP = 1.5;
-/** A tile's side padding, and a strip's. */
+/** A tile's side padding. */
 const PAD = 10;
-const STRIP_PAD = 12;
 /** From this height a tile has room for its icon above the name and the figure, with air between them. */
 const ICON_ABOVE = 78;
 
@@ -53,9 +51,8 @@ export const SpendBlock = memo(function SpendBlock({
   tiles,
   height,
   scale,
-  leftName,
-  leftNote,
   iconOf,
+  totalMinor,
   picked,
   to,
   zoom,
@@ -66,9 +63,9 @@ export const SpendBlock = memo(function SpendBlock({
   height: number;
   /** The phone's text size, which a tile needs more room for. */
   scale: number;
-  leftName: string;
-  leftNote: string | null;
   iconOf: (id: string) => string | undefined;
+  /** All the spending drawn, for each tile's share. */
+  totalMinor: number;
   picked: string | null;
   /** The space the picked tile grows into. */
   to: Rect;
@@ -87,9 +84,8 @@ export const SpendBlock = memo(function SpendBlock({
           key={tile.key}
           tile={tile}
           scale={scale}
-          name={tile.kind === 'left' ? leftName : tile.name}
-          note={tile.kind === 'left' ? leftNote : null}
           icon={tile.category ? (iconOf(tile.category.categoryId) ?? 'tag') : undefined}
+          share={totalMinor > 0 ? Math.round((100 * tile.amountMinor) / totalMinor) : 0}
           from={from}
           to={to}
           zoom={zoom}
@@ -105,9 +101,8 @@ export const SpendBlock = memo(function SpendBlock({
 function Tile({
   tile,
   scale,
-  name,
-  note,
   icon,
+  share,
   from,
   to,
   zoom,
@@ -115,9 +110,8 @@ function Tile({
 }: {
   tile: SpendBlockTile;
   scale: number;
-  name: string;
-  note: string | null;
   icon: string | undefined;
+  share: number;
   from: SpendBlockTile | null;
   to: Rect;
   zoom: SharedValue<number>;
@@ -139,29 +133,23 @@ function Tile({
   });
   const face = useAnimatedStyle(() => ({ opacity: 1 - ramp(0, 0.35, zoom.value) }));
 
-  const category = tile.category;
+  const { category, name } = tile;
   const { hideAmounts } = usePrivacy();
   const masked = hideAmounts && !!category?.isSensitive;
   const tone = categoryTone(category?.color);
   const fill = category
     ? (blockFill(category.color) ?? theme.colors.home.control)
-    : tile.kind === 'left'
-      ? hexToRgba(theme.colors.slice.saved, 0.16)
-      : tile.kind === 'due'
-        ? hexToRgba(theme.colors.idGoldDeep, 0.24)
-        : theme.colors.home.control;
-  const strip = tile.kind === 'left' || tile.kind === 'due';
+    : theme.colors.home.control;
   const width = w - 2 * TILE_GAP;
   const tall = h - 2 * TILE_GAP;
   // The last resort for a figure whose short form is still too wide (very large text): it shrinks, never clips.
-  const amount = (style: object, fontSize: number, padding = PAD) =>
-    masked ? (
-      <Amount minor={tile.amountMinor} sensitive style={style} />
-    ) : (
-      <Text style={style} numberOfLines={1} adjustsFontSizeToFit>
-        {tileAmount(tile.amountMinor, width - 2 * padding, fontSize * scale)}
-      </Text>
-    );
+  const amount = masked ? (
+    <Amount minor={tile.amountMinor} sensitive style={s.amount} />
+  ) : (
+    <Text style={s.amount} numberOfLines={1} adjustsFontSizeToFit>
+      {tileAmount(tile.amountMinor, width - 2 * PAD, 15 * scale)}
+    </Text>
+  );
   const glyph = (size: number) =>
     icon ? (
       <CategoryGlyph name={icon} size={size} color={tone ? tone.glyph : theme.colors.ink} />
@@ -170,30 +158,21 @@ function Tile({
     );
 
   let content;
-  if (strip) {
-    const narrow = width < 128 * scale;
-    content = (
-      <View style={s.strip}>
-        <Text style={s.name} numberOfLines={1}>
-          {tile.kind === 'due' && narrow ? 'Due' : name}
-        </Text>
-        {narrow ? amount(s.amount, 15, STRIP_PAD) : amount(s.large, 22, STRIP_PAD)}
-        {note && tall >= 74 * scale && (
-          <Text style={s.note} numberOfLines={2}>
-            {note}
-          </Text>
-        )}
-      </View>
-    );
-  } else if (width >= 78 * scale && tall >= 58 * scale) {
+  if (width >= 78 * scale && tall >= 54 * scale) {
     content = (
       <View style={s.full}>
-        {tall >= ICON_ABOVE * scale ? glyph(18) : null}
+        {tall >= ICON_ABOVE * scale ? (
+          <View style={s.head}>
+            {glyph(18)}
+            {/* The share would give a hidden amount away. */}
+            {share > 0 && !masked && <Text style={s.share}>{share}%</Text>}
+          </View>
+        ) : null}
         <View style={s.words}>
           <Text style={s.name} numberOfLines={1}>
             {name}
           </Text>
-          {amount(s.amount, 15)}
+          {amount}
         </View>
       </View>
     );
@@ -236,9 +215,10 @@ const s = themedStyles(() =>
     tile: { position: 'absolute', overflow: 'hidden', borderRadius: 14 },
     press: { flex: 1, alignSelf: 'stretch' },
     full: { flex: 1, justifyContent: 'space-between', padding: PAD },
+    head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    share: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textSecondary },
     words: { flex: 1, justifyContent: 'flex-end' },
     small: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
-    strip: { flex: 1, paddingHorizontal: STRIP_PAD, paddingVertical: 8, gap: 1 },
     name: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
     amount: {
       fontFamily: theme.font.bodyBold,
@@ -247,13 +227,5 @@ const s = themedStyles(() =>
       fontVariant: ['tabular-nums'],
     },
     compact: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
-    large: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 22,
-      letterSpacing: -0.4,
-      color: theme.colors.textPrimary,
-      fontVariant: ['tabular-nums'],
-    },
-    note: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
   })
 );
