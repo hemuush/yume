@@ -12,24 +12,22 @@ import type { SeriesPoint } from '@/lib/portfolio';
 import { getScheme } from '@/theme/scheme';
 import { themedStyles } from '@/theme/themedStyles';
 
-const HEIGHT = 76;
-const TOP = 9;
-const BOTTOM = 12;
+const HEIGHT = 64;
+const TOP = 10;
+const BOTTOM = 8;
 /** Room for the last point's halo. */
-const EDGE = 8;
+const EDGE = 7;
 
 /**
  * Worth against money put in, one point per value update: the solid line is worth, the dotted one what went in. With
  * hidden amounts only the shape shows. Nothing is drawn until there are two days to join.
  */
 export const WorthChart = memo(function WorthChart({
-  title,
   points,
   color,
   currency,
   masked,
 }: {
-  title: string;
   points: SeriesPoint[];
   color: string;
   currency: string;
@@ -54,7 +52,7 @@ export const WorthChart = memo(function WorthChart({
   return (
     <ListCard style={styles.card}>
       <View style={styles.head}>
-        <Text style={styles.title}>{title}</Text>
+        <Text style={styles.title}>Worth since {dayMonthYear(first)}</Text>
         <View style={styles.key}>
           {[0, 1, 2, 3].map((dot) => (
             <View key={dot} style={styles.dot} />
@@ -73,7 +71,7 @@ export const WorthChart = memo(function WorthChart({
           <Svg width={width} height={HEIGHT}>
             <Defs>
               <LinearGradient id={wash} x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor={color} stopOpacity={getScheme() === 'dark' ? 0.36 : 0.26} />
+                <Stop offset="0" stopColor={color} stopOpacity={getScheme() === 'dark' ? 0.3 : 0.18} />
                 <Stop offset="1" stopColor={color} stopOpacity={0} />
               </LinearGradient>
             </Defs>
@@ -99,23 +97,25 @@ export const WorthChart = memo(function WorthChart({
           </Svg>
         )}
       </View>
-      <View style={styles.axis}>
-        <Text style={styles.small}>{dayMonthYear(first)}</Text>
-        <Text style={styles.small}>Today</Text>
-      </View>
     </ListCard>
   );
 });
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    card: { marginTop: 10, paddingHorizontal: 16, paddingVertical: 12, gap: 4 },
+    card: {
+      marginTop: 8,
+      borderRadius: 14,
+      paddingHorizontal: 12,
+      paddingTop: 11,
+      paddingBottom: 10,
+      gap: 2,
+    },
     head: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 },
     title: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textSecondary },
     key: { flexDirection: 'row', alignItems: 'center', gap: 3 },
     dot: { width: 2, height: 2, borderRadius: 1, backgroundColor: theme.colors.textMuted },
     small: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     keyText: { marginLeft: 3 },
-    axis: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   })
 );

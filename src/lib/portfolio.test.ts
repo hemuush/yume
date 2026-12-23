@@ -399,13 +399,12 @@ describe('nextStep', () => {
     { id: 'dated', openingBalanceMinor: 100, currentBalanceMinor: 110 },
     { investedMinor: 100, gainMinor: 10, valuedAt: '2026-10-20', investedSince: '2025-01-01' }
   );
-  const step = (accounts: Account[]) =>
-    nextStep(buildPortfolio(accounts, 'INR', TODAY, { estimates: true }), []);
+  const step = (accounts: Account[]) => nextStep(buildPortfolio(accounts, 'INR', TODAY, { estimates: true }));
   it('asks for a missing or old value first, then for a start date, then for nothing', () => {
     const old = inv({ id: 'old' }, { gainMinor: 0, valuedAt: '2026-08-01' });
     expect(step([dated, old, gold])).toMatchObject({ kind: 'value', holding: { id: 'gold' } });
     expect(step([dated, old])).toMatchObject({ kind: 'value', holding: { id: 'old' } });
     expect(step([dated, fund])).toMatchObject({ kind: 'date', holding: { id: 'fund' } });
-    expect(step([dated])).toEqual({ kind: 'fresh' });
+    expect(step([dated])).toBeNull();
   });
 });

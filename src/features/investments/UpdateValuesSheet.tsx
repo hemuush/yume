@@ -162,7 +162,7 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       gap: 10,
       paddingHorizontal: 12,
-      paddingVertical: 9,
+      paddingVertical: 6,
     },
     rowStacked: { flexDirection: 'column', alignItems: 'stretch' },
     divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.divider },
@@ -174,7 +174,7 @@ const styles = themedStyles(() =>
     ready: { color: theme.colors.incomeText },
     field: { width: 132 },
     input: {
-      minHeight: 48,
+      minHeight: 44,
       paddingHorizontal: 12,
       borderRadius: theme.radius.lg,
       borderWidth: 1,

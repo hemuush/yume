@@ -44,12 +44,16 @@ jest.mock('@/lib/dateLabels', () => {
     },
   };
 });
-// Every row draws its holding's tile once each time it is drawn.
-jest.mock('@/features/plan/PlanMoneyRow', () => ({
-  planRowText: {},
-  PlanMoneyRow: (p: { title: string; onPress: () => void }) => {
-    mockDrawn.rows.push(p.title);
-    return require('react').createElement(require('react-native').Text, { onPress: p.onPress }, p.title);
+// Every row is one button, drawn once each time the row is; its label says whose it is.
+jest.mock('@/components/ScaleButton', () => ({
+  ScaleButton: (p: { accessibilityLabel?: string; onPress: () => void; children: unknown }) => {
+    const row = /^(Nifty 50|Digital gold), /.exec(p.accessibilityLabel ?? '');
+    if (row) mockDrawn.rows.push(row[1]);
+    return require('react').createElement(
+      require('react-native').View,
+      { onPress: p.onPress, accessibilityLabel: p.accessibilityLabel },
+      p.children
+    );
   },
 }));
 const mockSheets: {
@@ -194,7 +198,7 @@ it('draws every holding once, and opens the sheets from the buttons and the rows
   await press(tree, (p) => p.accessibilityLabel === 'Add an investment');
   expect(mockSheets.adding).toBe(true);
   act(() => mockSheets.closeAdd!());
-  await press(tree, (p) => p.title === 'Nifty 50');
+  await press(tree, (p) => String(p.accessibilityLabel).startsWith('Nifty 50, '));
   await press(tree, (p) => p.accessibilityLabel === 'Nifty 50: entries and account details');
   expect(mockSheets.summary).toBe('fund');
   act(() => mockSheets.closeSummary!());

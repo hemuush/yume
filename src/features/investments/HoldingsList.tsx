@@ -2,13 +2,13 @@ import { memo, useMemo, useState } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { ListCard } from '@/components/SummaryCard';
-import { Section } from '@/components/Section';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 import { withPressed } from '@/lib/pressed';
 import type { Holding } from '@/lib/portfolio';
 import { themedStyles } from '@/theme/themedStyles';
+import { PartTitle } from './PartTitle';
 import { HoldingRow } from './HoldingRow';
 import type { HoldingTone } from './holdingTone';
 
@@ -26,6 +26,7 @@ export const HoldingsList = memo(function HoldingsList({
 }) {
   const [byReturn, setByReturn] = useState(false);
   const total = holdings.reduce((sum, h) => sum + Math.max(0, h.valueMinor), 0);
+  const biggest = Math.max(1, ...holdings.map((h) => h.valueMinor)) / Math.max(1, total);
   const ordered = useMemo(
     () =>
       [...holdings].sort((a, b) =>
@@ -36,17 +37,15 @@ export const HoldingsList = memo(function HoldingsList({
     [holdings, byReturn]
   );
   return (
-    <Section
-      compact
-      title="Holdings"
-      right={
-        holdings.length > 1 && !masked ? (
+    <>
+      <PartTitle title="Holdings">
+        {holdings.length > 1 && !masked ? (
           <Pressable
             onPress={() => {
               haptics.tap();
               setByReturn((now) => !now);
             }}
-            hitSlop={{ left: 12, right: 12 }}
+            hitSlop={{ top: 10, bottom: 10, left: 12, right: 12 }}
             style={withPressed(styles.sort)}
             accessibilityRole="button"
             accessibilityLabel={
@@ -58,29 +57,30 @@ export const HoldingsList = memo(function HoldingsList({
             <Text style={styles.sortText}>{byReturn ? 'Best return' : 'Biggest first'}</Text>
             <Feather name="chevron-down" size={14} color={theme.colors.link} />
           </Pressable>
-        ) : undefined
-      }
-    >
-      <ListCard>
+        ) : null}
+      </PartTitle>
+      <ListCard style={styles.card}>
         {ordered.map((holding, i) => (
           <HoldingRow
             key={holding.id}
             holding={holding}
             tone={tones.get(holding.id)}
             share={total > 0 ? Math.max(0, holding.valueMinor) / total : 0}
+            biggest={biggest}
             masked={masked}
             onOpen={onOpen}
             divider={i > 0}
           />
         ))}
       </ListCard>
-    </Section>
+    </>
   );
 });
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    sort: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 44 },
+    card: { borderRadius: 14 },
+    sort: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 22 },
     sortText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
   })
 );

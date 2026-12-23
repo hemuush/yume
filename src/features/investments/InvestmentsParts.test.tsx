@@ -83,7 +83,7 @@ describe('WorthChart', () => {
     { date: '2026-10-01', valueMinor: 120_000_00, putInMinor: 100_000_00 },
   ];
   const chart = (shown: typeof points, masked = false) =>
-    render(<WorthChart title="Over time" points={shown} currency="INR" masked={masked} color="#000000" />);
+    render(<WorthChart points={shown} currency="INR" masked={masked} color="#000000" />);
   it('draws nothing until there are two days to join', () => {
     expect(chart(points.slice(0, 1)).toJSON()).toBeNull();
   });

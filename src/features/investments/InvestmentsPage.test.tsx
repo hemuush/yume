@@ -184,7 +184,9 @@ const press = async (tree: ReactTestRenderer, title: string) =>
   });
 
 const openHolding = async (tree: ReactTestRenderer, name: string) => {
-  const row = tree.root.find((n) => n.props.title === name && typeof n.props.onPress === 'function');
+  const row = tree.root.find(
+    (n) => n.props.accessibilityLabel?.startsWith(`${name}, `) && typeof n.props.onPress === 'function'
+  );
   await act(async () => row.props.onPress());
 };
 
@@ -269,7 +271,7 @@ describe('Investments page', () => {
 
   it('lists what is coming up, with the month’s SIP total', async () => {
     const tree = await render();
-    expect(texts(tree)).toContain(`${inr(10_000_00)} a month in SIPs`);
+    expect(texts(tree)).toContain(`  ${inr(10_000_00)} a month in SIPs`);
     const tile = tree.root.find(
       (n) =>
         /^SIP into Nifty 50/.test(n.props.accessibilityLabel ?? '') && typeof n.props.onPress === 'function'
@@ -306,7 +308,7 @@ describe('Investments page', () => {
   it('opens the recurring sheet prefilled as a monthly transfer into the holding for a new SIP', async () => {
     mockAccounts.mockResolvedValue([bank, fund]);
     const tree = await render();
-    await press(tree, 'Add a SIP, Coming up');
+    await press(tree, 'Add a SIP');
     const [editing, prefill] = mockRule.mock.calls[mockRule.mock.calls.length - 1];
     expect(editing).toBeNull();
     expect(prefill).toMatchObject({
@@ -345,7 +347,7 @@ describe('Investments page', () => {
     expect(shown).not.toContain('Digital gold');
     // What it moved by itself since the value before.
     expect(shown).toContain(`+${inr(18_000_00)}`);
-    expect(shown).toContain('+9.5% so far');
+    expect(shown).toEqual(expect.arrayContaining(['+9.5%', 'so far']));
     await press(tree, 'Back');
     shown = texts(tree);
     expect(shown).toContain('Holdings');
@@ -396,12 +398,12 @@ describe('Investments page', () => {
     const undated = { ...fund, investment: { ...fund.investment, investedSince: null } } as Account;
     mockAccounts.mockResolvedValue([bank, undated]);
     const tree = await render();
-    expect(texts(tree).some((t) => t.includes('a year'))).toBe(false);
-    expect(texts(tree)).toContain('+9.5% so far');
-    await press(tree, 'When did Nifty 50 start?. The yearly return needs the date. Add date');
+    expect(texts(tree).some((t) => t === 'a year')).toBe(false);
+    expect(texts(tree)).toEqual(expect.arrayContaining(['+9.5%', 'so far']));
+    await press(tree, 'When did Nifty 50 start?. Add date');
     expect(texts(tree)).toContain('edit-fund');
     mockAccounts.mockResolvedValue([bank, fund]);
-    expect(texts(await render()).some((t) => /^[\d.]+% a year$/.test(t))).toBe(true);
+    expect(texts(await render()).some((t) => t === 'a year')).toBe(true);
   });
 
   it('counts a deposit at its estimate, marked as one, and lists when it matures', async () => {
@@ -422,7 +424,9 @@ describe('Investments page', () => {
     const tree = await render();
     expect(texts(tree).some((t) => /^≈/.test(t))).toBe(true);
     // An old value is no reason to ask for one: the estimate stands in for it.
-    expect(texts(tree)).toContain('Every value is fresh');
+    expect(
+      tree.root.findAll((n) => /\. (Update|Add date)$/.test(n.props.accessibilityLabel ?? ''))
+    ).toHaveLength(0);
     expect(
       tree.root.findAll((n) => /^SBI FD matures 1 Mar 2099/.test(n.props.accessibilityLabel ?? '')).length
     ).toBeGreaterThan(0);

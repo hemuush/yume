@@ -1,9 +1,7 @@
-import { memo } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { memo, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { ListCard } from '@/components/SummaryCard';
 import { ScaleButton } from '@/components/ScaleButton';
-import { SCREEN } from '@/components/screenStyles';
-import { Section } from '@/components/Section';
 import { SettingsRow } from '@/components/SettingsRow';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
@@ -11,14 +9,16 @@ import { useStacked } from '@/hooks/useStacked';
 import { dayMonth, dayMonthYear } from '@/lib/dateLabels';
 import { daysBetween } from '@/lib/investment';
 import { formatMaskableMoney } from '@/lib/money';
+import { withPressed } from '@/lib/pressed';
 import { monthlyEquivalent, type Upcoming } from '@/lib/portfolio';
+import { PartTitle } from './PartTitle';
 import type { Account } from '@/types';
 import { themedStyles } from '@/theme/themedStyles';
 
-/** How many tiles share the width; more than these scroll sideways. */
-const FIT = 3;
+/** How many rows show before the rest are asked for. */
+const FIRST = 3;
 
-/** The SIPs and maturing deposits ahead, by date, one tile each. A tile opens what it is about. */
+/** The SIPs and maturing deposits ahead, by date, one line each. A line opens what it is about. */
 export const ComingUp = memo(function ComingUp({
   items,
   accounts,
@@ -38,12 +38,14 @@ export const ComingUp = memo(function ComingUp({
   onAddSip?: () => void;
   onOpen: (item: Upcoming) => void;
 }) {
-  const stacked = useStacked();
+  const stacked = useStacked('late');
+  const [showAll, setShowAll] = useState(false);
   if (items.length === 0) {
     if (!onAddSip) return null;
     return (
-      <Section compact title="Coming up">
-        <ListCard>
+      <>
+        <PartTitle title="Coming up" />
+        <ListCard style={styles.card}>
           <SettingsRow
             icon="plus"
             round
@@ -52,11 +54,11 @@ export const ComingUp = memo(function ComingUp({
             onPress={onAddSip}
           />
         </ListCard>
-      </Section>
+      </>
     );
   }
-  const scrolls = !stacked && items.length > FIT;
-  const tiles = items.map((item) => {
+  const shown = showAll ? items : items.slice(0, FIRST);
+  const rows = shown.map((item, i) => {
     const paused = item.kind === 'sip' && !item.sip.active;
     const name = item.kind === 'sip' ? item.sip.holdingName : item.holding.name;
     const amount =
@@ -79,7 +81,7 @@ export const ComingUp = memo(function ComingUp({
       <ScaleButton
         key={item.key}
         onPress={() => onOpen(item)}
-        style={[styles.tile, scrolls ? styles.tileFixed : stacked ? styles.tileFull : styles.tileShare]}
+        style={[styles.row, i > 0 && styles.divider, stacked && styles.rowStacked]}
         accessibilityRole="button"
         accessibilityLabel={
           item.kind === 'sip'
@@ -87,35 +89,47 @@ export const ComingUp = memo(function ComingUp({
             : `${name} matures ${date}, ${amount}`
         }
       >
-        <View style={styles.top}>
-          <Text style={styles.date}>{paused ? '' : date}</Text>
-          <Text style={[styles.what, paused && styles.paused]}>{what}</Text>
+        <Text style={[styles.date, stacked && styles.dateStacked, paused && styles.paused]}>
+          {paused ? 'Paused' : date}
+        </Text>
+        <View style={[styles.who, stacked && styles.whoStacked]}>
+          <Text style={styles.name} numberOfLines={stacked ? undefined : 1}>
+            {name}
+          </Text>
+          {!paused && <Text style={styles.what}>{what}</Text>}
         </View>
-        <Text style={styles.amount} numberOfLines={1} adjustsFontSizeToFit>
-          {amount}
-        </Text>
-        <Text style={styles.name} numberOfLines={stacked ? undefined : 1}>
-          {name}
-        </Text>
+        <Text style={styles.amount}>{amount}</Text>
       </ScaleButton>
     );
   });
   return (
-    <Section
-      compact
-      title="Coming up"
-      subtitle={monthly ? `${monthly} a month in SIPs` : undefined}
-      onSeeAll={onAddSip}
-      actionLabel="Add a SIP"
-    >
-      {scrolls ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-          {tiles}
-        </ScrollView>
-      ) : (
-        <View style={[styles.row, stacked && styles.column]}>{tiles}</View>
-      )}
-    </Section>
+    <>
+      <PartTitle title="Coming up" note={monthly ? `${monthly} a month in SIPs` : undefined}>
+        {onAddSip && (
+          <Pressable
+            onPress={onAddSip}
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            style={withPressed(styles.add)}
+            accessibilityRole="button"
+            accessibilityLabel="Add a SIP"
+          >
+            <Text style={styles.moreText}>Add a SIP</Text>
+          </Pressable>
+        )}
+      </PartTitle>
+      <ListCard style={styles.card}>
+        {rows}
+        {items.length > FIRST && (
+          <Pressable
+            onPress={() => setShowAll((now) => !now)}
+            style={withPressed([styles.row, styles.divider, styles.more])}
+            accessibilityRole="button"
+          >
+            <Text style={styles.moreText}>{showAll ? 'Show fewer' : `Show all ${items.length}`}</Text>
+          </Pressable>
+        )}
+      </ListCard>
+    </>
   );
 });
 
@@ -130,32 +144,43 @@ function cadence(frequency: string, every: number): string {
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    row: { flexDirection: 'row', gap: 8, marginHorizontal: SCREEN.gutter },
-    column: { flexDirection: 'column' },
-    tileFull: { flex: 0 },
-    scroll: { gap: 8, paddingHorizontal: SCREEN.gutter },
-    tile: {
-      minWidth: 0,
-      gap: 5,
+    card: { borderRadius: 14 },
+    add: { minHeight: 22, justifyContent: 'center' },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      minHeight: 44,
       paddingHorizontal: 12,
-      paddingVertical: 13,
-      borderRadius: theme.radius.xl,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
-      backgroundColor: theme.colors.surface,
+      paddingVertical: 8,
     },
-    tileShare: { flex: 1 },
-    tileFixed: { width: 128 },
-    top: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 6 },
-    date: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textSecondary },
-    what: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
+    rowStacked: { flexDirection: 'column', alignItems: 'flex-start', gap: 2 },
+    divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.divider },
+    date: {
+      minWidth: 50,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 13,
+      color: theme.colors.link,
+      fontVariant: ['tabular-nums'],
+    },
+    dateStacked: { minWidth: 0 },
     paused: { color: theme.colors.warnInk },
+    who: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline', gap: 6 },
+    whoStacked: { flex: 0, flexWrap: 'wrap' },
+    name: {
+      flexShrink: 1,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 13,
+      color: theme.colors.textPrimary,
+    },
+    what: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     amount: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 15,
+      fontSize: 13,
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
-    name: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
+    more: { justifyContent: 'center' },
+    moreText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
   })
 );

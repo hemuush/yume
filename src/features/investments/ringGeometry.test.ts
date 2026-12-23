@@ -26,10 +26,6 @@ describe('sliceOf', () => {
     expect(sliceOf(half, 0, false).earned).toBeNull();
     expect(sliceOf(half, -0.3, false).earned).toBeNull();
   });
-  it('leaves the picture off a slice too thin for it', () => {
-    expect(sliceOf(half, 0, false).icon).not.toBeNull();
-    expect(sliceOf(arcsOf([1000, 1])[1], 0, false).icon).toBeNull();
-  });
   it('draws whole shapes for one holding, many holdings and a picked one', () => {
     for (const count of [1, 2, 14, 60]) {
       for (const arc of arcsOf(Array.from({ length: count }, (_, i) => i + 1))) {
@@ -57,6 +53,8 @@ describe('turning and touching', () => {
     expect(hitTest(-r * 0.7, -r * 0.7, arcs, 0)).toBe(3);
     expect(hitTest(r * 0.7, -r * 0.7, arcs, Math.PI / 2)).toBe(3);
     expect(hitTest(4, 5, arcs, 0)).toBe('middle');
+    // A touch a little inside the thin ring is still the slice.
+    expect(hitTest(RING.inner * 0.5, -RING.inner * 0.5, arcs, 0)).toBe(0);
     expect(hitTest(RING.half * 1.3, 0, arcs, 0)).toBeNull();
   });
 });

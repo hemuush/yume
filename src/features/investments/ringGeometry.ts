@@ -1,5 +1,5 @@
 /** The ring's shapes, in its own units: the centre is 0, 0 and angles run clockwise from the top. */
-export const RING = { inner: 92, outer: 126, grow: 7, well: 82, half: 134 } as const;
+export const RING = { inner: 97, outer: 127, grow: 6, well: 88, half: 134 } as const;
 const MIDDLE = (RING.inner + RING.outer) / 2;
 const TAU = Math.PI * 2;
 /** The least a slice takes, so the smallest holding can still be seen. */
@@ -59,8 +59,6 @@ export interface Slice {
   whole: string;
   /** Its end, as long as what the holding earned; null when it earned nothing that would show. */
   earned: string | null;
-  /** Where its picture sits, and whether there is room for one. */
-  icon: { angle: number; radius: number } | null;
 }
 
 /** The shapes of one holding. `earnedShare` is the part of its worth that is gain (0 to 1). */
@@ -76,7 +74,6 @@ export function sliceOf(arc: Arc, earnedShare: number, only: boolean, picked = f
   return {
     whole: slicePath(inner, outer, from, to, 9, 9),
     earned: shows ? slicePath(inner, outer, cut, to, 0, 9) : null,
-    icon: (cut - from) * MIDDLE > 26 ? { angle: (from + cut) / 2, radius: (inner + outer) / 2 } : null,
   };
 }
 
@@ -89,7 +86,8 @@ export function turnTo(middle: number, now: number): number {
 /** What a touch at x, y landed on: a slice's place, the middle, or nothing. */
 export function hitTest(x: number, y: number, arcs: Arc[], turn: number): number | 'middle' | null {
   const distance = Math.hypot(x, y);
-  if (distance < RING.inner - 4) return 'middle';
+  // The ring is thin on a phone, so a touch a little inside it still counts as the slice.
+  if (distance < RING.inner * 0.64) return 'middle';
   if (distance > RING.half + 6) return null;
   const angle = (((Math.atan2(x, -y) - turn) % TAU) + TAU) % TAU;
   const at = arcs.findIndex((arc) => angle >= arc.from && angle < arc.to);

@@ -5,7 +5,6 @@ import Feather from '@expo/vector-icons/Feather';
 import { ListCard } from '@/components/SummaryCard';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { SCREEN } from '@/components/screenStyles';
-import { Section } from '@/components/Section';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { listValuations, type Valuation } from '@/db/valuations';
@@ -17,9 +16,10 @@ import { withPressed } from '@/lib/pressed';
 import type { Holding, SeriesPoint, Sip } from '@/lib/portfolio';
 import { themedStyles } from '@/theme/themedStyles';
 import type { HoldingTone } from './holdingTone';
+import { PartTitle } from './PartTitle';
 import { WorthChart } from './WorthChart';
 
-const FIRST_VALUES = 5;
+const FIRST_VALUES = 4;
 
 /**
  * The picked holding, in place of the list: its own chart, its three actions, what there is to know about it, and the
@@ -74,11 +74,10 @@ export const HoldingPage = memo(function HoldingPage({
   const list = read?.list ?? [];
   const money = (minor: number) => formatMaskableMoney(minor, { currency: account.currency, masked });
 
-  const facts: { label: string; value: string; link?: boolean; onPress?: () => void }[] = [
+  const facts: { label: string; value: string; onPress?: () => void }[] = [
     {
       label: 'Next SIP',
       value: sip ? `${money(sip.rule.amountMinor)}, ${dayMonthMaybeYear(sip.rule.nextRunDate)}` : 'Add a SIP',
-      link: !sip,
       onPress: onSip,
     },
     ...(inv?.maturityDate ? [{ label: 'Matures', value: dayMonthYear(inv.maturityDate) }] : []),
@@ -87,7 +86,6 @@ export const HoldingPage = memo(function HoldingPage({
           {
             label: 'Investing since',
             value: inv?.investedSince ? dayMonthYear(inv.investedSince) : 'Add the date',
-            link: !inv?.investedSince,
             onPress: onEditAccount,
           },
         ]
@@ -107,44 +105,49 @@ export const HoldingPage = memo(function HoldingPage({
 
   return (
     <Animated.View key={id} entering={CONTENT_ENTER}>
+      <View style={styles.actions}>
+        <PrimaryButton compact title="Update value" onPress={onUpdate} style={styles.action} />
+        <PrimaryButton compact title="Invest" variant="secondary" onPress={onInvest} style={styles.action} />
+        <PrimaryButton
+          compact
+          title="Withdraw"
+          variant="secondary"
+          onPress={onWithdraw}
+          style={styles.action}
+        />
+      </View>
       <WorthChart
-        title="Worth against what you put in"
         points={series}
         color={tone?.line ?? theme.colors.link}
         currency={account.currency}
         masked={masked}
       />
-      <View style={styles.actions}>
-        <PrimaryButton title="Update value" onPress={onUpdate} style={styles.action} />
-        <PrimaryButton title="Invest" variant="secondary" onPress={onInvest} style={styles.action} />
-        <PrimaryButton title="Withdraw" variant="secondary" onPress={onWithdraw} style={styles.action} />
-      </View>
       <ListCard style={styles.card}>
-        {facts.map((fact, i) => {
-          const body = (
-            <>
-              <Text style={styles.label}>{fact.label}</Text>
-              <Text style={[styles.value, fact.link && styles.link]}>{fact.value}</Text>
-            </>
-          );
-          const style = [styles.row, i > 0 && styles.divider];
-          return fact.onPress ? (
-            <Pressable
-              key={fact.label}
-              onPress={fact.onPress}
-              style={withPressed(style)}
-              accessibilityRole="button"
-              accessibilityLabel={`${fact.label}: ${fact.value}`}
-            >
-              {body}
-              <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
-            </Pressable>
-          ) : (
-            <View key={fact.label} style={style} accessible>
-              {body}
-            </View>
-          );
-        })}
+        <View style={styles.facts}>
+          {facts.map((fact) => {
+            const body = (
+              <>
+                <Text style={styles.factLabel}>{fact.label}</Text>
+                <Text style={[styles.value, !!fact.onPress && styles.link]}>{fact.value}</Text>
+              </>
+            );
+            return fact.onPress ? (
+              <Pressable
+                key={fact.label}
+                onPress={fact.onPress}
+                style={withPressed(styles.fact)}
+                accessibilityRole="button"
+                accessibilityLabel={`${fact.label}: ${fact.value}`}
+              >
+                {body}
+              </Pressable>
+            ) : (
+              <View key={fact.label} style={styles.fact} accessible>
+                {body}
+              </View>
+            );
+          })}
+        </View>
         <Pressable
           onPress={onDetails}
           style={withPressed([styles.row, styles.divider])}
@@ -162,8 +165,9 @@ export const HoldingPage = memo(function HoldingPage({
         </View>
       )}
       {list.length > 0 && (
-        <Section compact title="Values you entered">
-          <ListCard>
+        <>
+          <PartTitle title="Values you entered" />
+          <ListCard style={styles.list}>
             {shown.map((value, i) => {
               const before = list[i + 1];
               // What it moved by itself since the value before, leaving out money put in or taken out between them.
@@ -193,17 +197,17 @@ export const HoldingPage = memo(function HoldingPage({
                 </Pressable>
               );
             })}
+            {list.length > shown.length && (
+              <Pressable
+                onPress={() => setShowAll(true)}
+                style={withPressed([styles.row, styles.divider, styles.more])}
+                accessibilityRole="button"
+              >
+                <Text style={[styles.value, styles.link]}>{`Show all ${list.length}`}</Text>
+              </Pressable>
+            )}
           </ListCard>
-          {list.length > shown.length && (
-            <PrimaryButton
-              compact
-              title={`Show all ${list.length}`}
-              variant="secondary"
-              onPress={() => setShowAll(true)}
-              style={styles.more}
-            />
-          )}
-        </Section>
+        </>
       )}
     </Animated.View>
   );
@@ -216,16 +220,25 @@ const styles = themedStyles(() =>
       flexWrap: 'wrap',
       gap: 8,
       marginHorizontal: SCREEN.gutter,
-      marginTop: 10,
+      marginTop: 8,
     },
-    action: { flexGrow: 1, flexBasis: 100, minWidth: 0, paddingHorizontal: 8 },
-    card: { marginTop: 10 },
+    action: { flexGrow: 1, flexBasis: 100, minWidth: 0, minHeight: 44, paddingHorizontal: 8 },
+    card: { marginTop: 8, borderRadius: 14 },
+    list: { borderRadius: 14 },
+    facts: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 12, paddingVertical: 6 },
+    fact: { flexGrow: 1, flexBasis: '46%', minHeight: 46, justifyContent: 'center', gap: 1, paddingRight: 8 },
+    factLabel: {
+      fontFamily: theme.font.body,
+      fontSize: 12,
+      lineHeight: 16,
+      color: theme.colors.textSecondary,
+    },
     row: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
-      minHeight: 48,
-      paddingHorizontal: 16,
+      minHeight: 44,
+      paddingHorizontal: 12,
       paddingVertical: 8,
     },
     divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.divider },
@@ -237,10 +250,9 @@ const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
     },
     value: {
-      flexShrink: 1,
       fontFamily: theme.font.bodyMedium,
       fontSize: 13,
-      textAlign: 'right',
+      lineHeight: 18,
       color: theme.colors.textPrimary,
     },
     link: { fontFamily: theme.font.bodyMedium, color: theme.colors.link },
@@ -262,6 +274,6 @@ const styles = themedStyles(() =>
     up: { color: theme.colors.incomeText },
     down: { color: theme.colors.expenseText },
     failed: { gap: 8, marginHorizontal: SCREEN.gutter, marginTop: 12, alignItems: 'flex-start' },
-    more: { alignSelf: 'center', marginTop: 8 },
+    more: { justifyContent: 'center' },
   })
 );

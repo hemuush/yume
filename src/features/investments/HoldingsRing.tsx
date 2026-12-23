@@ -1,13 +1,7 @@
 import { memo, useEffect, useMemo, useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Feather from '@expo/vector-icons/Feather';
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-  type SharedValue,
-} from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { homeInk } from '@/features/home/homeInk';
 import { theme } from '@/constants/theme';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
@@ -17,7 +11,7 @@ import { DURATIONS } from '@/lib/motionTimings';
 import type { Holding } from '@/lib/portfolio';
 import { getScheme } from '@/theme/scheme';
 import { themedStyles } from '@/theme/themedStyles';
-import { KIND_ICON, ringOrder, type HoldingTone } from './holdingTone';
+import { ringOrder, type HoldingTone } from './holdingTone';
 import { arcsOf, hitTest, RING, sliceOf, turnTo, type Slice } from './ringGeometry';
 
 const BOX = RING.half * 2;
@@ -130,16 +124,6 @@ export const HoldingsRing = memo(function HoldingsRing({
               {order.map((h, i) => drawEarned(slices[i].rest, h))}
             </Svg>
           </Animated.View>
-          {order.map((h, i) => (
-            <SliceIcon
-              key={h.id}
-              slice={slices[i].rest}
-              holding={h}
-              tone={tones.get(h.id)}
-              turn={turn}
-              size={size}
-            />
-          ))}
         </Animated.View>
         {at >= 0 && (
           <Animated.View style={[StyleSheet.absoluteFill, front]}>
@@ -149,13 +133,6 @@ export const HoldingsRing = memo(function HoldingsRing({
                 {drawEarned(slices[at].picked, order[at])}
               </Svg>
             </Animated.View>
-            <SliceIcon
-              slice={slices[at].picked}
-              holding={order[at]}
-              tone={tones.get(order[at].id)}
-              turn={turn}
-              size={size}
-            />
           </Animated.View>
         )}
         <Svg width={size} height={size} viewBox={VIEW_BOX} style={StyleSheet.absoluteFill}>
@@ -170,43 +147,13 @@ export const HoldingsRing = memo(function HoldingsRing({
         </Svg>
       </View>
       <View pointerEvents="none" style={styles.middle}>
-        <View style={{ width: RING.well * 2 * scale - 22 }}>{children}</View>
+        <View style={{ width: RING.well * 2 * scale - 8 }}>{children}</View>
       </View>
     </Pressable>
   );
 });
 
 const wellShade = () => (getScheme() === 'dark' ? 0.34 : 0.13);
-
-/** A holding's picture, kept upright while the ring turns under it. */
-function SliceIcon({
-  slice,
-  holding,
-  tone,
-  turn,
-  size,
-}: {
-  slice: Slice;
-  holding: Holding;
-  tone: HoldingTone | undefined;
-  turn: SharedValue<number>;
-  size: number;
-}) {
-  const angle = slice.icon?.angle ?? 0;
-  const radius = ((slice.icon?.radius ?? 0) * size) / BOX;
-  const place = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: radius * Math.sin(angle + turn.value) },
-      { translateY: -radius * Math.cos(angle + turn.value) },
-    ],
-  }));
-  if (!slice.icon) return null;
-  return (
-    <Animated.View style={[styles.icon, { left: size / 2 - 9, top: size / 2 - 9 }, place]}>
-      <Feather name={KIND_ICON[holding.kind ?? 'other']} size={16} color={tone?.onFill ?? homeInk.text} />
-    </Animated.View>
-  );
-}
 
 /** The soft light behind the ring, as wide as its card. */
 export function RingGlow({ size }: { size: number }) {
@@ -226,6 +173,5 @@ export function RingGlow({ size }: { size: number }) {
 const styles = themedStyles(() =>
   StyleSheet.create({
     middle: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
-    icon: { position: 'absolute', width: 18, height: 18, alignItems: 'center', justifyContent: 'center' },
   })
 );

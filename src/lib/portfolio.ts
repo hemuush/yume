@@ -287,25 +287,22 @@ export function monthlySipTotal(sips: Sip[], accounts: Account[], currency: stri
     .reduce((n, s) => n + s.monthlyMinor, 0);
 }
 
-export type NextStep =
-  | { kind: 'value'; holding: Holding }
-  | { kind: 'date'; holding: Holding }
-  | { kind: 'sip'; sip: Sip }
-  | { kind: 'fresh' };
+export interface NextStep {
+  kind: 'value' | 'date';
+  holding: Holding;
+}
 
 /**
- * The one thing worth doing next: a value that is missing or old, then a missing start date (it holds the yearly rate
- * back), then the next SIP to know about.
+ * The one thing that needs doing: a value that is missing or old, then a missing start date (it holds the yearly rate
+ * back). Null when there is nothing.
  */
-export function nextStep(portfolio: Portfolio, sips: Sip[]): NextStep {
+export function nextStep(portfolio: Portfolio): NextStep | null {
   const due = portfolio.holdings
     .filter((h) => h.due)
     .sort((a, b) => (b.ageDays ?? Infinity) - (a.ageDays ?? Infinity))[0];
   if (due) return { kind: 'value', holding: due };
   const undated = undatedHoldings(portfolio)[0];
-  if (undated) return { kind: 'date', holding: undated };
-  const sip = sips.find((s) => s.active);
-  return sip ? { kind: 'sip', sip } : { kind: 'fresh' };
+  return undated ? { kind: 'date', holding: undated } : null;
 }
 
 export type Upcoming =

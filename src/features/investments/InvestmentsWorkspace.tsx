@@ -11,7 +11,6 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { CardRowsSkeleton, SummarySkeleton } from '@/components/ListSkeleton';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { LoadFade } from '@/components/LoadFade';
-import { Section } from '@/components/Section';
 import { SCREEN } from '@/components/screenStyles';
 import { SkyHeader } from '@/features/home/SkyHeader';
 import { HomeWallpaper } from '@/features/home/HomeWallpaper';
@@ -23,9 +22,11 @@ import { holdingTones } from '@/features/investments/holdingTone';
 import { InvestmentsHero, StartTracking } from '@/features/investments/InvestmentsHero';
 import { InvestmentsSheets } from '@/features/investments/InvestmentsSheets';
 import { createInvestmentsSheets } from '@/features/investments/investmentsSheetsStore';
-import { NextStepCard } from '@/features/investments/NextStepCard';
+import { NextStepLine } from '@/features/investments/NextStepLine';
+import { PartTitle } from '@/features/investments/PartTitle';
 import { useInvestmentsData } from '@/features/investments/useInvestmentsData';
 import { WorthChart } from '@/features/investments/WorthChart';
+import { homeInk } from '@/features/home/homeInk';
 import { theme } from '@/constants/theme';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
@@ -72,7 +73,7 @@ export default function InvestmentsWorkspace() {
   const series = useMemo(() => buildSeries(portfolio, history, today), [portfolio, history, today]);
   const sips = useMemo(() => sipsOf(rules, accounts), [rules, accounts]);
   const sipMonthly = useMemo(() => monthlySipTotal(sips, accounts, currency), [sips, accounts, currency]);
-  const step = useMemo(() => nextStep(portfolio, sips), [portfolio, sips]);
+  const step = useMemo(() => nextStep(portfolio), [portfolio]);
   const upcoming = useMemo(() => comingUp(portfolio, sips, today), [portfolio, sips, today]);
   const scheme = getScheme();
   // The tones are worked out for the colour mode, so they are made again when it changes.
@@ -110,9 +111,12 @@ export default function InvestmentsWorkspace() {
   const openOther = useCallback((holding: Holding) => sheets.openSummary(holding.account), [sheets]);
   const follow = useStableCallback((next: NextStep) => {
     if (next.kind === 'date') sheets.edit(next.holding.account);
-    else if (next.kind === 'sip') sheets.editSip(next.sip.rule);
     else sheets.openUpdate();
   });
+  const nextLine = useMemo(
+    () => (isPicked || !step ? null : <NextStepLine step={step} onPress={follow} />),
+    [isPicked, step, follow]
+  );
   const openUpcoming = useStableCallback((item: Upcoming) => {
     if (item.kind === 'sip') sheets.editSip(item.sip.rule);
     else if (item.holding.account.currency === currency) pick(item.holding.id);
@@ -201,6 +205,7 @@ export default function InvestmentsWorkspace() {
                     currency={currency}
                     picked={picked}
                     onPick={pick}
+                    footer={nextLine}
                   />
                 )}
                 {picked && (
@@ -224,27 +229,17 @@ export default function InvestmentsWorkspace() {
                 )}
                 {hasLocalHoldings && !picked && (
                   <>
-                    <NextStepCard
-                      step={step}
-                      sipAmount={
-                        step.kind === 'sip'
-                          ? money(
-                              step.sip.rule.amountMinor,
-                              accounts.find((a) => a.id === step.sip.rule.accountId)?.currency
-                            )
-                          : undefined
-                      }
-                      onPress={follow}
-                    />
                     <View style={styles.mainActions}>
                       <PrimaryButton
                         title="Invest money"
+                        compact
                         icon="trending-up"
                         style={styles.mainAction}
                         onPress={() => choose('invest')}
                       />
                       <PrimaryButton
                         title="Update values"
+                        compact
                         icon="edit-3"
                         variant="secondary"
                         style={styles.mainAction}
@@ -258,17 +253,17 @@ export default function InvestmentsWorkspace() {
                       onOpen={open}
                     />
                     <WorthChart
-                      title="Over time"
                       points={series}
-                      color={theme.colors.link}
+                      color={homeInk.tick}
                       currency={currency}
                       masked={hideAmounts}
                     />
                   </>
                 )}
                 {portfolio.otherCurrency.length > 0 && !picked && (
-                  <Section compact title="Other currencies">
-                    <ListCard>
+                  <>
+                    <PartTitle title="Other currencies" />
+                    <ListCard style={styles.list}>
                       {portfolio.otherCurrency.map((holding, i) => (
                         <HoldingRow
                           key={holding.id}
@@ -294,7 +289,7 @@ export default function InvestmentsWorkspace() {
                         />
                       </View>
                     )}
-                  </Section>
+                  </>
                 )}
 
                 {!picked && (
@@ -322,6 +317,7 @@ export default function InvestmentsWorkspace() {
 const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
+    list: { borderRadius: 14 },
     hint: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textMuted },
     hintPad: { marginHorizontal: SCREEN.gutter, marginTop: 6 },
     mainActions: {
@@ -329,8 +325,8 @@ const styles = themedStyles(() =>
       flexWrap: 'wrap',
       gap: 8,
       marginHorizontal: SCREEN.gutter,
-      marginTop: 10,
+      marginTop: 8,
     },
-    mainAction: { flexGrow: 1, flexBasis: 142, minWidth: 0 },
+    mainAction: { flexGrow: 1, flexBasis: 142, minWidth: 0, minHeight: 44 },
   })
 );
