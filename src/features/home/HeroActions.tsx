@@ -5,7 +5,7 @@ import { Text } from '@/components/Text';
 import { openAddOfType } from '@/lib/openAdd';
 import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
-import { themedValue } from '@/theme/themedStyles';
+import { themedStyles } from '@/theme/themedStyles';
 import { SCREEN } from '@/components/screenStyles';
 import { useStacked } from '@/hooks/useStacked';
 
@@ -19,23 +19,14 @@ const ACTIONS: {
   { type: 'transfer', label: 'Transfer', icon: 'repeat' },
 ];
 
-const HEIGHT = 46;
-const GAP = 8;
-/** The main action is half as wide again as the other two. */
-const MAIN_SHARE = 1.5;
-
-/** Where the drop of an added expense sets off, in the row's own coordinates: the plus on Add expense. */
-export function addButtonPlus(contentWidth: number, stacked: boolean) {
-  const inner = contentWidth - 2 * SCREEN.gutter;
-  const width = stacked ? inner : ((inner - 2 * GAP) * MAIN_SHARE) / (MAIN_SHARE + 2);
-  return { x: SCREEN.gutter + width * (stacked ? 0.4 : 0.2), y: HEIGHT / 2 };
-}
-
+/**
+ * Quick entry shortcuts. Each opens Add with its entry type selected.
+ */
 function useActionLayout() {
   const stacked = useStacked();
   const { width, fontScale } = useWindowDimensions();
   // Preserve the label when the two narrower buttons have no room for a glyph.
-  const secondaryWidth = (width - 2 * SCREEN.gutter - 2 * GAP) / (MAIN_SHARE + 2);
+  const secondaryWidth = (width - 2 * SCREEN.gutter - 16) / 3.5;
   return { stacked, showIcons: stacked || secondaryWidth >= 34 + 55 * Math.max(1, fontScale) };
 }
 function Action({
@@ -45,7 +36,12 @@ function Action({
   stacked,
   showIcons,
 }: (typeof ACTIONS)[number] & ReturnType<typeof useActionLayout>) {
-  const tone = type === 'expense' ? theme.colors.onCoral : theme.colors.textPrimary;
+  const tone =
+    type === 'expense'
+      ? theme.colors.onCoral
+      : type === 'income'
+        ? theme.colors.incomeText
+        : theme.colors.link;
   return (
     <ScaleButton
       onPress={() => {
@@ -54,7 +50,7 @@ function Action({
       }}
       style={[
         styles.wrap,
-        type === 'expense' ? styles.fillExpense : styles.fill,
+        type === 'expense' ? styles.fillExpense : type === 'income' ? styles.fillIncome : styles.fillTransfer,
         !stacked && type === 'expense' && styles.expenseWide,
         !stacked && type !== 'expense' && styles.equalWidth,
       ]}
@@ -71,7 +67,6 @@ function Action({
   );
 }
 
-/** Quick entry shortcuts. Each opens Add with its entry type selected. */
 export function HeroActions() {
   const { stacked, showIcons } = useActionLayout();
   return (
@@ -106,17 +101,20 @@ export function HeroActionsSkeleton() {
   );
 }
 
-// Drawn at the design's own measures, not through the app's density scale.
-const styles = themedValue(() =>
+const styles = themedStyles(() =>
   StyleSheet.create({
-    row: { marginHorizontal: SCREEN.gutter, flexDirection: 'row', gap: GAP },
+    row: { marginHorizontal: SCREEN.gutter, marginTop: 10, flexDirection: 'row', gap: 8 },
     stacked: { flexDirection: 'column' },
-    // The logo's coral for spending, the one bright thing on Home; white for the other two.
+    // Three filled pills: the coral of the logo for spending, mint for income and sky for transfers.
     wrap: { minWidth: 0, borderRadius: 18 },
-    fillExpense: { backgroundColor: theme.colors.coral },
-    // The main action is the widest.
-    expenseWide: { flex: MAIN_SHARE },
-    fill: { backgroundColor: theme.colors.home.surface },
+    fillExpense: {
+      backgroundColor: theme.colors.coral,
+      ...theme.shadow.coral,
+    },
+    // The main action is the widest: 1.5 parts to the others' 1.
+    expenseWide: { flex: 1.5 },
+    fillIncome: { backgroundColor: theme.colors.secondaryTint },
+    fillTransfer: { backgroundColor: theme.colors.primaryTint },
     equalWidth: { flex: 1 },
     chip: {
       width: 16,
@@ -134,7 +132,7 @@ const styles = themedValue(() =>
     },
     // One slim line, icon beside its name, so the three shortcuts take less of the first screen.
     action: {
-      minHeight: HEIGHT,
+      minHeight: 46,
       paddingHorizontal: 6,
       paddingVertical: 6,
       flexDirection: 'row',

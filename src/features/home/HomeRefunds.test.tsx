@@ -159,7 +159,7 @@ it('shows compact refunds below Upcoming only for pending data or a failed read'
   expect(texts(tree)).toContain('Couldn’t load refunds');
 });
 
-it('shows the next payment, and the rest once asked', () => {
+it('lists payments in Upcoming and keeps the full schedule reachable', () => {
   const { router } = require('expo-router');
   const item = (key: string) => ({
     key,
@@ -175,14 +175,16 @@ it('shows the next payment, and the rest once asked', () => {
     payable: false,
     pinned: true,
   });
+  const all = jest.fn();
   const tree = render(
     <HomeComingUp
       {...comingUpProps}
       upcoming={{ items: [item('First'), item('Second'), item('Third')], next: null }}
+      onSeeAll={all}
     />
   );
   expect(texts(tree)).toContain('First');
-  expect(texts(tree)).toContain('2 more this month');
+  expect(texts(tree)).toContain('+2 Second, Third');
   const { UpcomingRow } = require('./UpcomingRow');
   expect(tree.root.findAllByType(UpcomingRow)).toHaveLength(1);
   press(tree, '2 more coming up. Show them');
@@ -190,6 +192,8 @@ it('shows the next payment, and the rest once asked', () => {
   expect(texts(tree)).toContain('Third');
   act(() => tree.root.findAllByType(UpcomingRow)[0].props.onPress());
   expect(router.push).toHaveBeenCalledWith('/recurring');
+  press(tree, 'View scheduled, Upcoming');
+  expect(all).toHaveBeenCalled();
 });
 
 it('sums several pending refunds in the compact view and opens them from the total', () => {

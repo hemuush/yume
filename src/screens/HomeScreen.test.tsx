@@ -218,10 +218,9 @@ it('runs Upcoming, accounts, then the shortcuts, and keeps tools reachable at la
   try {
     const tree = await openHome();
     const labels = texts(tree);
-    const upcoming = labels.indexOf('Nothing due in the next 10 days');
-    expect(upcoming).toBeGreaterThanOrEqual(0);
-    expect(labels.indexOf('Accounts')).toBeGreaterThan(upcoming);
-    expect(labels.indexOf('Scheduled')).toBeGreaterThan(labels.indexOf('Accounts'));
+    expect(labels.indexOf('Upcoming')).toBeGreaterThanOrEqual(0);
+    expect(labels.indexOf('Your accounts')).toBeGreaterThan(labels.indexOf('Upcoming'));
+    expect(labels.indexOf('Scheduled')).toBeGreaterThan(labels.indexOf('Your accounts'));
     const toolbar = tree.root.findAllByProps({ accessibilityRole: 'toolbar' })[0];
     expect(
       toolbar
@@ -241,19 +240,17 @@ it('shows the balance and accounts before Upcoming loan data is ready', async ()
     const tree = await openHome();
     expect(finish).toBeDefined();
     expect(mockDrawn.hero).toBeGreaterThan(0);
-    expect(texts(tree).join(' ')).toContain('Accounts');
-    // Today stands on its own over the payments' place, which does not claim that nothing is due.
-    expect(texts(tree)).toContain('Set a daily goal');
-    expect(texts(tree)).not.toContain('Nothing due in the next 10 days');
+    expect(texts(tree).join(' ')).toContain('Your accounts');
+    expect(mockDrawn.comingUp).toBe(0);
   } finally {
     await act(async () => finish?.([]));
   }
-  expect(texts(mounted!)).toContain('Nothing due in the next 10 days');
+  expect(mockDrawn.comingUp).toBeGreaterThan(0);
 });
 
 it('withholds the previous financial snapshot when privacy changes', async () => {
   const tree = await openHome();
-  expect(texts(tree).join(' ')).toContain(' in hand');
+  expect(texts(tree).join(' ')).toContain('in everyday');
   let release!: () => void;
   const pending = new Promise<void>((resolve) => {
     release = resolve;
@@ -272,12 +269,12 @@ it('withholds the previous financial snapshot when privacy changes', async () =>
         </UndoToastProvider>
       );
     });
-    expect(texts(tree).join(' ')).not.toContain(' in hand');
+    expect(texts(tree).join(' ')).not.toContain('in everyday');
   } finally {
     await act(async () => release());
     mockDb.getFirstAsync = read;
   }
-  expect(texts(tree).join(' ')).toContain(' in hand');
+  expect(texts(tree).join(' ')).toContain('in everyday');
 });
 
 it('opens an account’s summary from its tile', async () => {
@@ -305,7 +302,7 @@ it('does not redraw the page when the opening fade has played, or when the same 
 
 it('picks up an entry saved elsewhere without a visit to another screen', async () => {
   const tree = await openHome();
-  expect(texts(tree).join(' ')).not.toContain('₹51,651 in hand');
+  expect(texts(tree).join(' ')).not.toContain('₹51,651 in everyday');
   await createTransaction({
     type: 'expense',
     accountId: bank,
@@ -320,7 +317,7 @@ it('picks up an entry saved elsewhere without a visit to another screen', async 
   });
   await settle(100);
   await settle(100);
-  expect(texts(tree).join(' ')).toContain('₹51,651 in hand');
+  expect(texts(tree).join(' ')).toContain('₹51,651 in everyday');
 });
 
 describe('what a reload or a step redraws', () => {
@@ -368,7 +365,7 @@ describe('what a reload or a step redraws', () => {
     expect(changed.comingUp).toBe(0);
   });
 
-  it('steps to another month without drawing the accounts again, or Upcoming more than once', async () => {
+  it('steps to another month without drawing the accounts or Upcoming again', async () => {
     await openHome();
     await settle(1000);
     const before = { ...mockDrawn };
@@ -377,12 +374,7 @@ describe('what a reload or a step redraws', () => {
     const changed = delta(before);
     expect(changed.hero).toBeGreaterThan(0);
     expect(changed.accounts).toBe(0);
-    // Once, to take today's row off the card: today is only ever about the current month.
-    expect(changed.comingUp).toBe(1);
-    const past = { ...mockDrawn };
-    await act(async () => mockSeen.step!(-1));
-    await quiet();
-    expect(delta(past)).toMatchObject({ accounts: 0, comingUp: 0 });
+    expect(changed.comingUp).toBe(0);
   });
 });
 
@@ -401,7 +393,7 @@ it('says what went wrong when the first load fails, and loads on Retry', async (
   await settle(100);
   await settle(100);
   expect(texts(tree)).not.toContain('Couldn’t load your data');
-  expect(texts(tree).join(' ')).toContain('Accounts');
+  expect(texts(tree).join(' ')).toContain('Your accounts');
 });
 
 it('leaves out an archived account, and a closed loan, from what it shows', async () => {

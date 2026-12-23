@@ -1,146 +1,139 @@
 import { View, Pressable, StyleSheet } from 'react-native';
-import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
-import { withPressed } from '@/lib/pressed';
-import { themedValue } from '@/theme/themedStyles';
-import { openingPart, useOpening } from './homeOpening';
-import { RunningAmount } from './RunningAmount';
-
-export type LegendKey = 'spent' | 'saved' | 'due';
+import { themedStyles } from '@/theme/themedStyles';
+import { useStacked } from '@/hooks/useStacked';
 
 export interface LegendItem {
-  key: LegendKey;
+  key: string;
   label: string;
+  color: string;
   minor: number;
-  /** "66%", "<1%": its share of what the month had to spend, said to a screen reader. */
+  /** "66%", "<1%": its share of what the month had to spend. */
   share?: string;
   onPress?: () => void;
   expanded?: boolean;
   /** What tapping it does, read after its name. */
   hint?: string;
-  /** The selected figure is explained under the ring. */
+  /** The selected row also supplies the headline figure. */
   selected?: boolean;
 }
 
-/** Where the figures stand: `beside` the ring, in a `row` under it, or as full-width `lines` on a narrow phone or at large text. */
-export type LegendLayout = 'beside' | 'row' | 'lines';
-
-/** What went out, what was put aside and what is still to pay: plain figures on the page, with nothing round them. */
-export function HeroLegend({
-  items,
-  layout,
-  width,
-  flash,
-}: {
-  items: LegendItem[];
-  layout: LegendLayout;
-  /** The room beside the ring. */
-  width?: number;
-  /** Lights the Spent figure for a moment after an entry is added. */
-  flash?: SharedValue<number>;
-}) {
+/** Metrics beside the dial on roomy phones, below it when space is limited. */
+export function HeroLegend({ items, beside = false }: { items: LegendItem[]; beside?: boolean }) {
+  const stacked = useStacked();
   return (
-    <View style={[styles[layout], layout === 'beside' && { width }]}>
-      {items.map((item, i) => (
-        <Metric key={item.key} item={item} layout={layout} order={i} flash={i === 0 ? flash : undefined} />
-      ))}
+    <View style={[legendStyles.list, beside && legendStyles.sideList, stacked && legendStyles.listStacked]}>
+      {items.map((it) => {
+        const Container = it.onPress ? Pressable : View;
+        const amount = formatMoney(it.minor);
+        return (
+          <Container
+            key={it.key}
+            onPress={it.onPress}
+            accessibilityRole={it.onPress ? 'button' : undefined}
+            accessibilityState={it.onPress ? { expanded: it.expanded, selected: it.selected } : undefined}
+            accessibilityHint={it.onPress ? it.hint : undefined}
+            accessible
+            accessibilityLabel={it.share ? `${it.label}, ${amount}, ${it.share}` : `${it.label}, ${amount}`}
+            style={
+              it.onPress
+                ? ({ pressed }) => [
+                    legendStyles.metric,
+                    beside && legendStyles.sideMetric,
+                    stacked && legendStyles.metricStacked,
+                    it.selected && legendStyles.selected,
+                    pressed && legendStyles.pressed,
+                  ]
+                : [
+                    legendStyles.metric,
+                    beside && legendStyles.sideMetric,
+                    stacked && legendStyles.metricStacked,
+                  ]
+            }
+          >
+            <View style={[legendStyles.labelRow, stacked && legendStyles.labelRowStacked]}>
+              <View style={[legendStyles.dot, { backgroundColor: it.color }]} />
+              <Text style={[legendStyles.label, it.selected && legendStyles.labelSelected]}>{it.label}</Text>
+            </View>
+            <Text
+              style={[
+                legendStyles.amount,
+                stacked && legendStyles.amountStacked,
+                it.selected && legendStyles.amountOn,
+              ]}
+              numberOfLines={stacked ? undefined : 1}
+              adjustsFontSizeToFit={!stacked}
+              minimumFontScale={0.75}
+            >
+              {amount}
+            </Text>
+          </Container>
+        );
+      })}
     </View>
   );
 }
 
-function Metric({
-  item: it,
-  layout,
-  order,
-  flash,
-}: {
-  item: LegendItem;
-  layout: LegendLayout;
-  order: number;
-  flash?: SharedValue<number>;
-}) {
-  const clock = useOpening();
-  const arrive = useAnimatedStyle(() => {
-    const t = openingPart(clock.value, 420 + order * 80, 480);
-    return { opacity: t, transform: [{ translateX: (1 - t) * 18 }] };
-  });
-  const Container = it.onPress ? Pressable : View;
-  const amount = formatMoney(it.minor);
-  const lines = layout === 'lines';
-  const row = layout === 'row';
-  const base = [styles.metric, row && styles.metricRow, lines && styles.metricLine];
-  return (
-    <Animated.View style={[row && styles.column, arrive]}>
-      <Container
-        onPress={it.onPress}
-        accessibilityRole={it.onPress ? 'button' : undefined}
-        accessibilityState={it.onPress ? { expanded: it.expanded, selected: it.selected } : undefined}
-        accessibilityHint={it.onPress ? it.hint : undefined}
-        accessible
-        accessibilityLabel={it.share ? `${it.label}, ${amount}, ${it.share}` : `${it.label}, ${amount}`}
-        style={it.onPress ? withPressed(base) : base}
-      >
-        {flash && <Flash value={flash} />}
-        <Text style={[styles.label, it.selected && styles.labelOn]} numberOfLines={lines ? undefined : 1}>
-          {it.label}
-        </Text>
-        <RunningAmount
-          minor={it.minor}
-          style={styles.amount}
-          numberOfLines={lines ? undefined : 1}
-          adjustsFontSizeToFit={!lines}
-          minimumFontScale={0.7}
-        />
-      </Container>
-    </Animated.View>
-  );
-}
-
-function Flash({ value }: { value: SharedValue<number> }) {
-  const style = useAnimatedStyle(() => ({ opacity: value.value }));
-  return <Animated.View pointerEvents="none" style={[styles.flash, style]} />;
-}
-
-// Drawn at the design's own measures, not through the app's density scale.
-const styles = themedValue(() =>
+export const legendStyles = themedStyles(() =>
   StyleSheet.create({
-    beside: { gap: 10 },
-    row: { flexDirection: 'row', alignSelf: 'stretch' },
-    lines: { alignSelf: 'stretch' },
-    column: { flex: 1, minWidth: 0 },
-    metric: { minHeight: 44, justifyContent: 'center', gap: 1 },
-    metricRow: { alignItems: 'center' },
-    metricLine: {
+    list: {
+      flexDirection: 'row',
+      gap: 2,
+      marginTop: 6,
+      borderRadius: 16,
+      backgroundColor: theme.colors.home.surface,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.home.edge,
+      padding: 2,
+    },
+    sideList: { flex: 1, minWidth: 0, flexDirection: 'column', marginTop: 0, gap: 2 },
+    sideMetric: {
+      flex: 0,
+      alignItems: 'flex-start',
+      minHeight: 54,
+      paddingHorizontal: 8,
+    },
+    listStacked: { flexDirection: 'column', gap: 0 },
+    metric: {
+      flex: 1,
+      minWidth: 0,
+      minHeight: 48,
+      paddingVertical: 4,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 2,
+      paddingHorizontal: 4,
+      borderRadius: theme.radius.md,
+    },
+    selected: { backgroundColor: theme.colors.home.selected },
+    pressed: { backgroundColor: theme.colors.home.pressed },
+    metricStacked: {
+      minHeight: 44,
+      flex: 0,
       flexDirection: 'row',
       flexWrap: 'wrap',
-      alignItems: 'center',
       justifyContent: 'space-between',
-      columnGap: 8,
+      alignItems: 'center',
     },
+    labelRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    labelRowStacked: { flexShrink: 1 },
+    dot: { width: 7, height: 7, borderRadius: 3.5 },
     label: {
-      fontFamily: theme.font.body,
+      flexShrink: 1,
+      fontFamily: theme.font.bodyMedium,
       fontSize: 12,
-      lineHeight: 16,
-      color: theme.colors.textSecondary,
+      color: theme.colors.home.secondaryText,
     },
-    labelOn: { fontFamily: theme.font.bodyMedium, color: theme.colors.textPrimary },
+    labelSelected: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
     amount: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 17,
-      lineHeight: 22,
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
-    flash: {
-      position: 'absolute',
-      top: 0,
-      bottom: 0,
-      left: -8,
-      right: 0,
-      borderRadius: 10,
-      backgroundColor: theme.colors.home.selected,
-    },
+    amountStacked: { flexShrink: 1, textAlign: 'right' },
+    amountOn: { fontFamily: theme.font.bodyBold },
   })
 );

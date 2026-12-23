@@ -1,20 +1,19 @@
 import { memo } from 'react';
 import { View, StyleSheet, useWindowDimensions } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Text } from '@/components/Text';
 import { pushOnce } from '@/lib/pushOnce';
 import { haptics } from '@/lib/haptics';
 import { theme } from '@/constants/theme';
 import { SCREEN } from '@/components/screenStyles';
-import { themedValue } from '@/theme/themedStyles';
+import { themedStyles } from '@/theme/themedStyles';
 import { ScaleButton } from '@/components/ScaleButton';
 import { useStacked } from '@/hooks/useStacked';
 import { Skeleton } from '@/components/Skeleton';
-import { useReduceMotion } from '@/hooks/useReduceMotion';
 
 type Shortcut = {
   key: string;
+  tone: keyof typeof TONES;
   label: string;
   icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
   route:
@@ -30,17 +29,21 @@ type Shortcut = {
 
 /** The screens people can reach directly from Home. */
 export const SHORTCUTS: Shortcut[] = [
-  { key: 'bills', label: 'Scheduled', icon: 'calendar-clock-outline', route: '/recurring' },
-  { key: 'budgets', label: 'Budgets', icon: 'wallet-outline', route: '/budgets' },
-  { key: 'goals', label: 'Goals', icon: 'bullseye-arrow', route: '/savings-goals' },
-  { key: 'loans', label: 'Loans', icon: 'hand-coin-outline', route: '/loans' },
-  { key: 'invest', label: 'Invest', icon: 'chart-line', route: '/investments' },
-  { key: 'friends', label: 'Friends', icon: 'account-group-outline', route: '/people' },
-  { key: 'reports', label: 'Reports', icon: 'chart-box-outline', route: '/reports' },
-  { key: 'categories', label: 'Categories', icon: 'shape-outline', route: '/categories' },
+  { key: 'bills', label: 'Scheduled', icon: 'calendar-clock-outline', tone: 'sky', route: '/recurring' },
+  { key: 'budgets', label: 'Budgets', icon: 'wallet-outline', tone: 'mint', route: '/budgets' },
+  { key: 'goals', label: 'Goals', icon: 'bullseye-arrow', tone: 'iris', route: '/savings-goals' },
+  { key: 'loans', label: 'Loans', icon: 'hand-coin-outline', tone: 'honey', route: '/loans' },
+  { key: 'invest', label: 'Invest', icon: 'chart-line', tone: 'mint', route: '/investments' },
+  { key: 'friends', label: 'Friends', icon: 'account-group-outline', tone: 'iris', route: '/people' },
+  { key: 'reports', label: 'Reports', icon: 'chart-box-outline', tone: 'sky', route: '/reports' },
+  { key: 'categories', label: 'Categories', icon: 'shape-outline', tone: 'honey', route: '/categories' },
 ];
-const TILE = 42;
-const HOP_MS = 620;
+const TONES = {
+  sky: { fill: 'primaryTint', glyph: 'link' },
+  mint: { fill: 'secondaryTint', glyph: 'incomeText' },
+  honey: { fill: 'goldTint', glyph: 'dueInk' },
+  iris: { fill: 'accentTint', glyph: 'accentInk' },
+} as const;
 
 export const QuickIcons = memo(function QuickIcons({
   billsDue = 0,
@@ -52,8 +55,8 @@ export const QuickIcons = memo(function QuickIcons({
   const compact = useStacked();
   const columns = compact ? 2 : 4;
   const { width, fontScale } = useWindowDimensions();
-  // Allow for the icon's tile, gap and padding before placing Categories beside it.
-  const labelSpace = (width - 2 * SCREEN.gutter) / columns - TILE - 8 - 6;
+  // Allow for the 42 dp icon, gap and padding before placing Categories beside it.
+  const labelSpace = (width - 2 * SCREEN.gutter) / columns - 42 - 8 - 6;
   const inline = compact && labelSpace >= 76 * Math.max(1, fontScale);
   const itemStyle = inline ? [styles.item, styles.inline] : styles.item;
   return (
@@ -67,21 +70,36 @@ export const QuickIcons = memo(function QuickIcons({
       {Array.from({ length: SHORTCUTS.length / columns }, (_, row) => (
         <View key={row} style={styles.row}>
           {SHORTCUTS.slice(row * columns, (row + 1) * columns).map((s) => {
+            const tone = TONES[s.tone];
             if (loading)
               return (
                 <View key={s.key} style={itemStyle}>
-                  <Skeleton width={TILE} height={TILE} radius={14} />
+                  <Skeleton width={42} height={42} radius={14} />
                   <Skeleton width={45} height={14} />
                 </View>
               );
+            const badge = s.key === 'bills' ? billsDue : 0;
             return (
-              <ShortcutTile
+              <ScaleButton
                 key={s.key}
-                shortcut={s}
-                badge={s.key === 'bills' ? billsDue : 0}
-                inline={inline}
+                accessibilityRole="button"
+                accessibilityLabel={badge > 0 ? `${s.label}, ${badge} need a look` : s.label}
+                onPress={() => {
+                  haptics.tap();
+                  pushOnce(s.route);
+                }}
                 style={itemStyle}
-              />
+              >
+                <View style={[styles.tile, { backgroundColor: theme.colors[tone.fill] }]}>
+                  <MaterialCommunityIcons name={s.icon} size={23} color={theme.colors[tone.glyph]} />
+                  {badge > 0 && (
+                    <View style={styles.badge}>
+                      <Text style={styles.badgeText}>{badge}</Text>
+                    </View>
+                  )}
+                </View>
+                <Text style={[styles.label, inline && styles.inlineLabel]}>{s.label}</Text>
+              </ScaleButton>
             );
           })}
         </View>
@@ -90,74 +108,28 @@ export const QuickIcons = memo(function QuickIcons({
   );
 });
 
-/** One shortcut: its tile hops and turns a little to each side as it is tapped. */
-function ShortcutTile({
-  shortcut: s,
-  badge,
-  inline,
-  style,
-}: {
-  shortcut: Shortcut;
-  badge: number;
-  inline: boolean;
-  style: React.ComponentProps<typeof ScaleButton>['style'];
-}) {
-  const reduce = useReduceMotion();
-  const shake = useSharedValue(1);
-  const wiggle = useAnimatedStyle(() => {
-    const k = shake.value;
-    const left = 1 - k;
-    return {
-      transform: [
-        { perspective: 200 },
-        { translateY: -5 * Math.sin(k * Math.PI) * left },
-        { rotateY: `${Math.sin(k * Math.PI * 3) * 28 * left}deg` },
-      ],
-    };
-  });
-  return (
-    <ScaleButton
-      accessibilityRole="button"
-      accessibilityLabel={badge > 0 ? `${s.label}, ${badge} need a look` : s.label}
-      onPress={() => {
-        haptics.tap();
-        if (!reduce) {
-          shake.set(0);
-          shake.set(withTiming(1, { duration: HOP_MS, easing: Easing.linear }));
-        }
-        pushOnce(s.route);
-      }}
-      style={style}
-    >
-      <Animated.View style={[styles.tile, wiggle]}>
-        <MaterialCommunityIcons name={s.icon} size={23} color={theme.colors.link} />
-        {badge > 0 && (
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>{badge}</Text>
-          </View>
-        )}
-      </Animated.View>
-      <Text style={[styles.label, inline && styles.inlineLabel]}>{s.label}</Text>
-    </ScaleButton>
-  );
-}
-
-// Drawn at the design's own measures, not through the app's density scale.
-const styles = themedValue(() =>
+const styles = themedStyles(() =>
   StyleSheet.create({
-    // Eight white tiles straight on the page, no card behind them.
-    card: { marginHorizontal: SCREEN.gutter, gap: 12 },
+    // Eight tinted tiles straight on the page, no card behind them.
+    card: { marginHorizontal: SCREEN.gutter, gap: 2 },
     row: { flexDirection: 'row' },
-    item: { flex: 1, minWidth: 0, minHeight: 62, paddingHorizontal: 3, alignItems: 'center', gap: 5 },
-    inline: { flexDirection: 'row', minHeight: 48, gap: 8 },
+    item: {
+      flex: 1,
+      minWidth: 0,
+      minHeight: 66,
+      paddingVertical: 2,
+      paddingHorizontal: 3,
+      alignItems: 'center',
+      gap: 6,
+    },
+    inline: { flexDirection: 'row', minHeight: 54, gap: 8 },
     inlineLabel: { flexShrink: 1, textAlign: 'left' },
     tile: {
-      width: TILE,
-      height: TILE,
+      width: 42,
+      height: 42,
       borderRadius: 14,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: theme.colors.home.surface,
     },
     badge: {
       position: 'absolute',
@@ -166,7 +138,7 @@ const styles = themedValue(() =>
       minWidth: 17,
       height: 17,
       paddingHorizontal: 4,
-      borderRadius: 8.5,
+      borderRadius: 8,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: theme.colors.coral,
@@ -175,7 +147,6 @@ const styles = themedValue(() =>
     label: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 12,
-      lineHeight: 16,
       textAlign: 'center',
       color: theme.colors.textSecondary,
     },

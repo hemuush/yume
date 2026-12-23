@@ -74,14 +74,14 @@ it('keeps per-account currencies without inventing a combined total, and skips a
   expect(copy).toContain('Card');
 });
 
-it('keeps an account with no balance reachable under See all and still offers Add account', () => {
+it('keeps an account with no balance reachable under View all and still offers Add account', () => {
   const onOpenAccounts = jest.fn();
   const add = jest.fn();
   const tree = render({ accounts: [account('Empty', 'bank', 0)], onOpenAccounts, onAddAccount: add });
   expect(texts(tree)).not.toContain('Empty');
   act(() =>
     tree.root
-      .find((n) => n.props.accessibilityLabel === 'See all, Accounts' && n.props.onPress)
+      .find((n) => n.props.accessibilityLabel === 'See all, Your accounts' && n.props.onPress)
       .props.onPress()
   );
   act(() =>
@@ -98,7 +98,7 @@ it('limits the row to eight accounts while leaving the full list reachable', () 
   expect(texts(tree)).toContain('Bank 7');
   expect(texts(tree)).not.toContain('Bank 8');
   expect(
-    tree.root.findAll((n) => n.props.onPress && n.props.accessibilityLabel === 'See all, Accounts')
+    tree.root.findAll((n) => n.props.onPress && n.props.accessibilityLabel === 'See all, Your accounts')
   ).not.toHaveLength(0);
 });
 
@@ -113,12 +113,12 @@ it('groups spending and savings previews while keeping the complete account list
     ],
     onOpenAccounts,
   });
-  expect(texts(tree)).toEqual(expect.arrayContaining(['Accounts', 'SBI', 'Cash']));
+  expect(texts(tree)).toEqual(expect.arrayContaining(['Your accounts', 'SBI', 'Cash']));
   expect(texts(tree)).toContain('Pot');
   expect(texts(tree)).toContain('Wise');
   act(() =>
     tree.root
-      .find((n) => n.props.accessibilityLabel === 'See all, Accounts' && n.props.onPress)
+      .find((n) => n.props.accessibilityLabel === 'See all, Your accounts' && n.props.onPress)
       .props.onPress()
   );
   expect(onOpenAccounts).toHaveBeenCalledTimes(1);
@@ -178,8 +178,8 @@ it('shows two complete tiles with a peek of the next, and widens for larger text
       dimensions.mockRestore();
     }
   };
-  expect(widthOf(1)).toBe(138);
-  expect(widthOf(1.5)).toBe(207);
+  expect(widthOf(1)).toBe(156);
+  expect(widthOf(1.5)).toBe(234);
 });
 
 it('ends the row with an Add account tile', () => {
@@ -200,13 +200,14 @@ it('sits the tiles flush under the section heading, with no extra vertical paddi
   act(() => tree.unmount());
 });
 
-it('speaks the account kind and keeps a masked balance out of the spoken label', () => {
+it('shows the account kind and keeps a masked balance out of the spoken label', () => {
   const fund = {
     ...account('Index fund', 'savings', 1_720_000),
     investment: { kind: 'mutual_fund', investedMinor: 1_500_000, takenOutMinor: 0, gainMinor: 220_000 },
   } as unknown as Account;
   const tree = render({ accounts: [fund], currency: 'INR' });
   expect(texts(tree)).toContain('Index fund');
+  expect(texts(tree)).toContain('investment · mutual fund');
   const tile = tree.root.find(
     (n) =>
       n.props.onPress &&
@@ -219,7 +220,7 @@ it('speaks the account kind and keeps a masked balance out of the spoken label',
   act(() => tree.unmount());
 });
 
-it('treats a balance of a few paise as empty: no tile, and not counted as an account in hand', () => {
+it('treats a balance of a few paise as empty: no tile, and not counted as an account in everyday', () => {
   mockHideAmounts = false;
   const tree = render({
     currency: 'INR',
@@ -227,7 +228,7 @@ it('treats a balance of a few paise as empty: no tile, and not counted as an acc
   });
   const copy = texts(tree).join(' ');
   expect(copy).not.toContain('Dust');
-  expect(copy).toContain('₹924 in hand');
+  expect(copy).toContain('₹924 in everyday accounts');
   expect(
     tree.root.findAll((node) => String(node.props.accessibilityLabel).startsWith('Main, bank, ₹924')).length
   ).toBeGreaterThan(0);

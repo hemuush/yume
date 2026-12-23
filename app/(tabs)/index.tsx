@@ -6,9 +6,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { pushOnce } from '@/lib/pushOnce';
 import { Appear } from '@/components/Appear';
+import { SolidFade } from '@/components/SolidFade';
 import { useTabScrollToTop } from '@/hooks/useTabScrollToTop';
 import { useStacked } from '@/hooks/useStacked';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { Section } from '@/components/Section';
 import { Text } from '@/components/Text';
 import { SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
@@ -24,7 +26,6 @@ import { useStableSet, useStableValue } from '@/lib/stableData';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useTabScrollPad } from '@/lib/uiScale';
 import { useAccent } from '@/theme/AccentContext';
-import { HomeOpening, Rise } from '@/features/home/homeOpening';
 import { HomeHeader } from '@/features/home/HomeHeader';
 import { ThisMonthHero } from '@/features/home/ThisMonthHero';
 import { DailyGoalSheet } from '@/features/home/DailyGoalSheet';
@@ -36,8 +37,6 @@ import { HomeSheets } from '@/features/home/HomeSheets';
 import { createHomeSheets } from '@/features/home/homeSheetsStore';
 import { SuuRefreshBadge } from '@/features/home/SuuRefreshBadge';
 import { QuickIcons } from '@/features/home/QuickIcons';
-import { TodayRow } from '@/features/home/TodayRow';
-import { dailyAllowance, daysLeftInMonth } from '@/features/home/allowance';
 import { buildUpcomingItems } from '@/features/home/upcomingItems';
 import { useHomeData } from '@/features/home/useHomeData';
 import { useOpenRefund } from '@/features/home/useOpenRefund';
@@ -190,13 +189,13 @@ export default function DashboardScreen() {
     [reduceMotion]
   );
   const renderPeriod = useCallback(
-    (key: string) => {
+    (key: string, line: string) => {
       const [kind, offset] = key.split(':');
       return (
         <MonthPill
           cursor={{ granularity: kind === 'year' ? 'year' : 'month', offset: Number(offset) }}
           onChange={handleCursorChange}
-          plain
+          line={line}
         />
       );
     },
@@ -325,26 +324,6 @@ export default function DashboardScreen() {
   const openGoalSheet = useCallback((paceMinor: number | null) => setGoalSheet({ paceMinor }), []);
   const closeGoalSheet = useCallback(() => setGoalSheet(null), []);
   const openGarden = useCallback(() => pushOnce('/garden'), []);
-  // What the month leaves for each day after today: the goal sheet mentions it.
-  const freeMinor = surplusInPeriod - roundedMinor(stillToPayMinor);
-  const perDayMinor =
-    freeMinor > 0 && carryIn + dispIncome > 0 ? dailyAllowance(freeMinor, daysLeftInMonth(new Date())) : null;
-  // The first row of the card under the buttons: today is only ever about the current month.
-  const goalMinor = todayGoal?.goalMinor ?? null;
-  const goalSpentMinor = todayGoal?.spentMinor ?? 0;
-  const todayRow = useMemo(
-    () =>
-      isThisMonth ? (
-        <TodayRow
-          goalMinor={goalMinor}
-          spentMinor={goalSpentMinor}
-          streakDays={streakDays}
-          onEditGoal={() => openGoalSheet(perDayMinor)}
-          onOpenGarden={openGarden}
-        />
-      ) : undefined,
-    [isThisMonth, goalMinor, goalSpentMinor, streakDays, perDayMinor, openGoalSheet, openGarden]
-  );
   const retryLoad = useCallback(() => void reload(), [reload]);
   const openRefundById = useCallback((id: string) => void openRefundPurchase(id), [openRefundPurchase]);
 
@@ -360,36 +339,36 @@ export default function DashboardScreen() {
         onHeight={setHeaderHeight}
         onBrandPress={scrollToTop}
       />
-      <HomeOpening ready={loaded}>
-        {/* The month, the next payments, the accounts and the shortcuts. */}
-        <Animated.ScrollView
-          ref={scrollRef}
-          style={styles.scroll}
-          onScroll={onScroll}
-          scrollEventThrottle={16}
-          contentContainerStyle={{
-            paddingTop: headerHeight,
-            paddingBottom: tabScrollPad + insets.bottom,
-          }}
-          refreshControl={<RefreshControl {...pull} />}
-        >
-          {loadError && (
-            <Appear style={styles.errorBanner}>
-              <Text style={styles.errorTitle}>Couldn&rsquo;t load your data</Text>
-              <Text style={styles.errorDetail}>{loadError}</Text>
-              {/* Pulling down also retries, but nothing says so: offer it where the problem is said. */}
-              <PrimaryButton
-                title="Retry"
-                compact
-                variant="secondary"
-                onPress={retryLoad}
-                style={styles.errorRetry}
-              />
-            </Appear>
-          )}
+      {/* Balance and daily allowance, grouped accounts, largest upcoming outgoings and recent activity. */}
+      <Animated.ScrollView
+        ref={scrollRef}
+        style={styles.scroll}
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        contentContainerStyle={{
+          paddingTop: headerHeight,
+          paddingBottom: tabScrollPad + insets.bottom,
+        }}
+        refreshControl={<RefreshControl {...pull} />}
+      >
+        {loadError && (
+          <Appear style={styles.errorBanner}>
+            <Text style={styles.errorTitle}>Couldn&rsquo;t load your data</Text>
+            <Text style={styles.errorDetail}>{loadError}</Text>
+            {/* Pulling down also retries, but nothing says so: offer it where the problem is said. */}
+            <PrimaryButton
+              title="Retry"
+              compact
+              variant="secondary"
+              onPress={retryLoad}
+              style={styles.errorRetry}
+            />
+          </Appear>
+        )}
 
-          <View style={styles.heroGap}>
-            {loaded && historyAccounts.length === 0 ? null : loaded ? (
+        <View style={styles.heroGap}>
+          {loaded && historyAccounts.length === 0 ? null : loaded ? (
+            <SolidFade>
               <MonthCard
                 periodKey={`${loadedCursor.granularity}:${loadedCursor.offset}`}
                 direction={heroDirection}
@@ -410,67 +389,73 @@ export default function DashboardScreen() {
                 todaySpentMinor={isThisMonth ? todayEverydayMinor : null}
                 pace={pace}
                 billDays={billDays}
+                streakDays={streakDays}
+                onEditGoal={openGoalSheet}
+                onOpenGarden={openGarden}
                 savedExpenseIds={isThisMonth ? savedExpenseIds : undefined}
-                scrollY={scrollY}
               />
-            ) : (
-              <ThisMonthHeroSkeleton />
-            )}
-          </View>
-
-          {!loaded && (
-            <>
-              <View style={styles.cardWait}>
-                <CardRowsSkeleton rows={2} subtitle />
-              </View>
-              <View style={styles.accountsWait}>
-                <AccountTilesSkeleton />
-              </View>
-              <View style={styles.shortcuts}>
-                <QuickIcons loading />
-              </View>
-            </>
+            </SolidFade>
+          ) : (
+            <ThisMonthHeroSkeleton />
           )}
+        </View>
 
-          {/* Next payments and pending refunds stay visible without tabs. */}
-          {loaded && historyAccounts.length > 0 && (
-            <Rise order={1}>
-              <ComingUp
-                upcoming={upcoming}
-                today={todayIso}
-                refunds={refunds}
-                refundError={refundError}
-                openingRefund={openRefund.opening}
-                onOpenRefund={openRefundById}
-                onRetryRefunds={retryLoad}
-                onSeeAll={openComingUp}
-                lead={todayRow}
-                waiting={!comingUpReady}
-                loadFailed={comingUpError}
-                onRetry={retryLoad}
-              />
-            </Rise>
-          )}
-          {/* After a failed first load nothing is known yet, so
+        {!loaded && (
+          <>
+            <Section title="Upcoming">
+              <CardRowsSkeleton rows={1} subtitle />
+            </Section>
+            <View style={{ marginTop: SCREEN.sectionGap }}>
+              <AccountTilesSkeleton />
+            </View>
+            <View style={styles.shortcuts}>
+              <QuickIcons loading />
+            </View>
+          </>
+        )}
+
+        {/* Next payments and pending refunds stay visible without tabs. */}
+        {loaded && historyAccounts.length > 0 && !comingUpReady && (
+          <Section title="Upcoming">
+            <CardRowsSkeleton rows={1} subtitle />
+          </Section>
+        )}
+        {loaded && historyAccounts.length > 0 && comingUpReady && (
+          <SolidFade>
+            <ComingUp
+              upcoming={upcoming}
+              today={todayIso}
+              refunds={refunds}
+              refundError={refundError}
+              openingRefund={openRefund.opening}
+              onOpenRefund={openRefundById}
+              onRetryRefunds={retryLoad}
+              onSeeAll={openComingUp}
+              stillToPayMinor={roundedMinor(stillToPayMinor)}
+              loadFailed={comingUpError}
+              onRetry={retryLoad}
+            />
+          </SolidFade>
+        )}
+        {/* After a failed first load nothing is known yet, so
             the "fresh start" card would tell someone with accounts that they have none. */}
-          {loaded && !(loadError && historyAccounts.length === 0) && (
-            <Rise order={2}>
-              <Accounts
-                accounts={accounts}
-                currency={currency}
-                onOpenAccounts={openAccounts}
-                onOpenAccount={sheets.openAccount}
-                onAddAccount={sheets.openAddAccount}
-              />
-            </Rise>
-          )}
-          {loaded && historyAccounts.length > 0 && (
-            <Rise order={3} style={styles.shortcuts}>
-              <QuickIcons billsDue={upcoming.items.filter((item) => item.payable || item.urgent).length} />
-            </Rise>
-          )}
-        </Animated.ScrollView>
-      </HomeOpening>
+        {loaded && !(loadError && historyAccounts.length === 0) && (
+          <SolidFade>
+            <Accounts
+              accounts={accounts}
+              currency={currency}
+              onOpenAccounts={openAccounts}
+              onOpenAccount={sheets.openAccount}
+              onAddAccount={sheets.openAddAccount}
+            />
+          </SolidFade>
+        )}
+        {loaded && historyAccounts.length > 0 && (
+          <View style={styles.shortcuts}>
+            <QuickIcons billsDue={upcoming.items.filter((item) => item.payable || item.urgent).length} />
+          </View>
+        )}
+      </Animated.ScrollView>
 
       <SuuRefreshBadge refreshing={pull.refreshing} />
 
@@ -500,9 +485,7 @@ const styles = themedStyles(() =>
     container: { flex: 1, backgroundColor: theme.colors.home.background },
     scroll: { flex: 1 },
     heroGap: { marginTop: theme.layout.screenTopGap },
-    shortcuts: { marginTop: 24 },
-    cardWait: { marginTop: 14 },
-    accountsWait: { marginTop: 60 },
+    shortcuts: { marginTop: 20 },
     errorBanner: {
       marginHorizontal: SCREEN.gutter,
       marginTop: 16,

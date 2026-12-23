@@ -15,19 +15,19 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 /**
  * Home's period control ("September ▾"): opens the period picker (Month | Year, a month grid, "This month").
  * `compact` is the smaller copy in the collapsed brand row: no calendar icon, shorter max width, same menu.
- * `plain` is Home's month: its name alone, centred between the arrows.
+ * `line` is Home's month card: the period as a plain centred line between the card's arrows.
  */
 export function MonthPill({
   cursor,
   onChange,
   compact,
-  plain = false,
+  line,
 }: {
   cursor: PeriodCursor;
   onChange: (next: PeriodCursor) => void;
   compact?: boolean;
-  /** Home's month: the name alone, no chip, no chevron. */
-  plain?: boolean;
+  /** Home's month card: the period as a plain centred line ("December 2026 · Day 9 of 31"), no chip, no chevron. */
+  line?: string;
 }) {
   const [open, setOpen] = useState(false);
   const start = periodRange(cursor).start;
@@ -41,8 +41,14 @@ export function MonthPill({
     <>
       <PeriodButton
         compact={compact}
-        plain={plain}
-        label={compact && !plain ? periodShortLabel(cursor) : periodLabel(cursor)}
+        line={line != null}
+        label={
+          line != null
+            ? `${periodLabel(cursor)} · ${line}`
+            : compact
+              ? periodShortLabel(cursor)
+              : periodLabel(cursor)
+        }
         accessibilityLabel={`Change period, currently ${periodLabel(cursor)}`}
         onPress={() => setOpen(true)}
       />
@@ -73,45 +79,44 @@ export function PeriodButton({
   accessibilityLabel,
   onPress,
   compact,
-  plain,
+  line,
 }: {
   label: string;
   accessibilityLabel: string;
   onPress: () => void;
   compact?: boolean;
-  plain?: boolean;
+  line?: boolean;
 }) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.97);
   const stacked = useStacked();
-  const iconOnly = compact && stacked && !plain;
+  const iconOnly = compact && stacked && !line;
   return (
     <AnimatedPressable
       onPress={onPress}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
-      hitSlop={plain ? 4 : undefined}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       style={[
         styles.pill,
         compact && styles.pillCompact,
         iconOnly && styles.iconOnly,
-        plain && styles.pillPlain,
+        line && styles.pillLine,
         animatedStyle,
       ]}
     >
-      {(!compact || iconOnly) && !plain && (
+      {(!compact || iconOnly) && !line && (
         <Feather name="calendar" size={iconOnly ? 18 : 14} color={theme.colors.link} />
       )}
       {!iconOnly && (
         <Text
-          style={[styles.pillText, compact && styles.pillTextCompact, plain && styles.pillTextPlain]}
+          style={[styles.pillText, compact && styles.pillTextCompact, line && styles.pillTextLine]}
           numberOfLines={1}
         >
           {label}
         </Text>
       )}
-      {!iconOnly && !plain && <Feather name="chevron-down" size={14} color={theme.colors.link} />}
+      {!iconOnly && !line && <Feather name="chevron-down" size={14} color={theme.colors.link} />}
     </AnimatedPressable>
   );
 }
@@ -134,14 +139,13 @@ const styles = themedStyles(() =>
     iconOnly: { width: HEADER.actionSize, justifyContent: 'center', paddingHorizontal: 0 },
     pillCompact: { gap: 4, paddingHorizontal: 12, maxWidth: 140 },
     pillTextCompact: { fontFamily: theme.font.bodyMedium, fontSize: 12 },
-    pillPlain: {
-      minWidth: 104,
-      minHeight: 36,
+    pillLine: {
+      flex: 1,
       justifyContent: 'center',
       maxWidth: undefined,
       borderWidth: 0,
       backgroundColor: 'transparent',
     },
-    pillTextPlain: { fontFamily: theme.font.bodyBold, fontSize: 15, textAlign: 'center' },
+    pillTextLine: { fontFamily: theme.font.bodyBold, fontSize: 15, textAlign: 'center' },
   })
 );

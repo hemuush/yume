@@ -30,19 +30,6 @@ describe.each(['light', 'dark'] as const)('body text in %s mode', (scheme) => {
     for (const [text, fill] of pairs) expect(contrast(text, fill)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('keeps Home’s words readable on its page, its white cards and the ring’s face', () => {
-    const pairs = [c.home.background, c.home.surface].flatMap((fill) => [
-      [c.textPrimary, fill],
-      [c.textSecondary, fill],
-      [c.link, fill],
-      [c.expenseText, fill],
-    ]);
-    pairs.push([c.onCoral, c.coral], [c.link, c.primaryTint], [c.textSecondary, c.home.control]);
-    for (const [text, fill] of pairs) {
-      expect({ text, fill, ok: contrast(text, fill) >= 4.5 }).toEqual({ text, fill, ok: true });
-    }
-  });
-
   it('keeps the month card text and spending ticks readable across its wash', () => {
     const ink = HOME_INK[scheme];
     for (const fill of [ink.panelTop, ink.panelBottom]) {
