@@ -180,7 +180,7 @@ export function SpendGroups({
 
 const s = themedStyles(() => {
   const card = {
-    borderRadius: theme.radius.xl,
+    borderRadius: 14,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: theme.colors.borderSoft,
     backgroundColor: theme.colors.home.surface,

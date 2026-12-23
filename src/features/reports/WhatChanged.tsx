@@ -96,15 +96,15 @@ const s = themedStyles(() =>
     against: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     card: {
       overflow: 'hidden',
-      borderRadius: theme.radius.xl,
+      borderRadius: 14,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.borderSoft,
       backgroundColor: theme.colors.home.surface,
     },
     row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingHorizontal: 14 },
     divided: { borderTopWidth: 1, borderTopColor: theme.colors.divider },
-    name: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
-    move: { fontFamily: theme.font.bodyMedium, fontSize: 15, fontVariant: ['tabular-nums'] },
+    name: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
+    move: { fontFamily: theme.font.bodyBold, fontSize: 13, fontVariant: ['tabular-nums'] },
     budgets: { minHeight: 48, marginTop: 8, alignItems: 'center', justifyContent: 'center' },
     budgetsText: {
       fontFamily: theme.font.body,

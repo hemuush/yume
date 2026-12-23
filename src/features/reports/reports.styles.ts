@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
-import { SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
+import { SECTION_GAP } from '@/constants/textStyles';
 import { SCREEN } from '@/components/screenStyles';
 import { GLASS } from '@/components/Glass';
 import { themedStyles, themedValue } from '@/theme/themedStyles';
@@ -10,7 +10,7 @@ const CARD = themedValue(() => ({
   backgroundColor: theme.colors.home.surface,
   borderWidth: StyleSheet.hairlineWidth,
   borderColor: theme.colors.borderSoft,
-  borderRadius: theme.radius.xl,
+  borderRadius: 14,
 }));
 
 // Shared by the Reports screen and its pieces (PeriodRow, CategoryList, TrendChart, WhatChanged).
@@ -227,7 +227,12 @@ export const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
     tidyNudgeLink: { fontFamily: theme.font.bodyMedium, textDecorationLine: 'underline' },
-    blockTitle: { ...SECTION_TITLE },
+    blockTitle: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 13,
+      color: theme.colors.textSecondary,
+      marginLeft: 2,
+    },
 
     // The card over "Where it went": its title and group menu, the total and the split as one bar.
     sumCard: { marginBottom: SECTION_GAP.top },
