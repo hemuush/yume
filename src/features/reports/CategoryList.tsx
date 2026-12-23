@@ -210,7 +210,10 @@ export function CategoryList({
         {selected && (
           <>
             <View style={[styles.breakdownSummary, { backgroundColor: softTint(selected.color, 0.14) }]}>
-              <CategoryIcon name={iconOf?.(selected.categoryId) ?? 'tag'} color={selected.color} />
+              <CategoryIcon
+                name={iconOf?.(selected.categoryId) ?? (splitCaption ? 'wallet-outline' : 'tag')}
+                color={selected.color}
+              />
               <View style={styles.catMain}>
                 <Text style={styles.catSplitCaption}>
                   {kind === 'income' ? 'Total income' : 'Total spending'}
@@ -240,8 +243,7 @@ export function CategoryList({
                 <LoadingRows label="Loading breakdown" rows={2} />
               ) : (
                 <View>
-                  <Text style={styles.breakdownHeading}>By subcategory</Text>
-                  {splitCaption && <Text style={styles.catSplitCaption}>{splitCaption}</Text>}
+                  <Text style={styles.breakdownHeading}>{splitCaption ?? 'By subcategory'}</Text>
                   {split.map((row) => (
                     <View key={row.categoryId} style={styles.catSplitRow}>
                       <View style={[styles.catDot, { backgroundColor: reportColor(row.color) }]} />

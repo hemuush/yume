@@ -181,10 +181,19 @@ export function TrendChart({
       {(avg != null || (partial && projected != null)) && (
         <View style={styles.trendHead}>
           {avg != null && (
-            <Text style={styles.trendRead}>{'┄ Average ' + formatMoney(roundedMinor(avg))}</Text>
+            <View style={styles.legend}>
+              <View style={styles.legendDashes}>
+                <View style={styles.legendDash} />
+                <View style={styles.legendDash} />
+              </View>
+              <Text style={styles.trendRead}>Average {formatMoney(roundedMinor(avg))}</Text>
+            </View>
           )}
           {partial && projected != null && (
-            <Text style={styles.trendRead}>{'○ Projected ' + formatMoney(roundedMinor(projected))}</Text>
+            <View style={styles.legend}>
+              <View style={styles.legendRing} />
+              <Text style={styles.trendRead}>Projected {formatMoney(roundedMinor(projected))}</Text>
+            </View>
           )}
         </View>
       )}

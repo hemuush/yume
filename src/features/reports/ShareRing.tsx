@@ -77,7 +77,7 @@ export function ShareRing({
             numberOfLines={1}
             style={{ fontSize: 15, fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary }}
           >
-            {Math.round((focus.totalMinor / total) * 1000) / 10}%
+            {Math.round((focus.totalMinor / total) * 100)}%
           </Text>
         </View>
       </View>

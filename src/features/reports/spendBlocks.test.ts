@@ -100,3 +100,11 @@ it('lists the largest moves first and leaves out what stayed the same', () => {
   ]);
   expect(whatChanged([cat('food', 740000)], [])).toEqual([]);
 });
+
+it('gives the bills still due and what is left more room as the text grows', () => {
+  const due = (scale: number) =>
+    spendBlocks(summary(8500000, month), 64000, 380, 392, scale).tiles.find((t) => t.kind === 'due')!;
+  expect(due(1).w).toBe(72);
+  expect(due(1.6).w).toBeCloseTo(115.2, 1);
+  expect(due(1.6).h).toBeGreaterThanOrEqual(62 * 1.6);
+});

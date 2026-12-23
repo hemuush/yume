@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
-import { SECTION_TITLE } from '@/constants/textStyles';
+import { SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
 import { SCREEN } from '@/components/screenStyles';
 import { GLASS } from '@/components/Glass';
 import { themedStyles, themedValue } from '@/theme/themedStyles';
@@ -12,9 +12,6 @@ const CARD = themedValue(() => ({
   borderColor: theme.colors.borderSoft,
   borderRadius: theme.radius.xl,
 }));
-
-/** The even gap between Reports' blocks (cards and "Where it went"). */
-const BLOCK_GAP = 10;
 
 // Shared by the Reports screen and its pieces (PeriodRow, CategoryBar, CategoryList, TrendChart, WhatChanged).
 export const styles = themedStyles(() =>
@@ -121,6 +118,8 @@ export const styles = themedStyles(() =>
       alignItems: 'center',
       flexWrap: 'wrap',
       justifyContent: 'space-between',
+      columnGap: 8,
+      marginBottom: SECTION_GAP.bottom,
     },
     storyPos: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted },
 
@@ -149,6 +148,11 @@ export const styles = themedStyles(() =>
       justifyContent: 'space-between',
       gap: 8,
     },
+    // The marks beside "Average" and "Projected", drawn as the chart draws them.
+    legend: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    legendDash: { width: 5, height: 1.5, backgroundColor: theme.colors.textMuted },
+    legendDashes: { flexDirection: 'row', columnGap: 3 },
+    legendRing: { width: 9, height: 9, borderRadius: 4.5, borderWidth: 1.6, borderColor: theme.colors.ink },
     trendTitle: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
     trendReadTray: {
       borderRadius: 14,
@@ -166,7 +170,7 @@ export const styles = themedStyles(() =>
     trendBlock: { gap: 6 },
 
     // Kept each month: one bar a month from a zero line, the running one dashed.
-    flowChart: { flexDirection: 'row', alignItems: 'flex-end', gap: 2, paddingTop: 6 },
+    flowChart: { flexGrow: 1, flexDirection: 'row', alignItems: 'flex-end', gap: 2, paddingTop: 6 },
     flowCol: { flex: 1, alignItems: 'center', gap: 6, paddingTop: 6, paddingBottom: 4, borderRadius: 12 },
     keptHead: {
       flexDirection: 'row',
@@ -192,7 +196,7 @@ export const styles = themedStyles(() =>
     stripSub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
 
     // Against your usual: each category's month beside its own earlier months.
-    tracksBlock: { marginTop: BLOCK_GAP },
+    tracksBlock: { marginTop: SECTION_GAP.top },
     tracksCard: {
       ...CARD,
       paddingHorizontal: 14,
@@ -219,7 +223,6 @@ export const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'space-between',
       minHeight: 44,
-      paddingHorizontal: 16,
       borderTopWidth: 1,
       borderTopColor: theme.colors.divider,
     },
@@ -242,7 +245,7 @@ export const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
     tidyNudgeLink: { fontFamily: theme.font.bodyMedium, textDecorationLine: 'underline' },
-    blockTitle: { ...SECTION_TITLE, marginBottom: 4 },
+    blockTitle: { ...SECTION_TITLE },
 
     catCard: {
       ...CARD,
@@ -267,7 +270,7 @@ export const styles = themedStyles(() =>
       boxShadow: `inset 0px 0px 0px 1px ${theme.colors.inkHairline}`,
     },
     // The card over "Where it went": its title and group menu, the total and the split as one bar.
-    sumCard: { gap: 4, marginBottom: 0, paddingHorizontal: 4 },
+    sumCard: { gap: 4, marginBottom: 0 },
     sumKicker: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textSecondary },
     backToSummary: {
       flexDirection: 'row',

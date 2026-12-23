@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Text } from '@/components/Text';
 import { CategoryIcon } from '@/components/CategoryIcon';
+import { SECTION_GAP } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 import { withPressed, withPressedTint } from '@/lib/pressed';
@@ -91,10 +92,9 @@ export function BudgetsLine({ budget, rows }: { budget: BudgetCover; rows: Budge
 
 const s = themedStyles(() =>
   StyleSheet.create({
-    block: { marginTop: 20 },
+    block: { marginTop: SECTION_GAP.top },
     against: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     card: {
-      marginTop: 4,
       overflow: 'hidden',
       borderRadius: theme.radius.xl,
       borderWidth: StyleSheet.hairlineWidth,

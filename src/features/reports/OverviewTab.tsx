@@ -6,7 +6,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { Text } from '@/components/Text';
+import { MAX_FONT_SCALE, Text } from '@/components/Text';
 import { Skeleton } from '@/components/Skeleton';
 import { EmptyState } from '@/components/EmptyState';
 import { useContentWidth } from '@/components/ColumnFrame';
@@ -22,7 +22,7 @@ import type { ReportWindow } from '@/lib/period';
 import type { Category, DateRange } from '@/types';
 import { CategoryPanel } from './CategoryPanel';
 import { reportMoney as money } from './reportMoney';
-import { ramp, SpendBlock } from './SpendBlock';
+import { ramp, SpendBlock, TILE_GAP } from './SpendBlock';
 import { spendBlocks, whatChanged } from './spendBlocks';
 import { comparedWith } from './versus';
 import { BudgetsLine, WhatChanged } from './WhatChanged';
@@ -93,15 +93,16 @@ export const OverviewTab = memo(function OverviewTab({
   const reduce = useReduceMotion();
   const { fontScale } = useWindowDimensions();
   const width = Math.max(1, useContentWidth() - 2 * SCREEN.gutter);
-  const scale = Math.max(1, fontScale);
+  const blockWidth = width + 2 * TILE_GAP;
+  const scale = Math.min(MAX_FONT_SCALE, Math.max(1, fontScale));
   const height = Math.round(BLOCK * Math.min(1.4, scale));
   const inProgress = range.end >= today;
   const running = cursor.granularity === 'month' && cursor.offset === 0;
   const waiting = running && !detailsReady && !detailsFailed;
   const dueMinor = monthInputs?.stillDueMinor ?? 0;
   const model = useMemo(
-    () => spendBlocks(current, dueMinor, width, height),
-    [current, dueMinor, width, height]
+    () => spendBlocks(current, dueMinor, blockWidth, height, scale),
+    [current, dueMinor, blockWidth, height, scale]
   );
   const changes = useMemo(
     () => whatChanged(current.categoryBreakdown, previous.categoryBreakdown),
@@ -152,8 +153,8 @@ export const OverviewTab = memo(function OverviewTab({
   const page = useAnimatedStyle(() => ({ opacity: ramp(0.5, 1, zoom.value) }));
   // A category folded into "more", or listed under What changed only, has no tile to grow from: its page fades in.
   const to = useMemo(
-    () => ({ x: 0, y: -headHeight, w: width, h: height + headHeight }),
-    [headHeight, width, height]
+    () => ({ x: 0, y: -headHeight, w: blockWidth, h: height + headHeight }),
+    [headHeight, blockWidth, height]
   );
 
   const excess = current.excessRefundMinor ?? 0;
@@ -284,7 +285,8 @@ const s = themedStyles(() =>
       rowGap: 4,
     },
     side: { flexShrink: 1, paddingBottom: 10 },
-    end: { alignItems: 'flex-end' },
+    // Grows, so it keeps to the right edge also when two long figures put it on a line of its own.
+    end: { flexGrow: 1, alignItems: 'flex-end' },
     label: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textSecondary },
     figure: {
       fontFamily: theme.font.bodyBold,

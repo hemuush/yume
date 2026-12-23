@@ -6,6 +6,7 @@ import { Amount } from '@/components/Amount';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { Collapsible } from '@/components/Collapsible';
 import { GrowFill } from '@/components/GrowFill';
+import { SECTION_GAP } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import type { CategoryBreakdownItem } from '@/db/reports';
 import { reportColor } from '@/lib/categoryTone';
@@ -120,7 +121,7 @@ export function SpendGroups({
     <View style={shared.storyHead}>
       <View style={s.key}>
         <View style={[s.swatch, { backgroundColor: color }]} />
-        <Text style={[shared.blockTitle, { marginBottom: 0 }]} accessibilityRole="header">
+        <Text style={shared.blockTitle} accessibilityRole="header">
           {label}
         </Text>
       </View>
@@ -183,7 +184,7 @@ const s = themedStyles(() => {
     backgroundColor: theme.colors.home.surface,
   };
   return StyleSheet.create({
-    groups: { gap: 10, marginBottom: 10 },
+    groups: { gap: SECTION_GAP.top, marginBottom: 10 },
     summary: { ...card, paddingHorizontal: 14, paddingVertical: 10, gap: 6 },
     bar: { flexDirection: 'row', gap: 2, height: 10 },
     segment: { borderRadius: 4, minWidth: 3 },

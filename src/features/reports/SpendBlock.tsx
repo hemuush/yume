@@ -11,8 +11,17 @@ import { themedStyles } from '@/theme/themedStyles';
 import { blockFill, categoryTone } from '@/lib/categoryTone';
 import { hexToRgba } from '@/lib/color';
 import { compactMoney } from '@/lib/compactMoney';
-import { reportMoney as money } from './reportMoney';
+import { usePrivacy } from '@/theme/PrivacyContext';
+import { reportMoney as money, tileAmount } from './reportMoney';
 import type { Rect, SpendBlockTile } from './spendBlocks';
+
+/** Half the gap between two tiles: each keeps it on every side. */
+export const TILE_GAP = 1.5;
+/** A tile's side padding, and a strip's. */
+const PAD = 10;
+const STRIP_PAD = 12;
+/** From this height a tile has room for its icon above the name and the figure, with air between them. */
+const ICON_ABOVE = 78;
 
 /** How far a value has moved from `a` to `b`, eased at both ends. */
 export function ramp(a: number, b: number, t: number) {
@@ -71,7 +80,8 @@ export const SpendBlock = memo(function SpendBlock({
   // The picked tile is drawn last, over the ones it pushes out.
   const order = from ? [...tiles.filter((t) => t !== from), from] : tiles;
   return (
-    <View style={{ height }}>
+    // The block's own edges line up with the page's cards: the half gap outside its end tiles hangs over the gutter.
+    <View style={{ height, marginHorizontal: -TILE_GAP }}>
       {order.map((tile) => (
         <Tile
           key={tile.key}
@@ -91,8 +101,6 @@ export const SpendBlock = memo(function SpendBlock({
     </View>
   );
 });
-
-const GAP = 1.5;
 
 function Tile({
   tile,
@@ -121,10 +129,10 @@ function Tile({
   const frame = useAnimatedStyle(() => {
     const r = zoomed({ x, y, w, h }, start, to, zoom.value);
     return {
-      left: r.x + GAP,
-      top: r.y + GAP,
-      width: Math.max(0, r.w - 2 * GAP),
-      height: Math.max(0, r.h - 2 * GAP),
+      left: r.x + TILE_GAP,
+      top: r.y + TILE_GAP,
+      width: Math.max(0, r.w - 2 * TILE_GAP),
+      height: Math.max(0, r.h - 2 * TILE_GAP),
       // The page behind takes over from the grown tile; the others are gone by then.
       opacity: 1 - (isPicked ? ramp(0.55, 1, zoom.value) : ramp(0.45, 0.95, zoom.value)),
     };
@@ -132,6 +140,8 @@ function Tile({
   const face = useAnimatedStyle(() => ({ opacity: 1 - ramp(0, 0.35, zoom.value) }));
 
   const category = tile.category;
+  const { hideAmounts } = usePrivacy();
+  const masked = hideAmounts && !!category?.isSensitive;
   const tone = categoryTone(category?.color);
   const fill = category
     ? (blockFill(category.color) ?? theme.colors.home.control)
@@ -141,14 +151,15 @@ function Tile({
         ? hexToRgba(theme.colors.idGoldDeep, 0.24)
         : theme.colors.home.control;
   const strip = tile.kind === 'left' || tile.kind === 'due';
-  const width = w - 2 * GAP;
-  const tall = h - 2 * GAP;
-  const amount = (compact: boolean, style: object) =>
-    category?.isSensitive ? (
+  const width = w - 2 * TILE_GAP;
+  const tall = h - 2 * TILE_GAP;
+  // The last resort for a figure whose short form is still too wide (very large text): it shrinks, never clips.
+  const amount = (style: object, fontSize: number, padding = PAD) =>
+    masked ? (
       <Amount minor={tile.amountMinor} sensitive style={style} />
     ) : (
-      <Text style={style} numberOfLines={1}>
-        {compact ? compactMoney(tile.amountMinor) : money(tile.amountMinor)}
+      <Text style={style} numberOfLines={1} adjustsFontSizeToFit>
+        {tileAmount(tile.amountMinor, width - 2 * padding, fontSize * scale)}
       </Text>
     );
   const glyph = (size: number) =>
@@ -166,7 +177,7 @@ function Tile({
         <Text style={s.name} numberOfLines={1}>
           {tile.kind === 'due' && narrow ? 'Due' : name}
         </Text>
-        {amount(narrow, narrow ? s.amount : s.large)}
+        {narrow ? amount(s.amount, 15, STRIP_PAD) : amount(s.large, 22, STRIP_PAD)}
         {note && tall >= 74 * scale && (
           <Text style={s.note} numberOfLines={2}>
             {note}
@@ -177,12 +188,12 @@ function Tile({
   } else if (width >= 78 * scale && tall >= 58 * scale) {
     content = (
       <View style={s.full}>
-        {tall >= 66 * scale ? glyph(18) : null}
+        {tall >= ICON_ABOVE * scale ? glyph(18) : null}
         <View style={s.words}>
           <Text style={s.name} numberOfLines={1}>
             {name}
           </Text>
-          {amount(width < 90 * scale, s.amount)}
+          {amount(s.amount, 15)}
         </View>
       </View>
     );
@@ -190,12 +201,16 @@ function Tile({
     content = (
       <View style={s.small}>
         {glyph(16)}
-        {width >= 50 * scale && tall >= 46 * scale && amount(true, s.compact)}
+        {width >= 50 * scale && tall >= 46 * scale && (
+          <Text style={s.compact} numberOfLines={1}>
+            {masked ? <Amount minor={tile.amountMinor} sensitive /> : compactMoney(tile.amountMinor)}
+          </Text>
+        )}
       </View>
     );
   }
 
-  const label = `${name}, ${category?.isSensitive ? 'amount' : money(tile.amountMinor)}`;
+  const label = `${name}, ${masked ? 'amount hidden' : money(tile.amountMinor)}`;
   return (
     <Animated.View style={[s.tile, { backgroundColor: fill }, frame]}>
       {onPress ? (
@@ -220,10 +235,10 @@ const s = themedStyles(() =>
   StyleSheet.create({
     tile: { position: 'absolute', overflow: 'hidden', borderRadius: 14 },
     press: { flex: 1, alignSelf: 'stretch' },
-    full: { flex: 1, justifyContent: 'space-between', padding: 10 },
+    full: { flex: 1, justifyContent: 'space-between', padding: PAD },
     words: { flex: 1, justifyContent: 'flex-end' },
     small: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
-    strip: { flex: 1, paddingHorizontal: 12, paddingVertical: 8, gap: 1 },
+    strip: { flex: 1, paddingHorizontal: STRIP_PAD, paddingVertical: 8, gap: 1 },
     name: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
     amount: {
       fontFamily: theme.font.bodyBold,

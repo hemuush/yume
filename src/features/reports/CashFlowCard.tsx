@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
-import { View, Pressable, ScrollView, ScrollViewInstance } from 'react-native';
+import { View, Pressable, ScrollView, ScrollViewInstance, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
-import { Text } from '@/components/Text';
+import { MAX_FONT_SCALE, Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import type { CashFlowPoint } from '@/db/reports';
 import { formatMoney, formatMoneyDisplay } from '@/lib/money';
@@ -18,6 +18,9 @@ import { useAccent } from '@/theme/AccentContext';
 import { toLocalIsoDate } from '@/lib/date';
 
 const BAR_MAX = 76;
+/** The narrowest a month's column gets, and how wide a character of its figure runs, at the default text size. */
+const COLUMN = 40;
+const FIGURE_CHAR = 6.6;
 
 /** A bar's figure in a few characters: "19.5k", "1.2L", "−2.6k". */
 export function shortAmount(minor: number): string {
@@ -82,6 +85,7 @@ export function CashFlowCard({
   const [sel, setSel] = useState<number | null>(null);
   const chartScroll = useRef<ScrollViewInstance>(null);
   const { accent } = useAccent();
+  const { fontScale } = useWindowDimensions();
   if (points.length < MIN_TREND_POINTS || !points.some((p) => p.recorded !== false && p.incomeMinor > 0))
     return null;
 
@@ -110,6 +114,14 @@ export function CashFlowCard({
   const below = least * scale;
   const narrow = columns.length > 12;
   const labelEvery = narrow ? 3 : 1;
+  const figures = columns.map((p, i) =>
+    p.recorded !== false && (!narrow || i === selI)
+      ? (drawn[i].estimated ? '≈' : '') + shortAmount(drawn[i].value)
+      : ''
+  );
+  // A figure is never cut or run into the next one: the columns widen for it, and the chart scrolls if it must.
+  const textScale = Math.min(MAX_FONT_SCALE, Math.max(1, fontScale));
+  const column = Math.max(COLUMN, Math.max(...figures.map((f) => f.length)) * FIGURE_CHAR + 4) * textScale;
   const link = monthLink ? monthLink(selI, points.length) : null;
   const pick = (i: number) => {
     if (i === selI) return;
@@ -154,9 +166,8 @@ export function CashFlowCard({
             const kept = displayedKept(p);
             const keptWord = kept < 0 ? 'overspent' : 'kept';
             const { value, estimated } = drawn[i];
+            const figure = figures[i];
             const height = value === 0 ? 0 : Math.max(3, Math.abs(value) * scale);
-            const figure =
-              p.recorded !== false && (!narrow || on) ? (estimated ? '≈' : '') + shortAmount(value) : '';
             return (
               <Pressable
                 key={i}
@@ -164,7 +175,7 @@ export function CashFlowCard({
                 onPress={() => pick(i)}
                 style={withPressedTint(accent, [
                   styles.flowCol,
-                  { minWidth: 40, opacity: p.recorded === false ? 0.35 : 1 },
+                  { minWidth: column, opacity: p.recorded === false ? 0.35 : 1 },
                   on && { backgroundColor: softTint(accent, 0.16) },
                 ])}
                 accessibilityRole="button"

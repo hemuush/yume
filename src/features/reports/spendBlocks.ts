@@ -88,7 +88,9 @@ export function spendBlocks(
   current: Pick<PeriodComparison['current'], 'incomeMinor' | 'expenseMinor' | 'categoryBreakdown'>,
   dueMinor: number,
   width: number,
-  height: number
+  height: number,
+  /** The phone's text size: the strips' figures need more room as it grows. */
+  scale = 1
 ) {
   const income = roundedMinor(current.incomeMinor);
   const spent = roundedMinor(current.expenseMinor);
@@ -129,7 +131,7 @@ export function spendBlocks(
   let cut = whole > 0 ? (height * spent) / whole : 0;
   if (parts.length === 0) cut = 0;
   else if (low === 0) cut = height;
-  else cut = Math.max(MIN_SPENT, Math.min(height - MIN_STRIP, cut));
+  else cut = Math.max(MIN_SPENT, Math.min(height - MIN_STRIP * scale, cut));
 
   // A tile too small to press is drawn a little larger than its share.
   const total = parts.reduce((sum, p) => sum + p.amountMinor, 0);
@@ -146,7 +148,7 @@ export function spendBlocks(
         ? 0
         : left <= 0
           ? width
-          : Math.max(MIN_DUE, Math.min(width - 2 * MIN_DUE, (width * due) / low));
+          : Math.max(MIN_DUE * scale, Math.min(width - 2 * MIN_DUE * scale, (width * due) / low));
     if (due > 0)
       tiles.push({
         key: 'due',
