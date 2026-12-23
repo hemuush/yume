@@ -3,7 +3,7 @@ import { errorMessage } from '@/lib/errorMessage';
 
 /** Continue every eligible budget, retaining failures for an honest partial-success message. */
 export async function continueBudgets(
-  items: Pick<LapsedBudget, 'categoryId' | 'categoryName' | 'limitAmountMinor' | 'rollover'>[],
+  items: LapsedBudget[],
   periodMonth: string,
   create: (input: BudgetInput) => Promise<unknown> = createBudget
 ): Promise<string[]> {

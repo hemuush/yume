@@ -17,10 +17,7 @@ interface GoalPlan {
   pastDue: boolean;
 }
 
-export type PlanGoal = Pick<
-  SavingsGoal,
-  'currentAmountMinor' | 'targetAmountMinor' | 'targetDate' | 'createdAt'
->;
+type PlanGoal = Pick<SavingsGoal, 'currentAmountMinor' | 'targetAmountMinor' | 'targetDate' | 'createdAt'>;
 
 function monthsBetween(today: string, target: string): number {
   const a = parseLocalIsoDate(today);
@@ -82,3 +79,37 @@ export const GOAL_PACE_LABEL: Record<GoalPace, string> = {
   onPace: 'On track',
   behind: 'Behind',
 };
+
+export interface GoalsTotals {
+  savedMinor: number;
+  targetMinor: number;
+  /** Saved share of the combined target, 0-100. */
+  percent: number;
+  goalCount: number;
+  /** What all the dated, unfinished goals need each month to finish on time. */
+  perMonthMinor: number;
+}
+
+/** The totals over the active goals the screen's hero shows. */
+export function summarizeGoals(goals: PlanGoal[], today: string): GoalsTotals {
+  let savedMinor = 0;
+  let targetMinor = 0;
+  let perMonthMinor = 0;
+  for (const g of goals) {
+    savedMinor += Math.min(g.currentAmountMinor, g.targetAmountMinor);
+    targetMinor += g.targetAmountMinor;
+    perMonthMinor += goalPlan(g, today).perMonthMinor ?? 0;
+  }
+  const percent = targetMinor > 0 ? Math.min(100, (savedMinor / targetMinor) * 100) : 0;
+  return { savedMinor, targetMinor, percent, goalCount: goals.length, perMonthMinor };
+}
+
+/** Grid order: goals behind their pace first, then the rest as stored, reached goals last. */
+export function orderGoalsForGrid(goals: SavingsGoal[], today: string): SavingsGoal[] {
+  const rank = (g: SavingsGoal) =>
+    g.currentAmountMinor >= g.targetAmountMinor ? 2 : goalPlan(g, today).pace === 'behind' ? 0 : 1;
+  return goals
+    .map((g, i) => ({ g, i, r: rank(g) }))
+    .sort((a, b) => a.r - b.r || a.i - b.i)
+    .map((x) => x.g);
+}

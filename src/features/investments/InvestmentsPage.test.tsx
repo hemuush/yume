@@ -1,7 +1,6 @@
 /**
- * The Investments page: totals and holdings from the accounts, the gain and yearly rate, the next step, a holding
- * opened in place, SIPs, the actions (Invest opens Add into the holding; Add a SIP opens the recurring sheet
- * prefilled) and hidden amounts.
+ * The Investments page: totals and holdings from the accounts, the gain and yearly rate, SIPs, the actions
+ * (Invest opens Add into the holding; Add a SIP opens the recurring sheet prefilled) and hidden amounts.
  */
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 import { Text } from 'react-native';
@@ -41,14 +40,7 @@ jest.mock('@/features/home/AccountSummarySheet', () => ({
       p.account ? 'summary-open' : ''
     ),
 }));
-jest.mock('@/features/profile/AccountDetailModal', () => ({
-  AccountDetailModal: (p: { account: { id: string } | null }) =>
-    require('react').createElement(
-      require('react-native').Text,
-      { testID: 'editing' },
-      p.account ? `edit-${p.account.id}` : ''
-    ),
-}));
+jest.mock('@/features/profile/AccountDetailModal', () => ({ AccountDetailModal: () => null }));
 jest.mock('@/features/profile/AddAccountModal', () => ({
   AddAccountModal: (p: { visible: boolean; initialChoice?: string }) =>
     require('react').createElement(
@@ -64,15 +56,6 @@ jest.mock('@/features/recurring/RuleModal', () => ({
     return null;
   },
 }));
-const mockValue = jest.fn();
-jest.mock('@/features/investments/UpdateValueSheet', () => ({
-  UpdateValueSheet: (p: { account: { id: string }; valuation: { id: string } | null }) => {
-    mockValue(p.account.id, p.valuation?.id ?? null);
-    return null;
-  },
-}));
-const mockValuations = jest.fn();
-jest.mock('@/db/valuations', () => ({ listValuations: (id: string) => mockValuations(id) }));
 jest.mock('@/features/investments/UpdateValuesSheet', () => ({
   UpdateValuesSheet: (p: { visible: boolean }) =>
     require('react').createElement(
@@ -127,7 +110,6 @@ const fund = {
     lastValueMinor: 438_000_00,
     kind: 'mutual_fund',
     fundingAccountId: 'bank',
-    investedSince: daysAgo(500),
   },
 } as Account;
 const gold = {
@@ -183,37 +165,11 @@ const press = async (tree: ReactTestRenderer, title: string) =>
       .props.onPress();
   });
 
-const openHolding = async (tree: ReactTestRenderer, name: string) => {
-  const row = tree.root.find(
-    (n) => n.props.accessibilityLabel?.startsWith(`${name}, `) && typeof n.props.onPress === 'function'
-  );
-  await act(async () => row.props.onPress());
-};
-
 beforeEach(() => {
   mockFocusCallbacks.clear();
   mockHide = false;
   mockPush.mockClear();
   mockRule.mockClear();
-  mockValue.mockClear();
-  mockValuations.mockResolvedValue([
-    {
-      id: 'v2',
-      date: daysAgo(12),
-      valueMinor: 438_000_00,
-      investedMinor: 400_000_00,
-      takenOutMinor: 0,
-      gainMinor: 38_000_00,
-    },
-    {
-      id: 'v1',
-      date: daysAgo(90),
-      valueMinor: 420_000_00,
-      investedMinor: 400_000_00,
-      takenOutMinor: 0,
-      gainMinor: 20_000_00,
-    },
-  ]);
   mockAccounts.mockResolvedValue([bank, fund, gold]);
   mockRules.mockResolvedValue([sip]);
   mockHistory.mockResolvedValue({
@@ -265,19 +221,18 @@ describe('Investments page', () => {
     expect(texts(tree).join(' ')).toContain(inr(500_000_00)); // put in
     expect(shown).toContain('Nifty 50');
     expect(shown).toContain('Digital gold');
-    // The next step names the one with no value.
-    expect(shown).toContain('Digital gold has no value yet');
+    expect(shown.some((t) => /1 holding has no value yet/.test(t))).toBe(true);
   });
 
-  it('lists what is coming up, with the month’s SIP total', async () => {
-    const tree = await render();
-    expect(texts(tree)).toContain(`  ${inr(10_000_00)} a month in SIPs`);
-    const tile = tree.root.find(
-      (n) =>
-        /^SIP into Nifty 50/.test(n.props.accessibilityLabel ?? '') && typeof n.props.onPress === 'function'
-    );
-    expect(tile.props.accessibilityLabel).toContain(inr(10_000_00));
-    expect(tile.props.accessibilityLabel).toContain('from HDFC');
+  it('lists the SIPs with where each comes from and the month’s total', async () => {
+    const shown = texts(await render());
+    // The pieces of the caption are glued with non-breaking spaces so a date never splits; read them as spaces.
+    expect(shown.some((t) => / · from HDFC · next /.test(t.replace(/\u00A0/g, ' ')))).toBe(true);
+    // Each piece is whole: a wrap can fall between them, never inside the date.
+    const caption = shown.find((t) => /from\u00A0HDFC/.test(t))!;
+    expect(caption.split(' · ').every((piece) => !/ /.test(piece))).toBe(true);
+    expect(shown.join(' ')).toContain('SIPs');
+    expect(shown.join(' ')).toContain(inr(10_000_00));
   });
 
   it('masks every figure while savings are hidden', async () => {
@@ -323,90 +278,26 @@ describe('Investments page', () => {
   it('edits an existing SIP in the same sheet', async () => {
     const tree = await render();
     const row = tree.root.find(
-      (n) =>
-        /^SIP into Nifty 50/.test(n.props.accessibilityLabel ?? '') && typeof n.props.onPress === 'function'
+      (n) => n.props.label === 'Nifty 50' && n.props.value && typeof n.props.onPress === 'function'
     );
     await act(async () => row.props.onPress());
     expect(mockRule.mock.calls[mockRule.mock.calls.length - 1][0]).toMatchObject({ id: 'r1' });
   });
 
-  it('opens Update values and the add-investment form', async () => {
+  it('opens a holding’s sheet, Update values and the add-investment form', async () => {
     const tree = await render();
+    const row = tree.root.find(
+      (n) => n.props.title === 'Digital gold' && typeof n.props.onPress === 'function'
+    );
+    await act(async () => row.props.onPress());
+    expect(texts(tree)).toContain('summary-open');
     await press(tree, 'Update values');
     expect(texts(tree)).toContain('updating');
     await press(tree, 'Add an investment');
     expect(texts(tree)).toContain('add-investment');
   });
 
-  it('opens a holding in place of the list, and Back brings the list again', async () => {
-    const tree = await render();
-    await openHolding(tree, 'Nifty 50');
-    let shown = texts(tree);
-    expect(shown).toContain('Values you entered');
-    expect(shown).not.toContain('Holdings');
-    expect(shown).not.toContain('Digital gold');
-    // What it moved by itself since the value before.
-    expect(shown).toContain(`+${inr(18_000_00)}`);
-    expect(shown).toEqual(expect.arrayContaining(['+9.5%', 'so far']));
-    await press(tree, 'Back');
-    shown = texts(tree);
-    expect(shown).toContain('Holdings');
-    expect(shown).not.toContain('Values you entered');
-  });
-
-  it('acts on the open holding: update, correct a value, invest, withdraw, its SIP and its account', async () => {
-    const tree = await render();
-    await openHolding(tree, 'Nifty 50');
-    await press(tree, 'Update value');
-    expect(mockValue).toHaveBeenLastCalledWith('fund', null);
-    const value = tree.root.find(
-      (n) =>
-        /^Edit the value from/.test(n.props.accessibilityLabel ?? '') &&
-        n.props.accessibilityLabel.includes(inr(420_000_00)) &&
-        typeof n.props.onPress === 'function'
-    );
-    await act(async () => value.props.onPress());
-    expect(mockValue).toHaveBeenLastCalledWith('fund', 'v1');
-    await press(tree, 'Invest');
-    expect(mockPush).toHaveBeenLastCalledWith(
-      '/add-transaction?type=transfer&accountId=bank&toAccountId=fund'
-    );
-    await press(tree, 'Withdraw');
-    expect(mockPush).toHaveBeenLastCalledWith(
-      '/add-transaction?type=transfer&accountId=fund&toAccountId=bank'
-    );
-    const sipRow = tree.root.find(
-      (n) => /^Next SIP/.test(n.props.accessibilityLabel ?? '') && typeof n.props.onPress === 'function'
-    );
-    await act(async () => sipRow.props.onPress());
-    expect(mockRule.mock.calls[mockRule.mock.calls.length - 1][0]).toMatchObject({ id: 'r1' });
-    await press(tree, 'Nifty 50: entries and account details');
-    expect(texts(tree)).toContain('summary-open');
-  });
-
-  it('says so when the values cannot be read, and reads them again on Retry', async () => {
-    mockValuations.mockRejectedValueOnce(new Error('No'));
-    const tree = await render();
-    await openHolding(tree, 'Nifty 50');
-    expect(texts(tree)).toContain('Couldn’t load the values you entered.');
-    await press(tree, 'Retry');
-    expect(texts(tree)).toContain('Values you entered');
-    expect(texts(tree)).not.toContain('Couldn’t load the values you entered.');
-  });
-
-  it('asks when the money from before Yume went in, instead of showing a wrong yearly rate', async () => {
-    const undated = { ...fund, investment: { ...fund.investment, investedSince: null } } as Account;
-    mockAccounts.mockResolvedValue([bank, undated]);
-    const tree = await render();
-    expect(texts(tree).some((t) => t.endsWith(' a year'))).toBe(false);
-    expect(texts(tree)).toContain('+9.5% so far');
-    await press(tree, 'When did Nifty 50 start?. Add date');
-    expect(texts(tree)).toContain('edit-fund');
-    mockAccounts.mockResolvedValue([bank, fund]);
-    expect(texts(await render()).some((t) => t.endsWith(' a year'))).toBe(true);
-  });
-
-  it('counts a deposit at its estimate, marked as one, and lists when it matures', async () => {
+  it('shows a deposit’s estimate and maturity under its name', async () => {
     const deposit = {
       ...fund,
       id: 'fd',
@@ -420,44 +311,17 @@ describe('Investments page', () => {
       },
     } as Account;
     mockAccounts.mockResolvedValue([bank, deposit]);
-    mockRules.mockResolvedValue([]);
-    const tree = await render();
-    expect(texts(tree).some((t) => /^≈/.test(t))).toBe(true);
-    // An old value is no reason to ask for one: the estimate stands in for it.
-    expect(
-      tree.root.findAll((n) => /\. (Update|Add date)$/.test(n.props.accessibilityLabel ?? ''))
-    ).toHaveLength(0);
-    expect(
-      tree.root.findAll((n) => /^SBI FD matures 1 Mar 2099/.test(n.props.accessibilityLabel ?? '')).length
-    ).toBeGreaterThan(0);
-    await openHolding(tree, 'SBI FD');
-    expect(texts(tree)).toContain('Estimated at 7% a year');
+    const shown = texts(await render());
+    expect(shown.some((t) => t.includes('≈ ') && t.includes('at 7%'))).toBe(true);
+    expect(shown.some((t) => t.includes('Matures 1 Mar 2099'))).toBe(true);
   });
 
-  it('puts the best return first when asked', async () => {
-    const silver = {
-      ...fund,
-      id: 'silver',
-      name: 'Silver',
-      currentBalanceMinor: 20_000_00,
-      investment: { ...fund.investment, investedMinor: 10_000_00, gainMinor: 10_000_00 },
-    } as Account;
-    mockAccounts.mockResolvedValue([bank, fund, silver]);
-    const tree = await render();
-    const order = () => {
-      const shown = texts(tree);
-      const list = shown.slice(shown.indexOf('Holdings'));
-      return ['Nifty 50', 'Silver'].sort((a, b) => list.indexOf(a) - list.indexOf(b));
-    };
-    expect(order()).toEqual(['Nifty 50', 'Silver']);
-    await press(tree, 'Biggest first. Show the best return first');
-    expect(order()).toEqual(['Silver', 'Nifty 50']);
-  });
-
-  it('draws no chart until there are two days to join', async () => {
+  it('hides the trend and the split until there is something to show', async () => {
     mockAccounts.mockResolvedValue([bank, fund]);
     mockHistory.mockResolvedValue({ flows: [], valuations: [] });
-    expect(texts(await render())).not.toContain('Over time');
+    const shown = texts(await render());
+    expect(shown).not.toContain('Where it sits');
+    expect(shown).not.toContain('6 months');
   });
 
   it('invites a first investment when there are none', async () => {
@@ -477,13 +341,9 @@ it('keeps foreign holdings visible without offering an empty investment or SIP p
   const tree = await render();
   const shown = texts(tree);
   expect(shown).toContain('Nifty 50');
-  expect(shown).not.toContain('Holdings');
+  expect(shown).not.toContain('Holdings · 0');
   expect(shown).not.toContain('Invest money');
   expect(shown).not.toContain('Add a SIP');
-  expect(shown).not.toContain('Coming up');
-  // It opens its own sheet: the ring and its page are for the default currency.
-  await openHolding(tree, 'Nifty 50');
-  expect(texts(tree)).toContain('summary-open');
   await press(tree, 'Add an investment in INR');
   expect(texts(tree)).toContain('add-investment');
   act(() => tree.unmount());

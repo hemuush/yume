@@ -7,6 +7,7 @@ import {
   isValueStale,
   valueAgeDays,
   returnPct,
+  INVESTMENT_KIND_LABEL,
   type GrowthEstimate,
 } from './investment';
 
@@ -104,6 +105,32 @@ export function buildPortfolio(
     unvaluedCount: holdings.length - valued.length,
     estimated: holdings.some((h) => h.estimate),
   };
+}
+
+export interface SplitPart {
+  key: string;
+  label: string;
+  valueMinor: number;
+  share: number;
+}
+
+/** Worth by kind; by holding when no holding has a kind set. Only holdings worth something count. */
+export function splitOf(holdings: Holding[]): SplitPart[] {
+  const live = holdings.filter((h) => h.valueMinor > 0);
+  const total = live.reduce((s, h) => s + h.valueMinor, 0);
+  if (total === 0) return [];
+  const byKind = live.some((h) => h.kind);
+  const parts = new Map<string, SplitPart>();
+  for (const h of live) {
+    const key = byKind ? (h.kind ?? 'unset') : h.id;
+    const label = byKind ? (h.kind ? INVESTMENT_KIND_LABEL[h.kind] : 'Not set') : h.name;
+    const part = parts.get(key) ?? { key, label, valueMinor: 0, share: 0 };
+    part.valueMinor += h.valueMinor;
+    parts.set(key, part);
+  }
+  return [...parts.values()]
+    .map((p) => ({ ...p, share: p.valueMinor / total }))
+    .sort((a, b) => b.valueMinor - a.valueMinor);
 }
 
 /**
@@ -241,6 +268,18 @@ function grownBy(account: Account, date: string): number {
   if (!account.investment?.valuedAt || account.investment.valuedAt >= date) return 0;
   const estimate = estimatedValue(account, date);
   return estimate ? estimate.valueMinor - account.currentBalanceMinor : 0;
+}
+
+/** The slice of the series within the last `months` months (all of it when null). */
+export function seriesSince(series: SeriesPoint[], months: number | null, today: string): SeriesPoint[] {
+  if (months == null || series.length === 0) return series;
+  const [y, m, d] = today.split('-').map(Number);
+  const cut = new Date(Date.UTC(y, m - 1 - months, d));
+  const from = `${cut.getUTCFullYear()}-${String(cut.getUTCMonth() + 1).padStart(2, '0')}-${String(cut.getUTCDate()).padStart(2, '0')}`;
+  const inside = series.filter((p) => p.date >= from);
+  // One point before the window keeps the line starting where the window begins.
+  const before = [...series].reverse().find((p) => p.date < from);
+  return before && inside.length < series.length ? [before, ...inside] : inside;
 }
 
 export interface Sip {

@@ -8,14 +8,12 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { GoalHero } from './GoalHero';
 import { GoalDetailModal } from './GoalDetailModal';
 import { ContributeModal } from './ContributeModal';
-import { goalFigures, lateText } from './goalFigures';
-import { GoalPace } from './GoalPace';
-import type { GoalFlow } from '@/db/goalHistory';
-import { useToday } from '@/features/budgets/useToday';
-import { goalLook } from '@/lib/goalLook';
-import { goalProgress, percentText } from '@/lib/savingsGoalProgress';
+import { goalPlan, GOAL_PACE_LABEL } from './goalPlan';
+import { goalProgress } from '@/lib/savingsGoalProgress';
+import { toLocalIsoDate } from '@/lib/date';
 import { formatMoney, formatMaskableMoney } from '@/lib/money';
 import { dayMonthYear } from '@/lib/dateLabels';
+import { useAccent } from '@/theme/AccentContext';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { theme } from '@/constants/theme';
 import type { Account, SavingsGoal } from '@/types';
@@ -25,27 +23,21 @@ import { themedStyles } from '@/theme/themedStyles';
 export function GoalOverviewModal({
   goal,
   accounts,
-  flow,
-  short = false,
   onClose,
   onChanged,
   onMoveMoney,
 }: {
   goal: SavingsGoal;
   accounts: Account[];
-  /** What went into it lately. */
-  flow?: GoalFlow;
-  /** Its account holds less than is reserved there. */
-  short?: boolean;
   onClose: () => void;
   onChanged: () => void | Promise<void>;
   onMoveMoney: (accountId: string) => void;
 }) {
   const [page, setPage] = useState<'overview' | 'edit' | 'contribute'>('overview');
   const { hideAmounts } = usePrivacy();
+  const { secondary } = useAccent();
   const moving = useRef(false);
-  const figures = goalFigures(goal, flow, useToday());
-  const look = goalLook(goal);
+  const plan = goalPlan(goal, toLocalIsoDate(new Date()));
   const { done, percent } = goalProgress(goal.currentAmountMinor, goal.targetAmountMinor);
   const following = goal.tracksAccount;
   const account = accounts.find((a) => a.id === goal.linkedAccountId && !a.archived);
@@ -85,37 +77,33 @@ export function GoalOverviewModal({
         }
       >
         <GoalHero
-          hue={look.color}
-          icon={look.icon}
+          hue={done && !hideAmounts ? theme.colors.flatLime : secondary}
+          icon={done && !hideAmounts ? 'flag-checkered' : 'piggy-bank-outline'}
           name={goal.name}
           kicker={
             hideAmounts
               ? `Savings goal · of ${formatMoney(goal.targetAmountMinor)}`
               : done
                 ? 'Savings goal'
-                : `${percentText(goal.currentAmountMinor, goal.targetAmountMinor)} of ${formatMoney(goal.targetAmountMinor)}`
+                : `Savings goal · ${Math.round(percent)}% of ${formatMoney(goal.targetAmountMinor)}`
           }
           saved={formatMaskableMoney(goal.currentAmountMinor, { masked: hideAmounts })}
           fraction={hideAmounts ? 0 : percent / 100}
-          toGo={
-            hideAmounts ? undefined : done ? { reached: true } : { figure: formatMoney(figures.leftMinor) }
-          }
+          toGo={hideAmounts ? undefined : done ? { reached: true } : { figure: formatMoney(plan.toGoMinor) }}
           date={!hideAmounts && goal.targetDate ? dayMonthYear(goal.targetDate) : undefined}
           status={
             hideAmounts
               ? undefined
-              : figures.overdue
-                ? 'Past its date'
-                : lateText(figures.landing) || undefined
+              : [plan.pace && GOAL_PACE_LABEL[plan.pace], plan.pastDue && 'Past its date']
+                  .filter(Boolean)
+                  .join(' · ') || undefined
           }
-          late={figures.late}
           perMonth={
-            !hideAmounts && short
-              ? `${account?.name ?? 'Its account'} holds less than is set aside there`
+            !hideAmounts && plan.perMonthMinor != null
+              ? `${formatMoney(plan.perMonthMinor)} a month to stay on track`
               : undefined
           }
         />
-        {!hideAmounts && !done && !goal.archived && <GoalPace goal={goal} flow={flow} />}
         <View style={styles.note}>
           <Text style={styles.caption}>
             {following
@@ -164,7 +152,6 @@ export function GoalOverviewModal({
       {page === 'contribute' && (
         <ContributeModal
           goal={goal}
-          flow={flow}
           backLabel="Back to goal overview"
           onClose={() => setPage('overview')}
           onContributed={changed}

@@ -152,8 +152,6 @@ export function TrendChart({
     const p = points[selI];
     const money = formatMoneyDisplay(roundedMinor(p.value));
     if (showing === 'spend') {
-      if (partial && selI === lastI)
-        return `${p.label} so far: ${money}${values.length > 1 ? '. Slide along the line for another month.' : ''}`;
       if (avg == null || avg <= 0) return `${p.label}: ${money}`;
       const pct = Math.round((Math.abs(p.value - avg) / avg) * 100);
       if (pct === 0) return `${p.label}: ${money} · near your usual`;
@@ -167,7 +165,7 @@ export function TrendChart({
   const link = monthLink ? monthLink(selI, points.length) : null;
   const read =
     selI !== lastI || points[lastI].month
-      ? `${pointRead}`
+      ? `${pointRead}${partial && selI === lastI ? ' · so far versus full recorded months' : ''}`
       : showing === 'spend'
         ? avg != null && partial
           ? `${periodName} so far: ${formatMoney(roundedMinor(spentMinor))}. The dashed line is your usual month, ${formatMoney(roundedMinor(avg))}.`
@@ -179,23 +177,14 @@ export function TrendChart({
         : `${nwDelta >= 0 ? 'Up' : 'Down'} ${formatMoney(Math.abs(nwDelta))} over the last ${netWorthTrend.length} months, now ${formatMoney(roundedMinor(nwLast))}.`;
 
   return (
-    <View style={styles.chartArea}>
+    <View style={styles.trendCard}>
       {(avg != null || (partial && projected != null)) && (
         <View style={styles.trendHead}>
           {avg != null && (
-            <View style={styles.legend}>
-              <View style={styles.legendDashes}>
-                <View style={styles.legendDash} />
-                <View style={styles.legendDash} />
-              </View>
-              <Text style={styles.trendRead}>Your usual</Text>
-            </View>
+            <Text style={styles.trendRead}>{'┄ Average ' + formatMoney(roundedMinor(avg))}</Text>
           )}
           {partial && projected != null && (
-            <View style={styles.legend}>
-              <View style={styles.legendRing} />
-              <Text style={styles.trendRead}>Month-end estimate</Text>
-            </View>
+            <Text style={styles.trendRead}>{'○ Projected ' + formatMoney(roundedMinor(projected))}</Text>
           )}
         </View>
       )}

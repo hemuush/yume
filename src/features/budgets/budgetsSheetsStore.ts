@@ -6,14 +6,12 @@ export interface BudgetsSheetsState {
   /** The budget whose detail is open. */
   detailId: string | null;
   /** The budget form: a new budget (`editing` null) or the limit of one. */
-  form: { editing: BudgetProgress | null; categoryId?: string } | null;
+  form: { editing: BudgetProgress | null } | null;
   /** The budget whose "Edit limit / Delete" menu is open. */
   manage: BudgetProgress | null;
-  /** The budget being covered from another. */
-  coverId: string | null;
 }
 
-const CLOSED: BudgetsSheetsState = { detailId: null, form: null, manage: null, coverId: null };
+const CLOSED: BudgetsSheetsState = { detailId: null, form: null, manage: null };
 
 /**
  * The Budgets page's sheets, kept outside React state: opening or closing one redraws the sheets alone, not the hero and
@@ -27,14 +25,11 @@ export function createBudgetsSheets() {
     subscribe: store.subscribe,
     openDetail: (id: string) => set({ detailId: id }),
     closeDetail: () => set({ detailId: null }),
-    /** The budget form: pass a budget to change its limit, or the category a new one starts on. */
-    openForm: (editing: BudgetProgress | null = null, categoryId?: string) =>
-      set({ form: { editing, categoryId } }),
+    /** The budget form; pass a budget to change its limit. */
+    openForm: (editing: BudgetProgress | null = null) => set({ form: { editing } }),
     closeForm: () => set({ form: null }),
     openManage: (progress: BudgetProgress) => set({ detailId: null, manage: progress }),
     closeManage: () => set({ manage: null }),
-    openCover: (id: string) => set({ detailId: null, coverId: id }),
-    closeCover: () => set({ coverId: null }),
   };
 }
 

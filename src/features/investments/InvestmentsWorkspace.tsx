@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, View, StyleSheet, RefreshControl } from 'react-native';
+import { useMemo, useState } from 'react';
+import { View, StyleSheet, RefreshControl } from 'react-native';
 import { router } from 'expo-router';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,23 +8,21 @@ import { Text } from '@/components/Text';
 import { ListCard } from '@/components/SummaryCard';
 import { AddButton } from '@/components/AddButton';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { SettingsRow } from '@/components/SettingsRow';
 import { CardRowsSkeleton, SummarySkeleton } from '@/components/ListSkeleton';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { LoadFade } from '@/components/LoadFade';
+import { Section } from '@/components/Section';
 import { SCREEN } from '@/components/screenStyles';
 import { SkyHeader } from '@/features/home/SkyHeader';
 import { HomeWallpaper } from '@/features/home/HomeWallpaper';
-import { ComingUp } from '@/features/investments/ComingUp';
-import { HoldingPage } from '@/features/investments/HoldingPage';
 import { HoldingRow } from '@/features/investments/HoldingRow';
-import { HoldingsList } from '@/features/investments/HoldingsList';
-import { holdingTones } from '@/features/investments/holdingTone';
-import { InvestmentsOverview } from '@/features/investments/InvestmentsOverview';
 import { InvestmentsHero, StartTracking } from '@/features/investments/InvestmentsHero';
+import { SplitCard } from '@/features/investments/SplitCard';
+import { PortfolioCard } from '@/features/investments/PortfolioCard';
 import { InvestmentsSheets } from '@/features/investments/InvestmentsSheets';
 import { createInvestmentsSheets } from '@/features/investments/investmentsSheetsStore';
-import { NextStepLine } from '@/features/investments/NextStepLine';
-import { PartTitle } from '@/features/investments/PartTitle';
+import { SipRow } from '@/features/investments/SipRow';
 import { useInvestmentsData } from '@/features/investments/useInvestmentsData';
 import { theme } from '@/constants/theme';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -32,26 +30,21 @@ import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { useStableCallback } from '@/hooks/useStableCallback';
 import { toLocalIsoDate } from '@/lib/date';
 import { formatMaskableMoney } from '@/lib/money';
-import { investHref, withdrawHref } from '@/lib/investRoutes';
+import { investHref } from '@/lib/investRoutes';
 import {
   annualisedReturn,
   buildPortfolio,
   buildSeries,
-  comingUp,
   monthlySipTotal,
-  nextStep,
   sipsOf,
-  type Holding,
-  type NextStep,
-  type Upcoming,
+  splitOf,
 } from '@/lib/portfolio';
-import { getScheme } from '@/theme/scheme';
 import { themedStyles } from '@/theme/themedStyles';
 
 /**
- * Investments as one page: the holdings as a ring round what they are worth, the one thing to do next, each holding,
- * worth over time, and what is coming up. A slice or a row opens its holding in place of the list; Back closes it.
- * Values are the ones you enter; a deposit or provident fund counts at its estimate, marked with ≈.
+ * Investments as one page: what they are worth, the gain and the yearly rate, the trend, where the money sits,
+ * each holding, and the SIPs going in. Reached from Plan and from Profile. Values are the ones you enter, so
+ * each holding shows how old its value is.
  */
 export default function InvestmentsWorkspace() {
   const insets = useSafeAreaInsets();
@@ -64,63 +57,20 @@ export default function InvestmentsWorkspace() {
   const pull = usePullRefresh(reload, headerHeight);
   const today = toLocalIsoDate(new Date());
 
-  const portfolio = useMemo(
-    () => buildPortfolio(accounts, currency, today, { estimates: true }),
-    [accounts, currency, today]
-  );
+  const portfolio = useMemo(() => buildPortfolio(accounts, currency, today), [accounts, currency, today]);
   const rate = useMemo(() => annualisedReturn(portfolio, history.flows, today), [portfolio, history, today]);
   const series = useMemo(() => buildSeries(portfolio, history, today), [portfolio, history, today]);
+  const split = useMemo(() => splitOf(portfolio.holdings), [portfolio]);
   const sips = useMemo(() => sipsOf(rules, accounts), [rules, accounts]);
   const sipMonthly = useMemo(() => monthlySipTotal(sips, accounts, currency), [sips, accounts, currency]);
-  const step = useMemo(() => nextStep(portfolio), [portfolio]);
-  const upcoming = useMemo(() => comingUp(portfolio, sips, today), [portfolio, sips, today]);
-  const scheme = getScheme();
-  // The tones are worked out for the colour mode, so they are made again when it changes.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const tones = useMemo(() => holdingTones(portfolio.holdings), [portfolio, scheme]);
+  // One element for the hero's trend (the hero compares its props by identity), so switching the range draws only the chart.
+  const trend = useMemo(
+    () => <PortfolioCard series={series} today={today} currency={currency} masked={hideAmounts} bare />,
+    [series, today, currency, hideAmounts]
+  );
   const money = (minor: number, cur = currency) =>
     formatMaskableMoney(minor, { currency: cur, masked: hideAmounts });
 
-  // The holding shown in place of the list. One that has gone (archived, deleted) simply shows the list again.
-  const [pickedId, setPickedId] = useState<string | null>(null);
-  const picked = portfolio.holdings.find((h) => h.id === pickedId) ?? null;
-  const pickedSeries = useMemo(
-    () => (picked ? buildSeries({ ...portfolio, holdings: [picked] }, history, today) : []),
-    [picked, portfolio, history, today]
-  );
-  // Where the list stood when a holding opened, to come back to.
-  const listAt = useRef(0);
-  const { scrollY } = collapse;
-  const pick = useStableCallback((id: string | null) => {
-    if (id && !picked) listAt.current = scrollY.get();
-    setPickedId(id);
-    scrollRef.current?.scrollTo?.({ y: id ? 0 : listAt.current, animated: false });
-  });
-  const isPicked = picked !== null;
-  useEffect(() => {
-    if (!isPicked) return;
-    const back = BackHandler.addEventListener('hardwareBackPress', () => {
-      pick(null);
-      return true;
-    });
-    return () => back.remove();
-  }, [isPicked, pick]);
-
-  const open = useCallback((holding: Holding) => pick(holding.id), [pick]);
-  const openOther = useCallback((holding: Holding) => sheets.openSummary(holding.account), [sheets]);
-  const follow = useStableCallback((next: NextStep) => {
-    if (next.kind === 'date') sheets.edit(next.holding.account);
-    else sheets.openUpdate();
-  });
-  const nextLine = useMemo(
-    () => (isPicked || !step ? null : <NextStepLine step={step} onPress={follow} />),
-    [isPicked, step, follow]
-  );
-  const openUpcoming = useStableCallback((item: Upcoming) => {
-    if (item.kind === 'sip') sheets.editSip(item.sip.rule);
-    else if (item.holding.account.currency === currency) pick(item.holding.id);
-    else sheets.openSummary(item.holding.account);
-  });
   // One function for the sheets' buttons and the rows, whatever the page last drew.
   const choose = useStableCallback((mode: 'invest' | 'sip') => {
     if (portfolio.holdings.length === 1) {
@@ -129,7 +79,6 @@ export default function InvestmentsWorkspace() {
       else sheets.startSip(only.account);
     } else sheets.pick(mode);
   });
-  const addSip = useCallback(() => choose('sip'), [choose]);
   if (loadError && !hasData) {
     return <ScreenLoadError title="Investments" message={loadError} onRetry={() => void reload()} />;
   }
@@ -137,7 +86,8 @@ export default function InvestmentsWorkspace() {
   const all = [...portfolio.holdings, ...portfolio.otherCurrency];
   const hasLocalHoldings = portfolio.holdings.length > 0;
   const none = loaded && all.length === 0;
-  const pickedSip = picked ? (sips.find((sip) => sip.active && sip.holdingId === picked.id) ?? null) : null;
+  const sipAmount = (sip: (typeof sips)[number]) =>
+    money(sip.rule.amountMinor, accounts.find((account) => account.id === sip.rule.accountId)?.currency);
 
   const workspaceSheets = (
     <InvestmentsSheets
@@ -145,7 +95,6 @@ export default function InvestmentsWorkspace() {
       accounts={accounts}
       categories={categories}
       holdings={portfolio.holdings}
-      tones={tones}
       today={today}
       reload={reload}
     />
@@ -158,7 +107,6 @@ export default function InvestmentsWorkspace() {
         listInset={headerHeight}
         title="Investments"
         showBack
-        onBack={picked ? () => pick(null) : undefined}
         hideUser
         wallpaper
         actions={<AddButton label="+ Add" onPress={sheets.openAdd} accessibilityLabel="Add an investment" />}
@@ -196,84 +144,60 @@ export default function InvestmentsWorkspace() {
           ) : (
             loaded && (
               <>
-                {hasLocalHoldings && !picked && (
-                  <InvestmentsOverview
-                    portfolio={portfolio}
-                    rate={rate}
-                    series={series}
-                    sipMonthlyMinor={sipMonthly}
-                    currency={currency}
-                    today={today}
-                    masked={hideAmounts}
-                    footer={nextLine}
-                  />
-                )}
-                {picked && (
-                  <InvestmentsHero
-                    portfolio={portfolio}
-                    tones={tones}
-                    rate={rate}
-                    currency={currency}
-                    picked={picked}
-                    onPick={pick}
-                  />
-                )}
-                {picked && (
-                  <HoldingPage
-                    holding={picked}
-                    tone={tones.get(picked.id)}
-                    series={pickedSeries}
-                    sip={pickedSip}
-                    history={history}
-                    masked={hideAmounts}
-                    onUpdate={() => sheets.openValue(picked.account)}
-                    onInvest={() => router.push(investHref(picked.account))}
-                    onWithdraw={() => router.push(withdrawHref(picked.account))}
-                    onEditValue={(valuation) => sheets.openValue(picked.account, valuation)}
-                    onSip={() =>
-                      pickedSip ? sheets.editSip(pickedSip.rule) : sheets.startSip(picked.account)
-                    }
-                    onEditAccount={() => sheets.edit(picked.account)}
-                    onDetails={() => sheets.openSummary(picked.account)}
-                  />
-                )}
-                {hasLocalHoldings && !picked && (
+                {hasLocalHoldings && (
                   <>
+                    <InvestmentsHero
+                      portfolio={portfolio}
+                      rate={rate}
+                      currency={currency}
+                      sipMonthly={sipMonthly}
+                      trend={trend}
+                    />
+
                     <View style={styles.mainActions}>
                       <PrimaryButton
                         title="Invest money"
-                        compact
                         icon="trending-up"
                         style={styles.mainAction}
                         onPress={() => choose('invest')}
                       />
                       <PrimaryButton
                         title="Update values"
-                        compact
                         icon="edit-3"
                         variant="secondary"
                         style={styles.mainAction}
                         onPress={sheets.openUpdate}
                       />
                     </View>
-                    <HoldingsList
-                      holdings={portfolio.holdings}
-                      tones={tones}
-                      masked={hideAmounts}
-                      onOpen={open}
-                    />
+
+                    {split.length > 1 && <SplitCard parts={split} compact />}
+
+                    <Section compact title={`Holdings · ${portfolio.holdings.length}`}>
+                      <ListCard>
+                        {portfolio.holdings.map((holding, i) => (
+                          <HoldingRow
+                            key={holding.id}
+                            holding={holding}
+                            today={today}
+                            masked={hideAmounts}
+                            onOpen={sheets.openSummary}
+                            divider={i > 0}
+                          />
+                        ))}
+                      </ListCard>
+                    </Section>
                   </>
                 )}
-                {portfolio.otherCurrency.length > 0 && !picked && (
-                  <>
-                    <PartTitle title="Other currencies" />
-                    <ListCard style={styles.list}>
+                {portfolio.otherCurrency.length > 0 && (
+                  <Section compact title="Other currencies">
+                    <ListCard>
                       {portfolio.otherCurrency.map((holding, i) => (
                         <HoldingRow
                           key={holding.id}
                           holding={holding}
+                          today={today}
                           masked={hideAmounts}
-                          onOpen={openOther}
+                          onOpen={sheets.openSummary}
                           divider={i > 0}
                         />
                       ))}
@@ -293,19 +217,36 @@ export default function InvestmentsWorkspace() {
                         />
                       </View>
                     )}
-                  </>
+                  </Section>
                 )}
 
-                {!picked && (
-                  <ComingUp
-                    items={upcoming}
-                    accounts={accounts}
-                    today={today}
-                    monthly={sipMonthly > 0 ? money(sipMonthly) : undefined}
-                    masked={hideAmounts}
-                    onAddSip={hasLocalHoldings ? addSip : undefined}
-                    onOpen={openUpcoming}
-                  />
+                {(hasLocalHoldings || sips.length > 0) && (
+                  <Section
+                    compact
+                    title={sipMonthly > 0 ? `Monthly SIPs · ${money(sipMonthly)} a month` : 'Monthly SIPs'}
+                  >
+                    <ListCard>
+                      {sips.map((sip, i) => (
+                        <SipRow
+                          key={sip.rule.id}
+                          sip={sip}
+                          value={sipAmount(sip)}
+                          divider={i > 0}
+                          onOpen={sheets.editSip}
+                        />
+                      ))}
+                      {hasLocalHoldings && (
+                        <SettingsRow
+                          icon="plus"
+                          round
+                          label="Add a SIP"
+                          sub="The same amount into an investment every month"
+                          onPress={() => choose('sip')}
+                          divider={sips.length > 0}
+                        />
+                      )}
+                    </ListCard>
+                  </Section>
                 )}
               </>
             )
@@ -321,7 +262,6 @@ export default function InvestmentsWorkspace() {
 const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
-    list: { borderRadius: 14 },
     hint: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textMuted },
     hintPad: { marginHorizontal: SCREEN.gutter, marginTop: 6 },
     mainActions: {
@@ -329,8 +269,8 @@ const styles = themedStyles(() =>
       flexWrap: 'wrap',
       gap: 8,
       marginHorizontal: SCREEN.gutter,
-      marginTop: 8,
+      marginTop: 10,
     },
-    mainAction: { flexGrow: 1, flexBasis: 142, minWidth: 0, minHeight: 44 },
+    mainAction: { flexGrow: 1, flexBasis: 142, minWidth: 0 },
   })
 );

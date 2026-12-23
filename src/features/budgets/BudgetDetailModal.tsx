@@ -7,9 +7,6 @@ import { SheetFlow } from '@/components/SheetFlow';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { RecentTransactionRow } from '@/features/home/RecentTransactionRow';
 import { BudgetHero } from './BudgetHero';
-import { BudgetMonths } from './BudgetMonths';
-import { budgetForecast, leftByDay } from './budgetForecast';
-import { monthDayInfo } from './monthDayInfo';
 import { AddBudgetModal } from './AddBudgetModal';
 import type { BudgetProgress } from '@/db/budgets';
 import { listTransactions } from '@/db/ledger';
@@ -20,33 +17,12 @@ import { savingsAccountIdsOf } from '@/lib/account';
 import { categorySentence, parentNameOf } from '@/lib/categoryLabel';
 import { formatMoney } from '@/lib/money';
 import { toLocalIsoDate } from '@/lib/date';
-import { dayMonth, shortMonthYear } from '@/lib/dateLabels';
-import { budgetPace } from '@/lib/pace';
+import { shortMonthYear } from '@/lib/dateLabels';
+import { budgetPace, BUDGET_PACE_LABEL } from '@/lib/pace';
 import { errorMessage } from '@/lib/errorMessage';
-import { modalFooterStyles as f, theme } from '@/constants/theme';
+import { theme } from '@/constants/theme';
 import { noBreak } from '@/lib/keepTogether';
 import { themedStyles } from '@/theme/themedStyles';
-
-/** The latest entries shown where "See all" opens the rest, and where there is nowhere to see them. */
-const ENTRIES_SHOWN = 3;
-const ENTRIES_READ = 8;
-
-/** How the rest of the month looks, in a sentence. */
-function outlookOf(progress: BudgetProgress, today: string): string {
-  const { periodMonth, rollover } = progress.budget;
-  const f = budgetForecast(progress, today);
-  if (periodMonth !== today.slice(0, 7)) return rollover ? 'Monthly budget · Rolls over' : 'Monthly budget';
-  const aDay = f.perDayMinor != null ? `${formatMoney(f.perDayMinor)} a day` : null;
-  if (f.state === 'paid') return `Paid in full on ${dayMonth(progress.paidOn!)}.`;
-  if (f.state === 'over')
-    return progress.overSince ? `Over since ${dayMonth(progress.overSince)}.` : 'Over budget.';
-  if (f.state === 'low') {
-    if (progress.remainingMinor <= 0) return 'Nothing left for the rest of the month.';
-    const lasts = f.lastsUntil ? `At this pace it runs out about ${dayMonth(f.lastsUntil)}.` : 'Nearly out.';
-    return aDay ? `${lasts} ${aDay} makes it last.` : lasts;
-  }
-  return aDay ? `${aDay} until the end of the month, at most.` : 'Last day of the month.';
-}
 
 /** A budget opens for reading; changing its limit is a separate, reversible step. */
 export function BudgetDetailModal({
@@ -56,9 +32,6 @@ export function BudgetDetailModal({
   currency,
   onClose,
   onMore,
-  onCover,
-  onSeeAll,
-  months,
   onChanged,
 }: {
   progress: BudgetProgress;
@@ -67,12 +40,6 @@ export function BudgetDetailModal({
   currency: string;
   onClose: () => void;
   onMore?: () => void;
-  /** Set when another budget has something to spare for this one. */
-  onCover?: () => void;
-  /** Opens every entry behind the budget; without it the sheet lists more of them itself. */
-  onSeeAll?: () => void;
-  /** What the category came to in the months before, when anything was spent in them. */
-  months?: { month: string; totalMinor: number }[];
   onChanged: () => void | Promise<void>;
 }) {
   const { hideAmounts } = usePrivacy();
@@ -98,7 +65,7 @@ export function BudgetDetailModal({
       currency,
       fromDate: `${periodMonth}-01`,
       toDate: `${periodMonth}-${new Date(year, month, 0).getDate()}`,
-      limit: ENTRIES_READ,
+      limit: 8,
     }).then(
       (rows) => {
         if (!active) return;
@@ -133,66 +100,45 @@ export function BudgetDetailModal({
   const visibleEntries = entries.filter(
     (tx) => !(hideAmounts && isSavingsEntry(tx, categoriesById, savingsIds))
   );
-  const shownEntries = visibleEntries.slice(0, onSeeAll ? ENTRIES_SHOWN : ENTRIES_READ);
-  // Every entry of the month, not only the ones read for this list.
-  const entryCount = Math.max(progress.entryCount ?? 0, visibleEntries.length);
   const today = toLocalIsoDate(new Date());
-  const current = periodMonth === today.slice(0, 7);
-  const { day, daysInMonth } = monthDayInfo(today);
-  const pace = current ? budgetPace(progress.percentUsed / 100, today) : null;
+  const pace = periodMonth === today.slice(0, 7) ? budgetPace(progress.percentUsed / 100, today) : null;
   return (
     <SheetFlow>
       <ModalSheet
         flowPage
         visible={!editing}
-        title={categorySentence(progress.categoryName, progress.parentName)}
+        title="Budget overview"
         onClose={onClose}
-        footer={
-          <View style={f.footerRow}>
-            {onCover && <PrimaryButton style={f.footerBtn} title="Cover from another" onPress={onCover} />}
-            <PrimaryButton
-              style={f.footerBtn}
-              title="Edit limit"
-              variant="secondary"
-              onPress={() => setEditing(true)}
-            />
-          </View>
-        }
+        footer={<PrimaryButton title="Edit limit" variant="secondary" onPress={() => setEditing(true)} />}
       >
         <BudgetHero
           hue={progress.categoryColor}
           icon={progress.categoryIcon}
-          kicker={noBreak(shortMonthYear(`${periodMonth}-01`))}
-          remaining={`${formatMoney(Math.abs(progress.remainingMinor), currency)} ${progress.overBudget ? 'over' : 'left'}`}
+          title={categorySentence(progress.categoryName, progress.parentName)}
+          kicker={`${
+            progress.overBudget
+              ? 'Over budget'
+              : periodMonth === today.slice(0, 7)
+                ? 'Remaining this month'
+                : 'Remaining for this month'
+          } · ${noBreak(shortMonthYear(`${periodMonth}-01`))}`}
+          remaining={formatMoney(Math.abs(progress.remainingMinor), currency)}
           over={progress.overBudget}
           pct={Math.min(100, Math.max(0, progress.percentUsed))}
-          tone={
-            progress.overBudget ? 'over' : budgetForecast(progress, today).state === 'low' ? 'near' : 'ok'
-          }
+          tone={progress.overBudget ? 'over' : pace?.state === 'ahead' ? 'near' : 'ok'}
           marker={pace ? pace.expectedFraction * 100 : undefined}
           animKey={`budget-detail:${progress.budget.id}`}
           spent={formatMoney(progress.spentMinor, currency)}
           limit={formatMoney(progress.effectiveLimitMinor, currency)}
-          extra={
-            progress.effectiveLimitMinor > progress.budget.limitAmountMinor
-              ? `with ${formatMoney(progress.effectiveLimitMinor - progress.budget.limitAmountMinor, currency)} rolled over`
-              : undefined
-          }
-          outlook={outlookOf(progress, today)}
-          trend={current ? leftByDay([progress], today, day) : undefined}
-          daysInMonth={daysInMonth}
+          status={`${progress.overBudget ? 'Over budget' : pace ? BUDGET_PACE_LABEL[pace.state] : 'Monthly budget'}${
+            progress.budget.rollover ? ' · Rolls over' : ''
+          }`}
         />
-        {months && (
-          <BudgetMonths
-            months={[...months, { month: periodMonth, totalMinor: progress.spentMinor }]}
-            color={progress.categoryColor}
-            limitMinor={progress.effectiveLimitMinor}
-          />
-        )}
+        {onMore && <SheetLink label="More options" danger={false} onPress={onMore} />}
         <View style={styles.headingRow}>
           <Text style={styles.heading}>Recent entries</Text>
           {loaded && loadedScope === scope && visibleEntries.length > 0 && (
-            <Text style={styles.count}>{entryCount} this month</Text>
+            <Text style={styles.count}>{visibleEntries.length} this month</Text>
           )}
         </View>
         {error ? (
@@ -206,7 +152,7 @@ export function BudgetDetailModal({
           <Text style={styles.caption}>No visible spending entries this month.</Text>
         ) : (
           <View style={styles.entries}>
-            {shownEntries.map((tx, index) => (
+            {visibleEntries.map((tx, index) => (
               <RecentTransactionRow
                 key={tx.id}
                 tx={tx}
@@ -222,10 +168,6 @@ export function BudgetDetailModal({
             ))}
           </View>
         )}
-        {onSeeAll && loaded && entryCount > shownEntries.length && shownEntries.length > 0 && (
-          <SheetLink label={`See all ${entryCount} entries`} danger={false} onPress={onSeeAll} />
-        )}
-        {onMore && <SheetLink label="More options" danger={false} onPress={onMore} />}
       </ModalSheet>
       {editing && (
         <AddBudgetModal

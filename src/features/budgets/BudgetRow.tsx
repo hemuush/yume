@@ -10,7 +10,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
 import { styles } from './budgets.styles';
 import { PlanMoneyRow, planRowText } from '@/features/plan/PlanMoneyRow';
-import { monthDayInfo } from './monthDayInfo';
+import { monthDayInfo } from './budgetsOverview';
 import { categorySentence, inParent } from '@/lib/categoryLabel';
 import { useToday } from './useToday';
 import { useStacked } from '@/hooks/useStacked';

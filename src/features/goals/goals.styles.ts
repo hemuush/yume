@@ -11,21 +11,36 @@ export const styles = themedStyles(() =>
     container: { flex: 1, backgroundColor: theme.colors.background },
     ...errorBannerStyles(),
 
-    // A slim dashed row under the tiles.
-    newTile: {
-      minHeight: 44,
+    // The one card holding every goal row.
+    grid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 10,
       marginHorizontal: SCREEN.gutter,
-      marginTop: 8,
+      marginTop: 4,
+    },
+    // A slim dashed row under the grid, so it never grows into an empty card when the goals fill the last row.
+    newTile: {
+      flexBasis: '100%',
+      minHeight: 50,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 8,
-      borderRadius: 14,
+      gap: 10,
+      borderRadius: 22,
       borderWidth: 1.5,
       borderStyle: 'dashed',
       borderColor: homeInk.rest,
     },
-    newText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.link },
+    newDisc: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: homeInk.chip,
+    },
+    newText: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: homeInk.link },
     list: { ...flatSection(), marginHorizontal: 16, overflow: 'hidden' },
     skeletonRow: { padding: 14, gap: 8 },
     skeletonDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.divider },

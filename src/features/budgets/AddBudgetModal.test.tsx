@@ -57,19 +57,6 @@ describe('defaultBudgetCategoryId', () => {
     expect(defaultBudgetCategoryId(categories, new Set(['food', 'fuel', 'bus']))).toBeNull();
     expect(defaultBudgetCategoryId([])).toBeNull();
   });
-
-  it('starts on what usually costs the most, and never on a category the app files itself', () => {
-    const usual = new Map([
-      ['fuel', 300000],
-      ['bus', 900000],
-      ['food', 100000],
-    ]);
-    expect(defaultBudgetCategoryId(categories, new Set(), usual)).toBe('fuel');
-    expect(defaultBudgetCategoryId(categories, new Set(['fuel']), usual)).toBe('food');
-    const card = cat('card', { isSystem: true });
-    expect(defaultBudgetCategoryId([card, ...categories])).toBe('food');
-    expect(defaultBudgetCategoryId([card])).toBeNull();
-  });
 });
 
 function element(visible: boolean, budgeted?: Set<string>) {

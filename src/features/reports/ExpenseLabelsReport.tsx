@@ -66,15 +66,20 @@ export function ExpenseLabelsReport({
       scrollable
     >
       <View style={s.summary}>
-        <Text style={s.kicker}>Net spending</Text>
+        <Text style={{ color: theme.colors.textSecondary, fontSize: 13 }}>Net spending</Text>
         {status === 'ready' ? (
-          <Amount minor={rows.reduce((total, row) => total + row.totalMinor, 0)} style={s.total} />
+          <Amount
+            minor={rows.reduce((total, row) => total + row.totalMinor, 0)}
+            style={{ fontVariant: ['tabular-nums'], fontSize: 22 }}
+          />
         ) : (
           <Text style={s.status} accessibilityLiveRegion="polite">
             {status === 'loading' ? 'Loading spending…' : 'Spending couldn’t load'}
           </Text>
         )}
-        <Text style={s.sub}>After refunds · includes unlabelled expenses</Text>
+        <Text style={{ color: theme.colors.textMuted, fontSize: 12 }}>
+          After refunds · includes unlabelled expenses
+        </Text>
       </View>
       <SearchBox
         label="Search report labels"
@@ -98,7 +103,7 @@ export function ExpenseLabelsReport({
         </View>
       )}
       {status === 'ready' && matching.length === 0 && (
-        <Text style={s.empty}>
+        <Text style={{ paddingVertical: 16 }}>
           {query.trim() ? 'No matching expense labels. Try another search.' : 'No spending in this period.'}
         </Text>
       )}
@@ -110,16 +115,27 @@ export function ExpenseLabelsReport({
         </Text>
       )}
       {matching.slice(0, limit).map((row) => (
-        <View key={row.label} style={s.row}>
-          <View style={s.names}>
-            <Text style={s.name}>{row.label || 'No label'}</Text>
-            <Text style={s.sub}>
+        <View
+          key={row.label}
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: 8,
+            paddingVertical: 12,
+            borderBottomWidth: 1,
+            borderBottomColor: theme.colors.borderSoft,
+          }}
+        >
+          <View style={{ flexGrow: 1, flexBasis: 140 }}>
+            <Text style={{ fontFamily: theme.font.bodyBold, fontSize: 13 }}>{row.label || 'No label'}</Text>
+            <Text style={{ color: theme.colors.textMuted, fontSize: 12 }}>
               {row.count === 0
                 ? 'Refunds only'
                 : `${row.count} ${row.count === 1 ? 'expense entry' : 'expense entries'}`}
             </Text>
           </View>
-          <Amount minor={row.totalMinor} style={s.amount} />
+          <Amount minor={row.totalMinor} style={{ fontVariant: ['tabular-nums'], fontSize: 15 }} />
         </View>
       ))}
       {matching.length > limit && (
@@ -131,7 +147,7 @@ export function ExpenseLabelsReport({
           }}
           style={withPressed({ minHeight: 44, justifyContent: 'center' })}
         >
-          <Text style={s.link}>Show more labels</Text>
+          <Text style={{ color: theme.colors.link }}>Show more labels</Text>
         </Pressable>
       )}
     </ModalSheet>
@@ -146,39 +162,6 @@ const s = themedStyles(() =>
       color: theme.colors.textSecondary,
       paddingVertical: 4,
     },
-    kicker: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textSecondary },
-    total: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 22,
-      letterSpacing: -0.4,
-      fontVariant: ['tabular-nums'],
-      color: theme.colors.textPrimary,
-    },
-    sub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
-    empty: {
-      fontFamily: theme.font.body,
-      fontSize: 13,
-      color: theme.colors.textSecondary,
-      paddingVertical: 16,
-    },
-    row: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 12,
-      minHeight: 48,
-      paddingVertical: 8,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.colors.divider,
-    },
-    names: { flex: 1, minWidth: 0, gap: 2 },
-    name: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
-    amount: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 15,
-      fontVariant: ['tabular-nums'],
-      color: theme.colors.textPrimary,
-    },
-    link: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
     caption: {
       fontFamily: theme.font.body,
       color: theme.colors.textMuted,
