@@ -27,11 +27,14 @@ export const WorthChart = memo(function WorthChart({
   color,
   currency,
   masked,
+  bare,
 }: {
   points: SeriesPoint[];
   color: string;
   currency: string;
   masked: boolean;
+  /** Without its own card and heading, inside the page's first card. */
+  bare?: boolean;
 }) {
   const [width, setWidth] = useState(0);
   const wash = useId().replace(/[^a-zA-Z0-9]/g, '');
@@ -49,8 +52,9 @@ export const WorthChart = memo(function WorthChart({
     smoothPath(points.map((p) => ({ x: x(p.date), y: y(pick(p)) })));
   const worth = line((p) => p.valueMinor);
   const money = (minor: number) => formatMaskableMoney(minor, { currency, masked });
+  const Frame = bare ? View : ListCard;
   return (
-    <ListCard style={styles.card}>
+    <Frame style={bare ? styles.bare : styles.card}>
       <View style={styles.head}>
         <Text style={styles.title}>Worth since {dayMonthYear(first)}</Text>
         <View style={styles.key}>
@@ -97,7 +101,7 @@ export const WorthChart = memo(function WorthChart({
           </Svg>
         )}
       </View>
-    </ListCard>
+    </Frame>
   );
 });
 
@@ -111,6 +115,7 @@ const styles = themedStyles(() =>
       paddingBottom: 10,
       gap: 2,
     },
+    bare: { marginTop: 8, gap: 2 },
     head: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 8 },
     title: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textSecondary },
     key: { flexDirection: 'row', alignItems: 'center', gap: 3 },

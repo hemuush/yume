@@ -1,4 +1,4 @@
-/** The Budgets tiles: what leads, what a tile says, and when it offers to be covered. Made-up budgets. */
+/** The Budgets rows: what leads, what a row says, and when it offers to be covered. Made-up budgets. */
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { Text } from 'react-native';
 import type { BudgetProgress } from '@/db/budgets';
@@ -61,7 +61,7 @@ it('leads with what is over, then what is running low, then the rest', () => {
       '₹300 left',
       `till ${dayMonth('2026-10-14')}`,
       '₹880 left',
-      'of ₹1,000',
+      '₹120 of ₹1,000',
     ])
   );
 });
@@ -79,11 +79,11 @@ it('shows parent names only when two budgets share a name', () => {
     { ...budget('b', 'Fuel', 12), parentName: 'Bike' },
     { ...budget('c', 'Food', 12), parentName: 'Household' },
   ]);
-  expect(texts).toEqual(expect.arrayContaining(['Car', 'Bike']));
-  expect(texts).not.toContain('Household');
+  expect(texts).toEqual(expect.arrayContaining(['Fuel · Car', 'Fuel · Bike']));
+  expect(texts.join()).not.toContain('Household');
 });
 
-it('opens a tile by its budget id and reads it out in words', () => {
+it('opens a row by its budget id and reads it out in words', () => {
   const { labelled, onOpen } = render();
   const food = labelled('Food');
   expect(food.props.accessibilityLabel).toBe(

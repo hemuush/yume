@@ -1,17 +1,9 @@
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import { SCREEN } from '@/components/screenStyles';
-import { TILE_GAP } from '@/components/tileStyles';
+import { MeterCard, MeterHead } from '@/components/MeterList';
 import type { GoalFlow } from '@/db/goalHistory';
-import { tileRows } from '@/features/budgets/budgetForecast';
-import { useStacked } from '@/hooks/useStacked';
-import { themedStyles } from '@/theme/themedStyles';
 import type { Account, SavingsGoal } from '@/types';
 import { GoalTile } from './GoalTile';
 
-/**
- * The goals as one tight block: the ones that need money first, two to a row, then the rest three to a row. Larger
- * text or a narrow phone gets fewer to a row, and an odd one out takes the full width.
- */
+/** The goals as two lists of rows: the ones that need money now first, then the rest. */
 export function GoalGrid({
   needs,
   rest,
@@ -30,20 +22,13 @@ export function GoalGrid({
   onOpen: (goal: SavingsGoal) => void;
   onContribute: (goal: SavingsGoal) => void;
 }) {
-  const stacked = useStacked();
-  const { fontScale } = useWindowDimensions();
-  const columns = fontScale > 1.6 ? 1 : stacked ? 2 : 3;
-  const odd = needs.length % 2;
-  const needRows = stacked
-    ? needs.map((g) => [g])
-    : [...(odd ? [[needs[0]]] : []), ...tileRows(needs.slice(odd), 2)];
-  const row = (goals: SavingsGoal[], big: boolean) => (
-    <View key={goals[0].id} style={styles.row}>
-      {goals.map((goal) => (
+  const list = (goals: SavingsGoal[]) => (
+    <MeterCard>
+      {goals.map((goal, i) => (
         <GoalTile
           key={goal.id}
           goal={goal}
-          big={big}
+          divider={i > 0}
           account={accounts.get(goal.linkedAccountId ?? '')}
           flow={flows.get(goal.id)}
           short={!!goal.reservesAccount && short.has(goal.linkedAccountId ?? '')}
@@ -51,19 +36,18 @@ export function GoalGrid({
           onContribute={onContribute}
         />
       ))}
-    </View>
+    </MeterCard>
   );
   return (
-    <View style={styles.block}>
-      {needRows.map((goals) => row(goals, true))}
-      {tileRows(rest, columns).map((goals) => row(goals, false))}
-    </View>
+    <>
+      {needs.length > 0 && (
+        <>
+          <MeterHead title="Due now" note={needs.length === 1 ? '1 goal' : `${needs.length} goals`} />
+          {list(needs)}
+          {rest.length > 0 && <MeterHead title="Saving" />}
+        </>
+      )}
+      {rest.length > 0 && list(rest)}
+    </>
   );
 }
-
-const styles = themedStyles(() =>
-  StyleSheet.create({
-    block: { gap: TILE_GAP, marginHorizontal: SCREEN.gutter },
-    row: { flexDirection: 'row', gap: TILE_GAP },
-  })
-);

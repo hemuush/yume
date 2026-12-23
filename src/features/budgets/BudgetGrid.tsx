@@ -1,19 +1,12 @@
-import { View, StyleSheet, useWindowDimensions } from 'react-native';
-import { Text } from '@/components/Text';
-import { ScaleButton } from '@/components/ScaleButton';
-import { SCREEN } from '@/components/screenStyles';
-import { theme } from '@/constants/theme';
-import { useStacked } from '@/hooks/useStacked';
-import { categorySentence } from '@/lib/categoryLabel';
-import { themedStyles } from '@/theme/themedStyles';
-import { homeInk } from '@/features/home/homeInk';
+import { MeterCard, MeterHead } from '@/components/MeterList';
+import { formatMoney } from '@/lib/money';
 import type { BudgetProgress } from '@/db/budgets';
-import { tileRows, type BudgetBoard } from './budgetForecast';
+import type { BudgetBoard, ForecastBudget } from './budgetForecast';
 import { BudgetTile } from './BudgetTile';
 
 /**
- * The month's budgets as one block of tiles: the ones over their limit or running low first and larger, each with
- * "Cover" when another budget can help, then the rest three to a row. Larger text gets fewer tiles to a row.
+ * The month's budgets in three lists: the ones over their limit, the ones running low and the ones on track, each a
+ * card of rows. A budget another one can cover carries "Cover".
  */
 export function BudgetGrid({
   board,
@@ -29,82 +22,53 @@ export function BudgetGrid({
   onMore: (progress: BudgetProgress) => void;
   onCover: (id: string) => void;
 }) {
-  const stacked = useStacked();
-  const { fontScale } = useWindowDimensions();
-  const columns = fontScale > 1.6 ? 1 : stacked ? 2 : 3;
-  const watch = board.watch.map((b) => b.progress);
-  const ok = board.ok.map((b) => b.progress);
+  const over = board.watch.filter((b) => b.forecast.state === 'over');
+  const low = board.watch.filter((b) => b.forecast.state !== 'over');
   const nameCounts = new Map<string, number>();
-  for (const { categoryName } of [...watch, ...ok]) {
-    const name = categoryName.toLowerCase();
+  for (const { progress } of [...board.watch, ...board.ok]) {
+    const name = progress.categoryName.toLowerCase();
     nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1);
   }
-  const shared = (b: BudgetProgress) => (nameCounts.get(b.categoryName.toLowerCase()) ?? 0) > 1;
-  // An odd one out takes the full width, so the block never has a hole in it.
-  const watchRows = stacked
-    ? watch.map((b) => [b])
-    : [...(watch.length % 2 ? [[watch[0]]] : []), ...tileRows(watch.slice(watch.length % 2), 2)];
+  const list = (items: ForecastBudget[]) => (
+    <MeterCard>
+      {items.map(({ progress }, i) => (
+        <BudgetTile
+          key={progress.budget.id}
+          progress={progress}
+          divider={i > 0}
+          showParent={(nameCounts.get(progress.categoryName.toLowerCase()) ?? 0) > 1}
+          cover={canCover.has(progress.budget.id)}
+          onOpen={onOpen}
+          onMore={onMore}
+          onCover={onCover}
+        />
+      ))}
+    </MeterCard>
+  );
+  const excess = over.reduce((sum, b) => sum - b.progress.remainingMinor, 0);
   return (
-    <View style={styles.block}>
-      {watchRows.map((row) => (
-        <View key={row[0].budget.id} style={styles.row}>
-          {row.map((b) => (
-            <View key={b.budget.id} style={styles.slot}>
-              <BudgetTile
-                progress={b}
-                big
-                reserve={canCover.has(b.budget.id) ? 60 * Math.max(1, fontScale) : 0}
-                showParent={shared(b)}
-                onOpen={onOpen}
-                onMore={onMore}
-              />
-              {canCover.has(b.budget.id) && (
-                <ScaleButton
-                  onPress={() => onCover(b.budget.id)}
-                  style={styles.cover}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Cover ${categorySentence(b.categoryName, b.parentName)} from another budget`}
-                >
-                  <Text style={styles.coverText}>Cover</Text>
-                </ScaleButton>
-              )}
-            </View>
-          ))}
-        </View>
-      ))}
-      {tileRows(ok, columns).map((row) => (
-        <View key={row[0].budget.id} style={styles.row}>
-          {row.map((b) => (
-            <BudgetTile
-              key={b.budget.id}
-              progress={b}
-              showParent={shared(b)}
-              onOpen={onOpen}
-              onMore={onMore}
-            />
-          ))}
-        </View>
-      ))}
-    </View>
+    <>
+      {over.length > 0 && (
+        <>
+          <MeterHead
+            title="Over"
+            note={`${formatMoney(excess)} above ${over.length === 1 ? '1 limit' : `${over.length} limits`}`}
+          />
+          {list(over)}
+        </>
+      )}
+      {low.length > 0 && (
+        <>
+          <MeterHead title="Running low" />
+          {list(low)}
+        </>
+      )}
+      {board.ok.length > 0 && (
+        <>
+          <MeterHead title="On track" note="The line is today" />
+          {list(board.ok)}
+        </>
+      )}
+    </>
   );
 }
-
-const styles = themedStyles(() =>
-  StyleSheet.create({
-    block: { gap: 3.5, marginHorizontal: SCREEN.gutter, marginTop: 8 },
-    row: { flexDirection: 'row', gap: 3.5 },
-    slot: { flex: 1, minWidth: 0, flexDirection: 'row' },
-    cover: {
-      position: 'absolute',
-      bottom: 7,
-      right: 7,
-      minHeight: 28,
-      justifyContent: 'center',
-      paddingHorizontal: 12,
-      borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.glass,
-    },
-    coverText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.link },
-  })
-);

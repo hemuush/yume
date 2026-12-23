@@ -12,6 +12,8 @@ const board = (over: Partial<BudgetBoard> = {}): BudgetBoard => ({
   paid: [],
   leftMinor: 1_482_000,
   overMinor: 0,
+  spentMinor: 1_000_000,
+  limitMinor: 3_000_000,
   perDayMinor: 114_000,
   daysLeft: 13,
   overCount: 0,
@@ -49,10 +51,10 @@ it('reads out how many are over and low', () => {
   expect(spoken({ early: true })).toBe('Just started');
 });
 
-it('turns to what is over only when no budget has anything left', () => {
-  expect(shown({ leftMinor: 100, overMinor: 5000, overCount: 1 })).toContain('Left to spend');
-  expect(shown({ leftMinor: 0, overMinor: 5000, overCount: 1, perDayMinor: null })).toContain(
-    'Over your budgets'
+it('turns to what is over once more was spent than budgeted', () => {
+  expect(shown({ overMinor: 5000, overCount: 1 })).toContain('Left to spend');
+  expect(shown({ spentMinor: 3_500_000, overCount: 1 })).toEqual(
+    expect.arrayContaining(['Over budget this month', '₹5,000', 'Spent', 'Budgeted', 'Still free'])
   );
 });
 

@@ -86,7 +86,7 @@ describe('GoalTile following an account', () => {
   it('does not launch a transfer into an unavailable account', async () => {
     let tree!: ReactTestRenderer;
     await act(async () => {
-      tree = create(<GoalTile big goal={goal} onOpen={jest.fn()} onContribute={jest.fn()} />);
+      tree = create(<GoalTile goal={goal} onOpen={jest.fn()} onContribute={jest.fn()} />);
     });
     jest.mocked(router.push).mockClear();
     expect(hold(tree)).toBeUndefined();
@@ -115,7 +115,7 @@ describe('GoalTile following an account', () => {
     let tree!: ReactTestRenderer;
     await act(async () => {
       tree = create(
-        <GoalTile big goal={{ ...goal, tracksAccount: false }} onOpen={jest.fn()} onContribute={jest.fn()} />
+        <GoalTile goal={{ ...goal, tracksAccount: false }} onOpen={jest.fn()} onContribute={jest.fn()} />
       );
     });
     expect(

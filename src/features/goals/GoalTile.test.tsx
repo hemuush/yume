@@ -1,4 +1,4 @@
-/** What a goal card in the grid says: the share, the amounts, one status chip and its button. Made-up figures. */
+/** What a goal's row says: the amounts, one note and its button. Made-up figures. */
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 import { Text } from 'react-native';
 
@@ -11,7 +11,6 @@ jest.mock('@/theme/PrivacyContext', () => ({
 
 import { router } from 'expo-router';
 import { formatMoney } from '@/lib/money';
-import { LevelFill } from '@/features/budgets/LevelFill';
 import { GoalTile } from './GoalTile';
 import type { Account, SavingsGoal } from '@/types';
 
@@ -35,7 +34,7 @@ function render(
   g: SavingsGoal,
   account?: Account,
   onContribute = jest.fn(),
-  more: Partial<React.ComponentProps<typeof GoalTile>> = { big: true }
+  more: Partial<React.ComponentProps<typeof GoalTile>> = {}
 ) {
   let r!: ReactTestRenderer;
   act(() => {
@@ -50,23 +49,22 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-it('shows the name, what is left, the share and its date, and says what is saved aloud', () => {
+it('shows the name, what is saved of the target and its date, and says what is saved aloud', () => {
   const tree = render(goal());
   const shown = texts(tree);
   expect(shown).toContain('Goa trip');
-  expect(shown.join(' | ')).toContain(formatMoney(6000000));
-  expect(shown).toContain('By Dec 2999');
-  expect(shown).toContain('40%');
+  expect(shown).toContain(formatMoney(4000000));
+  expect(shown).toContain(`of ${formatMoney(10000000)}`);
+  expect(shown.join(' | ')).toMatch(/\/mo · by Dec 2999/);
   const said = tree.root.findAll((n) => n.props.testID === 'goal-card')[0].props.accessibilityLabel;
   expect(said).toContain(`${formatMoney(4000000)} of ${formatMoney(10000000)}, 40% saved`);
 });
 
-it('holding a small tile adds money; one that is reached or archived has nothing to add', () => {
+it('holding a row adds money; one that is reached or archived has nothing to add', () => {
   const onContribute = jest.fn();
   const hold = (tree: ReactTestRenderer) =>
     tree.root.findAll((n) => n.props.testID === 'goal-card')[0].props.onLongPress;
   const tree = render(goal(), undefined, onContribute, {});
-  expect(tree.root.findAll((n) => n.props.accessibilityLabel === 'Add money to Goa trip')).toHaveLength(0);
   act(() => hold(tree)());
   expect(onContribute).toHaveBeenCalledTimes(1);
   expect(hold(render(goal({ archived: true }), undefined, onContribute, {}))).toBeUndefined();
@@ -82,7 +80,7 @@ it('says how late the usual month makes it, and that its account is short', () =
   expect(texts(render(dated, undefined, jest.fn(), { flow })).join(' | ')).toMatch(/months late/);
   const reserved = { ...dated, linkedAccountId: 'a1', reservesAccount: true };
   const account = { id: 'a1', name: 'HDFC', archived: false } as Account;
-  const shown = texts(render(reserved, account, jest.fn(), { flow, short: true, big: true }));
+  const shown = texts(render(reserved, account, jest.fn(), { flow, short: true }));
   expect(shown).toContain('Account short');
 });
 
@@ -100,7 +98,7 @@ it('adds money through its button', () => {
 it('moves money into the followed account instead, and says so', () => {
   const account = { id: 'a1', name: 'HDFC', archived: false } as Account;
   const tree = render(goal({ tracksAccount: true, linkedAccountId: 'a1' }), account);
-  expect(texts(tree)).toContain('By Dec 2999');
+  expect(texts(tree).join(' ')).toContain('by Dec 2999');
   const button = tree.root.find((n) => n.props.accessibilityLabel === 'Move money to Goa trip');
   act(() => button.props.onPress({ stopPropagation: jest.fn() }));
   expect(jest.mocked(router.push).mock.calls[0][0]).toMatch(
@@ -117,7 +115,8 @@ it('withholds the share and the target while amounts are hidden', () => {
 
 it('reserves 100% for a completed goal', () => {
   const tree = render(goal({ currentAmountMinor: 9999999 }));
-  expect(texts(tree)).toContain('99%');
+  const said = tree.root.findAll((n) => n.props.testID === 'goal-card')[0].props.accessibilityLabel;
+  expect(said).toContain('99% saved');
   expect(texts(tree)).not.toContain('Reached');
   act(() => tree.unmount());
 });
@@ -133,12 +132,11 @@ it('explains a disabled transfer when the followed account is unavailable', () =
 const rainyDay = (over: Partial<SavingsGoal> = {}) =>
   goal({ name: 'Rainy day', targetAmountMinor: 20000000, currentAmountMinor: 16200000, ...over });
 describe('GoalTile', () => {
-  it('shows what is left, the share and this month\u2019s amount on its button', () => {
+  it('shows what is saved, the target and what it takes a month', () => {
     const t = texts(render(rainyDay())).join(' | ');
-    expect(t).toContain('₹38,000');
-    expect(t).toContain('81%');
-    expect(t).toContain('By Dec 2999');
-    expect(t).toMatch(/\+ ₹\d+/);
+    expect(t).toContain(formatMoney(16200000));
+    expect(t).toContain(`of ${formatMoney(20000000)}`);
+    expect(t).toMatch(/₹\d+\/mo · by Dec 2999/);
   });
 
   it('names where an undated goal is kept, or says it has no date', () => {
@@ -153,11 +151,13 @@ describe('GoalTile', () => {
   it('says a goal is past its date', () => {
     const t = texts(render(rainyDay({ targetDate: '2026-01-31' }))).join(' | ');
     expect(t).toMatch(/Was due (31 Jan|Jan 31)/);
-    expect(t).toContain('+ Add');
   });
 
-  it('fills the tile to the saved share', () => {
-    expect(render(rainyDay()).root.findByType(LevelFill).props.level).toBeCloseTo(0.81);
+  it('fills its bar to the saved share', () => {
+    const bar = render(rainyDay()).root.findAll(
+      (n) => typeof n.type === 'string' && [n.props.style].flat().some((st) => st?.width === '81%')
+    );
+    expect(bar).toHaveLength(1);
   });
 
   it('has a button to add money, and none on an archived goal', () => {

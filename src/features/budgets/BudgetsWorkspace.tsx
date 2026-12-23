@@ -4,7 +4,9 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
-import { View, RefreshControl } from 'react-native';
+import { Pressable, View, RefreshControl } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
+import { withPressed } from '@/lib/pressed';
 import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BudgetProgress } from '@/db/budgets';
@@ -217,6 +219,16 @@ export default function BudgetsWorkspace() {
             onAdd={openFormOn}
             addDisabled={busy}
           />
+          <Pressable
+            onPress={openForm}
+            disabled={busy}
+            style={withPressed(styles.newRow)}
+            accessibilityRole="button"
+            accessibilityLabel="Create a budget"
+          >
+            <Feather name="plus" size={16} color={theme.colors.link} />
+            <Text style={styles.newText}>New budget</Text>
+          </Pressable>
         </>
       ) : start.length > 0 ? (
         <BudgetsStart

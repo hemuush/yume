@@ -1,65 +1,112 @@
 import { memo } from 'react';
+import { StyleSheet } from 'react-native';
+import { MeterRow } from '@/components/MeterList';
+import { ScaleButton } from '@/components/ScaleButton';
+import { Text } from '@/components/Text';
+import { theme } from '@/constants/theme';
+import { homeInk } from '@/features/home/homeInk';
 import { dayMonth } from '@/lib/dateLabels';
 import { formatMoney } from '@/lib/money';
 import { categorySentence } from '@/lib/categoryLabel';
+import { themedStyles } from '@/theme/themedStyles';
 import type { BudgetProgress } from '@/db/budgets';
-import { budgetForecast, type BudgetForecast } from './budgetForecast';
-import { LevelTile } from './LevelTile';
+import { budgetForecast } from './budgetForecast';
+import { monthDayInfo } from './monthDayInfo';
 import { useToday } from './useToday';
 
-/** The line under a tile's amount: when it runs out if it is low, else the limit it is out of. */
-function forecastNote(f: BudgetForecast, limitMinor: number): string {
-  if (f.state === 'low') {
-    if (f.nearlyOut) return 'nearly out';
-    return f.lastsUntil ? `till ${dayMonth(f.lastsUntil)}` : 'used up';
-  }
-  return `of ${formatMoney(limitMinor)}`;
-}
-
-/** One budget as a tile that empties as it is spent. Over its limit it is a pale red tile with nothing in it. */
+/**
+ * One budget as a row: what is left or over, a bar of what is spent with today marked on it, and the spent figure
+ * against the limit. Under it on the right, "Cover" when another budget can help, else when it runs out or the share
+ * spent.
+ */
 export const BudgetTile = memo(function BudgetTile({
   progress,
-  big,
-  reserve,
   showParent,
+  divider,
+  cover,
   onOpen,
   onMore,
+  onCover,
 }: {
   progress: BudgetProgress;
-  big?: boolean;
-  reserve?: number;
   showParent?: boolean;
+  divider?: boolean;
+  /** Another budget can cover this one. */
+  cover?: boolean;
   onOpen: (id: string) => void;
   onMore: (progress: BudgetProgress) => void;
+  onCover?: (id: string) => void;
 }) {
-  const forecast = budgetForecast(progress, useToday());
+  const today = useToday();
+  const forecast = budgetForecast(progress, today);
   const over = forecast.state === 'over';
   const low = forecast.state === 'low';
   const figure = formatMoney(Math.abs(progress.remainingMinor));
-  const note = forecastNote(forecast, progress.effectiveLimitMinor);
+  const limit = progress.effectiveLimitMinor;
+  const spent = limit > 0 ? progress.spentMinor / limit : 0;
+  const lasts = !low
+    ? null
+    : forecast.nearlyOut
+      ? 'nearly out'
+      : forecast.lastsUntil
+        ? `till ${dayMonth(forecast.lastsUntil)}`
+        : 'used up';
+  const { day, daysInMonth } = monthDayInfo(today);
+  const current = progress.budget.periodMonth === today.slice(0, 7);
+  const name =
+    showParent && progress.parentName
+      ? `${progress.categoryName} · ${progress.parentName}`
+      : progress.categoryName;
+  const full = categorySentence(progress.categoryName, progress.parentName);
   const label = [
-    categorySentence(progress.categoryName, progress.parentName),
+    full,
     `${figure} ${over ? 'over budget' : 'left'}`,
-    `${formatMoney(progress.spentMinor)} of ${formatMoney(progress.effectiveLimitMinor)} spent`,
-    ...(low ? [note.replace(/^till/, 'lasts till')] : []),
+    `${formatMoney(progress.spentMinor)} of ${formatMoney(limit)} spent`,
+    ...(lasts ? [lasts.replace(/^till/, 'lasts till')] : []),
   ].join(', ');
   return (
-    <LevelTile
-      id={progress.budget.id}
-      name={progress.categoryName}
-      parent={showParent ? progress.parentName : null}
+    <MeterRow
       icon={progress.categoryIcon}
       color={progress.categoryColor}
-      level={forecast.level}
-      amount={figure}
-      unit={over ? 'over' : 'left'}
-      note={note}
-      tone={over ? 'over' : low ? 'low' : 'ok'}
-      big={big}
-      reserve={reserve}
+      name={name}
+      value={`${figure} ${over ? 'over' : 'left'}`}
+      level={spent}
+      fill={over ? theme.colors.expense : low ? theme.colors.warnInk : theme.colors.incomeText}
+      mark={current && !over ? day / daysInMonth : undefined}
+      sub={`${formatMoney(progress.spentMinor)} of ${formatMoney(limit)}`}
+      under={cover ? undefined : (lasts ?? `${Math.round(spent * 100)}%`)}
+      underTone={over ? 'bad' : low ? 'warn' : 'plain'}
+      divider={divider}
+      trailing={
+        cover && onCover ? (
+          <ScaleButton
+            onPress={() => onCover(progress.budget.id)}
+            style={styles.cover}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={`Cover ${full} from another budget`}
+          >
+            <Text style={styles.coverText}>Cover</Text>
+          </ScaleButton>
+        ) : undefined
+      }
+      label={label}
+      hint="Press and hold for more options"
       onPress={() => onOpen(progress.budget.id)}
       onLongPress={() => onMore(progress)}
-      label={label}
     />
   );
 });
+
+const styles = themedStyles(() =>
+  StyleSheet.create({
+    cover: {
+      minHeight: 32,
+      justifyContent: 'center',
+      paddingHorizontal: 12,
+      borderRadius: theme.radius.pill,
+      backgroundColor: theme.colors.home.selected,
+    },
+    coverText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.link },
+  })
+);

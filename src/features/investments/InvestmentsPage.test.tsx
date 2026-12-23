@@ -398,12 +398,12 @@ describe('Investments page', () => {
     const undated = { ...fund, investment: { ...fund.investment, investedSince: null } } as Account;
     mockAccounts.mockResolvedValue([bank, undated]);
     const tree = await render();
-    expect(texts(tree).some((t) => t === 'a year')).toBe(false);
-    expect(texts(tree)).toEqual(expect.arrayContaining(['+9.5%', 'so far']));
+    expect(texts(tree).some((t) => t.endsWith(' a year'))).toBe(false);
+    expect(texts(tree)).toContain('+9.5% so far');
     await press(tree, 'When did Nifty 50 start?. Add date');
     expect(texts(tree)).toContain('edit-fund');
     mockAccounts.mockResolvedValue([bank, fund]);
-    expect(texts(await render()).some((t) => t === 'a year')).toBe(true);
+    expect(texts(await render()).some((t) => t.endsWith(' a year'))).toBe(true);
   });
 
   it('counts a deposit at its estimate, marked as one, and lists when it matures', async () => {

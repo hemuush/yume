@@ -66,6 +66,9 @@ export interface BudgetBoard {
   paid: ForecastBudget[];
   /** What the budgets still hold; an overspent one counts as nothing left, not as less for the others. */
   leftMinor: number;
+  /** What was spent and what the limits come to, a subcategory inside a budgeted parent counted once. */
+  spentMinor: number;
+  limitMinor: number;
   /** By how much the overspent ones are over, together. */
   overMinor: number;
   perDayMinor: number | null;
@@ -116,6 +119,8 @@ export function budgetBoard(budgets: BudgetProgress[], today: string): BudgetBoa
     ok,
     paid: of('paid'),
     leftMinor,
+    spentMinor: counted.reduce((sum, b) => sum + b.spentMinor, 0),
+    limitMinor: counted.reduce((sum, b) => sum + b.effectiveLimitMinor, 0),
     overMinor: counted.reduce((sum, b) => sum + Math.max(0, -b.remainingMinor), 0),
     perDayMinor: leftMinor > 0 && daysLeft > 0 ? Math.floor(leftMinor / daysLeft) : null,
     trend: leftByDay(

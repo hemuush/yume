@@ -3,11 +3,27 @@ import { theme } from '@/constants/theme';
 import { listScreenStyles } from '@/features/shared/listScreenStyles';
 import { SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
+import { homeInk } from '@/features/home/homeInk';
 
 // Shared by the Budgets screen, BudgetRow, and AddBudgetModal.
 export const styles = themedStyles(() =>
   StyleSheet.create({
     ...listScreenStyles(),
+
+    newRow: {
+      minHeight: 46,
+      marginHorizontal: SCREEN.gutter,
+      marginTop: 10,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderStyle: 'dashed',
+      borderColor: homeInk.rest,
+    },
+    newText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
 
     lapsedCard: {
       marginHorizontal: SCREEN.gutter,

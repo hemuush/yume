@@ -24,18 +24,13 @@ export function HoldingTile({ holding, tone }: { holding: Holding; tone?: Holdin
   );
 }
 
-/** The widest a row's share mark gets, for the biggest holding. */
-const SHARE = 44;
-
 /**
- * One holding in a list: its name, its share of the whole as a mark in its own colour (and how old its value is, once
- * that needs a look), what it is worth and its return.
+ * One holding in a list: its name, its kind and how old its value is, what it is worth and its return.
  */
 export const HoldingRow = memo(function HoldingRow({
   holding,
   tone,
   share,
-  biggest = 1,
   masked,
   onOpen,
   divider,
@@ -44,8 +39,6 @@ export const HoldingRow = memo(function HoldingRow({
   tone?: HoldingTone;
   /** Its part of everything, 0 to 1; without it (another currency) the row names its kind. */
   share?: number;
-  /** The biggest holding's part, which the marks are measured against. */
-  biggest?: number;
   masked: boolean;
   /** One function for every row (it is handed the holding), so a row is drawn again only when its own holding changes. */
   onOpen: (holding: Holding) => void;
@@ -67,6 +60,12 @@ export const HoldingRow = memo(function HoldingRow({
   const worth = `${holding.estimate ? '≈' : ''}${formatMaskableMoney(holding.valueMinor, { currency: holding.account.currency, masked })}`;
   const part = share == null ? null : `${share > 0 && share < 0.01 ? 'Under 1' : Math.round(share * 100)}%`;
   const back = pct == null ? null : masked ? '••%' : formatReturnPct(pct);
+  const about = [
+    holding.kind ? INVESTMENT_KIND_LABEL[holding.kind] : null,
+    holding.ageDays == null ? 'No value yet' : ageLabel(holding.ageDays),
+  ]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <ScaleButton
       onPress={() => onOpen(holding)}
@@ -88,20 +87,7 @@ export const HoldingRow = memo(function HoldingRow({
           <Text style={styles.name} numberOfLines={stacked ? undefined : 1}>
             {holding.name}
           </Text>
-          <View style={styles.under}>
-            {share != null && (
-              <>
-                <View
-                  style={[
-                    styles.share,
-                    { width: Math.max(4, (share / biggest) * SHARE), backgroundColor: tone?.fill },
-                  ]}
-                />
-                <Text style={styles.sub}>{part}</Text>
-              </>
-            )}
-            {age && <Text style={[styles.sub, holding.due && styles.due]}>{age}</Text>}
-          </View>
+          <Text style={[styles.sub, holding.due && styles.due]}>{about}</Text>
         </View>
         <View style={[styles.figure, stacked && styles.figureStacked]}>
           <Text style={styles.value}>{worth}</Text>
@@ -143,8 +129,6 @@ const styles = themedStyles(() =>
       lineHeight: 18,
       color: theme.colors.textPrimary,
     },
-    under: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6 },
-    share: { height: 5, borderRadius: 3 },
     sub: {
       fontFamily: theme.font.body,
       fontSize: 12,

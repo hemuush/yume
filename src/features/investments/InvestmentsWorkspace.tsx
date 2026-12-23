@@ -19,14 +19,13 @@ import { HoldingPage } from '@/features/investments/HoldingPage';
 import { HoldingRow } from '@/features/investments/HoldingRow';
 import { HoldingsList } from '@/features/investments/HoldingsList';
 import { holdingTones } from '@/features/investments/holdingTone';
+import { InvestmentsOverview } from '@/features/investments/InvestmentsOverview';
 import { InvestmentsHero, StartTracking } from '@/features/investments/InvestmentsHero';
 import { InvestmentsSheets } from '@/features/investments/InvestmentsSheets';
 import { createInvestmentsSheets } from '@/features/investments/investmentsSheetsStore';
 import { NextStepLine } from '@/features/investments/NextStepLine';
 import { PartTitle } from '@/features/investments/PartTitle';
 import { useInvestmentsData } from '@/features/investments/useInvestmentsData';
-import { WorthChart } from '@/features/investments/WorthChart';
-import { homeInk } from '@/features/home/homeInk';
 import { theme } from '@/constants/theme';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
@@ -197,7 +196,19 @@ export default function InvestmentsWorkspace() {
           ) : (
             loaded && (
               <>
-                {hasLocalHoldings && (
+                {hasLocalHoldings && !picked && (
+                  <InvestmentsOverview
+                    portfolio={portfolio}
+                    rate={rate}
+                    series={series}
+                    sipMonthlyMinor={sipMonthly}
+                    currency={currency}
+                    today={today}
+                    masked={hideAmounts}
+                    footer={nextLine}
+                  />
+                )}
+                {picked && (
                   <InvestmentsHero
                     portfolio={portfolio}
                     tones={tones}
@@ -205,7 +216,6 @@ export default function InvestmentsWorkspace() {
                     currency={currency}
                     picked={picked}
                     onPick={pick}
-                    footer={nextLine}
                   />
                 )}
                 {picked && (
@@ -251,12 +261,6 @@ export default function InvestmentsWorkspace() {
                       tones={tones}
                       masked={hideAmounts}
                       onOpen={open}
-                    />
-                    <WorthChart
-                      points={series}
-                      color={homeInk.tick}
-                      currency={currency}
-                      masked={hideAmounts}
                     />
                   </>
                 )}

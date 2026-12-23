@@ -101,6 +101,7 @@ export function lateText(landing: GoalLanding | null): string {
 export interface GoalsTotals {
   goalCount: number;
   savedMinor: number;
+  targetMinor: number;
   /** This month's part of every dated goal, and what of it is still to come. */
   shareMinor: number;
   toAddMinor: number;
@@ -125,11 +126,19 @@ export function goalBoard(
     needs: [],
     rest: [],
     reached: [],
-    totals: { goalCount: goals.length, savedMinor: 0, shareMinor: 0, toAddMinor: 0, lateCount: 0 },
+    totals: {
+      goalCount: goals.length,
+      savedMinor: 0,
+      targetMinor: 0,
+      shareMinor: 0,
+      toAddMinor: 0,
+      lateCount: 0,
+    },
   };
   for (const goal of goals) {
     const f = goalFigures(goal, flows.get(goal.id), today);
     board.totals.savedMinor += Math.min(goal.currentAmountMinor, goal.targetAmountMinor);
+    board.totals.targetMinor += goal.targetAmountMinor;
     board.totals.shareMinor += f.shareMinor;
     board.totals.toAddMinor += f.toAddMinor;
     if (f.late) board.totals.lateCount++;
