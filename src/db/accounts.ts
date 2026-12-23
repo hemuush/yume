@@ -6,6 +6,7 @@ import { captureRow, restoreRow, RowSnapshot } from './undoSnapshot';
 import { getDefaultCurrency } from './settings';
 import { Account, InvestmentKind } from '@/types';
 import { isCycleDay } from '@/lib/cardCycle';
+import { assertValidIsoDate } from '@/lib/date';
 import { MAX_AMOUNT_MINOR } from '@/lib/amountLimits';
 import { ledgerFlowSql, valuationAdjSql, latestValuedAtSql, latestValueSql } from './valuationSql';
 import { rebuildNotificationsAfterCommit } from './afterCommit';
@@ -89,6 +90,7 @@ function rowToAccount(row: AccountRow & BalanceColumns): Account {
       fundingAccountId: row.funding_account_id ?? null,
       units: row.units ?? null,
       maturityDate: row.maturity_date ?? null,
+      investedSince: row.invested_since ?? null,
     };
   }
   return account;
@@ -178,13 +180,15 @@ function assertMinDue(bp: number | null | undefined, floor: number | null | unde
 function assertHolding(
   units: number | null | undefined,
   rateBp: number | null | undefined,
-  maturityDate: string | null | undefined
+  maturityDate: string | null | undefined,
+  investedSince: string | null | undefined
 ) {
   if (units != null && (!Number.isFinite(units) || units < 0)) throw new Error('Units must be zero or more');
   if (rateBp != null && (!Number.isSafeInteger(rateBp) || rateBp < 0 || rateBp > 10000))
     throw new Error('Yearly rate must be between 0% and 100%');
   if (maturityDate != null && !/^\d{4}-\d{2}-\d{2}$/.test(maturityDate))
     throw new Error('Maturity date must be a date');
+  if (investedSince != null) assertValidIsoDate(investedSince);
 }
 
 export async function createAccount(input: {
@@ -209,6 +213,8 @@ export async function createAccount(input: {
   units?: number | null;
   rateBp?: number | null;
   maturityDate?: string | null;
+  /** When a tracked account's opening money went in. */
+  investedSince?: string | null;
 }): Promise<Account> {
   if (!input.name.trim()) {
     throw new Error('Account name is required');
@@ -219,7 +225,7 @@ export async function createAccount(input: {
     throw new Error('Credit limit must be a valid, non-negative whole number');
   assertCycleDays(input.statementDay, input.dueDay);
   assertMinDue(input.minDueBp, input.minDueFloorMinor);
-  assertHolding(input.units, input.rateBp, input.maturityDate);
+  assertHolding(input.units, input.rateBp, input.maturityDate, input.investedSince);
   const db = await getDb();
   const id = newId();
   const currency = input.currency ?? (await getDefaultCurrency());
@@ -236,8 +242,8 @@ export async function createAccount(input: {
     );
     await tx.runAsync(
       `INSERT INTO accounts
-        (id, name, type, currency, opening_balance_minor, credit_limit_minor, statement_day, due_day, interest_rate_annual_bp, tracked, investment_kind, funding_account_id, min_due_bp, min_due_floor_minor, units, maturity_date)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (id, name, type, currency, opening_balance_minor, credit_limit_minor, statement_day, due_day, interest_rate_annual_bp, tracked, investment_kind, funding_account_id, min_due_bp, min_due_floor_minor, units, maturity_date, invested_since)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
         input.name.trim(),
@@ -255,6 +261,7 @@ export async function createAccount(input: {
         input.type === 'credit_card' ? (input.minDueFloorMinor ?? null) : null,
         isInvestment ? (input.units ?? null) : null,
         isInvestment ? (input.maturityDate ?? null) : null,
+        isInvestment ? (input.investedSince ?? null) : null,
       ]
     );
     const row = await tx.getFirstAsync<AccountRow>('SELECT * FROM accounts WHERE id = ?', [id]);
@@ -284,6 +291,8 @@ interface UpdateAccountInput {
   units?: number | null;
   rateBp?: number | null;
   maturityDate?: string | null;
+  /** When a tracked account's opening money went in. */
+  investedSince?: string | null;
 }
 
 /**
@@ -299,7 +308,7 @@ export async function updateAccount(id: string, input: UpdateAccountInput): Prom
   }
   assertCycleDays(input.statementDay, input.dueDay);
   assertMinDue(input.minDueBp, input.minDueFloorMinor);
-  assertHolding(input.units, input.rateBp, input.maturityDate);
+  assertHolding(input.units, input.rateBp, input.maturityDate, input.investedSince);
   if (input.creditLimitMinor != null && (!isAmount(input.creditLimitMinor) || input.creditLimitMinor < 0)) {
     throw new Error('Credit limit must be a valid, non-negative number');
   }
@@ -312,9 +321,10 @@ export async function updateAccount(id: string, input: UpdateAccountInput): Prom
     funding_account_id: string | null;
     units: number | null;
     maturity_date: string | null;
+    invested_since: string | null;
     interest_rate_annual_bp: number | null;
   }>(
-    'SELECT tracked, currency, investment_kind, funding_account_id, units, maturity_date, interest_rate_annual_bp FROM accounts WHERE id = ?',
+    'SELECT tracked, currency, investment_kind, funding_account_id, units, maturity_date, invested_since, interest_rate_annual_bp FROM accounts WHERE id = ?',
     [id]
   );
   const tracked =
@@ -375,7 +385,7 @@ export async function updateAccount(id: string, input: UpdateAccountInput): Prom
         );
     }
     await tx.runAsync(
-      `UPDATE accounts SET name = ?, type = ?, opening_balance_minor = ?, credit_limit_minor = ?, statement_day = ?, due_day = ?, tracked = ?, investment_kind = ?, funding_account_id = ?, min_due_bp = ?, min_due_floor_minor = ?, units = ?, maturity_date = ?, interest_rate_annual_bp = ? WHERE id = ?`,
+      `UPDATE accounts SET name = ?, type = ?, opening_balance_minor = ?, credit_limit_minor = ?, statement_day = ?, due_day = ?, tracked = ?, investment_kind = ?, funding_account_id = ?, min_due_bp = ?, min_due_floor_minor = ?, units = ?, maturity_date = ?, invested_since = ?, interest_rate_annual_bp = ? WHERE id = ?`,
       [
         input.name.trim(),
         input.type,
@@ -393,6 +403,11 @@ export async function updateAccount(id: string, input: UpdateAccountInput): Prom
           ? input.maturityDate === undefined
             ? (current?.maturity_date ?? null)
             : input.maturityDate
+          : null,
+        tracked
+          ? input.investedSince === undefined
+            ? (current?.invested_since ?? null)
+            : input.investedSince
           : null,
         // A card keeps the rate it was created with; a holding's rate is edited here.
         tracked

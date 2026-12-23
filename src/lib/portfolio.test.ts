@@ -3,11 +3,12 @@ import {
   annualisedReturn,
   buildPortfolio,
   buildSeries,
+  comingUp,
   monthlyEquivalent,
   monthlySipTotal,
-  seriesSince,
+  nextStep,
   sipsOf,
-  splitOf,
+  undatedHoldings,
   xirr,
 } from './portfolio';
 
@@ -90,25 +91,47 @@ describe('buildPortfolio', () => {
   });
 });
 
-describe('splitOf', () => {
-  it('splits worth by kind, largest first, shares adding to one', () => {
-    const parts = splitOf(buildPortfolio([fund, gold], 'INR', TODAY).holdings);
-    expect(parts.map((p) => p.label)).toEqual(['Mutual fund', 'Gold']);
-    expect(parts.reduce((s, p) => s + p.share, 0)).toBeCloseTo(1);
+const deposit = inv(
+  {
+    id: 'fd',
+    name: 'Deposit',
+    createdAt: '2026-04-24 10:00:00',
+    openingBalanceMinor: 100_000_00,
+    currentBalanceMinor: 100_000_00,
+    interestRateAnnualBp: 700,
+  },
+  {
+    investedMinor: 100_000_00,
+    gainMinor: 0,
+    valuedAt: '2026-04-24',
+    lastValueMinor: 100_000_00,
+    kind: 'fixed_deposit',
+    maturityDate: '2027-04-24',
+    investedSince: '2026-04-24',
+  }
+);
+
+describe('estimates', () => {
+  it('count only when asked for, in the worth, the gain and the return alike', () => {
+    expect(buildPortfolio([deposit], 'INR', TODAY)).toMatchObject({
+      valueMinor: 100_000_00,
+      estimated: false,
+    });
+    const p = buildPortfolio([deposit, fund], 'INR', TODAY, { estimates: true });
+    const [fd] = p.holdings;
+    expect(p.estimated).toBe(true);
+    expect(fd.estimate).not.toBeNull();
+    expect(fd.gainMinor).toBe(fd.valueMinor - 100_000_00);
+    expect(fd.returnPct).toBeCloseTo((fd.gainMinor! / 100_000_00) * 100);
+    // What went in, less what came out, plus what was earned, is what it is worth.
+    expect(p.investedMinor - p.takenOutMinor + p.gainMinor!).toBe(p.valueMinor);
   });
-  it('splits by holding when no kind is set', () => {
-    const a = inv({ id: 'a', name: 'A', currentBalanceMinor: 100 });
-    const b = inv({ id: 'b', name: 'B', currentBalanceMinor: 300 });
-    expect(splitOf(buildPortfolio([a, b], 'INR', TODAY).holdings).map((p) => p.label)).toEqual(['B', 'A']);
-  });
-  it('names holdings without a kind "Not set" once others have one, and skips empty ones', () => {
-    const none = inv({ id: 'n', currentBalanceMinor: 50_000_00 });
-    const zero = inv({ id: 'z', currentBalanceMinor: 0 }, { kind: 'stocks' });
-    const parts = splitOf(buildPortfolio([fund, none, zero], 'INR', TODAY).holdings);
-    expect(parts.map((p) => p.label)).toEqual(['Mutual fund', 'Not set']);
-  });
-  it('is empty with nothing worth anything', () => {
-    expect(splitOf([])).toEqual([]);
+  it('spare a deposit from being due for a value, however old its last one is', () => {
+    expect(buildPortfolio([deposit], 'INR', TODAY, { estimates: true }).holdings[0]).toMatchObject({
+      stale: true,
+      due: false,
+    });
+    expect(buildPortfolio([deposit], 'INR', TODAY).holdings[0].due).toBe(true);
   });
 });
 
@@ -158,7 +181,7 @@ describe('annualisedReturn', () => {
         openingBalanceMinor: 1000_00,
         currentBalanceMinor: 1100_00,
       },
-      { investedMinor: 1000_00, gainMinor: 100_00, valuedAt: '2026-10-20' }
+      { investedMinor: 1000_00, gainMinor: 100_00, valuedAt: '2026-10-20', investedSince: '2025-10-24' }
     );
     const r = annualisedReturn(portfolio([a]), [], TODAY)!;
     expect(r.rate).toBeCloseTo(0.1, 3);
@@ -172,7 +195,7 @@ describe('annualisedReturn', () => {
         openingBalanceMinor: 1000_00,
         currentBalanceMinor: 2200_00,
       },
-      { investedMinor: 2000_00, gainMinor: 200_00, valuedAt: '2026-10-20' }
+      { investedMinor: 2000_00, gainMinor: 200_00, valuedAt: '2026-10-20', investedSince: '2025-10-24' }
     );
     const r = annualisedReturn(
       portfolio([a]),
@@ -182,6 +205,24 @@ describe('annualisedReturn', () => {
     expect(r.rate).toBeGreaterThan(0.1);
     expect(r.rate).toBeLessThan(0.3);
   });
+  it('counts money from before Yume from when it went in, not from when the account was added', () => {
+    const old = (investedSince: string | null) =>
+      inv(
+        {
+          id: 'old',
+          createdAt: '2026-06-24 09:00:00',
+          openingBalanceMinor: 100_000_00,
+          currentBalanceMinor: 142_000_00,
+        },
+        { investedMinor: 100_000_00, gainMinor: 42_000_00, valuedAt: '2026-10-20', investedSince }
+      );
+    // 42% over five years is about 7.3% a year; over the four months since it was added it would read 180%.
+    expect(annualisedReturn(portfolio([old('2021-10-24')]), [], TODAY)!.rate).toBeCloseTo(0.0726, 3);
+    // With no date there is no honest rate, and the holding is named so its date can be asked for.
+    expect(annualisedReturn(portfolio([old(null)]), [], TODAY)).toBeNull();
+    expect(undatedHoldings(portfolio([old(null)])).map((h) => h.id)).toEqual(['old']);
+    expect(undatedHoldings(portfolio([old('2021-10-24')]))).toEqual([]);
+  });
   it('waits for three months of history and for a value update', () => {
     const young = inv(
       {
@@ -190,7 +231,7 @@ describe('annualisedReturn', () => {
         openingBalanceMinor: 1000_00,
         currentBalanceMinor: 1100_00,
       },
-      { gainMinor: 100_00, valuedAt: '2026-10-20' }
+      { gainMinor: 100_00, valuedAt: '2026-10-20', investedSince: '2026-09-24' }
     );
     expect(annualisedReturn(portfolio([young]), [], TODAY)).toBeNull();
     const unvalued = inv({
@@ -270,15 +311,16 @@ describe('buildSeries', () => {
       { date: TODAY, valueMinor: 500_00, putInMinor: 500_00 },
     ]);
   });
-  it('keeps one point before the window so the line starts at its edge', () => {
-    const series = [
-      { date: '2025-01-01', valueMinor: 1, putInMinor: 1 },
-      { date: '2026-06-01', valueMinor: 2, putInMinor: 2 },
-      { date: TODAY, valueMinor: 3, putInMinor: 3 },
-    ];
-    expect(seriesSince(series, 6, TODAY).map((x) => x.date)).toEqual(['2025-01-01', '2026-06-01', TODAY]);
-    expect(seriesSince(series, 3, TODAY).map((x) => x.date)).toEqual(['2026-06-01', TODAY]);
-    expect(seriesSince(series, null, TODAY)).toBe(series);
+  it('grows a deposit between its update and today, ending at the worth on the page', () => {
+    const p2 = buildPortfolio([deposit], 'INR', TODAY, { estimates: true });
+    const series = buildSeries(
+      p2,
+      { flows: [], valuations: [{ accountId: 'fd', date: '2026-04-24', valueMinor: 100_000_00 }] },
+      TODAY
+    );
+    expect(series[0].valueMinor).toBe(100_000_00);
+    expect(series[series.length - 1].valueMinor).toBe(p2.valueMinor);
+    expect(p2.valueMinor).toBeGreaterThan(103_000_00);
   });
 });
 
@@ -332,5 +374,37 @@ describe('SIPs', () => {
       [...accounts, usd]
     );
     expect(monthlySipTotal(sips, [...accounts, usd], 'INR')).toBe(12_000_00);
+  });
+
+  it('come up by date with maturing deposits, paused ones last', () => {
+    const p = buildPortfolio([fund, gold, deposit], 'INR', TODAY, { estimates: true });
+    const sips = sipsOf(
+      [
+        rule({ id: 'late', nextRunDate: '2027-06-01' }),
+        rule({ id: 'off', active: false, nextRunDate: '2026-11-01' }),
+        rule({ id: 'soon' }),
+      ],
+      [bank, fund, gold]
+    );
+    const items = comingUp(p, sips, TODAY);
+    expect(items.map((i) => i.key)).toEqual(['soon', 'matures-fd', 'late', 'off']);
+    // A year at 7%, interest added each quarter.
+    const maturing = items[1] as Extract<(typeof items)[number], { kind: 'maturity' }>;
+    expect(maturing.amountMinor / 100_000_00).toBeCloseTo(1.0719, 3);
+  });
+});
+
+describe('nextStep', () => {
+  const dated = inv(
+    { id: 'dated', openingBalanceMinor: 100, currentBalanceMinor: 110 },
+    { investedMinor: 100, gainMinor: 10, valuedAt: '2026-10-20', investedSince: '2025-01-01' }
+  );
+  const step = (accounts: Account[]) => nextStep(buildPortfolio(accounts, 'INR', TODAY, { estimates: true }));
+  it('asks for a missing or old value first, then for a start date, then for nothing', () => {
+    const old = inv({ id: 'old' }, { gainMinor: 0, valuedAt: '2026-08-01' });
+    expect(step([dated, old, gold])).toMatchObject({ kind: 'value', holding: { id: 'gold' } });
+    expect(step([dated, old])).toMatchObject({ kind: 'value', holding: { id: 'old' } });
+    expect(step([dated, fund])).toMatchObject({ kind: 'date', holding: { id: 'fund' } });
+    expect(step([dated])).toBeNull();
   });
 });

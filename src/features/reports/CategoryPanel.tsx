@@ -6,14 +6,15 @@ import { Text } from '@/components/Text';
 import { Amount } from '@/components/Amount';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { Collapsible } from '@/components/Collapsible';
+import { LimitMeter } from '@/components/LimitMeter';
 import { LoadingRows } from '@/components/ListSkeleton';
-import { PrimaryButton } from '@/components/PrimaryButton';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 import { TransactionRow } from '@/features/transactions/TransactionRow';
 import { TransactionDetailModal } from '@/features/transactions/TransactionDetailModal';
-import { useStacked } from '@/hooks/useStacked';
 import { dayMonth, longMonth, shortMonth, weekdayDayMonth } from '@/lib/dateLabels';
+import { compactMoney } from '@/lib/compactMoney';
+import { toLocalIsoDate } from '@/lib/date';
 import { reportColor } from '@/lib/categoryTone';
 import { withPressed } from '@/lib/pressed';
 import { roundedMinor } from '@/lib/round';
@@ -66,7 +67,6 @@ export const CategoryPanel = memo(function CategoryPanel({
   onOpenCategory: (id: string) => void;
   onChanged: () => void;
 }) {
-  const stacked = useStacked();
   const { entries, accounts, error, retry } = useCategoryEntries(item.categoryId, range, version);
   const [picked, setPicked] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -78,6 +78,10 @@ export const CategoryPanel = memo(function CategoryPanel({
     () => (entries ?? []).filter((tx) => !picked || barKey(tx.date, byMonth) === picked),
     [entries, picked, byMonth]
   );
+  const topKey = bars.find((b) => b.totalMinor === top)?.key;
+  const nowKey = barKey(toLocalIsoDate(new Date()), byMonth);
+  const nowI = bars.findIndex((b) => b.key === nowKey);
+  const todayAt = nowI < 0 ? -1 : (nowI + 0.5) / bars.length;
   const color = reportColor(item.color);
   const diff = previousMinor == null ? null : roundedMinor(item.totalMinor) - roundedMinor(previousMinor);
   const budgetLeft = budget ? budget.limitMinor - budget.spentMinor : null;
@@ -90,9 +94,12 @@ export const CategoryPanel = memo(function CategoryPanel({
     <View style={s.card} testID="category-panel">
       <View style={s.head}>
         <CategoryIcon name={catById.get(item.categoryId)?.icon ?? 'tag'} color={item.color} />
-        <Text style={s.name} numberOfLines={2} accessibilityRole="header">
-          {item.name}
-        </Text>
+        <View style={s.title}>
+          <Text style={s.name} numberOfLines={2} accessibilityRole="header">
+            {item.name}
+          </Text>
+          {shareOf != null && <Text style={s.note}>{shareOf}% of spending</Text>}
+        </View>
         <Pressable
           onPress={onClose}
           hitSlop={8}
@@ -103,36 +110,49 @@ export const CategoryPanel = memo(function CategoryPanel({
           <Feather name="x" size={16} color={theme.colors.ink} />
         </Pressable>
       </View>
-      <View style={[s.figures, stacked && s.figuresStacked]}>
+      <View style={s.figures}>
         <Amount minor={roundedMinor(item.totalMinor)} sensitive={item.isSensitive} style={s.total} />
-        <View style={[s.notes, stacked && s.notesStacked]}>
-          {shareOf != null && <Text style={s.note}>{shareOf}% of spending</Text>}
-          {diff != null && (
-            <Text
-              style={[
-                s.change,
-                { color: diff > 0 ? theme.colors.expenseText : theme.colors.incomeText },
-                diff === 0 && { color: theme.colors.textMuted },
-              ]}
-            >
-              {diff === 0
-                ? `Same as ${against}`
-                : `${money(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'} than ${against}`}
-            </Text>
-          )}
-          {budgetLeft != null && (
-            <Text style={[s.note, budgetLeft < 0 && { color: theme.colors.expenseText }]}>
-              {budgetLeft < 0
-                ? `${money(-budgetLeft)} over budget`
-                : `${money(budgetLeft)} left of ${money(budget!.limitMinor)}`}
-            </Text>
-          )}
-        </View>
+        {diff != null && (
+          <Text style={s.line}>
+            {diff !== 0 && (
+              <Text
+                style={[s.change, { color: diff > 0 ? theme.colors.expenseText : theme.colors.incomeText }]}
+              >
+                {money(Math.abs(diff))} {diff > 0 ? 'more ' : 'less '}
+              </Text>
+            )}
+            {diff === 0 ? `The same as ${against}` : `than ${against}`}
+          </Text>
+        )}
+        {budgetLeft != null && (
+          <View style={s.budget}>
+            <LimitMeter
+              pct={(100 * budget!.spentMinor) / Math.max(1, budget!.limitMinor)}
+              tone={budgetLeft < 0 ? 'over' : 'ok'}
+              trackColor={theme.colors.inkHairline}
+              height={6}
+            />
+            <View style={s.budgetText}>
+              <Text style={s.note}>
+                {money(budget!.spentMinor)} of {money(budget!.limitMinor)} budget
+              </Text>
+              <Text
+                style={[
+                  s.change,
+                  { color: budgetLeft < 0 ? theme.colors.expenseText : theme.colors.incomeText },
+                ]}
+              >
+                {money(Math.abs(budgetLeft))} {budgetLeft < 0 ? 'over' : 'left'}
+              </Text>
+            </View>
+          </View>
+        )}
       </View>
 
       <View style={s.bars}>
         {bars.map((bar) => {
           const height = bar.totalMinor > 0 ? Math.max(6, (BARS * bar.totalMinor) / top) : 3;
+          const ahead = bar.key > nowKey;
           const dim = bar.totalMinor <= 0 || (picked != null && picked !== bar.key);
           const mark = (
             <View
@@ -145,6 +165,12 @@ export const CategoryPanel = memo(function CategoryPanel({
                 },
               ]}
             />
+          );
+          const named = picked ? picked === bar.key : bar.key === topKey;
+          const value = named && bar.totalMinor > 0 && (
+            <Text style={s.barValue} numberOfLines={1}>
+              {compactMoney(bar.totalMinor)}
+            </Text>
           );
           return bar.totalMinor > 0 ? (
             <Pressable
@@ -159,10 +185,11 @@ export const CategoryPanel = memo(function CategoryPanel({
               accessibilityLabel={`${barName(bar.key)}, ${money(bar.totalMinor)}`}
               accessibilityState={{ selected: picked === bar.key }}
             >
+              {value}
               {mark}
             </Pressable>
           ) : (
-            <View key={bar.key} style={s.slot}>
+            <View key={bar.key} style={[s.slot, ahead && s.ahead]}>
               {mark}
             </View>
           );
@@ -170,6 +197,9 @@ export const CategoryPanel = memo(function CategoryPanel({
       </View>
       <View style={s.axis}>
         <Text style={s.tick}>{byMonth ? shortMonth(range.start) : dayMonth(range.start)}</Text>
+        {todayAt > 0.14 && todayAt < 0.86 && (
+          <Text style={[s.tick, s.today, { left: `${100 * todayAt}%` }]}>Today</Text>
+        )}
         <Text style={s.tick}>{byMonth ? shortMonth(range.end) : dayMonth(range.end)}</Text>
       </View>
 
@@ -225,7 +255,14 @@ export const CategoryPanel = memo(function CategoryPanel({
                           </Text>
                         </>
                       )}
-                      <PrimaryButton title="Edit and more" compact onPress={() => setDetail(tx)} />
+                      <Pressable
+                        onPress={() => setDetail(tx)}
+                        style={withPressed(s.edit)}
+                        accessibilityRole="button"
+                      >
+                        <Feather name="edit-2" size={14} color={theme.colors.link} />
+                        <Text style={s.linkText}>Edit and more</Text>
+                      </Pressable>
                     </View>
                   )}
                 </Collapsible>
@@ -272,13 +309,14 @@ const s = themedStyles(() =>
   StyleSheet.create({
     card: {
       overflow: 'hidden',
-      borderRadius: theme.radius.xl,
+      borderRadius: 14,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.borderSoft,
       backgroundColor: theme.colors.home.surface,
     },
     head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingTop: 14 },
-    name: { flex: 1, fontFamily: theme.font.bodyBold, fontSize: 17, color: theme.colors.textPrimary },
+    title: { flex: 1, minWidth: 0, gap: 1 },
+    name: { fontFamily: theme.font.bodyBold, fontSize: 17, color: theme.colors.textPrimary },
     close: {
       width: 36,
       height: 36,
@@ -287,15 +325,10 @@ const s = themedStyles(() =>
       justifyContent: 'center',
       backgroundColor: theme.colors.home.control,
     },
-    figures: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 12,
-      paddingHorizontal: 14,
-      paddingTop: 12,
-    },
-    figuresStacked: { flexDirection: 'column', alignItems: 'flex-start' },
+    figures: { paddingHorizontal: 14, paddingTop: 10 },
+    line: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textSecondary },
+    budget: { marginTop: 12, gap: 5 },
+    budgetText: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 10 },
     total: {
       fontFamily: theme.font.bodyBold,
       fontSize: 28,
@@ -303,12 +336,20 @@ const s = themedStyles(() =>
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
-    notes: { flexShrink: 1, alignItems: 'flex-end', gap: 2 },
-    notesStacked: { alignItems: 'flex-start' },
     note: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
-    change: { fontFamily: theme.font.bodyMedium, fontSize: 12 },
+    change: { fontFamily: theme.font.bodyBold },
     bars: { flexDirection: 'row', height: BARS + 28, paddingHorizontal: 14 },
     slot: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 1.4 },
+    ahead: { opacity: 0.4 },
+    barValue: {
+      width: 60,
+      alignSelf: 'center',
+      marginBottom: 3,
+      textAlign: 'center',
+      fontFamily: theme.font.bodyBold,
+      fontSize: 12,
+      color: theme.colors.textPrimary,
+    },
     bar: { width: '100%', maxWidth: 28, alignSelf: 'center' },
     axis: {
       flexDirection: 'row',
@@ -318,6 +359,15 @@ const s = themedStyles(() =>
       paddingBottom: 12,
     },
     tick: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textMuted },
+    today: {
+      position: 'absolute',
+      top: 6,
+      width: 60,
+      marginLeft: -30,
+      textAlign: 'center',
+      color: theme.colors.link,
+      fontFamily: theme.font.bodyBold,
+    },
     picked: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -333,6 +383,7 @@ const s = themedStyles(() =>
     list: { borderTopWidth: 1, borderTopColor: theme.colors.divider },
     divided: { borderTopWidth: 1, borderTopColor: theme.colors.divider },
     more: { gap: 8, paddingLeft: 62, paddingRight: 14, paddingBottom: 14 },
+    edit: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 },
     track: { height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: theme.colors.inkHairline },
     fill: { height: 6, borderRadius: 3 },
     foot: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },

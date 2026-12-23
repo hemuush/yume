@@ -95,6 +95,7 @@ export function PeriodButton({
       onPress={onPress}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
+      hitSlop={line ? 4 : undefined}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       style={[
@@ -141,6 +142,7 @@ const styles = themedStyles(() =>
     pillTextCompact: { fontFamily: theme.font.bodyMedium, fontSize: 12 },
     pillLine: {
       flex: 1,
+      minHeight: 36,
       justifyContent: 'center',
       maxWidth: undefined,
       borderWidth: 0,

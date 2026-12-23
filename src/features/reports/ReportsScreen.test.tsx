@@ -216,6 +216,7 @@ jest.mock('@/db/ledger', () => ({
   listAccounts: async () => [],
 }));
 import ReportsScreen from '../../../app/reports';
+import { ExpenseLabelsReport } from './ExpenseLabelsReport';
 import { getRangeComparison } from '@/db/reports';
 import { emitTransactionsChanged } from '@/lib/dataEvents';
 // Date is frozen but animation timers are real. Unmount every screen before restoring the clock,
@@ -343,6 +344,16 @@ it('keeps cached trends visible and retries when their refresh fails', async () 
 });
 
 /** Month / Year / Custom sit in the header's tray. */
+/** Breakdown's own menu: by category, by account, or the labels. */
+const showBy = async (tree: ReactTestRenderer, choice: 'Category' | 'Account' | 'Labels') => {
+  const menu = tree.root.find(
+    (n) =>
+      typeof n.props.onPress === 'function' &&
+      /^By (category|account)\. Change$/.test(n.props.accessibilityLabel ?? '')
+  );
+  await act(async () => menu.props.onPress());
+  await pressText(tree, choice);
+};
 const pickPeriodType = async (tree: ReactTestRenderer, label: string) => {
   await act(async () => byLabel(tree, 'Choose period type').props.onPress());
   await pressText(tree, label);
@@ -393,7 +404,7 @@ describe('Reports screen', () => {
         expect(texts(tree)).toEqual(expect.arrayContaining(['Overview', 'History', 'Breakdown']));
         expect(byLabel(tree, 'Food, ₹6,200. Open category')).toBeTruthy();
         await pressText(tree, 'Breakdown');
-        await pressText(tree, 'Accounts');
+        await showBy(tree, 'Account');
         expect(texts(tree)).toContain('Everyday account');
       } finally {
         dimensions.mockRestore();
@@ -427,7 +438,7 @@ describe('Reports screen', () => {
         await pressText(tree, 'History');
         expect(texts(tree).filter((t) => t === 'Cash flow')).toHaveLength(1);
         await pressText(tree, 'Cash flow');
-        expect(texts(tree)).toContain('Kept each month');
+        expect(texts(tree)).toContain('Kept in a usual month');
       } finally {
         applyScheme(prior);
       }
@@ -452,7 +463,7 @@ describe('Reports screen', () => {
     await pressText(tree, 'Dinner');
     await settle();
     expect(texts(tree).some((t) => t.startsWith('19% of Food in '))).toBe(true);
-    await act(async () => tree.root.findByProps({ title: 'Edit and more' }).props.onPress());
+    await pressText(tree, 'Edit and more');
     expect(texts(tree)).toContain('Entry details: Dinner');
   });
   it('closes the open category with the header’s Back and the phone’s, before leaving Reports', async () => {
@@ -496,7 +507,7 @@ describe('Reports screen', () => {
         await pressText(tree, 'Breakdown');
         expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: false });
         scrollTo.mockClear();
-        await pressText(tree, 'Accounts');
+        await showBy(tree, 'Account');
         expect(scrollTo).not.toHaveBeenCalled();
         await pressText(tree, 'History');
         expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: false });
@@ -524,7 +535,7 @@ describe('Reports screen', () => {
       await pressText(tree, 'Cash flow');
       await pressText(tree, 'Breakdown');
       await pressText(tree, 'History');
-      expect(texts(tree)).toContain('Kept each month');
+      expect(texts(tree)).toContain('Kept in a usual month');
     } finally {
       applyScheme(before);
     }
@@ -604,7 +615,15 @@ describe('Reports screen', () => {
       'month'
     );
     expect(texts(tree)).toEqual(
-      expect.arrayContaining(['Spent so far', 'What changed', 'Due', 'Yours to use', '₹2,100 more'])
+      expect.arrayContaining([
+        'Spent so far',
+        'Income',
+        'Bills due',
+        'Left of income',
+        '₹1,42,750',
+        'What changed',
+        '₹2,100 more',
+      ])
     );
     expect(texts(tree).some((t) => /^against 1 Sept? to 20 Sept?$/.test(t))).toBe(true);
   });
@@ -618,7 +637,7 @@ describe('Reports screen', () => {
     const tree = await render();
     mockAccounts.mockRejectedValueOnce(new Error('Account read interrupted'));
     await pressText(tree, 'Breakdown');
-    await pressText(tree, 'Accounts');
+    await showBy(tree, 'Account');
     expect(texts(tree)).toContain('Some report details couldn’t load');
     await pressText(tree, 'Retry details');
     expect(texts(tree)).not.toContain('Some report details couldn’t load');
@@ -632,7 +651,7 @@ describe('Reports screen', () => {
       const tree = await render();
       await pressText(tree, 'History');
       await layOut(tree);
-      expect(texts(tree)).toContain('Kept each month');
+      expect(texts(tree)).toContain('Kept in a usual month');
       expect(tree.root.findAllByType(require('./TrendChart').TrendChart)).toHaveLength(0);
     } finally {
       mockHide.current = false;
@@ -727,8 +746,8 @@ describe('Reports screen', () => {
     it('groups where it went by account; an account opens its top categories and Activity on the month', async () => {
       const tree = await render();
       await pressText(tree, 'Breakdown');
-      expect(texts(tree)).toContain('Categories');
-      await pressText(tree, 'Accounts');
+      expect(byLabel(tree, 'By category. Change')).toBeTruthy();
+      await showBy(tree, 'Account');
       expect(mockAccounts).toHaveBeenCalledWith({ start: '2026-10-01', end: '2026-10-31' }, 'expense', false);
       expect(texts(tree)).toEqual(expect.arrayContaining(['Everyday account', 'Credit card']));
       await pressText(tree, 'Credit card');
@@ -760,23 +779,24 @@ describe('Reports screen', () => {
       mockAccounts.mockResolvedValueOnce([{ ...accounts[0], totalMinor: 2620000 }]);
       const tree = await render();
       await pressText(tree, 'Breakdown');
-      await pressText(tree, 'Accounts');
+      await showBy(tree, 'Account');
       expect(texts(tree).join(' ')).toMatch(/26,200.*2,000 net refunds from other accounts/);
     });
     it('goes back to categories, and the income side groups by account too', async () => {
       const tree = await render();
       await pressText(tree, 'Breakdown');
-      await pressText(tree, 'Accounts');
+      await showBy(tree, 'Account');
       await pressText(tree, 'Income');
       expect(mockAccounts).toHaveBeenCalledWith({ start: '2026-10-01', end: '2026-10-31' }, 'income', false);
-      await pressText(tree, 'Categories');
-      expect(texts(tree)).toEqual(expect.arrayContaining(['Where it came from', 'Salary']));
+      await showBy(tree, 'Category');
+      expect(texts(tree)).toContain('Salary');
+      expect(texts(tree).some((t) => t.startsWith('Where it came from'))).toBe(true);
     });
     it('has no Activity link outside a single month', async () => {
       const tree = await render();
       await pickPeriodType(tree, 'Year');
       await pressText(tree, 'Breakdown');
-      await pressText(tree, 'Accounts');
+      await showBy(tree, 'Account');
       await pressText(tree, 'Credit card');
       expect(texts(tree)).toContain('Top categories');
       expect(texts(tree)).not.toContain('Open Credit card ›');
@@ -792,16 +812,60 @@ describe('Reports screen', () => {
       await pressText(tree, 'Breakdown');
       expect(texts(tree).some((t) => t.startsWith('No spending in '))).toBe(true);
     });
+    it('still says what came in on the Overview', async () => {
+      mockIncomeOnly.current = true;
+      const tree = await render();
+      expect(texts(tree)).toEqual(
+        expect.arrayContaining(['Nothing spent in this period', 'Income', '₹1,67,000'])
+      );
+    });
+  });
+  it('opens the expense labels from the same menu, and only for spending', async () => {
+    const tree = await render();
+    await pressText(tree, 'Breakdown');
+    const labels = () => tree.root.findByType(ExpenseLabelsReport).props.visible;
+    expect(labels()).toBe(false);
+    await showBy(tree, 'Labels');
+    expect(labels()).toBe(true);
+    await pressText(tree, 'Income');
+    await act(async () => byLabel(tree, 'By category. Change').props.onPress());
+    expect(texts(tree)).not.toContain('Labels');
+  });
+  it('gives each History chart its own figures', async () => {
+    const tree = await render();
+    await pressText(tree, 'History');
+    expect(texts(tree).some((t) => t.startsWith('Kept in a usual month'))).toBe(false);
+    await pressText(tree, 'Net worth');
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Net worth now', '₹1,10,000', 'End of Jul']));
+    await pressText(tree, 'Cash flow');
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Kept in a usual month', '₹30,000', 'Oct so far']));
   });
   describe('with savings & investment amounts hidden', () => {
     afterEach(() => {
       mockHide.current = false;
     });
+    it('leaves a hidden category out of the block, its total and the bar above it', async () => {
+      const reports = jest.requireMock('@/db/reports');
+      const comparison = await reports.getRangeComparison();
+      const sip = { ...cat('sip', 'Investments', 1000000), isSensitive: true };
+      reports.getRangeComparison.mockResolvedValueOnce({
+        ...comparison,
+        current: {
+          ...comparison.current,
+          expenseMinor: 3420000,
+          categoryBreakdown: [...comparison.current.categoryBreakdown, sip],
+        },
+      });
+      mockHide.current = true;
+      const tree = await render();
+      expect(texts(tree)).toContain('₹24,200');
+      expect(texts(tree).filter((t) => /Investments|10,000|34,200/.test(t))).toEqual([]);
+    });
     it('asks for the accounts without the sensitive categories', async () => {
       mockHide.current = true;
       const tree = await render();
       await pressText(tree, 'Breakdown');
-      await pressText(tree, 'Accounts');
+      await showBy(tree, 'Account');
       expect(mockAccounts).toHaveBeenCalledWith({ start: '2026-10-01', end: '2026-10-31' }, 'expense', true);
     });
   });

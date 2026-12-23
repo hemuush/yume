@@ -1,3 +1,4 @@
+import { goalColorAt, goalIconFor } from '@/lib/goalLook';
 import { FLAG_SYSTEM_CATEGORIES_SQL } from '@/db/systemCategories';
 import * as SQLite from 'expo-sqlite';
 import { Directory, File, Paths } from 'expo-file-system';
@@ -215,7 +216,7 @@ export async function runMigrations(
  * otherwise ran at every launch (tens of ms on a phone) before any screen could read. The stamp lives in the
  * file's settings, so a restored backup brings its own and an older one is repaired again on the next launch.
  */
-export const REPAIRS_VERSION = 2;
+export const REPAIRS_VERSION = 5;
 
 async function applyRepairsOnce(db: AppDb): Promise<void> {
   const hasSettings = await db.getFirstAsync<{ name: string }>(
@@ -230,6 +231,22 @@ async function applyRepairsOnce(db: AppDb): Promise<void> {
     await db.runAsync("INSERT OR REPLACE INTO settings (key, value) VALUES ('repairs_version', ?)", [
       String(REPAIRS_VERSION),
     ]);
+}
+
+/** Goals made before tiles had an icon and a colour get one each, in the order they were made; a chosen one is kept. */
+async function giveGoalsALook(db: AppDb): Promise<void> {
+  const goals = await db.getAllAsync<{ id: string; name: string; icon: string | null; color: string | null }>(
+    `SELECT id, name, icon, color FROM savings_goals g
+     WHERE NOT EXISTS (SELECT 1 FROM wishlist_items w WHERE w.goal_id = g.id) ORDER BY created_at, id`
+  );
+  for (const [seat, g] of goals.entries()) {
+    if (g.icon && g.color) continue;
+    await db.runAsync('UPDATE savings_goals SET icon = ?, color = ? WHERE id = ?', [
+      g.icon ?? goalIconFor(g.name),
+      g.color ?? goalColorAt(seat),
+      g.id,
+    ]);
+  }
 }
 
 async function applyIdempotentMigrations(db: AppDb): Promise<void> {
@@ -250,6 +267,7 @@ async function applyIdempotentMigrations(db: AppDb): Promise<void> {
   await ensureColumn(db, 'accounts', 'min_due_floor_minor', 'min_due_floor_minor INTEGER');
   await ensureColumn(db, 'accounts', 'units', 'units REAL');
   await ensureColumn(db, 'accounts', 'maturity_date', 'maturity_date TEXT');
+  await ensureColumn(db, 'accounts', 'invested_since', 'invested_since TEXT');
   await ensureColumn(db, 'transactions', 'rule_id', 'rule_id TEXT');
   await ensureColumn(db, 'loans', 'rate_type', `rate_type TEXT NOT NULL DEFAULT 'fixed'`);
   await ensureColumn(db, 'loans', 'person_id', `person_id TEXT REFERENCES people(id) ON DELETE SET NULL`);
@@ -304,6 +322,9 @@ async function applyIdempotentMigrations(db: AppDb): Promise<void> {
     'reserved_amount_minor',
     `reserved_amount_minor INTEGER NOT NULL DEFAULT 0`
   );
+  await ensureColumn(db, 'savings_goals', 'icon', `icon TEXT`);
+  await ensureColumn(db, 'savings_goals', 'color', `color TEXT`);
+  await giveGoalsALook(db);
   // Null on existing rules, not backfilled from next_run_date: a drifted rule (31st → 3rd) would lock in
   // the drifted day, and null already falls back to that day at run time (see runDueRecurringRules).
   await ensureColumn(db, 'recurring_rules', 'anchor_day', `anchor_day INTEGER`);
@@ -328,6 +349,7 @@ async function applyIdempotentMigrations(db: AppDb): Promise<void> {
     `loan_tx_kind TEXT CHECK (loan_tx_kind IN ('disbursement','fee','prepayment','prepayment_charge'))`
   );
   await db.runAsync(BACKFILL_LOAN_TX_KIND_SQL);
+  await ensureColumn(db, 'budgets', 'moved_minor', 'moved_minor INTEGER NOT NULL DEFAULT 0');
 
   // Split payments: parts share a split_id.
   await ensureColumn(db, 'transactions', 'split_id', 'split_id TEXT');

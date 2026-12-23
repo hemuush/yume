@@ -5,7 +5,8 @@ import { comparisonWindowRange, isCustomWindow, previousPeriodLabel, type Report
 export function comparedWith(cursor: ReportWindow, inProgress: boolean): string {
   if (inProgress) {
     const range = comparisonWindowRange(cursor);
-    return `${dayMonth(range.start)} to ${dayMonth(range.end)}`;
+    const first = dayMonth(range.start);
+    return range.start === range.end ? first : `${first} to ${dayMonth(range.end)}`;
   }
   return isCustomWindow(cursor) ? 'the period before' : previousPeriodLabel(cursor);
 }

@@ -39,6 +39,7 @@ jest.mock('@/db/ledger', () => ({
   ]),
   listCategories: jest.fn(async () => []),
 }));
+jest.mock('@/db/budgetHistory', () => ({ listMonthlySpend: jest.fn(async () => []) }));
 jest.mock('@/db/budgets', () => ({
   listBudgetsForMonth: jest.fn(async () => [
     {
@@ -62,6 +63,8 @@ jest.mock('@/db/savingsGoals', () => ({
   listSavingsGoals: jest.fn(),
   markGoalLetterRevealed: jest.fn(async () => {}),
 }));
+jest.mock('@/db/goalHistory', () => ({ GOAL_FLOW_MONTHS: 3, listGoalFlows: jest.fn(async () => []) }));
+jest.mock('@/db/goalReservations', () => ({ listAccountAllocations: jest.fn(async () => new Map()) }));
 
 function mockStub(testID: string) {
   return (props: object) =>

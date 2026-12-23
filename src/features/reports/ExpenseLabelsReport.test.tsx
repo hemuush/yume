@@ -1,7 +1,8 @@
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
-import { TextInput } from '@/components/Text';
-import { Text, Keyboard } from 'react-native';
+import { Text as AppText, TextInput } from '@/components/Text';
+import { Amount } from '@/components/Amount';
+import { Text, Keyboard, StyleSheet } from 'react-native';
 import { ModalSheet } from '@/components/ModalSheet';
 import { ExpenseLabelsReport } from './ExpenseLabelsReport';
 import { expenseLabelTotals } from '@/db/expenseLabels';
@@ -95,4 +96,23 @@ it('dismisses the keyboard on done and close without forcing focus', async () =>
   expect(dismiss).toHaveBeenCalledTimes(2);
   expect(close).toHaveBeenCalledTimes(1);
   dismiss.mockRestore();
+});
+
+it('gives every figure and label the app’s own colour and typeface, so it reads in dark mode', async () => {
+  (expenseLabelTotals as jest.Mock).mockResolvedValueOnce([{ label: 'Lunch', totalMinor: 500, count: 1 }]);
+  await act(async () => {
+    tree = create(
+      <ExpenseLabelsReport visible range={{ start: '2026-10-01', end: '2026-10-13' }} onClose={jest.fn()} />
+    );
+  });
+  const styled = [
+    ...tree.root.findAllByType(Amount),
+    ...tree.root.findAllByType(AppText).filter((n) => n.props.children !== undefined),
+  ];
+  expect(styled.length).toBeGreaterThan(4);
+  for (const node of styled)
+    expect(StyleSheet.flatten(node.props.style)).toMatchObject({
+      color: expect.any(String),
+      fontFamily: expect.any(String),
+    });
 });

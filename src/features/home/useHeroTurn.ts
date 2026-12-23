@@ -49,7 +49,7 @@ const SWIPE_STEP_PX = 60;
 
 /**
  * How the month card turns its page. `displayed` lags the figures it is given: when the period changes the old
- * ones slide out first, then the new ones slide in, and
+ * words fade out first, then the new figures land (the ring and the amounts glide to them) and their words fade in, and
  * `onPeriodDisplayed` is told which period is on show. A sideways drag on the card steps the period (`panHandlers`),
  * following the finger and settling back. Under reduced motion nothing slides.
  */
@@ -144,11 +144,18 @@ export function useHeroTurn({
   // the outgoing dial, its markers and daily context together until commit.
   const [displayed, setDisplayed] = useState(content);
   const shownPeriodKey = useRef(periodKey);
+  // Whether the ring is on show. From one month to another the ring and the figures stay and glide, and only the
+  // words fade; to or from a year, which has no ring, the whole page fades (`whole` is 1).
+  const shownRing = useRef(content.spendingTrend != null);
+  const whole = useSharedValue(content.spendingTrend != null ? 0 : 1);
   const latestContent = useRef(content);
   useLayoutEffect(() => {
     if (latestContent.current === content) return;
     latestContent.current = content;
-    if (shownPeriodKey.current === content.periodKey) setDisplayed(content);
+    if (shownPeriodKey.current === content.periodKey) {
+      shownRing.current = content.spendingTrend != null;
+      setDisplayed(content);
+    }
   }, [content]);
 
   useLayoutEffect(() => {
@@ -157,15 +164,18 @@ export function useHeroTurn({
       tx.value = 0;
       opacity.value = 1;
       shownPeriodKey.current = periodKey;
+      shownRing.current = latestContent.current.spendingTrend != null;
       setDisplayed(latestContent.current);
       displayedCallback.current?.(periodKey);
       return;
     }
+    whole.value = shownRing.current && latestContent.current.spendingTrend != null ? 0 : 1;
     const outX = direction > 0 ? -18 : direction < 0 ? 18 : 0;
     const inX = direction > 0 ? 18 : direction < 0 ? -18 : 0;
     const commit = () => {
       if (!active) return;
       shownPeriodKey.current = periodKey;
+      shownRing.current = latestContent.current.spendingTrend != null;
       setDisplayed(latestContent.current);
       displayedCallback.current?.(periodKey);
       tx.value = inX;
@@ -186,7 +196,7 @@ export function useHeroTurn({
       cancelAnimation(tx);
       cancelAnimation(opacity);
     };
-  }, [periodKey, direction, reduce, opacity, tx]);
+  }, [periodKey, direction, reduce, opacity, tx, whole]);
   useEffect(() => {
     cancelAnimation(dragX);
     if (reduce) dragX.value = 0;
@@ -194,10 +204,16 @@ export function useHeroTurn({
   }, [reduce, dragX]);
 
   const slideStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: tx.value + dragX.value }],
+    transform: [{ translateX: tx.value * whole.value + dragX.value }],
+    opacity: 1 - (1 - opacity.value) * whole.value,
+  }));
+  // The words that belong to a period: the month's name here, and through `words` the lines in the middle
+  // of the ring.
+  const nameStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: tx.value }],
     opacity: opacity.value,
   }));
-  // The second card turns its page with the first (one animated style can't drive two views).
+  // The week view turns its page as a whole.
   const rhythmSlideStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: tx.value + dragX.value }],
     opacity: opacity.value,
@@ -244,5 +260,5 @@ export function useHeroTurn({
     });
   });
 
-  return { displayed, slideStyle, rhythmSlideStyle, panHandlers: pan.panHandlers };
+  return { displayed, slideStyle, nameStyle, rhythmSlideStyle, words: opacity, panHandlers: pan.panHandlers };
 }

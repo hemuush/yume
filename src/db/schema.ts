@@ -30,7 +30,10 @@ CREATE TABLE IF NOT EXISTS accounts (
   -- Only for a tracked account: the units you hold (for units x price updates) and, for a deposit or provident
   -- fund, when it matures. Its yearly rate is interest_rate_annual_bp.
   units REAL,
-  maturity_date TEXT
+  maturity_date TEXT,
+  -- Only for a tracked account: when the money put in before Yume (its opening balance) went in, so the yearly
+  -- return is worked out over the real time and not from the day the account was added.
+  invested_since TEXT
 );
 
 -- What a tracked account was worth on a date, as you entered it. The balance
@@ -177,6 +180,10 @@ CREATE TABLE IF NOT EXISTS savings_goals (
   track_account INTEGER NOT NULL DEFAULT 0,
   reserve_account INTEGER NOT NULL DEFAULT 0 CHECK (reserve_account IN (0, 1)),
   reserved_amount_minor INTEGER NOT NULL DEFAULT 0 CHECK (reserved_amount_minor >= 0),
+  -- How the goal's tile looks: a built-in icon name and a palette colour. Null (a wish, or an older backup) is
+  -- drawn from the name and the first colour (lib/goalLook.ts).
+  icon TEXT,
+  color TEXT,
   CHECK (reserve_account = 0 OR (track_account = 0 AND linked_account_id IS NOT NULL))
 );
 
@@ -222,6 +229,9 @@ CREATE TABLE IF NOT EXISTS budgets (
   period_month TEXT NOT NULL,
   limit_amount_minor INTEGER NOT NULL,
   rollover INTEGER NOT NULL DEFAULT 0,
+  -- How much of this month's limit came from (or went to) other budgets when one covered another: part of
+  -- limit_amount_minor already, kept so next month starts from the limit the person set.
+  moved_minor INTEGER NOT NULL DEFAULT 0,
   UNIQUE (category_id, period_month)
 );
 

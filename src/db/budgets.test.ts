@@ -15,6 +15,7 @@ import { createAccount, createCategory, createTransaction, listTransactions } fr
 import {
   createBudget,
   updateBudget,
+  moveBudgetLimit,
   deleteBudget,
   restoreBudget,
   listBudgetsForMonth,
@@ -303,6 +304,102 @@ describe('budgets', () => {
 
     const june = (await listBudgetsForMonth('2026-06')).find((p) => p.budget.periodMonth === '2026-06')!;
     expect(june.effectiveLimitMinor).toBe(200000);
+  });
+
+  describe('a run of months, bills and moves', () => {
+    let categoryId: string;
+    let otherId: string;
+    const spend = (month: string, day: string, amountMinor: number, id = categoryId) =>
+      createTransaction({ type: 'expense', accountId, categoryId: id, amountMinor, date: `${month}-${day}` });
+    const budget = (periodMonth: string, limitAmountMinor: number, rollover = true, id = categoryId) =>
+      createBudget({ categoryId: id, limitAmountMinor, rollover, periodMonth });
+    const progress = async (month: string, id = categoryId) =>
+      (await listBudgetsForMonth(month)).find((p) => p.budget.categoryId === id)!;
+    let n = 0;
+    beforeEach(async () => {
+      n += 1;
+      categoryId = (await createCategory({ name: `Run ${n}`, kind: 'expense' })).id;
+      otherId = (await createCategory({ name: `Other ${n}`, kind: 'expense' })).id;
+    });
+
+    it('carries on what a month was itself brought, until a month that is overspent or missing', async () => {
+      await budget('2031-01', 100000);
+      await spend('2031-01', '05', 40000);
+      await budget('2031-02', 100000);
+      await spend('2031-02', '05', 60000);
+      await budget('2031-03', 100000);
+      // 600 left in January and 400 in February both reach March.
+      expect((await progress('2031-02')).effectiveLimitMinor).toBe(160000);
+      expect((await progress('2031-03')).effectiveLimitMinor).toBe(200000);
+      await spend('2031-03', '05', 210000);
+      await budget('2031-04', 100000);
+      expect((await progress('2031-04')).effectiveLimitMinor).toBe(100000);
+      await budget('2031-06', 100000);
+      expect((await progress('2031-06')).effectiveLimitMinor).toBe(100000);
+    });
+
+    it('does not reach back past a month that did not roll over', async () => {
+      await budget('2031-01', 100000);
+      await budget('2031-02', 100000, false);
+      await budget('2031-03', 100000);
+      expect((await progress('2031-02')).effectiveLimitMinor).toBe(100000);
+      expect((await progress('2031-03')).effectiveLimitMinor).toBe(200000);
+    });
+
+    it('tells a paid bill, the everyday spending, the entries and the day it went over', async () => {
+      await budget('2032-01', 1800000, false);
+      await spend('2032-01', '01', 1800000);
+      expect(await progress('2032-01')).toMatchObject({
+        paidOn: '2032-01-01',
+        everydaySpentMinor: 0,
+        entryCount: 1,
+        overSince: null,
+      });
+      await budget('2032-02', 100000, false);
+      await spend('2032-02', '09', 30000);
+      await spend('2032-02', '03', 60000);
+      await spend('2032-02', '12', 20000);
+      expect(await progress('2032-02')).toMatchObject({
+        paidOn: null,
+        everydaySpentMinor: 50000,
+        entryCount: 3,
+        overSince: '2032-02-12',
+      });
+    });
+
+    it('moves part of one limit to another for that month only', async () => {
+      const from = await budget('2033-01', 500000, false, otherId);
+      const to = await budget('2033-01', 600000, false);
+      await moveBudgetLimit(from.id, to.id, 140000);
+      expect((await progress('2033-01')).budget).toMatchObject({
+        limitAmountMinor: 740000,
+        movedMinor: 140000,
+      });
+      expect((await progress('2033-01', otherId)).budget).toMatchObject({
+        limitAmountMinor: 360000,
+        movedMinor: -140000,
+      });
+      const lapsed = await listLapsedBudgets('2033-02');
+      const limitOf = (id: string) => lapsed.find((l) => l.categoryId === id)!.limitAmountMinor;
+      expect([limitOf(categoryId), limitOf(otherId)]).toEqual([600000, 500000]);
+      // Saving the form unchanged keeps the move; typing a limit makes that the new one.
+      await updateBudget(to.id, { limitAmountMinor: 740000, rollover: true });
+      expect((await progress('2033-01')).budget.movedMinor).toBe(140000);
+      await updateBudget(to.id, { limitAmountMinor: 700000, rollover: true });
+      expect((await progress('2033-01')).budget.movedMinor).toBe(0);
+    });
+
+    it('refuses a move that would empty a limit, cross months or name no amount, changing nothing', async () => {
+      const from = await budget('2033-03', 500000, false, otherId);
+      const to = await budget('2033-03', 600000, false);
+      const next = await budget('2033-04', 600000, false);
+      await expect(moveBudgetLimit(from.id, to.id, 500000)).rejects.toThrow('more than this budget can give');
+      await expect(moveBudgetLimit(from.id, next.id, 100)).rejects.toThrow('same month');
+      await expect(moveBudgetLimit(from.id, to.id, 0)).rejects.toThrow('amount');
+      await expect(moveBudgetLimit(from.id, from.id, 100)).rejects.toThrow('another budget');
+      await expect(moveBudgetLimit(from.id, 'gone', 100)).rejects.toThrow('no longer exists');
+      expect((await progress('2033-03', otherId)).budget.limitAmountMinor).toBe(500000);
+    });
   });
 
   it('sorts most-urgent (highest percent used) first', async () => {

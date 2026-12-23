@@ -40,6 +40,8 @@ export interface AccountInvestment {
   units?: number | null;
   /** For a deposit or provident fund: when it matures (YYYY-MM-DD). */
   maturityDate?: string | null;
+  /** When the money put in before Yume went in (YYYY-MM-DD); null when never set. */
+  investedSince?: string | null;
 }
 
 export type InvestmentKind = 'mutual_fund' | 'stocks' | 'gold' | 'fixed_deposit' | 'ppf_epf' | 'other';
@@ -159,6 +161,9 @@ export interface SavingsGoal {
   noteToSelf: string | null;
   /** Flips to true exactly once, the moment the completion reveal is shown — see markGoalLetterRevealed. */
   letterRevealed: boolean;
+  /** The tile's built-in icon and palette colour; see lib/goalLook.ts for a goal that has none stored. */
+  icon?: string;
+  color?: string;
   archived: boolean;
   createdAt: string;
 }
@@ -169,6 +174,8 @@ export interface Budget {
   periodMonth: string; // "YYYY-MM"
   limitAmountMinor: number;
   rollover: boolean;
+  /** What other budgets covered this month (below zero: what this one gave), already part of the limit. */
+  movedMinor?: number;
 }
 
 export interface Person {

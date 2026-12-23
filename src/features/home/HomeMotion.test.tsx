@@ -119,7 +119,7 @@ it('keeps the month label, figures and current-month chips together through inte
   expect(text(r)).toContain('month:0');
   act(() => latest.finish(true));
   expect(text(r)).toContain('month:-2');
-  expect(r.root.findAllByType(CountUpAmount)[0].props.minor).toBe(300000);
+  expect(r.root.findAllByType(CountUpAmount)[0].props.accessibilityLabel).toBe('₹3,000');
   expect(text(r)).not.toContain('₹368 left');
   expect(displayed.mock.calls.map(([key]) => key)).toEqual(['month:0', 'month:-2']);
   act(() => r.unmount());

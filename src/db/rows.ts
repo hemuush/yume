@@ -23,6 +23,7 @@ export interface AccountRow {
   min_due_floor_minor: number | null;
   units: number | null;
   maturity_date: string | null;
+  invested_since: string | null;
 }
 
 /** A row of `categories`. */
@@ -132,6 +133,8 @@ export interface SavingsGoalRow {
   track_account: number;
   reserve_account?: number;
   reserved_amount_minor?: number;
+  icon?: string | null;
+  color?: string | null;
 }
 
 /** A row of `budgets`. */
@@ -141,6 +144,8 @@ export interface BudgetRow {
   period_month: string;
   limit_amount_minor: number;
   rollover: number;
+  /** This month's cover from (or to) other budgets, already part of the limit. */
+  moved_minor: number;
 }
 
 /** A row of `people`. */

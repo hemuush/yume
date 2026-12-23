@@ -6,8 +6,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { Text } from '@/components/Text';
-import { Skeleton } from '@/components/Skeleton';
+import { MAX_FONT_SCALE, Text } from '@/components/Text';
 import { EmptyState } from '@/components/EmptyState';
 import { useContentWidth } from '@/components/ColumnFrame';
 import { SCREEN } from '@/components/screenStyles';
@@ -22,19 +21,17 @@ import type { ReportWindow } from '@/lib/period';
 import type { Category, DateRange } from '@/types';
 import { CategoryPanel } from './CategoryPanel';
 import { reportMoney as money } from './reportMoney';
-import { ramp, SpendBlock } from './SpendBlock';
+import { ReportTop } from './ReportTop';
+import { overviewTop } from './reportTops';
+import { ramp, SpendBlock, TILE_GAP } from './SpendBlock';
 import { spendBlocks, whatChanged } from './spendBlocks';
 import { comparedWith } from './versus';
 import { BudgetsLine, WhatChanged } from './WhatChanged';
 import type { BudgetRowLine, MonthInputs } from './useReportsData';
 import type { BudgetCover } from './reportsInsights';
 
-const BLOCK = 392;
-const daysBetween = (from: string, to: string) =>
-  Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000);
-
 /**
- * The period as one block: what came in, cut into where it went, what is still due and what is left. A category's tile
+ * The period: a card with what was spent and where the income stands, then the spending as one block. A category's tile
  * grows into its days and entries in place, and Back returns to the block.
  */
 export const OverviewTab = memo(function OverviewTab({
@@ -93,16 +90,17 @@ export const OverviewTab = memo(function OverviewTab({
   const reduce = useReduceMotion();
   const { fontScale } = useWindowDimensions();
   const width = Math.max(1, useContentWidth() - 2 * SCREEN.gutter);
-  const scale = Math.max(1, fontScale);
-  const height = Math.round(BLOCK * Math.min(1.4, scale));
+  const blockWidth = width + 2 * TILE_GAP;
+  const scale = Math.min(MAX_FONT_SCALE, Math.max(1, fontScale));
   const inProgress = range.end >= today;
   const running = cursor.granularity === 'month' && cursor.offset === 0;
   const waiting = running && !detailsReady && !detailsFailed;
   const dueMinor = monthInputs?.stillDueMinor ?? 0;
   const model = useMemo(
-    () => spendBlocks(current, dueMinor, width, height),
-    [current, dueMinor, width, height]
+    () => spendBlocks(current, dueMinor, blockWidth, scale),
+    [current, dueMinor, blockWidth, scale]
   );
+  const { height } = model;
   const changes = useMemo(
     () => whatChanged(current.categoryBreakdown, previous.categoryBreakdown),
     [current, previous]
@@ -152,27 +150,36 @@ export const OverviewTab = memo(function OverviewTab({
   const page = useAnimatedStyle(() => ({ opacity: ramp(0.5, 1, zoom.value) }));
   // A category folded into "more", or listed under What changed only, has no tile to grow from: its page fades in.
   const to = useMemo(
-    () => ({ x: 0, y: -headHeight, w: width, h: height + headHeight }),
-    [headHeight, width, height]
+    () => ({ x: 0, y: -headHeight, w: blockWidth, h: height + headHeight }),
+    [headHeight, blockWidth, height]
   );
 
   const excess = current.excessRefundMinor ?? 0;
   const budgets = detailsReady && budget && <BudgetsLine budget={budget} rows={budgetRows} />;
-  if (model.tiles.length === 0 && !waiting && excess <= 0)
+  const { income, spent, due, left, refunds } = model;
+  const top = overviewTop({
+    income,
+    spent,
+    due,
+    left,
+    beforeMinor: previous.expenseMinor,
+    against,
+    inProgress,
+    waiting,
+  });
+  if (model.tiles.length === 0 && excess <= 0)
     return (
-      <>
+      <View style={s.wrap}>
+        {(income > 0 || due > 0) && <ReportTop {...top} />}
         <EmptyState
           scene="chart"
           title="Nothing spent in this period"
           subtitle="Use the arrows to look back at an earlier period."
         />
         {budgets}
-      </>
+      </View>
     );
 
-  const { income, spent, left, refunds } = model;
-  const kept = income - spent;
-  const daysLeft = running ? daysBetween(today, range.end) : 0;
   const panel = shownItem && (
     <CategoryPanel
       key={shownItem.categoryId}
@@ -206,46 +213,18 @@ export const OverviewTab = memo(function OverviewTab({
         importantForAccessibility={open ? 'no-hide-descendants' : 'auto'}
         {...swipe.panHandlers}
       >
-        <Animated.View style={front} onLayout={(e) => setHeadHeight(e.nativeEvent.layout.height)}>
-          <View style={s.head}>
-            <View style={s.side}>
-              <Text style={s.label}>{inProgress ? 'Spent so far' : 'Spent'}</Text>
-              <Text style={s.figure} numberOfLines={1} adjustsFontSizeToFit>
-                {money(spent)}
-              </Text>
-            </View>
-            {income > 0 && (
-              <View style={[s.side, s.end]}>
-                <Text style={s.label}>
-                  {kept < 0 ? 'Over income of' : inProgress ? 'Left of' : 'Kept of'} {money(income)}
-                </Text>
-                <Text
-                  style={[s.figure, { color: kept < 0 ? theme.colors.expenseText : theme.colors.incomeText }]}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                >
-                  {money(Math.abs(kept))}
-                </Text>
-              </View>
-            )}
-          </View>
+        <Animated.View style={[s.lead, front]} onLayout={(e) => setHeadHeight(e.nativeEvent.layout.height)}>
+          <ReportTop {...top} />
           {refunds > 0 && <Text style={s.line}>{money(refunds)} in refunds offset category spending.</Text>}
           {excess > 0 && <Text style={s.line}>Refunds exceeded spending by {money(excess)}.</Text>}
         </Animated.View>
-        {waiting ? (
-          <Skeleton width={width} height={height} radius={theme.radius.xl} />
-        ) : (
+        {model.tiles.length > 0 && (
           <SpendBlock
             tiles={model.tiles}
             height={height}
             scale={scale}
-            leftName={running ? 'Yours to use' : inProgress ? 'Left' : 'Kept'}
-            leftNote={
-              running && daysLeft > 0
-                ? `about ${money(left / daysLeft)} a day for ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'}`
-                : null
-            }
             iconOf={iconOf}
+            totalMinor={spent + refunds}
             picked={shownItem?.categoryId ?? null}
             to={to}
             zoom={zoom}
@@ -274,30 +253,14 @@ export const OverviewTab = memo(function OverviewTab({
 const s = themedStyles(() =>
   StyleSheet.create({
     wrap: { paddingTop: 10 },
+    lead: { paddingBottom: 10 },
     behind: { position: 'absolute', top: 10, left: 0, right: 0 },
     leaving: { position: 'absolute', top: 10, left: 0, right: 0 },
-    head: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      justifyContent: 'space-between',
-      columnGap: 12,
-      rowGap: 4,
-    },
-    side: { flexShrink: 1, paddingBottom: 10 },
-    end: { alignItems: 'flex-end' },
-    label: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textSecondary },
-    figure: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 28,
-      letterSpacing: -0.6,
-      color: theme.colors.textPrimary,
-      fontVariant: ['tabular-nums'],
-    },
     line: {
       fontFamily: theme.font.body,
       fontSize: 13,
       color: theme.colors.textSecondary,
-      paddingBottom: 8,
+      paddingTop: 8,
     },
   })
 );

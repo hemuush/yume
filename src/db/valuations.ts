@@ -84,36 +84,55 @@ export async function addValuation(
 ): Promise<Valuation> {
   assertInput(input);
   const db = await getDb();
-  // Check-then-write in one transaction, so two quick saves for the same day can't both insert.
-  let savedId = '';
   let saved!: Valuation;
   await db.withTransactionAsync(async (tx) => {
-    const account = await tx.getFirstAsync<{ tracked: number }>('SELECT tracked FROM accounts WHERE id = ?', [
-      accountId,
-    ]);
-    if (!account) throw new Error('Account not found');
-    if (!account.tracked) throw new Error('Make this account an investment first.');
-    const existing = await tx.getFirstAsync<{ id: string }>(
-      'SELECT id FROM account_valuations WHERE account_id = ? AND date = ?',
-      [accountId, input.date]
-    );
-    if (existing) {
-      await tx.runAsync('UPDATE account_valuations SET value_minor = ? WHERE id = ?', [
-        input.valueMinor,
-        existing.id,
-      ]);
-      savedId = existing.id;
-    } else {
-      savedId = newId();
-      await tx.runAsync(
-        'INSERT INTO account_valuations (id, account_id, date, value_minor) VALUES (?, ?, ?, ?)',
-        [savedId, accountId, input.date, input.valueMinor]
-      );
-    }
+    const savedId = await writeValuation(tx, accountId, input);
     if (input.units !== undefined) await setHoldingUnits(accountId, input.units, tx);
     saved = await getValuation(tx, savedId);
   });
   return saved;
+}
+
+/** Records several values for one day together: all of them are saved, or none is. */
+export async function addValuations(
+  date: string,
+  values: { accountId: string; valueMinor: number }[]
+): Promise<void> {
+  values.forEach(({ valueMinor }) => assertInput({ date, valueMinor }));
+  const db = await getDb();
+  await db.withTransactionAsync(async (tx) => {
+    for (const { accountId, valueMinor } of values) await writeValuation(tx, accountId, { date, valueMinor });
+  });
+}
+
+/** Writes one value inside the caller's transaction, so two quick saves for the same day can't both insert. */
+async function writeValuation(
+  tx: AppDb,
+  accountId: string,
+  input: { date: string; valueMinor: number }
+): Promise<string> {
+  const account = await tx.getFirstAsync<{ tracked: number }>('SELECT tracked FROM accounts WHERE id = ?', [
+    accountId,
+  ]);
+  if (!account) throw new Error('Account not found');
+  if (!account.tracked) throw new Error('Make this account an investment first.');
+  const existing = await tx.getFirstAsync<{ id: string }>(
+    'SELECT id FROM account_valuations WHERE account_id = ? AND date = ?',
+    [accountId, input.date]
+  );
+  if (existing) {
+    await tx.runAsync('UPDATE account_valuations SET value_minor = ? WHERE id = ?', [
+      input.valueMinor,
+      existing.id,
+    ]);
+    return existing.id;
+  }
+  const id = newId();
+  await tx.runAsync(
+    'INSERT INTO account_valuations (id, account_id, date, value_minor) VALUES (?, ?, ?, ?)',
+    [id, accountId, input.date, input.valueMinor]
+  );
+  return id;
 }
 
 export async function updateValuation(

@@ -5,7 +5,7 @@ const progress = (id: string) => ({ budget: { id } }) as BudgetProgress;
 
 describe('the Budgets page sheets', () => {
   it('starts with everything closed', () => {
-    expect(createBudgetsSheets().get()).toEqual({ detailId: null, form: null, manage: null });
+    expect(createBudgetsSheets().get()).toEqual({ detailId: null, form: null, manage: null, coverId: null });
   });
 
   it('opens and closes a budget’s detail', () => {

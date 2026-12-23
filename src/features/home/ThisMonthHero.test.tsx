@@ -732,8 +732,8 @@ describe('the allocation breakdown', () => {
     }
   };
 
-  it('keeps the metrics below the dial when the side column would be too narrow', () =>
-    withScreen({ width: 360, fontScale: 1 }, () => {
+  it('puts the metrics in a row below the dial when larger text leaves no room beside it', () =>
+    withScreen({ width: 392, fontScale: 1.18 }, () => {
       const r = render({ dueMinor: 10_000 });
       const legend = r.root.findByType(HeroLegend);
       expect(StyleSheet.flatten(legend.findAllByType(View)[0].props.style)?.flexDirection).toBe('row');
@@ -746,7 +746,7 @@ describe('the allocation breakdown', () => {
       const legends = r.root.findAllByType(HeroLegend);
       expect(legends).toHaveLength(1);
       expect((legends[0].props.items as unknown[]).length).toBe(3);
-      expect(legends[0].props.beside).toBe(true);
+      expect(legends[0].props.layout).toBe('beside');
       expect(StyleSheet.flatten(legends[0].findAllByType(View)[0].props.style)?.flexDirection).toBe('column');
       const dial = r.root.findByType(MonthDial);
       expect(dial.findAllByProps({ accessibilityHint: 'How it adds up' }).length).toBeGreaterThan(0);
@@ -759,6 +759,40 @@ describe('the allocation breakdown', () => {
         .filter((node) => ['Spent', 'Saved', 'Bills left'].includes(node.props.children));
       expect(labels).toHaveLength(3);
       act(() => r.unmount());
+    }));
+
+  it('keeps the metrics beside the dial on a 360 dp phone, in a smaller ring', () =>
+    withScreen({ width: 360, fontScale: 1 }, () => {
+      const r = render({ dueMinor: 10_000 });
+      expect(r.root.findByType(HeroLegend).props.layout).toBe('beside');
+      expect(r.root.findByType(MonthDial).props.size).toBe(162);
+      act(() => r.unmount());
+    }));
+
+  it('shows a year without a ring, its metrics in a row and its own words', () =>
+    withScreen({ width: 412, fontScale: 1 }, () => {
+      const line = jest.fn(() => null);
+      const r = render({ periodKey: 'year:0', spendingTrend: null, dueMinor: null, renderPeriod: line });
+      expect(r.root.findAllByType(MonthDial)).toHaveLength(0);
+      expect(r.root.findByType(HeroLegend).props.layout).toBe('row');
+      expect(line).toHaveBeenLastCalledWith('year:0', 'So far');
+      act(() => r.update(hero({ periodKey: 'year:-1', spendingTrend: null, renderPeriod: line })));
+      expect(line).toHaveBeenLastCalledWith('year:-1', 'Whole year');
+      act(() => r.unmount());
+    }));
+
+  it('draws no share bar while savings are hidden, since it would show the percentage', () =>
+    withScreen({ width: 412, fontScale: 1 }, () => {
+      mockHideAmounts = true;
+      try {
+        const r = render({ dueMinor: 10_000 });
+        const items = r.root.findByType(HeroLegend).props.items as { key: string; fraction?: number }[];
+        expect(items.map((item) => item.key)).toEqual(['spent', 'due']);
+        expect(items.every((item) => item.fraction === undefined)).toBe(true);
+        act(() => r.unmount());
+      } finally {
+        mockHideAmounts = false;
+      }
     }));
 
   it('keeps every row of the legend (still tappable)', () =>
@@ -822,9 +856,8 @@ describe('the allocation breakdown', () => {
       // The shared Text only shrinks a figure at normal text sizes (above 130% it wraps instead).
       const scale = jest.spyOn(require('@/hooks/useFontScale'), 'useFontScale').mockReturnValue(1);
       const r = render({ dueMinor: 10_000, spentMinor: 123_456_789_00, incomeMinor: 200_000_000_00 });
-      const amount = r.root
-        .findAllByType(Text)
-        .find((t) => [t.props.children].flat().join('').startsWith('₹12,34,56'));
+      const { RunningAmount } = require('./RunningAmount');
+      const amount = r.root.findAllByType(RunningAmount).find((t) => t.props.minor === 123_456_789_00);
       expect(amount?.props.adjustsFontSizeToFit).toBe(true);
       expect(amount?.props.numberOfLines).toBe(1);
       act(() => r.unmount());

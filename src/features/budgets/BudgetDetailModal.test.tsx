@@ -164,11 +164,11 @@ it('puts the spent-of-limit figures, month and status in the one header card', a
   const tree = await render();
   const text = words(tree);
   expect(text).toContain('₹300');
-  expect(text).toContain('spent of');
+  expect(text).toContain('spent');
   expect(text).toContain('₹1,000');
   // The month is glued with a non-breaking space so a wrap never leaves the year alone on a line.
-  expect(text.replace(/\u00A0/g, ' ')).toContain('Remaining for this month · Feb 2026');
   expect(text).toContain('Feb\u00A02026');
+  expect(text).toContain('₹700 left');
   expect(text).toContain('Monthly budget');
   expect(text).not.toContain('Available limit');
   expect(text).not.toContain('No rollover');
@@ -198,4 +198,40 @@ it('lists entries densely without repeating the budget category, and counts them
   expect(mockRowProps.length).toBeGreaterThan(0);
   expect(mockRowProps.every((p) => p.dense === true && p.omitCategory === true)).toBe(true);
   expect(words(tree)).toContain('1 this month');
+});
+
+it('counts every entry of the month, not only the ones it lists, and opens the rest', async () => {
+  const onSeeAll = jest.fn();
+  let tree!: ReactTestRenderer;
+  jest.mocked(listTransactions).mockResolvedValueOnce(
+    Array.from({ length: 8 }, (_, i) => ({
+      id: `tx${i}`,
+      type: 'expense',
+      categoryId: 'food',
+      note: `Lunch ${i}`,
+      accountId: 'bank',
+    })) as any
+  );
+  await act(async () => {
+    tree = create(
+      <BudgetDetailModal
+        progress={{ ...progress, entryCount: 11 }}
+        categories={categories}
+        accounts={[]}
+        currency="INR"
+        onClose={close}
+        onSeeAll={onSeeAll}
+        months={[{ month: '2026-01', totalMinor: 120000 }]}
+        onChanged={changed}
+      />
+    );
+  });
+  roots.push(tree);
+  const text = words(tree);
+  expect(text).toContain('11 this month');
+  expect(text).toContain('See all 11 entries');
+  expect(text).toContain('Lunch 2');
+  expect(text).not.toContain('Lunch 3');
+  expect(text).toContain('Jan');
+  expect(text).toContain('₹1,200');
 });

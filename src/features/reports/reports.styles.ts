@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
-import { SECTION_TITLE } from '@/constants/textStyles';
+import { SECTION_GAP } from '@/constants/textStyles';
 import { SCREEN } from '@/components/screenStyles';
 import { GLASS } from '@/components/Glass';
 import { themedStyles, themedValue } from '@/theme/themedStyles';
@@ -10,13 +10,10 @@ const CARD = themedValue(() => ({
   backgroundColor: theme.colors.home.surface,
   borderWidth: StyleSheet.hairlineWidth,
   borderColor: theme.colors.borderSoft,
-  borderRadius: theme.radius.xl,
+  borderRadius: 14,
 }));
 
-/** The even gap between Reports' blocks (cards and "Where it went"). */
-const BLOCK_GAP = 10;
-
-// Shared by the Reports screen and its pieces (PeriodRow, CategoryBar, CategoryList, TrendChart, WhatChanged).
+// Shared by the Reports screen and its pieces (PeriodRow, CategoryList, TrendChart, WhatChanged).
 export const styles = themedStyles(() =>
   StyleSheet.create({
     // Report cards have no outer margin. The page owns their shared gutter.
@@ -121,6 +118,8 @@ export const styles = themedStyles(() =>
       alignItems: 'center',
       flexWrap: 'wrap',
       justifyContent: 'space-between',
+      columnGap: 8,
+      marginBottom: SECTION_GAP.bottom,
     },
     storyPos: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted },
 
@@ -133,15 +132,8 @@ export const styles = themedStyles(() =>
     },
 
     // Trends: one line chart with a Spending / Net worth switch.
-    trendCard: {
-      ...CARD,
-      backgroundColor: theme.colors.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderRadius: theme.radius.xl,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
-      gap: 6,
-    },
+    /** A chart inside History's card. */
+    chartArea: { marginTop: 10, gap: 6 },
     trendHead: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -149,7 +141,11 @@ export const styles = themedStyles(() =>
       justifyContent: 'space-between',
       gap: 8,
     },
-    trendTitle: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
+    // The marks beside "Average" and "Projected", drawn as the chart draws them.
+    legend: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    legendDash: { width: 5, height: 1.5, backgroundColor: theme.colors.textMuted },
+    legendDashes: { flexDirection: 'row', columnGap: 3 },
+    legendRing: { width: 9, height: 9, borderRadius: 4.5, borderWidth: 1.6, borderColor: theme.colors.ink },
     trendReadTray: {
       borderRadius: 14,
       backgroundColor: theme.colors.tray,
@@ -163,19 +159,9 @@ export const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
     },
 
-    trendBlock: { gap: 6 },
-
     // Kept each month: one bar a month from a zero line, the running one dashed.
-    flowChart: { flexDirection: 'row', alignItems: 'flex-end', gap: 2, paddingTop: 6 },
+    flowChart: { flexGrow: 1, flexDirection: 'row', alignItems: 'flex-end', gap: 2, paddingTop: 6 },
     flowCol: { flex: 1, alignItems: 'center', gap: 6, paddingTop: 6, paddingBottom: 4, borderRadius: 12 },
-    keptHead: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 6,
-    },
-    keptAverage: { fontFamily: theme.font.bodyBold, fontSize: 18, fontVariant: ['tabular-nums'] },
     keptAbove: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'flex-end', gap: 3 },
     keptBelow: { alignSelf: 'stretch', alignItems: 'center', justifyContent: 'flex-start', gap: 3 },
     keptBar: { width: 28, borderRadius: 6 },
@@ -192,7 +178,7 @@ export const styles = themedStyles(() =>
     stripSub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
 
     // Against your usual: each category's month beside its own earlier months.
-    tracksBlock: { marginTop: BLOCK_GAP },
+    tracksBlock: { marginTop: SECTION_GAP.top },
     tracksCard: {
       ...CARD,
       paddingHorizontal: 14,
@@ -219,7 +205,6 @@ export const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'space-between',
       minHeight: 44,
-      paddingHorizontal: 16,
       borderTopWidth: 1,
       borderTopColor: theme.colors.divider,
     },
@@ -242,32 +227,19 @@ export const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
     tidyNudgeLink: { fontFamily: theme.font.bodyMedium, textDecorationLine: 'underline' },
-    blockTitle: { ...SECTION_TITLE, marginBottom: 4 },
+    blockTitle: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 13,
+      color: theme.colors.textSecondary,
+      marginLeft: 2,
+    },
 
-    catCard: {
-      ...CARD,
-      paddingVertical: 8,
-      paddingHorizontal: 14,
-      overflow: 'hidden',
-    },
-    catBar: {
-      flexDirection: 'row',
-      height: 9,
-      gap: 3,
-      marginTop: 2,
-      marginBottom: 6,
-      borderRadius: 8,
-      overflow: 'hidden',
-    },
-    // A faint inner edge keeps the palest category colours (yellow, butter, mint) readable on the white card.
-    catBarSeg: {
-      flexBasis: 0,
-      minWidth: 3,
-      borderRadius: 4,
-      boxShadow: `inset 0px 0px 0px 1px ${theme.colors.inkHairline}`,
-    },
     // The card over "Where it went": its title and group menu, the total and the split as one bar.
-    sumCard: { gap: 4, marginBottom: 0, paddingHorizontal: 4 },
+    sumCard: { marginBottom: SECTION_GAP.top },
+    sumSwitch: { flex: 1, minWidth: 0 },
+    // The switch beside it keeps the same margin below, so the two line up.
+    sumMenu: { marginBottom: 14 },
+    sumNote: { marginTop: 8 },
     sumKicker: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textSecondary },
     backToSummary: {
       flexDirection: 'row',
@@ -277,20 +249,7 @@ export const styles = themedStyles(() =>
       paddingHorizontal: 6,
     },
     summaryLink: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
-    sumHead: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 8,
-    },
-    breakdownContext: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      columnGap: 8,
-    },
+    sumHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     breakdownHeading: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 15,
@@ -316,14 +275,6 @@ export const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
     catMain: { flex: 1, minWidth: 0 },
-    catRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      minHeight: 44,
-      gap: 6,
-      paddingVertical: 5,
-      borderRadius: 10,
-    },
     catSplitRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingVertical: 6 },
     catSplitName: { flex: 1, fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textSecondary },
     catSplitAmt: {
@@ -335,21 +286,7 @@ export const styles = themedStyles(() =>
     catLinks: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 2 },
     catLink: { minHeight: 44, justifyContent: 'center', paddingVertical: 8 },
 
-    catTop: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      alignItems: 'baseline',
-      justifyContent: 'space-between',
-      columnGap: 8,
-      marginBottom: 1,
-    },
     catLinkText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
-    catName: {
-      flexShrink: 1,
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 15,
-      color: theme.colors.textPrimary,
-    },
     catDot: { width: 10, height: 10, borderRadius: 5 },
     catPct: {
       fontFamily: theme.font.body,
@@ -358,30 +295,5 @@ export const styles = themedStyles(() =>
       width: 38,
       textAlign: 'right',
     },
-    // A minimum width, so the row bars end in the same place unless an amount is unusually wide.
-    catAmt: {
-      fontVariant: ['tabular-nums'],
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 15,
-      lineHeight: 20,
-      color: theme.colors.textPrimary,
-    },
-    catDelta: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 12 },
-    catStats: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-    catTrack: {
-      flex: 1,
-      height: 3,
-      borderRadius: 3,
-      backgroundColor: theme.colors.inkHairline,
-      overflow: 'hidden',
-    },
-    catMore: {
-      minHeight: 44,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 4,
-    },
-    catMoreText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
   })
 );

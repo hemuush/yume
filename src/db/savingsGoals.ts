@@ -7,6 +7,7 @@ import { newId } from '@/lib/id';
 import { captureRow, restoreRow, RowSnapshot } from './undoSnapshot';
 import { SavingsGoal } from '@/types';
 import { assertValidIsoDate } from '@/lib/date';
+import { goalColorAt, goalLook } from '@/lib/goalLook';
 import { ledgerFlowSql, valuationAdjSql } from './valuationSql';
 import {
   assertSingleFollower,
@@ -65,6 +66,7 @@ function rowToGoal(
     ...(row.other_follower != null ? { otherFollower: row.other_follower } : {}),
     noteToSelf: row.note_to_self,
     letterRevealed: !!row.letter_revealed,
+    ...goalLook(row),
     archived: !!row.archived,
     createdAt: row.created_at,
   };
@@ -89,6 +91,9 @@ interface SavingsGoalInput {
   reservesAccount?: boolean;
   /** Only ever set at creation — see `SavingsGoal.noteToSelf`'s own comment. */
   noteToSelf?: string | null;
+  /** The tile's look. Left out: a new goal is given one, an edited goal keeps its own. */
+  icon?: string;
+  color?: string;
 }
 
 function validateInput(input: SavingsGoalInput): void {
@@ -114,9 +119,14 @@ export async function createSavingsGoal(input: SavingsGoalInput): Promise<Saving
       await assertReservableAccount(tx, input.linkedAccountId);
     if (input.tracksAccount && input.linkedAccountId)
       await assertSingleFollower(tx, input.linkedAccountId, id);
+    const others = await tx.getFirstAsync<{ n: number }>(
+      `SELECT COUNT(*) n FROM savings_goals g
+       WHERE NOT EXISTS (SELECT 1 FROM wishlist_items w WHERE w.goal_id = g.id)`
+    );
+    const look = goalLook({ ...input, color: input.color ?? goalColorAt(others?.n ?? 0) });
     await tx.runAsync(
-      `INSERT INTO savings_goals (id, name, target_amount_minor, current_amount_minor, target_date, linked_account_id, note_to_self, letter_revealed, archived, track_account, reserve_account)
-     VALUES (?, ?, ?, 0, ?, ?, ?, 0, 0, ?, ?)`,
+      `INSERT INTO savings_goals (id, name, target_amount_minor, current_amount_minor, target_date, linked_account_id, note_to_self, letter_revealed, archived, track_account, reserve_account, icon, color)
+     VALUES (?, ?, ?, 0, ?, ?, ?, 0, 0, ?, ?, ?, ?)`,
       [
         id,
         input.name.trim(),
@@ -126,6 +136,8 @@ export async function createSavingsGoal(input: SavingsGoalInput): Promise<Saving
         input.noteToSelf?.trim() || null,
         trackFlag(input),
         input.reservesAccount ? 1 : 0,
+        look.icon,
+        look.color,
       ]
     );
     const row = await tx.getFirstAsync<SavingsGoalRow & { account_balance_minor: number | null }>(
@@ -165,7 +177,8 @@ export async function updateSavingsGoal(id: string, input: SavingsGoalInput): Pr
     )
       throw new Error('Release this goal’s reservation before changing its account or tracking mode.');
     await tx.runAsync(
-      `UPDATE savings_goals SET name = ?, target_amount_minor = ?, target_date = ?, linked_account_id = ?, track_account = ?, reserve_account = ? WHERE id = ?`,
+      `UPDATE savings_goals SET name = ?, target_amount_minor = ?, target_date = ?, linked_account_id = ?, track_account = ?, reserve_account = ?,
+         icon = COALESCE(?, icon), color = COALESCE(?, color) WHERE id = ?`,
       [
         input.name.trim(),
         input.targetAmountMinor,
@@ -173,6 +186,8 @@ export async function updateSavingsGoal(id: string, input: SavingsGoalInput): Pr
         input.linkedAccountId,
         trackFlag(input),
         input.reservesAccount ? 1 : 0,
+        input.icon ?? null,
+        input.color ?? null,
         id,
       ]
     );

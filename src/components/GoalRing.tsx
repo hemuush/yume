@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { View, StyleSheet } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { Text } from '@/components/Text';
@@ -11,11 +12,14 @@ export function GoalRing({
   color,
   size = 64,
   label,
+  children,
 }: {
   percent: number;
   color: string;
   size?: number;
   label?: string;
+  /** What the ring goes round instead of a label: the goal's icon. */
+  children?: ReactNode;
 }) {
   const stroke = 5;
   const r = (size - stroke) / 2;
@@ -44,9 +48,9 @@ export function GoalRing({
           />
         )}
       </Svg>
-      {!!label && (
+      {(!!label || !!children) && (
         <View style={styles.centre} pointerEvents="none">
-          <Text style={styles.label}>{label}</Text>
+          {children ?? <Text style={styles.label}>{label}</Text>}
         </View>
       )}
     </View>

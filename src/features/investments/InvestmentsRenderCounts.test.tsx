@@ -1,6 +1,6 @@
 /**
- * What the Investments page draws again for each thing done on it: a sheet opening or closing, the trend's stretch
- * changing and a reload that found the same data draw the part concerned, not the totals, the chart and the rows.
+ * What the Investments page draws again for each thing done on it: a sheet opening or closing, the list
+ * changing its order and a reload that found the same data draw the part concerned, not the totals and the chart.
  */
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 
@@ -32,23 +32,30 @@ jest.mock('@/components/CountUpAmount', () => ({
     return null;
   },
 }));
-jest.mock('@/features/investments/PortfolioChart', () => ({
-  PortfolioChart: () => {
-    mockDrawn.chart++;
-    return null;
-  },
-}));
-// Every holding's row asks for its estimate once each time it is drawn.
-jest.mock('@/lib/investment', () => {
-  const actual = jest.requireActual('@/lib/investment');
+jest.mock('@/lib/smoothPath', () => ({ smoothPath: () => 'M0 0' }));
+jest.mock('@/lib/dateLabels', () => {
+  const actual = jest.requireActual('@/lib/dateLabels');
   return {
     ...actual,
-    estimatedValue: (account: { name: string }, today: string) => {
-      mockDrawn.rows.push(account.name);
-      return actual.estimatedValue(account, today);
+    // The chart names its first day each time it is drawn.
+    dayMonthYear: (iso: string) => {
+      mockDrawn.chart++;
+      return actual.dayMonthYear(iso);
     },
   };
 });
+// Every row is one button, drawn once each time the row is; its label says whose it is.
+jest.mock('@/components/ScaleButton', () => ({
+  ScaleButton: (p: { accessibilityLabel?: string; onPress: () => void; children: unknown }) => {
+    const row = /^(Nifty 50|Digital gold), /.exec(p.accessibilityLabel ?? '');
+    if (row) mockDrawn.rows.push(row[1]);
+    return require('react').createElement(
+      require('react-native').View,
+      { onPress: p.onPress, accessibilityLabel: p.accessibilityLabel },
+      p.children
+    );
+  },
+}));
 const mockSheets: {
   summary: string | null;
   closeSummary: (() => void) | null;
@@ -81,6 +88,7 @@ jest.mock('@/features/investments/UpdateValuesSheet', () => ({
   },
 }));
 jest.mock('@/features/investments/HoldingPickerSheet', () => ({ HoldingPickerSheet: () => null }));
+jest.mock('@/db/valuations', () => ({ listValuations: async () => [] }));
 jest.mock('@/db/settings', () => ({ getDefaultCurrency: async () => 'INR' }));
 const mockAccounts = jest.fn();
 jest.mock('@/db/ledger', () => ({
@@ -190,7 +198,8 @@ it('draws every holding once, and opens the sheets from the buttons and the rows
   await press(tree, (p) => p.accessibilityLabel === 'Add an investment');
   expect(mockSheets.adding).toBe(true);
   act(() => mockSheets.closeAdd!());
-  await press(tree, (p) => p.title === 'Nifty 50' || p.label === 'Nifty 50');
+  await press(tree, (p) => String(p.accessibilityLabel).startsWith('Nifty 50, '));
+  await press(tree, (p) => p.accessibilityLabel === 'Nifty 50: entries and account details');
   expect(mockSheets.summary).toBe('fund');
   act(() => mockSheets.closeSummary!());
   expect(mockSheets.summary).toBeNull();
@@ -206,23 +215,15 @@ it('does not redraw the totals, the chart or the rows when a sheet opens or clos
   act(() => mockSheets.closeUpdate!());
   await press(tree, (p) => p.accessibilityLabel === 'Add an investment');
   act(() => mockSheets.closeAdd!());
-  await press(tree, (p) => p.title === 'Nifty 50' || p.label === 'Nifty 50');
-  act(() => mockSheets.closeSummary!());
   expect({ hero: mockDrawn.hero, chart: mockDrawn.chart, rows: mockDrawn.rows.length }).toEqual(drawn);
 });
 
-it('draws only the trend when its stretch changes', async () => {
+it('draws only the list when its order changes', async () => {
   const tree = await render();
   await settle(100);
-  const drawn = { hero: mockDrawn.hero, rows: mockDrawn.rows.length, chart: mockDrawn.chart };
-  act(() =>
-    tree.root
-      .find((n) => typeof n.props.onPress === 'function' && n.props.accessibilityLabel === 'All')
-      .props.onPress()
-  );
-  expect(mockDrawn.chart).toBeGreaterThan(drawn.chart);
-  expect(mockDrawn.hero).toBe(drawn.hero);
-  expect(mockDrawn.rows.length).toBe(drawn.rows);
+  const drawn = { hero: mockDrawn.hero, chart: mockDrawn.chart };
+  await press(tree, (p) => /^Biggest first/.test(String(p.accessibilityLabel)));
+  expect({ hero: mockDrawn.hero, chart: mockDrawn.chart }).toEqual(drawn);
 });
 
 it('draws nothing again for a reload that found the same data', async () => {

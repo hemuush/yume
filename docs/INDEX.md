@@ -22,6 +22,7 @@ The guides link to these for the reasoning and evidence behind a rule. Old sourc
 
 | Record | Date |
 | --- | --- |
+| [Home: a compact month panel and livelier motion](reports/HOME_MOTION_2026_12_23.md) | 23 Dec 2026 |
 | [Home shortcuts and the Plan hub split into their own screens](reports/PLAN_SPLIT_2026_12_05.md) | 5 Dec 2026 |
 | [Activity: calendar, week columns and a day at a time](reports/ACTIVITY_CALENDAR_2026_12_04.md) | 4 Dec 2026 |
 | [Home: month dial, three tabs and You](reports/HOME_DIAL_2026_12_04.md) | 4 Dec 2026 |

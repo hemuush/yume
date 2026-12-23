@@ -192,7 +192,7 @@ These are device checks to run on a release build. All are pending. For each scr
 | Schedule | Alternate Money out and Money in. Check remembered dates and rule switches. |
 | Categories | Switch kinds, clear search and open the archive. Check long names. |
 | Category detail | Use the parent link, budget action and Activity link. Check navigation returns to the right category. |
-| Investments | Change portfolio range, then open a holding. The selected range should stay visible. |
+| Investments | Turn the ring by tapping slices, open a holding, then press Back. The list should return where it was, and the ring should move smoothly. |
 | Friends | Tap open and settled people. Expand and collapse Settled while scrolled near the bottom. |
 | Reports | Change report and trend tabs, grouping and comparison. Repeated taps should leave the view stable. |
 | You and Settings | Switch sections, expand currency and About, then focus a field. Verify header and keyboard movement together. |
@@ -212,3 +212,12 @@ Pending on a native build with incoming sharing enabled.
 - Set a reminder for the next enabled notification time. Check that the notification hides item details and opens Wishlist. Verify cancellation after purchase or removal.
 - With large text and reduced motion enabled, switch between goals and wishes, edit a price, expand history and reorder with arrows. Repeat with normal motion and a long press. Check that scrolling resumes on release and cancellation.
 - Reserve money from an account shared with a savings goal. Link an existing purchase, then verify one expense, released funds and the correct account balance.
+
+## Goals, compact tiles (23 December 2026)
+
+- Open Goals with a few dated and undated goals: names, amounts and notes stay on one line, in light and dark, on a narrow phone and with large text.
+- Tap the amount on a large tile, add it, and check that the level rises, the top card's figure drops by the same amount and the tile moves down.
+- Hold a small tile: it opens adding money, and a followed goal opens a transfer.
+- Change a goal's icon and colour, close the app and open it again.
+- Upgrade over the current app: every goal has an icon and a colour, and its money and history are unchanged.
+- In the wishlist, set the rest of a wish aside, then press Undo.

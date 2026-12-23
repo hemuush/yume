@@ -18,6 +18,10 @@ import { AmountField } from '@/components/AmountField';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { InsightRow } from '@/components/InsightCard';
 import { SheetTabs } from '@/components/SheetTabs';
+import type { GoalFlow } from '@/db/goalHistory';
+import { goalLook } from '@/lib/goalLook';
+import { useToday } from '@/features/budgets/useToday';
+import { goalFigures } from './goalFigures';
 import { GoalLetterReveal } from './GoalLetterReveal';
 import { GoalDraftHero } from './GoalDraftHero';
 import { haptics } from '@/lib/haptics';
@@ -41,6 +45,8 @@ export function ContributeModal(props: ContributeProps) {
 
 interface ContributeProps {
   goal: SavingsGoal | null;
+  /** What went into it lately: with it the sheet opens on this month's amount. */
+  flow?: GoalFlow;
   onClose: () => void;
   backLabel?: string;
   onContributed: () => void | Promise<void>;
@@ -48,6 +54,7 @@ interface ContributeProps {
 
 function ContributionForm({
   goal,
+  flow,
   onClose,
   backLabel,
   onContributed,
@@ -59,7 +66,22 @@ function ContributionForm({
   const [direction, setDirection] = useState<Direction>(
     goal.archived && goal.reservesAccount ? 'withdraw' : 'add'
   );
-  const [amount, setAmount] = useState('');
+  const { hideAmounts } = usePrivacy();
+  const figures = goalFigures(goal, flow, useToday());
+  // Whole rupees, as typed. Nothing is offered while amounts are hidden, or without a history to go by.
+  const quick: { minor: number; label: string }[] = [];
+  if (flow && !hideAmounts && !goal.archived && !figures.done) {
+    const offer = (minor: number, label: string) => {
+      if (minor > 0 && minor <= figures.leftMinor && !quick.some((q) => q.minor === minor))
+        quick.push({ minor, label });
+    };
+    offer(figures.toAddMinor, 'this month');
+    offer(Math.round(figures.usualMinor / 100) * 100, 'your usual');
+    offer(figures.leftMinor, 'all of it');
+  }
+  const typed = (minor: number) => String(minor / 100);
+  const suggested = quick.length > 1 ? typed(quick[0].minor) : '';
+  const [amount, setAmount] = useState(suggested);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [reservationReleased, setReservationReleased] = useState(false);
@@ -75,7 +97,6 @@ function ContributionForm({
   const active = useRef(true);
   const [retry, setRetry] = useState(0);
   const showNote = useMilestoneNote();
-  const { hideAmounts } = usePrivacy();
 
   useEffect(() => {
     active.current = true;
@@ -328,6 +349,7 @@ function ContributionForm({
           {/* The goal as it’ll stand once this goes in (or comes out). */}
           <GoalDraftHero
             name={goal.name}
+            {...goalLook(goal)}
             savedMinor={Math.max(
               0,
               goal.currentAmountMinor + (direction === 'add' ? 1 : -1) * inputMinor(amount)
@@ -385,7 +407,11 @@ function ContributionForm({
                 : DIRECTIONS
             }
             value={direction}
-            onChange={setDirection}
+            onChange={(next) => {
+              setDirection(next);
+              // The amount offered is for adding only.
+              if (next !== 'add' && amount === suggested) setAmount('');
+            }}
           />
           {direction === 'move' && (
             <View style={styles.chipRow}>
@@ -406,6 +432,20 @@ function ContributionForm({
             placeholder="e.g. 2000"
             autoFocus
           />
+          {direction === 'add' && quick.length > 0 && (
+            <View style={styles.chipRow}>
+              {quick
+                .filter((q) => !goal.reservesAccount || (!!summary && q.minor <= summary.availableMinor))
+                .map((q) => (
+                  <Chip
+                    key={q.label}
+                    label={`${formatMoney(q.minor)}, ${q.label}`}
+                    active={amount === typed(q.minor)}
+                    onPress={() => setAmount(typed(q.minor))}
+                  />
+                ))}
+            </View>
+          )}
           <Text style={styles.modalHint}>
             {goal.reservesAccount
               ? 'Stays in the linked account. Releasing or moving doesn’t create a transfer.'

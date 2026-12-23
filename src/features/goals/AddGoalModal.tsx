@@ -9,8 +9,10 @@ import { toLocalIsoDate, addMonthsToIsoDate } from '@/lib/date';
 import { DateField } from '@/components/DateField';
 import { Account } from '@/types';
 import { ModalSheet } from '@/components/ModalSheet';
+import { goalIconFor, goalColorAt } from '@/lib/goalLook';
+import { GoalLookPicker } from './GoalLookPicker';
 import { DraftCard } from '@/components/DraftCard';
-import { modalFooterStyles as f, theme } from '@/constants/theme';
+import { modalFooterStyles as f } from '@/constants/theme';
 import { FormInput } from '@/components/FormInput';
 import { AmountField } from '@/components/AmountField';
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -27,13 +29,21 @@ export function AddGoalModal(props: AddGoalProps) {
 interface AddGoalProps {
   visible: boolean;
   accounts: Account[];
+  /** How many goals there are, so the new one gets the next colour. */
+  goalCount?: number;
+  /** What a starter on the empty screen fills in. */
+  start?: { name: string; icon: string; color: string } | null;
   onClose: () => void;
   onCreated: () => void | Promise<void>;
 }
 
-function AddGoalForm({ visible, accounts, onClose, onCreated }: AddGoalProps) {
+function AddGoalForm({ visible, accounts, goalCount = 0, start, onClose, onCreated }: AddGoalProps) {
   const today = toLocalIsoDate(new Date());
-  const [name, setName] = useState('');
+  const [name, setName] = useState(start?.name ?? '');
+  // Follows the name until one is picked by hand.
+  const [pickedIcon, setPickedIcon] = useState<string | null>(null);
+  const icon = pickedIcon ?? (start && name === start.name ? start.icon : goalIconFor(name));
+  const [color, setColor] = useState(start?.color ?? goalColorAt(goalCount));
   const [target, setTarget] = useState('');
   const [hasTargetDate, setHasTargetDate] = useState(false);
   const [targetDateValue, setTargetDateValue] = useState(() => addMonthsToIsoDate(today, 12));
@@ -92,6 +102,8 @@ function AddGoalForm({ visible, accounts, onClose, onCreated }: AddGoalProps) {
           tracksAccount,
           reservesAccount,
           noteToSelf,
+          icon,
+          color,
         }),
       onCreated
     );
@@ -121,8 +133,8 @@ function AddGoalForm({ visible, accounts, onClose, onCreated }: AddGoalProps) {
         importantForAccessibility={saving || saved ? 'no-hide-descendants' : 'auto'}
       >
         <DraftCard
-          hue={theme.colors.secondary}
-          icon="piggy-bank-outline"
+          hue={color}
+          icon={icon}
           title={name.trim() || 'New goal'}
           kicker={
             hasTargetDate
@@ -151,6 +163,8 @@ function AddGoalForm({ visible, accounts, onClose, onCreated }: AddGoalProps) {
           onChangeText={setTarget}
           placeholder="e.g. 40000"
         />
+
+        <GoalLookPicker icon={icon} color={color} onIcon={setPickedIcon} onColor={setColor} />
 
         <View style={styles.toggleRow}>
           <Text style={styles.fieldLabel}>By a specific date</Text>

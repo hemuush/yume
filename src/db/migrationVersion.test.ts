@@ -33,6 +33,42 @@ describe('schema versioning', () => {
     expect(await versionOf(db)).toBe(1);
   });
 
+  it('gives an older install’s budgets the moved amount, at zero, and keeps their limits', async () => {
+    const db = await freshDb();
+    await db.execAsync('ALTER TABLE budgets DROP COLUMN moved_minor');
+    await db.execAsync(
+      `INSERT INTO categories (id, name, kind, icon, color) VALUES ('food', 'Food', 'expense', 'food', '#FF9E7D')`
+    );
+    await db.execAsync(
+      `INSERT INTO budgets (id, category_id, period_month, limit_amount_minor) VALUES ('b', 'food', '2026-12', 600000)`
+    );
+    await db.execAsync(`INSERT OR REPLACE INTO settings (key, value) VALUES ('repairs_version', '2')`);
+    await runMigrations(db);
+    expect(await db.getFirstAsync('SELECT limit_amount_minor, moved_minor FROM budgets')).toEqual({
+      limit_amount_minor: 600000,
+      moved_minor: 0,
+    });
+  });
+
+  it('gives an older install’s goals an icon and a colour each, and leaves wishes without', async () => {
+    const db = await freshDb();
+    await db.execAsync('ALTER TABLE savings_goals DROP COLUMN icon');
+    await db.execAsync('ALTER TABLE savings_goals DROP COLUMN color');
+    await db.execAsync(
+      `INSERT INTO savings_goals (id, name, target_amount_minor, created_at) VALUES
+        ('b', 'New laptop', 100, '2026-02-01 00:00:00'), ('a', 'Goa trip', 100, '2026-01-01 00:00:00'),
+        ('w', 'Lamp', 100, '2026-01-15 00:00:00')`
+    );
+    await db.execAsync(`INSERT INTO wishlist_items (goal_id, priority) VALUES ('w', 'normal')`);
+    await db.execAsync(`INSERT OR REPLACE INTO settings (key, value) VALUES ('repairs_version', '4')`);
+    await runMigrations(db);
+    expect(await db.getAllAsync('SELECT id, icon, color FROM savings_goals ORDER BY id')).toEqual([
+      { id: 'a', icon: 'palm-tree', color: '#FFA8CE' },
+      { id: 'b', icon: 'laptop', color: '#8FCBFF' },
+      { id: 'w', icon: null, color: null },
+    ]);
+  });
+
   it('runs each numbered step once, in version order, and records the highest', async () => {
     const db = await freshDb();
     const ran: number[] = [];

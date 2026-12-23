@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Text } from '@/components/Text';
 import { CategoryIcon } from '@/components/CategoryIcon';
+import { SECTION_GAP } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 import { withPressed, withPressedTint } from '@/lib/pressed';
@@ -91,20 +92,19 @@ export function BudgetsLine({ budget, rows }: { budget: BudgetCover; rows: Budge
 
 const s = themedStyles(() =>
   StyleSheet.create({
-    block: { marginTop: 20 },
+    block: { marginTop: SECTION_GAP.top },
     against: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     card: {
-      marginTop: 4,
       overflow: 'hidden',
-      borderRadius: theme.radius.xl,
+      borderRadius: 14,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.borderSoft,
       backgroundColor: theme.colors.home.surface,
     },
     row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingHorizontal: 14 },
     divided: { borderTopWidth: 1, borderTopColor: theme.colors.divider },
-    name: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
-    move: { fontFamily: theme.font.bodyMedium, fontSize: 15, fontVariant: ['tabular-nums'] },
+    name: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
+    move: { fontFamily: theme.font.bodyBold, fontSize: 13, fontVariant: ['tabular-nums'] },
     budgets: { minHeight: 48, marginTop: 8, alignItems: 'center', justifyContent: 'center' },
     budgetsText: {
       fontFamily: theme.font.body,

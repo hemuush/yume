@@ -1,4 +1,4 @@
-/** The pieces around the Investments page: Plan's card, the chart, and the Update values list. */
+/** The pieces of the Investments page: the chart, the form that updates every value, and the account sheet's panel. */
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 import { Text } from 'react-native';
 
@@ -18,15 +18,10 @@ jest.mock('@/components/SheetFlow', () => ({
   SheetFlow: ({ children }: { children: unknown }) =>
     require('react').createElement(require('react').Fragment, null, children),
 }));
-jest.mock('./UpdateValueSheet', () => ({
-  UpdateValueSheet: (p: { account: { id: string }; onSaved: () => void; onClose: () => void }) =>
-    require('react').createElement(require('react-native').Text, {
-      testID: `editing-${p.account.id}`,
-      onPress: p.onSaved,
-    }),
-}));
+const mockAdd = jest.fn();
+jest.mock('@/db/valuations', () => ({ addValuations: (...a: unknown[]) => mockAdd(...a) }));
 
-import { PortfolioChart } from './PortfolioChart';
+import { WorthChart } from './WorthChart';
 import { UpdateValuesSheet } from './UpdateValuesSheet';
 import { InvestmentPanel } from './InvestmentPanel';
 import { buildPortfolio } from '@/lib/portfolio';
@@ -79,58 +74,98 @@ const texts = (tree: ReactTestRenderer) =>
 
 beforeEach(() => {
   mockHide = false;
+  mockAdd.mockReset().mockResolvedValue(undefined);
 });
 
-describe('PortfolioChart', () => {
+describe('WorthChart', () => {
   const points = [
     { date: '2026-04-01', valueMinor: 100_000_00, putInMinor: 90_000_00 },
     { date: '2026-10-01', valueMinor: 120_000_00, putInMinor: 100_000_00 },
   ];
-  it('says what it needs when there is only one point', () => {
-    const tree = render(
-      <PortfolioChart points={points.slice(0, 1)} currency="INR" masked={false} color="#000" />
-    );
-    expect(texts(tree).join(' ')).toContain('two different days');
+  const chart = (shown: typeof points, masked = false) =>
+    render(<WorthChart points={shown} currency="INR" masked={masked} color="#000000" />);
+  it('draws nothing until there are two days to join', () => {
+    expect(chart(points.slice(0, 1)).toJSON()).toBeNull();
   });
   it('describes itself in words, and hides the figures when masked', () => {
-    const open = render(<PortfolioChart points={points} currency="INR" masked={false} color="#000" />);
-    const label = open.root.find((n) => n.props.accessibilityRole === 'image').props.accessibilityLabel;
-    expect(label).toContain(inr(120_000_00));
-    const hidden = render(<PortfolioChart points={points} currency="INR" masked color="#000" />);
-    expect(
-      hidden.root.find((n) => n.props.accessibilityRole === 'image').props.accessibilityLabel
-    ).not.toContain(inr(120_000_00));
+    const label = (tree: ReactTestRenderer) =>
+      tree.root.find((n) => n.props.accessibilityRole === 'image').props.accessibilityLabel;
+    expect(label(chart(points))).toContain(inr(120_000_00));
+    expect(label(chart(points, true))).not.toContain(inr(120_000_00));
   });
 });
 
 describe('UpdateValuesSheet', () => {
-  const holdings = () => buildPortfolio([fund, gold, never], 'INR', TODAY).holdings;
-  const rows = (tree: ReactTestRenderer) =>
-    tree.root.findAll((n) => n.props.icon && n.props.label && n.props.onPress);
-
-  it('lists the oldest value first, with never-updated ones before them', () => {
-    const tree = render(
-      <UpdateValuesSheet visible holdings={holdings()} onClose={jest.fn()} onChanged={jest.fn()} />
+  const holdings = () => buildPortfolio([fund, gold, never], 'INR', TODAY, { estimates: true }).holdings;
+  const sheet = (extra: object = {}) =>
+    render(
+      <UpdateValuesSheet
+        visible
+        holdings={holdings()}
+        tones={new Map()}
+        today={TODAY}
+        onClose={jest.fn()}
+        onChanged={jest.fn()}
+        {...extra}
+      />
     );
-    expect(rows(tree).map((r) => r.props.label)).toEqual(['Fresh fund', 'Gold', 'Nifty 50']);
-    expect(texts(tree).some((t) => t.includes('No update yet'))).toBe(true);
+  const fields = (tree: ReactTestRenderer) =>
+    tree.root.findAll(
+      (n) =>
+        /worth today$/.test(n.props.accessibilityLabel ?? '') && !!n.props.onChangeText && !!n.props.style
+    );
+  const field = (tree: ReactTestRenderer, name: string) =>
+    fields(tree).find((n) => n.props.accessibilityLabel === `${name}, worth today`)!;
+  const button = (tree: ReactTestRenderer) =>
+    tree.root.find((n) => typeof n.props.title === 'string' && typeof n.props.onPress === 'function');
+  const type = (tree: ReactTestRenderer, name: string, text: string) =>
+    act(() => field(tree, name).props.onChangeText(text));
+
+  it('lists the ones that need a value first', () => {
+    const labels = fields(sheet()).map((n) => n.props.accessibilityLabel.split(',')[0]);
+    expect([...new Set(labels)]).toEqual(['Gold', 'Fresh fund', 'Nifty 50']);
   });
 
-  it('ticks a holding once its value is saved and tells the page to reload', () => {
-    const changed = jest.fn();
-    const tree = render(
-      <UpdateValuesSheet visible holdings={holdings()} onClose={jest.fn()} onChanged={changed} />
-    );
-    act(() =>
-      rows(tree)
-        .find((r) => r.props.label === 'Gold')!
-        .props.onPress()
-    );
-    act(() => tree.root.findByProps({ testID: 'editing-gold' }).props.onPress());
-    expect(changed).toHaveBeenCalledTimes(1);
-    const gold = rows(tree).find((r) => r.props.label === 'Gold')!;
-    expect(gold.props.icon).toBe('check');
-    expect(gold.props.sub).toContain('Updated today');
+  it('saves only the values that were typed, all at once, for today', async () => {
+    const onChanged = jest.fn();
+    const onClose = jest.fn();
+    const tree = sheet({ onChanged, onClose });
+    expect(button(tree).props.title).toBe('Done');
+    type(tree, 'Gold', '101500');
+    type(tree, 'Fresh fund', '5200.50');
+    expect(button(tree).props.title).toBe('Save 2 values');
+    await act(async () => button(tree).props.onPress());
+    expect(mockAdd).toHaveBeenCalledTimes(1);
+    expect(mockAdd).toHaveBeenCalledWith(TODAY, [
+      { accountId: 'gold', valueMinor: 101_500_00 },
+      { accountId: 'new', valueMinor: 5_200_50 },
+    ]);
+    expect(onChanged).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes without saving when nothing was typed', async () => {
+    const onClose = jest.fn();
+    const tree = sheet({ onClose });
+    await act(async () => button(tree).props.onPress());
+    expect(mockAdd).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps what was typed and says why when it cannot save', async () => {
+    mockAdd.mockRejectedValueOnce(new Error('Disk full'));
+    const onClose = jest.fn();
+    const tree = sheet({ onClose });
+    type(tree, 'Gold', '101500');
+    await act(async () => button(tree).props.onPress());
+    expect(texts(tree)).toContain('Disk full');
+    expect(field(tree, 'Gold').props.value).toBe('101500');
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('shows no figure while amounts are hidden', () => {
+    mockHide = true;
+    for (const n of fields(sheet())) expect(n.props.placeholder).toContain('••••');
   });
 });
 

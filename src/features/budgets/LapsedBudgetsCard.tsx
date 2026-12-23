@@ -54,6 +54,7 @@ export function LapsedBudgetsCard({
           onPress={onContinueAll}
           disabled={busy}
           accessibilityRole="button"
+          hitSlop={6}
           accessibilityLabel={many ? 'Continue all budgets' : 'Continue budget'}
         >
           <Text style={styles.continueBtnText}>
@@ -89,6 +90,7 @@ export function LapsedBudgetsCard({
                 onPress={() => onContinue(item)}
                 disabled={busy}
                 accessibilityRole="button"
+                hitSlop={6}
                 accessibilityLabel={`Continue ${categorySentence(item.categoryName, item.parentName)} budget`}
                 accessibilityState={{ disabled: busy, busy: continuingId === item.categoryId }}
               >

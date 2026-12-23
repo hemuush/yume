@@ -55,6 +55,7 @@ export function AddAccountModal({
   const [dueDay, setDueDay] = useState('');
   const [rate, setRate] = useState('');
   const [maturity, setMaturity] = useState('');
+  const [since, setSince] = useState('');
   const [minDuePct, setMinDuePct] = useState('');
   const [minDueFloor, setMinDueFloor] = useState('');
   const [worth, setWorth] = useState('');
@@ -100,6 +101,7 @@ export function AddAccountModal({
     setDueDay('');
     setRate('');
     setMaturity('');
+    setSince('');
     setMinDuePct('');
     setMinDueFloor('');
     setWorth('');
@@ -162,6 +164,10 @@ export function AddAccountModal({
         setError('Enter what it is worth today');
         return;
       }
+      // Money added at what it is worth today is counted from today. Money that has already grown or shrunk went
+      // in earlier, so with no date given it stays undated and the Investments page asks for one.
+      const countsFromToday = worthMinor === null || worthMinor === openingBalanceMinor;
+      const investedSince = since || (countsFromToday ? toLocalIsoDate(new Date()) : null);
       setSaving(true);
       try {
         if (createdId.current === null) {
@@ -177,6 +183,7 @@ export function AddAccountModal({
             minDueFloorMinor: minDue.minDueFloorMinor,
             rateBp: parsedRate.rateBp,
             maturityDate: knownRate && kind === 'fixed_deposit' && maturity ? maturity : null,
+            investedSince: tracking && openingBalanceMinor > 0 ? investedSince : null,
             tracked: tracking,
             investmentKind: tracking ? kind : null,
             fundingAccountId: tracking ? fundingId : null,
@@ -295,6 +302,8 @@ export function AddAccountModal({
           onRate={setRate}
           maturity={maturity}
           onMaturity={setMaturity}
+          since={openingToMinor(type, opening) > 0 ? since : null}
+          onSince={setSince}
           choices={fundingOptions}
         />
       )}

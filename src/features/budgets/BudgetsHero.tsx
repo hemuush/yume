@@ -1,94 +1,76 @@
-import { chartColor } from '@/lib/categoryTone';
 import { View, StyleSheet } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@/components/Text';
 import { CountUpAmount } from '@/components/CountUpAmount';
+import { balanceStyles as balance } from '@/components/BalanceSummary';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
 import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
 import { homeInk } from '@/features/home/homeInk';
-import { BalanceFact, BalanceLabel, balanceStyles as balance } from '@/components/BalanceSummary';
-import { LinearGradient } from 'expo-linear-gradient';
-import type { BudgetsHeroFigures, BudgetsTone } from './budgetsOverview';
+import { LeftTrend } from './LeftTrend';
+import type { BudgetBoard } from './budgetForecast';
 
-const PILL: Record<BudgetsTone, string> = { ok: 'On track', ahead: 'Ahead of pace', over: 'Over budget' };
+/** The state of the month's budgets in a few words, and how it is coloured. */
+export function boardStatus(b: Pick<BudgetBoard, 'overCount' | 'lowCount' | 'early'>): {
+  text: string;
+  tone: 'ok' | 'low' | 'over';
+} {
+  if (b.overCount > 0)
+    return { text: `${b.overCount} over${b.lowCount > 0 ? `, ${b.lowCount} low` : ''}`, tone: 'over' };
+  if (b.lowCount > 0) return { text: `${b.lowCount} low`, tone: 'low' };
+  return { text: b.early ? 'Just started' : 'On track', tone: 'ok' };
+}
 
-/** One budget's share of the month's spending, drawn as a segment of the card's bar in its category colour. */
-export interface HeroSegment {
-  id: string;
-  spentMinor: number;
-  color: string;
+const daysLabel = (n: number) => (n === 1 ? '1 day' : `${n} days`);
+
+/** What the money left comes to a day: "about ₹793 a day for 8 days". */
+function allowance(b: Pick<BudgetBoard, 'perDayMinor' | 'daysLeft'>): string {
+  const days = daysLabel(b.daysLeft);
+  if (b.daysLeft === 0) return 'Last day of the month';
+  return b.perDayMinor != null ? `about ${formatMoney(b.perDayMinor)} a day for ${days}` : `${days} to go`;
 }
 
 /**
- * The top card of Budgets: what is left (or over) across all limits and the month's state as a pill; one bar whose
- * segments are the budgets' spending in their own colours, the grey remainder being what is left; then Spent,
- * Budgeted and the daily allowance with the days left, as three facts.
+ * The top card of Budgets: what the budgets still hold together, what that leaves a day, and how it went down so
+ * far. An overspent budget is not taken off the others' money; with nothing left anywhere the card says by how much
+ * they are over instead. How many are over or low is read out, and seen on the tiles.
  */
-export function BudgetsHero({
-  figures: h,
-  segments = [],
-}: {
-  figures: BudgetsHeroFigures;
-  segments?: HeroSegment[];
-}) {
+export function BudgetsHero({ board }: { board: BudgetBoard }) {
   const stacked = useStacked();
-  const over = h.spentMinor > h.limitMinor;
-  const daysLeft = h.daysLeft === 0 ? 'Last day' : `${h.daysLeft} ${h.daysLeft === 1 ? 'day' : 'days'} left`;
-  const evenPaceMinor = Math.round((h.limitMinor * h.expectedPct) / 100);
-  const pill = StyleSheet.flatten([styles.pill, styles[`pill_${h.tone}`]]);
-  const pillText = styles[`pillText_${h.tone}`];
-  const status =
-    h.overCount > 0 && !over
-      ? h.overCount === 1
-        ? '1 category over'
-        : `${h.overCount} categories over`
-      : PILL[h.tone];
-  const spoken = `${over ? 'Over' : 'Left'} this month, ${formatMoney(over ? h.overMinor : h.leftMinor)}. ${formatMoney(h.spentMinor)} spent of ${formatMoney(h.limitMinor)}. An even month would be at ${formatMoney(evenPaceMinor)} by today. ${status}.`;
-  const shown = segments.filter((segment) => segment.spentMinor > 0);
+  const over = board.leftMinor === 0 && board.overMinor > 0;
+  const status = boardStatus(board);
+  const label = over ? 'Over your budgets' : 'Left to spend';
+  const minor = over ? board.overMinor : board.leftMinor;
+  const note = allowance(board);
   return (
     <LinearGradient
       colors={[homeInk.panelTop, homeInk.panelBottom]}
       style={balance.card}
       accessible
-      accessibilityLabel={spoken}
+      accessibilityLabel={`${label}, ${formatMoney(minor)}, ${note}. ${status.text}.`}
     >
-      <View style={[balance.lead, stacked && balance.leadStacked]}>
-        <View style={balance.leadText}>
-          <BalanceLabel icon="wallet-outline">{over ? 'Over this month' : 'Left this month'}</BalanceLabel>
+      <View style={styles.top}>
+        <View style={styles.words}>
+          <Text style={balance.label}>{label}</Text>
           <CountUpAmount
-            minor={over ? h.overMinor : h.leftMinor}
+            minor={minor}
             style={[balance.figure, over && styles.figureOver]}
             numberOfLines={stacked ? undefined : 1}
             adjustsFontSizeToFit={!stacked}
           />
+          <Text style={styles.note}>
+            {board.perDayMinor != null && (
+              <Text style={styles.perDay}>{formatMoney(board.perDayMinor)} a day </Text>
+            )}
+            {board.perDayMinor != null ? `for ${daysLabel(board.daysLeft)}` : note}
+          </Text>
         </View>
-        <View style={pill}>
-          <Text style={pillText}>{status}</Text>
-        </View>
+        {!stacked && board.trend.length > 2 && (
+          <LeftTrend trend={board.trend} daysInMonth={board.daysInMonth} />
+        )}
       </View>
-      <View style={styles.rail} accessible={false} importantForAccessibility="no-hide-descendants">
-        {shown.map((segment) => (
-          <View
-            key={segment.id}
-            style={[
-              styles.segment,
-              { flexGrow: segment.spentMinor, backgroundColor: chartColor(segment.color) },
-            ]}
-          />
-        ))}
-        {h.leftMinor > 0 && <View style={[styles.segment, styles.rest, { flexGrow: h.leftMinor }]} />}
-      </View>
-      <View style={[balance.facts, stacked && balance.factsStacked]}>
-        <BalanceFact label="Spent" value={formatMoney(h.spentMinor)} />
-        <BalanceFact label="Budgeted" value={formatMoney(h.limitMinor)} divider={!stacked} />
-        <BalanceFact
-          label={`A day · ${daysLeft}`}
-          value={h.perDayMinor != null ? formatMoney(h.perDayMinor) : '—'}
-          divider={!stacked}
-        />
-      </View>
-      {!!h.nestedCount && (
+      {board.nestedCount > 0 && (
         <Text style={styles.note}>Subcategory limits are included in their parent budget totals.</Text>
       )}
     </LinearGradient>
@@ -98,20 +80,14 @@ export function BudgetsHero({
 const styles = themedStyles(() =>
   StyleSheet.create({
     figureOver: { color: theme.colors.expenseText },
-    rail: { flexDirection: 'row', gap: 2, height: 8, marginTop: 10 },
-    segment: { flexBasis: 0, flexShrink: 1, borderRadius: 4 },
-    rest: { backgroundColor: homeInk.rest },
-    pill: { flexShrink: 1, marginTop: 2, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14 },
-    pill_ok: { backgroundColor: theme.colors.incomeTint },
-    pill_ahead: { backgroundColor: theme.colors.dueRow },
-    pill_over: { backgroundColor: theme.colors.expenseTint },
-    pillText_ok: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.positive },
-    pillText_ahead: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.warnInk },
-    pillText_over: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.negative },
+    top: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+    words: { flexShrink: 1, minWidth: 0 },
+    perDay: { fontFamily: theme.font.bodyBold, color: homeInk.text },
     note: {
-      marginTop: 8,
+      marginTop: 1,
       fontFamily: theme.font.body,
       fontSize: 12,
+      lineHeight: 17,
       color: homeInk.secondary,
     },
   })
