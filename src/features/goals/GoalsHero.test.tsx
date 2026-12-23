@@ -1,4 +1,4 @@
-/** The Savings goals hero: saved, share saved, target, pace; and what is withheld with amounts hidden. All figures are made up. */
+/** The Goals top card: this month's need, or the total saved; and what is withheld with amounts hidden. All figures are made up. */
 import { Text } from 'react-native';
 import { create, act, ReactTestRenderer, ReactTestInstance } from 'react-test-renderer';
 
@@ -6,14 +6,12 @@ let mockHide = false;
 jest.mock('@/theme/PrivacyContext', () => ({
   usePrivacy: () => ({ hideAmounts: mockHide, toggleHideAmounts: jest.fn() }),
 }));
-jest.mock('@/components/GrowFill', () => ({ GrowFill: () => null }));
 jest.mock('@/components/CountUpAmount', () => {
   const { Text: RNText } = jest.requireActual('react-native');
   const { formatMoney } = jest.requireActual('@/lib/money');
   return { CountUpAmount: ({ minor }: { minor: number }) => <RNText>{formatMoney(minor)}</RNText> };
 });
 
-import { formatMoney } from '@/lib/money';
 import { GoalsHero } from './GoalsHero';
 
 const flat = (n: ReactTestInstance | string): string =>
@@ -25,12 +23,13 @@ function render(over: Partial<React.ComponentProps<typeof GoalsHero>['totals']> 
   act(() => {
     tree = create(
       <GoalsHero
+        today="2026-12-23"
         totals={{
           savedMinor: 5000000,
-          targetMinor: 20000000,
-          percent: 25,
           goalCount: 2,
-          perMonthMinor: 300000,
+          shareMinor: 300000,
+          toAddMinor: 100000,
+          lateCount: 0,
           ...over,
         }}
       />
@@ -44,35 +43,36 @@ describe('GoalsHero', () => {
     mockHide = false;
   });
 
-  it('shows what is saved, the share saved, the target, what is left and the monthly pace', () => {
+  it('shows what the month still needs, how much is in and the days left', () => {
     const shown = texts(render());
-    expect(shown).toEqual(expect.arrayContaining(['Saved toward goals', '₹50,000', '25% saved']));
     expect(shown).toEqual(
       expect.arrayContaining([
-        'Target',
-        formatMoney(20000000),
-        'Still to save',
-        formatMoney(15000000),
-        'A month · 2 goals',
-        '₹3,000',
+        'December still needs',
+        '₹1,000',
+        'On track',
+        '₹2,000 of ₹3,000 is in, 8 days left',
       ])
     );
   });
 
-  it('shows a dash for the monthly amount when no goal needs one', () => {
-    const shown = texts(render({ perMonthMinor: 0, goalCount: 1 }));
-    expect(shown).toContain('A month · 1 goal');
-    expect(shown).toContain('—');
+  it('counts the late goals, and says when the month is covered', () => {
+    const shown = texts(render({ toAddMinor: 0, lateCount: 2 }));
+    expect(shown).toEqual(
+      expect.arrayContaining(['December is covered', '₹3,000', '2 late', 'All of it is in, 8 days left'])
+    );
   });
 
-  it('withholds the figures, the share and the pace with amounts hidden', () => {
+  it('shows the total saved when no goal has a date', () => {
+    const shown = texts(render({ shareMinor: 0, toAddMinor: 0, goalCount: 1 }));
+    expect(shown).toEqual(expect.arrayContaining(['Saved toward goals', '₹50,000', 'Across 1 goal']));
+    expect(shown).not.toContain('On track');
+  });
+
+  it('withholds every figure and how many are late with amounts hidden', () => {
     mockHide = true;
-    const shown = texts(render());
+    const shown = texts(render({ lateCount: 2 }));
     expect(shown).toContain('Saved toward goals');
     expect(shown.some((t) => t.includes('••••'))).toBe(true);
-    expect(shown.some((t) => t.includes('25%'))).toBe(false);
-    expect(shown).not.toContain('₹50,000');
-    expect(shown.join(' ')).not.toContain(formatMoney(20000000));
-    expect(shown.some((t) => t.includes('a month'))).toBe(false);
+    expect(shown.join(' ')).not.toMatch(/₹\d|late|is in/);
   });
 });

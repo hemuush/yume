@@ -9,9 +9,6 @@ jest.mock('./GoalHero', () => ({
 }));
 let mockHide = false;
 jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: mockHide }) }));
-jest.mock('@/theme/AccentContext', () => ({
-  useAccent: () => ({ accent: '#8CCED6', secondary: '#8FE8C8' }),
-}));
 
 import { GoalDraftHero } from './GoalDraftHero';
 import { formatMoney, formatMaskableMoney } from '@/lib/money';
@@ -22,7 +19,14 @@ function hero(props: Partial<React.ComponentProps<typeof GoalDraftHero>> = {}) {
   let tree!: ReactTestRenderer;
   act(() => {
     tree = create(
-      <GoalDraftHero name="Test goal" savedMinor={1_000_000} targetMinor={4_000_000} {...props} />
+      <GoalDraftHero
+        name="Test goal"
+        icon="laptop"
+        color="#8FCBFF"
+        savedMinor={1_000_000}
+        targetMinor={4_000_000}
+        {...props}
+      />
     );
   });
   mounted.push(tree);
@@ -43,6 +47,10 @@ describe('GoalDraftHero', () => {
     expect(p.fraction).toBeCloseTo(0.25);
     expect(p.toGo).toEqual({ figure: formatMoney(3_000_000) });
     expect(p.date).toBeUndefined();
+  });
+
+  it('keeps 100% for a goal that is really reached', () => {
+    expect(hero({ savedMinor: 3_990_000 }).kicker).toContain('99%');
   });
 
   it('adds the target date', () => {
@@ -72,7 +80,7 @@ describe('GoalDraftHero', () => {
     const p = hero({ savedMinor: 4_000_000, targetDate: '2030-05-01' });
     expect(p.kicker).toBe(`Savings goal · of ${formatMoney(4_000_000)}`);
     expect(p.fraction).toBe(0);
-    expect(p.icon).toBe('piggy-bank-outline');
+    expect(p.icon).toBe('laptop');
     expect(p.saved).toBe(formatMaskableMoney(4_000_000, { masked: true }));
     expect(p.toGo).toBeUndefined();
     expect(p.date).toBeUndefined();

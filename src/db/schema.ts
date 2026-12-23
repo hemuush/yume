@@ -180,6 +180,10 @@ CREATE TABLE IF NOT EXISTS savings_goals (
   track_account INTEGER NOT NULL DEFAULT 0,
   reserve_account INTEGER NOT NULL DEFAULT 0 CHECK (reserve_account IN (0, 1)),
   reserved_amount_minor INTEGER NOT NULL DEFAULT 0 CHECK (reserved_amount_minor >= 0),
+  -- How the goal's tile looks: a built-in icon name and a palette colour. Null (a wish, or an older backup) is
+  -- drawn from the name and the first colour (lib/goalLook.ts).
+  icon TEXT,
+  color TEXT,
   CHECK (reserve_account = 0 OR (track_account = 0 AND linked_account_id IS NOT NULL))
 );
 

@@ -133,6 +133,8 @@ export interface SavingsGoalRow {
   track_account: number;
   reserve_account?: number;
   reserved_amount_minor?: number;
+  icon?: string | null;
+  color?: string | null;
 }
 
 /** A row of `budgets`. */

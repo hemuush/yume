@@ -161,6 +161,9 @@ export interface SavingsGoal {
   noteToSelf: string | null;
   /** Flips to true exactly once, the moment the completion reveal is shown — see markGoalLetterRevealed. */
   letterRevealed: boolean;
+  /** The tile's built-in icon and palette colour; see lib/goalLook.ts for a goal that has none stored. */
+  icon?: string;
+  color?: string;
   archived: boolean;
   createdAt: string;
 }

@@ -485,7 +485,9 @@ export async function restoreFromSnapshotOn(
         // A category's icon is cosmetic and comes from a file that may be old or hand-edited: a built-in name or one
         // emoji is kept as it is (so a backup carries custom emoji across phones), anything else becomes the tag.
         const values = columns.map((c) =>
-          table === 'categories' && c === 'icon' ? normalizeCategoryIcon(row[c]) : row[c]
+          (table === 'categories' || (table === 'savings_goals' && row[c] != null)) && c === 'icon'
+            ? normalizeCategoryIcon(row[c])
+            : row[c]
         );
         // A damaged file with two value updates for one account and day keeps the later one rather than
         // failing the whole restore on the unique index.

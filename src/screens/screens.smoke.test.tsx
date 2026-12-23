@@ -1194,15 +1194,14 @@ it('opens goal setup from the empty state without creating a goal on cancel', as
   const { listSavingsGoals } = require('@/db/savingsGoals');
   const tree = await open(SCREENS.find(([name]) => name === 'savings goals')![1]);
   try {
-    const { PrimaryButton } = require('@/components/PrimaryButton');
     const { AddGoalModal } = require('@/features/goals/AddGoalModal');
     act(() =>
       tree.root
-        .findAllByType(PrimaryButton)
-        .find((n) => n.props.title === 'Create a goal')!
+        .findAll((n) => n.props.accessibilityLabel === 'A trip' && typeof n.props.onPress === 'function')[0]
         .props.onPress()
     );
     expect(tree.root.findByType(AddGoalModal).props.visible).toBe(true);
+    expect(tree.root.findByType(AddGoalModal).props.start.name).toBe('A trip');
     act(() => tree.root.findByType(AddGoalModal).props.onClose());
     expect(tree.root.findByType(AddGoalModal).props.visible).toBe(false);
     expect(await listSavingsGoals()).toEqual([]);

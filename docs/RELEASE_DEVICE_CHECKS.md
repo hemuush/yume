@@ -212,3 +212,12 @@ Pending on a native build with incoming sharing enabled.
 - Set a reminder for the next enabled notification time. Check that the notification hides item details and opens Wishlist. Verify cancellation after purchase or removal.
 - With large text and reduced motion enabled, switch between goals and wishes, edit a price, expand history and reorder with arrows. Repeat with normal motion and a long press. Check that scrolling resumes on release and cancellation.
 - Reserve money from an account shared with a savings goal. Link an existing purchase, then verify one expense, released funds and the correct account balance.
+
+## Goals, compact tiles (23 December 2026)
+
+- Open Goals with a few dated and undated goals: names, amounts and notes stay on one line, in light and dark, on a narrow phone and with large text.
+- Tap the amount on a large tile, add it, and check that the level rises, the top card's figure drops by the same amount and the tile moves down.
+- Hold a small tile: it opens adding money, and a followed goal opens a transfer.
+- Change a goal's icon and colour, close the app and open it again.
+- Upgrade over the current app: every goal has an icon and a colour, and its money and history are unchanged.
+- In the wishlist, set the rest of a wish aside, then press Undo.

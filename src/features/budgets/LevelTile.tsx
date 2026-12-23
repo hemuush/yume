@@ -11,7 +11,7 @@ import { homeInk } from '@/features/home/homeInk';
 import { LevelFill } from './LevelFill';
 
 /** The empty part of a tile: its category's hue, just off the page, so the block reads like the one on Reports. */
-function emptyFill(color: string): string {
+export function emptyFill(color: string): string {
   if (!categoryTone(color)) return theme.colors.home.surface;
   return getScheme() === 'dark'
     ? shade(color, 87, -Math.min(60, hexToHsl(color)[1] * 0.6))

@@ -27,7 +27,9 @@ import { GoalAccountField } from './GoalAccountField';
 import { useUndoToast } from '@/components/UndoToast';
 import { haptics } from '@/lib/haptics';
 import { styles } from './goals.styles';
-import { showAlert } from '@/components/AppDialog';
+import { goalLook } from '@/lib/goalLook';
+import { GoalLookPicker } from './GoalLookPicker';
+import { askArchiveGoal } from './archiveGoal';
 
 /**
  * Edit/archive/delete a goal (from a GoalTile). Hand-added progress (`currentAmountMinor > 0`) means Archive
@@ -59,6 +61,8 @@ function GoalDetailForm({
   const busy = saving || saved;
   const [manageReservation, setManageReservation] = useState(false);
   const [name, setName] = useState(goal.name);
+  const [icon, setIcon] = useState(() => goalLook(goal).icon);
+  const [color, setColor] = useState(() => goalLook(goal).color);
   const [target, setTarget] = useState(String(goal.targetAmountMinor / 100));
   const [hasTargetDate, setHasTargetDate] = useState(!!goal.targetDate);
   const [targetDateValue, setTargetDateValue] = useState(
@@ -97,29 +101,13 @@ function GoalDetailForm({
         linkedAccountId,
         tracksAccount,
         reservesAccount,
+        icon,
+        color,
       });
     }, onChanged);
 
-  const confirmArchive = (release = false) => {
-    showAlert(
-      'Archive this goal?',
-      goal.reservesAccount
-        ? release
-          ? 'Release its reserved money and archive this goal. The account balance stays unchanged.'
-          : 'Archive this goal and keep its money reserved. It stays unavailable to other goals until released.'
-        : goal.tracksAccount
-          ? 'Automatic tracking stops. Archived progress shows zero. Your account balance stays unchanged. Unarchiving resumes tracking the available balance.'
-          : 'It disappears from the active list, but its saved amount stays exactly as it is. You can unarchive it later.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Archive',
-          style: 'destructive',
-          onPress: () => run(() => archiveSavingsGoal(goal.id, release), onChanged),
-        },
-      ]
-    );
-  };
+  const confirmArchive = (release = false) =>
+    askArchiveGoal(goal, release, () => void run(() => archiveSavingsGoal(goal.id, release), onChanged));
 
   const onUnarchive = () => run(() => unarchiveSavingsGoal(goal.id), onChanged);
 
@@ -177,6 +165,8 @@ function GoalDetailForm({
           {draftSavedMinor !== null && (
             <GoalDraftHero
               name={name.trim() || goal.name}
+              icon={icon}
+              color={color}
               savedMinor={draftSavedMinor}
               targetMinor={inputMinor(target) || goal.targetAmountMinor}
               targetDate={hasTargetDate ? targetDateValue : null}
@@ -196,6 +186,8 @@ function GoalDetailForm({
             onChangeText={setTarget}
             placeholder="e.g. 40000"
           />
+
+          <GoalLookPicker icon={icon} color={color} onIcon={setIcon} onColor={setColor} />
 
           <View style={styles.toggleRow}>
             <Text style={styles.fieldLabel}>By a specific date</Text>

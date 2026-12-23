@@ -11,7 +11,7 @@ jest.mock('@/theme/PrivacyContext', () => ({
 
 import { router } from 'expo-router';
 import { formatMoney } from '@/lib/money';
-import { GrowFill } from '@/components/GrowFill';
+import { LevelFill } from '@/features/budgets/LevelFill';
 import { GoalTile } from './GoalTile';
 import type { Account, SavingsGoal } from '@/types';
 
@@ -31,10 +31,17 @@ const goal = (over: Partial<SavingsGoal> = {}): SavingsGoal => ({
 });
 const texts = (r: ReactTestRenderer) =>
   r.root.findAllByType(Text).map((t) => [t.props.children].flat().join(''));
-function render(g: SavingsGoal, account?: Account, onContribute = jest.fn()) {
+function render(
+  g: SavingsGoal,
+  account?: Account,
+  onContribute = jest.fn(),
+  more: Partial<React.ComponentProps<typeof GoalTile>> = { big: true }
+) {
   let r!: ReactTestRenderer;
   act(() => {
-    r = create(<GoalTile goal={g} account={account} onOpen={jest.fn()} onContribute={onContribute} />);
+    r = create(
+      <GoalTile goal={g} account={account} onOpen={jest.fn()} onContribute={onContribute} {...more} />
+    );
   });
   return r;
 }
@@ -43,12 +50,40 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-it('shows the name, the saved of target, the share and its date', () => {
-  const shown = texts(render(goal()));
+it('shows the name, what is left, the share and its date, and says what is saved aloud', () => {
+  const tree = render(goal());
+  const shown = texts(tree);
   expect(shown).toContain('Goa trip');
-  expect(shown).toContain(`${formatMoney(4000000)} of ${formatMoney(10000000)}`);
-  expect(shown.some((t) => t.startsWith('By ') && t.includes('2999'))).toBe(true);
+  expect(shown.join(' | ')).toContain(formatMoney(6000000));
+  expect(shown).toContain('By Dec 2999');
   expect(shown).toContain('40%');
+  const said = tree.root.findAll((n) => n.props.testID === 'goal-card')[0].props.accessibilityLabel;
+  expect(said).toContain(`${formatMoney(4000000)} of ${formatMoney(10000000)}, 40% saved`);
+});
+
+it('holding a small tile adds money; one that is reached or archived has nothing to add', () => {
+  const onContribute = jest.fn();
+  const hold = (tree: ReactTestRenderer) =>
+    tree.root.findAll((n) => n.props.testID === 'goal-card')[0].props.onLongPress;
+  const tree = render(goal(), undefined, onContribute, {});
+  expect(tree.root.findAll((n) => n.props.accessibilityLabel === 'Add money to Goa trip')).toHaveLength(0);
+  act(() => hold(tree)());
+  expect(onContribute).toHaveBeenCalledTimes(1);
+  expect(hold(render(goal({ archived: true }), undefined, onContribute, {}))).toBeUndefined();
+  expect(hold(render(goal({ currentAmountMinor: 10000000 }), undefined, onContribute, {}))).toBeUndefined();
+});
+
+it('says how late the usual month makes it, and that its account is short', () => {
+  const dated = goal({
+    targetDate: `${new Date().getFullYear() + 1}-01-31`,
+    createdAt: '2020-01-01 00:00:00',
+  });
+  const flow = { id: 'g1', monthMinor: 0, recentMinor: 300000 };
+  expect(texts(render(dated, undefined, jest.fn(), { flow })).join(' | ')).toMatch(/months late/);
+  const reserved = { ...dated, linkedAccountId: 'a1', reservesAccount: true };
+  const account = { id: 'a1', name: 'HDFC', archived: false } as Account;
+  const shown = texts(render(reserved, account, jest.fn(), { flow, short: true, big: true }));
+  expect(shown).toContain('Account short');
 });
 
 it('adds money through its button', () => {
@@ -65,10 +100,12 @@ it('adds money through its button', () => {
 it('moves money into the followed account instead, and says so', () => {
   const account = { id: 'a1', name: 'HDFC', archived: false } as Account;
   const tree = render(goal({ tracksAccount: true, linkedAccountId: 'a1' }), account);
-  expect(texts(tree)).toContain('Following HDFC');
+  expect(texts(tree)).toContain('By Dec 2999');
   const button = tree.root.find((n) => n.props.accessibilityLabel === 'Move money to Goa trip');
   act(() => button.props.onPress({ stopPropagation: jest.fn() }));
-  expect(router.push).toHaveBeenCalledWith('/add-transaction?type=transfer&toAccountId=a1');
+  expect(jest.mocked(router.push).mock.calls[0][0]).toMatch(
+    /^\/add-transaction\?type=transfer&toAccountId=a1&amount=\d+$/
+  );
 });
 
 it('withholds the share and the target while amounts are hidden', () => {
@@ -88,36 +125,39 @@ it('reserves 100% for a completed goal', () => {
 it('explains a disabled transfer when the followed account is unavailable', () => {
   const tree = render(goal({ tracksAccount: true, linkedAccountId: 'missing' }));
   expect(texts(tree)).toContain('Linked account unavailable');
-  expect(tree.root.findByProps({ accessibilityLabel: 'Move money to Goa trip' }).props.disabled).toBe(true);
+  expect(tree.root.findAll((n) => n.props.accessibilityLabel === 'Move money to Goa trip')).toHaveLength(0);
+  expect(tree.root.findAll((n) => n.props.testID === 'goal-card')[0].props.onLongPress).toBeUndefined();
   act(() => tree.unmount());
 });
 
 const rainyDay = (over: Partial<SavingsGoal> = {}) =>
   goal({ name: 'Rainy day', targetAmountMinor: 20000000, currentAmountMinor: 16200000, ...over });
 describe('GoalTile', () => {
-  it('shows what is saved of the target, the share and the pace', () => {
+  it('shows what is left, the share and this month\u2019s amount on its button', () => {
     const t = texts(render(rainyDay())).join(' | ');
-    expect(t).toContain('of ₹2,00,000');
+    expect(t).toContain('₹38,000');
     expect(t).toContain('81%');
-    expect(t).toContain('By 31 Dec 2999');
-    expect(t).toContain('a month');
-    expect(t).not.toContain('to go');
+    expect(t).toContain('By Dec 2999');
+    expect(t).toMatch(/\+ ₹\d+/);
   });
 
-  it('shows no month plan for a goal with no date', () => {
-    const t = texts(render(rainyDay({ targetDate: null }))).join(' | ');
-    expect(t).toContain('No target date');
-    expect(t).not.toContain('a month');
+  it('names where an undated goal is kept, or says it has no date', () => {
+    const undated = rainyDay({ targetDate: null });
+    expect(texts(render(undated, undefined, jest.fn(), {}))).toContain('No date');
+    const account = { id: 'a1', name: 'HDFC', archived: false } as Account;
+    const kept = { ...undated, linkedAccountId: 'a1' };
+    expect(texts(render({ ...kept, reservesAccount: true }, account))).toContain('In HDFC');
+    expect(texts(render({ ...kept, tracksAccount: true }, account))).toContain('Following HDFC');
   });
 
   it('says a goal is past its date', () => {
     const t = texts(render(rainyDay({ targetDate: '2026-01-31' }))).join(' | ');
-    expect(t).toContain('Past target date');
-    expect(t).toContain('left');
+    expect(t).toMatch(/Was due (31 Jan|Jan 31)/);
+    expect(t).toContain('+ Add');
   });
 
-  it('fills the progress bar to the saved share', () => {
-    expect(render(rainyDay()).root.findByType(GrowFill).props.pct).toBeCloseTo(81);
+  it('fills the tile to the saved share', () => {
+    expect(render(rainyDay()).root.findByType(LevelFill).props.level).toBeCloseTo(0.81);
   });
 
   it('has a button to add money, and none on an archived goal', () => {
