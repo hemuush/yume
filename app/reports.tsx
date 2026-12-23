@@ -255,7 +255,7 @@ export default function ReportsScreen() {
     <>
       <Header key={today} cursor={cursor} onChange={setCursor} />
       <View style={styles.pageTabs}>
-        <SheetTabs options={pages} value={page} onChange={setPage} />
+        <SheetTabs underline options={pages} value={page} onChange={setPage} />
       </View>
     </>
   );

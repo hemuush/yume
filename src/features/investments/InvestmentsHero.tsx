@@ -1,3 +1,4 @@
+import { undatedHoldings, type Portfolio } from '@/lib/portfolio';
 import { EmptyState } from '@/components/EmptyState';
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -21,7 +22,6 @@ import { theme } from '@/constants/theme';
 import { formatMaskableMoney } from '@/lib/money';
 import { formatReturnPct, returnSpanLabel } from '@/lib/investment';
 import { usePrivacy } from '@/theme/PrivacyContext';
-import type { Portfolio } from '@/lib/portfolio';
 import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
 
@@ -74,11 +74,7 @@ export const InvestmentsHero = memo(function InvestmentsHero({
       )}
       {(gain == null || (!rate && !hideAmounts) || portfolio.unvaluedCount > 0) && (
         <Text style={styles.hint}>
-          {gain == null
-            ? 'Update a value to see the gain.'
-            : !rate
-              ? 'A yearly rate needs three months of history.'
-              : ''}
+          {gain == null ? 'Update a value to see the gain.' : !rate ? withoutRate(portfolio) : ''}
           {portfolio.unvaluedCount > 0 && gain != null
             ? ` ${portfolio.unvaluedCount} ${portfolio.unvaluedCount === 1 ? 'holding has' : 'holdings have'} no value yet.`
             : ''}
@@ -146,7 +142,7 @@ export const InvestmentsHero = memo(function InvestmentsHero({
         </View>
         {(gain == null || portfolio.unvaluedCount > 0 || (!rate && !hideAmounts)) && (
           <View style={styles.hints}>
-            {hintsWithoutRate(gain, rate, hideAmounts, portfolio.unvaluedCount)}
+            {hintsWithoutRate(gain, rate, hideAmounts, portfolio.unvaluedCount, withoutRate(portfolio))}
           </View>
         )}
       </LinearGradient>
@@ -187,19 +183,22 @@ export const InvestmentsHero = memo(function InvestmentsHero({
   );
 });
 
+/** Why there is no yearly rate yet: money from before Yume needs its date, else the history is too short. */
+function withoutRate(portfolio: Portfolio) {
+  return undatedHoldings(portfolio).length > 0
+    ? 'For a yearly rate, set “Investing since” on your older investment accounts.'
+    : 'A yearly rate needs three months of history.';
+}
+
 /** What is still missing for the gain and the yearly rate, in the washed card's own small print. */
 function hintsWithoutRate(
   gain: number | null,
   rate: { rate: number; days: number } | null,
   hideAmounts: boolean,
-  unvalued: number
+  unvalued: number,
+  why: string
 ) {
-  const first =
-    gain == null
-      ? 'Update a value to see the gain.'
-      : !rate && !hideAmounts
-        ? 'A yearly rate needs three months of history.'
-        : '';
+  const first = gain == null ? 'Update a value to see the gain.' : !rate && !hideAmounts ? why : '';
   const second =
     unvalued > 0 && gain != null
       ? `${unvalued} ${unvalued === 1 ? 'holding has' : 'holdings have'} no value yet.`

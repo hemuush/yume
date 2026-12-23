@@ -24,8 +24,8 @@ describe.each(ROW_STYLES)('%s', (file, styles) => {
   });
 });
 
-it('keeps a compact tile’s name and amount in their grid weights', () => {
-  const source = readFileSync(join(ROOT, 'src/components/tileStyles.ts'), 'utf8');
-  expect(fontOf(source, 'name')).toBe('bodyMedium');
-  expect(fontOf(source, 'amount')).toBe('bodyBold');
+it('keeps the goal tile title and amount in their grid weights', () => {
+  const source = readFileSync(join(ROOT, 'src/features/goals/GoalTile.tsx'), 'utf8');
+  expect(fontOf(source, 'name')).toBe('bodyBold');
+  expect(fontOf(source, 'amounts')).toBe('body');
 });
