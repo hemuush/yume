@@ -39,6 +39,7 @@ jest.mock('@/db/ledger', () => ({ listAccounts: async () => [] }));
 jest.mock('@/db/settings', () => ({
   getNotificationPrefs: async () => ({ suuCheckins: mockSpend.checkins }),
   getCachedHideSensitiveAmounts: () => false,
+  getCachedCurrency: () => 'INR',
 }));
 const mockData = {
   loadNeedsYou: jest.fn(),

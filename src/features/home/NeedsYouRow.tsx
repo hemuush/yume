@@ -218,7 +218,7 @@ const styles = themedStyles(() =>
       borderRadius: theme.radius.pill,
       backgroundColor: theme.colors.coral,
     },
-    bigCtaText: { fontFamily: theme.font.bodyBold, fontSize: 14, color: theme.colors.onCoral },
+    bigCtaText: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.onCoral },
     more: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
     menu: {
       flexDirection: 'row',

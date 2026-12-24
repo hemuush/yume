@@ -267,9 +267,13 @@ export default function NeedsYouScreen() {
               <SummaryCard wash style={styles.top}>
                 <View>
                   <Text style={summaryNote}>{toPay > 0 ? 'To pay soon' : 'Needs you'}</Text>
-                  <Text style={summaryFigureBig}>{toPay > 0 ? formatMoney(toPay) : String(shown.length)}</Text>
+                  <Text style={summaryFigureBig}>
+                    {toPay > 0 ? formatMoney(toPay) : String(shown.length)}
+                  </Text>
                   {toPay === 0 && (
-                    <Text style={summaryNote}>{shown.length === 1 ? 'thing needs you' : 'things need you'}</Text>
+                    <Text style={summaryNote}>
+                      {shown.length === 1 ? 'thing needs you' : 'things need you'}
+                    </Text>
                   )}
                 </View>
                 <View style={styles.chips}>
@@ -309,7 +313,7 @@ export default function NeedsYouScreen() {
                 ))}
               </View>
             </View>
-        )}
+          )}
 
           {dismissed.length > 0 && (
             <>
