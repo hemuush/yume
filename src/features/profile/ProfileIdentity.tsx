@@ -43,15 +43,17 @@ export function ProfileIdentity({
   return (
     <View style={local.card}>
       <View style={[local.row, stacked && local.rowStacked]}>
-        <View
-          style={[local.avatar, { backgroundColor: accent }]}
-          accessible
-          accessibilityRole="image"
-          accessibilityLabel={name?.trim() ? `${name.trim()}’s avatar` : 'Your avatar'}
-        >
-          <Text style={[local.avatarInitial, { color: onAccent }]}>
-            {(name?.trim().charAt(0) || 'Y').toUpperCase()}
-          </Text>
+        <View style={[local.ring, { borderColor: accent }]}>
+          <View
+            style={[local.avatar, { backgroundColor: accent }]}
+            accessible
+            accessibilityRole="image"
+            accessibilityLabel={name?.trim() ? `${name.trim()}’s avatar` : 'Your avatar'}
+          >
+            <Text style={[local.avatarInitial, { color: onAccent }]}>
+              {(name?.trim().charAt(0) || 'Y').toUpperCase()}
+            </Text>
+          </View>
         </View>
         <View style={[local.text, stacked && local.textStacked]}>
           <Text style={local.name} numberOfLines={stacked ? undefined : 2}>
@@ -120,6 +122,7 @@ const local = themedStyles(() =>
     },
     row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     rowStacked: { flexWrap: 'wrap', rowGap: 10 },
+    ring: { padding: 2, borderRadius: 28, borderWidth: 2 },
     avatar: {
       width: 44,
       height: 44,

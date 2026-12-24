@@ -9,21 +9,77 @@ import { theme } from '@/constants/theme';
 import { formatMaskableMoney } from '@/lib/money';
 import { themedStyles } from '@/theme/themedStyles';
 
+export interface MoneyShare {
+  id: string;
+  name: string;
+  minor: number;
+}
+
+/** The colours the bar's parts take in turn: the logo's blues and dot, then a quiet one for the rest. */
+const SHARE_COLORS = () => [theme.colors.link, theme.colors.primary, theme.colors.coral, theme.colors.inkOff];
+
+/** The three biggest accounts and "Other", as one bar with each part named under it. */
+export function shareParts(shares: MoneyShare[]): (MoneyShare & { percent: number })[] {
+  const held = shares.filter((s) => s.minor > 0).sort((a, b) => b.minor - a.minor);
+  const shown =
+    held.length > 4
+      ? [
+          ...held.slice(0, 3),
+          { id: 'other', name: 'Other', minor: held.slice(3).reduce((n, s) => n + s.minor, 0) },
+        ]
+      : held;
+  const total = shown.reduce((n, s) => n + s.minor, 0);
+  return shown.map((s) => ({ ...s, percent: Math.round((s.minor / total) * 100) }));
+}
+
+function ShareBar({ shares }: { shares: MoneyShare[] }) {
+  const parts = shareParts(shares);
+  if (parts.length < 2) return null;
+  const colors = SHARE_COLORS();
+  return (
+    <View
+      style={styles.shares}
+      accessible
+      accessibilityLabel={`Where it sits: ${parts.map((p) => `${p.name} ${p.percent}%`).join(', ')}`}
+    >
+      <View style={styles.bar}>
+        {parts.map((p, i) => (
+          <View key={p.id} style={[styles.barPart, { flexGrow: p.minor, backgroundColor: colors[i] }]} />
+        ))}
+      </View>
+      <View style={styles.legend}>
+        {parts.map((p, i) => (
+          <View key={p.id} style={styles.legendItem}>
+            <View style={[styles.dot, { backgroundColor: colors[i] }]} />
+            <Text style={styles.legendName} numberOfLines={1}>
+              {p.name}
+            </Text>
+            <Text style={styles.legendPercent}>{p.percent}%</Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 export function CashHero({
   minor,
   label,
   sub,
   masked,
+  shares = [],
   children,
 }: {
   minor: number;
   label: string;
   sub: string;
   masked: boolean;
+  /** Where the money sits, biggest first; drawn only for two or more, and never while amounts are hidden. */
+  shares?: MoneyShare[];
   children?: React.ReactNode;
 }) {
   return (
-    <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={styles.card}>
+    <LinearGradient colors={[theme.colors.home.selected, theme.colors.primaryTint]} style={styles.card}>
       <View style={styles.top}>
         <View style={styles.topMain}>
           <View style={styles.labelRow}>
@@ -41,6 +97,7 @@ export function CashHero({
             <CountUpAmount minor={minor} style={styles.figure} numberOfLines={1} adjustsFontSizeToFit />
           )}
         </View>
+        {!masked && shares.length > 1 && <ShareBar shares={shares} />}
         <Text style={styles.sub}>{sub}</Text>
       </View>
       {children}
@@ -77,6 +134,15 @@ const styles = themedStyles(() =>
       fontVariant: ['tabular-nums'],
       color: homeInk.text,
     },
+    shares: { gap: 7, marginTop: 6, marginBottom: 4 },
+    bar: { flexDirection: 'row', gap: 3, height: 10 },
+    // A sliver stays visible however small its share.
+    barPart: { flexBasis: 6, borderRadius: 5 },
+    legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 3 },
+    legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%' },
+    dot: { width: 8, height: 8, borderRadius: 4 },
+    legendName: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 12, color: homeInk.text },
+    legendPercent: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
     sub: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
   })
 );
