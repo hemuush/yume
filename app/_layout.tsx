@@ -5,6 +5,7 @@ import { Text } from '@/components/Text';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { useFonts } from 'expo-font';
+import * as SplashScreen from 'expo-splash-screen';
 // Scoped per-weight imports (not the package root) so Metro bundles only the font files used; the root
 // import pulls in every weight of the family.
 import { Archivo_300Light } from '@expo-google-fonts/archivo/300Light';
@@ -68,11 +69,20 @@ export const unstable_settings = {
   anchor: '(tabs)',
 };
 
+// The splash stays up until the first screen is ready, in place of a spinner and then a half-loaded Home.
+void SplashScreen.preventAutoHideAsync().catch(() => {});
+const SPLASH_LIMIT_MS = 4000;
+
 /**
  * The colour mode is decided above everything, so even the first spinner (or a failed start) is drawn in the right mode
  * instead of cream flashing on a dark phone; the saved choice replaces the phone's setting as soon as it is read.
  */
 export default function RootLayout() {
+  // A start that stalls must not leave the splash up for good: whatever is drawn by then is shown.
+  useEffect(() => {
+    const timer = setTimeout(() => SplashScreen.hide(), SPLASH_LIMIT_MS);
+    return () => clearTimeout(timer);
+  }, []);
   return (
     <AppearanceProvider>
       <RootGate />
@@ -135,6 +145,10 @@ function RootGate() {
       cancelled = true;
     };
   }, [startAttempt]);
+
+  useEffect(() => {
+    if (error) SplashScreen.hide();
+  }, [error]);
 
   if (error) {
     return (
@@ -213,6 +227,10 @@ function AppGate({ needsOnboarding, initialLocked }: { needsOnboarding: boolean;
   const markHomeReady = useCallback(() => setHomeReady(true), []);
   const homeStartup = useMemo(() => ({ homeReady, markHomeReady }), [homeReady, markHomeReady]);
   const initialContentReady = contentUp && navReady && (pathname !== '/' || homeReady);
+  // The lock screen, onboarding and the capture check are complete as soon as they are drawn.
+  useEffect(() => {
+    if (!contentUp || initialContentReady) SplashScreen.hide();
+  }, [contentUp, initialContentReady]);
   const coldWorkStarted = useRef(false);
   useEffect(() => {
     if (coldWorkStarted.current) return;

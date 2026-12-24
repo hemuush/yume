@@ -122,7 +122,14 @@ export function ReportInsights({
 const s = themedStyles(() =>
   StyleSheet.create({
     block: { marginBottom: 8 },
-    grid: { backgroundColor: theme.colors.home.surface, borderRadius: 18, overflow: 'hidden' },
+    grid: {
+      backgroundColor: theme.colors.home.surface,
+      borderRadius: theme.radius.xl,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.home.edge,
+      ...theme.shadow.card,
+      overflow: 'hidden',
+    },
     tile: { paddingHorizontal: 14, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
     content: { flex: 1, gap: 2 },
     divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
