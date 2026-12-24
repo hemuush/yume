@@ -11,7 +11,8 @@ import { ActionSheet } from '@/components/ActionSheet';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
-import { weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
+import { dayMonth, weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
+import { daysBetween } from '@/lib/report/period';
 import { addDaysToIsoDate, parseLocalIsoDate } from '@/lib/date';
 import { homeInk } from '@/features/home/homeInk';
 import { formatMoney } from '@/lib/money';
@@ -68,6 +69,15 @@ export function UpcomingDates({
   const amount = (day: RunwayDay) => (mode === 'income' ? day.inMinor : day.outMinor);
   const pickDate = (date: string) => update({ ...current, dates: { ...current.dates, [mode]: date } });
   const reference = today ? parseLocalIsoDate(today) : undefined;
+  const [chartWidth, setChartWidth] = useState(0);
+  // The dated day whose bar is closest to the tap; tapping the picked one again goes back to every date.
+  const pickNearest = (x: number) => {
+    if (!today || !chartWidth) return;
+    const offset = (x / chartWidth) * (PLAN_DAYS + 1) - 0.5;
+    const distance = (day: RunwayDay) => Math.abs(daysBetween(today, day.date) - offset);
+    const nearest = dates.reduce((best, day) => (distance(day) < distance(best) ? day : best));
+    pickDate(nearest.date === selected?.date ? ALL : nearest.date);
+  };
   // Keep the chart on the full window. Scope the amount and overdue count to the visible entries.
   const matchesDirection = (item: RunwayDay['items'][number]) =>
     mode === 'income'
@@ -134,34 +144,47 @@ export function UpcomingDates({
           </Text>
           {dates.length > 0 && (
             <>
-              <View style={s.bars} accessible={false} importantForAccessibility="no-hide-descendants">
-                {bars.map((bar, i) => (
-                  <View
-                    key={i}
-                    style={[
-                      s.bar,
-                      {
-                        height: bar.height,
-                        opacity: bar.muted ? 0.35 : 1,
-                        backgroundColor: bar.amount
-                          ? bar.late
-                            ? theme.colors.expense
-                            : mode === 'income'
-                              ? theme.colors.incomeText
-                              : theme.colors.link
-                          : theme.colors.home.edge,
-                      },
-                    ]}
-                  />
-                ))}
-              </View>
+              {/* A finger is wider than a bar, so the whole chart takes the tap and picks the nearest date. */}
+              <Pressable
+                testID="runway-chart"
+                accessible={false}
+                importantForAccessibility="no-hide-descendants"
+                onLayout={(e) => setChartWidth(e.nativeEvent.layout.width)}
+                onPress={(e) => pickNearest(e.nativeEvent.locationX)}
+              >
+                <View style={s.bars}>
+                  {bars.map((bar, i) => (
+                    <View
+                      key={i}
+                      style={[
+                        s.bar,
+                        {
+                          height: bar.height,
+                          opacity: bar.muted ? 0.35 : 1,
+                          backgroundColor: bar.amount
+                            ? bar.late
+                              ? theme.colors.expense
+                              : mode === 'income'
+                                ? theme.colors.incomeText
+                                : theme.colors.link
+                            : theme.colors.home.edge,
+                        },
+                      ]}
+                    />
+                  ))}
+                </View>
+              </Pressable>
               <View style={s.barLabels} accessible={false} importantForAccessibility="no-hide-descendants">
-                {['Today', '+10 days', '+20 days', '+30 days'].map((label) => (
-                  <Text key={label} style={s.barLabel}>
-                    {label}
-                  </Text>
-                ))}
+                {[0, 10, 20, PLAN_DAYS].map((offset) => {
+                  const label = offset === 0 ? 'Today' : dayMonth(addDaysToIsoDate(today, offset));
+                  return (
+                    <Text key={offset} style={s.barLabel}>
+                      {label}
+                    </Text>
+                  );
+                })}
               </View>
+              {dates.length > 1 && <Text style={s.hint}>Tap a bar to see that day</Text>}
             </>
           )}
         </LinearGradient>
@@ -170,7 +193,7 @@ export function UpcomingDates({
         <ShortfallNotice gaps={shortfalls} today={today} />
       )}
       {(dates.length > 1 || selected) && (
-        <View style={s.total}>
+        <View style={[s.total, !selected && s.totalEnd]}>
           {selected && dates.length > 1 && (
             <View style={s.stepRow}>
               {([-1, 1] as const).map((delta) => {
@@ -206,17 +229,6 @@ export function UpcomingDates({
               <Feather name="calendar" size={16} color={theme.colors.link} />
               <Text style={s.showAllText}>{selected ? 'Change date' : 'Choose date'}</Text>
               <Feather name="chevron-down" size={15} color={theme.colors.link} />
-            </Pressable>
-          )}
-          {!selected && dates.length > 1 && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Show first scheduled date, ${weekdayDayMonthMaybeYear(dates[0].date, reference)}`}
-              style={withPressedTint(accent, s.showAll)}
-              onPress={() => pickDate(dates[0].date)}
-            >
-              <Text style={s.showAllText}>{weekdayDayMonthMaybeYear(dates[0].date, reference)}</Text>
-              <Feather name="arrow-right" size={15} color={theme.colors.link} />
             </Pressable>
           )}
           {selected && (
@@ -332,6 +344,14 @@ const s = themedStyles(() =>
       justifyContent: 'space-between',
       columnGap: 8,
       marginHorizontal: 16,
+    },
+    totalEnd: { justifyContent: 'flex-end' },
+    hint: {
+      textAlign: 'center',
+      marginTop: 4,
+      fontFamily: theme.font.body,
+      fontSize: 11,
+      color: theme.colors.home.secondaryText,
     },
     showAll: {
       flexDirection: 'row',

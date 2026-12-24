@@ -149,7 +149,7 @@ describe('Runway card', () => {
     ];
     const { UpcomingDates } = require('./UpcomingDates');
     const runway = buildRunway(10000, items, '2026-10-09', 30);
-    const tree = render(<UpcomingDates runway={runway} initialDate="2026-11-07" />);
+    const tree = render(<UpcomingDates runway={runway} today="2026-10-09" initialDate="2026-11-07" />);
     const step = (direction: string) =>
       tree.root.findByProps({ accessibilityLabel: direction + ' scheduled date' });
     expect(step('Next').props.disabled).toBe(true);
@@ -163,21 +163,28 @@ describe('Runway card', () => {
     expect(texts(tree)).toContain('Show all');
     act(() =>
       tree.update(
-        <UpcomingDates runway={buildRunway(999999, items, '2026-10-09', 30)} initialDate="2026-11-07" />
+        <UpcomingDates
+          runway={buildRunway(999999, items, '2026-10-09', 30)}
+          today="2026-10-09"
+          initialDate="2026-11-07"
+        />
       )
     );
     expect(tree.root.findAllByProps({ testID: 'outgoing-day-all' }).length).toBeGreaterThan(0);
     act(() => tree.root.findByProps({ testID: 'outgoing-day-all' }).props.onPress());
     expect(tree.root.findAllByProps({ testID: 'outgoing-day-all' })).toHaveLength(0);
-    const first = tree.root.find(
-      (node) =>
-        node.props.accessibilityLabel?.startsWith?.('Show first scheduled date,') && node.props.onPress
-    );
-    act(() => first.props.onPress());
+    // A tap at the far left of the chart picks the date nearest today.
+    const chart = () => tree.root.find((node) => node.props.testID === 'runway-chart' && node.props.onPress);
+    act(() => chart().props.onLayout({ nativeEvent: { layout: { width: 310 } } }));
+    act(() => chart().props.onPress({ nativeEvent: { locationX: 0 } }));
     expect(texts(tree)).toContain('Bill');
     expect(texts(tree)).not.toContain('Later bill');
     act(() => tree.root.findByProps({ testID: 'outgoing-day-all' }).props.onPress());
-    act(() => tree.update(<UpcomingDates runway={buildRunway(0, items.slice(0, 2), '2026-10-09', 30)} />));
+    act(() =>
+      tree.update(
+        <UpcomingDates runway={buildRunway(0, items.slice(0, 2), '2026-10-09', 30)} today="2026-10-09" />
+      )
+    );
     expect(texts(tree)).toContain('Bill');
     expect(texts(tree)).not.toContain('Salary');
     act(() => tree.unmount());
