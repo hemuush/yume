@@ -133,6 +133,25 @@ describe('NeedsYouRow', () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
+  it('as the top card’s item, says it comes first and keeps the menu', async () => {
+    let tree!: ReactTestRenderer;
+    await act(async () => {
+      tree = create(
+        <NeedsYouRow
+          item={emi}
+          featured
+          divider={false}
+          onPress={jest.fn()}
+          onSnooze={jest.fn()}
+          onDismiss={jest.fn()}
+        />
+      );
+    });
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Do first · Due today', 'Home loan EMI', 'Pay']));
+    openMenu(tree, 'Home loan EMI');
+    expect(texts(tree)).toContain('Dismiss');
+  });
+
   it('shows "Show again" instead of the menu on a dismissed row', async () => {
     const onDismiss = jest.fn();
     let tree!: ReactTestRenderer;

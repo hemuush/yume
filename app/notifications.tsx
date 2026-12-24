@@ -16,9 +16,10 @@ import { valueReminderLine } from '@/lib/investment';
 import { getNotificationPrefs, getCachedHideSensitiveAmounts } from '@/db/settings';
 import { privateComparison } from '@/lib/privateSummary';
 import { formatPctChange } from '@/lib/format';
+import { formatMoney } from '@/lib/money';
 import { haptics } from '@/lib/haptics';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
-import { SkyHeader, HeaderSummary } from '@/features/home/SkyHeader';
+import { SkyHeader } from '@/features/home/SkyHeader';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { EmptyState } from '@/components/EmptyState';
@@ -28,8 +29,9 @@ import { theme } from '@/constants/theme';
 import { Section } from '@/components/Section';
 import { errorBannerStyles, SCREEN } from '@/components/screenStyles';
 import { NeedsYouRow } from '@/features/home/NeedsYouRow';
+import { NEEDS_TONE } from '@/features/home/needsTone';
 import { HeaderIconButton } from '@/components/AppHeader';
-import { ListCard } from '@/components/SummaryCard';
+import { ListCard, SummaryCard, summaryFigureBig, summaryNote } from '@/components/SummaryCard';
 import { HomeWallpaper } from '@/features/home/HomeWallpaper';
 import { SuuIllustration } from '@/components/SuuIllustration';
 import { NeedsYouItem, NeedsYouTone } from '@/features/home/needsYou';
@@ -51,11 +53,14 @@ const GROUP_TITLE: Record<NeedsYouTone, string> = {
   warn: 'Coming up',
   info: 'When you can',
 };
+/** The top card's chips: how many are wanted at each urgency. */
+const CHIP_WORD: Record<NeedsYouTone, string> = { urgent: 'now', warn: 'soon', info: 'later' };
 
 /**
- * The bell's screen: the full list of what needs you, whose count is the number on Home's bell. A glass card
- * counts them by urgency, then the rows. ✕ hides an item until its situation changes (undoable, restorable).
- * Suu's check-in is a speech bubble from Suu, not an alert.
+ * The bell's screen: the full list of what needs you, whose count is the number on Home's bell. The top card
+ * gives what is to be paid soon (loan EMI and card bills; a count when there is nothing to pay), chips by urgency
+ * and the most urgent item; the rest follow in groups. Dismiss hides an item until its situation changes
+ * (undoable, restorable). Suu's check-in is a speech bubble from Suu, not an alert.
  */
 export default function NeedsYouScreen() {
   const insets = useSafeAreaInsets();
@@ -173,21 +178,30 @@ export default function NeedsYouScreen() {
     });
   };
 
+  // The most pressing item sits in the top card when it is urgent; the groups below hold the rest.
+  const first = shown?.find((i) => i.tone === 'urgent');
+  const toPay = (shown ?? [])
+    .filter((i) => i.action === 'loans' || i.action === 'payCard')
+    .reduce((sum, i) => sum + (i.amountMinor ?? 0), 0);
+
+  const row = (item: NeedsYouItem, divider: boolean, featured?: boolean) => (
+    <NeedsYouRow
+      key={item.key}
+      item={item}
+      divider={divider}
+      featured={featured}
+      onPress={() => open(item)}
+      onSnooze={() => void snooze(item)}
+      onDismiss={() => void dismiss(item)}
+    />
+  );
+
   return (
     <View style={styles.container}>
       <HomeWallpaper />
       <SkyHeader
         collapse={collapse}
         listInset={headerHeight}
-        summary={
-          shown && shown.length > 0 ? (
-            <HeaderSummary
-              figure={String(shown.length)}
-              rest={shown.length === 1 ? 'thing needs you' : 'things need you'}
-              dot={theme.colors.slice.due}
-            />
-          ) : undefined
-        }
         title="Alerts"
         actions={
           <HeaderIconButton
@@ -250,22 +264,32 @@ export default function NeedsYouScreen() {
             )
           ) : (
             <>
+              <SummaryCard wash style={styles.top}>
+                <View>
+                  <Text style={summaryNote}>{toPay > 0 ? 'To pay soon' : 'Needs you'}</Text>
+                  <Text style={summaryFigureBig}>{toPay > 0 ? formatMoney(toPay) : String(shown.length)}</Text>
+                  {toPay === 0 && (
+                    <Text style={summaryNote}>{shown.length === 1 ? 'thing needs you' : 'things need you'}</Text>
+                  )}
+                </View>
+                <View style={styles.chips}>
+                  {TONES.map((t) => {
+                    const count = shown.filter((i) => i.tone === t).length;
+                    return count > 0 ? (
+                      <View key={t} style={styles.chip}>
+                        <View style={[styles.chipDot, { backgroundColor: NEEDS_TONE[t].color }]} />
+                        <Text style={styles.chipText}>{`${count} ${CHIP_WORD[t]}`}</Text>
+                      </View>
+                    ) : null;
+                  })}
+                </View>
+                {first && row(first, false, true)}
+              </SummaryCard>
               {TONES.map((t) => {
-                const group = shown.filter((i) => i.tone === t);
+                const group = shown.filter((i) => i.tone === t && i !== first);
                 return group.length > 0 ? (
                   <Section key={t} compact title={GROUP_TITLE[t]} badge={group.length}>
-                    <ListCard>
-                      {group.map((item, i) => (
-                        <NeedsYouRow
-                          key={item.key}
-                          item={item}
-                          divider={i > 0}
-                          onPress={() => open(item)}
-                          onSnooze={() => void snooze(item)}
-                          onDismiss={() => void dismiss(item)}
-                        />
-                      ))}
-                    </ListCard>
+                    <ListCard>{group.map((item, i) => row(item, i > 0))}</ListCard>
                   </Section>
                 ) : null;
               })}
@@ -273,21 +297,19 @@ export default function NeedsYouScreen() {
           )}
 
           {suuLines.length > 0 && (
-            <Section compact title="Suu says">
-              <View style={styles.suu}>
-                <View style={styles.suuFace}>
-                  <SuuIllustration size={38} />
-                </View>
-                <View style={styles.suuLines}>
-                  {suuLines.map((line, i) => (
-                    <Text key={`${i}:${line}`} style={styles.suuText}>
-                      {line}
-                    </Text>
-                  ))}
-                </View>
+            <View style={styles.suu}>
+              <View style={styles.suuFace}>
+                <SuuIllustration size={38} />
               </View>
-            </Section>
-          )}
+              <View style={styles.suuLines}>
+                {suuLines.map((line, i) => (
+                  <Text key={`${i}:${line}`} style={styles.suuText}>
+                    {line}
+                  </Text>
+                ))}
+              </View>
+            </View>
+        )}
 
           {dismissed.length > 0 && (
             <>
@@ -332,7 +354,26 @@ const styles = themedStyles(() =>
 
     ...errorBannerStyles(),
     // Suu, then its lines in a bubble whose corner points back at it.
-    suu: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginHorizontal: SCREEN.gutter },
+    top: { paddingVertical: 14, gap: 8 },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+    chip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 5,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: theme.radius.pill,
+      backgroundColor: theme.colors.surface,
+    },
+    chipDot: { width: 7, height: 7, borderRadius: 4 },
+    chipText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.textPrimary },
+    suu: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: 8,
+      marginTop: 14,
+      marginHorizontal: SCREEN.gutter,
+    },
     suuFace: { width: 38, height: 38 },
     suuLines: {
       flex: 1,
