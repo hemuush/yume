@@ -11,18 +11,16 @@ export const styles = themedStyles(() =>
 
     lapsedCard: {
       marginHorizontal: SCREEN.gutter,
-      marginTop: 8,
-      paddingLeft: 12,
-      paddingRight: 8,
-      paddingVertical: 8,
-      borderRadius: 14,
+      marginTop: 12,
+      padding: 14,
+      borderRadius: 22,
       // A warm frost: the gold tint let through the glass, so it reads as a note on the wallpaper.
       backgroundColor: theme.colors.dueRow,
       borderWidth: 1,
       borderColor: theme.colors.borderSoft,
     },
     lapsedHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-    lapsedHeadText: { flexGrow: 1, flexBasis: 130, minWidth: 0 },
+    lapsedHeadText: { flexGrow: 1, flexBasis: 180, minWidth: 0 },
     lapsedTitle: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
     lapsedNames: {
       fontFamily: theme.font.body,
@@ -30,7 +28,7 @@ export const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
       marginTop: 2,
     },
-    lapsedChevron: { width: 32, height: 34, alignItems: 'center', justifyContent: 'center' },
+    lapsedChevron: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
     lapsedRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, paddingTop: 10 },
     lapsedName: {
       flexGrow: 1,
@@ -47,7 +45,7 @@ export const styles = themedStyles(() =>
       marginRight: 8,
     },
     continueBtn: {
-      minHeight: 34,
+      minHeight: 44,
       justifyContent: 'center',
       paddingHorizontal: 12,
       paddingVertical: 6,
@@ -106,7 +104,7 @@ export const styles = themedStyles(() =>
       minHeight: 44,
       marginBottom: 14,
     },
-    rolloverCopy: { flexGrow: 1, flexBasis: 130, minWidth: 0 },
+    rolloverCopy: { flexGrow: 1, flexBasis: 180, minWidth: 0 },
     pickerGap: { marginBottom: 12 },
   })
 );

@@ -1,8 +1,10 @@
+import { chartColor } from '@/lib/categoryTone';
 import { useState } from 'react';
 import { View, Pressable } from 'react-native';
+import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 import { Text } from '@/components/Text';
 import { CategoryIcon } from '@/components/CategoryIcon';
-import { Collapsible } from '@/components/Collapsible';
+import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
 import { roundedMinor } from '@/lib/round';
 import { withPressedTint } from '@/lib/pressed';
@@ -13,6 +15,62 @@ import { styles } from './reports.styles';
 
 /** Like every long list in Reports, this shows the first few and offers the rest. */
 const TRACKS_SHOWN = 3;
+const SPARK_W = 62;
+const SPARK_H = 24;
+const SPARK_PAD = 3;
+
+/** A category's recent months as a small line against its usual level; a month still going is dashed. */
+function Sparkline({
+  values,
+  usual,
+  live,
+  color,
+}: {
+  color: string;
+  values: number[];
+  usual: number;
+  live: boolean;
+}) {
+  const lo = Math.min(...values, usual);
+  const hi = Math.max(...values, usual);
+  const y = (v: number) =>
+    hi === lo ? SPARK_H / 2 : SPARK_H - SPARK_PAD - ((v - lo) / (hi - lo || 1)) * (SPARK_H - 2 * SPARK_PAD);
+  const x = (i: number) => SPARK_PAD + (i * (SPARK_W - 2 * SPARK_PAD)) / Math.max(1, values.length - 1);
+  const pts = (list: number[]) => list.map((v, i) => `${x(i)},${y(v)}`).join(' ');
+  const last = values.length - 1;
+  const solid = live ? values.slice(0, -1) : values;
+  const stroke = {
+    stroke: color,
+    strokeOpacity: 0.75,
+    strokeWidth: 1.6,
+    strokeLinecap: 'round' as const,
+  };
+  return (
+    <Svg width={SPARK_W} height={SPARK_H} pointerEvents="none">
+      <Line
+        x1={SPARK_PAD}
+        x2={SPARK_W - SPARK_PAD}
+        y1={y(usual)}
+        y2={y(usual)}
+        stroke={theme.colors.textMuted}
+        strokeWidth={1}
+        strokeDasharray="2 3"
+      />
+      <Polyline points={pts(solid)} fill="none" strokeLinejoin="round" {...stroke} />
+      {live && (
+        <Line
+          x1={x(last - 1)}
+          y1={y(values[last - 1])}
+          x2={x(last)}
+          y2={y(values[last])}
+          strokeDasharray="2 3"
+          {...stroke}
+        />
+      )}
+      <Circle cx={x(last)} cy={y(values[last])} r={3} fill={color} />
+    </Svg>
+  );
+}
 
 function TrackRow({
   row: r,
@@ -30,20 +88,16 @@ function TrackRow({
   const { accent } = useAccent();
   const now = formatMoney(roundedMinor(r.nowMinor));
   const usual = formatMoney(roundedMinor(r.usualMinor));
-  // The difference in money, "₹1,900 more": a percentage of an average says less.
-  const diff = roundedMinor(r.nowMinor) - roundedMinor(r.usualMinor);
-  const near = r.pct >= 95 && r.pct <= 105;
-  const gap = near ? 'As usual' : `${formatMoney(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'}`;
   return (
     <Pressable
       onPress={() => onOpen(r.categoryId)}
       style={withPressedTint(accent, [styles.trackRow, first && { borderTopWidth: 0 }])}
       accessibilityRole="button"
-      accessibilityLabel={`${r.name}, ${now}${inProgress ? ' so far' : ''}, ${gap}, usual ${usual}. Open`}
+      accessibilityLabel={`${r.name}, ${now}${inProgress ? ' so far' : ''}, ${r.pct}% of your usual ${usual}. Open`}
     >
       <CategoryIcon
-        size={14}
-        square={28}
+        size={15}
+        square={32}
         round
         name={cat?.icon ?? 'shape-outline'}
         color={cat?.color ?? r.color}
@@ -54,9 +108,19 @@ function TrackRow({
         </Text>
         <Text style={styles.trackSub}>{`${now}${inProgress ? ' so far' : ''} · usual\u00A0${usual}`}</Text>
       </View>
-      <Text style={[styles.trackGap, !near && (diff > 0 ? styles.trackGapOver : styles.trackGapUnder)]}>
-        {gap}
-      </Text>
+      <View style={styles.trackEnd}>
+        <Sparkline
+          color={chartColor(cat?.color ?? r.color)}
+          values={r.totalsMinor}
+          usual={r.usualMinor}
+          live={inProgress}
+        />
+        <Text
+          style={[styles.trackPct, r.pct > 105 && styles.trackPctOver, r.pct < 95 && styles.trackPctUnder]}
+        >
+          {r.pct}% of usual
+        </Text>
+      </View>
     </Pressable>
   );
 }
@@ -80,18 +144,9 @@ export function CategoryTracks({
   const { accent } = useAccent();
   const [expanded, setExpanded] = useState(false);
   if (rows.length === 0) return null;
+  const shown = expanded ? rows : rows.slice(0, TRACKS_SHOWN);
   const hidden = rows.length - TRACKS_SHOWN;
   const months = rows[0].totalsMinor.length;
-  const track = (r: CategoryAgainstUsual, i: number) => (
-    <TrackRow
-      key={r.categoryId}
-      row={r}
-      cat={catById.get(r.categoryId)}
-      first={i === 0}
-      inProgress={inProgress}
-      onOpen={onOpen}
-    />
-  );
 
   return (
     <View style={styles.tracksBlock}>
@@ -100,10 +155,16 @@ export function CategoryTracks({
         <Text style={styles.storyPos}>Last {months} months</Text>
       </View>
       <View style={styles.tracksCard}>
-        {rows.slice(0, TRACKS_SHOWN).map(track)}
-        <Collapsible open={expanded}>
-          {() => <View>{rows.slice(TRACKS_SHOWN).map((r, i) => track(r, i + TRACKS_SHOWN))}</View>}
-        </Collapsible>
+        {shown.map((r, i) => (
+          <TrackRow
+            key={r.categoryId}
+            row={r}
+            cat={catById.get(r.categoryId)}
+            first={i === 0}
+            inProgress={inProgress}
+            onOpen={onOpen}
+          />
+        ))}
         {hidden > 0 && (
           <Pressable
             onPress={() => setExpanded((v) => !v)}

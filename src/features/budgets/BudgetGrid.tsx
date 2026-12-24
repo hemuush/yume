@@ -1,110 +1,140 @@
-import { View, StyleSheet, useWindowDimensions } from 'react-native';
+import { useMemo } from 'react';
+import { View, Pressable, StyleSheet } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
+import { useContentWidth } from '@/components/ColumnFrame';
 import { Text } from '@/components/Text';
-import { ScaleButton } from '@/components/ScaleButton';
 import { SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
-import { useStacked } from '@/hooks/useStacked';
-import { categorySentence } from '@/lib/categoryLabel';
+import { budgetPace } from '@/lib/pace';
+import { withPressedTint } from '@/lib/pressed';
+import { useAccent } from '@/theme/AccentContext';
 import { themedStyles } from '@/theme/themedStyles';
-import { homeInk } from '@/features/home/homeInk';
+import { useStacked } from '@/hooks/useStacked';
 import type { BudgetProgress } from '@/db/budgets';
-import { tileRows, type BudgetBoard } from './budgetForecast';
 import { BudgetTile } from './BudgetTile';
+import { useToday } from './useToday';
+
+const GAP = 10;
 
 /**
- * The month's budgets as one block of tiles: the ones over their limit or running low first and larger, each with
- * "Cover" when another budget can help, then the rest three to a row. Larger text gets fewer tiles to a row.
+ * The month's budgets as two-column tiles in two groups, "Needs a look" (over its limit or ahead of the even pace)
+ * then "On track", ending in a dashed "New budget" row. One group alone carries no heading; one column when the
+ * phone is narrow or the text is large.
  */
 export function BudgetGrid({
-  board,
-  canCover,
+  budgets,
   onOpen,
   onMore,
-  onCover,
+  onAdd,
+  addDisabled,
 }: {
-  board: Pick<BudgetBoard, 'watch' | 'ok'>;
-  /** The budgets (by id) another one can cover. */
-  canCover: ReadonlySet<string>;
+  budgets: BudgetProgress[];
   onOpen: (id: string) => void;
   onMore: (progress: BudgetProgress) => void;
-  onCover: (id: string) => void;
+  onAdd: () => void;
+  addDisabled?: boolean;
 }) {
+  const { accent } = useAccent();
+  const today = useToday();
   const stacked = useStacked();
-  const { fontScale } = useWindowDimensions();
-  const columns = fontScale > 1.6 ? 1 : stacked ? 2 : 3;
-  const watch = board.watch.map((b) => b.progress);
-  const ok = board.ok.map((b) => b.progress);
+  const width = useContentWidth();
+  const { watch, ok } = useMemo(() => {
+    const over: BudgetProgress[] = [];
+    const ahead: BudgetProgress[] = [];
+    const ok: BudgetProgress[] = [];
+    for (const budget of budgets) {
+      const current = budget.budget.periodMonth === today.slice(0, 7);
+      if (budget.overBudget) over.push(budget);
+      else if (current && budgetPace(budget.percentUsed / 100, today).state === 'ahead') ahead.push(budget);
+      else ok.push(budget);
+    }
+    over.sort((a, b) => a.remainingMinor - b.remainingMinor);
+    ahead.sort((a, b) => b.percentUsed - a.percentUsed);
+    return { watch: [...over, ...ahead], ok };
+  }, [budgets, today]);
+  const tileWidth = stacked ? width - SCREEN.gutter * 2 : Math.floor((width - SCREEN.gutter * 2 - GAP) / 2);
   const nameCounts = new Map<string, number>();
-  for (const { categoryName } of [...watch, ...ok]) {
+  for (const { categoryName } of budgets) {
     const name = categoryName.toLowerCase();
     nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1);
   }
-  const shared = (b: BudgetProgress) => (nameCounts.get(b.categoryName.toLowerCase()) ?? 0) > 1;
-  // An odd one out takes the full width, so the block never has a hole in it.
-  const watchRows = stacked
-    ? watch.map((b) => [b])
-    : [...(watch.length % 2 ? [[watch[0]]] : []), ...tileRows(watch.slice(watch.length % 2), 2)];
+  const groups = [
+    { key: 'watch', title: 'Needs a look', tone: 'warn' as const, items: watch },
+    { key: 'ok', title: 'On track', tone: 'ok' as const, items: ok },
+  ].filter((group) => group.items.length > 0);
   return (
-    <View style={styles.block}>
-      {watchRows.map((row) => (
-        <View key={row[0].budget.id} style={styles.row}>
-          {row.map((b) => (
-            <View key={b.budget.id} style={styles.slot}>
+    <View>
+      {groups.map((group) => (
+        <View key={group.key}>
+          {groups.length > 1 && (
+            <View style={styles.head} accessibilityRole="header">
+              <View style={[styles.dot, group.tone === 'warn' ? styles.dotWarn : styles.dotOk]} />
+              <Text style={[styles.headText, group.tone === 'warn' && styles.headWarn]}>{group.title}</Text>
+            </View>
+          )}
+          <View style={styles.grid}>
+            {group.items.map((progress) => (
               <BudgetTile
-                progress={b}
-                big
-                reserve={canCover.has(b.budget.id) ? 60 * Math.max(1, fontScale) : 0}
-                showParent={shared(b)}
+                key={progress.budget.id}
+                progress={progress}
+                width={tileWidth}
+                showParent={(nameCounts.get(progress.categoryName.toLowerCase()) ?? 0) > 1}
                 onOpen={onOpen}
                 onMore={onMore}
               />
-              {canCover.has(b.budget.id) && (
-                <ScaleButton
-                  onPress={() => onCover(b.budget.id)}
-                  style={styles.cover}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Cover ${categorySentence(b.categoryName, b.parentName)} from another budget`}
-                >
-                  <Text style={styles.coverText}>Cover</Text>
-                </ScaleButton>
-              )}
-            </View>
-          ))}
+            ))}
+          </View>
         </View>
       ))}
-      {tileRows(ok, columns).map((row) => (
-        <View key={row[0].budget.id} style={styles.row}>
-          {row.map((b) => (
-            <BudgetTile
-              key={b.budget.id}
-              progress={b}
-              showParent={shared(b)}
-              onOpen={onOpen}
-              onMore={onMore}
-            />
-          ))}
-        </View>
-      ))}
+      <Pressable
+        onPress={onAdd}
+        disabled={addDisabled}
+        style={withPressedTint(accent, styles.newRow)}
+        accessibilityRole="button"
+        accessibilityLabel="New budget"
+      >
+        <Feather name="plus" size={18} color={theme.colors.action} />
+        <Text style={styles.newText}>New budget</Text>
+      </Pressable>
     </View>
   );
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    block: { gap: 3.5, marginHorizontal: SCREEN.gutter, marginTop: 8 },
-    row: { flexDirection: 'row', gap: 3.5 },
-    slot: { flex: 1, minWidth: 0, flexDirection: 'row' },
-    cover: {
-      position: 'absolute',
-      bottom: 7,
-      right: 7,
-      minHeight: 28,
-      justifyContent: 'center',
-      paddingHorizontal: 12,
-      borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.glass,
+    head: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 7,
+      marginHorizontal: SCREEN.gutter + 6,
+      marginTop: 14,
+      marginBottom: 6,
     },
-    coverText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.link },
+    dot: { width: 7, height: 7, borderRadius: 4 },
+    dotWarn: { backgroundColor: theme.colors.warnInk },
+    dotOk: { backgroundColor: theme.colors.incomeText },
+    headText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textSecondary },
+    headWarn: { color: theme.colors.warnInk },
+    grid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: GAP,
+      marginHorizontal: SCREEN.gutter,
+      marginTop: 4,
+    },
+    newRow: {
+      minHeight: 48,
+      marginHorizontal: SCREEN.gutter,
+      marginTop: 10,
+      borderRadius: 24,
+      borderWidth: 1.5,
+      borderStyle: 'dashed',
+      borderColor: theme.colors.home.edge,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 6,
+    },
+    newText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.action },
   })
 );

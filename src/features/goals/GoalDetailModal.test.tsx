@@ -181,8 +181,6 @@ describe('account linking', () => {
     expect(mockUpdate).toHaveBeenCalledWith('g1', {
       name: 'Test Goal',
       targetAmountMinor: 150_000,
-      icon: 'piggy-bank',
-      color: '#FFA8CE',
       targetDate: null,
       linkedAccountId: 'pot',
       tracksAccount: true,
@@ -213,8 +211,6 @@ describe('saving', () => {
     expect(mockUpdate).toHaveBeenCalledWith('g1', {
       name: 'Renamed',
       targetAmountMinor: 250_000,
-      icon: 'piggy-bank',
-      color: '#FFA8CE',
       targetDate: '2027-03-01',
       linkedAccountId: null,
       tracksAccount: false,

@@ -6,7 +6,6 @@ import {
   getMonthlyCashFlow,
   getCategoryMonthlyTotals,
   getDailyExpenseTotals,
-  getReportsMonthInputs,
   type PeriodComparison,
   type CashFlowPoint,
   type CategoryTrack,
@@ -23,13 +22,7 @@ import { privateComparison } from '@/lib/privateSummary';
 import { parseLocalIsoDate, toLocalIsoDate } from '@/lib/date';
 import { errorMessage } from '@/lib/errorMessage';
 import { onTransactionsChanged } from '@/lib/dataEvents';
-import {
-  isCustomWindow,
-  comparisonWindowRange,
-  rangeDays,
-  windowRange,
-  type ReportWindow,
-} from '@/lib/period';
+import { isCustomWindow, previousWindowRange, rangeDays, windowRange, type ReportWindow } from '@/lib/period';
 import { keepIfEqual, useStableSet } from '@/lib/stableData';
 import { useFreshness } from '@/hooks/useFreshness';
 import { useLocalDayRefresh } from '@/hooks/useLocalDayRefresh';
@@ -38,14 +31,7 @@ import type { Category, DateRange } from '@/types';
 import { budgetCover, type BudgetCover } from './reportsInsights';
 
 const NO_NAMES: string[] = [];
-const NO_BUDGET_ROWS: BudgetRowLine[] = [];
-export type BudgetRowLine = {
-  id: string;
-  name: string;
-  spentMinor: number;
-  limitMinor: number;
-};
-export type MonthInputs = Awaited<ReturnType<typeof getReportsMonthInputs>>;
+const NO_DAILY: DailyExpensePoint[] = [];
 const NO_CHART_POINTS: never[] = [];
 
 /**
@@ -70,12 +56,13 @@ export function useReportsData(cursor: ReportWindow) {
   const [netWorthTrend, setNetWorthTrend] = useState<NetWorthPoint[]>([]);
   const [cashFlow, setCashFlow] = useState<CashFlowPoint[]>([]);
   const [catTracks, setCatTracks] = useState<CategoryTrack[]>([]);
-  // Each day's spending less its refunds; null until read.
-  const [daily, setDaily] = useState<DailyExpensePoint[] | null>(null);
+  const [series, setSeries] = useState<{
+    current: DailyExpensePoint[];
+    previous: DailyExpensePoint[] | null;
+  } | null>(null);
+  const [daily, setDaily] = useState<DailyExpensePoint[]>([]);
   // The month's total budget when there is one.
   const [budget, setBudget] = useState<BudgetCover | null>(null);
-  const [budgetRows, setBudgetRows] = useState<BudgetRowLine[]>([]);
-  const [monthInputs, setMonthInputs] = useState<MonthInputs | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   // Categories Tidy up reads as starting balances logged as income: the
   // Income view points at Tidy up when one of them makes up most of it.
@@ -113,7 +100,7 @@ export function useReportsData(cursor: ReportWindow) {
       try {
         setStatus('loading');
         const [cmp, cats, accs] = await Promise.all([
-          getRangeComparison(range, comparisonWindowRange(c), isCustomWindow(c) ? 'month' : c.granularity),
+          getRangeComparison(range, previousWindowRange(c), isCustomWindow(c) ? 'month' : c.granularity),
           listCategories(true),
           listAccounts(true),
         ]);
@@ -156,30 +143,25 @@ export function useReportsData(cursor: ReportWindow) {
     let active = true;
     const range = windowRange(cursor);
     void (async () => {
-      const running = cursor.granularity === 'month' && cursor.offset === 0;
-      const [dy, bud, inputs] = await Promise.all([
+      const [dy, bud, prior] = await Promise.all([
         readDaily(range),
         cursor.granularity === 'month'
           ? listBudgetsForMonth(range.start.slice(0, 7), hideAmounts)
-              .then((list) => ({
-                cover: budgetCover(list),
-                rows: list.map((b) => ({
-                  id: b.budget.categoryId,
-                  name: b.categoryName,
-                  spentMinor: b.spentMinor,
-                  limitMinor: b.effectiveLimitMinor,
-                })),
-              }))
+              .then(budgetCover)
               .catch(() => null)
           : Promise.resolve(null),
-        running ? getReportsMonthInputs(today, hideAmounts).catch(() => null) : Promise.resolve(null),
+        getDailyExpenseTotals(previousWindowRange(cursor), hideAmounts, 'signed').catch(() => null),
       ]);
       const tidy = await findStartingBalances().catch(() => null);
       if (!active) return;
-      setDaily((prev) => keepIfEqual(prev, dy));
-      setBudget((prev) => keepIfEqual(prev, bud?.cover ?? null));
-      setBudgetRows((prev) => keepIfEqual(prev, bud?.rows ?? NO_BUDGET_ROWS));
-      setMonthInputs((prev) => keepIfEqual(prev, inputs));
+      setSeries((prev) => keepIfEqual(prev, { current: dy, previous: prior }));
+      setDaily((prev) =>
+        keepIfEqual(
+          prev,
+          dy.filter((d) => d.totalMinor > 0)
+        )
+      );
+      setBudget((prev) => keepIfEqual(prev, bud));
       setStartingBalanceNames((prev) => keepIfEqual(prev, tidy?.map((g) => g.categoryName) ?? NO_NAMES));
       setSectionVersion(version);
     })().catch((e) => {
@@ -188,7 +170,7 @@ export function useReportsData(cursor: ReportWindow) {
     return () => {
       active = false;
     };
-  }, [ready, sectionReady, cursor, hideAmounts, version, retryCount, sectionKey, readDaily, today]);
+  }, [ready, sectionReady, cursor, hideAmounts, version, retryCount, sectionKey, readDaily]);
   // Trends are the slowest reads, so they load apart: the rest of the page is ready without them, and a failed
   // read here is retried on its own. They are read again with every load (`version`), and the charts already on
   // screen stay until the new ones land. Nothing here depends on a flag this effect sets, so it never restarts itself.
@@ -302,10 +284,9 @@ export function useReportsData(cursor: ReportWindow) {
     cashFlow: trendsReady ? cashFlow : NO_CHART_POINTS,
     catTracks: trendsReady ? catTracks : NO_CHART_POINTS,
     trendsReady,
-    daily: sectionReady ? daily : null,
+    series: sectionReady ? series : null,
+    daily: sectionReady ? daily : NO_DAILY,
     budget: sectionReady ? budget : null,
-    budgetRows: sectionReady ? budgetRows : NO_BUDGET_ROWS,
-    monthInputs: sectionReady ? monthInputs : null,
     categories,
     startingBalanceNames: sectionReady ? startingBalanceNames : NO_NAMES,
     status,

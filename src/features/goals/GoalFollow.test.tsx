@@ -71,9 +71,11 @@ const pressText = (tree: ReactTestRenderer, label: string) =>
     )
     .at(-1)!
     .props.onPress();
-// Holding a tile goes straight to adding money.
-const hold = (tree: ReactTestRenderer) =>
-  tree.root.findAll((n) => n.props.testID === 'goal-card')[0].props.onLongPress;
+// The button with that accessibility label.
+const pressLabel = (tree: ReactTestRenderer, label: string) =>
+  tree.root
+    .findAll((n) => n.props.accessibilityLabel === label && typeof n.props.onPress === 'function')[0]
+    .props.onPress();
 const settle = () => act(async () => new Promise((r) => setTimeout(r, 0)));
 
 beforeAll(async () => {
@@ -86,13 +88,10 @@ describe('GoalTile following an account', () => {
   it('does not launch a transfer into an unavailable account', async () => {
     let tree!: ReactTestRenderer;
     await act(async () => {
-      tree = create(<GoalTile big goal={goal} onOpen={jest.fn()} onContribute={jest.fn()} />);
+      tree = create(<GoalTile goal={goal} onOpen={jest.fn()} onContribute={jest.fn()} />);
     });
     jest.mocked(router.push).mockClear();
-    expect(hold(tree)).toBeUndefined();
-    expect(tree.root.findAll((n) => n.props.accessibilityLabel === 'Move money to Rainy day')).toHaveLength(
-      0
-    );
+    act(() => pressLabel(tree, 'Move money to Rainy day'));
     expect(router.push).not.toHaveBeenCalled();
     act(() => tree.unmount());
   });
@@ -106,7 +105,7 @@ describe('GoalTile following an account', () => {
     });
     expect(texts(tree).some((t) => t.includes('Following Pot'))).toBe(true);
     expect(texts(tree).some((t) => t.startsWith('Add money'))).toBe(false);
-    act(() => hold(tree)());
+    act(() => pressLabel(tree, 'Move money to Rainy day'));
     expect(router.push).toHaveBeenCalledWith('/add-transaction?type=transfer&toAccountId=pot');
     expect(onContribute).not.toHaveBeenCalled();
   });
@@ -115,7 +114,7 @@ describe('GoalTile following an account', () => {
     let tree!: ReactTestRenderer;
     await act(async () => {
       tree = create(
-        <GoalTile big goal={{ ...goal, tracksAccount: false }} onOpen={jest.fn()} onContribute={jest.fn()} />
+        <GoalTile goal={{ ...goal, tracksAccount: false }} onOpen={jest.fn()} onContribute={jest.fn()} />
       );
     });
     expect(

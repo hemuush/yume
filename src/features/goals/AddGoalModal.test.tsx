@@ -112,8 +112,6 @@ describe('AddGoalModal', () => {
     expect(mockCreateGoal).toHaveBeenCalledWith({
       name: 'Test goal',
       targetAmountMinor: 4000060,
-      icon: 'piggy-bank',
-      color: '#FFA8CE',
       targetDate: null,
       linkedAccountId: null,
       tracksAccount: false,

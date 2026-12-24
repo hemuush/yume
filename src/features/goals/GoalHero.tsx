@@ -1,9 +1,10 @@
 import { useId } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { CategoryGlyph } from '@/components/CategoryGlyph';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Text } from '@/components/Text';
 import { GrowFill } from '@/components/GrowFill';
+import type { McIconName } from '@/components/iconName';
 import { theme } from '@/constants/theme';
 import { shade } from '@/lib/color';
 import { noBreak } from '@/lib/keepTogether';
@@ -24,7 +25,6 @@ export function GoalHero({
   toGo,
   date,
   status,
-  late = false,
   perMonth,
 }: {
   hue: string;
@@ -39,10 +39,9 @@ export function GoalHero({
   toGo?: { figure: string } | { reached: true };
   /** The target date, already formatted. */
   date?: string;
-  /** "5 months late", "on time", "Past its date" … on the right of that line. */
+  /** "Ahead", "Behind", "Past its date" … on the right of that line. */
   status?: string;
-  late?: boolean;
-  /** One more line under it. */
+  /** "₹3,167 a month to stay on track". */
   perMonth?: string;
 }) {
   // This bar only: each opening starts at its own figure, then a change glides.
@@ -60,7 +59,7 @@ export function GoalHero({
       <View style={styles.top}>
         <View style={styles.identity}>
           <View style={[styles.icon, { backgroundColor: theme.colors.glass }]}>
-            <CategoryGlyph name={icon} size={19} color={shade(hue, 30, 10)} />
+            <MaterialCommunityIcons name={icon as McIconName} size={19} color={shade(hue, 30, 10)} />
           </View>
           <View style={styles.names}>
             <Text style={styles.title}>{name}</Text>
@@ -90,7 +89,7 @@ export function GoalHero({
             {toGo && date ? ' · ' : ''}
             {date ? noBreak(`by ${date}`) : ''}
           </Text>
-          {!!status && <Text style={[styles.caption, styles.status, late && styles.late]}>{status}</Text>}
+          {!!status && <Text style={[styles.caption, styles.status]}>{status}</Text>}
         </View>
       )}
       {!!perMonth && <Text style={styles.caption}>{perMonth}</Text>}
@@ -152,6 +151,5 @@ const styles = themedStyles(() =>
       fontVariant: ['tabular-nums'],
     },
     status: { fontFamily: theme.font.bodyMedium, color: theme.colors.textPrimary },
-    late: { fontFamily: theme.font.bodyBold, color: theme.colors.warnInk },
   })
 );

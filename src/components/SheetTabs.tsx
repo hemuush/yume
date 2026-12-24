@@ -16,33 +16,42 @@ export function SheetTabs<T extends string>({
   options,
   value,
   onChange,
+  underline = false,
 }: {
   options: { label: string; value: T }[];
   value: T;
   onChange: (value: T) => void;
+  /** Reports' own page tabs: a line under the picked one in place of the raised pill. */
+  underline?: boolean;
 }) {
   const { width, fontScale } = useWindowDimensions();
 
-  const pad = 3;
+  const pad = underline ? 0 : 3;
+  const gap = underline ? 0 : 4;
   const { width: track, onLayout } = useTabTrack();
-  const available = track ? track - 2 * pad - (options.length - 1) * 4 : undefined;
+  const available = track ? track - 2 * pad - (options.length - 1) * gap : undefined;
   const wrap = tooTight(options, width, fontScale, available, 4);
   const indicator = useTabIndicator(
     wrap ? 0 : track,
     options.findIndex((o) => o.value === value),
     options.length,
-    pad + StyleSheet.hairlineWidth,
-    4
+    underline ? 0 : pad + StyleSheet.hairlineWidth,
+    gap
   );
+  const picked = underline ? styles.underlinePicked : styles.pillPicked;
   return (
-    <View onLayout={onLayout} style={[styles.row, wrap && styles.rowWrap]} accessibilityRole="tablist">
+    <View
+      onLayout={onLayout}
+      style={[styles.row, underline && styles.underlineRow, wrap && styles.rowWrap]}
+      accessibilityRole="tablist"
+    >
       {!wrap && indicator && (
         <Animated.View
           pointerEvents="none"
           style={[
             { position: 'absolute', start: pad, top: pad, bottom: pad },
-            styles.pillTab,
-            styles.pillPicked,
+            !underline && styles.pillTab,
+            picked,
             indicator,
           ]}
         />
@@ -60,8 +69,8 @@ export function SheetTabs<T extends string>({
           style={withPressed([
             styles.tab,
             wrap && styles.tabWrap,
-            styles.pillTab,
-            (wrap || !indicator) && option.value === value && styles.pillPicked,
+            underline ? styles.underlineTab : styles.pillTab,
+            (wrap || !indicator) && option.value === value && picked,
           ])}
         >
           <Text style={[styles.label, option.value === value && styles.active]}>{option.label}</Text>
@@ -97,6 +106,23 @@ const styles = themedStyles(() =>
     // The picked tab is a white piece raised from the track.
     pillPicked: { backgroundColor: theme.colors.pill, ...theme.shadow.tray },
     pillTab: { borderRadius: theme.radius.pill },
+    underlineRow: {
+      padding: 0,
+      gap: 0,
+      borderRadius: 0,
+      borderWidth: 0,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.colors.borderSoft,
+      backgroundColor: 'transparent',
+    },
+    underlineTab: { minHeight: 48, borderBottomWidth: 2, borderBottomColor: 'transparent' },
+    underlinePicked: {
+      borderBottomWidth: 2,
+      borderBottomColor: theme.colors.ink,
+      backgroundColor: theme.colors.surface,
+      borderTopLeftRadius: 12,
+      borderTopRightRadius: 12,
+    },
     label: {
       fontFamily: theme.font.body,
       fontSize: 12,

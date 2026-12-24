@@ -12,10 +12,7 @@ import { Text } from '@/components/Text';
 import { withPressed } from '@/lib/pressed';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { listAccounts } from '@/db/ledger';
-import { archiveSavingsGoal, listSavingsGoals, markGoalLetterRevealed } from '@/db/savingsGoals';
-import { listGoalFlows, type GoalFlow } from '@/db/goalHistory';
-import { listAccountAllocations } from '@/db/goalReservations';
-import { toLocalIsoDate } from '@/lib/date';
+import { listSavingsGoals, markGoalLetterRevealed } from '@/db/savingsGoals';
 import { Account, SavingsGoal } from '@/types';
 import { theme } from '@/constants/theme';
 import { HeaderIconButton } from '@/components/AppHeader';
@@ -29,17 +26,14 @@ import { AddButton } from '@/components/AddButton';
 import { EmptyState } from '@/components/EmptyState';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { Skeleton } from '@/components/Skeleton';
-import { GoalGrid } from '@/features/goals/GoalGrid';
-import { GoalStarters, ReachedGoals, ShortAccountRows } from '@/features/goals/GoalRows';
-import { askArchiveReached } from '@/features/goals/archiveGoal';
+import { GoalTile } from '@/features/goals/GoalTile';
 import Feather from '@expo/vector-icons/Feather';
 import { homeInk } from '@/features/home/homeInk';
-import { keepIfEqual, reuseUnchanged } from '@/lib/stableData';
+import { reuseUnchanged } from '@/lib/stableData';
 import { HomeWallpaper } from '@/features/home/HomeWallpaper';
-import { goalBoard, shortAccounts, type GoalsTotals, type ShortAccount } from '@/features/goals/goalFigures';
+import { orderGoalsForGrid, summarizeGoals } from '@/features/goals/goalPlan';
 import { GoalsHero } from '@/features/goals/GoalsHero';
 import { useToday } from '@/features/budgets/useToday';
-import { haptics } from '@/lib/haptics';
 import { errorMessage } from '@/lib/errorMessage';
 import { AddGoalModal } from '@/features/goals/AddGoalModal';
 import { GoalOverviewModal } from '@/features/goals/GoalOverviewModal';
@@ -49,20 +43,19 @@ import { ModalSheet } from '@/components/ModalSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { styles } from '@/features/goals/goals.styles';
 import { showAlert } from '@/components/AppDialog';
+import { useStacked } from '@/hooks/useStacked';
 
 // The totals card is drawn again only when the totals change, not for a sheet opening.
 const Totals = memo(GoalsHero);
-const NONE: SavingsGoal[] = [];
 
 export default function GoalsWorkspace() {
   const insets = useSafeAreaInsets();
+  const stacked = useStacked();
   const { hideAmounts } = usePrivacy();
   // The header sits over the page and shrinks as it scrolls.
   const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('goals');
   const [allGoals, setAllGoals] = useState<SavingsGoal[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
-  const [flows, setFlows] = useState<GoalFlow[]>([]);
-  const [short, setShort] = useState<ShortAccount[]>([]);
   // What is held, so a reload that found nothing new sets no state, and a goal that did not change stays the same object
   // (its row is not drawn again).
   const heldGoals = useRef<SavingsGoal[]>([]);
@@ -73,7 +66,6 @@ export default function GoalsWorkspace() {
   const [newWish, setNewWish] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const [addVisible, setAddVisible] = useState(false);
-  const [start, setStart] = useState<{ name: string; icon: string; color: string } | null>(null);
   const [editingGoal, setEditingGoal] = useState<SavingsGoal | null>(null);
   const [contributingGoal, setContributingGoal] = useState<SavingsGoal | null>(null);
 
@@ -96,12 +88,7 @@ export default function GoalsWorkspace() {
 
   const loadGoals = useCallback(async () => {
     const id = ++request.current;
-    const [goals, accs, lately, allocations] = await Promise.all([
-      listSavingsGoals(true),
-      listAccounts(true),
-      listGoalFlows(toLocalIsoDate(new Date())),
-      listAccountAllocations(),
-    ]);
+    const [goals, accs] = await Promise.all([listSavingsGoals(true), listAccounts(true)]);
     if (!active.current || id !== request.current) return;
     const nextGoals = reuseUnchanged(heldGoals.current, goals);
     if (nextGoals !== heldGoals.current) {
@@ -113,8 +100,6 @@ export default function GoalsWorkspace() {
       heldAccounts.current = nextAccounts;
       setAccounts(nextAccounts);
     }
-    setFlows((held) => reuseUnchanged(held, lately));
-    setShort((held) => keepIfEqual(held, shortAccounts(accs, allocations)));
   }, []);
   const { loaded, hasData, loadError, reload: load } = useScreenLoad(loadGoals);
   const pull = usePullRefresh(load, headerHeight);
@@ -229,37 +214,16 @@ export default function GoalsWorkspace() {
   const archivedGoals = useMemo(() => allGoals.filter((g) => g.archived), [allGoals]);
   const visibleGoals = showArchived ? archivedGoals : activeGoals;
   const today = useToday();
-  const flowsById = useMemo(() => new Map(flows.map((f) => [f.id, f])), [flows]);
-  const board = useMemo(() => goalBoard(activeGoals, flowsById, today), [activeGoals, flowsById, today]);
-  // The totals keep their object while they say the same, so the top card is not drawn again.
-  const totalsKey = JSON.stringify(board.totals);
-  const totals = useMemo<GoalsTotals>(() => JSON.parse(totalsKey), [totalsKey]);
-  const shortIds = useMemo(() => new Set(short.map((a) => a.id)), [short]);
+  const tileGoals = useMemo(
+    () => (hideAmounts ? visibleGoals : orderGoalsForGrid(visibleGoals, today)),
+    [visibleGoals, today, hideAmounts]
+  );
+  const totals = useMemo(() => summarizeGoals(activeGoals, today), [activeGoals, today]);
   const accountsById = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
   const selectedGoal = allGoals.find((g) => g.id === editingGoal?.id);
   useEffect(() => {
     if (loaded && !loadError && editingGoal && !selectedGoal) setEditingGoal(null);
   }, [loaded, loadError, editingGoal, selectedGoal]);
-
-  const plain = showArchived || hideAmounts;
-  const shortRows = short.flatMap((account) => {
-    const goals = activeGoals.filter((g) => g.reservesAccount && g.linkedAccountId === account.id);
-    return goals.length > 0 ? [{ account, goals }] : [];
-  });
-  const openAdd = (from: { name: string; icon: string; color: string } | null) => {
-    setStart(from);
-    setAddVisible(true);
-  };
-  const archiveReached = (goal: SavingsGoal) =>
-    askArchiveReached(goal, async (release) => {
-      try {
-        await archiveSavingsGoal(goal.id, release);
-        haptics.confirm();
-        await load();
-      } catch (e) {
-        showAlert('Couldn’t archive this goal', errorMessage(e));
-      }
-    });
 
   if (!hasData && loadError)
     return <ScreenLoadError title="Goals" message={loadError} onRetry={() => void load()} />;
@@ -297,39 +261,45 @@ export default function GoalsWorkspace() {
       <View style={{ height: theme.layout.screenTopGap }} />
 
       {visibleGoals.length === 0 ? (
-        showArchived ? (
-          <EmptyState scene="grow" title="No archived goals" />
-        ) : (
-          <GoalStarters onPick={openAdd} />
-        )
+        <EmptyState
+          scene="grow"
+          title={showArchived ? 'No archived goals' : 'No savings goals yet'}
+          subtitle={
+            showArchived
+              ? undefined
+              : 'Set something you’re saving toward: a trip, an emergency fund, a big purchase.'
+          }
+        >
+          {!showArchived && <PrimaryButton title="Create a goal" onPress={() => setAddVisible(true)} />}
+        </EmptyState>
       ) : (
         <>
-          {!showArchived && <Totals totals={totals} today={today} />}
-          {!showArchived && !hideAmounts && <ShortAccountRows accounts={shortRows} onOpen={setEditingGoal} />}
-          <GoalGrid
-            // With amounts hidden the order and the sizes would still tell which goals are late.
-            needs={plain ? NONE : board.needs}
-            rest={plain ? visibleGoals : board.rest}
-            accounts={accountsById}
-            flows={flowsById}
-            short={shortIds}
-            onOpen={setEditingGoal}
-            onContribute={setContributingGoal}
-          />
-          {!plain && (
-            <ReachedGoals goals={board.reached} onOpen={setEditingGoal} onArchive={archiveReached} />
-          )}
-          {!showArchived && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Create a goal"
-              onPress={() => openAdd(null)}
-              style={withPressed(styles.newTile)}
-            >
-              <Feather name="plus" size={16} color={homeInk.link} />
-              <Text style={styles.newText}>New goal</Text>
-            </Pressable>
-          )}
+          {!showArchived && <Totals totals={totals} />}
+          <View style={styles.grid}>
+            {tileGoals.map((goal) => (
+              <GoalTile
+                key={goal.id}
+                fullWidth={stacked}
+                goal={goal}
+                account={accountsById.get(goal.linkedAccountId ?? '')}
+                onOpen={setEditingGoal}
+                onContribute={setContributingGoal}
+              />
+            ))}
+            {!showArchived && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Create a goal"
+                onPress={() => setAddVisible(true)}
+                style={withPressed(styles.newTile)}
+              >
+                <View style={styles.newDisc}>
+                  <Feather name="plus" size={18} color={homeInk.link} />
+                </View>
+                <Text style={styles.newText}>New goal</Text>
+              </Pressable>
+            )}
+          </View>
         </>
       )}
     </>
@@ -339,8 +309,6 @@ export default function GoalsWorkspace() {
       <AddGoalModal
         visible={addVisible}
         accounts={accounts}
-        goalCount={allGoals.length}
-        start={start}
         onClose={() => setAddVisible(false)}
         onCreated={async () => {
           setAddVisible(false);
@@ -353,8 +321,6 @@ export default function GoalsWorkspace() {
           key={selectedGoal.id}
           goal={selectedGoal}
           accounts={accounts}
-          flow={flowsById.get(selectedGoal.id)}
-          short={!!selectedGoal.reservesAccount && shortIds.has(selectedGoal.linkedAccountId ?? '')}
           onClose={() => setEditingGoal(null)}
           onChanged={load}
           onMoveMoney={(accountId) => {
@@ -391,7 +357,6 @@ export default function GoalsWorkspace() {
 
       <ContributeModal
         goal={contributingGoal}
-        flow={flowsById.get(contributingGoal?.id ?? '')}
         onClose={() => setContributingGoal(null)}
         onContributed={async () => {
           setContributingGoal(null);
@@ -436,7 +401,7 @@ export default function GoalsWorkspace() {
                 label={showArchived ? 'Hide archived goals' : 'Show archived goals'}
                 badge={!showArchived && archivedGoals.length > 0}
               />
-              <AddButton onPress={() => openAdd(null)} label="+ Add" />
+              <AddButton onPress={() => setAddVisible(true)} label="+ Add" />
             </>
           )
         }

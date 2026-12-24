@@ -9,12 +9,9 @@ import { GranularityTray, PeriodStepper } from './PeriodRow';
 export function ReportsHeader({
   cursor,
   onChange,
-  onBack,
 }: {
   cursor: ReportWindow;
   onChange: (cursor: ReportWindow) => void;
-  /** Back returns to the block first when a category is open. */
-  onBack?: () => void;
 }) {
   const { width, fontScale } = useWindowDimensions();
   const inline = width >= 380 && fontScale <= 1.05 && cursor.granularity !== 'custom';
@@ -33,7 +30,6 @@ export function ReportsHeader({
     <SkyHeader
       title="Reports"
       showBack
-      onBack={onBack}
       hideUser
       wallpaper
       actions={

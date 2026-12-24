@@ -10,8 +10,6 @@ import { CURRENT_PERIOD } from '@/lib/period';
 import type { Holding } from '@/lib/portfolio';
 import type { Account, Category } from '@/types';
 import { HoldingPickerSheet } from './HoldingPickerSheet';
-import type { HoldingTone } from './holdingTone';
-import { UpdateValueSheet } from './UpdateValueSheet';
 import { UpdateValuesSheet } from './UpdateValuesSheet';
 import {
   useInvestmentsSheets,
@@ -19,7 +17,7 @@ import {
 } from './investmentsSheetsStore';
 
 /**
- * The sheets the Investments page opens: a holding's summary and its editor, the new-investment form, the value updates,
+ * The sheets the Investments page opens: a holding's summary and its editor, the new-investment form, the value update,
  * the holding picker and the SIP form. Which is open lives in `sheets`, so the page behind does not redraw when one opens
  * or closes.
  */
@@ -28,7 +26,6 @@ export const InvestmentsSheets = memo(function InvestmentsSheets({
   accounts,
   categories,
   holdings,
-  tones,
   today,
   reload,
 }: {
@@ -37,12 +34,11 @@ export const InvestmentsSheets = memo(function InvestmentsSheets({
   categories: Category[];
   /** The investments in the default currency, the ones a new investment or SIP can go into. */
   holdings: Holding[];
-  tones: Map<string, HoldingTone>;
   today: string;
   /** Reloads the page in place after something was saved. */
   reload: () => Promise<void>;
 }) {
-  const { summary, editing, adding, valuing, updating, picking, rule } = useInvestmentsSheets(sheets);
+  const { summary, editing, adding, updating, picking, rule } = useInvestmentsSheets(sheets);
   const prefill = rule?.holding
     ? {
         type: 'transfer' as const,
@@ -110,27 +106,9 @@ export const InvestmentsSheets = memo(function InvestmentsSheets({
           void reload();
         }}
       />
-      {valuing && (
-        <UpdateValueSheet
-          visible
-          account={valuing.account}
-          valuation={valuing.valuation}
-          onClose={sheets.closeValue}
-          onSaved={() => {
-            sheets.closeValue();
-            void reload();
-          }}
-          onDeleted={() => {
-            sheets.closeValue();
-            void reload();
-          }}
-        />
-      )}
       <UpdateValuesSheet
         visible={updating}
         holdings={holdings}
-        tones={tones}
-        today={today}
         onClose={sheets.closeUpdate}
         onChanged={() => void reload()}
       />

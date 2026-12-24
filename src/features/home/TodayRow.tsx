@@ -3,24 +3,21 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { SuuIllustration } from '@/components/SuuIllustration';
+import { GoalRing } from '@/components/GoalRing';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { formatMaskableMoney } from '@/lib/money';
 import { withPressed } from '@/lib/pressed';
 import { usePrivacy } from '@/theme/PrivacyContext';
-import { themedValue } from '@/theme/themedStyles';
+import { themedStyles } from '@/theme/themedStyles';
 import { homeInk } from './homeInk';
-import { homeTones } from './homeTones';
-import { DayRing } from './DayRing';
 import { useStacked } from '@/hooks/useStacked';
 
 /** Share of the goal at which the ring turns amber: close, but not over. */
 const NEAR = 0.85;
 
-const RING = 34;
-
 /**
- * Under Home's month panel: today against the daily spending goal, and Suu's Garden. The left half is one
+ * The bottom of Home's month card: today against the daily spending goal, and Suu's Garden. The left half is one
  * button (a ring around the sun or Suu that fills as the day's spending nears the goal, what is left, and the goal with a pencil)
  * that opens the goal sheet; the right half is the garden's streak and opens the Garden. With no goal set it invites
  * one, and the streak shows no number. It takes the room the allowance bar used to.
@@ -46,7 +43,7 @@ export const TodayRow = memo(function TodayRow({
   const hasGoal = goalMinor != null && goalMinor > 0;
   const share = hasGoal ? spentMinor / goalMinor : 0;
   const over = hasGoal && spentMinor > goalMinor;
-  const ringColor = over ? homeInk.today : share >= NEAR ? theme.colors.warnInk : homeTones.gone;
+  const ringColor = over ? homeInk.today : share >= NEAR ? theme.colors.warnInk : homeInk.tick;
   const title = !hasGoal
     ? 'Set a daily goal'
     : over
@@ -64,10 +61,10 @@ export const TodayRow = memo(function TodayRow({
         style={withPressed([styles.main, stacked && styles.mainStacked])}
       >
         <View style={styles.ring}>
-          <DayRing share={hasGoal ? share : 0} color={ringColor} size={RING} />
+          <GoalRing percent={hasGoal ? Math.min(100, share * 100) : 0} color={ringColor} size={36} />
           <View style={styles.suu} pointerEvents="none">
             {hasGoal && streak > 0 ? (
-              <SuuIllustration size={20} animate={false} />
+              <SuuIllustration size={21} animate={false} />
             ) : (
               <Feather name="sun" size={14} color={homeInk.link} />
             )}
@@ -89,65 +86,55 @@ export const TodayRow = memo(function TodayRow({
             : 'Suu’s garden'
         }
         onPress={onOpenGarden}
-        hitSlop={8}
         style={withPressed([styles.garden, stacked && styles.gardenStacked])}
       >
-        <MaterialCommunityIcons name="sprout" size={16} color={homeTones.saved.ink} />
+        <MaterialCommunityIcons name="sprout" size={15} color={homeInk.positive} />
         <Text style={styles.gardenText}>{gardenLabel}</Text>
       </Pressable>
     </View>
   );
 });
 
-// Drawn at the design's own measures, not through the app's density scale.
-const styles = themedValue(() =>
+const styles = themedStyles(() =>
   StyleSheet.create({
     row: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
-      marginHorizontal: 16,
+      marginTop: 6,
       paddingHorizontal: 12,
-      borderRadius: 14,
+      paddingVertical: 4,
+      borderRadius: 22,
       backgroundColor: theme.colors.home.surface,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
       ...theme.shadow.card,
     },
-    stacked: { flexDirection: 'column', alignItems: 'stretch', gap: 0, paddingBottom: 10 },
-    main: { flex: 1, minWidth: 0, minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 10 },
-    mainStacked: { flex: 0, paddingVertical: 8 },
-    ring: { width: RING, height: RING },
+    stacked: { flexDirection: 'column', alignItems: 'stretch' },
+    main: { flex: 1, minWidth: 0, minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 10 },
+    mainStacked: { flex: 0 },
+    ring: { width: 36, height: 36 },
     suu: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
     copy: { flex: 1, minWidth: 0 },
     title: {
       fontFamily: theme.font.bodyBold,
       fontSize: 15,
-      lineHeight: 18,
+      lineHeight: 19,
       letterSpacing: -0.2,
       color: homeInk.text,
       fontVariant: ['tabular-nums'],
     },
     over: { color: homeInk.negative },
     subRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-    sub: {
-      flexShrink: 1,
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      lineHeight: 16,
-      color: homeInk.secondary,
-    },
+    sub: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
     garden: {
-      minHeight: 28,
+      minHeight: 44,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 4,
-      paddingLeft: 9,
-      paddingRight: 11,
-      borderRadius: 14,
-      backgroundColor: homeTones.saved.fill,
+      gap: 5,
+      paddingHorizontal: 4,
     },
     gardenStacked: { alignSelf: 'flex-start' },
-    gardenText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeTones.saved.ink },
+    gardenText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.positive },
   })
 );

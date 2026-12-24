@@ -19,7 +19,6 @@ jest.mock('@/db/budgets', () => ({
   },
   listLapsedBudgets: async () => JSON.parse(JSON.stringify(mockLapsed)),
 }));
-jest.mock('@/db/budgetHistory', () => ({ listMonthlySpend: async () => [] }));
 jest.mock('@/db/ledger', () => ({
   listCategories: async () => [{ id: 'food', name: 'Food' }],
   listAccounts: async () => JSON.parse(JSON.stringify(mockAccounts)),

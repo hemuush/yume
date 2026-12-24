@@ -16,9 +16,7 @@ jest.mock('@/lib/haptics', () => ({
   haptics: { tap: jest.fn(), confirm: jest.fn(), warn: jest.fn(), select: jest.fn() },
 }));
 jest.mock('@/components/AppHeader', () => ({ HeaderUserButton: () => null, HeaderIconButton: () => null }));
-const mockUndoToast = jest.fn();
-const mockToast = { show: (...args: unknown[]) => mockUndoToast(...args) };
-jest.mock('@/components/UndoToast', () => ({ useUndoToast: () => mockToast }));
+jest.mock('@/components/UndoToast', () => ({ useUndoToast: () => ({ show: jest.fn() }) }));
 jest.mock('@/theme/PrivacyContext', () => ({
   usePrivacy: () => ({ hideAmounts: false, toggleHideAmounts: jest.fn() }),
   PrivacyProvider: ({ children }: { children: unknown }) => children,
@@ -92,10 +90,6 @@ jest.mock('@/features/budgets/AddBudgetModal', () => ({
     return null;
   },
 }));
-jest.mock('@/components/ModalSheet', () => ({
-  ModalSheet: ({ visible, children, footer }: { visible: boolean; children: unknown; footer: unknown }) =>
-    visible ? [children, footer] : null,
-}));
 jest.mock('@/components/ActionSheet', () => ({
   ActionSheet: (props: { visible: boolean; items: { key: string; onPress: () => void }[] }) => {
     mockSheet.menu = { visible: props.visible, items: props.items };
@@ -164,7 +158,6 @@ const addButton = (tree: ReactTestRenderer) =>
   tree.root.find((n) => typeof n.props.onPress === 'function' && n.props.label === '+ Add');
 
 beforeEach(async () => {
-  mockUndoToast.mockClear();
   mockFocus.clear();
   Object.assign(mockDrawn, { rows: [], hero: 0 });
   Object.assign(mockSheet, {
@@ -182,10 +175,9 @@ afterEach(() => {
   mockUndo.splice(0).forEach((undo) => undo());
 });
 
-it('lists each budget as a tile under what is left to spend', async () => {
+it('lists each budget as a tile, with the New budget row at the end', async () => {
   const tree = await openBudgets();
-  expect(texts(tree)).toContain('Left to spend');
-  expect(texts(tree)).toContain('₹9,000');
+  expect(texts(tree)).toContain('New budget');
   expect(rows(tree)).toHaveLength(2);
   expect(mockDrawn.hero).toBeGreaterThan(0);
 });
@@ -258,62 +250,4 @@ it('draws only the budget that changed when something is spent in its category',
   await settle(100);
   await settle(100);
   expect(mockDrawn.rows.slice(drawn)).toEqual([spent[0].id]);
-});
-
-const pressLabel = async (tree: ReactTestRenderer, label: RegExp) => {
-  const n = tree.root.findAll(
-    (x) =>
-      typeof x.props.onPress === 'function' && label.test(x.props.accessibilityLabel ?? x.props.title ?? '')
-  )[0];
-  expect(n).toBeDefined();
-  await act(async () => n.props.onPress());
-  await settle(100);
-};
-const spend = (categoryId: string, amountMinor: number, date = today) =>
-  createTransaction({ type: 'expense', accountId: bankId, categoryId, amountMinor, date, note: '' });
-
-it('covers an overspent budget from another, and the undo puts both back', async () => {
-  await spend(foodId, 740_000);
-  clearReadCache();
-  const tree = await openBudgets();
-  await pressLabel(tree, /^Cover Food/);
-  await pressLabel(tree, /^Move ₹1,400$/);
-  const limits = async () =>
-    (
-      await mockDb.getAllAsync<{ limit_amount_minor: number }>(
-        'SELECT limit_amount_minor FROM budgets ORDER BY limit_amount_minor'
-      )
-    ).map((r) => r.limit_amount_minor);
-  expect(await limits()).toEqual([160_000, 740_000]);
-  expect(mockUndoToast).toHaveBeenCalledWith('Moved ₹1,400 from Transport to Food', expect.any(Function));
-  await act(async () => mockUndoToast.mock.calls[0][1]());
-  expect(await limits()).toEqual([300_000, 600_000]);
-});
-
-it('starts a new month from last month’s budgets, leaving out the ones tapped', async () => {
-  const month = today.slice(0, 7);
-  const [y, m] = month.split('-').map(Number);
-  const d = new Date(y, m - 2, 1);
-  const last = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-  await mockDb.runAsync('UPDATE budgets SET period_month = ?', [last]);
-  clearReadCache();
-  const tree = await openBudgets();
-  expect(texts(tree)).toContain('Keep your 2 budgets?');
-  await pressLabel(tree, /^Transport, ₹3,000 a month/);
-  await pressLabel(tree, /^Keep 1 budget$/);
-  const now = await mockDb.getAllAsync<{ category_id: string }>(
-    'SELECT category_id FROM budgets WHERE period_month = ?',
-    [month]
-  );
-  expect(now).toEqual([{ category_id: foodId }]);
-});
-
-it('names this month’s spending that has no budget, and opens the form on its largest category', async () => {
-  const pets = (await createCategory({ name: 'Pets', kind: 'expense' })).id;
-  await spend(pets, 90_000);
-  clearReadCache();
-  const tree = await openBudgets();
-  expect(texts(tree)).toEqual(expect.arrayContaining(['No budget yet', 'Pets', '₹900']));
-  await pressLabel(tree, /^No budget yet/);
-  expect(mockSheet.form.visible).toBe(true);
 });

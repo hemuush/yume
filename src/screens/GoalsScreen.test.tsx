@@ -10,7 +10,6 @@ jest.setTimeout(90000);
 
 let mockDb: AsyncDb;
 jest.mock('@/db/client', () => ({ getDb: async () => mockDb }));
-jest.mock('@/components/UndoToast', () => ({ useUndoToast: () => ({ show: jest.fn() }) }));
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => true }));
 jest.mock('@/components/AppHeader', () => ({ HeaderUserButton: () => null, HeaderIconButton: () => null }));
@@ -339,39 +338,6 @@ it('keeps wishes out of savings cards and opens the right sheet for each tab', a
   act(() => tree.root.findByType(WishSheet).props.close());
   tap('Savings goals');
   expect(card(tree, 'New phone')).toBeTruthy();
-});
-
-it('sets the rest of a wish aside from its own account in one tap, and only when the account can cover it', async () => {
-  await mockDb.execAsync(
-    "INSERT INTO accounts(id,type,name,currency,opening_balance_minor) VALUES ('pot','savings','Savings pot','INR',50000)"
-  );
-  const wish = {
-    reminder: null,
-    category: null,
-    priority: 'normal',
-    note: '',
-    url: '',
-    account: 'pot',
-  } as const;
-  await saveWish({ ...wish, name: 'Fan', price: 30000, reserved: 10000, target: '2020-01-31' });
-  await saveWish({ ...wish, name: 'Sofa', price: 90000, reserved: 10000, target: null });
-  mockView = 'wishlist';
-  const tree = await openGoals();
-  await settle(80);
-  const chips = () =>
-    tree.root.findAll(
-      (n) => n.props.accessibilityLabel?.startsWith?.('Set aside ') && typeof n.props.onPress === 'function'
-    );
-  const labels = () => new Set(chips().map((n) => n.props.accessibilityLabel));
-  // 30,000 is free: enough for the fan's 20,000, not for the sofa's 80,000.
-  expect([...labels()]).toEqual(['Set aside ₹200 for Fan']);
-  expect(
-    tree.root.findAll((n) => /^Open Fan, .*Date passed/.test(n.props.accessibilityLabel ?? '')).length
-  ).toBeGreaterThan(0);
-  act(() => chips()[0].props.onPress());
-  await settle(150);
-  expect((await listWishes()).find((w) => w.name === 'Fan')?.reserved).toBe(30000);
-  expect(labels().size).toBe(0);
 });
 
 it('requires confirmation before permanently deleting a removed wish', async () => {

@@ -228,7 +228,7 @@ it('treats a balance of a few paise as empty: no tile, and not counted as an acc
   });
   const copy = texts(tree).join(' ');
   expect(copy).not.toContain('Dust');
-  expect(copy).toContain('₹924 everyday');
+  expect(copy).toContain('₹924 in everyday accounts');
   expect(
     tree.root.findAll((node) => String(node.props.accessibilityLabel).startsWith('Main, bank, ₹924')).length
   ).toBeGreaterThan(0);

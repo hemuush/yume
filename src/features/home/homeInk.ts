@@ -20,8 +20,6 @@ const LIGHT = {
   tick: '#2F61A4',
   rest: '#A5B9D3',
   today: '#C14B39',
-  // The logo's coral itself: today's mark on Home's ring, a shape and never text.
-  dot: PALETTES.light.coral,
 };
 const DARK = {
   background: PALETTES.dark.background,
@@ -40,7 +38,6 @@ const DARK = {
   tick: PALETTES.dark.primary,
   rest: '#496587',
   today: PALETTES.dark.coral,
-  dot: PALETTES.dark.coral,
 };
 /** Both modes' roles, for the contrast test. */
 export const HOME_INK = { light: LIGHT, dark: DARK } as const;

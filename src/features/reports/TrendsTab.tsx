@@ -5,8 +5,10 @@ import { isCustomWindow } from '@/lib/period';
 import type { Category, DateRange } from '@/types';
 import { CategoryTracks } from './CategoryTracks';
 import { ReportTrends, type HistoryMetric } from './ReportTrends';
-import { baselineFromTrend, categoriesAgainstUsual, keptSummary } from './reportsInsights';
-import { cashFlowTop, netWorthTop, spendingTop, type TopCard } from './reportTops';
+import { baselineFromTrend, categoriesAgainstUsual } from './reportsInsights';
+
+import type { periodModel } from './periodModel';
+type DaySpendFacts = ReturnType<typeof periodModel>['facts'];
 
 const Trends = memo(ReportTrends);
 const Tracks = memo(CategoryTracks);
@@ -22,7 +24,7 @@ export const TrendsTab = memo(function TrendsTab({
   range,
   cursorKey,
   periodName,
-  estimateMinor,
+  daysInPeriod,
   today,
   spentMinor,
   trend,
@@ -30,6 +32,7 @@ export const TrendsTab = memo(function TrendsTab({
   cashFlow,
   catTracks,
   catById,
+  facts,
   onStepCursor,
   onOpenCategory,
 }: {
@@ -39,7 +42,7 @@ export const TrendsTab = memo(function TrendsTab({
   range: DateRange;
   cursorKey: string;
   periodName: string;
-  estimateMinor: number | null;
+  daysInPeriod: number;
   /** Today's date (ISO). */
   today: string;
   spentMinor: number;
@@ -48,6 +51,7 @@ export const TrendsTab = memo(function TrendsTab({
   cashFlow: CashFlowPoint[];
   catTracks: CategoryTrack[];
   catById: Map<string, Category>;
+  facts: DaySpendFacts | null;
   /** A point on the trend chart stands for a month: this opens Reports on it. */
   onStepCursor: (cursor: ReportWindow) => void;
   onOpenCategory: (categoryId: string) => void;
@@ -82,49 +86,12 @@ export const TrendsTab = memo(function TrendsTab({
   );
   const openCategory = useCallback((id: string) => onOpenCategory(id), [onOpenCategory]);
 
-  // Averages of money kept say nothing for a history with no income in it.
-  const kept = useMemo(
-    () => (cashFlow.some((p) => p.incomeMinor > 0) ? keptSummary(cashFlow, historyInProgress) : null),
-    [cashFlow, historyInProgress]
-  );
-  const nowMonth = today.slice(0, 7);
-  const topOf = useCallback(
-    (shown: HistoryMetric): TopCard =>
-      shown === 'flow'
-        ? cashFlowTop(cashFlow, kept, nowMonth, historyInProgress)
-        : shown === 'netWorth'
-          ? netWorthTop(netWorthTrend, nowMonth)
-          : spendingTop({
-              trend,
-              usualMinor: baseline,
-              estimateMinor,
-              spentMinor,
-              running: monthInProgress,
-              periodName,
-              nowMonth,
-            }),
-    [
-      cashFlow,
-      kept,
-      nowMonth,
-      historyInProgress,
-      netWorthTrend,
-      trend,
-      baseline,
-      estimateMinor,
-      spentMinor,
-      monthInProgress,
-      periodName,
-    ]
-  );
-
   return (
     <>
       <Trends
         metric={metric}
         onMetric={onMetric}
         cashFlow={cashFlow}
-        topOf={topOf}
         key={`trends:${cursorKey}`}
         periodName={periodName}
         spentMinor={spentMinor}
@@ -133,7 +100,11 @@ export const TrendsTab = memo(function TrendsTab({
         inProgress={monthInProgress}
         netWorthTrend={netWorthTrend}
         monthLink={monthLink}
-        projectedMinor={monthInProgress ? estimateMinor : null}
+        projectedMinor={
+          monthInProgress && facts && facts.countedDays > 0
+            ? Math.round((facts.spentToDateMinor / facts.countedDays) * daysInPeriod)
+            : null
+        }
       />
       <Tracks
         key={`tracks:${cursorKey}`}

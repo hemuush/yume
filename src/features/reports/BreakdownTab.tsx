@@ -1,31 +1,21 @@
-import { memo, useMemo, useState } from 'react';
-import Feather from '@expo/vector-icons/Feather';
-import { ActionSheet } from '@/components/ActionSheet';
-import { reportColor } from '@/lib/categoryTone';
-import { isFixedCategoryName } from '@/lib/fixedCategory';
-import { reportMoney as money } from './reportMoney';
-import { ReportTop } from './ReportTop';
-import { BILLS_BLUE } from './SpendGroups';
-import { Pressable, View } from 'react-native';
+import { memo, useMemo } from 'react';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { SegmentedControl } from '@/components/SegmentedControl';
-import { EmptyState } from '@/components/EmptyState';
-import { CardRowsSkeleton } from '@/features/home/HomeSkeleton';
+import { Amount } from '@/components/Amount';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import type { AccountBreakdownItem, CategoryBreakdownItem, PeriodComparison } from '@/db/reports';
 import { isCustomWindow, previousPeriodLabel, type ReportWindow } from '@/lib/period';
-import { haptics } from '@/lib/haptics';
 import { withPressed } from '@/lib/pressed';
-import { allocateRoundedMinor, roundedMinor } from '@/lib/round';
+import { roundedMinor } from '@/lib/round';
 import { formatMoney } from '@/lib/money';
 import type { Category, DateRange } from '@/types';
 
 import { CategoryList } from './CategoryList';
-import { ComparisonNote } from './ReportControls';
+import { ComparisonNote, FlowSwitch, ExpenseLabelsButton } from './ReportControls';
 import { ExpenseLabelsReport } from './ExpenseLabelsReport';
-import { dayMonth } from '@/lib/dateLabels';
-import { accountRows, categoryChanges } from './reportsInsights';
+import { accountRows, categoryDeltas } from './reportsInsights';
 import type { CategoryGroup } from './useReportDetails';
 import { styles } from './reports.styles';
 
@@ -33,9 +23,11 @@ import { styles } from './reports.styles';
 
 const List = memo(CategoryList);
 
+const NO_DELTAS = new Map<string, number | null>();
+
 /**
- * Reports' "Breakdown": where the period's spending (or income) went, by category or by account, as a list
- * (spending: bills apart from everyday) whose rows open to their subcategories. It compares its props by identity, so picking a row or the subcategories
+ * Reports' "Breakdown": where the period's spending (or income) went, by category or by account, as one bar and a list
+ * whose rows open to their subcategories. It compares its props by identity, so picking a row or the subcategories
  * arriving redraws the list, not the page.
  */
 export const BreakdownTab = memo(function BreakdownTab({
@@ -102,7 +94,6 @@ export const BreakdownTab = memo(function BreakdownTab({
   onRetrySplit: () => void;
   onOpenCategory: (category: CategoryBreakdownItem) => void;
 }) {
-  const [menu, setMenu] = useState(false);
   const income = flow === 'income';
   const shownBreakdown = income ? current.incomeBreakdown : current.categoryBreakdown;
   // The rows' own sum, not the period's spending: a category whose refunds outweigh its spending has no row
@@ -112,11 +103,11 @@ export const BreakdownTab = memo(function BreakdownTab({
     () => roundedMinor(shownBreakdown.reduce((sum, c) => sum + c.totalMinor, 0)),
     [shownBreakdown]
   );
-  const changes = useMemo(
+  const deltas = useMemo(
     () =>
       income
-        ? categoryChanges(current.incomeBreakdown, previous.incomeBreakdown)
-        : categoryChanges(current.categoryBreakdown, previous.categoryBreakdown),
+        ? categoryDeltas(current.incomeBreakdown, previous.incomeBreakdown)
+        : categoryDeltas(current.categoryBreakdown, previous.categoryBreakdown),
     [income, current, previous]
   );
   // A starting balance logged as income, making up over half of it: worth tidying.
@@ -158,91 +149,44 @@ export const BreakdownTab = memo(function BreakdownTab({
   const iconOf = useMemo(() => (id: string) => catById.get(id)?.icon, [catById]);
   const inProgress = range.end >= today;
 
-  const rowsShown = byAccount ? accountBreakdown : shownBreakdown;
-  const dates = inProgress && today >= range.start ? `${dayMonth(range.start)} to ${dayMonth(today)}` : null;
-  // Spending is told apart as everyday and bills, in the amounts the rows below read.
-  const billsMinor = useMemo(() => {
-    const amounts = allocateRoundedMinor(
-      shownBreakdown.map((r) => r.totalMinor),
-      shownTotal
-    );
-    return shownBreakdown.reduce((sum, r, i) => sum + (isFixedCategoryName(r.name) ? amounts[i] : 0), 0);
-  }, [shownBreakdown, shownTotal]);
-  const grouped = !income && !byAccount;
-  const billsPct = shownTotal > 0 ? Math.round((100 * billsMinor) / shownTotal) : 0;
-  const halves = [
-    { key: 'Everyday', weight: shownTotal - billsMinor, pct: 100 - billsPct, color: theme.colors.coral },
-    { key: 'Bills', weight: billsMinor, pct: billsPct, color: reportColor(BILLS_BLUE) },
-  ].filter((h) => h.weight > 0);
-  const top = (
-    <ReportTop
-      label={[income ? 'Where it came from' : 'Where it went', dates].filter(Boolean).join(' · ')}
-      figure={byAccount && accountItems === null ? '…' : money(refundedMinor > 0 ? net : visibleTotal)}
-      parts={
-        grouped
-          ? halves
-          : rowsShown.map((r) => ({ key: r.categoryId, weight: r.totalMinor, color: reportColor(r.color) }))
-      }
-      facts={
-        grouped
-          ? halves.map((h) => ({ label: `${h.key} · ${h.pct}%`, value: money(h.weight), dot: h.color }))
-          : undefined
-      }
-    />
+  const heading = (
+    <View style={styles.breakdownContext}>
+      <Text style={styles.sumKicker} accessibilityRole="header">
+        {income ? 'Where it came from' : 'Where it went'}
+      </Text>
+      {(byAccount ? accountItems !== null : shownBreakdown.length > 0) && (
+        <Amount
+          minor={refundedMinor > 0 ? net : visibleTotal}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.65}
+          style={[
+            styles.breakdownAmount,
+            { color: income ? theme.colors.incomeText : theme.colors.expenseText },
+          ]}
+        />
+      )}
+    </View>
   );
   return (
     <View>
       <View style={styles.sumCard}>
         <View style={styles.sumHead}>
-          <View style={styles.sumSwitch}>
-            <SegmentedControl
-              options={[
-                { label: 'Spending', value: 'expense' as const },
-                { label: 'Income', value: 'income' as const },
-              ]}
-              value={flow}
-              onChange={onFlow}
-              ledgerStyle
-            />
-          </View>
-          <Pressable
-            onPress={() => {
-              haptics.tap();
-              setMenu(true);
-            }}
-            style={withPressed([styles.granChip, styles.sumMenu])}
-            accessibilityRole="button"
-            accessibilityLabel={`By ${byAccount ? 'account' : 'category'}. Change`}
-          >
-            <Text style={styles.granChipText}>{byAccount ? 'Account' : 'Category'}</Text>
-            <Feather name="chevron-down" size={14} color={theme.colors.ink} />
-          </Pressable>
+          <FlowSwitch flow={flow} onFlow={onFlow} />
+          <ExpenseLabelsButton flow={flow} onLabels={onOpenLabels} />
         </View>
-        <ActionSheet
-          visible={menu}
-          onClose={() => setMenu(false)}
-          title="Show by"
-          items={[
-            {
-              key: 'category',
-              label: 'Category',
-              icon: byAccount ? 'circle' : 'check-circle',
-              onPress: () => onGroup('category'),
-            },
-            {
-              key: 'account',
-              label: 'Account',
-              icon: byAccount ? 'check-circle' : 'circle',
-              onPress: () => onGroup('account'),
-            },
-            ...(income
-              ? []
-              : [{ key: 'label', label: 'Labels', icon: 'tag' as const, onPress: onOpenLabels }]),
+        <SegmentedControl<CategoryGroup>
+          ledgerStyle
+          options={[
+            { label: 'Categories', value: 'category' },
+            { label: 'Accounts', value: 'account' },
           ]}
+          value={group}
+          onChange={onGroup}
         />
-        {top}
+        {!(byAccount ? accountBreakdown : shownBreakdown).length && heading}
         {refundedMinor > 0 && (!byAccount || accountItems !== null) && (
-          <Text style={[styles.stripSub, styles.sumNote]}>
+          <Text style={styles.stripSub}>
             {excess > 0
               ? `${formatMoney(refundedMinor)} net refunds from other ${byAccount ? 'accounts' : 'categories'}. Refunds exceeded spending by ${formatMoney(excess)}.`
               : `${formatMoney(visibleTotal)} shown less ${formatMoney(refundedMinor)} net refunds from other ${byAccount ? 'accounts' : 'categories'}`}
@@ -252,13 +196,15 @@ export const BreakdownTab = memo(function BreakdownTab({
       <ExpenseLabelsReport visible={labelsOpen} range={range} onClose={onCloseLabels} />
       {byAccount ? (
         accountsError ? null : accountItems === null ? (
-          <CardRowsSkeleton rows={3} subtitle />
+          <ActivityIndicator color={theme.colors.ink} style={styles.daySpinner} />
         ) : accountBreakdown.length === 0 ? (
-          <EmptyState scene="chart" title={emptyLabel} />
+          <Text style={styles.empty}>{emptyLabel}</Text>
         ) : (
           <List
+            heading={heading}
             breakdown={accountBreakdown}
             spentMinor={accountTotal}
+            deltas={NO_DELTAS}
             expanded={expanded}
             onToggleExpanded={onToggleExpanded}
             selectedId={selectedAccount}
@@ -270,12 +216,13 @@ export const BreakdownTab = memo(function BreakdownTab({
           />
         )
       ) : shownBreakdown.length === 0 ? (
-        <EmptyState scene="chart" title={emptyLabel} />
+        <Text style={styles.empty}>{emptyLabel}</Text>
       ) : (
         <List
+          heading={heading}
           breakdown={shownBreakdown}
           spentMinor={shownTotal}
-          changes={changes}
+          deltas={deltas}
           splitError={splitError}
           onRetrySplit={onRetrySplit}
           expanded={expanded}
@@ -286,14 +233,13 @@ export const BreakdownTab = memo(function BreakdownTab({
           onOpen={onOpenCategory}
           kind={flow}
           iconOf={iconOf}
-          grouped={!income}
         />
       )}
       {!byAccount && shownBreakdown.length > 0 && (
         <ComparisonNote
           label={
             inProgress
-              ? `So far vs the same days ${custom ? 'of the period before' : cursor.granularity === 'year' ? 'last year' : 'last month'}`
+              ? `So far vs ${custom ? 'the whole previous period' : cursor.granularity === 'year' ? 'all of last year' : 'the whole month before'}`
               : `Vs ${isCustomWindow(cursor) ? 'previous period' : previousPeriodLabel(cursor)}`
           }
           partial={inProgress}

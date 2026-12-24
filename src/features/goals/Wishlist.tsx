@@ -1,9 +1,9 @@
-import { listWishes, saveWish, type Wish } from '@/db/wishlist';
-import { readWishlist, type WishData, type WishRow } from './wishlistData';
+import type { Wish } from '@/db/wishlist';
+import { readWishlist, type WishData } from './wishlistData';
 import { WishOrder } from './WishOrder';
 import { useToday } from '@/features/budgets/useToday';
 import { useCallback, useRef, useState } from 'react';
-import { Pressable, View, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Feather from '@expo/vector-icons/Feather';
 import { ChoiceRow } from '@/components/ChoiceRow';
@@ -16,15 +16,8 @@ import { LoadingRows } from '@/components/ListSkeleton';
 import { SolidFade } from '@/components/SolidFade';
 import { theme } from '@/constants/theme';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
-import { dayMonthMaybeYear, dayMonthYear } from '@/lib/dateLabels';
-import { GoalRing } from '@/components/GoalRing';
-import { balanceStyles as balance } from '@/components/BalanceSummary';
-import { useUndoToast } from '@/components/UndoToast';
-import { showAlert } from '@/components/AppDialog';
-import { errorMessage } from '@/lib/errorMessage';
-import { haptics } from '@/lib/haptics';
+import { dayMonthYear } from '@/lib/dateLabels';
 import { formatMoneyExact as money } from '@/lib/money';
-import { withPressed } from '@/lib/pressed';
 import { themedStyles } from '@/theme/themedStyles';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { homeInk } from '@/features/home/homeInk';
@@ -60,8 +53,6 @@ export function Wishlist({
   const [ordering, setOrdering] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
   const [selected, setSelected] = useState<Wish | null>(null);
-  const { show: showUndo } = useUndoToast();
-  const settingAside = useRef(false);
   const request = useRef(0);
   const load = useCallback(async () => {
     const current = ++request.current;
@@ -69,26 +60,6 @@ export function Wishlist({
     if (current === request.current) setData(fresh);
   }, []);
   const { reload, loadError } = useScreenLoad(load);
-  /** Sets aside the rest of a wish from its own account, with Undo. */
-  const setAside = async (w: WishRow) => {
-    if (settingAside.current) return;
-    settingAside.current = true;
-    const refresh = () => Promise.all([reload(), onAllocationChange?.()]);
-    try {
-      await saveWish({ ...w, reserved: w.price }, w);
-      haptics.confirm();
-      showUndo(`Set aside ${money(w.price - w.reserved)} for ${w.name}`, async () => {
-        const now = (await listWishes()).find((item) => item.id === w.id);
-        if (now) await saveWish({ ...now, reserved: w.reserved }, now);
-        await refresh();
-      });
-      await refresh();
-    } catch (e) {
-      showAlert('Couldn’t set the money aside', errorMessage(e));
-    } finally {
-      settingAside.current = false;
-    }
-  };
   if (hideAmounts)
     return (
       <EmptyState
@@ -131,9 +102,9 @@ export function Wishlist({
   return (
     <View style={s.page}>
       {active.length > 0 && filter !== 'purchased' && filter !== 'removed' && (
-        <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={[balance.card, s.hero]}>
+        <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={s.hero}>
           <View style={s.line}>
-            <Text style={balance.label}>Planned purchases</Text>
+            <Text style={s.caption}>Planned purchases</Text>
             {canArrange ? (
               <ScaleButton
                 style={s.sort}
@@ -148,7 +119,7 @@ export function Wishlist({
               <Feather name="shopping-bag" size={20} color={homeInk.text} />
             )}
           </View>
-          <Text numberOfLines={1} adjustsFontSizeToFit style={balance.figure}>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={s.total}>
             {money(total)}
           </Text>
           <Text style={s.caption}>
@@ -207,17 +178,7 @@ export function Wishlist({
               <Text style={s.heading}>{title}</Text>
               <View style={s.list}>
                 {group.map((w, i) => {
-                  const pot = w.account ? data.allocations.get(w.account) : undefined;
-                  const left = Math.max(0, w.price - w.reserved);
-                  const open = !w.purchase && !w.archived;
-                  const passed = open && !!w.target && w.target < today;
-                  // Offered only when its own account can cover the rest.
-                  const canSetAside =
-                    open &&
-                    !!pot &&
-                    left > 0 &&
-                    !data.underfunded.has(w.id) &&
-                    pot.balanceMinor - pot.reservedMinor >= left;
+                  const hasAccount = !!w.account && data.allocations.has(w.account);
                   const info = w.purchase
                     ? w.bought
                       ? dayMonthYear(w.bought)
@@ -226,14 +187,9 @@ export function Wishlist({
                       ? 'Reservation released'
                       : [
                           data.underfunded.has(w.id) ? 'Check account balance' : null,
-                          passed ? 'Date passed, ' + dayMonthMaybeYear(w.target!) : null,
                           w.priority === 'high' ? 'High priority' : null,
-                          w.account
-                            ? canSetAside
-                              ? money(left) + ' to go'
-                              : money(w.reserved) + ' set aside'
-                            : null,
-                          w.target && !passed ? 'By ' + dayMonthYear(w.target) : null,
+                          w.account ? money(w.reserved) + ' set aside' : null,
+                          w.target ? 'By ' + dayMonthYear(w.target) : null,
                           w.reminder && w.reminder >= today
                             ? w.reminder === today
                               ? 'Review today'
@@ -243,63 +199,44 @@ export function Wishlist({
                           .filter(Boolean)
                           .join(' · ');
                   return (
-                    <View key={w.id} style={[s.row, i > 0 && s.divider]}>
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={
-                          'Open ' + w.name + ', ' + money(w.actual ?? w.price) + ', ' + info
-                        }
-                        style={withPressed(s.open)}
-                        onPress={() => setSelected(w)}
-                      >
-                        <GoalRing
-                          size={38}
-                          color={theme.colors.slice.saved}
-                          percent={
-                            open && pot && !data.underfunded.has(w.id) ? (100 * w.reserved) / w.price : 0
+                    <ScaleButton
+                      key={w.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={'Open ' + w.name + ', ' + money(w.actual ?? w.price) + ', ' + info}
+                      style={[s.row, i > 0 && s.divider]}
+                      onPress={() => setSelected(w)}
+                    >
+                      <View style={s.badge}>
+                        <Feather
+                          name={
+                            w.purchase
+                              ? 'shopping-bag'
+                              : kind === 'ready'
+                                ? 'check'
+                                : w.account
+                                  ? 'lock'
+                                  : 'heart'
                           }
-                        >
-                          <Feather
-                            name={
-                              w.purchase
-                                ? 'shopping-bag'
-                                : kind === 'ready'
-                                  ? 'check'
-                                  : w.account
-                                    ? 'lock'
-                                    : 'heart'
-                            }
-                            color={theme.colors.link}
-                            size={15}
-                          />
-                        </GoalRing>
-                        <View style={s.main}>
-                          <Text numberOfLines={1} style={s.title}>
+                          color={theme.colors.link}
+                          size={18}
+                        />
+                      </View>
+                      <View style={s.main}>
+                        <View style={s.line}>
+                          <Text numberOfLines={2} style={s.title}>
                             {w.name}
                           </Text>
-                          {!!info && (
-                            <Text
-                              numberOfLines={2}
-                              style={[s.detail, (passed || data.underfunded.has(w.id)) && s.flag]}
-                            >
-                              {info}
-                            </Text>
-                          )}
+                          <Text style={s.value} numberOfLines={1} adjustsFontSizeToFit>
+                            {money(w.actual ?? w.price)}
+                          </Text>
                         </View>
-                        {!canSetAside && <Text style={s.value}>{money(w.actual ?? w.price)}</Text>}
-                      </Pressable>
-                      {canSetAside && (
-                        <ScaleButton
-                          accessibilityRole="button"
-                          accessibilityLabel={`Set aside ${money(left)} for ${w.name}`}
-                          hitSlop={6}
-                          onPress={() => void setAside(w)}
-                          style={s.chip}
-                        >
-                          <Text style={s.chipText}>+ {money(left)}</Text>
-                        </ScaleButton>
-                      )}
-                    </View>
+                        {!!info && <Text style={s.detail}>{info}</Text>}
+                        {hasAccount && !data.underfunded.has(w.id) && (
+                          <LimitMeter tone="ok" animKey={'wish:' + w.id} pct={(100 * w.reserved) / w.price} />
+                        )}
+                      </View>
+                      <Feather name="chevron-right" size={15} color={theme.colors.textMuted} />
+                    </ScaleButton>
                   );
                 })}
               </View>
@@ -326,48 +263,45 @@ export function Wishlist({
 }
 const s = themedStyles(() =>
   StyleSheet.create({
-    sort: { minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 6 },
-    page: { marginHorizontal: 16, gap: 8 },
+    sort: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 },
+    page: { marginHorizontal: 16, gap: 12 },
     loading: { margin: 20 },
-    hero: { marginHorizontal: 0, gap: 2 },
-    caption: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: homeInk.secondary },
-    section: { gap: 6, marginBottom: 12 },
-    heading: { fontFamily: theme.font.bodyBold, fontSize: 13, color: homeInk.secondary, marginLeft: 2 },
-    list: { borderRadius: 14, backgroundColor: theme.colors.home.surface, paddingHorizontal: 10 },
-    row: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 54 },
-    divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: homeInk.divider },
-    open: {
-      flex: 1,
-      minWidth: 0,
-      minHeight: 54,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 10,
-      paddingVertical: 6,
-    },
-    main: { flex: 1, minWidth: 0 },
-    line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-    title: { fontFamily: theme.font.bodyMedium, fontSize: 13, lineHeight: 18, color: homeInk.text },
-    value: {
+    hero: { borderRadius: theme.radius.xl, padding: 18, gap: 7, ...theme.shadow.card },
+    caption: { fontFamily: theme.font.body, fontSize: 13, color: homeInk.secondary },
+    total: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 13,
+      fontSize: 32,
       color: homeInk.text,
       fontVariant: ['tabular-nums'],
     },
-    detail: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 16, color: homeInk.secondary },
-    flag: { fontFamily: theme.font.bodyMedium, color: theme.colors.warnInk },
-    chip: {
-      minHeight: 34,
+    section: { gap: 8, marginBottom: 16 },
+    heading: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textSecondary },
+    list: { borderRadius: theme.radius.lg, backgroundColor: theme.colors.surface, paddingHorizontal: 12 },
+    row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14, minHeight: 64 },
+    divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
+    badge: {
+      height: 36,
+      width: 36,
+      borderRadius: theme.radius.xl,
+      alignItems: 'center',
       justifyContent: 'center',
-      paddingHorizontal: 11,
-      borderRadius: theme.radius.pill,
-      backgroundColor: homeInk.chip,
+      backgroundColor: theme.colors.home.selected,
     },
-    chipText: {
+    main: { flex: 1, gap: 5 },
+    line: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 8,
+      flexWrap: 'wrap',
+    },
+    title: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary, flexShrink: 1 },
+    value: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 12,
-      color: homeInk.link,
+      fontSize: 15,
+      color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
+    detail: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
   })
 );
