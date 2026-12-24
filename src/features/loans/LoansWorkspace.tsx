@@ -17,15 +17,15 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { Skeleton } from '@/components/Skeleton';
 import { theme } from '@/constants/theme';
 import { SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
-import { daysUntilIsoDate, parseLocalIsoDate } from '@/lib/date';
+import { parseLocalIsoDate } from '@/lib/date';
 import { styles } from '@/features/loans/loans.styles';
 import { ClosedLoans } from '@/features/loans/ClosedLoans';
 import { LoanListItem } from '@/features/loans/LoanListItem';
 import { LoansSheets } from '@/features/loans/LoansSheets';
 import { HomeWallpaper } from '@/features/home/HomeWallpaper';
 import { LoansHero } from '@/features/loans/LoansHero';
+import { LoanPayoffTools } from '@/features/loans/LoanPayoffTools';
 import { buildLoansModel } from '@/features/loans/loansModel';
-import { LOAN_ATTENTION_DAYS } from '@/features/loans/loanTotals';
 import { createLoansSheets } from '@/features/loans/loansSheetsStore';
 import { useLoansData } from '@/features/loans/useLoansData';
 import { SCREEN } from '@/components/screenStyles';
@@ -67,7 +67,7 @@ export default function LoansWorkspace() {
       showAlert('Loan unavailable', 'This loan may have been deleted. Review your current loans below.');
   }, [loaded, loadError, payLoanId, detailLoanId, loans, sheets]);
 
-  const { activeLoans, closedLoans, hues, totals, shares, segments, next, timeline } = useMemo(
+  const { activeLoans, closedLoans, hues, totals, shares, next, timeline } = useMemo(
     () => buildLoansModel(loans, progress, today ? parseLocalIsoDate(today) : new Date()),
     [loans, progress, today]
   );
@@ -76,13 +76,8 @@ export default function LoansWorkspace() {
       (progress[loan.id] ? progress[loan.id].nextDueDate : loan.nextDueDate) ?? '9999-12-31';
     return [...activeLoans].sort((left, right) => nextDate(left).localeCompare(nextDate(right)));
   }, [activeLoans, progress]);
-  // Loans with an EMI due within a week (or late) come first as cards; the rest sit as slim rows.
-  const attention = (loan: (typeof activeLoans)[number]) => {
-    const due = progress[loan.id] ? progress[loan.id].nextDueDate : loan.nextDueDate;
-    return loan.direction === 'borrowed' && !!due && daysUntilIsoDate(due) <= LOAN_ATTENTION_DAYS;
-  };
-  const needs = orderedLoans.filter(attention);
-  const onSchedule = orderedLoans.filter((loan) => loan.direction === 'borrowed' && !attention(loan));
+  // Soonest first, so a late or due loan leads the list (its row is marked and has its own Pay).
+  const borrowed = orderedLoans.filter((loan) => loan.direction === 'borrowed');
   const owedToYou = orderedLoans.filter((loan) => loan.direction === 'lent');
 
   if (!hasData && loadError)
@@ -99,16 +94,7 @@ export default function LoansWorkspace() {
           </Appear>
         )}
         {(loading || loans.length > 0) && (
-          <Hero
-            totals={totals}
-            shares={shares}
-            hues={hues}
-            segments={segments}
-            next={next}
-            onPay={sheets.payLoan}
-            timeline={timeline}
-            loading={loading}
-          />
+          <Hero totals={totals} next={next} onPay={sheets.payLoan} loading={loading} />
         )}
         {loading ? (
           [0, 1].map((i) => (
@@ -129,12 +115,7 @@ export default function LoansWorkspace() {
         ) : (
           <>
             {[
-              { title: 'Needs paying', rows: needs, tile: 'card' as const },
-              {
-                title: needs.length > 0 ? 'On schedule' : 'Your loans',
-                rows: onSchedule,
-                tile: 'row' as const,
-              },
+              { title: 'Your loans', rows: borrowed, tile: 'row' as const },
               { title: 'Owed to you', rows: owedToYou, tile: 'card' as const },
             ].map(
               ({ title, rows, tile }) =>
@@ -160,6 +141,7 @@ export default function LoansWorkspace() {
                   </View>
                 )
             )}
+            {totals.youOweMinor > 0 && <LoanPayoffTools timeline={timeline} shares={shares} />}
             {closedLoans.length > 0 && (
               <ClosedLoans
                 compact

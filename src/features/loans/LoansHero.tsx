@@ -1,65 +1,94 @@
 import { Pressable, View, StyleSheet } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
 import { Text } from '@/components/Text';
 import { CountUpAmount } from '@/components/CountUpAmount';
 import { Skeleton } from '@/components/Skeleton';
-import { GLASS } from '@/components/Glass';
-import { InsightDisclosure } from '@/components/InsightCard';
-import { GrowFill } from '@/components/GrowFill';
 import { Kicker } from '@/components/Frost';
-import {
-  SummaryCard,
-  SummaryFacts,
-  SummarySide,
-  SummaryTop,
-  summaryFigureBig,
-  type SummaryFact,
-} from '@/components/SummaryCard';
+import { SummaryCard, summaryFigureBig, type SummaryFact } from '@/components/SummaryCard';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
 import { formatRatioPct } from '@/lib/format';
 import { payoffMonthShort } from '@/lib/loanPayoff';
-import { loanBarTone } from './loanIdentity';
-import {
-  LOAN_ATTENTION_DAYS,
-  type DebtShare,
-  type LoanSegment,
-  type LoanTotals,
-  type NextPayment,
-} from './loanTotals';
+import { LOAN_ATTENTION_DAYS, type LoanTotals, type NextPayment } from './loanTotals';
 import type { Loan } from '@/types';
 import { daysUntilIsoDate } from '@/lib/date';
 import { weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
 import { homeInk } from '@/features/home/homeInk';
-import type { Timeline } from './timelineLayout';
 import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
 
+const RING = 100;
+const STROKE = 12;
+const RADIUS = (RING - STROKE) / 2;
+const ROUND = 2 * Math.PI * RADIUS;
+
+/** How much of the borrowed money is paid back: a ring with the logo's coral dot where you are. */
+function RepaidRing({ fraction }: { fraction: number }) {
+  const done = Math.max(0, Math.min(1, fraction));
+  const angle = done * 2 * Math.PI - Math.PI / 2;
+  return (
+    <View style={styles.ring}>
+      <Svg
+        width={RING}
+        height={RING}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <Circle
+          cx={RING / 2}
+          cy={RING / 2}
+          r={RADIUS}
+          stroke={theme.colors.home.surface}
+          strokeWidth={STROKE}
+          fill="none"
+        />
+        {done > 0 && (
+          <Circle
+            cx={RING / 2}
+            cy={RING / 2}
+            r={RADIUS}
+            stroke={theme.colors.link}
+            strokeWidth={STROKE}
+            strokeLinecap="round"
+            strokeDasharray={`${ROUND * done} ${ROUND}`}
+            transform={`rotate(-90 ${RING / 2} ${RING / 2})`}
+            fill="none"
+          />
+        )}
+        <Circle
+          cx={RING / 2 + RADIUS * Math.cos(angle)}
+          cy={RING / 2 + RADIUS * Math.sin(angle)}
+          r={6}
+          fill={theme.colors.coral}
+          stroke={theme.colors.home.surface}
+          strokeWidth={2}
+        />
+      </Svg>
+      <View style={styles.ringCentre}>
+        <Text style={styles.ringText} maxFontSizeMultiplier={1.2}>
+          {formatRatioPct(done)}
+          <Text style={styles.ringSub}>{'\nrepaid'}</Text>
+        </Text>
+      </View>
+    </View>
+  );
+}
+
 /**
- * First card on Loans, the same flat summary card as Home, Activity and Reports. What you owe, with the
- * debt-free month and the repaid share beside it; the split of that debt in each loan's own colour (the same
- * colour as its card below); EMIs a month, interest still to pay and anything owed to you as small facts; and
- * the payoff timeline, one line per loan, behind a disclosure. Paid off, or only lending, it says so instead.
+ * First card on Loans: how much is repaid as a ring, beside what you owe, the debt-free month, the EMIs a month, the
+ * interest still to pay and anything owed to you; under them, the EMI to pay next. Paid off, or only lending, it says
+ * so instead.
  */
 export function LoansHero({
   totals,
-  shares,
-  segments,
   next,
   onPay,
-  hues,
-  timeline,
   loading,
 }: {
   totals: LoanTotals;
-  shares: DebtShare[];
-  /** One bar segment per open loan, filled by what is repaid; without it the bar splits what is still owed. */
-  segments?: LoanSegment[];
   /** The loan to pay first; with `onPay` the card ends in a strip that pays it. */
   next?: NextPayment | null;
   onPay?: (loan: Loan) => void;
-  hues: Record<string, string>;
-  /** Borrowed loans laid out from today to the last EMI; null when none has an end date. */
-  timeline?: Timeline | null;
   loading?: boolean;
 }) {
   const stacked = useStacked();
@@ -76,7 +105,6 @@ export function LoansHero({
   const owes = totals.youOweMinor > 0;
   const onlyLent = !owes && totals.owedToYouMinor > 0;
   const allClear = !owes && !onlyLent;
-  const tone = (id: string) => loanBarTone(hues[id] ?? theme.colors.idGold);
   const facts: SummaryFact[] = owes
     ? [
         { label: 'EMIs a month', value: formatMoney(totals.emiPerMonthMinor) },
@@ -108,70 +136,35 @@ export function LoansHero({
         </View>
       ) : (
         <>
-          <SummaryTop
-            icon="hand-coin-outline"
-            label={onlyLent ? 'Owed to you' : 'You owe'}
-            figure={
+          <View style={[styles.summary, stacked && styles.summaryStacked]}>
+            {owes && <RepaidRing fraction={totals.repaidFraction} />}
+            <View style={[styles.summaryCopy, stacked && styles.summaryCopyStacked]}>
+              <Text style={styles.label}>{onlyLent ? 'Owed to you' : 'You owe'}</Text>
               <CountUpAmount
                 minor={onlyLent ? totals.owedToYouMinor : totals.youOweMinor}
                 style={[summaryFigureBig, onlyLent && { color: theme.colors.incomeText }]}
                 numberOfLines={stacked ? undefined : 1}
                 adjustsFontSizeToFit={!stacked}
               />
-            }
-            side={
-              owes ? (
-                <SummarySide
-                  main={`${formatRatioPct(totals.repaidFraction)} repaid so far`}
-                  note={
-                    totals.debtFreeDate ? `Debt-free ${payoffMonthShort(totals.debtFreeDate)}` : undefined
-                  }
-                />
-              ) : undefined
-            }
-          />
-
-          {owes && segments && segments.length > 0 ? (
-            <View
-              style={styles.share}
-              accessibilityElementsHidden
-              importantForAccessibility="no-hide-descendants"
-            >
-              {segments.map((s) => (
-                <View key={s.id} style={[styles.segment, styles.segmentRest, { flexGrow: s.principalMinor }]}>
-                  <GrowFill
-                    animKey={`loans-hero:${s.id}`}
-                    pct={s.repaidFraction * 100}
-                    style={[styles.segmentFill, { backgroundColor: tone(s.id) }]}
-                  />
-                </View>
-              ))}
-            </View>
-          ) : (
-            owes &&
-            shares.length > 0 && (
-              <View
-                style={styles.share}
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
-              >
-                {shares.map((s) => (
-                  <View
-                    key={s.id}
-                    style={[styles.segment, { flexGrow: s.fraction, backgroundColor: tone(s.id) }]}
-                  />
+              {owes && totals.debtFreeDate && (
+                <Text style={styles.debtFree}>{`Debt-free ${payoffMonthShort(totals.debtFreeDate)}`}</Text>
+              )}
+              <View style={styles.facts}>
+                {facts.map((fact) => (
+                  <View key={fact.label}>
+                    <Text style={styles.factLabel}>{fact.label}</Text>
+                    <Text style={[styles.factValue, fact.tone === 'good' && styles.factGood]}>
+                      {fact.value}
+                    </Text>
+                  </View>
                 ))}
               </View>
-            )
-          )}
-
-          <SummaryFacts facts={facts} />
+            </View>
+          </View>
           {owes && next && onPay && <NextStrip next={next} onPay={onPay} />}
           {owes && !totals.debtFreeDate && (
             <Text style={styles.note}>A complete payoff schedule isn’t available for every loan.</Text>
           )}
-
-          {owes && <LoanPayoffTools timeline={timeline} shares={shares} />}
         </>
       )}
     </SummaryCard>
@@ -214,53 +207,33 @@ function NextStrip({ next, onPay }: { next: NextPayment; onPay: (loan: Loan) => 
   );
 }
 
-/** Payoff projections are useful only when every borrowed balance is represented. */
-function LoanPayoffTools({ timeline, shares }: { timeline?: Timeline | null; shares: DebtShare[] }) {
-  const complete =
-    timeline &&
-    timeline.rows.length > 0 &&
-    shares.every((share) => timeline.rows.some((row) => row.id === share.id));
-  if (!complete) return null;
-  return (
-    <View style={styles.timeline}>
-      <InsightDisclosure title="Payoff timeline">
-        <View style={styles.lanes}>
-          {timeline.rows.map((row) => (
-            <View key={row.id} style={styles.lane}>
-              <View style={styles.laneHead}>
-                <Text style={styles.laneName}>{row.name}</Text>
-                <Text style={styles.laneDate}>{payoffMonthShort(row.endDate)}</Text>
-              </View>
-              <View style={styles.laneTrack}>
-                <GrowFill
-                  animKey={`loan-timeline:${row.id}`}
-                  pct={row.fraction * 100}
-                  style={[styles.laneFill, { backgroundColor: theme.colors.action }]}
-                />
-              </View>
-            </View>
-          ))}
-          <View
-            style={styles.axis}
-            accessibilityElementsHidden
-            importantForAccessibility="no-hide-descendants"
-          >
-            <Text style={styles.axisText}>Now</Text>
-            {timeline.midYear !== null && <Text style={styles.axisText}>{timeline.midYear}</Text>}
-            <Text style={[styles.axisText, styles.axisEnd]}>Debt-free {timeline.endYear}</Text>
-          </View>
-        </View>
-      </InsightDisclosure>
-    </View>
-  );
-}
-
 const styles = themedStyles(() =>
   StyleSheet.create({
-    share: { flexDirection: 'row', gap: 3, height: 8, borderRadius: 4, overflow: 'hidden' },
-    segment: { flexBasis: 0, minWidth: 6, height: 8, borderRadius: 4 },
-    segmentRest: { backgroundColor: homeInk.rest, overflow: 'hidden' },
-    segmentFill: { height: '100%' },
+    summary: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+    summaryStacked: { flexDirection: 'column', alignItems: 'stretch' },
+    summaryCopy: { flex: 1, minWidth: 0 },
+    summaryCopyStacked: { flex: 0 },
+    ring: { width: RING, height: RING, alignSelf: 'center' },
+    ringCentre: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+    ringText: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 19,
+      lineHeight: 21,
+      textAlign: 'center',
+      color: theme.colors.textPrimary,
+    },
+    ringSub: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textSecondary },
+    label: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.secondary },
+    debtFree: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.incomeText },
+    facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 14, rowGap: 2, marginTop: 4 },
+    factLabel: { fontFamily: theme.font.body, fontSize: 11, color: homeInk.secondary },
+    factValue: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 13,
+      fontVariant: ['tabular-nums'],
+      color: homeInk.text,
+    },
+    factGood: { color: theme.colors.incomeText },
     strip: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -295,42 +268,5 @@ const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
     },
     title: { fontFamily: theme.font.roundedBold, fontSize: 15, color: theme.colors.textPrimary },
-    timeline: {
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: theme.colors.divider,
-    },
-    lanes: { gap: 8, paddingBottom: 10 },
-    lane: { gap: 5 },
-    laneHead: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      justifyContent: 'space-between',
-      alignItems: 'baseline',
-      gap: 6,
-    },
-    laneName: {
-      flexShrink: 1,
-      fontFamily: theme.font.bodyBold,
-      fontSize: 12,
-      color: theme.colors.textPrimary,
-    },
-    laneDate: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textMuted },
-    laneTrack: {
-      height: 8,
-      borderRadius: 4,
-      backgroundColor: theme.colors.inkWash,
-      overflow: 'hidden',
-    },
-    laneFill: { height: '100%', borderRadius: 4 },
-    axis: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      borderTopWidth: 1,
-      borderTopColor: GLASS.edge,
-      borderStyle: 'dashed',
-      paddingTop: 6,
-    },
-    axisText: { fontFamily: theme.font.bodyMedium, fontSize: 11, color: theme.colors.textMuted },
-    axisEnd: { fontFamily: theme.font.bodyBold, color: theme.colors.incomeText },
   })
 );

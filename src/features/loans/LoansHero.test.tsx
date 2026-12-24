@@ -10,6 +10,7 @@ jest.mock('@/components/CountUpAmount', () => {
 });
 
 import { LoansHero } from './LoansHero';
+import { LoanPayoffTools } from './LoanPayoffTools';
 import type { LoanTotals } from './loanTotals';
 
 const totals = (over: Partial<LoanTotals> = {}): LoanTotals => ({
@@ -31,9 +32,7 @@ const texts = (tree: ReactTestRenderer) => tree.root.findAllByType(Text).map(fla
 function render(t: LoanTotals, loading = false) {
   let tree!: ReactTestRenderer;
   act(() => {
-    tree = create(
-      <LoansHero totals={t} shares={[{ id: 'a', fraction: 1 }]} hues={{ a: '#FFE3D6' }} loading={loading} />
-    );
+    tree = create(<LoansHero totals={t} loading={loading} />);
   });
   return tree;
 }
@@ -50,16 +49,7 @@ describe('LoansHero next payment', () => {
     };
     let tree!: ReactTestRenderer;
     act(() => {
-      tree = create(
-        <LoansHero
-          totals={totals()}
-          shares={[{ id: 'a', fraction: 1 }]}
-          segments={[{ id: 'a', principalMinor: 1000, repaidFraction: 0.5 }]}
-          next={next}
-          onPay={onPay}
-          hues={{ a: '#FFE3D6' }}
-        />
-      );
+      tree = create(<LoansHero totals={totals()} next={next} onPay={onPay} />);
     });
     const shown = texts(tree);
     expect(shown.some((t) => t.startsWith('Overdue'))).toBe(true);
@@ -76,10 +66,6 @@ describe('LoansHero', () => {
     expect(shown).toEqual(expect.arrayContaining(['You owe', '₹90,000', 'Debt-free Jan 2045']));
     expect(shown.some((t) => t.includes('2%') && t.includes('repaid'))).toBe(true);
     expect(shown).toEqual(expect.arrayContaining(['EMIs a month', '₹2,500', 'Interest to go', '₹12,000']));
-  });
-
-  it('has no explainer line under the share bar', () => {
-    expect(texts(render(totals())).some((t) => t.includes('the bar shows'))).toBe(false);
   });
 
   it('says everything is paid off once nothing is owed or lent', () => {
@@ -106,10 +92,8 @@ describe('LoansHero', () => {
     let tree!: ReactTestRenderer;
     act(() => {
       tree = create(
-        <LoansHero
-          totals={totals()}
+        <LoanPayoffTools
           shares={[{ id: 'a', fraction: 1 }]}
-          hues={{ a: '#FFE3D6' }}
           timeline={{
             rows: [
               { id: 'b', name: 'Car loan', endDate: '2028-06-05', fraction: 0.15 },
@@ -142,17 +126,15 @@ describe('LoansHero', () => {
     }
   });
 
-  it('keeps the split bar when a loan you owe on has no end date to put on the timeline', () => {
+  it('has no payoff timeline when a loan you owe on has no end date', () => {
     let tree!: ReactTestRenderer;
     act(() => {
       tree = create(
-        <LoansHero
-          totals={totals()}
+        <LoanPayoffTools
           shares={[
             { id: 'a', fraction: 0.8 },
             { id: 'p', fraction: 0.2 },
           ]}
-          hues={{ a: '#FFE3D6', p: '#FBF0CE' }}
           timeline={{
             rows: [{ id: 'a', name: 'Home loan', endDate: '2045-01-05', fraction: 1 }],
             midYear: 2035,
@@ -161,6 +143,6 @@ describe('LoansHero', () => {
         />
       );
     });
-    expect(texts(tree)).not.toContain('Debt-free 2045');
+    expect(texts(tree)).toHaveLength(0);
   });
 });
