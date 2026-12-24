@@ -1,11 +1,10 @@
 import { ScaleButton } from '@/components/ScaleButton';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
-import { GrowFill } from '@/components/GrowFill';
 import { SkyHeader, HeaderSummary } from '@/features/home/SkyHeader';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
@@ -23,7 +22,7 @@ import { shade } from '@/lib/color';
 import { useAccent } from '@/theme/AccentContext';
 import { AmountPad } from '@/components/AmountPad';
 import { applyPadKey, PadKey } from '@/lib/padMath';
-import { ListCard } from '@/components/SummaryCard';
+import { ListCard, SummaryCard, summaryFigureBig, summaryNote } from '@/components/SummaryCard';
 import { getSplitSession, finishSplitSession, cancelSplitSession } from './splitSession';
 import {
   DraftPart,
@@ -46,7 +45,6 @@ type Picking = { mode: 'add' } | { mode: 'change'; key: string };
 export function SplitScreen() {
   const insets = useSafeAreaInsets();
   // The header sits over the page and shrinks as it scrolls.
-  const barsKey = useId();
   const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('split');
   const { height: screenHeight } = useWindowDimensions();
   const { secondary } = useAccent();
@@ -152,6 +150,8 @@ export function SplitScreen() {
       : null;
 
   const firstName = nameOf(parts[0]?.key ?? '');
+  const nothingLeft = rest <= 0 && parts.length > 1;
+  // Above the keys: what is wrong, or how a split works until there is a second part.
   const status = overLine
     ? { text: overLine, bad: true }
     : parts.length < 2
@@ -159,10 +159,7 @@ export function SplitScreen() {
           text: 'The first category holds whatever the others don’t, so the split adds up on its own.',
           bad: false,
         }
-      : {
-          text: `${money(Math.max(0, rest))} stays in ${firstName} · all of ${money(totalMinor)} is split`,
-          bad: false,
-        };
+      : null;
 
   const pickingKey = picking?.mode === 'change' ? picking.key : null;
   const doneButton = (
@@ -181,7 +178,6 @@ export function SplitScreen() {
         listInset={headerHeight}
         summary={<HeaderSummary figure={money(totalMinor)} rest="to split" dot={theme.colors.slice.spent} />}
         title="Split payment"
-        subtitle={[`${money(totalMinor)} to split`, session.meta].filter(Boolean).join(' · ')}
         backdropColor={theme.colors.home.background}
         showBack
         closeIcon
@@ -199,6 +195,34 @@ export function SplitScreen() {
         ]}
         keyboardShouldPersistTaps="handled"
       >
+        <SummaryCard wash style={styles.top}>
+          <View style={styles.topRow}>
+            <Text style={summaryNote}>To split</Text>
+            {session.meta ? <Text style={[summaryNote, styles.meta]}>{session.meta}</Text> : null}
+          </View>
+          <Text style={summaryFigureBig}>{money(totalMinor)}</Text>
+          {/* One bar for the whole payment, a piece per category; the rows below say the same in words. */}
+          <View
+            style={styles.bar}
+            importantForAccessibility="no-hide-descendants"
+            accessibilityElementsHidden
+          >
+            {parts.map((p, i) =>
+              amounts[i] > 0 ? (
+                <View
+                  key={p.key}
+                  style={{ flex: amounts[i], backgroundColor: catOf(p)?.color ?? theme.colors.inkHairline }}
+                />
+              ) : null
+            )}
+          </View>
+          <Text style={[styles.stays, nothingLeft && styles.bad]}>
+            {nothingLeft
+              ? `Nothing left for ${firstName}`
+              : `${money(Math.max(0, rest))} stays in ${firstName}`}
+          </Text>
+        </SummaryCard>
+
         <ListCard style={styles.parts}>
           {parts.map((p, i) => {
             const cat = catOf(p);
@@ -206,10 +230,9 @@ export function SplitScreen() {
             const first = i === 0;
             const live = targetPart?.key === p.key;
             const pct = amount > 0 && totalMinor > 0 ? (amount / totalMinor) * 100 : 0;
-            const barPct = Math.min(100, Math.round(pct));
             const share = pct > 0 ? `${pct < 1 ? '<1' : Math.round(pct)}%` : null;
             return (
-              <View key={p.key} style={[h.row, i > 0 && h.divider]}>
+              <View key={p.key} style={[h.row, styles.partRow, i > 0 && h.divider]}>
                 <ScaleButton
                   onPress={() => openPicker({ mode: 'change', key: p.key })}
                   style={styles.pickArea}
@@ -224,23 +247,15 @@ export function SplitScreen() {
                     <Text style={[h.title, !cat && styles.placeholder]} numberOfLines={2}>
                       {cat ? cat.name : 'Pick a category'}
                     </Text>
-                    {cat && parentOf(p) ? (
-                      <Text style={h.sub} numberOfLines={1}>
-                        {inParent(parentOf(p))}
-                      </Text>
-                    ) : null}
                     <View style={styles.shareRow}>
-                      <View style={styles.shareTrack}>
-                        <GrowFill
-                          animKey={`${barsKey}:${p.key}`}
-                          pct={barPct}
-                          style={[
-                            styles.shareFill,
-                            { backgroundColor: cat?.color ?? theme.colors.inkHairline },
-                          ]}
-                        />
-                      </View>
-                      <Text style={styles.sharePct}>{share ?? '0%'}</Text>
+                      <View
+                        style={[styles.dot, { backgroundColor: cat?.color ?? theme.colors.inkHairline }]}
+                      />
+                      <Text style={[h.sub, styles.share]} numberOfLines={1}>
+                        {[share ?? '0%', cat && parentOf(p) ? inParent(parentOf(p)) : null]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </Text>
                     </View>
                   </View>
                 </ScaleButton>
@@ -281,7 +296,9 @@ export function SplitScreen() {
                     </View>
                   </ScaleButton>
                 )}
-                {!first && (
+                {first ? (
+                  <View style={styles.remove} />
+                ) : (
                   <ScaleButton
                     onPress={() => removePart(p.key)}
                     hitSlop={8}
@@ -289,7 +306,7 @@ export function SplitScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={`Take ${nameOf(p.key)} out of the split`}
                   >
-                    <Feather name="x" size={12} color={theme.colors.textSecondary} />
+                    <Feather name="x" size={14} color={theme.colors.textSecondary} />
                   </ScaleButton>
                 )}
               </View>
@@ -301,19 +318,15 @@ export function SplitScreen() {
               style={[h.row, h.divider, styles.addRow]}
               accessibilityRole="button"
             >
-              <Feather
-                name="plus"
-                size={16}
-                color={parts.length < 2 ? theme.colors.textPrimary : theme.colors.textSecondary}
-              />
-              <Text style={[styles.addText, parts.length < 2 && styles.addTextLead]}>Add a category</Text>
+              <Feather name="plus" size={16} color={theme.colors.link} />
+              <Text style={styles.addText}>Add a category</Text>
             </ScaleButton>
           )}
         </ListCard>
       </ReanimatedAnimated.ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
-        <Text style={[styles.status, status.bad && styles.bad]}>{status.text}</Text>
+        {status && <Text style={[styles.status, status.bad && styles.bad]}>{status.text}</Text>}
         {targetPart ? (
           <>
             <Text style={styles.typing} numberOfLines={2}>
@@ -364,17 +377,23 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.home.background },
     content: { paddingTop: theme.layout.screenTopGap },
-    parts: { marginTop: 0 },
-    shareRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
-    shareTrack: {
-      width: 90,
-      height: 4,
-      borderRadius: 2,
+    top: { marginTop: 0, marginBottom: 12, paddingVertical: 14 },
+    topRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12 },
+    meta: { flexShrink: 1 },
+    bar: {
+      flexDirection: 'row',
+      gap: 2,
+      height: 10,
+      borderRadius: 5,
       overflow: 'hidden',
-      backgroundColor: theme.colors.surfaceAlt,
+      backgroundColor: theme.colors.surface,
     },
-    shareFill: { height: 4, borderRadius: 2 },
-    sharePct: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textMuted },
+    stays: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
+    parts: { marginTop: 0 },
+    partRow: { paddingVertical: 8, paddingRight: 6, gap: 4 },
+    shareRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    dot: { width: 7, height: 7, borderRadius: 4 },
+    share: { flexShrink: 1 },
     pickArea: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 },
     placeholder: { color: theme.colors.textMuted, fontFamily: theme.font.body },
     box: {
@@ -401,17 +420,10 @@ const styles = themedStyles(() =>
     },
     restText: { color: theme.colors.textPrimary },
     bad: { color: theme.colors.expenseText },
-    remove: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: theme.colors.surfaceAlt,
-    },
-    addRow: { minHeight: 48, gap: 8 },
-    addText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textSecondary },
-    addTextLead: { color: theme.colors.textPrimary },
+    // Narrow to look at, 44 wide to touch with the hit slop. The first row keeps the same space empty.
+    remove: { width: 32, height: 44, alignItems: 'center', justifyContent: 'center' },
+    addRow: { minHeight: 44, gap: 8 },
+    addText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
     status: {
       fontFamily: theme.font.body,
       fontSize: 12,

@@ -134,6 +134,23 @@ describe('split page', () => {
     ]);
   });
 
+  it('leads with the amount, its note and what stays in the first category', () => {
+    const tree = open([
+      { key: 'first', categoryId: 'groceries', amountText: '' },
+      { key: 'second', categoryId: 'food', amountText: '600' },
+    ]);
+    expect(texts(tree)).toEqual(
+      expect.arrayContaining([
+        'To split',
+        'Bank · Today',
+        '₹2,400',
+        '₹1,800 stays in Groceries',
+        '75%',
+        '25%',
+      ])
+    );
+  });
+
   it('won’t add a category twice', async () => {
     const tree = open();
     await addCategory(tree);
