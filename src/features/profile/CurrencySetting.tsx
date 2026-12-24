@@ -32,6 +32,7 @@ export const CurrencySetting = memo(function CurrencySetting({
     <>
       <SettingsRow
         compact
+        divider
         icon="currency-inr"
         tone="sky"
         label="Default currency"

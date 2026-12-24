@@ -1,8 +1,10 @@
 import { memo } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { useStacked } from '@/hooks/useStacked';
-import { SettingsRow } from '@/components/SettingsRow';
-import { SheetTabs } from '@/components/SheetTabs';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Text } from '@/components/Text';
+import { theme } from '@/constants/theme';
+import { withPressed } from '@/lib/pressed';
+import { PALETTES, type Palette } from '@/theme/palette';
 import type { AppearancePreference } from '@/theme/scheme';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -12,7 +14,18 @@ const OPTIONS: { label: string; value: AppearancePreference }[] = [
   { label: 'Dark', value: 'dark' },
 ];
 
-/** The colour mode row: keep all three choices together below the label when space is tight. */
+/** A tiny page in a scheme’s own colours: a heading, a line and the coral action. */
+function Preview({ palette }: { palette: Palette }) {
+  return (
+    <View style={[styles.page, { backgroundColor: palette.background }]}>
+      <View style={[styles.heading, { backgroundColor: palette.textPrimary }]} />
+      <View style={[styles.line, { backgroundColor: palette.textMuted }]} />
+      <View style={[styles.action, { backgroundColor: theme.colors.coral }]} />
+    </View>
+  );
+}
+
+/** The colour mode, chosen from three pictures: the phone’s own (half and half), light and dark. */
 export const ColourModeSetting = memo(function ColourModeSetting({
   value,
   onChange,
@@ -20,29 +33,71 @@ export const ColourModeSetting = memo(function ColourModeSetting({
   value: AppearancePreference;
   onChange: (next: AppearancePreference) => void;
 }) {
-  const stacked = useStacked('early');
-  const tray = (
-    <View style={stacked ? styles.below : styles.tray}>
-      <SheetTabs options={OPTIONS} value={value} onChange={onChange} />
-    </View>
-  );
   return (
-    <>
-      <SettingsRow
-        compact
-        icon="theme-light-dark"
-        tone="lavender"
-        label="Colour mode"
-        right={stacked ? undefined : tray}
-      />
-      {stacked && tray}
-    </>
+    <View accessibilityRole="radiogroup" accessibilityLabel="Colour mode">
+      <Text style={styles.title}>Colour mode</Text>
+      <View style={styles.row}>
+        {OPTIONS.map((option) => {
+          const selected = value === option.value;
+          return (
+            <Pressable
+              key={option.value}
+              onPress={() => onChange(option.value)}
+              accessibilityRole="radio"
+              accessibilityLabel={`${option.label} colour mode`}
+              accessibilityState={{ selected, checked: selected }}
+              style={withPressed(styles.option)}
+            >
+              <View style={[styles.frame, selected && styles.frameSelected]}>
+                {option.value === 'system' ? (
+                  <LinearGradient
+                    colors={[PALETTES.light.background, PALETTES.dark.background]}
+                    locations={[0.5, 0.5]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0.3 }}
+                    style={styles.page}
+                  >
+                    <View style={[styles.heading, { backgroundColor: PALETTES.light.textMuted }]} />
+                    <View style={[styles.line, { backgroundColor: PALETTES.light.textMuted }]} />
+                    <View style={[styles.action, { backgroundColor: theme.colors.coral }]} />
+                  </LinearGradient>
+                ) : (
+                  <Preview palette={PALETTES[option.value]} />
+                )}
+              </View>
+              <Text style={[styles.label, selected && styles.labelSelected]}>{option.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
   );
 });
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    tray: { flex: 1, minWidth: 190, maxWidth: 230 },
-    below: { marginHorizontal: 14, marginBottom: 10 },
+    row: { flexDirection: 'row', gap: 10, paddingHorizontal: 14, paddingTop: 8, paddingBottom: 8 },
+    title: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 13,
+      color: theme.colors.textPrimary,
+      paddingHorizontal: 14,
+      paddingTop: 10,
+    },
+    option: { flex: 1, minWidth: 0, alignItems: 'center', gap: 4 },
+    frame: {
+      alignSelf: 'stretch',
+      borderRadius: 14,
+      borderWidth: 2,
+      borderColor: theme.colors.home.edge,
+      overflow: 'hidden',
+    },
+    frameSelected: { borderColor: theme.colors.link },
+    page: { height: 44, padding: 8, gap: 4 },
+    heading: { width: '60%', height: 5, borderRadius: 3 },
+    line: { width: '85%', height: 5, borderRadius: 3, opacity: 0.45 },
+    action: { width: 22, height: 5, borderRadius: 3 },
+    label: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textPrimary },
+    labelSelected: { fontFamily: theme.font.bodyBold },
   })
 );

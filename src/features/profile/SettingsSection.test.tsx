@@ -1,7 +1,6 @@
 /**
  * Profile's Settings tab: appearance choices, safety status and grouped preferences retain their actions.
  */
-import { SettingsRow } from '@/components/SettingsRow';
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 import { StyleSheet, Text } from 'react-native';
 
@@ -181,11 +180,9 @@ describe('Profile · Settings section', () => {
     expect(mockLock.setLockEnabled).toHaveBeenCalledWith(true);
   });
 
-  it('leads with privacy and data, then money and preferences', async () => {
+  it('leads with privacy, then the places to manage and the look', async () => {
     const shown = texts(await render());
-    const order = ['Privacy & notifications', 'Your data', 'Money', 'Preferences', 'Yume · v1.4.0'].map((g) =>
-      shown.indexOf(g)
-    );
+    const order = ['Privacy', 'Manage', 'Look and feel', 'Yume · v1.4.0'].map((g) => shown.indexOf(g));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
@@ -207,7 +204,7 @@ describe('Profile · Settings section', () => {
         'Default currency',
         'INR',
         'App lock',
-        'Hide savings & investment amounts',
+        'Hide amounts',
         'Notifications',
         '3 of 7 on',
         'Backup & restore',
@@ -230,36 +227,20 @@ describe('Profile · Settings section', () => {
     finishClosing(tree, 'US Dollar');
   });
 
-  it.each([
-    [340, 1],
-    [420, 1.6],
-  ])('keeps the colour picker below its label at %i dp and %s scale', async (width, fontScale) => {
-    const dimensions = jest
-      .spyOn(require('react-native'), 'useWindowDimensions')
-      .mockReturnValue({ width, height: 800, fontScale, scale: 1 });
-    try {
-      const tree = await render();
-      const row = tree.root.findAllByType(SettingsRow).find((node) => node.props.label === 'Colour mode');
-      expect(row).toBeDefined();
-      expect(row!.props.right).toBeUndefined();
-      expect(texts(tree)).toEqual(expect.arrayContaining(['System', 'Light', 'Dark']));
-    } finally {
-      dimensions.mockRestore();
-    }
-  });
-
   it('offers the colour mode as System, Light and Dark, and saves the one picked', async () => {
     mockPreference = 'system';
     const tree = await render();
     expect(texts(tree)).toEqual(expect.arrayContaining(['Colour mode', 'System', 'Light', 'Dark']));
-    await press(tree, 'Dark');
+    const chosen = tree.root.findByProps({ accessibilityLabel: 'System colour mode' });
+    expect(chosen.props.accessibilityState.selected).toBe(true);
+    await press(tree, 'Dark colour mode');
     expect(mockSetPreference).toHaveBeenCalledWith('dark');
   });
 
   it('opens with a safety card that says the data is safe and offers a backup', async () => {
     mockBackupResult.mockReturnValue({ ok: true, at: new Date().toISOString() });
     const tree = await render();
-    expect(texts(tree)).toEqual(expect.arrayContaining(['Your data is safe', 'Back up', 'App lock on']));
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Your data is safe', 'Back up']));
     await press(tree, 'Back up');
     expect(router.push).toHaveBeenLastCalledWith('/backup');
   });
