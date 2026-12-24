@@ -103,10 +103,10 @@ export function HeroActionsSkeleton() {
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    row: { marginHorizontal: SCREEN.gutter, marginTop: 10, flexDirection: 'row', gap: 8 },
+    row: { marginHorizontal: SCREEN.gutter, marginTop: 8, flexDirection: 'row', gap: 8 },
     stacked: { flexDirection: 'column' },
     // Three filled pills: the coral of the logo for spending, mint for income and sky for transfers.
-    wrap: { minWidth: 0, borderRadius: 18 },
+    wrap: { minWidth: 0, borderRadius: theme.radius.xl },
     fillExpense: {
       backgroundColor: theme.colors.coral,
       ...theme.shadow.coral,

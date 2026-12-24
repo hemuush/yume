@@ -5,15 +5,22 @@ import { themedStyles } from '@/theme/themedStyles';
 
 export const styles = themedStyles(() =>
   StyleSheet.create({
-    // The month sits on the page itself, with no card behind it.
     card: { marginHorizontal: 16, paddingBottom: 0 },
+    // The month is the first thing on Home: its ring, figures and controls share one card.
+    surface: {
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      backgroundColor: theme.colors.home.surface,
+      borderRadius: theme.radius.xl,
+      ...theme.shadow.card,
+    },
     dialFigure: { alignItems: 'stretch', gap: 4 },
     dialTop: { alignItems: 'center', justifyContent: 'center' },
     dialInline: { flexDirection: 'row', gap: 8 },
     dialTopStacked: { flexDirection: 'column', alignItems: 'stretch' },
     balanceValue: { flexGrow: 1, alignItems: 'stretch', gap: 2 },
     dialBalance: { flexGrow: 0 },
-    dialLabel: { fontFamily: theme.font.bodyMedium, fontSize: 12, textAlign: 'center' },
+    dialLabel: { fontFamily: theme.font.bodyMedium, fontSize: 13, textAlign: 'center' },
     dialAmount: {
       fontFamily: theme.font.bodyBold,
       fontSize: 30,
@@ -23,8 +30,8 @@ export const styles = themedStyles(() =>
     },
     dialCaption: {
       fontFamily: theme.font.body,
-      fontSize: 11,
-      lineHeight: 14,
+      fontSize: 12,
+      lineHeight: 15,
       textAlign: 'center',
       color: summaryInk.secondary,
     },
@@ -32,7 +39,6 @@ export const styles = themedStyles(() =>
       width: 44,
       height: 44,
       borderRadius: 22,
-      backgroundColor: theme.colors.home.surface,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -53,8 +59,13 @@ export const styles = themedStyles(() =>
       justifyContent: 'center',
       alignItems: 'center',
       marginTop: 8,
-      backgroundColor: theme.colors.home.surface,
-      borderRadius: 16,
+      backgroundColor: theme.colors.home.background,
+      borderRadius: theme.radius.lg,
+    },
+    breakdownText: {
+      fontFamily: theme.font.body,
+      fontSize: 12,
+      color: summaryInk.secondary,
     },
     activeDay: { backgroundColor: theme.colors.primaryTint, borderRadius: 16 },
     linkChip: {

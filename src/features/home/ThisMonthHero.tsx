@@ -217,7 +217,7 @@ export function ThisMonthHero({
         {
           key: 'spent',
           label: 'Spent',
-          color: theme.colors.slice.spent,
+          color: summaryInk.tick,
           minor: displayed.spentMinor,
           share: hideAmounts ? undefined : heroPct(slices.spent),
           onPress: hideAmounts ? undefined : () => pick('spent'),
@@ -424,7 +424,7 @@ export function ThisMonthHero({
 
   return (
     <View>
-      <ReanimatedAnimated.View style={styles.card} layout={ROW_LAYOUT}>
+      <ReanimatedAnimated.View style={[styles.card, styles.surface]} layout={ROW_LAYOUT}>
         <View style={styles.bar}>
           <Pressable
             accessibilityRole="button"
@@ -547,11 +547,12 @@ export function ThisMonthHero({
           <SolidFade
             key={showingWeek ? 'week' : 'overview'}
             play={switched}
-            coverColor={showingWeek ? theme.colors.home.surface : summaryInk.panelBottom}
+            coverColor={theme.colors.home.surface}
             pointerEvents="none"
             style={StyleSheet.absoluteFill}
           />
         </View>
+        {!showingWeek && linkRow}
         {!showingWeek && slices.hasIncome && (
           <>
             <Pressable
@@ -561,8 +562,12 @@ export function ThisMonthHero({
               onPress={toggleWorking}
               style={withPressed(styles.breakdown)}
             >
-              <Text style={styles.linkChipText}>{showWorking ? 'Hide breakdown' : 'How it adds up'}</Text>
-              <Feather name={showWorking ? 'chevron-up' : 'chevron-down'} color={summaryInk.link} size={16} />
+              <Text style={styles.breakdownText}>{showWorking ? 'Hide breakdown' : 'How it adds up'}</Text>
+              <Feather
+                name={showWorking ? 'chevron-up' : 'chevron-down'}
+                color={summaryInk.secondary}
+                size={14}
+              />
             </Pressable>
             {showWorking && (
               <ReanimatedAnimated.View
@@ -611,11 +616,6 @@ export function ThisMonthHero({
       <ReanimatedAnimated.View layout={ROW_LAYOUT}>
         <HeroActions />
       </ReanimatedAnimated.View>
-      {!showingWeek && (
-        <ReanimatedAnimated.View style={styles.card} layout={ROW_LAYOUT}>
-          {linkRow}
-        </ReanimatedAnimated.View>
-      )}
       {dayPickerOpen && dial && (
         <ActionSheet
           visible
