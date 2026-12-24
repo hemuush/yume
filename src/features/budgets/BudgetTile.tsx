@@ -12,11 +12,12 @@ import { useAccent } from '@/theme/AccentContext';
 import { themedStyles } from '@/theme/themedStyles';
 import { homeInk } from '@/features/home/homeInk';
 import { useToday } from './useToday';
+import { monthDayInfo } from './budgetsOverview';
 import type { BudgetProgress } from '@/db/budgets';
 
 /**
  * One budget as a tile: its icon and name on top, what is left in bold, then a slim bar that fills as the limit is
- * used with a tick where an even spend would be today, and a short line under it. Over is a pale red tile.
+ * used with a tick where an even spend would be today, what a day allows, and a short line under it. Over is a pale red tile.
  */
 export const BudgetTile = memo(function BudgetTile({
   progress,
@@ -40,11 +41,17 @@ export const BudgetTile = memo(function BudgetTile({
   const bar = over ? theme.colors.expenseText : ahead ? theme.colors.warnInk : theme.colors.slice.saved;
   const left = formatMoney(Math.abs(progress.remainingMinor));
   const caption = `${formatMoney(progress.spentMinor)} of ${formatMoney(progress.effectiveLimitMinor)}`;
+  const daysLeft = monthDayInfo(today).daysLeft;
+  const perDay =
+    pace && !over && progress.remainingMinor > 0 && daysLeft > 0
+      ? `${formatMoney(Math.floor(progress.remainingMinor / daysLeft))} a day`
+      : null;
   const label = [
     categorySentence(progress.categoryName, progress.parentName),
     caption,
     ...(ahead ? [BUDGET_PACE_LABEL.ahead] : []),
     over ? `${left} over budget` : `${left} left`,
+    ...(perDay ? [perDay] : []),
   ].join(', ');
   return (
     <Pressable
@@ -70,6 +77,7 @@ export const BudgetTile = memo(function BudgetTile({
         <Text style={[styles.left, over && styles.bad]} numberOfLines={1} adjustsFontSizeToFit>
           {`${left} ${over ? 'over' : 'left'}`}
         </Text>
+        {perDay && <Text style={[styles.caption, ahead && styles.ahead]}>{perDay}</Text>}
         <View style={[styles.track, over && styles.trackOver]}>
           <GrowFill
             animKey={`budget-tile:${progress.budget.id}`}
@@ -91,7 +99,7 @@ const styles = themedStyles(() =>
       minHeight: 116,
       gap: 8,
       padding: 12,
-      borderRadius: 22,
+      borderRadius: theme.radius.xl,
       justifyContent: 'space-between',
       backgroundColor: theme.colors.home.surface,
       ...theme.shadow.card,

@@ -13,6 +13,7 @@ import { CategoryIcon } from '@/components/CategoryIcon';
 import { useAccent } from '@/theme/AccentContext';
 import { usePressScale } from '@/hooks/usePressScale';
 import { useStableCallback } from '@/hooks/useStableCallback';
+import { useStacked } from '@/hooks/useStacked';
 import { styles } from './categories.styles';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -24,6 +25,7 @@ export function CategoryTile({
   uses,
   selected,
   nested,
+  grid,
   onPress,
   onLongPress,
 }: {
@@ -37,6 +39,8 @@ export function CategoryTile({
   selected?: boolean;
   /** A subcategory inside its parent's open panel: a smaller icon and a lower row. */
   nested?: boolean;
+  /** A card in the two-across grid: the icon above the name, ⋯ in the corner. */
+  grid?: boolean;
   /** Both are handed the category, so one function can serve every tile and a tile is drawn again only for its own changes. */
   onPress: (cat: Category) => void;
   onLongPress: (cat: Category) => void;
@@ -53,6 +57,49 @@ export function CategoryTile({
   const subline = nested
     ? null
     : [context ?? countLabel, context ? null : usage].filter(Boolean).join(' · ') || (context ? null : usage);
+  if (grid) {
+    const line = usage && count ? `${usage} · ${count} inside` : (usage ?? countLabel);
+    return (
+      <View style={[styles.gridCard, selected && styles.selectedRow]}>
+        <AnimatedPressable
+          style={[styles.gridBody, animatedStyle]}
+          onPressIn={onPressIn}
+          onPressOut={onPressOut}
+          onPress={() => onPress(category)}
+          onLongPress={() => onLongPress(category)}
+          accessibilityRole="button"
+          accessibilityLabel={
+            count ? `${category.name}, ${count} subcategor${count === 1 ? 'y' : 'ies'}` : category.name
+          }
+          accessibilityState={count ? { expanded: !!selected } : undefined}
+          accessibilityHint={
+            count ? (selected ? 'Hide subcategories.' : 'Show subcategories.') : 'Edit category.'
+          }
+        >
+          <CategoryIcon name={category.icon} color={category.color} square={36} size={17} />
+          <Text style={[styles.tileName, styles.gridName]}>{category.name}</Text>
+          <View style={styles.gridLine}>
+            {line && <Text style={[styles.tileCount, styles.gridCount]}>{line}</Text>}
+            {!!count && (
+              <Feather
+                name={selected ? 'chevron-up' : 'chevron-down'}
+                size={14}
+                color={theme.colors.textSecondary}
+              />
+            )}
+          </View>
+        </AnimatedPressable>
+        <Pressable
+          onPress={() => onLongPress(category)}
+          accessibilityRole="button"
+          accessibilityLabel={`More options for ${category.name}`}
+          style={withPressedTint(accent, styles.gridMore)}
+        >
+          <Feather name="more-horizontal" size={18} color={theme.colors.textSecondary} />
+        </Pressable>
+      </View>
+    );
+  }
   return (
     <View style={[styles.categoryRowShell, selected && styles.selectedRow]}>
       <AnimatedPressable
@@ -157,7 +204,9 @@ export function CategoryRows<T extends { id: string }>({
 }
 
 /**
- * Parent rows open their subcategories directly beneath them. A childless row opens its editor.
+ * The categories as cards, two across (one with large text). With use counts they run most used first, and the ones
+ * never used fold into one card below. A parent opens its subcategories in a panel under its row; a childless card
+ * opens its editor.
  */
 export function CategorySection({
   cats,
@@ -167,7 +216,7 @@ export function CategorySection({
   onManage,
 }: {
   cats: Category[];
-  /** Entries per category id; left out, the rows say nothing about use. */
+  /** Entries per category id; left out, the cards say nothing about use and keep the order given. */
   useCounts?: ReadonlyMap<string, number>;
   /** Adds a subcategory under a parent: a row at the end of its open panel. */
   onAddSub?: (parent: Category) => void;
@@ -176,15 +225,17 @@ export function CategorySection({
 }) {
   const topLevel = topLevelOnly(cats);
   const groups = useMemo(() => groupChildren(cats), [cats]);
+  const across = useStacked() ? 1 : 2;
   const [openId, setOpenId] = useState<string | null>(null);
+  const [showUnused, setShowUnused] = useState(false);
   const [gliding, setGliding] = useState(false);
   useEffect(() => {
     if (!gliding) return;
     const timer = setTimeout(() => setGliding(false), PANEL_SETTLED);
     return () => clearTimeout(timer);
   }, [gliding, openId]);
-  // One function for every tile (it always acts on the categories as they are now): a parent opens or closes its panel, a
-  // childless one is edited.
+  // One function for every card (it always acts on the categories as they are now): a parent opens or closes its panel,
+  // a childless one is edited.
   const onTile = useStableCallback((cat: Category) => {
     if (groups.has(cat.id)) {
       setGliding(true);
@@ -192,53 +243,95 @@ export function CategorySection({
     } else onEdit(cat);
   });
 
-  return (
-    <CategoryRows
-      items={topLevel}
-      moving={!gliding}
-      renderRow={(cat) => {
-        const kids = groups.get(cat.id) ?? [];
-        return (
-          <MemoCategoryTile
-            category={cat}
-            count={kids.length || undefined}
-            uses={useCounts && usesOf(useCounts, cat, kids)}
-            selected={openId === cat.id}
-            onPress={onTile}
-            onLongPress={onManage}
-          />
-        );
-      }}
-      panelAfter={(parent) => {
-        const kids = groups.get(parent.id);
-        if (!kids) return null;
-        return (
-          <Collapsible open={parent.id === openId}>
-            {() => (
-              <View style={styles.panelWrap}>
-                {kids.map((child, index) => (
-                  <View key={child.id} style={index > 0 ? styles.categoryDivider : undefined}>
-                    <MemoCategoryTile
-                      nested
-                      category={child}
-                      uses={useCounts?.get(child.id) ?? (useCounts ? 0 : undefined)}
-                      onPress={onEdit}
-                      onLongPress={onManage}
-                    />
-                  </View>
-                ))}
-                <View style={styles.panelActions}>
-                  <PanelAction icon="edit-2" label={`Edit ${parent.name}`} onPress={() => onEdit(parent)} />
-                  {onAddSub && (
-                    <PanelAction icon="plus" label="Add subcategory" onPress={() => onAddSub(parent)} />
-                  )}
-                </View>
+  const uses = (cat: Category) => (useCounts ? usesOf(useCounts, cat, groups.get(cat.id) ?? []) : undefined);
+  const ordered = useCounts ? [...topLevel].sort((a, b) => uses(b)! - uses(a)!) : topLevel;
+  const used = useCounts ? ordered.filter((cat) => uses(cat)! > 0) : [];
+  // With nothing used yet there is nothing to fold away: every category is shown.
+  const unused = used.length ? ordered.filter((cat) => uses(cat) === 0) : [];
+  const shown = used.length ? used : ordered;
+
+  const panel = (parent: Category) => {
+    const kids = groups.get(parent.id);
+    if (!kids) return null;
+    return (
+      <Collapsible key={parent.id} open={parent.id === openId}>
+        {() => (
+          <View style={styles.gridPanel}>
+            {kids.map((child, index) => (
+              <View key={child.id} style={index > 0 ? styles.categoryDivider : undefined}>
+                <MemoCategoryTile
+                  nested
+                  category={child}
+                  uses={useCounts?.get(child.id) ?? (useCounts ? 0 : undefined)}
+                  onPress={onEdit}
+                  onLongPress={onManage}
+                />
               </View>
-            )}
-          </Collapsible>
-        );
-      }}
-    />
+            ))}
+            <View style={styles.panelActions}>
+              <PanelAction icon="edit-2" label={`Edit ${parent.name}`} onPress={() => onEdit(parent)} />
+              {onAddSub && (
+                <PanelAction icon="plus" label="Add subcategory" onPress={() => onAddSub(parent)} />
+              )}
+            </View>
+          </View>
+        )}
+      </Collapsible>
+    );
+  };
+
+  const grid = (list: Category[]) => {
+    const rows: Category[][] = [];
+    for (let i = 0; i < list.length; i += across) rows.push(list.slice(i, i + across));
+    return (
+      <View style={styles.grid}>
+        {rows.map((row) => (
+          <MovingRow key={row[0].id} moving={!gliding}>
+            <View style={styles.gridRow}>
+              {row.map((cat) => (
+                <View key={cat.id} style={styles.gridCell}>
+                  <MemoCategoryTile
+                    grid
+                    category={cat}
+                    count={groups.get(cat.id)?.length || undefined}
+                    uses={uses(cat)}
+                    selected={openId === cat.id}
+                    onPress={onTile}
+                    onLongPress={onManage}
+                  />
+                </View>
+              ))}
+              {row.length < across && <View style={styles.gridCell} />}
+            </View>
+            {row.map(panel)}
+          </MovingRow>
+        ))}
+      </View>
+    );
+  };
+
+  return (
+    <>
+      {grid(shown)}
+      {unused.length > 0 && (
+        <>
+          <Pressable
+            onPress={() => setShowUnused((v) => !v)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showUnused }}
+            style={styles.unused}
+          >
+            <Text style={styles.unusedText}>Not used yet · {unused.map((cat) => cat.name).join(', ')}</Text>
+            <Feather
+              name={showUnused ? 'chevron-up' : 'chevron-down'}
+              size={18}
+              color={theme.colors.textSecondary}
+            />
+          </Pressable>
+          <Collapsible open={showUnused}>{() => grid(unused)}</Collapsible>
+        </>
+      )}
+    </>
   );
 }
 

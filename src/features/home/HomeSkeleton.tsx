@@ -3,7 +3,7 @@ import { Skeleton } from '@/components/Skeleton';
 import { useContentWidth } from '@/components/ColumnFrame';
 import { useStacked } from '@/hooks/useStacked';
 import { styles as hero } from './hero.styles';
-import { BALANCE_DIAL_SIZE, MONTH_DIAL_SIZE } from './MonthDial';
+import { useBalanceDialSize, MONTH_DIAL_SIZE } from './MonthDial';
 import { useAccountTileWidth, TILE_GAP, TILE_HEIGHT } from './useAccountTileWidth';
 import { legendStyles } from './HeroLegend';
 import { HeroActionsSkeleton } from './HeroActions';
@@ -17,7 +17,8 @@ export function ThisMonthHeroSkeleton() {
   const innerWidth = Math.max(0, useContentWidth() - 94);
   const stacked = useStacked();
   const beside = !useStacked('early');
-  const dialSize = stacked ? MONTH_DIAL_SIZE : BALANCE_DIAL_SIZE;
+  const balanceSize = useBalanceDialSize();
+  const dialSize = stacked ? MONTH_DIAL_SIZE : balanceSize;
   const metrics = (
     <View style={[legendStyles.list, beside && legendStyles.sideList, stacked && legendStyles.listStacked]}>
       {[0, 1, 2].map((i) => (
@@ -37,7 +38,7 @@ export function ThisMonthHeroSkeleton() {
   );
   return (
     <>
-      <View style={hero.card}>
+      <View style={[hero.card, hero.surface]}>
         <View style={hero.bar}>
           <View style={styles.stepSlot} />
           <Skeleton width={Math.min(170, innerWidth)} height={16} radius={4} />
@@ -58,18 +59,16 @@ export function ThisMonthHeroSkeleton() {
           </View>
           {!beside && metrics}
         </View>
-      </View>
-      <View style={hero.card}>
-        <View style={styles.todayCard} />
-      </View>
-      <HeroActionsSkeleton />
-      <View style={hero.card}>
         <View style={[hero.linkRow, styles.links]}>
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} width={Math.min(60, innerWidth / 3)} height={14} />
           ))}
         </View>
       </View>
+      <View style={hero.card}>
+        <View style={styles.todayCard} />
+      </View>
+      <HeroActionsSkeleton />
     </>
   );
 }

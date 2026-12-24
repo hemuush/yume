@@ -42,6 +42,7 @@ const ACTION_VERB: Record<NeedsYouItem['action'], string> = {
  * One Needs you item on the bell's screen, in a flat card: its icon in a circle tinted by how urgent it is,
  * title and line, amount, then a button saying what it does. "…" opens Later (a backup reminder) and Dismiss
  * under the row. Without `onDismiss` (an item already dismissed) the button is "Show again" instead.
+ * `featured` is the most urgent item, set inside the screen's top card: a "Do first" line and a large button.
  */
 export function NeedsYouRow({
   item,
@@ -50,6 +51,7 @@ export function NeedsYouRow({
   onSnooze,
   onDismiss,
   dismissLabel = 'Dismiss',
+  featured = false,
 }: {
   item: NeedsYouItem;
   divider: boolean;
@@ -58,6 +60,7 @@ export function NeedsYouRow({
   onDismiss?: () => void;
   /** The dismiss action's spoken label — "Show again" on an already-dismissed row. */
   dismissLabel?: string;
+  featured?: boolean;
 }) {
   const { accent } = useAccent();
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.98);
@@ -67,7 +70,7 @@ export function NeedsYouRow({
   const icon = ACTION_ICON[item.action] ?? tone.icon;
   const restoring = dismissLabel !== 'Dismiss';
   return (
-    <View style={divider && styles.divider}>
+    <View style={[divider && styles.divider, featured && styles.featured]}>
       <View style={styles.rowShell}>
         <AnimatedPressable
           onPress={onPress}
@@ -76,27 +79,44 @@ export function NeedsYouRow({
           accessibilityRole="button"
           accessibilityLabel={`${item.title}, ${item.detail}${item.amountMinor != null ? `, ${money(item.amountMinor, item.currency)}` : ''}`}
           accessibilityHint={restoring ? undefined : ACTION_VERB[item.action]}
-          style={[styles.row, animatedStyle]}
+          style={[styles.row, featured && styles.featuredRow, animatedStyle]}
         >
-          <View style={[styles.iconWrap, { backgroundColor: softTint(tone.color, 0.16) }]}>
-            <Feather name={icon} size={SCREEN.iconGlyph} color={tone.color} />
-          </View>
-          <View style={styles.mid}>
-            <Text style={styles.title}>{item.title}</Text>
-            <Text style={[styles.sub, item.tone === 'urgent' && styles.subUrgent]}>{item.detail}</Text>
-          </View>
-          <View style={styles.trailing}>
-            {item.amountMinor != null && (
-              <Text style={styles.amount}>{money(item.amountMinor, item.currency)}</Text>
-            )}
-            {!restoring && (
-              <View style={[styles.cta, item.tone === 'urgent' && styles.ctaUrgent]}>
-                <Text style={[styles.ctaText, item.tone === 'urgent' && styles.ctaTextUrgent]}>
-                  {ACTION_VERB[item.action]}
-                </Text>
+          {featured ? (
+            <>
+              <View style={styles.mid}>
+                <Text style={styles.doFirst}>{`Do first · ${item.detail}`}</Text>
+                <Text style={styles.title}>{item.title}</Text>
+                {item.amountMinor != null && (
+                  <Text style={styles.featuredAmount}>{money(item.amountMinor, item.currency)}</Text>
+                )}
               </View>
-            )}
-          </View>
+              <View style={styles.bigCta}>
+                <Text style={styles.bigCtaText}>{ACTION_VERB[item.action]}</Text>
+              </View>
+            </>
+          ) : (
+            <>
+              <View style={[styles.iconWrap, { backgroundColor: softTint(tone.color, 0.16) }]}>
+                <Feather name={icon} size={SCREEN.iconGlyph} color={tone.color} />
+              </View>
+              <View style={styles.mid}>
+                <Text style={styles.title}>{item.title}</Text>
+                <Text style={[styles.sub, item.tone === 'urgent' && styles.subUrgent]}>{item.detail}</Text>
+              </View>
+              <View style={styles.trailing}>
+                {item.amountMinor != null && (
+                  <Text style={styles.amount}>{money(item.amountMinor, item.currency)}</Text>
+                )}
+                {!restoring && (
+                  <View style={[styles.cta, item.tone === 'urgent' && styles.ctaUrgent]}>
+                    <Text style={[styles.ctaText, item.tone === 'urgent' && styles.ctaTextUrgent]}>
+                      {ACTION_VERB[item.action]}
+                    </Text>
+                  </View>
+                )}
+              </View>
+            </>
+          )}
         </AnimatedPressable>
         {restoring ? (
           <Pressable
@@ -120,7 +140,7 @@ export function NeedsYouRow({
         )}
       </View>
       <Collapsible open={menu && !restoring}>
-        <View style={styles.menu}>
+        <View style={[styles.menu, featured && styles.featuredMenu]}>
           {item.snoozable && (
             <Pressable
               onPress={() => {
@@ -176,6 +196,29 @@ const styles = themedStyles(() =>
     ctaUrgent: { backgroundColor: theme.colors.coral },
     ctaText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.link },
     ctaTextUrgent: { color: theme.colors.onCoral },
+    featured: { borderRadius: theme.radius.xl, backgroundColor: theme.colors.surface },
+    featuredRow: { flexWrap: 'nowrap', paddingLeft: 12, gap: 10 },
+    featuredMenu: { paddingLeft: 12 },
+    doFirst: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 11,
+      textTransform: 'uppercase',
+      color: theme.colors.expenseText,
+    },
+    featuredAmount: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 15,
+      fontVariant: ['tabular-nums'],
+      color: theme.colors.textPrimary,
+    },
+    bigCta: {
+      minHeight: 40,
+      justifyContent: 'center',
+      paddingHorizontal: 22,
+      borderRadius: theme.radius.pill,
+      backgroundColor: theme.colors.coral,
+    },
+    bigCtaText: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.onCoral },
     more: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
     menu: {
       flexDirection: 'row',

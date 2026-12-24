@@ -20,7 +20,6 @@ import { SettingsRow } from '@/components/SettingsRow';
 import { MovingRow } from '@/components/MovingRow';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useAppearance } from '@/theme/AppearanceContext';
-import { theme } from '@/constants/theme';
 import { Section } from '@/components/Section';
 import { ListCard } from '@/components/SummaryCard';
 import { styles } from './profile.styles';
@@ -29,6 +28,7 @@ import { AboutYume } from './AboutYume';
 import { AddStyleSetting } from './AddStyleSetting';
 import { ColourModeSetting } from './ColourModeSetting';
 import { CurrencySetting } from './CurrencySetting';
+import { ManageTiles } from './ManageTiles';
 import { SettingsSafety } from './SettingsSafety';
 import { WidgetPrivacyRow } from './WidgetPrivacyRow';
 import { useStableCallback } from '@/hooks/useStableCallback';
@@ -66,7 +66,7 @@ const ALERT_KEYS = [
 ] as const satisfies readonly (keyof NotificationPrefs)[];
 
 /**
- * Settings starts with the colour mode, then a safety overview and grouped preferences.
+ * Settings: the backup card, the privacy switches, the places it leads to as tiles, then how the app looks and behaves.
  */
 export function SettingsSection() {
   const { preference: colourMode, setPreference: setColourMode } = useAppearance();
@@ -198,27 +198,23 @@ export function SettingsSection() {
         attention={!backupOk}
         failed={lastBackupFailed}
         sub={backupSub}
-        lockOn={lockEnabled}
-        amountsHidden={hideAmounts}
-        alertsOn={alertsOn}
-        alertsTotal={ALERT_KEYS.length}
       />
-      <Section compact title="Privacy & notifications">
+      <Section compact title="Privacy">
         <ListCard style={styles.settingsCard}>
           <SettingsRow
             compact
             icon="fingerprint"
-            tone="lavender"
+            tone="sky"
             label="App lock"
-            sub="Fingerprint, face, or your phone’s PIN"
+            sub="Fingerprint, face or PIN"
             right={<ToggleSwitch accessibilityLabel="App lock" value={lockEnabled} onChange={onToggleLock} />}
           />
           <SettingsRow
             compact
             icon="eye-off-outline"
-            tone="lavender"
-            label="Hide savings & investment amounts"
-            sub="Mask balances and totals that include them"
+            tone="sky"
+            label="Hide amounts"
+            sub="Savings and investments"
             right={
               <ToggleSwitch
                 accessibilityLabel="Hide savings and investment amounts"
@@ -229,71 +225,53 @@ export function SettingsSection() {
             divider
           />
           <WidgetPrivacyRow value={hideWidgets} onChanged={setHideWidgets} />
-          <SettingsRow
-            compact
-            icon="bell-outline"
-            tone="lavender"
-            label="Notifications"
-            sub={
-              alertsOn == null
-                ? 'Morning and evening notifications'
-                : `${alertsOn} of ${ALERT_KEYS.length} on`
-            }
-            onPress={() => router.push('/notification-settings')}
-            divider
-          />
         </ListCard>
       </Section>
 
-      <Section compact title="Your data">
-        <ListCard style={styles.settingsCard}>
-          <SettingsRow
-            compact
-            icon="folder-outline"
-            tone="mint"
-            label="Backup & restore"
-            sub={backupSub}
-            subColor={!backupLoaded || backupOk ? undefined : theme.colors.expenseText}
-            onPress={() => router.push('/backup')}
-          />
-          <SettingsRow
-            compact
-            icon="delete-restore"
-            tone="mint"
-            label="Recently deleted"
-            sub={
-              deletedCount == null || deletedCount === 0
-                ? 'Deleted entries wait here for 30 days'
-                : `${deletedCount} ${deletedCount === 1 ? 'entry' : 'entries'} · kept for 30 days`
-            }
-            onPress={() => router.push('/recently-deleted')}
-            divider
-          />
-          <SettingsRow
-            compact
-            icon="broom"
-            tone="mint"
-            label="Tidy up"
-            sub={
-              tidyCount == null
-                ? 'Repeats and old balances'
-                : tidyCount === 0
-                  ? 'All tidy'
-                  : `${tidyCount} thing${tidyCount === 1 ? '' : 's'} to check`
-            }
-            subColor={tidyCount ? theme.colors.expenseText : undefined}
-            onPress={() => router.push('/tidy-up')}
-          />
-        </ListCard>
+      <Section compact title="Manage">
+        <ManageTiles
+          tiles={[
+            {
+              label: 'Notifications',
+              sub: alertsOn == null ? 'Morning and evening' : `${alertsOn} of ${ALERT_KEYS.length} on`,
+              icon: 'bell-outline',
+              tone: 'lavender',
+              onPress: () => router.push('/notification-settings'),
+            },
+            {
+              label: 'Backup & restore',
+              sub: 'Save or bring back',
+              icon: 'folder-outline',
+              tone: 'mint',
+              onPress: () => router.push('/backup'),
+            },
+            {
+              label: 'Recently deleted',
+              sub: !deletedCount
+                ? 'Kept for 30 days'
+                : `${deletedCount} ${deletedCount === 1 ? 'entry' : 'entries'}`,
+              icon: 'delete-restore',
+              tone: 'coral',
+              onPress: () => router.push('/recently-deleted'),
+            },
+            {
+              label: 'Tidy up',
+              sub:
+                tidyCount == null
+                  ? 'Repeats and old balances'
+                  : tidyCount === 0
+                    ? 'All tidy'
+                    : `${tidyCount} thing${tidyCount === 1 ? '' : 's'} to check`,
+              alert: !!tidyCount,
+              icon: 'broom',
+              tone: 'gold',
+              onPress: () => router.push('/tidy-up'),
+            },
+          ]}
+        />
       </Section>
 
-      <Section compact title="Money">
-        <ListCard style={styles.settingsCard}>
-          <CurrencySetting currency={currency} loaded={currencyLoaded} onSelect={onSelectCurrency} />
-        </ListCard>
-      </Section>
-
-      <Section compact title="Preferences">
+      <Section compact title="Look and feel">
         <ListCard style={styles.settingsCard}>
           <ColourModeSetting
             value={colourMode}
@@ -301,6 +279,7 @@ export function SettingsSection() {
               void setColourMode(next);
             }}
           />
+          <CurrencySetting currency={currency} loaded={currencyLoaded} onSelect={onSelectCurrency} />
           <MovingRow>
             <AddStyleSetting />
           </MovingRow>

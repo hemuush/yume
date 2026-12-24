@@ -54,7 +54,16 @@ describe('Friends & Family screen', () => {
       { id: 'p3', name: 'Riya', balanceMinor: 0, lastActivityDate: null },
     ];
     const shown = texts(await render());
-    expect(shown).toEqual(expect.arrayContaining(['Aarav', 'Owes you', 'Meera', 'You owe', 'Settled · 1']));
+    expect(shown).toEqual(
+      expect.arrayContaining([
+        'Open balances',
+        'Aarav',
+        'owes you',
+        'Meera',
+        'you owe',
+        '1 person, all square',
+      ])
+    );
   });
 
   it('puts the biggest open balances first, and settled people in their own list', async () => {
@@ -78,38 +87,34 @@ describe('Friends & Family screen', () => {
     // Tapping a tile opens the sheet; there is no second Settle up button on it.
     expect(shown.filter((t) => t === 'Settle up')).toHaveLength(0);
     expect(shown).toContain('Settled · No activity');
-    expect(shown).toContain('Net, in your favour');
+    expect(shown).toContain('Overall, you get back');
   });
 
-  it('groups the tiles under headings, with the totals on the net card', async () => {
+  it('lists both directions together, with the totals on the top card', async () => {
     mockPeople.current = [
-      { id: 'p1', name: 'Aarav', balanceMinor: 90000, lastActivityDate: null },
       { id: 'p2', name: 'Meera', balanceMinor: -30000, lastActivityDate: null },
+      { id: 'p1', name: 'Aarav', balanceMinor: 90000, lastActivityDate: null },
     ];
     const shown = texts(await render());
-    expect(shown.indexOf('Owes you')).toBeLessThan(shown.indexOf('Aarav'));
-    expect(shown.indexOf('You owe')).toBeLessThan(shown.indexOf('Meera'));
-    expect(shown.some((t) => t.includes('900'))).toBe(true);
-    expect(shown).toContain('Net, in your favour');
-    // The net card: +₹600, then each side's total under the split bar, signed balances on the tiles.
-    expect(shown).toContain('+₹600');
-    expect(shown).toEqual(expect.arrayContaining(['+₹900', '−₹300']));
+    expect(shown.indexOf('Open balances')).toBeLessThan(shown.indexOf('Aarav'));
+    expect(shown.indexOf('Aarav')).toBeLessThan(shown.indexOf('Meera'));
+    expect(shown).toEqual(expect.arrayContaining(['Overall, you get back', '₹600', '₹900', '₹300']));
   });
 
-  it('keeps a lone open person to a single tile, without headings or a net line', async () => {
+  it('keeps a lone open person to a single row, without the top card', async () => {
     mockPeople.current = [{ id: 'p1', name: 'Aarav', balanceMinor: 240000, lastActivityDate: null }];
     const shown = texts(await render());
     expect(shown).toContain('Aarav');
     expect(shown).not.toContain('Settle up');
-    expect(shown.filter((text) => text === 'Owes you')).toHaveLength(1);
-    expect(shown.some((t) => t.startsWith('Net,'))).toBe(false);
+    expect(shown.filter((text) => text === 'owes you')).toHaveLength(1);
+    expect(shown.some((t) => t.startsWith('Overall,'))).toBe(false);
   });
 
   it('shows no net line and no Settle up pill when everyone is settled', async () => {
     mockPeople.current = [{ id: 'p1', name: 'Aarav', balanceMinor: 0, lastActivityDate: null }];
     const shown = texts(await render());
     expect(shown).not.toContain('Settle up');
-    expect(shown.some((t) => t.startsWith('Net,'))).toBe(false);
+    expect(shown.some((t) => t.startsWith('Overall,'))).toBe(false);
   });
 
   it('invites the first person when no one is added', async () => {

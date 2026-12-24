@@ -10,6 +10,7 @@ import { ADD_TYPES, EntryType, TYPE_WASH, typeWash } from '@/features/add/addEnt
 import { softTint } from '@/components/softTint';
 import { useAccent } from '@/theme/AccentContext';
 import { useStacked } from '@/hooks/useStacked';
+import { YumeLogo } from '@/components/YumeLogo';
 
 /**
  * The amount stays visible above the fields. The kicker and caret follow the entry type.
@@ -19,6 +20,7 @@ export function AmountCard({
   amount,
   pad,
   refund = false,
+  summary,
 }: {
   type: EntryType | null;
   amount: {
@@ -36,6 +38,8 @@ export function AmountCard({
   };
   /** "Money back" is on: the card turns the income green and says so. */
   refund?: boolean;
+  /** What Save will record ("on Food · from HDFC · today"), under the amount. */
+  summary?: string;
 }) {
   const { currency, expr, isSum, shownAmount, issue: amountIssue } = amount;
   const { visible: padVisible, linked: isLinked, onOpen: onOpenPad, onToggle: onTogglePad } = pad;
@@ -47,7 +51,16 @@ export function AmountCard({
       ? TYPE_WASH.income
       : typeWash(type, accent);
   const typeLabel = ADD_TYPES.find((option) => option.value === type)?.label;
-  const amountLabel = typeLabel ? `${typeLabel} amount` : 'Amount';
+  // Said as what happened, for the three the app can word that way.
+  const sentence =
+    type === 'expense'
+      ? 'You spent'
+      : type === 'income'
+        ? 'You got'
+        : type === 'transfer'
+          ? 'You moved'
+          : null;
+  const amountLabel = sentence ?? (typeLabel ? `${typeLabel} amount` : 'Amount');
   const stacked = useStacked('early');
   return (
     <View
@@ -60,16 +73,22 @@ export function AmountCard({
       <LinearGradient
         pointerEvents="none"
         style={StyleSheet.absoluteFill}
-        colors={[softTint(wash.accent, 0.08), softTint(wash.accent, 0)]}
-        start={{ x: 1, y: 0 }}
-        end={{ x: 0.2, y: 1 }}
+        colors={
+          refund
+            ? [theme.colors.incomeTint, theme.colors.home.surface]
+            : [theme.colors.home.selected, theme.colors.primaryTint]
+        }
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0.6, y: 1 }}
       />
       <View style={[styles.amountHeader, stacked && styles.amountHeaderStacked]}>
-        <View style={styles.amountMain}>
-          <View style={styles.heroLabelRow}>
-            <View style={[styles.heroDot, { backgroundColor: wash.accent }]} />
-            <Text style={styles.heroLabel}>{refund ? 'Money back' : amountLabel}</Text>
+        {!stacked && (
+          <View style={styles.amountSide} importantForAccessibility="no-hide-descendants">
+            <YumeLogo size={32} />
           </View>
+        )}
+        <View style={styles.amountMain}>
+          <Text style={styles.heroLabel}>{refund ? 'Money back' : amountLabel}</Text>
           <ScaleButton
             onPress={onOpenPad}
             disabled={isLinked || pending}
@@ -86,24 +105,28 @@ export function AmountCard({
               {pending ? '—' : getCurrencySymbol(currency)}
               {!pending && shownAmount}
             </Text>
-            {padVisible && <View style={[styles.caret, { backgroundColor: wash.accent }]} />}
+            {padVisible && <View style={styles.caret} />}
           </ScaleButton>
         </View>
-        {onTogglePad && !pending && !isLinked && (
+        {onTogglePad && !pending && !isLinked ? (
           <ScaleButton
             onPress={onTogglePad}
             style={styles.padToggle}
             accessibilityRole="button"
             accessibilityLabel={padVisible ? 'Hide pad' : 'Show number pad'}
           >
-            {(!stacked || !padVisible) && (
-              <Text style={styles.padToggleText}>{padVisible ? 'Hide pad' : 'Show pad'}</Text>
-            )}
-            <Feather name={padVisible ? 'chevron-down' : 'grid'} size={15} color={theme.colors.textPrimary} />
+            <Feather name={padVisible ? 'chevron-down' : 'grid'} size={17} color={theme.colors.textPrimary} />
           </ScaleButton>
+        ) : (
+          !stacked && <View style={styles.amountSide} />
         )}
       </View>
       {isSum && <Text style={styles.expression}>{expr.replace(/([+−×÷])/g, ' $1 ')}</Text>}
+      {!!summary && (
+        <View style={styles.summaryPill}>
+          <Text style={styles.summaryText}>{summary}</Text>
+        </View>
+      )}
       {amountIssue && (
         <Text
           style={[styles.hint, amountIssue.startsWith('Enter') && styles.amountError]}

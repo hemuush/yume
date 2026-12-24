@@ -19,7 +19,7 @@ import { goalPlan, GOAL_PACE_LABEL } from './goalPlan';
 /**
  * One goal as a tile in the goals grid: its name with a round button in the corner (Add money, or for a followed
  * account Move money, the only way its progress moves; a tick once it is reached), the share saved in bold with one
- * status word beside it (the date, or Behind in amber), a slim bar, and saved of target. Savings amounts, the bar and
+ * status word beside it (the date, or Behind in amber), a slim bar (with a mark where even saving would be today, for a dated goal), and saved of target. Savings amounts, the bar and
  * the share are withheld while amounts are hidden. Tapping the tile opens the goal.
  */
 export const GoalTile = memo(function GoalTile({
@@ -66,7 +66,10 @@ export const GoalTile = memo(function GoalTile({
         : plan.pastDue
           ? `${formatMoney(plan.toGoMinor)} left`
           : plan.perMonthMinor != null
-            ? `${formatMoney(plan.perMonthMinor)} a month${behind ? ' to catch up' : ''}`
+            ? // The status above reads Behind where the date would be, so the date is said here.
+              `${formatMoney(plan.perMonthMinor)} a month${
+                behind && goal.targetDate ? ` to catch up by ${dayMonthYear(goal.targetDate)}` : ''
+              }`
             : null;
   const spoken = guidance ? `${status}, ${guidance}` : status;
   const tone = reached ? theme.colors.incomeText : behind ? theme.colors.warnInk : theme.colors.slice.saved;
@@ -108,6 +111,9 @@ export const GoalTile = memo(function GoalTile({
                 pct={percent}
                 style={[styles.fill, { backgroundColor: tone }]}
               />
+              {!reached && !goal.archived && plan.expectedShare != null && (
+                <View style={[styles.today, { left: `${plan.expectedShare * 100}%` }]} />
+              )}
             </View>
           )}
           <Text style={styles.amounts}>
@@ -182,6 +188,15 @@ const styles = themedStyles(() =>
     track: { height: 6, borderRadius: 3, marginTop: 7, marginBottom: 6, backgroundColor: homeInk.rest },
     trackDone: { backgroundColor: theme.colors.incomeTint },
     fill: { height: 6, borderRadius: 3 },
+    today: {
+      position: 'absolute',
+      top: -2,
+      width: 2,
+      height: 10,
+      borderRadius: 1,
+      backgroundColor: homeInk.text,
+      opacity: 0.45,
+    },
     guidance: {
       marginTop: 4,
       fontFamily: theme.font.bodyMedium,

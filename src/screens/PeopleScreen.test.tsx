@@ -153,7 +153,9 @@ it('lists everyone, open balances first and the settled ones in their own card',
   openSettled(tree);
   const shown = texts(tree);
   expect(shown.indexOf('Aarav')).toBeLessThan(shown.indexOf('Meera'));
-  expect(shown).toEqual(expect.arrayContaining(['Owes you', 'You owe', 'Settled · 1', 'Diya', 'Riya']));
+  expect(shown).toEqual(
+    expect.arrayContaining(['Open balances', 'owes you', 'you owe', '1 person, all square', 'Riya'])
+  );
   expect(new Set(mockDrawn.people)).toEqual(new Set(['Aarav', 'Diya', 'Meera', 'Riya']));
 });
 

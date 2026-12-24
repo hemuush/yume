@@ -91,6 +91,7 @@ export default function BudgetsWorkspace() {
     () =>
       nonOverlappingBudgets(budgets).map((b) => ({
         id: b.budget.id,
+        name: b.categoryName,
         spentMinor: b.spentMinor,
         color: b.categoryColor,
       })),

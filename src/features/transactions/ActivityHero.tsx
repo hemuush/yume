@@ -130,7 +130,7 @@ export function ActivityHero({
       )}
       {children &&
         (viewScope === 'week' ? (
-          <View style={styles.calendar}>{children}</View>
+          <View style={styles.weekChart}>{children}</View>
         ) : (
           <Collapsible open={calendarOpen}>
             {() => <View style={styles.calendar}>{children}</View>}
@@ -148,13 +148,25 @@ const styles = themedStyles(() =>
       paddingHorizontal: 14,
       paddingTop: 6,
       paddingBottom: 4,
-      borderRadius: 24,
+      borderRadius: theme.radius.xl,
       backgroundColor: theme.colors.home.surface,
       borderColor: theme.colors.home.edge,
       borderWidth: StyleSheet.hairlineWidth,
       ...theme.shadow.card,
     },
-    heroWash: { ...StyleSheet.absoluteFill, borderRadius: 24 },
+    heroWash: { ...StyleSheet.absoluteFill, borderRadius: theme.radius.xl },
+    // The week's columns stand on the plain surface, under the card's tinted top.
+    weekChart: {
+      marginTop: 6,
+      marginHorizontal: -14,
+      marginBottom: -4,
+      paddingHorizontal: 12,
+      paddingTop: 8,
+      paddingBottom: 4,
+      backgroundColor: theme.colors.home.surface,
+      borderBottomLeftRadius: theme.radius.xl,
+      borderBottomRightRadius: theme.radius.xl,
+    },
     calendar: {
       marginTop: 4,
       paddingTop: 2,

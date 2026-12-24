@@ -39,6 +39,7 @@ jest.mock('@/db/ledger', () => ({ listAccounts: async () => [] }));
 jest.mock('@/db/settings', () => ({
   getNotificationPrefs: async () => ({ suuCheckins: mockSpend.checkins }),
   getCachedHideSensitiveAmounts: () => false,
+  getCachedCurrency: () => 'INR',
 }));
 const mockData = {
   loadNeedsYou: jest.fn(),
@@ -135,15 +136,36 @@ it('snoozes a row away, and brings it back if the snooze cannot be saved', async
   expect(mockShowAlert).toHaveBeenCalledWith('Couldn’t snooze', expect.stringContaining('locked'));
 });
 
-it('has no summary card, and groups updates by urgency with their counts', async () => {
+it('puts the most urgent item in the top card, and groups the rest by urgency', async () => {
   mockData.loadNeedsYou.mockResolvedValue({
     shown: [item('a', { tone: 'urgent' }), item('b'), item('c'), item('d', { tone: 'info' })],
     dismissed: [],
   });
   const tree = await render();
   const shown = tree.root.findAllByType(Text).map((t) => [].concat(t.props.children).join(''));
-  expect(shown).toEqual(expect.arrayContaining(['Do first', 'Coming up', 'When you can']));
-  expect(shown.some((t) => t.includes('items to review'))).toBe(false);
+  expect(shown).toEqual(expect.arrayContaining(['1 now', '2 soon', '1 later', 'Coming up', 'When you can']));
+  // The only urgent item is in the card, so no Do first group repeats it.
+  expect(shown).not.toContain('Do first');
+  expect(rows(tree).map((r) => !!r.props.featured)).toEqual([true, false, false, false]);
+});
+
+it('totals the loan EMI and card bills, and counts instead when there is nothing to pay', async () => {
+  const texts = async () =>
+    (await render()).root.findAllByType(Text).map((t) => [].concat(t.props.children).join(''));
+  mockData.loadNeedsYou.mockResolvedValue({
+    shown: [
+      item('e', { tone: 'urgent', action: 'loans', amountMinor: 1840000 }),
+      item('c', { action: 'payCard', amountMinor: 625000 }),
+      item('m', { tone: 'info', action: 'recurring', amountMinor: 49900 }),
+    ],
+    dismissed: [],
+  });
+  const paying = await texts();
+  expect(paying).toContain('To pay soon');
+  expect(paying.some((t) => t.includes('24,650'))).toBe(true);
+  mockData.loadNeedsYou.mockResolvedValue({ shown: [item('b'), item('d')], dismissed: [] });
+  const counting = await texts();
+  expect(counting).toEqual(expect.arrayContaining(['Needs you', '2', 'things need you']));
 });
 
 it('when nothing needs you, says so and links to what Yume mentions', async () => {
@@ -166,7 +188,7 @@ it('groups what needs you by urgency, most pressing first', async () => {
   const tree = await render();
   expect(keys(tree)).toEqual(['u', 'w', 'i']);
   const shown = tree.root.findAllByType(Text).map((t) => [].concat(t.props.children).join(''));
-  expect(shown).toEqual(expect.arrayContaining(['Do first', 'Coming up', 'When you can']));
+  expect(shown).toEqual(expect.arrayContaining(['Coming up', 'When you can']));
 });
 
 it('shows a retry instead of an empty-state reassurance when alert sources are unavailable', async () => {

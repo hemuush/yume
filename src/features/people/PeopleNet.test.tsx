@@ -1,4 +1,4 @@
-/** The net card on Friends & family: the net figure, who is on each side, and the two totals. Made-up figures. */
+/** The net card on Friends & family: the net figure, the two sides and who they cover. Made-up figures. */
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { Text } from 'react-native';
 import { PeopleNet } from './PeopleNet';
@@ -24,26 +24,22 @@ function render(props: Partial<React.ComponentProps<typeof PeopleNet>> = {}) {
 }
 
 describe('PeopleNet', () => {
-  it('leads with the net, signed, and counts the people on both sides', () => {
+  it('says what the balances come to and counts the people on each side', () => {
     const shown = texts(render());
-    expect(shown).toContain('Net, in your favour');
-    expect(shown).toContain('+₹4,350');
-    expect(shown).toContain('4 open balances');
-    expect(shown).toContain('Owed to you · 3 people');
-    expect(shown).toContain('You owe · 1 person');
+    expect(shown).toEqual(
+      expect.arrayContaining(['Overall, you get back', '₹4,350', 'from 3 people', 'to 1 person'])
+    );
   });
 
-  it('shows what is owed to you and what you owe as facts', () => {
+  it('shows what is owed to you and what you owe', () => {
     const shown = texts(render());
-    expect(shown).toEqual(expect.arrayContaining(['+₹9,350', '₹5,000']));
+    expect(shown).toEqual(expect.arrayContaining(['Owed to you', '₹9,350', 'You owe', '₹5,000']));
   });
 
-  it('reads against you with a minus, and a single person in the singular', () => {
+  it('says so when you owe more, with a single person in the singular', () => {
     const shown = texts(
       render({ netMinor: -500_000, owedToYouMinor: 0, youOweMinor: 500_000, owedCount: 0, oweCount: 1 })
     );
-    expect(shown).toContain('Net, against you');
-    expect(shown).toContain('−₹5,000');
-    expect(shown).toContain('You owe · 1 person');
+    expect(shown).toEqual(expect.arrayContaining(['Overall, you owe', '₹5,000', 'to 1 person']));
   });
 });

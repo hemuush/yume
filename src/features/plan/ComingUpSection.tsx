@@ -155,38 +155,36 @@ export function ComingUpSection({
                       }}
                       style={withPressedTint(accent, [
                         s.row,
-                        preview && s.previewRow,
+                        s.tallRow,
                         (itemIndex > 0 || (preview && groupIndex > 0)) && s.rowDivider,
                       ])}
                     >
-                      {preview && (
-                        <View
-                          style={[
-                            s.icon,
-                            {
-                              // One neutral theme tint for every payment; only late (red) and income (green) differ.
-                              backgroundColor:
-                                tone === 'urgent'
-                                  ? theme.colors.expenseTint
-                                  : incoming
-                                    ? theme.colors.incomeTint
-                                    : theme.colors.home.control,
-                            },
-                          ]}
-                        >
-                          <Feather
-                            name={kindIcon(item)}
-                            size={18}
-                            color={
+                      <View
+                        style={[
+                          s.icon,
+                          {
+                            // One neutral theme tint for every payment; only late (red) and income (green) differ.
+                            backgroundColor:
                               tone === 'urgent'
-                                ? theme.colors.expenseText
+                                ? theme.colors.expenseTint
                                 : incoming
-                                  ? theme.colors.incomeText
-                                  : theme.colors.ink
-                            }
-                          />
-                        </View>
-                      )}
+                                  ? theme.colors.incomeTint
+                                  : theme.colors.home.control,
+                          },
+                        ]}
+                      >
+                        <Feather
+                          name={kindIcon(item)}
+                          size={18}
+                          color={
+                            tone === 'urgent'
+                              ? theme.colors.expenseText
+                              : incoming
+                                ? theme.colors.incomeText
+                                : theme.colors.ink
+                          }
+                        />
+                      </View>
                       <View style={[s.entry, stacked && s.entryStacked]}>
                         <View style={s.mid}>
                           <Text style={s.title} numberOfLines={stacked ? undefined : 2}>
@@ -207,8 +205,8 @@ export function ComingUpSection({
                             {money}
                           </Text>
                           {payable && (
-                            <View style={[s.rowAction, preview && { backgroundColor: themeInk(accent) }]}>
-                              <Text style={[s.payText, preview && s.previewPayText]}>Pay</Text>
+                            <View style={[s.rowAction, s.payPill, { backgroundColor: themeInk(accent) }]}>
+                              <Text style={s.payText}>Pay</Text>
                             </View>
                           )}
                           {!payable && (
@@ -240,7 +238,7 @@ export function ComingUpSection({
 
 const s = themedStyles(() =>
   StyleSheet.create({
-    previewRow: { minHeight: 58, paddingVertical: 8 },
+    tallRow: { minHeight: 58, paddingVertical: 8 },
     rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.home.edge },
     stack: { gap: 0 },
     dayBlock: { marginTop: 14 },
@@ -322,9 +320,9 @@ const s = themedStyles(() =>
       alignItems: 'center',
       borderRadius: theme.radius.pill,
     },
-    payText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
+    payPill: { paddingHorizontal: 14 },
+    payText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.onInk },
     actionText: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.link },
-    previewPayText: { color: theme.colors.onInk },
     emptyRow: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 64, paddingHorizontal: 14 },
   })
 );

@@ -20,6 +20,7 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 import type { PeriodComparison } from '@/db/reports';
 import { formatMoneyDisplay as money } from '@/lib/money';
 import { moneyFlow, ribbons } from './flowModel';
+import { roundedMinor } from '@/lib/round';
 
 const Ribbon = Animated.createAnimatedComponent(Path);
 const Band = memo(function Band({
@@ -51,6 +52,7 @@ export const MoneyFlow = memo(function MoneyFlow({
   previous,
   inProgress,
   periodName,
+  comparedTo,
   onJump,
   onOpen,
   calendar,
@@ -63,6 +65,8 @@ export const MoneyFlow = memo(function MoneyFlow({
   previous: PeriodComparison['previous'];
   inProgress: boolean;
   periodName: string;
+  /** What the period before is called, for the figures it came to. */
+  comparedTo: string;
   onJump: (target: FlowDestination) => void;
   onOpen: (id: string) => void;
   calendar?: ReactNode;
@@ -200,6 +204,7 @@ export const MoneyFlow = memo(function MoneyFlow({
             const incoming = label === 'Income';
             const color = incoming ? colors.incomeText : colors.expenseText;
             const value = incoming ? income : spent;
+            const before = roundedMinor(incoming ? previous.incomeMinor : previous.expenseMinor);
             return (
               <ScaleButton
                 key={label}
@@ -210,7 +215,9 @@ export const MoneyFlow = memo(function MoneyFlow({
                 ]}
                 accessibilityRole="button"
                 accessibilityLabel={incoming ? 'Explore income' : 'Explore spending'}
-                accessibilityValue={{ text: money(value) }}
+                accessibilityValue={{
+                  text: before > 0 ? `${money(value)}, ${money(before)} in ${comparedTo}` : money(value),
+                }}
                 onPress={() => onJump(incoming ? 'income' : 'cats')}
               >
                 <View style={s.line}>
@@ -219,6 +226,7 @@ export const MoneyFlow = memo(function MoneyFlow({
                   <Feather name="chevron-right" size={14} color={color} />
                 </View>
                 <Amount style={s.metricAmount} minor={value} adjustsFontSizeToFit numberOfLines={1} />
+                {before > 0 && <Text style={s.before}>{`${money(before)} in ${comparedTo}`}</Text>}
                 <View style={s.track}>
                   <GrowFill
                     animKey={'snapshot:' + periodName + label}
@@ -415,7 +423,10 @@ const s = themedStyles(() =>
     statement: {
       overflow: 'hidden',
       backgroundColor: theme.colors.home.surface,
-      borderRadius: 24,
+      borderRadius: theme.radius.xl,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.home.edge,
+      ...theme.shadow.card,
       paddingHorizontal: 16,
       paddingBottom: 16,
       paddingTop: 5,
@@ -433,6 +444,7 @@ const s = themedStyles(() =>
     metric: { padding: 11, borderRadius: 16, gap: 5 },
     line: { flexDirection: 'row', gap: 4, alignItems: 'center' },
     caption: { fontSize: 13, fontFamily: theme.font.bodyMedium, flex: 1 },
+    before: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textSecondary },
     metricAmount: {
       fontFamily: theme.font.bodyBold,
       fontSize: 18,
@@ -456,7 +468,10 @@ const s = themedStyles(() =>
       paddingHorizontal: 14,
       paddingVertical: 12,
       backgroundColor: theme.colors.home.surface,
-      borderRadius: 20,
+      borderRadius: theme.radius.xl,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.home.edge,
+      ...theme.shadow.card,
       marginBottom: 12,
     },
     copy: { fontFamily: theme.font.body, fontSize: 13, lineHeight: 18, color: theme.colors.textSecondary },

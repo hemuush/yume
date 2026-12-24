@@ -85,26 +85,54 @@ export function LoanTile({
     </View>
   );
 
-  if (variant === 'row')
+  if (variant === 'row') {
+    const urgent = borrowed && (late || soon);
     return (
-      <Pressable
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        accessibilityHint="Opens loan details"
-        style={withPressed([styles.row, divider && styles.divider])}
-      >
-        {icon(32, 16)}
-        <View style={styles.rowBody}>
-          <View style={styles.rowTop}>
-            <Text style={styles.rowName}>{loan.counterparty}</Text>
-            <Text style={styles.rowAmount}>{formatMoney(left)}</Text>
+      <View style={divider && styles.divider}>
+        <Pressable
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          accessibilityHint="Opens loan details"
+          style={withPressed(styles.row)}
+        >
+          <View style={[styles.icon, styles.rowIcon]}>
+            <MaterialCommunityIcons name={loanIcon(loan) as McIconName} size={17} color={theme.colors.link} />
           </View>
-          {bar(4)}
-          {!!foot && <Text style={styles.rowFoot}>{foot}</Text>}
-        </View>
-      </Pressable>
+          <View style={styles.rowBody}>
+            <View style={styles.rowTop}>
+              <Text style={styles.rowName}>{loan.counterparty}</Text>
+              <Text style={styles.rowAmount}>{formatMoney(left)}</Text>
+            </View>
+            <View
+              style={styles.rowTrack}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            >
+              <GrowFill animKey={`loan-repaid:${loan.id}`} pct={fraction * 100} style={styles.rowFill} />
+            </View>
+            <View style={styles.rowTop}>
+              <Text style={[styles.rowFoot, urgent && (late ? styles.rowLate : styles.rowSoon)]}>{foot}</Text>
+              <Text style={styles.rowPaid}>{formatRatioPct(fraction)} paid</Text>
+            </View>
+          </View>
+        </Pressable>
+        {urgent && (
+          <Pressable
+            onPress={onPay}
+            accessibilityRole="button"
+            accessibilityLabel={`Pay next EMI for ${loan.counterparty}`}
+            accessibilityHint={`${formatMoney(emi)}, ${when}`}
+            style={({ pressed }) => [styles.payHit, styles.rowPay, pressed && styles.pressed]}
+          >
+            <View style={styles.pay}>
+              <Text style={styles.payText}>Pay</Text>
+            </View>
+          </Pressable>
+        )}
+      </View>
     );
+  }
 
   return (
     <View style={[styles.card, !dueDate && styles.noPayment]}>
@@ -188,6 +216,13 @@ const styles = themedStyles(() =>
     },
     payText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.onInk },
     row: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
+    rowIcon: { width: 34, height: 34, backgroundColor: theme.colors.primaryTint },
+    rowTrack: { height: 5, borderRadius: 3, overflow: 'hidden', backgroundColor: theme.colors.surfaceAlt },
+    rowFill: { height: 5, backgroundColor: theme.colors.link },
+    rowSoon: { fontFamily: theme.font.bodyBold, color: theme.colors.warnInk },
+    rowLate: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
+    rowPaid: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
+    rowPay: { alignSelf: 'flex-end', marginEnd: 12 },
     divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: homeInk.divider },
     rowBody: { flex: 1, minWidth: 0, gap: 4, paddingVertical: 6 },
     rowTop: {
@@ -211,6 +246,6 @@ const styles = themedStyles(() =>
       color: homeInk.text,
       fontVariant: ['tabular-nums'],
     },
-    rowFoot: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
+    rowFoot: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
   })
 );

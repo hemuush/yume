@@ -15,6 +15,8 @@ interface GoalPlan {
   /** Null for a goal with no date, one already reached, or one whose dates leave nothing to compare. */
   pace: GoalPace | null;
   pastDue: boolean;
+  /** Where even saving would be today, 0 to 1, for the mark on the bar. Null when there is nothing to mark. */
+  expectedShare: number | null;
 }
 
 type PlanGoal = Pick<SavingsGoal, 'currentAmountMinor' | 'targetAmountMinor' | 'targetDate' | 'createdAt'>;
@@ -49,7 +51,14 @@ export function goalPlan(goal: PlanGoal, today: string): GoalPlan {
   const done = toGoMinor === 0;
   const target = goal.targetDate;
   if (!target || done)
-    return { toGoMinor, monthsLeft: null, perMonthMinor: null, pace: null, pastDue: false };
+    return {
+      toGoMinor,
+      monthsLeft: null,
+      perMonthMinor: null,
+      pace: null,
+      pastDue: false,
+      expectedShare: null,
+    };
 
   const pastDue = target < today;
   const monthsLeft = pastDue ? 0 : Math.max(1, monthsBetween(today, target));
@@ -58,11 +67,13 @@ export function goalPlan(goal: PlanGoal, today: string): GoalPlan {
   const created = createdLocalDate(goal.createdAt);
   const span = parseLocalIsoDate(target).getTime() - parseLocalIsoDate(created).getTime();
   let pace: GoalPace | null = null;
+  let expectedShare: number | null = null;
   if (pastDue) {
     pace = 'behind';
   } else if (span > 0 && goal.targetAmountMinor > 0) {
     const elapsed = parseLocalIsoDate(today).getTime() - parseLocalIsoDate(created).getTime();
     const expected = Math.min(1, Math.max(0, elapsed / span));
+    expectedShare = expected;
     const actual = goal.currentAmountMinor / goal.targetAmountMinor;
     pace =
       actual >= expected + GOAL_PACE_SLACK
@@ -71,7 +82,7 @@ export function goalPlan(goal: PlanGoal, today: string): GoalPlan {
           ? 'onPace'
           : 'behind';
   }
-  return { toGoMinor, monthsLeft, perMonthMinor, pace, pastDue };
+  return { toGoMinor, monthsLeft, perMonthMinor, pace, pastDue, expectedShare };
 }
 
 export const GOAL_PACE_LABEL: Record<GoalPace, string> = {

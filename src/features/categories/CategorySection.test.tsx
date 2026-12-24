@@ -135,12 +135,13 @@ it('offers separate edit and manage targets on a subcategory', async () => {
   act(() => tree.unmount());
 });
 
-it('renders children under their parent before the next category', async () => {
+it('opens a parent’s panel under its own row of cards, before the next row', async () => {
   const { tree } = await render();
   act(() => pressable(tree, 'Food & Dining, 2 subcategories').props.onPress());
   const shown = texts(tree);
-  expect(shown.indexOf('Swiggy')).toBeLessThan(shown.indexOf('Rent'));
-  expect(shown.indexOf('Cafes')).toBeLessThan(shown.indexOf('Rent'));
+  const next = shown.indexOf('Transportation & Travel Costs');
+  expect(shown.indexOf('Swiggy')).toBeLessThan(next);
+  expect(shown.indexOf('Cafes')).toBeLessThan(next);
   act(() => tree.unmount());
 });
 
@@ -150,9 +151,20 @@ describe('Categories · use and adding under a parent', () => {
     ['swiggy', 4],
     ['rent', 1],
   ]);
-  it('says how many entries each row has, a parent with its subcategories, and Unused for none', async () => {
+  it('runs most used first, a parent counting its subcategories, and folds the unused away', async () => {
     const { tree } = await render(jest.fn(), jest.fn(), { useCounts: counts });
-    expect(texts(tree)).toEqual(expect.arrayContaining(['2 subcategories · 7 entries', '1 entry', 'Unused']));
+    const shown = texts(tree);
+    expect(shown).toEqual(expect.arrayContaining(['7 entries · 2 inside', '1 entry']));
+    expect(shown.indexOf('Food & Dining')).toBeLessThan(shown.indexOf('Rent'));
+    expect(shown).not.toContain('Gifts');
+    const fold = tree.root.find(
+      (n) =>
+        n.props.accessibilityState?.expanded === false &&
+        typeof n.props.onPress === 'function' &&
+        !n.props.accessibilityLabel
+    );
+    act(() => fold.props.onPress());
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Gifts', 'Health', 'Unused']));
   });
   it('says nothing about use when the counts could not be read', async () => {
     const { tree } = await render();

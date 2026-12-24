@@ -5,7 +5,7 @@ import { theme } from '@/constants/theme';
 import type { McIconName } from '@/components/iconName';
 import { themedStyles } from '@/theme/themedStyles';
 
-const SIZE = 46;
+const SIZE = 64;
 
 /**
  * Backup & restore's status as a shield: green when you're backed up, red when the last backup failed, amber
@@ -32,7 +32,7 @@ export function BackupShield({ icon, tone }: { icon: McIconName; tone: 'ok' | 'f
         />
       </Svg>
       <View style={styles.icon}>
-        <MaterialCommunityIcons name={icon} size={20} color={color} />
+        <MaterialCommunityIcons name={icon} size={28} color={color} />
       </View>
     </View>
   );

@@ -421,7 +421,7 @@ export default function DashboardScreen() {
           </Section>
         )}
         {loaded && historyAccounts.length > 0 && comingUpReady && (
-          <SolidFade>
+          <SolidFade style={styles.group}>
             <ComingUp
               upcoming={upcoming}
               today={todayIso}
@@ -440,7 +440,7 @@ export default function DashboardScreen() {
         {/* After a failed first load nothing is known yet, so
             the "fresh start" card would tell someone with accounts that they have none. */}
         {loaded && !(loadError && historyAccounts.length === 0) && (
-          <SolidFade>
+          <SolidFade style={styles.group}>
             <Accounts
               accounts={accounts}
               currency={currency}
@@ -485,6 +485,8 @@ const styles = themedStyles(() =>
     container: { flex: 1, backgroundColor: theme.colors.home.background },
     scroll: { flex: 1 },
     heroGap: { marginTop: theme.layout.screenTopGap },
+    // Blocks that belong together sit 8 apart; a new group starts 20 down (the section's 12 and these 8).
+    group: { marginTop: 8 },
     shortcuts: { marginTop: 20 },
     errorBanner: {
       marginHorizontal: SCREEN.gutter,

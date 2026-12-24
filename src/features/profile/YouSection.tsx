@@ -147,6 +147,9 @@ export function YouSection({
           label={hasOtherCurrency ? `In your accounts (${defaultCurrency} only)` : 'In your accounts'}
           sub={heroSub}
           masked={masked}
+          shares={accounts
+            .filter((a) => a.currency === defaultCurrency)
+            .map((a) => ({ id: a.id, name: a.name, minor: dispAccountBalance(a) }))}
         >
           {showTracked && trackedCard}
         </CashHero>

@@ -80,6 +80,9 @@ export const RunningSpend = memo(function RunningSpend({
   const row = now[i];
   const move = (pos: number) =>
     pick(Math.max(0, Math.min(last, Math.round(((pos * W) / width.current - 6) / (x(1) - 6)))));
+  // Set against the same day of the period before, where it has one.
+  const then = past[i];
+  const gap = then ? row.total - then.total : null;
   const color = theme.colors.link;
   const label = row.label + ' · ' + formatMoneyDisplay(row.total);
   const end = Math.max(last, past.length - 1);
@@ -107,6 +110,13 @@ export const RunningSpend = memo(function RunningSpend({
           <Text style={s.label}>{row.label}</Text>
         )}
       </View>
+      {then && gap != null && (
+        <Text style={[s.gap, gap > 0 ? s.gapMore : gap < 0 && s.gapLess]}>
+          {gap === 0
+            ? `Same as by ${then.label}`
+            : `${gap > 0 ? '↑' : '↓'} ${formatMoneyDisplay(Math.abs(gap))} ${gap > 0 ? 'more' : 'less'} than by ${then.label}`}
+        </Text>
+      )}
       <ChartTouch
         onPick={move}
         style={{ height: 114 }}
@@ -199,6 +209,20 @@ const s = themedStyles(() =>
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
+    gap: {
+      alignSelf: 'flex-start',
+      marginBottom: 4,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: theme.radius.pill,
+      overflow: 'hidden',
+      fontFamily: theme.font.bodyBold,
+      fontSize: 12,
+      color: theme.colors.textSecondary,
+      backgroundColor: theme.colors.home.control,
+    },
+    gapMore: { color: theme.colors.expenseText, backgroundColor: theme.colors.expenseTint },
+    gapLess: { color: theme.colors.incomeText, backgroundColor: theme.colors.incomeTint },
     date: {
       minHeight: 44,
       flexDirection: 'row',

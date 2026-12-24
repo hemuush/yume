@@ -129,9 +129,8 @@ const AccountTile = memo(function AccountTile({
         <CategoryIcon
           name={accountIcon(account.type, account.investment)}
           color={quiet ? theme.colors.textMuted : accountBadgeColor(account.type, accent)}
-          square={28}
-          size={17}
-          round
+          square={compact ? 28 : 34}
+          size={compact ? 17 : 19}
         />
         <View style={styles.caption}>
           {compact && (
@@ -164,7 +163,16 @@ const AccountTile = memo(function AccountTile({
           adjustsFontSizeToFit
         />
         {account.investment && !archived && <GainPill account={account} moneyOnly />}
-        {usage && !archived && <Text style={styles.usage}>{Math.round(usage.pct)}% of limit used</Text>}
+        {usage && !archived && (
+          <View style={!compact && styles.usageBlock}>
+            {!compact && (
+              <View style={styles.usageTrack}>
+                <View style={[styles.usageFill, { width: `${Math.min(100, usage.pct)}%` }]} />
+              </View>
+            )}
+            <Text style={styles.usage}>{Math.round(usage.pct)}% of limit used</Text>
+          </View>
+        )}
       </View>
     </Pressable>
   );
@@ -215,6 +223,9 @@ const styles = themedStyles(() =>
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,
     },
+    usageBlock: { alignSelf: 'stretch', flexBasis: '100%', gap: 3 },
+    usageTrack: { height: 5, borderRadius: 3, overflow: 'hidden', backgroundColor: theme.colors.surfaceAlt },
+    usageFill: { height: 5, backgroundColor: theme.colors.coral },
     quiet: { color: theme.colors.textMuted },
     usage: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textMuted },
   })

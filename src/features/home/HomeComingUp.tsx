@@ -245,6 +245,7 @@ const styles = themedStyles(() =>
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
       overflow: 'hidden',
+      ...theme.shadow.card,
     },
     listDivider: {
       marginLeft: SCREEN.rowInset + SCREEN.lead + 12,

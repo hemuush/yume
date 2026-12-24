@@ -201,6 +201,7 @@ export const OverviewTab = memo(function OverviewTab({
       onJump={onJump}
       onOpen={onOpen}
       periodName={periodName}
+      comparedTo={isCustomWindow(cursor) ? 'the period before' : previousPeriodLabel(cursor)}
       inProgress={inProgress}
     >
       <Hero

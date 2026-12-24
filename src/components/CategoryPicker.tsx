@@ -13,6 +13,8 @@ import { SearchBox } from '@/components/SearchBox';
 import { Category } from '@/types';
 import { theme } from '@/constants/theme';
 import { CategoryIcon } from './CategoryIcon';
+import { CategoryGlyph } from './CategoryGlyph';
+import { categoryTone } from '@/lib/categoryTone';
 import Reanimated from 'react-native-reanimated';
 import { CONTENT_ENTER } from '@/lib/animation';
 import { Chip } from './Chip';
@@ -53,6 +55,8 @@ interface Props {
    * New) in a sheet. The picked category shows in the row even when it is not one of the first.
    */
   quick?: boolean;
+  /** The quick row's heading. */
+  quickTitle?: string;
   /** Adds a "New" tile at the end of the medal grid (and under an empty search) that opens the host's add-category form. */
   onAddCategory?: () => void;
 }
@@ -72,6 +76,7 @@ export function CategoryPicker({
   minColumnWidth = MEDAL_MIN_WIDTH,
   compact = false,
   quick = false,
+  quickTitle = 'What was it for?',
   onAddCategory,
 }: Props) {
   const topLevel = topLevelOnly(categories);
@@ -184,7 +189,6 @@ export function CategoryPicker({
     if (pickedTop && !row.some((c) => c.id === pickedTop.id))
       row = [...row.slice(0, QUICK_COUNT - 1), pickedTop];
     const share = gridWidth > 0 ? Math.floor(gridWidth / (QUICK_COUNT + 1)) : undefined;
-    const pickedName = categories.find((c) => c.id === selectedId)?.name;
     const subs = expandedChildren.length > 0 && (
       <Reanimated.View entering={CONTENT_ENTER} style={[styles.subGroup, styles.inlineSubGroup]}>
         <Text style={styles.subGroupLabel}>{expandedParent?.name}</Text>
@@ -207,14 +211,7 @@ export function CategoryPicker({
     };
     return (
       <View>
-        <View style={styles.quickHead}>
-          <Text style={styles.quickLabel}>CATEGORY</Text>
-          {pickedName ? (
-            <Text style={styles.quickPicked} numberOfLines={1}>
-              {pickedName}
-            </Text>
-          ) : null}
-        </View>
+        <Text style={styles.quickLabel}>{quickTitle}</Text>
         <View style={styles.quickRow} onLayout={onGridLayout}>
           {row.map((cat) => (
             <MedalTile
@@ -453,26 +450,42 @@ function MedalTile({
       <View
         style={[
           styles.medalBody,
-          active && [
-            styles.medalBodyActive,
-            { backgroundColor: compact ? theme.colors.home.selected : softTint(accent, 0.22) },
-          ],
+          active &&
+            !quick && [
+              styles.medalBodyActive,
+              { backgroundColor: compact ? theme.colors.home.selected : softTint(accent, 0.22) },
+            ],
           compact && styles.medalBodyCompact,
           dimmed && styles.medalDimmed,
         ]}
       >
-        <View
-          style={[styles.medalRing, sub && styles.medalRingSub, active && !compact && styles.medalRingActive]}
-        >
-          <CategoryIcon
-            name={icon}
-            color={color}
-            size={sub ? 15 : quick ? 20 : compact ? 17 : 20}
-            square={quick ? 46 : compact ? 34 : sub ? 38 : 48}
-            round={!compact}
-            ledgerStyle={compact}
-          />
-        </View>
+        {quick ? (
+          <View style={[styles.quickTile, active && styles.quickTileActive]}>
+            <CategoryGlyph
+              name={icon}
+              size={22}
+              color={active ? theme.colors.onFlat : (categoryTone(color)?.glyph ?? theme.colors.ink)}
+            />
+            {active && <View style={styles.quickDot} />}
+          </View>
+        ) : (
+          <View
+            style={[
+              styles.medalRing,
+              sub && styles.medalRingSub,
+              active && !compact && styles.medalRingActive,
+            ]}
+          >
+            <CategoryIcon
+              name={icon}
+              color={color}
+              size={sub ? 15 : compact ? 17 : 20}
+              square={compact ? 34 : sub ? 38 : 48}
+              round={!compact}
+              ledgerStyle={compact}
+            />
+          </View>
+        )}
         {/* A single long word shrinks a little rather than splitting mid-word (larger text sizes, narrow phones). */}
         <Text
           style={[styles.medalName, active && styles.medalNameActive]}
@@ -494,21 +507,13 @@ function MedalTile({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    quickHead: {
-      flexDirection: 'row',
-      alignItems: 'baseline',
-      justifyContent: 'space-between',
-      gap: 8,
-      marginHorizontal: 8,
-      marginBottom: 4,
-    },
     quickLabel: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 12,
-      letterSpacing: 0.7,
-      color: theme.colors.textSecondary,
+      fontSize: 13,
+      color: theme.colors.textPrimary,
+      marginHorizontal: 8,
+      marginBottom: 8,
     },
-    quickPicked: { flexShrink: 1, fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.link },
     quickRow: { flexDirection: 'row' },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     // Columns are an equal share of the width (see `cols` above), so only rows need a gap.
@@ -520,6 +525,28 @@ const styles = themedStyles(() =>
     medalDimmed: { opacity: 0.35 },
     // The picked tile: a light theme tint behind the whole tile, not only a ring.
     medalBodyActive: { borderRadius: 16, paddingVertical: 4 },
+    quickTile: {
+      width: 52,
+      height: 52,
+      borderRadius: 18,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: theme.colors.home.surface,
+      ...theme.shadow.card,
+    },
+    // The picked one: the logo's sky, with its coral dot.
+    quickTileActive: { backgroundColor: theme.colors.primary },
+    quickDot: {
+      position: 'absolute',
+      top: -3,
+      right: -3,
+      width: 13,
+      height: 13,
+      borderRadius: 7,
+      borderWidth: 2,
+      borderColor: theme.colors.home.background,
+      backgroundColor: theme.colors.coral,
+    },
     medalItem: { width: 64, alignItems: 'center' },
     medalItemSub: { width: 56, alignItems: 'center' },
     medalRing: { borderRadius: 30, borderWidth: 2, borderColor: 'transparent', padding: 2 },

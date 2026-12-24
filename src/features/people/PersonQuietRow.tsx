@@ -3,7 +3,7 @@ import { memo } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/Text';
 import { PersonWithBalance } from '@/db/people';
-import { lastActivityShort, personInitials } from './people.helpers';
+import { lastActivityShort, personHue, personInitials } from './people.helpers';
 import { styles } from './people.styles';
 
 /** A person with nothing owed either way: a plain row in the "Settled" card, not a tile of their own. */
@@ -25,8 +25,8 @@ export const PersonQuietRow = memo(function PersonQuietRow({
       accessibilityRole="button"
       accessibilityLabel={`${person.name}, settled`}
     >
-      <View style={styles.quietAvatar}>
-        <Text style={styles.quietInitial}>{personInitials(person.name)}</Text>
+      <View style={[styles.quietAvatar, { backgroundColor: personHue(person.id) }]}>
+        <Text style={styles.tileInitial}>{personInitials(person.name)}</Text>
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
         <Text style={styles.quietName}>{person.name}</Text>

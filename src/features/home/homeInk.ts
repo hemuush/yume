@@ -20,6 +20,8 @@ const LIGHT = {
   tick: '#2F61A4',
   rest: '#A5B9D3',
   today: '#C14B39',
+  // Under each spent day on the ring, so its tick stands a little off the page.
+  shade: '#1B2F5C2E',
 };
 const DARK = {
   background: PALETTES.dark.background,
@@ -38,6 +40,7 @@ const DARK = {
   tick: PALETTES.dark.primary,
   rest: '#496587',
   today: PALETTES.dark.coral,
+  shade: '#00000080',
 };
 /** Both modes' roles, for the contrast test. */
 export const HOME_INK = { light: LIGHT, dark: DARK } as const;

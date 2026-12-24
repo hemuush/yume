@@ -163,9 +163,9 @@ afterEach(() => {
   mockUndo.splice(0).forEach((undo) => undo());
 });
 
-it('lists each loan once, with the late EMIs under "Needs paying" and a Pay strip in the hero', async () => {
+it('lists each loan once, with the late EMIs first in one list and a Pay strip in the hero', async () => {
   const tree = await openLoans();
-  expect(texts(tree)).toContain('Needs paying');
+  expect(texts(tree)).toContain('Your loans');
   expect(texts(tree).some((t) => t.startsWith('Overdue'))).toBe(true);
   expect(new Set(mockDrawn.cards)).toEqual(new Set(await loanIds()));
   expect(cards(tree)).toHaveLength(2);

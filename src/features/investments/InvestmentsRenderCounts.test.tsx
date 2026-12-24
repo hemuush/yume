@@ -33,9 +33,9 @@ jest.mock('@/components/CountUpAmount', () => ({
   },
 }));
 jest.mock('@/features/investments/PortfolioChart', () => ({
-  PortfolioChart: () => {
+  PortfolioChart: ({ controls }: { controls?: React.ReactNode }) => {
     mockDrawn.chart++;
-    return null;
+    return controls ?? null;
   },
 }));
 // Every holding's row asks for its estimate once each time it is drawn.

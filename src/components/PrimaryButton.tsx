@@ -46,6 +46,8 @@ interface Props extends Omit<PressableProps, 'style'> {
   compact?: boolean;
   /** A small icon before the title (Add's ✓ on Save). Hidden while `done` shows its own tick. */
   icon?: React.ComponentProps<typeof Feather>['name'];
+  /** The label's colour, for a button whose `style` gives it a fill of its own. */
+  textColor?: string;
 }
 
 /**
@@ -62,6 +64,7 @@ export function PrimaryButton({
   doneLabel = 'Done',
   compact,
   icon,
+  textColor,
   accessibilityState,
   onPressIn: callerPressIn,
   onPressOut: callerPressOut,
@@ -82,13 +85,15 @@ export function PrimaryButton({
   const unavailable = !!disabled || loading || !!done;
   const secondary = variant === 'secondary';
   const variantStyle = styles[variant];
-  const foreground = secondary
-    ? theme.colors.textPrimary
-    : variant === 'danger'
-      ? theme.colors.surface
-      : variant === 'primary' && inSheet
-        ? theme.colors.onCoral
-        : theme.colors.onInk;
+  const foreground = textColor
+    ? textColor
+    : secondary
+      ? theme.colors.textPrimary
+      : variant === 'danger'
+        ? theme.colors.surface
+        : variant === 'primary' && inSheet
+          ? theme.colors.onCoral
+          : theme.colors.onInk;
   return (
     <AnimatedPressable
       disabled={unavailable}

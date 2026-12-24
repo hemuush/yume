@@ -36,9 +36,9 @@ export const WidgetPrivacyRow = memo(function WidgetPrivacyRow({
     <SettingsRow
       compact
       icon="widgets-outline"
-      tone="lavender"
+      tone="sky"
       label="Hide widget details"
-      sub="Hide financial details on your home screen. Quick Add stays available."
+      sub="Quick Add stays available"
       right={
         <ToggleSwitch
           accessibilityLabel="Hide widget details"

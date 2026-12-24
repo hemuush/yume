@@ -1,37 +1,29 @@
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { withPressed } from '@/lib/pressed';
 import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
-import { homeInk } from '@/features/home/homeInk';
 
 /**
- * The card Settings opens with: whether the data is safe (the last backup), one button to back up, and three quiet
- * chips for the privacy choices. It turns amber with a coral button when a backup is due, failed or missing.
+ * The card Settings opens with, on the logo’s sky: whether the data is safe (the last backup) and one button to back
+ * up. The shield turns amber and the button coral when a backup is due, failed or missing.
  */
 export const SettingsSafety = memo(function SettingsSafety({
   backupLoaded,
   attention,
   failed,
   sub,
-  lockOn,
-  amountsHidden,
-  alertsOn,
-  alertsTotal,
 }: {
   backupLoaded: boolean;
   /** A backup is stale, failed or missing. */
   attention: boolean;
   failed: boolean;
   sub: string;
-  lockOn: boolean;
-  amountsHidden: boolean;
-  alertsOn: number | null;
-  alertsTotal: number;
 }) {
   const stacked = useStacked('early');
   const due = backupLoaded && (attention || failed);
@@ -42,18 +34,13 @@ export const SettingsSafety = memo(function SettingsSafety({
       : due
         ? 'Back up soon'
         : 'Your data is safe';
-  const chips = [
-    { text: lockOn ? 'App lock on' : 'App lock off', good: lockOn, warn: !lockOn },
-    { text: amountsHidden ? 'Amounts hidden' : 'Amounts shown' },
-    ...(alertsOn == null ? [] : [{ text: `${alertsOn} of ${alertsTotal} alerts` }]),
-  ] as { text: string; good?: boolean; warn?: boolean }[];
   return (
-    <View style={styles.card}>
+    <LinearGradient colors={[theme.colors.home.selected, theme.colors.primaryTint]} style={styles.card}>
       <View style={[styles.top, stacked && styles.topStacked]}>
-        <View style={[styles.disc, !backupLoaded && styles.checking, due && styles.discDue]}>
+        <View style={styles.disc}>
           <MaterialCommunityIcons
             name={!backupLoaded ? 'shield-outline' : due ? 'shield-alert-outline' : 'shield-check-outline'}
-            size={22}
+            size={26}
             color={!backupLoaded ? theme.colors.link : due ? theme.colors.warnInk : theme.colors.incomeText}
           />
         </View>
@@ -72,21 +59,7 @@ export const SettingsSafety = memo(function SettingsSafety({
           </Text>
         </Pressable>
       </View>
-      <View style={styles.chips}>
-        {chips.map((chip) => (
-          <View
-            key={chip.text}
-            style={[styles.chip, chip.good && styles.chipGood, chip.warn && styles.chipWarn]}
-          >
-            <Text
-              style={[styles.chipText, chip.good && styles.chipGoodText, chip.warn && styles.chipWarnText]}
-            >
-              {chip.text}
-            </Text>
-          </View>
-        ))}
-      </View>
-    </View>
+    </LinearGradient>
   );
 });
 
@@ -97,26 +70,22 @@ const styles = themedStyles(() =>
       marginTop: 8,
       paddingHorizontal: 14,
       paddingVertical: 12,
-      gap: 8,
-      borderRadius: 24,
+      borderRadius: theme.radius.xl,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
-      backgroundColor: theme.colors.home.surface,
       ...theme.shadow.card,
     },
-    top: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     topStacked: { flexWrap: 'wrap' },
     buttonStacked: { width: '100%' },
     disc: {
-      width: 44,
-      height: 44,
-      borderRadius: 15,
+      width: 48,
+      height: 48,
+      borderRadius: 24,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: theme.colors.incomeTint,
+      backgroundColor: theme.colors.home.surface,
     },
-    checking: { backgroundColor: theme.colors.primaryTint },
-    discDue: { backgroundColor: theme.colors.goldTint },
     copy: { flexGrow: 1, flexShrink: 1, flexBasis: 140, minWidth: 0 },
     title: { fontFamily: theme.font.bodyBold, fontSize: 17, lineHeight: 22, color: theme.colors.textPrimary },
     sub: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textSecondary },
@@ -126,23 +95,10 @@ const styles = themedStyles(() =>
       borderRadius: 22,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: homeInk.chip,
+      backgroundColor: theme.colors.ink,
     },
     buttonDue: { backgroundColor: theme.colors.coral },
-    buttonText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: homeInk.link },
+    buttonText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.onInk },
     buttonDueText: { color: theme.colors.onFlat },
-    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-    chip: {
-      maxWidth: '100%',
-      paddingHorizontal: 8,
-      paddingVertical: 4,
-      borderRadius: 14,
-      backgroundColor: homeInk.chip,
-    },
-    chipGood: { backgroundColor: theme.colors.incomeTint },
-    chipWarn: { backgroundColor: theme.colors.goldTint },
-    chipText: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textSecondary },
-    chipGoodText: { color: theme.colors.incomeText },
-    chipWarnText: { color: theme.colors.warnInk },
   })
 );
