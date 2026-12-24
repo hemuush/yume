@@ -13,7 +13,7 @@ export const styles = themedStyles(() =>
       marginHorizontal: SCREEN.gutter,
       marginTop: 12,
       padding: 14,
-      borderRadius: 22,
+      borderRadius: theme.radius.xl,
       // A warm frost: the gold tint let through the glass, so it reads as a note on the wallpaper.
       backgroundColor: theme.colors.dueRow,
       borderWidth: 1,

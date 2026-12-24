@@ -14,7 +14,7 @@ import type { BudgetProgress } from '@/db/budgets';
 import { BudgetTile } from './BudgetTile';
 import { useToday } from './useToday';
 
-const GAP = 10;
+const GAP = 8;
 
 /**
  * The month's budgets as two-column tiles in two groups, "Needs a look" (over its limit or ahead of the even pace)
@@ -107,7 +107,7 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       gap: 7,
       marginHorizontal: SCREEN.gutter + 6,
-      marginTop: 14,
+      marginTop: 20,
       marginBottom: 6,
     },
     dot: { width: 7, height: 7, borderRadius: 4 },
@@ -125,8 +125,8 @@ const styles = themedStyles(() =>
     newRow: {
       minHeight: 48,
       marginHorizontal: SCREEN.gutter,
-      marginTop: 10,
-      borderRadius: 24,
+      marginTop: 20,
+      borderRadius: theme.radius.xl,
       borderWidth: 1.5,
       borderStyle: 'dashed',
       borderColor: theme.colors.home.edge,

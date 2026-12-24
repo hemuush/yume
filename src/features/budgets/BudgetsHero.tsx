@@ -11,18 +11,33 @@ import { BalanceFact, BalanceLabel, balanceStyles as balance } from '@/component
 import { LinearGradient } from 'expo-linear-gradient';
 import type { BudgetsHeroFigures, BudgetsTone } from './budgetsOverview';
 
+const KEY_SIZE = 3;
+
+function KeyItem({ color, name }: { color: string; name: string }) {
+  return (
+    <View style={styles.keyItem}>
+      <View style={[styles.keyDot, { backgroundColor: color }]} />
+      <Text style={styles.keyText} numberOfLines={1}>
+        {name}
+      </Text>
+    </View>
+  );
+}
+
 const PILL: Record<BudgetsTone, string> = { ok: 'On track', ahead: 'Ahead of pace', over: 'Over budget' };
 
 /** One budget's share of the month's spending, drawn as a segment of the card's bar in its category colour. */
 export interface HeroSegment {
   id: string;
+  name: string;
   spentMinor: number;
   color: string;
 }
 
 /**
  * The top card of Budgets: what is left (or over) across all limits and the month's state as a pill; one bar whose
- * segments are the budgets' spending in their own colours, the grey remainder being what is left; then Spent,
+ * segments are the budgets' spending in their own colours, the grey remainder being what is left, with a mark
+ * where an even spend would be today and a key to the biggest three; then Spent,
  * Budgeted and the daily allowance with the days left, as three facts.
  */
 export function BudgetsHero({
@@ -46,10 +61,13 @@ export function BudgetsHero({
       : PILL[h.tone];
   const spoken = `${over ? 'Over' : 'Left'} this month, ${formatMoney(over ? h.overMinor : h.leftMinor)}. ${formatMoney(h.spentMinor)} spent of ${formatMoney(h.limitMinor)}. An even month would be at ${formatMoney(evenPaceMinor)} by today. ${status}.`;
   const shown = segments.filter((segment) => segment.spentMinor > 0);
+  const biggest = [...shown].sort((a, b) => b.spentMinor - a.spentMinor).slice(0, KEY_SIZE);
+  // The bar spans the limit, or all the spending once that passes it.
+  const todayPct = Math.min(100, (evenPaceMinor / Math.max(h.limitMinor, h.spentMinor, 1)) * 100);
   return (
     <LinearGradient
       colors={[homeInk.panelTop, homeInk.panelBottom]}
-      style={balance.card}
+      style={[balance.card, styles.card]}
       accessible
       accessibilityLabel={spoken}
     >
@@ -67,17 +85,31 @@ export function BudgetsHero({
           <Text style={pillText}>{status}</Text>
         </View>
       </View>
-      <View style={styles.rail} accessible={false} importantForAccessibility="no-hide-descendants">
-        {shown.map((segment) => (
-          <View
-            key={segment.id}
-            style={[
-              styles.segment,
-              { flexGrow: segment.spentMinor, backgroundColor: chartColor(segment.color) },
-            ]}
-          />
-        ))}
-        {h.leftMinor > 0 && <View style={[styles.segment, styles.rest, { flexGrow: h.leftMinor }]} />}
+      <View style={styles.bar} accessible={false} importantForAccessibility="no-hide-descendants">
+        <View style={styles.rail}>
+          {shown.map((segment) => (
+            <View
+              key={segment.id}
+              style={[
+                styles.segment,
+                { flexGrow: segment.spentMinor, backgroundColor: chartColor(segment.color) },
+              ]}
+            />
+          ))}
+          {h.leftMinor > 0 && <View style={[styles.segment, styles.rest, { flexGrow: h.leftMinor }]} />}
+        </View>
+        <View style={[styles.today, { left: `${todayPct}%` }]} />
+        <View style={styles.todayRow}>
+          <Text style={[styles.todayText, { left: `${Math.min(94, Math.max(6, todayPct))}%` }]}>today</Text>
+        </View>
+        {biggest.length > 0 && (
+          <View style={styles.key}>
+            {biggest.map((segment) => (
+              <KeyItem key={segment.id} color={chartColor(segment.color)} name={segment.name} />
+            ))}
+            {h.leftMinor > 0 && <KeyItem color={homeInk.rest} name="Left" />}
+          </View>
+        )}
       </View>
       <View style={[balance.facts, stacked && balance.factsStacked]}>
         <BalanceFact label="Spent" value={formatMoney(h.spentMinor)} />
@@ -98,7 +130,32 @@ export function BudgetsHero({
 const styles = themedStyles(() =>
   StyleSheet.create({
     figureOver: { color: theme.colors.expenseText },
-    rail: { flexDirection: 'row', gap: 2, height: 8, marginTop: 10 },
+    card: { borderRadius: theme.radius.xl },
+    bar: { marginTop: 10 },
+    rail: { flexDirection: 'row', gap: 2, height: 8 },
+    today: {
+      position: 'absolute',
+      top: -4,
+      width: 2,
+      height: 16,
+      marginLeft: -1,
+      borderRadius: 1,
+      backgroundColor: homeInk.text,
+    },
+    todayRow: { minHeight: 16, marginTop: 4 },
+    todayText: {
+      alignSelf: 'flex-start',
+      width: 44,
+      marginLeft: -22,
+      textAlign: 'center',
+      fontFamily: theme.font.bodyBold,
+      fontSize: 11,
+      color: homeInk.secondary,
+    },
+    key: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 2, marginTop: 2 },
+    keyItem: { flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' },
+    keyDot: { width: 7, height: 7, borderRadius: 4 },
+    keyText: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
     segment: { flexBasis: 0, flexShrink: 1, borderRadius: 4 },
     rest: { backgroundColor: homeInk.rest },
     pill: { flexShrink: 1, marginTop: 2, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14 },
