@@ -34,6 +34,7 @@ export const HoldingRow = memo(function HoldingRow({
   masked,
   onOpen,
   divider,
+  share,
 }: {
   holding: Holding;
   today: string;
@@ -41,12 +42,19 @@ export const HoldingRow = memo(function HoldingRow({
   /** One function for every row (it is handed the account), so a row is drawn again only when its own holding changes. */
   onOpen: (account: Account) => void;
   divider: boolean;
+  /** This holding’s part of the total (0–1) and its colour; left out with one holding or with amounts hidden. */
+  share?: { fraction: number; color: string };
 }) {
   const cur = holding.account.currency;
   const estimate = estimatedValue(holding.account, today);
   const maturity = holding.account.investment?.maturityDate;
   const sub = [
-    holding.kind ? INVESTMENT_KIND_LABEL[holding.kind] : null,
+    // The share says more than the kind, which the icon already shows.
+    share
+      ? `${Math.round(share.fraction * 100)}% of total`
+      : holding.kind
+        ? INVESTMENT_KIND_LABEL[holding.kind]
+        : null,
     holding.ageDays == null ? 'No value yet' : ageLabel(holding.ageDays),
     estimate
       ? `≈ ${formatMaskableMoney(estimate.valueMinor, { currency: cur, masked })} at ${estimate.rateBp / 100}%`
@@ -78,6 +86,11 @@ export const HoldingRow = memo(function HoldingRow({
             moneyOnly
           />
         ) : undefined
+      }
+      progress={
+        share
+          ? { pct: share.fraction * 100, color: share.color, animKey: `holding-share:${holding.id}` }
+          : undefined
       }
       onPress={() => onOpen(holding.account)}
       divider={divider}

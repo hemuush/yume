@@ -18,7 +18,6 @@ import { SkyHeader } from '@/features/home/SkyHeader';
 import { HomeWallpaper } from '@/features/home/HomeWallpaper';
 import { HoldingRow } from '@/features/investments/HoldingRow';
 import { InvestmentsHero, StartTracking } from '@/features/investments/InvestmentsHero';
-import { SplitCard } from '@/features/investments/SplitCard';
 import { PortfolioCard } from '@/features/investments/PortfolioCard';
 import { InvestmentsSheets } from '@/features/investments/InvestmentsSheets';
 import { createInvestmentsSheets } from '@/features/investments/investmentsSheetsStore';
@@ -31,14 +30,7 @@ import { useStableCallback } from '@/hooks/useStableCallback';
 import { toLocalIsoDate } from '@/lib/date';
 import { formatMaskableMoney } from '@/lib/money';
 import { investHref } from '@/lib/investRoutes';
-import {
-  annualisedReturn,
-  buildPortfolio,
-  buildSeries,
-  monthlySipTotal,
-  sipsOf,
-  splitOf,
-} from '@/lib/portfolio';
+import { annualisedReturn, buildPortfolio, buildSeries, monthlySipTotal, sipsOf } from '@/lib/portfolio';
 import { themedStyles } from '@/theme/themedStyles';
 
 /**
@@ -60,7 +52,20 @@ export default function InvestmentsWorkspace() {
   const portfolio = useMemo(() => buildPortfolio(accounts, currency, today), [accounts, currency, today]);
   const rate = useMemo(() => annualisedReturn(portfolio, history.flows, today), [portfolio, history, today]);
   const series = useMemo(() => buildSeries(portfolio, history, today), [portfolio, history, today]);
-  const split = useMemo(() => splitOf(portfolio.holdings), [portfolio]);
+  // Each holding’s part of the total, for its row. None with one holding, or with amounts hidden (it would give them away).
+  const shares = useMemo(() => {
+    const out = new Map<string, { fraction: number; color: string }>();
+    const { holdings, valueMinor } = portfolio;
+    if (hideAmounts || holdings.length < 2 || valueMinor <= 0) return out;
+    const palette = theme.colors.splitPalette;
+    holdings.forEach((holding, i) =>
+      out.set(holding.id, {
+        fraction: Math.max(0, holding.valueMinor) / valueMinor,
+        color: palette[i % palette.length],
+      })
+    );
+    return out;
+  }, [portfolio, hideAmounts]);
   const sips = useMemo(() => sipsOf(rules, accounts), [rules, accounts]);
   const sipMonthly = useMemo(() => monthlySipTotal(sips, accounts, currency), [sips, accounts, currency]);
   // One element for the hero's trend (the hero compares its props by identity), so switching the range draws only the chart.
@@ -158,7 +163,8 @@ export default function InvestmentsWorkspace() {
                       <PrimaryButton
                         title="Invest money"
                         icon="trending-up"
-                        style={styles.mainAction}
+                        style={[styles.mainAction, styles.invest]}
+                        textColor={theme.colors.onCoral}
                         onPress={() => choose('invest')}
                       />
                       <PrimaryButton
@@ -170,8 +176,6 @@ export default function InvestmentsWorkspace() {
                       />
                     </View>
 
-                    {split.length > 1 && <SplitCard parts={split} compact />}
-
                     <Section compact title={`Holdings · ${portfolio.holdings.length}`}>
                       <ListCard>
                         {portfolio.holdings.map((holding, i) => (
@@ -182,6 +186,7 @@ export default function InvestmentsWorkspace() {
                             masked={hideAmounts}
                             onOpen={sheets.openSummary}
                             divider={i > 0}
+                            share={shares.get(holding.id)}
                           />
                         ))}
                       </ListCard>
@@ -271,6 +276,7 @@ const styles = themedStyles(() =>
       marginHorizontal: SCREEN.gutter,
       marginTop: 10,
     },
+    invest: { backgroundColor: theme.colors.coral },
     mainAction: { flexGrow: 1, flexBasis: 142, minWidth: 0 },
   })
 );

@@ -48,8 +48,13 @@ export const PortfolioCard = memo(function PortfolioCard({
   if (bare)
     return (
       <View>
-        <PortfolioChart points={shown} currency={currency} masked={masked} color={homeInk.link} />
-        <ChoiceRow label="Portfolio range" options={CHIPS} value={range} onChange={setRange} />
+        <PortfolioChart
+          points={shown}
+          currency={currency}
+          masked={masked}
+          color={homeInk.link}
+          controls={<ChoiceRow label="Portfolio range" options={CHIPS} value={range} onChange={setRange} />}
+        />
       </View>
     );
   return (

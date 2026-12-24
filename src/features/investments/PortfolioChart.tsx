@@ -10,6 +10,8 @@ import type { SeriesPoint } from '@/lib/portfolio';
 import { themedStyles } from '@/theme/themedStyles';
 
 const HEIGHT = 112;
+/** Inside the hero card the chart is shorter. */
+const SHORT = 72;
 const PAD = 8;
 
 /**
@@ -21,12 +23,16 @@ export function PortfolioChart({
   currency,
   masked,
   color,
+  controls,
 }: {
   points: SeriesPoint[];
   currency: string;
   masked: boolean;
   color: string;
+  /** Range chips, drawn beside the key; with them the chart is the shorter one. */
+  controls?: React.ReactNode;
 }) {
+  const height = controls ? SHORT : HEIGHT;
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
   if (points.length < 2) {
@@ -44,7 +50,7 @@ export function PortfolioChart({
   const range = Math.max(1, hi - lo);
   const x = (date: string) =>
     PAD + (width > 2 * PAD ? ((width - 2 * PAD) * daysBetween(first, date)) / span : 0);
-  const y = (v: number) => PAD + (HEIGHT - 2 * PAD) * (1 - (v - lo) / range);
+  const y = (v: number) => PAD + (height - 2 * PAD) * (1 - (v - lo) / range);
   const line = (pick: (p: SeriesPoint) => number) =>
     points.map((p) => `${x(p.date).toFixed(1)},${y(pick(p)).toFixed(1)}`).join(' ');
   const last = points[points.length - 1];
@@ -52,12 +58,12 @@ export function PortfolioChart({
   return (
     <View onLayout={onLayout} accessible accessibilityRole="image" accessibilityLabel={label}>
       {width > 0 && (
-        <Svg width={width} height={HEIGHT}>
+        <Svg width={width} height={height}>
           <Line
             x1={PAD}
             x2={width - PAD}
-            y1={HEIGHT - PAD}
-            y2={HEIGHT - PAD}
+            y1={height - PAD}
+            y2={height - PAD}
             stroke={theme.colors.borderSoft}
             strokeWidth={1}
           />
@@ -82,7 +88,7 @@ export function PortfolioChart({
         <Text style={styles.axisText}>{dayMonthYear(first)}</Text>
         <Text style={styles.axisText}>{dayMonthYear(last.date)}</Text>
       </View>
-      <View style={styles.legend}>
+      <View style={[styles.legend, !!controls && styles.legendRow]}>
         <View style={styles.legendItem}>
           <View style={[styles.swatch, { backgroundColor: color }]} />
           <Text style={styles.axisText}>Worth</Text>
@@ -91,6 +97,7 @@ export function PortfolioChart({
           <View style={[styles.swatch, styles.dashed]} />
           <Text style={styles.axisText}>Put in</Text>
         </View>
+        {controls && <View style={styles.controls}>{controls}</View>}
       </View>
     </View>
   );
@@ -103,6 +110,8 @@ const styles = themedStyles(() =>
     axisText: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textMuted },
     legend: { flexDirection: 'row', gap: 14, paddingHorizontal: PAD, marginTop: 6 },
     legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+    legendRow: { flexWrap: 'wrap', alignItems: 'center' },
+    controls: { marginStart: 'auto' },
     swatch: { width: 14, height: 3, borderRadius: 2 },
     dashed: { backgroundColor: theme.colors.textMuted, opacity: 0.6 },
   })
