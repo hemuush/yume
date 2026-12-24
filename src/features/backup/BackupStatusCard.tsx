@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { ListCard } from '@/components/SummaryCard';
 import { SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import { homeInk } from '@/features/home/homeInk';
@@ -12,51 +13,50 @@ import type { BackupFrequency } from '@/db/settings';
 import { BackupShield } from './BackupShield';
 import type { backupStatus } from './backupStatus';
 
-const FREQUENCIES: { label: string; value: BackupFrequency }[] = [
-  { label: 'Day', value: 'daily' },
-  { label: 'Week', value: 'weekly' },
-  { label: 'Month', value: 'monthly' },
-];
-
 /**
- * First card on Backup & restore, the same washed card as Home and Loans: the shield and what the status is,
- * one big action (Back up now, or Choose folder while there is none), and the schedule as three chips with
- * Forget folder beside them.
+ * First card on Backup & restore, on the logo’s sky: a large shield and what the status is, how many entries and how
+ * big the latest backup is, and one big action (Back up now, or Choose folder while there is none).
  */
 export function BackupStatusCard({
   status,
-  hasFolder,
+  latest,
   actionTitle,
   done,
   busy,
   onAction,
-  frequency,
-  onChangeFrequency,
-  onForget,
 }: {
   status: ReturnType<typeof backupStatus>;
-  hasFolder: boolean;
+  /** The newest readable backup’s figures; shown only while the status is good. */
+  latest?: { entries: number; size: string } | null;
   actionTitle: string;
   done: boolean;
   busy: boolean;
   onAction: () => void;
-  frequency: BackupFrequency;
-  onChangeFrequency: (f: BackupFrequency) => void;
-  onForget: () => void;
 }) {
+  const figures = status.tone === 'ok' && status.when && latest ? latest : null;
+  const lines = figures ? [status.when!, ...(status.next ? [status.next] : [])] : status.lines;
   return (
-    <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={styles.card}>
-      <View style={styles.head}>
-        <BackupShield icon={status.icon} tone={status.tone} />
-        <View style={styles.headText}>
-          <Text style={styles.title}>{status.title}</Text>
-          {status.lines.map((line) => (
-            <Text key={line} style={[styles.line, status.failed && styles.lineFailed]}>
-              {line}
-            </Text>
+    <LinearGradient colors={[theme.colors.home.selected, theme.colors.primaryTint]} style={styles.card}>
+      <BackupShield icon={status.icon} tone={status.tone} />
+      <Text style={styles.title}>{status.title}</Text>
+      {lines.map((line) => (
+        <Text key={line} style={[styles.line, status.failed && styles.lineFailed]}>
+          {line}
+        </Text>
+      ))}
+      {figures && (
+        <View style={styles.figures}>
+          {[
+            { value: String(figures.entries), label: figures.entries === 1 ? 'entry' : 'entries' },
+            { value: figures.size, label: 'size' },
+          ].map((figure, i) => (
+            <View key={figure.label} style={[styles.figure, i > 0 && styles.figureLine]}>
+              <Text style={styles.figureValue}>{figure.value}</Text>
+              <Text style={styles.line}>{figure.label}</Text>
+            </View>
           ))}
         </View>
-      </View>
+      )}
       <PrimaryButton
         title={actionTitle}
         done={done}
@@ -64,17 +64,43 @@ export function BackupStatusCard({
         disabled={busy}
         style={styles.action}
       />
-      <View style={styles.schedule}>
-        <Text style={styles.every}>Every</Text>
-        <ChoiceRow
-          label="Backup frequency"
-          options={FREQUENCIES}
-          value={frequency}
-          onChange={onChangeFrequency}
-          describe={(name) => `Back up every ${name.toLowerCase()}`}
-          disabled={busy}
-          intrinsic
-        />
+    </LinearGradient>
+  );
+}
+
+const FREQUENCIES: { label: string; value: BackupFrequency }[] = [
+  { label: 'Daily', value: 'daily' },
+  { label: 'Weekly', value: 'weekly' },
+  { label: 'Monthly', value: 'monthly' },
+];
+const EVERY: Record<string, string> = { Daily: 'day', Weekly: 'week', Monthly: 'month' };
+
+/** How often Yume backs up on its own, and letting go of the folder. */
+export function AutomaticBackupCard({
+  hasFolder,
+  busy,
+  frequency,
+  onChangeFrequency,
+  onForget,
+}: {
+  hasFolder: boolean;
+  busy: boolean;
+  frequency: BackupFrequency;
+  onChangeFrequency: (f: BackupFrequency) => void;
+  onForget: () => void;
+}) {
+  return (
+    <ListCard style={styles.automatic}>
+      <ChoiceRow
+        label="Backup frequency"
+        options={FREQUENCIES}
+        value={frequency}
+        onChange={onChangeFrequency}
+        describe={(name) => `Back up every ${EVERY[name]}`}
+        disabled={busy}
+      />
+      <View style={styles.automaticFoot}>
+        <Text style={styles.small}>Runs while Yume is open. Nothing leaves your phone.</Text>
         {hasFolder && (
           <Pressable
             onPress={onForget}
@@ -83,14 +109,11 @@ export function BackupStatusCard({
             accessibilityRole="button"
             style={withPressed([styles.forget, busy && styles.disabled])}
           >
-            <Text style={styles.forgetText} numberOfLines={1}>
-              Forget folder
-            </Text>
+            <Text style={styles.forgetText}>Forget folder</Text>
           </Pressable>
         )}
       </View>
-      <Text style={styles.small}>Runs while Yume is open. Nothing leaves your phone.</Text>
-    </LinearGradient>
+    </ListCard>
   );
 }
 
@@ -98,37 +121,60 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     card: {
       marginHorizontal: SCREEN.gutter,
-      paddingHorizontal: 14,
-      paddingVertical: 10,
-      borderRadius: 24,
+      padding: 14,
+      alignItems: 'center',
+      borderRadius: theme.radius.xl,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
       ...theme.shadow.card,
     },
-    head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    headText: { flex: 1, minWidth: 0 },
-    title: { fontFamily: theme.font.roundedBold, fontSize: 18, color: homeInk.text },
-    line: { fontFamily: theme.font.body, fontSize: 13, lineHeight: 18, color: homeInk.secondary },
-    lineFailed: { color: theme.colors.expenseText },
-    action: { marginTop: 8 },
-    schedule: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      flexWrap: 'wrap',
-      gap: 8,
-      marginTop: 8,
-      paddingTop: 8,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: homeInk.divider,
+    title: {
+      fontFamily: theme.font.roundedBold,
+      fontSize: 20,
+      marginTop: 4,
+      textAlign: 'center',
+      color: homeInk.text,
     },
-    every: { fontFamily: theme.font.body, fontSize: 13, color: homeInk.secondary },
+    line: {
+      fontFamily: theme.font.body,
+      fontSize: 13,
+      lineHeight: 18,
+      textAlign: 'center',
+      color: homeInk.secondary,
+    },
+    lineFailed: { color: theme.colors.expenseText },
+    figures: {
+      alignSelf: 'stretch',
+      flexDirection: 'row',
+      marginTop: 10,
+      paddingVertical: 8,
+      borderRadius: 16,
+      backgroundColor: theme.colors.home.surface,
+    },
+    figure: { flex: 1, minWidth: 0 },
+    figureLine: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: homeInk.divider },
+    figureValue: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 15,
+      textAlign: 'center',
+      color: homeInk.text,
+      fontVariant: ['tabular-nums'],
+    },
+    action: { alignSelf: 'stretch', marginTop: 10, borderRadius: theme.radius.pill },
+    automatic: { paddingHorizontal: 12, paddingTop: 12, paddingBottom: 4 },
+    automaticFoot: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 8,
+      minHeight: 44,
+    },
     forget: {
       maxWidth: '100%',
       minHeight: 44,
       justifyContent: 'center',
-      paddingHorizontal: 10,
-      borderRadius: 22,
-      backgroundColor: theme.colors.primaryTint,
+      paddingHorizontal: 4,
     },
     forgetText: {
       fontFamily: theme.font.bodyMedium,
@@ -136,6 +182,6 @@ const styles = themedStyles(() =>
       color: homeInk.link,
     },
     disabled: { opacity: theme.opacity.disabled },
-    small: { marginTop: 2, fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
+    small: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
   })
 );

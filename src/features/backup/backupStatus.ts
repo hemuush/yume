@@ -28,6 +28,9 @@ type StatusView = {
   title: string;
   lines: string[];
   failed: boolean;
+  /** Backed up: when, and what is next, apart, for the card that shows the size as its own figure. */
+  when?: string;
+  next?: string | null;
 };
 
 /** What the status card says: whether you are backed up, when, and what is next. */
@@ -101,5 +104,7 @@ export function backupStatus({
       : `Backed up ${new Date(lastAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`,
     lines: [`${formatWhen(lastAt)}${size}`, ...(next ? [next] : [])],
     failed: false,
+    when: formatWhen(lastAt),
+    next,
   };
 }

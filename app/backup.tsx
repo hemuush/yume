@@ -6,7 +6,6 @@ import { Collapsible } from '@/components/Collapsible';
 import { LoadFade } from '@/components/LoadFade';
 import { Skeleton } from '@/components/Skeleton';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
-import { useStacked } from '@/hooks/useStacked';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/Text';
@@ -50,7 +49,7 @@ import { authenticate } from '@/lib/appLock';
 import { SkyHeader, HeaderSummary } from '@/features/home/SkyHeader';
 import { ListCard } from '@/components/SummaryCard';
 import { HomeWallpaper } from '@/features/home/HomeWallpaper';
-import { BackupStatusCard } from '@/features/backup/BackupStatusCard';
+import { AutomaticBackupCard, BackupStatusCard } from '@/features/backup/BackupStatusCard';
 import { BackupRow } from '@/features/backup/BackupRow';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
@@ -428,10 +427,13 @@ Restore anyway? Your current data would be replaced with no way back.`,
     now: new Date(),
   });
   const allFiles = files ?? [];
+  const latestFile = allFiles.find((file) => file.summary);
+  const shownFiles = showAll ? allFiles.length : Math.min(allFiles.length, COLLAPSED_FILES);
   const fileRow = (file: LocalBackupFile, i: number) => (
     <BackupRow
       key={file.uri}
-      divider={i > 0 || !!safetyInfo || safetyUnavailable}
+      divider={i === 0 && (!!safetyInfo || safetyUnavailable)}
+      timeline={{ first: i === 0, last: i === shownFiles - 1 }}
       latest={i === 0 && !!file.summary}
       title={file.exportedAt ? formatWhen(file.exportedAt) : 'Backup file'}
       sub={
@@ -490,7 +492,11 @@ Restore anyway? Your current data would be replaced with no way back.`,
           ) : (
             <BackupStatusCard
               status={status}
-              hasFolder={hasFolder}
+              latest={
+                latestFile?.summary
+                  ? { entries: latestFile.summary.entries, size: formatBytes(latestFile.sizeBytes) }
+                  : null
+              }
               actionTitle={
                 !hasFolder
                   ? busy === 'pick-folder'
@@ -507,33 +513,26 @@ Restore anyway? Your current data would be replaced with no way back.`,
               done={doneLabel === 'backup-now-local'}
               busy={!!busy}
               onAction={!hasFolder || folderError ? choosePickFolder : backupNowLocal}
-              frequency={frequency}
-              onChangeFrequency={onChangeFrequency}
-              onForget={forgetFolder}
             />
           )}
         </LoadFade>
 
-        <View style={styles.fileTiles}>
-          <FileTile
-            icon="download"
-            label="Save backup file"
-            sub={busy === 'export-json' ? 'Saving…' : 'To restore or move phones'}
-            onPress={busy ? undefined : exportJsonLocally}
-            dimmed={!!busy && busy !== 'export-json'}
-          />
-          <FileTile
-            icon="upload"
-            label="Restore from file"
-            sub={busy === 'restore-file' ? 'Opening…' : 'Pick a Yume backup'}
-            onPress={busy ? undefined : restoreFromFile}
-            dimmed={!!busy && busy !== 'restore-file'}
-          />
-        </View>
+        {loaded && (
+          <>
+            <Text style={styles.sectionTitle}>Automatic backup</Text>
+            <AutomaticBackupCard
+              hasFolder={hasFolder}
+              busy={!!busy}
+              frequency={frequency}
+              onChangeFrequency={onChangeFrequency}
+              onForget={forgetFolder}
+            />
+          </>
+        )}
 
         {(hasFolder || safetyInfo || safetyUnavailable) && (
           <View style={styles.titleRow}>
-            <Text style={styles.sectionTitle}>Saved backups</Text>
+            <Text style={styles.sectionTitle}>Restore points</Text>
             {files && files.length > COLLAPSED_FILES && (
               <ScaleButton
                 onPress={() => setShowAll((v) => !v)}
@@ -589,6 +588,24 @@ Restore anyway? Your current data would be replaced with no way back.`,
             />
           </ListCard>
         )}
+        <Text style={styles.sectionTitle}>Move or keep a copy</Text>
+        <ListCard>
+          <FileTile
+            icon="download"
+            label="Save backup file"
+            sub={busy === 'export-json' ? 'Saving…' : 'To restore or move phones'}
+            onPress={busy ? undefined : exportJsonLocally}
+            dimmed={!!busy && busy !== 'export-json'}
+          />
+          <FileTile
+            icon="upload"
+            divider
+            label="Restore from file"
+            sub={busy === 'restore-file' ? 'Opening…' : 'Pick a Yume backup'}
+            onPress={busy ? undefined : restoreFromFile}
+            dimmed={!!busy && busy !== 'restore-file'}
+          />
+        </ListCard>
       </ReanimatedAnimated.ScrollView>
       <RestorePreviewSheet
         preview={pending?.preview ?? null}
@@ -600,21 +617,22 @@ Restore anyway? Your current data would be replaced with no way back.`,
   );
 }
 
-/** One of the two file actions, side by side under the status card. */
+/** One of the two file actions, a row of its own at the foot of the page. */
 function FileTile({
   icon,
   label,
   sub,
   onPress,
   dimmed,
+  divider,
 }: {
   icon: 'download' | 'upload';
   label: string;
   sub: string;
   onPress?: () => void;
   dimmed?: boolean;
+  divider?: boolean;
 }) {
-  const stacked = useStacked();
   return (
     <ScaleButton
       onPress={onPress}
@@ -623,13 +641,16 @@ function FileTile({
       accessibilityLabel={label}
       accessibilityHint={sub}
       accessibilityState={{ disabled: !onPress }}
-      style={[styles.fileTile, stacked && styles.fullWidth, dimmed && styles.tileDimmed]}
+      style={[styles.fileRow, divider && styles.fileDivider, dimmed && styles.tileDimmed]}
     >
       <View style={styles.fileIcon}>
         <Feather name={icon} size={17} color={homeInk.link} />
       </View>
-      <Text style={styles.fileLabel}>{label}</Text>
-      <Text style={styles.fileSub}>{sub}</Text>
+      <View style={styles.fileCopy}>
+        <Text style={styles.fileLabel}>{label}</Text>
+        <Text style={styles.fileSub}>{sub}</Text>
+      </View>
+      <Feather name="chevron-right" size={18} color={theme.colors.textMuted} />
     </ScaleButton>
   );
 }
