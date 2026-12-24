@@ -179,7 +179,6 @@ describe('Category page', () => {
         'Bistro',
         '₹500',
         'Other Food',
-        'Budget',
         'Last 6 months',
         'Latest entries',
       ])
@@ -257,7 +256,9 @@ describe('Category page', () => {
 
   it('goes back to Budgets when it opened this page, instead of stacking another copy', async () => {
     const tree = await render();
-    const budget = tree.root.findAll((n) => typeof n.props.onPress === 'function' && n.props.progress);
+    const budget = tree.root.findAll(
+      (n) => typeof n.props.onPress === 'function' && /Open Budgets$/.test(n.props.accessibilityLabel ?? '')
+    );
     act(() => budget[0].props.onPress());
     expect(router.back).toHaveBeenCalledTimes(1);
     expect(router.push).not.toHaveBeenCalledWith('/budgets');
