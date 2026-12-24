@@ -8,6 +8,7 @@ import { styles } from '@/features/add/add.styles';
 import { FriendFields } from '@/features/add/AddFields';
 import { TransferAccounts } from '@/features/add/AddSections';
 import { SplitCard } from '@/features/add/SplitCard';
+import { AddBudgetCard } from '@/features/add/components/AddBudgetCard';
 import type { AddEntryModel } from '@/features/add/types/addEntryModel';
 import type { ReactElement } from 'react';
 
@@ -44,6 +45,9 @@ export const FIELDS_KEYS = [
   'setCategoryId',
   'setSearchFocused',
   'openAddCategory',
+  'date',
+  'refund',
+  'rows',
 ] as const satisfies readonly (keyof AddEntryModel)[];
 
 // The grid of every category is drawn again only when its own inputs change, not for each digit typed above it.
@@ -83,6 +87,9 @@ export function AddEntryFields({ model }: Props): ReactElement {
     setCategoryId,
     setSearchFocused,
     openAddCategory,
+    date,
+    refund,
+    rows,
   } = model;
   return (
     // Each entry type fades its fields in, so switching Expense, Income, Transfer or Friend is not a hard cut.
@@ -163,11 +170,24 @@ export function AddEntryFields({ model }: Props): ReactElement {
                   variant="medal"
                   compact
                   quick
+                  quickTitle={type === 'income' ? 'Where is it from?' : 'What was it for?'}
                   searchable
                   onSearchFocusChange={setSearchFocused}
                   onAddCategory={openAddCategory}
                 />
               </View>
+              {type === 'expense' && !editing && categoryId && (
+                <AddBudgetCard
+                  categoryId={categoryId}
+                  parentId={filteredCategories.find((c) => c.id === categoryId)?.parentId ?? null}
+                  categories={filteredCategories}
+                  date={date}
+                  currency={currency}
+                  amountMinor={amountMinor}
+                  refund={refund}
+                  queued={rows.filter((row) => row.kind === 'transaction')}
+                />
+              )}
             </View>
           )}
         </>

@@ -119,6 +119,7 @@ export function AddEntryFooter({ model }: Props): ReactElement {
     <PrimaryButton
       title={saveTitle}
       icon="check"
+      textColor={theme.colors.onCoral}
       done={saveDone}
       loading={saving && !saveDone}
       onPress={submit}
@@ -210,7 +211,7 @@ export function AddEntryFooter({ model }: Props): ReactElement {
       <LayoutAnimationConfig skipEntering>
         {padVisible && !keyboardOpen && (
           <Animated.View entering={DOCK_ENTER} style={styles.keypadSpacing}>
-            <AmountPad onKey={onPadKey} onClear={clearAmount} />
+            <AmountPad sky onKey={onPadKey} onClear={clearAmount} />
           </Animated.View>
         )}
       </LayoutAnimationConfig>

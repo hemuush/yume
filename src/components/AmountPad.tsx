@@ -34,14 +34,17 @@ export function AmountPad({
   onKey,
   onClear,
   children,
+  sky,
 }: {
   onKey: (key: PadKey) => void;
   onClear: () => void;
+  /** Add's look: the digits sit on the dock itself and the sum keys wear the logo's sky. */
+  sky?: boolean;
   children?: React.ReactNode;
 }) {
   return (
     <View style={styles.pad}>
-      <View style={styles.keypadSurface}>
+      <View style={[styles.keypadSurface, sky && styles.keypadSurfaceSky]}>
         {ROWS.map((row, r) => (
           <View key={r} style={styles.row}>
             {row.map((key) => (
@@ -50,6 +53,7 @@ export function AmountPad({
                 padKey={key}
                 onKey={onKey}
                 onClear={key === 'back' ? onClear : undefined}
+                sky={sky}
               />
             ))}
           </View>
@@ -68,13 +72,15 @@ const KeyButton = memo(function KeyButton({
   padKey,
   onKey,
   onClear,
+  sky,
 }: {
   padKey: PadKey;
   onKey: (key: PadKey) => void;
   onClear: (() => void) | undefined;
+  sky: boolean | undefined;
 }) {
   const onPress = useCallback(() => onKey(padKey), [onKey, padKey]);
-  return <PadButton ledgerStyle padKey={padKey} onPress={onPress} onLongPress={onClear} />;
+  return <PadButton ledgerStyle sky={sky} padKey={padKey} onPress={onPress} onLongPress={onClear} />;
 });
 
 export function PadButton({
@@ -83,6 +89,7 @@ export function PadButton({
   onLongPress,
   compact,
   ledgerStyle = false,
+  sky = false,
 }: {
   padKey: PadKey;
   onPress: () => void;
@@ -90,6 +97,7 @@ export function PadButton({
   /** A shorter key, for the pad docked under a sheet. */
   compact?: boolean;
   ledgerStyle?: boolean;
+  sky?: boolean;
 }) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.97);
   const uiScale = useUiScale();
@@ -107,6 +115,7 @@ export function PadButton({
         },
         ledgerStyle && styles.ledgerKey,
         ledgerStyle && operator && styles.ledgerOperator,
+        sky && operator && styles.skyOperator,
         animatedStyle,
       ]}
       onPress={() => {
@@ -157,6 +166,8 @@ const styles = themedStyles(() =>
     keyCompact: { minHeight: 44 },
     ledgerKey: { borderRadius: theme.radius.md },
     ledgerOperator: { flex: 0.78, backgroundColor: theme.colors.home.control },
+    skyOperator: { backgroundColor: theme.colors.primaryTint },
+    keypadSurfaceSky: { backgroundColor: theme.colors.home.surface },
     ledgerText: { fontFamily: theme.font.bodyMedium, fontSize: 19 },
     keyText: { fontFamily: theme.font.bodyMedium, fontSize: 22, color: theme.colors.textPrimary },
     keyOperatorText: { fontFamily: theme.font.body, fontSize: 22, color: theme.colors.textSecondary },

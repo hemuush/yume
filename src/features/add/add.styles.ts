@@ -96,32 +96,36 @@ export const styles = themedStyles(() =>
       marginTop: 8,
     },
 
-    // The amount label and pad toggle can wrap when text is enlarged.
-    heroLabelRow: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      flexShrink: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 5,
+    heroLabel: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 13,
+      color: theme.colors.home.secondaryText,
+      textAlign: 'center',
     },
-    heroDot: { width: 8, height: 8, borderRadius: 4 },
-    heroLabel: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.home.secondaryText },
+    // The logo on one side and the pad's button on the other keep the amount in the middle.
+    amountSide: { width: 44, alignSelf: 'flex-start', alignItems: 'center', paddingTop: 4 },
     padToggle: {
-      minWidth: 44,
-      minHeight: 44,
-      justifyContent: 'center',
-      paddingHorizontal: 8,
-      borderRadius: theme.radius.md,
-      backgroundColor: theme.colors.home.control,
-      flexDirection: 'row',
+      alignSelf: 'flex-start',
+      width: 44,
+      height: 44,
+      borderRadius: 22,
       alignItems: 'center',
-      gap: 4,
+      justifyContent: 'center',
+      backgroundColor: theme.colors.home.surface,
     },
-    padToggleText: {
+    summaryPill: {
+      alignSelf: 'center',
+      maxWidth: '100%',
+      paddingHorizontal: 12,
+      paddingVertical: 4,
+      borderRadius: theme.radius.pill,
+      backgroundColor: theme.colors.home.surface,
+    },
+    summaryText: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 12,
-      color: theme.colors.home.secondaryText,
+      color: theme.colors.textPrimary,
+      textAlign: 'center',
     },
     // Fits on one row when space permits; long labels and enlarged text wrap naturally.
     footerStatus: {
@@ -154,8 +158,8 @@ export const styles = themedStyles(() =>
     },
     amountText: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 46,
-      lineHeight: 52,
+      fontSize: 44,
+      lineHeight: 50,
       letterSpacing: -1.6,
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,
@@ -164,7 +168,7 @@ export const styles = themedStyles(() =>
     amountError: { color: theme.colors.expenseText, fontFamily: theme.font.bodyMedium },
     amountPlaceholder: { color: theme.colors.home.secondaryText },
     // A blinking-free caret: shows the pad is typing into this amount.
-    caret: { width: 2, height: 36, borderRadius: 1, backgroundColor: theme.colors.action, marginLeft: 2 },
+    caret: { width: 2, height: 36, borderRadius: 1, backgroundColor: theme.colors.coral, marginLeft: 2 },
     expression: {
       fontFamily: theme.font.body,
       fontSize: 13,
@@ -173,12 +177,12 @@ export const styles = themedStyles(() =>
       marginTop: -2,
     },
 
-    // The amount leads, with the entry type shown by the dot, tint and caret.
+    // The amount leads, on the logo's sky.
     heroCard: {
       marginBottom: 4,
-      paddingHorizontal: 16,
-      paddingVertical: 7,
-      borderRadius: 24,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      borderRadius: theme.radius.xl,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
       backgroundColor: theme.colors.home.surface,
@@ -369,7 +373,7 @@ export const styles = themedStyles(() =>
       borderRadius: theme.radius.xl,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
-      backgroundColor: theme.colors.home.background,
+      backgroundColor: theme.colors.primaryTint,
     },
     detailControls: { flexDirection: 'row', gap: 4 },
     detailChip: {

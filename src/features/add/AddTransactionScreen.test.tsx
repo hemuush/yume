@@ -326,7 +326,7 @@ describe('Add screen', () => {
     );
     expect(button.props.disabled).toBe(true);
     expect(mockHeaderRight.current).toBeNull();
-    expect(texts(tree)).not.toContain('Expense amount');
+    expect(texts(tree)).not.toContain('You spent');
     expect(texts(tree)).not.toContain('Show pad');
     expect(
       tree.root.findAll((n) => n.props.accessibilityRole === 'tab' && n.props.accessibilityState?.selected)
@@ -518,7 +518,7 @@ describe('Add screen', () => {
     ).toHaveLength(0);
     await pressLabelled(tree, 'Hide pad');
     expect(tree.root.findAll((n) => n.props.accessibilityLabel === 'delete')).toHaveLength(0);
-    await press(tree, 'Show pad');
+    await pressLabelled(tree, 'Show number pad');
     expect(texts(tree)).toContain('₹120');
   });
 
@@ -526,13 +526,14 @@ describe('Add screen', () => {
     const tree = await render();
     await typeAmount(tree, '250');
     expect(tree.root.findAll((n) => n.props.accessibilityLabel === 'delete').length).toBeGreaterThan(0);
-    // The card names the entry type with the amount, and no line repeats the category and account.
-    expect(texts(tree)).toContain('Expense amount');
+    // The card says the amount as what happened.
+    expect(texts(tree)).toContain('You spent');
     expect(texts(tree).some((t) => t.includes('Choose a category ·'))).toBe(false);
     await press(tree, 'Food');
     expect(tree.root.findAll((n) => n.props.accessibilityLabel === 'delete').length).toBeGreaterThan(0);
     expect(tree.root.find((n) => n.props.title === 'Save ₹250')).toBeTruthy();
-    expect(texts(tree).some((t) => t.includes('Food ·'))).toBe(false);
+    // The card says what Save will record.
+    expect(texts(tree).some((t) => t.startsWith('on Food · from Bank'))).toBe(true);
   });
 
   it('keeps the pad up when a category is picked before any amount', async () => {
@@ -1238,7 +1239,7 @@ it('keeps invalid actions visibly disabled and preserves pad hide/show and valid
   expect(saveButton().props.disabled).toBe(true);
   expect(pressable(tree, 'Add more').props.disabled).toBe(true);
   await pressLabelled(tree, 'Hide pad');
-  await press(tree, 'Show pad');
+  await pressLabelled(tree, 'Show number pad');
   await press(tree, 'Food');
   await typeAmount(tree, '120');
   expect(saveButton().props.disabled).toBe(false);
