@@ -1,5 +1,6 @@
 import { parseLocalIsoDate } from '@/lib/date';
 import { roundedMinor } from '@/lib/round';
+import { theme } from '@/constants/theme';
 import type { Category } from '@/types';
 
 /**
@@ -106,4 +107,25 @@ export function personInitials(name: string): string {
       ? Array.from(parts[0])[0] + Array.from(parts[parts.length - 1])[0]
       : Array.from(parts[0]).slice(0, 2).join('')
   ).toUpperCase();
+}
+
+/** The line under a name: when this balance last moved. */
+export function lastEntryLine(dateStr: string | null, now: Date = new Date()): string {
+  if (!dateStr) return 'No entries yet';
+  const when = lastActivityShort(dateStr, now);
+  return `Last entry ${when === 'Today' || when === 'Yesterday' ? when.toLowerCase() : when}`;
+}
+
+/** A person’s own avatar colour, the same every time for the same id. */
+export function personHue(id: string): string {
+  const hues = [
+    theme.colors.home.selected,
+    theme.colors.idGold,
+    theme.colors.idTeal,
+    theme.colors.idCoral,
+    theme.colors.idSage,
+  ];
+  let sum = 0;
+  for (const ch of id) sum += ch.charCodeAt(0);
+  return hues[sum % hues.length];
 }

@@ -1,17 +1,16 @@
 import { StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@/components/Text';
-import { BalanceFact, BalanceLabel, balanceStyles as balance } from '@/components/BalanceSummary';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
 import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
 import { homeInk } from '@/features/home/homeInk';
+import { SCREEN } from '@/components/screenStyles';
 
 /**
- * Friends & Family's first card, the same washed card as Budgets, Goals and Loans: the net figure in plain ink with
- * a pill counting the open balances, one bar split between the two sides in their soft colours, and the two totals
- * (with how many people are on each side) as a facts row.
+ * Friends & Family’s first card: what the open balances come to, said in plain words on the sky wash, and under it
+ * the two sides with how many people each covers.
  */
 export function PeopleNet({
   netMinor,
@@ -27,73 +26,89 @@ export function PeopleNet({
   oweCount: number;
 }) {
   const stacked = useStacked();
-  const people = owedCount + oweCount;
   const count = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
-  const label = netMinor > 0 ? 'Net, in your favour' : netMinor < 0 ? 'Net, against you' : 'Net, even';
-  const figure = `${netMinor > 0 ? '+' : netMinor < 0 ? '−' : ''}${formatMoney(Math.abs(netMinor))}`;
-  const pill = `${people} ${people === 1 ? 'open balance' : 'open balances'}`;
+  const label =
+    netMinor > 0 ? 'Overall, you get back' : netMinor < 0 ? 'Overall, you owe' : 'Overall, you are even';
+  const figure = formatMoney(Math.abs(netMinor));
+  const sides = [
+    {
+      label: 'Owed to you',
+      minor: owedToYouMinor,
+      color: theme.colors.incomeText,
+      sub: `from ${count(owedCount)}`,
+    },
+    { label: 'You owe', minor: youOweMinor, color: theme.colors.expenseText, sub: `to ${count(oweCount)}` },
+  ];
   return (
-    <LinearGradient
-      colors={[homeInk.panelTop, homeInk.panelBottom]}
-      style={balance.card}
+    <View
+      style={styles.card}
       accessible
       accessibilityLabel={`${label}, ${figure}. Owed to you ${formatMoney(owedToYouMinor)} by ${count(owedCount)}. You owe ${formatMoney(youOweMinor)} to ${count(oweCount)}.`}
     >
-      <View style={[balance.lead, stacked && balance.leadStacked]}>
-        <View style={balance.leadText}>
-          <BalanceLabel icon="account-group-outline">{label}</BalanceLabel>
-          <Text
-            style={balance.figure}
-            numberOfLines={stacked ? undefined : 1}
-            adjustsFontSizeToFit={!stacked}
+      <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={styles.lead}>
+        <Text style={styles.label}>{label}</Text>
+        <Text style={styles.figure} numberOfLines={stacked ? undefined : 1} adjustsFontSizeToFit={!stacked}>
+          {figure}
+        </Text>
+      </LinearGradient>
+      <View style={[styles.sides, stacked && styles.sidesStacked]}>
+        {sides.map((side, i) => (
+          <View
+            key={side.label}
+            style={[styles.side, stacked && styles.sideStacked, i > 0 && !stacked && styles.sideLine]}
           >
-            {figure}
-          </Text>
-        </View>
-        <View style={styles.pill}>
-          <Text style={styles.pillText}>{pill}</Text>
-        </View>
+            <Text style={styles.sideLabel}>{side.label}</Text>
+            <Text
+              style={[styles.sideFigure, { color: side.color }]}
+              numberOfLines={stacked ? undefined : 1}
+              adjustsFontSizeToFit={!stacked}
+            >
+              {formatMoney(side.minor)}
+            </Text>
+            <Text style={styles.sideLabel}>{side.sub}</Text>
+          </View>
+        ))}
       </View>
-      <View style={styles.rail} accessible={false} importantForAccessibility="no-hide-descendants">
-        {owedToYouMinor > 0 && (
-          <View
-            style={[styles.segment, { flexGrow: owedToYouMinor, backgroundColor: theme.colors.slice.saved }]}
-          />
-        )}
-        {youOweMinor > 0 && (
-          <View
-            style={[styles.segment, { flexGrow: youOweMinor, backgroundColor: theme.colors.slice.spent }]}
-          />
-        )}
-      </View>
-      <View style={[balance.facts, stacked && balance.factsStacked]}>
-        <BalanceFact
-          label={`Owed to you · ${count(owedCount)}`}
-          value={`+${formatMoney(owedToYouMinor)}`}
-          color={theme.colors.incomeText}
-        />
-        <BalanceFact
-          label={`You owe · ${count(oweCount)}`}
-          value={formatMoney(youOweMinor)}
-          color={theme.colors.expenseText}
-          divider={!stacked}
-        />
-      </View>
-    </LinearGradient>
+    </View>
   );
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    pill: {
-      marginTop: 2,
-      paddingHorizontal: 10,
-      paddingVertical: 4,
-      borderRadius: 14,
-      backgroundColor: homeInk.chip,
+    card: {
+      marginHorizontal: SCREEN.gutter,
+      borderRadius: theme.radius.xl,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.home.edge,
+      backgroundColor: theme.colors.home.surface,
+      overflow: 'hidden',
+      ...theme.shadow.card,
     },
-    pillText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.link },
-    rail: { flexDirection: 'row', gap: 2, height: 7, marginTop: 8 },
-    segment: { flexBasis: 0, flexShrink: 1, borderRadius: 4 },
+    lead: { paddingHorizontal: 16, paddingVertical: 14 },
+    label: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.secondary },
+    figure: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 32,
+      lineHeight: 40,
+      letterSpacing: -0.8,
+      color: homeInk.text,
+      fontVariant: ['tabular-nums'],
+    },
+    sides: {
+      flexDirection: 'row',
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: theme.colors.home.edge,
+    },
+    sidesStacked: { flexDirection: 'column' },
+    side: { flex: 1, minWidth: 0, paddingHorizontal: 16, paddingVertical: 10 },
+    sideStacked: { flex: 0 },
+    sideLine: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.colors.home.edge },
+    sideLabel: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
+    sideFigure: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 18,
+      lineHeight: 24,
+      fontVariant: ['tabular-nums'],
+    },
   })
 );

@@ -51,6 +51,12 @@ export default function PeopleScreen() {
     [people, term]
   );
   const summary = !term && showPeopleSummary(owed.length + owe.length);
+  // One list for both directions, the biggest balance first; each row says which way it goes.
+  const open = useMemo(
+    () => [...owed, ...owe].sort((a, b) => Math.abs(b.balanceMinor) - Math.abs(a.balanceMinor)),
+    [owed, owe]
+  );
+  const folds = !term && open.length > 0;
 
   if (!hasData && loadError)
     return <ScreenLoadError title="Friends & family" message={loadError} onRetry={() => void reload()} />;
@@ -160,78 +166,55 @@ export default function PeopleScreen() {
                   />
                 </View>
               )}
-              {[
-                {
-                  key: 'owed',
-                  title: 'Owes you',
-                  dot: theme.colors.slice.saved,
-                  list: owed,
-                  total: owedToYouMinor,
-                },
-                {
-                  key: 'owe',
-                  title: 'You owe',
-                  dot: theme.colors.slice.spent,
-                  list: owe,
-                  total: youOweMinor,
-                },
-              ].map(
-                (group) =>
-                  group.list.length > 0 && (
-                    <View key={group.key}>
-                      <View style={styles.groupHead}>
-                        {/* The same colour as that side of the net card’s bar. */}
-                        <View style={[styles.groupDot, { backgroundColor: group.dot }]} />
-                        <Text accessibilityRole="header" style={styles.groupTitle}>
-                          {group.title}
-                        </Text>
-                        {group.list.length > 1 && (
-                          <Text style={styles.groupTotal}>{formatMoney(group.total)}</Text>
-                        )}
-                      </View>
-                      <ListCard>
-                        {group.list.map((p, i) => (
-                          <PersonTile
-                            key={p.id}
-                            person={p}
-                            share={Math.abs(p.balanceMinor) / Math.abs(group.list[0].balanceMinor)}
-                            divider={i > 0}
-                            onOpen={sheets.openPerson}
-                          />
-                        ))}
-                      </ListCard>
-                    </View>
-                  )
+              {open.length > 0 && (
+                <>
+                  <Text accessibilityRole="header" style={styles.listTitle}>
+                    Open balances
+                  </Text>
+                  <ListCard>
+                    {open.map((p, i) => (
+                      <PersonTile key={p.id} person={p} divider={i > 0} onOpen={sheets.openPerson} />
+                    ))}
+                  </ListCard>
+                </>
               )}
               {settled.length > 0 && (
                 <>
-                  {/* With nobody open the settled people are the whole list; otherwise they fold away. */}
-                  {!term && owed.length + owe.length > 0 ? (
-                    <ScaleButton
-                      onPress={() => setSettledOpen((v) => !v)}
-                      accessibilityRole="button"
-                      accessibilityState={{ expanded: settledOpen }}
-                      style={styles.settledHeader}
-                    >
-                      <Text style={styles.groupTitle}>Settled · {settled.length}</Text>
-                      <MaterialCommunityIcons
-                        name={settledOpen ? 'chevron-up' : 'chevron-down'}
-                        size={18}
-                        color={theme.colors.textMuted}
-                      />
-                    </ScaleButton>
-                  ) : (
-                    <Text style={styles.settledTitle}>Settled</Text>
-                  )}
-                  <Collapsible open={!!term || settledOpen || owed.length + owe.length === 0}>
-                    {() => (
-                      <ListCard>
-                        {settled.map((p, i) => (
-                          <PersonQuietRow key={p.id} person={p} divider={i > 0} onOpen={sheets.openPerson} />
-                        ))}
-                      </ListCard>
+                  <Text accessibilityRole="header" style={styles.listTitle}>
+                    Settled
+                  </Text>
+                  <ListCard>
+                    {/* With nobody open the settled people are the whole list; otherwise they fold away. */}
+                    {folds && (
+                      <ScaleButton
+                        onPress={() => setSettledOpen((v) => !v)}
+                        accessibilityRole="button"
+                        accessibilityState={{ expanded: settledOpen }}
+                        style={styles.settledHeader}
+                      >
+                        <Text style={styles.settledSummary}>
+                          {settled.length === 1 ? '1 person' : `${settled.length} people`}, all square
+                        </Text>
+                        <MaterialCommunityIcons
+                          name={settledOpen ? 'chevron-up' : 'chevron-down'}
+                          size={18}
+                          color={theme.colors.textMuted}
+                        />
+                      </ScaleButton>
                     )}
-                  </Collapsible>
+                    <Collapsible open={!folds || settledOpen}>
+                      {() =>
+                        settled.map((p, i) => (
+                          <PersonQuietRow
+                            key={p.id}
+                            person={p}
+                            divider={folds || i > 0}
+                            onOpen={sheets.openPerson}
+                          />
+                        ))
+                      }
+                    </Collapsible>
+                  </ListCard>
                 </>
               )}
             </>
