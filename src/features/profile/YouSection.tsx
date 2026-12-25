@@ -7,6 +7,7 @@ import { View, Pressable } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { router } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { roundedMinor } from '@/lib/round';
 import { EmptyState } from '@/components/EmptyState';
 import { theme } from '@/constants/theme';
@@ -28,7 +29,7 @@ import { useYouData } from './useYouData';
 import { withPressedTint } from '@/lib/pressed';
 
 const goEntries = () => router.navigate('/transactions');
-const goLoans = () => router.push('/loans');
+const goLoans = () => pushOnce('/loans');
 const goFriends = () => router.push('/people');
 
 /**

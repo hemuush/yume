@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { router, useLocalSearchParams } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
 import { listAccounts, listCategories, listTransactions } from '@/db/ledger';
@@ -183,7 +184,7 @@ export default function CategoryScreen() {
       cursor.granularity === 'custom'
         ? `g=custom&from=${cursor.start}&to=${cursor.end}`
         : `g=${cursor.granularity}&o=${cursor.offset}`;
-    router.push(`/category/${parent.id}?${period}`);
+    pushOnce(`/category/${parent.id}?${period}`);
   };
 
   if ((!hasData || loadingScope || shown !== cursor) && loadError)
@@ -216,7 +217,7 @@ export default function CategoryScreen() {
             title="Open the You tab"
             compact
             variant="secondary"
-            onPress={() => router.push('/profile')}
+            onPress={() => pushOnce('/profile')}
           />
         </EmptyState>
       </View>
@@ -394,7 +395,7 @@ export default function CategoryScreen() {
                   <PrimaryButton
                     title="View loans"
                     variant="secondary"
-                    onPress={() => router.push('/loans')}
+                    onPress={() => pushOnce('/loans')}
                   />
                 </View>
               )}

@@ -10,6 +10,7 @@ import {
 import ReanimatedAnimated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsFocused, router } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { HeaderIconButton } from '@/components/AppHeader';
 import { ModalSheet } from '@/components/ModalSheet';
 import { PeriodPicker } from '@/components/PeriodPicker';
@@ -155,7 +156,7 @@ export default function TransactionsScreen() {
   // Sets, labels and currencies the days of the list read, kept the same object while their content is: an account's
   // balance moves with every entry, and anything rebuilt around the whole account redrew every day after each edit.
   const investmentIds = useStableSet(useMemo(() => investmentIdsOf(accounts), [accounts]));
-  const openInvestments = useCallback(() => router.push('/investments'), []);
+  const openInvestments = useCallback(() => pushOnce('/investments'), []);
   const wantsNotes = filters.type === 'invest' && !searching;
   const valueNotes = useValueNotes({
     wanted: wantsNotes,

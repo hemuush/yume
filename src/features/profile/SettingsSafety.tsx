@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { LinearGradient } from 'expo-linear-gradient';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Text } from '@/components/Text';
@@ -51,7 +51,7 @@ export const SettingsSafety = memo(function SettingsSafety({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={due ? 'Back up now' : 'Back up'}
-          onPress={() => router.push('/backup')}
+          onPress={() => pushOnce('/backup')}
           style={withPressed([styles.button, stacked && styles.buttonStacked, due && styles.buttonDue])}
         >
           <Text style={[styles.buttonText, due && styles.buttonDueText]}>

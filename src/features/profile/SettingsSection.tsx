@@ -1,7 +1,8 @@
 import { useCallback, useRef, useState } from 'react';
 import { Appear } from '@/components/Appear';
 import { Text } from '@/components/Text';
-import { useFocusEffect, router } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import {
   getHideWidgetValues,
   getDefaultCurrency,
@@ -236,14 +237,14 @@ export function SettingsSection() {
               sub: alertsOn == null ? 'Morning and evening' : `${alertsOn} of ${ALERT_KEYS.length} on`,
               icon: 'bell-outline',
               tone: 'lavender',
-              onPress: () => router.push('/notification-settings'),
+              onPress: () => pushOnce('/notification-settings'),
             },
             {
               label: 'Backup & restore',
               sub: 'Save or bring back',
               icon: 'folder-outline',
               tone: 'mint',
-              onPress: () => router.push('/backup'),
+              onPress: () => pushOnce('/backup'),
             },
             {
               label: 'Recently deleted',
@@ -252,7 +253,7 @@ export function SettingsSection() {
                 : `${deletedCount} ${deletedCount === 1 ? 'entry' : 'entries'}`,
               icon: 'delete-restore',
               tone: 'coral',
-              onPress: () => router.push('/recently-deleted'),
+              onPress: () => pushOnce('/recently-deleted'),
             },
             {
               label: 'Tidy up',
@@ -265,7 +266,7 @@ export function SettingsSection() {
               alert: !!tidyCount,
               icon: 'broom',
               tone: 'gold',
-              onPress: () => router.push('/tidy-up'),
+              onPress: () => pushOnce('/tidy-up'),
             },
           ]}
         />

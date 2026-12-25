@@ -56,7 +56,7 @@ const MonthCard = memo(ThisMonthHero);
 const Accounts = memo(HomeAccounts);
 const ComingUp = memo(HomeComingUp);
 
-const openAccounts = () => router.push('/profile');
+const openAccounts = () => pushOnce('/profile');
 
 const openComingUp = () => router.navigate({ pathname: '/recurring', params: { tab: 'upcoming' } });
 

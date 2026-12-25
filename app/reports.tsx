@@ -5,6 +5,7 @@ import { ScaleButton } from '@/components/ScaleButton';
 import Feather from '@expo/vector-icons/Feather';
 import { SolidFade } from '@/components/SolidFade';
 import { router, useLocalSearchParams } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Text } from '@/components/Text';
@@ -192,7 +193,7 @@ export default function ReportsScreen() {
       const href = isCustomWindow(cursor)
         ? `/category/${categoryId}?g=custom&from=${cursor.start}&to=${cursor.end}`
         : `/category/${categoryId}?g=${cursor.granularity}&o=${cursor.offset}`;
-      router.push(href);
+      pushOnce(href);
     },
     [cursor]
   );

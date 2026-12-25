@@ -7,6 +7,7 @@ import { useCallback, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { router } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getMonthToDateComparison } from '@/db/reports';
 import { PACE_MIN_DAY } from '@/lib/pace';
@@ -113,14 +114,14 @@ export default function NeedsYouScreen() {
   const { loadError, reload } = useScreenLoad(load);
 
   const open = (item: NeedsYouItem) => {
-    if (item.action === 'loans') router.push('/loans');
-    else if (item.action === 'budgets') router.push('/budgets');
+    if (item.action === 'loans') pushOnce('/loans');
+    else if (item.action === 'budgets') pushOnce('/budgets');
     else if (item.action === 'reports') router.navigate('/reports');
-    else if (item.action === 'tidy') router.push('/tidy-up');
-    else if (item.action === 'recurring' || item.action === 'shortfall') router.push('/recurring');
+    else if (item.action === 'tidy') pushOnce('/tidy-up');
+    else if (item.action === 'recurring' || item.action === 'shortfall') pushOnce('/recurring');
     else if (item.action === 'payCard' && item.payCard)
-      router.push(payCardRoute(item.payCard.accountId, item.payCard.amountMinor));
-    else router.push('/backup');
+      pushOnce(payCardRoute(item.payCard.accountId, item.payCard.amountMinor));
+    else pushOnce('/backup');
   };
 
   /** Takes an item off the shown list at once; the returned function puts it back where it was. */
@@ -218,7 +219,7 @@ export default function NeedsYouScreen() {
             icon="settings"
             label="Notification settings"
             glass
-            onPress={() => router.push('/notification-settings')}
+            onPress={() => pushOnce('/notification-settings')}
           />
         }
         showBack
@@ -271,7 +272,7 @@ export default function NeedsYouScreen() {
                   title="Choose what Yume mentions"
                   variant="secondary"
                   compact
-                  onPress={() => router.push('/notification-settings')}
+                  onPress={() => pushOnce('/notification-settings')}
                 />
               </EmptyState>
             )

@@ -38,6 +38,10 @@ jest.mock('react-native-safe-area-context', () => ({
 jest.mock('@/components/AppHeader', () => ({ HeaderUserButton: () => null, HeaderIconButton: () => null }));
 const mockSearch = { current: {} as Record<string, string> };
 let mockReportsFocus: () => void;
+// Presses follow each other faster than a real double tap would be told apart.
+jest.mock('@/lib/pushOnce', () => ({
+  pushOnce: (href: string) => require('expo-router').router.push(href),
+}));
 jest.mock('expo-router', () => ({
   router: { setParams: jest.fn(), push: jest.fn(), navigate: jest.fn() },
   useLocalSearchParams: () => mockSearch.current,
