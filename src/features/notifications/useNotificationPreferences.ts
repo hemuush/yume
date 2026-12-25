@@ -13,6 +13,9 @@ export function useNotificationPreferences(onScheduled: (success: boolean) => Pr
   const committed = useRef<NotificationPrefs | null>(null);
   const pending = useRef<{ patch: Partial<NotificationPrefs> }[]>([]);
   const chain = useRef<Promise<void>>(Promise.resolve());
+  // A save was written that the scheduled reminders do not follow yet.
+  const unscheduled = useRef(false);
+  const rebuildRequest = useRef(0);
   const generation = useRef(0);
   const loadRequest = useRef(0);
   const mounted = useRef(true);
@@ -63,23 +66,29 @@ export function useNotificationPreferences(onScheduled: (success: boolean) => Pr
       ++loadRequest.current;
       pending.current.push(change);
       publish();
-      const run = chain.current.then(async () => {
+      // Only the write waits its turn. The rebuild reads the saved choices itself, so one for the last of several quick
+      // saves covers them all.
+      const write = chain.current.then(async () => {
         if (epoch !== generation.current) return;
-        let saved = false;
         try {
           const updated = await updateNotificationPrefs(patch);
           if (epoch !== generation.current) return;
           committed.current = updated;
-          saved = true;
+          unscheduled.current = true;
         } catch (e) {
           if (mounted.current && epoch === generation.current) showAlert('Couldn’t save', errorMessage(e));
         } finally {
           pending.current = pending.current.filter((item) => item !== change);
           publish();
         }
-        if (!saved) return;
+      });
+      chain.current = write.catch(() => {});
+      const run = chain.current.then(async () => {
+        if (epoch !== generation.current || pending.current.length > 0 || !unscheduled.current) return;
+        unscheduled.current = false;
+        const request = ++rebuildRequest.current;
         const rebuilt = await rebuildNotifications();
-        if (!mounted.current || epoch !== generation.current) return;
+        if (!mounted.current || epoch !== generation.current || request !== rebuildRequest.current) return;
         if (!rebuilt)
           showAlert(
             'Saved, but reminders may not fire',
@@ -87,8 +96,7 @@ export function useNotificationPreferences(onScheduled: (success: boolean) => Pr
           );
         await onScheduled(rebuilt);
       });
-      chain.current = run.catch(() => {});
-      return chain.current;
+      return run.catch(() => {});
     },
     [onScheduled, publish]
   );
