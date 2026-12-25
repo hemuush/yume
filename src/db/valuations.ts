@@ -94,18 +94,6 @@ export async function addValuation(
   return saved;
 }
 
-/** Records several values for one day together: all of them are saved, or none is. */
-export async function addValuations(
-  date: string,
-  values: { accountId: string; valueMinor: number }[]
-): Promise<void> {
-  values.forEach(({ valueMinor }) => assertInput({ date, valueMinor }));
-  const db = await getDb();
-  await db.withTransactionAsync(async (tx) => {
-    for (const { accountId, valueMinor } of values) await writeValuation(tx, accountId, { date, valueMinor });
-  });
-}
-
 /** Units are what you hold now, so a value filled in for an earlier date must not replace them. */
 async function isLatestValuation(tx: AppDb, accountId: string, date: string): Promise<boolean> {
   return !(await tx.getFirstAsync(

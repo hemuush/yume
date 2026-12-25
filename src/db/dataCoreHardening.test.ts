@@ -43,7 +43,7 @@ import {
   unarchiveCategory,
 } from '@/db/ledger';
 import { createLoan, getLoanSchedule, payInstallment, applyPrepayment, applyRateChange } from '@/db/loans';
-import { addValuation, addValuations } from '@/db/valuations';
+import { addValuation } from '@/db/valuations';
 import { restoreRow } from '@/db/undoSnapshot';
 import { listDeletedEntries, restoreDeletedEntry } from '@/db/recentlyDeleted';
 import {
@@ -352,31 +352,6 @@ describe('overlapping saves', () => {
       tracked,
     ]);
     expect(n?.n).toBe(1);
-  });
-
-  it('saves several values as one: a bad one among them leaves none', async () => {
-    const make = async (name: string) =>
-      (await createAccount({ name, type: 'savings', openingBalanceMinor: 0, tracked: true })).id;
-    const [a, b] = [await make('A'), await make('B')];
-    const saved = async () =>
-      (
-        await one<{ n: number }>('SELECT COUNT(*) AS n FROM account_valuations WHERE account_id IN (?, ?)', [
-          a,
-          b,
-        ])
-      )?.n;
-    await expect(
-      addValuations('2026-05-01', [
-        { accountId: a, valueMinor: 100 },
-        { accountId: b, valueMinor: NaN },
-      ])
-    ).rejects.toThrow();
-    expect(await saved()).toBe(0);
-    await addValuations('2026-05-01', [
-      { accountId: a, valueMinor: 100 },
-      { accountId: b, valueMinor: 200 },
-    ]);
-    expect(await saved()).toBe(2);
   });
 
   it('two "seen" notes marked at once are both kept', async () => {
