@@ -260,6 +260,14 @@ function ContributionForm({
                   try {
                     await releaseGoalReservation(goal.id);
                     released.current = true;
+                    if (letterPending.current && !hideAmounts) {
+                      try {
+                        await markGoalLetterRevealed(goal.id);
+                        letterPending.current = false;
+                      } catch {
+                        // The release stands. The letter stays unread, so it is offered again later.
+                      }
+                    }
                     if (active.current) {
                       setReservationReleased(true);
                       await onContributed();

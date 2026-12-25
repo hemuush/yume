@@ -336,6 +336,23 @@ describe('shared account reservations', () => {
   const titles = (tree: ReactTestRenderer) =>
     tree.root.findAll((n) => typeof n.props.title === 'string').map((n) => n.props.title);
 
+  it('marks the letter read when the reservation is released, and still finishes if that fails', async () => {
+    const mark = jest.mocked(require('@/db/savingsGoals').markGoalLetterRevealed);
+    mark.mockClear();
+    const first = await completed();
+    await act(async () => press(first.tree, 'Release reservation'));
+    expect(mark).toHaveBeenCalledWith('g1');
+    expect(first.onContributed).toHaveBeenCalledTimes(1);
+    mark.mockRejectedValueOnce(new Error('receipt unavailable'));
+    const second = await completed();
+    await act(async () => press(second.tree, 'Release reservation'));
+    expect(second.onContributed).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      first.tree.unmount();
+      second.tree.unmount();
+    });
+  });
+
   it('says "Releasing…" only while the reservation is released, not while it is kept', async () => {
     const mark = jest.mocked(require('@/db/savingsGoals').markGoalLetterRevealed);
     let done!: () => void;
