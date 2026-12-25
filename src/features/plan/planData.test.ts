@@ -1,5 +1,5 @@
-/** The Plan page's figures from what was read: the window's payments and runway, privacy, and the what-if. */
-import type { Account, Category, RecurringRule, SavingsGoal } from '@/types';
+/** The Plan page's figures from what was read: the window's payments, privacy and shortfalls. */
+import type { Account, Category, RecurringRule } from '@/types';
 import { buildPlanData, planWindow, type PlanInput } from './planData';
 
 const TODAY = '2026-11-14';
@@ -50,12 +50,9 @@ const rule = (over: Partial<RecurringRule>) =>
 
 const input = (over: Partial<PlanInput> = {}): PlanInput => ({
   hideAmounts: false,
-  budgets: [],
-  goals: [] as SavingsGoal[],
   rules: [rule({})],
   loans: [],
   progress: [],
-  people: [],
   categories: [category({}), category({ id: 'rent', name: 'Rent' })],
   accounts: [account({})],
   cardCycles: [],
@@ -65,30 +62,29 @@ const input = (over: Partial<PlanInput> = {}): PlanInput => ({
   ...over,
 });
 
+const due = (data: ReturnType<typeof buildPlanData>) =>
+  data.schedule.days.flatMap((day) => day.items.map((item) => [item.title, item.amountMinor]));
+
 describe('buildPlanData', () => {
-  it('lists the rent due in the window, and starts the runway from the balance of everyday accounts', () => {
+  it('lists the rent due in the window', () => {
     const data = buildPlanData(input());
-    expect(data.dueSoon.count).toBe(1);
-    expect(data.dueSoon.totalMinor).toBe(1_800_000);
-    expect(data.hasAccounts).toBe(true);
-    expect(data.runway.startMinor).toBe(1_000_000);
+    expect(due(data)).toEqual([['Rent', 1_800_000]]);
     expect(data.today).toBe(TODAY);
   });
 
   it('leaves a rule outside the window out of what is due', () => {
     const data = buildPlanData(input({ rules: [rule({ nextRunDate: '2026-12-20' })] }));
-    expect(data.dueSoon.count).toBe(0);
+    expect(due(data)).toEqual([]);
   });
 
-  it('adds nothing in another currency to the totals', () => {
+  it('adds nothing in another currency', () => {
     const data = buildPlanData(
       input({
         accounts: [account({}), account({ id: 'usd', currency: 'USD', currentBalanceMinor: 9_999_999 })],
         rules: [rule({ accountId: 'usd' })],
       })
     );
-    expect(data.runway.startMinor).toBe(1_000_000);
-    expect(data.dueSoon.count).toBe(0);
+    expect(due(data)).toEqual([]);
   });
 
   it('keeps savings balances out of the payment sheet while amounts are hidden', () => {

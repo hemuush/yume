@@ -1,7 +1,7 @@
 import type { Account, RecurringRule } from '@/types';
 import { recurringRulesInCurrency } from './recurringScope';
 import { subscriptionTotals } from '@/db/subscriptions';
-import { buildDueItems, buildDueSoon } from '@/features/plan/planOverview';
+import { buildDueItems } from '@/features/plan/planOverview';
 
 const accounts = [
   { id: 'inr', currency: 'INR' },
@@ -23,14 +23,11 @@ it('scopes subscription and Plan totals without treating USD cents as INR paise'
   expect(scoped.map((r) => r.id)).toEqual(['inr']);
   expect(subscriptionTotals(scoped)).toEqual({ monthlyMinor: 10000, yearlyMinor: 120000, count: 1 });
   expect(
-    buildDueSoon(
-      buildDueItems(
-        [],
-        scoped.map((r) => ({ ...r, label: r.id }))
-      ),
-      '2026-10-19'
-    ).totalMinor
-  ).toBe(10000);
+    buildDueItems(
+      [],
+      scoped.map((r) => ({ ...r, label: r.id }))
+    ).map((item) => item.amountMinor)
+  ).toEqual([10000]);
   expect(recurringRulesInCurrency(rules, accounts, 'USD').map((r) => r.id)).toEqual(['usd']);
 });
 
