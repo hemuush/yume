@@ -41,6 +41,7 @@ import {
   applyAnswer,
   blankEntry,
   dayLabel,
+  destinationAccounts,
   fieldLabel,
   fieldsOf,
   fieldValue,
@@ -255,7 +256,7 @@ export function useChatAdd() {
     (u: RepeatEntry) => {
       if (!entry) return;
       haptics.tap();
-      const accountOk = usableAccounts(lookups).some((a) => a.id === u.accountId);
+      const accountOk = usableAccounts(lookups, entry.type).some((a) => a.id === u.accountId);
       const next: ChatEntry = {
         ...entry,
         categoryId: u.categoryId,
@@ -303,7 +304,14 @@ export function useChatAdd() {
     (field: Field, value: string | number) => {
       if (!entry) return;
       haptics.tap();
-      const next = applyAnswer(entry, field, value);
+      let next = applyAnswer(entry, field, value);
+      // Moving from another account can rule out the one it was going to (the same one, or another currency).
+      if (
+        field === 'account' &&
+        next.toAccountId &&
+        !destinationAccounts(lookups, next.accountId).some((a) => a.id === next.toAccountId)
+      )
+        next = { ...next, toAccountId: null };
       asked.current.add(field);
       if (field === 'account') accountPickedByHand.current = true;
       // The first part of a split is the category picked here.
@@ -321,7 +329,7 @@ export function useChatAdd() {
         getLastAccountForCategory(categoryId)
           .then((id) => {
             if (!mounted.current || accountPickedByHand.current || !id) return;
-            if (!usableAccounts(lookups).some((a) => a.id === id && a.type !== 'savings')) return;
+            if (!usableAccounts(lookups, entry.type).some((a) => a.id === id)) return;
             setEntry((cur) => (cur && cur.categoryId === categoryId ? { ...cur, accountId: id } : cur));
           })
           .catch(() => {});

@@ -275,6 +275,7 @@ it('walks an expense with taps only: category, amount on the pad, account, day, 
   await pad(tree, '850');
 
   expect(texts(tree)).toContain('Which account did you pay from?');
+  expect(control(tree, 'Emergency fund')).toBeUndefined(); // savings are only reached by a transfer
   await press(tree, 'SBI');
   expect(texts(tree)).toContain('When was it?');
   await press(tree, 'Yesterday');

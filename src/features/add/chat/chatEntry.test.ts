@@ -2,6 +2,7 @@ import type { Account, Category } from '@/types';
 import {
   applyAnswer,
   blankEntry,
+  destinationAccounts,
   fieldLabel,
   fieldsOf,
   fieldValue,
@@ -64,9 +65,30 @@ const entry = (type: ChatEntry['type'], patch: Partial<ChatEntry> = {}, l = look
 describe('what can be picked', () => {
   it('leaves out archived accounts, and archived or built-in system categories', () => {
     const l = lookups();
-    expect(usableAccounts(l).map((a) => a.id)).toEqual(['sbi', 'cash']);
+    expect(usableAccounts(l, 'expense').map((a) => a.id)).toEqual(['sbi', 'cash']);
     expect(usableCategories(l, 'expense').map((c) => c.id)).toEqual(['food', 'rent']);
     expect(usableCategories(l, 'income').map((c) => c.id)).toEqual(['salary']);
+  });
+  const mixed = lookups({
+    accounts: [
+      account('sbi', 'SBI'),
+      account('fd', 'Emergency fund', { type: 'savings' }),
+      account('usd', 'Dollars', { currency: 'USD' }),
+      account('eur', 'Euros', { currency: 'EUR' }),
+    ],
+  });
+  const ids = (list: Account[]) => list.map((a) => a.id);
+  it('offers only the accounts the save takes for each type', () => {
+    expect(ids(usableAccounts(mixed, 'expense'))).toEqual(['sbi', 'usd', 'eur']);
+    expect(ids(usableAccounts(mixed, 'income'))).toEqual(['sbi', 'usd', 'eur']);
+    expect(ids(usableAccounts(mixed, 'transfer'))).toEqual(['sbi', 'fd', 'usd', 'eur']);
+    expect(ids(usableAccounts(mixed, 'friend'))).toEqual(['sbi']);
+    expect(ids(destinationAccounts(mixed, 'sbi'))).toEqual(['fd']);
+  });
+  it('lets go of an account the new type cannot use', () => {
+    const out = entry('transfer', { accountId: 'fd', toAccountId: 'sbi' }, mixed);
+    expect(switchType(out, 'expense', mixed).accountId).toBeNull();
+    expect(switchType(entry('expense', { accountId: 'usd' }, mixed), 'friend', mixed).accountId).toBeNull();
   });
 });
 

@@ -31,7 +31,7 @@ import { hasOperator } from '@/lib/padMath';
 import { withPressed } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
 import { usePrivacy } from '@/theme/PrivacyContext';
-import { fieldLabel, usableAccounts, usableCategories } from './chatEntry';
+import { destinationAccounts, fieldLabel, usableAccounts, usableCategories } from './chatEntry';
 import { useChatAdd } from './useChatAdd';
 import { ChatSummary, TYPES } from './ChatSummary';
 import { s } from './chatStyles';
@@ -128,7 +128,11 @@ export function AddChatScreen() {
     entry && (entry.type === 'income' || entry.type === 'expense')
       ? usableCategories(lookups, entry.type)
       : [];
-  const accounts = usableAccounts(lookups);
+  const accounts = !entry
+    ? []
+    : step === 'toAccount'
+      ? destinationAccounts(lookups, entry.accountId)
+      : usableAccounts(lookups, entry.type);
   const currency = lookups.accounts.find((a) => a.id === entry?.accountId)?.currency;
 
   return (
@@ -359,7 +363,7 @@ export function AddChatScreen() {
               </Pressable>
             )}
             <AccountPickList
-              accounts={step === 'toAccount' ? accounts.filter((a) => a.id !== entry.accountId) : accounts}
+              accounts={accounts}
               activeId={step === 'toAccount' ? entry.toAccountId : entry.accountId}
               onPick={(id) => chat.answer(step as 'account' | 'toAccount', id)}
             />
