@@ -91,7 +91,7 @@ export function ProfileScreenBody({ asTab = false }: { asTab?: boolean }) {
   return (
     <View style={styles.container}>
       <HomeWallpaper />
-      <AmountPadDock scrollY={collapse.scrollY}>
+      <AmountPadDock scrollY={collapse.scrollY} navShade={!asTab}>
         {(scrollProps) => (
           <>
             {asTab && <YouTabReselect scrollRef={scrollProps.ref} />}

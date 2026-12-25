@@ -1,4 +1,5 @@
 import { Fragment, useSyncExternalStore, type ReactNode } from 'react';
+import { NavBarShade } from '@/components/NavBarShade';
 import { getSchemeVersion, subscribeScheme } from './scheme';
 
 /**
@@ -24,11 +25,21 @@ export function schemeScreenLayout({ children }: { children: ReactNode }) {
   return <SchemeBoundary>{children}</SchemeBoundary>;
 }
 
+/** Pushed screens with something of their own docked at the bottom, or (garden, profile) a number pad's shade. */
+const OWN_BOTTOM = new Set(['add-transaction', 'add-chat', 'split', 'export', 'garden', 'profile']);
+
 /**
  * For the root stack's `screenLayout`: every pushed screen is wrapped in a `SchemeBoundary`, except the one that
  * holds the tabs. That one keeps its navigator (and so the tab the person is on) mounted; the tabs wrap their own
- * screens with `schemeScreenLayout` and the tab bar subscribes by itself.
+ * screens with `schemeScreenLayout` and the tab bar subscribes by itself. A screen that is a plain list also gets
+ * the page colour behind Android's navigation buttons.
  */
 export function stackScreenLayout({ route, children }: { route: { name: string }; children: ReactNode }) {
-  return route.name === '(tabs)' ? <>{children}</> : <SchemeBoundary>{children}</SchemeBoundary>;
+  if (route.name === '(tabs)') return <>{children}</>;
+  return (
+    <SchemeBoundary>
+      {children}
+      {!OWN_BOTTOM.has(route.name) && <NavBarShade />}
+    </SchemeBoundary>
+  );
 }

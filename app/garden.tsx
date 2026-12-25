@@ -134,7 +134,7 @@ export default function GardenScreen() {
   return (
     <View style={styles.container}>
       <HomeWallpaper />
-      <AmountPadDock scrollY={collapse.scrollY}>
+      <AmountPadDock scrollY={collapse.scrollY} navShade>
         {(scrollProps) => (
           <>
             <SkyHeader

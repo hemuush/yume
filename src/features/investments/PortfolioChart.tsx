@@ -115,7 +115,7 @@ const styles = themedStyles(() =>
     axisText: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textMuted },
     legend: { flexDirection: 'row', gap: 14, paddingHorizontal: PAD, marginTop: 6 },
     legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-    legendRow: { flexWrap: 'wrap', alignItems: 'center' },
+    legendRow: { flexWrap: 'wrap', alignItems: 'center', columnGap: 10 },
     controls: { marginStart: 'auto' },
     swatch: { width: 14, height: 3, borderRadius: 2 },
     dashed: { backgroundColor: theme.colors.textMuted, opacity: 0.6 },

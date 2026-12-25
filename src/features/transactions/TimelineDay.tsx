@@ -152,25 +152,15 @@ function TimelineDayView({
     )
   );
 
-  const {
-    shown,
-    settling,
-    liftedIndex,
-    dy,
-    shiftOf,
-    reorderProps,
-    rememberHeight,
-    moveTo,
-    drop,
-    cancelDrag,
-  } = useDayReorder({
-    items,
-    date,
-    lines,
-    transfers,
-    onReorder,
-    onDragActive,
-  });
+  const { shown, settling, liftedIndex, shiftOf, reorderProps, rememberHeight, moveTo, drop, cancelDrag } =
+    useDayReorder({
+      items,
+      date,
+      lines,
+      transfers,
+      onReorder,
+      onDragActive,
+    });
   // Lines slide into place when an entry above them goes or comes (and not just after a hand-ordering, which has
   // moved them already). A day with a group does not: opening one changes the height of its panel every frame, and
   // each line below would start a slide of its own towards that moving position and trail behind the panel's edge.
@@ -398,7 +388,6 @@ function TimelineDayView({
               key={laneKey(line)}
               lifted={liftedIndex === i}
               shift={shiftOf(i)}
-              dy={dy}
               onHeight={(h) => rememberHeight(line, h)}
               onMove={moveTo}
               onEnd={drop}

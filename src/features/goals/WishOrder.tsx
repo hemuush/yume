@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from 'react';
-import { Animated, View, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Text } from '@/components/Text';
@@ -21,18 +21,11 @@ type Props = {
 };
 export function WishOrder({ items, onDrag, cancel, saved }: Props) {
   const [rows, setRows] = useState(items);
-  const [dy] = useState(() => new Animated.Value(0));
   const heights = useRef(new Map<string, number>());
   const [from, setFrom] = useState(-1);
   const [to, setTo] = useState(-1);
   const { run, error, pending } = useSheetMutation();
-  useEffect(
-    () => () => {
-      onDrag(false);
-      dy.stopAnimation();
-    },
-    [onDrag, dy]
-  );
+  useEffect(() => () => onDrag(false), [onDrag]);
   const move = (index: number, target: number) => {
     if (
       index === target ||
@@ -50,7 +43,6 @@ export function WishOrder({ items, onDrag, cancel, saved }: Props) {
     setFrom(-1);
     setTo(-1);
     onDrag(false);
-    dy.setValue(0);
   };
   const [sizes, setSizes] = useState<number[]>([]);
   return (
@@ -69,7 +61,6 @@ export function WishOrder({ items, onDrag, cancel, saved }: Props) {
             key={row.id}
             lifted={from === i}
             shift={shift}
-            dy={dy}
             onHeight={(h) => heights.current.set(row.id, h)}
             onMove={(offset) => {
               if (from >= 0) {

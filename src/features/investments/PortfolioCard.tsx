@@ -54,7 +54,16 @@ export const PortfolioCard = memo(function PortfolioCard({
           currency={currency}
           masked={masked}
           color={homeInk.link}
-          controls={<ChoiceRow label="Portfolio range" options={CHIPS} value={range} onChange={setRange} />}
+          controls={
+            // A set width: beside the key the row has none of its own, and its equal chips would shrink to nothing.
+            <ChoiceRow
+              label="Portfolio range"
+              options={CHIPS}
+              value={range}
+              onChange={setRange}
+              style={styles.chips}
+            />
+          }
         />
       </View>
     );
@@ -70,5 +79,6 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     // Cards sit on the screen gutter like every other screen's.
     card: { padding: 12, gap: 8, marginTop: 10 },
+    chips: { width: 160 },
   })
 );

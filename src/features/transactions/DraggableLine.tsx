@@ -13,6 +13,9 @@ import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 
 /**
+ * Each row has one value for its whole life, for making room and for following the finger. Swapping in another value
+ * when it was lifted left a row that had made room before stuck where it was: the native side kept driving it.
+ *
  * The row is moved by its bubbling touch events, which keep coming whoever the responder is. Once the line is lifted it
  * also takes the responder on the first move: that is what stops Android's list from taking the touch for a scroll
  * (which cancels it and drops the line back) before the screen has re-rendered with scrolling off.
@@ -20,7 +23,6 @@ import { themedStyles } from '@/theme/themedStyles';
 export function DraggableLine({
   lifted,
   shift,
-  dy,
   onHeight,
   onMove,
   onEnd,
@@ -30,7 +32,6 @@ export function DraggableLine({
   lifted: boolean;
   /** How far this line makes room for the lifted one (px, + down). */
   shift: number;
-  dy: Animated.Value;
   onHeight: (height: number) => void;
   onMove: (dy: number) => void;
   onEnd: () => void;
@@ -84,9 +85,9 @@ export function DraggableLine({
         if (!lifted || !start) return;
         const finger = nativeEvent.touches.find(({ identifier }) => identifier === start.id);
         if (!finger) return;
-        const offset = finger.pageY - start.startY;
-        dy.setValue(offset);
-        onMove(offset);
+        const moved = finger.pageY - start.startY;
+        offset.setValue(moved);
+        onMove(moved);
       }}
       onTouchEnd={({ nativeEvent }) => {
         const id = touch.current?.id;
@@ -102,7 +103,7 @@ export function DraggableLine({
       style={[
         styles.tile,
         lifted && styles.lifted,
-        { transform: lifted ? [{ translateY: dy }, { scale: reduce ? 1 : 1.02 }] : [{ translateY: offset }] },
+        { transform: [{ translateY: offset }, { scale: lifted && !reduce ? 1.02 : 1 }] },
       ]}
     >
       {children}

@@ -21,7 +21,7 @@ function lastNumber(expr: string): string {
 }
 
 /** The expression after pressing `key`. Presses that would make it invalid are ignored. */
-export function applyPadKey(expr: string, key: PadKey): string {
+export function applyPadKey(expr: string, key: PadKey, maxDecimals = MAX_DECIMALS): string {
   if (key === 'back') return expr.slice(0, -1);
 
   if (isOperator(key)) {
@@ -41,7 +41,7 @@ export function applyPadKey(expr: string, key: PadKey): string {
   // A digit.
   const [whole, decimals] = current.split('.');
   if (decimals !== undefined) {
-    return decimals.length >= MAX_DECIMALS ? expr : expr + key;
+    return decimals.length >= maxDecimals ? expr : expr + key;
   }
   if (whole === '0') return expr.slice(0, -1) + key; // "0" then "5" is "5", not "05"
   if (whole.length >= MAX_WHOLE_DIGITS) return expr;
