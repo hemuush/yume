@@ -120,7 +120,8 @@ export function ThisMonthHero({
   const [showWorking, setShowWorking] = useState(false);
   // The day picked on the dial: the figure in the middle speaks for it until it is tapped again.
   const [dayPickerOpen, setDayPickerOpen] = useState(false);
-  const [selDay, setSelDay] = useState<{ period: string; day: number } | null>(null);
+  // It keeps the month it was picked in: past midnight on the 1st, "this month" is another one.
+  const [selDay, setSelDay] = useState<{ month: string; day: number } | null>(null);
   const toggleWorking = () => {
     haptics.tap();
     setShowWorking((v) => !v);
@@ -274,7 +275,8 @@ export function ThisMonthHero({
       : displayed.periodKey === 'year:0'
         ? 'Year so far'
         : 'Whole year';
-  const picked_day = selDay && selDay.period === displayed.periodKey ? selDay.day : null;
+  const dialMonth = displayed.spendingTrend?.today.slice(0, 7) ?? '';
+  const picked_day = selDay && selDay.month === dialMonth ? selDay.day : null;
   const dayIso =
     picked_day != null && displayed.spendingTrend
       ? `${displayed.spendingTrend.today.slice(0, 8)}${String(picked_day).padStart(2, '0')}`
@@ -488,9 +490,9 @@ export function ThisMonthHero({
                         onSelectDay={(day) => {
                           haptics.tap();
                           setSelDay((prev) =>
-                            prev && prev.period === displayed.periodKey && prev.day === day
+                            prev && prev.month === dialMonth && prev.day === day
                               ? null
-                              : { period: displayed.periodKey, day }
+                              : { month: dialMonth, day }
                           );
                         }}
                         dayLabel={dayLabel}
@@ -639,7 +641,7 @@ export function ThisMonthHero({
                 key: String(day),
                 label: dayLabel(day),
                 icon: picked_day === day ? ('check' as const) : undefined,
-                onPress: () => setSelDay({ period: displayed.periodKey, day }),
+                onPress: () => setSelDay({ month: dialMonth, day }),
               };
             }),
           ]}

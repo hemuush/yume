@@ -907,3 +907,21 @@ it.each([
   expect(renderPeriod).toHaveBeenLastCalledWith(periodKey, line);
   act(() => r.unmount());
 });
+
+it('drops a picked day once the month rolls over', () => {
+  const { ActionSheet } = require('@/components/ActionSheet');
+  const picked = (r: ReactTestRenderer) =>
+    r.root.findAll((n) => /Tap to go back$/.test(n.props.accessibilityLabel ?? '') && n.props.onPress).length;
+  const r = render({ spendingTrend: { daily: [], today: '2026-10-31' } });
+  act(() => byLabel(r, 'Choose day').props.onPress());
+  act(() =>
+    r.root
+      .findByType(ActionSheet)
+      .props.items.find((item: { key: string }) => item.key === '20')
+      .onPress()
+  );
+  expect(picked(r)).toBeGreaterThan(0);
+  act(() => r.update(hero({ spendingTrend: { daily: [], today: '2026-11-01' } })));
+  expect(picked(r)).toBe(0);
+  act(() => r.unmount());
+});
