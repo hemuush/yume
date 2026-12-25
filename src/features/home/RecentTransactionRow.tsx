@@ -1,14 +1,12 @@
-import { withPressedTint } from '@/lib/pressed';
-import { haptics } from '@/lib/haptics';
 import { investLines, type InvestRole } from '@/lib/investment';
-import { View, Pressable, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { Category, Transaction } from '@/types';
 import { JustAddedGlow } from '@/components/JustAddedGlow';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { Amount } from '@/components/Amount';
-import { dayLabel, toLocalIsoDate } from '@/lib/date';
+import { dayLabel } from '@/lib/date';
 import { categoryPath, joinSub } from '@/lib/categoryLabel';
 import { screenStyles as h, SCREEN } from '@/components/screenStyles';
 import { useAccent } from '@/theme/AccentContext';
@@ -28,12 +26,9 @@ export function RecentTransactionRow({
   divider,
   savingsTransfer = false,
   investRole = null,
-  showDay = true,
-  omitToday = false,
   omitCategory = false,
   dense = false,
   currency,
-  onPress,
 }: {
   tx: Transaction;
   category: Category | undefined;
@@ -46,18 +41,13 @@ export function RecentTransactionRow({
   savingsTransfer?: boolean;
   /** A transfer into, out of or between investments: worded as Invested, Withdrawn or Moved. */
   investRole?: InvestRole | null;
-  /** Off when the rows sit under a day heading (Home), so the day isn't said twice. */
-  showDay?: boolean;
-  /** Home's list: today is the usual case, so only other days are named. */
-  omitToday?: boolean;
   /** Under one category's own screen the category is already known, so the sub line leaves it out. */
   omitCategory?: boolean;
   /** A tighter row for sheets: smaller mark and type, less padding. */
   dense?: boolean;
   currency?: string;
-  onPress?: () => void;
 }) {
-  const { accent, secondary } = useAccent();
+  const { secondary } = useAccent();
   const stacked = useStacked();
   const isTransfer = tx.type === 'transfer';
   const note = tx.note?.trim();
@@ -76,32 +66,12 @@ export function RecentTransactionRow({
       : joinSub([
           !omitCategory && (note ? category && categoryPath(category.name, parentName) : parentName),
           accountName,
-          showDay && (!omitToday || tx.date !== toLocalIsoDate(new Date())) && dayLabel(tx.date),
+          dayLabel(tx.date),
         ]);
 
-  const handlePress = onPress
-    ? () => {
-        haptics.tap();
-        onPress();
-      }
-    : undefined;
-
-  const Container = handlePress ? Pressable : View;
   return (
-    <Container
-      onPress={handlePress}
-      accessibilityRole={handlePress ? 'button' : undefined}
-      accessibilityHint={handlePress ? 'Opens entry details' : undefined}
-      style={
-        handlePress
-          ? withPressedTint(accent, [
-              styles.row,
-              dense && styles.denseRow,
-              stacked && styles.stackedRow,
-              divider && styles.divider,
-            ])
-          : [styles.row, dense && styles.denseRow, stacked && styles.stackedRow, divider && styles.divider]
-      }
+    <View
+      style={[styles.row, dense && styles.denseRow, stacked && styles.stackedRow, divider && styles.divider]}
     >
       <JustAddedGlow ids={[tx.id]} surface="home" />
       <View style={[styles.lead, dense && styles.denseLead]}>
@@ -137,7 +107,7 @@ export function RecentTransactionRow({
           currency={currency}
         />
       </Text>
-    </Container>
+    </View>
   );
 }
 
