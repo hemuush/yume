@@ -31,7 +31,7 @@ const UndoToastContext = createContext<{
 } | null>(null);
 
 // Long enough to read and react to, short enough not to overstay (about the Gmail/Apple Mail
-// undo-send window).
+// undo-send window). The phone's own accessibility setting can only make it longer.
 const AUTO_DISMISS_MS = 4000;
 
 /**
@@ -55,7 +55,17 @@ export function UndoToastProvider({ children }: { children: React.ReactNode }) {
     activeToast.current = next;
     setToast(next);
     setQueuedCount(queue.current.length);
-    if (next) timer.current = setTimeout(() => showNextRef.current(), AUTO_DISMISS_MS);
+    if (!next) return;
+    timer.current = setTimeout(() => showNextRef.current(), AUTO_DISMISS_MS);
+    // Android's "Time to take action" setting: someone who needs longer to reach Undo gets it.
+    void AccessibilityInfo.getRecommendedTimeoutMillis(AUTO_DISMISS_MS).then(
+      (ms) => {
+        if (ms <= AUTO_DISMISS_MS || activeToast.current !== next || !timer.current) return;
+        clearTimeout(timer.current);
+        timer.current = setTimeout(() => showNextRef.current(), ms);
+      },
+      () => {}
+    );
   }, []);
   // Refs are only safe to write outside render; `showNext` is stable (closes over refs and setState only),
   // so this keeps the write out of the render body.
