@@ -87,7 +87,8 @@ export async function addValuation(
   let saved!: Valuation;
   await db.withTransactionAsync(async (tx) => {
     const savedId = await writeValuation(tx, accountId, input);
-    if (input.units !== undefined) await setHoldingUnits(accountId, input.units, tx);
+    if (input.units !== undefined && (await isLatestValuation(tx, accountId, input.date)))
+      await setHoldingUnits(accountId, input.units, tx);
     saved = await getValuation(tx, savedId);
   });
   return saved;
@@ -103,6 +104,14 @@ export async function addValuations(
   await db.withTransactionAsync(async (tx) => {
     for (const { accountId, valueMinor } of values) await writeValuation(tx, accountId, { date, valueMinor });
   });
+}
+
+/** Units are what you hold now, so a value filled in for an earlier date must not replace them. */
+async function isLatestValuation(tx: AppDb, accountId: string, date: string): Promise<boolean> {
+  return !(await tx.getFirstAsync(
+    'SELECT 1 FROM account_valuations WHERE account_id = ? AND date > ? LIMIT 1',
+    [accountId, date]
+  ));
 }
 
 /** Writes one value inside the caller's transaction, so two quick saves for the same day can't both insert. */
@@ -158,7 +167,8 @@ export async function updateValuation(
       input.valueMinor,
       id,
     ]);
-    if (input.units !== undefined) await setHoldingUnits(current.account_id, input.units, tx);
+    if (input.units !== undefined && (await isLatestValuation(tx, current.account_id, input.date)))
+      await setHoldingUnits(current.account_id, input.units, tx);
     saved = await getValuation(tx, id);
   });
   return saved;

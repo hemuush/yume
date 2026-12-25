@@ -88,6 +88,21 @@ describe('tracked accounts', () => {
     expect((await tracked(fund.id)).account.investment?.units).toBe(100);
   });
 
+  it('takes the units held from the latest update only, not from one for an earlier date', async () => {
+    const { fund } = await indexFund();
+    const units = async () => (await tracked(fund.id)).inv.units;
+    await addValuation(fund.id, { date: '2026-09-28', valueMinor: 4300000, units: 100 });
+    const older = await addValuation(fund.id, { date: '2026-08-28', valueMinor: 4000000, units: 80 });
+    expect(await units()).toBe(100);
+    await updateValuation(older.id, { date: '2026-08-29', valueMinor: 4000000, units: 85 });
+    expect(await units()).toBe(100);
+    // Saving the latest day again, or moving an update to the latest day, does change them.
+    await addValuation(fund.id, { date: '2026-09-28', valueMinor: 4300000, units: 110 });
+    expect(await units()).toBe(110);
+    await updateValuation(older.id, { date: '2026-10-05', valueMinor: 4500000, units: 120 });
+    expect(await units()).toBe(120);
+  });
+
   it('rolls back a value if its units cannot be persisted', async () => {
     const { fund } = await indexFund();
     const run = mockTestDb.runAsync.bind(mockTestDb);
