@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useFocusEffect } from 'expo-router';
 import { listBudgetsForMonth } from '@/db/budgets';
 import { listCardCycles } from '@/db/cardCycles';
 import { listAccounts, listCategories } from '@/db/ledger';
@@ -12,7 +11,6 @@ import { keepFieldsIfEqual } from '@/lib/stableData';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { runWhenIdle } from '@/lib/runWhenIdle';
-import { onTransactionsChanged } from '@/lib/dataEvents';
 import { buildPlanCollections, buildPlanData, planWindow, type PlanData } from './planData';
 
 export function usePlanData() {
@@ -73,9 +71,7 @@ export function usePlanData() {
     const fields = buildPlanCollections({ budgets, goals, people });
     setCollections((prev) => keepFieldsIfEqual(prev, { key, fields }));
   }, [hideAmounts]);
-  // Time changes the 30-day window even when nobody writes to the ledger.
   const { loadError, reload } = useScreenLoad(loadPlan);
-  useFocusEffect(useCallback(() => onTransactionsChanged(() => void reload()), [reload]));
   useEffect(
     () => () => {
       request.current++;
