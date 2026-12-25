@@ -159,7 +159,7 @@ it('takes you back to the screen you were on once protection is applied', async 
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
-  expect(router.navigate).toHaveBeenCalledWith('/profile');
+  expect(router.navigate).toHaveBeenCalledWith('/profile?tab=settings');
 });
 
 it('does not restore a screen when protection was already applied before anything was open', async () => {
