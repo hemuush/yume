@@ -148,3 +148,17 @@ it('leaves rent and its subcategories out of everyday spending on Reports', asyn
     });
   expect((await getReportsMonthInputs('2027-03-10')).everydaySpentMinor).toBe(4000);
 });
+
+it('leaves entries a repeating rule posted out of everyday spending, so rent is not carried over the month', async () => {
+  await run(
+    `INSERT INTO transactions (id, type, account_id, category_id, amount_minor, date, rule_id)
+     SELECT 'rent1', 'expense', a.id, c.id, 1800000, '2027-05-01', 'r1'
+     FROM accounts a, categories c WHERE a.name = 'Bank' AND c.name = 'Food'`
+  );
+  await run(
+    `INSERT INTO transactions (id, type, account_id, category_id, amount_minor, date)
+     SELECT 'tea1', 'expense', a.id, c.id, 4000, '2027-05-02'
+     FROM accounts a, categories c WHERE a.name = 'Bank' AND c.name = 'Food'`
+  );
+  expect((await getMonthPaceInputs('2027-05-10')).everydaySpentMinor).toBe(4000);
+});

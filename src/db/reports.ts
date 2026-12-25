@@ -365,7 +365,8 @@ export async function getTodayEverydaySpend(
 }
 
 /**
- * Home's forecast inputs (lib/pace.ts): everyday spend 1st→`today` (excl. Loan EMI, fees, Friends & Family)
+ * Home's forecast inputs (lib/pace.ts): everyday spend 1st→`today` (excl. Loan EMI, fees, Friends & Family and
+ * anything a repeating rule posted, so rent isn't carried over every day left)
  * plus still-due this month: unpaid non-closed borrowed-loan EMIs and active recurring expenses. Default currency only.
  */
 export async function getMonthPaceInputs(
@@ -382,7 +383,7 @@ export async function getMonthPaceInputs(
     `SELECT SUM(${SPEND_AMOUNT}) AS total FROM transactions t
      JOIN accounts a ON a.id = t.account_id
      LEFT JOIN categories c ON c.id = t.category_id
-     WHERE ${SPEND_ROWS} AND a.currency = ? AND IFNULL(c.is_system, 0) = 0
+     WHERE ${SPEND_ROWS} AND a.currency = ? AND IFNULL(c.is_system, 0) = 0 AND t.rule_id IS NULL
        AND t.date >= ? AND t.date <= ?${excludeSensitive ? ` AND ${NOT_SENSITIVE}` : ''}`,
     [currency, monthStart, today]
   );
