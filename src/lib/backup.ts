@@ -35,7 +35,20 @@ const PHONE_SETTINGS = [...DEVICE_BOUND_SETTINGS, ...CURRENT_WINS_SETTINGS];
 
 export const BACKUP_FORMAT_VERSION = 7;
 
-const ACCUMULATED_MINOR = new Set(['current_amount_minor', 'balance_after_minor']);
+/** Amounts the app adds up or works out itself, so they can pass the most one typed amount can be. */
+const DERIVED_MINOR = new Set([
+  'current_amount_minor',
+  'balance_after_minor',
+  'reserved_amount_minor',
+  'moved_minor',
+  // An instalment is principal plus interest, so a short loan's can be more than the loan.
+  'emi_amount_minor',
+  'old_emi_amount_minor',
+  'new_emi_amount_minor',
+]);
+/** Releasing a goal's whole reservation records it as one step in its history. */
+const isDerivedAmount = (table: string, column: string) =>
+  DERIVED_MINOR.has(column) || (table === 'goal_activity' && column === 'amount_minor');
 
 const TABLES = [
   'accounts',
@@ -181,8 +194,8 @@ function validateRows(snapshot: BackupSnapshot) {
           key.endsWith('_minor') &&
           value != null &&
           (!Number.isSafeInteger(value) ||
-            // Running totals may legitimately pass one entry's cap; every other amount is capped as in the app.
-            (!ACCUMULATED_MINOR.has(key) && Math.abs(value as number) > MAX_AMOUNT_MINOR))
+            // Totals and worked-out amounts may pass one entry's cap; every other amount is capped as in the app.
+            (!isDerivedAmount(table, key) && Math.abs(value as number) > MAX_AMOUNT_MINOR))
       )
     );
     if (badAmount) {
