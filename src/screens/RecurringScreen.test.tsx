@@ -46,6 +46,7 @@ jest.mock('expo-router', () => ({
 jest.mock('react-native-safe-area-context', () => {
   const inset = { top: 0, bottom: 0, left: 0, right: 0 };
   return {
+    SafeAreaInsetsContext: require('react').createContext(inset),
     useSafeAreaInsets: () => inset,
     SafeAreaProvider: ({ children }: { children: unknown }) => children,
   };
