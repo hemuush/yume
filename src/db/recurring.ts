@@ -11,7 +11,7 @@ import {
 } from './ledger';
 import { captureRow, restoreRow, RowSnapshot } from './undoSnapshot';
 import { RecurringRule, RecurrenceFrequency, TransactionType, PaymentMode } from '@/types';
-import { toLocalIsoDate, dayOfIsoDate, assertValidIsoDate } from '@/lib/date';
+import { toLocalIsoDate, addMonthsToIsoDate, dayOfIsoDate, assertValidIsoDate } from '@/lib/date';
 import { advanceDate } from '@/lib/recurrence';
 import { rebuildAttentionNotificationsAfterCommit } from './afterCommit';
 
@@ -73,6 +73,19 @@ export interface RecurringRuleInput {
   intervalCount: number;
   nextRunDate: string;
   endDate?: string | null;
+  /**
+   * The rule's real day of the month, for a new rule whose first run is clamped (a "31st" rule starting 28 Feb).
+   * Only used by createRecurringRule, and only when `nextRunDate` is that day clamped to its month.
+   */
+  anchorDay?: number;
+}
+
+/** The day a new rule keeps: the one asked for when its first run is that day clamped, else the first run's own day. */
+function newRuleAnchorDay(input: RecurringRuleInput): number {
+  const day = dayOfIsoDate(input.nextRunDate);
+  const wanted = input.anchorDay;
+  if (wanted == null || !Number.isInteger(wanted) || wanted < 1 || wanted > 31) return day;
+  return addMonthsToIsoDate(input.nextRunDate, 0, wanted) === input.nextRunDate ? wanted : day;
 }
 
 function validate(input: RecurringRuleInput) {
@@ -147,7 +160,7 @@ export async function createRecurringRule(input: RecurringRuleInput): Promise<Re
         input.intervalCount,
         input.nextRunDate,
         input.endDate ?? null,
-        dayOfIsoDate(input.nextRunDate),
+        newRuleAnchorDay(input),
         input.postingMode ?? 'automatic',
       ]
     );
