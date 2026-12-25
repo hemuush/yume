@@ -180,11 +180,6 @@ export default function ReportsScreen() {
   }, []);
   const onStoryAction = useCallback(
     (a: StoryAction) => {
-      if (a.type === 'day') {
-        setSelectedDay(a.iso);
-        setSheetOpen(true);
-        return;
-      }
       setGroup('category');
       setFlow('expense');
       if (a.type === 'category') pickCategory(a.id);
@@ -434,10 +429,8 @@ export default function ReportsScreen() {
                   cursor={cursor}
                   range={range}
                   cursorKey={cursorKey}
-                  periodName={model.periodName}
                   daysInPeriod={model.daysInPeriod}
                   today={today}
-                  spentMinor={current.expenseMinor}
                   trend={trend}
                   netWorthTrend={netWorthTrend}
                   cashFlow={cashFlow}

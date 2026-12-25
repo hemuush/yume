@@ -91,6 +91,18 @@ describe('loan integrity', () => {
       '2026-03-31',
       '2026-04-30',
     ]);
+    // A rebuild after a prepayment keeps the start's day too.
+    await applyPrepayment(clamped.id, {
+      amountMinor: 50000,
+      accountId,
+      categoryId: emiCategoryId,
+      date: '2026-02-01',
+    });
+    expect((await getLoanSchedule(clamped.id)).map((p) => p.dueDate).slice(0, 3)).toEqual([
+      '2026-02-28',
+      '2026-03-31',
+      '2026-04-30',
+    ]);
   });
 
   it('undoing an EMI paid after a prepayment restores the post-prepayment balance, not the pre-prepayment one', async () => {

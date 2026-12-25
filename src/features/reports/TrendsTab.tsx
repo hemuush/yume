@@ -39,11 +39,9 @@ export const TrendsTab = memo(function TrendsTab({
   cursor: ReportWindow;
   range: DateRange;
   cursorKey: string;
-  periodName: string;
   daysInPeriod: number;
   /** Today's date (ISO). */
   today: string;
-  spentMinor: number;
   trend: TrendPoint[];
   netWorthTrend: NetWorthPoint[];
   cashFlow: CashFlowPoint[];

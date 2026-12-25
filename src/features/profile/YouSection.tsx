@@ -30,7 +30,7 @@ import { withPressedTint } from '@/lib/pressed';
 
 const goEntries = () => router.navigate('/transactions');
 const goLoans = () => pushOnce('/loans');
-const goFriends = () => router.push('/people');
+const goFriends = () => pushOnce('/people');
 
 /**
  * Account balances and management, followed by the tracked balance and shortcuts.

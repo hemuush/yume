@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { forecastMinor } from '@/lib/pace';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
@@ -31,13 +32,6 @@ import { SpendBars } from './SpendBars';
 import { HeroActions } from './HeroActions';
 import { weekBars, monthBars } from './spendBarData';
 import { withPressed } from '@/lib/pressed';
-
-const FORECAST_STEP = 10000;
-/** The forecast to the nearest hundred, rounded up instead when that would fall below what is already spent. */
-function forecastMinor(projectedMinor: number, spentMinor: number): number {
-  const nearest = Math.round(projectedMinor / FORECAST_STEP) * FORECAST_STEP;
-  return nearest >= spentMinor ? nearest : Math.ceil(spentMinor / FORECAST_STEP) * FORECAST_STEP;
-}
 
 type SliceKey = 'spent' | 'saved' | 'due';
 

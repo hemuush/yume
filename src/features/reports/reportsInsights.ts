@@ -213,9 +213,8 @@ export function patternFacts(
   return facts.slice(0, 3);
 }
 
-/** What tapping a story card does on the page: show its day, open its category row, or go to Categories. */
-export type StoryAction =
-  { type: 'day'; iso: string } | { type: 'category'; id: string } | { type: 'categories' };
+/** What tapping a story card does on the page: open its category row, or go to Categories. */
+export type StoryAction = { type: 'category'; id: string } | { type: 'categories' };
 type StoryTone = 'coral' | 'sky' | 'lavender' | 'mint' | 'gold';
 
 export interface StoryCard {

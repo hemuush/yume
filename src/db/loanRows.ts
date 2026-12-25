@@ -1,6 +1,7 @@
 import { LoanPaymentRow, LoanRow } from './rows';
 import { getDb } from './client';
 import { Loan, LoanPayment } from '@/types';
+import { addMonthsToIsoDate } from '@/lib/date';
 
 /** Shared by the loan modules: row mappers and the loan query. Not part of the public loans API. */
 
@@ -18,7 +19,22 @@ export async function scheduleAnchor(
     'SELECT due_date FROM loan_payments WHERE loan_id = ? AND installment_number = 1',
     [loanId]
   );
-  if (first) return { fromDate: first.due_date, anchorInstallmentNumber: 1 };
+  if (first) {
+    // A running loan whose first due date a short month clamped (started 31 Jan, due 28 Feb) still has its own day
+    // in the second (31 Mar): count from the start, so a rebuild doesn't stay on the 28th.
+    const clamped = await db.getFirstAsync<{ start_date: string; second: string | null }>(
+      `SELECT l.start_date, p.due_date AS second FROM loans l
+       LEFT JOIN loan_payments p ON p.loan_id = l.id AND p.installment_number = 2 WHERE l.id = ?`,
+      [loanId]
+    );
+    if (
+      clamped?.second &&
+      first.due_date === addMonthsToIsoDate(clamped.start_date, 1) &&
+      clamped.second === addMonthsToIsoDate(clamped.start_date, 2)
+    )
+      return { fromDate: clamped.start_date, anchorInstallmentNumber: 0 };
+    return { fromDate: first.due_date, anchorInstallmentNumber: 1 };
+  }
   const nextPending = await db.getFirstAsync<{ due_date: string }>(
     'SELECT due_date FROM loan_payments WHERE loan_id = ? AND installment_number = ?',
     [loanId, nextInstallmentNumber]
