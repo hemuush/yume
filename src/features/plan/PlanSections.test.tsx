@@ -190,6 +190,32 @@ describe('Runway card', () => {
     act(() => tree.unmount());
   });
 
+  it('draws one bar per day of the window and ends its labels on the last of them', () => {
+    const { UpcomingDates } = require('./UpcomingDates');
+    const last = {
+      key: 'last',
+      title: 'Last day',
+      kind: 'bill' as const,
+      dueDate: '2026-11-07',
+      amountMinor: 10000,
+      route: '/recurring' as const,
+    };
+    const tree = render(
+      <UpcomingDates runway={buildRunway(0, [last], '2026-10-09', 30)} today="2026-10-09" />
+    );
+    const chart = tree.root.find((n) => n.props.testID === 'runway-chart' && n.props.onPress);
+    const bars = chart
+      .findAll((n) => String(n.type) === 'View')
+      .map((n) => StyleSheet.flatten(n.props.style))
+      .filter((style) => style?.flex === 1 && typeof style.height === 'number');
+    expect(bars).toHaveLength(30);
+    expect(bars[29].height).toBeGreaterThan(bars[28].height as number);
+    const { dayMonth } = require('@/lib/dateLabels');
+    expect(texts(tree)).toContain(dayMonth('2026-11-07'));
+    expect(texts(tree)).not.toContain(dayMonth('2026-11-08'));
+    act(() => tree.unmount());
+  });
+
   it('lists every day under its heading, or just the one date a link picked', () => {
     const { UpcomingDates } = require('./UpcomingDates');
     const { ComingUpSection } = require('./ComingUpSection');

@@ -73,7 +73,7 @@ export function UpcomingDates({
   // The dated day whose bar is closest to the tap; tapping the picked one again goes back to every date.
   const pickNearest = (x: number) => {
     if (!today || !chartWidth) return;
-    const offset = (x / chartWidth) * (PLAN_DAYS + 1) - 0.5;
+    const offset = (x / chartWidth) * PLAN_DAYS - 0.5;
     const distance = (day: RunwayDay) => Math.abs(daysBetween(today, day.date) - offset);
     const nearest = dates.reduce((best, day) => (distance(day) < distance(best) ? day : best));
     pickDate(nearest.date === selected?.date ? ALL : nearest.date);
@@ -98,7 +98,7 @@ export function UpcomingDates({
       (day) => day.date === today && day.items.some((item) => matchesDirection(item) && item.dueDate < today)
     );
   const maxDay = Math.max(1, ...dates.map(amount));
-  const bars = Array.from({ length: PLAN_DAYS + 1 }, (_, i) => {
+  const bars = Array.from({ length: PLAN_DAYS }, (_, i) => {
     const date = today ? addDaysToIsoDate(today, i) : '';
     const day = dates.find((d) => d.date === date);
     const value = day ? amount(day) : 0;
@@ -175,7 +175,7 @@ export function UpcomingDates({
                 </View>
               </Pressable>
               <View style={s.barLabels} accessible={false} importantForAccessibility="no-hide-descendants">
-                {[0, 10, 20, PLAN_DAYS].map((offset) => {
+                {[0, 10, 20, PLAN_DAYS - 1].map((offset) => {
                   const label = offset === 0 ? 'Today' : dayMonth(addDaysToIsoDate(today, offset));
                   return (
                     <Text key={offset} style={s.barLabel}>
