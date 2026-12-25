@@ -62,7 +62,6 @@ jest.mock('@/db/savingsGoals', () => ({
   listSavingsGoals: jest.fn(),
   markGoalLetterRevealed: jest.fn(async () => {}),
 }));
-jest.mock('@/db/goalHistory', () => ({ GOAL_FLOW_MONTHS: 3, listGoalFlows: jest.fn(async () => []) }));
 jest.mock('@/db/goalReservations', () => ({ listAccountAllocations: jest.fn(async () => new Map()) }));
 
 function mockStub(testID: string) {
