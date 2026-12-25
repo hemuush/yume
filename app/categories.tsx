@@ -17,14 +17,19 @@ import { SolidFade } from '@/components/SolidFade';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { AddButton } from '@/components/AddButton';
 import { styles } from '@/features/categories/categories.styles';
-import { CategorySection, MemoCategoryTile, CategoryRows } from '@/features/categories/CategorySection';
+import {
+  CategorySection,
+  MemoCategoryTile,
+  CategoryRows,
+  usesOf,
+} from '@/features/categories/CategorySection';
 import { CategoriesSheets } from '@/features/categories/CategoriesSheets';
 import { createCategoriesSheets } from '@/features/categories/categoriesSheetsStore';
 import { useCategoriesData } from '@/features/categories/useCategoriesData';
 import { useCategoryActions } from '@/features/categories/useCategoryActions';
 import { HomeWallpaper } from '@/features/home/HomeWallpaper';
 import { SheetTabs } from '@/components/SheetTabs';
-import { searchCategories, topLevelOnly } from '@/lib/categoryTree';
+import { groupChildren, searchCategories, topLevelOnly } from '@/lib/categoryTree';
 import { CategoriesSkeleton } from '@/components/PageSkeletons';
 
 /** The line under a search result: its parent, and "Income" for an income one (the tabs are not there to say so). */
@@ -78,6 +83,8 @@ export default function CategoriesScreen() {
     () => new Map(allCategories.map((category) => [category.id, category])),
     [allCategories]
   );
+  // A found parent counts its subcategories' entries, as its card does.
+  const groups = useMemo(() => groupChildren(categories), [categories]);
   const switchCollection = () => {
     Keyboard.dismiss();
     setQuery('');
@@ -221,7 +228,7 @@ export default function CategoriesScreen() {
                     <MemoCategoryTile
                       category={cat}
                       context={contextOf(cat, byId)}
-                      uses={useCounts.get(cat.id) ?? 0}
+                      uses={usesOf(useCounts, cat, groups.get(cat.id) ?? [])}
                       onPress={(category) => {
                         Keyboard.dismiss();
                         if (showArchived) onManageArchived(category);

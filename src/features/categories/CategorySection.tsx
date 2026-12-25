@@ -336,7 +336,7 @@ export function CategorySection({
 }
 
 /** Entries under a parent and all its subcategories. */
-function usesOf(counts: ReadonlyMap<string, number>, parent: Category, kids: Category[]): number {
+export function usesOf(counts: ReadonlyMap<string, number>, parent: Category, kids: Category[]): number {
   return kids.reduce((sum, k) => sum + (counts.get(k.id) ?? 0), counts.get(parent.id) ?? 0);
 }
 
