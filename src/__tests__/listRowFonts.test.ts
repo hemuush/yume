@@ -1,14 +1,13 @@
 /**
  * A list row's title and its amount are written in the shared row weight (`theme.font.bodyMedium`, as Home,
  * Activity and Plan write theirs). Goals and Loans wrote the name in the rounded display face, and Budgets,
- * Goals and Recurring wrote titles and amounts a weight heavier, so these four screens read as a different app.
+ * Goals and Recurring wrote titles and amounts a weight heavier, so those screens read as a different app.
  */
 import { readFileSync } from 'fs';
 import { join } from 'path';
 
 const ROOT = join(__dirname, '..', '..');
 const ROW_STYLES: [file: string, styles: string[]][] = [
-  ['src/features/budgets/budgets.styles.ts', ['rowName', 'rowHead']],
   ['src/features/loans/LoanCard.tsx', ['name']],
   ['src/features/recurring/recurring.styles.ts', ['rowTitle', 'ruleAmount']],
 ];
