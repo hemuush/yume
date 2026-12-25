@@ -29,6 +29,7 @@ import {
 import { showAlert } from '@/components/AppDialog';
 import { errorMessage } from '@/lib/errorMessage';
 import { haptics } from '@/lib/haptics';
+import { useLocalDayRefresh } from '@/hooks/useLocalDayRefresh';
 import { addDaysToIsoDate, daysUntilIsoDate, toLocalIsoDate } from '@/lib/date';
 import { weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
 import { formatMaskableMoney, formatMoneyExact, toMinor } from '@/lib/money';
@@ -162,9 +163,20 @@ export function useChatAdd() {
     }, [refreshLists])
   );
 
+  // "Today" moves on when the chat is left open past midnight. A day not answered yet moves with it.
+  const [today, setToday] = useState(() => toLocalIsoDate(new Date()));
+  const refreshToday = useCallback(() => {
+    const now = toLocalIsoDate(new Date());
+    if (now === today) return;
+    setToday(now);
+    setEntry((e) => (e && e.date === today && !asked.current.has('date') ? { ...e, date: now } : e));
+  }, [today]);
+  useFocusEffect(refreshToday);
+  useLocalDayRefresh(refreshToday);
+
   const lookups: ChatLookups = useMemo(
-    () => ({ accounts, categories, people, defaults, today: toLocalIsoDate(new Date()) }),
-    [accounts, categories, people, defaults]
+    () => ({ accounts, categories, people, defaults, today }),
+    [accounts, categories, people, defaults, today]
   );
 
   // This category's usual amounts, for the amount step (an expense or income only, as in the form).

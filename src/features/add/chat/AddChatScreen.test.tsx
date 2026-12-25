@@ -4,7 +4,7 @@
  * and Save goes through the form's own check and save (persistStaged) with exactly the entry the summary shows. The
  * pickers have their own tests: here they are stood in by plain buttons.
  */
-import { Keyboard, Text, TextInput } from 'react-native';
+import { AppState, Keyboard, Text, TextInput } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
@@ -585,6 +585,33 @@ it('takes a date from the calendar', async () => {
   expect(texts(tree)).toContain('+₹50,000');
   await press(tree, 'Save');
   expect(String(saved().date)).toMatch(/-10-05$/);
+});
+
+it('moves "today" on when the app comes back after midnight, for a day not answered yet', async () => {
+  jest.useFakeTimers({ now: new Date(2026, 11, 22, 23, 50) });
+  const listeners: ((state: string) => void)[] = [];
+  const original = AppState.addEventListener;
+  AppState.addEventListener = ((_event: string, cb: (state: string) => void) => {
+    listeners.push(cb);
+    return { remove: jest.fn() };
+  }) as unknown as typeof original;
+  try {
+    const tree = await open();
+    await press(tree, 'Add Expense');
+    await press(tree, 'Food & Dining');
+    await act(async () => listeners.forEach((l) => l('background')));
+    jest.setSystemTime(new Date(2026, 11, 23, 8));
+    await act(async () => listeners.forEach((l) => l('active')));
+    await pad(tree, '850');
+    await press(tree, 'SBI');
+    await press(tree, 'Today');
+    await press(tree, 'Save');
+    expect(saved()).toMatchObject({ date: '2026-12-23' });
+    act(() => tree.unmount());
+  } finally {
+    AppState.addEventListener = original;
+    jest.useRealTimers();
+  }
 });
 
 it('types a note only if you ask to', async () => {
