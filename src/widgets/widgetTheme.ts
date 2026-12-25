@@ -1,4 +1,4 @@
-import { hexToRgba, shade } from '@/lib/color';
+import { fixedShade, hexToRgba } from '@/lib/color';
 
 /**
  * Colour/font tokens for widgets: a subset of `@/constants/theme` copied, not imported, so nothing can start
@@ -57,9 +57,9 @@ export function asWidgetColor(hex: string): `#${string}` {
   return hex as `#${string}`;
 }
 
-/** A pale tint of a colour, for a tile or icon circle — the shade Home's account cards use. */
+/** A pale tint of a colour (widgets are light in both colour modes), for a tile or icon circle — the shade Home's account cards use. */
 export function widgetTint(hex: string, lightness = 92): `#${string}` {
-  return asWidgetColor(shade(hex, lightness));
+  return asWidgetColor(fixedShade(hex, lightness));
 }
 
 /** A colour at partial opacity, the way Home's CategoryIcon tints its circle. */
@@ -69,5 +69,5 @@ export function widgetAlpha(hex: string, alpha: number): `rgba(${number}, ${numb
 
 /** Same deep theme ink used by the app's buttons; safe in headless rendering. */
 export function widgetInk(accent: string): `#${string}` {
-  return asWidgetColor(shade(accent, 16, -45));
+  return asWidgetColor(fixedShade(accent, 16, -45));
 }

@@ -1,5 +1,5 @@
 import { FlexWidget, TextWidget } from 'react-native-android-widget';
-import { shade } from '@/lib/color';
+import { fixedShade } from '@/lib/color';
 import { WidgetShell, WidgetTitle, WidgetIcon } from './WidgetShell';
 import { widgetColor, widgetTint, asWidgetColor, WIDGET_FONT } from './widgetTheme';
 import type { AccountsWidgetData } from './data';
@@ -53,7 +53,7 @@ export function AccountsWidget({ accounts, totalText }: AccountsWidgetData) {
               <WidgetIcon
                 name={acc.icon}
                 background={widgetTint(acc.hue, 88)}
-                color={asWidgetColor(shade(acc.hue, 30, 10))}
+                color={asWidgetColor(fixedShade(acc.hue, 30, 10))}
                 size={30}
               />
               <TextWidget
