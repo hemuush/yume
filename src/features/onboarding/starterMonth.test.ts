@@ -11,7 +11,7 @@ jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => {} }
 import { CREATE_TABLES_SQL } from '@/db/schema';
 import { createAccount, createCategory, listTransactions } from '@/db/ledger';
 import { listRecurringRules } from '@/db/recurring';
-import { dayThisMonth, ordinalDay, saveStarterMonth } from './starterMonth';
+import { dayThisMonth, ordinalDay, saveStarterMonth, type StarterMonthDone } from './starterMonth';
 
 beforeAll(async () => {
   await mockTestDb.execAsync(CREATE_TABLES_SQL);
@@ -72,4 +72,18 @@ it('keeps a 31st as the real day when the next pay and rent land in a shorter mo
   const byNote = Object.fromEntries((await listRecurringRules()).map((r) => [r.note, r]));
   expect(byNote.Pay).toMatchObject({ nextRunDate: '2027-02-28', anchorDay: 31 });
   expect(byNote.Rent).toMatchObject({ nextRunDate: '2027-02-28', anchorDay: 30 });
+});
+
+it('a retry after a failure part way saves only what is left, never pay twice', async () => {
+  await mockTestDb.execAsync('DELETE FROM recurring_rules; DELETE FROM transactions;');
+  const input = { payMinor: 40_000_00, payDay: 1, rentMinor: 9_000_00, rentDay: 5 };
+  const done = new Set() as StarterMonthDone;
+  await mockTestDb.execAsync(
+    "CREATE TRIGGER block_rules BEFORE INSERT ON recurring_rules BEGIN SELECT RAISE(ABORT, 'disk full'); END;"
+  );
+  await expect(saveStarterMonth(input, '2026-12-10', done)).rejects.toThrow('disk full');
+  await mockTestDb.execAsync('DROP TRIGGER block_rules;');
+  await saveStarterMonth(input, '2026-12-10', done);
+  expect((await listTransactions()).filter((t) => t.type === 'income')).toHaveLength(1);
+  expect(await listRecurringRules()).toHaveLength(2);
 });

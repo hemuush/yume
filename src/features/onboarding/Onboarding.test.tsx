@@ -182,12 +182,11 @@ describe('Onboarding account step', () => {
     expect(text.some((t) => t.includes('₹42,000 left after rent · about ₹1,400 a day'))).toBe(true);
     expect(text.some((t) => t.includes('Pay on the 1st, rent on the 7th'))).toBe(true);
     await press(cta(tree));
-    expect(saveMonthMock).toHaveBeenCalledWith({
-      payMinor: 6000000,
-      payDay: 1,
-      rentMinor: 1800000,
-      rentDay: 7,
-    });
+    expect(saveMonthMock).toHaveBeenCalledWith(
+      { payMinor: 6000000, payDay: 1, rentMinor: 1800000, rentDay: 7 },
+      undefined,
+      expect.any(Set)
+    );
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
@@ -206,6 +205,10 @@ describe('Onboarding account step', () => {
     await press(cta(tree));
     expect(onDone).not.toHaveBeenCalled();
     expect(shownText(tree).some((t) => t.startsWith('Couldn’t save that'))).toBe(true);
+    await press(cta(tree));
+    // The retry is told what the first try already saved.
+    expect(saveMonthMock.mock.calls.at(-1)![2]).toBe(saveMonthMock.mock.calls.at(-2)![2]);
+    onDone.mockClear();
     await press(byLabel(tree, 'Skip setup'));
     expect(onDone).toHaveBeenCalledTimes(1);
   });
