@@ -24,6 +24,7 @@ export function UpcomingRow({
   title,
   subtitle,
   amountMinor,
+  currency,
   sign = '',
   onPress,
   divider,
@@ -41,6 +42,8 @@ export function UpcomingRow({
   title: string;
   subtitle: string;
   amountMinor: number;
+  /** The amount's currency, when it isn't the default one. */
+  currency?: string;
   sign?: '+' | '-' | '';
   onPress: () => void;
   divider?: boolean;
@@ -63,7 +66,7 @@ export function UpcomingRow({
   const ink = themeInk(accent);
   const inline = payInline && !!actionLabel;
   // The true minus sign on screen, as every other amount on Home shows it.
-  const money = `${sign === '-' ? '−' : sign}${formatMoney(amountMinor)}`;
+  const money = `${sign === '-' ? '−' : sign}${formatMoney(amountMinor, currency)}`;
   const chip = urgent
     ? dueDate && dueDate < toLocalIsoDate(new Date())
       ? 'Overdue'
@@ -78,7 +81,7 @@ export function UpcomingRow({
   const inlineLine = (
     <Text style={planRowText.subtitle}>
       <Text style={[styles.inlineAmount, sign === '+' && planRowText.good]}>
-        {sign === '+' ? money : formatMoney(amountMinor)}
+        {sign === '+' ? money : formatMoney(amountMinor, currency)}
       </Text>
       {when ? <Text style={tone}>{` · ${when}`}</Text> : null}
     </Text>

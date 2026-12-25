@@ -50,6 +50,14 @@ describe('buildNeedsYouItems', () => {
     ]);
   });
 
+  it('keeps a card bill in the card’s own currency', () => {
+    const bill = { accountId: 'c', accountName: 'Travel', dueDate: '2026-09-26', leftToPayMinor: 5000 };
+    expect(buildNeedsYouItems(base({ cardBills: [{ ...bill, currency: 'USD' }] }))[0]).toMatchObject({
+      amountMinor: 5000,
+      currency: 'USD',
+    });
+  });
+
   it('shows an EMI due today or overdue as urgent', () => {
     expect(buildNeedsYouItems(base({ nextDue: emi('2026-09-25') }))[0]).toMatchObject({
       key: 'emi-home-2026-09-25-due',

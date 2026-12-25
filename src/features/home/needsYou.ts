@@ -59,7 +59,13 @@ export interface NeedsYouInput {
     currency?: string;
   }[];
   /** Credit card bills (listCardCycles); only ones with something left to pay matter. */
-  cardBills?: { accountId: string; accountName: string; dueDate: string; leftToPayMinor: number }[];
+  cardBills?: {
+    accountId: string;
+    accountName: string;
+    currency?: string;
+    dueDate: string;
+    leftToPayMinor: number;
+  }[];
   /** YYYY-MM-DD, local. */
   today: string;
   now: Date;
@@ -145,6 +151,7 @@ export function buildNeedsYouItems(input: NeedsYouInput): NeedsYouItem[] {
               ? 'Due today'
               : `Overdue by ${late} day${late === 1 ? '' : 's'}`,
       amountMinor: bill.leftToPayMinor,
+      ...(bill.currency ? { currency: bill.currency } : {}),
       action: 'payCard',
       payCard: { accountId: bill.accountId, amountMinor: bill.leftToPayMinor },
     });

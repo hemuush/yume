@@ -175,6 +175,8 @@ export interface PlanDueItem {
 export interface PlanCardBillInput {
   accountId: string;
   accountName: string;
+  /** The card's own currency; without it, the default one. */
+  currency?: string;
   dueDate: string;
   leftToPayMinor: number;
 }

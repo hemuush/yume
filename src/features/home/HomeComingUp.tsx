@@ -38,6 +38,7 @@ function PaymentRow({
       title={item.title}
       subtitle={repeatDate ? '' : item.subtitle}
       amountMinor={item.amountMinor}
+      currency={item.currency}
       sign={item.sign}
       onPress={() =>
         item.urgent && item.ruleId
@@ -113,7 +114,7 @@ export function HomeComingUp({
         (item) => item.sign === '-' && item.amountMinor > 0
       );
   const laterLine = later
-    ? `Next: ${later.title} · ${formatMoney(later.amountMinor)} on ${dayMonth(later.sortDate)}`
+    ? `Next: ${later.title} · ${formatMoney(later.amountMinor, later.currency)} on ${dayMonth(later.sortDate)}`
     : undefined;
   return (
     <Section

@@ -16,6 +16,8 @@ export interface UpcomingItem {
   title: string;
   subtitle: string;
   amountMinor: number;
+  /** Set on a card bill, which is in the card's own currency; everything else is in the default one. */
+  currency?: string;
   sign: '+' | '-' | '';
   sortDate: string;
   route: '/loans' | `/loans?pay=${string}` | '/recurring' | PayCardRoute;
@@ -93,6 +95,7 @@ export function buildUpcomingItems(input: {
       title: `${bill.accountName} bill`,
       subtitle: dueDateLabel(bill.dueDate),
       amountMinor: bill.leftToPayMinor,
+      currency: bill.currency,
       sign: '-',
       sortDate: bill.dueDate,
       route: payCardRoute(bill.accountId, bill.leftToPayMinor),

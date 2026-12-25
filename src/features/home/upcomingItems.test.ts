@@ -144,6 +144,22 @@ describe('buildUpcomingItems', () => {
     expect(items.every((i) => !i.pinned)).toBe(true);
   });
 
+  it('keeps a card bill in the card’s own currency', () => {
+    const { items } = buildUpcomingItems({
+      ...base,
+      cardBills: [
+        {
+          accountId: 'card',
+          accountName: 'Travel',
+          currency: 'USD',
+          dueDate: inDays(2),
+          leftToPayMinor: 5000,
+        },
+      ],
+    });
+    expect(items[0].currency).toBe('USD');
+  });
+
   it('skips a card bill with nothing left to pay', () => {
     const { items } = buildUpcomingItems({
       ...base,
