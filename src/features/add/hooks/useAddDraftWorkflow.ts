@@ -140,5 +140,5 @@ export function useAddDraftWorkflow(input: Input) {
       : undefined,
     !saveDone && (saving || addingRow)
   );
-  return { amountValue, untouchedEdit, amountMinor, recovery, resumeDraft, leave };
+  return { amountValue, amountMinor, recovery, resumeDraft, leave };
 }
