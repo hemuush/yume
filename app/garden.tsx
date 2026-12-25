@@ -19,6 +19,8 @@ import { HomeWallpaper } from '@/features/home/HomeWallpaper';
 import { GardenMonthCard } from '@/features/garden/GardenMonthCard';
 import { buildGardenMonth } from '@/features/garden/gardenMonth';
 import { GardenScene } from '@/features/garden/GardenScene';
+import { FlickCard } from '@/features/garden/FlickCard';
+import { GardenMonthBack } from '@/features/garden/GardenMonthBack';
 import { theme } from '@/constants/theme';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { AmountField, AmountPadDock } from '@/components/AmountField';
@@ -190,14 +192,19 @@ export default function GardenScreen() {
                 </EmptyState>
               ) : (
                 <>
-                  <GardenScene
-                    days={potDays}
-                    today={today}
-                    note={noteFor(stageToday, streakToday)}
-                    spentMinor={todaySpentMinor}
-                    goalMinor={dailyGoalMinor}
-                    showSun={todaySpend?.private === hideAmounts && !hideAmounts}
-                    suuPose={streakToday > 0 ? 'default' : 'sleepy'}
+                  <FlickCard
+                    front={
+                      <GardenScene
+                        days={potDays}
+                        today={today}
+                        note={noteFor(stageToday, streakToday)}
+                        spentMinor={todaySpentMinor}
+                        goalMinor={dailyGoalMinor}
+                        showSun={todaySpend?.private === hideAmounts && !hideAmounts}
+                        suuPose={streakToday > 0 ? 'default' : 'sleepy'}
+                      />
+                    }
+                    back={<GardenMonthBack month={month} today={today} />}
                   />
                   <View style={styles.todayRow}>
                     <View style={styles.todayText}>
