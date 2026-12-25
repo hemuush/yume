@@ -167,6 +167,10 @@ export function CategoryTile({
 /** The tile that is drawn again only when what it shows changes. */
 export const MemoCategoryTile = memo(CategoryTile);
 
+/** About the height of a subcategory's row, and of the actions under them, before they are measured. */
+const KID_ESTIMATE = 45;
+const ACTIONS_ESTIMATE = 68;
+
 /** A panel has opened or closed by then: Collapsible's wait for its first measure, its glide, and a little over. */
 const PANEL_SETTLED = 150 + DURATIONS.standard + 50;
 
