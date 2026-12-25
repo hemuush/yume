@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useColorScheme } from 'react-native';
+import { showAlert } from '@/components/AppDialog';
 import { getAppearance, getCachedAppearance, setAppearance } from '@/db/settings';
 import { onSettingsRestored } from '@/lib/dataEvents';
 import { applyScheme, resolveScheme, type AppearancePreference, type Scheme } from './scheme';
@@ -69,8 +70,9 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     try {
       await setAppearance(next);
     } catch (e) {
-      // The pick still applies for this session; it just won't be remembered.
+      // The pick still applies for this session; it just won't be remembered, so say so.
       console.warn('Saving the appearance failed:', e);
+      showAlert('Colour mode not saved', 'It applies until you close Yume. Pick it again to save it.');
     }
   }, []);
 

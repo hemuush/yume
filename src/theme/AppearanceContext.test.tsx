@@ -10,6 +10,8 @@ jest.mock('@/db/settings', () => ({
   getCachedAppearance: () => mockStored.current,
   setAppearance: (next: 'system' | 'light' | 'dark') => mockSetAppearance(next),
 }));
+const mockShowAlert = jest.fn();
+jest.mock('@/components/AppDialog', () => ({ showAlert: (...args: unknown[]) => mockShowAlert(...args) }));
 
 import { AppearanceProvider, useAppearance } from './AppearanceContext';
 import { SchemeBoundary, schemeScreenLayout } from './SchemeBoundary';
@@ -133,7 +135,7 @@ describe('AppearanceProvider', () => {
     expect(getScheme()).toBe('light');
   });
 
-  it('keeps working when saving the preference fails', async () => {
+  it('keeps working, and says so, when saving the preference fails', async () => {
     mockSetAppearance.mockRejectedValueOnce(new Error('disk full'));
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     const seen: { value?: ReturnType<typeof useAppearance> } = {};
@@ -150,6 +152,7 @@ describe('AppearanceProvider', () => {
     });
     expect(getScheme()).toBe('dark');
     expect(warn).toHaveBeenCalled();
+    expect(mockShowAlert).toHaveBeenCalledWith('Colour mode not saved', expect.any(String));
   });
 
   it('reads the preference again after a restored backup', async () => {
