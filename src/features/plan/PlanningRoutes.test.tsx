@@ -69,7 +69,6 @@ function mockStub(testID: string) {
     require('react').createElement(require('react-native').View, { ...props, testID });
 }
 jest.mock('@/features/budgets/BudgetTile', () => ({ BudgetTile: mockStub('budget-tile') }));
-jest.mock('@/features/budgets/BudgetRow', () => ({ BudgetRow: mockStub('budget-row') }));
 jest.mock('@/features/budgets/BudgetDetailModal', () => ({ BudgetDetailModal: mockStub('budget-overview') }));
 jest.mock('@/features/budgets/AddBudgetModal', () => ({ AddBudgetModal: () => null }));
 jest.mock('@/features/budgets/BudgetsHero', () => ({ BudgetsHero: () => null }));
