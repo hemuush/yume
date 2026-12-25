@@ -429,7 +429,8 @@ export async function getReportsMonthInputs(
 
 /**
  * What active repeating expenses (default currency) will still post after `today` through `monthEnd`, every
- * run counted: a weekly bill due four more times this month counts four times.
+ * run counted: a weekly bill due four more times this month counts four times. A confirm-first rule also owes every
+ * earlier occurrence not recorded yet.
  */
 async function recurringExpensesDue(
   today: string,
@@ -460,39 +461,33 @@ async function recurringExpensesDue(
      }`,
     [currency, monthEnd]
   );
-  return rules.reduce(
-    (sum, r) =>
-      sum +
-      r.amount_minor *
-        runsBetween(
-          {
-            nextRunDate: r.next_run_date,
-            scheduledDate: r.scheduled_date,
-            frequency: r.frequency,
-            intervalCount: r.interval_count,
-            anchorDay: r.anchor_day ?? dayOfIsoDate(r.scheduled_date ?? r.next_run_date),
-            endDate: r.end_date,
-          },
-          today,
-          monthEnd
-        ) +
-      (r.posting_mode === 'confirm' &&
-      r.next_run_date <= today &&
-      (!r.end_date || r.next_run_date <= r.end_date)
-        ? (r.next_amount_minor ?? r.amount_minor)
-        : 0) +
-      (r.next_run_date > today &&
-      r.next_run_date <= monthEnd &&
-      (!r.end_date || r.next_run_date <= r.end_date)
-        ? (r.next_amount_minor ?? r.amount_minor) - r.amount_minor
-        : 0),
-    0
-  );
+  return rules.reduce((sum, r) => {
+    // An automatic rule has posted everything up to today; a confirm-first one posts nothing by itself, so each
+    // occurrence it has passed is still owed.
+    const after = r.posting_mode === 'confirm' ? '' : today;
+    const runs = runsBetween(
+      {
+        nextRunDate: r.next_run_date,
+        scheduledDate: r.scheduled_date,
+        frequency: r.frequency,
+        intervalCount: r.interval_count,
+        anchorDay: r.anchor_day ?? dayOfIsoDate(r.scheduled_date ?? r.next_run_date),
+        endDate: r.end_date,
+      },
+      after,
+      monthEnd
+    );
+    // A one-off amount belongs to the next occurrence alone, when that one is counted.
+    const nextCounts = r.next_run_date > after && (!r.end_date || r.next_run_date <= r.end_date);
+    const oneOff = nextCounts ? (r.next_amount_minor ?? r.amount_minor) - r.amount_minor : 0;
+    return sum + r.amount_minor * runs + oneOff;
+  }, 0);
 }
 
 /**
  * Still owed through this month: unpaid EMIs through month end, including older arrears, and active recurring
- * expenses after `today`. Earlier recurring occurrences have already posted. Default currency.
+ * expenses after `today`. Earlier automatic occurrences have already posted; confirm-first ones not recorded yet count.
+ * Default currency.
  */
 export async function getStillToPayThisMonth(
   today: string = toIso(new Date()),

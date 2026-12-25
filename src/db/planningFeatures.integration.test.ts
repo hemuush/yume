@@ -250,6 +250,25 @@ it('keeps overdue confirm-first bills inside remaining commitments until recorde
   expect(await getStillToPayThisMonth('2026-10-20')).toBe(10000);
 });
 
+it('counts every overdue confirm-first occurrence, with a one-off amount only on the next one', async () => {
+  await mockTestDb.runAsync('UPDATE recurring_rules SET active = 0');
+  const rule = await createRecurringRule({
+    ...ruleInput(),
+    nextRunDate: '2026-07-15',
+    postingMode: 'confirm',
+  });
+  // 15 July, August and September are overdue; 15 October is ahead.
+  expect(await getStillToPayThisMonth('2026-10-10')).toBe(4 * 10000);
+  await changeNextOccurrence(rule.id, '2026-07-15', {
+    kind: 'change',
+    date: '2026-07-20',
+    amountMinor: 12500,
+  });
+  expect(await getStillToPayThisMonth('2026-10-10')).toBe(4 * 10000 + 2500);
+  await mockTestDb.runAsync("UPDATE recurring_rules SET end_date = '2026-08-31' WHERE id = ?", [rule.id]);
+  expect(await getStillToPayThisMonth('2026-10-10')).toBe(2 * 10000 + 2500);
+});
+
 it('clears a one-off postponement when the regular cadence is changed', async () => {
   const rule = await createRecurringRule({ ...ruleInput(), postingMode: 'confirm' });
   await changeNextOccurrence(rule.id, rule.nextRunDate, {
