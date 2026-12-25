@@ -44,7 +44,7 @@ export default function PlanScreen() {
   const [scheduleSelection, setScheduleSelection] = useState(upcomingSelection);
   // Which sheet is open is kept outside React state, so opening or closing one does not redraw the page behind it.
   const [sheets] = useState(createPlanSheets);
-  const { hideAmounts, scoped, collectionsReady, loadError, reload } = usePlanData();
+  const { scoped, loadError, reload } = usePlanData();
   const reloadUpcoming = useCallback(async () => {
     await Promise.all([reload(), recurringRefreshRef.current?.()]);
   }, [reload]);
@@ -92,8 +92,6 @@ export default function PlanScreen() {
       open: (route) => router.push(route),
       openDetail: sheets.openDetail,
       payEmi: (loanId) => void sheets.payEmi(loanId),
-      openRefund: sheets.openRefund,
-      openComparison: sheets.openComparison,
     }),
     [sheets]
   );
@@ -171,13 +169,7 @@ export default function PlanScreen() {
           </SolidFade>
         )}
       </ReanimatedAnimated.ScrollView>
-      <PlanSheets
-        sheets={sheets}
-        data={scoped}
-        collectionsReady={collectionsReady}
-        hideAmounts={hideAmounts}
-        reload={reloadUpcoming}
-      />
+      <PlanSheets sheets={sheets} data={scoped} reload={reloadUpcoming} />
     </View>
   );
 }

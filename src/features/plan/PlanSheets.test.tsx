@@ -20,23 +20,13 @@ const planWith = (status: Loan['status']) =>
     accounts: [],
     categories: [],
     balances: {},
-    loans: { rows: [] },
-    budgetDetails: [],
-    personDetails: [],
-    goals: [],
   }) as unknown as PlanData;
 
 it('closes a loan’s sheet once the loan is paid off', () => {
   const sheets = createPlanSheets();
   sheets.openDetail('loan', 'l1');
   const page = (status: Loan['status']) => (
-    <PlanSheets
-      sheets={sheets}
-      data={planWith(status)}
-      collectionsReady
-      hideAmounts={false}
-      reload={jest.fn()}
-    />
+    <PlanSheets sheets={sheets} data={planWith(status)} reload={jest.fn()} />
   );
   let tree!: ReactTestRenderer;
   act(() => {

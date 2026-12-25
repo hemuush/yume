@@ -1,4 +1,3 @@
-import type { Transaction } from '@/types';
 import type { PlanRoute } from './planOverview';
 import type { PlanDetailKind } from './planSheetsStore';
 
@@ -10,7 +9,4 @@ export interface PlanActions {
   openDetail: (kind: PlanDetailKind, id: string) => void;
   /** Pays a loan's due installment from Coming up. */
   payEmi: (loanId: string) => void;
-  /** Opens an entry from the pending refunds. */
-  openRefund: (tx: Transaction) => void;
-  openComparison: () => void;
 }

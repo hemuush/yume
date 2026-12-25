@@ -1,6 +1,4 @@
 /** Which of Plan's sheets are open, and the payment lookup that opens one: one thing open at a time, newest request only. */
-import type { Transaction } from '@/types';
-
 const mockContext = jest.fn();
 jest.mock('@/db/loans', () => ({ getLoanPaymentContext: (id: string) => mockContext(id) }));
 const mockAlert = jest.fn();
@@ -8,7 +6,6 @@ jest.mock('@/components/AppDialog', () => ({ showAlert: (...a: unknown[]) => moc
 
 import { createPlanSheets } from './planSheetsStore';
 
-const tea = { id: 'tea' } as Transaction;
 const context = { installment: { id: 'i1' }, direction: 'borrowed', account: null, categoryId: null };
 beforeEach(() => {
   mockContext.mockReset();
@@ -18,53 +15,32 @@ beforeEach(() => {
 it('starts with everything closed', () => {
   expect(createPlanSheets().get()).toEqual({
     detail: null,
-    refundTx: null,
     paying: null,
-    comparisonOpen: false,
   });
 });
 
-it('opens a detail, and puts a refund’s entry away', () => {
+it('opens a detail and closes it', () => {
   const sheets = createPlanSheets();
-  sheets.openRefund(tea);
-  sheets.openDetail('budget', 'b1');
-  expect(sheets.get()).toMatchObject({ detail: { kind: 'budget', id: 'b1' }, refundTx: null });
+  sheets.openDetail('rule', 'r1');
+  expect(sheets.get().detail).toEqual({ kind: 'rule', id: 'r1' });
   sheets.closeDetail();
   expect(sheets.get().detail).toBeNull();
-});
-
-it('opens a refund’s entry, and puts a detail away', () => {
-  const sheets = createPlanSheets();
-  sheets.openDetail('loan', 'l1');
-  sheets.openRefund(tea);
-  expect(sheets.get()).toMatchObject({ detail: null, refundTx: tea });
-  sheets.closeRefund();
-  expect(sheets.get().refundTx).toBeNull();
-});
-
-it('opens and closes the loan comparison on its own', () => {
-  const sheets = createPlanSheets();
-  sheets.openDetail('loan', 'l1');
-  sheets.openComparison();
-  expect(sheets.get()).toMatchObject({ comparisonOpen: true, detail: { kind: 'loan', id: 'l1' } });
-  sheets.closeComparison();
-  expect(sheets.get().comparisonOpen).toBe(false);
 });
 
 it('tells subscribers on every change, and stops once they unsubscribe', () => {
   const sheets = createPlanSheets();
   const listener = jest.fn();
   const off = sheets.subscribe(listener);
-  sheets.openComparison();
-  sheets.closeComparison();
+  sheets.openDetail('rule', 'r1');
+  sheets.closeDetail();
   expect(listener).toHaveBeenCalledTimes(2);
   off();
-  sheets.openComparison();
+  sheets.openDetail('rule', 'r1');
   expect(listener).toHaveBeenCalledTimes(2);
 });
 
 describe('paying an installment from Coming up', () => {
-  it('puts any detail or entry away, then opens the payment once its account and category are known', async () => {
+  it('puts any detail away, then opens the payment once its account and category are known', async () => {
     mockContext.mockResolvedValue(context);
     const sheets = createPlanSheets();
     sheets.openDetail('loan', 'l1');
@@ -105,11 +81,11 @@ describe('paying an installment from Coming up', () => {
     mockContext.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
     const sheets = createPlanSheets();
     const paying = sheets.payEmi('l1');
-    sheets.openDetail('budget', 'b1');
+    sheets.openDetail('rule', 'r1');
     finish(context);
     await paying;
     expect(sheets.get().paying).toBeNull();
-    expect(sheets.get().detail).toEqual({ kind: 'budget', id: 'b1' });
+    expect(sheets.get().detail).toEqual({ kind: 'rule', id: 'r1' });
     // And a new payment is accepted straight away.
     mockContext.mockResolvedValue(context);
     await sheets.payEmi('l1');
