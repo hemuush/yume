@@ -25,6 +25,7 @@ import { AllowanceTile } from './AllowanceTile';
 import { weekdayDayMonth } from '@/lib/dateLabels';
 import { styles } from './hero.styles';
 import { useHeroTurn, type HeroContent } from './useHeroTurn';
+import { Collapsible } from '@/components/Collapsible';
 import { WorkingRow } from './WorkingRow';
 import { SpendBars } from './SpendBars';
 import { HeroActions } from './HeroActions';
