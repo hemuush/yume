@@ -402,7 +402,6 @@ export const styles = themedStyles(() =>
       columnGap: 8,
       marginBottom: 1,
     },
-    catChevron: { alignSelf: 'center' },
     catLinkText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
     catName: {
       flexShrink: 1,
