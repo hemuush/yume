@@ -151,6 +151,7 @@ export function SpendBars({
     daily: typeof daily;
   } | null>(null);
   const [showWorking, setShowWorking] = useState(false);
+  const [warmWorking, setWarmWorking] = useState(false);
   const bars = useMemo(
     () => (range === 'week' ? weekBars(daily, today) : monthBars(daily, today)),
     [daily, today, range]
@@ -210,6 +211,7 @@ export function SpendBars({
         {explains ? (
           <Pressable
             style={withPressed(styles.headMain)}
+            onPressIn={() => setWarmWorking(true)}
             onPress={() => setShowWorking((v) => !v)}
             accessibilityRole="button"
             accessibilityLabel="How today’s allowance is calculated"
@@ -228,7 +230,7 @@ export function SpendBars({
         )}
       </View>
       {/* Opens by its own height, so the meter and bars move with it and never cross it. */}
-      <Collapsible open={showWorking && explains && goal != null}>
+      <Collapsible open={showWorking && explains && goal != null} warm={warmWorking} estimate={130}>
         {() =>
           goal != null && (
             <View style={hero.working}>

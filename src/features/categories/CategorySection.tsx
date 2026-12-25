@@ -28,6 +28,7 @@ export function CategoryTile({
   grid,
   onPress,
   onLongPress,
+  onWarm,
 }: {
   category: Category;
   context?: string;
@@ -44,6 +45,8 @@ export function CategoryTile({
   /** Both are handed the category, so one function can serve every tile and a tile is drawn again only for its own changes. */
   onPress: (cat: Category) => void;
   onLongPress: (cat: Category) => void;
+  /** A finger is down on a grid card. */
+  onWarm?: (cat: Category) => void;
 }) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale();
   const { accent } = useAccent();
@@ -63,7 +66,10 @@ export function CategoryTile({
       <View style={[styles.gridCard, selected && styles.selectedRow]}>
         <AnimatedPressable
           style={[styles.gridBody, animatedStyle]}
-          onPressIn={onPressIn}
+          onPressIn={() => {
+            onPressIn();
+            onWarm?.(category);
+          }}
           onPressOut={onPressOut}
           onPress={() => onPress(category)}
           onLongPress={() => onLongPress(category)}
@@ -217,6 +223,8 @@ export function CategorySection({
   const groups = useMemo(() => groupChildren(cats), [cats]);
   const across = useStacked() ? 1 : 2;
   const [openId, setOpenId] = useState<string | null>(null);
+  // The card under the finger: its panel is built before the tap lands, so it glides open with it.
+  const [warmId, setWarmId] = useState<string | null>(null);
   const [showUnused, setShowUnused] = useState(false);
   const [gliding, setGliding] = useState(false);
   useEffect(() => {
@@ -233,6 +241,10 @@ export function CategorySection({
     } else onEdit(cat);
   });
 
+  const onTileDown = useStableCallback((cat: Category) => {
+    if (groups.has(cat.id)) setWarmId(cat.id);
+  });
+
   const uses = (cat: Category) => (useCounts ? usesOf(useCounts, cat, groups.get(cat.id) ?? []) : undefined);
   const ordered = useCounts ? [...topLevel].sort((a, b) => uses(b)! - uses(a)!) : topLevel;
   const used = useCounts ? ordered.filter((cat) => uses(cat)! > 0) : [];
@@ -244,7 +256,12 @@ export function CategorySection({
     const kids = groups.get(parent.id);
     if (!kids) return null;
     return (
-      <Collapsible key={parent.id} open={parent.id === openId}>
+      <Collapsible
+        key={parent.id}
+        open={parent.id === openId}
+        warm={parent.id === warmId}
+        estimate={kids.length * KID_ESTIMATE + ACTIONS_ESTIMATE}
+      >
         {() => (
           <View style={styles.gridPanel}>
             {kids.map((child, index) => (
@@ -287,6 +304,7 @@ export function CategorySection({
                     uses={uses(cat)}
                     selected={openId === cat.id}
                     onPress={onTile}
+                    onWarm={onTileDown}
                     onLongPress={onManage}
                   />
                 </View>
