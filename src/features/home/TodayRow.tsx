@@ -10,7 +10,7 @@ import { formatMaskableMoney } from '@/lib/money';
 import { withPressed } from '@/lib/pressed';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { themedStyles } from '@/theme/themedStyles';
-import { homeInk } from './homeInk';
+import { homeInk } from '@/theme/ink';
 import { useStacked } from '@/hooks/useStacked';
 
 /** Share of the goal at which the ring turns amber: close, but not over. */

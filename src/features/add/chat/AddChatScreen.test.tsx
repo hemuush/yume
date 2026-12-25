@@ -35,7 +35,7 @@ jest.mock('react-native-keyboard-controller', () => ({
   KeyboardStickyView: require('react-native').View,
 }));
 jest.mock('@/theme/AccentContext', () => ({ useAccent: () => ({ accent: '#8FCBFF' }) }));
-jest.mock('@/features/home/SkyHeader', () => ({
+jest.mock('@/components/SkyHeader', () => ({
   SkyHeader: ({ actions }: { actions: React.ReactNode }) => actions,
 }));
 jest.mock('@/hooks/useCollapsingHeader', () => ({

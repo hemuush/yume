@@ -33,7 +33,7 @@ import { createCategory } from '@/db/categories';
 import { createTransaction, updateTransaction, type CreateTransactionInput } from '@/db/transactions';
 import { readEntryDraft, writeEntryDraft, writeEntryDraftOn } from '@/db/entryDraft';
 import { createRecurringRule, runDueRecurringRules, setRecurringRuleActive } from '@/db/recurring';
-import type { EntryDraft } from '@/features/add/entryDraft';
+import type { EntryDraft } from '@/lib/entryDraft';
 import { rebuildNotifications } from '@/lib/notifications';
 import { toLocalIsoDate } from '@/lib/date';
 

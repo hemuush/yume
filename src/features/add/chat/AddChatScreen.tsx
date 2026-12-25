@@ -17,7 +17,7 @@ import { Text, TextInput } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { AccountPickList } from '@/features/add/components/AccountPickList';
 import { typeWash } from '@/features/add/addEntry';
-import { SkyHeader } from '@/features/home/SkyHeader';
+import { SkyHeader } from '@/components/SkyHeader';
 import { AddPersonModal } from '@/features/people/AddPersonModal';
 import { AddAccountModal } from '@/features/profile/AddAccountModal';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';

@@ -7,7 +7,7 @@ import { CountUpAmount } from '@/components/CountUpAmount';
 import { theme } from '@/constants/theme';
 import { formatMoneyDisplay } from '@/lib/money';
 import { roundedMinor } from '@/lib/round';
-import { homeInk } from '@/features/home/homeInk';
+import { homeInk } from '@/theme/ink';
 import type { BudgetCover } from './reportsInsights';
 import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';

@@ -14,7 +14,7 @@ import { LOAN_ATTENTION_DAYS, type LoanTotals, type NextPayment } from './loanTo
 import type { Loan } from '@/types';
 import { daysUntilIsoDate } from '@/lib/date';
 import { weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
-import { homeInk } from '@/features/home/homeInk';
+import { homeInk } from '@/theme/ink';
 import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
 import { LoansHeroSkeleton } from '@/components/PageSkeletons';

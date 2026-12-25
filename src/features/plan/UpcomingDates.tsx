@@ -14,7 +14,7 @@ import { theme } from '@/constants/theme';
 import { dayMonth, weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
 import { daysBetween } from '@/lib/report/period';
 import { addDaysToIsoDate, parseLocalIsoDate } from '@/lib/date';
-import { homeInk } from '@/features/home/homeInk';
+import { homeInk } from '@/theme/ink';
 import { formatMoney } from '@/lib/money';
 import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';

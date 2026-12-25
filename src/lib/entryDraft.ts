@@ -1,9 +1,8 @@
-import type { EntryType, Staged } from './addEntry';
-import type { DraftPart } from './splitDraft';
+import type { DraftPart, EntryType, Staged } from '@/types/entry';
 import type { PaymentMode } from '@/types';
-import { isPaymentMode } from '@/lib/paymentMode';
-import { assertValidIsoDate } from '@/lib/date';
-import { MAX_AMOUNT_MINOR } from '@/lib/amountLimits';
+import { isPaymentMode } from './paymentMode';
+import { assertValidIsoDate } from './date';
+import { MAX_AMOUNT_MINOR } from './amountLimits';
 
 export const ENTRY_DRAFT_KEY = 'entry_draft_v1';
 export interface EntryDraft {

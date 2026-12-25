@@ -10,7 +10,7 @@ import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 import { formatMoneyExact } from '@/lib/money';
 import { dayMonth } from '@/lib/dateLabels';
-import { useToday } from '@/features/budgets/useToday';
+import { useToday } from '@/hooks/useToday';
 import type { AccountShortfall } from './accountShortfalls';
 
 function summary(gap: AccountShortfall, today: string) {

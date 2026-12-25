@@ -14,7 +14,7 @@ import { formatMoney } from '@/lib/money';
 import { dayMonth } from '@/lib/dateLabels';
 import { withPressed } from '@/lib/pressed';
 import type { ExpectedRefund } from '@/db/refundTracking';
-import { homeInk } from './homeInk';
+import { homeInk } from '@/theme/ink';
 import { buildComingUp, type ComingUpItem } from './comingUp';
 import type { Upcoming } from './upcomingItems';
 import { UpcomingRow } from './UpcomingRow';

@@ -6,7 +6,7 @@
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join } from 'path';
 
-const APP = join(__dirname, '..', '..', 'app');
+const ROOT = join(__dirname, '..', '..');
 const files = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
@@ -16,6 +16,12 @@ const files = (dir: string): string[] =>
         ? [path]
         : [];
   });
+
+/** Every screen: the route files, and the screens that live with their features. */
+const allScreens = [
+  ...files(join(ROOT, 'app')),
+  ...files(join(ROOT, 'src', 'features')).filter((f) => /Screen\.tsx$/.test(f)),
+];
 
 /** The text of every `contentContainerStyle={{ ... }}` object literal in a source file. */
 const contentStyles = (source: string): string[] => {
@@ -36,13 +42,13 @@ const contentStyles = (source: string): string[] => {
 };
 
 describe('a screen built from the shared cards does not pad its scroll content sideways', () => {
-  const screens = files(APP).filter((f) => /ListCard|SummaryCard|screenStyles/.test(readFileSync(f, 'utf8')));
+  const screens = allScreens.filter((f) => /ListCard|SummaryCard|screenStyles/.test(readFileSync(f, 'utf8')));
 
   it('looks at the screens that use them', () => {
     expect(screens.length).toBeGreaterThan(5);
   });
 
-  it.each(screens.map((f) => [f.slice(APP.length + 1), f]))('%s', (_name, file) => {
+  it.each(screens.map((f) => [f.slice(ROOT.length + 1), f]))('%s', (_name, file) => {
     const padded = contentStyles(readFileSync(file, 'utf8')).filter((s) =>
       /padding(Horizontal|Left|Right)\s*:/.test(s)
     );

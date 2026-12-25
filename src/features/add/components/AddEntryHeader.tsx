@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
-import { SkyHeader } from '@/features/home/SkyHeader';
+import { SkyHeader } from '@/components/SkyHeader';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { styles } from '@/features/add/add.styles';
 import { ADD_TYPES, EDIT_TYPES } from '@/features/add/addEntry';

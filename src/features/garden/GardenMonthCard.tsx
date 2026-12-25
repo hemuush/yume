@@ -5,7 +5,7 @@ import { SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import { longMonthYear, longMonth } from '@/lib/dateLabels';
 import { stageForStreak } from '@/lib/gardenGrowth';
-import { homeInk } from '@/features/home/homeInk';
+import { homeInk } from '@/theme/ink';
 import { GardenMonth } from './gardenMonth';
 import { GardenPlant } from './GardenPlant';
 import { showAlert } from '@/components/AppDialog';

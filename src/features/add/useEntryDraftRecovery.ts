@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 import { readEntryDraft, writeEntryDraft, writeEntryDraftOn } from '@/db/entryDraft';
 import type { AppDb } from '@/db/dbTypes';
 import { onSettingsRestored } from '@/lib/dataEvents';
-import { serializeEntryDraft, type EntryDraft } from './entryDraft';
+import { serializeEntryDraft, type EntryDraft } from '@/lib/entryDraft';
 
 /** Autosave never posts money. A recovered draft requires an explicit Resume. */
 export function useEntryDraftRecovery(draft: EntryDraft, enabled: boolean, meaningful: boolean) {

@@ -6,7 +6,7 @@ import { theme } from '@/constants/theme';
 import { SCREEN } from '@/components/screenStyles';
 import { withPressed } from '@/lib/pressed';
 import { formatMaskableMoney } from '@/lib/money';
-import { homeInk } from '@/features/home/homeInk';
+import { homeInk } from '@/theme/ink';
 import { themedStyles } from '@/theme/themedStyles';
 
 /**

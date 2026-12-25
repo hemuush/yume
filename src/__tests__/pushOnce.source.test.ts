@@ -9,7 +9,7 @@ const ROOT = join(__dirname, '..', '..');
 const ALLOWED = [
   'src/lib/pushOnce.ts',
   // An old link to Scheduled that now belongs to a screen of its own.
-  'app/recurring.tsx',
+  'src/features/recurring/RecurringScreen.tsx',
 ];
 
 it('opens pages from a tap with pushOnce only', () => {

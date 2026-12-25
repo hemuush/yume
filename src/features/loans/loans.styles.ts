@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { errorBannerStyles, SCREEN, flatSection } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
-import { homeInk } from '@/features/home/homeInk';
+import { homeInk } from '@/theme/ink';
 
 // Shared by the Loans screen and every loan modal (LoanCard, LoanDetailModal, AssetModal, AccountModal,
 // RateChangeModal, PrepayModal, AddLoanModal), so styling stays in one place.

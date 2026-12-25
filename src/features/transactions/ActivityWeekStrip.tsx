@@ -11,7 +11,7 @@ import { haptics } from '@/lib/haptics';
 import { hexToRgba } from '@/lib/color';
 import { parseLocalIsoDate } from '@/lib/date';
 import { useStacked } from '@/hooks/useStacked';
-import { homeInk } from '@/features/home/homeInk';
+import { homeInk } from '@/theme/ink';
 import type { SpendBar } from './spendChart';
 
 const SHORT_DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];

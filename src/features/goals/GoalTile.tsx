@@ -7,12 +7,12 @@ import { theme } from '@/constants/theme';
 import { formatMoney, formatMaskableMoney } from '@/lib/money';
 import { goalProgress } from '@/lib/savingsGoalProgress';
 import { dayMonthYear } from '@/lib/dateLabels';
-import { useToday } from '@/features/budgets/useToday';
+import { useToday } from '@/hooks/useToday';
 import { GrowFill } from '@/components/GrowFill';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { withPressed } from '@/lib/pressed';
 import { themedStyles } from '@/theme/themedStyles';
-import { homeInk } from '@/features/home/homeInk';
+import { homeInk } from '@/theme/ink';
 import type { Account, SavingsGoal } from '@/types';
 import { goalPlan, GOAL_PACE_LABEL } from './goalPlan';
 

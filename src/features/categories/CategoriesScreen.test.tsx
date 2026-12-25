@@ -8,11 +8,11 @@ jest.mock('@/hooks/useCollapsingHeader', () => ({
   useCollapsingHeader: () => ({ headerHeight: 0, scrollRef: require('react').useRef(null) }),
 }));
 jest.mock('@/components/UndoToast', () => ({ useUndoToast: () => ({ show: jest.fn() }) }));
-jest.mock('@/features/home/SkyHeader', () => ({
+jest.mock('@/components/SkyHeader', () => ({
   SkyHeader: ({ actions }: { actions: unknown }) => actions,
   HeaderSummary: () => null,
 }));
-jest.mock('@/features/home/HomeWallpaper', () => ({ HomeWallpaper: () => null }));
+jest.mock('@/components/HomeWallpaper', () => ({ HomeWallpaper: () => null }));
 jest.mock('@/components/ActionSheet', () => ({ ActionSheet: () => null }));
 jest.mock('@/features/categories/AddCategoryModal', () => ({ AddCategoryModal: () => null }));
 jest.mock('@/hooks/useScreenLoad', () => ({

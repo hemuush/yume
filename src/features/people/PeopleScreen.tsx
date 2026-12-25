@@ -1,0 +1,221 @@
+import { ScaleButton } from '@/components/ScaleButton';
+import { Collapsible } from '@/components/Collapsible';
+import { ScreenLoadError } from '@/components/ScreenLoadError';
+import { Appear } from '@/components/Appear';
+import { LoadFade } from '@/components/LoadFade';
+import { PrimaryButton } from '@/components/PrimaryButton';
+import { useMemo, useState } from 'react';
+import { Keyboard, View, RefreshControl } from 'react-native';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { SearchBox } from '@/components/SearchBox';
+import { Text } from '@/components/Text';
+import { usePullRefresh } from '@/hooks/usePullRefresh';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { theme } from '@/constants/theme';
+import { SkyHeader, HeaderSummary } from '@/components/SkyHeader';
+import ReanimatedAnimated from 'react-native-reanimated';
+import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
+import { AddButton } from '@/components/AddButton';
+import { EmptyState } from '@/components/EmptyState';
+import { formatMoney } from '@/lib/money';
+import { groupPeople, showPeopleSummary } from './people.helpers';
+import { PeopleNet } from './PeopleNet';
+import { ListCard } from '@/components/SummaryCard';
+import { HomeWallpaper } from '@/components/HomeWallpaper';
+import { PersonQuietRow } from './PersonQuietRow';
+import { PersonTile } from './PersonTile';
+import { PeopleSheets } from './PeopleSheets';
+import { createPeopleSheets } from './peopleSheetsStore';
+import { usePeopleData } from './usePeopleData';
+import { styles } from './people.styles';
+import { PeopleSkeleton } from '@/components/PageSkeletons';
+
+/**
+ * Friends & Family: informal, interest-free IOUs. Reached from Home's shortcuts and
+ * the You tab; formal loans with a schedule live on the Loans screen.
+ */
+export default function PeopleScreen() {
+  const insets = useSafeAreaInsets();
+  // The header sits over the page and shrinks as it scrolls.
+  const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('people');
+  // Which sheet is open lives outside React state: opening or closing one does not redraw the page behind it.
+  const [sheets] = useState(createPeopleSheets);
+  const { people, loaded, hasData, loadError, reload } = usePeopleData();
+  const pull = usePullRefresh(reload, headerHeight);
+  const [settledOpen, setSettledOpen] = useState(false);
+  const [warm, setWarm] = useState(false);
+  const loading = !loaded && !loadError;
+  const [query, setQuery] = useState('');
+  const term = query.trim().toLowerCase();
+  const { owed, owe, settled, owedToYouMinor, youOweMinor, netMinor } = useMemo(
+    () => groupPeople(term ? people.filter((person) => person.name.toLowerCase().includes(term)) : people),
+    [people, term]
+  );
+  const summary = !term && showPeopleSummary(owed.length + owe.length);
+  // One list for both directions, the biggest balance first; each row says which way it goes.
+  const open = useMemo(
+    () => [...owed, ...owe].sort((a, b) => Math.abs(b.balanceMinor) - Math.abs(a.balanceMinor)),
+    [owed, owe]
+  );
+  const folds = !term && open.length > 0;
+
+  if (!hasData && loadError)
+    return <ScreenLoadError title="Friends & family" message={loadError} onRetry={() => void reload()} />;
+
+  return (
+    <View style={styles.container}>
+      <HomeWallpaper />
+      <SkyHeader
+        collapse={collapse}
+        listInset={headerHeight}
+        summary={
+          summary ? (
+            <HeaderSummary
+              figure={`${netMinor > 0 ? '+' : netMinor < 0 ? '−' : ''}${formatMoney(Math.abs(netMinor))}`}
+              rest="net"
+              dot={netMinor < 0 ? theme.colors.slice.spent : theme.colors.slice.saved}
+            />
+          ) : undefined
+        }
+        title="Friends & family"
+        showBack
+        wallpaper
+        actions={
+          <AddButton
+            onPress={() => {
+              Keyboard.dismiss();
+              sheets.openAdd();
+            }}
+            label="+ Add"
+            accessibilityLabel="Add a person"
+          />
+        }
+      />
+      <ReanimatedAnimated.ScrollView
+        ref={scrollRef}
+        onScroll={scrollHandler}
+        refreshControl={<RefreshControl {...pull} />}
+        scrollEventThrottle={16}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+
+        contentContainerStyle={{
+          paddingTop: headerHeight + theme.layout.screenTopGap,
+          paddingBottom: theme.layout.screenScrollPad + insets.bottom,
+        }}
+      >
+        <LoadFade loaded={!loading}>
+          {loadError && (
+            <Appear style={styles.errorBanner}>
+              <Text style={styles.errorTitle}>Couldn&rsquo;t load Friends &amp; family</Text>
+              <Text style={styles.errorDetail}>{loadError}</Text>
+              <PrimaryButton title="Retry" compact variant="secondary" onPress={() => void reload()} />
+            </Appear>
+          )}
+          {loading ? (
+            <PeopleSkeleton />
+          ) : people.length === 0 ? (
+            <EmptyState
+              scene="people"
+              title="Keep track of money between people"
+              subtitle="Add a friend or family member, then record money given or received."
+            >
+              <PrimaryButton
+                title="Add a person"
+                onPress={() => {
+                  Keyboard.dismiss();
+                  sheets.openAdd();
+                }}
+              />
+            </EmptyState>
+          ) : (
+            <>
+              {(people.length >= 5 || query.length > 0) && (
+                <View style={styles.search}>
+                  <SearchBox
+                    label="Find a person"
+                    placeholder="Search by name"
+                    value={query}
+                    onChangeText={setQuery}
+                  />
+                </View>
+              )}
+              {summary && (
+                <PeopleNet
+                  netMinor={netMinor}
+                  owedToYouMinor={owedToYouMinor}
+                  youOweMinor={youOweMinor}
+                  owedCount={owed.length}
+                  oweCount={owe.length}
+                />
+              )}
+              {!!term && !owed.length && !owe.length && !settled.length && (
+                <View accessibilityLiveRegion="polite">
+                  <EmptyState
+                    scene="search"
+                    title={`No matches for “${query.trim()}”`}
+                    subtitle="Try part of a name."
+                  />
+                </View>
+              )}
+              {open.length > 0 && (
+                <>
+                  <Text accessibilityRole="header" style={styles.listTitle}>
+                    Open balances
+                  </Text>
+                  <ListCard>
+                    {open.map((p, i) => (
+                      <PersonTile key={p.id} person={p} divider={i > 0} onOpen={sheets.openPerson} />
+                    ))}
+                  </ListCard>
+                </>
+              )}
+              {settled.length > 0 && (
+                <>
+                  <Text accessibilityRole="header" style={styles.listTitle}>
+                    Settled
+                  </Text>
+                  <ListCard>
+                    {/* With nobody open the settled people are the whole list; otherwise they fold away. */}
+                    {folds && (
+                      <ScaleButton
+                        onPressIn={() => setWarm(true)}
+                        onPress={() => setSettledOpen((v) => !v)}
+                        accessibilityRole="button"
+                        accessibilityState={{ expanded: settledOpen }}
+                        style={styles.settledHeader}
+                      >
+                        <Text style={styles.settledSummary}>
+                          {settled.length === 1 ? '1 person' : `${settled.length} people`}, all square
+                        </Text>
+                        <MaterialCommunityIcons
+                          name={settledOpen ? 'chevron-up' : 'chevron-down'}
+                          size={18}
+                          color={theme.colors.textMuted}
+                        />
+                      </ScaleButton>
+                    )}
+                    <Collapsible open={!folds || settledOpen} warm={warm} estimate={settled.length * 56}>
+                      {() =>
+                        settled.map((p, i) => (
+                          <PersonQuietRow
+                            key={p.id}
+                            person={p}
+                            divider={folds || i > 0}
+                            onOpen={sheets.openPerson}
+                          />
+                        ))
+                      }
+                    </Collapsible>
+                  </ListCard>
+                </>
+              )}
+            </>
+          )}
+        </LoadFade>
+      </ReanimatedAnimated.ScrollView>
+
+      <PeopleSheets sheets={sheets} reload={reload} />
+    </View>
+  );
+}
