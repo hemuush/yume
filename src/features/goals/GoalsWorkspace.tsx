@@ -232,7 +232,7 @@ export default function GoalsWorkspace() {
     return (
       <View style={styles.container}>
         <HomeWallpaper />
-        <SkyHeader title="Goals" showBack hideUser wallpaper />
+        <SkyHeader title="Goals" showBack wallpaper />
         <View style={{ paddingTop: 24 }}>
           <View style={styles.list}>
             {[0, 1].map((i) => (
@@ -382,7 +382,6 @@ export default function GoalsWorkspace() {
         }
         title="Goals"
         showBack
-        hideUser
         wallpaper
         actions={
           wishlist ? (

@@ -118,7 +118,6 @@ export default function PlanScreen() {
         }
         title="Scheduled"
         showBack
-        hideUser
         actions={
           <AddButton
             label="+ Add"

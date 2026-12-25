@@ -181,7 +181,7 @@ export default function TidyUpScreen() {
   return (
     <View style={styles.container}>
       <HomeWallpaper />
-      <SkyHeader collapse={collapse} listInset={headerHeight} title="Tidy up" showBack hideUser wallpaper />
+      <SkyHeader collapse={collapse} listInset={headerHeight} title="Tidy up" showBack wallpaper />
       <ReanimatedAnimated.ScrollView
         ref={scrollRef}
         onScroll={scrollHandler}

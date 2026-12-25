@@ -133,10 +133,6 @@ export async function setNotificationPermissionAsked(): Promise<void> {
 const USER_NAME_KEY = 'user_name';
 let cachedUserName: string | null | undefined; // undefined = not yet loaded, null = loaded but unset
 
-export function getCachedUserName(): string | null {
-  return cachedUserName ?? null;
-}
-
 export async function getUserName(): Promise<string | null> {
   if (cachedUserName !== undefined) return cachedUserName;
   const db = await getDb();

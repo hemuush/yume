@@ -104,7 +104,6 @@ export function ProfileScreenBody({ asTab = false }: { asTab?: boolean }) {
               }
               title="You"
               showBack={!asTab}
-              hideUser
               wallpaper
               collapse={collapse}
               listInset={headerHeight}

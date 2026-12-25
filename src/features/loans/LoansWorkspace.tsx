@@ -168,7 +168,6 @@ export default function LoansWorkspace() {
         }
         title="Loans"
         showBack
-        hideUser
         wallpaper
         actions={<AddButton onPress={sheets.openAdd} label="+ Add" accessibilityLabel="Add a loan" />}
       />

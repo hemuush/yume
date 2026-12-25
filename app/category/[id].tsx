@@ -194,7 +194,7 @@ export default function CategoryScreen() {
     return (
       <View style={styles.container}>
         <HomeWallpaper />
-        <SkyHeader title="Category" showBack hideUser wallpaper />
+        <SkyHeader title="Category" showBack wallpaper />
         <EmptyState title="This category no longer exists" />
       </View>
     );
@@ -208,7 +208,7 @@ export default function CategoryScreen() {
     return (
       <View style={styles.container}>
         <HomeWallpaper />
-        <SkyHeader title={category.name} showBack hideUser wallpaper />
+        <SkyHeader title={category.name} showBack wallpaper />
         <EmptyState
           title="Hidden for now"
           subtitle="Savings and investment amounts are hidden. Use the eye button on the You tab to show them."
@@ -231,7 +231,6 @@ export default function CategoryScreen() {
       <SkyHeader
         title={category && category.id === params.id ? category.name : 'Category'}
         showBack
-        hideUser
         wallpaper
         collapse={collapse}
         listInset={headerHeight}
@@ -392,11 +391,7 @@ export default function CategoryScreen() {
 
               {spend && loanRepayments && (
                 <View style={styles.heroAction}>
-                  <PrimaryButton
-                    title="View loans"
-                    variant="secondary"
-                    onPress={() => pushOnce('/loans')}
-                  />
+                  <PrimaryButton title="View loans" variant="secondary" onPress={() => pushOnce('/loans')} />
                 </View>
               )}
 

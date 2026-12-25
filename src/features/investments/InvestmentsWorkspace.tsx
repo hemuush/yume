@@ -113,7 +113,6 @@ export default function InvestmentsWorkspace() {
         listInset={headerHeight}
         title="Investments"
         showBack
-        hideUser
         wallpaper
         actions={<AddButton label="+ Add" onPress={sheets.openAdd} accessibilityLabel="Add an investment" />}
       />

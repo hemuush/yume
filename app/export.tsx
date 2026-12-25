@@ -139,7 +139,7 @@ export default function ExportScreen() {
   return (
     <View style={styles.container}>
       <HomeWallpaper />
-      <SkyHeader collapse={collapse} listInset={headerHeight} title="Export" showBack hideUser wallpaper />
+      <SkyHeader collapse={collapse} listInset={headerHeight} title="Export" showBack wallpaper />
       <ReanimatedAnimated.ScrollView
         style={styles.scroll}
         ref={scrollRef}

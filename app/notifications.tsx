@@ -223,7 +223,6 @@ export default function NeedsYouScreen() {
           />
         }
         showBack
-        hideUser
         wallpaper
       />
       <ReanimatedAnimated.ScrollView

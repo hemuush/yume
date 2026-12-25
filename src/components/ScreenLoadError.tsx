@@ -50,7 +50,7 @@ export function ScreenLoadError({
   return (
     <View style={styles.page}>
       <HomeWallpaper />
-      <SkyHeader title={title} showBack={showBack} hideUser wallpaper />
+      <SkyHeader title={title} showBack={showBack} wallpaper />
       <ScrollView contentContainerStyle={{ paddingBottom: bottom + 24 }}>{content}</ScrollView>
     </View>
   );

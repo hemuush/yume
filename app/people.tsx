@@ -78,7 +78,6 @@ export default function PeopleScreen() {
         }
         title="Friends & family"
         showBack
-        hideUser
         wallpaper
         actions={
           <AddButton

@@ -92,7 +92,7 @@ export default function CategoriesScreen() {
     return (
       <View style={styles.container}>
         <HomeWallpaper />
-        <SkyHeader title="Categories" showBack hideUser wallpaper />
+        <SkyHeader title="Categories" showBack wallpaper />
         <View style={{ paddingTop: 20 }}>
           <CategoriesSkeleton />
         </View>
@@ -117,7 +117,6 @@ export default function CategoriesScreen() {
         }
         title="Categories"
         showBack
-        hideUser
         wallpaper
         actions={
           !showArchived && parentCount > 0 ? (

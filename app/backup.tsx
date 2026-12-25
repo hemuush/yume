@@ -469,7 +469,6 @@ Restore anyway? Your current data would be replaced with no way back.`,
         summary={<HeaderSummary rest={status.title} dot={status.tint} />}
         title="Backup & restore"
         showBack
-        hideUser
         wallpaper
       />
       <ReanimatedAnimated.ScrollView

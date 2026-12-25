@@ -15,7 +15,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, MAX_FONT_SCALE } from '@/components/Text';
 import { MainTabTitle } from '@/components/MainTabTitle';
 import { HEADER } from '@/components/headerMetrics';
-import { HeaderUserButton } from '@/components/AppHeader';
 import { theme } from '@/constants/theme';
 import { withPressed } from '@/lib/pressed';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
@@ -43,7 +42,6 @@ export function SkyHeader({
   children,
   showBack,
   onBack,
-  hideUser,
   collapse,
   listInset,
   summary,
@@ -61,7 +59,6 @@ export function SkyHeader({
   showBack?: boolean;
   /** What Back does first, instead of leaving the screen. */
   onBack?: () => void;
-  hideUser?: boolean;
   collapse?: CollapsingHeader;
   /** Cancel the list's matching top inset in native layout, leaving the real header height in flow. */
   listInset?: number;
@@ -246,12 +243,7 @@ export function SkyHeader({
               {collapsedAccessory}
             </ReanimatedAnimated.View>
           )}
-          {(actions != null || !hideUser) && (
-            <View style={styles.actions}>
-              {actions}
-              {!hideUser && <HeaderUserButton />}
-            </View>
-          )}
+          {actions != null && <View style={styles.actions}>{actions}</View>}
         </ReanimatedAnimated.View>
         {(subtitle || children) && (
           // Stays under the title row and cuts off there, so nothing scrolling away is drawn through the title.

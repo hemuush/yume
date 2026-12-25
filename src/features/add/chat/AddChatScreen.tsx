@@ -140,7 +140,6 @@ export function AddChatScreen() {
       <SkyHeader
         title="Add by chat"
         showBack
-        hideUser
         wallpaper
         collapse={collapse}
         listInset={headerHeight}

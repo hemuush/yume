@@ -438,7 +438,6 @@ export default function TransactionsScreen() {
       {/* The header and list share one inset. Their combined spacing is correct even before onLayout. */}
       <SkyHeader
         title="Activity"
-        hideUser
         mainTab
         onTabTitlePress={(animated) => scrollRef.current?.scrollToOffset({ offset: 0, animated })}
         collapse={collapse}

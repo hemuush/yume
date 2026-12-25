@@ -52,7 +52,6 @@ export function AddEntryHeader({ model }: Props): ReactElement {
     <SkyHeader
       title={title}
       showBack
-      hideUser
       wallpaper
       closeIcon
       actions={

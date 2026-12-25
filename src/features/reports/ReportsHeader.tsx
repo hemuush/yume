@@ -30,17 +30,11 @@ export function ReportsHeader({
     <SkyHeader
       title="Reports"
       showBack
-      hideUser
       wallpaper
       actions={
         <>
           {inline && stepper}
-          <HeaderIconButton
-            icon="share"
-            glass
-            onPress={() => pushOnce('/export')}
-            label="Export reports"
-          />
+          <HeaderIconButton icon="share" glass onPress={() => pushOnce('/export')} label="Export reports" />
         </>
       }
     >
