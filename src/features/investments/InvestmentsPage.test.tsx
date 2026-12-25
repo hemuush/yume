@@ -50,8 +50,10 @@ jest.mock('@/features/profile/AddAccountModal', () => ({
     ),
 }));
 const mockRule = jest.fn();
+const mockRuleAccounts = jest.fn();
 jest.mock('@/features/recurring/RuleModal', () => ({
-  RuleModal: (p: { visible: boolean; editing: unknown; prefill: unknown }) => {
+  RuleModal: (p: { visible: boolean; editing: unknown; prefill: unknown; accounts: unknown }) => {
+    mockRuleAccounts(p.accounts);
     if (p.visible) mockRule(p.editing, p.prefill);
     return null;
   },
@@ -282,6 +284,19 @@ describe('Investments page', () => {
     );
     await act(async () => row.props.onPress());
     expect(mockRule.mock.calls[mockRule.mock.calls.length - 1][0]).toMatchObject({ id: 'r1' });
+  });
+
+  it('keeps the archived account a paused SIP is paid from', async () => {
+    mockAccounts.mockResolvedValue([
+      { ...bank, id: 'other', name: 'Other bank' },
+      { ...bank, archived: true },
+      { ...bank, id: 'unused', name: 'Closed bank', archived: true },
+      fund,
+    ]);
+    mockRules.mockResolvedValue([{ ...sip, active: false }]);
+    await render();
+    const passed = mockRuleAccounts.mock.calls.at(-1)![0] as Account[];
+    expect(passed.map((a) => a.id)).toEqual(['other', 'bank', 'fund']);
   });
 
   it('opens a holding’s sheet, Update values and the add-investment form', async () => {

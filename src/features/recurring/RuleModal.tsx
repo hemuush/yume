@@ -226,8 +226,13 @@ export function RuleModal({
   }, [categories, type, categoryId]);
   // Same rule as the add-transaction screen: a recurring expense/income can't fire straight out of a savings
   // account (transfer out first); validate() in src/db/recurring.ts enforces it too.
-  const spendableAccounts = useMemo(() => spendableAccountsOf(accounts), [accounts]);
-  const pickableAccounts = type === 'transfer' ? accounts : spendableAccounts;
+  // An archived account is offered only to the entry that already uses it.
+  const offeredAccounts = useMemo(
+    () => accounts.filter((a) => !a.archived || a.id === editing?.accountId || a.id === editing?.toAccountId),
+    [accounts, editing]
+  );
+  const spendableAccounts = useMemo(() => spendableAccountsOf(offeredAccounts), [offeredAccounts]);
+  const pickableAccounts = type === 'transfer' ? offeredAccounts : spendableAccounts;
   const effectiveAccountId =
     accountId && pickableAccounts.some((a) => a.id === accountId)
       ? accountId
@@ -507,7 +512,7 @@ export function RuleModal({
                   />
                   {open === 'to' && (
                     <AccountChoices
-                      accounts={accounts.filter((a) => a.id !== effectiveAccountId)}
+                      accounts={offeredAccounts.filter((a) => a.id !== effectiveAccountId)}
                       selectedId={toAccountId}
                       onPick={(id) => {
                         setToAccountId(id);
