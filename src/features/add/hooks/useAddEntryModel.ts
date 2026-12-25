@@ -8,7 +8,7 @@ import { useAddEntryData } from '@/features/add/hooks/useAddEntryData';
 import { useAddEntryDerived } from '@/features/add/hooks/useAddEntryDerived';
 import { useAddEntryEnvironment } from '@/features/add/hooks/useAddEntryEnvironment';
 import { useAddEntryState } from '@/features/add/hooks/useAddEntryState';
-import { useAddEntrySuggestions } from '@/features/add/hooks/useAddEntrySuggestions';
+import { useCategoryAccount } from '@/features/add/hooks/useCategoryAccount';
 import { useStableModel } from '@/features/add/hooks/useStableModel';
 
 /** Composes the Add route's local state, data and commands; views receive no repository dependencies. */
@@ -16,7 +16,7 @@ export function useAddEntryModel() {
   const environment = useAddEntryEnvironment();
   const state = useAddEntryState({ environment });
   const draft = useAddDraftWorkflow({ state, environment });
-  const suggestions = useAddEntrySuggestions({ state, environment });
+  useCategoryAccount({ state, environment });
   const loader = useAddEntryData({ state, environment });
   const derived = useAddEntryDerived({ state });
   const staging = createAddEntryStagingActions({ state, loader, draft, derived });
@@ -28,7 +28,6 @@ export function useAddEntryModel() {
     ...environment,
     ...state,
     ...draft,
-    ...suggestions,
     ...loader,
     ...derived,
     ...staging,

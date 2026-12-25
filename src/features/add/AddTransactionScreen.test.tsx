@@ -108,8 +108,6 @@ jest.mock('@/db/ledger', () => ({
   restoreTransaction: jest.fn(),
   getTransactionById: jest.fn(async () => null),
   getTransactionLink: jest.fn(async () => null),
-  getFrequentAmountsForCategory: jest.fn(async () => []),
-  getRepeatEntries: jest.fn(async () => []),
   getLastAccountForCategory: jest.fn(async () => null),
   findRecentRepeat: jest.fn(async () => null),
 }));
