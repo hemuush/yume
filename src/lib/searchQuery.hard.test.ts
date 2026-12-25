@@ -53,9 +53,12 @@ describe('dates', () => {
     const r = p(q);
     expect(r.date).toBe(d);
   });
-  it('29 feb is only valid in a leap year', () => {
+  it('29 feb is the latest leap day', () => {
     expect(parseSearchQuery('29 feb', '2028-03-01').date).toBe('2028-02-29');
-    expect(parseSearchQuery('29 feb', '2027-03-01').date).toBeNull();
+    expect(parseSearchQuery('29 feb', '2027-03-01').date).toBe('2024-02-29');
+    expect(parseSearchQuery('29 feb', '2028-02-28').date).toBe('2024-02-29');
+    expect(parseSearchQuery('29 feb', '2103-03-01').date).toBe('2096-02-29');
+    expect(parseSearchQuery('30 feb', '2028-03-01').date).toBeNull();
   });
   it.each(['31 apr', '0 jan', '32 jan', '30/2', '13/13', '0/5', '5/0'])('impossible %s stays text', (q) => {
     const r = p(q);
