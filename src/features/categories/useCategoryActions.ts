@@ -1,4 +1,3 @@
-import { useRef } from 'react';
 import { showAlert } from '@/components/AppDialog';
 import { useUndoToast } from '@/components/UndoToast';
 import { archiveCategory, deleteCategory, restoreCategory, unarchiveCategory } from '@/db/ledger';
@@ -28,18 +27,13 @@ export function useCategoryActions({
   const runAction = useSaveOnce(async (action: () => Promise<void>) => {
     await action();
   });
-  // Guards Archive, Delete and Restore against a double-tap firing the mutation twice before the sheet closes.
-  const busy = useRef(false);
+  // Archive, Delete and Restore share `runAction`, so a double tap never fires one twice before the sheet closes.
   const guarded = (failTitle: string, action: () => Promise<void>) =>
     runAction(async () => {
-      if (busy.current) return;
-      busy.current = true;
       try {
         await action();
       } catch (e) {
         showAlert(failTitle, errorMessage(e));
-      } finally {
-        busy.current = false;
       }
     });
 
