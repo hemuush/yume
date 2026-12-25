@@ -1,5 +1,5 @@
 /** The Loan setup sheet's rules, with no sheet: each check, in the order a person meets it, and the loan that is saved. */
-import { buildLoanInput, problemWithLoanBasics, type LoanSetupForm } from './loanSetup';
+import { buildLoanInput, emisDueBy, problemWithLoanBasics, type LoanSetupForm } from './loanSetup';
 
 const form = (over: Partial<LoanSetupForm> = {}): LoanSetupForm => ({
   direction: 'borrowed',
@@ -47,6 +47,20 @@ describe('problemWithLoanBasics', () => {
   it('names a rate or tenure outside the limits', () => {
     expect(problemWithLoanBasics(form({ rateBp: 99999 }))).toBeTruthy();
     expect(problemWithLoanBasics(form({ tenureMonths: 5000 }))).toBeTruthy();
+  });
+});
+
+describe('emisDueBy', () => {
+  it.each([
+    ['2026-01-15', '2026-02-14', 0],
+    ['2026-01-15', '2026-02-15', 1],
+    ['2026-01-31', '2026-02-27', 0],
+    ['2026-01-31', '2026-02-28', 1],
+    ['2026-01-31', '2026-03-30', 1],
+    ['2026-01-31', '2026-03-31', 2],
+    ['2026-02-15', '2026-01-15', 0],
+  ])('from %s, by %s: %i', (start, today, due) => {
+    expect(emisDueBy(start, today)).toBe(due);
   });
 });
 
@@ -131,7 +145,7 @@ describe('buildLoanInput', () => {
     expect(built).toMatchObject({
       input: {
         direction: 'lent',
-        emiStartDate: undefined,
+        emiStartDate: '2026-06-01',
         assetLabel: null,
         assetValueMinor: null,
         alreadyPaidInstallments: 3,

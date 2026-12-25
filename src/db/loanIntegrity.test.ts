@@ -70,6 +70,30 @@ describe('loan integrity', () => {
       ...extra,
     });
 
+  it('puts a running loan’s first EMI a month after its start, on the start’s own day in longer months', async () => {
+    const running = (startDate: string, emiStartDate: string, paid = 0) =>
+      borrowed('Running', {
+        startDate,
+        emiStartDate,
+        alreadyPaidInstallments: paid,
+        disbursement: null,
+        linkedAccountId: accountId,
+      });
+    const plain = await running('2026-01-15', '2026-02-15', 2);
+    expect((await getLoanById(plain.id))?.startDate).toBe('2026-01-15');
+    expect((await getLoanSchedule(plain.id)).map((p) => [p.dueDate, p.status]).slice(0, 3)).toEqual([
+      ['2026-02-15', 'paid'],
+      ['2026-03-15', 'paid'],
+      ['2026-04-15', 'pending'],
+    ]);
+    const clamped = await running('2026-01-31', '2026-02-28');
+    expect((await getLoanSchedule(clamped.id)).map((p) => p.dueDate).slice(0, 3)).toEqual([
+      '2026-02-28',
+      '2026-03-31',
+      '2026-04-30',
+    ]);
+  });
+
   it('compares an equal extra payment without changing balances or schedules', async () => {
     const a = await borrowed('Compare A');
     const b = await borrowed('Compare B', { interestRateAnnualBp: 1800 });
