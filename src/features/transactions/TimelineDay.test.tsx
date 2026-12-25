@@ -438,16 +438,20 @@ describe('TimelineDay with subcategories', () => {
 
 it('takes the move from the list only once a line is lifted, so Android cannot scroll it away', () => {
   const r = render(new Set(), jest.fn(), jest.fn(), async () => {});
-  const claims = () =>
-    r.root
+  // A new time on every ask: PanResponder ignores a move it has already counted.
+  let time = 0;
+  const claims = () => {
+    time += 1;
+    return r.root
       .findAll(
         (n) => typeof n.type === 'string' && typeof n.props.onMoveShouldSetResponderCapture === 'function'
       )
       .map((n) =>
         n.props.onMoveShouldSetResponderCapture({
-          touchHistory: { numberActiveTouches: 0, mostRecentTimeStamp: 1, touchBank: [] },
+          touchHistory: { numberActiveTouches: 0, mostRecentTimeStamp: time, touchBank: [] },
         })
       );
+  };
   expect(claims().filter(Boolean)).toHaveLength(0);
   const row = r.root.findAll((n) => typeof n.props.onLongPress === 'function')[0];
   act(() => row.props.onLongPress());
