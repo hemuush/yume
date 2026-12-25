@@ -436,6 +436,23 @@ describe('TimelineDay with subcategories', () => {
   });
 });
 
+it('takes the move from the list only once a line is lifted, so Android cannot scroll it away', () => {
+  const r = render(new Set(), jest.fn(), jest.fn(), async () => {});
+  const claims = () =>
+    r.root
+      .findAll((n) => typeof n.type === 'string' && typeof n.props.onMoveShouldSetResponderCapture === 'function')
+      .map((n) =>
+        n.props.onMoveShouldSetResponderCapture({
+          touchHistory: { numberActiveTouches: 0, mostRecentTimeStamp: 1, touchBank: [] },
+        })
+      );
+  expect(claims().filter(Boolean)).toHaveLength(0);
+  const row = r.root.findAll((n) => typeof n.props.onLongPress === 'function')[0];
+  act(() => row.props.onLongPress());
+  expect(claims().filter(Boolean)).toHaveLength(1);
+  act(() => r.unmount());
+});
+
 it('releases the parent scroll lock when a held day unmounts', () => {
   const onDragActive = jest.fn();
   const r = render(new Set(), jest.fn(), jest.fn(), async () => {}, { onDragActive });
