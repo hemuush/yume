@@ -126,35 +126,12 @@ export const styles = themedStyles(() =>
     // The day open under the heatmap.
     dayCard: {
       ...CARD,
-      paddingTop: 10,
-      paddingBottom: 12,
-      marginBottom: BLOCK_GAP,
-    },
-    dayCardEmbedded: {
       backgroundColor: 'transparent',
       borderWidth: 0,
       paddingTop: 0,
       paddingBottom: 0,
       marginBottom: 0,
       marginHorizontal: -16,
-    },
-    dayHead: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 8,
-      paddingHorizontal: 16,
-      paddingBottom: 8,
-    },
-    dayHeadText: { flex: 1, minWidth: 0 },
-    dayTitle: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
-    dayClose: {
-      width: 44,
-      height: 44,
-      borderRadius: 18,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: theme.colors.surface,
     },
     dayFoot: {
       marginTop: 4,
