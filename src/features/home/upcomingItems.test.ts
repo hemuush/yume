@@ -32,7 +32,6 @@ const base = {
   loans: [],
   cardBills: [],
   rules: [],
-  accent: '#8CCED6',
   accountName: (id: string | null | undefined) => ({ bank: 'Bank', pot: 'Pot' })[id ?? ''],
   categoryName: (id: string | null) => (id === 'subs' ? 'Subscriptions' : undefined),
 };
@@ -63,14 +62,6 @@ describe('buildUpcomingItems', () => {
       ['card-card', 'Blue Card bill', '-', '/add-transaction?type=transfer&toAccountId=card&amount=642000'],
       ['save', 'Bank → Pot', '', '/recurring'],
     ]);
-  });
-
-  it('tints an EMI with the accent colour', () => {
-    const { items } = buildUpcomingItems({
-      ...base,
-      loans: [{ id: 'l', name: 'Home loan', nextDueDate: inDays(1), nextEmiMinor: 100 }],
-    });
-    expect(items[0].iconColor).toBe('#8CCED6');
   });
 
   it(`keeps day ${UPCOMING_DAYS} and leaves day ${UPCOMING_DAYS + 1} for "next"`, () => {
@@ -183,11 +174,11 @@ describe('recurring transfers into investments', () => {
   const transfer = rule({ id: 'sip', type: 'transfer', toAccountId: 'pot', categoryId: null });
   it('are listed as a SIP with the holding named', () => {
     const { items } = buildUpcomingItems({ ...base, rules: [transfer], investmentIds: new Set(['pot']) });
-    expect(items[0]).toMatchObject({ title: 'SIP · Pot', icon: 'trending-up' });
+    expect(items[0]).toMatchObject({ title: 'SIP · Pot' });
   });
   it('stay a plain transfer when no investments are known', () => {
     const { items } = buildUpcomingItems({ ...base, rules: [transfer] });
-    expect(items[0]).toMatchObject({ title: 'Bank → Pot', icon: 'repeat' });
+    expect(items[0]).toMatchObject({ title: 'Bank → Pot' });
   });
   it('read as a withdrawal when money leaves the investment', () => {
     const out = rule({

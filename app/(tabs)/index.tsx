@@ -24,7 +24,6 @@ import { roundedMinor } from '@/lib/round';
 import { useStableSet, useStableValue } from '@/lib/stableData';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useTabScrollPad } from '@/lib/uiScale';
-import { useAccent } from '@/theme/AccentContext';
 import { HomeHeader } from '@/features/home/HomeHeader';
 import { ThisMonthHero } from '@/features/home/ThisMonthHero';
 import { DailyGoalSheet } from '@/features/home/DailyGoalSheet';
@@ -75,7 +74,6 @@ const openSpendingReports = (key: string) => {
 export default function DashboardScreen() {
   const insets = useSafeAreaInsets();
   const tabScrollPad = useTabScrollPad();
-  const { accent, secondary } = useAccent();
   const [cursor, setCursor] = useState<PeriodCursor>(CURRENT_PERIOD);
   // The period the header's chip shows: the month card turns its page on it, so a new month name never shows the old
   // month's numbers.
@@ -288,23 +286,18 @@ export default function DashboardScreen() {
       ),
       cardBills,
       rules: recurringRulesInCurrency(recurringRules, accountLabels, currency),
-      accent,
-      secondary,
       accountName: (id) => (id ? accountsById.get(id)?.name : undefined),
       categoryName: (id) => {
         const c = cat(id);
         const parentId = c?.parentId;
         return c && categorySentence(c.name, parentId ? cat(parentId)?.name : undefined);
       },
-      categoryColor: (id) => cat(id)?.color,
     });
   }, [
     loans,
     loanProgress,
     cardBills,
     recurringRules,
-    accent,
-    secondary,
     categoriesById,
     accountsById,
     accountLabels,

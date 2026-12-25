@@ -22,8 +22,6 @@ const inDays = (n: number) => addDaysToIsoDate(today, n);
 
 const payment = (key: string, days: number): UpcomingItem => ({
   key,
-  icon: 'calendar',
-  iconBg: '#fff',
   title: key,
   subtitle: 'Due soon',
   amountMinor: 450000,

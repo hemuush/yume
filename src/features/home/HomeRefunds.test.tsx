@@ -164,8 +164,6 @@ it('lists payments in Upcoming and keeps the full schedule reachable', () => {
   const { router } = require('expo-router');
   const item = (key: string) => ({
     key,
-    icon: 'file-text' as const,
-    iconBg: '#fff',
     title: key,
     subtitle: 'Due today',
     amountMinor: 10000,

@@ -32,9 +32,6 @@ function PaymentRow({
   const { item } = entry;
   return (
     <UpcomingRow
-      icon={item.icon}
-      iconBg={theme.colors.home.control}
-      iconColor={item.iconColor}
       title={item.title}
       subtitle={repeatDate ? '' : item.subtitle}
       amountMinor={item.amountMinor}
@@ -51,7 +48,6 @@ function PaymentRow({
       urgent={item.urgent}
       soon={item.pinned && !item.urgent}
       date={item.sortDate}
-      dueDate={item.sortDate}
       actionLabel={item.pinned && item.payable ? 'Pay' : item.urgent ? 'Review' : undefined}
       highlight={item.pinned}
       payInline

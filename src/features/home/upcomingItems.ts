@@ -1,7 +1,4 @@
-import type Feather from '@expo/vector-icons/Feather';
 import { investRole, investRuleTitle } from '@/lib/investment';
-import { theme } from '@/constants/theme';
-import { hexToRgba, shade } from '@/lib/color';
 import { DUE_SOON_DAYS, dueDateLabel, isDueUrgent } from '@/lib/dueDate';
 import { daysUntilIsoDate } from '@/lib/date';
 import { payCardRoute, PayCardRoute } from '@/lib/payCard';
@@ -10,9 +7,6 @@ import type { RecurringRule } from '@/types';
 
 export interface UpcomingItem {
   key: string;
-  icon: React.ComponentProps<typeof Feather>['name'];
-  iconBg: string;
-  iconColor?: string;
   title: string;
   subtitle: string;
   amountMinor: number;
@@ -51,19 +45,14 @@ export interface Upcoming {
 
 /**
  * Home's Upcoming: next 7 days of EMIs, recurring rules and unpaid card bills, overdue first.
- * Same sources as Plan's Coming up so they can't disagree; the EMI icon is a wash of the accent.
+ * Same sources as Plan's Coming up so they can't disagree.
  */
 export function buildUpcomingItems(input: {
   loans: UpcomingLoanInput[];
   cardBills: PlanCardBillInput[];
   rules: RecurringRule[];
-  accent: string;
-  /** The picked theme's secondary: a transfer or uncoloured rule's tile takes a pale wash of it. */
-  secondary?: string;
   accountName: (id: string | null | undefined) => string | undefined;
   categoryName: (id: string | null) => string | undefined;
-  /** A bill's date tile takes a wash of its category's own colour. */
-  categoryColor?: (id: string | null) => string | undefined;
   /** Accounts that are investments: a recurring transfer into one is listed as a SIP. */
   investmentIds?: ReadonlySet<string>;
 }): Upcoming {
@@ -71,9 +60,6 @@ export function buildUpcomingItems(input: {
   for (const loan of input.loans) {
     all.push({
       key: `loan-${loan.id}`,
-      icon: 'calendar',
-      iconBg: hexToRgba(input.accent, 0.18),
-      iconColor: input.accent,
       title: `${loan.name} EMI`,
       subtitle: dueDateLabel(loan.nextDueDate),
       amountMinor: loan.nextEmiMinor,
@@ -90,8 +76,6 @@ export function buildUpcomingItems(input: {
     if (bill.leftToPayMinor <= 0) continue;
     all.push({
       key: `card-${bill.accountId}`,
-      icon: 'credit-card',
-      iconBg: theme.colors.idGold,
       title: `${bill.accountName} bill`,
       subtitle: dueDateLabel(bill.dueDate),
       amountMinor: bill.leftToPayMinor,
@@ -110,22 +94,6 @@ export function buildUpcomingItems(input: {
     const role = input.investmentIds ? investRole(rule, input.investmentIds) : null;
     all.push({
       key: rule.id,
-      icon:
-        role === 'invest'
-          ? 'trending-up'
-          : isTransfer
-            ? 'repeat'
-            : rule.type === 'income'
-              ? 'arrow-down-right'
-              : 'arrow-up-right',
-      iconBg: (() => {
-        const c = isTransfer ? undefined : input.categoryColor?.(rule.categoryId);
-        return c
-          ? hexToRgba(c, 0.28)
-          : input.secondary
-            ? shade(input.secondary, 94)
-            : theme.colors.secondaryTint;
-      })(),
       title: role
         ? investRuleTitle(
             role,
