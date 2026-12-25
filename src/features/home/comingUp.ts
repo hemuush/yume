@@ -2,7 +2,7 @@ import { daysUntilIsoDate, parseLocalIsoDate } from '@/lib/date';
 import { DUE_SOON_DAYS, type Upcoming, type UpcomingItem } from './upcomingItems';
 
 /** Home's Upcoming: the payments due in the next 10 days (and any overdue), the most pressing first. */
-export type ComingUpItem = { kind: 'payment'; key: string; rank: number; item: UpcomingItem };
+export type ComingUpItem = { key: string; rank: number; item: UpcomingItem };
 
 /** Outgoing payments further away than this stay out of Home; Scheduled lists them all. */
 const PAYMENT_WINDOW_DAYS = 10;
@@ -23,7 +23,7 @@ export function buildComingUp(input: { upcoming: Upcoming; today: string }): Com
     if (item.sign !== '-' || item.amountMinor <= 0) continue;
     const days = daysUntilIsoDate(item.sortDate, reference);
     if (days > PAYMENT_WINDOW_DAYS) continue;
-    items.push({ kind: 'payment', key: item.key, rank: paymentRank(days), item });
+    items.push({ key: item.key, rank: paymentRank(days), item });
   }
   // Stable within a rank: the source's own order (soonest first) is kept.
   return items

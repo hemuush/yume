@@ -25,7 +25,7 @@ function PaymentRow({
   entry,
   repeatDate,
 }: {
-  entry: Extract<ComingUpItem, { kind: 'payment' }>;
+  entry: ComingUpItem;
   /** The row above is due the same day: its "Due in 10 days" is not said again. */
   repeatDate: boolean;
 }) {
@@ -56,11 +56,7 @@ function PaymentRow({
 }
 
 function sameDayAsPrev(list: ComingUpItem[], i: number) {
-  const prev = list[i - 1];
-  const cur = list[i];
-  return (
-    !!prev && prev.kind === 'payment' && cur.kind === 'payment' && prev.item.sortDate === cur.item.sortDate
-  );
+  return list[i - 1]?.item.sortDate === list[i].item.sortDate;
 }
 
 /**
@@ -135,7 +131,7 @@ export function HomeComingUp({
         <View style={styles.card}>
           {first ? (
             <Animated.View key={first.key} exiting={ROW_EXIT} layout={ROW_LAYOUT}>
-              {first.kind === 'payment' && <PaymentRow entry={first} repeatDate={false} />}
+              <PaymentRow entry={first} repeatDate={false} />
             </Animated.View>
           ) : loadFailed ? null : (
             <Pressable
@@ -166,9 +162,7 @@ export function HomeComingUp({
               rest.map((entry, i) => (
                 <View key={entry.key}>
                   <View style={styles.listDivider} />
-                  {entry.kind === 'payment' && (
-                    <PaymentRow entry={entry} repeatDate={sameDayAsPrev(items, i + 1)} />
-                  )}
+                  <PaymentRow entry={entry} repeatDate={sameDayAsPrev(items, i + 1)} />
                 </View>
               ))
             }
