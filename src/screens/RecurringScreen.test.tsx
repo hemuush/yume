@@ -217,3 +217,17 @@ it('moves a paused rule under "Paused entries", writes it, and leaves the other 
   expect(again).not.toContain(ids.Gym);
   expect(again).toContain(ids.Netflix);
 });
+
+it('keeps the rules and the open form when a refresh fails, and says so', async () => {
+  const tree = await openRecurring();
+  act(() => rows(tree)[0].props.onPress());
+  const read = jest.spyOn(mockDb, 'getAllAsync').mockRejectedValue(new Error('Database busy'));
+  clearReadCache();
+  const { emitTransactionsChanged } = require('@/lib/dataEvents');
+  await act(async () => emitTransactionsChanged());
+  await settle(50);
+  expect(texts(tree)).toContain('Database busy');
+  expect(rows(tree)).toHaveLength(3);
+  expect(mockForm).toMatchObject({ visible: true, editing: ids.Rent });
+  read.mockRestore();
+});

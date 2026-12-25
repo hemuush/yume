@@ -37,6 +37,7 @@ export default function RecurringWorkspace({
     currency,
     today,
     loaded,
+    hasData,
     loadError,
     reload: load,
     setRuleActive,
@@ -84,22 +85,23 @@ export default function RecurringWorkspace({
     />
   );
 
-  if (loadError)
-    return (
-      <ScreenLoadError
-        title="other recurring entries"
-        message={loadError}
-        onRetry={() => void load()}
-        embedded
-      />
-    );
+  const failed = !!loadError && (
+    <ScreenLoadError
+      title="other recurring entries"
+      message={loadError}
+      onRetry={() => void load()}
+      embedded
+    />
+  );
+  // A refresh that fails keeps what was already read, and the form that may be open over it.
+  if (!hasData) return failed || null;
   if (!loaded) return null;
 
   const outsideSchedule = activeRules.filter((rule) => !scheduledRuleIds.has(rule.id));
   const paused = pausedRules.filter((rule) => !scheduledRuleIds.has(rule.id));
-  if (outsideSchedule.length === 0 && paused.length === 0 && shownSuggestions.length === 0) return null;
   return (
     <>
+      {failed}
       {outsideSchedule.length > 0 && (
         <>
           <SectionHead title="Outside this schedule" />
