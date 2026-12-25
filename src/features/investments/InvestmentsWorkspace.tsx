@@ -71,7 +71,7 @@ export default function InvestmentsWorkspace() {
   const sipMonthly = useMemo(() => monthlySipTotal(sips, accounts, currency), [sips, accounts, currency]);
   // One element for the hero's trend (the hero compares its props by identity), so switching the range draws only the chart.
   const trend = useMemo(
-    () => <PortfolioCard series={series} today={today} currency={currency} masked={hideAmounts} bare />,
+    () => <PortfolioCard series={series} today={today} currency={currency} masked={hideAmounts} />,
     [series, today, currency, hideAmounts]
   );
   const money = (minor: number, cur = currency) =>
@@ -150,13 +150,7 @@ export default function InvestmentsWorkspace() {
               <>
                 {hasLocalHoldings && (
                   <>
-                    <InvestmentsHero
-                      portfolio={portfolio}
-                      rate={rate}
-                      currency={currency}
-                      sipMonthly={sipMonthly}
-                      trend={trend}
-                    />
+                    <InvestmentsHero portfolio={portfolio} rate={rate} currency={currency} trend={trend} />
 
                     <View style={styles.mainActions}>
                       <PrimaryButton
