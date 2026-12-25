@@ -1,13 +1,21 @@
 import { DURATIONS, EASE_OUT } from '@/lib/motionTimings';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { ReactNode, useRef, useLayoutEffect, useState } from 'react';
-import { Animated, StyleSheet, type GestureResponderEvent } from 'react-native';
+import {
+  Animated,
+  PanResponder,
+  Platform,
+  StyleSheet,
+  type GestureResponderEvent,
+  type PanResponderInstance,
+} from 'react-native';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 
 /**
- * The row's Pressable keeps the original touch after long press. Follow its bubbling touch events
- * instead of asking a second responder to take over mid-gesture.
+ * The row is moved by its bubbling touch events, which keep coming whoever the responder is. Once the line is lifted it
+ * also takes the responder on the first move: that is what stops Android's list from taking the touch for a scroll
+ * (which cancels it and drops the line back) before the screen has re-rendered with scrolling off.
  */
 export function DraggableLine({
   lifted,
@@ -50,9 +58,22 @@ export function DraggableLine({
   const touch = useRef<{ id: GestureResponderEvent['nativeEvent']['identifier']; startY: number } | null>(
     null
   );
+  const held = useRef(lifted);
+  useLayoutEffect(() => {
+    held.current = lifted;
+  }, [lifted]);
+  // The ref is only read inside gesture callbacks (see useSwipeStep).
+  // eslint-disable-next-line react-hooks/refs
+  const [pan] = useState<PanResponderInstance>(() =>
+    PanResponder.create({
+      onMoveShouldSetPanResponderCapture: () => held.current,
+      onPanResponderTerminationRequest: () => false,
+    })
+  );
 
   return (
     <Animated.View
+      {...pan.panHandlers}
       onTouchStart={({ nativeEvent }) => {
         if (nativeEvent.touches.length === 1) {
           touch.current = { id: nativeEvent.identifier, startY: nativeEvent.pageY };
@@ -93,7 +114,9 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     tile: { borderRadius: 16, backgroundColor: theme.colors.home.surface },
     lifted: {
-      zIndex: 2,
+      // Not zIndex on Android: changing it moves the native view among its siblings, which cancels the touch holding it.
+      // Elevation draws the line on top without moving it.
+      ...Platform.select({ android: { elevation: 8 }, default: { zIndex: 2 } }),
       boxShadow: '0px 10px 24px rgba(16,32,51,0.18)',
     },
   })
