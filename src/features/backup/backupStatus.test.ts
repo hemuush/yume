@@ -53,4 +53,11 @@ describe('backupStatus', () => {
     expect(backupStatus({ ...base, lastAt: '2026-10-01T08:00:00' }).title).toMatch(/^Backed up /);
     expect(backupStatus({ ...base, lastAt: '2026-10-01T08:00:00' }).title).not.toBe('Backed up today');
   });
+
+  it('says the year for a backup from another one only', () => {
+    const old = backupStatus({ ...base, lastAt: '2025-12-30T08:00:00' });
+    expect(old.title).toContain('2025');
+    expect(old.when).toContain('2025');
+    expect(backupStatus({ ...base, lastAt: '2026-10-01T08:00:00' }).when).not.toContain('2026');
+  });
 });

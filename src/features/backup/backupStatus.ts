@@ -10,11 +10,17 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-/** One date format for the whole screen: "3 Oct, 2:05 pm". */
-export function formatWhen(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, {
+/** The year is said only when it is not this one. */
+const yearPart = (date: Date, now: Date): Intl.DateTimeFormatOptions =>
+  date.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' };
+
+/** One date format for the whole screen: "3 Oct, 2:05 pm", with the year for a backup from another one. */
+export function formatWhen(iso: string, now: Date = new Date()): string {
+  const date = new Date(iso);
+  return date.toLocaleString(undefined, {
     day: 'numeric',
     month: 'short',
+    ...yearPart(date, now),
     hour: 'numeric',
     minute: '2-digit',
   });
@@ -66,7 +72,7 @@ export function backupStatus({
       tone: 'waiting',
       title: 'Existing backup found',
       lines: [
-        lastAt ? `Latest in folder: ${formatWhen(lastAt)}` : 'Backup date unknown',
+        lastAt ? `Latest in folder: ${formatWhen(lastAt, now)}` : 'Backup date unknown',
         'Review the latest restore point, or Back up now to keep your current app data.',
       ],
       failed: false,
@@ -101,10 +107,10 @@ export function backupStatus({
     tone: 'ok',
     title: today
       ? 'Backed up today'
-      : `Backed up ${new Date(lastAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`,
-    lines: [`${formatWhen(lastAt)}${size}`, ...(next ? [next] : [])],
+      : `Backed up ${new Date(lastAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', ...yearPart(new Date(lastAt), now) })}`,
+    lines: [`${formatWhen(lastAt, now)}${size}`, ...(next ? [next] : [])],
     failed: false,
-    when: formatWhen(lastAt),
+    when: formatWhen(lastAt, now),
     next,
   };
 }
