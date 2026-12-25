@@ -21,20 +21,25 @@ interface Dialog {
 }
 
 let show: ((d: Dialog) => void) | null = null;
+/** The dialog still waiting for an answer. It outlives the host, which unmounts while the app is locked. */
+let pending: Dialog | null = null;
+
+/** A dialog replaced before it was answered was not agreed to: whoever waits on it hears Cancel. */
+function replacePending(next: Dialog) {
+  const replaced = pending;
+  pending = next;
+  replaced?.buttons.find((b) => b.style === 'cancel')?.onPress?.();
+}
 
 /**
  * Yume's confirm/notice dialog replacing the system alert; same call as `Alert.alert(title, msg, buttons)`.
- * Shown by the one `AppDialogHost` at the app root; one at a time, a newer dialog replaces an open one.
+ * Shown by the one `AppDialogHost` at the app root; one at a time, a newer dialog replaces an open one. Asked while
+ * no host is mounted (the app is locked), it waits and shows once the host is back.
  */
 export function showAlert(title: string, message?: string, buttons?: DialogButton[]): void {
-  if (!show) {
-    // No AppDialogHost is mounted (a screen outside the root layout, or a call before it mounts): the
-    // dialog would vanish without a trace, so say so in development.
-    if (__DEV__)
-      console.warn(`showAlert("${title}") was called with no AppDialogHost mounted; nothing was shown.`);
-    return;
-  }
-  show({ title, message, buttons: buttons?.length ? buttons : [{ text: 'OK' }] });
+  const next: Dialog = { title, message, buttons: buttons?.length ? buttons : [{ text: 'OK' }] };
+  if (show) show(next);
+  else replacePending(next);
 }
 
 export function AppDialogHost() {
@@ -44,13 +49,16 @@ export function AppDialogHost() {
   const current = useRef<Dialog | null>(null);
   useEffect(() => {
     const present = (next: Dialog) => {
-      const replaced = current.current;
       current.current = next;
-      // A dialog replaced before it was answered was not agreed to: whoever waits on it hears Cancel.
-      replaced?.buttons.find((b) => b.style === 'cancel')?.onPress?.();
+      replacePending(next);
       setDialog(next);
     };
     show = present;
+    // Unanswered when the last host went away (the app locked), or asked while there was none.
+    if (pending) {
+      current.current = pending;
+      setDialog(pending);
+    }
     return () => {
       if (show === present) show = null;
       current.current = null;
@@ -68,6 +76,7 @@ export function AppDialogHost() {
     // Consume synchronously: queued taps and callbacks from replaced dialogs must not act twice.
     if (current.current !== dialog) return false;
     current.current = null;
+    pending = null;
     setDialog(null);
     return true;
   };

@@ -99,6 +99,35 @@ describe('showAlert', () => {
     expect(confirm).not.toHaveBeenCalled();
   });
 
+  it('shows an unanswered dialog again when its host comes back, and only until it is answered', async () => {
+    const first = await render();
+    const confirm = jest.fn();
+    act(() => showAlert('Restore complete', undefined, [{ text: 'OK', onPress: confirm }]));
+    act(() => first.unmount());
+
+    const second = await render();
+    expect(texts(second)).toContain('Restore complete');
+    act(() => buttons(second)[0].props.onPress());
+    expect(confirm).toHaveBeenCalledTimes(1);
+    act(() => second.unmount());
+
+    const third = await render();
+    expect(texts(third)).toEqual([]);
+    act(() => third.unmount());
+  });
+
+  it('holds a dialog asked while no host is mounted, cancelling the one it replaces', async () => {
+    const cancel = jest.fn();
+    showAlert('First', undefined, [{ text: 'Cancel', style: 'cancel', onPress: cancel }]);
+    showAlert('Second');
+    expect(cancel).toHaveBeenCalledTimes(1);
+    const tree = await render();
+    expect(texts(tree)).toContain('Second');
+    expect(texts(tree)).not.toContain('First');
+    act(() => buttons(tree)[0].props.onPress());
+    act(() => tree.unmount());
+  });
+
   it('runs cancellation only once and ignores a queued confirmation after dismissal', async () => {
     const tree = await render();
     const cancel = jest.fn();
