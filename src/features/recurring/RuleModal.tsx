@@ -143,6 +143,8 @@ export function RuleModal({
     amountMinor: number;
     note: string;
     nextRunDate: string;
+    /** The real day of the month behind `nextRunDate`: 31 when that date is a clamped 28 Feb. */
+    anchorDay?: number;
   };
 }) {
   const { show: showUndo } = useUndoToast();
@@ -237,6 +239,9 @@ export function RuleModal({
     setOpen(next === 'transfer' ? null : 'category');
   };
 
+  // A new rule keeps its prefilled day of the month until its start date is changed.
+  const newAnchor = !editing && startDate === prefill?.nextRunDate ? prefill.anchorDay : undefined;
+
   const submit = async () => {
     setError(null);
     const amountMinor = toMinor(parseFloat(amount || '0'));
@@ -275,6 +280,7 @@ export function RuleModal({
       postingMode,
       paymentMode: editing?.paymentMode ?? null,
       endDate: hasEndDate ? endDate : null,
+      ...(newAnchor ? { anchorDay: newAnchor } : {}),
     };
 
     // A start in the past posts every missed run the next time the app opens: say how many first.
@@ -289,7 +295,7 @@ export function RuleModal({
           nextRunDate: startDate,
           frequency,
           intervalCount: interval,
-          anchorDay: Number(startDate.slice(8, 10)),
+          anchorDay: newAnchor ?? Number(startDate.slice(8, 10)),
           endDate: input.endDate ?? null,
         },
         '',
@@ -386,7 +392,7 @@ export function RuleModal({
     interval === editing.intervalCount &&
     editing.anchorDay
       ? editing.anchorDay
-      : Number(startDate.slice(8));
+      : (newAnchor ?? Number(startDate.slice(8)));
   const upcoming = !hasEndDate || startDate <= endDate ? [startDate] : [];
   let previewDate =
     editing &&

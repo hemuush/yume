@@ -32,7 +32,7 @@ import { entryDateLabel } from './transactions.helpers';
 import { useUndoToast } from '@/components/UndoToast';
 import { haptics } from '@/lib/haptics';
 import { emitTransactionsChanged } from '@/lib/dataEvents';
-import { toLocalIsoDate, nextMonthlyDateAfter } from '@/lib/date';
+import { dayOfIsoDate, toLocalIsoDate, nextMonthlyDateAfter } from '@/lib/date';
 import { RefundTracker } from './RefundTracker';
 import { undoRefundReceipt } from '@/db/refundTracking';
 import { RuleModal } from '@/features/recurring/RuleModal';
@@ -101,6 +101,7 @@ export function TransactionDetailModal({
       amountMinor: tx.amountMinor,
       note: tx.note,
       nextRunDate: next,
+      anchorDay: dayOfIsoDate(tx.date),
     };
   }, [tx]);
 
