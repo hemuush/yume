@@ -9,6 +9,7 @@ import {
   createRecurringRule,
   listRecurringRules,
   runDueRecurringRules,
+  setRecurringRuleActive,
   updateRecurringRule,
 } from './recurring';
 import { changeNextOccurrence } from './recurringOccurrence';
@@ -111,6 +112,43 @@ it('keeps no one-off amount for a date-only postponement, so a later amount edit
     nextRunDate: '2026-02-03',
   });
   expect(edited).toMatchObject({ amountMinor: 20000, nextAmountMinor: null, scheduledDate: '2026-01-31' });
+});
+it('steps a rule with no saved day from the date it was due on, not the postponed one', async () => {
+  const postponed = async (note: string) => {
+    const rule = await createRecurringRule({ ...ruleInput(), note });
+    await mockTestDb.runAsync('UPDATE recurring_rules SET anchor_day = NULL WHERE id = ?', [rule.id]);
+    await changeNextOccurrence(rule.id, rule.nextRunDate, {
+      kind: 'change',
+      date: '2026-02-02',
+      amountMinor: rule.amountMinor,
+    });
+    return rule.id;
+  };
+  const nextOf = async (id: string) => (await listRecurringRules()).find((r) => r.id === id)?.nextRunDate;
+
+  const posted = await postponed('Posted');
+  await runDueRecurringRules('2026-02-02');
+  expect(await nextOf(posted)).toBe('2026-02-28');
+
+  const resumed = await postponed('Resumed');
+  await setRecurringRuleActive(resumed, false);
+  await setRecurringRuleActive(resumed, true, '2026-02-10');
+  expect(await nextOf(resumed)).toBe('2026-02-28');
+
+  const edited = await postponed('Edited');
+  expect(
+    await updateRecurringRule(edited, { ...ruleInput(), nextRunDate: '2026-02-02', note: 'New note' })
+  ).toMatchObject({ anchorDay: 31, scheduledDate: '2026-01-31' });
+});
+it('counts a postponed rule with no saved day on its real day in what is still to pay', async () => {
+  await mockTestDb.runAsync('UPDATE recurring_rules SET active = 0');
+  const rule = await createRecurringRule({ ...ruleInput(), nextRunDate: '2026-05-31' });
+  await mockTestDb.runAsync(
+    "UPDATE recurring_rules SET anchor_day = NULL, scheduled_date = '2026-05-31', next_run_date = '2026-06-02' WHERE id = ?",
+    [rule.id]
+  );
+  // 2 June (moved from 31 May) has passed; the June run is on the 30th, not the 2nd.
+  expect(await getStillToPayThisMonth('2026-06-10')).toBe(10000);
 });
 it('rejects postponement into the next cycle without changing the rule', async () => {
   const rule = await createRecurringRule(ruleInput());

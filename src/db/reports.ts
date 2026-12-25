@@ -470,7 +470,7 @@ async function recurringExpensesDue(
             scheduledDate: r.scheduled_date,
             frequency: r.frequency,
             intervalCount: r.interval_count,
-            anchorDay: r.anchor_day ?? dayOfIsoDate(r.next_run_date),
+            anchorDay: r.anchor_day ?? dayOfIsoDate(r.scheduled_date ?? r.next_run_date),
             endDate: r.end_date,
           },
           today,
