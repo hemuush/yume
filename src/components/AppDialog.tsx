@@ -21,14 +21,16 @@ interface Dialog {
 }
 
 let show: ((d: Dialog) => void) | null = null;
-/** The dialog still waiting for an answer. It outlives the host, which unmounts while the app is locked. */
+/** The dialog still waiting for an answer. A notice outlives the host, which unmounts while the app is locked. */
 let pending: Dialog | null = null;
 
+const cancelOf = (d: Dialog) => d.buttons.find((b) => b.style === 'cancel');
+
 /** A dialog replaced before it was answered was not agreed to: whoever waits on it hears Cancel. */
-function replacePending(next: Dialog) {
+function replacePending(next: Dialog | null) {
   const replaced = pending;
   pending = next;
-  replaced?.buttons.find((b) => b.style === 'cancel')?.onPress?.();
+  if (replaced) cancelOf(replaced)?.onPress?.();
 }
 
 function clearPending() {
@@ -38,7 +40,8 @@ function clearPending() {
 /**
  * Yume's confirm/notice dialog replacing the system alert; same call as `Alert.alert(title, msg, buttons)`.
  * Shown by the one `AppDialogHost` at the app root; one at a time, a newer dialog replaces an open one. Asked while
- * no host is mounted (the app is locked), it waits and shows once the host is back.
+ * no host is mounted (the app is locked), it waits and shows once the host is back. When the app locks, an unread
+ * notice comes back after the unlock and an unanswered question counts as cancelled.
  */
 export function showAlert(title: string, message?: string, buttons?: DialogButton[]): void {
   const next: Dialog = { title, message, buttons: buttons?.length ? buttons : [{ text: 'OK' }] };
@@ -54,11 +57,12 @@ export function AppDialogHost() {
   useEffect(() => {
     const present = (next: Dialog) => {
       current.current = next;
-      replacePending(next);
       setDialog(next);
+      // Last: a Cancel that asks something itself must end up as the dialog on screen.
+      replacePending(next);
     };
     show = present;
-    // Unanswered when the last host went away (the app locked), or asked while there was none.
+    // A notice nobody read before the last host went away (the app locked), or a dialog asked while there was none.
     if (pending) {
       current.current = pending;
       setDialog(pending);
@@ -66,6 +70,9 @@ export function AppDialogHost() {
     return () => {
       if (show === present) show = null;
       current.current = null;
+      // A question goes with the screen that asked it. Back over Home after an unlock, "Delete this entry?" or
+      // "Discard?" would ask about a form that is gone, and its answer would do nothing.
+      if (pending && cancelOf(pending)) replacePending(null);
     };
   }, []);
   if (!dialog) return null;
@@ -88,7 +95,7 @@ export function AppDialogHost() {
     if (!close()) return;
     b.onPress?.();
   };
-  const cancel = dialog.buttons.find((b) => b.style === 'cancel');
+  const cancel = cancelOf(dialog);
 
   return (
     <ModalSheet

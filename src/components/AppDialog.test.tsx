@@ -116,6 +116,44 @@ describe('showAlert', () => {
     act(() => third.unmount());
   });
 
+  it('cancels an unanswered question when its host goes away, and does not ask it again', async () => {
+    const first = await render();
+    const answer = jest.fn();
+    act(() =>
+      showAlert('Delete this entry?', undefined, [
+        { text: 'Cancel', style: 'cancel', onPress: () => answer(false) },
+        { text: 'Delete', style: 'destructive', onPress: () => answer(true) },
+      ])
+    );
+    act(() => first.unmount());
+    expect(answer.mock.calls).toEqual([[false]]);
+
+    const second = await render();
+    expect(texts(second)).toEqual([]);
+    act(() => second.unmount());
+    expect(answer).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves an answerable dialog on screen when a replaced one asks something as it is cancelled', async () => {
+    const tree = await render();
+    const answered = jest.fn();
+    act(() =>
+      showAlert('First', undefined, [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+          onPress: () => showAlert('From cancel', undefined, [{ text: 'OK', onPress: answered }]),
+        },
+      ])
+    );
+    act(() => showAlert('Second'));
+    expect(texts(tree)).toContain('From cancel');
+    act(() => buttons(tree)[0].props.onPress());
+    expect(answered).toHaveBeenCalledTimes(1);
+    expect(texts(tree)).toEqual([]);
+    act(() => tree.unmount());
+  });
+
   it('holds a dialog asked while no host is mounted, cancelling the one it replaces', async () => {
     const cancel = jest.fn();
     showAlert('First', undefined, [{ text: 'Cancel', style: 'cancel', onPress: cancel }]);
