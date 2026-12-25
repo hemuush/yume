@@ -1167,6 +1167,8 @@ describe('Add screen — money back', () => {
     expect(createTransaction).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'income', isRefund: true, categoryId: 'food', amountMinor: 25000 })
     );
+    // Money back is not income: Income keeps the account it remembers.
+    expect(setAddDefaults).toHaveBeenLastCalledWith({ expense: { accountId: 'bank', categoryId: 'food' } });
   });
 
   it('opens as a refund from "Got money back", with the category and note filled in', async () => {

@@ -98,7 +98,8 @@ export function createAddEntryStagingActions(input: Input) {
   const rememberDefaults = (saved: Staged[]) => {
     const next: AddDefaults = { ...addDefaultsRef.current };
     for (const r of saved) {
-      if (r.kind !== 'transaction') continue;
+      // A refund is stored as money in, but it is not income: it must not move Income's remembered account.
+      if (r.kind !== 'transaction' || r.isRefund) continue;
       if (r.type === 'transfer') next.transfer = { accountId: r.accountId, toAccountId: r.toAccountId };
       else next[r.type] = { accountId: r.accountId, categoryId: r.categoryId };
     }

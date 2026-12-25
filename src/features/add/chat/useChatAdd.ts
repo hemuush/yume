@@ -592,7 +592,8 @@ export function useChatAdd() {
       const id = await persistStaged(row, categories);
       markJustAdded(id ? [id] : []);
       haptics.confirm();
-      if (row.kind === 'transaction') {
+      // A refund is stored as money in, but it is not income: it must not move Income's remembered account.
+      if (row.kind === 'transaction' && !row.isRefund) {
         const next: AddDefaults = { ...defaults };
         if (row.type === 'transfer')
           next.transfer = { accountId: row.accountId, toAccountId: row.toAccountId };

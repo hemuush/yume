@@ -516,6 +516,8 @@ it('marks an expense as money back, like the form’s toggle', async () => {
   await press(tree, 'Save');
   // A refund is money in, back to the expense category it came from.
   expect(saved()).toMatchObject({ type: 'income', isRefund: true, categoryId: 'food', amountMinor: 20000 });
+  // Money back is not income: Income keeps the account it remembers.
+  expect(setAddDefaults).not.toHaveBeenCalled();
 });
 
 it('walks a transfer: from, to, then how much', async () => {
