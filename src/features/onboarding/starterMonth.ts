@@ -46,7 +46,8 @@ export async function saveStarterMonth(
   const salary = top('Salary', 'income');
   if (input.payMinor > 0 && salary) {
     const payDate = dayThisMonth(today, input.payDay);
-    const paid = payDate <= today;
+    // Pay a failed try already recorded is this month's, even if the day was changed before the retry.
+    const paid = done.has('paid') || payDate <= today;
     if (paid && !done.has('paid')) {
       await createTransaction({
         type: 'income',
