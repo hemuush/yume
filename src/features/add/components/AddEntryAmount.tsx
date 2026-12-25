@@ -67,7 +67,7 @@ export function AddEntryAmount({ model }: Props): ReactElement {
       : [
           spending && category ? (type === 'expense' && !splitParts ? `on ${category}` : category) : null,
           spending && effectiveAccount
-            ? `${type === 'expense' ? 'from' : 'into'} ${effectiveAccount.name}`
+            ? `${type === 'expense' && !refund ? 'from' : 'into'} ${effectiveAccount.name}`
             : null,
           day,
         ]

@@ -1163,6 +1163,7 @@ describe('Add screen — money back', () => {
         .props.onPress();
     });
     expect(texts(tree)).toContain('Money back');
+    expect(texts(tree)).toContain('on Food · into Bank · today');
     await save(tree, 'Save refund');
     expect(createTransaction).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'income', isRefund: true, categoryId: 'food', amountMinor: 25000 })
