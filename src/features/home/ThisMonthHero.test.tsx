@@ -925,3 +925,15 @@ it('drops a picked day once the month rolls over', () => {
   expect(picked(r)).toBe(0);
   act(() => r.unmount());
 });
+
+it('never forecasts less than what is already spent, and starts a shortfall with the true minus sign', () => {
+  const r = render({
+    spentMinor: 1_234_000,
+    surplusMinor: -500_000,
+    dueMinor: 100_000,
+    pace: { projectedMinor: 1_234_000, byLabel: '31 Oct' },
+  });
+  act(() => disclosure(r).props.onPress());
+  expect(texts(r)).toEqual(expect.arrayContaining(['about ₹12,400', '−₹5,000', '−₹6,000']));
+  act(() => r.unmount());
+});

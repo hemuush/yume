@@ -9,7 +9,7 @@ import { SolidFade } from '@/components/SolidFade';
 import { ActionSheet } from '@/components/ActionSheet';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { theme } from '@/constants/theme';
-import { formatMoney, formatMaskableMoney } from '@/lib/money';
+import { formatMoney, formatMoneyDisplay, formatMaskableMoney } from '@/lib/money';
 import { haptics } from '@/lib/haptics';
 import { ROW_EXIT, PANEL_ENTER } from '@/lib/animation';
 import { CountUpAmount } from '@/components/CountUpAmount';
@@ -31,6 +31,13 @@ import { SpendBars } from './SpendBars';
 import { HeroActions } from './HeroActions';
 import { weekBars, monthBars } from './spendBarData';
 import { withPressed } from '@/lib/pressed';
+
+const FORECAST_STEP = 10000;
+/** The forecast to the nearest hundred, rounded up instead when that would fall below what is already spent. */
+function forecastMinor(projectedMinor: number, spentMinor: number): number {
+  const nearest = Math.round(projectedMinor / FORECAST_STEP) * FORECAST_STEP;
+  return nearest >= spentMinor ? nearest : Math.ceil(spentMinor / FORECAST_STEP) * FORECAST_STEP;
+}
 
 type SliceKey = 'spent' | 'saved' | 'due';
 
@@ -606,17 +613,17 @@ export function ThisMonthHero({
                       : `${displayed.savingsMinor < 0 ? '+' : '−'}${formatMoney(Math.abs(displayed.savingsMinor))}`
                   }
                 />
-                <WorkingRow label="Left to spend" value={formatMoney(displayed.surplusMinor)} total />
+                <WorkingRow label="Left to spend" value={formatMoneyDisplay(displayed.surplusMinor)} total />
                 {hasDue && (
                   <>
                     <WorkingRow label="Still to pay" value={`−${formatMoney(billsMinor)}`} due />
-                    <WorkingRow label="Left after bills" value={formatMoney(freeMinor)} total />
+                    <WorkingRow label="Left after bills" value={formatMoneyDisplay(freeMinor)} total />
                   </>
                 )}
                 {shownPace && (
                   <WorkingRow
                     label={`Likely spent by ${shownPace.byLabel}`}
-                    value={`about ${formatMoney(Math.round(shownPace.projectedMinor / 10000) * 10000)}`}
+                    value={`about ${formatMoney(forecastMinor(shownPace.projectedMinor, displayed.spentMinor))}`}
                   />
                 )}
               </View>
