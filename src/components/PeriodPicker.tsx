@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { View, Pressable, ScrollView, ScrollViewInstance, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { ModalSheet } from '@/components/ModalSheet';
 import { theme } from '@/constants/theme';
@@ -20,6 +20,8 @@ interface PickedPeriod {
 
 const iso = (year: number, month: number, day = 1) =>
   `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+/** How much of the year before the chosen one stays in view, so the row still reads as scrollable. */
+const YEAR_PEEK = 40;
 const monthKey = (year: number, month: number) => iso(year, month).slice(0, 7);
 
 export { compactMoney };
@@ -62,6 +64,7 @@ export function PeriodPicker({
   const { hideAmounts } = usePrivacy();
   const [mode, setMode] = useState<'month' | 'year'>(selected.kind);
   const [year, setYear] = useState(selected.year);
+  const yearsRef = useRef<ScrollViewInstance>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const [snapshot, setSpend] = useState<{
@@ -151,6 +154,7 @@ export function PeriodPicker({
         {mode === 'month' ? (
           <>
             <ScrollView
+              ref={yearsRef}
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.years}
@@ -161,6 +165,17 @@ export function PeriodPicker({
                   <Pressable
                     key={y}
                     onPress={() => setYear(y)}
+                    // The years run oldest first: with many of them the chosen one starts off the right edge. It is laid
+                    // out again once the first year is known, so this follows it there too.
+                    onLayout={
+                      y === selected.year
+                        ? ({ nativeEvent }) =>
+                            yearsRef.current?.scrollTo({
+                              x: Math.max(0, nativeEvent.layout.x - YEAR_PEEK),
+                              animated: false,
+                            })
+                        : undefined
+                    }
                     style={withPressed([styles.yearChip, on && styles.selected])}
                     accessibilityRole="button"
                     accessibilityState={{ selected: on }}
