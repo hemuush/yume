@@ -31,6 +31,10 @@ function replacePending(next: Dialog) {
   replaced?.buttons.find((b) => b.style === 'cancel')?.onPress?.();
 }
 
+function clearPending() {
+  pending = null;
+}
+
 /**
  * Yume's confirm/notice dialog replacing the system alert; same call as `Alert.alert(title, msg, buttons)`.
  * Shown by the one `AppDialogHost` at the app root; one at a time, a newer dialog replaces an open one. Asked while
@@ -76,7 +80,7 @@ export function AppDialogHost() {
     // Consume synchronously: queued taps and callbacks from replaced dialogs must not act twice.
     if (current.current !== dialog) return false;
     current.current = null;
-    pending = null;
+    clearPending();
     setDialog(null);
     return true;
   };
