@@ -26,7 +26,7 @@ export const styles = themedStyles(() =>
     balancePlaceholder: {
       marginHorizontal: SCREEN.gutter,
       marginTop: 8,
-      borderRadius: 24,
+      borderRadius: theme.radius.xl,
       padding: 14,
       gap: 8,
       backgroundColor: theme.colors.home.surface,

@@ -32,7 +32,7 @@ export function DaysLeftRing({ daysLeft, children }: { daysLeft: number; childre
           cx={SIZE / 2}
           cy={SIZE / 2}
           r={R}
-          stroke="rgba(16,32,51,0.08)"
+          stroke={theme.colors.borderSoft}
           strokeWidth={STROKE}
           fill="none"
         />

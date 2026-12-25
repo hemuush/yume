@@ -8,6 +8,8 @@ import { formatMoney } from '@/lib/money';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { themedStyles } from '@/theme/themedStyles';
 import type { Category } from '@/types';
+import { GrowFill } from '@/components/GrowFill';
+import { Appear } from '@/components/Appear';
 
 interface Queued {
   type: string;
@@ -83,29 +85,36 @@ export function AddBudgetCard({
   const leftText = `${formatMoney(Math.abs(left))} ${left < 0 ? 'over' : 'left'}`;
 
   return (
-    <View
-      style={styles.card}
-      accessible
-      accessibilityLabel={`${title}, ${leftText} of ${formatMoney(limit)}`}
-    >
-      <View style={styles.row}>
-        <Text style={styles.title}>{title}</Text>
-        <Text style={[styles.left, left < 0 && styles.over]}>{leftText}</Text>
+    <Appear style={styles.card}>
+      <View
+        accessible
+        style={styles.body}
+        accessibilityLabel={`${title}, ${leftText} of ${formatMoney(limit)}`}
+      >
+        <View style={styles.row}>
+          <Text style={styles.title}>{title}</Text>
+          <Text style={[styles.left, left < 0 && styles.over]}>{leftText}</Text>
+        </View>
+        <View style={styles.track}>
+          {/* What this entry adds lies under what is already spent, so only its own part shows. */}
+          <GrowFill
+            animKey={`add-budget-after:${found.budget.id}`}
+            pct={(before + added) * 100}
+            style={styles.added}
+          />
+          <GrowFill animKey={`add-budget:${found.budget.id}`} pct={before * 100} style={styles.spent} />
+        </View>
+        <View style={styles.row}>
+          <Text style={styles.note}>
+            {`Spent ${formatMoney(spent)}`}
+            {entry > 0 && (
+              <Text style={styles.entry}>{` · ${refund ? 'back' : 'this'} ${formatMoney(entry)}`}</Text>
+            )}
+          </Text>
+          <Text style={styles.note}>{`of ${formatMoney(limit)}`}</Text>
+        </View>
       </View>
-      <View style={styles.track}>
-        <View style={[styles.spent, { width: `${before * 100}%` }]} />
-        <View style={[styles.added, { width: `${added * 100}%` }]} />
-      </View>
-      <View style={styles.row}>
-        <Text style={styles.note}>
-          {`Spent ${formatMoney(spent)}`}
-          {entry > 0 && (
-            <Text style={styles.entry}>{` · ${refund ? 'back' : 'this'} ${formatMoney(entry)}`}</Text>
-          )}
-        </Text>
-        <Text style={styles.note}>{`of ${formatMoney(limit)}`}</Text>
-      </View>
-    </View>
+    </Appear>
   );
 }
 
@@ -115,12 +124,12 @@ const styles = themedStyles(() =>
       marginTop: 12,
       paddingHorizontal: 14,
       paddingVertical: 11,
-      gap: 7,
       borderRadius: theme.radius.xl,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
       backgroundColor: theme.colors.home.surface,
     },
+    body: { gap: 7 },
     row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 8 },
     title: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
     left: {
@@ -131,14 +140,13 @@ const styles = themedStyles(() =>
     },
     over: { color: theme.colors.expenseText },
     track: {
-      flexDirection: 'row',
       height: 9,
       borderRadius: 5,
       overflow: 'hidden',
       backgroundColor: theme.colors.surfaceAlt,
     },
-    spent: { backgroundColor: theme.colors.primary },
-    added: { backgroundColor: theme.colors.coral },
+    spent: { position: 'absolute', top: 0, height: 9, backgroundColor: theme.colors.primary },
+    added: { position: 'absolute', top: 0, height: 9, backgroundColor: theme.colors.coral },
     note: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.home.secondaryText },
     entry: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
   })

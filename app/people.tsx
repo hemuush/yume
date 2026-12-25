@@ -17,7 +17,6 @@ import ReanimatedAnimated from 'react-native-reanimated';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { AddButton } from '@/components/AddButton';
 import { EmptyState } from '@/components/EmptyState';
-import { Skeleton } from '@/components/Skeleton';
 import { formatMoney } from '@/lib/money';
 import { groupPeople, showPeopleSummary } from '@/features/people/people.helpers';
 import { PeopleNet } from '@/features/people/PeopleNet';
@@ -29,6 +28,7 @@ import { PeopleSheets } from '@/features/people/PeopleSheets';
 import { createPeopleSheets } from '@/features/people/peopleSheetsStore';
 import { usePeopleData } from '@/features/people/usePeopleData';
 import { styles } from '@/features/people/people.styles';
+import { PeopleSkeleton } from '@/components/PageSkeletons';
 
 /**
  * Friends & Family: informal, interest-free IOUs. Reached from the Plan tab's
@@ -113,15 +113,7 @@ export default function PeopleScreen() {
             </Appear>
           )}
           {loading ? (
-            <View style={styles.tileRow}>
-              {[0, 1].map((i) => (
-                <View key={i} style={[styles.tileCell, styles.personTile]}>
-                  <Skeleton width={32} height={32} circle radius={16} />
-                  <Skeleton width={80} height={18} radius={5} style={{ marginTop: 12 }} />
-                  <Skeleton width={60} height={10} radius={4} style={{ marginTop: 8 }} />
-                </View>
-              ))}
-            </View>
+            <PeopleSkeleton />
           ) : people.length === 0 ? (
             <EmptyState
               scene="people"

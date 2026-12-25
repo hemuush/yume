@@ -44,7 +44,8 @@ export const PortfolioCard = memo(function PortfolioCard({
 }) {
   const [range, setRange] = useState<Range>('1y');
   const shown = useMemo(() => seriesSince(series, RANGE_MONTHS[range], today), [series, range, today]);
-  if (shown.length < 2) return null;
+  // Nothing to draw at all. A range with too little in it keeps its chips, so another can be picked.
+  if (series.length < 2) return null;
   if (bare)
     return (
       <View>

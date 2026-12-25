@@ -19,7 +19,7 @@ import { formatPctChange } from '@/lib/format';
 import { formatMoney } from '@/lib/money';
 import { haptics } from '@/lib/haptics';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
-import { SkyHeader } from '@/features/home/SkyHeader';
+import { SkyHeader, HeaderSummary } from '@/features/home/SkyHeader';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { EmptyState } from '@/components/EmptyState';
@@ -46,6 +46,7 @@ import { errorMessage } from '@/lib/errorMessage';
 import { showAlert } from '@/components/AppDialog';
 import { payCardRoute } from '@/lib/payCard';
 import { themedStyles } from '@/theme/themedStyles';
+import { AlertsHeroSkeleton } from '@/components/PageSkeletons';
 
 const TONES: NeedsYouTone[] = ['urgent', 'warn', 'info'];
 const GROUP_TITLE: Record<NeedsYouTone, string> = {
@@ -202,6 +203,15 @@ export default function NeedsYouScreen() {
       <SkyHeader
         collapse={collapse}
         listInset={headerHeight}
+        summary={
+          shown && shown.length > 0 ? (
+            <HeaderSummary
+              figure={String(shown.length)}
+              rest={shown.length === 1 ? 'thing needs you' : 'things need you'}
+              dot={theme.colors.slice.due}
+            />
+          ) : undefined
+        }
         title="Alerts"
         actions={
           <HeaderIconButton
@@ -243,8 +253,11 @@ export default function NeedsYouScreen() {
           {shown === null ? (
             // Bones only while loading: a failed load shows just its banner.
             loadError ? null : (
-              <View style={{ marginTop: theme.layout.screenTopGap }}>
-                <CardRowsSkeleton rows={3} />
+              <View>
+                <AlertsHeroSkeleton />
+                <View style={{ marginTop: 12 }}>
+                  <CardRowsSkeleton rows={3} />
+                </View>
               </View>
             )
           ) : shown.length === 0 ? (

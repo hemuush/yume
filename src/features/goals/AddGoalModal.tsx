@@ -142,6 +142,7 @@ function AddGoalForm({ visible, accounts, onClose, onCreated }: AddGoalProps) {
           editable={!saving && !saved}
           value={name}
           onChangeText={setName}
+          maxLength={80}
           placeholder="e.g. Goa trip"
         />
         <AmountField

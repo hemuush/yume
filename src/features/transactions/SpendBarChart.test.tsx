@@ -113,7 +113,7 @@ describe('large text', () => {
     act(() => {
       tree = create(<SpendBarChart bars={bars} onPressDay={jest.fn()} />);
     });
-    const row = tree.root.findAll((n) => n.props.style && flat(n).paddingHorizontal != null)[0];
+    const row = tree.root.findAll((n) => n.props.style && flat(n)?.paddingHorizontal != null)[0];
     const label = tree.root.findAllByType(Text).find((t) => t.props.style && flat(t).minHeight != null)!;
     const out = { row: flat(row).height, line: flat(label).lineHeight };
     spy.mockRestore();

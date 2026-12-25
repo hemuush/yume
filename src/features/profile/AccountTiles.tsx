@@ -17,6 +17,7 @@ import { screenStyles as h, SCREEN } from '@/components/screenStyles';
 import type { Account } from '@/types';
 import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
+import { GrowFill } from '@/components/GrowFill';
 
 const ACCOUNT_TYPE_LABEL: Record<Account['type'], string> = {
   bank: 'Bank',
@@ -167,7 +168,7 @@ const AccountTile = memo(function AccountTile({
           <View style={!compact && styles.usageBlock}>
             {!compact && (
               <View style={styles.usageTrack}>
-                <View style={[styles.usageFill, { width: `${Math.min(100, usage.pct)}%` }]} />
+                <GrowFill animKey={`card-usage:${account.id}`} pct={usage.pct} style={styles.usageFill} />
               </View>
             )}
             <Text style={styles.usage}>{Math.round(usage.pct)}% of limit used</Text>

@@ -22,10 +22,10 @@ import { CategoriesSheets } from '@/features/categories/CategoriesSheets';
 import { createCategoriesSheets } from '@/features/categories/categoriesSheetsStore';
 import { useCategoriesData } from '@/features/categories/useCategoriesData';
 import { useCategoryActions } from '@/features/categories/useCategoryActions';
-import { CardRowsSkeleton } from '@/components/ListSkeleton';
 import { HomeWallpaper } from '@/features/home/HomeWallpaper';
 import { SheetTabs } from '@/components/SheetTabs';
 import { searchCategories, topLevelOnly } from '@/lib/categoryTree';
+import { CategoriesSkeleton } from '@/components/PageSkeletons';
 
 /** The line under a search result: its parent, and "Income" for an income one (the tabs are not there to say so). */
 function contextOf(cat: Category, byId: Map<string, Category>): string | undefined {
@@ -94,7 +94,7 @@ export default function CategoriesScreen() {
         <HomeWallpaper />
         <SkyHeader title="Categories" showBack hideUser wallpaper />
         <View style={{ paddingTop: 20 }}>
-          <CardRowsSkeleton rows={6} />
+          <CategoriesSkeleton />
         </View>
       </View>
     );

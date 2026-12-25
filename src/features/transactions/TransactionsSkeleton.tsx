@@ -3,6 +3,7 @@ import { Skeleton } from '@/components/Skeleton';
 import { SCREEN, screenStyles } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 import { theme } from '@/constants/theme';
+import { WEEK_AREA } from './ActivityWeekStrip';
 import { MARK, ROW_H, styles as timeline } from './TimelineDay.styles';
 import { useStacked } from '@/hooks/useStacked';
 
@@ -36,9 +37,11 @@ export function TransactionsSkeleton({ scope = 'week' }: { scope?: 'week' | 'mon
           <View style={styles.week}>
             {WEEK_DAYS.map((day) => (
               <View key={day} style={styles.date}>
-                <Skeleton width={10} height={10} radius={4} />
+                <View style={styles.column}>
+                  <Skeleton width={26} height={32 + ((day * 23) % 60)} radius={8} />
+                </View>
+                <Skeleton width={18} height={10} radius={4} />
                 <Skeleton width={24} height={24} radius={12} />
-                <Skeleton width={18} height={6} radius={3} />
               </View>
             ))}
           </View>
@@ -90,7 +93,7 @@ const styles = themedStyles(() =>
     strip: {
       marginHorizontal: SCREEN.gutter,
       marginTop: theme.layout.screenTopGap,
-      borderRadius: 24,
+      borderRadius: theme.radius.xl,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
       backgroundColor: theme.colors.home.surface,
@@ -110,7 +113,8 @@ const styles = themedStyles(() =>
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.colors.home.edge,
     },
-    date: { flex: 1, minHeight: 60, alignItems: 'center', justifyContent: 'center', gap: 5 },
+    date: { flex: 1, alignItems: 'center', gap: 5, paddingBottom: 4 },
+    column: { height: WEEK_AREA, justifyContent: 'flex-end' },
     month: { marginTop: 4, minHeight: 44, justifyContent: 'center' },
     // The filter row: the Filters button, then the type choices, in the real row's 44 dp.
     filters: {

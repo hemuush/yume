@@ -1,6 +1,7 @@
 import { create, act } from 'react-test-renderer';
 import { Text } from 'react-native';
 
+jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('@expo/vector-icons/Feather', () => () => null);
 jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => () => null);
 jest.mock('@/features/investments/GainPill', () => ({ GainPill: () => null }));

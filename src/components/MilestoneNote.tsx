@@ -14,6 +14,7 @@ import { budgetMonthCopy, budgetMonthHeld, budgetMonthKey, MilestoneCopy } from 
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { themedStyles } from '@/theme/themedStyles';
 import { useSchemeVersion } from '@/theme/SchemeBoundary';
+import { withPressed } from '@/lib/pressed';
 
 interface Shown extends MilestoneCopy {
   key: number;
@@ -88,7 +89,7 @@ function NoteView({ note, onDismiss }: { note: Shown; onDismiss: () => void }) {
     >
       <Pressable
         onPress={onDismiss}
-        style={styles.card}
+        style={withPressed(styles.card)}
         accessibilityRole="button"
         accessibilityLabel={`${note.title}. ${note.body}`}
         accessibilityHint="Dismiss"

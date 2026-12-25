@@ -28,7 +28,7 @@ export function HeaderPrivacyToggle() {
       glass
       icon={hideAmounts ? 'eye-off' : 'eye'}
       onPress={toggleHideAmounts}
-      label={hideAmounts ? 'Show savings & investment amounts' : 'Hide savings & investment amounts'}
+      label={hideAmounts ? 'Show amounts' : 'Hide amounts'}
     />
   );
 }

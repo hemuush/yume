@@ -348,7 +348,13 @@ export function AccountDetailModal({
           />
         ))}
       </View>
-      <FormInput label="Name" value={name} onChangeText={setName} placeholder="e.g. HDFC Savings" />
+      <FormInput
+        label="Name"
+        value={name}
+        onChangeText={setName}
+        maxLength={80}
+        placeholder="e.g. HDFC Savings"
+      />
       {choice === 'investment' && (
         <InvestmentFields
           kind={kind}

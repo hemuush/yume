@@ -1,5 +1,7 @@
 import { shareParts } from './CashHero';
 
+jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
+
 const share = (id: string, minor: number) => ({ id, name: id, minor });
 
 describe('shareParts', () => {

@@ -1,17 +1,13 @@
-import { Fragment, useEffect } from 'react';
+import { Fragment, useLayoutEffect } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
-import Animated, {
-  useAnimatedProps,
-  useSharedValue,
-  withTiming,
-  type SharedValue,
-} from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { themedStyles } from '@/theme/themedStyles';
 import Svg, { Circle, Defs, Line, RadialGradient, Stop } from 'react-native-svg';
 import { theme } from '@/constants/theme';
 import { homeInk } from './homeInk';
 import { daysInMonthOf, dialTicks } from './dialTicks';
 import { timing } from '@/lib/animation';
+import { DURATIONS } from '@/lib/motionTimings';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useContentWidth } from '@/components/ColumnFrame';
 
@@ -26,20 +22,14 @@ const BESIDE_DIAL = 160;
 /** How far the picked day's tick stands out of the ring, and how far each tick's shade falls below it. */
 const LIFT = 5;
 const SHADE_DROP = 3.5;
-/** The ticks grow in one after another round the ring over this long. */
-const GROW_MS = 700;
-
-const AnimatedLine = Animated.createAnimatedComponent(Line);
 
 /** The ring around the balance grows with the phone, as far as the figures beside it allow. */
 export function useBalanceDialSize() {
   return Math.min(MAX_BALANCE_DIAL_SIZE, Math.max(BALANCE_DIAL_SIZE, useContentWidth() - BESIDE_DIAL));
 }
 
-/** One day's line, grown from the rim inwards as the ring opens. */
+/** One day's line, from the rim inwards. */
 function Tick({
-  grow,
-  delay,
   angle,
   outer,
   length,
@@ -47,9 +37,6 @@ function Tick({
   color,
   width,
 }: {
-  grow: SharedValue<number>;
-  /** 0 to 1: how far round the ring this day is. */
-  delay: number;
   angle: number;
   outer: number;
   length: number;
@@ -61,12 +48,8 @@ function Tick({
   const sin = Math.sin(angle);
   const x2 = CENTER + cos * outer;
   const y2 = CENTER + sin * outer + drop;
-  const animatedProps = useAnimatedProps(() => {
-    const share = Math.min(1, Math.max(0, grow.value * 1.6 - delay * 0.6));
-    return { x1: x2 - cos * length * share, y1: y2 - sin * length * share };
-  });
   return (
-    <AnimatedLine
+    <Line
       x1={x2 - cos * length}
       y1={y2 - sin * length}
       x2={x2}
@@ -74,7 +57,6 @@ function Tick({
       stroke={color}
       strokeWidth={width}
       strokeLinecap="round"
-      animatedProps={animatedProps}
     />
   );
 }
@@ -113,75 +95,80 @@ export function MonthDial({
   const balanceSize = useBalanceDialSize();
   const size = balance ? balanceSize : MONTH_DIAL_SIZE;
   const reduceMotion = useReduceMotion();
-  const grow = useSharedValue(reduceMotion ? 1 : 0);
   const month = today.slice(0, 7);
-  useEffect(() => {
+  // The ring arrives as one piece: a short fade and settle, set before the first paint so it never flashes full.
+  const shown = useSharedValue(reduceMotion ? 1 : 0);
+  useLayoutEffect(() => {
     if (reduceMotion) {
-      grow.value = 1;
+      shown.set(1);
       return;
     }
-    grow.value = 0;
-    grow.value = withTiming(1, timing(GROW_MS));
-  }, [month, reduceMotion, grow]);
+    shown.set(0);
+    shown.set(withTiming(1, timing(DURATIONS.draw)));
+  }, [month, reduceMotion, shown]);
+  const arrive = useAnimatedStyle(() => ({
+    opacity: shown.get(),
+    transform: [{ scale: 0.96 + 0.04 * shown.get() }],
+  }));
   const ink = homeInk;
   const ticks = dialTicks(daily, today);
   const total = daysInMonthOf(today);
   const bills = new Set(billDays);
   return (
     <View style={[styles.dial, { width: size, height: size }]}>
-      <Svg
-        width={size}
-        height={size}
-        viewBox={`0 0 ${VIEW} ${VIEW}`}
-        accessible
-        accessibilityRole="image"
-        accessibilityLabel={`${progressLabel}. Longer ticks show higher daily spending.${bills.size ? ' Dots mark bills due.' : ''}`}
-      >
-        <Defs>
-          <RadialGradient id="dialGlow" cx="50%" cy="50%" r="50%">
-            <Stop offset="0" stopColor={ink.glow} stopOpacity={ink.glowOpacity} />
-            <Stop offset="1" stopColor={ink.glow} stopOpacity={0} />
-          </RadialGradient>
-        </Defs>
-        <Circle cx={CENTER} cy={CENTER} r={CENTER} fill="url(#dialGlow)" />
-        {ticks.map((t) => {
-          const isToday = currentMonth && t.state === 'today';
-          const picked = t.day === selectedDay;
-          const line = {
-            grow,
-            delay: (t.day - 1) / total,
-            angle: -Math.PI / 2 + ((t.day - 1) / total) * 2 * Math.PI,
-            outer: picked ? RADIUS + LIFT : RADIUS,
-            length: picked ? t.length + LIFT : t.length,
-            width: isToday || picked ? 5 : 3.4,
-          };
-          return (
-            <Fragment key={t.day}>
-              {t.state !== 'future' && (
-                <Tick {...line} drop={picked ? SHADE_DROP * 2 : SHADE_DROP} color={ink.shade} />
-              )}
-              <Tick
-                {...line}
-                color={picked ? ink.text : isToday ? ink.today : t.state === 'future' ? ink.rest : ink.tick}
-              />
-            </Fragment>
-          );
-        })}
-        {ticks
-          .filter((t) => bills.has(t.day))
-          .map((t) => {
-            const angle = -Math.PI / 2 + ((t.day - 1) / total) * 2 * Math.PI;
+      <Animated.View style={arrive}>
+        <Svg
+          width={size}
+          height={size}
+          viewBox={`0 0 ${VIEW} ${VIEW}`}
+          accessible
+          accessibilityRole="image"
+          accessibilityLabel={`${progressLabel}. Longer ticks show higher daily spending.${bills.size ? ' Dots mark bills due.' : ''}`}
+        >
+          <Defs>
+            <RadialGradient id="dialGlow" cx="50%" cy="50%" r="50%">
+              <Stop offset="0" stopColor={ink.glow} stopOpacity={ink.glowOpacity} />
+              <Stop offset="1" stopColor={ink.glow} stopOpacity={0} />
+            </RadialGradient>
+          </Defs>
+          <Circle cx={CENTER} cy={CENTER} r={CENTER} fill="url(#dialGlow)" />
+          {ticks.map((t) => {
+            const isToday = currentMonth && t.state === 'today';
+            const picked = t.day === selectedDay;
+            const line = {
+              angle: -Math.PI / 2 + ((t.day - 1) / total) * 2 * Math.PI,
+              outer: picked ? RADIUS + LIFT : RADIUS,
+              length: picked ? t.length + LIFT : t.length,
+              width: isToday || picked ? 5 : 3.4,
+            };
             return (
-              <Circle
-                key={`b${t.day}`}
-                cx={CENTER + Math.cos(angle) * (RADIUS + 9)}
-                cy={CENTER + Math.sin(angle) * (RADIUS + 9)}
-                r={3.5}
-                fill={theme.colors.dueInk}
-              />
+              <Fragment key={t.day}>
+                {t.state !== 'future' && (
+                  <Tick {...line} drop={picked ? SHADE_DROP * 2 : SHADE_DROP} color={ink.shade} />
+                )}
+                <Tick
+                  {...line}
+                  color={picked ? ink.text : isToday ? ink.today : t.state === 'future' ? ink.rest : ink.tick}
+                />
+              </Fragment>
             );
           })}
-      </Svg>
+          {ticks
+            .filter((t) => bills.has(t.day))
+            .map((t) => {
+              const angle = -Math.PI / 2 + ((t.day - 1) / total) * 2 * Math.PI;
+              return (
+                <Circle
+                  key={`b${t.day}`}
+                  cx={CENTER + Math.cos(angle) * (RADIUS + 9)}
+                  cy={CENTER + Math.sin(angle) * (RADIUS + 9)}
+                  r={3.5}
+                  fill={theme.colors.dueInk}
+                />
+              );
+            })}
+        </Svg>
+      </Animated.View>
       {onSelectDay &&
         ticks
           .filter((t) => t.state !== 'future')

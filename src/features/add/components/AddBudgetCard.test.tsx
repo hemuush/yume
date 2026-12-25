@@ -3,6 +3,7 @@ import { listBudgetsForMonth } from '@/db/budgets';
 import { Text } from '@/components/Text';
 import { AddBudgetCard } from './AddBudgetCard';
 
+jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('@/db/budgets', () => ({ listBudgetsForMonth: jest.fn() }));
 jest.mock('@/db/settings', () => ({ getCachedCurrency: () => 'INR' }));
 jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: false }) }));

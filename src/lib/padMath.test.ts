@@ -1,4 +1,4 @@
-import { applyPadKey, evaluateAmount, exprFromMinor, hasOperator, PadKey } from './padMath';
+import { applyPadKey, evaluateAmount, exprFromMinor, hasOperator, PadKey, ungroupAmount } from './padMath';
 
 /** Presses each key in turn, starting from an empty pad. */
 const type = (keys: PadKey[] | string, start = '') =>
@@ -86,5 +86,19 @@ describe('hasOperator / exprFromMinor', () => {
     expect(exprFromMinor(45000)).toBe('450');
     expect(exprFromMinor(12345)).toBe('123.45');
     expect(exprFromMinor(0)).toBe('');
+  });
+});
+
+describe('ungroupAmount', () => {
+  it('drops the grouping commas and spaces of a pasted figure', () => {
+    expect(ungroupAmount('1,500')).toBe('1500');
+    expect(ungroupAmount('1,00,000')).toBe('100000');
+    expect(ungroupAmount(' 1,234,567.89 ')).toBe('1234567.89');
+  });
+
+  it('leaves a decimal comma and plain figures as they are', () => {
+    expect(ungroupAmount('12,50')).toBe('12,50');
+    expect(ungroupAmount('12.5')).toBe('12.5');
+    expect(ungroupAmount('')).toBe('');
   });
 });

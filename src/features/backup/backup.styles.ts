@@ -14,7 +14,6 @@ export const styles = themedStyles(() =>
       marginTop: SECTION_GAP.top,
       marginBottom: SECTION_GAP.bottom,
     },
-    statusSkeleton: { marginHorizontal: SCREEN.gutter, padding: 14 },
     fileRow: {
       flexDirection: 'row',
       alignItems: 'center',

@@ -196,6 +196,7 @@ export function UpdateValueSheet({
         <View style={styles.estimateRow}>
           <Pressable
             onPress={() => setValue(String(estimate / 100))}
+            hitSlop={8}
             style={({ pressed }) => [
               styles.estimateChip,
               { backgroundColor: shade(accent, 95) },
@@ -240,6 +241,7 @@ export function UpdateValueSheet({
           {byPrice != null ? (
             <Pressable
               onPress={() => setValue(String(byPrice / 100))}
+              hitSlop={8}
               style={({ pressed }) => [
                 styles.estimateChip,
                 { backgroundColor: shade(accent, 95) },
