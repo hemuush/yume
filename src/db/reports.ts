@@ -6,7 +6,16 @@ import { cachedRead } from './readCache';
 import { rangeDays } from '@/lib/period';
 import { getDefaultCurrency } from './settings';
 import type { Account, DateRange, RecurrenceFrequency } from '@/types';
-import { SPEND_ROWS, SPEND_AMOUNT, NOT_SENSITIVE, rowsOf, amountOf, countOf, sensitiveOf } from './spendSql';
+import {
+  SPEND_ROWS,
+  SPEND_AMOUNT,
+  PUBLIC_CATEGORY_FAMILY,
+  rowsOf,
+  amountOf,
+  countOf,
+  sensitiveOf,
+  inPrivateFamily,
+} from './spendSql';
 
 import {
   getPeriodSummary,
@@ -92,7 +101,7 @@ export async function getAccountBreakdown(
 ): Promise<AccountBreakdownItem[]> {
   const db = await getDb();
   const currency = await getDefaultCurrency();
-  const clean = excludeSensitive ? ` AND ${NOT_SENSITIVE}` : '';
+  const clean = excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : '';
   const where = `${rowsOf(kind)} AND a.currency = ? AND t.date >= ? AND t.date <= ?${clean}`;
   const args = [currency, range.start, range.end];
 
@@ -117,7 +126,7 @@ export async function getAccountBreakdown(
     isSensitive: number;
   }>(
     `SELECT t.account_id as accountId, top.id as categoryId, top.name as name, top.color as color,
-       SUM(${amountOf(kind)}) as total, MAX(${sensitiveOf('c')}) as isSensitive
+       SUM(${amountOf(kind)}) as total, ${inPrivateFamily('top.id')} as isSensitive
      FROM transactions t
      JOIN categories c ON c.id = t.category_id
      JOIN categories top ON top.id = COALESCE(c.parent_id, c.id)
@@ -187,7 +196,7 @@ export async function getLargestExpenses(
      LEFT JOIN categories c ON c.id = t.category_id
      LEFT JOIN categories pc ON pc.id = c.parent_id
      WHERE t.type = 'expense' AND a.currency = ? AND t.date >= ? AND t.date <= ?${
-       excludeSensitive ? ` AND ${NOT_SENSITIVE}` : ''
+       excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : ''
      }${
        everydayOnly
          ? ` AND IFNULL(c.is_system, 0) = 0 AND t.rule_id IS NULL
@@ -318,7 +327,7 @@ export async function getDailyExpenseTotals(
     `SELECT t.date as date, SUM(${basis === 'outgoing' ? 't.amount_minor' : SPEND_AMOUNT}) as total
      FROM transactions t
      JOIN accounts a ON a.id = t.account_id
-     WHERE ${basis === 'outgoing' ? "t.type = 'expense'" : SPEND_ROWS} AND a.currency = ? AND t.date >= ? AND t.date <= ?${excludeSensitive ? ` AND ${NOT_SENSITIVE}` : ''}
+     WHERE ${basis === 'outgoing' ? "t.type = 'expense'" : SPEND_ROWS} AND a.currency = ? AND t.date >= ? AND t.date <= ?${excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : ''}
      GROUP BY t.date`,
     [currency, range.start, range.end]
   );
@@ -358,7 +367,7 @@ export async function getTodayEverydaySpend(
      JOIN accounts a ON a.id = t.account_id
      LEFT JOIN categories c ON c.id = t.category_id
      WHERE ${SPEND_ROWS} AND a.currency = ? AND IFNULL(c.is_system, 0) = 0 AND t.rule_id IS NULL
-       AND t.date = ?${excludeSensitive ? ` AND ${NOT_SENSITIVE}` : ''}`,
+       AND t.date = ?${excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : ''}`,
     [currency, today]
   );
   return Math.max(0, row?.total ?? 0);
@@ -384,7 +393,7 @@ export async function getMonthPaceInputs(
      JOIN accounts a ON a.id = t.account_id
      LEFT JOIN categories c ON c.id = t.category_id
      WHERE ${SPEND_ROWS} AND a.currency = ? AND IFNULL(c.is_system, 0) = 0 AND t.rule_id IS NULL
-       AND t.date >= ? AND t.date <= ?${excludeSensitive ? ` AND ${NOT_SENSITIVE}` : ''}`,
+       AND t.date >= ? AND t.date <= ?${excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : ''}`,
     [currency, monthStart, today]
   );
   const emis = await db.getFirstAsync<{ total: number | null }>(
@@ -418,7 +427,7 @@ export async function getReportsMonthInputs(
      LEFT JOIN categories pc ON pc.id = c.parent_id
      WHERE ${SPEND_ROWS} AND a.currency = ? AND IFNULL(c.is_system, 0) = 0 AND t.rule_id IS NULL
        AND IFNULL(c.name, '') NOT IN (${fixed}) AND IFNULL(pc.name, '') NOT IN (${fixed})
-       AND t.date >= ? AND t.date <= ?${excludeSensitive ? ` AND ${NOT_SENSITIVE}` : ''}`,
+       AND t.date >= ? AND t.date <= ?${excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : ''}`,
     [currency, ...FIXED_CATEGORY_NAMES, ...FIXED_CATEGORY_NAMES, `${today.slice(0, 7)}-01`, today]
   );
   return {
@@ -455,9 +464,7 @@ async function recurringExpensesDue(
      JOIN accounts a ON a.id = r.account_id
      WHERE r.active = 1 AND r.type = 'expense' AND a.currency = ? AND r.next_run_date <= ?${
        // A hidden category's repeating payment stays out, like its entries do.
-       excludeSensitive
-         ? ` AND COALESCE((SELECT ${sensitiveOf('sc')} FROM categories sc WHERE sc.id = r.category_id), 0) = 0`
-         : ''
+       excludeSensitive ? ` AND NOT ${inPrivateFamily('r.category_id')}` : ''
      }`,
     [currency, monthEnd]
   );
@@ -530,7 +537,7 @@ export async function getDailyGoalStreakSeries(
   const earliestRow = await db.getFirstAsync<{ earliest: string | null }>(
     `SELECT MIN(t.date) as earliest FROM transactions t
      JOIN accounts a ON a.id = t.account_id
-     WHERE t.type = 'expense' AND a.currency = ?${excludeSensitive ? ` AND ${NOT_SENSITIVE}` : ''}`,
+     WHERE t.type = 'expense' AND a.currency = ?${excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : ''}`,
     [currency]
   );
   const start = earliestRow?.earliest ?? today;
