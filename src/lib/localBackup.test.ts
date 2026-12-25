@@ -96,6 +96,13 @@ describe('isLocalBackupDue', () => {
     expect(isLocalBackupDue(at(1, 9).toISOString(), 'monthly', at(28, 9))).toBe(false);
     expect(isLocalBackupDue(at(1, 9).toISOString(), 'monthly', at(29, 10))).toBe(true);
   });
+
+  it('is due when the last backup is dated ahead of now, after a wrong clock is put right', () => {
+    const ahead = new Date(2027, 8, 24, 9).toISOString();
+    for (const frequency of ['daily', 'weekly', 'monthly'] as const) {
+      expect(isLocalBackupDue(ahead, frequency, at(24, 9))).toBe(true);
+    }
+  });
 });
 
 describe('nextLocalBackupLabel', () => {
