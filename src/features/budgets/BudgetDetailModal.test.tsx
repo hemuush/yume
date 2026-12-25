@@ -58,12 +58,12 @@ const words = (tree: ReactTestRenderer) =>
     .join(' ');
 const button = (tree: ReactTestRenderer, title: string) =>
   tree.root.findAllByType(PrimaryButton).find((n) => n.props.title === title)!;
-async function render(onMore?: () => void) {
+async function render(onMore?: () => void, shown = progress) {
   let tree!: ReactTestRenderer;
   await act(async () => {
     tree = create(
       <BudgetDetailModal
-        progress={progress}
+        progress={shown}
         categories={categories}
         accounts={[]}
         currency="INR"
@@ -198,4 +198,24 @@ it('lists entries densely without repeating the budget category, and counts them
   expect(mockRowProps.length).toBeGreaterThan(0);
   expect(mockRowProps.every((p) => p.dense === true && p.omitCategory === true)).toBe(true);
   expect(words(tree)).toContain('1 this month');
+});
+
+it('counts the whole month when it has more entries than the list shows', async () => {
+  jest
+    .mocked(listTransactions)
+    .mockResolvedValueOnce(
+      Array.from(
+        { length: 8 },
+        (_, i) =>
+          ({
+            id: `tx${i}`,
+            type: 'expense',
+            categoryId: 'food',
+            note: `Lunch ${i}`,
+            accountId: 'bank',
+          }) as any
+      )
+    );
+  const tree = await render(undefined, { ...progress, entryCount: 23 });
+  expect(words(tree)).toContain('23 this month');
 });
