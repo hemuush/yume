@@ -1,4 +1,4 @@
-import { View, StyleSheet } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '@/constants/theme';
 
@@ -16,9 +16,14 @@ export function NavBarShade() {
     <View
       testID="nav-bar-shade"
       pointerEvents="none"
-      style={[styles.shade, { height: bottom, backgroundColor: theme.colors.background }]}
+      style={{
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: 0,
+        height: bottom,
+        backgroundColor: theme.colors.background,
+      }}
     />
   );
 }
-
-const styles = StyleSheet.create({ shade: { position: 'absolute', left: 0, right: 0, bottom: 0 } });
