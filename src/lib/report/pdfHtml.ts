@@ -112,13 +112,17 @@ function kpis(r: Report): Fixed {
     card(
       'Money in',
       esc(money(r.incomeMinor, cur)),
-      r.previous ? compare(r.incomeMinor, r.previous.incomeMinor, prevLabel, true) || '&nbsp;' : '&nbsp;',
+      r.previous
+        ? compare(r.previous.current.incomeMinor, r.previous.incomeMinor, prevLabel, true) || '&nbsp;'
+        : '&nbsp;',
       'in'
     ),
     card(
       'Spent',
       esc(money(r.spentMinor, cur)),
-      r.previous ? compare(r.spentMinor, r.previous.spentMinor, prevLabel, false) || '&nbsp;' : '&nbsp;',
+      r.previous
+        ? compare(r.previous.current.spentMinor, r.previous.spentMinor, prevLabel, false) || '&nbsp;'
+        : '&nbsp;',
       'out'
     ),
     card(
