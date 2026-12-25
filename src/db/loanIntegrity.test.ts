@@ -180,6 +180,17 @@ describe('loan integrity', () => {
     expect(after.every((p) => p.emiAmountMinor > 100)).toBe(true);
   });
 
+  it('a keepTenure rate change that can’t clear the balance is refused, keeping the schedule', async () => {
+    const loan = await borrowed('Under A Rupee Bank');
+    await mockTestDb.runAsync('UPDATE loans SET outstanding_principal_minor = 40 WHERE id = ?', [loan.id]);
+    const before = await getLoanSchedule(loan.id);
+    await expect(
+      applyRateChange(loan.id, { newAnnualRateBp: 900, effectiveDate: '2026-02-01', mode: 'keepTenure' })
+    ).rejects.toThrow('nothing was changed');
+    expect(await getLoanSchedule(loan.id)).toEqual(before);
+    expect((await getLoanById(loan.id))?.interestRateAnnualBp).toBe(1200);
+  });
+
   it('a lent loan’s prepayment charge is money the borrower pays you: income, under Loan Repayment', async () => {
     const loan = await createLoan({
       direction: 'lent',
