@@ -369,3 +369,23 @@ it('keeps the prefilled day of the month when the first run is clamped to a shor
   );
   act(() => tree.unmount());
 });
+
+it('does not offer to log past entries for a paused rule', async () => {
+  const past = { ...rule, postingMode: 'confirm', nextRunDate: '2020-01-01' };
+  const { showAlert } = require('@/components/AppDialog');
+  for (const active of [true, false]) {
+    jest.mocked(showAlert).mockClear();
+    jest.mocked(updateRecurringRule).mockClear();
+    const tree = await render({ ...past, active });
+    act(() =>
+      tree.root.find((n) => n.props.value === 'setup' && n.props.onChange).props.onChange('schedule')
+    );
+    act(() =>
+      tree.root.find((n) => n.props.value === 'confirm' && n.props.onChange).props.onChange('automatic')
+    );
+    await act(async () => tree.root.findByType(PrimaryButton).props.onPress());
+    expect(showAlert).toHaveBeenCalledTimes(active ? 1 : 0);
+    expect(updateRecurringRule).toHaveBeenCalledTimes(active ? 0 : 1);
+    act(() => tree.unmount());
+  }
+});

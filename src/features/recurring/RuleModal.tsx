@@ -288,9 +288,11 @@ export function RuleModal({
       ...(newAnchor ? { anchorDay: newAnchor } : {}),
     };
 
-    // A start in the past posts every missed run the next time the app opens: say how many first.
+    // A start in the past posts every missed run the next time the app opens: say how many first. A paused entry posts
+    // nothing, and resuming it skips what was missed.
     const today = toLocalIsoDate(new Date());
     if (
+      (!editing || editing.active) &&
       postingMode === 'automatic' &&
       startDate < today &&
       (startDate !== editing?.nextRunDate || editing?.postingMode === 'confirm')
