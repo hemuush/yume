@@ -1,4 +1,7 @@
 import { View } from 'react-native';
+import { Text } from '@/components/Text';
+import { Section } from '@/components/Section';
+import { SECTION_TITLE } from '@/constants/textStyles';
 import { Skeleton } from '@/components/Skeleton';
 import { useContentWidth } from '@/components/ColumnFrame';
 import { useStacked } from '@/hooks/useStacked';
@@ -64,12 +67,46 @@ export function ThisMonthHeroSkeleton() {
             <Skeleton key={i} width={Math.min(60, innerWidth / 3)} height={14} />
           ))}
         </View>
+        {/* Holds the place of "How it adds up", so the page does not move when the figures arrive. */}
+        <View style={hero.breakdown}>
+          <Skeleton width={92} height={12} radius={4} />
+        </View>
       </View>
       <View style={hero.card}>
         <View style={styles.todayCard} />
       </View>
       <HeroActionsSkeleton />
     </>
+  );
+}
+
+/** A section as it looks while loading: its real title, and a bar where the line under it will be. */
+export function HomeSectionSkeleton({
+  title,
+  lineWidth,
+  children,
+}: {
+  title: string;
+  lineWidth: number;
+  children: React.ReactNode;
+}) {
+  return (
+    <Section
+      compact
+      title={title}
+      heading={
+        <View style={styles.heading}>
+          <Text style={SECTION_TITLE} accessibilityRole="header">
+            {title}
+          </Text>
+          <View style={styles.headingLine}>
+            <Skeleton width={lineWidth} height={13} radius={4} />
+          </View>
+        </View>
+      }
+    >
+      {children}
+    </Section>
   );
 }
 
@@ -86,6 +123,8 @@ export function AccountTilesSkeleton() {
 
 const styles = {
   dial: { alignSelf: 'center' },
+  heading: { flex: 1, minWidth: 0, gap: 1 },
+  headingLine: { height: 17, justifyContent: 'center' },
   stepSlot: { width: 44, height: 44 },
   todayCard: { height: 56, marginTop: 6, borderRadius: 22, backgroundColor: 'rgba(120,130,160,0.12)' },
   links: { minHeight: 44, alignItems: 'center' },

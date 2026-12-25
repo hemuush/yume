@@ -247,9 +247,12 @@ export function ThisMonthHero({
                 minor: billsMinor,
                 share: hideAmounts ? undefined : heroPct(slices.due ?? 0),
                 onPress: () => {
-                  // Bills left also opens the sum behind the figure; picking it again closes both.
-                  pick('due');
-                  setShowWorking((visible) => !visible);
+                  // Bills left also opens the sum behind the figure. It only closes the sum when it closes its own
+                  // pick: a sum already opened from "How it adds up" stays open.
+                  const closing = focus === 'due' && showWorking;
+                  if (focus !== 'due' || closing) pick('due');
+                  else haptics.tap();
+                  setShowWorking(!closing);
                 },
                 expanded: showWorking,
                 selected: focus === 'due',
@@ -348,6 +351,8 @@ export function ThisMonthHero({
   );
 
   const beside = roomy && legend.length > 0;
+  // Today's goal line stays under the week view too, so the Add buttons below it do not move.
+  const hasTodayRow = isCurrentMonth && !!onEditGoal && !!onOpenGarden;
   const allowance = (
     <>
       {isCurrentMonth && onEditGoal && onOpenGarden ? (
@@ -612,7 +617,7 @@ export function ThisMonthHero({
           </>
         )}
       </ReanimatedAnimated.View>
-      {!showingWeek && <View style={styles.card}>{allowance}</View>}
+      {(!showingWeek || hasTodayRow) && <View style={styles.card}>{allowance}</View>}
       <ReanimatedAnimated.View layout={ROW_LAYOUT}>
         <HeroActions />
       </ReanimatedAnimated.View>

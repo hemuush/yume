@@ -11,6 +11,7 @@ import { haptics } from '@/lib/haptics';
 import { ROW_LAYOUT, ROW_EXIT } from '@/lib/animation';
 import { SCREEN } from '@/components/screenStyles';
 import { formatMoney } from '@/lib/money';
+import { dayMonth } from '@/lib/dateLabels';
 import { withPressed } from '@/lib/pressed';
 import type { ExpectedRefund } from '@/db/refundTracking';
 import { homeInk } from './homeInk';
@@ -105,6 +106,15 @@ export function HomeComingUp({
     .map((entry) => entry.item.title)
     .join(', ');
   const showRefunds = refunds.length > 0 || refundError;
+  // With nothing inside the window the empty row still says what comes next (soonest first, as `all` is sorted).
+  const later = first
+    ? undefined
+    : (upcoming.all ?? (upcoming.next ? [upcoming.next] : [])).find(
+        (item) => item.sign === '-' && item.amountMinor > 0
+      );
+  const laterLine = later
+    ? `Next: ${later.title} · ${formatMoney(later.amountMinor)} on ${dayMonth(later.sortDate)}`
+    : undefined;
   return (
     <Section
       compact
@@ -134,7 +144,9 @@ export function HomeComingUp({
             <Pressable
               onPress={onSeeAll}
               accessibilityRole="button"
-              accessibilityLabel="Nothing due in the next 10 days. Open Scheduled"
+              accessibilityLabel={['Nothing due in the next 10 days', laterLine, 'Open Scheduled']
+                .filter(Boolean)
+                .join('. ')}
               style={withPressed(styles.empty)}
             >
               <View style={styles.emptyIconBadge}>
@@ -142,6 +154,7 @@ export function HomeComingUp({
               </View>
               <View style={styles.copy}>
                 <Text style={styles.emptyTitle}>Nothing due in the next 10 days</Text>
+                {laterLine && <Text style={styles.emptyNext}>{laterLine}</Text>}
               </View>
               <Feather
                 name="chevron-right"
@@ -248,7 +261,8 @@ const styles = themedStyles(() =>
       ...theme.shadow.card,
     },
     listDivider: {
-      marginLeft: SCREEN.rowInset + SCREEN.lead + 12,
+      // Where the bill names start: the row's inset, its mark, and the gap after it.
+      marginLeft: SCREEN.rowInset + SCREEN.mark + 10,
       marginRight: SCREEN.rowInset,
       height: StyleSheet.hairlineWidth,
       backgroundColor: theme.colors.home.edge,
@@ -286,6 +300,12 @@ const styles = themedStyles(() =>
       fontSize: 15,
       color: theme.colors.textPrimary,
       letterSpacing: -0.1,
+    },
+    emptyNext: {
+      fontFamily: theme.font.body,
+      fontSize: 12,
+      color: theme.colors.textSecondary,
+      fontVariant: ['tabular-nums'],
     },
   })
 );

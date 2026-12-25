@@ -81,7 +81,7 @@ export function HomeRefunds({
           accessibilityLabel={`${total} refunds pending across ${ordered.length} purchases`}
           style={withPressed([styles.row, styles.compactRow])}
         >
-          <View style={[styles.icon, { backgroundColor: 'transparent' }]}>
+          <View style={[styles.icon, styles.compactIcon]}>
             <Feather name="corner-down-left" size={18} color={theme.colors.ink} />
           </View>
           <View style={styles.copy}>
@@ -135,7 +135,7 @@ export function HomeRefunds({
         accessibilityState={{ disabled: !!openingId || !onOpen, busy: openingId === r.transactionId }}
         style={withPressed([styles.row, compact && styles.compactRow])}
       >
-        <View style={[styles.icon, compact && { backgroundColor: 'transparent' }]}>
+        <View style={[styles.icon, compact && styles.compactIcon]}>
           <Feather name="corner-down-left" size={18} color={theme.colors.ink} />
         </View>
         <View style={styles.copy}>
@@ -179,6 +179,8 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     // Inside Home's Coming up card (whose rows sit 26 in from its edge): the mark and text line up with theirs.
     compactRow: { borderTopWidth: 0, paddingBottom: 6, paddingHorizontal: 26, gap: 12 },
+    // As wide as a bill's mark, so the refund's text starts where the bill names do.
+    compactIcon: { width: SCREEN.mark, backgroundColor: 'transparent' },
     body: { padding: 14, gap: 4 },
     row: {
       flexDirection: 'row',
