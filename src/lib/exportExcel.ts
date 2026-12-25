@@ -203,9 +203,10 @@ export function buildExportWorkbook(data: ExportData, period: ReportPeriod = { k
   const transactionCurrencies = new Set(sorted.map((t) => currencyOf.get(t.accountId) ?? currency));
   const mixedCurrencies = transactionCurrencies.size > 1;
   const transactionMoneyStyle = moneyFmt(getCurrencySymbol([...transactionCurrencies][0] ?? currency));
+  // Local midnight: the sheet writer reads a date's local fields, so a UTC one gained a time or fell a day back.
   const toDate = (iso: string) => {
     const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
-    return new Date(Date.UTC(y, m - 1, d));
+    return new Date(y, m - 1, d);
   };
   const txRows: (string | number | Date)[][] = sorted.map((t) => {
     const [cat, sub] = categoryParts(t.categoryId);
