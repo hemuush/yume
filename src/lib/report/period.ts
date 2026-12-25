@@ -1,3 +1,5 @@
+import { addMonthsToIsoDate } from '@/lib/date';
+
 /**
  * The span an export covers: one month, one year, or everything. Dates are plain `YYYY-MM-DD` strings
  * throughout (the app's own storage format), so comparing them as text is the same as comparing days.
@@ -88,8 +90,9 @@ export function previousPeriod(period: ReportPeriod): ReportPeriod | null {
 }
 
 /**
- * What a period is compared with: the whole one before it, or, while the period is still running, only as many
- * days of it as have passed (capped at its last day), so three weeks are never set against a whole month.
+ * What a period is compared with: the whole one before it, or, while the period is still running, only up to
+ * the same date in it (capped at that month's last day), so three weeks are never set against a whole month. Going by
+ * the date, not a count of days, keeps a year's comparison right after a 29 February in either year.
  */
 export function comparisonRange(
   period: ReportPeriod,
@@ -100,8 +103,11 @@ export function comparisonRange(
   const previous = before && periodRange(before);
   if (!range || !previous) return null;
   if (today < range.from || today >= range.to) return { ...previous, partial: false };
-  const sameDay = addDays(previous.from, daysBetween(range.from, today));
-  return { from: previous.from, to: sameDay < previous.to ? sameDay : previous.to, partial: true };
+  return {
+    from: previous.from,
+    to: addMonthsToIsoDate(today, period.kind === 'year' ? -12 : -1),
+    partial: true,
+  };
 }
 
 export function periodLabel(period: ReportPeriod): string {

@@ -85,3 +85,17 @@ it('compares a running period with the same days of the one before, a finished o
   });
   expect(comparisonRange({ kind: 'all' }, '2026-02-01')).toBeNull();
 });
+
+it('compares a running year up to the same date, whichever of the two years has a 29 February', () => {
+  const upTo = (year: number, today: string) => comparisonRange({ kind: 'year', year }, today)?.to;
+  // A payment on the 1st is in both sides, never in one of them only.
+  expect(upTo(2025, '2025-03-01')).toBe('2024-03-01');
+  expect(upTo(2028, '2028-02-29')).toBe('2027-02-28');
+  expect(upTo(2028, '2028-03-31')).toBe('2027-03-31');
+  // January's previous month is in the year before.
+  expect(comparisonRange({ kind: 'month', year: 2027, month: 1 }, '2027-01-15')).toEqual({
+    from: '2026-12-01',
+    to: '2026-12-15',
+    partial: true,
+  });
+});
