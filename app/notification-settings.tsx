@@ -362,7 +362,13 @@ export default function NotificationSettingsScreen() {
               <View
                 style={[
                   styles.live,
-                  { backgroundColor: deliveryOk ? theme.colors.income : theme.colors.expense },
+                  {
+                    backgroundColor: deliveryOk
+                      ? theme.colors.income
+                      : !delivery && !deliveryError
+                        ? theme.colors.textMuted
+                        : theme.colors.expense,
+                  },
                 ]}
               />
               <View style={{ flex: 1, minWidth: 0 }}>
