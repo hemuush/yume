@@ -63,6 +63,10 @@ describe('GoalDraftHero', () => {
     expect(p.toGo).toEqual({ reached: true });
   });
 
+  it('stays at 99% until the target is really met', () => {
+    expect(hero({ savedMinor: 3_999_900 }).kicker).toBe(`Savings goal · 99% of ${formatMoney(4_000_000)}`);
+  });
+
   it('says "After this" when the figures are what a payment would make them', () => {
     expect(hero({ after: true }).kicker).toBe(`After this · 25% of ${formatMoney(4_000_000)}`);
   });

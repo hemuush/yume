@@ -9,7 +9,7 @@ import { theme } from '@/constants/theme';
 import type { LoanProgress } from '@/db/loans';
 import { weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
 import { daysUntilIsoDate } from '@/lib/date';
-import { formatRatioPct } from '@/lib/format';
+import { percentText } from '@/lib/savingsGoalProgress';
 import { payoffFraction } from '@/lib/loan';
 import { formatMoney } from '@/lib/money';
 import { withPressed } from '@/lib/pressed';
@@ -44,6 +44,8 @@ export function LoanTile({
 }) {
   const borrowed = loan.direction === 'borrowed';
   const fraction = payoffFraction(loan.principalMinor, loan.outstandingPrincipalMinor);
+  // Never "100%" while something is still owed.
+  const repaid = percentText(fraction, 1);
   const left = roundedMinor(loan.outstandingPrincipalMinor);
   const dueDate = progress ? progress.nextDueDate : loan.nextDueDate;
   const emi = progress?.nextEmiMinor ?? loan.emiAmountMinor;
@@ -113,7 +115,7 @@ export function LoanTile({
             </View>
             <View style={styles.rowTop}>
               <Text style={[styles.rowFoot, urgent && (late ? styles.rowLate : styles.rowSoon)]}>{foot}</Text>
-              <Text style={styles.rowPaid}>{formatRatioPct(fraction)} paid</Text>
+              <Text style={styles.rowPaid}>{repaid} paid</Text>
             </View>
           </View>
         </Pressable>
@@ -149,7 +151,7 @@ export function LoanTile({
             <Text style={styles.name}>{loan.counterparty}</Text>
             <Text style={styles.sub}>
               {borrowed ? `${(loan.interestRateAnnualBp / 100).toFixed(1)}% · ` : 'Lent · '}
-              {formatRatioPct(fraction)} repaid
+              {repaid} repaid
             </Text>
           </View>
           <CountUpAmount minor={left} style={styles.amount} />

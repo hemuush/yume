@@ -2,7 +2,7 @@ import { theme } from '@/constants/theme';
 import { formatMoney, formatMaskableMoney } from '@/lib/money';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { useAccent } from '@/theme/AccentContext';
-import { goalProgress } from '@/lib/savingsGoalProgress';
+import { goalProgress, percentText } from '@/lib/savingsGoalProgress';
 import { dayMonthYear } from '@/lib/dateLabels';
 import { GoalHero } from './GoalHero';
 
@@ -38,7 +38,7 @@ export function GoalDraftHero({
           ? `${label} · of ${formatMoney(targetMinor)}`
           : done
             ? `${label} · Reached`
-            : `${label} · ${Math.round(percent)}% of ${formatMoney(targetMinor)}`
+            : `${label} · ${percentText(savedMinor, targetMinor)} of ${formatMoney(targetMinor)}`
       }
       saved={formatMaskableMoney(savedMinor, { masked: hideAmounts })}
       fraction={hideAmounts ? 0 : percent / 100}

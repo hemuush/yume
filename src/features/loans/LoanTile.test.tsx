@@ -64,6 +64,12 @@ describe('LoanTile', () => {
     expect(onPay).toHaveBeenCalled();
   });
 
+  it('stays at 99% while anything is still owed', () => {
+    const nearly = loan({ outstandingPrincipalMinor: 20000 });
+    expect(render('card', nearly).text.some((t) => t.includes('99% repaid'))).toBe(true);
+    expect(render('row', nearly).text.some((t) => t.includes('99% paid'))).toBe(true);
+  });
+
   it('card: a late EMI says how late, and a lent loan offers Received', () => {
     const late = render('card', loan({ nextDueDate: '2020-01-05' }), {
       ...progress,
