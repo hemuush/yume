@@ -34,8 +34,6 @@ export default function RecurringWorkspace({
     accounts,
     categories,
     suggestions,
-    currency,
-    today,
     loaded,
     hasData,
     loadError,
@@ -54,7 +52,7 @@ export default function RecurringWorkspace({
     await Promise.all([load(), onChanged?.()]);
   }, [load, onChanged]);
   const { hideAmounts } = usePrivacy();
-  const model = useRecurringModel({ rules, accounts, categories, currency, today }, hideAmounts);
+  const model = useRecurringModel({ rules, accounts, categories }, hideAmounts);
   const { busyRuleIds, togglePause, hideSuggestion } = useRuleActions({
     reload: reloadAfterChange,
     setRuleActive,
@@ -127,14 +125,6 @@ export default function RecurringWorkspace({
         sheets={sheets}
         accounts={accounts}
         categories={categories}
-        categoriesById={categoriesById}
-        activeRules={activeRules}
-        masked={masked}
-        investIds={investIds}
-        accountName={accountName}
-        todayIso={model.todayIso}
-        busyRuleIds={busyRuleIds}
-        onTogglePause={togglePause}
         reload={reloadAfterChange}
       />
     </>

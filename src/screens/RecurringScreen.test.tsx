@@ -75,7 +75,6 @@ jest.mock('@/features/recurring/RuleModal', () => ({
     return null;
   },
 }));
-jest.mock('@/features/profile/AddAccountModal', () => ({ AddAccountModal: () => null }));
 
 import { Text } from 'react-native';
 import { CREATE_TABLES_SQL } from '@/db/schema';

@@ -7,7 +7,7 @@ import { SectionHead } from './SectionHead';
 it('sits on the screen gutter, the same edge as the cards below it', () => {
   let tree!: ReturnType<typeof create>;
   act(() => {
-    tree = create(<SectionHead title="Running" note="Biggest first" />);
+    tree = create(<SectionHead title="Running" />);
   });
   const head = tree.root.findAll((n) => typeof n.type === 'string' && n.props.style)[0];
   expect(StyleSheet.flatten(head.props.style).marginHorizontal).toBe(SCREEN.gutter);

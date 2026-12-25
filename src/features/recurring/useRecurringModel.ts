@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { toLocalIsoDate } from '@/lib/date';
 import { useStableSet, useStableValue } from '@/lib/stableData';
 import type { Account, Category, RecurringRule } from '@/types';
 import { buildRecurringModel } from './recurringModel';
@@ -10,19 +9,12 @@ import { buildRecurringModel } from './recurringModel';
  * again.
  */
 export function useRecurringModel(
-  {
-    rules,
-    accounts,
-    categories,
-    currency,
-    today,
-  }: { rules: RecurringRule[]; accounts: Account[]; categories: Category[]; currency: string; today: string },
+  { rules, accounts, categories }: { rules: RecurringRule[]; accounts: Account[]; categories: Category[] },
   hideAmounts: boolean
 ) {
-  const todayIso = today || toLocalIsoDate(new Date());
   const model = useMemo(
-    () => buildRecurringModel({ rules, accounts, categories, currency, hideAmounts, todayIso }),
-    [rules, accounts, categories, currency, hideAmounts, todayIso]
+    () => buildRecurringModel({ rules, accounts, categories, hideAmounts }),
+    [rules, accounts, categories, hideAmounts]
   );
   const investIds = useStableSet(model.investIds);
   const names = useStableValue(accounts.map((a) => [a.id, a.name] as const));
@@ -35,5 +27,5 @@ export function useRecurringModel(
     const byId = new Map(currencies);
     return (id: string) => byId.get(id);
   }, [currencies]);
-  return { ...model, todayIso, investIds, accountName, accountCurrency };
+  return { ...model, investIds, accountName, accountCurrency };
 }
