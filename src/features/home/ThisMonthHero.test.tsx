@@ -62,6 +62,8 @@ const byLabel = (r: ReactTestRenderer, start: string) =>
       n.props.accessibilityLabel.startsWith(start) &&
       typeof n.props.onPress === 'function'
   );
+// A closed breakdown leaves the tree a moment later, once it has folded away.
+const folded = () => act(() => new Promise<void>((done) => setTimeout(done, 5)));
 const balanceControl = (r: ReactTestRenderer) =>
   r.root.find(
     (n) =>
@@ -241,7 +243,7 @@ describe('month card with bills still to pay', () => {
     expect(headline(r)).toContain('after spending, savings and bills');
   });
 
-  it('opens the sum from Bills left, and closes it again', () => {
+  it('opens the sum from Bills left, and closes it again', async () => {
     const r = render(base);
     // The sum ends on the headline’s own words; its bills line is the sum’s alone.
     expect(texts(r)).not.toContain('Still to pay');
@@ -261,6 +263,7 @@ describe('month card with bills still to pay', () => {
       expect.arrayContaining(['Still to pay', '−₹20,000', 'Left after bills', '₹40,000'])
     );
     act(() => byLabel(r, 'Bills left, ₹20,000').props.onPress());
+    await folded();
     expect(texts(r)).not.toContain('Still to pay');
   });
 
@@ -535,7 +538,7 @@ it('omits zero bills from the summary', () => {
 describe('month card: how this adds up', () => {
   const open = (r: ReactTestRenderer) => act(() => disclosure(r).props.onPress());
 
-  it('opens the sum from the link, with no bills due, and closes it again', () => {
+  it('opens the sum from the link, with no bills due, and closes it again', async () => {
     const r = render();
     // The signed savings line (−₹99,500) is the sum’s alone: the legend shows that amount without a sign.
     const sumOpen = () => texts(r).includes('−₹99,500');
@@ -556,10 +559,11 @@ describe('month card: how this adds up', () => {
     expect(texts(r)).not.toContain('Still to pay');
     expect(texts(r)).not.toContain('Left after bills');
     open(r);
+    await folded();
     expect(sumOpen()).toBe(false);
   });
 
-  it('is the same sum, with the bills lines, whether opened from the link or the bills chip', () => {
+  it('is the same sum, with the bills lines, whether opened from the link or the bills chip', async () => {
     const r = render({ dueMinor: 2_000_000 });
     open(r);
     expect(texts(r)).toEqual(expect.arrayContaining(['Still to pay', '−₹20,000', 'Left after bills']));
@@ -567,6 +571,7 @@ describe('month card: how this adds up', () => {
     act(() => byLabel(r, 'Bills left, ₹20,000').props.onPress());
     expect(texts(r)).toContain('Left after bills');
     act(() => byLabel(r, 'Bills left, ₹20,000').props.onPress());
+    await folded();
     expect(texts(r)).not.toContain('Left after bills');
   });
 
@@ -855,7 +860,7 @@ describe('month card: nothing jumps under the finger', () => {
     order(r).findIndex(test);
   const link = (n: { props: Record<string, unknown> }) => n.props.accessibilityHint === 'How it adds up';
 
-  it('puts the breakdown before entry shortcuts and formats net refunds as a credit', () => {
+  it('puts the breakdown before entry shortcuts and formats net refunds as a credit', async () => {
     const r = render({ spentMinor: -12500, surplusMinor: 9668100 });
     act(() => disclosure(r).props.onPress());
     expect(texts(r)).toContain('+₹125');
@@ -863,6 +868,7 @@ describe('month card: nothing jumps under the finger', () => {
     expect(credit).toBeGreaterThan(-1);
     expect(credit).toBeLessThan(indexOf(r, (n) => n.props.accessibilityLabel === 'Add expense'));
     act(() => disclosure(r).props.onPress());
+    await folded();
     expect(texts(r)).not.toContain('+₹125');
     act(() => r.unmount());
   });
