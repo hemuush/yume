@@ -26,30 +26,14 @@ export function trackedSumLines(parts: TrackedBalanceParts, accountsShownMinor: 
 interface AccountGroup<T> {
   type: string;
   accounts: T[];
-  /** Whole-rupee sum of the group's default-currency accounts; null when it has none. */
-  subtotalMinor: number | null;
 }
 
 const GROUP_ORDER = ['bank', 'cash', 'wallet', 'credit_card', 'savings'];
 
-/**
- * Accounts grouped by type (bank, cash, wallet, credit card, savings) with a whole-rupee subtotal each,
- * default-currency only like the accounts total, so subtotals add up. Fixed group order, savings last.
- */
-export function groupAccountsByType<
-  T extends { type: string; currency: string; currentBalanceMinor: number },
->(accounts: T[], defaultCurrency: string): AccountGroup<T>[] {
+/** Accounts grouped by type (bank, cash, wallet, credit card, savings), in that fixed order, savings last. */
+export function groupAccountsByType<T extends { type: string }>(accounts: T[]): AccountGroup<T>[] {
   const types = [...new Set(accounts.map((a) => a.type))].sort((a, b) => rank(a) - rank(b));
-  return types.map((type) => {
-    const members = accounts.filter((a) => a.type === type);
-    const counted = members.filter((a) => a.currency === defaultCurrency);
-    return {
-      type,
-      accounts: members,
-      subtotalMinor:
-        counted.length === 0 ? null : counted.reduce((s, a) => s + roundedMinor(a.currentBalanceMinor), 0),
-    };
-  });
+  return types.map((type) => ({ type, accounts: accounts.filter((a) => a.type === type) }));
 }
 
 function rank(type: string): number {

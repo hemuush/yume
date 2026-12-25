@@ -74,10 +74,10 @@ export function YouSection({
   const tiles = useMemo(
     () =>
       tileOrder(
-        groupAccountsByType(accounts, defaultCurrency).flatMap((g) => g.accounts),
+        groupAccountsByType(accounts).flatMap((g) => g.accounts),
         hideAmounts
       ),
-    [accounts, defaultCurrency, hideAmounts]
+    [accounts, hideAmounts]
   );
 
   // Every total that includes savings is hidden along with the savings rows,
