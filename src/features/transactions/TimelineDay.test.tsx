@@ -440,7 +440,9 @@ it('takes the move from the list only once a line is lifted, so Android cannot s
   const r = render(new Set(), jest.fn(), jest.fn(), async () => {});
   const claims = () =>
     r.root
-      .findAll((n) => typeof n.type === 'string' && typeof n.props.onMoveShouldSetResponderCapture === 'function')
+      .findAll(
+        (n) => typeof n.type === 'string' && typeof n.props.onMoveShouldSetResponderCapture === 'function'
+      )
       .map((n) =>
         n.props.onMoveShouldSetResponderCapture({
           touchHistory: { numberActiveTouches: 0, mostRecentTimeStamp: 1, touchBank: [] },
