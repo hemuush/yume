@@ -13,6 +13,9 @@ import { haptics } from '@/lib/haptics';
 import { DraggableLine } from '@/features/transactions/DraggableLine';
 import { dropIndex } from '@/features/transactions/transactions.helpers';
 
+/** The space between two rows: a lifted row and the ones making room for it travel over it too. */
+const ROW_GAP = 8;
+
 type Props = {
   items: WishRow[];
   onDrag: (value: boolean) => void;
@@ -80,7 +83,7 @@ export function WishOrder({ items, onDrag, cancel, saved }: Props) {
                 onLongPress={() => {
                   if (!bounds(i - 1) && !bounds(i + 1)) return;
                   haptics.tap();
-                  setSizes(rows.map((w) => heights.current.get(w.id) ?? 60));
+                  setSizes(rows.map((w) => (heights.current.get(w.id) ?? 60) + ROW_GAP));
                   setFrom(i);
                   setTo(i);
                   onDrag(true);
@@ -130,7 +133,7 @@ export function WishOrder({ items, onDrag, cancel, saved }: Props) {
 }
 const s = themedStyles(() =>
   StyleSheet.create({
-    body: { gap: 8 },
+    body: { gap: ROW_GAP },
     row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 },
     name: { flex: 1 },
     grip: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60 },
