@@ -404,8 +404,7 @@ const AppStack = memo(function AppStack() {
         // The page colour behind every pushed screen: without it the navigator's own light theme shows through
         // a slide or a swipe back, a flash that dark mode makes obvious.
         contentStyle: { backgroundColor: theme.colors.background },
-        // A slide keeps each screen solid: a fade showed both screens through each other.
-        animation: reduceMotion ? 'none' : 'slide_from_right',
+        animation: reduceMotion ? 'none' : 'fade_from_bottom',
         animationDuration: Platform.OS === 'ios' ? DURATIONS.screen : undefined,
         freezeOnBlur: false,
       }}
