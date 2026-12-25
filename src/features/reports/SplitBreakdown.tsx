@@ -32,6 +32,11 @@ export function SplitBreakdown({
   totalMinor: number;
   color: string;
 }) {
+  // Refunds can leave the category below its own rows: shares are then of the rows, so none passes 100%.
+  const shareOf = Math.max(
+    totalMinor,
+    items.reduce((sum, s) => sum + s.minor, 0)
+  );
   return (
     <View>
       <View style={styles.stack}>
@@ -55,7 +60,7 @@ export function SplitBreakdown({
                 {!!visits && <Text style={styles.visits}>{visits}</Text>}
               </View>
               <Text style={styles.share}>
-                {totalMinor > 0 ? `${Math.round((s.minor / totalMinor) * 100)}%` : ''}
+                {shareOf > 0 ? `${Math.round((s.minor / shareOf) * 100)}%` : ''}
               </Text>
               <Text style={styles.amount}>{formatMoney(s.minor)}</Text>
             </View>

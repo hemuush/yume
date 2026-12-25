@@ -64,6 +64,11 @@ export function CategoryList({
   );
   const selected = breakdown.find((row) => row.categoryId === selectedId);
   const groupLabel = splitCaption ? 'accounts' : 'categories';
+  // Refunds can leave the parent below its own rows: shares are then of the rows, so none passes 100%.
+  const splitTotal = Math.max(
+    selected?.totalMinor ?? 0,
+    split?.reduce((sum, row) => sum + row.totalMinor, 0) ?? 0
+  );
   const close = () => {
     if (selected) onSelect(selected);
   };
@@ -216,10 +221,7 @@ export function CategoryList({
                       <View style={[styles.catDot, { backgroundColor: chartColor(row.color) }]} />
                       <Text style={styles.catSplitName}>{row.name}</Text>
                       <Text style={styles.catPct}>
-                        {selected.totalMinor > 0
-                          ? Math.round((row.totalMinor / selected.totalMinor) * 100)
-                          : 0}
-                        %
+                        {splitTotal > 0 ? Math.round((row.totalMinor / splitTotal) * 100) : 0}%
                       </Text>
                       <Amount
                         minor={roundedMinor(row.totalMinor)}
