@@ -1,7 +1,7 @@
 import type { LoanProgress } from '@/db/loans';
 import type { Loan } from '@/types';
 import { loanHues } from './loanIdentity';
-import { debtShares, loanSegments, nextPayment, summarizeLoans } from './loanTotals';
+import { debtShares, nextPayment, summarizeLoans } from './loanTotals';
 import { buildTimeline } from './timelineLayout';
 
 /**
@@ -17,7 +17,6 @@ export function buildLoansModel(loans: Loan[], progress: Record<string, LoanProg
     hues: loanHues(loans),
     totals: summarizeLoans(loans, progress),
     shares: debtShares(loans),
-    segments: loanSegments(loans),
     next: nextPayment(loans, progress),
     timeline: buildTimeline(
       activeLoans.flatMap((l) => {

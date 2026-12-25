@@ -5,9 +5,8 @@ import { Pressable, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
-import type { LoanProgress } from '@/db/loans';
 import type { Loan } from '@/types';
-import { LoanListItem } from './LoanListItem';
+import { LoanCard } from './LoanCard';
 import { planWorkspaceCard } from '@/features/plan/plan.styles';
 import { styles } from './loans.styles';
 
@@ -15,17 +14,11 @@ import { styles } from './loans.styles';
 export const ClosedLoans = memo(function ClosedLoans({
   loans,
   hues,
-  progress,
   onOpen,
-  onPay,
-  compact,
 }: {
   loans: Loan[];
   hues: Record<string, string>;
-  progress: Record<string, LoanProgress>;
   onOpen: (loan: Loan) => void;
-  onPay: (loan: Loan) => void;
-  compact?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -45,17 +38,14 @@ export const ClosedLoans = memo(function ClosedLoans({
       </Pressable>
       <Collapsible open={open}>
         {() => (
-          <View style={compact ? planWorkspaceCard : undefined}>
+          <View style={planWorkspaceCard}>
             {loans.map((loan, index) => (
-              <LoanListItem
-                compact={compact}
+              <LoanCard
                 divider={index > 0}
                 key={loan.id}
                 loan={loan}
                 hue={hues[loan.id]}
-                progress={progress[loan.id]}
-                onOpen={onOpen}
-                onPay={onPay}
+                onPress={() => onOpen(loan)}
               />
             ))}
           </View>

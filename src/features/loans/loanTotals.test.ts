@@ -1,4 +1,4 @@
-import { debtShares, loanSegments, nextPayment, summarizeLoans } from './loanTotals';
+import { debtShares, nextPayment, summarizeLoans } from './loanTotals';
 import type { Loan } from '@/types';
 import type { LoanProgress } from '@/db/loans';
 
@@ -76,19 +76,6 @@ describe('debtShares', () => {
 
   it('is empty when nothing is owed', () => {
     expect(debtShares([loan({ id: 'c', direction: 'lent' })])).toEqual([]);
-  });
-});
-
-describe('loanSegments', () => {
-  it('sizes each open borrowed loan by its principal and fills it by what is repaid', () => {
-    const segs = loanSegments([
-      loan({ id: 'a', principalMinor: 1000, outstandingPrincipalMinor: 750 }),
-      loan({ id: 'lent', direction: 'lent' }),
-      loan({ id: 'done', status: 'closed' }),
-    ]);
-    expect(segs).toHaveLength(1);
-    expect(segs[0]).toMatchObject({ id: 'a', principalMinor: 1000 });
-    expect(segs[0].repaidFraction).toBeCloseTo(0.25);
   });
 });
 
