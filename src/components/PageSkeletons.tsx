@@ -11,7 +11,7 @@ import { themedStyles } from '@/theme/themedStyles';
 export function PeopleSkeleton() {
   return (
     <View>
-      <View style={styles.card}>
+      <View style={[styles.card, styles.noTopGap]}>
         <View style={styles.pad}>
           <Skeleton width={140} height={13} radius={4} />
           <Skeleton width={150} height={30} radius={6} />
@@ -140,6 +140,8 @@ const styles = themedStyles(() =>
       backgroundColor: theme.colors.home.surface,
       overflow: 'hidden',
     },
+    // Friends & family's page already leaves the gap above its first card.
+    noTopGap: { marginTop: 0 },
     pad: { padding: 14, gap: 8 },
     centred: { padding: 14, gap: 10, alignItems: 'center' },
     sides: { flexDirection: 'row' },

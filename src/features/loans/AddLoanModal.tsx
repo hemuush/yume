@@ -381,6 +381,7 @@ export function AddLoanModal({
               // A person stays linked only while their name is what is written.
               if (personId && people.find((x) => x.id === personId)?.name !== text) setPersonId(null);
             }}
+            maxLength={80}
             placeholder="e.g. HDFC Bank"
             autoCapitalize="words"
           />
@@ -471,6 +472,7 @@ export function AddLoanModal({
                       label="What is it?"
                       value={assetLabel}
                       onChangeText={setAssetLabel}
+                      maxLength={80}
                       placeholder="e.g. Home, Car"
                     />
                   </View>

@@ -205,6 +205,7 @@ export function AddCategoryModal({
             label="Name"
             value={name}
             onChangeText={setName}
+            maxLength={80}
             placeholder="e.g. Pet Care"
             editable={!isSystem}
           />

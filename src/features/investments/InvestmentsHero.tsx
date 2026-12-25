@@ -216,6 +216,7 @@ const styles = themedStyles(() =>
     hint: { ...summaryNote },
     card: {
       marginHorizontal: SCREEN.gutter,
+      marginTop: theme.layout.screenTopGap,
       borderRadius: theme.radius.xl,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,

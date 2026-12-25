@@ -187,6 +187,7 @@ function GoalDetailForm({
             editable={!busy}
             value={name}
             onChangeText={setName}
+            maxLength={80}
             placeholder="e.g. Goa trip"
           />
           <AmountField

@@ -96,3 +96,12 @@ export function exprFromMinor(minor: number): string {
   if (!Number.isFinite(minor) || minor <= 0) return '';
   return String(Math.round(minor) / 100);
 }
+
+/**
+ * A pasted "1,500" or "1,00,000" without its grouping commas and spaces: `parseFloat` stops at a comma and would read
+ * 1. Only real grouping (the last group has three digits) is changed, so a decimal comma is left as typed.
+ */
+export function ungroupAmount(text: string): string {
+  const bare = text.replace(/\s/g, '');
+  return /^\d{1,3}(,\d{2,3})*,\d{3}(\.\d*)?$/.test(bare) ? bare.replace(/,/g, '') : text;
+}

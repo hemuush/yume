@@ -65,6 +65,7 @@ export function AddPersonModal({
         label="Name"
         value={name}
         onChangeText={setName}
+        maxLength={80}
         placeholder="e.g. Roommate"
         autoCapitalize="words"
       />
