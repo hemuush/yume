@@ -39,40 +39,36 @@ export function UpcomingDates({
   renderDays,
   today,
   currency,
-  initialDate,
   selection,
   onSelectionChange,
 }: {
   runway: Runway;
   shortfalls?: AccountShortfall[];
   /** The days to list for the picked mode: every date under "All", or the one picked. */
-  renderDays?: (days: RunwayDay[], mode: Mode) => React.ReactNode;
+  renderDays: (days: RunwayDay[], mode: Mode) => React.ReactNode;
   /** YYYY-MM-DD: reference date for overdue payments. */
-  today?: string;
+  today: string;
   currency?: string;
-  initialDate?: string;
-  selection?: UpcomingSelection;
-  onSelectionChange?: (selection: UpcomingSelection) => void;
+  selection: UpcomingSelection;
+  onSelectionChange: (selection: UpcomingSelection) => void;
 }) {
   const { accent } = useAccent();
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [local, setLocal] = useState(() => upcomingSelection(initialDate));
-  const current = selection ?? local;
-  const { mode } = current;
-  const update = onSelectionChange ?? setLocal;
+  const { mode } = selection;
   const dates = runway.days.filter((day) => (mode === 'income' ? day.inMinor : day.outMinor) > 0);
-  const picked = current.dates[mode];
+  const picked = selection.dates[mode];
   // A date that left the window (or the other mode has none) falls back to the whole list.
   const index = dates.findIndex((day) => day.date === picked);
   const selected = dates[index];
   const shownDays = selected ? [selected] : dates;
   const amount = (day: RunwayDay) => (mode === 'income' ? day.inMinor : day.outMinor);
-  const pickDate = (date: string) => update({ ...current, dates: { ...current.dates, [mode]: date } });
-  const reference = today ? parseLocalIsoDate(today) : undefined;
+  const pickDate = (date: string) =>
+    onSelectionChange({ ...selection, dates: { ...selection.dates, [mode]: date } });
+  const reference = parseLocalIsoDate(today);
   const [chartWidth, setChartWidth] = useState(0);
   // The dated day whose bar is closest to the tap; tapping the picked one again goes back to every date.
   const pickNearest = (x: number) => {
-    if (!today || !chartWidth) return;
+    if (!chartWidth) return;
     const offset = (x / chartWidth) * PLAN_DAYS - 0.5;
     const distance = (day: RunwayDay) => Math.abs(daysBetween(today, day.date) - offset);
     const nearest = dates.reduce((best, day) => (distance(day) < distance(best) ? day : best));
@@ -87,19 +83,18 @@ export function UpcomingDates({
   const visibleTotal = shownDays.reduce((sum, day) => sum + amount(day), 0);
   const visibleCount = visibleItems.length;
   const overdueMinor =
-    mode === 'income' || !today
+    mode === 'income'
       ? 0
       : visibleItems.filter((item) => item.dueDate < today).reduce((sum, item) => sum + item.amountMinor, 0);
   // The chart spans the entire window even when the total is scoped to one date.
   const lateToday =
     mode === 'outgoing' &&
-    !!today &&
     dates.some(
       (day) => day.date === today && day.items.some((item) => matchesDirection(item) && item.dueDate < today)
     );
   const maxDay = Math.max(1, ...dates.map(amount));
   const bars = Array.from({ length: PLAN_DAYS }, (_, i) => {
-    const date = today ? addDaysToIsoDate(today, i) : '';
+    const date = addDaysToIsoDate(today, i);
     const day = dates.find((d) => d.date === date);
     const value = day ? amount(day) : 0;
     return {
@@ -119,79 +114,75 @@ export function UpcomingDates({
           { value: 'income', label: 'Money in' },
         ]}
         value={mode}
-        onChange={(value) => update({ ...current, mode: value })}
+        onChange={(value) => onSelectionChange({ ...selection, mode: value })}
       />
-      {today && (
-        <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={balance.card}>
-          <BalanceLabel icon="calendar-clock-outline">
-            {selected
-              ? `${mode === 'income' ? 'Expected' : 'Due'} · ${weekdayDayMonthMaybeYear(selected.date, reference)}`
-              : mode === 'income'
-                ? `Expected in the next ${PLAN_DAYS} days`
-                : `Due in the next ${PLAN_DAYS} days`}
-          </BalanceLabel>
-          <Text style={balance.figure} accessibilityLiveRegion="polite">
-            {formatMoney(visibleTotal, currency)}
-          </Text>
-          <Text style={[s.heroSub, overdueMinor > 0 && s.heroSubLate]}>
-            {visibleCount === 0
-              ? mode === 'income'
-                ? 'Nothing expected'
-                : 'Nothing due'
-              : overdueMinor > 0
-                ? `${formatMoney(overdueMinor, currency)} overdue · ${visibleCount} ${visibleCount === 1 ? 'payment' : 'payments'}`
-                : `${visibleCount} ${visibleCount === 1 ? 'entry' : 'entries'}`}
-          </Text>
-          {dates.length > 0 && (
-            <>
-              {/* A finger is wider than a bar, so the whole chart takes the tap and picks the nearest date. */}
-              <Pressable
-                testID="runway-chart"
-                accessible={false}
-                importantForAccessibility="no-hide-descendants"
-                onLayout={(e) => setChartWidth(e.nativeEvent.layout.width)}
-                onPress={(e) => pickNearest(e.nativeEvent.locationX)}
-              >
-                <View style={s.bars}>
-                  {bars.map((bar, i) => (
-                    <View
-                      key={i}
-                      style={[
-                        s.bar,
-                        {
-                          height: bar.height,
-                          opacity: bar.muted ? 0.35 : 1,
-                          backgroundColor: bar.amount
-                            ? bar.late
-                              ? theme.colors.expense
-                              : mode === 'income'
-                                ? theme.colors.incomeText
-                                : theme.colors.link
-                            : theme.colors.home.edge,
-                        },
-                      ]}
-                    />
-                  ))}
-                </View>
-              </Pressable>
-              <View style={s.barLabels} accessible={false} importantForAccessibility="no-hide-descendants">
-                {[0, 10, 20, PLAN_DAYS - 1].map((offset) => {
-                  const label = offset === 0 ? 'Today' : dayMonth(addDaysToIsoDate(today, offset));
-                  return (
-                    <Text key={offset} style={s.barLabel}>
-                      {label}
-                    </Text>
-                  );
-                })}
+      <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={balance.card}>
+        <BalanceLabel icon="calendar-clock-outline">
+          {selected
+            ? `${mode === 'income' ? 'Expected' : 'Due'} · ${weekdayDayMonthMaybeYear(selected.date, reference)}`
+            : mode === 'income'
+              ? `Expected in the next ${PLAN_DAYS} days`
+              : `Due in the next ${PLAN_DAYS} days`}
+        </BalanceLabel>
+        <Text style={balance.figure} accessibilityLiveRegion="polite">
+          {formatMoney(visibleTotal, currency)}
+        </Text>
+        <Text style={[s.heroSub, overdueMinor > 0 && s.heroSubLate]}>
+          {visibleCount === 0
+            ? mode === 'income'
+              ? 'Nothing expected'
+              : 'Nothing due'
+            : overdueMinor > 0
+              ? `${formatMoney(overdueMinor, currency)} overdue · ${visibleCount} ${visibleCount === 1 ? 'payment' : 'payments'}`
+              : `${visibleCount} ${visibleCount === 1 ? 'entry' : 'entries'}`}
+        </Text>
+        {dates.length > 0 && (
+          <>
+            {/* A finger is wider than a bar, so the whole chart takes the tap and picks the nearest date. */}
+            <Pressable
+              testID="runway-chart"
+              accessible={false}
+              importantForAccessibility="no-hide-descendants"
+              onLayout={(e) => setChartWidth(e.nativeEvent.layout.width)}
+              onPress={(e) => pickNearest(e.nativeEvent.locationX)}
+            >
+              <View style={s.bars}>
+                {bars.map((bar, i) => (
+                  <View
+                    key={i}
+                    style={[
+                      s.bar,
+                      {
+                        height: bar.height,
+                        opacity: bar.muted ? 0.35 : 1,
+                        backgroundColor: bar.amount
+                          ? bar.late
+                            ? theme.colors.expense
+                            : mode === 'income'
+                              ? theme.colors.incomeText
+                              : theme.colors.link
+                          : theme.colors.home.edge,
+                      },
+                    ]}
+                  />
+                ))}
               </View>
-              {dates.length > 1 && <Text style={s.hint}>Tap a bar to see that day</Text>}
-            </>
-          )}
-        </LinearGradient>
-      )}
-      {mode === 'outgoing' && today && !!shortfalls?.length && (
-        <ShortfallNotice gaps={shortfalls} today={today} />
-      )}
+            </Pressable>
+            <View style={s.barLabels} accessible={false} importantForAccessibility="no-hide-descendants">
+              {[0, 10, 20, PLAN_DAYS - 1].map((offset) => {
+                const label = offset === 0 ? 'Today' : dayMonth(addDaysToIsoDate(today, offset));
+                return (
+                  <Text key={offset} style={s.barLabel}>
+                    {label}
+                  </Text>
+                );
+              })}
+            </View>
+            {dates.length > 1 && <Text style={s.hint}>Tap a bar to see that day</Text>}
+          </>
+        )}
+      </LinearGradient>
+      {mode === 'outgoing' && !!shortfalls?.length && <ShortfallNotice gaps={shortfalls} today={today} />}
       {(dates.length > 1 || selected) && (
         <View style={[s.total, !selected && s.totalEnd]}>
           {selected && dates.length > 1 && (
@@ -258,32 +249,7 @@ export function UpcomingDates({
         />
       )}
       {dates.length > 0 ? (
-        <>
-          {renderDays ? (
-            renderDays(shownDays, mode)
-          ) : (
-            <View style={s.summary} accessibilityLiveRegion="polite">
-              {shownDays.map((day) => (
-                <View key={day.date} style={s.summaryDay}>
-                  <Text style={s.dateLabel}>
-                    {weekdayDayMonthMaybeYear(day.date, reference)} · {formatMoney(amount(day), currency)}{' '}
-                    {mode === 'income' ? 'expected' : 'due'}
-                  </Text>
-                  <Text style={s.caption}>
-                    {day.items
-                      .filter((item) =>
-                        mode === 'income'
-                          ? item.kind === 'income' || item.transfer?.flow === 'in'
-                          : item.kind === 'bill' || item.kind === 'emi' || item.transfer?.flow === 'out'
-                      )
-                      .map((item) => item.title)
-                      .join(' · ')}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          )}
-        </>
+        renderDays(shownDays, mode)
       ) : (
         <View style={s.summary}>
           <EmptyState
@@ -363,7 +329,6 @@ const s = themedStyles(() =>
       paddingHorizontal: 8,
     },
     showAllText: { flexShrink: 1, fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
-    dateLabel: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
     summary: {
       marginHorizontal: 16,
       padding: 12,
@@ -371,7 +336,5 @@ const s = themedStyles(() =>
       borderRadius: theme.radius.lg,
       backgroundColor: theme.colors.home.surface,
     },
-    summaryDay: { gap: 4 },
-    caption: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
   })
 );

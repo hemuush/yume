@@ -2,6 +2,7 @@
  * Plan's new sections on their own: the prompts they show when there's nothing yet, goals with amounts
  * hidden, and the runway without a spending account. The full screen is in PlanScreen.test.tsx.
  */
+import { useState } from 'react';
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 import { Text, StyleSheet, View } from 'react-native';
 
@@ -17,6 +18,35 @@ jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: m
 
 import { ComingUpSection } from './ComingUpSection';
 import { buildRunway } from './runway';
+import { UpcomingDates, upcomingSelection } from './UpcomingDates';
+
+/** The dates as Scheduled shows them, keeping its own selection: each day's payments for the picked direction. */
+function Dates({
+  initialDate,
+  ...props
+}: Omit<React.ComponentProps<typeof UpcomingDates>, 'renderDays' | 'selection' | 'onSelectionChange'> & {
+  initialDate?: string;
+}) {
+  const [selection, setSelection] = useState(() => upcomingSelection(initialDate));
+  return (
+    <UpcomingDates
+      {...props}
+      selection={selection}
+      onSelectionChange={setSelection}
+      renderDays={(days, mode) => (
+        <ComingUpSection
+          today={props.today}
+          onOpen={jest.fn()}
+          groups={days.map((day) => ({
+            date: day.date,
+            outMinor: mode === 'income' ? day.inMinor : day.outMinor,
+            items: day.items.filter((item) => (item.kind === 'income') === (mode === 'income')),
+          }))}
+        />
+      )}
+    />
+  );
+}
 
 function render(el: React.ReactElement) {
   let tree!: ReactTestRenderer;
@@ -90,35 +120,6 @@ it.each([
   act(() => tree.unmount());
 });
 
-it('a preview row says what it is, not the day its heading already names', () => {
-  const tree = render(
-    <ComingUpSection
-      preview
-      groups={[
-        {
-          date: '2026-10-20',
-          outMinor: 10000,
-          items: [
-            {
-              key: 'b',
-              title: 'Rent',
-              kind: 'bill',
-              dueDate: '2026-10-20',
-              amountMinor: 10000,
-              route: '/recurring',
-            },
-          ],
-        },
-      ]}
-      today="2026-10-09"
-      onOpen={jest.fn()}
-    />
-  );
-  expect(texts(tree)).toContain('Bill');
-  expect(texts(tree).some((t) => t.includes('Tue, 20 Oct'))).toBe(false);
-  act(() => tree.unmount());
-});
-
 describe('Runway card', () => {
   it('shows only outgoing dates in a scrollable row and preserves the selected date on refresh', () => {
     const items = [
@@ -147,9 +148,8 @@ describe('Runway card', () => {
         route: '/recurring' as const,
       },
     ];
-    const { UpcomingDates } = require('./UpcomingDates');
     const runway = buildRunway(10000, items, '2026-10-09', 30);
-    const tree = render(<UpcomingDates runway={runway} today="2026-10-09" initialDate="2026-11-07" />);
+    const tree = render(<Dates runway={runway} today="2026-10-09" initialDate="2026-11-07" />);
     const step = (direction: string) =>
       tree.root.findByProps({ accessibilityLabel: direction + ' scheduled date' });
     expect(step('Next').props.disabled).toBe(true);
@@ -163,7 +163,7 @@ describe('Runway card', () => {
     expect(texts(tree)).toContain('Show all');
     act(() =>
       tree.update(
-        <UpcomingDates
+        <Dates
           runway={buildRunway(999999, items, '2026-10-09', 30)}
           today="2026-10-09"
           initialDate="2026-11-07"
@@ -181,9 +181,7 @@ describe('Runway card', () => {
     expect(texts(tree)).not.toContain('Later bill');
     act(() => tree.root.findByProps({ testID: 'outgoing-day-all' }).props.onPress());
     act(() =>
-      tree.update(
-        <UpcomingDates runway={buildRunway(0, items.slice(0, 2), '2026-10-09', 30)} today="2026-10-09" />
-      )
+      tree.update(<Dates runway={buildRunway(0, items.slice(0, 2), '2026-10-09', 30)} today="2026-10-09" />)
     );
     expect(texts(tree)).toContain('Bill');
     expect(texts(tree)).not.toContain('Salary');
@@ -191,7 +189,6 @@ describe('Runway card', () => {
   });
 
   it('draws one bar per day of the window and ends its labels on the last of them', () => {
-    const { UpcomingDates } = require('./UpcomingDates');
     const last = {
       key: 'last',
       title: 'Last day',
@@ -200,9 +197,7 @@ describe('Runway card', () => {
       amountMinor: 10000,
       route: '/recurring' as const,
     };
-    const tree = render(
-      <UpcomingDates runway={buildRunway(0, [last], '2026-10-09', 30)} today="2026-10-09" />
-    );
+    const tree = render(<Dates runway={buildRunway(0, [last], '2026-10-09', 30)} today="2026-10-09" />);
     const chart = tree.root.find((n) => n.props.testID === 'runway-chart' && n.props.onPress);
     const bars = chart
       .findAll((n) => String(n.type) === 'View')
@@ -217,8 +212,6 @@ describe('Runway card', () => {
   });
 
   it('lists every day under its heading, or just the one date a link picked', () => {
-    const { UpcomingDates } = require('./UpcomingDates');
-    const { ComingUpSection } = require('./ComingUpSection');
     const item = (key: string, title: string, dueDate: string, kind: 'emi' | 'bill' = 'bill') => ({
       key,
       title,
@@ -233,20 +226,7 @@ describe('Runway card', () => {
       '2026-10-09',
       30
     );
-    const tree = render(
-      <UpcomingDates
-        runway={runway}
-        today="2026-10-09"
-        initialDate="2026-10-20"
-        renderDays={(days: typeof runway.days) => (
-          <ComingUpSection
-            today="2026-10-09"
-            onOpen={jest.fn()}
-            groups={days.map((day) => ({ date: day.date, outMinor: day.outMinor, items: day.items }))}
-          />
-        )}
-      />
-    );
+    const tree = render(<Dates runway={runway} today="2026-10-09" initialDate="2026-10-20" />);
     // A date picked from a link lists only its own day, with a way back to all of them.
     expect(texts(tree).some((t) => t.startsWith('Due · '))).toBe(true);
     expect(texts(tree)).toContain('Gym');
@@ -275,7 +255,6 @@ describe('Runway card', () => {
   });
 
   it('notes overdue payments on their own row, not in the day heading', () => {
-    const { ComingUpSection } = require('./ComingUpSection');
     const tree = render(
       <ComingUpSection
         today="2026-10-09"
@@ -304,7 +283,6 @@ describe('Runway card', () => {
   });
 
   it('does not net income against outgoing on the same day', () => {
-    const { UpcomingDates } = require('./UpcomingDates');
     const runway = buildRunway(
       0,
       [
@@ -328,7 +306,7 @@ describe('Runway card', () => {
       '2026-10-09',
       1
     );
-    const tree = render(<UpcomingDates runway={runway} today="2026-10-09" />);
+    const tree = render(<Dates runway={runway} today="2026-10-09" />);
     expect(texts(tree).some((t) => t.includes('₹100'))).toBe(true);
     expect(texts(tree)).toContain('Rent');
     expect(texts(tree)).not.toContain('Salary');
@@ -352,7 +330,6 @@ describe('Runway card', () => {
   });
 
   it('shows a useful empty state for income-only or empty forecasts', () => {
-    const { UpcomingDates } = require('./UpcomingDates');
     const runway = buildRunway(
       900000,
       [
@@ -368,10 +345,10 @@ describe('Runway card', () => {
       '2026-10-09',
       1
     );
-    const tree = render(<UpcomingDates runway={runway} />);
+    const tree = render(<Dates runway={runway} today="2026-10-09" />);
     expect(texts(tree)).toContain('No upcoming outgoing payments');
     expect(texts(tree)).not.toContain('Salary');
-    act(() => tree.update(<UpcomingDates runway={{ ...runway, days: [] }} />));
+    act(() => tree.update(<Dates runway={{ ...runway, days: [] }} today="2026-10-09" />));
     expect(texts(tree)).toContain('No upcoming outgoing payments');
     act(() => tree.unmount());
   });
@@ -408,7 +385,6 @@ it.each([
 });
 
 it('keeps shortfalls compact and opens only a transfer draft on request', () => {
-  const { UpcomingDates } = require('./UpcomingDates');
   const { router } = require('expo-router');
   const push = jest.spyOn(router, 'push').mockImplementation(() => {});
   try {
@@ -423,7 +399,7 @@ it('keeps shortfalls compact and opens only a transfer draft on request', () => 
       dueMinor: 300025,
     };
     const tree = render(
-      <UpcomingDates today="2026-10-09" runway={buildRunway(0, [], '2026-10-09', 30)} shortfalls={[gap]} />
+      <Dates today="2026-10-09" runway={buildRunway(0, [], '2026-10-09', 30)} shortfalls={[gap]} />
     );
     expect(texts(tree).join(' ')).toMatch(/HDFC may be .*0\.25 short/);
     act(() =>

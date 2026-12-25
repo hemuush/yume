@@ -35,7 +35,6 @@ export const PlanUpcomingTab = memo(function PlanUpcomingTab({
   const renderDays = useCallback<NonNullable<Parameters<typeof UpcomingDates>[0]['renderDays']>>(
     (days, mode) => (
       <ComingUpSection
-        flow={mode === 'income' ? 'in' : 'out'}
         groups={days.map((day) => ({
           date: day.date,
           outMinor: mode === 'income' ? day.inMinor : day.outMinor,
@@ -47,7 +46,6 @@ export const PlanUpcomingTab = memo(function PlanUpcomingTab({
         }))}
         today={today}
         onOpen={open}
-        onAddRule={() => openDetail('new-rule', '')}
         onPay={payEmi}
         onLoan={(id) => openDetail('loan', id)}
         onRule={(id) => openDetail('rule', id)}
