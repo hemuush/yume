@@ -11,7 +11,7 @@ import ReanimatedAnimated from 'react-native-reanimated';
 import { theme } from '@/constants/theme';
 import { formatMoney, formatMaskableMoney } from '@/lib/money';
 import { haptics } from '@/lib/haptics';
-import { ROW_LAYOUT, ROW_EXIT, PANEL_ENTER } from '@/lib/animation';
+import { ROW_EXIT, PANEL_ENTER } from '@/lib/animation';
 import { CountUpAmount } from '@/components/CountUpAmount';
 import { JustAddedGlow } from '@/components/JustAddedGlow';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -381,7 +381,8 @@ export function ThisMonthHero({
           todaySpentMinor={shownTodaySpend}
           todayBudgetMinor={todayBudgetMinor}
         />
-      ) : (
+      ) : balanceInDial ? null : (
+        // Inside the ring the caption is already said under the figure.
         <Text style={styles.figureCaption} accessibilityElementsHidden importantForAccessibility="no">
           {headCaption}
         </Text>
@@ -429,7 +430,7 @@ export function ThisMonthHero({
 
   return (
     <View>
-      <ReanimatedAnimated.View style={[styles.card, styles.surface]} layout={ROW_LAYOUT}>
+      <View style={[styles.card, styles.surface]}>
         <View style={styles.bar}>
           <Pressable
             accessibilityRole="button"
@@ -574,12 +575,9 @@ export function ThisMonthHero({
                 size={14}
               />
             </Pressable>
-            {showWorking && (
-              <ReanimatedAnimated.View
-                entering={PANEL_ENTER}
-                exiting={ROW_EXIT}
-                style={[styles.working, styles.workingLast]}
-              >
+            {/* Opens by its own height, so the rows below move with it and never cross it. */}
+            <Collapsible open={showWorking}>
+              <View style={[styles.working, styles.workingLast]}>
                 {!hideAmounts && <WorkingRow label="Income" value={formatMoney(displayed.incomeMinor)} />}
                 {!hideAmounts && displayed.carryMinor !== 0 && (
                   <WorkingRow
@@ -612,15 +610,13 @@ export function ThisMonthHero({
                     value={`about ${formatMoney(Math.round(shownPace.projectedMinor / 10000) * 10000)}`}
                   />
                 )}
-              </ReanimatedAnimated.View>
-            )}
+              </View>
+            </Collapsible>
           </>
         )}
-      </ReanimatedAnimated.View>
+      </View>
       {(!showingWeek || hasTodayRow) && <View style={styles.card}>{allowance}</View>}
-      <ReanimatedAnimated.View layout={ROW_LAYOUT}>
-        <HeroActions />
-      </ReanimatedAnimated.View>
+      <HeroActions />
       {dayPickerOpen && dial && (
         <ActionSheet
           visible

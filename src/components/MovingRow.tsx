@@ -17,8 +17,14 @@ export function MovingRow({
   /** False for a moment after rows were moved by hand, so they land without sliding twice. */
   moving?: boolean;
 }) {
+  // needsOffscreenAlphaCompositing: fade out as one picture, or Android shows card shadows as grey boxes.
   return (
-    <Animated.View layout={moving ? ROW_LAYOUT : undefined} exiting={ROW_EXIT} style={style}>
+    <Animated.View
+      layout={moving ? ROW_LAYOUT : undefined}
+      exiting={ROW_EXIT}
+      needsOffscreenAlphaCompositing
+      style={style}
+    >
       {children}
     </Animated.View>
   );
