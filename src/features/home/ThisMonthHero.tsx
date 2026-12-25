@@ -50,7 +50,6 @@ type SliceKey = 'spent' | 'saved' | 'due';
 export function ThisMonthHero({
   periodKey,
   direction,
-  period,
   renderPeriod,
   onPeriodDisplayed,
   canStepForward,
@@ -85,8 +84,6 @@ export function ThisMonthHero({
   carryMinor?: number;
   periodKey: string;
   direction: -1 | 0 | 1;
-  /** The period control (the month pill), top right. */
-  period?: React.ReactNode;
   /** The period control for a period, given the line to show after its name ("Day 9 of 31"). */
   renderPeriod?: (key: string, line: string) => React.ReactNode;
   onPeriodDisplayed?: (key: string) => void;
@@ -456,7 +453,7 @@ export function ThisMonthHero({
           >
             <Feather name="chevron-left" size={20} color={summaryInk.secondary} />
           </Pressable>
-          {renderPeriod ? renderPeriod(displayed.periodKey, monthProgress) : period}
+          {renderPeriod?.(displayed.periodKey, monthProgress)}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Next period"
