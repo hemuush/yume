@@ -82,3 +82,40 @@ it('allows identical names for different kinds or different parents', async () =
   await unarchiveCategory(old.id);
   expect((await listCategories()).filter((c) => c.name === 'Gift')).toHaveLength(3);
 });
+
+it('gives wishes their category back on Undo, except one that was filed elsewhere since', async () => {
+  const parent = await createCategory({ name: 'Gadgets', kind: 'expense' });
+  const child = await createCategory({ name: 'Phones', kind: 'expense', parentId: parent.id });
+  const other = await createCategory({ name: 'Home', kind: 'expense' });
+  for (const [id, categoryId] of [
+    ['w1', parent.id],
+    ['w2', child.id],
+    ['w3', child.id],
+    ['w4', other.id],
+  ]) {
+    await mockDb.runAsync('INSERT INTO savings_goals (id, name, target_amount_minor) VALUES (?, ?, 1000)', [
+      id,
+      id,
+    ]);
+    await mockDb.runAsync(
+      "INSERT INTO wishlist_items (goal_id, category_id, priority) VALUES (?, ?, 'normal')",
+      [id, categoryId]
+    );
+  }
+  const wishes = () => mockDb.getAllAsync('SELECT goal_id, category_id FROM wishlist_items ORDER BY goal_id');
+  const snapshots = await deleteCategory(parent.id);
+  expect(await wishes()).toEqual([
+    { goal_id: 'w1', category_id: null },
+    { goal_id: 'w2', category_id: null },
+    { goal_id: 'w3', category_id: null },
+    { goal_id: 'w4', category_id: other.id },
+  ]);
+  await mockDb.runAsync("UPDATE wishlist_items SET category_id = ? WHERE goal_id = 'w3'", [other.id]);
+  await restoreCategory(snapshots);
+  expect(await wishes()).toEqual([
+    { goal_id: 'w1', category_id: parent.id },
+    { goal_id: 'w2', category_id: child.id },
+    { goal_id: 'w3', category_id: other.id },
+    { goal_id: 'w4', category_id: other.id },
+  ]);
+});

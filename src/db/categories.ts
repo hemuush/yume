@@ -306,6 +306,10 @@ export async function deleteCategory(
     );
     // Budgets cascade with the category. Keep every month, after all categories for FK-safe Undo.
     snapshots.push(...(await captureRows(tx, 'budgets', `category_id IN (${placeholders})`, idsToCheck)));
+    // Wishes stay, but the delete clears their category, so Undo has to know which ones had it.
+    snapshots.push(
+      ...(await captureRows(tx, 'wishlist_items', `category_id IN (${placeholders})`, idsToCheck))
+    );
     await tx.runAsync('DELETE FROM categories WHERE id = ? OR parent_id = ?', [id, id]);
   });
   if (snapshots.some((s) => s.table === 'categories' && s.row.is_sensitive === 1)) {
@@ -314,7 +318,7 @@ export async function deleteCategory(
   return snapshots;
 }
 
-/** Undoes `deleteCategory`: categories parent-first, then all their captured monthly budgets. */
+/** Undoes `deleteCategory`: categories parent-first, their captured monthly budgets, then the wishes filed under them. */
 export async function restoreCategory(
   snapshots: RowSnapshot[],
   onReminderRefreshFailed?: () => void
@@ -322,7 +326,16 @@ export async function restoreCategory(
   const db = await getDb();
   // All-or-nothing: a failure part-way can't leave a parent restored without its subcategories.
   await db.withTransactionAsync(async (tx) => {
-    await restoreRows(tx, snapshots);
+    await restoreRows(
+      tx,
+      snapshots.filter((s) => s.table !== 'wishlist_items')
+    );
+    // The wishes themselves were never deleted: only put the category back, unless one was picked since.
+    for (const { row } of snapshots.filter((s) => s.table === 'wishlist_items'))
+      await tx.runAsync(
+        'UPDATE wishlist_items SET category_id = ? WHERE goal_id = ? AND category_id IS NULL',
+        [row.category_id, row.goal_id]
+      );
     await assertReactivatedNames(
       tx,
       snapshots.filter((s) => s.table === 'categories').map((s) => String(s.row.id))
