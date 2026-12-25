@@ -139,7 +139,6 @@ export function SettingsRow({
         compact && styles.compactRow,
         divider && h.divider,
         animatedStyle,
-        // After the press feedback, which writes opacity as well and would otherwise undo the dim.
         dimmed && styles.dimmed,
       ]}
       onPress={onPress}

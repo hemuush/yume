@@ -331,7 +331,7 @@ export default function DashboardScreen() {
         onHeight={setHeaderHeight}
         onBrandPress={scrollToTop}
       />
-      {/* Balance and daily allowance, grouped accounts, largest upcoming outgoings and recent activity. */}
+      {/* The month card, what is coming up, the accounts and the shortcuts. */}
       <Animated.ScrollView
         ref={scrollRef}
         style={styles.scroll}

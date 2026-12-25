@@ -25,13 +25,7 @@ export function AddButton({ label = '+ Add', disabled, ...rest }: Props) {
       disabled={disabled}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
-      style={[
-        styles.btn,
-        { backgroundColor: themeInk(accent) },
-        animatedStyle,
-        // After the press feedback, which writes opacity as well and would otherwise undo the dim.
-        disabled && styles.disabled,
-      ]}
+      style={[styles.btn, { backgroundColor: themeInk(accent) }, animatedStyle, disabled && styles.disabled]}
       accessibilityRole="button"
       // The pill is 36dp tall; the slop lifts the touch target to 52dp without changing how it looks.
       hitSlop={HIT_SLOP}

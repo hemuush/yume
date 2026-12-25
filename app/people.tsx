@@ -31,8 +31,8 @@ import { styles } from '@/features/people/people.styles';
 import { PeopleSkeleton } from '@/components/PageSkeletons';
 
 /**
- * Friends & Family: informal, interest-free IOUs. Reached from the Plan tab's
- * own tile; formal loans with a schedule live on the Loans screen.
+ * Friends & Family: informal, interest-free IOUs. Reached from Home's shortcuts and
+ * the You tab; formal loans with a schedule live on the Loans screen.
  */
 export default function PeopleScreen() {
   const insets = useSafeAreaInsets();
