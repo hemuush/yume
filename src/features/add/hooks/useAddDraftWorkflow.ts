@@ -134,7 +134,10 @@ export function useAddDraftWorkflow(input: Input) {
       (editingId
         ? editChanged
         : expr !== initialExpr || note.trim() !== '' || rows.length > 0 || splitParts !== null),
-    !editingId ? { onDiscard: recovery.discardCurrent, onKeepDraft: recovery.keep } : undefined,
+    // One draft is stored: while an earlier one waits for an answer, this one can't take its place.
+    !editingId
+      ? { onDiscard: recovery.discardCurrent, onKeepDraft: recovery.candidate ? undefined : recovery.keep }
+      : undefined,
     !saveDone && (saving || addingRow)
   );
   return { amountValue, untouchedEdit, amountMinor, recovery, resumeDraft, leave };

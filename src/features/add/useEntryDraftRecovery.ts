@@ -14,6 +14,7 @@ export function useEntryDraftRecovery(draft: EntryDraft, enabled: boolean, meani
   const blocked = useRef(false);
   const hadWork = useRef(false);
   const pending = useRef(false);
+  /** A recovered draft is still unanswered: the stored copy is the only one, so nothing here may touch it. */
   const unresolved = useRef(false);
   const readFailed = useRef(false);
   const prepared = useRef(false);
@@ -86,6 +87,7 @@ export function useEntryDraftRecovery(draft: EntryDraft, enabled: boolean, meani
       blocked.current = true;
       latest.current = null;
       pending.current = false;
+      unresolved.current = false;
       setCandidate(null);
     });
     return () => {
@@ -99,6 +101,7 @@ export function useEntryDraftRecovery(draft: EntryDraft, enabled: boolean, meani
     blocked.current = true;
     latest.current = null;
     pending.current = false;
+    if (unresolved.current) return Promise.resolve();
     setCandidate(null);
     return prepared.current ? Promise.resolve() : writeEntryDraft(null);
   };
@@ -129,6 +132,11 @@ export function useEntryDraftRecovery(draft: EntryDraft, enabled: boolean, meani
     discardCurrent: async () => {
       const previous = { latest: latest.current, pending: pending.current, blocked: blocked.current };
       blocked.current = true;
+      if (unresolved.current) {
+        latest.current = null;
+        pending.current = false;
+        return;
+      }
       try {
         await writeEntryDraft(null);
         latest.current = null;
@@ -146,22 +154,23 @@ export function useEntryDraftRecovery(draft: EntryDraft, enabled: boolean, meani
       blocked.current = true;
       latest.current = null;
       pending.current = false;
+      if (unresolved.current) return;
       setCandidate(null);
       await writeEntryDraft(draft);
       prepared.current = true;
     },
-    advanceAfterWrite: (rows: EntryDraft['rows'] | null) => (tx: AppDb) =>
-      writeEntryDraftOn(tx, rows === null ? null : { ...draft, rows }),
+    advanceAfterWrite: (rows: EntryDraft['rows'] | null) => async (tx: AppDb) => {
+      if (!unresolved.current) await writeEntryDraftOn(tx, rows === null ? null : { ...draft, rows });
+    },
     resumeAfterFailedSave: () => {
       prepared.current = false;
       blocked.current = false;
       readFailed.current = false;
-      unresolved.current = false;
       setReady(true);
       setRetry((value) => value + 1);
     },
     keep: async () => {
-      await writeEntryDraft(meaningful ? draft : candidate);
+      if (!unresolved.current) await writeEntryDraft(meaningful ? draft : null);
       blocked.current = true;
       pending.current = false;
     },
