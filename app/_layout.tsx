@@ -1,6 +1,14 @@
-import { Stack, router, usePathname, useRootNavigationState } from 'expo-router';
+import { Stack, router, type Href, usePathname, useRootNavigationState } from 'expo-router';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, ActivityIndicator, StyleSheet, AppState, AppStateStatus, Platform } from 'react-native';
+import {
+  View,
+  ActivityIndicator,
+  StyleSheet,
+  AppState,
+  Linking,
+  AppStateStatus,
+  Platform,
+} from 'react-native';
 import { Text } from '@/components/Text';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
@@ -17,6 +25,7 @@ import { Fredoka_500Medium } from '@expo-google-fonts/fredoka/500Medium';
 import { Fredoka_600SemiBold } from '@expo-google-fonts/fredoka/600SemiBold';
 import { getDb } from '@/db/client';
 import { DURATIONS } from '@/lib/motionTimings';
+import { linkedPath } from '@/lib/linkedPath';
 import { shouldRelock } from '@/lib/appLock';
 import { useScreenCaptureProtection } from '@/hooks/useScreenCaptureProtection';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
@@ -39,7 +48,6 @@ import {
   ensureAndroidChannel,
   cancelLegacyScheduledNotifications,
   subscribeToNotificationTaps,
-  NotificationRoute,
 } from '@/lib/notifications';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { refreshAllWidgets } from '@/widgets/notifyWidgets';
@@ -201,7 +209,12 @@ function AppGate({ needsOnboarding, initialLocked }: { needsOnboarding: boolean;
   // onboarding, navigator mounted (not while the lock screen replaces the tree); earlier is lost or hidden.
   const navState = useRootNavigationState();
   const navReady = !!navState?.key;
-  const [pendingRoute, setPendingRoute] = useState<NotificationRoute | null>(null);
+  // A widget, shortcut or share link that the lock screen replaced waits here the same way.
+  const [pendingRoute, setPendingRoute] = useState<Href | null>(null);
+  const lockedRef = useRef(initialLocked);
+  useEffect(() => {
+    lockedRef.current = isLocked;
+  }, [isLocked]);
   useEffect(() => subscribeToNotificationTaps(setPendingRoute), []);
   useEffect(() => {
     if (!pendingRoute || isLocked || showOnboarding || !navReady || capture.isBlocked) return;
@@ -301,14 +314,30 @@ function AppGate({ needsOnboarding, initialLocked }: { needsOnboarding: boolean;
   useEffect(() => {
     if (!lockEnabled) return;
     let backgroundedAt: number | null = null;
+    // A link that brings the app back opens its screen just before the lock replaces the navigator, losing it.
+    let arrived: Href | null = null;
+    const links = Linking.addEventListener('url', ({ url }) => {
+      const path = linkedPath(url) as Href | null;
+      if (!path) return;
+      if (lockedRef.current) setPendingRoute(path);
+      else if (backgroundedAt !== null) arrived = path;
+    });
     const sub = AppState.addEventListener('change', (next: AppStateStatus) => {
       if (next === 'background') backgroundedAt ??= Date.now();
       if (next === 'active') {
-        if (shouldRelock(backgroundedAt, Date.now())) setIsLocked(true);
+        if (shouldRelock(backgroundedAt, Date.now())) {
+          lockedRef.current = true;
+          setIsLocked(true);
+          if (arrived) setPendingRoute(arrived);
+        }
+        arrived = null;
         backgroundedAt = null;
       }
     });
-    return () => sub.remove();
+    return () => {
+      sub.remove();
+      links.remove();
+    };
   }, [lockEnabled]);
 
   // Kept apart from the lock effect (runs only with app-lock on). Real 'background' (not 'inactive')
