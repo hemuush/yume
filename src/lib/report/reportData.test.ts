@@ -107,6 +107,23 @@ describe('computeReport', () => {
     expect(running.elapsedDays).toBe(10);
   });
 
+  it('sets a running period against the same days of the one before, and says so', () => {
+    const rows = [
+      tx({ date: '2026-10-05', amountMinor: 500 }),
+      tx({ date: '2026-09-10', amountMinor: 700 }),
+      tx({ date: '2026-09-11', amountMinor: 9000 }),
+    ];
+    const oct = { kind: 'month', year: 2026, month: 10 } as const;
+    expect(computeReport(base(rows, oct, '2026-10-10')).previous).toMatchObject({
+      label: 'the same days of Sep 2026',
+      spentMinor: 700,
+    });
+    expect(computeReport(base(rows, oct, '2026-10-31')).previous).toMatchObject({
+      label: 'Sep 2026',
+      spentMinor: 9700,
+    });
+  });
+
   it('counts no-spend days and finds the busiest day', () => {
     const r = computeReport(
       base([tx({ date: '2026-09-01', amountMinor: 100 }), tx({ date: '2026-09-02', amountMinor: 900 })], sep)

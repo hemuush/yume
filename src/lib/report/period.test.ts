@@ -7,6 +7,7 @@ import {
   periodFileStem,
   periodLabel,
   periodRange,
+  comparisonRange,
   previousPeriod,
   weekdayIndex,
 } from './period';
@@ -67,4 +68,20 @@ describe('report period', () => {
     });
     expect(latestPeriod('year', [], '2026-10-23')).toEqual({ kind: 'year', year: 2026 });
   });
+});
+
+it('compares a running period with the same days of the one before, a finished one with all of it', () => {
+  const mar = { kind: 'month', year: 2026, month: 3 } as const;
+  const feb = { from: '2026-02-01', to: '2026-02-28' };
+  expect(comparisonRange(mar, '2026-03-10')).toEqual({ ...feb, to: '2026-02-10', partial: true });
+  // February has no 30th: capped at its last day.
+  expect(comparisonRange(mar, '2026-03-30')).toEqual({ ...feb, partial: true });
+  expect(comparisonRange(mar, '2026-03-31')).toEqual({ ...feb, partial: false });
+  expect(comparisonRange(mar, '2026-12-25')).toEqual({ ...feb, partial: false });
+  expect(comparisonRange({ kind: 'year', year: 2026 }, '2026-02-01')).toEqual({
+    from: '2025-01-01',
+    to: '2025-02-01',
+    partial: true,
+  });
+  expect(comparisonRange({ kind: 'all' }, '2026-02-01')).toBeNull();
 });

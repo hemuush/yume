@@ -4,6 +4,7 @@ import type { PersonWithBalance } from '@/db/people';
 import {
   ReportPeriod,
   addDays,
+  comparisonRange,
   daysBetween,
   daysInMonth,
   inPeriod,
@@ -338,17 +339,22 @@ export function computeReport(input: ReportInput): Report {
   // ---- the period before, for the comparison line
   let previous: Report['previous'] = null;
   const prev = previousPeriod(period);
-  if (prev) {
+  const prevRange = comparisonRange(period, today);
+  if (prev && prevRange) {
     const before =
       input.comparison === undefined
-        ? input.transactions.filter((t) => inPeriod(t.date, prev) && currencyOf(t) === currency)
+        ? input.transactions.filter((t) => {
+            const day = t.date.slice(0, 10);
+            return day >= prevRange.from && day <= prevRange.to && currencyOf(t) === currency;
+          })
         : [];
-    const label =
+    const name =
       prev.kind === 'month'
         ? `${MONTHS[prev.month - 1]} ${prev.year}`
         : prev.kind === 'year'
           ? String(prev.year)
           : 'All time';
+    const label = prevRange.partial ? `the same days of ${name}` : name;
     if (input.comparison) {
       previous = { label, ...input.comparison };
     } else if (before.length) {

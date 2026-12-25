@@ -87,6 +87,23 @@ export function previousPeriod(period: ReportPeriod): ReportPeriod | null {
   return null;
 }
 
+/**
+ * What a period is compared with: the whole one before it, or, while the period is still running, only as many
+ * days of it as have passed (capped at its last day), so three weeks are never set against a whole month.
+ */
+export function comparisonRange(
+  period: ReportPeriod,
+  today: string
+): { from: string; to: string; partial: boolean } | null {
+  const before = previousPeriod(period);
+  const range = periodRange(period);
+  const previous = before && periodRange(before);
+  if (!range || !previous) return null;
+  if (today < range.from || today >= range.to) return { ...previous, partial: false };
+  const sameDay = addDays(previous.from, daysBetween(range.from, today));
+  return { from: previous.from, to: sameDay < previous.to ? sameDay : previous.to, partial: true };
+}
+
 export function periodLabel(period: ReportPeriod): string {
   if (period.kind === 'month') return `${MONTH_NAMES[period.month - 1]} ${period.year}`;
   if (period.kind === 'year') return String(period.year);
