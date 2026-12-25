@@ -116,6 +116,9 @@ describe('period picker', () => {
     const r = await render({ selected: { kind: 'month', year: 2026, month: 9 } });
     expect(button(r, '2026').props.onLayout).toEqual(expect.any(Function));
     expect(button(r, '2025').props.onLayout).toBeUndefined();
+    act(() => button(r, '2025').props.onPress());
+    expect(button(r, '2025').props.onLayout).toEqual(expect.any(Function));
+    expect(button(r, '2026').props.onLayout).toBeUndefined();
   });
 
   it('picks a month in one tap', async () => {

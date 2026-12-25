@@ -168,7 +168,7 @@ export function PeriodPicker({
                     // The years run oldest first: with many of them the chosen one starts off the right edge. It is laid
                     // out again once the first year is known, so this follows it there too.
                     onLayout={
-                      y === selected.year
+                      on
                         ? ({ nativeEvent }) =>
                             yearsRef.current?.scrollTo({
                               x: Math.max(0, nativeEvent.layout.x - YEAR_PEEK),
