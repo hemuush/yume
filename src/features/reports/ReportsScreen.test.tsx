@@ -679,6 +679,18 @@ describe('Reports screen', () => {
       mockSearch.current = {};
     }
   });
+  it('reads only the linked period when opened from a report link', async () => {
+    const { getRangeComparison } = require('@/db/reports');
+    getRangeComparison.mockClear();
+    mockSearch.current = { from: '2026-09-20', to: '2026-09-26' };
+    try {
+      await render();
+      expect(getRangeComparison).toHaveBeenCalledTimes(1);
+      expect(JSON.stringify(getRangeComparison.mock.calls[0])).toContain('2026-09-20');
+    } finally {
+      mockSearch.current = {};
+    }
+  });
   it.each(['yesterday', '2026-02-29', '2026-02-31', '2026-00-01'])(
     'ignores a malformed range link (%s)',
     async (from) => {
