@@ -89,7 +89,13 @@ export function AssetModal({
         </View>
       }
     >
-      <FormInput label="What is it?" value={label} onChangeText={setLabel} placeholder="e.g. Home, Car" />
+      <FormInput
+        label="What is it?"
+        value={label}
+        onChangeText={setLabel}
+        maxLength={80}
+        placeholder="e.g. Home, Car"
+      />
       <AmountField
         label="Current estimated value (optional)"
         value={value}

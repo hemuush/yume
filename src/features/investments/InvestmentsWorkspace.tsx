@@ -9,7 +9,7 @@ import { ListCard } from '@/components/SummaryCard';
 import { AddButton } from '@/components/AddButton';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { SettingsRow } from '@/components/SettingsRow';
-import { CardRowsSkeleton, SummarySkeleton } from '@/components/ListSkeleton';
+import { CardRowsSkeleton } from '@/components/ListSkeleton';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { LoadFade } from '@/components/LoadFade';
 import { Section } from '@/components/Section';
@@ -32,6 +32,7 @@ import { formatMaskableMoney } from '@/lib/money';
 import { investHref } from '@/lib/investRoutes';
 import { annualisedReturn, buildPortfolio, buildSeries, monthlySipTotal, sipsOf } from '@/lib/portfolio';
 import { themedStyles } from '@/theme/themedStyles';
+import { InvestmentsHeroSkeleton } from '@/components/PageSkeletons';
 
 /**
  * Investments as one page: what they are worth, the gain and the yearly rate, the trend, where the money sits,
@@ -139,7 +140,7 @@ export default function InvestmentsWorkspace() {
           {!loaded && !loadError ? (
             // The same placeholders every other screen shows while it loads, instead of an empty screen.
             <>
-              <SummarySkeleton />
+              <InvestmentsHeroSkeleton />
               <View style={{ marginTop: 16 }}>
                 <CardRowsSkeleton rows={3} subtitle />
               </View>
@@ -163,8 +164,7 @@ export default function InvestmentsWorkspace() {
                       <PrimaryButton
                         title="Invest money"
                         icon="trending-up"
-                        style={[styles.mainAction, styles.invest]}
-                        textColor={theme.colors.onCoral}
+                        style={styles.mainAction}
                         onPress={() => choose('invest')}
                       />
                       <PrimaryButton
@@ -276,7 +276,6 @@ const styles = themedStyles(() =>
       marginHorizontal: SCREEN.gutter,
       marginTop: 10,
     },
-    invest: { backgroundColor: theme.colors.coral },
     mainAction: { flexGrow: 1, flexBasis: 142, minWidth: 0 },
   })
 );

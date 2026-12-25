@@ -1,8 +1,9 @@
 import { Pressable, View, StyleSheet } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
+import Animated, { useAnimatedProps } from 'react-native-reanimated';
+import { useDrawnValue } from '@/hooks/useDrawnValue';
 import { Text } from '@/components/Text';
 import { CountUpAmount } from '@/components/CountUpAmount';
-import { Skeleton } from '@/components/Skeleton';
 import { Kicker } from '@/components/Frost';
 import { SummaryCard, summaryFigureBig, type SummaryFact } from '@/components/SummaryCard';
 import { theme } from '@/constants/theme';
@@ -16,15 +17,23 @@ import { weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
 import { homeInk } from '@/features/home/homeInk';
 import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
+import { LoansHeroSkeleton } from '@/components/PageSkeletons';
 
 const RING = 100;
 const STROKE = 12;
 const RADIUS = (RING - STROKE) / 2;
 const ROUND = 2 * Math.PI * RADIUS;
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 /** How much of the borrowed money is paid back: a ring with the logo's coral dot where you are. */
 function RepaidRing({ fraction }: { fraction: number }) {
   const done = Math.max(0, Math.min(1, fraction));
+  const share = useDrawnValue('loans-repaid', done);
+  const arc = useAnimatedProps(() => ({ strokeDasharray: `${ROUND * share.value} ${ROUND}` }));
+  const dot = useAnimatedProps(() => {
+    const angle = share.value * 2 * Math.PI - Math.PI / 2;
+    return { cx: RING / 2 + RADIUS * Math.cos(angle), cy: RING / 2 + RADIUS * Math.sin(angle) };
+  });
   const angle = done * 2 * Math.PI - Math.PI / 2;
   return (
     <View style={styles.ring}>
@@ -43,7 +52,8 @@ function RepaidRing({ fraction }: { fraction: number }) {
           fill="none"
         />
         {done > 0 && (
-          <Circle
+          <AnimatedCircle
+            animatedProps={arc}
             cx={RING / 2}
             cy={RING / 2}
             r={RADIUS}
@@ -55,7 +65,8 @@ function RepaidRing({ fraction }: { fraction: number }) {
             fill="none"
           />
         )}
-        <Circle
+        <AnimatedCircle
+          animatedProps={dot}
           cx={RING / 2 + RADIUS * Math.cos(angle)}
           cy={RING / 2 + RADIUS * Math.sin(angle)}
           r={6}
@@ -95,9 +106,7 @@ export function LoansHero({
   if (loading) {
     return (
       <SummaryCard wash>
-        <Skeleton width={70} height={10} radius={4} />
-        <Skeleton width={160} height={22} radius={6} />
-        <Skeleton width={200} height={14} radius={5} />
+        <LoansHeroSkeleton />
       </SummaryCard>
     );
   }

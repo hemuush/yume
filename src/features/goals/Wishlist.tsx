@@ -64,9 +64,9 @@ export function Wishlist({
     return (
       <EmptyState
         title="Wishlist amounts are hidden"
-        subtitle="Show private amounts to view and manage purchases."
+        subtitle="Show savings and investment amounts to view and manage purchases."
       >
-        <PrimaryButton compact title="Show private amounts" onPress={() => void toggleHideAmounts()} />
+        <PrimaryButton compact title="Show amounts" onPress={() => void toggleHideAmounts()} />
       </EmptyState>
     );
   if (loadError)
@@ -270,7 +270,7 @@ const s = themedStyles(() =>
     caption: { fontFamily: theme.font.body, fontSize: 13, color: homeInk.secondary },
     total: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 32,
+      fontSize: 30,
       color: homeInk.text,
       fontVariant: ['tabular-nums'],
     },

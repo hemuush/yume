@@ -88,8 +88,8 @@ const styles = themedStyles(() =>
     label: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.secondary },
     figure: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 32,
-      lineHeight: 40,
+      fontSize: 30,
+      lineHeight: 36,
       letterSpacing: -0.8,
       color: homeInk.text,
       fontVariant: ['tabular-nums'],

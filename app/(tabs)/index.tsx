@@ -10,7 +10,6 @@ import { SolidFade } from '@/components/SolidFade';
 import { useTabScrollToTop } from '@/hooks/useTabScrollToTop';
 import { useStacked } from '@/hooks/useStacked';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { Section } from '@/components/Section';
 import { Text } from '@/components/Text';
 import { SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
@@ -29,7 +28,12 @@ import { useAccent } from '@/theme/AccentContext';
 import { HomeHeader } from '@/features/home/HomeHeader';
 import { ThisMonthHero } from '@/features/home/ThisMonthHero';
 import { DailyGoalSheet } from '@/features/home/DailyGoalSheet';
-import { ThisMonthHeroSkeleton, AccountTilesSkeleton, CardRowsSkeleton } from '@/features/home/HomeSkeleton';
+import {
+  ThisMonthHeroSkeleton,
+  AccountTilesSkeleton,
+  CardRowsSkeleton,
+  HomeSectionSkeleton,
+} from '@/features/home/HomeSkeleton';
 import { MonthPill } from '@/features/home/MonthPill';
 import { HomeAccounts } from '@/features/home/HomeAccounts';
 import { HomeComingUp } from '@/features/home/HomeComingUp';
@@ -37,7 +41,7 @@ import { HomeSheets } from '@/features/home/HomeSheets';
 import { createHomeSheets } from '@/features/home/homeSheetsStore';
 import { SuuRefreshBadge } from '@/features/home/SuuRefreshBadge';
 import { QuickIcons } from '@/features/home/QuickIcons';
-import { buildUpcomingItems } from '@/features/home/upcomingItems';
+import { billDaysIn, buildUpcomingItems } from '@/features/home/upcomingItems';
 import { useHomeData } from '@/features/home/useHomeData';
 import { useOpenRefund } from '@/features/home/useOpenRefund';
 import { buildLoansSummary } from '@/features/plan/planOverview';
@@ -309,15 +313,10 @@ export default function DashboardScreen() {
   ]);
 
   // Mark bill dates beneath the spending strip.
-  const billDays = useMemo(() => {
-    if (!isThisMonth) return [];
-    const month = todayIso.slice(0, 7);
-    const days = new Set<number>();
-    for (const item of upcoming.all ?? upcoming.items) {
-      if (item.sign !== '+' && item.sortDate.startsWith(month)) days.add(Number(item.sortDate.slice(8, 10)));
-    }
-    return [...days];
-  }, [upcoming, isThisMonth, todayIso]);
+  const billDays = useMemo(
+    () => (isThisMonth ? billDaysIn(upcoming, todayIso.slice(0, 7)) : []),
+    [upcoming, isThisMonth, todayIso]
+  );
 
   // The daily goal is set from Home: the sheet remembers what the month allows a day, for its one line about it.
   const [goalSheet, setGoalSheet] = useState<{ paceMinor: number | null } | null>(null);
@@ -402,12 +401,12 @@ export default function DashboardScreen() {
 
         {!loaded && (
           <>
-            <Section title="Upcoming">
+            <HomeSectionSkeleton title="Upcoming" lineWidth={170}>
               <CardRowsSkeleton rows={1} subtitle />
-            </Section>
-            <View style={{ marginTop: SCREEN.sectionGap }}>
+            </HomeSectionSkeleton>
+            <HomeSectionSkeleton title="Your accounts" lineWidth={190}>
               <AccountTilesSkeleton />
-            </View>
+            </HomeSectionSkeleton>
             <View style={styles.shortcuts}>
               <QuickIcons loading />
             </View>
@@ -416,9 +415,9 @@ export default function DashboardScreen() {
 
         {/* Next payments and pending refunds stay visible without tabs. */}
         {loaded && historyAccounts.length > 0 && !comingUpReady && (
-          <Section title="Upcoming">
+          <HomeSectionSkeleton title="Upcoming" lineWidth={170}>
             <CardRowsSkeleton rows={1} subtitle />
-          </Section>
+          </HomeSectionSkeleton>
         )}
         {loaded && historyAccounts.length > 0 && comingUpReady && (
           <SolidFade style={styles.group}>

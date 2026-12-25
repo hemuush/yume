@@ -6,6 +6,7 @@ jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMoc
 jest.mock('@/theme/AccentContext', () => ({ useAccent: () => ({ accent: '#8FCBFF' }) }));
 
 import { LinkTiles } from './LinkTiles';
+import { ScaleButton } from '@/components/ScaleButton';
 
 const labels = (entries: number, loans: number, friends: number) => {
   let tree!: ReturnType<typeof create>;
@@ -22,9 +23,7 @@ const labels = (entries: number, loans: number, friends: number) => {
     );
   });
   const out = tree.root.findAllByType(Text).map((t) => [].concat(t.props.children).join(''));
-  const spoken = tree.root
-    .findAll((n) => typeof n.props.accessibilityLabel === 'string' && typeof n.props.onPress === 'function')
-    .map((n) => n.props.accessibilityLabel as string);
+  const spoken = tree.root.findAllByType(ScaleButton).map((n) => n.props.accessibilityLabel as string);
   act(() => tree.unmount());
   return { out, spoken };
 };

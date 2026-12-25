@@ -268,7 +268,7 @@ export default function ReportsScreen() {
           <Text style={styles.errTitle}>Couldn&rsquo;t build your report</Text>
           <Text style={styles.errDetail}>{errorText}</Text>
           <PrimaryButton
-            title="Try again"
+            title="Retry"
             variant="secondary"
             onPress={() => void load(cursor)}
             style={styles.errRetry}

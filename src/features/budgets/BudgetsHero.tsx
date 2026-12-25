@@ -8,6 +8,8 @@ import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
 import { homeInk } from '@/features/home/homeInk';
 import { BalanceFact, BalanceLabel, balanceStyles as balance } from '@/components/BalanceSummary';
+import { ROW_LAYOUT } from '@/lib/animation';
+import ReanimatedAnimated from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { BudgetsHeroFigures, BudgetsTone } from './budgetsOverview';
 
@@ -88,15 +90,21 @@ export function BudgetsHero({
       <View style={styles.bar} accessible={false} importantForAccessibility="no-hide-descendants">
         <View style={styles.rail}>
           {shown.map((segment) => (
-            <View
+            <ReanimatedAnimated.View
               key={segment.id}
+              layout={ROW_LAYOUT}
               style={[
                 styles.segment,
                 { flexGrow: segment.spentMinor, backgroundColor: chartColor(segment.color) },
               ]}
             />
           ))}
-          {h.leftMinor > 0 && <View style={[styles.segment, styles.rest, { flexGrow: h.leftMinor }]} />}
+          {h.leftMinor > 0 && (
+            <ReanimatedAnimated.View
+              layout={ROW_LAYOUT}
+              style={[styles.segment, styles.rest, { flexGrow: h.leftMinor }]}
+            />
+          )}
         </View>
         <View style={[styles.today, { left: `${todayPct}%` }]} />
         <View style={styles.todayRow}>

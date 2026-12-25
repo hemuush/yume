@@ -1,5 +1,5 @@
-import { useLayoutEffect, useState } from 'react';
-import { View, StyleSheet, LayoutChangeEvent } from 'react-native';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { AppState, View, StyleSheet, LayoutChangeEvent } from 'react-native';
 import { Text } from '@/components/Text';
 import ReanimatedAnimated, {
   useSharedValue,
@@ -27,6 +27,35 @@ function greetingWord(): string {
   if (h < 12) return 'morning';
   if (h < 17) return 'afternoon';
   return 'evening';
+}
+
+/** Until the greeting next changes: noon, 5 pm or midnight. */
+function msToNextGreeting(now = new Date()): number {
+  const h = now.getHours();
+  const next = h < 12 ? 12 : h < 17 ? 17 : 24;
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate(), next).getTime() - now.getTime() + 50;
+}
+
+/** The header is memoised and Home stays open for hours, so the word is refreshed on a timer and on resume. */
+function useGreetingWord(): string {
+  const [word, setWord] = useState(greetingWord);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const refresh = () => {
+      clearTimeout(timer);
+      setWord(greetingWord());
+      timer = setTimeout(refresh, msToNextGreeting());
+    };
+    refresh();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refresh();
+    });
+    return () => {
+      clearTimeout(timer);
+      subscription.remove();
+    };
+  }, []);
+  return word;
 }
 
 // The collapsed band keeps just the brand row plus this much padding under it.
@@ -62,6 +91,7 @@ export function HomeHeader({
   onBrandPress?: () => void;
 }) {
   const reduce = useReduceMotion();
+  const greeting = useGreetingWord();
   const insets = useSafeAreaInsets();
   // The same top spacing as every other screen's SkyHeader.
   const contentTop = insets.top + HEADER.topGap;
@@ -177,7 +207,7 @@ export function HomeHeader({
         >
           <View style={styles.greetRow}>
             <Text style={styles.greet}>
-              Good {greetingWord()}
+              Good {greeting}
               {userName ? (
                 <>
                   , <Text style={styles.greetName}>{userName}</Text>

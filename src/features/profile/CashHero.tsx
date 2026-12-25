@@ -8,6 +8,8 @@ import { homeInk } from '@/features/home/homeInk';
 import { theme } from '@/constants/theme';
 import { formatMaskableMoney } from '@/lib/money';
 import { themedStyles } from '@/theme/themedStyles';
+import { ROW_LAYOUT } from '@/lib/animation';
+import ReanimatedAnimated from 'react-native-reanimated';
 
 export interface MoneyShare {
   id: string;
@@ -44,7 +46,11 @@ function ShareBar({ shares }: { shares: MoneyShare[] }) {
     >
       <View style={styles.bar}>
         {parts.map((p, i) => (
-          <View key={p.id} style={[styles.barPart, { flexGrow: p.minor, backgroundColor: colors[i] }]} />
+          <ReanimatedAnimated.View
+            key={p.id}
+            layout={ROW_LAYOUT}
+            style={[styles.barPart, { flexGrow: p.minor, backgroundColor: colors[i] }]}
+          />
         ))}
       </View>
       <View style={styles.legend}>
@@ -110,7 +116,7 @@ const styles = themedStyles(() =>
     card: {
       marginHorizontal: SCREEN.gutter,
       // Home's washed card, as on Budgets, Goals and the other money screens.
-      borderRadius: 24,
+      borderRadius: theme.radius.xl,
       overflow: 'hidden',
       marginTop: 8,
       borderWidth: StyleSheet.hairlineWidth,

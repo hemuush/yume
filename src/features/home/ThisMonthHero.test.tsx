@@ -563,7 +563,9 @@ describe('month card: how this adds up', () => {
     const r = render({ dueMinor: 2_000_000 });
     open(r);
     expect(texts(r)).toEqual(expect.arrayContaining(['Still to pay', '−₹20,000', 'Left after bills']));
-    // The chip toggles the same sum.
+    // Bills left leaves a sum opened from the link open, and closes it only after picking it itself.
+    act(() => byLabel(r, 'Bills left, ₹20,000').props.onPress());
+    expect(texts(r)).toContain('Left after bills');
     act(() => byLabel(r, 'Bills left, ₹20,000').props.onPress());
     expect(texts(r)).not.toContain('Left after bills');
   });
@@ -658,6 +660,14 @@ it('omits Bills left when a period has no current bill estimate', () => {
   expect(texts(r)).not.toContain('Bills left');
   act(() => disclosure(r).props.onPress());
   expect(texts(r)).not.toContain('Still to pay');
+  act(() => r.unmount());
+});
+
+it('keeps today’s goal line under the week view, so the Add buttons stay put', () => {
+  const r = render({ onEditGoal: jest.fn(), onOpenGarden: jest.fn() });
+  expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Suu’s garden')).not.toHaveLength(0);
+  act(() => byLabel(r, 'Last 7 days').props.onPress());
+  expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Suu’s garden')).not.toHaveLength(0);
   act(() => r.unmount());
 });
 

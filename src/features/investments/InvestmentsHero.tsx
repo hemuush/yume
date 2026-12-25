@@ -216,6 +216,7 @@ const styles = themedStyles(() =>
     hint: { ...summaryNote },
     card: {
       marginHorizontal: SCREEN.gutter,
+      marginTop: theme.layout.screenTopGap,
       borderRadius: theme.radius.xl,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
@@ -226,8 +227,8 @@ const styles = themedStyles(() =>
     lead: { paddingHorizontal: 16, paddingVertical: 12 },
     figure: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 32,
-      lineHeight: 40,
+      fontSize: 30,
+      lineHeight: 36,
       letterSpacing: -0.8,
       color: homeInk.text,
       fontVariant: ['tabular-nums'],

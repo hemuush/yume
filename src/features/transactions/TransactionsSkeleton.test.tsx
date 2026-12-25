@@ -64,7 +64,9 @@ it('has the filter row (the Filters button and four choices) and two days as Hom
         s.marginHorizontal === 16 &&
         s.borderWidth === StyleSheet.hairlineWidth &&
         s.borderRadius === theme.radius.xl &&
-        s.paddingTop !== 8
+        s.paddingTop !== 8 &&
+        // The Spent card above the days has the same corners.
+        s.paddingHorizontal === undefined
     )
   ).toHaveLength(2);
   expect(styles.filter((s) => s.minHeight === 29)).toHaveLength(2);

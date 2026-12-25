@@ -121,6 +121,7 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     card: {
       marginHorizontal: SCREEN.gutter,
+      marginTop: theme.layout.screenTopGap,
       padding: 14,
       alignItems: 'center',
       borderRadius: theme.radius.xl,

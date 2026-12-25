@@ -245,7 +245,13 @@ export function AddAccountModal({
           />
         ))}
       </View>
-      <FormInput label="Name" value={name} onChangeText={setName} placeholder="e.g. HDFC Savings" />
+      <FormInput
+        label="Name"
+        value={name}
+        onChangeText={setName}
+        maxLength={80}
+        placeholder="e.g. HDFC Savings"
+      />
       {choice === 'savings' && (
         <Text style={styles.hintText}>
           Move money in with a transfer; a withdrawal is a transfer back out.

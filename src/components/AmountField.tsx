@@ -32,7 +32,7 @@ import { TextInput } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { theme } from '@/constants/theme';
 import { PadButton } from '@/components/AmountPad';
-import { applyPadKey, type PadKey } from '@/lib/padMath';
+import { applyPadKey, type PadKey, ungroupAmount } from '@/lib/padMath';
 import { themedStyles } from '@/theme/themedStyles';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 
@@ -316,6 +316,8 @@ export const AmountField = forwardRef<TextInputInstance, Props>(function AmountF
   const host = useContext(PadHostContext);
   const id = useId();
   const wrapRef = useRef<ViewInstance>(null);
+  // Every way in (the pad, a paste, a hardware keyboard) hands on a figure without grouping commas.
+  const change = (next: string) => onChangeText?.(ungroupAmount(next));
   const inputRef = useRef<TextInputInstance | null>(null);
   const setInput = (node: TextInputInstance | null) => {
     inputRef.current = node;
@@ -329,7 +331,7 @@ export const AmountField = forwardRef<TextInputInstance, Props>(function AmountF
       onChangeText: (next) => {
         // Another key can arrive before React commits the controlled input.
         slot.current.value = next;
-        onChangeText?.(next);
+        change(next);
       },
       decimal,
       maxLength: rest.maxLength,
@@ -363,7 +365,7 @@ export const AmountField = forwardRef<TextInputInstance, Props>(function AmountF
         <TextInput
           ref={setInput}
           value={value}
-          onChangeText={onChangeText}
+          onChangeText={change}
           style={style}
           {...hostProps}
           {...rest}
@@ -373,7 +375,7 @@ export const AmountField = forwardRef<TextInputInstance, Props>(function AmountF
           ref={setInput}
           label={label}
           value={value}
-          onChangeText={onChangeText}
+          onChangeText={change}
           style={[styles.figure, style]}
           {...hostProps}
           {...rest}
