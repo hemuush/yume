@@ -56,23 +56,15 @@ function TrendLine({ coords, color }: { coords: { x: number; y: number }[]; colo
  * or net worth's path. Touch/drag picks a month; one off-screen can offer `monthLink` to move Reports to it.
  */
 export function TrendChart({
-  periodName,
-  spentMinor,
   trend,
   baseline,
-  inProgress = false,
   netWorthTrend,
   monthLink,
   fixedKind,
   projectedMinor = null,
 }: {
-  periodName: string;
-  /** This period's exact spend — compared against the baseline. */
-  spentMinor: number;
   trend: TrendPoint[];
   baseline: number | null;
-  /** The last point is a month still going: drawn dashed and hollow, and read as "so far". */
-  inProgress?: boolean;
   netWorthTrend: NetWorthPoint[];
   /** Which series this card draws; it falls back to the other when this one has too few points. */
   fixedKind: Kind;
@@ -122,10 +114,9 @@ export function TrendChart({
   const y = (v: number) => PLOT_BOTTOM - ((v - (lo - pad)) / (hi - lo + 2 * pad)) * (PLOT_BOTTOM - PLOT_TOP);
   const x = (i: number) => PAD_X + (i * (width - 2 * PAD_X)) / Math.max(1, points.length - 1);
   const lastI = points.findLastIndex((p) => p.available);
+  // The last point is a month still going: drawn dashed and hollow, and read as "so far".
   const partial =
-    showing === 'spend' &&
-    (points[lastI]?.month ? points[lastI].month === toLocalIsoDate(new Date()).slice(0, 7) : inProgress) &&
-    lastI >= 1;
+    showing === 'spend' && lastI >= 1 && points[lastI].month === toLocalIsoDate(new Date()).slice(0, 7);
   const labelStep = Math.ceil(40 / Math.max(1, x(1) - x(0)));
   const selI = sel != null && points[sel]?.available ? sel : lastI;
   const solidSegments: { x: number; y: number }[][] = [];
@@ -164,17 +155,9 @@ export function TrendChart({
   })();
   const link = monthLink ? monthLink(selI, points.length) : null;
   const read =
-    selI !== lastI || points[lastI].month
+    showing === 'spend' || selI !== lastI || points[lastI].month
       ? `${pointRead}${partial && selI === lastI ? ' · so far versus full recorded months' : ''}`
-      : showing === 'spend'
-        ? avg != null && partial
-          ? `${periodName} so far: ${formatMoney(roundedMinor(spentMinor))}. The dashed line is your usual month, ${formatMoney(roundedMinor(avg))}.`
-          : avg != null
-            ? `${periodName} is ${formatMoney(Math.abs(roundedMinor(spentMinor - avg)))} ${
-                spentMinor >= avg ? 'above' : 'below'
-              } your average of ${formatMoney(roundedMinor(avg))}.`
-            : `${points[selI].label}: ${formatMoney(roundedMinor(points[selI].value))} spent.`
-        : `${nwDelta >= 0 ? 'Up' : 'Down'} ${formatMoney(Math.abs(nwDelta))} over the last ${netWorthTrend.length} months, now ${formatMoney(roundedMinor(nwLast))}.`;
+      : `${nwDelta >= 0 ? 'Up' : 'Down'} ${formatMoney(Math.abs(nwDelta))} over the last ${netWorthTrend.length} months, now ${formatMoney(roundedMinor(nwLast))}.`;
 
   return (
     <View style={styles.trendCard}>

@@ -23,10 +23,8 @@ export const TrendsTab = memo(function TrendsTab({
   cursor,
   range,
   cursorKey,
-  periodName,
   daysInPeriod,
   today,
-  spentMinor,
   trend,
   netWorthTrend,
   cashFlow,
@@ -93,8 +91,6 @@ export const TrendsTab = memo(function TrendsTab({
         onMetric={onMetric}
         cashFlow={cashFlow}
         key={`trends:${cursorKey}`}
-        periodName={periodName}
-        spentMinor={spentMinor}
         trend={trend}
         baseline={baseline}
         inProgress={monthInProgress}
