@@ -181,6 +181,10 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
       linkedAccountMissing,
     });
   }, [liveLoan.status, schedule, defaultAccount, emiCategory, linkedAccountMissing]);
+  // The sheet can already be open when its pay page is asked for (a payment link to the same loan).
+  useEffect(() => {
+    if (startWithPay) setPayRequested(true);
+  }, [startWithPay]);
   useEffect(() => {
     if (!payRequested || !detailsLoaded) return;
     setPayRequested(false);
