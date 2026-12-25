@@ -28,6 +28,7 @@ import { logCopy } from './notificationCopy';
 
 jest.mock('@/db/settings', () => ({
   getHideSensitiveAmounts: jest.fn(async () => false),
+  getAppLockEnabled: async () => false,
   getCachedCurrency: () => 'INR',
   getNotificationPrefs: jest.fn(),
   getScheduledReminders: jest.fn(async () => []),

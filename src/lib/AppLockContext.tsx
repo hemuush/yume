@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { getAppLockEnabled, setAppLockEnabled } from '@/db/settings';
 import { onSettingsRestored } from '@/lib/dataEvents';
+import { rebuildNotificationsAfterCommit } from '@/db/afterCommit';
 
 interface AppLockContextValue {
   lockEnabled: boolean;
@@ -77,7 +78,11 @@ export function AppLockProvider({
       setLockSaveError(null);
       apply(enabled);
       // A failed write would leave the switch on while the lock never applies on the next launch: undo and say.
-      Promise.resolve(setAppLockEnabled(enabled)).catch((e) => {
+      // Reminders already queued are worded for the old setting: redo them once it is saved.
+      const saved = Promise.resolve(setAppLockEnabled(enabled)).then(() => {
+        void rebuildNotificationsAfterCommit();
+      });
+      saved.catch((e) => {
         console.error('App lock preference could not be saved:', e);
         if (call !== generation.current) return;
         apply(previous);

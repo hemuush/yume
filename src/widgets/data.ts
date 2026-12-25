@@ -187,7 +187,8 @@ export async function getSuuWidgetData(now: Date = new Date()): Promise<SuuWidge
   const savingsPct = savingsRatePct(incomeMinor - expenseMinor, incomeMinor);
   const topGrowing = findTopGrowingCategory(cmp.current.categoryBreakdown, cmp.previous.categoryBreakdown);
   const line = suuLine(
-    savingsPct,
+    // The raw figure: a hidden salary is not "no income".
+    rawCmp.current.incomeMinor > 0 ? savingsPct : null,
     cmp.expenseChangePct ?? null,
     topGrowing?.name ?? null,
     undefined,

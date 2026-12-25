@@ -4,6 +4,7 @@ import { AppLockProvider, useAppLock } from './AppLockContext';
 import { getAppLockEnabled, setAppLockEnabled } from '@/db/settings';
 import { emitSettingsRestored } from '@/lib/dataEvents';
 jest.mock('@/db/settings', () => ({ getAppLockEnabled: jest.fn(), setAppLockEnabled: jest.fn() }));
+jest.mock('@/db/afterCommit', () => ({ rebuildNotificationsAfterCommit: jest.fn(async () => {}) }));
 jest.mock('@/components/AppDialog', () => ({ showAlert: jest.fn() }));
 let value!: ReturnType<typeof useAppLock>;
 let tree: ReactTestRenderer;
