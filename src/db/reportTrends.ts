@@ -2,7 +2,7 @@ import { getDb } from './client';
 import { toLocalIsoDate } from '@/lib/date';
 import { getDefaultCurrency } from './settings';
 import { valuationAdjSql } from './valuationSql';
-import { SPEND_ROWS, SPEND_AMOUNT, INCOME_ROWS, NOT_SENSITIVE } from './spendSql';
+import { SPEND_ROWS, SPEND_AMOUNT, INCOME_ROWS, PUBLIC_CATEGORY_FAMILY } from './spendSql';
 
 const toIso = toLocalIsoDate;
 
@@ -45,7 +45,7 @@ export async function getMonthlyCashFlow(
   const currency = await getDefaultCurrency();
   const todayIso = toIso(new Date());
 
-  const sensitive = excludeSensitive ? ` AND ${NOT_SENSITIVE}` : '';
+  const sensitive = excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : '';
   // Only the months shown are summed: reading the whole ledger for seven bars made this grow with every entry
   // (48 ms at 100,000 entries, in the Reports load). The first month with data, which marks the months before it as
   // not recorded, comes from its own cheap lookup of the earliest entry.
@@ -109,7 +109,7 @@ export async function getCategoryMonthlyTotals(
      JOIN categories c ON c.id = t.category_id
      JOIN categories top ON top.id = COALESCE(c.parent_id, c.id)
      JOIN accounts a ON a.id = t.account_id
-     WHERE ${SPEND_ROWS} AND a.currency = ? AND t.date >= ? AND t.date <= ?${excludeSensitive ? ` AND ${NOT_SENSITIVE}` : ''}
+     WHERE ${SPEND_ROWS} AND a.currency = ? AND t.date >= ? AND t.date <= ?${excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : ''}
      GROUP BY top.id, ym`,
     [currency, startIso, toIso(new Date())]
   );
@@ -317,7 +317,7 @@ export async function getSpendByMonth(
             SUM(CASE WHEN ${SPEND_ROWS} THEN ${SPEND_AMOUNT} ELSE 0 END) AS total
      FROM transactions t
      JOIN accounts a ON a.id = t.account_id
-     WHERE a.currency = ?${excludeSensitive ? ` AND ${NOT_SENSITIVE}` : ''}
+     WHERE a.currency = ?${excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : ''}
      GROUP BY month
      ORDER BY month`,
     [currency]

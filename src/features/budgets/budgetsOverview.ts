@@ -16,18 +16,11 @@ export interface BudgetsHeroFigures {
   leftMinor: number;
   overMinor: number;
   daysLeft: number;
-  /** The month's length, for the ring of day ticks. */
-  daysInMonth: number;
   /** What is left spread over the days after today. Null once nothing is left, or on the month's last day. */
   perDayMinor: number | null;
-  /** Share of the combined limit spent, 0-100 (capped for the bar). */
-  usedPct: number;
   /** Where an even spend would be today, 0-100. */
   expectedPct: number;
-  budgetCount: number;
   overCount: number;
-  /** Budgets still under their limit but past the even-spending line. */
-  aheadCount: number;
   nestedCount?: number;
   /** Worst state across the budgets: any over, else any ahead, else ok. */
   tone: BudgetsTone;
@@ -64,13 +57,9 @@ export function budgetsOverview(budgets: HeroBudget[], today: string): BudgetsHe
     leftMinor,
     overMinor: Math.max(0, spentMinor - limitMinor),
     daysLeft,
-    daysInMonth,
     perDayMinor: leftMinor > 0 && daysLeft > 0 ? Math.floor(leftMinor / daysLeft) : null,
-    usedPct: limitMinor > 0 ? Math.min(100, (spentMinor / limitMinor) * 100) : 0,
     expectedPct: (day / daysInMonth) * 100,
-    budgetCount: budgets.length,
     overCount,
-    aheadCount,
     nestedCount: budgets.length - counted.length,
     tone: overCount > 0 ? 'over' : aheadCount > 0 ? 'ahead' : 'ok',
   };

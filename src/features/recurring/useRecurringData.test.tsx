@@ -26,7 +26,6 @@ jest.mock('@/db/ledger', () => ({
 }));
 jest.mock('@/db/settings', () => ({
   getHiddenSubscriptionSuggestions: async () => [],
-  getDefaultCurrency: async () => 'INR',
 }));
 jest.mock('@/db/subscriptions', () => ({
   getSubscriptionSuggestions: async () => {
@@ -76,7 +75,6 @@ describe('useRecurringData', () => {
     expect(result.current.rules.map((r) => r.id)).toEqual(['a', 'b']);
     expect(result.current.accounts.map((a) => a.id)).toEqual(['bank']);
     expect(result.current.suggestions.map((s) => s.key)).toEqual(['s1']);
-    expect(result.current.currency).toBe('INR');
     // Mounting, the one update with the data, and the "loaded" flag.
     expect(renders.mock.calls.length).toBeLessThanOrEqual(3);
   });

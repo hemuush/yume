@@ -41,12 +41,17 @@ export function AddPersonModal({
     }
   };
   const submitOnce = useSaveOnce(submit);
+  // The sheet stays mounted, so an old error would greet the next person.
+  const close = () => {
+    setError(null);
+    onClose();
+  };
 
   return (
     <ModalSheet
       dismissible={!saving}
       visible={visible}
-      onClose={onClose}
+      onClose={close}
       variant="center"
       title="New person"
       footer={

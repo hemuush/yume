@@ -1,6 +1,7 @@
 import type { AddDefaults } from '@/db/settings';
 import type { AddForm } from '@/features/add/addEntry';
 import { categoryPath, parentNameOf } from '@/lib/categoryLabel';
+import { defaultCurrencyAccountsOf, spendableAccountsOf } from '@/lib/account';
 import { addDaysToIsoDate } from '@/lib/date';
 import { weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
 import { formatMoneyExact } from '@/lib/money';
@@ -39,8 +40,23 @@ export interface ChatLookups {
   today: string;
 }
 
-/** Accounts that can be picked: not archived. */
-export const usableAccounts = (l: ChatLookups): Account[] => l.accounts.filter((a) => !a.archived);
+/**
+ * Accounts an entry of this type can be on, as in the form: never an archived one; savings only for a transfer; a
+ * friend entry only in the default currency, which is what people's balances are kept in.
+ */
+export function usableAccounts(l: ChatLookups, type: EntryKind): Account[] {
+  const open = l.accounts.filter((a) => !a.archived);
+  if (type === 'transfer') return open;
+  const spendable = spendableAccountsOf(open);
+  return type === 'friend' ? defaultCurrencyAccountsOf(spendable) : spendable;
+}
+/** Accounts a transfer can go to: another one, in the same currency as the one it leaves. */
+export function destinationAccounts(l: ChatLookups, fromId: string | null): Account[] {
+  const from = l.accounts.find((a) => a.id === fromId);
+  return usableAccounts(l, 'transfer').filter(
+    (a) => a.id !== fromId && (!from || a.currency === from.currency)
+  );
+}
 /** Categories of one kind that can be picked: not archived, and not the built-in system ones. */
 export const usableCategories = (l: ChatLookups, kind: 'income' | 'expense'): Category[] =>
   l.categories.filter((c) => !c.archived && !c.isSystem && c.kind === kind);
@@ -105,7 +121,7 @@ export function nextField(e: ChatEntry, asked: ReadonlySet<Field>): Field | null
  * (or the only account there is). The chat shows them and any can be changed, as in the form.
  */
 function fillDefaults(e: ChatEntry, l: ChatLookups): ChatEntry {
-  const active = usableAccounts(l);
+  const active = usableAccounts(l, e.type);
   const validAccount = (id: string | null | undefined) => (id && active.some((a) => a.id === id) ? id : null);
   let next = e;
   if (e.type !== 'friend' && e.accountId === null) {
@@ -114,9 +130,18 @@ function fillDefaults(e: ChatEntry, l: ChatLookups): ChatEntry {
     const pick = remembered ?? only;
     if (pick) next = { ...next, accountId: pick };
   }
+  // No other account shares its currency, though others could transfer: none is taken for granted, so it is asked.
+  if (
+    e.type === 'transfer' &&
+    next.accountId &&
+    destinationAccounts(l, next.accountId).length === 0 &&
+    active.some((a) => destinationAccounts(l, a.id).length > 0)
+  )
+    next = { ...next, accountId: null, toAccountId: null };
   if (e.type === 'transfer' && e.toAccountId === null) {
-    const to = validAccount(l.defaults.transfer?.toAccountId);
-    if (to && to !== next.accountId) next = { ...next, toAccountId: to };
+    const to = l.defaults.transfer?.toAccountId;
+    if (to && destinationAccounts(l, next.accountId).some((a) => a.id === to))
+      next = { ...next, toAccountId: to };
   }
   if ((e.type === 'expense' || e.type === 'income') && e.categoryId === null) {
     const id = l.defaults[e.type]?.categoryId;
@@ -168,7 +193,7 @@ export function applyAnswer(e: ChatEntry, field: Field, value: string | number):
 
 /**
  * Switches the entry's type, as the form's tabs do: what only belongs to the old type is dropped, the rest (amount,
- * date, note, account) stays, and the new type's starting points fill in.
+ * date, note, and the account where the new type can use it) stays, and the new type's starting points fill in.
  */
 export function switchType(e: ChatEntry, type: EntryKind, l: ChatLookups): ChatEntry {
   if (type === e.type) return e;
@@ -181,6 +206,7 @@ export function switchType(e: ChatEntry, type: EntryKind, l: ChatLookups): ChatE
     {
       ...e,
       type,
+      accountId: usableAccounts(l, type).some((a) => a.id === e.accountId) ? e.accountId : null,
       categoryId: keepCategory ? e.categoryId : null,
       toAccountId: type === 'transfer' ? e.toAccountId : null,
       personId: type === 'friend' ? e.personId : null,
@@ -208,7 +234,7 @@ export function toForm(e: ChatEntry): AddForm {
   };
 }
 
-export interface EntryPreview {
+interface EntryPreview {
   /** "Expense", "Income", "Transfer", "Gave to", "Got from", "Refund". */
   kind: string;
   /** Signed as the entry reads: "−₹850", "+₹50,000", "₹5,000". */

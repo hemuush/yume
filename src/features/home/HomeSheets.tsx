@@ -1,5 +1,6 @@
 import type { AccountShortfall } from '@/features/plan/accountShortfalls';
 import { router } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { AccountSummarySheet } from '@/features/home/AccountSummarySheet';
 import { AccountDetailModal } from '@/features/profile/AccountDetailModal';
 import { AddAccountModal } from '@/features/profile/AddAccountModal';
@@ -42,11 +43,12 @@ export function HomeSheets({
         account={open.account}
         cursor={cursor}
         accounts={accounts}
+        historyAccounts={historyAccounts}
         categories={categories}
         onClose={sheets.closeAccount}
         onAdd={(acc) => {
           sheets.closeAccount();
-          router.push(
+          pushOnce(
             `/add-transaction?type=${acc.type === 'savings' ? 'transfer' : 'expense'}&accountId=${acc.id}`
           );
         }}
@@ -54,19 +56,19 @@ export function HomeSheets({
         onChanged={reload}
         onInvest={(acc) => {
           sheets.closeAccount();
-          router.push(investHref(acc));
+          pushOnce(investHref(acc));
         }}
         onWithdraw={(acc) => {
           sheets.closeAccount();
-          router.push(withdrawHref(acc));
+          pushOnce(withdrawHref(acc));
         }}
         onPayBill={(acc, amountMinor) => {
           sheets.closeAccount();
-          router.push(payCardRoute(acc.id, amountMinor));
+          pushOnce(payCardRoute(acc.id, amountMinor));
         }}
         onAddCharge={(acc, categoryId) => {
           sheets.closeAccount();
-          router.push(
+          pushOnce(
             `/add-transaction?type=expense&accountId=${acc.id}${categoryId ? `&categoryId=${categoryId}` : ''}`
           );
         }}
@@ -86,7 +88,7 @@ export function HomeSheets({
           onClose={sheets.closeEntry}
           onEdit={(tx) => {
             sheets.closeEntry();
-            router.push({ pathname: '/add-transaction', params: { id: tx.id } });
+            pushOnce({ pathname: '/add-transaction', params: { id: tx.id } });
           }}
           onChanged={() => {
             sheets.closeEntry();

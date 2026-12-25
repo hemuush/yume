@@ -3,10 +3,9 @@ import {
   annualisedReturn,
   buildPortfolio,
   buildSeries,
-  comingUp,
   monthlyEquivalent,
   monthlySipTotal,
-  nextStep,
+  seriesSince,
   sipsOf,
   undatedHoldings,
   xirr,
@@ -375,36 +374,15 @@ describe('SIPs', () => {
     );
     expect(monthlySipTotal(sips, [...accounts, usd], 'INR')).toBe(12_000_00);
   });
-
-  it('come up by date with maturing deposits, paused ones last', () => {
-    const p = buildPortfolio([fund, gold, deposit], 'INR', TODAY, { estimates: true });
-    const sips = sipsOf(
-      [
-        rule({ id: 'late', nextRunDate: '2027-06-01' }),
-        rule({ id: 'off', active: false, nextRunDate: '2026-11-01' }),
-        rule({ id: 'soon' }),
-      ],
-      [bank, fund, gold]
-    );
-    const items = comingUp(p, sips, TODAY);
-    expect(items.map((i) => i.key)).toEqual(['soon', 'matures-fd', 'late', 'off']);
-    // A year at 7%, interest added each quarter.
-    const maturing = items[1] as Extract<(typeof items)[number], { kind: 'maturity' }>;
-    expect(maturing.amountMinor / 100_000_00).toBeCloseTo(1.0719, 3);
-  });
 });
 
-describe('nextStep', () => {
-  const dated = inv(
-    { id: 'dated', openingBalanceMinor: 100, currentBalanceMinor: 110 },
-    { investedMinor: 100, gainMinor: 10, valuedAt: '2026-10-20', investedSince: '2025-01-01' }
-  );
-  const step = (accounts: Account[]) => nextStep(buildPortfolio(accounts, 'INR', TODAY, { estimates: true }));
-  it('asks for a missing or old value first, then for a start date, then for nothing', () => {
-    const old = inv({ id: 'old' }, { gainMinor: 0, valuedAt: '2026-08-01' });
-    expect(step([dated, old, gold])).toMatchObject({ kind: 'value', holding: { id: 'gold' } });
-    expect(step([dated, old])).toMatchObject({ kind: 'value', holding: { id: 'old' } });
-    expect(step([dated, fund])).toMatchObject({ kind: 'date', holding: { id: 'fund' } });
-    expect(step([dated])).toBeNull();
+describe('seriesSince', () => {
+  const point = (date: string) => ({ date, valueMinor: 1, putInMinor: 1 });
+  it('starts at the last day of a shorter month, not some days into the next', () => {
+    const series = ['2026-02-27', '2026-02-28', '2026-03-02', '2026-03-31'].map(point);
+    // A month before 31 March is 28 February; the point before it leads the line in.
+    expect(seriesSince(series, 1, '2026-03-31')).toEqual(series);
+    expect(seriesSince(series, 1, '2026-04-15').map((p) => p.date)).toEqual(['2026-03-02', '2026-03-31']);
+    expect(seriesSince(series, null, '2026-03-31')).toBe(series);
   });
 });

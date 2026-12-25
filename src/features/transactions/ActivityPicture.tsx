@@ -107,7 +107,7 @@ const AdjacentPeriod = memo(function AdjacentPeriod({
   const adjacent = stepWeekAnchor(parseLocalIsoDate(fromDate), offset, parseLocalIsoDate(today));
   return (
     <ActivityWeekStrip
-      days={stripDaysOf(buildWeekSpendBars([], [], weekContaining(adjacent), today))}
+      days={stripDaysOf(buildWeekSpendBars([], weekContaining(adjacent), today))}
       selected={null}
       hideAmounts
       inert

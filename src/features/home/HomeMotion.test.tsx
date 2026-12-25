@@ -5,6 +5,7 @@ import { act, create, ReactTestRenderer } from 'react-test-renderer';
 let mockReduce = false;
 const mockCompletions: { target: number; finish: (finished: boolean) => void }[] = [];
 const mockTargets: number[] = [];
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }));
 jest.mock('react-native-reanimated', () => ({
   ...require('@/test-support/reanimatedMock').createReanimatedMock(),
   withTiming: (target: number, _config: unknown, finish?: (finished: boolean) => void) => {

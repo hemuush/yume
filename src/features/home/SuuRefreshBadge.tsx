@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { EASE_OUT } from '@/lib/motionTimings';
 import { Animated, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SuuIllustration } from '@/components/SuuIllustration';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { themedStyles } from '@/theme/themedStyles';
@@ -10,6 +11,7 @@ import { themedStyles } from '@/theme/themedStyles';
  * RefreshControl's native spinner stays untouched: replacing it reliably needs a custom gesture control.
  */
 export function SuuRefreshBadge({ refreshing }: { refreshing: boolean }) {
+  const insets = useSafeAreaInsets();
   const reduce = useReduceMotion();
   const wasRefreshing = useRef(false);
   const [visible, setVisible] = useState(false);
@@ -52,7 +54,8 @@ export function SuuRefreshBadge({ refreshing }: { refreshing: boolean }) {
   return (
     <Animated.View
       pointerEvents="none"
-      style={[styles.badge, { opacity, transform: [{ scale }, { rotate }] }]}
+      // Below the status bar: at the very top it sat among the clock and battery.
+      style={[styles.badge, { top: insets.top + 4, opacity, transform: [{ scale }, { rotate }] }]}
     >
       <SuuIllustration size={40} pose="peek" />
     </Animated.View>
@@ -61,6 +64,6 @@ export function SuuRefreshBadge({ refreshing }: { refreshing: boolean }) {
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    badge: { position: 'absolute', top: 4, alignSelf: 'center', zIndex: 20 },
+    badge: { position: 'absolute', alignSelf: 'center', zIndex: 20 },
   })
 );

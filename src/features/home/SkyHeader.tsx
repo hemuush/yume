@@ -15,7 +15,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, MAX_FONT_SCALE } from '@/components/Text';
 import { MainTabTitle } from '@/components/MainTabTitle';
 import { HEADER } from '@/components/headerMetrics';
-import { HeaderUserButton } from '@/components/AppHeader';
 import { theme } from '@/constants/theme';
 import { withPressed } from '@/lib/pressed';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
@@ -43,7 +42,6 @@ export function SkyHeader({
   children,
   showBack,
   onBack,
-  hideUser,
   collapse,
   listInset,
   summary,
@@ -61,7 +59,6 @@ export function SkyHeader({
   showBack?: boolean;
   /** What Back does first, instead of leaving the screen. */
   onBack?: () => void;
-  hideUser?: boolean;
   collapse?: CollapsingHeader;
   /** Cancel the list's matching top inset in native layout, leaving the real header height in flow. */
   listInset?: number;
@@ -145,7 +142,9 @@ export function SkyHeader({
   });
   const fadeStyle = useAnimatedStyle(() => {
     const p = progress();
-    return { opacity: 1 - Math.min(1, p * 1.8), transform: [{ translateY: reduce ? 0 : -p * 8 }] };
+    // The second term undoes the clip's own shift, so the content still leaves with the header.
+    const lift = reduce ? 0 : p * 8;
+    return { opacity: 1 - Math.min(1, p * 1.8), transform: [{ translateY: -shift.value - lift }] };
   });
   // Written in as the line leaves, just after the title has stepped down.
   const summaryStyle = useAnimatedStyle(() => {
@@ -244,26 +243,24 @@ export function SkyHeader({
               {collapsedAccessory}
             </ReanimatedAnimated.View>
           )}
-          {(actions != null || !hideUser) && (
-            <View style={styles.actions}>
-              {actions}
-              {!hideUser && <HeaderUserButton />}
-            </View>
-          )}
+          {actions != null && <View style={styles.actions}>{actions}</View>}
         </ReanimatedAnimated.View>
         {(subtitle || children) && (
-          <ReanimatedAnimated.View
-            style={[styles.below, fadeStyle]}
-            pointerEvents={expandedInteractive ? 'auto' : 'none'}
-            accessibilityElementsHidden={!expandedInteractive}
-            importantForAccessibility={expandedInteractive ? 'auto' : 'no-hide-descendants'}
-          >
-            {subtitle ? (
-              <Text style={styles.subtitle} numberOfLines={1}>
-                {subtitle}
-              </Text>
-            ) : null}
-            {children}
+          // Stays under the title row and cuts off there, so nothing scrolling away is drawn through the title.
+          <ReanimatedAnimated.View style={[styles.belowClip, rowStyle]} pointerEvents="box-none">
+            <ReanimatedAnimated.View
+              style={[styles.below, fadeStyle]}
+              pointerEvents={expandedInteractive ? 'auto' : 'none'}
+              accessibilityElementsHidden={!expandedInteractive}
+              importantForAccessibility={expandedInteractive ? 'auto' : 'no-hide-descendants'}
+            >
+              {subtitle ? (
+                <Text style={styles.subtitle} numberOfLines={1}>
+                  {subtitle}
+                </Text>
+              ) : null}
+              {children}
+            </ReanimatedAnimated.View>
           </ReanimatedAnimated.View>
         )}
       </View>
@@ -299,6 +296,14 @@ const styles = themedStyles(() =>
     // The title is the one that must stay whole: when the row is short, the summary (invisible until the header
     // collapses) gives way, so "Savings goals" never reads "Savings …" because of a figure nobody can see yet.
     summary: { marginLeft: 10, flexShrink: 1, minWidth: 0 },
+    // As wide as the screen and a little taller than its content, so a sideways drag and soft shadows are not cut.
+    belowClip: {
+      overflow: 'hidden',
+      marginHorizontal: -HEADER.gutter,
+      paddingHorizontal: HEADER.gutter,
+      paddingBottom: 6,
+      marginBottom: -6,
+    },
     below: { gap: 6, paddingTop: 6, paddingBottom: 2 },
     backBtn: {
       width: HEADER.actionSize,

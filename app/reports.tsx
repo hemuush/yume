@@ -5,6 +5,7 @@ import { ScaleButton } from '@/components/ScaleButton';
 import Feather from '@expo/vector-icons/Feather';
 import { SolidFade } from '@/components/SolidFade';
 import { router, useLocalSearchParams } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Text } from '@/components/Text';
@@ -37,12 +38,23 @@ const pages = [
 /** Rows shown before "N more" in Categories (CategoryList's own limit). */
 const CATEGORIES_COLLAPSED = 5;
 
+/** The period a report link asks for, or null when it names none or a bad one. */
+function linkedWindow(month?: string, from?: string, to?: string): ReportWindow | null {
+  if (isIsoDate(from) && isIsoDate(to) && from <= to) return { granularity: 'custom', start: from, end: to };
+  const offset = month == null ? NaN : Number(month);
+  return Number.isInteger(offset) && offset <= 0 && offset >= -120 ? { granularity: 'month', offset } : null;
+}
+
+const sameWindow = (a: ReportWindow, b: ReportWindow) =>
+  isCustomWindow(a)
+    ? isCustomWindow(b) && a.start === b.start && a.end === b.end
+    : !isCustomWindow(b) && a.granularity === b.granularity && a.offset === b.offset;
+
 const Header = memo(ReportsHeader);
 
 export default function ReportsScreen() {
   const insets = useSafeAreaInsets();
   const [page, setPage] = useState<(typeof pages)[number]['value']>('summary');
-  const [cursor, setCursor] = useState<ReportWindow>(CURRENT_PERIOD);
   // "Where it went" (spending) or "Where it came from" (income).
   const [flow, setFlow] = useState<'expense' | 'income'>('expense');
   // `?month=-1` opens a month (0 = this, -1 = last); `?from=&to=` (YYYY-MM-DD) opens that range. The tab
@@ -56,21 +68,16 @@ export default function ReportsScreen() {
     from?: string;
     to?: string;
   }>();
+  // Opened from a link, the first load is already for the linked period.
+  const [cursor, setCursor] = useState<ReportWindow>(
+    () => linkedWindow(monthParam, fromParam, toParam) ?? CURRENT_PERIOD
+  );
   useEffect(() => {
-    if (monthParam == null) return;
-    const offset = Number(monthParam);
-    if (Number.isInteger(offset) && offset <= 0 && offset >= -120) {
-      setCursor({ granularity: 'month', offset });
-    }
-    router.setParams({ month: undefined });
-  }, [monthParam]);
-  useEffect(() => {
-    if (fromParam == null && toParam == null) return;
-    if (isIsoDate(fromParam) && isIsoDate(toParam) && fromParam <= toParam) {
-      setCursor({ granularity: 'custom', start: fromParam, end: toParam });
-    }
-    router.setParams({ from: undefined, to: undefined });
-  }, [fromParam, toParam]);
+    if (monthParam == null && fromParam == null && toParam == null) return;
+    const linked = linkedWindow(monthParam, fromParam, toParam);
+    if (linked) setCursor((current) => (sameWindow(current, linked) ? current : linked));
+    router.setParams({ month: undefined, from: undefined, to: undefined });
+  }, [monthParam, fromParam, toParam]);
 
   // Keep the chosen view while switching months, but never carry a date between periods.
   const [chart, setChart] = useState<OverviewChart>('Pace');
@@ -173,11 +180,6 @@ export default function ReportsScreen() {
   }, []);
   const onStoryAction = useCallback(
     (a: StoryAction) => {
-      if (a.type === 'day') {
-        setSelectedDay(a.iso);
-        setSheetOpen(true);
-        return;
-      }
       setGroup('category');
       setFlow('expense');
       if (a.type === 'category') pickCategory(a.id);
@@ -192,7 +194,7 @@ export default function ReportsScreen() {
       const href = isCustomWindow(cursor)
         ? `/category/${categoryId}?g=custom&from=${cursor.start}&to=${cursor.end}`
         : `/category/${categoryId}?g=${cursor.granularity}&o=${cursor.offset}`;
-      router.push(href);
+      pushOnce(href);
     },
     [cursor]
   );
@@ -427,10 +429,8 @@ export default function ReportsScreen() {
                   cursor={cursor}
                   range={range}
                   cursorKey={cursorKey}
-                  periodName={model.periodName}
                   daysInPeriod={model.daysInPeriod}
                   today={today}
-                  spentMinor={current.expenseMinor}
                   trend={trend}
                   netWorthTrend={netWorthTrend}
                   cashFlow={cashFlow}

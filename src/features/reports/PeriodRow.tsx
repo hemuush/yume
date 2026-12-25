@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Pressable, StyleProp, ViewStyle } from 'react-native';
+import { View, Pressable } from 'react-native';
 import { Text } from '@/components/Text';
 import { ActionSheet } from '@/components/ActionSheet';
 import Feather from '@expo/vector-icons/Feather';
@@ -35,12 +35,9 @@ const GRANULARITIES = [
 export function PeriodRow({
   cursor,
   onChange,
-  style,
 }: {
   cursor: ReportWindow;
   onChange: (c: ReportWindow) => void;
-  /** Placement: a category page adds its side padding here; Reports' header has its own. */
-  style?: StyleProp<ViewStyle>;
 }) {
   const { accent } = useAccent();
   const narrow = useStacked();
@@ -67,7 +64,7 @@ export function PeriodRow({
   );
   const granLabel = GRANULARITIES.find((g) => g.key === cursor.granularity)?.label ?? 'Month';
   return (
-    <View style={[styles.periodRow, stacked && { flexDirection: 'column', alignItems: 'stretch' }, style]}>
+    <View style={[styles.periodRow, stacked && { flexDirection: 'column', alignItems: 'stretch' }]}>
       <View style={[styles.periodPill, stacked && { flex: 0 }]} {...swipe.panHandlers}>
         <Pressable
           onPress={() => change(stepWindow(cursor, -1))}

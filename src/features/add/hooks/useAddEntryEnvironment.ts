@@ -1,15 +1,12 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useUndoToast } from '@/components/UndoToast';
-import { useAccent } from '@/theme/AccentContext';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 
 export function useAddEntryEnvironment() {
   const insets = useSafeAreaInsets();
 
   const { show: showUndo } = useUndoToast();
-
-  const { accent, secondary } = useAccent();
 
   const reduceMotion = useReduceMotion();
 
@@ -48,8 +45,6 @@ export function useAddEntryEnvironment() {
   return {
     insets,
     showUndo,
-    accent,
-    secondary,
     reduceMotion,
     params,
     editingId,

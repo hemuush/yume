@@ -191,7 +191,8 @@ export async function writeLocalBackupNow(
 
 /**
  * Whether a periodic backup is due. Daily = once per local calendar day, not 20 hours since the last one
- * (that skipped days opened only in the morning). Weekly/monthly are elapsed windows. Exported for tests.
+ * (that skipped days opened only in the morning). Weekly/monthly are elapsed windows; a last backup dated ahead of now
+ * (the phone's clock was wrong and has been put right) is due, or none would run until that date. Exported for tests.
  */
 export function isLocalBackupDue(
   lastBackupIso: string | null,
@@ -201,7 +202,8 @@ export function isLocalBackupDue(
   if (!lastBackupIso) return true;
   const last = new Date(lastBackupIso);
   if (frequency === 'daily') return toLocalIsoDate(last) !== toLocalIsoDate(now);
-  return now.getTime() - last.getTime() >= BACKUP_FREQUENCY_MS[frequency];
+  const elapsed = now.getTime() - last.getTime();
+  return elapsed < 0 || elapsed >= BACKUP_FREQUENCY_MS[frequency];
 }
 
 /**

@@ -103,7 +103,7 @@ export function PayInstallmentSheet({
       if (mounted.current)
         showAlert('Payment saved, couldn’t refresh', `${errorMessage(e)} Reopen this screen to see it.`);
     }
-    if (!mounted.current) return;
+    // Paying the last EMI closes the loan, and the refresh above can take this sheet with it: Undo is offered anyway.
     showUndo(
       lent
         ? `Recorded EMI #${installment.installmentNumber} received`
@@ -123,6 +123,7 @@ export function PayInstallmentSheet({
         }
       }
     );
+    if (!mounted.current) return;
     // A brief "done" tick before the sheet closes — the payment is already
     // saved; this is only the felt confirmation.
     closeTimer.current = setTimeout(onClose, reduceMotion ? 0 : 380);

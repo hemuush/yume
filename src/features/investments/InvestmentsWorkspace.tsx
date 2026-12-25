@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { View, StyleSheet, RefreshControl } from 'react-native';
-import { router } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ReanimatedAnimated from 'react-native-reanimated';
@@ -71,7 +71,7 @@ export default function InvestmentsWorkspace() {
   const sipMonthly = useMemo(() => monthlySipTotal(sips, accounts, currency), [sips, accounts, currency]);
   // One element for the hero's trend (the hero compares its props by identity), so switching the range draws only the chart.
   const trend = useMemo(
-    () => <PortfolioCard series={series} today={today} currency={currency} masked={hideAmounts} bare />,
+    () => <PortfolioCard series={series} today={today} currency={currency} masked={hideAmounts} />,
     [series, today, currency, hideAmounts]
   );
   const money = (minor: number, cur = currency) =>
@@ -81,7 +81,7 @@ export default function InvestmentsWorkspace() {
   const choose = useStableCallback((mode: 'invest' | 'sip') => {
     if (portfolio.holdings.length === 1) {
       const only = portfolio.holdings[0];
-      if (mode === 'invest') router.push(investHref(only.account));
+      if (mode === 'invest') pushOnce(investHref(only.account));
       else sheets.startSip(only.account);
     } else sheets.pick(mode);
   });
@@ -101,7 +101,6 @@ export default function InvestmentsWorkspace() {
       accounts={accounts}
       categories={categories}
       holdings={portfolio.holdings}
-      today={today}
       reload={reload}
     />
   );
@@ -113,7 +112,6 @@ export default function InvestmentsWorkspace() {
         listInset={headerHeight}
         title="Investments"
         showBack
-        hideUser
         wallpaper
         actions={<AddButton label="+ Add" onPress={sheets.openAdd} accessibilityLabel="Add an investment" />}
       />
@@ -152,13 +150,7 @@ export default function InvestmentsWorkspace() {
               <>
                 {hasLocalHoldings && (
                   <>
-                    <InvestmentsHero
-                      portfolio={portfolio}
-                      rate={rate}
-                      currency={currency}
-                      sipMonthly={sipMonthly}
-                      trend={trend}
-                    />
+                    <InvestmentsHero portfolio={portfolio} rate={rate} currency={currency} trend={trend} />
 
                     <View style={styles.mainActions}>
                       <PrimaryButton

@@ -15,7 +15,6 @@ import { createAccount, createCategory, createTransaction, listTransactions } fr
 import {
   createBudget,
   updateBudget,
-  moveBudgetLimit,
   deleteBudget,
   restoreBudget,
   listBudgetsForMonth,
@@ -367,10 +366,17 @@ describe('budgets', () => {
       });
     });
 
-    it('moves part of one limit to another for that month only', async () => {
+    it('treats an amount moved between two limits as that month’s only', async () => {
       const from = await budget('2033-01', 500000, false, otherId);
       const to = await budget('2033-01', 600000, false);
-      await moveBudgetLimit(from.id, to.id, 140000);
+      for (const [id, change] of [
+        [from.id, -140000],
+        [to.id, 140000],
+      ] as const)
+        await mockTestDb.runAsync(
+          'UPDATE budgets SET limit_amount_minor = limit_amount_minor + ?, moved_minor = ? WHERE id = ?',
+          [change, change, id]
+        );
       expect((await progress('2033-01')).budget).toMatchObject({
         limitAmountMinor: 740000,
         movedMinor: 140000,
@@ -387,18 +393,6 @@ describe('budgets', () => {
       expect((await progress('2033-01')).budget.movedMinor).toBe(140000);
       await updateBudget(to.id, { limitAmountMinor: 700000, rollover: true });
       expect((await progress('2033-01')).budget.movedMinor).toBe(0);
-    });
-
-    it('refuses a move that would empty a limit, cross months or name no amount, changing nothing', async () => {
-      const from = await budget('2033-03', 500000, false, otherId);
-      const to = await budget('2033-03', 600000, false);
-      const next = await budget('2033-04', 600000, false);
-      await expect(moveBudgetLimit(from.id, to.id, 500000)).rejects.toThrow('more than this budget can give');
-      await expect(moveBudgetLimit(from.id, next.id, 100)).rejects.toThrow('same month');
-      await expect(moveBudgetLimit(from.id, to.id, 0)).rejects.toThrow('amount');
-      await expect(moveBudgetLimit(from.id, from.id, 100)).rejects.toThrow('another budget');
-      await expect(moveBudgetLimit(from.id, 'gone', 100)).rejects.toThrow('no longer exists');
-      expect((await progress('2033-03', otherId)).budget.limitAmountMinor).toBe(500000);
     });
   });
 

@@ -64,8 +64,13 @@ export function hslToHex(h: number, s: number, l: number): string {
  * colour. `saturationDelta` nudges saturation; deep shades read better slightly more saturated, not muddy.
  */
 export function shade(hex: string, lightness: number, saturationDelta = 0): string {
+  return fixedShade(hex, getScheme() === 'dark' ? darkLightness(lightness) : lightness, saturationDelta);
+}
+
+/** `shade` at exactly the lightness asked for in either colour mode: for surfaces that stay light (the widgets). */
+export function fixedShade(hex: string, lightness: number, saturationDelta = 0): string {
   const [h, s] = hexToHsl(hex);
-  return hslToHex(h, s + saturationDelta, getScheme() === 'dark' ? darkLightness(lightness) : lightness);
+  return hslToHex(h, s + saturationDelta, lightness);
 }
 
 /**

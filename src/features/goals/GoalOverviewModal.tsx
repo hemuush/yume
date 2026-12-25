@@ -9,7 +9,7 @@ import { GoalHero } from './GoalHero';
 import { GoalDetailModal } from './GoalDetailModal';
 import { ContributeModal } from './ContributeModal';
 import { goalPlan, GOAL_PACE_LABEL } from './goalPlan';
-import { goalProgress } from '@/lib/savingsGoalProgress';
+import { goalProgress, percentText } from '@/lib/savingsGoalProgress';
 import { toLocalIsoDate } from '@/lib/date';
 import { formatMoney, formatMaskableMoney } from '@/lib/money';
 import { dayMonthYear } from '@/lib/dateLabels';
@@ -85,7 +85,7 @@ export function GoalOverviewModal({
               ? `Savings goal · of ${formatMoney(goal.targetAmountMinor)}`
               : done
                 ? 'Savings goal'
-                : `Savings goal · ${Math.round(percent)}% of ${formatMoney(goal.targetAmountMinor)}`
+                : `Savings goal · ${percentText(goal.currentAmountMinor, goal.targetAmountMinor)} of ${formatMoney(goal.targetAmountMinor)}`
           }
           saved={formatMaskableMoney(goal.currentAmountMinor, { masked: hideAmounts })}
           fraction={hideAmounts ? 0 : percent / 100}

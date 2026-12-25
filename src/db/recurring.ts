@@ -11,7 +11,7 @@ import {
 } from './ledger';
 import { captureRow, restoreRow, RowSnapshot } from './undoSnapshot';
 import { RecurringRule, RecurrenceFrequency, TransactionType, PaymentMode } from '@/types';
-import { toLocalIsoDate, dayOfIsoDate, assertValidIsoDate } from '@/lib/date';
+import { toLocalIsoDate, addMonthsToIsoDate, dayOfIsoDate, assertValidIsoDate } from '@/lib/date';
 import { advanceDate } from '@/lib/recurrence';
 import { rebuildAttentionNotificationsAfterCommit } from './afterCommit';
 
@@ -73,6 +73,19 @@ export interface RecurringRuleInput {
   intervalCount: number;
   nextRunDate: string;
   endDate?: string | null;
+  /**
+   * The rule's real day of the month, for a new rule whose first run is clamped (a "31st" rule starting 28 Feb).
+   * Only used by createRecurringRule, and only when `nextRunDate` is that day clamped to its month.
+   */
+  anchorDay?: number | null;
+}
+
+/** The day a new rule keeps: the one asked for when its first run is that day clamped, else the first run's own day. */
+function newRuleAnchorDay(input: RecurringRuleInput): number {
+  const day = dayOfIsoDate(input.nextRunDate);
+  const wanted = input.anchorDay;
+  if (wanted == null || !Number.isInteger(wanted) || wanted < 1 || wanted > 31) return day;
+  return addMonthsToIsoDate(input.nextRunDate, 0, wanted) === input.nextRunDate ? wanted : day;
 }
 
 function validate(input: RecurringRuleInput) {
@@ -147,7 +160,7 @@ export async function createRecurringRule(input: RecurringRuleInput): Promise<Re
         input.intervalCount,
         input.nextRunDate,
         input.endDate ?? null,
-        dayOfIsoDate(input.nextRunDate),
+        newRuleAnchorDay(input),
         input.postingMode ?? 'automatic',
       ]
     );
@@ -172,7 +185,7 @@ export async function updateRecurringRule(id: string, input: RecurringRuleInput)
     current.interval_count === input.intervalCount;
   const anchorDay =
     keepsSchedule && current
-      ? (current.anchor_day ?? dayOfIsoDate(input.nextRunDate))
+      ? (current.anchor_day ?? dayOfIsoDate(current.scheduled_date ?? current.next_run_date))
       : dayOfIsoDate(input.nextRunDate);
   await db.withTransactionAsync(async (tx) => {
     const live = await tx.getFirstAsync<RecurringRuleRow>('SELECT * FROM recurring_rules WHERE id = ?', [id]);
@@ -253,7 +266,7 @@ export async function setRecurringRuleActive(
     );
     await assertActiveRuleTargets(tx, rowToRule(row));
     await assertValidTransactionInput({ ...rowToRule(row), date: row.next_run_date }, tx);
-    const anchorDay = row.anchor_day ?? dayOfIsoDate(row.next_run_date);
+    const anchorDay = row.anchor_day ?? dayOfIsoDate(row.scheduled_date ?? row.next_run_date);
     let next = row.next_run_date;
     // Bounded like the runner: a broken interval can't spin forever.
     for (let i = 0; i < 5000 && next < today; i++) {
@@ -332,9 +345,9 @@ async function runDueRecurringRulesOnce(referenceDate: string): Promise<number> 
   for (const row of dueRules) {
     if (row.posting_mode === 'confirm') continue;
     const rule = rowToRule(row);
-    // Null on rules saved before anchor_day existed — their stored date's own
-    // day is the best record of their real day that survives.
-    const anchorDay: number = row.anchor_day ?? dayOfIsoDate(rule.nextRunDate);
+    // Null on rules saved before anchor_day existed — the day of the date they
+    // were due on (before any one-off postponement) is the best record of their real day that survives.
+    const anchorDay: number = row.anchor_day ?? dayOfIsoDate(row.scheduled_date ?? row.next_run_date);
     const occurrence = (date: string): CreateTransactionInput => ({
       type: rule.type,
       accountId: rule.accountId,

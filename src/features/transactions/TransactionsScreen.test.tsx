@@ -15,7 +15,6 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 jest.mock('@/components/AppHeader', () => ({
   HeaderIconButton: () => null,
-  HeaderUserButton: () => null,
 }));
 // What the screen asks of its swipes: the week block's pager and the two drags (the period pill's, then the entries').
 const mockPagerArgs: { onStep?: (dir: -1 | 1) => void; canBack?: boolean; canForward?: boolean } = {};

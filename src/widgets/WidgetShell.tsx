@@ -87,20 +87,14 @@ export function WidgetIcon({
   background,
   color = widgetColor.ink,
   size = 30,
-  clickAction,
-  clickActionData,
 }: {
   name: string;
   background: ColorProp;
   color?: ColorProp;
   size?: number;
-  clickAction?: string;
-  clickActionData?: Record<string, unknown>;
 }) {
   return (
     <FlexWidget
-      clickAction={clickAction}
-      clickActionData={clickActionData}
       style={{
         width: size,
         height: size,

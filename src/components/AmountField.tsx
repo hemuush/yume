@@ -30,6 +30,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FormInput } from '@/components/FormInput';
 import { TextInput } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { NavBarShade } from '@/components/NavBarShade';
 import { theme } from '@/constants/theme';
 import { PadButton } from '@/components/AmountPad';
 import { applyPadKey, type PadKey, ungroupAmount } from '@/lib/padMath';
@@ -41,6 +42,7 @@ interface AmountSlot {
   value: string;
   onChangeText: (value: string) => void;
   decimal: boolean;
+  places?: number;
   maxLength?: number;
 }
 
@@ -233,8 +235,11 @@ type ScrollProps = ReturnType<typeof useAmountPadHost>['scrollProps'];
 export function AmountPadDock({
   children,
   scrollY,
+  navShade = false,
 }: {
   scrollY?: SharedValue<number>;
+  /** A pushed screen: the page colour behind the navigation buttons while the pad is away. */
+  navShade?: boolean;
   children: (scrollProps: ScrollProps, padVisible: boolean) => ReactNode;
 }) {
   const { host, pad, scrollProps } = useAmountPadHost(scrollY);
@@ -252,15 +257,16 @@ export function AmountPadDock({
     <AmountPadHostProvider value={host}>
       <View style={styles.dockContent}>{children(scrollProps, pad !== null)}</View>
       {pad && <View style={[styles.screenDock, { paddingBottom: 12 + insets.bottom }]}>{pad}</View>}
+      {!pad && navShade && <NavBarShade />}
     </AmountPadHostProvider>
   );
 }
 
 function NumberPad({ slot, onNext }: { slot: MutableRefObject<AmountSlot>; onNext?: () => void }) {
   const press = (key: PadKey) => {
-    const { value, onChangeText, decimal, maxLength } = slot.current;
+    const { value, onChangeText, decimal, places, maxLength } = slot.current;
     if (key === '.' && !decimal) return;
-    const next = applyPadKey(value, key);
+    const next = applyPadKey(value, key, places);
     if (key !== 'back' && maxLength != null && next.length > maxLength) return;
     if (next !== value) onChangeText(next);
   };
@@ -303,6 +309,8 @@ interface Props extends Omit<TextInputProps, 'keyboardType' | 'inputMode' | 'sho
   label?: string;
   /** False for whole numbers only — months, days, counts. */
   decimal?: boolean;
+  /** Digits after the point, where money's two are too few (fund units, a price per unit). */
+  places?: number;
 }
 
 /**
@@ -310,7 +318,7 @@ interface Props extends Omit<TextInputProps, 'keyboardType' | 'inputMode' | 'sho
  * (see `useAmountPadHost`) so Save stays in view. Outside a host it falls back to a plain numeric input.
  */
 export const AmountField = forwardRef<TextInputInstance, Props>(function AmountField(
-  { label, decimal = true, value, onChangeText, onFocus, onBlur, style, ...rest },
+  { label, decimal = true, places, value, onChangeText, onFocus, onBlur, style, ...rest },
   ref
 ) {
   const host = useContext(PadHostContext);
@@ -334,6 +342,7 @@ export const AmountField = forwardRef<TextInputInstance, Props>(function AmountF
         change(next);
       },
       decimal,
+      places,
       maxLength: rest.maxLength,
     };
   });

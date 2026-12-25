@@ -1,4 +1,5 @@
 import { FlexWidget, TextWidget, type ColorProp } from 'react-native-android-widget';
+import { forecastMinor } from '@/lib/pace';
 import { formatMoney } from '@/lib/money';
 import { monthBalance } from '@/features/home/heroSlices';
 import { WidgetShell, WidgetLabel } from './WidgetShell';
@@ -96,7 +97,7 @@ export function ThisMonthWidget({
           !slices.hasIncome
             ? 'Add income to see what is free'
             : pace
-              ? `Pace ${formatMoney(Math.round(pace.projectedMinor / 10000) * 10000)} by ${pace.byLabel}`
+              ? `Pace ${formatMoney(forecastMinor(pace.projectedMinor, spentMinor))} by ${pace.byLabel}`
               : daysLeft === 0
                 ? 'Last day of the month'
                 : `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left this month`

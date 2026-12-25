@@ -8,7 +8,7 @@ const mockCreatePerson = jest.fn(async (..._a: unknown[]) => undefined as unknow
 jest.mock('@/db/people', () => ({ createPerson: (...a: unknown[]) => mockCreatePerson(...a) }));
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('@/components/ModalSheet', () => ({
-  ModalSheet: ({ children, footer }: { children: unknown; footer?: unknown }) =>
+  ModalSheet: ({ children, footer }: { children: unknown; footer?: unknown; onClose: () => void }) =>
     require('react').createElement(require('react').Fragment, null, children, footer),
 }));
 jest.mock('@/components/FormInput', () => ({
@@ -17,6 +17,7 @@ jest.mock('@/components/FormInput', () => ({
 }));
 
 import { AddPersonModal } from './AddPersonModal';
+import { ModalSheet } from '@/components/ModalSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
 
 const mounted: ReactTestRenderer[] = [];
@@ -53,6 +54,14 @@ describe('AddPersonModal', () => {
     await submit(tree);
     expect(mockCreatePerson).not.toHaveBeenCalled();
     expect(onCreated).not.toHaveBeenCalled();
+  });
+
+  it('forgets the error once it is closed', async () => {
+    const { tree } = await render();
+    await submit(tree);
+    expect(texts(tree)).toContain('Enter a name');
+    await act(async () => tree.root.findByType(ModalSheet).props.onClose());
+    expect(texts(tree)).not.toContain('Enter a name');
   });
 
   it('saves the trimmed name, clears the field and reports it', async () => {

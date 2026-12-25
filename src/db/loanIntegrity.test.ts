@@ -28,7 +28,6 @@ import {
   applyRateChange,
   deleteLoan,
   previewPrepayment,
-  comparePrepayments,
   CreateLoanInput,
 } from '@/db/loans';
 import { getNetWorthTrend } from '@/db/reports';
@@ -70,18 +69,49 @@ describe('loan integrity', () => {
       ...extra,
     });
 
-  it('compares an equal extra payment without changing balances or schedules', async () => {
-    const a = await borrowed('Compare A');
-    const b = await borrowed('Compare B', { interestRateAnnualBp: 1800 });
-    const beforeA = await getLoanSchedule(a.id),
-      beforeB = await getLoanSchedule(b.id);
-    const rows = await comparePrepayments([a.id, b.id], 100000, '2026-01-15');
-    expect(rows).toHaveLength(2);
-    expect(rows.every((row) => row.summary && row.summary.interestSavedMinor > 0)).toBe(true);
-    expect(await getLoanSchedule(a.id)).toEqual(beforeA);
-    expect(await getLoanSchedule(b.id)).toEqual(beforeB);
-    expect((await getLoanById(a.id))?.outstandingPrincipalMinor).toBe(a.outstandingPrincipalMinor);
-    expect((await comparePrepayments([a.id], 999999999, '2026-01-15'))[0].error).toContain('exceeds');
+  it('puts a running loan’s first EMI a month after its start, on the start’s own day in longer months', async () => {
+    const running = (startDate: string, emiStartDate: string, paid = 0) =>
+      borrowed('Running', {
+        startDate,
+        emiStartDate,
+        alreadyPaidInstallments: paid,
+        disbursement: null,
+        linkedAccountId: accountId,
+      });
+    const plain = await running('2026-01-15', '2026-02-15', 2);
+    expect((await getLoanById(plain.id))?.startDate).toBe('2026-01-15');
+    expect((await getLoanSchedule(plain.id)).map((p) => [p.dueDate, p.status]).slice(0, 3)).toEqual([
+      ['2026-02-15', 'paid'],
+      ['2026-03-15', 'paid'],
+      ['2026-04-15', 'pending'],
+    ]);
+    const clamped = await running('2026-01-31', '2026-02-28');
+    expect((await getLoanSchedule(clamped.id)).map((p) => p.dueDate).slice(0, 3)).toEqual([
+      '2026-02-28',
+      '2026-03-31',
+      '2026-04-30',
+    ]);
+    // The startup date repair leaves them alone.
+    const thirtieth = await running('2026-03-31', '2026-04-30');
+    const before = (await getLoanSchedule(thirtieth.id)).map((p) => p.dueDate);
+    await mockTestDb.runAsync("DELETE FROM settings WHERE key = 'repairs_version'");
+    await runMigrations(mockTestDb as any);
+    expect((await getLoanSchedule(thirtieth.id)).map((p) => p.dueDate)).toEqual(before);
+    expect(before.slice(0, 2)).toEqual(['2026-04-30', '2026-05-31']);
+    // Unstamped again, so a later test runs the repairs itself.
+    await mockTestDb.runAsync("DELETE FROM settings WHERE key = 'repairs_version'");
+    // A rebuild after a prepayment keeps the start's day too.
+    await applyPrepayment(clamped.id, {
+      amountMinor: 50000,
+      accountId,
+      categoryId: emiCategoryId,
+      date: '2026-02-01',
+    });
+    expect((await getLoanSchedule(clamped.id)).map((p) => p.dueDate).slice(0, 3)).toEqual([
+      '2026-02-28',
+      '2026-03-31',
+      '2026-04-30',
+    ]);
   });
 
   it('undoing an EMI paid after a prepayment restores the post-prepayment balance, not the pre-prepayment one', async () => {
@@ -178,6 +208,17 @@ describe('loan integrity', () => {
     expect(after[after.length - 1].outstandingAfterMinor).toBe(0);
     expect(after.reduce((s, p) => s + p.principalComponentMinor, 0)).toBe(600000);
     expect(after.every((p) => p.emiAmountMinor > 100)).toBe(true);
+  });
+
+  it('a keepTenure rate change that can’t clear the balance is refused, keeping the schedule', async () => {
+    const loan = await borrowed('Under A Rupee Bank');
+    await mockTestDb.runAsync('UPDATE loans SET outstanding_principal_minor = 40 WHERE id = ?', [loan.id]);
+    const before = await getLoanSchedule(loan.id);
+    await expect(
+      applyRateChange(loan.id, { newAnnualRateBp: 900, effectiveDate: '2026-02-01', mode: 'keepTenure' })
+    ).rejects.toThrow('nothing was changed');
+    expect(await getLoanSchedule(loan.id)).toEqual(before);
+    expect((await getLoanById(loan.id))?.interestRateAnnualBp).toBe(1200);
   });
 
   it('a lent loan’s prepayment charge is money the borrower pays you: income, under Loan Repayment', async () => {

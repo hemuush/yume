@@ -6,22 +6,13 @@ import type { RecurringRule } from '@/types';
 export interface RecurringSheetsState {
   /** The rule being edited. */
   rule: RecurringRule | null;
-  /** The form for a new rule. */
-  adding: boolean;
   /** "Make recurring" on a suggestion: the form, filled in from it. */
   suggestion: SubscriptionSuggestion | null;
-  /** The new-account form (a rule needs an account). */
-  accountForm: boolean;
-  /** A day of the 30-day strip, whose entries are listed. */
-  runDate: string | null;
 }
 
 const CLOSED: RecurringSheetsState = {
   rule: null,
-  adding: false,
   suggestion: null,
-  accountForm: false,
-  runDate: null,
 };
 
 /**
@@ -35,18 +26,11 @@ export function createRecurringSheets() {
     get: store.get,
     subscribe: store.subscribe,
     openRule: (rule: RecurringRule) => set({ rule }),
-    openAdd: () => set({ adding: true }),
     fromSuggestion: (suggestion: SubscriptionSuggestion) => set({ suggestion }),
     /** The rule form is put away, whichever way it was opened. */
-    closeForm: () => set({ rule: null, adding: false, suggestion: null }),
+    closeForm: () => set({ rule: null, suggestion: null }),
     /** The rule being edited is gone (deleted): only its form closes. */
     closeEditing: () => set({ rule: null }),
-    openAccountForm: () => set({ accountForm: true }),
-    closeAccountForm: () => set({ accountForm: false }),
-    openRunDate: (date: string) => set({ runDate: date }),
-    closeRunDate: () => set({ runDate: null }),
-    /** A rule picked from a day's list opens its form in place of the list. */
-    editFromRunDate: (rule: RecurringRule) => set({ runDate: null, rule }),
   };
 }
 

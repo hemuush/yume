@@ -6,8 +6,6 @@ const today = toLocalIsoDate(new Date());
 const inDays = (n: number) => addDaysToIsoDate(today, n);
 const payment = (key: string, days: number, over: Partial<UpcomingItem> = {}): UpcomingItem => ({
   key,
-  icon: 'calendar',
-  iconBg: '#fff',
   title: key,
   subtitle: '',
   amountMinor: 10000,

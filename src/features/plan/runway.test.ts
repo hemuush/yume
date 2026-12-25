@@ -1,5 +1,5 @@
-import { buildRunway, runwayStartMinor, transferFlow } from './runway';
-import { buildDueItems, groupDueItems } from './planOverview';
+import { buildRunway, transferFlow } from './runway';
+import { buildDueItems } from './planOverview';
 import type { PlanDueItem } from './planOverview';
 import type { Account } from '@/types';
 
@@ -26,25 +26,6 @@ const account = (over: Partial<Account>): Account => ({
   archived: false,
   createdAt: '2026-01-01',
   ...over,
-});
-
-describe('runwayStartMinor', () => {
-  it('adds bank, cash and wallets in the default currency only', () => {
-    expect(
-      runwayStartMinor(
-        [
-          account({ id: 'b', currentBalanceMinor: 100000 }),
-          account({ id: 'c', type: 'cash', currentBalanceMinor: 5000 }),
-          account({ id: 'w', type: 'wallet', currentBalanceMinor: 2000 }),
-          account({ id: 's', type: 'savings', currentBalanceMinor: 900000 }),
-          account({ id: 'cc', type: 'credit_card', currentBalanceMinor: -40000 }),
-          account({ id: 'usd', currency: 'USD', currentBalanceMinor: 70000 }),
-          account({ id: 'old', archived: true, currentBalanceMinor: 30000 }),
-        ],
-        'INR'
-      )
-    ).toBe(107000);
-  });
 });
 
 describe('buildRunway', () => {
@@ -156,9 +137,5 @@ describe('scheduled transfers in the runway and Upcoming', () => {
   });
   it('ignores a transfer that moves no spendable money', () => {
     expect(buildRunway(0, buildDueItems([], [plain]), '2026-11-01', 3).days[0].items).toEqual([]);
-  });
-  it('totals a SIP in the day heading but not a sweep', () => {
-    const [day] = groupDueItems(items, '2026-11-01', 3);
-    expect(day.outMinor).toBe(500000);
   });
 });

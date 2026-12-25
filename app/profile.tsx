@@ -86,12 +86,14 @@ export function ProfileScreenBody({ asTab = false }: { asTab?: boolean }) {
   });
 
   if (!hasData && loadError)
-    return <ScreenLoadError title="You" message={loadError} onRetry={() => void reload()} />;
+    return (
+      <ScreenLoadError title="You" message={loadError} onRetry={() => void reload()} showBack={!asTab} />
+    );
 
   return (
     <View style={styles.container}>
       <HomeWallpaper />
-      <AmountPadDock scrollY={collapse.scrollY}>
+      <AmountPadDock scrollY={collapse.scrollY} navShade={!asTab}>
         {(scrollProps) => (
           <>
             {asTab && <YouTabReselect scrollRef={scrollProps.ref} />}
@@ -102,7 +104,6 @@ export function ProfileScreenBody({ asTab = false }: { asTab?: boolean }) {
               }
               title="You"
               showBack={!asTab}
-              hideUser
               wallpaper
               collapse={collapse}
               listInset={headerHeight}

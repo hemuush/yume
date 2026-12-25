@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { HeaderIconButton } from '@/components/AppHeader';
 import { SkyHeader } from '@/features/home/SkyHeader';
 import type { ReportWindow } from '@/lib/period';
@@ -30,17 +30,11 @@ export function ReportsHeader({
     <SkyHeader
       title="Reports"
       showBack
-      hideUser
       wallpaper
       actions={
         <>
           {inline && stepper}
-          <HeaderIconButton
-            icon="share"
-            glass
-            onPress={() => router.push('/export')}
-            label="Export reports"
-          />
+          <HeaderIconButton icon="share" glass onPress={() => pushOnce('/export')} label="Export reports" />
         </>
       }
     >

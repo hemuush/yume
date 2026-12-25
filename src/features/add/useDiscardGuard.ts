@@ -6,15 +6,17 @@ import { showAlert } from '@/components/AppDialog';
 /**
  * Leaving a new entry that has something typed asks first. `leave(go)` lifts the guard for one render and then
  * runs `go` — Discard and "Log again" use it. While a write is in progress, wait before leaving.
+ * Without `onKeepDraft` there is nowhere to keep this entry, so keeping it is not offered.
  */
 export function useDiscardGuard(
   shouldAsk: boolean,
-  draft?: { onDiscard: () => Promise<void>; onKeepDraft: () => Promise<void> },
+  draft?: { onDiscard: () => Promise<void>; onKeepDraft?: () => Promise<void> },
   busy = false
 ) {
   const navigation = useNavigation();
   const [leaving, setLeaving] = useState(false);
   const leaveWith = useRef<(() => void) | null>(null);
+  const keepDraft = draft?.onKeepDraft;
   const leave = (go: () => void) => {
     leaveWith.current = go;
     setLeaving(true);
@@ -23,12 +25,12 @@ export function useDiscardGuard(
     if (busy) return;
     showAlert(draft ? 'Leave this entry?' : 'Discard this entry?', 'What you’ve entered hasn’t been saved.', [
       { text: 'Keep editing', style: 'cancel' },
-      ...(draft
+      ...(keepDraft
         ? [
             {
               text: 'Keep draft',
               onPress: () => {
-                void draft.onKeepDraft().then(
+                void keepDraft().then(
                   () => leave(() => navigation.dispatch(data.action)),
                   () =>
                     showAlert('Couldn’t keep draft', 'Your entry is still open. Try again before leaving.')

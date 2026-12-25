@@ -6,7 +6,16 @@ import { cachedRead } from './readCache';
 import { rangeDays } from '@/lib/period';
 import { getDefaultCurrency } from './settings';
 import type { Account, DateRange, RecurrenceFrequency } from '@/types';
-import { SPEND_ROWS, SPEND_AMOUNT, NOT_SENSITIVE, rowsOf, amountOf, countOf, sensitiveOf } from './spendSql';
+import {
+  SPEND_ROWS,
+  SPEND_AMOUNT,
+  PUBLIC_CATEGORY_FAMILY,
+  rowsOf,
+  amountOf,
+  countOf,
+  sensitiveOf,
+  inPrivateFamily,
+} from './spendSql';
 
 import {
   getPeriodSummary,
@@ -92,7 +101,7 @@ export async function getAccountBreakdown(
 ): Promise<AccountBreakdownItem[]> {
   const db = await getDb();
   const currency = await getDefaultCurrency();
-  const clean = excludeSensitive ? ` AND ${NOT_SENSITIVE}` : '';
+  const clean = excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : '';
   const where = `${rowsOf(kind)} AND a.currency = ? AND t.date >= ? AND t.date <= ?${clean}`;
   const args = [currency, range.start, range.end];
 
@@ -117,7 +126,7 @@ export async function getAccountBreakdown(
     isSensitive: number;
   }>(
     `SELECT t.account_id as accountId, top.id as categoryId, top.name as name, top.color as color,
-       SUM(${amountOf(kind)}) as total, MAX(${sensitiveOf('c')}) as isSensitive
+       SUM(${amountOf(kind)}) as total, ${inPrivateFamily('top.id')} as isSensitive
      FROM transactions t
      JOIN categories c ON c.id = t.category_id
      JOIN categories top ON top.id = COALESCE(c.parent_id, c.id)
@@ -187,7 +196,7 @@ export async function getLargestExpenses(
      LEFT JOIN categories c ON c.id = t.category_id
      LEFT JOIN categories pc ON pc.id = c.parent_id
      WHERE t.type = 'expense' AND a.currency = ? AND t.date >= ? AND t.date <= ?${
-       excludeSensitive ? ` AND ${NOT_SENSITIVE}` : ''
+       excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : ''
      }${
        everydayOnly
          ? ` AND IFNULL(c.is_system, 0) = 0 AND t.rule_id IS NULL
@@ -318,7 +327,7 @@ export async function getDailyExpenseTotals(
     `SELECT t.date as date, SUM(${basis === 'outgoing' ? 't.amount_minor' : SPEND_AMOUNT}) as total
      FROM transactions t
      JOIN accounts a ON a.id = t.account_id
-     WHERE ${basis === 'outgoing' ? "t.type = 'expense'" : SPEND_ROWS} AND a.currency = ? AND t.date >= ? AND t.date <= ?${excludeSensitive ? ` AND ${NOT_SENSITIVE}` : ''}
+     WHERE ${basis === 'outgoing' ? "t.type = 'expense'" : SPEND_ROWS} AND a.currency = ? AND t.date >= ? AND t.date <= ?${excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : ''}
      GROUP BY t.date`,
     [currency, range.start, range.end]
   );
@@ -358,14 +367,15 @@ export async function getTodayEverydaySpend(
      JOIN accounts a ON a.id = t.account_id
      LEFT JOIN categories c ON c.id = t.category_id
      WHERE ${SPEND_ROWS} AND a.currency = ? AND IFNULL(c.is_system, 0) = 0 AND t.rule_id IS NULL
-       AND t.date = ?${excludeSensitive ? ` AND ${NOT_SENSITIVE}` : ''}`,
+       AND t.date = ?${excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : ''}`,
     [currency, today]
   );
   return Math.max(0, row?.total ?? 0);
 }
 
 /**
- * Home's forecast inputs (lib/pace.ts): everyday spend 1st→`today` (excl. Loan EMI, fees, Friends & Family)
+ * Home's forecast inputs (lib/pace.ts): everyday spend 1st→`today` (excl. Loan EMI, fees, Friends & Family and
+ * anything a repeating rule posted, so rent isn't carried over every day left)
  * plus still-due this month: unpaid non-closed borrowed-loan EMIs and active recurring expenses. Default currency only.
  */
 export async function getMonthPaceInputs(
@@ -382,8 +392,8 @@ export async function getMonthPaceInputs(
     `SELECT SUM(${SPEND_AMOUNT}) AS total FROM transactions t
      JOIN accounts a ON a.id = t.account_id
      LEFT JOIN categories c ON c.id = t.category_id
-     WHERE ${SPEND_ROWS} AND a.currency = ? AND IFNULL(c.is_system, 0) = 0
-       AND t.date >= ? AND t.date <= ?${excludeSensitive ? ` AND ${NOT_SENSITIVE}` : ''}`,
+     WHERE ${SPEND_ROWS} AND a.currency = ? AND IFNULL(c.is_system, 0) = 0 AND t.rule_id IS NULL
+       AND t.date >= ? AND t.date <= ?${excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : ''}`,
     [currency, monthStart, today]
   );
   const emis = await db.getFirstAsync<{ total: number | null }>(
@@ -417,7 +427,7 @@ export async function getReportsMonthInputs(
      LEFT JOIN categories pc ON pc.id = c.parent_id
      WHERE ${SPEND_ROWS} AND a.currency = ? AND IFNULL(c.is_system, 0) = 0 AND t.rule_id IS NULL
        AND IFNULL(c.name, '') NOT IN (${fixed}) AND IFNULL(pc.name, '') NOT IN (${fixed})
-       AND t.date >= ? AND t.date <= ?${excludeSensitive ? ` AND ${NOT_SENSITIVE}` : ''}`,
+       AND t.date >= ? AND t.date <= ?${excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : ''}`,
     [currency, ...FIXED_CATEGORY_NAMES, ...FIXED_CATEGORY_NAMES, `${today.slice(0, 7)}-01`, today]
   );
   return {
@@ -428,7 +438,8 @@ export async function getReportsMonthInputs(
 
 /**
  * What active repeating expenses (default currency) will still post after `today` through `monthEnd`, every
- * run counted: a weekly bill due four more times this month counts four times.
+ * run counted: a weekly bill due four more times this month counts four times. A confirm-first rule also owes every
+ * earlier occurrence not recorded yet.
  */
 async function recurringExpensesDue(
   today: string,
@@ -453,45 +464,37 @@ async function recurringExpensesDue(
      JOIN accounts a ON a.id = r.account_id
      WHERE r.active = 1 AND r.type = 'expense' AND a.currency = ? AND r.next_run_date <= ?${
        // A hidden category's repeating payment stays out, like its entries do.
-       excludeSensitive
-         ? ` AND COALESCE((SELECT ${sensitiveOf('sc')} FROM categories sc WHERE sc.id = r.category_id), 0) = 0`
-         : ''
+       excludeSensitive ? ` AND NOT ${inPrivateFamily('r.category_id')}` : ''
      }`,
     [currency, monthEnd]
   );
-  return rules.reduce(
-    (sum, r) =>
-      sum +
-      r.amount_minor *
-        runsBetween(
-          {
-            nextRunDate: r.next_run_date,
-            scheduledDate: r.scheduled_date,
-            frequency: r.frequency,
-            intervalCount: r.interval_count,
-            anchorDay: r.anchor_day ?? dayOfIsoDate(r.next_run_date),
-            endDate: r.end_date,
-          },
-          today,
-          monthEnd
-        ) +
-      (r.posting_mode === 'confirm' &&
-      r.next_run_date <= today &&
-      (!r.end_date || r.next_run_date <= r.end_date)
-        ? (r.next_amount_minor ?? r.amount_minor)
-        : 0) +
-      (r.next_run_date > today &&
-      r.next_run_date <= monthEnd &&
-      (!r.end_date || r.next_run_date <= r.end_date)
-        ? (r.next_amount_minor ?? r.amount_minor) - r.amount_minor
-        : 0),
-    0
-  );
+  return rules.reduce((sum, r) => {
+    // An automatic rule has posted everything up to today; a confirm-first one posts nothing by itself, so each
+    // occurrence it has passed is still owed.
+    const after = r.posting_mode === 'confirm' ? '' : today;
+    const runs = runsBetween(
+      {
+        nextRunDate: r.next_run_date,
+        scheduledDate: r.scheduled_date,
+        frequency: r.frequency,
+        intervalCount: r.interval_count,
+        anchorDay: r.anchor_day ?? dayOfIsoDate(r.scheduled_date ?? r.next_run_date),
+        endDate: r.end_date,
+      },
+      after,
+      monthEnd
+    );
+    // A one-off amount belongs to the next occurrence alone, when that one is counted.
+    const nextCounts = r.next_run_date > after && (!r.end_date || r.next_run_date <= r.end_date);
+    const oneOff = nextCounts ? (r.next_amount_minor ?? r.amount_minor) - r.amount_minor : 0;
+    return sum + r.amount_minor * runs + oneOff;
+  }, 0);
 }
 
 /**
  * Still owed through this month: unpaid EMIs through month end, including older arrears, and active recurring
- * expenses after `today`. Earlier recurring occurrences have already posted. Default currency.
+ * expenses after `today`. Earlier automatic occurrences have already posted; confirm-first ones not recorded yet count.
+ * Default currency.
  */
 export async function getStillToPayThisMonth(
   today: string = toIso(new Date()),
@@ -534,7 +537,7 @@ export async function getDailyGoalStreakSeries(
   const earliestRow = await db.getFirstAsync<{ earliest: string | null }>(
     `SELECT MIN(t.date) as earliest FROM transactions t
      JOIN accounts a ON a.id = t.account_id
-     WHERE t.type = 'expense' AND a.currency = ?${excludeSensitive ? ` AND ${NOT_SENSITIVE}` : ''}`,
+     WHERE t.type = 'expense' AND a.currency = ?${excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : ''}`,
     [currency]
   );
   const start = earliestRow?.earliest ?? today;

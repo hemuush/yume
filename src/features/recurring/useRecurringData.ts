@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { listAccounts, listCategories } from '@/db/ledger';
 import { listRecurringRules } from '@/db/recurring';
-import { getDefaultCurrency, getHiddenSubscriptionSuggestions } from '@/db/settings';
+import { getHiddenSubscriptionSuggestions } from '@/db/settings';
 import { getSubscriptionSuggestions, type SubscriptionSuggestion } from '@/db/subscriptions';
-import { toLocalIsoDate } from '@/lib/date';
 import { reuseUnchanged, reuseUnchangedBy } from '@/lib/stableData';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import type { Account, Category, RecurringRule } from '@/types';
@@ -13,9 +12,6 @@ interface RecurringData {
   accounts: Account[];
   categories: Category[];
   suggestions: SubscriptionSuggestion[];
-  currency: string;
-  /** The day the figures were read: what "next 30 days" counts from. */
-  today: string;
 }
 
 const NONE: RecurringData = {
@@ -23,13 +19,10 @@ const NONE: RecurringData = {
   accounts: [],
   categories: [],
   suggestions: [],
-  currency: 'INR',
-  today: '',
 };
 
 /**
- * What the Recurring page reads: the rules, the accounts and categories they use, the default currency and the
- * subscriptions Yume suggests making recurring. Reloaded when the page is shown after a write or on a new day, as one
+ * What the Recurring page reads: the rules, the accounts and categories they use and the subscriptions Yume suggests making recurring. Reloaded when the page is shown after a write or on a new day, as one
  * update, and a row that did not change stays the very same object so only the rules that changed are drawn again.
  * `setRuleActive` and `dropSuggestion` change what is held at once, ahead of the write that follows them.
  */
@@ -54,12 +47,11 @@ export function useRecurringData() {
 
   const loadRules = useCallback(async () => {
     const id = ++request.current;
-    const [rules, allAccounts, categories, hidden, currency] = await Promise.all([
+    const [rules, allAccounts, categories, hidden] = await Promise.all([
       listRecurringRules(),
       listAccounts(true),
       listCategories(true),
       getHiddenSubscriptionSuggestions(),
-      getDefaultCurrency(),
     ]);
     // Archived accounts stay out, except one a rule still uses: editing that rule must keep it there, not
     // quietly move it to whichever account comes first.
@@ -74,16 +66,12 @@ export function useRecurringData() {
       accounts: reuseUnchanged(prev.accounts, accounts),
       categories: reuseUnchanged(prev.categories, categories),
       suggestions: reuseUnchangedBy(prev.suggestions, suggestions, (s) => s.key),
-      currency,
-      today: toLocalIsoDate(new Date()),
     };
     const same =
       next.rules === prev.rules &&
       next.accounts === prev.accounts &&
       next.categories === prev.categories &&
-      next.suggestions === prev.suggestions &&
-      next.currency === prev.currency &&
-      next.today === prev.today;
+      next.suggestions === prev.suggestions;
     if (!same) commit(next);
   }, [commit]);
   const { loaded, hasData, loadError, reload } = useScreenLoad(loadRules);

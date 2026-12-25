@@ -9,7 +9,7 @@ import ReanimatedAnimated, {
   runOnJS,
   SharedValue,
 } from 'react-native-reanimated';
-import { router } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '@/constants/theme';
 import { SkyBackdrop } from './SkyBackdrop';
@@ -190,7 +190,7 @@ export function HomeHeader({
           </ReanimatedAnimated.View>
           <HeaderIconButton
             icon="bell"
-            onPress={() => router.push('/notifications')}
+            onPress={() => pushOnce('/notifications')}
             label={alertCount > 0 ? `Alerts, ${alertCount}` : 'Alerts'}
             count={alertCount}
             size={HEADER.actionSize}

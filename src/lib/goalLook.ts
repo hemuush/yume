@@ -22,19 +22,6 @@ const BY_NAME: [RegExp, string][] = [
 
 const DEFAULT_GOAL_ICON = 'piggy-bank';
 
-/** The icons a goal can be given, plain things people save for. */
-export const GOAL_ICON_CHOICES: readonly string[] = [
-  DEFAULT_GOAL_ICON,
-  ...new Set(BY_NAME.map(([, icon]) => icon)),
-  'airplane',
-  'sofa',
-  'television',
-  'headphones',
-  'book-open-variant',
-  'party-popper',
-  'bullseye-arrow',
-];
-
 export const goalIconFor = (name: string): string =>
   BY_NAME.find(([word]) => word.test(name))?.[1] ?? DEFAULT_GOAL_ICON;
 

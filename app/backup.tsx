@@ -292,6 +292,8 @@ export default function BackupScreen() {
         const folderSaved = await adoptFolder();
         setPending(null);
         finishRestore({ ...result, folderSaved });
+        // Not awaited: reading a big folder again must not hold the lock and drop a tap on the dialog just shown.
+        void load();
       } catch (e) {
         setPending(null);
         if (!(e instanceof SafetyCopyError)) {
@@ -312,12 +314,16 @@ Restore anyway? Your current data would be replaced with no way back.`,
               style: 'destructive',
               onPress: () =>
                 runAction(async () => {
+                  setBusy('restore-anyway');
                   try {
                     const result = await restoreKeepingSafetyCopy(snapshot, { withoutCopy: true });
                     const folderSaved = await adoptFolder();
                     finishRestore({ ...result, folderSaved });
+                    void load();
                   } catch (err) {
                     showAlert('Something went wrong', errorMessage(err));
+                  } finally {
+                    setBusy(null);
                   }
                 }),
             },
@@ -463,7 +469,6 @@ Restore anyway? Your current data would be replaced with no way back.`,
         summary={<HeaderSummary rest={status.title} dot={status.tint} />}
         title="Backup & restore"
         showBack
-        hideUser
         wallpaper
       />
       <ReanimatedAnimated.ScrollView

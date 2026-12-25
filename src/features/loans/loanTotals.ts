@@ -69,25 +69,6 @@ export function debtShares(loans: Loan[]): DebtShare[] {
 /** A borrowed loan counts as "needs paying" when its next EMI is this many days away or less, or already late. */
 export const LOAN_ATTENTION_DAYS = 7;
 
-export interface LoanSegment {
-  id: string;
-  /** What the loan started at: the segment's width in the hero's bar. */
-  principalMinor: number;
-  /** 0–1: the part of the segment drawn in the loan's colour. */
-  repaidFraction: number;
-}
-
-/** The hero bar: one segment per open borrowed loan, sized by what it started at and filled by what is repaid. */
-export function loanSegments(loans: Loan[]): LoanSegment[] {
-  return loans
-    .filter((l) => l.status !== 'closed' && l.direction === 'borrowed' && l.principalMinor > 0)
-    .map((l) => ({
-      id: l.id,
-      principalMinor: l.principalMinor,
-      repaidFraction: payoffFraction(l.principalMinor, l.outstandingPrincipalMinor),
-    }));
-}
-
 export interface NextPayment {
   loan: Loan;
   dueDate: string;

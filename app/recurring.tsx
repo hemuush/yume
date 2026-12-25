@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshControl, StyleSheet, View } from 'react-native';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { SolidFade } from '@/components/SolidFade';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Appear } from '@/components/Appear';
@@ -44,7 +45,7 @@ export default function PlanScreen() {
   const [scheduleSelection, setScheduleSelection] = useState(upcomingSelection);
   // Which sheet is open is kept outside React state, so opening or closing one does not redraw the page behind it.
   const [sheets] = useState(createPlanSheets);
-  const { hideAmounts, scoped, collectionsReady, loadError, reload } = usePlanData();
+  const { scoped, loadError, reload } = usePlanData();
   const reloadUpcoming = useCallback(async () => {
     await Promise.all([reload(), recurringRefreshRef.current?.()]);
   }, [reload]);
@@ -89,11 +90,9 @@ export default function PlanScreen() {
   // again only for what they show.
   const actions = useMemo<PlanActions>(
     () => ({
-      open: (route) => router.push(route),
+      open: (route) => pushOnce(route),
       openDetail: sheets.openDetail,
       payEmi: (loanId) => void sheets.payEmi(loanId),
-      openRefund: sheets.openRefund,
-      openComparison: sheets.openComparison,
     }),
     [sheets]
   );
@@ -120,7 +119,6 @@ export default function PlanScreen() {
         }
         title="Scheduled"
         showBack
-        hideUser
         actions={
           <AddButton
             label="+ Add"
@@ -171,13 +169,7 @@ export default function PlanScreen() {
           </SolidFade>
         )}
       </ReanimatedAnimated.ScrollView>
-      <PlanSheets
-        sheets={sheets}
-        data={scoped}
-        collectionsReady={collectionsReady}
-        hideAmounts={hideAmounts}
-        reload={reloadUpcoming}
-      />
+      <PlanSheets sheets={sheets} data={scoped} reload={reloadUpcoming} />
     </View>
   );
 }

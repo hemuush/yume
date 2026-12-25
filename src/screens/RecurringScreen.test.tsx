@@ -15,7 +15,7 @@ jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => true }));
 jest.mock('@/lib/haptics', () => ({
   haptics: { tap: jest.fn(), confirm: jest.fn(), warn: jest.fn(), select: jest.fn() },
 }));
-jest.mock('@/components/AppHeader', () => ({ HeaderUserButton: () => null, HeaderIconButton: () => null }));
+jest.mock('@/components/AppHeader', () => ({ HeaderIconButton: () => null }));
 jest.mock('@/theme/PrivacyContext', () => ({
   usePrivacy: () => ({ hideAmounts: false, toggleHideAmounts: jest.fn() }),
   PrivacyProvider: ({ children }: { children: unknown }) => children,
@@ -46,6 +46,7 @@ jest.mock('expo-router', () => ({
 jest.mock('react-native-safe-area-context', () => {
   const inset = { top: 0, bottom: 0, left: 0, right: 0 };
   return {
+    SafeAreaInsetsContext: require('react').createContext(inset),
     useSafeAreaInsets: () => inset,
     SafeAreaProvider: ({ children }: { children: unknown }) => children,
   };
@@ -74,7 +75,6 @@ jest.mock('@/features/recurring/RuleModal', () => ({
     return null;
   },
 }));
-jest.mock('@/features/profile/AddAccountModal', () => ({ AddAccountModal: () => null }));
 
 import { Text } from 'react-native';
 import { CREATE_TABLES_SQL } from '@/db/schema';
@@ -216,4 +216,18 @@ it('moves a paused rule under "Paused entries", writes it, and leaves the other 
   expect(again).not.toContain(ids.Rent);
   expect(again).not.toContain(ids.Gym);
   expect(again).toContain(ids.Netflix);
+});
+
+it('keeps the rules and the open form when a refresh fails, and says so', async () => {
+  const tree = await openRecurring();
+  act(() => rows(tree)[0].props.onPress());
+  const read = jest.spyOn(mockDb, 'getAllAsync').mockRejectedValue(new Error('Database busy'));
+  clearReadCache();
+  const { emitTransactionsChanged } = require('@/lib/dataEvents');
+  await act(async () => emitTransactionsChanged());
+  await settle(50);
+  expect(texts(tree)).toContain('Database busy');
+  expect(rows(tree)).toHaveLength(3);
+  expect(mockForm).toMatchObject({ visible: true, editing: ids.Rent });
+  read.mockRestore();
 });

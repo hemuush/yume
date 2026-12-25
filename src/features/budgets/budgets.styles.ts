@@ -4,7 +4,7 @@ import { listScreenStyles } from '@/features/shared/listScreenStyles';
 import { SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
-// Shared by the Budgets screen, BudgetRow, and AddBudgetModal.
+// Shared by the Budgets screen, LapsedBudgetsCard, and AddBudgetModal.
 export const styles = themedStyles(() =>
   StyleSheet.create({
     ...listScreenStyles(),
@@ -53,48 +53,6 @@ export const styles = themedStyles(() =>
       backgroundColor: theme.colors.action,
     },
     continueBtnText: { fontSize: 13, fontFamily: theme.font.roundedBold, color: theme.colors.surface },
-
-    // Self-padded like RecentTransactionRow: BudgetRow renders in this listCard on Profile's "You" tab but
-    // also in Home's unpadded card, so it can't rely on a container for its horizontal inset.
-    rowContainer: { flexDirection: 'row', alignItems: 'flex-start', paddingRight: 4 },
-    row: { flex: 1, minWidth: 0, paddingVertical: 8, paddingHorizontal: 14 },
-    rowWithMenu: { paddingRight: 4 },
-    rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
-    rowTop: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 2 },
-    rowHead: {
-      flexShrink: 0,
-      maxWidth: '45%',
-      fontVariant: ['tabular-nums'],
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 15,
-      color: theme.colors.textPrimary,
-    },
-    rowHeadOver: { color: theme.colors.expenseText },
-    rowHeadStacked: { maxWidth: '100%', marginTop: 4 },
-    rowCaption: {
-      marginTop: 8,
-      fontVariant: ['tabular-nums'],
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 12,
-      lineHeight: 17,
-      color: theme.colors.textSecondary,
-    },
-    moreBtn: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderWidth: 0,
-      borderColor: theme.colors.borderSoft,
-      backgroundColor: 'transparent',
-    },
-    rowNameBlock: { flex: 1, minWidth: 0 },
-    rowNameStacked: { minWidth: 0 },
-    rowName: { fontSize: 15, fontFamily: theme.font.bodyMedium, color: theme.colors.textPrimary },
-    rowParent: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted, marginTop: 1 },
-    rowPace: { fontFamily: theme.font.bodyBold, fontSize: 11, color: theme.colors.incomeText },
-    rowPaceAhead: { color: theme.colors.warnInk },
 
     toggleRow: {
       flexDirection: 'row',

@@ -4,13 +4,17 @@
  * and Save goes through the form's own check and save (persistStaged) with exactly the entry the summary shows. The
  * pickers have their own tests: here they are stood in by plain buttons.
  */
-import { Keyboard, Text, TextInput } from 'react-native';
+import { AppState, Keyboard, Text, TextInput } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => true }));
 jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn(), confirm: jest.fn(), warn: jest.fn() } }));
 jest.mock('@expo/vector-icons/Feather', () => () => null);
+// Presses follow each other faster than a real double tap would be told apart.
+jest.mock('@/lib/pushOnce', () => ({
+  pushOnce: (href: unknown) => require('expo-router').router.push(href),
+}));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
   useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]),
@@ -275,6 +279,7 @@ it('walks an expense with taps only: category, amount on the pad, account, day, 
   await pad(tree, '850');
 
   expect(texts(tree)).toContain('Which account did you pay from?');
+  expect(control(tree, 'Emergency fund')).toBeUndefined(); // savings are only reached by a transfer
   await press(tree, 'SBI');
   expect(texts(tree)).toContain('When was it?');
   await press(tree, 'Yesterday');
@@ -516,6 +521,8 @@ it('marks an expense as money back, like the form’s toggle', async () => {
   await press(tree, 'Save');
   // A refund is money in, back to the expense category it came from.
   expect(saved()).toMatchObject({ type: 'income', isRefund: true, categoryId: 'food', amountMinor: 20000 });
+  // Money back is not income: Income keeps the account it remembers.
+  expect(setAddDefaults).not.toHaveBeenCalled();
 });
 
 it('walks a transfer: from, to, then how much', async () => {
@@ -583,6 +590,33 @@ it('takes a date from the calendar', async () => {
   expect(texts(tree)).toContain('+₹50,000');
   await press(tree, 'Save');
   expect(String(saved().date)).toMatch(/-10-05$/);
+});
+
+it('moves "today" on when the app comes back after midnight, for a day not answered yet', async () => {
+  jest.useFakeTimers({ now: new Date(2026, 11, 22, 23, 50) });
+  const listeners: ((state: string) => void)[] = [];
+  const original = AppState.addEventListener;
+  AppState.addEventListener = ((_event: string, cb: (state: string) => void) => {
+    listeners.push(cb);
+    return { remove: jest.fn() };
+  }) as unknown as typeof original;
+  try {
+    const tree = await open();
+    await press(tree, 'Add Expense');
+    await press(tree, 'Food & Dining');
+    await act(async () => listeners.forEach((l) => l('background')));
+    jest.setSystemTime(new Date(2026, 11, 23, 8));
+    await act(async () => listeners.forEach((l) => l('active')));
+    await pad(tree, '850');
+    await press(tree, 'SBI');
+    await press(tree, 'Today');
+    await press(tree, 'Save');
+    expect(saved()).toMatchObject({ date: '2026-12-23' });
+    act(() => tree.unmount());
+  } finally {
+    AppState.addEventListener = original;
+    jest.useRealTimers();
+  }
 });
 
 it('types a note only if you ask to', async () => {
@@ -698,6 +732,23 @@ it('hands completed category splits to the form', async () => {
   ]);
 });
 
+it('keeps the splits when "Edit in the form" is tapped twice', async () => {
+  const tree = await open();
+  await summaryOf1000(tree);
+  await press(tree, 'Split between categories');
+  await press(tree, 'Rent');
+  await pad(tree, '300');
+  await press(tree, 'Done splitting');
+  const { onPress } = control(tree, 'Edit in the form').props;
+  await act(async () => {
+    onPress();
+    onPress();
+  });
+  expect(router.push).toHaveBeenCalledTimes(1);
+  const { params } = jest.mocked(router.push).mock.calls[0][0] as { params: Record<string, string> };
+  expect(takeChatHandoff(params.chatId)?.parts).toHaveLength(2);
+});
+
 it('can remove a note without starting the entry again', async () => {
   const tree = await open();
   await summaryOf1000(tree);
@@ -765,6 +816,39 @@ describe('splitting between categories', () => {
     await press(tree, 'key clear');
     await pad(tree, '400');
     expect(texts(tree).some((t) => t.includes('keeps ₹600'))).toBe(true);
+  });
+
+  it('never takes the same category twice, for a new part or for the first one', async () => {
+    const tree = await open();
+    await summaryOf1000(tree);
+    await press(tree, 'Split between categories');
+    await press(tree, 'Food & Dining');
+    expect(texts(tree)).toContain('That category is already in this split.');
+    expect(texts(tree)).not.toContain('How much for Food & Dining?');
+    await press(tree, 'Rent');
+    await pad(tree, '300');
+    await press(tree, 'Done splitting');
+    await press(tree, 'Category: Food & Dining. Change');
+    await press(tree, 'Rent');
+    expect(texts(tree).filter((t) => t === 'That category is already in this split.')).toHaveLength(2);
+    await press(tree, 'Food & Dining');
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Split into 2 parts', '₹700', '₹300']));
+  });
+
+  it('says its amounts in the currency of the account', async () => {
+    const dollars = { id: 'usd', name: 'Dollars', type: 'bank', currency: 'USD', archived: false };
+    jest.mocked(listAccounts).mockResolvedValueOnce([dollars] as never);
+    const tree = await open();
+    await press(tree, 'Add Expense');
+    await press(tree, 'Food & Dining');
+    await pad(tree, '1000');
+    await press(tree, 'Today');
+    await press(tree, 'Split between categories');
+    await press(tree, 'Rent');
+    await pad(tree, '300');
+    expect(texts(tree)).toContain('$300');
+    expect(texts(tree).some((t) => t.includes('keeps $700'))).toBe(true);
+    expect(texts(tree).some((t) => t.includes('₹'))).toBe(false);
   });
 
   it('can be taken off again, and is not offered for money back', async () => {

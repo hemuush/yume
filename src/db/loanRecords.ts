@@ -10,7 +10,7 @@ import { rebuildNotificationsAfterCommit } from './afterCommit';
 import { captureRow, captureRows, restoreRows, RowSnapshot } from './undoSnapshot';
 
 import { rowToLoan } from './loanRows';
-import { assertValidIsoDate } from '@/lib/date';
+import { addMonthsToIsoDate, assertValidIsoDate } from '@/lib/date';
 import { rateProblem, tenureProblem } from '@/lib/loanLimits';
 
 /** Creating, editing and deleting loans (re-exported from ./loans). */
@@ -38,8 +38,8 @@ export interface CreateLoanInput {
    */
   alreadyPaidInstallments?: number;
   /**
-   * Date the first EMI is due, if later than `startDate` (the disbursement date). Only used alongside
-   * `disbursement` (in-progress loans use `startDate`); defaults to `startDate`.
+   * Date the first EMI is due, if later than `startDate` (the disbursement date, or the start of an in-progress
+   * loan's first EMI period); defaults to `startDate`.
    */
   emiStartDate?: string;
   /**
@@ -84,9 +84,7 @@ export async function createLoan(input: CreateLoanInput): Promise<Loan> {
   const db = await getDb();
   const id = newId();
   const emi = calculateEmi(input.principalMinor, input.interestRateAnnualBp, input.tenureMonths);
-  // A disbursement has its own date, distinct from the first EMI due date (emiStartDate); an in-progress loan
-  // has none, so its startDate doubles as the schedule's reference point.
-  const scheduleStartDate = input.disbursement ? input.emiStartDate || input.startDate : input.startDate;
+  const scheduleStartDate = input.emiStartDate || input.startDate;
   const schedule = generateAmortizationSchedule({
     loanId: id,
     principalMinor: input.principalMinor,
@@ -94,6 +92,11 @@ export async function createLoan(input: CreateLoanInput): Promise<Loan> {
     tenureMonths: input.tenureMonths,
     startDate: scheduleStartDate,
   });
+  // An in-progress loan's first due date is worked out from its start, so a short month may have clamped it
+  // (31 Jan → 28 Feb). Later EMIs keep the start's own day instead of staying on the 28th.
+  if (!input.disbursement && input.emiStartDate === addMonthsToIsoDate(input.startDate, 1)) {
+    for (const inst of schedule) inst.dueDate = addMonthsToIsoDate(input.startDate, inst.installmentNumber);
+  }
 
   // Capped by the schedule's actual length, not tenureMonths: rounding can close the loan early, and a
   // tenureMonths cap would index past it and silently fall back to the full principal.

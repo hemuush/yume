@@ -22,7 +22,6 @@ describe('budgetsOverview', () => {
     expect(h.limitMinor).toBe(100000);
     expect(h.spentMinor).toBe(70000);
     expect(h.nestedCount).toBe(1);
-    expect(h.budgetCount).toBe(2);
   });
   it('adds the limits and spend and spreads what is left over the days after today', () => {
     const h = budgetsOverview([b(1000000, 100000), b(500000, 50000)], TODAY);
@@ -31,15 +30,12 @@ describe('budgetsOverview', () => {
     expect(h.leftMinor).toBe(1350000);
     expect(h.daysLeft).toBe(29);
     expect(h.perDayMinor).toBe(Math.floor(1350000 / 29));
-    expect(h.usedPct).toBeCloseTo(10, 5);
     expect(h.expectedPct).toBeCloseTo((2 / 31) * 100, 5);
-    expect(h.budgetCount).toBe(2);
     expect(h.tone).toBe('ok');
   });
 
   it('calls a budget ahead once it is well past the even-spending line', () => {
     const h = budgetsOverview([b(1000000, 800000), b(500000, 10000)], TODAY);
-    expect(h.aheadCount).toBe(1);
     expect(h.overCount).toBe(0);
     expect(h.tone).toBe('ahead');
   });
@@ -47,7 +43,6 @@ describe('budgetsOverview', () => {
   it('counts an over budget once, as over rather than ahead', () => {
     const h = budgetsOverview([b(1000000, 1200000), b(500000, 10000)], TODAY);
     expect(h.overCount).toBe(1);
-    expect(h.aheadCount).toBe(0);
     expect(h.tone).toBe('over');
   });
 
@@ -56,7 +51,6 @@ describe('budgetsOverview', () => {
     expect(h.leftMinor).toBe(0);
     expect(h.overMinor).toBe(300000);
     expect(h.perDayMinor).toBeNull();
-    expect(h.usedPct).toBe(100);
   });
 
   it('has no daily figure on the last day of the month', () => {
@@ -69,8 +63,6 @@ describe('budgetsOverview', () => {
   it('is empty for no budgets', () => {
     expect(budgetsOverview([], TODAY)).toMatchObject({
       limitMinor: 0,
-      usedPct: 0,
-      budgetCount: 0,
       tone: 'ok',
     });
   });

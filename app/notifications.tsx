@@ -3,10 +3,11 @@ import { Collapsible } from '@/components/Collapsible';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Appear } from '@/components/Appear';
 import { LoadFade } from '@/components/LoadFade';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { router } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getMonthToDateComparison } from '@/db/reports';
 import { PACE_MIN_DAY } from '@/lib/pace';
@@ -21,6 +22,7 @@ import { haptics } from '@/lib/haptics';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { SkyHeader, HeaderSummary } from '@/features/home/SkyHeader';
 import ReanimatedAnimated from 'react-native-reanimated';
+import { useStableCallback } from '@/hooks/useStableCallback';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { EmptyState } from '@/components/EmptyState';
 import { CardRowsSkeleton } from '@/components/ListSkeleton';
@@ -113,14 +115,14 @@ export default function NeedsYouScreen() {
   const { loadError, reload } = useScreenLoad(load);
 
   const open = (item: NeedsYouItem) => {
-    if (item.action === 'loans') router.push('/loans');
-    else if (item.action === 'budgets') router.push('/budgets');
+    if (item.action === 'loans') pushOnce('/loans');
+    else if (item.action === 'budgets') pushOnce('/budgets');
     else if (item.action === 'reports') router.navigate('/reports');
-    else if (item.action === 'tidy') router.push('/tidy-up');
-    else if (item.action === 'recurring' || item.action === 'shortfall') router.push('/recurring');
+    else if (item.action === 'tidy') pushOnce('/tidy-up');
+    else if (item.action === 'recurring' || item.action === 'shortfall') pushOnce('/recurring');
     else if (item.action === 'payCard' && item.payCard)
-      router.push(payCardRoute(item.payCard.accountId, item.payCard.amountMinor));
-    else router.push('/backup');
+      pushOnce(payCardRoute(item.payCard.accountId, item.payCard.amountMinor));
+    else pushOnce('/backup');
   };
 
   /** Takes an item off the shown list at once; the returned function puts it back where it was. */
@@ -133,7 +135,12 @@ export default function NeedsYouScreen() {
       );
   };
 
-  const dismiss = async (item: NeedsYouItem) => {
+  // Items whose dismiss or snooze is being saved: a second tap before the row has gone would offer Undo twice.
+  const hiding = useRef(new Set<string>());
+
+  const dismiss = useStableCallback(async (item: NeedsYouItem) => {
+    if (hiding.current.has(item.key)) return;
+    hiding.current.add(item.key);
     haptics.tap();
     const putBack = hideOptimistically(item);
     setDismissed((prev) => [...prev, item]);
@@ -145,12 +152,14 @@ export default function NeedsYouScreen() {
       setDismissed((prev) => prev.filter((i) => i.key !== item.key));
       showAlert('Couldn’t dismiss', errorMessage(e));
       return;
+    } finally {
+      hiding.current.delete(item.key);
     }
     showUndo(`Dismissed ${item.title}`, async () => {
       await restoreNeedsYou(item.key);
       await reload();
     });
-  };
+  });
 
   const bringBack = async (item: NeedsYouItem) => {
     haptics.tap();
@@ -163,7 +172,9 @@ export default function NeedsYouScreen() {
     await reload();
   };
 
-  const snooze = async (item: NeedsYouItem) => {
+  const snooze = useStableCallback(async (item: NeedsYouItem) => {
+    if (hiding.current.has(item.key)) return;
+    hiding.current.add(item.key);
     const putBack = hideOptimistically(item);
     try {
       await snoozeBackupReminder();
@@ -171,13 +182,15 @@ export default function NeedsYouScreen() {
       putBack();
       showAlert('Couldn’t snooze', errorMessage(e));
       return;
+    } finally {
+      hiding.current.delete(item.key);
     }
     // Same as dismiss: a mis-tap can be taken back.
     showUndo(`Snoozed ${item.title}`, async () => {
       await unsnoozeBackupReminder();
       await reload();
     });
-  };
+  });
 
   // The most pressing item sits in the top card when it is urgent; the groups below hold the rest.
   const first = shown?.find((i) => i.tone === 'urgent');
@@ -218,11 +231,10 @@ export default function NeedsYouScreen() {
             icon="settings"
             label="Notification settings"
             glass
-            onPress={() => router.push('/notification-settings')}
+            onPress={() => pushOnce('/notification-settings')}
           />
         }
         showBack
-        hideUser
         wallpaper
       />
       <ReanimatedAnimated.ScrollView
@@ -271,7 +283,7 @@ export default function NeedsYouScreen() {
                   title="Choose what Yume mentions"
                   variant="secondary"
                   compact
-                  onPress={() => router.push('/notification-settings')}
+                  onPress={() => pushOnce('/notification-settings')}
                 />
               </EmptyState>
             )

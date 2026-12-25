@@ -16,11 +16,11 @@ import { Chip } from '@/components/Chip';
 import { ModalSheet } from '@/components/ModalSheet';
 import { DraftCard } from '@/components/DraftCard';
 import { modalFooterStyles as f, theme } from '@/constants/theme';
-import { toLocalIsoDate, monthsBetweenIsoDates, addMonthsToIsoDate } from '@/lib/date';
+import { toLocalIsoDate, addMonthsToIsoDate } from '@/lib/date';
 import { DateField } from '@/components/DateField';
 import { ToggleSwitch } from '@/components/ToggleSwitch';
 import { OptionCards, CountStepper, Option } from './AddLoanParts';
-import { buildLoanInput, problemWithLoanBasics, type LoanSetupForm } from './loanSetup';
+import { buildLoanInput, emisDueBy, problemWithLoanBasics, type LoanSetupForm } from './loanSetup';
 import { styles } from './loans.styles';
 import { errorMessage } from '@/lib/errorMessage';
 import { DURATIONS, EASE_OUT } from '@/lib/motionTimings';
@@ -170,7 +170,7 @@ export function AddLoanModal({
 
   useEffect(() => {
     if (loanTiming !== 'existing' || paidTouched.current) return;
-    const gone = Math.max(0, monthsBetweenIsoDates(startDate, toLocalIsoDate(new Date())));
+    const gone = emisDueBy(startDate, toLocalIsoDate(new Date()));
     setAlreadyPaid(String(tenureMonths > 0 ? Math.min(gone, tenureMonths) : gone));
   }, [loanTiming, startDate, tenure]); // eslint-disable-line react-hooks/exhaustive-deps
 

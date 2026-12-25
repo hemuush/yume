@@ -4,6 +4,7 @@ import type { PersonWithBalance } from '@/db/people';
 import {
   ReportPeriod,
   addDays,
+  comparisonRange,
   daysBetween,
   daysInMonth,
   inPeriod,
@@ -60,7 +61,7 @@ export interface Report {
   currency: string;
   from: string;
   to: string;
-  /** Days the averages run over (a running month or year counts only the days so far). */
+  /** Days the averages run over: those up to today, never the days still to come. */
   elapsedDays: number;
   incomeMinor: number;
   spentMinor: number;
@@ -73,7 +74,13 @@ export interface Report {
   transferCount: number;
   /** Entries in other currencies, listed but never added into the totals. */
   otherCurrencyCount: number;
-  previous: { label: string; spentMinor: number; incomeMinor: number } | null;
+  /** The period before; `current` is this period's side of the comparison, without entries dated after today. */
+  previous: {
+    label: string;
+    spentMinor: number;
+    incomeMinor: number;
+    current: { spentMinor: number; incomeMinor: number };
+  } | null;
   biggestDay: { date: string; spentMinor: number } | null;
   spendByCategory: CategoryRow[];
   incomeByCategory: CategoryRow[];
@@ -110,8 +117,7 @@ function categoryLabel(categories: Map<string, Category>, id: string | null): st
   return parent ? `${parent.name} › ${cat.name}` : cat.name;
 }
 
-function elapsedDaysFor(period: ReportPeriod, from: string, to: string, today: string): number {
-  if (period.kind === 'all') return Math.max(1, daysBetween(from, to) + 1);
+function elapsedDaysFor(from: string, to: string, today: string): number {
   const end = today < from ? from : today > to ? to : today;
   return Math.max(1, daysBetween(from, end) + 1);
 }
@@ -128,7 +134,7 @@ export function computeReport(input: ReportInput): Report {
     period,
     inRange.map((t) => t.date)
   ) ?? { from: today, to: today };
-  const elapsedDays = elapsedDaysFor(period, range.from, range.to, today);
+  const elapsedDays = elapsedDaysFor(range.from, range.to, today);
 
   const incomeMinor = counted.reduce((s, t) => s + incomeEffect(t), 0);
   const spentMinor = Math.max(
@@ -136,9 +142,16 @@ export function computeReport(input: ReportInput): Report {
     counted.reduce((s, t) => s + spendEffect(t), 0)
   );
 
+  // Averages, weekdays and the busiest day are about days that have passed: an entry dated ahead is in the totals only.
+  const soFar = counted.filter((t) => t.date.slice(0, 10) <= today);
+  const spentSoFarMinor = Math.max(
+    0,
+    soFar.reduce((s, t) => s + spendEffect(t), 0)
+  );
+
   // ---- days / months / years series and the busiest day
   const spendByDay = new Map<string, number>();
-  for (const t of counted) {
+  for (const t of soFar) {
     const day = t.date.slice(0, 10);
     spendByDay.set(day, (spendByDay.get(day) ?? 0) + spendEffect(t));
   }
@@ -338,19 +351,27 @@ export function computeReport(input: ReportInput): Report {
   // ---- the period before, for the comparison line
   let previous: Report['previous'] = null;
   const prev = previousPeriod(period);
-  if (prev) {
+  const prevRange = comparisonRange(period, today);
+  if (prev && prevRange) {
     const before =
       input.comparison === undefined
-        ? input.transactions.filter((t) => inPeriod(t.date, prev) && currencyOf(t) === currency)
+        ? input.transactions.filter((t) => {
+            const day = t.date.slice(0, 10);
+            return day >= prevRange.from && day <= prevRange.to && currencyOf(t) === currency;
+          })
         : [];
-    const label =
+    const name =
       prev.kind === 'month'
         ? `${MONTHS[prev.month - 1]} ${prev.year}`
         : prev.kind === 'year'
           ? String(prev.year)
           : 'All time';
+    const label = prevRange.partial ? `the same days of ${name}` : name;
+    const current = prevRange.partial
+      ? { spentMinor: spentSoFarMinor, incomeMinor: soFar.reduce((s, t) => s + incomeEffect(t), 0) }
+      : { spentMinor, incomeMinor };
     if (input.comparison) {
-      previous = { label, ...input.comparison };
+      previous = { label, ...input.comparison, current };
     } else if (before.length) {
       previous = {
         label,
@@ -359,6 +380,7 @@ export function computeReport(input: ReportInput): Report {
           before.reduce((s, t) => s + spendEffect(t), 0)
         ),
         incomeMinor: before.reduce((s, t) => s + incomeEffect(t), 0),
+        current,
       };
     }
   }
@@ -399,7 +421,7 @@ export function computeReport(input: ReportInput): Report {
     spentMinor,
     netMinor: net,
     savedShare: incomeMinor > 0 ? net / incomeMinor : null,
-    avgPerDayMinor: Math.round(spentMinor / elapsedDays),
+    avgPerDayMinor: Math.round(spentSoFarMinor / elapsedDays),
     noSpendDays,
     entryCount: inRange.filter((t) => t.type !== 'transfer' && !t.isRefund).length,
     transferCount: inRange.filter((t) => t.type === 'transfer').length,

@@ -214,6 +214,43 @@ describe('Notification settings', () => {
     ).toBe(true);
   });
 
+  it('writes a second choice without waiting for the first one’s rebuild', async () => {
+    const { rebuildNotifications } = require('@/lib/notifications');
+    let finish!: (ok: boolean) => void;
+    rebuildNotifications.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        })
+    );
+    const tree = await render();
+    const later = () =>
+      tree.root.find(
+        (n) => n.props.accessibilityLabel === 'Morning time 30 minutes later' && n.props.onPress
+      );
+    await act(async () => void later().props.onPress());
+    await act(async () => void later().props.onPress());
+    expect(mockPrefs).toMatchObject({ morningHour: 10, morningMinute: 0 });
+    expect(rebuildNotifications).toHaveBeenCalledTimes(2);
+    // The older rebuild ends last: its result says nothing about the newer choice.
+    await act(async () => finish(false));
+    expect(texts(tree)).not.toContain('Reminders need rebuilding');
+  });
+
+  it('rebuilds once for several saves made together', async () => {
+    const { rebuildNotifications } = require('@/lib/notifications');
+    const tree = await render();
+    const later = () =>
+      tree.root.find(
+        (n) => n.props.accessibilityLabel === 'Morning time 30 minutes later' && n.props.onPress
+      );
+    await act(async () => {
+      later().props.onPress();
+      later().props.onPress();
+    });
+    expect(rebuildNotifications).toHaveBeenCalledTimes(1);
+  });
+
   it('discards an obsolete enabling result if the same switch was turned off while permission was pending', async () => {
     const { requestNotificationPermission } = require('@/lib/notifications');
     let allow!: (granted: boolean) => void;

@@ -2,44 +2,26 @@ import { useSyncExternalStore } from 'react';
 import { showAlert } from '@/components/AppDialog';
 import { getLoanPaymentContext, type LoanPaymentContext } from '@/db/loans';
 import { errorMessage } from '@/lib/errorMessage';
-import type { Transaction } from '@/types';
 
-export type PlanDetailKind =
-  | 'loan'
-  | 'budget'
-  | 'person'
-  | 'goal'
-  | 'new-goal'
-  | 'new-budget'
-  | 'new-account'
-  | 'new-investment'
-  | 'new-rule'
-  | 'new-loan'
-  | 'rule';
+export type PlanDetailKind = 'loan' | 'rule' | 'new-rule';
 
 /** Which of Plan's sheets are open, and for what. */
 export interface PlanSheetsState {
-  /** An item's detail, or a form to add one. */
+  /** A loan's or a rule's detail, or the form to add a rule. */
   detail: { kind: PlanDetailKind; id: string } | null;
-  /** An entry opened from the pending refunds. */
-  refundTx: Transaction | null;
   /** The EMI being paid from Coming up, with the account and category it goes on. */
   paying: LoanPaymentContext | null;
-  /** The loan comparison. */
-  comparisonOpen: boolean;
 }
 
 const CLOSED: PlanSheetsState = {
   detail: null,
-  refundTx: null,
   paying: null,
-  comparisonOpen: false,
 };
 
 /**
  * Plan's sheets, kept outside React state: opening or closing one then redraws the sheets alone, not the whole page behind
- * them. One thing is open at a time among a detail, a refund's entry and a payment: opening one puts the others away, and
- * a payment lookup still in flight never covers a detail opened after it.
+ * them. One thing is open at a time, a detail or a payment: opening one puts the other away, and a payment lookup
+ * still in flight never covers a detail opened after it.
  */
 export function createPlanSheets() {
   let state = CLOSED;
@@ -56,7 +38,7 @@ export function createPlanSheets() {
   };
   const openDetail = (kind: PlanDetailKind, id: string) => {
     cancelPayment();
-    set({ paying: null, refundTx: null, detail: { kind, id } });
+    set({ paying: null, detail: { kind, id } });
   };
   return {
     get: () => state,
@@ -68,17 +50,12 @@ export function createPlanSheets() {
     },
     openDetail,
     closeDetail: () => set({ detail: null }),
-    openRefund: (tx: Transaction) => {
-      cancelPayment();
-      set({ paying: null, detail: null, refundTx: tx });
-    },
-    closeRefund: () => set({ refundTx: null }),
     /** Opens the payment sheet for a loan's due installment, once the account and category it goes on are known. */
     payEmi: async (loanId: string) => {
       if (paymentBusy) return;
       paymentBusy = true;
       const mine = ++ticket;
-      set({ detail: null, refundTx: null });
+      set({ detail: null });
       try {
         const context = await getLoanPaymentContext(loanId);
         if (mine !== ticket) return;
@@ -93,11 +70,6 @@ export function createPlanSheets() {
     closePaying: () => set({ paying: null }),
     /** A payment lookup still in flight is dropped (leaving the page). */
     cancelPayment,
-    openComparison: () => {
-      cancelPayment();
-      set({ comparisonOpen: true });
-    },
-    closeComparison: () => set({ comparisonOpen: false }),
   };
 }
 

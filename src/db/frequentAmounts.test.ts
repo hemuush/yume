@@ -68,6 +68,15 @@ describe('getFrequentAmountsForCategory', () => {
     expect(amounts).toEqual([15000, 22000, 90000]);
   });
 
+  it('leaves refunds out', async () => {
+    const gadgets = (await createCategory({ name: 'Gadgets', kind: 'expense' })).id;
+    const entry = { accountId, categoryId: gadgets, date: '2026-01-10' };
+    await createTransaction({ ...entry, type: 'expense', amountMinor: 70000 });
+    for (let i = 0; i < 2; i++)
+      await createTransaction({ ...entry, type: 'income', isRefund: true, amountMinor: 30000 });
+    expect(await getFrequentAmountsForCategory(gadgets, 4, '2026-01-15')).toEqual([70000]);
+  });
+
   it('respects the limit', async () => {
     const amounts = await getFrequentAmountsForCategory(foodId, 1, '2026-01-15');
     expect(amounts).toEqual([15000]);

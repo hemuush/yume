@@ -7,10 +7,10 @@ import {
   SPEND_ROWS,
   SPEND_AMOUNT,
   INCOME_ROWS,
-  NOT_SENSITIVE,
+  PUBLIC_CATEGORY_FAMILY,
   rowsOf,
   amountOf,
-  sensitiveOf,
+  inPrivateFamily,
 } from './spendSql';
 
 type ReportPeriod = 'day' | 'week' | 'month' | 'year';
@@ -86,7 +86,7 @@ export interface CategoryBreakdownItem {
   totalMinor: number;
   /** True if this row has subcategories whose spend was rolled up into totalMinor — the Reports screen uses this to offer a drill-down into the split. */
   hasSubcategories: boolean;
-  /** True if this row itself, or any subcategory rolled into it, is flagged "hide savings & investment amounts" — the Reports screen masks totalMinor when the global privacy toggle is also on. */
+  /** True if this row itself, or any subcategory of it (with entries in the period or not), is flagged "hide savings & investment amounts" — the Reports screen masks totalMinor when the global privacy toggle is also on. */
   isSensitive: boolean;
   /** How many entries make up totalMinor. Filled by getSubcategoryBreakdown (a category page's split). */
   count?: number;
@@ -166,7 +166,7 @@ async function readPeriodSummary(db: AppDb, range: DateRange, currency: string):
     }>(
       `SELECT top.id as categoryId, top.name as name, top.color as color, SUM(${amountOf(type)}) as total,
          EXISTS(SELECT 1 FROM categories ch WHERE ch.parent_id = top.id AND ch.archived = 0) as hasSubcategories,
-         MAX(${sensitiveOf('c')}) as isSensitive
+         ${inPrivateFamily('top.id')} as isSensitive
        FROM transactions t
        JOIN categories c ON c.id = t.category_id
        JOIN categories top ON top.id = COALESCE(c.parent_id, c.id)
@@ -221,7 +221,7 @@ async function readPeriodSummary(db: AppDb, range: DateRange, currency: string):
 export async function getCarryInMinor(before: string, excludeSensitive = false): Promise<number> {
   const db = await getDb();
   const currency = await getDefaultCurrency();
-  const clean = excludeSensitive ? ` AND ${NOT_SENSITIVE}` : '';
+  const clean = excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : '';
   const row = await db.getFirstAsync<{ income: number | null; expense: number | null; saved: number | null }>(
     `SELECT
        (SELECT SUM(t.amount_minor) FROM transactions t JOIN accounts a ON a.id = t.account_id

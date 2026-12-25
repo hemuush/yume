@@ -26,6 +26,7 @@ import { hexToRgba, shade } from '@/lib/color';
 import { weekdayDayMonth, dayMonth } from '@/lib/dateLabels';
 import { DateTile } from '@/components/DateTile';
 import { FormInput } from '@/components/FormInput';
+import { NOTE_MAX_LENGTH } from '@/lib/textLimits';
 import { SearchBox } from '@/components/SearchBox';
 import { AmountField } from '@/components/AmountField';
 import { SheetTabs } from '@/components/SheetTabs';
@@ -142,6 +143,8 @@ export function RuleModal({
     amountMinor: number;
     note: string;
     nextRunDate: string;
+    /** The real day of the month behind `nextRunDate`: 31 when that date is a clamped 28 Feb. */
+    anchorDay?: number;
   };
 }) {
   const { show: showUndo } = useUndoToast();
@@ -223,8 +226,13 @@ export function RuleModal({
   }, [categories, type, categoryId]);
   // Same rule as the add-transaction screen: a recurring expense/income can't fire straight out of a savings
   // account (transfer out first); validate() in src/db/recurring.ts enforces it too.
-  const spendableAccounts = useMemo(() => spendableAccountsOf(accounts), [accounts]);
-  const pickableAccounts = type === 'transfer' ? accounts : spendableAccounts;
+  // An archived account is offered only to the entry that already uses it.
+  const offeredAccounts = useMemo(
+    () => accounts.filter((a) => !a.archived || a.id === editing?.accountId || a.id === editing?.toAccountId),
+    [accounts, editing]
+  );
+  const spendableAccounts = useMemo(() => spendableAccountsOf(offeredAccounts), [offeredAccounts]);
+  const pickableAccounts = type === 'transfer' ? offeredAccounts : spendableAccounts;
   const effectiveAccountId =
     accountId && pickableAccounts.some((a) => a.id === accountId)
       ? accountId
@@ -235,6 +243,9 @@ export function RuleModal({
     setCategoryId(null);
     setOpen(next === 'transfer' ? null : 'category');
   };
+
+  // A new rule keeps its prefilled day of the month until its start date is changed.
+  const newAnchor = !editing && startDate === prefill?.nextRunDate ? prefill.anchorDay : undefined;
 
   const submit = async () => {
     setError(null);
@@ -274,11 +285,14 @@ export function RuleModal({
       postingMode,
       paymentMode: editing?.paymentMode ?? null,
       endDate: hasEndDate ? endDate : null,
+      ...(newAnchor ? { anchorDay: newAnchor } : {}),
     };
 
-    // A start in the past posts every missed run the next time the app opens: say how many first.
+    // A start in the past posts every missed run the next time the app opens: say how many first. A paused entry posts
+    // nothing, and resuming it skips what was missed.
     const today = toLocalIsoDate(new Date());
     if (
+      (!editing || editing.active) &&
       postingMode === 'automatic' &&
       startDate < today &&
       (startDate !== editing?.nextRunDate || editing?.postingMode === 'confirm')
@@ -288,7 +302,7 @@ export function RuleModal({
           nextRunDate: startDate,
           frequency,
           intervalCount: interval,
-          anchorDay: Number(startDate.slice(8, 10)),
+          anchorDay: newAnchor ?? Number(startDate.slice(8, 10)),
           endDate: input.endDate ?? null,
         },
         '',
@@ -385,7 +399,7 @@ export function RuleModal({
     interval === editing.intervalCount &&
     editing.anchorDay
       ? editing.anchorDay
-      : Number(startDate.slice(8));
+      : (newAnchor ?? Number(startDate.slice(8)));
   const upcoming = !hasEndDate || startDate <= endDate ? [startDate] : [];
   let previewDate =
     editing &&
@@ -500,7 +514,7 @@ export function RuleModal({
                   />
                   {open === 'to' && (
                     <AccountChoices
-                      accounts={accounts.filter((a) => a.id !== effectiveAccountId)}
+                      accounts={offeredAccounts.filter((a) => a.id !== effectiveAccountId)}
                       selectedId={toAccountId}
                       onPick={(id) => {
                         setToAccountId(id);
@@ -546,6 +560,7 @@ export function RuleModal({
               label={type === 'expense' ? 'Label (optional)' : 'Note (optional)'}
               value={note}
               onChangeText={setNote}
+              maxLength={NOTE_MAX_LENGTH}
               placeholder="e.g. Netflix"
             />
             {editing && (

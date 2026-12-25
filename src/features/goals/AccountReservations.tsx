@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
-import { router } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { getGoalReservationSummary, GoalReservationSummary } from '@/db/goalReservations';
 import { Account } from '@/types';
 import { Text } from '@/components/Text';
@@ -85,7 +85,7 @@ export function AccountReservations({ account, onNavigate }: { account: Account;
         title="Manage goals"
         onPress={() => {
           onNavigate();
-          router.push('/savings-goals');
+          pushOnce('/savings-goals');
         }}
       />
     </View>

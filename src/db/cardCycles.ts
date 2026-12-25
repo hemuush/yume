@@ -12,6 +12,8 @@ import { cachedRead } from './readCache';
 export interface AccountCardCycle extends CardCycle {
   accountId: string;
   accountName: string;
+  /** The card's own currency: every amount in the cycle is in it. */
+  currency: string;
 }
 
 /** Whether an account has what a bill cycle needs. */
@@ -42,7 +44,7 @@ export async function getCardCycle(
     minDueBp: account.minDueBp,
     minDueFloorMinor: account.minDueFloorMinor,
   });
-  return { ...cycle, accountId: account.id, accountName: account.name };
+  return { ...cycle, accountId: account.id, accountName: account.name, currency: account.currency };
 }
 
 /** Every tracked card's cycle, for Plan's Coming up and Home's Needs you. */

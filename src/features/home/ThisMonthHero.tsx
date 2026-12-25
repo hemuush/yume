@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { forecastMinor } from '@/lib/pace';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
@@ -9,9 +10,9 @@ import { SolidFade } from '@/components/SolidFade';
 import { ActionSheet } from '@/components/ActionSheet';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { theme } from '@/constants/theme';
-import { formatMoney, formatMaskableMoney } from '@/lib/money';
+import { formatMoney, formatMoneyDisplay, formatMaskableMoney } from '@/lib/money';
 import { haptics } from '@/lib/haptics';
-import { ROW_LAYOUT, ROW_EXIT, PANEL_ENTER } from '@/lib/animation';
+import { ROW_EXIT, PANEL_ENTER } from '@/lib/animation';
 import { CountUpAmount } from '@/components/CountUpAmount';
 import { JustAddedGlow } from '@/components/JustAddedGlow';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -25,6 +26,7 @@ import { AllowanceTile } from './AllowanceTile';
 import { weekdayDayMonth } from '@/lib/dateLabels';
 import { styles } from './hero.styles';
 import { useHeroTurn, type HeroContent } from './useHeroTurn';
+import { Collapsible } from '@/components/Collapsible';
 import { WorkingRow } from './WorkingRow';
 import { SpendBars } from './SpendBars';
 import { HeroActions } from './HeroActions';
@@ -42,7 +44,6 @@ type SliceKey = 'spent' | 'saved' | 'due';
 export function ThisMonthHero({
   periodKey,
   direction,
-  period,
   renderPeriod,
   onPeriodDisplayed,
   canStepForward,
@@ -77,8 +78,6 @@ export function ThisMonthHero({
   carryMinor?: number;
   periodKey: string;
   direction: -1 | 0 | 1;
-  /** The period control (the month pill), top right. */
-  period?: React.ReactNode;
   /** The period control for a period, given the line to show after its name ("Day 9 of 31"). */
   renderPeriod?: (key: string, line: string) => React.ReactNode;
   onPeriodDisplayed?: (key: string) => void;
@@ -119,7 +118,8 @@ export function ThisMonthHero({
   const [showWorking, setShowWorking] = useState(false);
   // The day picked on the dial: the figure in the middle speaks for it until it is tapped again.
   const [dayPickerOpen, setDayPickerOpen] = useState(false);
-  const [selDay, setSelDay] = useState<{ period: string; day: number } | null>(null);
+  // It keeps the month it was picked in: past midnight on the 1st, "this month" is another one.
+  const [selDay, setSelDay] = useState<{ month: string; day: number } | null>(null);
   const toggleWorking = () => {
     haptics.tap();
     setShowWorking((v) => !v);
@@ -266,8 +266,15 @@ export function ThisMonthHero({
   const balanceInDial = dial && !stacked;
   const dayOf = displayed.spendingTrend ? Number(displayed.spendingTrend.today.slice(8, 10)) : 0;
   const monthDays = displayed.spendingTrend ? daysInMonthOf(displayed.spendingTrend.today) : 0;
-  const monthProgress = isCurrentMonth ? `Day ${dayOf} of ${monthDays}` : 'Whole month';
-  const picked_day = selDay && selDay.period === displayed.periodKey ? selDay.day : null;
+  const monthProgress = isCurrentMonth
+    ? `Day ${dayOf} of ${monthDays}`
+    : !displayed.periodKey.startsWith('year:')
+      ? 'Whole month'
+      : displayed.periodKey === 'year:0'
+        ? 'Year so far'
+        : 'Whole year';
+  const dialMonth = displayed.spendingTrend?.today.slice(0, 7) ?? '';
+  const picked_day = selDay && selDay.month === dialMonth ? selDay.day : null;
   const dayIso =
     picked_day != null && displayed.spendingTrend
       ? `${displayed.spendingTrend.today.slice(0, 8)}${String(picked_day).padStart(2, '0')}`
@@ -381,7 +388,8 @@ export function ThisMonthHero({
           todaySpentMinor={shownTodaySpend}
           todayBudgetMinor={todayBudgetMinor}
         />
-      ) : (
+      ) : balanceInDial ? null : (
+        // Inside the ring the caption is already said under the figure.
         <Text style={styles.figureCaption} accessibilityElementsHidden importantForAccessibility="no">
           {headCaption}
         </Text>
@@ -429,7 +437,7 @@ export function ThisMonthHero({
 
   return (
     <View>
-      <ReanimatedAnimated.View style={[styles.card, styles.surface]} layout={ROW_LAYOUT}>
+      <View style={[styles.card, styles.surface]}>
         <View style={styles.bar}>
           <Pressable
             accessibilityRole="button"
@@ -439,7 +447,7 @@ export function ThisMonthHero({
           >
             <Feather name="chevron-left" size={20} color={summaryInk.secondary} />
           </Pressable>
-          {renderPeriod ? renderPeriod(displayed.periodKey, monthProgress) : period}
+          {renderPeriod?.(displayed.periodKey, monthProgress)}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Next period"
@@ -480,9 +488,9 @@ export function ThisMonthHero({
                         onSelectDay={(day) => {
                           haptics.tap();
                           setSelDay((prev) =>
-                            prev && prev.period === displayed.periodKey && prev.day === day
+                            prev && prev.month === dialMonth && prev.day === day
                               ? null
-                              : { period: displayed.periodKey, day }
+                              : { month: dialMonth, day }
                           );
                         }}
                         dayLabel={dayLabel}
@@ -574,12 +582,9 @@ export function ThisMonthHero({
                 size={14}
               />
             </Pressable>
-            {showWorking && (
-              <ReanimatedAnimated.View
-                entering={PANEL_ENTER}
-                exiting={ROW_EXIT}
-                style={[styles.working, styles.workingLast]}
-              >
+            {/* Opens by its own height, so the rows below move with it and never cross it. */}
+            <Collapsible open={showWorking}>
+              <View style={[styles.working, styles.workingLast]}>
                 {!hideAmounts && <WorkingRow label="Income" value={formatMoney(displayed.incomeMinor)} />}
                 {!hideAmounts && displayed.carryMinor !== 0 && (
                   <WorkingRow
@@ -599,28 +604,26 @@ export function ThisMonthHero({
                       : `${displayed.savingsMinor < 0 ? '+' : '−'}${formatMoney(Math.abs(displayed.savingsMinor))}`
                   }
                 />
-                <WorkingRow label="Left to spend" value={formatMoney(displayed.surplusMinor)} total />
+                <WorkingRow label="Left to spend" value={formatMoneyDisplay(displayed.surplusMinor)} total />
                 {hasDue && (
                   <>
                     <WorkingRow label="Still to pay" value={`−${formatMoney(billsMinor)}`} due />
-                    <WorkingRow label="Left after bills" value={formatMoney(freeMinor)} total />
+                    <WorkingRow label="Left after bills" value={formatMoneyDisplay(freeMinor)} total />
                   </>
                 )}
                 {shownPace && (
                   <WorkingRow
                     label={`Likely spent by ${shownPace.byLabel}`}
-                    value={`about ${formatMoney(Math.round(shownPace.projectedMinor / 10000) * 10000)}`}
+                    value={`about ${formatMoney(forecastMinor(shownPace.projectedMinor, displayed.spentMinor))}`}
                   />
                 )}
-              </ReanimatedAnimated.View>
-            )}
+              </View>
+            </Collapsible>
           </>
         )}
-      </ReanimatedAnimated.View>
+      </View>
       {(!showingWeek || hasTodayRow) && <View style={styles.card}>{allowance}</View>}
-      <ReanimatedAnimated.View layout={ROW_LAYOUT}>
-        <HeroActions />
-      </ReanimatedAnimated.View>
+      <HeroActions />
       {dayPickerOpen && dial && (
         <ActionSheet
           visible
@@ -636,7 +639,7 @@ export function ThisMonthHero({
                 key: String(day),
                 label: dayLabel(day),
                 icon: picked_day === day ? ('check' as const) : undefined,
-                onPress: () => setSelDay({ period: displayed.periodKey, day }),
+                onPress: () => setSelDay({ month: dialMonth, day }),
               };
             }),
           ]}

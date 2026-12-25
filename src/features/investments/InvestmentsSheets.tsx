@@ -1,10 +1,11 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import { router } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { AccountSummarySheet } from '@/features/home/AccountSummarySheet';
 import { AccountDetailModal } from '@/features/profile/AccountDetailModal';
 import { AddAccountModal } from '@/features/profile/AddAccountModal';
 import { RuleModal } from '@/features/recurring/RuleModal';
-import { addMonthsToIsoDate } from '@/lib/date';
+import { addMonthsToIsoDate, dayOfIsoDate, toLocalIsoDate } from '@/lib/date';
 import { investHref, withdrawHref } from '@/lib/investRoutes';
 import { CURRENT_PERIOD } from '@/lib/period';
 import type { Holding } from '@/lib/portfolio';
@@ -26,7 +27,6 @@ export const InvestmentsSheets = memo(function InvestmentsSheets({
   accounts,
   categories,
   holdings,
-  today,
   reload,
 }: {
   sheets: InvestmentsSheetsStore;
@@ -34,26 +34,31 @@ export const InvestmentsSheets = memo(function InvestmentsSheets({
   categories: Category[];
   /** The investments in the default currency, the ones a new investment or SIP can go into. */
   holdings: Holding[];
-  today: string;
   /** Reloads the page in place after something was saved. */
   reload: () => Promise<void>;
 }) {
   const { summary, editing, adding, updating, picking, rule } = useInvestmentsSheets(sheets);
-  const prefill = rule?.holding
-    ? {
-        type: 'transfer' as const,
-        accountId: rule.holding.investment?.fundingAccountId ?? '',
-        toAccountId: rule.holding.id,
-        categoryId: null,
-        amountMinor: 0,
-        note: 'SIP',
-        nextRunDate: addMonthsToIsoDate(today, 1),
-      }
-    : undefined;
-  const pick = (holding: Holding) => {
+  const holding = rule?.holding;
+  // Memoized: the form resets whenever its prefill changes identity, so a fresh object each render would wipe whatever
+  // was typed.
+  const prefill = useMemo(() => {
+    if (!holding) return undefined;
+    const today = toLocalIsoDate(new Date());
+    return {
+      type: 'transfer' as const,
+      accountId: holding.investment?.fundingAccountId ?? '',
+      toAccountId: holding.id,
+      categoryId: null,
+      amountMinor: 0,
+      note: 'SIP',
+      nextRunDate: addMonthsToIsoDate(today, 1),
+      anchorDay: dayOfIsoDate(today),
+    };
+  }, [holding]);
+  const pick = (picked: Holding) => {
     sheets.pick(null);
-    if (picking === 'invest') router.push(investHref(holding.account));
-    else if (picking === 'sip') sheets.startSip(holding.account);
+    if (picking === 'invest') pushOnce(investHref(picked.account));
+    else if (picking === 'sip') sheets.startSip(picked.account);
   };
   return (
     <>
@@ -65,7 +70,7 @@ export const InvestmentsSheets = memo(function InvestmentsSheets({
         onClose={sheets.closeSummary}
         onAdd={(acc) => {
           sheets.closeSummary();
-          router.push(`/add-transaction?type=transfer&accountId=${acc.id}`);
+          pushOnce(`/add-transaction?type=transfer&accountId=${acc.id}`);
         }}
         onEdit={(acc) => {
           sheets.closeSummary();
@@ -78,11 +83,11 @@ export const InvestmentsSheets = memo(function InvestmentsSheets({
         onChanged={() => void reload()}
         onInvest={(acc) => {
           sheets.closeSummary();
-          router.push(investHref(acc));
+          pushOnce(investHref(acc));
         }}
         onWithdraw={(acc) => {
           sheets.closeSummary();
-          router.push(withdrawHref(acc));
+          pushOnce(withdrawHref(acc));
         }}
         onAddSip={(acc) => {
           sheets.closeSummary();

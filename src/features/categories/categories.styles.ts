@@ -98,14 +98,6 @@ export const styles = themedStyles(() =>
       fontSize: 13,
       color: theme.colors.link,
     },
-    hintText: {
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      color: theme.colors.textMuted,
-      marginHorizontal: SCREEN.gutter,
-      marginTop: 14,
-      lineHeight: 17,
-    },
     categoryRowShell: { flexDirection: 'row', alignItems: 'center', paddingRight: 4 },
     categoryMore: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
     collectionAction: {

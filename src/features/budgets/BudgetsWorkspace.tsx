@@ -118,7 +118,7 @@ export default function BudgetsWorkspace() {
     return (
       <View style={styles.container}>
         <HomeWallpaper />
-        <SkyHeader title="Budgets" showBack hideUser wallpaper />
+        <SkyHeader title="Budgets" showBack wallpaper />
         <View style={{ paddingTop: 8 }}>
           <SummarySkeleton />
           <View style={{ marginTop: 16 }}>
@@ -202,7 +202,6 @@ export default function BudgetsWorkspace() {
         }
         title="Budgets"
         showBack
-        hideUser
         wallpaper
         actions={<AddButton disabled={busy} onPress={openForm} label="+ Add" />}
       />

@@ -64,11 +64,7 @@ export function UpdateValuesSheet({
                 round
                 label={holding.name}
                 sub={`${formatMaskableMoney(holding.valueMinor, { currency: holding.account.currency, masked: hideAmounts })} · ${
-                  updated
-                    ? 'Updated today'
-                    : holding.ageDays == null
-                      ? 'No update yet'
-                      : ageLabel(holding.ageDays)
+                  holding.ageDays == null ? 'No update yet' : ageLabel(holding.ageDays)
                 }`}
                 subColor={!updated && holding.stale ? theme.colors.warnInk : undefined}
                 onPress={() => setEditingId(holding.id)}

@@ -43,14 +43,18 @@ export function useInvestmentsData() {
   );
   const load = useCallback(async () => {
     const id = ++request.current;
-    const [currency, accounts, categories, history, rules] = await Promise.all([
+    const [currency, allAccounts, categories, history, rules] = await Promise.all([
       getDefaultCurrency(),
-      listAccounts(),
+      listAccounts(true),
       listCategories(true),
       listInvestmentHistory(),
       listRecurringRules(),
     ]);
     if (id !== request.current) return;
+    // An archived account that still pays for a SIP is kept: editing that SIP must leave it there, not move it to
+    // whichever account comes first.
+    const paying = new Set(rules.map((rule) => rule.accountId));
+    const accounts = allAccounts.filter((a) => !a.archived || (!a.investment && paying.has(a.id)));
     const prev = held.current;
     const next: InvestmentsData = {
       accounts: reuseUnchanged(prev.accounts, accounts),

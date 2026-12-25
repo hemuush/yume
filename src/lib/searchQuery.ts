@@ -25,10 +25,14 @@ interface ParsedSearch {
   words: SearchWord[];
 }
 
-/** YYYY-MM-DD for day/month this year — or last year, when that date is still ahead. Null if it isn't a real date. */
+/**
+ * YYYY-MM-DD for the latest day/month up to today: this year, or last year when that date is still ahead. 29 February
+ * goes back to the last leap year (at most 8 years away, across a century). Null if it isn't a real date.
+ */
 function resolveDate(day: number, month: number, today: string): string | null {
   const thisYear = Number(today.slice(0, 4));
-  for (const year of [thisYear, thisYear - 1]) {
+  const yearsBack = day === 29 && month === 2 ? 8 : 1;
+  for (let year = thisYear; year >= thisYear - yearsBack; year--) {
     const d = new Date(year, month - 1, day);
     if (d.getFullYear() !== year || d.getMonth() !== month - 1 || d.getDate() !== day) continue;
     const iso = toLocalIsoDate(d);

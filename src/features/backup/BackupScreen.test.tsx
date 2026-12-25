@@ -18,7 +18,6 @@ jest.mock('expo-router', () => ({
 jest.mock('@/theme/AccentContext', () => ({
   useAccent: () => ({ accent: '#8FCBFF', secondary: '#8FE8C8', onAccent: '#12130F' }),
 }));
-jest.mock('@/components/AppHeader', () => ({ HeaderUserButton: () => null }));
 jest.mock('@/features/backup/RestorePreviewSheet', () => ({ RestorePreviewSheet: () => null }));
 jest.mock('@/lib/restoreSync', () => ({ resyncAfterRestore: jest.fn(async () => {}) }));
 // A stand-in File that remembers what was written and whether it was deleted, so a test can see that the
@@ -507,4 +506,28 @@ it('does not write to a new folder when unlock is cancelled', async () => {
   } finally {
     mockLocked = false;
   }
+});
+
+it('reads the page again after a restore, and shows itself busy while restoring without a copy', async () => {
+  const { restoreKeepingSafetyCopy, getSafetyCopyInfo, SafetyCopyError } =
+    jest.requireMock('@/lib/safetyCopy');
+  const { showAlert } = jest.requireMock('@/components/AppDialog');
+  mockState.files = [file(5)];
+  mockState.folder = 'content://tree/backups';
+  const tree = await render();
+  const reads = () => getSafetyCopyInfo.mock.calls.length;
+  await act(async () => buttons(tree, 'Restore')[0].props.onPress());
+  showAlert.mockClear();
+  restoreKeepingSafetyCopy.mockRejectedValueOnce(new SafetyCopyError('Phone is full'));
+  await act(async () => tree.root.findByType(RestorePreviewSheet).props.onRestore());
+  const anyway = showAlert.mock.calls[0][2].find((b: { text: string }) => b.text === 'Restore anyway');
+  let finish!: (v: unknown) => void;
+  restoreKeepingSafetyCopy.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+  await act(async () => void anyway.onPress());
+  expect(buttons(tree, 'Back up now')[0].props.disabled).toBe(true);
+  const before = reads();
+  await act(async () => finish({ skippedColumns: [], undoAvailable: false }));
+  expect(reads()).toBeGreaterThan(before);
+  expect(buttons(tree, 'Back up now')[0].props.disabled).toBeFalsy();
+  act(() => tree.unmount());
 });

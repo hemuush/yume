@@ -9,7 +9,8 @@ import {
 } from 'react-native';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useIsFocused, router } from 'expo-router';
+import { useIsFocused } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { HeaderIconButton } from '@/components/AppHeader';
 import { ModalSheet } from '@/components/ModalSheet';
 import { PeriodPicker } from '@/components/PeriodPicker';
@@ -56,7 +57,6 @@ import { useActivityNames } from '@/features/transactions/useActivityNames';
 import { useActivityPeriod } from '@/features/transactions/useActivityPeriod';
 import { useActivityRefresh } from '@/features/transactions/useActivityRefresh';
 import { useActivitySearch } from '@/features/transactions/useActivitySearch';
-import { useDayJump } from '@/features/transactions/useDayJump';
 import { useDayPick } from '@/features/transactions/useDayPick';
 import { useListTurn } from '@/features/transactions/useListTurn';
 import { useValueNotes } from '@/features/transactions/useValueNotes';
@@ -117,7 +117,7 @@ export default function TransactionsScreen() {
   // Stable, so effects and callbacks can list them without listing the whole `search` object.
   const { close: closeSearch, refresh: refreshSearch, remember: rememberSearch } = search;
   // The header sits over the list and shrinks as it scrolls.
-  const { collapse, headerHeight, collapsedHeight, scrollHandler, scrollRef } =
+  const { collapse, headerHeight, scrollHandler, scrollRef } =
     useCollapsingHeader<FlatListInstance>('activity');
   useTabScrollToTop(scrollRef);
   // Which stacked lines ("Food & Dining ×5") are open lives here, not in TimelineDay: FlatList unmounts
@@ -156,7 +156,7 @@ export default function TransactionsScreen() {
   // Sets, labels and currencies the days of the list read, kept the same object while their content is: an account's
   // balance moves with every entry, and anything rebuilt around the whole account redrew every day after each edit.
   const investmentIds = useStableSet(useMemo(() => investmentIdsOf(accounts), [accounts]));
-  const openInvestments = useCallback(() => router.push('/investments'), []);
+  const openInvestments = useCallback(() => pushOnce('/investments'), []);
   const wantsNotes = filters.type === 'invest' && !searching;
   const valueNotes = useValueNotes({
     wanted: wantsNotes,
@@ -291,14 +291,6 @@ export default function TransactionsScreen() {
     },
     [load]
   );
-
-  const { onScrollToIndexFailed } = useDayJump({
-    scrollRef,
-    collapsedHeight,
-    days: groupedDays,
-    scope: loadedPeriod.scope,
-    listKey: `${loadedPeriod.scope}-${loadedPeriod.fromDate}-${rangeFromDate}-${rangeToDate}-${viewScope}-${searching}`,
-  });
 
   const { accountName, accountCurrency, categoryName, categoryPathName } = useActivityNames(
     accounts,
@@ -446,7 +438,6 @@ export default function TransactionsScreen() {
       {/* The header and list share one inset. Their combined spacing is correct even before onLayout. */}
       <SkyHeader
         title="Activity"
-        hideUser
         mainTab
         onTabTitlePress={(animated) => scrollRef.current?.scrollToOffset({ offset: 0, animated })}
         collapse={collapse}
@@ -543,7 +534,6 @@ export default function TransactionsScreen() {
                 paddingTop: headerHeight + (searching ? 14 : 0),
                 paddingBottom: tabScrollPad + insets.bottom,
               }}
-              onScrollToIndexFailed={onScrollToIndexFailed}
               ListHeaderComponent={
                 searching ? (
                   <>
@@ -691,7 +681,7 @@ export default function TransactionsScreen() {
         onClose={() => setDetailTx(null)}
         onEdit={(tx) => {
           setDetailTx(null);
-          router.push(`/add-transaction?id=${tx.id}`);
+          pushOnce(`/add-transaction?id=${tx.id}`);
         }}
         onChanged={async () => {
           setDetailTx(null);

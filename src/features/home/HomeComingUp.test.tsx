@@ -22,8 +22,6 @@ const inDays = (n: number) => addDaysToIsoDate(today, n);
 
 const payment = (key: string, days: number): UpcomingItem => ({
   key,
-  icon: 'calendar',
-  iconBg: '#fff',
   title: key,
   subtitle: 'Due soon',
   amountMinor: 450000,
@@ -125,6 +123,17 @@ it('says when nothing is due in the next 10 days and still opens Scheduled', () 
   press(r, 'Nothing due in the next 10 days. Open Scheduled');
   expect(base.onSeeAll).toHaveBeenCalled();
   act(() => r.unmount());
+});
+
+it('says a foreign card’s bill in the card’s own currency', () => {
+  const bill = { ...payment('Travel bill', 2), payable: true, currency: 'USD' };
+  const r = render({ upcoming: { items: [bill], next: null } });
+  expect(texts(r).join(' ')).toContain('$4,500');
+  expect(texts(r).join(' ')).not.toContain('₹');
+  act(() => r.unmount());
+  const later = render({ upcoming: { items: [], next: null, all: [{ ...bill, sortDate: inDays(20) }] } });
+  expect(texts(later).find((t) => t.startsWith('Next: '))).toContain('$4,500');
+  act(() => later.unmount());
 });
 
 describe('the closed first view', () => {

@@ -194,7 +194,7 @@ export default function NotificationSettingsScreen() {
     return (
       <View style={styles.container}>
         <HomeWallpaper />
-        <SkyHeader title="Notifications" showBack hideUser wallpaper />
+        <SkyHeader title="Notifications" showBack wallpaper />
         {settingsError ?? (
           <View style={{ marginTop: theme.layout.screenTopGap }}>
             <CardRowsSkeleton rows={4} />
@@ -247,14 +247,7 @@ export default function NotificationSettingsScreen() {
   return (
     <View style={styles.container}>
       <HomeWallpaper />
-      <SkyHeader
-        collapse={collapse}
-        listInset={headerHeight}
-        title="Notifications"
-        showBack
-        hideUser
-        wallpaper
-      />
+      <SkyHeader collapse={collapse} listInset={headerHeight} title="Notifications" showBack wallpaper />
       <SolidFade style={{ flex: 1 }}>
         <ReanimatedAnimated.ScrollView
           ref={scrollRef}
@@ -362,7 +355,13 @@ export default function NotificationSettingsScreen() {
               <View
                 style={[
                   styles.live,
-                  { backgroundColor: deliveryOk ? theme.colors.income : theme.colors.expense },
+                  {
+                    backgroundColor: deliveryOk
+                      ? theme.colors.income
+                      : !delivery && !deliveryError
+                        ? theme.colors.textMuted
+                        : theme.colors.expense,
+                  },
                 ]}
               />
               <View style={{ flex: 1, minWidth: 0 }}>

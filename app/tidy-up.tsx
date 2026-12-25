@@ -181,7 +181,7 @@ export default function TidyUpScreen() {
   return (
     <View style={styles.container}>
       <HomeWallpaper />
-      <SkyHeader collapse={collapse} listInset={headerHeight} title="Tidy up" showBack hideUser wallpaper />
+      <SkyHeader collapse={collapse} listInset={headerHeight} title="Tidy up" showBack wallpaper />
       <ReanimatedAnimated.ScrollView
         ref={scrollRef}
         onScroll={scrollHandler}
@@ -260,7 +260,7 @@ export default function TidyUpScreen() {
                         </View>
                         <View style={styles.actions}>
                           <PrimaryButton
-                            title="Keep both"
+                            title={g.ids.length === 2 ? 'Keep both' : 'Keep all'}
                             onPress={() => keepBoth(g)}
                             disabled={busy}
                             style={styles.action}

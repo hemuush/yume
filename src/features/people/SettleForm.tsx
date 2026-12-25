@@ -5,6 +5,7 @@ import { AmountField } from '@/components/AmountField';
 import { Chip } from '@/components/Chip';
 import { DateField } from '@/components/DateField';
 import { FormInput } from '@/components/FormInput';
+import { NOTE_MAX_LENGTH } from '@/lib/textLimits';
 import { inputMinor, formatMoney } from '@/lib/money';
 import type { Account } from '@/types';
 import { styles } from './people.styles';
@@ -45,6 +46,7 @@ export const SettleForm = memo(function SettleForm({
         label="Note (optional)"
         value={note}
         onChangeText={form.setNote}
+        maxLength={NOTE_MAX_LENGTH}
         placeholder="e.g. Dinner split"
       />
 

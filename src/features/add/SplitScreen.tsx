@@ -182,7 +182,6 @@ export function SplitScreen() {
         backdropColor={theme.colors.home.background}
         showBack
         closeIcon
-        hideUser
         wallpaper
       />
       <ReanimatedAnimated.ScrollView

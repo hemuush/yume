@@ -187,7 +187,6 @@ export default function RecentlyDeletedScreen() {
         }
         title="Recently deleted"
         showBack
-        hideUser
         wallpaper
       />
       <ReanimatedAnimated.ScrollView

@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
@@ -139,7 +139,7 @@ export const GoalTile = memo(function GoalTile({
           accessibilityHint={action}
           onPress={() => {
             if (blocked) return;
-            if (following) router.push(`/add-transaction?type=transfer&toAccountId=${goal.linkedAccountId}`);
+            if (following) pushOnce(`/add-transaction?type=transfer&toAccountId=${goal.linkedAccountId}`);
             else onContribute(goal);
           }}
           style={withPressed([styles.button, blocked && styles.blocked])}

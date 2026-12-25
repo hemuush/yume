@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { router, useLocalSearchParams } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
 import { listAccounts, listCategories, listTransactions } from '@/db/ledger';
@@ -183,7 +184,7 @@ export default function CategoryScreen() {
       cursor.granularity === 'custom'
         ? `g=custom&from=${cursor.start}&to=${cursor.end}`
         : `g=${cursor.granularity}&o=${cursor.offset}`;
-    router.push(`/category/${parent.id}?${period}`);
+    pushOnce(`/category/${parent.id}?${period}`);
   };
 
   if ((!hasData || loadingScope || shown !== cursor) && loadError)
@@ -193,7 +194,7 @@ export default function CategoryScreen() {
     return (
       <View style={styles.container}>
         <HomeWallpaper />
-        <SkyHeader title="Category" showBack hideUser wallpaper />
+        <SkyHeader title="Category" showBack wallpaper />
         <EmptyState title="This category no longer exists" />
       </View>
     );
@@ -207,7 +208,7 @@ export default function CategoryScreen() {
     return (
       <View style={styles.container}>
         <HomeWallpaper />
-        <SkyHeader title={category.name} showBack hideUser wallpaper />
+        <SkyHeader title={category.name} showBack wallpaper />
         <EmptyState
           title="Hidden for now"
           subtitle="Savings and investment amounts are hidden. Use the eye button on the You tab to show them."
@@ -216,7 +217,7 @@ export default function CategoryScreen() {
             title="Open the You tab"
             compact
             variant="secondary"
-            onPress={() => router.push('/profile')}
+            onPress={() => pushOnce('/profile')}
           />
         </EmptyState>
       </View>
@@ -230,7 +231,6 @@ export default function CategoryScreen() {
       <SkyHeader
         title={category && category.id === params.id ? category.name : 'Category'}
         showBack
-        hideUser
         wallpaper
         collapse={collapse}
         listInset={headerHeight}
@@ -391,11 +391,7 @@ export default function CategoryScreen() {
 
               {spend && loanRepayments && (
                 <View style={styles.heroAction}>
-                  <PrimaryButton
-                    title="View loans"
-                    variant="secondary"
-                    onPress={() => router.push('/loans')}
-                  />
+                  <PrimaryButton title="View loans" variant="secondary" onPress={() => pushOnce('/loans')} />
                 </View>
               )}
 
@@ -461,7 +457,7 @@ export default function CategoryScreen() {
         onClose={() => setDetailTx(null)}
         onEdit={(tx) => {
           setDetailTx(null);
-          router.push(`/add-transaction?id=${tx.id}`);
+          pushOnce(`/add-transaction?id=${tx.id}`);
         }}
         onChanged={async () => {
           setDetailTx(null);

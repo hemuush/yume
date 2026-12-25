@@ -234,15 +234,7 @@ export const OverviewTab = memo(function OverviewTab({
           : undefined
       }
     >
-      <DayCard
-        embedded
-        iso={inspectIso}
-        txs={shownDayTx}
-        catById={catById}
-        onClose={onCloseSheet}
-        error={dayError}
-        onRetry={onRetryDay}
-      />
+      <DayCard txs={shownDayTx} catById={catById} error={dayError} onRetry={onRetryDay} />
     </ModalSheet>
   );
   if (!hasSpend) {

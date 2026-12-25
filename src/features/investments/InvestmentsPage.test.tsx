@@ -13,6 +13,10 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 const mockPush = jest.fn();
 const mockFocusCallbacks = new Set<() => (() => void) | void>();
+// Presses follow each other faster than a real double tap would be told apart.
+jest.mock('@/lib/pushOnce', () => ({
+  pushOnce: (href: unknown) => require('expo-router').router.push(href),
+}));
 jest.mock('expo-router', () => ({
   router: { push: (...a: unknown[]) => mockPush(...a), navigate: jest.fn() },
   useFocusEffect: (cb: () => (() => void) | void) =>
@@ -25,7 +29,6 @@ jest.mock('expo-router', () => ({
       };
     }, [cb]),
 }));
-jest.mock('@/components/AppHeader', () => ({ HeaderUserButton: () => null }));
 jest.mock('@/theme/AccentContext', () => ({
   useAccent: () => ({ accent: '#8FCBFF', secondary: '#8FE8C8', onAccent: '#12130F' }),
 }));
@@ -50,8 +53,10 @@ jest.mock('@/features/profile/AddAccountModal', () => ({
     ),
 }));
 const mockRule = jest.fn();
+const mockRuleAccounts = jest.fn();
 jest.mock('@/features/recurring/RuleModal', () => ({
-  RuleModal: (p: { visible: boolean; editing: unknown; prefill: unknown }) => {
+  RuleModal: (p: { visible: boolean; editing: unknown; prefill: unknown; accounts: unknown }) => {
+    mockRuleAccounts(p.accounts);
     if (p.visible) mockRule(p.editing, p.prefill);
     return null;
   },
@@ -282,6 +287,34 @@ describe('Investments page', () => {
     );
     await act(async () => row.props.onPress());
     expect(mockRule.mock.calls[mockRule.mock.calls.length - 1][0]).toMatchObject({ id: 'r1' });
+  });
+
+  it('keeps the archived account a paused SIP is paid from', async () => {
+    mockAccounts.mockResolvedValue([
+      { ...bank, id: 'other', name: 'Other bank' },
+      { ...bank, archived: true },
+      { ...bank, id: 'unused', name: 'Closed bank', archived: true },
+      fund,
+    ]);
+    mockRules.mockResolvedValue([{ ...sip, active: false }]);
+    await render();
+    const passed = mockRuleAccounts.mock.calls.at(-1)![0] as Account[];
+    expect(passed.map((a) => a.id)).toEqual(['other', 'bank', 'fund']);
+  });
+
+  it('keeps the prefilled SIP form as it is when the page reloads behind it', async () => {
+    mockAccounts.mockResolvedValue([bank, fund]);
+    const tree = await render();
+    await press(tree, 'Add a SIP');
+    const first = mockRule.mock.calls.at(-1)![1];
+    mockAccounts.mockResolvedValue([bank, { ...fund, currentBalanceMinor: 1 }]);
+    await act(async () => {
+      for (const focus of [...mockFocusCallbacks]) focus()?.();
+    });
+    expect(mockRuleAccounts.mock.calls.at(-1)![0]).toContainEqual(
+      expect.objectContaining({ id: 'fund', currentBalanceMinor: 1 })
+    );
+    expect(mockRule.mock.calls.at(-1)![1]).toBe(first);
   });
 
   it('opens a holding’s sheet, Update values and the add-investment form', async () => {

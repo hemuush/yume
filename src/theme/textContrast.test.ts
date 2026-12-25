@@ -21,7 +21,7 @@ describe.each(['light', 'dark'] as const)('body text in %s mode', (scheme) => {
       [c.incomeText, c.incomeTint],
       [c.expenseText, c.expenseTint],
       [c.dueInk, c.dueRow],
-      [c.onFlat, c.flatMint],
+      [c.onFlat, c.collection.goals],
       [c.accentInk, c.accentTint],
       [c.link, c.primaryTint],
       [c.incomeText, c.secondaryTint],

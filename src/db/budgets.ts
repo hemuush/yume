@@ -402,32 +402,6 @@ export async function updateBudget(
   });
 }
 
-/**
- * Covers one budget from another in the same month: the giver's limit goes down by what the other's goes up, so the
- * month's total stays the same. Next month both start from their own limits again (see `listLapsedBudgets`).
- */
-export async function moveBudgetLimit(fromId: string, toId: string, amountMinor: number): Promise<void> {
-  if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) throw new Error('Enter an amount to move');
-  if (fromId === toId) throw new Error('Pick another budget to take it from');
-  const db = await getDb();
-  await db.withTransactionAsync(async (tx) => {
-    const from = await tx.getFirstAsync<BudgetRow>('SELECT * FROM budgets WHERE id = ?', [fromId]);
-    const to = await tx.getFirstAsync<BudgetRow>('SELECT * FROM budgets WHERE id = ?', [toId]);
-    if (!from || !to) throw new Error('This budget no longer exists.');
-    if (from.period_month !== to.period_month) throw new Error('Both budgets must be for the same month');
-    if (from.limit_amount_minor - amountMinor <= 0)
-      throw new Error('That is more than this budget can give. Pick a smaller amount.');
-    for (const [id, change] of [
-      [fromId, -amountMinor],
-      [toId, amountMinor],
-    ] as const)
-      await tx.runAsync(
-        'UPDATE budgets SET limit_amount_minor = limit_amount_minor + ?, moved_minor = moved_minor + ? WHERE id = ?',
-        [change, change, id]
-      );
-  });
-}
-
 /** Permanently removes one month's budget row — single row, no cascade, so instant-delete + undo like a transaction. */
 export async function deleteBudget(id: string): Promise<RowSnapshot> {
   const db = await getDb();

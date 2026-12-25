@@ -178,3 +178,45 @@ it('keeps linked goal reservations private while showing an ordinary bill amount
   await act(async () => tree.unmount());
   mockPrivacy.hideAmounts = false;
 });
+
+it('offers only goals in the bill’s own currency', async () => {
+  const { listSavingsGoals } = require('@/db/savingsGoals');
+  listSavingsGoals.mockResolvedValueOnce([
+    { id: 'g1', name: 'Rupee goal', linkedAccountId: 'bank', reservesAccount: true },
+    { id: 'g2', name: 'Dollar goal', linkedAccountId: 'usd', reservesAccount: true },
+  ]);
+  let tree!: ReactTestRenderer;
+  await act(async () => {
+    tree = create(
+      <AnnualBillPreparation
+        rule={
+          {
+            id: 'annual',
+            accountId: 'bank',
+            type: 'expense',
+            frequency: 'yearly',
+            active: true,
+            amountMinor: 240000,
+            nextRunDate: '2027-04-12',
+          } as RecurringRule
+        }
+        accounts={[
+          { id: 'bank', name: 'Bank', type: 'bank', currency: 'INR' } as Account,
+          { id: 'usd', name: 'Dollars', type: 'bank', currency: 'USD' } as Account,
+        ]}
+        onNavigate={jest.fn()}
+      />
+    );
+  });
+  await act(async () =>
+    tree.root
+      .find(
+        (n) => n.props.accessibilityLabel === 'Set up preparation' && typeof n.props.onPress === 'function'
+      )
+      .props.onPress()
+  );
+  const shown = tree.root.findAllByType(Text).map((n) => [n.props.children].flat().join(''));
+  expect(shown).toContain('Rupee goal');
+  expect(shown).not.toContain('Dollar goal');
+  await act(async () => tree.unmount());
+});

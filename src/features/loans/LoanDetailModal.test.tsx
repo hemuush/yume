@@ -412,3 +412,15 @@ it('clears the old child payment when another loan opens while its details are l
   expect(tree.root.findByProps({ testID: 'card' }).props.title).toBe('Another lender');
   await act(async () => release(nextLoan));
 });
+
+it('opens the payment when it is asked for after the loan is already open, and only once', async () => {
+  setup([installment(1, todayIso)]);
+  const loan = makeLoan('l1', 'Test Lender');
+  const tree = await render(loan);
+  expect(tree.root.findAllByType(PayInstallmentSheet)).toHaveLength(0);
+  const asked = <LoanDetailModal loan={loan} startWithPay onClose={jest.fn()} onChanged={jest.fn()} />;
+  await act(async () => tree.update(asked));
+  expect(tree.root.findByType(PayInstallmentSheet).props.installment.id).toBe('i1');
+  await act(async () => tree.root.findByType(PayInstallmentSheet).props.onClose());
+  expect(tree.root.findAllByType(PayInstallmentSheet)).toHaveLength(0);
+});

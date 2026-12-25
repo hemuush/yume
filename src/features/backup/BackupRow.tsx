@@ -3,12 +3,11 @@ import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { theme } from '@/constants/theme';
-import { homeInk } from '@/features/home/homeInk';
 import { themedStyles } from '@/theme/themedStyles';
 
 /**
- * One saved backup, or the recovery snapshot, as a slim row: an icon tile, the date (with a Latest chip), what is
- * in it, and a pill to put it back. The recovery snapshot wears the amber tile so it never reads as a folder backup.
+ * One saved backup, or the recovery snapshot, as a slim row: its point on the line, the date (with a Latest chip),
+ * what is in it, and a pill to put it back. The recovery snapshot wears an amber tile so it never reads as a folder backup.
  */
 export function BackupRow({
   title,
@@ -49,13 +48,11 @@ export function BackupRow({
           <View style={[styles.stem, timeline.last && styles.hidden]} />
         </View>
       ) : (
-        <View style={[styles.tile, recovery && styles.tileRecovery]}>
-          <Feather
-            name={recovery ? 'rotate-ccw' : 'archive'}
-            size={17}
-            color={recovery ? theme.colors.warnInk : homeInk.link}
-          />
-        </View>
+        recovery && (
+          <View style={styles.tile}>
+            <Feather name="rotate-ccw" size={17} color={theme.colors.warnInk} />
+          </View>
+        )
       )}
       <View style={[styles.text, !!timeline && styles.textTimeline]}>
         <View style={styles.when}>
@@ -102,9 +99,8 @@ const styles = themedStyles(() =>
       borderRadius: 11,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: theme.colors.home.selected,
+      backgroundColor: theme.colors.idGold,
     },
-    tileRecovery: { backgroundColor: theme.colors.idGold },
     text: { flex: 1, minWidth: 0 },
     when: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     title: {

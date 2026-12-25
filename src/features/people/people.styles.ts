@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
-import { errorBannerStyles, SCREEN, flatSection } from '@/components/screenStyles';
+import { errorBannerStyles, SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 // Shared by the Friends & Family screen, PersonTile, and the person modals.
@@ -17,12 +17,6 @@ export const styles = themedStyles(() =>
       color: theme.colors.textMuted,
       fontSize: 13,
     },
-    groupTitle: SECTION_TITLE,
-    // The loading placeholders.
-    tileRow: { flexDirection: 'row', gap: 8, marginHorizontal: SCREEN.gutter, marginBottom: 8 },
-    tileCell: { flex: 1, minWidth: 0 },
-    // A white tile (StripCard) whose top strip says which way the money goes: mint they owe you, coral you owe.
-    personTile: { ...flatSection(), padding: 14, overflow: 'hidden' },
     personRow: {
       flexDirection: 'row',
       alignItems: 'center',

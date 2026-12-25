@@ -32,7 +32,7 @@ import { entryDateLabel } from './transactions.helpers';
 import { useUndoToast } from '@/components/UndoToast';
 import { haptics } from '@/lib/haptics';
 import { emitTransactionsChanged } from '@/lib/dataEvents';
-import { toLocalIsoDate, nextMonthlyDateAfter } from '@/lib/date';
+import { dayOfIsoDate, toLocalIsoDate, nextMonthlyDateAfter } from '@/lib/date';
 import { RefundTracker } from './RefundTracker';
 import { undoRefundReceipt } from '@/db/refundTracking';
 import { RuleModal } from '@/features/recurring/RuleModal';
@@ -43,7 +43,7 @@ import { getSplitParts, deleteSplit, restoreSplit } from '@/db/splits';
 import { formatMaskableMoney } from '@/lib/money';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { useAccent } from '@/theme/AccentContext';
-import { router } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { showAlert } from '@/components/AppDialog';
 
 export function TransactionDetailModal({
@@ -101,6 +101,7 @@ export function TransactionDetailModal({
       amountMinor: tx.amountMinor,
       note: tx.note,
       nextRunDate: next,
+      anchorDay: dayOfIsoDate(tx.date),
     };
   }, [tx]);
 
@@ -317,7 +318,7 @@ export function TransactionDetailModal({
                   return;
                 }
                 onClose();
-                router.push(
+                pushOnce(
                   `/add-transaction?type=expense&refund=1&accountId=${tx.accountId}${cat ? `&categoryId=${cat.id}` : ''}` +
                     (tx.note ? `&note=${encodeURIComponent(tx.note)}` : '')
                 );

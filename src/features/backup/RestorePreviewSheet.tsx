@@ -8,6 +8,7 @@ import { theme } from '@/constants/theme';
 import { DraftCard } from '@/components/DraftCard';
 import { dayMonthYear } from '@/lib/dateLabels';
 import { useAccent } from '@/theme/AccentContext';
+import { formatWhen } from './backupStatus';
 import { themedStyles } from '@/theme/themedStyles';
 
 export interface RestorePreview {
@@ -49,14 +50,7 @@ export function RestorePreviewSheet({
   if (!preview) return null;
   // A backup file with no (or a garbled) export time still previews — it just doesn't say when it was made.
   const exported = new Date(preview.exportedAt);
-  const made = Number.isNaN(exported.getTime())
-    ? null
-    : exported.toLocaleString(undefined, {
-        day: 'numeric',
-        month: 'short',
-        hour: 'numeric',
-        minute: '2-digit',
-      });
+  const made = Number.isNaN(exported.getTime()) ? null : formatWhen(preview.exportedAt);
   return (
     <ModalSheet
       dismissible={!busy}

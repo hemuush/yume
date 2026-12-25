@@ -20,6 +20,7 @@ import {
   getRepeatEntries,
 } from '@/db/ledger';
 import { createRecurringRule } from '@/db/recurring';
+import { saveSplit } from '@/db/splits';
 import { getAddDefaults, setAddDefaults, setDefaultCurrency } from '@/db/settings';
 
 describe('Add Transaction helpers', () => {
@@ -83,6 +84,23 @@ describe('Add Transaction helpers', () => {
       ['Food', 2, 1000],
     ]);
     expect(entries[0]).toMatchObject({ type: 'expense', accountId: bank, accountCurrency: 'INR' });
+  });
+
+  it('never offers part of a split as an entry of its own', async () => {
+    for (const date of ['2026-09-11', '2026-09-12', '2026-09-13'])
+      await saveSplit({
+        accountId: bank,
+        date,
+        parts: [
+          { categoryId: cat['Transport'], amountMinor: 700 },
+          { categoryId: cat['Groceries'], amountMinor: 300 },
+        ],
+      });
+    expect((await getRepeatEntries(5, '2026-09-25')).map((e) => [e.categoryName, e.amountMinor])).toEqual([
+      ['Transport', 1000],
+      ['Food', 1000],
+    ]);
+    await mockTestDb.runAsync('DELETE FROM transactions WHERE split_id IS NOT NULL');
   });
 
   it('can be narrowed to one type, for Add’s expense or income side', async () => {

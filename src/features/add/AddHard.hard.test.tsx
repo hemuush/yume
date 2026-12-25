@@ -247,6 +247,24 @@ describe('Add hard cases', () => {
     act(() => tree.unmount());
   });
 
+  it('still picks a new category when the lists cannot be read again', async () => {
+    const tree = await render();
+    await typeAmount(tree, '75');
+    await press(tree, 'All');
+    await press(tree, 'New');
+    const created = await createCategory({ name: 'Books', kind: 'expense' });
+    const read = jest.spyOn(mockDb, 'getAllAsync').mockRejectedValue(new Error('Unavailable'));
+    await act(async () => {
+      mockCategoryForm.current!.onSaved(created);
+      await settle();
+    });
+    read.mockRestore();
+    expect(mockCategoryForm.current?.visible).toBe(false);
+    await save(tree);
+    expect((await saved()).map((r) => r.category_id)).toEqual([created.id]);
+    act(() => tree.unmount());
+  });
+
   it('does not pick a new category of the other kind', async () => {
     const tree = await render();
     await typeAmount(tree, '75');

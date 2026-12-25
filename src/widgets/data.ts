@@ -4,6 +4,7 @@ import {
   getRangeComparison,
   findTopGrowingCategory,
   getMonthPaceInputs,
+  getMonthToDateComparison,
   getCarryInMinor,
   getStillToPayThisMonth,
 } from '@/db/reports';
@@ -174,8 +175,9 @@ export interface SuuWidgetData {
 }
 
 export async function getSuuWidgetData(now: Date = new Date()): Promise<SuuWidgetData> {
+  // Month so far against the same days of last month: a part month always looks lower than a whole one.
   const [rawCmp, theme, hideSavings] = await Promise.all([
-    getMonthComparisonOnce(now),
+    getMonthToDateComparison(now),
     getActiveThemeOnce(),
     getHideSensitiveAmounts(),
   ]);

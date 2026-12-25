@@ -116,7 +116,7 @@ export default function GardenScreen() {
     return (
       <View style={styles.container}>
         <HomeWallpaper />
-        <SkyHeader title="Suu’s garden" showBack hideUser wallpaper />
+        <SkyHeader title="Suu’s garden" showBack wallpaper />
         <View style={{ paddingTop: 20 }}>
           <View style={styles.sceneSkeleton}>
             {Array.from({ length: POT_COUNT }, (_, i) => (
@@ -134,13 +134,12 @@ export default function GardenScreen() {
   return (
     <View style={styles.container}>
       <HomeWallpaper />
-      <AmountPadDock scrollY={collapse.scrollY}>
+      <AmountPadDock scrollY={collapse.scrollY} navShade>
         {(scrollProps) => (
           <>
             <SkyHeader
               title="Suu’s garden"
               showBack
-              hideUser
               wallpaper
               collapse={collapse}
               listInset={headerHeight}

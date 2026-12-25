@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { router } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { Collapsible } from '@/components/Collapsible';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
@@ -113,7 +113,7 @@ export function TrackedCard({
             {untrackedAssetLoan ? (
               <Pressable
                 style={withPressedTint(secondary, [styles.hint, styles.hintWarn, styles.inset])}
-                onPress={() => router.push('/loans')}
+                onPress={() => pushOnce('/loans')}
                 accessibilityRole="button"
                 accessibilityLabel="A loan’s home or vehicle isn’t counted yet. Open loans to add its value"
               >

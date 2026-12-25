@@ -94,12 +94,8 @@ export function getAddEntryPresentation(input: Input) {
   const padVisible = padOpen && !noteEditing && !searchFocused && !isLinked;
 
   const formBusy = saving || addingRow || saveDone;
-
-  // Whether anything is typed: the category grid folds the pad away on a pick only then, without reading the amount itself.
-  const hasAmount = expr !== '';
   return {
     title,
-    hasAmount,
     sum,
     shownAmount,
     invalidAmount,

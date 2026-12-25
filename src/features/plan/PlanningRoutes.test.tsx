@@ -11,10 +11,6 @@ jest.mock('@/features/budgets/useToday', () => ({ useToday: () => '2026-10-21' }
 jest.mock('@/features/home/HomeWallpaper', () => ({ HomeWallpaper: () => null }));
 jest.mock('@/features/home/SkyHeader', () => ({ SkyHeader: () => null, HeaderSummary: () => null }));
 jest.mock('@/components/MovingRow', () => ({ MovingRow: ({ children }: any) => children }));
-jest.mock('@/components/Glass', () => ({
-  ...jest.requireActual('@/components/Glass'),
-  Glass: ({ children }: any) => children,
-}));
 jest.mock('@/components/UndoToast', () => ({ useUndoToast: () => ({ show: jest.fn() }) }));
 jest.mock('@/hooks/useScreenLoad', () => ({
   useScreenLoad: (load: () => Promise<void>) => {
@@ -39,7 +35,6 @@ jest.mock('@/db/ledger', () => ({
   ]),
   listCategories: jest.fn(async () => []),
 }));
-jest.mock('@/db/budgetHistory', () => ({ listMonthlySpend: jest.fn(async () => []) }));
 jest.mock('@/db/budgets', () => ({
   listBudgetsForMonth: jest.fn(async () => [
     {
@@ -63,7 +58,6 @@ jest.mock('@/db/savingsGoals', () => ({
   listSavingsGoals: jest.fn(),
   markGoalLetterRevealed: jest.fn(async () => {}),
 }));
-jest.mock('@/db/goalHistory', () => ({ GOAL_FLOW_MONTHS: 3, listGoalFlows: jest.fn(async () => []) }));
 jest.mock('@/db/goalReservations', () => ({ listAccountAllocations: jest.fn(async () => new Map()) }));
 
 function mockStub(testID: string) {
@@ -71,7 +65,6 @@ function mockStub(testID: string) {
     require('react').createElement(require('react-native').View, { ...props, testID });
 }
 jest.mock('@/features/budgets/BudgetTile', () => ({ BudgetTile: mockStub('budget-tile') }));
-jest.mock('@/features/budgets/BudgetRow', () => ({ BudgetRow: mockStub('budget-row') }));
 jest.mock('@/features/budgets/BudgetDetailModal', () => ({ BudgetDetailModal: mockStub('budget-overview') }));
 jest.mock('@/features/budgets/AddBudgetModal', () => ({ AddBudgetModal: () => null }));
 jest.mock('@/features/budgets/BudgetsHero', () => ({ BudgetsHero: () => null }));

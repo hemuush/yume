@@ -51,12 +51,17 @@ export function RefundTracker({
   const [date, setDate] = useState(toLocalIsoDate(new Date())),
     [hasDue, setHasDue] = useState(false),
     [due, setDue] = useState(toLocalIsoDate(new Date()));
-  const [accountId, setAccountId] = useState(transaction.accountId);
+  const [pickedAccountId, setAccountId] = useState(transaction.accountId);
   const [candidates, setCandidates] = useState<{ id: string; date: string; amount_minor: number }[]>([]);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState<string | null>(null);
   const { hideAmounts } = usePrivacy();
   const currency = accounts.find((a) => a.id === transaction.accountId)?.currency ?? 'INR';
+  const receivingAccounts = accounts.filter(
+    (a) => !a.archived && a.type !== 'savings' && a.currency === currency
+  );
+  // Starts on the account that paid, unless it can no longer take money: then none is chosen for the person.
+  const accountId = receivingAccounts.find((a) => a.id === pickedAccountId)?.id;
   const money = (minor: number) =>
     formatMaskableMoney(minor, { currency, masked: hideAmounts && (sensitive || !!refund?.isSensitive) });
   useEffect(() => {
@@ -227,29 +232,28 @@ export function RefundTracker({
                     maxDate={toLocalIsoDate(new Date())}
                   />
                   <View style={styles.chipRow}>
-                    {accounts
-                      .filter((a) => !a.archived && a.type !== 'savings' && a.currency === currency)
-                      .map((a) => (
-                        <Chip
-                          key={a.id}
-                          label={a.name}
-                          active={a.id === accountId}
-                          onPress={() => setAccountId(a.id)}
-                        />
-                      ))}
+                    {receivingAccounts.map((a) => (
+                      <Chip
+                        key={a.id}
+                        label={a.name}
+                        active={a.id === accountId}
+                        onPress={() => setAccountId(a.id)}
+                      />
+                    ))}
                   </View>
                   <PrimaryButton
                     title="Record received refund"
                     loading={busy}
                     disabled={busy}
                     onPress={() =>
-                      void run(() =>
-                        receiveRefund(transaction.id, {
+                      void run(async () => {
+                        if (!accountId) throw new Error('Choose the account the refund came into.');
+                        await receiveRefund(transaction.id, {
                           amountMinor: toMinor(Number(amount)),
                           date,
                           accountId,
-                        })
-                      )
+                        });
+                      })
                     }
                   />
                   {candidates.length > 0 && (
@@ -268,7 +272,8 @@ export function RefundTracker({
                                 receiveRefund(transaction.id, {
                                   amountMinor: c.amount_minor,
                                   date: c.date,
-                                  accountId,
+                                  // The linked entry already has its own account.
+                                  accountId: transaction.accountId,
                                   existingRefundId: c.id,
                                 })
                               )

@@ -47,10 +47,10 @@ describe('parseSearchQuery', () => {
     expect(parse('25 dec').date).toBe('2025-12-25');
   });
 
-  it('finds last year’s leap day when this year has no February 29', () => {
+  it('finds the last leap day when this year has no February 29', () => {
     expect(parseSearchQuery('29 feb', '2025-03-01').date).toBe('2024-02-29');
     expect(parseSearchQuery('29/2', '2025-01-01').date).toBe('2024-02-29');
-    expect(parseSearchQuery('29/2', '2026-03-01').date).toBeNull();
+    expect(parseSearchQuery('29/2', '2026-03-01').date).toBe('2024-02-29');
   });
 
   it('ignores impossible dates', () => {

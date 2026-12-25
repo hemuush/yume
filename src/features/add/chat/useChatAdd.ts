@@ -1,6 +1,7 @@
 import { prepareChatHandoff } from './chatHandoff';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { getAddDefaults, setAddDefaults, type AddDefaults } from '@/db/settings';
 import {
   findRecentRepeat,
@@ -29,6 +30,7 @@ import {
 import { showAlert } from '@/components/AppDialog';
 import { errorMessage } from '@/lib/errorMessage';
 import { haptics } from '@/lib/haptics';
+import { useLocalDayRefresh } from '@/hooks/useLocalDayRefresh';
 import { addDaysToIsoDate, daysUntilIsoDate, toLocalIsoDate } from '@/lib/date';
 import { weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
 import { formatMaskableMoney, formatMoneyExact, toMinor } from '@/lib/money';
@@ -40,12 +42,12 @@ import {
   applyAnswer,
   blankEntry,
   dayLabel,
+  destinationAccounts,
   fieldLabel,
   fieldsOf,
   fieldValue,
   neededFields,
   nextField,
-  previewEntry,
   promptFor,
   switchType,
   toForm,
@@ -53,7 +55,6 @@ import {
   type ChatEntry,
   type ChatLookups,
   type EntryKind,
-  type EntryPreview,
   type Field,
 } from './chatEntry';
 
@@ -162,9 +163,20 @@ export function useChatAdd() {
     }, [refreshLists])
   );
 
+  // "Today" moves on when the chat is left open past midnight. A day not answered yet moves with it.
+  const [today, setToday] = useState(() => toLocalIsoDate(new Date()));
+  const refreshToday = useCallback(() => {
+    const now = toLocalIsoDate(new Date());
+    if (now === today) return;
+    setToday(now);
+    setEntry((e) => (e && e.date === today && !asked.current.has('date') ? { ...e, date: now } : e));
+  }, [today]);
+  useFocusEffect(refreshToday);
+  useLocalDayRefresh(refreshToday);
+
   const lookups: ChatLookups = useMemo(
-    () => ({ accounts, categories, people, defaults, today: toLocalIsoDate(new Date()) }),
-    [accounts, categories, people, defaults]
+    () => ({ accounts, categories, people, defaults, today }),
+    [accounts, categories, people, defaults, today]
   );
 
   // This category's usual amounts, for the amount step (an expense or income only, as in the form).
@@ -243,7 +255,7 @@ export function useChatAdd() {
     (u: RepeatEntry) => {
       if (!entry) return;
       haptics.tap();
-      const accountOk = usableAccounts(lookups).some((a) => a.id === u.accountId);
+      const accountOk = usableAccounts(lookups, entry.type).some((a) => a.id === u.accountId);
       const next: ChatEntry = {
         ...entry,
         categoryId: u.categoryId,
@@ -270,6 +282,17 @@ export function useChatAdd() {
     advance(entry);
   }, [advance, entry, say]);
 
+  /** Two parts of a split are never for the same category, as on the split page: says so when `id` is `taken`. */
+  const refuseTaken = useCallback(
+    (taken: DraftPart[] | null, id: string): boolean => {
+      if (!taken?.some((p) => p.categoryId === id)) return false;
+      haptics.warn();
+      say('suu', 'That category is already in this split.');
+      return true;
+    },
+    [say]
+  );
+
   /** The currency of the account an entry is on, so its amounts carry the right symbol. */
   const currencyOf = useCallback(
     (e: ChatEntry) => accounts.find((a) => a.id === e.accountId)?.currency,
@@ -290,8 +313,16 @@ export function useChatAdd() {
   const answer = useCallback(
     (field: Field, value: string | number) => {
       if (!entry) return;
+      if (field === 'category' && refuseTaken(split && split.slice(1), String(value))) return;
       haptics.tap();
-      const next = applyAnswer(entry, field, value);
+      let next = applyAnswer(entry, field, value);
+      // Moving from another account can rule out the one it was going to (the same one, or another currency).
+      if (
+        field === 'account' &&
+        next.toAccountId &&
+        !destinationAccounts(lookups, next.accountId).some((a) => a.id === next.toAccountId)
+      )
+        next = { ...next, toAccountId: null };
       asked.current.add(field);
       if (field === 'account') accountPickedByHand.current = true;
       // The first part of a split is the category picked here.
@@ -309,13 +340,13 @@ export function useChatAdd() {
         getLastAccountForCategory(categoryId)
           .then((id) => {
             if (!mounted.current || accountPickedByHand.current || !id) return;
-            if (!usableAccounts(lookups).some((a) => a.id === id && a.type !== 'savings')) return;
+            if (!usableAccounts(lookups, entry.type).some((a) => a.id === id)) return;
             setEntry((cur) => (cur && cur.categoryId === categoryId ? { ...cur, accountId: id } : cur));
           })
           .catch(() => {});
       }
     },
-    [advance, entry, labelOf, lookups, say]
+    [advance, entry, labelOf, lookups, refuseTaken, say, split]
   );
 
   /** Opens one field again, from the summary. */
@@ -375,6 +406,12 @@ export function useChatAdd() {
     if (entry && step === 'note') advance(entry);
   }, [advance, entry, step]);
 
+  /** An amount of this entry, in the currency of its account. */
+  const moneyOf = useCallback(
+    (minor: number) => formatMoneyExact(minor, entry ? currencyOf(entry) : undefined),
+    [currencyOf, entry]
+  );
+
   const nameOfCategory = useCallback(
     (id: string | null) => categories.find((c) => c.id === id)?.name ?? 'this part',
     [categories]
@@ -392,6 +429,7 @@ export function useChatAdd() {
 
   const pickSplitCategory = useCallback(
     (id: string) => {
+      if (refuseTaken(split, id)) return;
       haptics.tap();
       setSplitCategory(id);
       setStep('splitAmount');
@@ -399,7 +437,7 @@ export function useChatAdd() {
       say('you', nameOfCategory(id));
       say('suu', `How much for ${nameOfCategory(id)}?`);
     },
-    [nameOfCategory, say]
+    [nameOfCategory, refuseTaken, say, split]
   );
 
   /** The amount on the pad becomes the next part, unless the parts would leave nothing for the first one. */
@@ -416,7 +454,7 @@ export function useChatAdd() {
               problem,
               next,
               (key) => nameOfCategory(next.find((p) => p.key === key)?.categoryId ?? null),
-              formatMoneyExact
+              moneyOf
             )
           : 'That leaves nothing for the first part.'
       );
@@ -426,12 +464,12 @@ export function useChatAdd() {
     setSplit(next);
     setSplitCategory(null);
     setStep('splitMore');
-    say('you', formatMoneyExact(padMinor));
+    say('you', moneyOf(padMinor));
     say(
       'suu',
-      `${nameOfCategory(next[0].categoryId)} keeps ${formatMoneyExact(rest)}. ${canAddPart(next) ? 'Add another part?' : 'That is the most parts.'}`
+      `${nameOfCategory(next[0].categoryId)} keeps ${moneyOf(rest)}. ${canAddPart(next) ? 'Add another part?' : 'That is the most parts.'}`
     );
-  }, [entry, nameOfCategory, padExpr, padMinor, say, split, splitCategory]);
+  }, [entry, moneyOf, nameOfCategory, padExpr, padMinor, say, split, splitCategory]);
 
   const addSplitPart = useCallback(() => {
     if (!split || !canAddPart(split)) return;
@@ -472,8 +510,11 @@ export function useChatAdd() {
   }, []);
 
   /** The same entry in the form, to change what the chat cannot (it opens filled in; this one leaves the chat). */
+  const handedOver = useRef<ChatEntry | null>(null);
   const editInForm = useCallback(() => {
-    if (!entry) return;
+    // Once per entry: a double tap would prepare a second handoff, and the form already opening could not take its own.
+    if (!entry || handedOver.current === entry) return;
+    handedOver.current = entry;
     const params: Record<string, string> = { type: entry.type, date: entry.date };
     const amount = step === 'amount' ? padMinor : entry.amountMinor;
     if (amount !== null) params.amount = String(amount);
@@ -484,11 +525,10 @@ export function useChatAdd() {
     if (entry.refund) params.refund = '1';
     if (entry.type === 'friend' || split) params.chatId = prepareChatHandoff(entry, split);
     reset();
-    router.push({ pathname: '/add-transaction', params });
+    pushOnce({ pathname: '/add-transaction', params });
   }, [entry, reset, step, padMinor, split]);
 
   const summary: {
-    preview: EntryPreview;
     rows: SummaryRow[];
     complete: boolean;
     /** The parts of a split, the first holding the rest; null when it is not split. */
@@ -498,7 +538,6 @@ export function useChatAdd() {
     const need = neededFields(entry);
     const amounts = split && entry.amountMinor !== null ? partAmounts(entry.amountMinor, split) : null;
     return {
-      preview: previewEntry(entry, lookups),
       complete: need.length === 0,
       parts:
         split && amounts
@@ -527,7 +566,7 @@ export function useChatAdd() {
           problem,
           split,
           (key) => nameOfCategory(split.find((p) => p.key === key)?.categoryId ?? null),
-          formatMoneyExact
+          moneyOf
         )
       );
       return;
@@ -557,7 +596,7 @@ export function useChatAdd() {
     } finally {
       if (mounted.current) setSaving(false);
     }
-  }, [entry, lookups.today, nameOfCategory, reset, say, split]);
+  }, [entry, lookups.today, moneyOf, nameOfCategory, reset, say, split]);
 
   const saveOnce = useCallback(async () => {
     if (saving || !entry || !summary?.complete) return;
@@ -592,7 +631,8 @@ export function useChatAdd() {
       const id = await persistStaged(row, categories);
       markJustAdded(id ? [id] : []);
       haptics.confirm();
-      if (row.kind === 'transaction') {
+      // A refund is stored as money in, but it is not income: it must not move Income's remembered account.
+      if (row.kind === 'transaction' && !row.isRefund) {
         const next: AddDefaults = { ...defaults };
         if (row.type === 'transfer')
           next.transfer = { accountId: row.accountId, toAccountId: row.toAccountId };
@@ -667,7 +707,6 @@ export function useChatAdd() {
     padExpr,
     padMinor,
     amountChips,
-    split,
     canAddPart: split ? canAddPart(split) : false,
     startSplit,
     pickSplitCategory,

@@ -19,7 +19,6 @@ jest.mock('react-native-reanimated', () => ({
 }));
 jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => mockReduce }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }));
-jest.mock('@/components/AppHeader', () => ({ HeaderUserButton: () => null }));
 jest.mock('@/features/home/SkyBackdrop', () => ({ SkyBackdrop: () => null }));
 
 import { SkyHeader } from './SkyHeader';
@@ -153,7 +152,6 @@ it('keeps a larger title row visible after font scaling changes its measured hei
     root = create(
       <SkyHeader
         title="Plan"
-        hideUser
         collapse={{ scrollY: { value: 0 }, distance: { value: 0 }, onMeasure } as never}
       />
     );
@@ -207,7 +205,7 @@ it.each([false, true])(
     let tree!: ReactTestRenderer;
     try {
       act(() => {
-        tree = create(<SkyHeader title="Activity" mainTab hideUser onTabTitlePress={scroll} />);
+        tree = create(<SkyHeader title="Activity" mainTab onTabTitlePress={scroll} />);
       });
       const target = tree.root.findAll(
         (n) => n.props.accessibilityLabel === 'Activity, scroll to top' && n.props.onPress

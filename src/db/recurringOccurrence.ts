@@ -79,7 +79,13 @@ export async function changeNextOccurrence(
     if (change.kind === 'change') {
       await tx.runAsync(
         'UPDATE recurring_rules SET next_run_date = ?, next_amount_minor = ?, scheduled_date = ? WHERE id = ?',
-        [change.date, change.amountMinor, rule.scheduled_date ?? rule.next_run_date, ruleId]
+        [
+          change.date,
+          // Only a different amount is kept: a date-only move must still follow a later edit of the rule's amount.
+          change.amountMinor === rule.amount_minor ? null : change.amountMinor,
+          rule.scheduled_date ?? rule.next_run_date,
+          ruleId,
+        ]
       );
     } else {
       if (input) {

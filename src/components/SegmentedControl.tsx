@@ -35,11 +35,6 @@ interface Props<T extends string> {
   disabled?: boolean;
   /** A smaller switch inside a card's heading row: 36 tall, with the touch area kept at 44. */
   compact?: boolean;
-  /**
-   * Rows of two plain tabs, so a label is never squeezed into its share of one row. Left out, a switch of three or
-   * more choices stacks by itself when its longest word would not fit (see `tooTight`).
-   */
-  stacked?: boolean;
 }
 
 /**
@@ -49,8 +44,8 @@ interface Props<T extends string> {
 export function SegmentedControl<T extends string>(props: Props<T>) {
   const { width, fontScale } = useWindowDimensions();
   const { width: track, onLayout } = useTabTrack();
-  const stacked =
-    props.stacked ?? tooTight(props.options, width, fontScale, track ? track - 2 * PAD : undefined);
+  // A switch of three or more choices becomes rows of two plain tabs when its longest word would not fit.
+  const stacked = tooTight(props.options, width, fontScale, track ? track - 2 * PAD : undefined);
   const indicator = useTabIndicator(
     stacked ? 0 : track,
     props.options.findIndex((o) => o.value === props.value),

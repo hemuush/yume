@@ -140,8 +140,8 @@ describe('the This Month widget with savings hidden', () => {
     const salary = (await createCategory({ name: 'Salary', kind: 'income' })).id;
     const food = (await createCategory({ name: 'Food', kind: 'expense' })).id;
     const date = toLocalIsoDate(new Date());
-    const lastMonth = toLocalIsoDate(new Date(new Date().getFullYear(), new Date().getMonth(), 0));
-    // Last month spent more, so this month's spending is not "up" and Suu takes the savings-rate path.
+    const lastMonth = toLocalIsoDate(new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1));
+    // Last month spent more by the same day (its first, so always in the window), so this month's spending is not "up" and Suu takes the savings-rate path.
     await createTransaction({
       type: 'expense',
       accountId: bank.id,
@@ -256,5 +256,21 @@ describe('the This Month widget with savings hidden', () => {
       const { line } = await getSuuWidgetData();
       expect(PRIVATE_HEALTHY_LINES).toContain(line.text);
     }
+  });
+
+  it('Suu’s widget line sets the month so far against the same days of last month', async () => {
+    await setHideSensitiveAmounts(false);
+    const bank = await createAccount({ name: 'Suu test', type: 'bank', openingBalanceMinor: 0 });
+    const food = await createCategory({ name: 'Suu food', kind: 'expense' });
+    const salary = await createCategory({ name: 'Suu salary', kind: 'income' });
+    const add = (type: 'expense' | 'income', categoryId: string, amountMinor: number, date: string) =>
+      createTransaction({ type, accountId: bank.id, categoryId, amountMinor, date });
+    await add('income', salary.id, 1000000, '2031-05-01');
+    await add('expense', food.id, 20000, '2031-05-03');
+    // Twice as much by the 10th as last month, though the whole of last month was far more.
+    await add('expense', food.id, 10000, '2031-04-03');
+    await add('expense', food.id, 500000, '2031-04-25');
+    const { line } = await getSuuWidgetData(new Date(2031, 4, 10));
+    expect(line.text).toContain('mostly Suu food');
   });
 });

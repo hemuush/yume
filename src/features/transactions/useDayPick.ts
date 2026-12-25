@@ -69,10 +69,13 @@ export function useDayPick({
     haptics.tap();
     // A bar counts every entry, but the list may be filtered: only pick a bar whose day is in the list. A week's bar
     // is a day; a month's bar is a week, which lands on its first day with entries.
+    // An entry can be dated ahead, but a day after today cannot be picked.
+    const weekEnd = addDaysToIsoDate(key, 6);
+    const last = weekEnd < lastDay ? weekEnd : lastDay;
     const hit =
       scope === 'week'
-        ? days.find((group) => group.date === key)
-        : days.find((group) => group.date >= key && group.date <= addDaysToIsoDate(key, 6));
+        ? days.find((group) => group.date === key && key <= lastDay)
+        : days.find((group) => group.date >= key && group.date <= last);
     if (!hit) return false;
     setPick({ period: selectionPeriod, date: hit.date });
     setSelectedBar(key);

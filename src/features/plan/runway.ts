@@ -18,13 +18,6 @@ export function isRunwayAccount(a: Account, currency: string): boolean {
   );
 }
 
-/** What those accounts hold together: where the runway starts. */
-export function runwayStartMinor(accounts: Account[], currency: string): number {
-  return accounts
-    .filter((a) => isRunwayAccount(a, currency))
-    .reduce((sum, a) => sum + a.currentBalanceMinor, 0);
-}
-
 /**
  * Which way a scheduled transfer moves the spending balance, so the runway and the Upcoming lists agree:
  * `out` when it leaves bank, cash and wallets (a SIP, a move to savings), `in` when it comes back into them (a

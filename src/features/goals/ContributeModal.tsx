@@ -61,6 +61,8 @@ function ContributionForm({
   );
   const [amount, setAmount] = useState('');
   const [saving, setSaving] = useState(false);
+  /** Which of the two buttons is busy: releasing the reservation, or closing. */
+  const [releasing, setReleasing] = useState(false);
   const [saved, setSaved] = useState(false);
   const [reservationReleased, setReservationReleased] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -246,17 +248,26 @@ function ContributionForm({
             {error && <Text style={styles.errorText}>{error}</Text>}
             {goal.reservesAccount && (
               <PrimaryButton
-                loading={saving}
+                loading={releasing}
                 variant="secondary"
-                title={saving ? 'Releasing…' : 'Release reservation'}
+                title={releasing ? 'Releasing…' : 'Release reservation'}
                 disabled={saving || reservationReleased}
                 onPress={async () => {
                   if (!active.current || running.current || released.current) return;
                   running.current = true;
                   setSaving(true);
+                  setReleasing(true);
                   try {
                     await releaseGoalReservation(goal.id);
                     released.current = true;
+                    if (letterPending.current && !hideAmounts) {
+                      try {
+                        await markGoalLetterRevealed(goal.id);
+                        letterPending.current = false;
+                      } catch {
+                        // The release stands. The letter stays unread, so it is offered again later.
+                      }
+                    }
                     if (active.current) {
                       setReservationReleased(true);
                       await onContributed();
@@ -270,7 +281,10 @@ function ContributionForm({
                       );
                   } finally {
                     running.current = false;
-                    if (active.current) setSaving(false);
+                    if (active.current) {
+                      setSaving(false);
+                      setReleasing(false);
+                    }
                   }
                 }}
               />

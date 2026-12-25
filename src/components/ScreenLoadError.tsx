@@ -20,11 +20,14 @@ export function ScreenLoadError({
   message,
   onRetry,
   embedded = false,
+  showBack = true,
 }: {
   title: string;
   message: string;
   onRetry: () => void;
   embedded?: boolean;
+  /** Off when the failed screen is a tab: there is nothing to go back to. */
+  showBack?: boolean;
 }) {
   const bottom = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   if (embedded)
@@ -47,7 +50,7 @@ export function ScreenLoadError({
   return (
     <View style={styles.page}>
       <HomeWallpaper />
-      <SkyHeader title={title} showBack hideUser wallpaper />
+      <SkyHeader title={title} showBack={showBack} wallpaper />
       <ScrollView contentContainerStyle={{ paddingBottom: bottom + 24 }}>{content}</ScrollView>
     </View>
   );

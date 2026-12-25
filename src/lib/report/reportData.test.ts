@@ -107,12 +107,49 @@ describe('computeReport', () => {
     expect(running.elapsedDays).toBe(10);
   });
 
+  it('sets a running period against the same days of the one before, and says so', () => {
+    const rows = [
+      tx({ date: '2026-10-05', amountMinor: 500 }),
+      tx({ date: '2026-09-10', amountMinor: 700 }),
+      tx({ date: '2026-09-11', amountMinor: 9000 }),
+    ];
+    const oct = { kind: 'month', year: 2026, month: 10 } as const;
+    expect(computeReport(base(rows, oct, '2026-10-10')).previous).toMatchObject({
+      label: 'the same days of Sep 2026',
+      spentMinor: 700,
+    });
+    expect(computeReport(base(rows, oct, '2026-10-31')).previous).toMatchObject({
+      label: 'Sep 2026',
+      spentMinor: 9700,
+    });
+  });
+
   it('counts no-spend days and finds the busiest day', () => {
     const r = computeReport(
       base([tx({ date: '2026-09-01', amountMinor: 100 }), tx({ date: '2026-09-02', amountMinor: 900 })], sep)
     );
     expect(r.noSpendDays).toBe(28);
     expect(r.biggestDay).toEqual({ date: '2026-09-02', spentMinor: 900 });
+  });
+
+  it('keeps entries dated after today out of the averages, weekdays, busiest day and comparison', () => {
+    const oct = { kind: 'month', year: 2026, month: 10 } as const;
+    // Thu 1 Oct, and rent already entered for Fri 30 Oct.
+    const rows = [
+      tx({ date: '2026-10-01', amountMinor: 1000 }),
+      tx({ date: '2026-10-30', amountMinor: 90000 }),
+      tx({ date: '2026-09-01', amountMinor: 1000 }),
+    ];
+    const r = computeReport(base(rows, oct, '2026-10-10'));
+    expect(r.spentMinor).toBe(91000);
+    expect(r.avgPerDayMinor).toBe(100);
+    expect(r.biggestDay).toEqual({ date: '2026-10-01', spentMinor: 1000 });
+    expect(r.weekday[4].totalMinor).toBe(0);
+    expect(r.previous).toMatchObject({ spentMinor: 1000, current: { spentMinor: 1000 } });
+
+    const all = computeReport(base(rows, { kind: 'all' }, '2026-10-10'));
+    expect(all.elapsedDays).toBe(40);
+    expect(all.avgPerDayMinor).toBe(50);
   });
 
   it('rolls subcategories into their parent and shares add to one', () => {

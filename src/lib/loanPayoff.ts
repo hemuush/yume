@@ -4,7 +4,6 @@ import { parseLocalIsoDate } from './date';
 interface LoanPayoff {
   /** Last pending EMI date only when it clears principal; null for absent/incomplete payoff schedules. */
   lastDueDate: string | null;
-  emisLeft: number;
   /** Interest in the EMIs still to pay. */
   interestLeftMinor: number;
   /** What's owed now, then after each EMI still to pay — ends at (about) zero. */
@@ -22,7 +21,6 @@ export function loanPayoff(schedule: LoanPayment[], outstandingMinor: number): L
   const last = pending[pending.length - 1];
   return {
     lastDueDate: last && last.outstandingAfterMinor === 0 ? last.dueDate : null,
-    emisLeft: pending.length,
     interestLeftMinor: pending.reduce((sum, p) => sum + p.interestComponentMinor, 0),
     balances: [outstandingMinor, ...pending.map((p) => p.outstandingAfterMinor)],
   };

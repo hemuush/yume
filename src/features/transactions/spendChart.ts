@@ -1,13 +1,5 @@
-import { Category, Transaction } from '@/types';
+import { Transaction } from '@/types';
 import { addDaysToIsoDate, parseLocalIsoDate } from '@/lib/date';
-import { theme } from '@/constants/theme';
-
-interface SpendBarSegment {
-  categoryId: string;
-  name: string;
-  color: string;
-  amountMinor: number;
-}
 
 export interface SpendBar {
   /** Unique key — the day's own ISO date, or a week bucket's start date. */
@@ -15,7 +7,6 @@ export interface SpendBar {
   /** What shows under the bar — a weekday initial for a daily bar, a day-range ("6–12") for a weekly one. */
   label: string;
   totalMinor: number;
-  segments: SpendBarSegment[];
   /** True for the bar covering today — draws the highlight ring. */
   isCurrent: boolean;
   /**
@@ -27,45 +18,15 @@ export interface SpendBar {
 
 const WEEKDAY_INITIAL = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
-// Bucket for expenses with no (or unresolvable) category, e.g. loan EMIs from raw SQL (payInstallment): they
-// still count toward `totalMinor` (as in Home/Reports); only the *segment* depends on a resolved category.
-const UNCATEGORIZED_ID = '__uncategorized__';
-
-function summariseExpenses(
-  transactions: Transaction[],
-  catById: Map<string, Category>,
-  fromDate: string,
-  toDate: string
-): { totalMinor: number; segments: SpendBarSegment[] } {
-  const byCategory = new Map<string, number>();
+/** Spending of the days, less any money that came back on it as a refund; never below zero. */
+function sumExpenses(transactions: Transaction[], fromDate: string, toDate: string): number {
   let totalMinor = 0;
   for (const tx of transactions) {
-    // Spending, less any money that came back on it as a refund.
-    const signed = tx.type === 'expense' ? tx.amountMinor : tx.isRefund ? -tx.amountMinor : null;
-    if (signed == null) continue;
     if (tx.date < fromDate || tx.date > toDate) continue;
-    totalMinor += signed;
-    const cat = tx.categoryId ? catById.get(tx.categoryId) : undefined;
-    const topId = cat ? (cat.parentId ?? tx.categoryId!) : UNCATEGORIZED_ID;
-    byCategory.set(topId, (byCategory.get(topId) ?? 0) + signed);
+    if (tx.type === 'expense') totalMinor += tx.amountMinor;
+    else if (tx.isRefund) totalMinor -= tx.amountMinor;
   }
-  // A day (or a category in it) never goes below zero.
-  totalMinor = Math.max(0, totalMinor);
-  const segments = [...byCategory.entries()]
-    .filter(([, amountMinor]) => amountMinor > 0)
-    .map(([categoryId, amountMinor]) => {
-      const cat = catById.get(categoryId);
-      return {
-        categoryId,
-        amountMinor,
-        name: cat?.name ?? 'Uncategorised',
-        color: cat?.color ?? theme.colors.textMuted,
-      };
-    })
-    // Largest segment first — it anchors the bottom of the stack, matching
-    // SpendBarChart's own bottom-up (column-reverse) rendering.
-    .sort((a, b) => b.amountMinor - a.amountMinor);
-  return { totalMinor, segments };
+  return Math.max(0, totalMinor);
 }
 
 /**
@@ -74,21 +35,18 @@ function summariseExpenses(
  */
 export function buildWeekSpendBars(
   transactions: Transaction[],
-  categories: Category[],
   week: { start: string; end: string },
   todayIso: string
 ): SpendBar[] {
-  const catById = new Map(categories.map((c) => [c.id, c]));
   const sunday = addDaysToIsoDate(week.start, -parseLocalIsoDate(week.start).getDay());
   return Array.from({ length: 7 }, (_, i) => {
     const date = addDaysToIsoDate(sunday, i);
     const base = { key: date, label: WEEKDAY_INITIAL[i], isCurrent: date === todayIso };
     if (date < week.start || date > week.end) {
-      return { ...base, totalMinor: 0, segments: [], state: 'outside' as const };
+      return { ...base, totalMinor: 0, state: 'outside' as const };
     }
-    if (date > todayIso) return { ...base, totalMinor: 0, segments: [], state: 'future' as const };
-    const { totalMinor, segments } = summariseExpenses(transactions, catById, date, date);
-    return { ...base, totalMinor, segments };
+    if (date > todayIso) return { ...base, totalMinor: 0, state: 'future' as const };
+    return { ...base, totalMinor: sumExpenses(transactions, date, date) };
   });
 }
 
@@ -111,26 +69,21 @@ export function weekRangesInMonth(monthStart: string, monthEnd: string): { start
 }
 
 /**
- * One stacked bar per calendar week of a month (Month scope); few bars keep segment flex ratios sane.
- * (A `flex` built from raw paise reached the hundreds of thousands, which Yoga doesn't lay out reliably.)
+ * One bar per calendar week of a month (Month scope).
  */
 export function buildWeeklySpendBars(
   transactions: Transaction[],
-  categories: Category[],
   monthStart: string,
   monthEnd: string,
   todayIso: string
 ): SpendBar[] {
-  const catById = new Map(categories.map((c) => [c.id, c]));
   return weekRangesInMonth(monthStart, monthEnd).map(({ start, end }) => {
-    const { totalMinor, segments } = summariseExpenses(transactions, catById, start, end);
     const startDay = parseLocalIsoDate(start).getDate();
     const endDay = parseLocalIsoDate(end).getDate();
     return {
       key: start,
       label: startDay === endDay ? String(startDay) : `${startDay}–${endDay}`,
-      totalMinor,
-      segments,
+      totalMinor: sumExpenses(transactions, start, end),
       isCurrent: todayIso >= start && todayIso <= end,
     };
   });

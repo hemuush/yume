@@ -8,7 +8,7 @@ import { Kicker } from '@/components/Frost';
 import { SummaryCard, summaryFigureBig, type SummaryFact } from '@/components/SummaryCard';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
-import { formatRatioPct } from '@/lib/format';
+import { percentText } from '@/lib/savingsGoalProgress';
 import { payoffMonthShort } from '@/lib/loanPayoff';
 import { LOAN_ATTENTION_DAYS, type LoanTotals, type NextPayment } from './loanTotals';
 import type { Loan } from '@/types';
@@ -77,7 +77,7 @@ function RepaidRing({ fraction }: { fraction: number }) {
       </Svg>
       <View style={styles.ringCentre}>
         <Text style={styles.ringText} maxFontSizeMultiplier={1.2}>
-          {formatRatioPct(done)}
+          {percentText(done, 1)}
           <Text style={styles.ringSub}>{'\nrepaid'}</Text>
         </Text>
       </View>

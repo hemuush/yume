@@ -28,7 +28,7 @@ const LIGHT = {
   onInk: '#F7F6F2',
   inkSoft: '#475268',
 
-  // Sky-blue is the signature accent: the same value as `flatBlue` (account tags), promoted to the lead role.
+  // Sky-blue is the signature accent: the lead role.
   primary: brand.primary,
   primaryTint: '#E6F0FF',
   secondary: brand.secondary,
@@ -61,11 +61,7 @@ const LIGHT = {
   textSecondary: '#475268',
   textMuted: '#565F73', // 4.5:1+ on card, page and surfaceAlt
 
-  white: '#FFFFFF',
   flatLime: '#E0F0A8',
-  flatMint: '#8FE8C8',
-  flatPink: '#FFA8CE',
-  flatBlue: '#9EC5FC',
   onFlat: '#12130F',
 
   // Identity-card tones: teal/sage (income, surplus) and coral/gold (spend, debt) are related families, pale
@@ -74,9 +70,6 @@ const LIGHT = {
   idSage: '#E9F3DA',
   idCoral: '#FFE3D6',
   idCoralDeep: '#FC7B5E',
-  // The "spent" side of Home's moon — a step deeper than idCoral so it holds
-  // its own next to the mint and sky slices (signed off with the moon hero).
-  spentSoft: '#F6A88E',
   idGold: '#FBF0CE',
   idGoldDeep: '#E0AC3F',
   // The colours a split bar gives its parts in turn (Investments' "Where it sits"), pale and distinct.
@@ -184,18 +177,13 @@ const DARK: Palette = {
   textSecondary: '#BCC3D0',
   textMuted: '#A1ABBD',
 
-  white: '#FFFFFF',
   flatLime: '#E0F0A8',
-  flatMint: '#8FE8C8',
-  flatPink: '#FFA8CE',
-  flatBlue: '#9EC5FC',
   onFlat: '#12130F',
 
   idTeal: '#1B2B28',
   idSage: '#222A1B',
   idCoral: '#33241F',
   idCoralDeep: '#FC7B5E',
-  spentSoft: '#8B8D99',
   idGold: '#2E2A1A',
   idGoldDeep: '#E0AC3F',
   splitPalette: ['#9EC5FC', '#F0E1A8', '#8FE8C8', '#E2A6D8', '#F6BFD3', '#BEC8D4'],

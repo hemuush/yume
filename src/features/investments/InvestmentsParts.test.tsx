@@ -128,9 +128,25 @@ describe('UpdateValuesSheet', () => {
     );
     act(() => tree.root.findByProps({ testID: 'editing-gold' }).props.onPress());
     expect(changed).toHaveBeenCalledTimes(1);
-    const gold = rows(tree).find((r) => r.props.label === 'Gold')!;
-    expect(gold.props.icon).toBe('check');
-    expect(gold.props.sub).toContain('Updated today');
+    // The reloaded holding says how old the value is: one given for an earlier day is not from today.
+    const goldAfterReload = (ageDays: number) => {
+      act(() =>
+        tree.update(
+          <UpdateValuesSheet
+            visible
+            holdings={holdings().map((x) => (x.id === 'gold' ? { ...x, ageDays } : x))}
+            onClose={jest.fn()}
+            onChanged={changed}
+          />
+        )
+      );
+      return rows(tree).find((r) => r.props.label === 'Gold')!.props;
+    };
+    expect(goldAfterReload(0)).toMatchObject({
+      icon: 'check',
+      sub: expect.stringContaining('Updated today'),
+    });
+    expect(goldAfterReload(5)).toMatchObject({ icon: 'check', sub: expect.stringContaining('5 days old') });
   });
 });
 

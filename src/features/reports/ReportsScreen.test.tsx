@@ -35,9 +35,13 @@ jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMoc
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
-jest.mock('@/components/AppHeader', () => ({ HeaderUserButton: () => null, HeaderIconButton: () => null }));
+jest.mock('@/components/AppHeader', () => ({ HeaderIconButton: () => null }));
 const mockSearch = { current: {} as Record<string, string> };
 let mockReportsFocus: () => void;
+// Presses follow each other faster than a real double tap would be told apart.
+jest.mock('@/lib/pushOnce', () => ({
+  pushOnce: (href: string) => require('expo-router').router.push(href),
+}));
 jest.mock('expo-router', () => ({
   router: { setParams: jest.fn(), push: jest.fn(), navigate: jest.fn() },
   useLocalSearchParams: () => mockSearch.current,
@@ -671,6 +675,18 @@ describe('Reports screen', () => {
       await act(async () => byLabel(tree, 'Food. Open breakdown').props.onPress());
       await pressText(tree, 'Open Food ›');
       expect(lastPush()).toBe('/category/food?g=custom&from=2026-09-20&to=2026-09-26');
+    } finally {
+      mockSearch.current = {};
+    }
+  });
+  it('reads only the linked period when opened from a report link', async () => {
+    const { getRangeComparison } = require('@/db/reports');
+    getRangeComparison.mockClear();
+    mockSearch.current = { from: '2026-09-20', to: '2026-09-26' };
+    try {
+      await render();
+      expect(getRangeComparison).toHaveBeenCalledTimes(1);
+      expect(JSON.stringify(getRangeComparison.mock.calls[0])).toContain('2026-09-20');
     } finally {
       mockSearch.current = {};
     }

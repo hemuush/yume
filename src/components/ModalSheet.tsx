@@ -73,8 +73,6 @@ interface Props {
    * padded past the system nav bar) so the main action never scrolls away. Works for sheet and dialog.
    */
   footer?: React.ReactNode;
-  /** A dialog's strip along its top edge, like a StripCard's: what it is about (coral for a delete). */
-  strip?: string;
 }
 
 /**
@@ -169,11 +167,6 @@ function StandaloneSheet(props: Props) {
   );
 }
 
-/** The sheet has no coloured header wash any more: it is the page's own colour. Kept so each sheet still marks where it was. */
-function SheetWash() {
-  return null;
-}
-
 function ModalCloseButton({
   onClose,
   disabled,
@@ -240,7 +233,6 @@ function ModalSheetBody({
   scrollable = true,
   showClose = true,
   footer,
-  strip,
   size = 'standard',
   onCard = false,
   dismissible = true,
@@ -305,7 +297,6 @@ function ModalSheetBody({
         ),
       }
     : undefined;
-  const stripView = !isSheet && strip ? <View style={[styles.strip, { backgroundColor: strip }]} /> : null;
 
   // The pad an AmountField docks under the sheet, in place of the phone keyboard.
   const { host, pad, scrollProps: scrollTracking } = useAmountPadHost();
@@ -374,8 +365,6 @@ function ModalSheetBody({
                 rise,
               ]}
             >
-              <SheetWash />
-              {stripView}
               <View style={styles.framedPad}>{header}</View>
               <KeyboardAwareScrollView
                 {...scrollTracking}
@@ -435,7 +424,6 @@ function ModalSheetBody({
               }}
               style={[styles.framedSheet, sheetWidth, { maxHeight }, !keyboardUp && !pad && flowFrame, rise]}
             >
-              <SheetWash />
               <View
                 style={styles.framedPad}
                 onLayout={
@@ -490,14 +478,11 @@ function ModalSheetBody({
       style={[
         isSheet ? [styles.sheet, sheetWidth] : [styles.dialog, dialogWidth],
         onCard && styles.cardSurface,
-        stripView && styles.dialogStriped,
         { paddingBottom: isSheet ? 24 + insets.bottom : 20 },
         rise,
       ]}
     >
-      <SheetWash />
       {isSheet && !backLabel && dismissible && <View pointerEvents="none" style={styles.grabber} />}
-      {stripView}
       {swipeFromHeader && isSheet ? <View {...swipe.panHandlers}>{header}</View> : header}
       {children}
       {pad && <View style={styles.inlineDock}>{pad}</View>}
@@ -650,9 +635,6 @@ const styles = themedStyles(() =>
       overflow: 'hidden',
       alignSelf: 'stretch',
     },
-    strip: { position: 'absolute', top: 0, left: 0, right: 0, height: 4 },
-    // The strip is clipped to the dialog's corners; the space under it keeps the title off it.
-    dialogStriped: { overflow: 'hidden', paddingTop: 22 },
     closeBtn: {
       width: 40,
       height: 40,

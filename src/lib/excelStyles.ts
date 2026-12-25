@@ -9,7 +9,6 @@ export const C = {
   surface: 'FFFDF6',
   surfaceAlt: 'F3ECE0',
   sky: '8FCBFF', // theme.colors.primary
-  mint: '8FE8C8',
   gold: 'F0E1A8',
   income: '1C9A5B',
   incomeTint: 'DDF2E5',
@@ -19,6 +18,12 @@ export const C = {
   textMuted: '948E7C',
   borderSoft: 'E6DFC9', // theme.colors.borderSoft — the app’s own hairline colour, used for the grid below
 };
+
+/** A stored category colour ('#RGB' or '#RRGGBB') as the six digits a workbook needs. */
+export function excelRgb(color: string): string {
+  const hex = color.replace('#', '');
+  return hex.length === 3 ? hex.replace(/./g, (c) => c + c) : hex;
+}
 
 export const FONT_NAME = 'Calibri'; // Archivo (the app’s own display font) isn’t available to Excel — bold + color carries the identity instead.
 

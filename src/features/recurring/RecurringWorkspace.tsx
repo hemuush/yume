@@ -34,9 +34,8 @@ export default function RecurringWorkspace({
     accounts,
     categories,
     suggestions,
-    currency,
-    today,
     loaded,
+    hasData,
     loadError,
     reload: load,
     setRuleActive,
@@ -53,7 +52,7 @@ export default function RecurringWorkspace({
     await Promise.all([load(), onChanged?.()]);
   }, [load, onChanged]);
   const { hideAmounts } = usePrivacy();
-  const model = useRecurringModel({ rules, accounts, categories, currency, today }, hideAmounts);
+  const model = useRecurringModel({ rules, accounts, categories }, hideAmounts);
   const { busyRuleIds, togglePause, hideSuggestion } = useRuleActions({
     reload: reloadAfterChange,
     setRuleActive,
@@ -84,22 +83,23 @@ export default function RecurringWorkspace({
     />
   );
 
-  if (loadError)
-    return (
-      <ScreenLoadError
-        title="other recurring entries"
-        message={loadError}
-        onRetry={() => void load()}
-        embedded
-      />
-    );
+  const failed = !!loadError && (
+    <ScreenLoadError
+      title="other recurring entries"
+      message={loadError}
+      onRetry={() => void load()}
+      embedded
+    />
+  );
+  // A refresh that fails keeps what was already read, and the form that may be open over it.
+  if (!hasData) return failed || null;
   if (!loaded) return null;
 
   const outsideSchedule = activeRules.filter((rule) => !scheduledRuleIds.has(rule.id));
   const paused = pausedRules.filter((rule) => !scheduledRuleIds.has(rule.id));
-  if (outsideSchedule.length === 0 && paused.length === 0 && shownSuggestions.length === 0) return null;
   return (
     <>
+      {failed}
       {outsideSchedule.length > 0 && (
         <>
           <SectionHead title="Outside this schedule" />
@@ -125,14 +125,6 @@ export default function RecurringWorkspace({
         sheets={sheets}
         accounts={accounts}
         categories={categories}
-        categoriesById={categoriesById}
-        activeRules={activeRules}
-        masked={masked}
-        investIds={investIds}
-        accountName={accountName}
-        todayIso={model.todayIso}
-        busyRuleIds={busyRuleIds}
-        onTogglePause={togglePause}
         reload={reloadAfterChange}
       />
     </>

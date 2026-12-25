@@ -16,7 +16,7 @@ jest.mock('expo-router', () => ({
   useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]),
 }));
 jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn() } }));
-jest.mock('@/components/AppHeader', () => ({ HeaderUserButton: () => null, HeaderIconButton: () => null }));
+jest.mock('@/components/AppHeader', () => ({ HeaderIconButton: () => null }));
 jest.mock('@/theme/AccentContext', () => ({
   useAccent: () => ({ dot: '#F0876A', accent: '#A6B4F2', secondary: '#8FE8C8' }),
 }));
@@ -135,6 +135,25 @@ it('snoozes a row away, and brings it back if the snooze cannot be saved', async
   expect(keys(again)).toEqual(['a', 'b', 'c']);
   expect(mockShowAlert).toHaveBeenCalledWith('Couldn’t snooze', expect.stringContaining('locked'));
 });
+
+it.each(['onDismiss', 'onSnooze'] as const)(
+  'saves %s once and offers one Undo when it is double tapped, and works again later',
+  async (action) => {
+    const write = action === 'onDismiss' ? mockData.dismissNeedsYou : mockData.snoozeBackupReminder;
+    const tree = await render();
+    const tap = rows(tree)[1].props[action];
+    await act(async () => {
+      await Promise.all([tap(), tap()]);
+    });
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(mockShowUndo).toHaveBeenCalledTimes(1);
+    // Undo brings the row back, and it can be put away again.
+    await act(async () => {
+      await tap();
+    });
+    expect(write).toHaveBeenCalledTimes(2);
+  }
+);
 
 it('puts the most urgent item in the top card, and groups the rest by urgency', async () => {
   mockData.loadNeedsYou.mockResolvedValue({

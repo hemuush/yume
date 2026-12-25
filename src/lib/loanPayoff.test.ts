@@ -27,10 +27,9 @@ describe('loanPayoff', () => {
     payment(5, 'pending', 100, 0),
   ];
 
-  it('finds the last EMI, how many are left and the interest in them', () => {
+  it('finds the last EMI and the interest in the ones left', () => {
     expect(loanPayoff(schedule, 27000)).toEqual({
       lastDueDate: '2026-05-05',
-      emisLeft: 3,
       interestLeftMinor: 600,
       balances: [27000, 18000, 8200, 0],
     });
@@ -40,7 +39,6 @@ describe('loanPayoff', () => {
     const done = schedule.map((p) => ({ ...p, status: 'paid' as const }));
     expect(loanPayoff(done, 0)).toEqual({
       lastDueDate: null,
-      emisLeft: 0,
       interestLeftMinor: 0,
       balances: [0],
     });
@@ -70,10 +68,9 @@ describe('payoffMonth', () => {
   });
 });
 
-it('includes overdue installments in interest, remaining counts and balances', () => {
+it('includes overdue installments in interest and balances', () => {
   expect(loanPayoff([payment(1, 'overdue', 500, 9000), payment(2, 'pending', 200, 0)], 18000)).toEqual({
     lastDueDate: '2026-02-05',
-    emisLeft: 2,
     interestLeftMinor: 700,
     balances: [18000, 9000, 0],
   });

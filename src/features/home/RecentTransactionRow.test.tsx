@@ -29,7 +29,7 @@ const tx = (note: string, date = today): Transaction => ({
   createdAt: '2026-09-27T10:00:00.000Z',
 });
 
-function texts(note: string, date?: string, parentName?: string, omitToday = false, omitCategory = false) {
+function texts(note: string, date?: string, parentName?: string, omitCategory = false) {
   let r!: ReactTestRenderer;
   act(() => {
     r = create(
@@ -40,7 +40,6 @@ function texts(note: string, date?: string, parentName?: string, omitToday = fal
         toAccountName={undefined}
         divider={false}
         parentName={parentName}
-        omitToday={omitToday}
         omitCategory={omitCategory}
       />
     );
@@ -65,11 +64,6 @@ describe('RecentTransactionRow', () => {
     expect(texts('Lunch')).toEqual(expect.arrayContaining(['Lunch', 'Food & Dining · SBI · Today']));
   });
 
-  it('leaves today out when asked (Home), and still names other days', () => {
-    expect(texts('', today, undefined, true)).toContain('SBI');
-    expect(texts('', addDaysToIsoDate(today, -1), undefined, true)).toContain('SBI · Yesterday');
-  });
-
   it('says Yesterday for the day before', () => {
     expect(texts('', addDaysToIsoDate(today, -1))).toContain('SBI · Yesterday');
   });
@@ -80,11 +74,11 @@ describe('RecentTransactionRow', () => {
   });
 
   it('leaves the category out of the sub line when the screen is already that category', () => {
-    const labelled = texts('Bistro', undefined, undefined, false, true);
+    const labelled = texts('Bistro', undefined, undefined, true);
     expect(labelled).toContain('Bistro');
     expect(labelled).toContain('SBI · Today');
     expect(labelled.join(' ')).not.toContain('Food & Dining');
-    const bare = texts('', undefined, 'Dining', false, true);
+    const bare = texts('', undefined, 'Dining', true);
     expect(bare).toContain('Food & Dining');
     expect(bare).toContain('SBI · Today');
     expect(bare.join(' ')).not.toContain('Dining ·');

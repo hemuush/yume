@@ -50,6 +50,7 @@ export function useReportDetails({
   const breakdownReady = ready;
   const setError = useCallback((key: string, message: string | null) => {
     setErrors((old) => {
+      if (!message && !(key in old)) return old;
       const next = { ...old };
       if (message) next[key] = message;
       else delete next[key];
@@ -71,7 +72,11 @@ export function useReportDetails({
     let live = true;
     setSplit(null);
     getSubcategoryBreakdown(selectedCat, windowRange(cursor), flow)
-      .then((items) => live && setSplit({ id: selectedCat, items }))
+      .then((items) => {
+        if (!live) return;
+        setSplit({ id: selectedCat, items });
+        setError('split', null);
+      })
       .catch((e) => {
         if (live) setError('split', errorMessage(e));
       });
@@ -88,7 +93,11 @@ export function useReportDetails({
     let live = true;
     setAccounts(null);
     getAccountBreakdown(windowRange(cursor), flow, hideAmounts)
-      .then((items) => live && setAccounts({ key: accountsKey, items }))
+      .then((items) => {
+        if (!live) return;
+        setAccounts({ key: accountsKey, items });
+        setError('accounts', null);
+      })
       .catch((e) => {
         if (live) setError('accounts', errorMessage(e));
       });
@@ -107,7 +116,11 @@ export function useReportDetails({
     const r = windowRange(cursor);
     const today = toLocalIsoDate(new Date());
     getLargestExpenses({ start: r.start, end: r.end < today ? r.end : today }, BIGGEST_COUNT, hideAmounts)
-      .then((items) => live && setLargest({ key: largestKey, items }))
+      .then((items) => {
+        if (!live) return;
+        setLargest({ key: largestKey, items });
+        setError('largest', null);
+      })
       .catch((e) => {
         if (live) setError('largest', errorMessage(e));
       });

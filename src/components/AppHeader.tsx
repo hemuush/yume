@@ -1,7 +1,5 @@
-import { useCallback, useState } from 'react';
 import { View, Pressable, Animated, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
-import { useFocusEffect } from 'expo-router';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
 import { HEADER } from './headerMetrics';
@@ -10,9 +8,6 @@ import { themeInk } from '@/theme/interactionColors';
 import { useAccent } from '@/theme/AccentContext';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { usePressScale } from '@/hooks/usePressScale';
-import { getCachedUserName, getUserName } from '@/db/settings';
-import { onSettingsRestored } from '@/lib/dataEvents';
-import { useReturnOrPush } from '@/hooks/useReturnOrPush';
 import { themedStyles } from '@/theme/themedStyles';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -30,71 +25,6 @@ export function HeaderPrivacyToggle() {
       onPress={toggleHideAmounts}
       label={hideAmounts ? 'Show amounts' : 'Hide amounts'}
     />
-  );
-}
-
-/** The profile button — an avatar bubble showing the user's initial, accent-filled. */
-export function HeaderUserButton({
-  size,
-}: {
-  /** A larger round button (Home's header); the default is 44. */
-  size?: number;
-} = {}) {
-  const { accent, onAccent } = useAccent();
-  // Paint the cached initial immediately, then load it for a cold start and after restored settings.
-  const [name, setName] = useState(() => getCachedUserName());
-  useFocusEffect(
-    useCallback(() => {
-      let active = true;
-      let request = 0;
-      const refresh = () => {
-        const id = ++request;
-        setName(getCachedUserName());
-        void getUserName().then(
-          (savedName) => {
-            if (active && id === request) setName(savedName);
-          },
-          () => {
-            // Keep the cached initial or safe user icon if the name read fails.
-          }
-        );
-      };
-      refresh();
-      const unsubscribe = onSettingsRestored(refresh);
-      return () => {
-        active = false;
-        unsubscribe();
-      };
-    }, [])
-  );
-  const initial = name?.trim().charAt(0).toUpperCase();
-  const { animatedStyle, onPressIn, onPressOut } = usePressScale();
-  // Profile opens Loans, People, Categories and Backup, whose headers have this button too: return to an
-  // already-open Profile instead of stacking Profile -> Loans -> Profile endlessly.
-  const returnOrPush = useReturnOrPush();
-  return (
-    <AnimatedPressable
-      onPress={() => returnOrPush({ name: 'profile' }, '/profile')}
-      onPressIn={onPressIn}
-      onPressOut={onPressOut}
-      hitSlop={8}
-      accessibilityRole="button"
-      accessibilityLabel="You"
-      style={[
-        styles.iconBtn,
-        size != null && { width: size, height: size, borderRadius: size / 2 },
-        { backgroundColor: accent },
-        animatedStyle,
-      ]}
-    >
-      {initial ? (
-        <Text style={[styles.initial, size != null && size > 36 && styles.initialLarge, { color: onAccent }]}>
-          {initial}
-        </Text>
-      ) : (
-        <Feather name="user" size={16} color={onAccent} />
-      )}
-    </AnimatedPressable>
   );
 }
 
@@ -169,8 +99,6 @@ const styles = themedStyles(() =>
       backgroundColor: 'transparent',
     },
     glass: { borderWidth: 1, borderColor: GLASS.edge, backgroundColor: GLASS.fillStrong },
-    initial: { fontFamily: theme.font.bodyBold, fontSize: 13 },
-    initialLarge: { fontFamily: theme.font.bodyBold, fontSize: 15 },
     countBadge: {
       position: 'absolute',
       top: -4,

@@ -84,17 +84,13 @@ export function useAddDraftWorkflow(input: Input) {
     expr !== '' || note.trim() !== '' || rows.length > 0 || splitParts !== null
   );
 
-  const resumeDraft = () => {
-    const d = recovery.candidate;
+  const [initialExpr] = useState(expr);
+  /** Something was entered here, beyond an amount the page was opened with. */
+  const typed = expr !== initialExpr || note.trim() !== '' || rows.length > 0 || splitParts !== null;
+
+  const applyDraft = () => {
+    const d = recovery.resume();
     if (!d) return;
-    if (!draftReferencesAvailable(d, { accounts, categories, people })) {
-      showAlert(
-        'Draft references unavailable data',
-        'An account, category or person in this draft is no longer available. Restore that item first, or discard this draft and start a new entry.'
-      );
-      return;
-    }
-    if (!recovery.resume()) return;
     setType(d.type);
     setExpr(d.expr);
     setAccountId(d.accountId);
@@ -112,7 +108,26 @@ export function useAddDraftWorkflow(input: Input) {
     accountPickedByHandRef.current = true;
   };
 
-  const [initialExpr] = useState(expr);
+  const resumeDraft = () => {
+    const d = recovery.candidate;
+    if (!d) return;
+    if (!draftReferencesAvailable(d, { accounts, categories, people })) {
+      showAlert(
+        'Draft references unavailable data',
+        'An account, category or person in this draft is no longer available. Restore that item first, or discard this draft and start a new entry.'
+      );
+      return;
+    }
+    // The draft fills the whole form, so what was entered since would go without a word.
+    if (typed) {
+      showAlert('Replace this entry?', 'The draft takes the place of what you’ve entered here.', [
+        { text: 'Keep editing', style: 'cancel' },
+        { text: 'Resume draft', onPress: applyDraft },
+      ]);
+      return;
+    }
+    applyDraft();
+  };
 
   const editChanged =
     editing !== null &&
@@ -129,13 +144,12 @@ export function useAddDraftWorkflow(input: Input) {
       accountId !== editBaseline.accountId);
 
   const { leave } = useDiscardGuard(
-    !saveDone &&
-      !saving &&
-      (editingId
-        ? editChanged
-        : expr !== initialExpr || note.trim() !== '' || rows.length > 0 || splitParts !== null),
-    !editingId ? { onDiscard: recovery.discardCurrent, onKeepDraft: recovery.keep } : undefined,
+    !saveDone && !saving && (editingId ? editChanged : typed),
+    // One draft is stored: while an earlier one waits for an answer, this one can't take its place.
+    !editingId
+      ? { onDiscard: recovery.discardCurrent, onKeepDraft: recovery.candidate ? undefined : recovery.keep }
+      : undefined,
     !saveDone && (saving || addingRow)
   );
-  return { amountValue, untouchedEdit, amountMinor, recovery, resumeDraft, leave };
+  return { amountValue, amountMinor, recovery, resumeDraft, leave };
 }

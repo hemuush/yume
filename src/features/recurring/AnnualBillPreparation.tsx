@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { router } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { Text } from '@/components/Text';
 import { Chip } from '@/components/Chip';
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -27,7 +27,7 @@ export function AnnualBillPreparation({
   sensitive?: boolean;
 }) {
   const [goal, setGoal] = useState<Awaited<ReturnType<typeof getAnnualBillGoal>>>(null);
-  const [goals, setGoals] = useState<SavingsGoal[]>([]),
+  const [reserving, setGoals] = useState<SavingsGoal[]>([]),
     [revision, setRevision] = useState(0);
   const [accountId, setAccountId] = useState<string | null>(null),
     [goalId, setGoalId] = useState<string | null>(null);
@@ -39,6 +39,10 @@ export function AnnualBillPreparation({
   const currency = accounts.find((a) => a.id === rule.accountId)?.currency;
   const eligible = accounts.filter(
     (a) => !a.archived && !a.investment && a.type !== 'credit_card' && a.currency === currency
+  );
+  // A goal in another currency can't pay this bill.
+  const goals = reserving.filter(
+    (g) => accounts.find((a) => a.id === g.linkedAccountId)?.currency === currency
   );
   useEffect(() => {
     let live = true;
@@ -127,7 +131,7 @@ export function AnnualBillPreparation({
             value={money(goal.reserved_amount_minor)}
             onPress={() => {
               onNavigate();
-              router.push(`/savings-goals?goal=${goal.id}`);
+              pushOnce(`/savings-goals?goal=${goal.id}`);
             }}
           />
           <InsightDisclosure title="Manage preparation">

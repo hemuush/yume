@@ -1,5 +1,4 @@
 import { ReactNode } from 'react';
-import { StyleProp, ViewStyle } from 'react-native';
 import { SolidFade } from './SolidFade';
 
 /**
@@ -11,16 +10,10 @@ import { SolidFade } from './SolidFade';
 export function LoadFade({
   loaded,
   children,
-  style,
 }: {
   /** False while the placeholders show. */
   loaded: boolean;
   children: ReactNode;
-  style?: StyleProp<ViewStyle>;
 }) {
-  return (
-    <SolidFade play={loaded} style={style}>
-      {children}
-    </SolidFade>
-  );
+  return <SolidFade play={loaded}>{children}</SolidFade>;
 }

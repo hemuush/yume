@@ -6,13 +6,13 @@ import Animated, {
   useAnimatedStyle,
   withTiming,
 } from 'react-native-reanimated';
-import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
 import { compactMoney } from '@/lib/compactMoney';
 import { haptics } from '@/lib/haptics';
-import { timing, PANEL_ENTER, ROW_EXIT } from '@/lib/animation';
+import { timing } from '@/lib/animation';
+import { Collapsible } from '@/components/Collapsible';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { DURATIONS } from '@/lib/motionTimings';
 import { useAccent } from '@/theme/AccentContext';
@@ -49,7 +49,6 @@ function Capsule({
   selected,
   onSelect,
 }: {
-  /** Its place in the row: sets when it starts rising on first showing. */
   bar: SpendBar;
   maxMinor: number;
   goalMinor: number | null;
@@ -132,14 +131,12 @@ function dayChip(spent: number, goal: number | null): { text: string; tone: 'ok'
 export function SpendBars({
   daily,
   today,
-  onSeeInsights,
   periodMode: range = 'week',
   goalMinor = null,
   todaySpentMinor = null,
 }: {
   daily: { date: string; totalMinor: number }[];
   today: string;
-  onSeeInsights?: () => void;
   periodMode?: Range;
   /** The daily goal, when one is set and the current period is showing. */
   goalMinor?: number | null;
@@ -229,27 +226,21 @@ export function SpendBars({
             {dayRow}
           </View>
         )}
-        {onSeeInsights && (
-          <Pressable
-            onPress={onSeeInsights}
-            accessibilityRole="button"
-            accessibilityLabel="See spending insights"
-            style={withPressed(styles.insights)}
-          >
-            <Text style={styles.insightsText}>Insights</Text>
-            <Feather name="chevron-right" size={14} color={theme.colors.link} />
-          </Pressable>
-        )}
       </View>
-      {showWorking && explains && goal != null && (
-        <Animated.View entering={PANEL_ENTER} exiting={ROW_EXIT} style={hero.working}>
-          <WorkingRow label="Daily goal" value={formatMoney(goal)} />
-          <WorkingRow label="Expenses today" value={formatMoney(selectedSpent)} />
-          <Text style={styles.note}>
-            Refunds and income don’t refill your daily goal. Transfers are excluded.
-          </Text>
-        </Animated.View>
-      )}
+      {/* Opens by its own height, so the meter and bars move with it and never cross it. */}
+      <Collapsible open={showWorking && explains && goal != null}>
+        {() =>
+          goal != null && (
+            <View style={hero.working}>
+              <WorkingRow label="Daily goal" value={formatMoney(goal)} />
+              <WorkingRow label="Expenses today" value={formatMoney(selectedSpent)} />
+              <Text style={styles.note}>
+                Refunds and income don’t refill your daily goal. Transfers are excluded.
+              </Text>
+            </View>
+          )
+        }
+      </Collapsible>
       {goal != null && goal > 0 && (
         <View style={styles.meter}>
           <LimitMeter
@@ -342,8 +333,6 @@ const styles = themedStyles(() =>
     chipOk: { backgroundColor: theme.colors.incomeTint },
     chipWarn: { backgroundColor: theme.colors.dueTint },
     chipText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.textSecondary },
-    insights: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 3, marginLeft: 'auto' },
-    insightsText: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.link },
     note: {
       fontFamily: theme.font.body,
       fontSize: 12,

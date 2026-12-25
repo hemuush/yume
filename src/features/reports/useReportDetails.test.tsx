@@ -105,3 +105,20 @@ it('forgets a failure when the period, filter or flow changes', async () => {
   await show({ cursorKey: 'month:-1', cursor: { granularity: 'month', offset: -1 } });
   expect(hook.result.current.errors).toEqual({});
 });
+
+it('forgets a failure once a fresh load of the same period succeeds', async () => {
+  mockLargest.mockRejectedValueOnce(new Error('db locked'));
+  mockSplit.mockRejectedValueOnce(new Error('split failed'));
+  await mount({ selectedCat: 'food' });
+  expect(hook.result.current.errors).toEqual({ largest: 'db locked', split: 'split failed' });
+  await show({ selectedCat: 'food', version: 2 });
+  expect(hook.result.current.errors).toEqual({});
+});
+
+it('forgets a failed account breakdown once it loads', async () => {
+  mockAccounts.mockRejectedValueOnce(new Error('accounts failed'));
+  await mount({ group: 'account' });
+  expect(hook.result.current.errors).toEqual({ accounts: 'accounts failed' });
+  await show({ group: 'account', version: 2 });
+  expect(hook.result.current.errors).toEqual({});
+});

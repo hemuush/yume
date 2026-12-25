@@ -349,6 +349,29 @@ describe('recurring rules', () => {
     await setRecurringRuleActive(rule.id, false);
   });
 
+  it('a new rule keeps the day asked for when its first run is that day clamped to a short month', async () => {
+    const create = (nextRunDate: string, anchorDay?: number) =>
+      createRecurringRule({
+        type: 'expense',
+        accountId,
+        categoryId: expenseCategoryId,
+        amountMinor: 100,
+        frequency: 'monthly',
+        intervalCount: 1,
+        nextRunDate,
+        anchorDay,
+      });
+    const rules = [
+      await create('2027-02-28', 31),
+      await create('2027-04-15', 31),
+      await create('2027-04-30', 35),
+      await create('2027-02-28'),
+    ];
+    // Clamped, so kept; not that day; not a day at all; none asked for.
+    expect(rules.map((r) => r.anchorDay)).toEqual([31, 15, 30, 28]);
+    for (const r of rules) await deleteRecurringRule(r.id);
+  });
+
   it('a rule saved before anchor_day existed keeps stepping from its stored day', async () => {
     const rule = await createRecurringRule({
       type: 'expense',

@@ -7,6 +7,7 @@ import { View, Pressable } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { router } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { roundedMinor } from '@/lib/round';
 import { EmptyState } from '@/components/EmptyState';
 import { theme } from '@/constants/theme';
@@ -28,8 +29,8 @@ import { useYouData } from './useYouData';
 import { withPressedTint } from '@/lib/pressed';
 
 const goEntries = () => router.navigate('/transactions');
-const goLoans = () => router.push('/loans');
-const goFriends = () => router.push('/people');
+const goLoans = () => pushOnce('/loans');
+const goFriends = () => pushOnce('/people');
 
 /**
  * Account balances and management, followed by the tracked balance and shortcuts.
@@ -74,10 +75,10 @@ export function YouSection({
   const tiles = useMemo(
     () =>
       tileOrder(
-        groupAccountsByType(accounts, defaultCurrency).flatMap((g) => g.accounts),
+        groupAccountsByType(accounts).flatMap((g) => g.accounts),
         hideAmounts
       ),
-    [accounts, defaultCurrency, hideAmounts]
+    [accounts, hideAmounts]
   );
 
   // Every total that includes savings is hidden along with the savings rows,

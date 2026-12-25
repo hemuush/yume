@@ -115,8 +115,7 @@ export function PrimaryButton({
         variant === 'primary' && { backgroundColor: inSheet ? theme.colors.coral : colors.ink },
         (icon || loading) && !done && styles.withIcon,
         animatedStyle,
-        // After the press feedback: that writes opacity too (0.92 to 1), and written later it would win and
-        // leave a disabled button looking as live as an enabled one.
+        // Dimmed only when it can't be used: a button that is working or done keeps its full colour.
         unavailable && !loading && !done && styles.disabled,
         style,
       ]}

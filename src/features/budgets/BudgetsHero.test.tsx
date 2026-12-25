@@ -14,13 +14,9 @@ const figures = (over: Partial<BudgetsHeroFigures> = {}): BudgetsHeroFigures => 
   leftMinor: 1_482_000,
   overMinor: 0,
   daysLeft: 13,
-  daysInMonth: 30,
   perDayMinor: 69_000,
-  usedPct: 62,
   expectedPct: 42,
-  budgetCount: 5,
   overCount: 0,
-  aheadCount: 0,
   tone: 'ok',
   ...over,
 });
@@ -70,7 +66,7 @@ describe('BudgetsHero', () => {
 
   it('names the month on pace, ahead of pace or over budget in one pill', () => {
     expect(texts(render())).toContain('On track');
-    expect(texts(render({ aheadCount: 1, tone: 'ahead' }))).toContain('Ahead of pace');
+    expect(texts(render({ tone: 'ahead' }))).toContain('Ahead of pace');
     expect(texts(render({ overCount: 1, tone: 'over' }))).toContain('1 category over');
     expect(texts(render({ overCount: 2, tone: 'over' }))).toContain('2 categories over');
   });
@@ -81,7 +77,6 @@ describe('BudgetsHero', () => {
       leftMinor: 0,
       overMinor: 200_000,
       perDayMinor: null,
-      usedPct: 100,
       tone: 'over',
     });
     const shown = texts(tree);

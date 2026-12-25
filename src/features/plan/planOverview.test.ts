@@ -2,12 +2,8 @@ import { addDaysToIsoDate } from '@/lib/date';
 import { buildRunway } from './runway';
 import {
   dueTone,
-  groupDueItems,
   buildLoansSummary,
   buildDueItems,
-  buildDueSoon,
-  buildBudgetsSummary,
-  buildPeopleState,
   PlanLoanInput,
   PlanLoanProgressInput,
   PlanRuleInput,
@@ -118,7 +114,7 @@ const rule = (over: Partial<PlanRuleInput> & { id: string }): PlanRuleInput => (
   ...over,
 });
 
-describe('buildDueItems / buildDueSoon', () => {
+describe('buildDueItems', () => {
   it.each([
     ['2026-02-28', 31, 1, '2026-03-31'],
     ['2028-02-29', 31, 1, '2028-03-31'],
@@ -215,20 +211,6 @@ describe('buildDueItems / buildDueSoon', () => {
       '2026-10-04',
       '2026-10-06',
     ]);
-    // A fortnight from the 1st: two milk runs and three gym visits.
-    expect(buildDueSoon(weekly, '2026-10-01').billMinor).toBe(2 * 50000 + 3 * 10000);
-  });
-
-  it('counts only EMIs and bills due in the next 14 days (today included)', () => {
-    expect(buildDueSoon(items, '2026-09-26')).toEqual({
-      totalMinor: 2445000,
-      emiMinor: 2400000,
-      billMinor: 45000,
-      count: 2,
-      untilDate: '2026-10-09',
-    });
-    // From 21 Sep, 5 Oct is the 15th day, so the EMI on it isn't counted.
-    expect(buildDueSoon(items, '2026-09-21').emiMinor).toBe(0);
   });
 
   it('tones a Coming up row like Home: red when late or due today, amber for an EMI or card bill within 3 days', () => {
@@ -251,108 +233,6 @@ describe('buildDueItems / buildDueSoon', () => {
     // Money coming in or moving between your own accounts is never urgent.
     expect(dueTone(item('income', -1), today)).toBeNull();
     expect(dueTone(item('transfer', 0), today)).toBeNull();
-  });
-
-  it('groups Coming up by day, totalling only money going out', () => {
-    const groups = groupDueItems(items, '2026-09-26');
-    expect(groups.map((g) => [g.date, g.items.map((i) => i.key), g.outMinor])).toEqual([
-      ['2026-10-01', ['rule-youtube', 'rule-salary'], 45000],
-      ['2026-10-03', ['rule-sip'], 0],
-      ['2026-10-05', ['loan-house'], 2400000],
-    ]);
-  });
-
-  it('falls back to the next few items when nothing is due within 14 days', () => {
-    const later = buildDueItems(
-      [],
-      [rule({ id: 'a', nextRunDate: '2026-11-01' }), rule({ id: 'b', nextRunDate: '2026-12-01' })]
-    );
-    expect(groupDueItems(later, '2026-09-26').map((g) => g.date)).toEqual(['2026-11-01', '2026-12-01']);
-    expect(groupDueItems([], '2026-09-26')).toEqual([]);
-  });
-
-  it('counts something already overdue as due now', () => {
-    const overdue = buildDueItems(
-      [],
-      [rule({ id: 'rent', nextRunDate: '2026-09-01', amountMinor: 2000000 })]
-    );
-    expect(buildDueSoon(overdue, '2026-09-26').billMinor).toBe(2000000);
-  });
-});
-
-describe('buildBudgetsSummary', () => {
-  it('counts parent-covered categories once while retaining their individual rows', () => {
-    const rows = [
-      {
-        id: 'root',
-        categoryId: 'food',
-        categoryName: 'Food',
-        effectiveLimitMinor: 100000,
-        spentMinor: 70000,
-        remainingMinor: 30000,
-        percentUsed: 70,
-        overBudget: false,
-      },
-      {
-        id: 'sub',
-        categoryId: 'dining',
-        parentCategoryId: 'food',
-        categoryName: 'Dining',
-        effectiveLimitMinor: 40000,
-        spentMinor: 30000,
-        remainingMinor: 10000,
-        percentUsed: 75,
-        overBudget: false,
-      },
-    ];
-    expect(buildBudgetsSummary(rows)).toMatchObject({
-      usedMinor: 70000,
-      budgetedMinor: 100000,
-      shares: [1, 0],
-      rows,
-    });
-  });
-  it('totals what was used against what was budgeted, and each budget’s share', () => {
-    const b = (id: string, spent: number, limit: number) => ({
-      id,
-      categoryName: id,
-      spentMinor: spent,
-      effectiveLimitMinor: limit,
-      remainingMinor: limit - spent,
-      percentUsed: (spent / limit) * 100,
-      overBudget: spent > limit,
-    });
-    const s = buildBudgetsSummary([b('food', 3000, 1000), b('fuel', 1000, 2000)]);
-    expect(s).toMatchObject({ usedMinor: 4000, budgetedMinor: 3000, overCount: 1, shares: [0.75, 0.25] });
-  });
-
-  it('has no shares to split when nothing was spent', () => {
-    expect(
-      buildBudgetsSummary([
-        {
-          id: 'a',
-          categoryName: 'a',
-          spentMinor: 0,
-          effectiveLimitMinor: 100,
-          remainingMinor: 100,
-          percentUsed: 0,
-          overBudget: false,
-        },
-      ]).shares
-    ).toEqual([0]);
-  });
-});
-
-describe('buildPeopleState', () => {
-  it('distinguishes nobody, all settled, and real balances', () => {
-    expect(buildPeopleState([])).toEqual({ kind: 'none' });
-    expect(buildPeopleState([{ balanceMinor: 0 }])).toEqual({ kind: 'settled', count: 1 });
-    expect(buildPeopleState([{ balanceMinor: 50000 }, { balanceMinor: -20000 }])).toEqual({
-      kind: 'balances',
-      count: 2,
-      owedToYouMinor: 50000,
-      youOweMinor: 20000,
-    });
   });
 });
 

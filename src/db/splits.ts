@@ -70,6 +70,11 @@ export async function saveSplit(input: SaveSplitInput): Promise<string> {
     if (input.replacesEntryId) {
       const current = await assertEditableTransactionOn(tx, input.replacesEntryId);
       if (current.type !== 'expense' || current.is_refund) throw new Error('Only an expense can be split');
+      // The parts get new ids, so the wish would be left pointing at an entry that no longer exists.
+      if (
+        await tx.getFirstAsync('SELECT 1 FROM wishlist_items WHERE purchase_id = ?', [input.replacesEntryId])
+      )
+        throw new Error('Unlink this expense from the wishlist before splitting it');
     }
     if (input.splitId) {
       const current = await tx.getAllAsync<{ id: string }>('SELECT id FROM transactions WHERE split_id = ?', [

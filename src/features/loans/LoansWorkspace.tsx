@@ -143,14 +143,7 @@ export default function LoansWorkspace() {
             )}
             {totals.youOweMinor > 0 && <LoanPayoffTools timeline={timeline} shares={shares} />}
             {closedLoans.length > 0 && (
-              <ClosedLoans
-                compact
-                loans={closedLoans}
-                hues={hues}
-                progress={progress}
-                onOpen={sheets.openLoan}
-                onPay={sheets.payLoan}
-              />
+              <ClosedLoans loans={closedLoans} hues={hues} onOpen={sheets.openLoan} />
             )}
           </>
         )}
@@ -175,7 +168,6 @@ export default function LoansWorkspace() {
         }
         title="Loans"
         showBack
-        hideUser
         wallpaper
         actions={<AddButton onPress={sheets.openAdd} label="+ Add" accessibilityLabel="Add a loan" />}
       />

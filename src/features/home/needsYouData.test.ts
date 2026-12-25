@@ -178,3 +178,17 @@ it('uses the same account gap for the Home bell and account details', async () =
     await restoreNeedsYou(key);
   }
 });
+
+it('keeps dismissed budgets and category jumps while amounts are hidden, and prunes the rest', async () => {
+  const keys = ['budget-secret-over', 'grow-secret-2026-09'];
+  await setNeedsYouDismissed([...keys, 'stale-key']);
+  try {
+    await setHideSensitiveAmounts(true);
+    await loadNeedsYou();
+    expect(await getNeedsYouDismissed()).toEqual(keys);
+  } finally {
+    await setHideSensitiveAmounts(false);
+  }
+  await loadNeedsYou();
+  expect(await getNeedsYouDismissed()).toEqual([]);
+});

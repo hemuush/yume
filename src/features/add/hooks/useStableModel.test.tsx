@@ -3,20 +3,14 @@ import { useStableModel } from './useStableModel';
 
 type Model = {
   count: number;
-  frequentAmounts: number[];
   friendAccounts: { id: string }[];
-  usual: { id: string }[];
-  totals: { count: number };
   submit: () => string;
   setCount: (n: number) => void;
 };
 
 const model = (count: number, calls: string[] = []): Model => ({
   count,
-  frequentAmounts: [100, 200],
   friendAccounts: [{ id: 'a' }],
-  usual: [{ id: 'u' }],
-  totals: { count: 0 },
   submit: () => {
     calls.push(`submit@${count}`);
     return `saved ${count}`;
@@ -47,13 +41,10 @@ describe('useStableModel', () => {
     const { result, rerender } = renderHook(useStableModel<Model>, { initialProps: model(1) });
     const first = result.current;
     rerender(model(2));
-    expect(result.current.frequentAmounts).toBe(first.frequentAmounts);
     expect(result.current.friendAccounts).toBe(first.friendAccounts);
-    expect(result.current.usual).toBe(first.usual);
-    expect(result.current.totals).toBe(first.totals);
-    const changed = { ...model(3), frequentAmounts: [100] };
+    const changed = { ...model(3), friendAccounts: [{ id: 'b' }] };
     rerender(changed);
-    expect(result.current.frequentAmounts).toEqual([100]);
+    expect(result.current.friendAccounts).toEqual([{ id: 'b' }]);
   });
 
   it('passes every other field through as it is', () => {

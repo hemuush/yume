@@ -24,6 +24,13 @@ interface Props {
 // theme pack's colour (see `AccentContext`): centered at rest, shrunk/dimmed/drifted down for 'sleepy'.
 const BREATH_REPEATS = 6;
 
+/** The sleeping z's are part of the drawing, not words to read out. */
+const DECORATIVE = {
+  accessible: false,
+  accessibilityElementsHidden: true,
+  importantForAccessibility: 'no-hide-descendants',
+} as const;
+
 export function SuuIllustration({ size = 90, pose = 'default', animate = true }: Props) {
   const { dot } = useAccent();
   const sleepy = pose === 'sleepy';
@@ -82,8 +89,18 @@ export function SuuIllustration({ size = 90, pose = 'default', animate = true }:
       />
       {sleepy && (
         <>
-          <Text style={[styles.z, { fontSize: size * 0.16, right: size * 0.14, top: size * 0.08 }]}>z</Text>
-          <Text style={[styles.z, { fontSize: size * 0.11, right: size * 0.06, top: size * 0.01 }]}>z</Text>
+          <Text
+            {...DECORATIVE}
+            style={[styles.z, { fontSize: size * 0.16, right: size * 0.14, top: size * 0.08 }]}
+          >
+            z
+          </Text>
+          <Text
+            {...DECORATIVE}
+            style={[styles.z, { fontSize: size * 0.11, right: size * 0.06, top: size * 0.01 }]}
+          >
+            z
+          </Text>
         </>
       )}
     </ReanimatedAnimated.View>

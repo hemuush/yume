@@ -1,4 +1,5 @@
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
+import { useState } from 'react';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { Text } from 'react-native';
 
@@ -24,7 +25,7 @@ const texts = (tree: ReactTestRenderer) =>
 afterEach(() => jest.restoreAllMocks());
 
 it('reveals income-only dates and passes only the selected mode to its detail renderer', () => {
-  const { UpcomingDates } = require('./UpcomingDates');
+  const { UpcomingDates, upcomingSelection } = require('./UpcomingDates');
   const { buildDueItems, buildLoansSummary } = require('./planOverview');
   const schedule = buildRunway(
     0,
@@ -53,7 +54,19 @@ it('reveals income-only dates and passes only the selected mode to its detail re
       {mode}:{days.map((day: { inMinor: number }) => day.inMinor).join(',')}
     </Text>
   ));
-  const tree = render(<UpcomingDates runway={schedule} renderDays={detail} />);
+  const Dates = () => {
+    const [selection, setSelection] = useState(upcomingSelection);
+    return (
+      <UpcomingDates
+        runway={schedule}
+        today="2026-10-20"
+        renderDays={detail}
+        selection={selection}
+        onSelectionChange={setSelection}
+      />
+    );
+  };
+  const tree = render(<Dates />);
   expect(texts(tree)).toContain('No upcoming outgoing payments');
   const income = tree.root.findAll((n) => n.props.accessibilityRole === 'radio' && n.props.onPress)[1];
   act(() => income.props.onPress());

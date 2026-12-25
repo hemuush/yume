@@ -124,6 +124,8 @@ export function Collapsible({
   return (
     <Animated.View
       pointerEvents={open ? 'auto' : 'none'}
+      // Fade the panel as one picture: Android otherwise shows each card's shadow through it as a grey box.
+      needsOffscreenAlphaCompositing
       accessibilityElementsHidden={!open}
       importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
       style={[{ overflow: 'hidden' }, style]}

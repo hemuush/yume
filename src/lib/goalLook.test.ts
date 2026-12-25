@@ -1,6 +1,5 @@
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { CATEGORY_COLOR_PALETTE } from '@/constants/theme';
-import { GOAL_ICON_CHOICES, goalColorAt, goalIconFor, goalLook } from './goalLook';
+import { goalColorAt, goalIconFor, goalLook } from './goalLook';
 
 it('picks an icon from what the name says, and a piggy bank when it says nothing', () => {
   expect(goalIconFor('Goa trip')).toBe('palm-tree');
@@ -20,9 +19,6 @@ it('keeps a stored look, and replaces a missing or damaged one', () => {
   });
 });
 
-it('offers only icons the font has, each once, and goes round the colours', () => {
-  const glyphs = MaterialCommunityIcons.glyphMap as Record<string, number>;
-  expect(GOAL_ICON_CHOICES.filter((name) => !(name in glyphs))).toEqual([]);
-  expect(new Set(GOAL_ICON_CHOICES).size).toBe(GOAL_ICON_CHOICES.length);
+it('goes round the colours', () => {
   expect(goalColorAt(CATEGORY_COLOR_PALETTE.length)).toBe(goalColorAt(0));
 });

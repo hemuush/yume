@@ -14,7 +14,6 @@ jest.mock('@/features/home/DailyGoalSheet', () => ({
   DailyGoalSheet: ({ visible }: { visible: boolean }) =>
     visible ? require('react').createElement(require('react-native').Text, null, 'goal sheet open') : null,
 }));
-jest.mock('@/components/AppHeader', () => ({ HeaderUserButton: () => null }));
 jest.mock('@/components/AmountField', () => ({
   AmountField: () => null,
   AmountPadDock: ({ children }: { children: (props: unknown) => React.ReactNode }) =>

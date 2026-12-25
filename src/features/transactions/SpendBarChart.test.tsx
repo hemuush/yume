@@ -2,7 +2,7 @@
  * The Activity chart's week: the tapped day's amount shows in a bubble over its bar, today's label is an ink
  * pill, and days of the neighbouring month are named once above their dots. All figures are made up.
  */
-import { Text, View, StyleSheet } from 'react-native';
+import { Text, StyleSheet } from 'react-native';
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 
 jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => true }));
@@ -22,7 +22,6 @@ const expense = (date: string, amountMinor: number) =>
 // 1 Oct 2026 is a Thursday: the first week is Thu–Sat, with 27–30 Sep before it.
 const bars = buildWeekSpendBars(
   [expense('2026-10-01', 13_484_00), expense('2026-10-02', 175_00)],
-  [],
   { start: '2026-10-01', end: '2026-10-03' },
   '2026-10-02'
 );
@@ -39,35 +38,6 @@ function chart(selectedKey: string | null, onPressDay = jest.fn()) {
 }
 
 describe('SpendBarChart week', () => {
-  it('fills a net-spending bar in one colour, whatever categories made it up', () => {
-    let tree!: ReactTestRenderer;
-    act(() => {
-      tree = create(
-        <SpendBarChart
-          bars={[
-            {
-              key: '2026-10-01',
-              label: 'T',
-              totalMinor: 8000,
-              isCurrent: false,
-              segments: [
-                { categoryId: 'food', name: 'Food', color: '#123456', amountMinor: 6000 },
-                { categoryId: 'travel', name: 'Travel', color: '#654321', amountMinor: 4000 },
-              ],
-            },
-          ]}
-          onPressDay={jest.fn()}
-        />
-      );
-    });
-    const colours = tree.root
-      .findAllByType(View)
-      .map((n) => StyleSheet.flatten(n.props.style))
-      .map((s) => s?.backgroundColor);
-    expect(colours).not.toContain('#123456');
-    expect(colours).not.toContain('#654321');
-    act(() => tree.unmount());
-  });
   it('shows no amount until a day is tapped, then the tapped day’s amount', () => {
     expect(texts(chart(null).r)).not.toContain('₹13484');
     expect(texts(chart('2026-10-01').r)).toContain('₹13484');
@@ -208,7 +178,6 @@ describe('SpendBarChart calm chart', () => {
       label: 'T',
       totalMinor: 100_000,
       isCurrent: false,
-      segments: [],
     }));
     const named = (key: string) => {
       let r!: ReactTestRenderer;

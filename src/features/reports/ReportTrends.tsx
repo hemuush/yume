@@ -9,11 +9,13 @@ import { themedStyles } from '@/theme/themedStyles';
 export type HistoryMetric = 'spend' | 'flow' | 'netWorth';
 type Props = Omit<React.ComponentProps<typeof TrendChart>, 'fixedKind'> & {
   metric: HistoryMetric;
+  /** The period shown is a month still going. */
+  inProgress: boolean;
   onMetric: (metric: HistoryMetric) => void;
   cashFlow: React.ComponentProps<typeof CashFlowCard>['points'];
 };
 /** One selected metric owns the primary chart; period/privacy changes cannot leave an invalid metric active. */
-export function ReportTrends({ cashFlow, metric, onMetric, ...props }: Props) {
+export function ReportTrends({ cashFlow, metric, onMetric, inProgress, ...props }: Props) {
   // Play the chart fade when a metric is picked. The Reports tab handles its own entrance.
   const [picked, setPicked] = useState(false);
   const options = (
@@ -67,7 +69,7 @@ export function ReportTrends({ cashFlow, metric, onMetric, ...props }: Props) {
       )}
       <SolidFade key={selected} play={picked}>
         {selected === 'flow' ? (
-          <CashFlowCard points={cashFlow} inProgress={!!props.inProgress} monthLink={props.monthLink} />
+          <CashFlowCard points={cashFlow} inProgress={inProgress} monthLink={props.monthLink} />
         ) : (
           <TrendChart key={selected} {...props} fixedKind={selected === 'netWorth' ? 'netWorth' : 'spend'} />
         )}

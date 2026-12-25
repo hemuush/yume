@@ -112,6 +112,15 @@ describe('period picker', () => {
     expect(button(r, 'November 2025').props.disabled).toBe(false);
   });
 
+  it('follows the chosen year chip into view, and leaves the row alone for the others', async () => {
+    const r = await render({ selected: { kind: 'month', year: 2026, month: 9 } });
+    expect(button(r, '2026').props.onLayout).toEqual(expect.any(Function));
+    expect(button(r, '2025').props.onLayout).toBeUndefined();
+    act(() => button(r, '2025').props.onPress());
+    expect(button(r, '2025').props.onLayout).toEqual(expect.any(Function));
+    expect(button(r, '2026').props.onLayout).toBeUndefined();
+  });
+
   it('picks a month in one tap', async () => {
     const onPickMonth = jest.fn();
     const r = await render({ onPickMonth });

@@ -43,7 +43,10 @@ const mockCategories = [
   category('Salary', 'income'),
   category('Old category', 'expense', { archived: true }),
 ];
-jest.mock('@/db/ledger', () => ({ listCategories: async () => mockCategories }));
+jest.mock('@/db/ledger', () => ({
+  listCategories: async () => mockCategories,
+  getCategoryUseCounts: async () => new Map([['Coffee', 3]]),
+}));
 
 import CategoriesScreen from '../../../app/categories';
 import { CategorySection, CategoryTile } from './CategorySection';
@@ -120,6 +123,12 @@ it('finds a subcategory directly, shows its parent and opens its editor', async 
       .findAllByType(AddCategoryModal)
       .some((node) => node.props.visible && node.props.category?.id === 'Coffee')
   ).toBe(true);
+});
+
+it('counts a found parent’s subcategory entries as its own use', async () => {
+  const tree = await render();
+  act(() => tree.root.findByType(TextInput).props.onChangeText('food'));
+  expect(tree.root.findByType(CategoryTile).props).toMatchObject({ category: { id: 'Food' }, uses: 3 });
 });
 
 it('searches both types, saying which one a result is in', async () => {

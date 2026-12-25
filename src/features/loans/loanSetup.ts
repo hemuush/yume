@@ -1,5 +1,5 @@
 import type { CreateLoanInput } from '@/db/loans';
-import { monthsBetweenIsoDates } from '@/lib/date';
+import { addMonthsToIsoDate, monthsBetweenIsoDates } from '@/lib/date';
 import { dayMonthYear } from '@/lib/dateLabels';
 import { rateProblem, tenureProblem } from '@/lib/loanLimits';
 import { toMinor, toWholeMinor } from '@/lib/money';
@@ -30,6 +30,15 @@ export interface LoanSetupForm {
   assetLabel: string;
   /** The asset's value as typed; blank leaves it out. */
   assetValue: string;
+}
+
+/**
+ * How many EMIs have come due by `today` for a loan whose first EMI period started on `startDate`: the first is due a
+ * month later. A due date a short month clamped still counts (31 Jan's first EMI is due on 28 Feb).
+ */
+export function emisDueBy(startDate: string, today: string): number {
+  const months = monthsBetweenIsoDates(startDate, today);
+  return addMonthsToIsoDate(startDate, months + 1) <= today ? months + 1 : months;
 }
 
 /** What step 1 needs before the sheet moves on: who it is with, the amount, the tenure and a rate inside the limits. */
@@ -73,7 +82,7 @@ export function buildLoanInput(
   if (f.loanTiming === 'existing' && f.alreadyPaidCount > 0) {
     // The two numbers must agree: 50 installments paid from a start date 13 months ago is a mismatch
     // either way (a real loan got a next-due date 3 years out while active). Caught here, not downstream.
-    const elapsedMonths = monthsBetweenIsoDates(f.startDate, today);
+    const elapsedMonths = emisDueBy(f.startDate, today);
     if (f.alreadyPaidCount > elapsedMonths)
       return {
         error: `You said ${plural(f.alreadyPaidCount, 'instalment')} ${f.alreadyPaidCount === 1 ? 'is' : 'are'} already paid, but only about ${plural(elapsedMonths, 'month')} ${elapsedMonths === 1 ? 'has' : 'have'} passed since ${dayMonthYear(f.startDate)}. Double-check the start date or the paid count.`,
@@ -103,7 +112,8 @@ export function buildLoanInput(
       interestRateAnnualBp: f.rateBp,
       tenureMonths: f.tenureMonths,
       startDate: f.startDate,
-      emiStartDate: f.loanTiming === 'new' ? f.emiStartDate : undefined,
+      // A period's EMI is due when the period ends, a month after it started.
+      emiStartDate: f.loanTiming === 'new' ? f.emiStartDate : addMonthsToIsoDate(f.startDate, 1),
       rateType: f.rateType,
       personId: f.personId,
       assetLabel: f.direction === 'borrowed' && f.trackAsset ? f.assetLabel.trim() || 'Asset' : null,

@@ -102,3 +102,9 @@ describe('ungroupAmount', () => {
     expect(ungroupAmount('')).toBe('');
   });
 });
+
+it('takes as many decimals as a field asks for: fund units have four', () => {
+  expect(applyPadKey('123.45', '6', 4)).toBe('123.456');
+  expect(applyPadKey('123.4567', '8', 4)).toBe('123.4567');
+  expect(applyPadKey('123.45', '6')).toBe('123.45');
+});

@@ -146,6 +146,17 @@ describe('the picked day', () => {
     expect(result.current.selectedDay).toBeNull();
   });
 
+  it('lands this week’s bar on a day up to today, never on an entry dated ahead', () => {
+    const { result } = renderHook(useDayPick, {
+      ...props,
+      days: [{ date: '2026-12-25' }, { date: '2026-12-21' }],
+    });
+    act(() => {
+      expect(result.current.pickBar('2026-12-20')).toBe(true);
+    });
+    expect(result.current.selectedDay).toBe('2026-12-21');
+  });
+
   it('steps aside while searching', () => {
     const { result, rerender } = renderHook(useDayPick, props);
     act(() => result.current.toggleDay('2026-12-09'));

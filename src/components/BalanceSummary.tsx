@@ -19,17 +19,7 @@ export function BalanceLabel({ icon, children }: { icon?: BalanceIcon; children:
 }
 
 /** Shared by the budget, goal and investment overviews. Keep values beside labels at large text sizes. */
-export function BalanceFact({
-  label,
-  value,
-  color,
-  divider,
-}: {
-  label: string;
-  value: string;
-  color?: string;
-  divider?: boolean;
-}) {
+export function BalanceFact({ label, value, divider }: { label: string; value: string; divider?: boolean }) {
   const stacked = useStacked();
   return (
     <View
@@ -37,7 +27,7 @@ export function BalanceFact({
     >
       <Text style={balanceStyles.factLabel}>{label}</Text>
       <Text
-        style={[balanceStyles.factValue, color ? { color } : null]}
+        style={balanceStyles.factValue}
         numberOfLines={stacked ? undefined : 1}
         adjustsFontSizeToFit={!stacked}
       >

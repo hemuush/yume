@@ -12,19 +12,24 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Category, CategoryKind } from '@/types';
 import { theme } from '@/constants/theme';
 import { SkyHeader, HeaderSummary } from '@/features/home/SkyHeader';
-import ReanimatedAnimated from 'react-native-reanimated';
+import ReanimatedAnimated, { LayoutAnimationConfig } from 'react-native-reanimated';
 import { SolidFade } from '@/components/SolidFade';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { AddButton } from '@/components/AddButton';
 import { styles } from '@/features/categories/categories.styles';
-import { CategorySection, MemoCategoryTile, CategoryRows } from '@/features/categories/CategorySection';
+import {
+  CategorySection,
+  MemoCategoryTile,
+  CategoryRows,
+  usesOf,
+} from '@/features/categories/CategorySection';
 import { CategoriesSheets } from '@/features/categories/CategoriesSheets';
 import { createCategoriesSheets } from '@/features/categories/categoriesSheetsStore';
 import { useCategoriesData } from '@/features/categories/useCategoriesData';
 import { useCategoryActions } from '@/features/categories/useCategoryActions';
 import { HomeWallpaper } from '@/features/home/HomeWallpaper';
 import { SheetTabs } from '@/components/SheetTabs';
-import { searchCategories, topLevelOnly } from '@/lib/categoryTree';
+import { groupChildren, searchCategories, topLevelOnly } from '@/lib/categoryTree';
 import { CategoriesSkeleton } from '@/components/PageSkeletons';
 
 /** The line under a search result: its parent, and "Income" for an income one (the tabs are not there to say so). */
@@ -78,6 +83,8 @@ export default function CategoriesScreen() {
     () => new Map(allCategories.map((category) => [category.id, category])),
     [allCategories]
   );
+  // A found parent counts its subcategories' entries, as its card does.
+  const groups = useMemo(() => groupChildren(categories), [categories]);
   const switchCollection = () => {
     Keyboard.dismiss();
     setQuery('');
@@ -92,7 +99,7 @@ export default function CategoriesScreen() {
     return (
       <View style={styles.container}>
         <HomeWallpaper />
-        <SkyHeader title="Categories" showBack hideUser wallpaper />
+        <SkyHeader title="Categories" showBack wallpaper />
         <View style={{ paddingTop: 20 }}>
           <CategoriesSkeleton />
         </View>
@@ -117,7 +124,6 @@ export default function CategoriesScreen() {
         }
         title="Categories"
         showBack
-        hideUser
         wallpaper
         actions={
           !showArchived && parentCount > 0 ? (
@@ -211,55 +217,57 @@ export default function CategoriesScreen() {
               </Text>
             )}
           </View>
-          {searching || showArchived ? (
-            matches.length > 0 ? (
-              <CategoryRows
-                searching={searching}
-                items={matches}
-                renderRow={(cat) => (
-                  <MemoCategoryTile
-                    category={cat}
-                    context={contextOf(cat, byId)}
-                    uses={useCounts.get(cat.id) ?? 0}
-                    onPress={(category) => {
-                      Keyboard.dismiss();
-                      if (showArchived) onManageArchived(category);
-                      else sheets.edit(category);
-                    }}
-                    onLongPress={showArchived ? onManageArchived : onManage}
+          {/* A change of list swaps at once: the old cards would otherwise linger, fading, under the new ones. */}
+          <LayoutAnimationConfig key={showArchived ? 'archived' : searching ? 'search' : kind} skipExiting>
+            {searching || showArchived ? (
+              matches.length > 0 ? (
+                <CategoryRows
+                  searching={searching}
+                  items={matches}
+                  renderRow={(cat) => (
+                    <MemoCategoryTile
+                      category={cat}
+                      context={contextOf(cat, byId)}
+                      uses={usesOf(useCounts, cat, groups.get(cat.id) ?? [])}
+                      onPress={(category) => {
+                        Keyboard.dismiss();
+                        if (showArchived) onManageArchived(category);
+                        else sheets.edit(category);
+                      }}
+                      onLongPress={showArchived ? onManageArchived : onManage}
+                    />
+                  )}
+                />
+              ) : (
+                <View accessibilityLiveRegion="polite">
+                  <EmptyState
+                    scene={searching ? 'search' : 'clear'}
+                    title={searching ? `No matches for “${query.trim()}”` : 'No archived categories'}
+                    subtitle={searching ? 'Try part of a category’s name.' : undefined}
                   />
-                )}
+                </View>
+              )
+            ) : parentCount > 0 ? (
+              <Section
+                cats={visibleCategories}
+                useCounts={useCounts}
+                onAddSub={sheets.addUnder}
+                onEdit={sheets.edit}
+                onManage={onManage}
               />
             ) : (
-              <View accessibilityLiveRegion="polite">
-                <EmptyState
-                  scene={searching ? 'search' : 'clear'}
-                  title={searching ? `No matches for “${query.trim()}”` : 'No archived categories'}
-                  subtitle={searching ? 'Try part of a category’s name.' : undefined}
+              <EmptyState title={`No ${kind} categories yet`}>
+                <PrimaryButton
+                  title="Add category"
+                  compact
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    sheets.openAdd();
+                  }}
                 />
-              </View>
-            )
-          ) : parentCount > 0 ? (
-            <Section
-              key={kind}
-              cats={visibleCategories}
-              useCounts={useCounts}
-              onAddSub={sheets.addUnder}
-              onEdit={sheets.edit}
-              onManage={onManage}
-            />
-          ) : (
-            <EmptyState title={`No ${kind} categories yet`}>
-              <PrimaryButton
-                title="Add category"
-                compact
-                onPress={() => {
-                  Keyboard.dismiss();
-                  sheets.openAdd();
-                }}
-              />
-            </EmptyState>
-          )}
+              </EmptyState>
+            )}
+          </LayoutAnimationConfig>
         </ReanimatedAnimated.ScrollView>
       </SolidFade>
 

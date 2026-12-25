@@ -18,11 +18,14 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 jest.mock('@/features/reports/RangeSheet', () => ({ RangeSheet: () => null }));
 jest.mock('@/components/ActionSheet', () => ({ ActionSheet: () => null }));
-jest.mock('@/components/AppHeader', () => ({ HeaderUserButton: () => null }));
 jest.mock('@/features/transactions/TransactionDetailModal', () => ({ TransactionDetailModal: () => null }));
 const mockParams: { current: Record<string, string> } = { current: { id: 'food' } };
 // The stack below this page: Budgets, then this category's page.
 const mockStack = { routes: [{ name: 'budgets' }, { name: 'category/[id]', params: { id: 'food' } }] };
+// Presses follow each other faster than a real double tap would be told apart.
+jest.mock('@/lib/pushOnce', () => ({
+  pushOnce: (href: string) => require('expo-router').router.push(href),
+}));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), navigate: jest.fn(), back: jest.fn(), dismissTo: jest.fn() },
   useNavigation: () => ({

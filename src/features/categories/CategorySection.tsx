@@ -164,37 +164,27 @@ export const MemoCategoryTile = memo(CategoryTile);
 /** A panel has opened or closed by then: Collapsible's wait for its first measure, its glide, and a little over. */
 const PANEL_SETTLED = 150 + DURATIONS.standard + 50;
 
-/** A single list keeps an expanded group attached to its own parent. */
+/** One card of rows with a hairline between: what a search found, or the archive. */
 export function CategoryRows<T extends { id: string }>({
   items,
   searching = false,
-  moving = true,
   renderRow,
-  panelAfter,
 }: {
   items: T[];
   searching?: boolean;
-  /** False while a panel glides: the rows below follow its height, and must not also slide on their own. */
-  moving?: boolean;
   renderRow: (item: T) => ReactNode;
-  panelAfter?: (item: T) => ReactNode;
 }) {
   return (
     <View style={styles.categoryList}>
       {items.map((item, index) => {
         const style = index > 0 ? styles.categoryDivider : undefined;
-        const content = (
-          <>
-            {renderRow(item)}
-            {panelAfter?.(item)}
-          </>
-        );
+        const content = renderRow(item);
         return searching ? (
           <View key={item.id} style={style}>
             {content}
           </View>
         ) : (
-          <MovingRow key={item.id} moving={moving} style={style}>
+          <MovingRow key={item.id} style={style}>
             {content}
           </MovingRow>
         );
@@ -336,7 +326,7 @@ export function CategorySection({
 }
 
 /** Entries under a parent and all its subcategories. */
-function usesOf(counts: ReadonlyMap<string, number>, parent: Category, kids: Category[]): number {
+export function usesOf(counts: ReadonlyMap<string, number>, parent: Category, kids: Category[]): number {
   return kids.reduce((sum, k) => sum + (counts.get(k.id) ?? 0), counts.get(parent.id) ?? 0);
 }
 

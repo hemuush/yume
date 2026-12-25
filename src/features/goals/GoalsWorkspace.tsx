@@ -6,6 +6,7 @@ import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { Appear } from '@/components/Appear';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { Pressable, View, RefreshControl } from 'react-native';
 import { Text } from '@/components/Text';
@@ -232,7 +233,7 @@ export default function GoalsWorkspace() {
     return (
       <View style={styles.container}>
         <HomeWallpaper />
-        <SkyHeader title="Goals" showBack hideUser wallpaper />
+        <SkyHeader title="Goals" showBack wallpaper />
         <View style={{ paddingTop: 24 }}>
           <View style={styles.list}>
             {[0, 1].map((i) => (
@@ -325,7 +326,7 @@ export default function GoalsWorkspace() {
           onChanged={load}
           onMoveMoney={(accountId) => {
             setEditingGoal(null);
-            router.push(`/add-transaction?type=transfer&toAccountId=${encodeURIComponent(accountId)}`);
+            pushOnce(`/add-transaction?type=transfer&toAccountId=${encodeURIComponent(accountId)}`);
           }}
         />
       )}
@@ -382,7 +383,6 @@ export default function GoalsWorkspace() {
         }
         title="Goals"
         showBack
-        hideUser
         wallpaper
         actions={
           wishlist ? (

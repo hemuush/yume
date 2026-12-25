@@ -3,8 +3,9 @@ import { AppState } from 'react-native';
 jest.mock('@/db/entryDraft', () => ({
   readEntryDraft: jest.fn(async () => null),
   writeEntryDraft: jest.fn(async () => {}),
+  writeEntryDraftOn: jest.fn(async () => {}),
 }));
-import { readEntryDraft, writeEntryDraft } from '@/db/entryDraft';
+import { readEntryDraft, writeEntryDraft, writeEntryDraftOn } from '@/db/entryDraft';
 import { emitSettingsRestored } from '@/lib/dataEvents';
 import { useEntryDraftRecovery } from './useEntryDraftRecovery';
 import type { EntryDraft } from './entryDraft';
@@ -128,6 +129,38 @@ it('does not replace a pending recovered draft when a new form backgrounds', asy
   });
   expect(writeEntryDraft).not.toHaveBeenCalled();
   expect(current.candidate?.expr).toBe('100');
+});
+
+it('keeps an unanswered draft through a discard, a keep and a save of a new entry', async () => {
+  const stored = { ...draft, expr: '100' };
+  jest.mocked(readEntryDraft).mockResolvedValueOnce(stored);
+  await setup();
+  await act(async () => {
+    await current.keep();
+  });
+  act(() => tree.unmount());
+  jest.mocked(readEntryDraft).mockResolvedValueOnce(stored);
+  await setup();
+  await act(async () => {
+    await current.discardCurrent();
+  });
+  act(() => tree.unmount());
+  jest.mocked(readEntryDraft).mockResolvedValueOnce(stored);
+  await setup();
+  await act(async () => {
+    await current.prepareSave();
+    current.resumeAfterFailedSave();
+  });
+  await act(async () => {
+    jest.advanceTimersByTime(1000);
+    await current.prepareSave();
+    await current.advanceAfterWrite(null)({} as never);
+    await current.clear();
+    state('background');
+  });
+  expect(current.candidate).toEqual(stored);
+  expect(writeEntryDraft).not.toHaveBeenCalled();
+  expect(writeEntryDraftOn).not.toHaveBeenCalled();
 });
 
 it('resumes autosaving after a discard fails and the user keeps editing', async () => {

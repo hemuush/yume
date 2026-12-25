@@ -1,14 +1,12 @@
 import { loanIcon } from '@/features/loans/loanIdentity';
-import { addDaysToIsoDate, parseLocalIsoDate } from '@/lib/date';
+import { parseLocalIsoDate } from '@/lib/date';
 import { advanceOccurrence } from '@/lib/recurrence';
 import type { RecurrenceFrequency } from '@/types';
-import { peopleTotals } from '@/features/people/people.helpers';
 import { payCardRoute, PayCardRoute } from '@/lib/payCard';
-import { nonOverlappingBudgets } from '@/lib/budgetScope';
 
 /**
- * What each Plan tab section says, from data the screen already fetched. Pure (today's date is an input), so
- * rules are tested without a DB or clock. Order: next 2 weeks, where you stand, Saving, Friends, Coming up.
+ * What Scheduled says about loans, bills and income, from data the screen already fetched. Pure (today's date is an
+ * input), so rules are tested without a DB or clock.
  */
 
 export type PlanRoute =
@@ -126,7 +124,7 @@ export function buildLoansSummary(loans: PlanLoanInput[], progress: PlanLoanProg
   };
 }
 
-/* ---------- Coming up / Due in the next 2 weeks ---------- */
+/* ---------- Coming up ---------- */
 
 export interface PlanRuleInput {
   nextAmountMinor?: number | null;
@@ -177,6 +175,8 @@ export interface PlanDueItem {
 export interface PlanCardBillInput {
   accountId: string;
   accountName: string;
+  /** The card's own currency; without it, the default one. */
+  currency?: string;
   dueDate: string;
   leftToPayMinor: number;
 }
@@ -247,39 +247,8 @@ export function buildDueItems(
   return items.sort((a, b) => (a.dueDate < b.dueDate ? -1 : a.dueDate > b.dueDate ? 1 : 0));
 }
 
-/** How far ahead "Due in the next 2 weeks" looks. */
-const DUE_SOON_DAYS = 14;
 /** The window the Plan tab looks ahead, in days. */
 export const PLAN_DAYS = 30;
-
-export interface DueSoon {
-  totalMinor: number;
-  emiMinor: number;
-  billMinor: number;
-  count: number;
-  /** YYYY-MM-DD, the last day counted. */
-  untilDate: string;
-}
-
-/**
- * EMIs and bills due within two weeks, including anything overdue (due now). Income and transfers between
- * your own accounts aren't money going out, so they don't count.
- */
-export function buildDueSoon(items: PlanDueItem[], today: string, days = DUE_SOON_DAYS): DueSoon {
-  // Today plus the next 13 days — the same 14 days the strip draws and Coming up lists.
-  const untilDate = addDaysToIsoDate(today, days - 1);
-  let emiMinor = 0;
-  let billMinor = 0;
-  let count = 0;
-  for (const it of items) {
-    if (it.dueDate > untilDate) continue;
-    if (it.kind === 'emi') emiMinor += it.amountMinor;
-    else if (it.kind === 'bill') billMinor += it.amountMinor;
-    else continue;
-    count++;
-  }
-  return { totalMinor: emiMinor + billMinor, emiMinor, billMinor, count, untilDate };
-}
 
 /** A day with things due, for Coming up — its items and their total going out. */
 export interface DueGroup {
@@ -304,91 +273,3 @@ export function dueTone(item: PlanDueItem, today: string): 'urgent' | 'soon' | n
   const pinned = item.kind === 'emi' || item.key.startsWith('card-');
   return pinned && days <= PLAN_SOON_DAYS ? 'soon' : null;
 }
-
-/**
- * Coming up grouped by day: everything due within `days` (overdue first, on its own date), soonest first. If
- * the window is empty, show the next few upcoming items so the list isn't blank while rules or loans exist.
- */
-export function groupDueItems(
-  items: PlanDueItem[],
-  today: string,
-  days = DUE_SOON_DAYS,
-  fallback = 3
-): DueGroup[] {
-  const until = addDaysToIsoDate(today, days - 1);
-  const soon = items.filter((it) => it.dueDate <= until);
-  const shown = soon.length > 0 ? soon : items.slice(0, fallback);
-  const groups: DueGroup[] = [];
-  for (const it of shown) {
-    let g = groups[groups.length - 1];
-    if (!g || g.date !== it.dueDate) {
-      g = { date: it.dueDate, items: [], outMinor: 0 };
-      groups.push(g);
-    }
-    g.items.push(it);
-    if (it.kind === 'emi' || it.kind === 'bill' || it.transfer?.flow === 'out') g.outMinor += it.amountMinor;
-  }
-  return groups;
-}
-
-/* ---------- Budgets ---------- */
-
-export interface PlanBudgetInput {
-  categoryId?: string;
-  parentCategoryId?: string | null;
-  id: string;
-  categoryName: string;
-  spentMinor: number;
-  effectiveLimitMinor: number;
-  remainingMinor: number;
-  percentUsed: number;
-  overBudget: boolean;
-  /** The category's icon and colour, for its jar. */
-  categoryIcon?: string;
-  categoryColor?: string;
-}
-
-export interface BudgetsSummary {
-  usedMinor: number;
-  budgetedMinor: number;
-  overCount: number;
-  /** Each budget's share of everything used, for the split bar — same order as `rows`. */
-  shares: number[];
-  /** Most urgent first — the order listBudgetsForMonth already returns. */
-  rows: PlanBudgetInput[];
-}
-
-export function buildBudgetsSummary(budgets: PlanBudgetInput[]): BudgetsSummary {
-  const counted = new Set(nonOverlappingBudgets(budgets));
-  const usedMinor = [...counted].reduce((s, b) => s + b.spentMinor, 0);
-  return {
-    usedMinor,
-    budgetedMinor: [...counted].reduce((s, b) => s + b.effectiveLimitMinor, 0),
-    overCount: budgets.filter((b) => b.overBudget).length,
-    shares: budgets.map((b) => (usedMinor > 0 && counted.has(b) ? b.spentMinor / usedMinor : 0)),
-    rows: budgets,
-  };
-}
-
-/* ---------- Friends & Family ---------- */
-
-export type PeopleState =
-  | { kind: 'none' }
-  | { kind: 'settled'; count: number }
-  | { kind: 'balances'; count: number; owedToYouMinor: number; youOweMinor: number };
-
-export function buildPeopleState(people: { balanceMinor: number }[]): PeopleState {
-  if (people.length === 0) return { kind: 'none' };
-  const { owedToYouMinor, youOweMinor } = peopleTotals(people);
-  if (owedToYouMinor === 0 && youOweMinor === 0) return { kind: 'settled', count: people.length };
-  return { kind: 'balances', count: people.length, owedToYouMinor, youOweMinor };
-}
-
-export interface PlanPerson {
-  id: string;
-  name: string;
-  balanceMinor: number;
-}
-
-/** How many people's balances show under the total. */
-export const PEOPLE_SHOWN = 3;

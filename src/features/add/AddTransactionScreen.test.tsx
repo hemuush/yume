@@ -108,8 +108,6 @@ jest.mock('@/db/ledger', () => ({
   restoreTransaction: jest.fn(),
   getTransactionById: jest.fn(async () => null),
   getTransactionLink: jest.fn(async () => null),
-  getFrequentAmountsForCategory: jest.fn(async () => []),
-  getRepeatEntries: jest.fn(async () => []),
   getLastAccountForCategory: jest.fn(async () => null),
   findRecentRepeat: jest.fn(async () => null),
 }));
@@ -1163,10 +1161,13 @@ describe('Add screen — money back', () => {
         .props.onPress();
     });
     expect(texts(tree)).toContain('Money back');
+    expect(texts(tree)).toContain('on Food · into Bank · today');
     await save(tree, 'Save refund');
     expect(createTransaction).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'income', isRefund: true, categoryId: 'food', amountMinor: 25000 })
     );
+    // Money back is not income: Income keeps the account it remembers.
+    expect(setAddDefaults).toHaveBeenLastCalledWith({ expense: { accountId: 'bank', categoryId: 'food' } });
   });
 
   it('opens as a refund from "Got money back", with the category and note filled in', async () => {
@@ -1281,6 +1282,45 @@ it('resumes an unfinished entry only after a tap and clears its draft after savi
       })
     );
     expect(writeEntryDraft).toHaveBeenCalledWith(expect.objectContaining({ note: 'Recovered lunch' }));
+  } finally {
+    act(() => tree.unmount());
+  }
+});
+
+it('asks before a resumed draft takes the place of what was typed since', async () => {
+  const { readEntryDraft } = require('@/db/entryDraft');
+  readEntryDraft.mockResolvedValueOnce({
+    type: 'expense',
+    expr: '270',
+    accountId: 'cash',
+    toAccountId: null,
+    categoryId: 'food',
+    note: '',
+    paymentMode: null,
+    date: '2026-10-19',
+    personId: null,
+    friendSign: 1,
+    friendAccountId: null,
+    refund: false,
+    rows: [],
+    splitParts: null,
+  });
+  const tree = await render();
+  try {
+    await press(tree, 'Food');
+    await typeAmount(tree, '120');
+    jest.mocked(showAlert).mockClear();
+    await press(tree, 'Resume draft');
+    expect(showAlert).toHaveBeenCalledWith('Replace this entry?', expect.any(String), expect.any(Array));
+    // Still unanswered: both the typed entry and the draft are there.
+    expect(texts(tree)).toContain('Continue your unfinished entry?');
+    const buttons = jest.mocked(showAlert).mock.calls[0][2]!;
+    await act(async () => buttons.find((b) => b.text === 'Resume draft')!.onPress!());
+    await save(tree);
+    expect(createTransaction).toHaveBeenCalledTimes(1);
+    expect(createTransaction).toHaveBeenCalledWith(
+      expect.objectContaining({ amountMinor: 27000, date: '2026-10-19' })
+    );
   } finally {
     act(() => tree.unmount());
   }

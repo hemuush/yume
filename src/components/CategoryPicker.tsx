@@ -39,8 +39,8 @@ interface Props {
   categories: Category[];
   selectedId: string | null;
   onSelect: (id: string) => void;
-  /** 'medal' matches the icon-tile picker (New Transaction); 'chip' matches the plain pill picker used elsewhere. */
-  variant: 'medal' | 'chip';
+  /** The icon-tile picker, the only one there is. */
+  variant: 'medal';
   /** Adds "Find a category" above the medal grid. */
   searchable?: boolean;
   /** Tells the host when the search field has the keyboard (Add hides its number pad). */
@@ -69,7 +69,6 @@ export function CategoryPicker({
   categories,
   selectedId,
   onSelect,
-  variant,
   searchable,
   onSearchFocusChange,
   dimmedIds,
@@ -144,41 +143,7 @@ export function CategoryPicker({
   const expandedChildren = expandedParentId ? childrenOf(categories, expandedParentId) : [];
   const expandedParent = expandedParentId ? categories.find((c) => c.id === expandedParentId) : undefined;
 
-  if (variant === 'chip') {
-    return (
-      <View>
-        <View style={styles.chipRow}>
-          {topLevel.map((cat) => (
-            <Chip
-              key={cat.id}
-              label={cat.name}
-              active={selectedId === cat.id}
-              onPress={() => onPressTopLevel(cat)}
-              activeBorderColor={cat.color}
-            />
-          ))}
-        </View>
-        {expandedChildren.length > 0 && (
-          <View style={styles.subGroup}>
-            <Text style={styles.subGroupLabel}>{expandedParent?.name} ›</Text>
-            <View style={styles.chipRow}>
-              {expandedChildren.map((cat) => (
-                <Chip
-                  key={cat.id}
-                  label={cat.name}
-                  active={selectedId === cat.id}
-                  onPress={() => select(cat.id)}
-                  activeBorderColor={cat.color}
-                />
-              ))}
-            </View>
-          </View>
-        )}
-      </View>
-    );
-  }
-
-  if (quick && variant === 'medal') {
+  if (quick) {
     const QUICK_COUNT = 4;
     const owner = (id: string | null) => {
       const c = categories.find((x) => x.id === id);
@@ -264,7 +229,6 @@ export function CategoryPicker({
     );
   }
 
-  // 'medal' — the icon-tile picker.
   const search = searchable && (
     <View style={[styles.search, compact && styles.searchCompact]}>
       <SearchBox
@@ -515,7 +479,6 @@ const styles = themedStyles(() =>
       marginBottom: 8,
     },
     quickRow: { flexDirection: 'row' },
-    chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     // Columns are an equal share of the width (see `cols` above), so only rows need a gap.
     medalGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 },
     medalGridCompact: { rowGap: 8 },

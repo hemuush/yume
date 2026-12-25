@@ -31,6 +31,10 @@ jest.mock('@/components/ModalSheet', () => ({
 }));
 // The stack: Activity only, unless a test puts a category page on it.
 const mockStack = { routes: [{ name: '(tabs)' }] as { name: string; params?: object }[] };
+// Presses follow each other faster than a real double tap would be told apart.
+jest.mock('@/lib/pushOnce', () => ({
+  pushOnce: (href: unknown) => require('expo-router').router.push(href),
+}));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), dismissTo: jest.fn() },
   useNavigation: () => ({

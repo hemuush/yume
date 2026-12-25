@@ -70,6 +70,7 @@ export async function listTransactions(filters?: {
 /**
  * Most-used amounts for a category in the last 90 days (Add's quick-pick). Ranked by how often an exact amount
  * recurs, not recency, so repeats beat a recent one-off; ties go to the latest. 90 days sheds old habits.
+ * Refunds are left out: money that came back isn't an amount you spend.
  */
 export async function getFrequentAmountsForCategory(
   categoryId: string,
@@ -89,7 +90,7 @@ export async function getFrequentAmountsForCategory(
      JOIN accounts a ON a.id = t.account_id
      JOIN categories c ON c.id = t.category_id
      LEFT JOIN categories pc ON pc.id = c.parent_id
-     WHERE t.category_id = ? AND a.currency = ? AND t.date >= ? AND t.date <= ?
+     WHERE t.category_id = ? AND a.currency = ? AND t.date >= ? AND t.date <= ? AND t.is_refund = 0
        AND (? = 0 OR (c.is_sensitive = 0 AND COALESCE(pc.is_sensitive, 0) = 0))
      GROUP BY t.amount_minor
      ORDER BY freq DESC, lastDate DESC, t.amount_minor ASC
@@ -234,7 +235,8 @@ export interface RepeatEntry {
 
 /**
  * Entries (type, account, category, amount) hand-logged 2+ times in 90 days, most repeated first (Log again).
- * Skips loan/friend and built-in-category entries (mis-filed), recurring-rule ones (double), archived/savings.
+ * Skips loan/friend and built-in-category entries (mis-filed), recurring-rule ones (double), archived/savings
+ * and parts of a split (one payment, not an entry of its own).
  */
 export async function getRepeatEntries(
   limit = 3,
@@ -269,6 +271,7 @@ export async function getRepeatEntries(
      LEFT JOIN categories pc ON pc.id = c.parent_id
      JOIN accounts a ON a.id = t.account_id
      WHERE t.type IN ('expense', 'income') AND (? IS NULL OR t.type = ?) AND t.loan_id IS NULL AND t.is_refund = 0
+       AND t.split_id IS NULL
        AND c.archived = 0 AND c.is_system = 0 AND a.archived = 0 AND a.type != 'savings'
        AND t.date >= ? AND t.date <= ?
        AND NOT EXISTS (SELECT 1 FROM loan_payments lp WHERE lp.transaction_id = t.id)

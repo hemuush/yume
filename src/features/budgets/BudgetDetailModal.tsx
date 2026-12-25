@@ -24,6 +24,9 @@ import { theme } from '@/constants/theme';
 import { noBreak } from '@/lib/keepTogether';
 import { themedStyles } from '@/theme/themedStyles';
 
+/** The most entries the overview lists. */
+const RECENT_LIMIT = 8;
+
 /** A budget opens for reading; changing its limit is a separate, reversible step. */
 export function BudgetDetailModal({
   progress,
@@ -45,6 +48,7 @@ export function BudgetDetailModal({
   const { hideAmounts } = usePrivacy();
   const [editing, setEditing] = useState(false);
   const [entries, setEntries] = useState<Transaction[]>([]);
+  const [capped, setCapped] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [loadedScope, setLoadedScope] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -65,7 +69,7 @@ export function BudgetDetailModal({
       currency,
       fromDate: `${periodMonth}-01`,
       toDate: `${periodMonth}-${new Date(year, month, 0).getDate()}`,
-      limit: 8,
+      limit: RECENT_LIMIT,
     }).then(
       (rows) => {
         if (!active) return;
@@ -76,6 +80,7 @@ export function BudgetDetailModal({
               !(hideAmounts && isSavingsEntry(tx, categoriesById, savingsIds))
           )
         );
+        setCapped(rows.length === RECENT_LIMIT);
         setLoadedScope(scope);
         setLoaded(true);
       },
@@ -100,6 +105,8 @@ export function BudgetDetailModal({
   const visibleEntries = entries.filter(
     (tx) => !(hideAmounts && isSavingsEntry(tx, categoriesById, savingsIds))
   );
+  // The list stops at its limit; the month's own count does not.
+  const entryCount = Math.max(visibleEntries.length, capped ? (progress.entryCount ?? 0) : 0);
   const today = toLocalIsoDate(new Date());
   const pace = periodMonth === today.slice(0, 7) ? budgetPace(progress.percentUsed / 100, today) : null;
   return (
@@ -138,7 +145,7 @@ export function BudgetDetailModal({
         <View style={styles.headingRow}>
           <Text style={styles.heading}>Recent entries</Text>
           {loaded && loadedScope === scope && visibleEntries.length > 0 && (
-            <Text style={styles.count}>{visibleEntries.length} this month</Text>
+            <Text style={styles.count}>{entryCount} this month</Text>
           )}
         </View>
         {error ? (

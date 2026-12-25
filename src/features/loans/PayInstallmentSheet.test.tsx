@@ -199,6 +199,17 @@ describe('pay installment sheet', () => {
     expect(mockShowUndo).not.toHaveBeenCalled();
   });
 
+  it('still offers undo when the refresh after paying the last EMI takes the sheet away', async () => {
+    let tree!: ReactTestRenderer;
+    const onPaid = jest.fn(async () => act(() => tree.unmount()));
+    const onClose = jest.fn();
+    ({ tree } = await render(todayIso, onPaid, onClose));
+    await press(tree);
+    expect(mockShowUndo).toHaveBeenCalledWith('Marked EMI #3 paid', expect.any(Function));
+    act(() => jest.advanceTimersByTime(1000));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it('describes a lent-loan receipt and adds it to the receiving account balance', async () => {
     let tree!: ReactTestRenderer;
     await act(async () => {

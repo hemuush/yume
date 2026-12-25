@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { EmptyState } from '@/components/EmptyState';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { openAdd } from '@/lib/openAdd';
@@ -38,7 +38,7 @@ export function ActivityEmpty({
           <PrimaryButton
             title="Manage accounts"
             variant="secondary"
-            onPress={() => router.push({ pathname: '/profile', params: { tab: 'you' } })}
+            onPress={() => pushOnce({ pathname: '/profile', params: { tab: 'you' } })}
           />
         </EmptyState>
       )}

@@ -146,6 +146,17 @@ describe('UndoToast', () => {
     expect(announce).toHaveBeenLastCalledWith('Deleted B. Undo available.');
   });
 
+  it('stays as long as the phone’s accessibility timeout asks for', async () => {
+    const longer = jest.mocked(AccessibilityInfo.getRecommendedTimeoutMillis).mockResolvedValueOnce(10000);
+    const tree = render();
+    await act(async () => show('Deleted Lunch', jest.fn()));
+    expect(longer).toHaveBeenCalledWith(4000);
+    act(() => jest.advanceTimersByTime(9000));
+    expect(texts(tree)).toContain('Deleted Lunch');
+    act(() => jest.advanceTimersByTime(1000));
+    expect(texts(tree)).not.toContain('Deleted Lunch');
+  });
+
   it('closes itself after a few seconds', () => {
     const tree = render();
     act(() => show('Deleted Lunch', jest.fn()));

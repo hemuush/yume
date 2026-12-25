@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import Animated from 'react-native-reanimated';
 import Feather from '@expo/vector-icons/Feather';
-import { router } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { Text } from '@/components/Text';
 import { Collapsible } from '@/components/Collapsible';
 import { Section } from '@/components/Section';
@@ -25,32 +25,29 @@ function PaymentRow({
   entry,
   repeatDate,
 }: {
-  entry: Extract<ComingUpItem, { kind: 'payment' }>;
+  entry: ComingUpItem;
   /** The row above is due the same day: its "Due in 10 days" is not said again. */
   repeatDate: boolean;
 }) {
   const { item } = entry;
   return (
     <UpcomingRow
-      icon={item.icon}
-      iconBg={theme.colors.home.control}
-      iconColor={item.iconColor}
       title={item.title}
       subtitle={repeatDate ? '' : item.subtitle}
       amountMinor={item.amountMinor}
+      currency={item.currency}
       sign={item.sign}
       onPress={() =>
         item.urgent && item.ruleId
-          ? router.push({
+          ? pushOnce({
               pathname: '/recurring',
               params: { tab: 'upcoming', upcoming: item.sortDate, rule: item.ruleId },
             })
-          : router.push(item.route)
+          : pushOnce(item.route)
       }
       urgent={item.urgent}
       soon={item.pinned && !item.urgent}
       date={item.sortDate}
-      dueDate={item.sortDate}
       actionLabel={item.pinned && item.payable ? 'Pay' : item.urgent ? 'Review' : undefined}
       highlight={item.pinned}
       payInline
@@ -59,11 +56,7 @@ function PaymentRow({
 }
 
 function sameDayAsPrev(list: ComingUpItem[], i: number) {
-  const prev = list[i - 1];
-  const cur = list[i];
-  return (
-    !!prev && prev.kind === 'payment' && cur.kind === 'payment' && prev.item.sortDate === cur.item.sortDate
-  );
+  return list[i - 1]?.item.sortDate === list[i].item.sortDate;
 }
 
 /**
@@ -113,7 +106,7 @@ export function HomeComingUp({
         (item) => item.sign === '-' && item.amountMinor > 0
       );
   const laterLine = later
-    ? `Next: ${later.title} · ${formatMoney(later.amountMinor)} on ${dayMonth(later.sortDate)}`
+    ? `Next: ${later.title} · ${formatMoney(later.amountMinor, later.currency)} on ${dayMonth(later.sortDate)}`
     : undefined;
   return (
     <Section
@@ -138,7 +131,7 @@ export function HomeComingUp({
         <View style={styles.card}>
           {first ? (
             <Animated.View key={first.key} exiting={ROW_EXIT} layout={ROW_LAYOUT}>
-              {first.kind === 'payment' && <PaymentRow entry={first} repeatDate={false} />}
+              <PaymentRow entry={first} repeatDate={false} />
             </Animated.View>
           ) : loadFailed ? null : (
             <Pressable
@@ -169,9 +162,7 @@ export function HomeComingUp({
               rest.map((entry, i) => (
                 <View key={entry.key}>
                   <View style={styles.listDivider} />
-                  {entry.kind === 'payment' && (
-                    <PaymentRow entry={entry} repeatDate={sameDayAsPrev(items, i + 1)} />
-                  )}
+                  <PaymentRow entry={entry} repeatDate={sameDayAsPrev(items, i + 1)} />
                 </View>
               ))
             }
@@ -220,7 +211,6 @@ export function HomeComingUp({
                 openingId={openingRefund}
                 onOpen={onOpenRefund}
                 onRetry={onRetryRefunds}
-                compact
               />
             </View>
           )}

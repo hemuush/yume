@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { setHasOnboarded, setUserName } from '@/db/settings';
 import { createAccount } from '@/db/ledger';
 import { toMinor, formatMoneyDisplay } from '@/lib/money';
-import { ordinalDay, saveStarterMonth } from './starterMonth';
+import { ordinalDay, saveStarterMonth, type StarterMonthDone } from './starterMonth';
 import { MonthCard, type MonthRowKey } from './MonthCard';
 import { BackupSnapshot } from '@/lib/backup';
 import { restoreKeepingSafetyCopy, SafetyCopyError } from '@/lib/safetyCopy';
@@ -70,6 +70,8 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   // Starter accounts already created — a retry after a partial failure must
   // never create the same account twice.
   const createdKeys = useRef(new Set<string>());
+  // The same for pay and rent: what a failed save already wrote stays written.
+  const monthDone = useRef<StarterMonthDone>(new Set());
   const [pendingRestore, setPendingRestore] = useState<{
     snapshot: BackupSnapshot;
     preview: RestorePreview;
@@ -119,7 +121,11 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
       // With no account there is nowhere for pay to land, so the month is left out.
       if (createdKeys.current.size > 0 && (payMinor > 0 || rentMinor > 0)) {
         try {
-          await saveStarterMonth({ payMinor, payDay: monthDays.pay, rentMinor, rentDay: monthDays.rent });
+          await saveStarterMonth(
+            { payMinor, payDay: monthDays.pay, rentMinor, rentDay: monthDays.rent },
+            undefined,
+            monthDone.current
+          );
         } catch (e) {
           setCreating(false);
           setMonthError(
@@ -333,7 +339,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
               </Pressable>
               <Pressable
                 style={withPressed(styles.restoreLink)}
-                onPress={pickBackup}
+                onPress={() => runAction(pickBackup)}
                 hitSlop={8}
                 accessibilityRole="button"
                 accessibilityLabel="I have a Yume backup"

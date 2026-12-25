@@ -224,6 +224,7 @@ export function UpdateValueSheet({
             <View style={styles.unitsHalf}>
               <AmountField
                 label="Units held"
+                places={4}
                 value={units}
                 onChangeText={setUnits}
                 placeholder="e.g. 123.4567"
@@ -232,6 +233,7 @@ export function UpdateValueSheet({
             <View style={styles.unitsHalf}>
               <AmountField
                 label="Price per unit"
+                places={4}
                 value={price}
                 onChangeText={setPrice}
                 placeholder="e.g. 362.45"

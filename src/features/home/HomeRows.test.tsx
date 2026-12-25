@@ -34,8 +34,6 @@ const label = (r: ReactTestRenderer) =>
 describe('Home upcoming row', () => {
   const row = (over: Partial<React.ComponentProps<typeof UpcomingRow>> = {}) => (
     <UpcomingRow
-      icon="calendar"
-      iconBg="#EEE"
       title="Loan EMI"
       subtitle="Tomorrow"
       amountMinor={500_000}

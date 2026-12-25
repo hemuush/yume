@@ -155,13 +155,20 @@ export async function applyRateChange(
         : [];
 
     // An EMI below accruing interest can never amortize; recalculateAfterPrepayment stops silently,
-    // leaving the loan active with no schedule. Only reachable in keepEmi (keepTenure solves for the EMI).
+    // leaving the loan active with no schedule. keepTenure solves for its EMI, but a balance under a rupee
+    // rounds that EMI to nothing, so both modes are checked.
     const stillOwesAfterSchedule = newSchedule.length
       ? newSchedule[newSchedule.length - 1].outstandingAfterMinor
       : loan.outstanding_principal_minor;
     if (mode === 'keepEmi' && stillOwesAfterSchedule > 0) {
       throw new Error(
         `At ${(opts.newAnnualRateBp / 100).toFixed(2)}% p.a., the current EMI of ${formatMoney(loan.emi_amount_minor)} doesn’t even cover the monthly interest, so this loan would never pay off. Increase the EMI (via a new loan entry) or choose a lower rate.`
+      );
+    }
+
+    if (stillOwesAfterSchedule > 0) {
+      throw new Error(
+        `At ${(opts.newAnnualRateBp / 100).toFixed(2)}% p.a., the remaining instalments can’t be worked out to clear this loan, so nothing was changed. Check the rate, or keep the current EMI instead.`
       );
     }
 
@@ -418,41 +425,6 @@ export async function previewPrepayment(
   if (!loan || amountMinor > loan.outstanding_principal_minor) return null;
   const { summary, neverPaysOff } = await planPrepayment(db, loan, amountMinor, date);
   return { ...summary, neverPaysOff };
-}
-
-/** One queue slot gives every alternative the same read-only ledger snapshot. */
-export async function comparePrepayments(
-  loanIds: string[],
-  amountMinor: number,
-  date: string
-): Promise<{ id: string; summary?: PrepaymentSummary; error?: string }[]> {
-  assertValidIsoDate(date);
-  if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) throw new Error('Enter a valid extra payment.');
-  const db = await getDb();
-  return db.exclusiveAsync(
-    async (handle) => {
-      const rows: { id: string; summary?: PrepaymentSummary; error?: string }[] = [];
-      for (const id of [...new Set(loanIds)]) {
-        const loan = await handle.getFirstAsync<LoanRow>('SELECT * FROM loans WHERE id = ?', [id]);
-        if (!loan || loan.status === 'closed' || loan.direction !== 'borrowed') {
-          rows.push({ id, error: 'This borrowed loan is no longer active' });
-          continue;
-        }
-        if (amountMinor > loan.outstanding_principal_minor) {
-          rows.push({ id, error: 'Amount exceeds remaining principal' });
-          continue;
-        }
-        const { summary, neverPaysOff } = await planPrepayment(handle, loan, amountMinor, date);
-        rows.push(
-          summary.oldRemainingCount > 0 && !neverPaysOff
-            ? { id, summary }
-            : { id, error: 'A reliable payoff comparison is unavailable' }
-        );
-      }
-      return rows;
-    },
-    { readOnly: true }
-  );
 }
 
 /**
