@@ -321,4 +321,35 @@ describe('shared account reservations', () => {
     expect(mockRelease).toHaveBeenCalledWith('g1');
     await act(async () => tree.unmount());
   });
+  const completed = () =>
+    add(
+      goal({
+        reservesAccount: true,
+        linkedAccountId: 'pot',
+        currentAmountMinor: 900000,
+        noteToSelf: 'Keep going',
+      }),
+      '1000'
+    );
+  const press = (tree: ReactTestRenderer, title: string) =>
+    tree.root.find((n) => n.props.title === title && typeof n.props.onPress === 'function').props.onPress();
+  const titles = (tree: ReactTestRenderer) =>
+    tree.root.findAll((n) => typeof n.props.title === 'string').map((n) => n.props.title);
+
+  it('says "Releasing…" only while the reservation is released, not while it is kept', async () => {
+    const mark = jest.mocked(require('@/db/savingsGoals').markGoalLetterRevealed);
+    let done!: () => void;
+    const wait = () => new Promise<void>((resolve) => (done = resolve));
+    const { tree } = await completed();
+    mark.mockImplementationOnce(wait);
+    act(() => void press(tree, 'Keep reserved'));
+    expect(titles(tree)).not.toContain('Releasing…');
+    await act(async () => done());
+    mockRelease.mockImplementationOnce(wait);
+    act(() => void press(tree, 'Release reservation'));
+    expect(titles(tree)).toContain('Releasing…');
+    await act(async () => done());
+    expect(titles(tree)).not.toContain('Releasing…');
+    await act(async () => tree.unmount());
+  });
 });
