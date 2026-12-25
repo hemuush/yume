@@ -339,7 +339,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
               </Pressable>
               <Pressable
                 style={withPressed(styles.restoreLink)}
-                onPress={pickBackup}
+                onPress={() => runAction(pickBackup)}
                 hitSlop={8}
                 accessibilityRole="button"
                 accessibilityLabel="I have a Yume backup"
