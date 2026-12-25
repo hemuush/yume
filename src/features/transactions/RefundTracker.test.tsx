@@ -79,6 +79,42 @@ it('records a partial receipt in the selected account', async () => {
   );
   await act(async () => tree.unmount());
 });
+it('does not put a refund on an archived account: one has to be chosen', async () => {
+  mockRefund.value = {
+    id: 'e1',
+    expectedMinor: 100000,
+    receivedMinor: 0,
+    remainingMinor: 100000,
+    dueDate: null,
+    closed: false,
+    receipts: [],
+  };
+  let tree!: ReactTestRenderer;
+  await act(async () => {
+    tree = create(
+      <RefundTracker
+        transaction={transaction}
+        accounts={
+          [
+            { ...accounts[0], archived: true },
+            { ...accounts[0], id: 'cash', name: 'Cash' },
+          ] as Account[]
+        }
+        onChanged={jest.fn()}
+        request={{ sequence: 1, mode: 'receive' }}
+      />
+    );
+  });
+  await act(async () => tree.root.findByProps({ testID: 'Refund received' }).props.onChangeText('100'));
+  await act(async () => press(tree, 'Record received refund').props.onPress());
+  expect(receiveRefund).not.toHaveBeenCalled();
+  await act(async () =>
+    tree.root.find((n) => n.props.label === 'Cash' && typeof n.props.onPress === 'function').props.onPress()
+  );
+  await act(async () => press(tree, 'Record received refund').props.onPress());
+  expect(receiveRefund).toHaveBeenCalledWith('purchase', expect.objectContaining({ accountId: 'cash' }));
+  await act(async () => tree.unmount());
+});
 it('cancels expectation edits without creating or receiving money', async () => {
   const { tree, changed } = await render();
   await act(async () => press(tree, 'Expect refund').props.onPress());
