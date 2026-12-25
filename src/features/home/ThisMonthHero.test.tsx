@@ -896,3 +896,14 @@ describe('month card: nothing jumps under the finger', () => {
     expect(r.root.findAll((n) => n.props.accessibilityLabel === 'See spending insights')).toHaveLength(0);
   });
 });
+
+it.each([
+  ['month:-1', 'Whole month'],
+  ['year:0', 'Year so far'],
+  ['year:-1', 'Whole year'],
+])('says how much of %s it shows: %s', (periodKey, line) => {
+  const renderPeriod = jest.fn(() => null);
+  const r = render({ periodKey, renderPeriod, spendingTrend: null });
+  expect(renderPeriod).toHaveBeenLastCalledWith(periodKey, line);
+  act(() => r.unmount());
+});

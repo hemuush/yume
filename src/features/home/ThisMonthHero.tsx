@@ -267,7 +267,13 @@ export function ThisMonthHero({
   const balanceInDial = dial && !stacked;
   const dayOf = displayed.spendingTrend ? Number(displayed.spendingTrend.today.slice(8, 10)) : 0;
   const monthDays = displayed.spendingTrend ? daysInMonthOf(displayed.spendingTrend.today) : 0;
-  const monthProgress = isCurrentMonth ? `Day ${dayOf} of ${monthDays}` : 'Whole month';
+  const monthProgress = isCurrentMonth
+    ? `Day ${dayOf} of ${monthDays}`
+    : !displayed.periodKey.startsWith('year:')
+      ? 'Whole month'
+      : displayed.periodKey === 'year:0'
+        ? 'Year so far'
+        : 'Whole year';
   const picked_day = selDay && selDay.period === displayed.periodKey ? selDay.day : null;
   const dayIso =
     picked_day != null && displayed.spendingTrend
