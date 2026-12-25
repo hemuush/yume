@@ -33,6 +33,7 @@ export function HomeRefunds({
 }) {
   const { hideAmounts } = usePrivacy();
   const [expanded, setExpanded] = useState(false);
+  const [warm, setWarm] = useState(false);
   const today = toLocalIsoDate(new Date());
   const ordered = [...refunds].sort(
     (a, b) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999') || a.id.localeCompare(b.id)
@@ -74,6 +75,7 @@ export function HomeRefunds({
     return (
       <View>
         <Pressable
+          onPressIn={() => setWarm(true)}
           onPress={() => setExpanded((v) => !v)}
           accessibilityRole="button"
           accessibilityState={{ expanded }}
@@ -89,7 +91,7 @@ export function HomeRefunds({
           </View>
           <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={theme.colors.textMuted} />
         </Pressable>
-        <Collapsible open={expanded}>
+        <Collapsible open={expanded} warm={warm} estimate={ordered.length * 56}>
           {() =>
             ordered.map((r) => {
               const { overdue, date, amount } = describe(r);

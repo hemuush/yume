@@ -96,6 +96,7 @@ export default function BackupScreen() {
   } | null>(null);
   const [restoring, setRestoring] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  const [warm, setWarm] = useState(false);
 
   const loadData = useCallback(async () => {
     const [safety, folder, lastAt, result, freq] = await Promise.all([
@@ -535,6 +536,7 @@ Restore anyway? Your current data would be replaced with no way back.`,
             <Text style={styles.sectionTitle}>Restore points</Text>
             {files && files.length > COLLAPSED_FILES && (
               <ScaleButton
+                onPressIn={() => setWarm(true)}
                 onPress={() => setShowAll((v) => !v)}
                 hitSlop={8}
                 accessibilityRole="button"
@@ -575,7 +577,11 @@ Restore anyway? Your current data would be replaced with no way back.`,
               />
             )}
             {allFiles.slice(0, COLLAPSED_FILES).map(fileRow)}
-            <Collapsible open={showAll}>
+            <Collapsible
+              open={showAll}
+              warm={warm}
+              estimate={Math.max(0, allFiles.length - COLLAPSED_FILES) * 64}
+            >
               {() => allFiles.slice(COLLAPSED_FILES).map((file, i) => fileRow(file, i + COLLAPSED_FILES))}
             </Collapsible>
           </ListCard>

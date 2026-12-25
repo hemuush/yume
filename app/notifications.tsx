@@ -73,6 +73,7 @@ export default function NeedsYouScreen() {
   const [shown, setShown] = useState<NeedsYouItem[] | null>(null);
   const [dismissed, setDismissed] = useState<NeedsYouItem[]>([]);
   const [showDismissed, setShowDismissed] = useState(false);
+  const [warm, setWarm] = useState(false);
   const [incomplete, setIncomplete] = useState(false);
   const [suuLines, setSuuLines] = useState<string[]>([]);
 
@@ -343,6 +344,7 @@ export default function NeedsYouScreen() {
           {dismissed.length > 0 && (
             <>
               <ScaleButton
+                onPressIn={() => setWarm(true)}
                 onPress={() => setShowDismissed((v) => !v)}
                 style={styles.dismissedToggle}
                 accessibilityRole="button"
@@ -352,7 +354,7 @@ export default function NeedsYouScreen() {
                   {showDismissed ? 'Hide dismissed' : `Show dismissed (${dismissed.length})`}
                 </Text>
               </ScaleButton>
-              <Collapsible open={showDismissed}>
+              <Collapsible open={showDismissed} warm={warm} estimate={dismissed.length * 64}>
                 {() => (
                   <ListCard style={styles.dismissedList}>
                     {dismissed.map((item, i) => (

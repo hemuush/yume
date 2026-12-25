@@ -94,6 +94,7 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
   const [options, setOptions] = useState(
     !!(note || url || reminder || target || category || priority !== 'normal')
   );
+  const [warm, setWarm] = useState(false);
   const source = data.accounts.find((a) => a.id === item?.account);
   const payers = data.accounts.filter((a) => a.type !== 'savings');
   const [payer, setPayer] = useState(
@@ -404,13 +405,14 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
                 compact
                 variant="secondary"
                 title={options ? 'Hide optional details' : 'Priority, reminders, category and link'}
+                onPressIn={() => setWarm(true)}
                 onPress={() => {
                   Keyboard.dismiss();
                   setShowCats(false);
                   setOptions(!options);
                 }}
               />
-              <Collapsible open={options}>
+              <Collapsible open={options} warm={warm} estimate={360}>
                 <View style={s.optional}>
                   <ChoiceRow<WishDraft['priority']>
                     label="Priority"

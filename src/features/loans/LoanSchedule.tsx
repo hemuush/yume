@@ -56,6 +56,8 @@ export function LoanSchedule({
   const [toggled, setToggled] = useState<Record<number, boolean>>({});
   // Years whose already-paid EMIs the person opened.
   const [showPaid, setShowPaid] = useState<Record<number, boolean>>({});
+  // The year under the finger, built before its tap lands.
+  const [warmYear, setWarmYear] = useState<number | null>(null);
   const startYear = currentScheduleYear(years);
   const [earlierCount, setEarlierCount] = useState(1);
   const [laterCount, setLaterCount] = useState(YEAR_BATCH - 2);
@@ -140,6 +142,7 @@ export function LoanSchedule({
         return (
           <View key={y.year}>
             <Pressable
+              onPressIn={() => setWarmYear(y.year)}
               onPress={() => {
                 haptics.tap();
                 setToggled((t) => ({ ...t, [y.year]: !t[y.year] }));
@@ -162,7 +165,7 @@ export function LoanSchedule({
                 color={theme.colors.textMuted}
               />
             </Pressable>
-            <Collapsible open={open}>
+            <Collapsible open={open} warm={warmYear === y.year} estimate={y.payments.length * 48}>
               {() => (
                 <View>
                   {folded && (

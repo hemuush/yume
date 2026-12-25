@@ -230,6 +230,7 @@ export function CategorySection({
   // The card under the finger: its panel is built before the tap lands, so it glides open with it.
   const [warmId, setWarmId] = useState<string | null>(null);
   const [showUnused, setShowUnused] = useState(false);
+  const [warmUnused, setWarmUnused] = useState(false);
   const [gliding, setGliding] = useState(false);
   useEffect(() => {
     if (!gliding) return;
@@ -328,6 +329,7 @@ export function CategorySection({
       {unused.length > 0 && (
         <>
           <Pressable
+            onPressIn={() => setWarmUnused(true)}
             onPress={() => setShowUnused((v) => !v)}
             accessibilityRole="button"
             accessibilityState={{ expanded: showUnused }}
@@ -340,7 +342,9 @@ export function CategorySection({
               color={theme.colors.textSecondary}
             />
           </Pressable>
-          <Collapsible open={showUnused}>{() => grid(unused)}</Collapsible>
+          <Collapsible open={showUnused} warm={warmUnused} estimate={Math.ceil(unused.length / across) * 100}>
+            {() => grid(unused)}
+          </Collapsible>
         </>
       )}
     </>

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Collapsible } from '@/components/Collapsible';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -55,6 +56,8 @@ export function ActivityHero({
   children?: React.ReactNode;
 }) {
   const slideStyle = usePeriodSlide(periodKey, direction);
+  // A finger is on the calendar toggle: build the month now, so it glides open with the tap.
+  const [warm, setWarm] = useState(false);
   const calendarAction = calendarOpen
     ? 'Hide calendar'
     : selectedDateLabel
@@ -120,6 +123,7 @@ export function ActivityHero({
           accessibilityRole="button"
           accessibilityLabel={calendarAction}
           accessibilityState={{ expanded: calendarOpen }}
+          onPressIn={() => setWarm(true)}
           onPress={onToggleCalendar}
           style={withPressed(styles.calendarToggle)}
         >
@@ -132,7 +136,7 @@ export function ActivityHero({
         (viewScope === 'week' ? (
           <View style={styles.weekChart}>{children}</View>
         ) : (
-          <Collapsible open={calendarOpen}>
+          <Collapsible open={calendarOpen} warm={warm} estimate={300}>
             {() => <View style={styles.calendar}>{children}</View>}
           </Collapsible>
         ))}
