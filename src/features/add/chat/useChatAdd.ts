@@ -395,6 +395,12 @@ export function useChatAdd() {
     if (entry && step === 'note') advance(entry);
   }, [advance, entry, step]);
 
+  /** An amount of this entry, in the currency of its account. */
+  const moneyOf = useCallback(
+    (minor: number) => formatMoneyExact(minor, entry ? currencyOf(entry) : undefined),
+    [currencyOf, entry]
+  );
+
   const nameOfCategory = useCallback(
     (id: string | null) => categories.find((c) => c.id === id)?.name ?? 'this part',
     [categories]
@@ -436,7 +442,7 @@ export function useChatAdd() {
               problem,
               next,
               (key) => nameOfCategory(next.find((p) => p.key === key)?.categoryId ?? null),
-              formatMoneyExact
+              moneyOf
             )
           : 'That leaves nothing for the first part.'
       );
@@ -446,12 +452,12 @@ export function useChatAdd() {
     setSplit(next);
     setSplitCategory(null);
     setStep('splitMore');
-    say('you', formatMoneyExact(padMinor));
+    say('you', moneyOf(padMinor));
     say(
       'suu',
-      `${nameOfCategory(next[0].categoryId)} keeps ${formatMoneyExact(rest)}. ${canAddPart(next) ? 'Add another part?' : 'That is the most parts.'}`
+      `${nameOfCategory(next[0].categoryId)} keeps ${moneyOf(rest)}. ${canAddPart(next) ? 'Add another part?' : 'That is the most parts.'}`
     );
-  }, [entry, nameOfCategory, padExpr, padMinor, say, split, splitCategory]);
+  }, [entry, moneyOf, nameOfCategory, padExpr, padMinor, say, split, splitCategory]);
 
   const addSplitPart = useCallback(() => {
     if (!split || !canAddPart(split)) return;
@@ -547,7 +553,7 @@ export function useChatAdd() {
           problem,
           split,
           (key) => nameOfCategory(split.find((p) => p.key === key)?.categoryId ?? null),
-          formatMoneyExact
+          moneyOf
         )
       );
       return;
@@ -577,7 +583,7 @@ export function useChatAdd() {
     } finally {
       if (mounted.current) setSaving(false);
     }
-  }, [entry, lookups.today, nameOfCategory, reset, say, split]);
+  }, [entry, lookups.today, moneyOf, nameOfCategory, reset, say, split]);
 
   const saveOnce = useCallback(async () => {
     if (saving || !entry || !summary?.complete) return;

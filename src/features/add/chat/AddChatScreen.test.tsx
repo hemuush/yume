@@ -797,6 +797,22 @@ describe('splitting between categories', () => {
     expect(texts(tree).some((t) => t.includes('keeps ₹600'))).toBe(true);
   });
 
+  it('says its amounts in the currency of the account', async () => {
+    const dollars = { id: 'usd', name: 'Dollars', type: 'bank', currency: 'USD', archived: false };
+    jest.mocked(listAccounts).mockResolvedValueOnce([dollars] as never);
+    const tree = await open();
+    await press(tree, 'Add Expense');
+    await press(tree, 'Food & Dining');
+    await pad(tree, '1000');
+    await press(tree, 'Today');
+    await press(tree, 'Split between categories');
+    await press(tree, 'Rent');
+    await pad(tree, '300');
+    expect(texts(tree)).toContain('$300');
+    expect(texts(tree).some((t) => t.includes('keeps $700'))).toBe(true);
+    expect(texts(tree).some((t) => t.includes('₹'))).toBe(false);
+  });
+
   it('can be taken off again, and is not offered for money back', async () => {
     const tree = await open();
     await summaryOf1000(tree);
