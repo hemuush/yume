@@ -299,6 +299,21 @@ describe('Investments page', () => {
     expect(passed.map((a) => a.id)).toEqual(['other', 'bank', 'fund']);
   });
 
+  it('keeps the prefilled SIP form as it is when the page reloads behind it', async () => {
+    mockAccounts.mockResolvedValue([bank, fund]);
+    const tree = await render();
+    await press(tree, 'Add a SIP');
+    const first = mockRule.mock.calls.at(-1)![1];
+    mockAccounts.mockResolvedValue([bank, { ...fund, currentBalanceMinor: 1 }]);
+    await act(async () => {
+      for (const focus of [...mockFocusCallbacks]) focus()?.();
+    });
+    expect(mockRuleAccounts.mock.calls.at(-1)![0]).toContainEqual(
+      expect.objectContaining({ id: 'fund', currentBalanceMinor: 1 })
+    );
+    expect(mockRule.mock.calls.at(-1)![1]).toBe(first);
+  });
+
   it('opens a holding’s sheet, Update values and the add-investment form', async () => {
     const tree = await render();
     const row = tree.root.find(

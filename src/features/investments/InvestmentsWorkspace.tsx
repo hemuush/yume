@@ -101,7 +101,6 @@ export default function InvestmentsWorkspace() {
       accounts={accounts}
       categories={categories}
       holdings={portfolio.holdings}
-      today={today}
       reload={reload}
     />
   );
