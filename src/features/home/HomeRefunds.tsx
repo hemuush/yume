@@ -14,23 +14,22 @@ import { withPressed } from '@/lib/pressed';
 import { SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
-/** How many refunds the full list shows before "See all". */
-const REFUNDS_SHOWN = 3;
-
+/**
+ * The pending refunds under Home's Upcoming: one refund is its own row, several read as one total that opens into the
+ * list.
+ */
 export function HomeRefunds({
   refunds,
   failed,
   openingId,
   onOpen,
   onRetry,
-  compact = false,
 }: {
   refunds: ExpectedRefund[];
   failed: boolean;
   openingId?: string | null;
   onOpen?: (transactionId: string) => void;
   onRetry?: () => void;
-  compact?: boolean;
 }) {
   const { hideAmounts } = usePrivacy();
   const [expanded, setExpanded] = useState(false);
@@ -60,9 +59,9 @@ export function HomeRefunds({
         <PrimaryButton title="Retry refunds" variant="secondary" compact onPress={() => onRetry?.()} />
       </View>
     );
-  // Several pending refunds in Home's compact view read as one total that opens into the list. Amounts in a
-  // sensitive category stay out of the total while amounts are hidden, and a masked figure stands in for them.
-  if (compact && ordered.length > 1) {
+  // Amounts in a sensitive category stay out of the total while amounts are hidden, and a masked figure stands in
+  // for them.
+  if (ordered.length > 1) {
     const totals = new Map<string, number>();
     let hiddenSome = false;
     for (const r of ordered) {
@@ -79,9 +78,9 @@ export function HomeRefunds({
           accessibilityRole="button"
           accessibilityState={{ expanded }}
           accessibilityLabel={`${total} refunds pending across ${ordered.length} purchases`}
-          style={withPressed([styles.row, styles.compactRow])}
+          style={withPressed(styles.row)}
         >
-          <View style={[styles.icon, styles.compactIcon]}>
+          <View style={styles.icon}>
             <Feather name="corner-down-left" size={18} color={theme.colors.ink} />
           </View>
           <View style={styles.copy}>
@@ -105,7 +104,7 @@ export function HomeRefunds({
                     disabled: !!openingId || !onOpen,
                     busy: openingId === r.transactionId,
                   }}
-                  style={withPressed([styles.row, styles.compactRow])}
+                  style={withPressed(styles.row)}
                 >
                   <View style={styles.copy}>
                     <Text style={styles.title}>{r.label}</Text>
@@ -123,82 +122,55 @@ export function HomeRefunds({
       </View>
     );
   }
-  const row = (r: ExpectedRefund) => {
-    const { overdue, date, amount } = describe(r);
-    return (
-      <Pressable
-        key={r.id}
-        onPress={() => onOpen?.(r.transactionId)}
-        disabled={!!openingId || !onOpen}
-        accessibilityRole="button"
-        accessibilityLabel={`${r.label}, ${amount} remaining, ${date}`}
-        accessibilityState={{ disabled: !!openingId || !onOpen, busy: openingId === r.transactionId }}
-        style={withPressed([styles.row, compact && styles.compactRow])}
-      >
-        <View style={[styles.icon, compact && styles.compactIcon]}>
-          <Feather name="corner-down-left" size={18} color={theme.colors.ink} />
-        </View>
-        <View style={styles.copy}>
-          <Text style={styles.title}>{compact ? `${amount} refund pending` : r.label}</Text>
-          <Text style={[styles.hint, overdue && styles.overdue]}>
-            {openingId === r.transactionId
-              ? 'Opening…'
-              : compact
-                ? `${r.label} · ${r.dueDate ? date + ' · ' : ''}excluded from balance`
-                : date}
-          </Text>
-        </View>
-        {!compact && <Text style={styles.amount}>{amount}</Text>}
-        <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
-      </Pressable>
-    );
-  };
+  const [r] = ordered;
+  if (!r) return null;
+  const { overdue, date, amount } = describe(r);
   return (
-    <View>
-      {!compact && (
-        <View style={styles.body}>
-          <Text style={styles.title}>Awaiting payment</Text>
-          <Text style={styles.hint}>Expected money · not included in your balance</Text>
-        </View>
-      )}
-      {ordered.slice(0, REFUNDS_SHOWN).map(row)}
-      <Collapsible open={expanded}>{() => ordered.slice(REFUNDS_SHOWN).map(row)}</Collapsible>
-      {ordered.length > REFUNDS_SHOWN && (
-        <PrimaryButton
-          title={expanded ? 'Show less' : `See all ${ordered.length} refunds`}
-          accessibilityLabel={expanded ? 'Show less, refunds' : undefined}
-          compact
-          variant="secondary"
-          onPress={() => setExpanded((v) => !v)}
-        />
-      )}
-    </View>
+    <Pressable
+      onPress={() => onOpen?.(r.transactionId)}
+      disabled={!!openingId || !onOpen}
+      accessibilityRole="button"
+      accessibilityLabel={`${r.label}, ${amount} remaining, ${date}`}
+      accessibilityState={{ disabled: !!openingId || !onOpen, busy: openingId === r.transactionId }}
+      style={withPressed(styles.row)}
+    >
+      <View style={styles.icon}>
+        <Feather name="corner-down-left" size={18} color={theme.colors.ink} />
+      </View>
+      <View style={styles.copy}>
+        <Text style={styles.title}>{`${amount} refund pending`}</Text>
+        <Text style={[styles.hint, overdue && styles.overdue]}>
+          {openingId === r.transactionId
+            ? 'Opening…'
+            : `${r.label} · ${r.dueDate ? date + ' · ' : ''}excluded from balance`}
+        </Text>
+      </View>
+      <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
+    </Pressable>
   );
 }
+
 const styles = themedStyles(() =>
   StyleSheet.create({
-    // Inside Home's Coming up card (whose rows sit 26 in from its edge): the mark and text line up with theirs.
-    compactRow: { borderTopWidth: 0, paddingBottom: 6, paddingHorizontal: 26, gap: 12 },
-    // As wide as a bill's mark, so the refund's text starts where the bill names do.
-    compactIcon: { width: SCREEN.mark, backgroundColor: 'transparent' },
     body: { padding: 14, gap: 4 },
+    // Inside Home's Coming up card (whose rows sit 26 in from its edge): the mark and text line up with theirs.
     row: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
-      gap: 8,
+      gap: 12,
       padding: 14,
+      paddingBottom: 6,
+      paddingHorizontal: 26,
       minHeight: 64,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: theme.colors.divider,
     },
+    // As wide as a bill's mark, so the refund's text starts where the bill names do.
     icon: {
-      width: SCREEN.lead,
+      width: SCREEN.mark,
       height: 36,
       borderRadius: theme.radius.lg,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: theme.colors.secondaryTint,
     },
     copy: { flex: 1, minWidth: 100, gap: 3 },
     title: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },

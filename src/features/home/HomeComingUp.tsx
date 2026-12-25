@@ -211,7 +211,6 @@ export function HomeComingUp({
                 openingId={openingRefund}
                 onOpen={onOpenRefund}
                 onRetry={onRetryRefunds}
-                compact
               />
             </View>
           )}

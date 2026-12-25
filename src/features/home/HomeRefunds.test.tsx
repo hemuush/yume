@@ -56,8 +56,7 @@ it('shows the remaining amount and opens the original purchase', () => {
   const open = jest.fn();
   const tree = render(<HomeRefunds refunds={[refund('a')]} failed={false} onOpen={open} />);
   expect(texts(tree)).toContain('₹80');
-  expect(texts(tree)).toContain('not included in your balance');
-  expect(texts(tree)).toContain('No expected date');
+  expect(texts(tree)).toContain('Purchase a · excluded from balance');
   press(tree, 'Purchase a,');
   expect(open).toHaveBeenCalledWith('tx-a');
 });
@@ -69,6 +68,7 @@ it('sorts overdue and dated expectations before undated purchases', () => {
       onOpen={jest.fn()}
     />
   );
+  press(tree, '₹240 refunds pending');
   const labels = tree.root
     .findAll(
       (n) =>
@@ -100,8 +100,7 @@ it('expands all purchases and reports query failure with retry', () => {
     <HomeRefunds refunds={['a', 'b', 'c', 'd'].map((id) => refund(id))} failed={false} onOpen={jest.fn()} />
   );
   expect(texts(tree)).not.toContain('Purchase d');
-  const button = tree.root.findAll((n) => n.props.title === 'See all 4 refunds' && n.props.onPress)[0];
-  act(() => button.props.onPress());
+  press(tree, '₹320 refunds pending');
   expect(texts(tree)).toContain('Purchase d');
   act(() => tree.update(<HomeRefunds refunds={[]} failed onRetry={retry} />));
   act(() =>
@@ -109,26 +108,20 @@ it('expands all purchases and reports query failure with retry', () => {
   );
   expect(retry).toHaveBeenCalledTimes(1);
 });
-it.each([true, false])('closes the opened refunds smoothly, then drops them (compact: %s)', (compact) => {
+it('closes the opened refunds smoothly, then drops them', () => {
   jest.useFakeTimers();
   try {
     const refunds = ['a', 'b', 'c', 'd'].map((id) => refund(id));
-    const tree = render(
-      <HomeRefunds refunds={refunds} failed={false} onOpen={jest.fn()} compact={compact} />
-    );
+    const tree = render(<HomeRefunds refunds={refunds} failed={false} onOpen={jest.fn()} />);
     const toggle = () =>
       act(() =>
         tree.root
           .findAll(
-            (n) =>
-              n.props.onPress &&
-              (/refunds pending across/.test(String(n.props.accessibilityLabel ?? '')) ||
-                /^(See all|Show less)/.test(String(n.props.title ?? '')))
+            (n) => n.props.onPress && /refunds pending across/.test(String(n.props.accessibilityLabel ?? ''))
           )[0]
           .props.onPress()
       );
     toggle();
-    // Each purchase once: the first three are not repeated by the panel.
     expect(texts(tree).match(/Purchase d/g)).toHaveLength(1);
     expect(texts(tree).match(/Purchase a/g)).toHaveLength(1);
     toggle();
@@ -202,7 +195,6 @@ it('sums several pending refunds in the compact view and opens them from the tot
       refunds={[refund('a', '2026-10-25'), { ...refund('b'), remainingMinor: 12000 }]}
       failed={false}
       onOpen={open}
-      compact
     />
   );
   expect(texts(tree)).toContain('₹200 refunds pending');
@@ -221,7 +213,6 @@ it('keeps a hidden sensitive refund out of the compact total', () => {
     <HomeRefunds
       refunds={[refund('a'), { ...refund('b'), remainingMinor: 500000, isSensitive: true }]}
       failed={false}
-      compact
     />
   );
   expect(texts(tree)).toContain('₹80 + ₹•••• refunds pending');
@@ -229,7 +220,7 @@ it('keeps a hidden sensitive refund out of the compact total', () => {
 });
 
 it('gives Home’s refund mark the same width as a bill’s, so their text lines up', () => {
-  const tree = render(<HomeRefunds refunds={[refund('a')]} failed={false} onOpen={jest.fn()} compact />);
+  const tree = render(<HomeRefunds refunds={[refund('a')]} failed={false} onOpen={jest.fn()} />);
   const widths = tree.root.findAllByType(View).map((v) => StyleSheet.flatten(v.props.style)?.width);
   expect(widths).toContain(SCREEN.mark);
   expect(widths).not.toContain(SCREEN.lead);
