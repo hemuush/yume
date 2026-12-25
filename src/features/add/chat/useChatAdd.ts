@@ -47,7 +47,6 @@ import {
   fieldValue,
   neededFields,
   nextField,
-  previewEntry,
   promptFor,
   switchType,
   toForm,
@@ -55,7 +54,6 @@ import {
   type ChatEntry,
   type ChatLookups,
   type EntryKind,
-  type EntryPreview,
   type Field,
 } from './chatEntry';
 
@@ -527,7 +525,6 @@ export function useChatAdd() {
   }, [entry, reset, step, padMinor, split]);
 
   const summary: {
-    preview: EntryPreview;
     rows: SummaryRow[];
     complete: boolean;
     /** The parts of a split, the first holding the rest; null when it is not split. */
@@ -537,7 +534,6 @@ export function useChatAdd() {
     const need = neededFields(entry);
     const amounts = split && entry.amountMinor !== null ? partAmounts(entry.amountMinor, split) : null;
     return {
-      preview: previewEntry(entry, lookups),
       complete: need.length === 0,
       parts:
         split && amounts
@@ -707,7 +703,6 @@ export function useChatAdd() {
     padExpr,
     padMinor,
     amountChips,
-    split,
     canAddPart: split ? canAddPart(split) : false,
     startSplit,
     pickSplitCategory,

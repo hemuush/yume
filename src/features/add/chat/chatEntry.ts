@@ -226,7 +226,7 @@ export function toForm(e: ChatEntry): AddForm {
   };
 }
 
-export interface EntryPreview {
+interface EntryPreview {
   /** "Expense", "Income", "Transfer", "Gave to", "Got from", "Refund". */
   kind: string;
   /** Signed as the entry reads: "−₹850", "+₹50,000", "₹5,000". */
