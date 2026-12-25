@@ -138,6 +138,38 @@ describe('split payments', () => {
     expect(await getAccountBalance(bank)).toBe(1_000_000 - 185_000);
   });
 
+  it('refuses to split an expense linked as a wish purchase, leaving it as it was', async () => {
+    const plain = await createTransaction({
+      type: 'expense',
+      accountId: bank,
+      categoryId: groceries,
+      amountMinor: 185_000,
+      date: '2026-09-27',
+    });
+    await mockTestDb.runAsync(
+      "INSERT INTO savings_goals (id, name, target_amount_minor) VALUES ('wish', 'Mixer', 185000)"
+    );
+    await mockTestDb.runAsync(
+      "INSERT INTO wishlist_items (goal_id, priority, purchase_id) VALUES ('wish', 'normal', ?)",
+      [plain.id]
+    );
+    const split = () =>
+      saveSplit({
+        replacesEntryId: plain.id,
+        accountId: bank,
+        date: '2026-09-27',
+        parts: [
+          { categoryId: groceries, amountMinor: 120_000 },
+          { categoryId: household, amountMinor: 65_000 },
+        ],
+      });
+    await expect(split()).rejects.toThrow('Unlink this expense from the wishlist before splitting it');
+    expect((await listTransactions()).map((r) => r.id)).toEqual([plain.id]);
+    await mockTestDb.runAsync("DELETE FROM savings_goals WHERE id = 'wish'");
+    await split();
+    expect(await listTransactions()).toHaveLength(2);
+  });
+
   it('refuses a part deleted on its own', async () => {
     await dmart();
     const [part] = await listTransactions();
