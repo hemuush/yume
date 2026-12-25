@@ -46,6 +46,14 @@ describe('AddBudgetCard', () => {
     expect(said(await render({ queued }))).toBe('Food budget after this, ₹450 over of ₹6,000');
   });
 
+  it('gives queued money back to the budget, as it is staged (money in)', async () => {
+    const back = { categoryId: 'food', date: '2026-12-20', amountMinor: 100000, type: 'income' };
+    expect(said(await render({ queued: [{ ...back, isRefund: true }] }))).toBe(
+      'Food budget after this, ₹3,550 left of ₹6,000'
+    );
+    expect(said(await render({ queued: [back] }))).toBe('Food budget after this, ₹2,550 left of ₹6,000');
+  });
+
   it('adds money back, and uses the parent budget for a subcategory', async () => {
     const tree = await render({ refund: true, categoryId: 'zomato', parentId: 'food' });
     expect(said(tree)).toBe('Food budget after this, ₹3,450 left of ₹6,000');

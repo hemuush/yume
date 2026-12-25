@@ -69,7 +69,11 @@ export function AddBudgetCard({
   for (const c of categories) if (c.parentId === found.budget.categoryId) covered.add(c.id);
   const spent = queued.reduce(
     (sum, row) =>
-      row.type === 'expense' && row.categoryId && covered.has(row.categoryId) && row.date.startsWith(month)
+      // Money back is queued as money in, but it still belongs to the category's budget.
+      (row.type === 'expense' || row.isRefund) &&
+      row.categoryId &&
+      covered.has(row.categoryId) &&
+      row.date.startsWith(month)
         ? sum + (row.isRefund ? -row.amountMinor : row.amountMinor)
         : sum,
     found.spentMinor
