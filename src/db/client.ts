@@ -419,14 +419,25 @@ async function repairLoanDueDates(db: AppDb): Promise<void> {
     installment_number: number;
     due_date: string;
     anchor: string;
+    start_date: string;
+    second: string | null;
   }>(
-    `SELECT lp.id AS id, lp.installment_number AS installment_number, lp.due_date AS due_date, anchor_row.due_date AS anchor
+    `SELECT lp.id AS id, lp.installment_number AS installment_number, lp.due_date AS due_date,
+            anchor_row.due_date AS anchor, l.start_date AS start_date, second_row.due_date AS second
      FROM loan_payments lp
+     JOIN loans l ON l.id = lp.loan_id
      JOIN loan_payments anchor_row ON anchor_row.loan_id = lp.loan_id AND anchor_row.installment_number = 1
+     LEFT JOIN loan_payments second_row ON second_row.loan_id = lp.loan_id AND second_row.installment_number = 2
      WHERE lp.status = 'pending' AND CAST(substr(anchor_row.due_date, 9, 2) AS INTEGER) > 28`
   );
   for (const row of rows) {
-    const expected = addMonthsToIsoDate(row.anchor, row.installment_number - 1);
+    // A running loan's dates count from its start, which keeps its own day past a clamped first one (as scheduleAnchor).
+    const fromStart =
+      row.anchor === addMonthsToIsoDate(row.start_date, 1) &&
+      row.second === addMonthsToIsoDate(row.start_date, 2);
+    const expected = fromStart
+      ? addMonthsToIsoDate(row.start_date, row.installment_number)
+      : addMonthsToIsoDate(row.anchor, row.installment_number - 1);
     if (expected !== row.due_date) {
       await db.runAsync('UPDATE loan_payments SET due_date = ? WHERE id = ?', [expected, row.id]);
     }

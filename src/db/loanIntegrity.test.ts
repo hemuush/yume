@@ -91,6 +91,13 @@ describe('loan integrity', () => {
       '2026-03-31',
       '2026-04-30',
     ]);
+    // The startup date repair leaves them alone.
+    const thirtieth = await running('2026-03-31', '2026-04-30');
+    const before = (await getLoanSchedule(thirtieth.id)).map((p) => p.dueDate);
+    await mockTestDb.runAsync("DELETE FROM settings WHERE key = 'repairs_version'");
+    await runMigrations(mockTestDb as any);
+    expect((await getLoanSchedule(thirtieth.id)).map((p) => p.dueDate)).toEqual(before);
+    expect(before.slice(0, 2)).toEqual(['2026-04-30', '2026-05-31']);
     // A rebuild after a prepayment keeps the start's day too.
     await applyPrepayment(clamped.id, {
       amountMinor: 50000,
