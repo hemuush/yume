@@ -797,6 +797,23 @@ describe('splitting between categories', () => {
     expect(texts(tree).some((t) => t.includes('keeps ₹600'))).toBe(true);
   });
 
+  it('never takes the same category twice, for a new part or for the first one', async () => {
+    const tree = await open();
+    await summaryOf1000(tree);
+    await press(tree, 'Split between categories');
+    await press(tree, 'Food & Dining');
+    expect(texts(tree)).toContain('That category is already in this split.');
+    expect(texts(tree)).not.toContain('How much for Food & Dining?');
+    await press(tree, 'Rent');
+    await pad(tree, '300');
+    await press(tree, 'Done splitting');
+    await press(tree, 'Category: Food & Dining. Change');
+    await press(tree, 'Rent');
+    expect(texts(tree).filter((t) => t === 'That category is already in this split.')).toHaveLength(2);
+    await press(tree, 'Food & Dining');
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Split into 2 parts', '₹700', '₹300']));
+  });
+
   it('says its amounts in the currency of the account', async () => {
     const dollars = { id: 'usd', name: 'Dollars', type: 'bank', currency: 'USD', archived: false };
     jest.mocked(listAccounts).mockResolvedValueOnce([dollars] as never);

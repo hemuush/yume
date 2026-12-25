@@ -283,6 +283,17 @@ export function useChatAdd() {
     advance(entry);
   }, [advance, entry, say]);
 
+  /** Two parts of a split are never for the same category, as on the split page: says so when `id` is `taken`. */
+  const refuseTaken = useCallback(
+    (taken: DraftPart[] | null, id: string): boolean => {
+      if (!taken?.some((p) => p.categoryId === id)) return false;
+      haptics.warn();
+      say('suu', 'That category is already in this split.');
+      return true;
+    },
+    [say]
+  );
+
   /** The currency of the account an entry is on, so its amounts carry the right symbol. */
   const currencyOf = useCallback(
     (e: ChatEntry) => accounts.find((a) => a.id === e.accountId)?.currency,
@@ -303,6 +314,7 @@ export function useChatAdd() {
   const answer = useCallback(
     (field: Field, value: string | number) => {
       if (!entry) return;
+      if (field === 'category' && refuseTaken(split && split.slice(1), String(value))) return;
       haptics.tap();
       let next = applyAnswer(entry, field, value);
       // Moving from another account can rule out the one it was going to (the same one, or another currency).
@@ -335,7 +347,7 @@ export function useChatAdd() {
           .catch(() => {});
       }
     },
-    [advance, entry, labelOf, lookups, say]
+    [advance, entry, labelOf, lookups, refuseTaken, say, split]
   );
 
   /** Opens one field again, from the summary. */
@@ -418,6 +430,7 @@ export function useChatAdd() {
 
   const pickSplitCategory = useCallback(
     (id: string) => {
+      if (refuseTaken(split, id)) return;
       haptics.tap();
       setSplitCategory(id);
       setStep('splitAmount');
@@ -425,7 +438,7 @@ export function useChatAdd() {
       say('you', nameOfCategory(id));
       say('suu', `How much for ${nameOfCategory(id)}?`);
     },
-    [nameOfCategory, say]
+    [nameOfCategory, refuseTaken, say, split]
   );
 
   /** The amount on the pad becomes the next part, unless the parts would leave nothing for the first one. */
