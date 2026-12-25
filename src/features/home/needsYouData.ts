@@ -25,6 +25,8 @@ import { listCardCycles } from '@/db/cardCycles';
 
 /** How long "Later" hides the no-backup reminder. */
 const BACKUP_SNOOZE_DAYS = 30;
+/** Keys of items that Hide amounts can leave out of the list. */
+const HIDDEN_WITH_AMOUNTS = ['shortfall-', 'budget-', 'grow-'];
 
 /**
  * Loads and builds everything the Needs you list uses; one loader for every consumer so they can't disagree
@@ -107,10 +109,11 @@ export async function loadNeedsYou(
   // complete picture, or a failed read would look like "nothing needs you" and wipe live dismissals.
   if (!incomplete) {
     const live = new Set(items.map((i) => i.key));
-    // A hidden forecast cannot tell us whether a dismissed gap has been resolved.
-    const stale = new Set(
-      dismissedKeys.filter((k) => !live.has(k) && !(hideSensitive && k.startsWith('shortfall-')))
-    );
+    // With amounts hidden, a forecast, budget or category left out of the list says nothing about whether what was
+    // dismissed has been resolved.
+    const unknown = (k: string) =>
+      hideSensitive && HIDDEN_WITH_AMOUNTS.some((prefix) => k.startsWith(prefix));
+    const stale = new Set(dismissedKeys.filter((k) => !live.has(k) && !unknown(k)));
     if (stale.size) {
       await updateDismissed((keys) => keys.filter((k) => !stale.has(k))).catch(() => {});
     }
