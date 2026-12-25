@@ -98,6 +98,8 @@ describe('loan integrity', () => {
     await runMigrations(mockTestDb as any);
     expect((await getLoanSchedule(thirtieth.id)).map((p) => p.dueDate)).toEqual(before);
     expect(before.slice(0, 2)).toEqual(['2026-04-30', '2026-05-31']);
+    // Unstamped again, so a later test runs the repairs itself.
+    await mockTestDb.runAsync("DELETE FROM settings WHERE key = 'repairs_version'");
     // A rebuild after a prepayment keeps the start's day too.
     await applyPrepayment(clamped.id, {
       amountMinor: 50000,
