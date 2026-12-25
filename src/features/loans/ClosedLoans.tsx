@@ -21,9 +21,11 @@ export const ClosedLoans = memo(function ClosedLoans({
   onOpen: (loan: Loan) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [warm, setWarm] = useState(false);
   return (
     <>
       <Pressable
+        onPressIn={() => setWarm(true)}
         onPress={() => setOpen((v) => !v)}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
@@ -36,7 +38,7 @@ export const ClosedLoans = memo(function ClosedLoans({
           color={theme.colors.textMuted}
         />
       </Pressable>
-      <Collapsible open={open}>
+      <Collapsible open={open} warm={warm} estimate={loans.length * 64}>
         {() => (
           <View style={planWorkspaceCard}>
             {loans.map((loan, index) => (

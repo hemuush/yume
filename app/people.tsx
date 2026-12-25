@@ -43,6 +43,7 @@ export default function PeopleScreen() {
   const { people, loaded, hasData, loadError, reload } = usePeopleData();
   const pull = usePullRefresh(reload, headerHeight);
   const [settledOpen, setSettledOpen] = useState(false);
+  const [warm, setWarm] = useState(false);
   const loading = !loaded && !loadError;
   const [query, setQuery] = useState('');
   const term = query.trim().toLowerCase();
@@ -178,6 +179,7 @@ export default function PeopleScreen() {
                     {/* With nobody open the settled people are the whole list; otherwise they fold away. */}
                     {folds && (
                       <ScaleButton
+                        onPressIn={() => setWarm(true)}
                         onPress={() => setSettledOpen((v) => !v)}
                         accessibilityRole="button"
                         accessibilityState={{ expanded: settledOpen }}
@@ -193,7 +195,7 @@ export default function PeopleScreen() {
                         />
                       </ScaleButton>
                     )}
-                    <Collapsible open={!folds || settledOpen}>
+                    <Collapsible open={!folds || settledOpen} warm={warm} estimate={settled.length * 56}>
                       {() =>
                         settled.map((p, i) => (
                           <PersonQuietRow

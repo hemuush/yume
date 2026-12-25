@@ -84,12 +84,14 @@ export function InsightDisclosure({
 }) {
   const inSheet = useSheetSurface();
   const [open, setOpen] = useState(initiallyOpen);
+  const [warm, setWarm] = useState(false);
   return (
     <View style={inSheet && insight.sheetDisclosure}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         accessibilityLabel={title}
+        onPressIn={() => setWarm(true)}
         onPress={() => {
           if (inSheet) haptics.tap();
           setOpen((v) => !v);
@@ -103,7 +105,7 @@ export function InsightDisclosure({
         <Text style={insight.link}>{title}</Text>
         <Feather name={open ? 'chevron-up' : 'chevron-down'} size={16} color={theme.colors.textSecondary} />
       </Pressable>
-      <Collapsible open={open}>
+      <Collapsible open={open} warm={warm} estimate={120}>
         <View style={[insight.content, inSheet && insight.sheetDisclosureContent]}>{children}</View>
       </Collapsible>
     </View>

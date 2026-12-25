@@ -64,6 +64,9 @@ function sameDayAsPrev(list: ComingUpItem[], i: number) {
  * shows the first and says what else follows; "+N more" opens the rest in place and "Show less" folds them again.
  * Budgets and goals have their own screens. Pending refunds sit under the payments.
  */
+/** About the height of one payment row and its line. */
+const ROW_ESTIMATE = 46;
+
 export function HomeComingUp({
   upcoming,
   today,
@@ -91,6 +94,7 @@ export function HomeComingUp({
   onRetry?: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [warm, setWarm] = useState(false);
   const items = buildComingUp({ upcoming, today });
   const [first, ...rest] = items;
   const folded = !open && rest.length > 0;
@@ -157,7 +161,7 @@ export function HomeComingUp({
               />
             </Pressable>
           )}
-          <Collapsible open={open && rest.length > 0}>
+          <Collapsible open={open && rest.length > 0} warm={warm} estimate={rest.length * ROW_ESTIMATE}>
             {() =>
               rest.map((entry, i) => (
                 <View key={entry.key}>
@@ -173,6 +177,7 @@ export function HomeComingUp({
               accessibilityLabel={`${rest.length} more coming up. Show them`}
               accessibilityHint={preview}
               accessibilityState={{ expanded: false }}
+              onPressIn={() => setWarm(true)}
               onPress={() => {
                 haptics.tap();
                 setOpen(true);

@@ -6,14 +6,18 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 /** One native transform for the entire button, including its fill and shadow. */
 export function ScaleButton({
   style,
+  onPressIn: callerPressIn,
   ...props
-}: Omit<PressableProps, 'style' | 'onPressIn' | 'onPressOut'> & { style?: StyleProp<ViewStyle> }) {
+}: Omit<PressableProps, 'style' | 'onPressOut'> & { style?: StyleProp<ViewStyle> }) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale();
   return (
     <AnimatedPressable
       {...props}
       style={[style, animatedStyle]}
-      onPressIn={onPressIn}
+      onPressIn={(event) => {
+        onPressIn();
+        callerPressIn?.(event);
+      }}
       onPressOut={onPressOut}
     />
   );

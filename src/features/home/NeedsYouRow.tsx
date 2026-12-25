@@ -65,6 +65,7 @@ export function NeedsYouRow({
   const { accent } = useAccent();
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.98);
   const [menu, setMenu] = useState(false);
+  const [warm, setWarm] = useState(false);
   const money = item.action === 'shortfall' ? formatMoneyExact : formatMoney;
   const tone = NEEDS_TONE[item.tone];
   const icon = ACTION_ICON[item.action] ?? tone.icon;
@@ -129,6 +130,7 @@ export function NeedsYouRow({
           </Pressable>
         ) : (
           <Pressable
+            onPressIn={() => setWarm(true)}
             onPress={() => setMenu((v) => !v)}
             accessibilityRole="button"
             accessibilityState={{ expanded: menu }}
@@ -139,7 +141,7 @@ export function NeedsYouRow({
           </Pressable>
         )}
       </View>
-      <Collapsible open={menu && !restoring}>
+      <Collapsible open={menu && !restoring} warm={warm} estimate={100}>
         <View style={[styles.menu, featured && styles.featuredMenu]}>
           {item.snoozable && (
             <Pressable

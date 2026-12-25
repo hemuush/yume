@@ -25,11 +25,13 @@ export const ArchivedAccounts = memo(function ArchivedAccounts({
 }) {
   const { accent } = useAccent();
   const [open, setOpen] = useState(false);
+  const [warm, setWarm] = useState(false);
   if (accounts.length === 0) return null;
   return (
     <View style={styles.archivedWrap}>
       <Pressable
         style={withPressedTint(accent, styles.archivedRow)}
+        onPressIn={() => setWarm(true)}
         onPress={() => setOpen((v) => !v)}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
@@ -42,7 +44,7 @@ export const ArchivedAccounts = memo(function ArchivedAccounts({
         </Text>
         <Feather name={open ? 'chevron-up' : 'chevron-down'} size={16} color={theme.colors.textMuted} />
       </Pressable>
-      <Collapsible open={open}>
+      <Collapsible open={open} warm={warm} estimate={accounts.length * 70}>
         {() => (
           <View>
             <AccountTiles accounts={accounts} archived onPress={onOpen} />

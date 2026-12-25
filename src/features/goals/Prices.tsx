@@ -12,6 +12,7 @@ export function Prices({ item }: { item: Wish }) {
   const [prices, setPrices] = useState<Awaited<ReturnType<typeof wishPrices>>>();
   const [failed, setFailed] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [warm, setWarm] = useState(false);
   useEffect(() => {
     let live = true;
     wishPrices(item.id)
@@ -33,6 +34,7 @@ export function Prices({ item }: { item: Wish }) {
       <ScaleButton
         accessibilityRole="button"
         accessibilityState={{ expanded }}
+        onPressIn={() => setWarm(true)}
         onPress={() => setExpanded(!expanded)}
         style={[s.line, { minHeight: 44 }]}
       >
@@ -45,7 +47,7 @@ export function Prices({ item }: { item: Wish }) {
               : money(Math.abs(change)) + (change < 0 ? ' lower' : ' higher')}
         </Text>
       </ScaleButton>
-      <Collapsible open={expanded}>
+      <Collapsible open={expanded} warm={warm} estimate={prices.length * 22}>
         <View style={{ gap: 5 }}>
           {prices.map((p, i) => (
             <View key={prices.length - i} style={s.line}>
