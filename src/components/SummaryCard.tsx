@@ -155,7 +155,7 @@ const styles = themedStyles(() =>
     },
     wash: {
       borderWidth: 0,
-      borderRadius: 24,
+      borderRadius: theme.radius.xl,
       backgroundColor: 'transparent',
       paddingVertical: 10,
       paddingHorizontal: 14,

@@ -54,7 +54,7 @@ export const balanceStyles = themedStyles(() =>
       paddingHorizontal: 14,
       paddingTop: 10,
       paddingBottom: 10,
-      borderRadius: 24,
+      borderRadius: theme.radius.xl,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
       ...theme.shadow.card,

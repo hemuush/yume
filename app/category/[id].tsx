@@ -30,7 +30,7 @@ import { HomeWallpaper } from '@/features/home/HomeWallpaper';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { EmptyState } from '@/components/EmptyState';
-import { CardRowsSkeleton, SummarySkeleton } from '@/components/ListSkeleton';
+import { CardRowsSkeleton } from '@/components/ListSkeleton';
 import { Section } from '@/components/Section';
 import { PeriodRow } from '@/features/reports/PeriodRow';
 import { TransactionRow } from '@/features/transactions/TransactionRow';
@@ -44,6 +44,7 @@ import { SplitBreakdown } from '@/features/reports/SplitBreakdown';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { inParent } from '@/lib/categoryLabel';
 import { themedStyles } from '@/theme/themedStyles';
+import { CategoryHeroSkeleton } from '@/components/PageSkeletons';
 
 const isThisMonth = (w: ReportWindow) => w.granularity === 'month' && w.offset === 0;
 
@@ -265,7 +266,7 @@ export default function CategoryScreen() {
 
           {loadingScope || !overview || !category ? (
             <>
-              <SummarySkeleton />
+              <CategoryHeroSkeleton />
               <View style={{ marginTop: 16 }}>
                 <CardRowsSkeleton rows={3} />
               </View>

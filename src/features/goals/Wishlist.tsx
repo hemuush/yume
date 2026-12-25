@@ -270,7 +270,7 @@ const s = themedStyles(() =>
     caption: { fontFamily: theme.font.body, fontSize: 13, color: homeInk.secondary },
     total: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 32,
+      fontSize: 30,
       color: homeInk.text,
       fontVariant: ['tabular-nums'],
     },

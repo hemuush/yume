@@ -37,9 +37,14 @@ export function PortfolioChart({
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
   if (points.length < 2) {
     return (
-      <Text style={styles.empty}>
-        The trend appears once you have updated a value, or put money in, on two different days.
-      </Text>
+      <View>
+        <Text style={styles.empty}>
+          {controls
+            ? 'Nothing changed in this range. Pick a longer one.'
+            : 'The trend appears once you have updated a value, or put money in, on two different days.'}
+        </Text>
+        {controls}
+      </View>
     );
   }
   const first = points[0].date;

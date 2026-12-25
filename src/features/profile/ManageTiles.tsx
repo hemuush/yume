@@ -1,12 +1,12 @@
 import { memo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Text } from '@/components/Text';
 import type { McIconName } from '@/components/iconName';
 import { SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import { useStacked } from '@/hooks/useStacked';
-import { withPressed } from '@/lib/pressed';
+import { ScaleButton } from '@/components/ScaleButton';
 import { themedStyles } from '@/theme/themedStyles';
 
 export interface ManageTile {
@@ -31,13 +31,13 @@ export const ManageTiles = memo(function ManageTiles({ tiles }: { tiles: ManageT
   return (
     <View style={styles.grid}>
       {tiles.map((tile) => (
-        <Pressable
+        <ScaleButton
           key={tile.label}
           onPress={tile.onPress}
           accessibilityRole="button"
           accessibilityLabel={tile.label}
           accessibilityHint={tile.sub}
-          style={withPressed([styles.tile, stacked && styles.tileWide])}
+          style={[styles.tile, stacked && styles.tileWide]}
         >
           <View style={[styles.icon, { backgroundColor: tones[tile.tone][0] }]}>
             <MaterialCommunityIcons name={tile.icon} size={18} color={tones[tile.tone][1]} />
@@ -46,7 +46,7 @@ export const ManageTiles = memo(function ManageTiles({ tiles }: { tiles: ManageT
             <Text style={styles.label}>{tile.label}</Text>
             <Text style={[styles.sub, tile.alert && styles.alert]}>{tile.sub}</Text>
           </View>
-        </Pressable>
+        </ScaleButton>
       ))}
     </View>
   );

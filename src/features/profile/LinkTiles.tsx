@@ -1,10 +1,9 @@
-import { Pressable, View, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { SCREEN } from '@/components/screenStyles';
-import { withPressedTint } from '@/lib/pressed';
-import { useAccent } from '@/theme/AccentContext';
+import { ScaleButton } from '@/components/ScaleButton';
 import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
 
@@ -21,10 +20,9 @@ function Stat({
   stacked: boolean;
   onPress: () => void;
 }) {
-  const { accent } = useAccent();
   return (
-    <Pressable
-      style={withPressedTint(accent, [styles.stat, stacked && styles.statStacked])}
+    <ScaleButton
+      style={[styles.stat, stacked && styles.statStacked]}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${value} ${label}`}
@@ -37,7 +35,7 @@ function Stat({
         <Text style={styles.label}>{label}</Text>
         <Feather accessible={false} name="chevron-right" size={13} color={theme.colors.link} />
       </View>
-    </Pressable>
+    </ScaleButton>
   );
 }
 

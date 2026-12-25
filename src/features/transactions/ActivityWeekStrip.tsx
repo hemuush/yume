@@ -17,7 +17,8 @@ import type { SpendBar } from './spendChart';
 const SHORT_DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 /** The tallest column, and the room above it for its amount. */
 const BAR_MAX = 96;
-const AREA = BAR_MAX + 26;
+export const WEEK_AREA = BAR_MAX + 26;
+const AREA = WEEK_AREA;
 const BAR_MIN = 10;
 
 /** Columns above the daily average are deep, the rest pale; today is coral. */

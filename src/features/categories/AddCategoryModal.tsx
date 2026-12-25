@@ -320,7 +320,7 @@ export function AddCategoryModal({
         hint={
           hiddenWithParent
             ? `Hidden along with ${parentName}, which is marked sensitive. Change it there.`
-            : 'Amounts show masked while “Hide savings & investment amounts” is on (Settings, or the eye icon).'
+            : 'Amounts show masked while “Hide amounts” is on (Settings, or the eye icon).'
         }
         value={isSensitive || hiddenWithParent}
         onChange={setIsSensitive}

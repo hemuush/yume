@@ -2,7 +2,7 @@ import { memo, ReactNode, useEffect, useMemo, useState } from 'react';
 import { View, Pressable, Animated } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
-import { withPressedTint } from '@/lib/pressed';
+import { withPressed, withPressedTint } from '@/lib/pressed';
 import { Collapsible } from '@/components/Collapsible';
 import { DURATIONS } from '@/lib/motionTimings';
 import { MovingRow } from '@/components/MovingRow';
@@ -319,7 +319,7 @@ export function CategorySection({
             onPress={() => setShowUnused((v) => !v)}
             accessibilityRole="button"
             accessibilityState={{ expanded: showUnused }}
-            style={styles.unused}
+            style={withPressed(styles.unused)}
           >
             <Text style={styles.unusedText}>Not used yet · {unused.map((cat) => cat.name).join(', ')}</Text>
             <Feather

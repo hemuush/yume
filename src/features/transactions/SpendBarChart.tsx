@@ -11,6 +11,7 @@ import { useAccent } from '@/theme/AccentContext';
 import { themeInk } from '@/theme/interactionColors';
 import { shade } from '@/lib/color';
 import { themedStyles } from '@/theme/themedStyles';
+import { withPressed } from '@/lib/pressed';
 
 const MAX_BAR_HEIGHT = 52;
 // A day with any spend is at least this tall, so a small one still reads as a bar.
@@ -162,7 +163,7 @@ export function SpendBarChart({
           <Pressable
             key={bar.key}
             onPress={() => onPressDay(bar.key)}
-            style={styles.col}
+            style={withPressed(styles.col)}
             accessibilityRole="button"
             accessibilityState={{ selected }}
             accessibilityLabel={`${bar.key} (${bar.label})${bar.totalMinor > 0 ? `, spent ${formatMoney(bar.totalMinor)}` : ', nothing spent'}`}

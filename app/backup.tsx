@@ -4,7 +4,6 @@ import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { Appear } from '@/components/Appear';
 import { Collapsible } from '@/components/Collapsible';
 import { LoadFade } from '@/components/LoadFade';
-import { Skeleton } from '@/components/Skeleton';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
@@ -62,6 +61,7 @@ import { showAlert } from '@/components/AppDialog';
 import { styles } from '@/features/backup/backup.styles';
 import { backupStatus, formatBytes, formatWhen } from '@/features/backup/backupStatus';
 import { useAppLock } from '@/lib/AppLockContext';
+import { BackupSkeleton } from '@/components/PageSkeletons';
 
 /** How many backups the timeline shows before "See all". */
 const COLLAPSED_FILES = 3;
@@ -484,11 +484,7 @@ Restore anyway? Your current data would be replaced with no way back.`,
         )}
         <LoadFade loaded={loaded}>
           {!loaded ? (
-            <View style={styles.statusSkeleton}>
-              <Skeleton width={200} height={16} radius={4} />
-              <Skeleton width={240} height={12} radius={4} style={{ marginTop: 8 }} />
-              <Skeleton width={240} height={44} radius={999} style={{ marginTop: 14 }} />
-            </View>
+            <BackupSkeleton />
           ) : (
             <BackupStatusCard
               status={status}
@@ -515,20 +511,19 @@ Restore anyway? Your current data would be replaced with no way back.`,
               onAction={!hasFolder || folderError ? choosePickFolder : backupNowLocal}
             />
           )}
+          {loaded && (
+            <>
+              <Text style={styles.sectionTitle}>Automatic backup</Text>
+              <AutomaticBackupCard
+                hasFolder={hasFolder}
+                busy={!!busy}
+                frequency={frequency}
+                onChangeFrequency={onChangeFrequency}
+                onForget={forgetFolder}
+              />
+            </>
+          )}
         </LoadFade>
-
-        {loaded && (
-          <>
-            <Text style={styles.sectionTitle}>Automatic backup</Text>
-            <AutomaticBackupCard
-              hasFolder={hasFolder}
-              busy={!!busy}
-              frequency={frequency}
-              onChangeFrequency={onChangeFrequency}
-              onForget={forgetFolder}
-            />
-          </>
-        )}
 
         {(hasFolder || safetyInfo || safetyUnavailable) && (
           <View style={styles.titleRow}>

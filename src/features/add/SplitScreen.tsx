@@ -34,6 +34,7 @@ import {
   canRemovePart,
 } from './splitDraft';
 import { themedStyles } from '@/theme/themedStyles';
+import { ROW_LAYOUT } from '@/lib/animation';
 
 /** Which part the category sheet is for: a new one, or changing one already there. */
 type Picking = { mode: 'add' } | { mode: 'change'; key: string };
@@ -209,8 +210,9 @@ export function SplitScreen() {
           >
             {parts.map((p, i) =>
               amounts[i] > 0 ? (
-                <View
+                <ReanimatedAnimated.View
                   key={p.key}
+                  layout={ROW_LAYOUT}
                   style={{ flex: amounts[i], backgroundColor: catOf(p)?.color ?? theme.colors.inkHairline }}
                 />
               ) : null

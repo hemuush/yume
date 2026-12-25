@@ -78,7 +78,7 @@ function Capsule({
   const goalH = goalMinor != null && goalMinor > 0 ? fillHeight(goalMinor, maxMinor) : null;
   return (
     <Pressable
-      style={styles.col}
+      style={withPressed(styles.col)}
       onPress={onSelect}
       accessibilityRole="button"
       accessibilityState={{ selected }}
