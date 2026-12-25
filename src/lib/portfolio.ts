@@ -1,3 +1,4 @@
+import { addMonthsToIsoDate } from './date';
 import type { Account, InvestmentKind, RecurringRule } from '@/types';
 import type { InvestmentFlow, InvestmentValuation } from '@/db/investmentHistory';
 import {
@@ -273,9 +274,7 @@ function grownBy(account: Account, date: string): number {
 /** The slice of the series within the last `months` months (all of it when null). */
 export function seriesSince(series: SeriesPoint[], months: number | null, today: string): SeriesPoint[] {
   if (months == null || series.length === 0) return series;
-  const [y, m, d] = today.split('-').map(Number);
-  const cut = new Date(Date.UTC(y, m - 1 - months, d));
-  const from = `${cut.getUTCFullYear()}-${String(cut.getUTCMonth() + 1).padStart(2, '0')}-${String(cut.getUTCDate()).padStart(2, '0')}`;
+  const from = addMonthsToIsoDate(today, -months);
   const inside = series.filter((p) => p.date >= from);
   // One point before the window keeps the line starting where the window begins.
   const before = [...series].reverse().find((p) => p.date < from);

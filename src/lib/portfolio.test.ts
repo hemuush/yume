@@ -7,6 +7,7 @@ import {
   monthlyEquivalent,
   monthlySipTotal,
   nextStep,
+  seriesSince,
   sipsOf,
   undatedHoldings,
   xirr,
@@ -406,5 +407,16 @@ describe('nextStep', () => {
     expect(step([dated, old])).toMatchObject({ kind: 'value', holding: { id: 'old' } });
     expect(step([dated, fund])).toMatchObject({ kind: 'date', holding: { id: 'fund' } });
     expect(step([dated])).toBeNull();
+  });
+});
+
+describe('seriesSince', () => {
+  const point = (date: string) => ({ date, valueMinor: 1, putInMinor: 1 });
+  it('starts at the last day of a shorter month, not some days into the next', () => {
+    const series = ['2026-02-27', '2026-02-28', '2026-03-02', '2026-03-31'].map(point);
+    // A month before 31 March is 28 February; the point before it leads the line in.
+    expect(seriesSince(series, 1, '2026-03-31')).toEqual(series);
+    expect(seriesSince(series, 1, '2026-04-15').map((p) => p.date)).toEqual(['2026-03-02', '2026-03-31']);
+    expect(seriesSince(series, null, '2026-03-31')).toBe(series);
   });
 });
