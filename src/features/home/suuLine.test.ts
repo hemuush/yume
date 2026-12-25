@@ -109,3 +109,8 @@ describe('suuLine', () => {
     });
   });
 });
+
+it('does not call spending “within income” when no income has been logged', () => {
+  expect(suuLine(null, -20).text).toBe('No income logged this month yet.');
+  expect(suuLine(null, 15).text).toContain('Spending up');
+});

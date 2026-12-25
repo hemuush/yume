@@ -28,6 +28,7 @@ export const CurrencySetting = memo(function CurrencySetting({
   const { accent } = useAccent();
   // A pick-one list has nothing left to do once you've made the one choice.
   const [open, setOpen] = useState(false);
+  const [warm, setWarm] = useState(false);
   return (
     <>
       <SettingsRow
@@ -38,10 +39,11 @@ export const CurrencySetting = memo(function CurrencySetting({
         label="Default currency"
         sub="New accounts and displayed amounts"
         value={loaded ? currency : 'Unavailable'}
+        onPressIn={() => setWarm(true)}
         onPress={() => setOpen((v) => !v)}
         expanded={open}
       />
-      <Collapsible open={open}>
+      <Collapsible open={open} warm={warm} estimate={240}>
         {() => (
           <View style={styles.accordionBody}>
             <Text style={styles.pickerHint}>

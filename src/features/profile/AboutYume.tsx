@@ -30,6 +30,7 @@ function AboutFact({ icon, text }: { icon: string; text: string }) {
 export const AboutYume = memo(function AboutYume() {
   const { accent } = useAccent();
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [warm, setWarm] = useState(false);
   return (
     <>
       <View style={styles.footer}>
@@ -37,6 +38,7 @@ export const AboutYume = memo(function AboutYume() {
         <Text style={styles.footerName}>Yume · v{Application.nativeApplicationVersion ?? '1.0.0'}</Text>
         <Text style={styles.footerSub}>Works fully offline.</Text>
         <Pressable
+          onPressIn={() => setWarm(true)}
           onPress={() => setAboutOpen((v) => !v)}
           hitSlop={8}
           style={withPressedTint(accent, styles.footerLink)}
@@ -52,7 +54,7 @@ export const AboutYume = memo(function AboutYume() {
           />
         </Pressable>
       </View>
-      <Collapsible open={aboutOpen}>
+      <Collapsible open={aboutOpen} warm={warm} estimate={300}>
         {() => (
           <View>
             <View style={[h.card, cardSurface.neutral, styles.aboutCard]}>

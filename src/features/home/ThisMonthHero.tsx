@@ -41,6 +41,9 @@ type SliceKey = 'spent' | 'saved' | 'due';
  * to step the period. `displayed` lags `periodKey` so the old figures slide out first; a `runId` guard stops
  * a stale slide overwriting a newer one.
  */
+/** About the height of the sum, so it can start opening before it has been measured. */
+const WORKING_ESTIMATE = 200;
+
 export function ThisMonthHero({
   periodKey,
   direction,
@@ -116,6 +119,8 @@ export function ThisMonthHero({
   });
   // The sum behind "Left after bills", opened from the "still to pay" chip.
   const [showWorking, setShowWorking] = useState(false);
+  // A finger is on the control that opens the sum: build it now, so it glides open with the tap.
+  const [warmWorking, setWarmWorking] = useState(false);
   // The day picked on the dial: the figure in the middle speaks for it until it is tapped again.
   const [dayPickerOpen, setDayPickerOpen] = useState(false);
   // It keeps the month it was picked in: past midnight on the 1st, "this month" is another one.
@@ -304,6 +309,7 @@ export function ThisMonthHero({
   const figure = (
     <Pressable
       disabled={!slices.hasIncome && !dayIso}
+      onPressIn={dayIso ? undefined : () => setWarmWorking(true)}
       onPress={dayIso ? () => setSelDay(null) : toggleWorking}
       style={withPressed([
         styles.figureValue,
@@ -572,6 +578,7 @@ export function ThisMonthHero({
               accessibilityRole="button"
               accessibilityLabel="How it adds up"
               accessibilityState={{ expanded: showWorking }}
+              onPressIn={() => setWarmWorking(true)}
               onPress={toggleWorking}
               style={withPressed(styles.breakdown)}
             >
@@ -583,7 +590,7 @@ export function ThisMonthHero({
               />
             </Pressable>
             {/* Opens by its own height, so the rows below move with it and never cross it. */}
-            <Collapsible open={showWorking}>
+            <Collapsible open={showWorking} warm={warmWorking} estimate={WORKING_ESTIMATE}>
               <View style={[styles.working, styles.workingLast]}>
                 {!hideAmounts && <WorkingRow label="Income" value={formatMoney(displayed.incomeMinor)} />}
                 {!hideAmounts && displayed.carryMinor !== 0 && (

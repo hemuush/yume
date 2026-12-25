@@ -15,6 +15,7 @@ import { hasLoggedOn, listLoansDue, listReminderAttention } from '@/db/notificat
 
 jest.mock('@/db/settings', () => ({
   getHideSensitiveAmounts: jest.fn(async () => false),
+  getAppLockEnabled: async () => false,
   getNotificationPrefs: jest.fn(),
   getAlertQueue: jest.fn(),
   getScheduledReminders: jest.fn(async () => []),

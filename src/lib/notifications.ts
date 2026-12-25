@@ -2,6 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import {
   getAlertQueue,
+  getAppLockEnabled,
   getNotificationPermissionAsked,
   getNotificationPrefs,
   getScheduledReminders,
@@ -46,7 +47,7 @@ export async function ensureAndroidChannel(): Promise<void> {
       name: 'Yume reminders',
       importance: Notifications.AndroidImportance.DEFAULT,
       lightColor: theme.colors.primary,
-      // Amounts and names stay off the phone's lock screen until it's unlocked.
+      // Only hides them on phones set to hide private notifications; with app lock on the text itself leaves them out.
       lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
     });
   } catch (err) {
@@ -242,12 +243,14 @@ async function doRebuild(): Promise<boolean> {
     scheduled = (await Notifications.getAllScheduledNotificationsAsync()) ?? [];
     scheduled.forEach((request) => pendingIds.add(request.identifier));
     const logDate = toLocalIsoDate(new Date());
-    const [prefs, loans, queuedAlerts, initiallyLogged, previousReminders] = await Promise.all([
+    const [prefs, loans, queuedAlerts, initiallyLogged, previousReminders, locked] = await Promise.all([
       getNotificationPrefs(),
       listLoansDue(),
       getAlertQueue(),
       hasLoggedOn(logDate),
       getScheduledReminders(),
+      // Unreadable counts as on: better a vague reminder than a balance on the lock screen.
+      getAppLockEnabled().catch(() => true),
     ]);
     const alerts = await resolveQueuedSpendAlerts(queuedAlerts);
     let attentionFailed = false;
@@ -275,6 +278,7 @@ async function doRebuild(): Promise<boolean> {
       now,
       previouslyScheduled: previousReminders,
       pendingNotificationIds: [...pendingIds],
+      hideDetails: locked,
     });
 
     let permitted = true;

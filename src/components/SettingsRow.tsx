@@ -27,6 +27,7 @@ export function SettingsRow({
   subColor,
   value,
   onPress,
+  onPressIn: callerPressIn,
   right,
   divider,
   expanded,
@@ -46,6 +47,8 @@ export function SettingsRow({
   subColor?: string;
   value?: string;
   onPress?: () => void;
+  /** The finger is down: a row that opens in place builds its panel now. */
+  onPressIn?: () => void;
   right?: React.ReactNode;
   /** A hairline above this row — every row but a group's first. */
   divider?: boolean;
@@ -142,7 +145,10 @@ export function SettingsRow({
         dimmed && styles.dimmed,
       ]}
       onPress={onPress}
-      onPressIn={onPressIn}
+      onPressIn={() => {
+        onPressIn();
+        callerPressIn?.();
+      }}
       onPressOut={onPressOut}
       accessibilityRole="button"
       accessibilityState={expanded === undefined ? undefined : { expanded }}

@@ -35,6 +35,7 @@ export function LapsedBudgetsCard({
   const { accent } = useAccent();
   const ink = themeInk(accent);
   const [open, setOpen] = useState(false);
+  const [warm, setWarm] = useState(false);
   const many = items.length > 1;
   const busy = continuingAll || continuingId != null;
 
@@ -62,6 +63,7 @@ export function LapsedBudgetsCard({
         </Pressable>
         {many && (
           <Pressable
+            onPressIn={() => setWarm(true)}
             onPress={() => setOpen((v) => !v)}
             hitSlop={10}
             style={withPressedTint(accent, styles.lapsedChevron)}
@@ -77,7 +79,7 @@ export function LapsedBudgetsCard({
           </Pressable>
         )}
       </View>
-      <Collapsible open={open}>
+      <Collapsible open={open} warm={warm} estimate={items.length * 46}>
         {() =>
           items.map((item) => (
             <View key={item.categoryId} style={styles.lapsedRow}>

@@ -58,11 +58,13 @@ export function TrackedCard({
   currency?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [warm, setWarm] = useState(false);
   const { secondary } = useAccent();
   return (
     <View style={styles.card}>
       <Pressable
         style={withPressedTint(secondary, styles.head)}
+        onPressIn={() => setWarm(true)}
         onPress={() => setOpen((v) => !v)}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
@@ -82,7 +84,7 @@ export function TrackedCard({
         </Text>
         <Feather name={open ? 'chevron-up' : 'chevron-down'} size={18} color={theme.colors.textMuted} />
       </Pressable>
-      <Collapsible open={open}>
+      <Collapsible open={open} warm={warm} estimate={200}>
         {() => (
           <View>
             <View style={[styles.sumLines, styles.inset]}>

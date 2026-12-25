@@ -1,5 +1,5 @@
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
-import { AppState, Text, type AppStateStatus } from 'react-native';
+import { AppState, Linking, Text, type AppStateStatus } from 'react-native';
 import type { ReactNode } from 'react';
 import RootLayout from '../../app/_layout';
 import { getAppearance, getHideSensitiveAmounts } from '@/db/settings';
@@ -83,7 +83,10 @@ jest.mock('@/components/MilestoneNote', () => ({
   BudgetMonthWatcher: () => null,
 }));
 jest.mock('@/components/AppDialog', () => ({ AppDialogHost: () => null }));
-jest.mock('@/components/LockScreen', () => ({ LockScreen: () => null }));
+jest.mock('@/components/LockScreen', () => {
+  const LockScreen = () => null;
+  return { LockScreen };
+});
 jest.mock('@/features/onboarding/Onboarding', () => ({ Onboarding: () => null }));
 jest.mock('@/components/PrimaryButton', () => ({ PrimaryButton: () => null }));
 
@@ -169,6 +172,32 @@ it('relocks after a long absence even if startup maintenance is still pending', 
   });
   expect(shown()).not.toContain('Financial screens');
   expect(runAppMaintenance).not.toHaveBeenCalled();
+});
+
+it('opens the widget’s screen after unlocking when its link arrived just before the relock', async () => {
+  jest.useFakeTimers();
+  const emit = mockAppState();
+  let link: (event: { url: string }) => void = () => {};
+  jest.spyOn(Linking, 'addEventListener').mockImplementation((_event, listener) => {
+    link = listener;
+    return { remove: () => {} } as ReturnType<typeof Linking.addEventListener>;
+  });
+  mockLockEnabled = true;
+  jest.mocked(getHideSensitiveAmounts).mockResolvedValue(false);
+  await act(async () => {
+    tree = create(<RootLayout />);
+  });
+  act(() => {
+    emit('background');
+    jest.setSystemTime(Date.now() + 61_000);
+    link({ url: 'yume://add-transaction?type=expense' });
+    emit('active');
+  });
+  act(() => jest.advanceTimersByTime(1));
+  expect(router.navigate).not.toHaveBeenCalled();
+  act(() => tree.root.findByType(require('@/components/LockScreen').LockScreen).props.onUnlocked());
+  act(() => jest.advanceTimersByTime(1));
+  expect(router.navigate).toHaveBeenCalledWith('/add-transaction?type=expense');
 });
 
 it('still opens when the saved colour mode cannot be read (it only changes how the app looks)', async () => {

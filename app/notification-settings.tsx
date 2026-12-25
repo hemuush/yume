@@ -56,6 +56,7 @@ export default function NotificationSettingsScreen() {
   // Starts from the last rebuild, so one that failed at app start still shows here.
   const [scheduleFailed, setScheduleFailed] = useState(rebuildFailed);
   const [troubleOpen, setTroubleOpen] = useState(false);
+  const [warm, setWarm] = useState(false);
   const deliveryRunning = useRef(false);
   const deliveryRequest = useRef(0);
   const focused = useRef(false);
@@ -346,6 +347,7 @@ export default function NotificationSettingsScreen() {
 
           <ListCard style={styles.statusCard}>
             <ScaleButton
+              onPressIn={() => setWarm(true)}
               onPress={() => setTroubleOpen((v) => !v)}
               style={styles.troubleRow}
               accessibilityRole="button"
@@ -374,7 +376,7 @@ export default function NotificationSettingsScreen() {
                 color={theme.colors.textSecondary}
               />
             </ScaleButton>
-            <Collapsible open={troubleOpen}>
+            <Collapsible open={troubleOpen} warm={warm} estimate={200}>
               {() => (
                 <View>
                   <Text style={[styles.deliveryHint, styles.deliveryNote]}>

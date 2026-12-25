@@ -64,6 +64,21 @@ interface Entry {
   extra: string;
   route: NotificationRoute;
   reminderKeys?: string[];
+  /** Says nothing about money or people, so it reads the same with app lock on. */
+  discreet?: boolean;
+}
+
+/** What a notification says instead with app lock on: it can be read on the lock screen. */
+const LOCKED_TITLES: Partial<Record<NotificationRoute, string>> = {
+  '/loans': 'A loan payment needs a look',
+  '/recurring': 'A bill goes out tomorrow',
+  '/(tabs)/plan': 'A refund needs a look',
+};
+
+function withoutDetails(entry: Entry): Entry {
+  if (entry.discreet) return entry;
+  const title = LOCKED_TITLES[entry.route] ?? 'A spending alert';
+  return { ...entry, title, body: 'Open Yume to see the details.', extra: title };
 }
 
 interface Slot {
@@ -127,6 +142,8 @@ export function planNotifications(input: {
   now: Date;
   previouslyScheduled?: ScheduledReminder[];
   pendingNotificationIds?: string[];
+  /** App lock is on: leave amounts and names out. */
+  hideDetails?: boolean;
 }): { notifications: PlannedNotification[]; waitingAlerts: QueuedAlert[] } {
   const { prefs, loans, alerts, loggedToday, now } = input;
   const slots = enabledSlots(prefs);
@@ -166,6 +183,7 @@ export function planNotifications(input: {
           extra: 'Review your wishlist.',
           route: '/savings-goals?view=wishlist',
           reminderKeys: [key],
+          discreet: true,
         });
       continue;
     }
@@ -234,14 +252,15 @@ export function planNotifications(input: {
     // The nudge to log goes at the Evening time only, and not on a day something is already logged.
     const evening = slots.find((s) => s.kind === 'evening');
     if (evening && slotTime(day, evening) > now && !(i === 0 && loggedToday)) {
-      add(day, evening, { ...logCopy(day.getDay()), route: '/add-transaction' });
+      add(day, evening, { ...logCopy(day.getDay()), route: '/add-transaction', discreet: true });
     }
   }
 
   // The day after the plan ends: a reminder to open the app. Any open rebuilds the plan and replaces it, so it only
   // ever shows when Yume was not opened for the whole plan, which is when the reminders would otherwise stop silently.
   const first = slots[0];
-  if (first) add(startOfDay(today, PLAN_DAYS), first, { ...keepGoingCopy(), route: '/(tabs)/plan' });
+  if (first)
+    add(startOfDay(today, PLAN_DAYS), first, { ...keepGoingCopy(), route: '/(tabs)/plan', discreet: true });
 
   // A passed slot consumes an alert only after the OS accepted it. Permission/scheduler failures
   // leave it waiting for the next enabled time, within its original three-day lifetime.
@@ -286,7 +305,8 @@ export function planNotifications(input: {
   // notification at all (a daily "check your plans" is what gets every other notification ignored).
 
   const notifications = [...due.entries()]
-    .map(([id, { day, slot, entries }]): PlannedNotification => {
+    .map(([id, { day, slot, entries: found }]): PlannedNotification => {
+      const entries = input.hideDetails ? found.map(withoutDetails) : found;
       // EMIs lead, then bills/spending alerts, refunds and the logging nudge.
       const lead = [...entries].sort((a, b) => priority(a) - priority(b))[0];
       const rest = entries.filter((e) => e !== lead).sort((a, b) => priority(a) - priority(b));
@@ -294,7 +314,9 @@ export function planNotifications(input: {
         id,
         at: slotTime(day, slot),
         title: lead.title,
-        body: [lead.body, ...rest.map((e) => e.extra)].join('\n'),
+        body: [lead.body, ...new Set(rest.map((e) => e.extra).filter((line) => line !== lead.title))].join(
+          '\n'
+        ),
         route: lead.route,
         reminderKeys: entries.flatMap((entry) => entry.reminderKeys ?? []),
       };

@@ -3,6 +3,7 @@ import { formatPctChange } from '@/lib/format';
 import { pickRandom } from '@/lib/pickRandom';
 import {
   NO_DATA_LINES,
+  NO_INCOME_LINES,
   OVERSPENT_LINES,
   SPEND_UP_TEMPLATES,
   GOOD_SAVINGS_TEMPLATES,
@@ -22,7 +23,7 @@ export interface SuuLine {
  * `hour` is required (keeps this pure) and only nudges the pose; `hideSavings` swaps in neutral lines.
  */
 export function suuLine(
-  savingsPct: number,
+  savingsPct: number | null,
   expenseChangePct: number | null,
   topCategoryName?: string | null,
   hour?: number,
@@ -32,7 +33,7 @@ export function suuLine(
     if (expenseChangePct == null) {
       return { text: pickRandom(NO_DATA_LINES), pose: 'default' };
     }
-    if (savingsPct < 0) {
+    if (savingsPct != null && savingsPct < 0) {
       return { text: pickRandom(OVERSPENT_LINES), pose: 'sleepy' };
     }
     if (expenseChangePct > 0) {
@@ -41,6 +42,9 @@ export function suuLine(
         text: `${base}${topCategoryName ? `, mostly ${topCategoryName}.` : '.'}`,
         pose: 'default',
       };
+    }
+    if (savingsPct == null) {
+      return { text: pickRandom(NO_INCOME_LINES), pose: 'default' };
     }
     if (hideSavings) {
       return {
