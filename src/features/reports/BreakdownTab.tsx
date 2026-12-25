@@ -1,6 +1,7 @@
 import { memo, useMemo } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { router } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { Amount } from '@/components/Amount';
 import { Text } from '@/components/Text';
@@ -247,7 +248,7 @@ export const BreakdownTab = memo(function BreakdownTab({
       )}
       {startingHeavy && (
         <Pressable
-          onPress={() => router.push('/tidy-up')}
+          onPress={() => pushOnce('/tidy-up')}
           style={withPressed(styles.tidyNudge)}
           accessibilityRole="button"
         >

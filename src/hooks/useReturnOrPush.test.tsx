@@ -5,6 +5,10 @@
 import { create, act } from 'react-test-renderer';
 
 const mockStack = { routes: [] as { name: string; params?: object }[] };
+// Presses follow each other faster than a real double tap would be told apart.
+jest.mock('@/lib/pushOnce', () => ({
+  pushOnce: (href: unknown) => require('expo-router').router.push(href),
+}));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), dismissTo: jest.fn() },
   useNavigation: () => ({

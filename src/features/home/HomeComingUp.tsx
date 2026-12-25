@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import Animated from 'react-native-reanimated';
 import Feather from '@expo/vector-icons/Feather';
-import { router } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { Text } from '@/components/Text';
 import { Collapsible } from '@/components/Collapsible';
 import { Section } from '@/components/Section';
@@ -39,11 +39,11 @@ function PaymentRow({
       sign={item.sign}
       onPress={() =>
         item.urgent && item.ruleId
-          ? router.push({
+          ? pushOnce({
               pathname: '/recurring',
               params: { tab: 'upcoming', upcoming: item.sortDate, rule: item.ruleId },
             })
-          : router.push(item.route)
+          : pushOnce(item.route)
       }
       urgent={item.urgent}
       soon={item.pinned && !item.urgent}

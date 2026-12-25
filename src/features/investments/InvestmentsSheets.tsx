@@ -1,5 +1,6 @@
 import { memo, useMemo } from 'react';
 import { router } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { AccountSummarySheet } from '@/features/home/AccountSummarySheet';
 import { AccountDetailModal } from '@/features/profile/AccountDetailModal';
 import { AddAccountModal } from '@/features/profile/AddAccountModal';
@@ -56,7 +57,7 @@ export const InvestmentsSheets = memo(function InvestmentsSheets({
   }, [holding]);
   const pick = (picked: Holding) => {
     sheets.pick(null);
-    if (picking === 'invest') router.push(investHref(picked.account));
+    if (picking === 'invest') pushOnce(investHref(picked.account));
     else if (picking === 'sip') sheets.startSip(picked.account);
   };
   return (
@@ -69,7 +70,7 @@ export const InvestmentsSheets = memo(function InvestmentsSheets({
         onClose={sheets.closeSummary}
         onAdd={(acc) => {
           sheets.closeSummary();
-          router.push(`/add-transaction?type=transfer&accountId=${acc.id}`);
+          pushOnce(`/add-transaction?type=transfer&accountId=${acc.id}`);
         }}
         onEdit={(acc) => {
           sheets.closeSummary();
@@ -82,11 +83,11 @@ export const InvestmentsSheets = memo(function InvestmentsSheets({
         onChanged={() => void reload()}
         onInvest={(acc) => {
           sheets.closeSummary();
-          router.push(investHref(acc));
+          pushOnce(investHref(acc));
         }}
         onWithdraw={(acc) => {
           sheets.closeSummary();
-          router.push(withdrawHref(acc));
+          pushOnce(withdrawHref(acc));
         }}
         onAddSip={(acc) => {
           sheets.closeSummary();

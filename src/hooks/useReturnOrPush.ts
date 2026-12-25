@@ -1,4 +1,5 @@
 import { useNavigation, router, Href } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 
 /** A screen in the stack: its route name (the file path, e.g. `category/[id]`) and, optionally, params that must match. */
 interface RouteMatch {
@@ -35,7 +36,7 @@ export function useReturnOrPush(): (target: RouteMatch, href: Href) => 'here' | 
       router.dismissTo(href);
       return 'back';
     }
-    router.push(href);
+    pushOnce(href);
     return 'push';
   };
 }

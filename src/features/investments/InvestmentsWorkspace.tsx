@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { View, StyleSheet, RefreshControl } from 'react-native';
-import { router } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ReanimatedAnimated from 'react-native-reanimated';
@@ -81,7 +81,7 @@ export default function InvestmentsWorkspace() {
   const choose = useStableCallback((mode: 'invest' | 'sip') => {
     if (portfolio.holdings.length === 1) {
       const only = portfolio.holdings[0];
-      if (mode === 'invest') router.push(investHref(only.account));
+      if (mode === 'invest') pushOnce(investHref(only.account));
       else sheets.startSip(only.account);
     } else sheets.pick(mode);
   });

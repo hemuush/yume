@@ -43,7 +43,7 @@ import { getSplitParts, deleteSplit, restoreSplit } from '@/db/splits';
 import { formatMaskableMoney } from '@/lib/money';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { useAccent } from '@/theme/AccentContext';
-import { router } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { showAlert } from '@/components/AppDialog';
 
 export function TransactionDetailModal({
@@ -318,7 +318,7 @@ export function TransactionDetailModal({
                   return;
                 }
                 onClose();
-                router.push(
+                pushOnce(
                   `/add-transaction?type=expense&refund=1&accountId=${tx.accountId}${cat ? `&categoryId=${cat.id}` : ''}` +
                     (tx.note ? `&note=${encodeURIComponent(tx.note)}` : '')
                 );

@@ -457,7 +457,7 @@ export default function CategoryScreen() {
         onClose={() => setDetailTx(null)}
         onEdit={(tx) => {
           setDetailTx(null);
-          router.push(`/add-transaction?id=${tx.id}`);
+          pushOnce(`/add-transaction?id=${tx.id}`);
         }}
         onChanged={async () => {
           setDetailTx(null);

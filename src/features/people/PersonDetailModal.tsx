@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Pressable } from 'react-native';
 import { Text } from '@/components/Text';
 import { getCachedCurrency } from '@/db/settings';
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import {
   getPersonLedger,
   addLedgerEntry,
@@ -230,7 +231,7 @@ export function PersonDetailModal({
   // transaction goes, balances update), so it gets an extra confirm. A linked loan lives on the Loans screen.
   const openLoans = () => {
     onClose();
-    router.push('/loans');
+    pushOnce('/loans');
   };
 
   const onDeleteEntry = (entry: PersonLedgerEntry) => {

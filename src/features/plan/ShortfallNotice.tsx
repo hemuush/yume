@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { ScaleButton } from '@/components/ScaleButton';
@@ -24,7 +24,7 @@ function summary(gap: AccountShortfall, today: string) {
 }
 
 function review(gap: AccountShortfall) {
-  router.push({
+  pushOnce({
     pathname: '/add-transaction',
     params: { type: 'transfer', toAccountId: gap.accountId, amount: String(gap.amountMinor) },
   });
@@ -96,7 +96,7 @@ export function AccountShortfallNote({ gap, onClose }: { gap: AccountShortfall; 
         title="Review schedule"
         onPress={() => {
           onClose();
-          router.push('/recurring');
+          pushOnce('/recurring');
         }}
       />
     </View>

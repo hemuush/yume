@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { router } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { Text } from '@/components/Text';
 import { Chip } from '@/components/Chip';
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -131,7 +131,7 @@ export function AnnualBillPreparation({
             value={money(goal.reserved_amount_minor)}
             onPress={() => {
               onNavigate();
-              router.push(`/savings-goals?goal=${goal.id}`);
+              pushOnce(`/savings-goals?goal=${goal.id}`);
             }}
           />
           <InsightDisclosure title="Manage preparation">

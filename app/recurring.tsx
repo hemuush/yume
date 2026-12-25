@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshControl, StyleSheet, View } from 'react-native';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { SolidFade } from '@/components/SolidFade';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Appear } from '@/components/Appear';
@@ -89,7 +90,7 @@ export default function PlanScreen() {
   // again only for what they show.
   const actions = useMemo<PlanActions>(
     () => ({
-      open: (route) => router.push(route),
+      open: (route) => pushOnce(route),
       openDetail: sheets.openDetail,
       payEmi: (loanId) => void sheets.payEmi(loanId),
     }),

@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { listPeople } from '@/db/people';
 import { dateChipLabel } from '@/features/add/addEntry';
 import { errorMessage } from '@/lib/errorMessage';
@@ -62,7 +63,7 @@ export function createAddEntryActions(input: Input) {
       categories: filteredCategories,
       parts: splitParts ?? seedParts(categoryId),
     });
-    router.push(SPLIT_EDITOR_ROUTE);
+    pushOnce(SPLIT_EDITOR_ROUTE);
   };
 
   const onDelete = () => {

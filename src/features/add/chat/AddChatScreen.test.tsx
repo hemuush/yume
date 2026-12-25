@@ -11,6 +11,10 @@ jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMoc
 jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => true }));
 jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn(), confirm: jest.fn(), warn: jest.fn() } }));
 jest.mock('@expo/vector-icons/Feather', () => () => null);
+// Presses follow each other faster than a real double tap would be told apart.
+jest.mock('@/lib/pushOnce', () => ({
+  pushOnce: (href: unknown) => require('expo-router').router.push(href),
+}));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
   useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]),
@@ -726,6 +730,23 @@ it('hands completed category splits to the form', async () => {
     { categoryId: 'food' },
     { categoryId: 'rent', amountText: '300' },
   ]);
+});
+
+it('keeps the splits when "Edit in the form" is tapped twice', async () => {
+  const tree = await open();
+  await summaryOf1000(tree);
+  await press(tree, 'Split between categories');
+  await press(tree, 'Rent');
+  await pad(tree, '300');
+  await press(tree, 'Done splitting');
+  const { onPress } = control(tree, 'Edit in the form').props;
+  await act(async () => {
+    onPress();
+    onPress();
+  });
+  expect(router.push).toHaveBeenCalledTimes(1);
+  const { params } = jest.mocked(router.push).mock.calls[0][0] as { params: Record<string, string> };
+  expect(takeChatHandoff(params.chatId)?.parts).toHaveLength(2);
 });
 
 it('can remove a note without starting the entry again', async () => {

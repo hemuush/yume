@@ -1,6 +1,7 @@
 import { prepareChatHandoff } from './chatHandoff';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
+import { pushOnce } from '@/lib/pushOnce';
 import { getAddDefaults, setAddDefaults, type AddDefaults } from '@/db/settings';
 import {
   findRecentRepeat,
@@ -509,8 +510,11 @@ export function useChatAdd() {
   }, []);
 
   /** The same entry in the form, to change what the chat cannot (it opens filled in; this one leaves the chat). */
+  const handedOver = useRef<ChatEntry | null>(null);
   const editInForm = useCallback(() => {
-    if (!entry) return;
+    // Once per entry: a double tap would prepare a second handoff, and the form already opening could not take its own.
+    if (!entry || handedOver.current === entry) return;
+    handedOver.current = entry;
     const params: Record<string, string> = { type: entry.type, date: entry.date };
     const amount = step === 'amount' ? padMinor : entry.amountMinor;
     if (amount !== null) params.amount = String(amount);
@@ -521,7 +525,7 @@ export function useChatAdd() {
     if (entry.refund) params.refund = '1';
     if (entry.type === 'friend' || split) params.chatId = prepareChatHandoff(entry, split);
     reset();
-    router.push({ pathname: '/add-transaction', params });
+    pushOnce({ pathname: '/add-transaction', params });
   }, [entry, reset, step, padMinor, split]);
 
   const summary: {

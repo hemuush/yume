@@ -13,6 +13,10 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 const mockPush = jest.fn();
 const mockFocusCallbacks = new Set<() => (() => void) | void>();
+// Presses follow each other faster than a real double tap would be told apart.
+jest.mock('@/lib/pushOnce', () => ({
+  pushOnce: (href: unknown) => require('expo-router').router.push(href),
+}));
 jest.mock('expo-router', () => ({
   router: { push: (...a: unknown[]) => mockPush(...a), navigate: jest.fn() },
   useFocusEffect: (cb: () => (() => void) | void) =>

@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useIsFocused, router } from 'expo-router';
+import { useIsFocused } from 'expo-router';
 import { pushOnce } from '@/lib/pushOnce';
 import { HeaderIconButton } from '@/components/AppHeader';
 import { ModalSheet } from '@/components/ModalSheet';
@@ -681,7 +681,7 @@ export default function TransactionsScreen() {
         onClose={() => setDetailTx(null)}
         onEdit={(tx) => {
           setDetailTx(null);
-          router.push(`/add-transaction?id=${tx.id}`);
+          pushOnce(`/add-transaction?id=${tx.id}`);
         }}
         onChanged={async () => {
           setDetailTx(null);
