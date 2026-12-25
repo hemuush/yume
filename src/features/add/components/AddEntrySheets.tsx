@@ -103,9 +103,7 @@ export function AddEntrySheets({ model }: Props): ReactElement {
             setError(errorMessage(e));
             // The category is saved: list it here, so it can still be picked and named.
             if (created)
-              setCategories((list) =>
-                list.some((c) => c.id === created.id) ? list : [...list, created]
-              );
+              setCategories((list) => (list.some((c) => c.id === created.id) ? list : [...list, created]));
           });
           if (created && created.kind === (type === 'income' ? 'income' : 'expense'))
             setCategoryId(created.id);
