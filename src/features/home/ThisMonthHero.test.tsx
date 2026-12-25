@@ -264,16 +264,6 @@ describe('month card with bills still to pay', () => {
     expect(texts(r)).not.toContain('Still to pay');
   });
 
-  it('keeps the sum open when Bills left is tapped after How it adds up', () => {
-    const r = render(base);
-    act(() => disclosure(r).props.onPress());
-    act(() => byLabel(r, 'Bills left, ₹20,000').props.onPress());
-    expect(texts(r)).toContain('Still to pay');
-    act(() => byLabel(r, 'Bills left, ₹20,000').props.onPress());
-    expect(texts(r)).not.toContain('Still to pay');
-    act(() => r.unmount());
-  });
-
   it('keeps the balance in place as spending and savings details open and close', () => {
     const { haptics } = require('@/lib/haptics');
     haptics.tap.mockClear();
@@ -573,7 +563,9 @@ describe('month card: how this adds up', () => {
     const r = render({ dueMinor: 2_000_000 });
     open(r);
     expect(texts(r)).toEqual(expect.arrayContaining(['Still to pay', '−₹20,000', 'Left after bills']));
-    // The chip toggles the same sum.
+    // Bills left leaves a sum opened from the link open, and closes it only after picking it itself.
+    act(() => byLabel(r, 'Bills left, ₹20,000').props.onPress());
+    expect(texts(r)).toContain('Left after bills');
     act(() => byLabel(r, 'Bills left, ₹20,000').props.onPress());
     expect(texts(r)).not.toContain('Left after bills');
   });
