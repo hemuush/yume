@@ -23,7 +23,6 @@ const bar = (key: string, totalMinor: number): SpendBar => ({
   label: 'S',
   totalMinor,
   isCurrent: false,
-  segments: [{ categoryId: 'food', name: 'Food', amountMinor: totalMinor, color: '#123456' }],
 });
 let root: ReactTestRenderer;
 beforeEach(() => {

@@ -2,7 +2,7 @@ import type { Transaction } from '@/types';
 
 /**
  * What was spent each day, for the calendar: expenses less money that came back on them as a refund, a day never
- * below zero, the same netting the bars and the headline use (see summariseExpenses in spendChart.ts).
+ * below zero, the same netting the bars and the headline use (see sumExpenses in spendChart.ts).
  */
 export function dailySpendMap(
   transactions: Transaction[],

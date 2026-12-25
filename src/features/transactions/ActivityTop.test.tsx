@@ -80,7 +80,6 @@ describe('Spent card chart', () => {
     key,
     label: 'T',
     totalMinor,
-    segments: [],
     isCurrent: false,
     ...(state ? { state } : {}),
   });

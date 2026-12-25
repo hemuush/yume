@@ -69,18 +69,11 @@ export function useActivityChart({
       loadedPeriod.scope === 'week'
         ? buildWeekSpendBars(
             chartTransactions,
-            categories,
             { start: loadedPeriod.fromDate, end: loadedPeriod.toDate },
             today
           )
-        : buildWeeklySpendBars(
-            chartTransactions,
-            categories,
-            loadedPeriod.fromDate,
-            loadedPeriod.toDate,
-            today
-          ),
-    [chartTransactions, categories, loadedPeriod, today]
+        : buildWeeklySpendBars(chartTransactions, loadedPeriod.fromDate, loadedPeriod.toDate, today),
+    [chartTransactions, loadedPeriod, today]
   );
   const bars = useMemo(
     () =>
@@ -89,18 +82,11 @@ export function useActivityChart({
         : loadedPeriod.scope === 'week'
           ? buildWeekSpendBars(
               narrowedTransactions,
-              categories,
               { start: loadedPeriod.fromDate, end: loadedPeriod.toDate },
               today
             )
-          : buildWeeklySpendBars(
-              narrowedTransactions,
-              categories,
-              loadedPeriod.fromDate,
-              loadedPeriod.toDate,
-              today
-            ),
-    [allBars, narrowedTransactions, chartTransactions, categories, loadedPeriod, today]
+          : buildWeeklySpendBars(narrowedTransactions, loadedPeriod.fromDate, loadedPeriod.toDate, today),
+    [allBars, narrowedTransactions, chartTransactions, loadedPeriod, today]
   );
 
   return { chartTransactions, narrowedTransactions, hasSpendFilters, bars };

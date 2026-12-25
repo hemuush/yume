@@ -9,7 +9,6 @@ const bar = (key: string, totalMinor: number, extra: Partial<SpendBar> = {}): Sp
   label: 'S',
   totalMinor,
   isCurrent: false,
-  segments: totalMinor ? [{ categoryId: 'food', name: 'Food', color: '#000', amountMinor: totalMinor }] : [],
   ...extra,
 });
 // Mon 8 … Sun 14 December 2026, today the Thursday.

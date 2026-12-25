@@ -1,18 +1,5 @@
 import { buildWeekSpendBars, buildWeeklySpendBars, weekRangesInMonth } from './spendChart';
-import type { Category, Transaction } from '@/types';
-
-const cat = (id: string, name: string, color: string, parentId: string | null = null): Category => ({
-  id,
-  name,
-  kind: 'expense',
-  parentId,
-  icon: 'tag',
-  color,
-  archived: false,
-  sortOrder: 0,
-  isSensitive: false,
-  isSystem: false,
-});
+import type { Transaction } from '@/types';
 
 const tx = (over: Partial<Transaction>): Transaction => ({
   id: over.id ?? 'tx',
@@ -62,46 +49,45 @@ describe('weekRangesInMonth', () => {
 });
 
 describe('buildWeeklySpendBars', () => {
+  it('takes money back off the spending, never below zero', () => {
+    const back = { type: 'income', isRefund: true } as const;
+    const bars = buildWeeklySpendBars(
+      [
+        tx({ amountMinor: 5000, date: '2026-09-02' }),
+        tx({ ...back, amountMinor: 2000, date: '2026-09-03' }),
+        tx({ ...back, amountMinor: 900, date: '2026-09-08' }),
+        tx({ type: 'income', amountMinor: 700, date: '2026-09-02' }),
+      ],
+      '2026-09-01',
+      '2026-09-30',
+      '2026-09-10'
+    );
+    expect(bars.slice(0, 2).map((b) => b.totalMinor)).toEqual([3000, 0]);
+  });
+
   it('sums expenses per calendar week, labelling each with its day range', () => {
-    const categories = [cat('food', 'Food & Dining', '#FF9E7D')];
     const transactions = [
       tx({ id: 'a', categoryId: 'food', amountMinor: 1000, date: '2026-09-02' }), // week 1 (Sep 1-5)
       tx({ id: 'b', categoryId: 'food', amountMinor: 2000, date: '2026-09-08' }), // week 2 (Sep 6-12)
     ];
-    const bars = buildWeeklySpendBars(transactions, categories, '2026-09-01', '2026-09-30', '2026-09-10');
+    const bars = buildWeeklySpendBars(transactions, '2026-09-01', '2026-09-30', '2026-09-10');
     expect(bars[0]).toMatchObject({ key: '2026-09-01', label: '1–5', totalMinor: 1000 });
     expect(bars[1]).toMatchObject({ key: '2026-09-06', label: '6–12', totalMinor: 2000, isCurrent: true });
     expect(bars[2].totalMinor).toBe(0);
   });
 
   it('labels a single-day bucket with just that day, not a range', () => {
-    const bars = buildWeeklySpendBars([], [], '2026-09-27', '2026-09-27', '2026-09-27');
-    expect(bars).toEqual([{ key: '2026-09-27', label: '27', totalMinor: 0, segments: [], isCurrent: true }]);
+    const bars = buildWeeklySpendBars([], '2026-09-27', '2026-09-27', '2026-09-27');
+    expect(bars).toEqual([{ key: '2026-09-27', label: '27', totalMinor: 0, isCurrent: true }]);
   });
 
-  it('counts an uncategorised expense (e.g. a loan EMI) in the total and an Uncategorised segment', () => {
+  it('counts an uncategorised expense (e.g. a loan EMI) in the total', () => {
     const transactions = [
       tx({ id: 'a', categoryId: 'food', amountMinor: 5000, date: '2026-09-10' }),
       tx({ id: 'b', categoryId: null, amountMinor: 180700, date: '2026-09-10' }),
     ];
-    const bars = buildWeeklySpendBars(
-      transactions,
-      [cat('food', 'Food & Dining', '#FF9E7D')],
-      '2026-09-10',
-      '2026-09-10',
-      '2026-09-10'
-    );
+    const bars = buildWeeklySpendBars(transactions, '2026-09-10', '2026-09-10', '2026-09-10');
     expect(bars[0].totalMinor).toBe(185700);
-    expect(bars[0].segments.find((x) => x.name === 'Uncategorised')?.amountMinor).toBe(180700);
-  });
-
-  it('rolls subcategory spend up to the parent', () => {
-    const categories = [cat('food', 'Food & Dining', '#FF9E7D'), cat('zomato', 'Zomato', '#FF9E7D', 'food')];
-    const transactions = [tx({ id: 'a', categoryId: 'zomato', amountMinor: 4000, date: '2026-09-03' })];
-    const bars = buildWeeklySpendBars(transactions, categories, '2026-09-01', '2026-09-30', '2026-09-10');
-    expect(bars[0].segments).toEqual([
-      { categoryId: 'food', name: 'Food & Dining', color: '#FF9E7D', amountMinor: 4000 },
-    ]);
   });
 });
 
@@ -112,7 +98,6 @@ describe('buildWeekSpendBars', () => {
   it('keeps seven Sun–Sat columns for the short first week, with September as placeholders', () => {
     const bars = buildWeekSpendBars(
       [expense('2026-10-01', 500)],
-      [],
       { start: '2026-10-01', end: '2026-10-03' },
       '2026-10-01'
     );
@@ -141,7 +126,6 @@ describe('buildWeekSpendBars', () => {
   it('does not count spend from a neighbouring month into the placeholders', () => {
     const bars = buildWeekSpendBars(
       [expense('2026-09-30', 900)],
-      [],
       { start: '2026-10-01', end: '2026-10-03' },
       '2026-10-03'
     );
@@ -149,7 +133,7 @@ describe('buildWeekSpendBars', () => {
   });
 
   it('gives a whole past week seven real days', () => {
-    const bars = buildWeekSpendBars([], [], { start: '2026-09-20', end: '2026-09-26' }, '2026-10-01');
+    const bars = buildWeekSpendBars([], { start: '2026-09-20', end: '2026-09-26' }, '2026-10-01');
     expect(bars.every((b) => b.state === undefined)).toBe(true);
     expect(bars[0].key).toBe('2026-09-20');
   });
