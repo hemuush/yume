@@ -63,6 +63,7 @@ export function CategoryList({
     spentMinor
   );
   const selected = breakdown.find((row) => row.categoryId === selectedId);
+  const fallbackIcon = splitCaption ? 'wallet-outline' : 'tag';
   const groupLabel = splitCaption ? 'accounts' : 'categories';
   // Refunds can leave the parent below its own rows: shares are then of the rows, so none passes 100%.
   const splitTotal = Math.max(
@@ -101,7 +102,7 @@ export function CategoryList({
               accessibilityState={{ selected: selectedId === row.categoryId }}
             >
               <CategoryIcon
-                name={iconOf?.(row.categoryId) ?? (splitCaption ? 'wallet-outline' : 'tag')}
+                name={iconOf?.(row.categoryId) ?? fallbackIcon}
                 color={row.color}
                 size={15}
                 square={32}
@@ -180,7 +181,7 @@ export function CategoryList({
         {selected && (
           <>
             <View style={[styles.breakdownSummary, { backgroundColor: softTint(selected.color, 0.14) }]}>
-              <CategoryIcon name={iconOf?.(selected.categoryId) ?? 'tag'} color={selected.color} />
+              <CategoryIcon name={iconOf?.(selected.categoryId) ?? fallbackIcon} color={selected.color} />
               <View style={styles.catMain}>
                 <Text style={styles.catSplitCaption}>
                   {kind === 'income' ? 'Total income' : 'Total spending'}
@@ -214,8 +215,7 @@ export function CategoryList({
                 />
               ) : (
                 <View>
-                  <Text style={styles.breakdownHeading}>By subcategory</Text>
-                  {splitCaption && <Text style={styles.catSplitCaption}>{splitCaption}</Text>}
+                  <Text style={styles.breakdownHeading}>{splitCaption ?? 'By subcategory'}</Text>
                   {split.map((row) => (
                     <View key={row.categoryId} style={styles.catSplitRow}>
                       <View style={[styles.catDot, { backgroundColor: chartColor(row.color) }]} />

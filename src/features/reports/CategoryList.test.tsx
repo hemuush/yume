@@ -11,6 +11,7 @@ jest.mock('@/components/ModalSheet', () => ({
 }));
 jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: false }) }));
 
+import { CategoryIcon } from '@/components/CategoryIcon';
 import { CategoryList } from './CategoryList';
 import { SplitBreakdown } from './SplitBreakdown';
 import type { CategoryBreakdownItem } from '@/db/reports';
@@ -65,5 +66,14 @@ it('does the same on the category page', () => {
     />
   );
   expect(texts(r)).toEqual(expect.arrayContaining(['75%', '25%']));
+  act(() => r.unmount());
+});
+
+it('heads an account’s breakdown once, with the account’s icon', () => {
+  const r = render(list({ splitCaption: 'Top categories' }));
+  expect(texts(r).filter((t) => t === 'Top categories')).toHaveLength(1);
+  expect(texts(r)).not.toContain('By subcategory');
+  const icons = r.root.findAllByType(CategoryIcon).map((n) => n.props.name);
+  expect(icons).toEqual(['wallet-outline', 'wallet-outline']);
   act(() => r.unmount());
 });
