@@ -56,16 +56,17 @@ export function PlanSheets({
     detail?.kind === 'rule' ? data?.ruleDetails.find((r) => r.id === detail.id) : undefined;
   const selectedGoal =
     detail?.kind === 'goal' ? data?.goals.find((g) => g.id === detail.id && !g.archived) : undefined;
-  // A goal or a rule that is gone (deleted elsewhere, or in its own sheet) takes its sheet with it.
+  // A goal, a rule or a loan that is gone (deleted, or paid off) takes its sheet with it, so Undo doesn't reopen it.
   useEffect(() => {
     if (
       data &&
       ((collectionsReady && detail?.kind === 'goal' && !selectedGoal) ||
-        (detail?.kind === 'rule' && !selectedRule))
+        (detail?.kind === 'rule' && !selectedRule) ||
+        (detail?.kind === 'loan' && !selectedLoan))
     ) {
       sheets.closeDetail();
     }
-  }, [detail, data, collectionsReady, selectedGoal, selectedRule, sheets]);
+  }, [detail, data, collectionsReady, selectedGoal, selectedRule, selectedLoan, sheets]);
 
   return (
     <>
