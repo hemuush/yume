@@ -93,6 +93,25 @@ it('skips without a ledger entry and preserves one-off changes during a label ed
   expect((await listTransactions({ limit: 100 })).length).toBe(before);
   expect((await listRecurringRules()).find((r) => r.id === rule.id)?.nextRunDate).toBe('2026-02-28');
 });
+it('keeps no one-off amount for a date-only postponement, so a later amount edit applies to it', async () => {
+  const rule = await createRecurringRule({ ...ruleInput(), postingMode: 'confirm' });
+  await changeNextOccurrence(rule.id, rule.nextRunDate, {
+    kind: 'change',
+    date: '2026-02-03',
+    amountMinor: rule.amountMinor,
+  });
+  expect((await listRecurringRules()).find((r) => r.id === rule.id)).toMatchObject({
+    nextRunDate: '2026-02-03',
+    nextAmountMinor: null,
+    scheduledDate: '2026-01-31',
+  });
+  const edited = await updateRecurringRule(rule.id, {
+    ...ruleInput(),
+    amountMinor: 20000,
+    nextRunDate: '2026-02-03',
+  });
+  expect(edited).toMatchObject({ amountMinor: 20000, nextAmountMinor: null, scheduledDate: '2026-01-31' });
+});
 it('rejects postponement into the next cycle without changing the rule', async () => {
   const rule = await createRecurringRule(ruleInput());
   await expect(
