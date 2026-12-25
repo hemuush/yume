@@ -599,3 +599,22 @@ it('shows a shortfall only on the affected account and respects privacy', async 
   mockHide = true;
   expect(button(await render({ shortfall }), 'Review schedule')).toBeUndefined();
 });
+
+it('names an archived savings account in Latest, and still treats the entry as savings', async () => {
+  mockFlow.mockResolvedValue(flow);
+  mockList.mockResolvedValue([{ ...tx('t1'), type: 'transfer', accountId: 'a1', toAccountId: 'old' }]);
+  let tree!: ReactTestRenderer;
+  await act(async () => {
+    tree = create(
+      element({
+        historyAccounts: [
+          account(),
+          account({ id: 'old', name: 'Old pot', type: 'savings', archived: true }),
+        ],
+      })
+    );
+  });
+  mounted.push(tree);
+  await act(async () => pickTab(tree, 'latest'));
+  expect(byId(tree, 'row').props).toMatchObject({ toAccountName: 'Old pot', savingsTransfer: true });
+});

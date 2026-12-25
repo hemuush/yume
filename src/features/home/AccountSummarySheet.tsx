@@ -45,6 +45,7 @@ export function AccountSummarySheet({
   account: accountProp,
   cursor,
   accounts,
+  historyAccounts = accounts,
   categories,
   onClose,
   onAdd,
@@ -61,6 +62,8 @@ export function AccountSummarySheet({
   account: Account | null;
   cursor: PeriodCursor;
   accounts: Account[];
+  /** Every account, archived ones too: an entry made with one still names it, and still hides a savings amount. */
+  historyAccounts?: Account[];
   categories: Category[];
   onClose: () => void;
   /** "Add expense here" (or "Transfer from here" for a savings account). */
@@ -208,7 +211,7 @@ export function AccountSummarySheet({
   const money = (minor: number) => formatMaskableMoney(minor, { currency: account.currency, masked });
   const maxFlow = Math.max(flow?.inMinor ?? 0, flow?.outMinor ?? 0);
   const isSavings = account.type === 'savings';
-  const nameOf = (id: string | null) => accounts.find((a) => a.id === id)?.name;
+  const nameOf = (id: string | null) => historyAccounts.find((a) => a.id === id)?.name;
   const unit = cursor.granularity === 'year' ? 'year' : 'month';
   // "this month" is only true of the current one; a past period is named (browsing October, it is not "this month").
   const when = cursor.offset === 0 ? `this ${unit}` : `during ${periodLabel(cursor)}`;
@@ -393,10 +396,10 @@ export function AccountSummarySheet({
                   savingsTransfer={
                     tx.type === 'transfer' &&
                     [tx.accountId, tx.toAccountId].some(
-                      (id) => accounts.find((a) => a.id === id)?.type === 'savings'
+                      (id) => historyAccounts.find((a) => a.id === id)?.type === 'savings'
                     )
                   }
-                  investRole={investRole(tx, investmentIdsOf(accounts))}
+                  investRole={investRole(tx, investmentIdsOf(historyAccounts))}
                   divider={i > 0}
                 />
               ))}

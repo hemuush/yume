@@ -42,6 +42,7 @@ export function HomeSheets({
         account={open.account}
         cursor={cursor}
         accounts={accounts}
+        historyAccounts={historyAccounts}
         categories={categories}
         onClose={sheets.closeAccount}
         onAdd={(acc) => {
