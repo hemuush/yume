@@ -38,8 +38,6 @@ jest.mock('@/components/SheetFlow', () => ({
   SheetFlowContext: require('react').createContext(null),
 }));
 
-// Wrap's share card is captured as a picture by a native module tests don't have.
-
 // react-test-renderer has no automatic cleanup. Dispose mounted trees after each test so real animation
 // timers, keyboard/app-state listeners and date refresh timers cannot outlive their test environment.
 // Use a plain wrapper rather than a Jest spy: resetAllMocks/restoreAllMocks must not disable cleanup.

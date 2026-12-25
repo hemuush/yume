@@ -54,4 +54,4 @@ Not verified: a real phone (Android's own dark-mode switch, the navigation-bar i
 - The 44/40 tap-target rule was checked on the browser render (one small control fixed); a full pass with a finger on a phone is still open.
 - Literal colours left on purpose or not yet reviewed: Frost chips' translucent greens/ambers/reds, Wrap and Garden tile pastels, the one-off tones in `ReportInsights`, account/category data colours.
 - The widgets and the PDF/Excel export keep light palettes of their own.
-- The six launcher aliases and their art (`assets/theme-icons`, `scripts/generateThemeIcons.py`, the native splash themes) can be removed in a later native build once no phone needs the reset.
+- The six launcher aliases and their art (`assets/theme-icons`, the native splash themes) can be removed in a later native build once no phone needs the reset.

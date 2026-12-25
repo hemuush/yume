@@ -8,12 +8,11 @@ import {
   isValueStale,
   valueAgeDays,
   returnPct,
-  INVESTMENT_KIND_LABEL,
   type GrowthEstimate,
 } from './investment';
 
 /**
- * The investments as one portfolio: totals, split, chart, SIPs and a yearly rate. Every figure is built from
+ * The investments as one portfolio: totals, chart, SIPs and a yearly rate. Every figure is built from
  * the same per-account numbers each account sheet shows (invested = opening + transfers in; gain = value +
  * taken out − invested), so the page can never disagree with a sheet. With `estimates`, a
  * deposit or provident fund counts at what it has grown to since its last update instead, and says so. Pure: nothing
@@ -106,32 +105,6 @@ export function buildPortfolio(
     unvaluedCount: holdings.length - valued.length,
     estimated: holdings.some((h) => h.estimate),
   };
-}
-
-export interface SplitPart {
-  key: string;
-  label: string;
-  valueMinor: number;
-  share: number;
-}
-
-/** Worth by kind; by holding when no holding has a kind set. Only holdings worth something count. */
-export function splitOf(holdings: Holding[]): SplitPart[] {
-  const live = holdings.filter((h) => h.valueMinor > 0);
-  const total = live.reduce((s, h) => s + h.valueMinor, 0);
-  if (total === 0) return [];
-  const byKind = live.some((h) => h.kind);
-  const parts = new Map<string, SplitPart>();
-  for (const h of live) {
-    const key = byKind ? (h.kind ?? 'unset') : h.id;
-    const label = byKind ? (h.kind ? INVESTMENT_KIND_LABEL[h.kind] : 'Not set') : h.name;
-    const part = parts.get(key) ?? { key, label, valueMinor: 0, share: 0 };
-    part.valueMinor += h.valueMinor;
-    parts.set(key, part);
-  }
-  return [...parts.values()]
-    .map((p) => ({ ...p, share: p.valueMinor / total }))
-    .sort((a, b) => b.valueMinor - a.valueMinor);
 }
 
 /**
@@ -323,44 +296,4 @@ export function monthlySipTotal(sips: Sip[], accounts: Account[], currency: stri
   return sips
     .filter((s) => s.active && byId.get(s.holdingId)?.currency === currency)
     .reduce((n, s) => n + s.monthlyMinor, 0);
-}
-
-export interface NextStep {
-  kind: 'value' | 'date';
-  holding: Holding;
-}
-
-/**
- * The one thing that needs doing: a value that is missing or old, then a missing start date (it holds the yearly rate
- * back). Null when there is nothing.
- */
-export function nextStep(portfolio: Portfolio): NextStep | null {
-  const due = portfolio.holdings
-    .filter((h) => h.due)
-    .sort((a, b) => (b.ageDays ?? Infinity) - (a.ageDays ?? Infinity))[0];
-  if (due) return { kind: 'value', holding: due };
-  const undated = undatedHoldings(portfolio)[0];
-  return undated ? { kind: 'date', holding: undated } : null;
-}
-
-export type Upcoming =
-  | { kind: 'sip'; key: string; date: string; sip: Sip }
-  | { kind: 'maturity'; key: string; date: string; holding: Holding; amountMinor: number };
-
-/** SIPs and maturing deposits by date; paused SIPs last. A deposit shows what it should have grown to by then. */
-export function comingUp(portfolio: Portfolio, sips: Sip[], today: string): Upcoming[] {
-  const maturing = [...portfolio.holdings, ...portfolio.otherCurrency].flatMap((holding): Upcoming[] => {
-    const date = holding.account.investment?.maturityDate;
-    if (!date || date < today) return [];
-    const amountMinor = estimatedValue(holding.account, date)?.valueMinor ?? holding.valueMinor;
-    return [{ kind: 'maturity', key: `matures-${holding.id}`, date, holding, amountMinor }];
-  });
-  const going = sips.map((sip): Upcoming => ({
-    kind: 'sip',
-    key: sip.rule.id,
-    date: sip.rule.nextRunDate,
-    sip,
-  }));
-  const paused = (u: Upcoming) => Number(u.kind === 'sip' && !u.sip.active);
-  return [...going, ...maturing].sort((a, b) => paused(a) - paused(b) || a.date.localeCompare(b.date));
 }

@@ -1,5 +1,5 @@
 import { getPalette } from '@/theme/palette';
-import { contrastRatio, hexToHsl, shade } from '@/lib/color';
+import { contrastRatio, shade } from '@/lib/color';
 import { getScheme } from '@/theme/scheme';
 
 /** A category colour is stored as '#RGB' or '#RRGGBB' (the palette, or a backup's: anything else is not drawn as a tint). */
@@ -30,16 +30,6 @@ export function categoryTone(color: string | undefined): Tone {
   return tone;
 }
 
-/**
- * The fill of a category's tile on Reports' block: its own hue, light enough for ink on paper and deep enough for pale
- * text on the dark. Null for a colour that is not a hex value.
- */
-export function blockFill(color: string): string | null {
-  if (!HEX.test(color)) return null;
-  if (getScheme() === 'light') return shade(color, 86);
-  return shade(color, 77, -Math.min(52, hexToHsl(color)[1] * 0.52));
-}
-
 /** Preserve saved category colours, adjusting only marks that disappear against the chart track. */
 export function chartColor(color: string): string {
   if (!HEX.test(color)) return color;
@@ -47,11 +37,4 @@ export function chartColor(color: string): string {
   // Light bars sit on white cards. Dark bars also need headroom for translucent history marks.
   if (getScheme() === 'light') return contrastRatio(color, palette.surface) >= 3 ? color : shade(color, 24);
   return contrastRatio(color, palette.home.control) >= 4.5 ? color : shade(color, 20);
-}
-
-/**
- * A category's colour on Reports: its own pastel on light, as picked; on dark still lifted when too dim to see.
- */
-export function reportColor(color: string): string {
-  return getScheme() === 'light' ? color : chartColor(color);
 }

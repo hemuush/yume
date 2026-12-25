@@ -9,7 +9,6 @@ export const C = {
   surface: 'FFFDF6',
   surfaceAlt: 'F3ECE0',
   sky: '8FCBFF', // theme.colors.primary
-  mint: '8FE8C8',
   gold: 'F0E1A8',
   income: '1C9A5B',
   incomeTint: 'DDF2E5',
