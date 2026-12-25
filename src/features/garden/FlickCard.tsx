@@ -9,6 +9,7 @@ import ReanimatedAnimated, {
 } from 'react-native-reanimated';
 import { haptics } from '@/lib/haptics';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { themedStyles } from '@/theme/themedStyles';
 import { clampSpin, DEG_PER_DP, foldAngle, frontShowing, restAngle } from './flickSpin';
 
 /** A soft landing with almost no overshoot. */
@@ -136,7 +137,7 @@ export function FlickCard({ front, back }: { front: ReactNode; back: ReactNode }
         size.current = e.nativeEvent.layout;
       }}
     >
-      {/* The faces take no touches of their own, so a drag's start point is measured on the whole card. */}
+      {/* The faces take no touches of their own, so the start point of a drag is measured on the whole card. */}
       <ReanimatedAnimated.View pointerEvents="none" style={frontStyle}>
         {front}
       </ReanimatedAnimated.View>
@@ -154,7 +155,9 @@ export function FlickCard({ front, back }: { front: ReactNode; back: ReactNode }
   );
 }
 
-const styles = StyleSheet.create({
-  // Above what follows it on the page, so a spinning corner passes over and not under.
-  card: { zIndex: 5 },
-});
+const styles = themedStyles(() =>
+  StyleSheet.create({
+    // Above what follows it on the page, so a spinning corner passes over and not under.
+    card: { zIndex: 5 },
+  })
+);
