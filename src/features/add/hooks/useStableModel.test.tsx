@@ -4,7 +4,6 @@ import { useStableModel } from './useStableModel';
 type Model = {
   count: number;
   friendAccounts: { id: string }[];
-  totals: { count: number };
   submit: () => string;
   setCount: (n: number) => void;
 };
@@ -12,7 +11,6 @@ type Model = {
 const model = (count: number, calls: string[] = []): Model => ({
   count,
   friendAccounts: [{ id: 'a' }],
-  totals: { count: 0 },
   submit: () => {
     calls.push(`submit@${count}`);
     return `saved ${count}`;
@@ -44,7 +42,6 @@ describe('useStableModel', () => {
     const first = result.current;
     rerender(model(2));
     expect(result.current.friendAccounts).toBe(first.friendAccounts);
-    expect(result.current.totals).toBe(first.totals);
     const changed = { ...model(3), friendAccounts: [{ id: 'b' }] };
     rerender(changed);
     expect(result.current.friendAccounts).toEqual([{ id: 'b' }]);

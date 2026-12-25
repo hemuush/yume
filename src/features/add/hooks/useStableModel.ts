@@ -8,9 +8,8 @@ type AnyFn = (...args: never[]) => unknown;
  *
  * The model is rebuilt on every render, and so is every command in it (they close over the state), so a part that held
  * one would be drawn again for every keypress. Each function in it is therefore handed out as one fixed function that
- * calls the latest one (so a tap always runs against the state as it is now), and the few lists and objects that are
- * rebuilt with the same content (the account list, the totals) keep their identity until their content
- * changes.
+ * calls the latest one (so a tap always runs against the state as it is now), and the account list, rebuilt
+ * with the same content each time, keeps its identity until its content changes.
  */
 export function useStableModel<T extends object>(model: T): T {
   const latest = useRef(model);
@@ -32,6 +31,5 @@ export function useStableModel<T extends object>(model: T): T {
   );
   const data = model as Record<string, unknown>;
   const friendAccounts = useStableValue(data.friendAccounts);
-  const totals = useStableValue(data.totals);
-  return { ...model, ...commands, friendAccounts, totals };
+  return { ...model, ...commands, friendAccounts };
 }

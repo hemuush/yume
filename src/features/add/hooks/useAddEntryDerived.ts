@@ -1,6 +1,5 @@
 import { useEffect, useMemo } from 'react';
 import { addDaysToIsoDate, toLocalIsoDate } from '@/lib/date';
-import { stagedTotals } from '@/features/add/saveEntry';
 import { defaultCurrencyAccountsOf, spendableAccountsOf } from '@/lib/account';
 import type { useAddEntryState } from '@/features/add/hooks/useAddEntryState';
 
@@ -19,7 +18,6 @@ export function useAddEntryDerived(input: Input) {
     toAccountId,
     categoryId,
     date,
-    rows,
   } = input.state;
 
   const filteredCategories = useMemo(
@@ -58,7 +56,6 @@ export function useAddEntryDerived(input: Input) {
     setRepeatWarning(null);
   }, [expr, type, effectiveAccountId, toAccountId, categoryId, date, setRepeatWarning]);
 
-  const totals = stagedTotals(rows);
   return {
     filteredCategories,
     friendAccounts,
@@ -68,6 +65,5 @@ export function useAddEntryDerived(input: Input) {
     today,
     yesterday,
     currency,
-    totals,
   };
 }
