@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { AddSheets } from '@/features/add/AddSheets';
+import { errorMessage } from '@/lib/errorMessage';
 import type { AddEntryModel } from '@/features/add/types/addEntryModel';
 import type { ReactElement } from 'react';
 
@@ -21,6 +22,7 @@ export const SHEETS_KEYS = [
   'addCategoryVisible',
   'setAddCategoryVisible',
   'categories',
+  'setCategories',
   'setCategoryId',
   'calendarOpen',
   'date',
@@ -50,6 +52,7 @@ export function AddEntrySheets({ model }: Props): ReactElement {
     addCategoryVisible,
     setAddCategoryVisible,
     categories,
+    setCategories,
     setCategoryId,
     calendarOpen,
     date,
@@ -79,7 +82,8 @@ export function AddEntrySheets({ model }: Props): ReactElement {
         onCreated: async () => {
           setAddAccountVisible(false);
           setError(null);
-          await load();
+          // The account is saved either way; only reading the list again failed.
+          await load().catch((e) => setError(errorMessage(e)));
         },
       }}
       addPerson={{
@@ -95,7 +99,14 @@ export function AddEntrySheets({ model }: Props): ReactElement {
         // The new category is picked for this entry, so nothing typed so far is lost or redone.
         onSaved: async (created) => {
           setAddCategoryVisible(false);
-          await load();
+          await load().catch((e) => {
+            setError(errorMessage(e));
+            // The category is saved: list it here, so it can still be picked and named.
+            if (created)
+              setCategories((list) =>
+                list.some((c) => c.id === created.id) ? list : [...list, created]
+              );
+          });
           if (created && created.kind === (type === 'income' ? 'income' : 'expense'))
             setCategoryId(created.id);
         },
