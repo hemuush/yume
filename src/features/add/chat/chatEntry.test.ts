@@ -85,6 +85,16 @@ describe('what can be picked', () => {
     expect(ids(usableAccounts(mixed, 'friend'))).toEqual(['sbi']);
     expect(ids(destinationAccounts(mixed, 'sbi'))).toEqual(['fd']);
   });
+  it('asks which account a transfer leaves when the remembered one has nowhere to send to', () => {
+    const l = { ...mixed, defaults: { transfer: { accountId: 'usd', toAccountId: 'gone' } } };
+    const e = blankEntry('transfer', l);
+    expect(e.accountId).toBeNull();
+    expect(nextField(e, new Set())).toBe('account');
+    expect(switchType(entry('expense', { accountId: 'usd' }, mixed), 'transfer', mixed).accountId).toBeNull();
+    // With no transfer possible at all, the one account stays and a second can be added.
+    const one = lookups({ accounts: [account('sbi', 'SBI')] });
+    expect(blankEntry('transfer', one).accountId).toBe('sbi');
+  });
   it('lets go of an account the new type cannot use', () => {
     const out = entry('transfer', { accountId: 'fd', toAccountId: 'sbi' }, mixed);
     expect(switchType(out, 'expense', mixed).accountId).toBeNull();

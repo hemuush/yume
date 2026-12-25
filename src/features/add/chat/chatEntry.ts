@@ -130,6 +130,14 @@ function fillDefaults(e: ChatEntry, l: ChatLookups): ChatEntry {
     const pick = remembered ?? only;
     if (pick) next = { ...next, accountId: pick };
   }
+  // No other account shares its currency, though others could transfer: none is taken for granted, so it is asked.
+  if (
+    e.type === 'transfer' &&
+    next.accountId &&
+    destinationAccounts(l, next.accountId).length === 0 &&
+    active.some((a) => destinationAccounts(l, a.id).length > 0)
+  )
+    next = { ...next, accountId: null, toAccountId: null };
   if (e.type === 'transfer' && e.toAccountId === null) {
     const to = l.defaults.transfer?.toAccountId;
     if (to && destinationAccounts(l, next.accountId).some((a) => a.id === to))
