@@ -14,8 +14,6 @@ export const SCREEN = {
   gutter: 16,
   /** The side padding a row or a card's content has inside its section. */
   rowInset: 14,
-  /** Padding inside a standalone card. */
-  cardPad: 12,
   rowMinHeight: 52,
   iconTile: 34,
   /** The slot every list row's leading mark sits in, so titles start at the same place on every row. */
