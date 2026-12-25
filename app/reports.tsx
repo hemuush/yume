@@ -429,14 +429,14 @@ export default function ReportsScreen() {
                   cursor={cursor}
                   range={range}
                   cursorKey={cursorKey}
-                  daysInPeriod={model.daysInPeriod}
                   today={today}
                   trend={trend}
                   netWorthTrend={netWorthTrend}
                   cashFlow={cashFlow}
                   catTracks={catTracks}
                   catById={catById}
-                  facts={sectionReady ? model.facts : null}
+                  spentMinor={current.expenseMinor}
+                  paceInputs={sectionReady ? details.paceInputs : null}
                   onStepCursor={(next) => {
                     setCursor(next);
                     setPage('summary');
