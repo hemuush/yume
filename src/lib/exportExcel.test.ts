@@ -350,11 +350,26 @@ describe('a period export', () => {
     // Local midnight of the entry's own day, so no time of day (or the day before) reaches the sheet.
     const day = ws['A2'].v as Date;
     expect([day.getHours(), day.getMinutes()]).toEqual([0, 0]);
-    expect(toLocalIsoDate(day)).toBe([...ledger.transactions].map((t) => t.date).sort().at(-1));
+    expect(toLocalIsoDate(day)).toBe(
+      [...ledger.transactions]
+        .map((t) => t.date)
+        .sort()
+        .at(-1)
+    );
     const rows = XLSX.utils.sheet_to_json<any[]>(ws, { header: 1 });
     const pizza = rows.find((r) => r[9] === 'Pizza')!;
     expect(pizza[4]).toBe('Food & Dining');
     expect(pizza[5]).toBe('Zomato');
+  });
+
+  it('paints a category swatch in six digits, also for a short #RGB colour', () => {
+    const swatch = (color: string) => {
+      const categories = ledger.categories.map((c) => ({ ...c, color }));
+      return buildExportWorkbook({ ...ledger, categories }, sept).Sheets['Categories']['A2'].s.fill.fgColor
+        .rgb;
+    };
+    expect(swatch('#F0B')).toBe('FF00BB');
+    expect(swatch('#C9B8FF')).toBe('C9B8FF');
   });
 
   it('keeps refunds as negative money out so the column adds up to spending', () => {

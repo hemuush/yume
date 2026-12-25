@@ -20,6 +20,12 @@ export const C = {
   borderSoft: 'E6DFC9', // theme.colors.borderSoft — the app’s own hairline colour, used for the grid below
 };
 
+/** A stored category colour ('#RGB' or '#RRGGBB') as the six digits a workbook needs. */
+export function excelRgb(color: string): string {
+  const hex = color.replace('#', '');
+  return hex.length === 3 ? hex.replace(/./g, (c) => c + c) : hex;
+}
+
 export const FONT_NAME = 'Calibri'; // Archivo (the app’s own display font) isn’t available to Excel — bold + color carries the identity instead.
 
 // No freeze panes: xlsx-js-style has no `!freeze`/sheetView API, and the alternatives (paid SheetJS Pro or

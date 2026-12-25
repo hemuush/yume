@@ -15,6 +15,7 @@ import {
   CellValue,
   setCell,
   setFormula,
+  excelRgb,
   extendRef,
 } from './excelStyles';
 import type { PersonWithBalance } from '@/db/people';
@@ -413,7 +414,7 @@ export function buildExportWorkbook(data: ExportData, period: ReportPeriod = { k
       const ref = XLSX.utils.encode_cell({ r: i + 1, c: col });
       if (col === 0) {
         catSheet[ref].s = {
-          fill: { fgColor: { rgb: c.color.replace('#', '') }, patternType: 'solid' },
+          fill: { fgColor: { rgb: excelRgb(c.color) }, patternType: 'solid' },
           border: allBorders(C.borderSoft),
         };
       } else if (col === 3) {
