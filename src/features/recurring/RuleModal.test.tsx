@@ -31,13 +31,14 @@ const mockShowUndo = jest.fn();
 jest.mock('@/components/UndoToast', () => ({ useUndoToast: () => ({ show: mockShowUndo }) }));
 jest.mock('@/db/recurring', () => ({
   ...jest.requireActual('@/db/recurring'),
+  createRecurringRule: jest.fn(async () => {}),
   deleteRecurringRule: jest.fn(async () => ({ snapshot: true })),
   updateRecurringRule: jest.fn(async () => {}),
   setRecurringRuleActive: jest.fn(async () => {}),
 }));
 
 import { RuleModal } from './RuleModal';
-import { deleteRecurringRule, updateRecurringRule } from '@/db/recurring';
+import { createRecurringRule, deleteRecurringRule, updateRecurringRule } from '@/db/recurring';
 import { weekdayDayMonth } from '@/lib/dateLabels';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { AmountField } from '@/components/AmountField';
@@ -333,5 +334,38 @@ it('opens one-off controls from Schedule and returns without losing the recurrin
   expect(tree.root.findAllByType(NextOccurrenceSheet)).toHaveLength(0);
   act(() => tree.root.find((n) => n.props.value === 'schedule' && n.props.onChange).props.onChange('setup'));
   expect(tree.root.findByType(AmountField).props.value).toBe('450');
+  act(() => tree.unmount());
+});
+
+it('keeps the prefilled day of the month when the first run is clamped to a shorter month', async () => {
+  let tree!: ReactTestRenderer;
+  const prefill = {
+    type: 'expense' as const,
+    accountId: 'sbi',
+    toAccountId: null,
+    categoryId: 'subs',
+    amountMinor: 29900,
+    note: '',
+    nextRunDate: '2099-02-28',
+    anchorDay: 31,
+  };
+  await act(async () => {
+    tree = create(
+      <RuleModal
+        visible
+        editing={null}
+        accounts={accounts}
+        categories={categories}
+        prefill={prefill}
+        onClose={jest.fn()}
+        onSaved={jest.fn()}
+        onDeleted={jest.fn()}
+      />
+    );
+  });
+  await act(async () => tree.root.findByType(PrimaryButton).props.onPress());
+  expect(createRecurringRule).toHaveBeenCalledWith(
+    expect.objectContaining({ nextRunDate: '2099-02-28', anchorDay: 31 })
+  );
   act(() => tree.unmount());
 });

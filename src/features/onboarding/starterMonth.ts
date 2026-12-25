@@ -63,6 +63,7 @@ export async function saveStarterMonth(
       frequency: 'monthly',
       intervalCount: 1,
       nextRunDate: paid ? addMonthsToIsoDate(payDate, 1, input.payDay) : payDate,
+      anchorDay: input.payDay,
     });
   }
 
@@ -79,6 +80,7 @@ export async function saveStarterMonth(
       frequency: 'monthly',
       intervalCount: 1,
       nextRunDate: rentDate >= today ? rentDate : addMonthsToIsoDate(rentDate, 1, input.rentDay),
+      anchorDay: input.rentDay,
     });
   }
 }

@@ -65,3 +65,11 @@ it('pay still to come records nothing yet, and rent already due waits for next m
   expect(byNote.Pay.nextRunDate).toBe('2026-12-28');
   expect(byNote.Rent.nextRunDate).toBe('2027-01-03');
 });
+
+it('keeps a 31st as the real day when the next pay and rent land in a shorter month', async () => {
+  await mockTestDb.execAsync('DELETE FROM recurring_rules; DELETE FROM transactions;');
+  await saveStarterMonth({ payMinor: 40_000_00, payDay: 31, rentMinor: 9_000_00, rentDay: 30 }, '2027-02-10');
+  const byNote = Object.fromEntries((await listRecurringRules()).map((r) => [r.note, r]));
+  expect(byNote.Pay).toMatchObject({ nextRunDate: '2027-02-28', anchorDay: 31 });
+  expect(byNote.Rent).toMatchObject({ nextRunDate: '2027-02-28', anchorDay: 30 });
+});

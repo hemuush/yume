@@ -1,6 +1,6 @@
 import { memo, useMemo } from 'react';
 import { AddAccountModal } from '@/features/profile/AddAccountModal';
-import { nextMonthlyDateAfter, toLocalIsoDate } from '@/lib/date';
+import { dayOfIsoDate, nextMonthlyDateAfter, toLocalIsoDate } from '@/lib/date';
 import type { Account, Category, RecurringRule } from '@/types';
 import { RuleModal } from './RuleModal';
 import { RunDateSheet } from './RunDateSheet';
@@ -53,6 +53,7 @@ export const RecurringSheets = memo(function RecurringSheets({
             amountMinor: suggestion.amountMinor,
             note: suggestion.note,
             nextRunDate: nextMonthlyDateAfter(suggestion.date, toLocalIsoDate(new Date())),
+            anchorDay: dayOfIsoDate(suggestion.date),
           }
         : undefined,
     [suggestion]
