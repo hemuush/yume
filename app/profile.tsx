@@ -86,7 +86,9 @@ export function ProfileScreenBody({ asTab = false }: { asTab?: boolean }) {
   });
 
   if (!hasData && loadError)
-    return <ScreenLoadError title="You" message={loadError} onRetry={() => void reload()} />;
+    return (
+      <ScreenLoadError title="You" message={loadError} onRetry={() => void reload()} showBack={!asTab} />
+    );
 
   return (
     <View style={styles.container}>
