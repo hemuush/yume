@@ -8,6 +8,10 @@ import { Text } from 'react-native';
 jest.setTimeout(30000);
 
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
+// Presses follow each other faster than a real double tap would be told apart.
+jest.mock('@/lib/pushOnce', () => ({
+  pushOnce: (href: string) => require('expo-router').router.push(href),
+}));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), navigate: jest.fn() },
   useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]),
