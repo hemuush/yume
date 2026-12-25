@@ -77,7 +77,7 @@ export interface RecurringRuleInput {
    * The rule's real day of the month, for a new rule whose first run is clamped (a "31st" rule starting 28 Feb).
    * Only used by createRecurringRule, and only when `nextRunDate` is that day clamped to its month.
    */
-  anchorDay?: number;
+  anchorDay?: number | null;
 }
 
 /** The day a new rule keeps: the one asked for when its first run is that day clamped, else the first run's own day. */
