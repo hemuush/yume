@@ -201,21 +201,19 @@ it('lists entries densely without repeating the budget category, and counts them
 });
 
 it('counts the whole month when it has more entries than the list shows', async () => {
-  jest
-    .mocked(listTransactions)
-    .mockResolvedValueOnce(
-      Array.from(
-        { length: 8 },
-        (_, i) =>
-          ({
-            id: `tx${i}`,
-            type: 'expense',
-            categoryId: 'food',
-            note: `Lunch ${i}`,
-            accountId: 'bank',
-          }) as any
-      )
-    );
+  jest.mocked(listTransactions).mockResolvedValueOnce(
+    Array.from(
+      { length: 8 },
+      (_, i) =>
+        ({
+          id: `tx${i}`,
+          type: 'expense',
+          categoryId: 'food',
+          note: `Lunch ${i}`,
+          accountId: 'bank',
+        }) as any
+    )
+  );
   const tree = await render(undefined, { ...progress, entryCount: 23 });
   expect(words(tree)).toContain('23 this month');
 });
