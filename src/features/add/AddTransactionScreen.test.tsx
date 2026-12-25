@@ -1287,6 +1287,45 @@ it('resumes an unfinished entry only after a tap and clears its draft after savi
   }
 });
 
+it('asks before a resumed draft takes the place of what was typed since', async () => {
+  const { readEntryDraft } = require('@/db/entryDraft');
+  readEntryDraft.mockResolvedValueOnce({
+    type: 'expense',
+    expr: '270',
+    accountId: 'cash',
+    toAccountId: null,
+    categoryId: 'food',
+    note: '',
+    paymentMode: null,
+    date: '2026-10-19',
+    personId: null,
+    friendSign: 1,
+    friendAccountId: null,
+    refund: false,
+    rows: [],
+    splitParts: null,
+  });
+  const tree = await render();
+  try {
+    await press(tree, 'Food');
+    await typeAmount(tree, '120');
+    jest.mocked(showAlert).mockClear();
+    await press(tree, 'Resume draft');
+    expect(showAlert).toHaveBeenCalledWith('Replace this entry?', expect.any(String), expect.any(Array));
+    // Still unanswered: both the typed entry and the draft are there.
+    expect(texts(tree)).toContain('Continue your unfinished entry?');
+    const buttons = jest.mocked(showAlert).mock.calls[0][2]!;
+    await act(async () => buttons.find((b) => b.text === 'Resume draft')!.onPress!());
+    await save(tree);
+    expect(createTransaction).toHaveBeenCalledTimes(1);
+    expect(createTransaction).toHaveBeenCalledWith(
+      expect.objectContaining({ amountMinor: 27000, date: '2026-10-19' })
+    );
+  } finally {
+    act(() => tree.unmount());
+  }
+});
+
 it('keeps account selection without showing payment-method controls', async () => {
   const tree = await render();
   try {
