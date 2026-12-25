@@ -12,7 +12,8 @@ import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
 import { compactMoney } from '@/lib/compactMoney';
 import { haptics } from '@/lib/haptics';
-import { timing, PANEL_ENTER, ROW_EXIT } from '@/lib/animation';
+import { timing } from '@/lib/animation';
+import { Collapsible } from '@/components/Collapsible';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { DURATIONS } from '@/lib/motionTimings';
 import { useAccent } from '@/theme/AccentContext';
@@ -241,15 +242,20 @@ export function SpendBars({
           </Pressable>
         )}
       </View>
-      {showWorking && explains && goal != null && (
-        <Animated.View entering={PANEL_ENTER} exiting={ROW_EXIT} style={hero.working}>
-          <WorkingRow label="Daily goal" value={formatMoney(goal)} />
-          <WorkingRow label="Expenses today" value={formatMoney(selectedSpent)} />
-          <Text style={styles.note}>
-            Refunds and income don’t refill your daily goal. Transfers are excluded.
-          </Text>
-        </Animated.View>
-      )}
+      {/* Opens by its own height, so the meter and bars move with it and never cross it. */}
+      <Collapsible open={showWorking && explains && goal != null}>
+        {() =>
+          goal != null && (
+            <View style={hero.working}>
+              <WorkingRow label="Daily goal" value={formatMoney(goal)} />
+              <WorkingRow label="Expenses today" value={formatMoney(selectedSpent)} />
+              <Text style={styles.note}>
+                Refunds and income don’t refill your daily goal. Transfers are excluded.
+              </Text>
+            </View>
+          )
+        }
+      </Collapsible>
       {goal != null && goal > 0 && (
         <View style={styles.meter}>
           <LimitMeter

@@ -35,6 +35,7 @@ import { fieldLabel, usableAccounts, usableCategories } from './chatEntry';
 import { useChatAdd } from './useChatAdd';
 import { ChatSummary, TYPES } from './ChatSummary';
 import { s } from './chatStyles';
+import { NOTE_MAX_LENGTH } from '@/lib/textLimits';
 
 /**
  * Add by chat: Suu asks one thing at a time and the answer is a tap: your usual entries in one go, the form's own
@@ -540,6 +541,7 @@ export function AddChatScreen() {
               onChangeText={setText}
               onSubmitEditing={submit}
               placeholder="Note"
+              maxLength={NOTE_MAX_LENGTH}
               placeholderTextColor={theme.colors.textMuted}
               returnKeyType="done"
               submitBehavior="submit"

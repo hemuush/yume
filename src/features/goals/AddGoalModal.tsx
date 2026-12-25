@@ -12,6 +12,7 @@ import { ModalSheet } from '@/components/ModalSheet';
 import { DraftCard } from '@/components/DraftCard';
 import { modalFooterStyles as f, theme } from '@/constants/theme';
 import { FormInput } from '@/components/FormInput';
+import { NOTE_MAX_LENGTH } from '@/lib/textLimits';
 import { AmountField } from '@/components/AmountField';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ToggleSwitch } from '@/components/ToggleSwitch';
@@ -185,6 +186,7 @@ function AddGoalForm({ visible, accounts, onClose, onCreated }: AddGoalProps) {
           editable={!saving && !saved}
           value={noteToSelf}
           onChangeText={setNoteToSelf}
+          maxLength={NOTE_MAX_LENGTH}
           placeholder="For the trip I keep putting off…"
           multiline
           numberOfLines={3}

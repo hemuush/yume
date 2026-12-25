@@ -26,6 +26,7 @@ import { hexToRgba, shade } from '@/lib/color';
 import { weekdayDayMonth, dayMonth } from '@/lib/dateLabels';
 import { DateTile } from '@/components/DateTile';
 import { FormInput } from '@/components/FormInput';
+import { NOTE_MAX_LENGTH } from '@/lib/textLimits';
 import { SearchBox } from '@/components/SearchBox';
 import { AmountField } from '@/components/AmountField';
 import { SheetTabs } from '@/components/SheetTabs';
@@ -546,6 +547,7 @@ export function RuleModal({
               label={type === 'expense' ? 'Label (optional)' : 'Note (optional)'}
               value={note}
               onChangeText={setNote}
+              maxLength={NOTE_MAX_LENGTH}
               placeholder="e.g. Netflix"
             />
             {editing && (
