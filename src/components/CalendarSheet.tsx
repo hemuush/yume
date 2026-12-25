@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import { View, Pressable, Animated, StyleSheet, ScrollView, ScrollViewInstance } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
@@ -47,7 +47,6 @@ export function CalendarSheet({
   title = 'Pick a date',
   onClose,
   onPick,
-  headerContent,
   monthOnly = false,
 }: {
   visible: boolean;
@@ -58,7 +57,6 @@ export function CalendarSheet({
   title?: string;
   onClose: () => void;
   onPick: (isoDate: string) => void;
-  headerContent?: ReactNode;
   /** A month choice returns its first local calendar day. */
   monthOnly?: boolean;
 }) {
@@ -119,7 +117,6 @@ export function CalendarSheet({
   return (
     <ModalSheet visible={visible} onClose={onClose} variant="center" title={title}>
       <View style={styles.calendar}>
-        {headerContent}
         {quickPicks && !monthOnly && (
           <View style={styles.quickRow}>
             {[

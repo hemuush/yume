@@ -1,22 +1,9 @@
-import { View, StyleSheet } from 'react-native';
+import { View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { Text } from '@/components/Text';
-import { theme } from '@/constants/theme';
-import { themedStyles } from '@/theme/themedStyles';
 import { homeInk } from '@/features/home/homeInk';
 
-/** A ring that fills clockwise from the top, with its label in the middle. Decorative: the row says the same in words. */
-export function GoalRing({
-  percent,
-  color,
-  size = 64,
-  label,
-}: {
-  percent: number;
-  color: string;
-  size?: number;
-  label?: string;
-}) {
+/** A ring that fills clockwise from the top. Decorative: the row says the same in words. */
+export function GoalRing({ percent, color, size = 64 }: { percent: number; color: string; size?: number }) {
   const stroke = 5;
   const r = (size - stroke) / 2;
   const circumference = 2 * Math.PI * r;
@@ -44,18 +31,6 @@ export function GoalRing({
           />
         )}
       </Svg>
-      {!!label && (
-        <View style={styles.centre} pointerEvents="none">
-          <Text style={styles.label}>{label}</Text>
-        </View>
-      )}
     </View>
   );
 }
-
-const styles = themedStyles(() =>
-  StyleSheet.create({
-    centre: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
-    label: { fontFamily: theme.font.bodyBold, fontSize: 11, color: theme.colors.textPrimary },
-  })
-);

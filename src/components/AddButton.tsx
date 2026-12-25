@@ -1,4 +1,4 @@
-import { Animated, Pressable, StyleSheet, PressableProps, StyleProp, ViewStyle } from 'react-native';
+import { Animated, Pressable, StyleSheet, PressableProps } from 'react-native';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { usePressScale } from '@/hooks/usePressScale';
@@ -12,13 +12,12 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 const HIT_SLOP = { top: 8, bottom: 8, left: 4, right: 4 };
 
 interface Props extends Omit<PressableProps, 'style'> {
-  style?: StyleProp<ViewStyle>;
   label?: string;
 }
 
 // The small "+ Add" header button shared by Accounts, Loans, Transactions, Categories and People:
 // a compact ink pill matching PrimaryButton, not a bordered doodle chip.
-export function AddButton({ label = '+ Add', disabled, style, ...rest }: Props) {
+export function AddButton({ label = '+ Add', disabled, ...rest }: Props) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale();
   const { accent } = useAccent();
   return (
@@ -32,7 +31,6 @@ export function AddButton({ label = '+ Add', disabled, style, ...rest }: Props) 
         animatedStyle,
         // After the press feedback, which writes opacity as well and would otherwise undo the dim.
         disabled && styles.disabled,
-        style,
       ]}
       accessibilityRole="button"
       // The pill is 36dp tall; the slop lifts the touch target to 52dp without changing how it looks.
