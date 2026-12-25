@@ -87,8 +87,6 @@ interface PatternFact {
   big: string;
   /** The rest of the card, under `big`. */
   detail: string;
-  /** The day itself, when the fact is about one (the heaviest day). */
-  date?: string;
 }
 
 /**
@@ -128,7 +126,6 @@ export function patternFacts(
       kicker: 'Heaviest day',
       big: day,
       detail: `${formatMoney(heaviest.totalMinor)} went out — ${pct}% of ${span}${live ? ' so far' : ''} in one day.`,
-      date: heaviest.date,
     });
   }
 
@@ -325,7 +322,6 @@ export function buildStoryCards(input: StoryInput): StoryCard[] {
         // "74% in 8 days" already says what the sentence would; the card drops it to save a line.
         detail: p.key === 'frontLoaded' ? '' : p.detail,
         tone: PATTERN_TONE[i % PATTERN_TONE.length],
-        ...(p.date ? { action: { type: 'day' as const, iso: p.date }, cta: 'Show on the heatmap' } : {}),
       });
     });
 
