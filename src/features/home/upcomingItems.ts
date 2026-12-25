@@ -151,3 +151,12 @@ export function buildUpcomingItems(input: {
   const items = [...inWindow.filter((i) => i.pinned), ...inWindow.filter((i) => !i.pinned)];
   return { all, items, next: all.find((i) => daysUntilIsoDate(i.sortDate) > UPCOMING_DAYS) ?? null };
 }
+
+/** The days of `month` (YYYY-MM) with money to pay, for the ring's dots. Income and transfers get none. */
+export function billDaysIn(upcoming: Upcoming, month: string): number[] {
+  const days = new Set<number>();
+  for (const item of upcoming.all ?? upcoming.items) {
+    if (item.sign === '-' && item.sortDate.startsWith(month)) days.add(Number(item.sortDate.slice(8, 10)));
+  }
+  return [...days];
+}

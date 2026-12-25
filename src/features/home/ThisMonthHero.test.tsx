@@ -264,6 +264,16 @@ describe('month card with bills still to pay', () => {
     expect(texts(r)).not.toContain('Still to pay');
   });
 
+  it('keeps the sum open when Bills left is tapped after How it adds up', () => {
+    const r = render(base);
+    act(() => disclosure(r).props.onPress());
+    act(() => byLabel(r, 'Bills left, ₹20,000').props.onPress());
+    expect(texts(r)).toContain('Still to pay');
+    act(() => byLabel(r, 'Bills left, ₹20,000').props.onPress());
+    expect(texts(r)).not.toContain('Still to pay');
+    act(() => r.unmount());
+  });
+
   it('keeps the balance in place as spending and savings details open and close', () => {
     const { haptics } = require('@/lib/haptics');
     haptics.tap.mockClear();
@@ -658,6 +668,14 @@ it('omits Bills left when a period has no current bill estimate', () => {
   expect(texts(r)).not.toContain('Bills left');
   act(() => disclosure(r).props.onPress());
   expect(texts(r)).not.toContain('Still to pay');
+  act(() => r.unmount());
+});
+
+it('keeps today’s goal line under the week view, so the Add buttons stay put', () => {
+  const r = render({ onEditGoal: jest.fn(), onOpenGarden: jest.fn() });
+  expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Suu’s garden')).not.toHaveLength(0);
+  act(() => byLabel(r, 'Last 7 days').props.onPress());
+  expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Suu’s garden')).not.toHaveLength(0);
   act(() => r.unmount());
 });
 

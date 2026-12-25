@@ -110,6 +110,15 @@ it('offers Review for an overdue payment without a direct payment action', () =>
   act(() => r.unmount());
 });
 
+it('names the next payment when nothing is due in the next 10 days', () => {
+  const salary = { ...payment('Salary', 12), sign: '+' as const };
+  const r = render({ upcoming: { items: [], next: null, all: [salary, payment('Insurance', 20)] } });
+  const line = texts(r).find((t) => t.startsWith('Next: '));
+  expect(line).toContain('Insurance');
+  expect(texts(r).join(' ')).not.toContain('Salary');
+  act(() => r.unmount());
+});
+
 it('says when nothing is due in the next 10 days and still opens Scheduled', () => {
   const r = render({ upcoming: { items: [], next: null } });
   expect(texts(r)).toContain('Nothing due in the next 10 days');

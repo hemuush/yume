@@ -65,6 +65,21 @@ describe('Home header', () => {
     }
   });
 
+  it('changes the greeting as the day goes on, without being drawn again from outside', () => {
+    jest.useFakeTimers({ now: new Date(2026, 9, 22, 11, 59) });
+    try {
+      const tree = render();
+      expect(texts(tree).join(' ')).toContain('morning');
+      act(() => jest.advanceTimersByTime(61_000));
+      expect(texts(tree).join(' ')).toContain('afternoon');
+      act(() => jest.advanceTimersByTime(5 * 60 * 60 * 1000));
+      expect(texts(tree).join(' ')).toContain('evening');
+      act(() => tree.unmount());
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('lets the greeting wrap when the viewport is narrow or text is enlarged', () => {
     const dimensions = jest.spyOn(require('react-native'), 'useWindowDimensions');
     dimensions.mockReturnValue({ width: 390, height: 800, scale: 3, fontScale: 1.5 });
