@@ -56,7 +56,6 @@ import { useActivityNames } from '@/features/transactions/useActivityNames';
 import { useActivityPeriod } from '@/features/transactions/useActivityPeriod';
 import { useActivityRefresh } from '@/features/transactions/useActivityRefresh';
 import { useActivitySearch } from '@/features/transactions/useActivitySearch';
-import { useDayJump } from '@/features/transactions/useDayJump';
 import { useDayPick } from '@/features/transactions/useDayPick';
 import { useListTurn } from '@/features/transactions/useListTurn';
 import { useValueNotes } from '@/features/transactions/useValueNotes';
@@ -117,7 +116,7 @@ export default function TransactionsScreen() {
   // Stable, so effects and callbacks can list them without listing the whole `search` object.
   const { close: closeSearch, refresh: refreshSearch, remember: rememberSearch } = search;
   // The header sits over the list and shrinks as it scrolls.
-  const { collapse, headerHeight, collapsedHeight, scrollHandler, scrollRef } =
+  const { collapse, headerHeight, scrollHandler, scrollRef } =
     useCollapsingHeader<FlatListInstance>('activity');
   useTabScrollToTop(scrollRef);
   // Which stacked lines ("Food & Dining ×5") are open lives here, not in TimelineDay: FlatList unmounts
@@ -291,14 +290,6 @@ export default function TransactionsScreen() {
     },
     [load]
   );
-
-  const { onScrollToIndexFailed } = useDayJump({
-    scrollRef,
-    collapsedHeight,
-    days: groupedDays,
-    scope: loadedPeriod.scope,
-    listKey: `${loadedPeriod.scope}-${loadedPeriod.fromDate}-${rangeFromDate}-${rangeToDate}-${viewScope}-${searching}`,
-  });
 
   const { accountName, accountCurrency, categoryName, categoryPathName } = useActivityNames(
     accounts,
@@ -543,7 +534,6 @@ export default function TransactionsScreen() {
                 paddingTop: headerHeight + (searching ? 14 : 0),
                 paddingBottom: tabScrollPad + insets.bottom,
               }}
-              onScrollToIndexFailed={onScrollToIndexFailed}
               ListHeaderComponent={
                 searching ? (
                   <>
