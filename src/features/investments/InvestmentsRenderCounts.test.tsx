@@ -18,7 +18,6 @@ jest.mock('expo-router', () => ({
     require('react').useEffect(cb, [cb]);
   },
 }));
-jest.mock('@/components/AppHeader', () => ({ HeaderUserButton: () => null }));
 jest.mock('@/theme/AccentContext', () => ({
   useAccent: () => ({ accent: '#8FCBFF', secondary: '#8FE8C8', onAccent: '#12130F' }),
 }));

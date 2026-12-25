@@ -19,7 +19,6 @@ jest.mock('react-native-reanimated', () => ({
 }));
 jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => mockReduce }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }));
-jest.mock('@/components/AppHeader', () => ({ HeaderUserButton: () => null }));
 jest.mock('@/features/home/SkyBackdrop', () => ({ SkyBackdrop: () => null }));
 
 import { SkyHeader } from './SkyHeader';

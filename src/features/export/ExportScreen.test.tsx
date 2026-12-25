@@ -26,7 +26,6 @@ jest.mock('expo-router', () => ({
 jest.mock('@/theme/AccentContext', () => ({
   useAccent: () => ({ accent: '#A6B4F2', secondary: '#F0B79A', dot: '#F0B79A', onAccent: '#12130F' }),
 }));
-jest.mock('@/components/AppHeader', () => ({ HeaderUserButton: () => null }));
 const mockLock = { lockEnabled: false };
 jest.mock('@/lib/AppLockContext', () => ({ useAppLock: () => mockLock }));
 const mockAuth = jest.fn(async () => true);

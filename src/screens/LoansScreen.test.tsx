@@ -15,7 +15,7 @@ jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => true }));
 jest.mock('@/lib/haptics', () => ({
   haptics: { tap: jest.fn(), confirm: jest.fn(), warn: jest.fn(), select: jest.fn() },
 }));
-jest.mock('@/components/AppHeader', () => ({ HeaderUserButton: () => null, HeaderIconButton: () => null }));
+jest.mock('@/components/AppHeader', () => ({ HeaderIconButton: () => null }));
 // Every focus effect the page has registered; "showing the screen again" runs them and keeps what they return to undo.
 const mockFocus = new Set<() => void | (() => void)>();
 const mockUndo: (() => void)[] = [];

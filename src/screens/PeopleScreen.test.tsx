@@ -12,7 +12,7 @@ let mockDb: AsyncDb;
 jest.mock('@/db/client', () => ({ getDb: async () => mockDb }));
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => true }));
-jest.mock('@/components/AppHeader', () => ({ HeaderUserButton: () => null, HeaderIconButton: () => null }));
+jest.mock('@/components/AppHeader', () => ({ HeaderIconButton: () => null }));
 jest.mock('@/components/CountUpAmount', () => ({ CountUpAmount: () => null }));
 // Every focus effect the page has registered; "showing the screen again" runs them and keeps what they return to undo.
 const mockFocus = new Set<() => void | (() => void)>();

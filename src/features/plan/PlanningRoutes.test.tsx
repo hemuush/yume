@@ -11,10 +11,6 @@ jest.mock('@/features/budgets/useToday', () => ({ useToday: () => '2026-10-21' }
 jest.mock('@/features/home/HomeWallpaper', () => ({ HomeWallpaper: () => null }));
 jest.mock('@/features/home/SkyHeader', () => ({ SkyHeader: () => null, HeaderSummary: () => null }));
 jest.mock('@/components/MovingRow', () => ({ MovingRow: ({ children }: any) => children }));
-jest.mock('@/components/Glass', () => ({
-  ...jest.requireActual('@/components/Glass'),
-  Glass: ({ children }: any) => children,
-}));
 jest.mock('@/components/UndoToast', () => ({ useUndoToast: () => ({ show: jest.fn() }) }));
 jest.mock('@/hooks/useScreenLoad', () => ({
   useScreenLoad: (load: () => Promise<void>) => {
