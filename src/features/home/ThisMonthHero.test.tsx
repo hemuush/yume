@@ -395,6 +395,13 @@ describe('month card with savings hidden', () => {
 });
 
 describe('month card with no income', () => {
+  it('shows what was spent, not a shortfall with no amount', () => {
+    const r = render({ incomeMinor: 0, spentMinor: 240_000, savingsMinor: 0, surplusMinor: -240_000 });
+    expect(texts(r)).toContain('Spent so far');
+    expect(texts(r)).not.toContain('Short by');
+    expect(texts(r)).not.toContain('—');
+  });
+
   it('keeps the weekly view reachable even before any income is recorded', () => {
     const r = render({ incomeMinor: 0, spentMinor: 0, savingsMinor: 0, surplusMinor: 0 });
     expect(byLabel(r, 'Last 7 days')).toBeTruthy();

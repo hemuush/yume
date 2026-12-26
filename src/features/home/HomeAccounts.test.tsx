@@ -220,14 +220,23 @@ it('shows the account kind and keeps a masked balance out of the spoken label', 
   act(() => tree.unmount());
 });
 
-it('treats a balance of a few paise as empty: no tile, and not counted as an account in everyday', () => {
+it('takes an overdrawn account off the everyday total', () => {
+  mockHideAmounts = false;
+  const tree = render({
+    currency: 'INR',
+    accounts: [account('Main', 'bank', 1_000_000), account('Overdrawn', 'bank', -350_000)],
+  });
+  expect(texts(tree).join(' ')).toContain('₹6,500 in everyday accounts');
+});
+
+it('gives an empty account a tile after the funded ones', () => {
   mockHideAmounts = false;
   const tree = render({
     currency: 'INR',
     accounts: [account('Dust', 'bank', 44), account('Main', 'bank', 92_400)],
   });
   const copy = texts(tree).join(' ');
-  expect(copy).not.toContain('Dust');
+  expect(copy.indexOf('Dust')).toBeGreaterThan(copy.indexOf('Main'));
   expect(copy).toContain('₹924 in everyday accounts');
   expect(
     tree.root.findAll((node) => String(node.props.accessibilityLabel).startsWith('Main, bank, ₹924')).length
