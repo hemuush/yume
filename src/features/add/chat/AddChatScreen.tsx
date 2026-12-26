@@ -17,6 +17,7 @@ import { Text, TextInput } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { AccountPickList } from '@/features/add/components/AccountPickList';
 import { typeWash } from '@/features/add/addEntry';
+import { useDiscardGuard } from '@/features/add/useDiscardGuard';
 import { SkyHeader } from '@/components/SkyHeader';
 import { AddPersonModal } from '@/features/people/AddPersonModal';
 import { AddAccountModal } from '@/features/profile/AddAccountModal';
@@ -82,6 +83,10 @@ export function AddChatScreen() {
     return () => shown.remove();
   }, [typing, keyboardOpen]);
   const busy = chat.saving || (step === 'type' && !!entry);
+  // An amount or a note given and not yet saved: leaving asks first, as the form does.
+  const typed =
+    !!entry && ((entry.amountMinor ?? 0) > 0 || !!entry.note || (amountStep && (chat.padMinor ?? 0) > 0));
+  useDiscardGuard(typed && !chat.saving, undefined, chat.saving);
   const switchToForm = () => {
     if (entry) chat.editInForm();
     else router.replace('/add-transaction');

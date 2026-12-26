@@ -538,3 +538,28 @@ describe('legacy paise conversion', () => {
     }
   });
 });
+
+it('keeps the start’s own day on a new loan whose first EMI date was left to a short month', async () => {
+  await run("INSERT OR IGNORE INTO categories (id, name, kind) VALUES ('in','Loan','income')");
+  const due = async (emiDateFromStart?: boolean) => {
+    const loan = await createLoan({
+      direction: 'borrowed',
+      counterparty: `Month end ${emiDateFromStart}`,
+      principalMinor: 1200000,
+      interestRateAnnualBp: 1000,
+      tenureMonths: 12,
+      startDate: '2027-01-31',
+      emiStartDate: '2027-02-28',
+      emiDateFromStart,
+      disbursement: { accountId: 'a', categoryId: 'in' },
+    });
+    const rows = await all<{ due_date: string }>(
+      'SELECT due_date FROM loan_payments WHERE loan_id = ? ORDER BY installment_number LIMIT 3',
+      [loan.id]
+    );
+    return rows.map((r) => r.due_date);
+  };
+  expect(await due(true)).toEqual(['2027-02-28', '2027-03-31', '2027-04-30']);
+  // Picked by hand, the 28th is their EMI day.
+  expect(await due()).toEqual(['2027-02-28', '2027-03-28', '2027-04-28']);
+});

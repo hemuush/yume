@@ -9,6 +9,10 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => true }));
+const mockGuard = jest.fn((..._args: unknown[]) => ({ leave: jest.fn() }));
+jest.mock('@/features/add/useDiscardGuard', () => ({
+  useDiscardGuard: (...args: unknown[]) => mockGuard(...args),
+}));
 jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn(), confirm: jest.fn(), warn: jest.fn() } }));
 jest.mock('@expo/vector-icons/Feather', () => () => null);
 // Presses follow each other faster than a real double tap would be told apart.
@@ -1045,4 +1049,18 @@ describe('a date far ahead is confirmed, as in the form', () => {
     );
     expect(saveSplit).toHaveBeenCalledTimes(1);
   });
+});
+
+it('asks before leaving once an amount is in, and not before or after saving', async () => {
+  const asks = () => mockGuard.mock.calls.at(-1)![0];
+  const tree = await open();
+  await press(tree, 'Add Expense');
+  await press(tree, 'Food & Dining');
+  expect(asks()).toBe(false);
+  await pad(tree, '850');
+  expect(asks()).toBe(true);
+  await press(tree, 'SBI');
+  await press(tree, 'Today');
+  await press(tree, 'Save');
+  expect(asks()).toBe(false);
 });

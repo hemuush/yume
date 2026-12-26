@@ -322,3 +322,13 @@ describe('searchSuggestionsFor', () => {
     expect(searchSuggestionsFor([], cats, none)).toEqual([]);
   });
 });
+
+it('compares a month still going with the same days of the month before', () => {
+  const march = { fromDate: '2026-03-01', toDate: '2026-03-31' };
+  expect(previousRangeFor(march, 'month', '2026-03-10').toDate).toBe('2026-02-10');
+  // A day February does not have is held to its last one.
+  expect(previousRangeFor(march, 'month', '2026-03-30').toDate).toBe('2026-02-28');
+  // Over, or on its last day, the whole month before.
+  expect(previousRangeFor(march, 'month', '2026-03-31').toDate).toBe('2026-02-28');
+  expect(previousRangeFor(march, 'month', '2026-04-05').toDate).toBe('2026-02-28');
+});
