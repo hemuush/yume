@@ -274,7 +274,6 @@ const s = themedStyles(() =>
     columns: { flexGrow: 1, marginTop: 6 },
     column: {
       flexGrow: 1,
-      flexBasis: 0,
       minWidth: 72,
       alignItems: 'center',
       paddingHorizontal: 2,
