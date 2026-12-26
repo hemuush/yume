@@ -12,13 +12,13 @@ import ReanimatedAnimated, {
 import { pushOnce } from '@/lib/pushOnce';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { theme } from '@/constants/theme';
-import { SkyBackdrop } from './SkyBackdrop';
+import { SkyBackdrop } from '@/components/SkyBackdrop';
 import { MainTabTitle } from '@/components/MainTabTitle';
 import { HEADER } from '@/components/headerMetrics';
 import { HeaderIconButton } from '@/components/AppHeader';
 import { PeriodCursor } from '@/lib/period';
 import { MonthPill } from './MonthPill';
-import { headerIsCollapsed } from './headerMotion';
+import { headerIsCollapsed } from '@/components/headerMotion';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { themedStyles } from '@/theme/themedStyles';
 

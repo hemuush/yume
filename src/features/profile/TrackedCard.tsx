@@ -29,7 +29,7 @@ function SumLine({ color, label, text }: { color: string; label: string; text: s
 
 /**
  * The tracked balance, one line until opened: accounts + loans + friends as the sum it is, with a note about
- * loans whose home or vehicle isn't counted yet. Amounts including savings are masked while those are hidden.
+ * loans with no asset value counted. Amounts including savings are masked while those are hidden.
  */
 export function TrackedCard({
   totalMinor,
@@ -117,12 +117,12 @@ export function TrackedCard({
                 style={withPressedTint(secondary, [styles.hint, styles.hintWarn, styles.inset])}
                 onPress={() => pushOnce('/loans')}
                 accessibilityRole="button"
-                accessibilityLabel="A loan’s home or vehicle isn’t counted yet. Open loans to add its value"
+                accessibilityLabel="Loans count only as money owed. Open loans to add the value of a home or vehicle one bought"
               >
                 <MaterialCommunityIcons name="home-outline" size={16} color={theme.colors.ink} />
                 <Text style={styles.hintText}>
-                  A loan’s home or vehicle isn’t counted until you add its value on the loan, so this can run
-                  negative for a completely normal loan.
+                  Loans count only as money owed, so this can run negative. If one bought a home or vehicle,
+                  add its value on the loan.
                 </Text>
                 <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
               </Pressable>

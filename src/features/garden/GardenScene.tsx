@@ -5,7 +5,7 @@ import { Text } from '@/components/Text';
 import { SuuIllustration } from '@/components/SuuIllustration';
 import { SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
-import { homeInk } from '@/features/home/homeInk';
+import { homeInk } from '@/theme/ink';
 import { parseLocalIsoDate } from '@/lib/date';
 import { stageForStreak, stageLabel } from '@/lib/gardenGrowth';
 import type { DailyGoalStreakPoint } from '@/db/reports';

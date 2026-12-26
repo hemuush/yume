@@ -118,6 +118,7 @@ describe('buildLoanInput', () => {
         tenureMonths: 60,
         startDate: '2026-11-01',
         emiStartDate: '2026-12-01',
+        emiDateFromStart: true,
         rateType: 'fixed',
         personId: 'p1',
         assetLabel: 'Home',

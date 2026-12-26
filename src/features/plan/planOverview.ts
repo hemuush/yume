@@ -144,6 +144,8 @@ export interface PlanRuleInput {
   endDate?: string | null;
   /** A transfer that moves your spendable money (see transferFlow): which way, and how its row reads. */
   transfer?: DueTransfer;
+  /** The rule waits to be recorded by hand ("Confirm first"). */
+  confirm?: boolean;
 }
 
 /** What a scheduled transfer does to the money you can spend, and how its row describes it. */
@@ -167,6 +169,8 @@ export interface PlanDueItem {
   loanId?: string;
   nextInstallment?: boolean;
   ruleId?: string;
+  /** The next run of a "Confirm first" rule, which Scheduled can record from its row. */
+  confirm?: boolean;
   /** Set on a transfer that leaves or re-enters your spending accounts. */
   transfer?: DueTransfer;
 }
@@ -226,6 +230,7 @@ export function buildDueItems(
         amountMinor: n === 0 ? (r.nextAmountMinor ?? r.amountMinor) : r.amountMinor,
         route: '/recurring',
         ruleId: r.id,
+        ...(n === 0 && r.confirm ? { confirm: true } : {}),
         ...(r.transfer ? { transfer: r.transfer } : {}),
       });
       if (!r.frequency || !untilDate) break;

@@ -30,7 +30,7 @@ import { openDatabaseAsync } from 'expo-sqlite';
 import { createRealDataTestDb } from '@/test-support/realDataTestDb';
 import { getDataVersion } from './dataVersion';
 import { writeEntryDraft } from './entryDraft';
-import { ENTRY_DRAFT_KEY } from '@/features/add/entryDraft';
+import { ENTRY_DRAFT_KEY } from '@/lib/entryDraft';
 
 beforeEach(() => {
   mockFiles.clear();

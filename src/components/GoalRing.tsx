@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { homeInk } from '@/features/home/homeInk';
+import { homeInk } from '@/theme/ink';
 
 /** A ring that fills clockwise from the top. Decorative: the row says the same in words. */
 export function GoalRing({ percent, color, size = 64 }: { percent: number; color: string; size?: number }) {

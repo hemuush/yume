@@ -3,7 +3,7 @@ import { investRole } from '@/lib/investment';
 import type { ValuationEvent } from '@/db/valuations';
 import { getCachedCurrency } from '@/db/settings';
 import type { ActivityFilter } from './activityFilter';
-import { toLocalIsoDate, parseLocalIsoDate, addDaysToIsoDate } from '@/lib/date';
+import { toLocalIsoDate, parseLocalIsoDate, addDaysToIsoDate, addMonthsToIsoDate } from '@/lib/date';
 import { dayMonth, dayMonthYear, weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
 import { weekRangesInMonth } from './spendChart';
 import { isSavingsEntry } from '@/lib/privateSummary';
@@ -53,7 +53,7 @@ export function stepWeekAnchor(anchor: Date, dir: -1 | 1, today: Date): Date {
 
 /**
  * Immediately-prior equivalent range for the headline's "N% less/more than last …" line.
- * A week compares with the same weekdays of the prior week, only up to the same day while in progress.
+ * A week or month still in progress compares only up to the same day of the one before.
  */
 export function previousRangeFor(
   range: { fromDate: string; toDate: string },
@@ -71,7 +71,12 @@ export function previousRangeFor(
   const start = parseLocalIsoDate(range.fromDate);
   const prevStart = new Date(start.getFullYear(), start.getMonth() - 1, 1);
   const prevEnd = new Date(start.getFullYear(), start.getMonth(), 0);
-  return { fromDate: toLocalIsoDate(prevStart), toDate: toLocalIsoDate(prevEnd) };
+  const inProgress = todayIso != null && todayIso >= range.fromDate && todayIso < range.toDate;
+  return {
+    fromDate: toLocalIsoDate(prevStart),
+    // 31 March is compared up to 28 February: the date is held to the month's end.
+    toDate: inProgress ? addMonthsToIsoDate(todayIso, -1) : toLocalIsoDate(prevEnd),
+  };
 }
 
 /** What the headline's change pill compares against: "last week", or "same days last week" for a part-week. */

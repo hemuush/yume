@@ -2,7 +2,7 @@ import { applyScheme, getScheme } from '@/theme/scheme';
 import { StyleSheet, Text } from 'react-native';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { AllowanceTile } from './AllowanceTile';
-import { HOME_INK as SUMMARY_INK } from './homeInk';
+import { HOME_INK as SUMMARY_INK } from '@/theme/ink';
 
 const render = (el: React.ReactElement) => {
   let r!: ReactTestRenderer;

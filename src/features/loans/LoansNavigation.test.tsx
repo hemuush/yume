@@ -37,8 +37,8 @@ jest.mock('@/hooks/useScreenLoad', () => ({
 }));
 jest.mock('@/components/AppDialog', () => ({ showAlert: (...args: unknown[]) => mockAlert(...args) }));
 jest.mock('@/hooks/useCollapsingHeader', () => ({ useCollapsingHeader: () => ({ headerHeight: 100 }) }));
-jest.mock('@/features/home/SkyHeader', () => ({ SkyHeader: () => null, HeaderSummary: () => null }));
-jest.mock('@/features/home/HomeWallpaper', () => ({ HomeWallpaper: () => null }));
+jest.mock('@/components/SkyHeader', () => ({ SkyHeader: () => null, HeaderSummary: () => null }));
+jest.mock('@/components/HomeWallpaper', () => ({ HomeWallpaper: () => null }));
 jest.mock('@/features/loans/LoansHero', () => ({ LoansHero: () => null }));
 jest.mock('@/features/loans/LoanCard', () => ({ LoanCard: () => null }));
 jest.mock('@/features/loans/LoanDetailModal', () => ({ LoanDetailModal: () => null }));

@@ -218,9 +218,9 @@ describe('Profile · You section', () => {
 
   it('says why the balance runs negative when a loan’s asset isn’t tracked, and links to Loans', async () => {
     const tree = await render();
-    expect(texts(tree).some((t) => t.startsWith('A loan’s home or vehicle'))).toBe(false);
+    expect(texts(tree).some((t) => t.startsWith('Loans count only as money owed'))).toBe(false);
     openTracked(tree);
-    const hint = texts(tree).find((t) => t.startsWith('A loan’s home or vehicle isn’t counted'));
+    const hint = texts(tree).find((t) => t.startsWith('Loans count only as money owed'));
     expect(hint).toBeDefined();
     press(tree, hint!);
     expect(router.push).toHaveBeenCalledWith('/loans');
@@ -234,7 +234,7 @@ describe('Profile · You section', () => {
     expect(shown).toContain(
       'Loans with a tracked asset value count their real equity here, not just the debt.'
     );
-    expect(shown.some((t) => t.startsWith('A loan’s home or vehicle'))).toBe(false);
+    expect(shown.some((t) => t.startsWith('Loans count only as money owed'))).toBe(false);
     expect(shown).toEqual(expect.arrayContaining(['+₹3,00,000', '₹4,02,499'])); // ₹8,00,000 home − ₹5,00,000 owed
   });
 

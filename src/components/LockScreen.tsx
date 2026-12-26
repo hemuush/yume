@@ -7,7 +7,7 @@ import { SuuIllustration } from './SuuIllustration';
 import { YumeLogo } from './YumeLogo';
 import { PrimaryButton } from './PrimaryButton';
 import Feather from '@expo/vector-icons/Feather';
-import { HeaderHills } from '@/features/home/HeaderHills';
+import { HeaderHills } from './HeaderHills';
 import { theme } from '@/constants/theme';
 import { useAccent } from '@/theme/AccentContext';
 import { useSchemeVersion } from '@/theme/SchemeBoundary';

@@ -6,7 +6,7 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { ListCard } from '@/components/SummaryCard';
 import { SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
-import { homeInk } from '@/features/home/homeInk';
+import { homeInk } from '@/theme/ink';
 import { withPressed } from '@/lib/pressed';
 import { themedStyles } from '@/theme/themedStyles';
 import type { BackupFrequency } from '@/db/settings';

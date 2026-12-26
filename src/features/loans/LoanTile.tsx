@@ -16,7 +16,7 @@ import { withPressed } from '@/lib/pressed';
 import { roundedMinor } from '@/lib/round';
 import { themedStyles } from '@/theme/themedStyles';
 import type { Loan } from '@/types';
-import { homeInk } from '@/features/home/homeInk';
+import { homeInk } from '@/theme/ink';
 import { loanBarTone, loanGlyph, loanIcon, loanTint } from './loanIdentity';
 
 /**

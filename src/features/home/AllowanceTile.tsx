@@ -1,6 +1,6 @@
 import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
-import { homeInk as summaryInk } from './homeInk';
+import { homeInk as summaryInk } from '@/theme/ink';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
 import { themedStyles } from '@/theme/themedStyles';

@@ -1,7 +1,7 @@
 import type { Wish } from '@/db/wishlist';
 import { readWishlist, type WishData } from './wishlistData';
 import { WishOrder } from './WishOrder';
-import { useToday } from '@/features/budgets/useToday';
+import { useToday } from '@/hooks/useToday';
 import { useCallback, useRef, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -20,7 +20,7 @@ import { dayMonthYear } from '@/lib/dateLabels';
 import { formatMoneyExact as money } from '@/lib/money';
 import { themedStyles } from '@/theme/themedStyles';
 import { usePrivacy } from '@/theme/PrivacyContext';
-import { homeInk } from '@/features/home/homeInk';
+import { homeInk } from '@/theme/ink';
 import { WishSheet } from './WishSheet';
 
 type Filter = 'all' | 'ready' | 'purchased' | 'removed';

@@ -10,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BudgetProgress } from '@/db/budgets';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { theme } from '@/constants/theme';
-import { SkyHeader, HeaderSummary } from '@/features/home/SkyHeader';
+import { SkyHeader, HeaderSummary } from '@/components/SkyHeader';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { SolidFade } from '@/components/SolidFade';
 import { formatMoney } from '@/lib/money';
@@ -28,8 +28,8 @@ import { createBudgetsSheets } from '@/features/budgets/budgetsSheetsStore';
 import { styles } from '@/features/budgets/budgets.styles';
 import { useBudgetActions } from '@/features/budgets/useBudgetActions';
 import { useBudgetsData } from '@/features/budgets/useBudgetsData';
-import { useToday } from '@/features/budgets/useToday';
-import { HomeWallpaper } from '@/features/home/HomeWallpaper';
+import { useToday } from '@/hooks/useToday';
+import { HomeWallpaper } from '@/components/HomeWallpaper';
 import { showAlert } from '@/components/AppDialog';
 
 // The hero and the lapsed card compare their props by identity, so a reload that changed neither leaves them be.

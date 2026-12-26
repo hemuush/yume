@@ -19,6 +19,8 @@ export interface LoanSetupForm {
   /** YYYY-MM-DD: the disbursement (a new loan) or the first EMI period (one already running). */
   startDate: string;
   emiStartDate: string;
+  /** The first EMI date was chosen by hand. */
+  emiDatePicked?: boolean;
   alreadyPaidCount: number;
   disbAccountId: string | null;
   disbCategoryId: string | null;
@@ -114,6 +116,7 @@ export function buildLoanInput(
       startDate: f.startDate,
       // A period's EMI is due when the period ends, a month after it started.
       emiStartDate: f.loanTiming === 'new' ? f.emiStartDate : addMonthsToIsoDate(f.startDate, 1),
+      ...(f.loanTiming === 'new' && !f.emiDatePicked ? { emiDateFromStart: true } : {}),
       rateType: f.rateType,
       personId: f.personId,
       assetLabel: f.direction === 'borrowed' && f.trackAsset ? f.assetLabel.trim() || 'Asset' : null,

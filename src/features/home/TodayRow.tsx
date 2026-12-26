@@ -10,7 +10,7 @@ import { formatMaskableMoney } from '@/lib/money';
 import { withPressed } from '@/lib/pressed';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { themedStyles } from '@/theme/themedStyles';
-import { homeInk } from './homeInk';
+import { homeInk } from '@/theme/ink';
 import { useStacked } from '@/hooks/useStacked';
 
 /** Share of the goal at which the ring turns amber: close, but not over. */
@@ -51,7 +51,8 @@ export const TodayRow = memo(function TodayRow({
       : `${money(goalMinor - spentMinor)} left today`;
   const sub = hasGoal ? `of ${money(goalMinor)} daily goal` : 'A plant for each day under it';
   const streak = streakDays ?? 0;
-  const gardenLabel = hasGoal && streakDays != null ? `${streak} ${streak === 1 ? 'day' : 'days'}` : 'Garden';
+  const counted = hasGoal && streakDays != null;
+  const gardenLabel = counted ? `${streak} ${streak === 1 ? 'day' : 'days'}` : 'Garden';
   return (
     <View style={[styles.row, stacked && styles.stacked]}>
       <Pressable
@@ -89,7 +90,11 @@ export const TodayRow = memo(function TodayRow({
         style={withPressed([styles.garden, stacked && styles.gardenStacked])}
       >
         <MaterialCommunityIcons name="sprout" size={15} color={homeInk.positive} />
-        <Text style={styles.gardenText}>{gardenLabel}</Text>
+        <View>
+          <Text style={styles.gardenText}>{gardenLabel}</Text>
+          {/* On its own line, so the figures beside it keep their room on a narrow phone. */}
+          {counted && <Text style={styles.gardenSub}>under goal</Text>}
+        </View>
       </Pressable>
     </View>
   );
@@ -135,6 +140,7 @@ const styles = themedStyles(() =>
       paddingHorizontal: 4,
     },
     gardenStacked: { alignSelf: 'flex-start' },
+    gardenSub: { fontFamily: theme.font.body, fontSize: 11, color: homeInk.positive },
     gardenText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.positive },
   })
 );

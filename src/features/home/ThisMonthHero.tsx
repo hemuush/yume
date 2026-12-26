@@ -3,7 +3,7 @@ import { forecastMinor } from '@/lib/pace';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
-import { homeInk as summaryInk } from './homeInk';
+import { homeInk as summaryInk } from '@/theme/ink';
 import { MonthDial } from './MonthDial';
 import { daysInMonthOf } from './dialTicks';
 import { SolidFade } from '@/components/SolidFade';
@@ -154,8 +154,11 @@ export function ThisMonthHero({
     freeMinor,
     label: headLabel,
   } = monthBalance(displayed.surplusMinor, billsMinor, slices);
-  const headMinor = Math.abs(freeMinor);
-  const headNeg = freeMinor < 0;
+  // With no income there is nothing to be left or short of: once something has gone out, the figure is that spending.
+  const spentOnly = !slices.hasIncome && displayed.spentMinor > 0;
+  const shownFigure = slices.hasIncome || spentOnly;
+  const headMinor = spentOnly ? displayed.spentMinor : Math.abs(freeMinor);
+  const headNeg = slices.hasIncome && freeMinor < 0;
   // Keep the caption about deductions; the disclosure retains the full income/carryover sum.
   const headCaption = !slices.hasIncome
     ? 'Add income to see what is left'
@@ -174,6 +177,11 @@ export function ThisMonthHero({
   const focus: SliceKey | null =
     picked && picked.period === displayed.periodKey && sliceShown[picked.key] ? picked.key : null;
   const current = displayed.periodKey === 'month:0';
+  const figureLabel = spentOnly
+    ? current || displayed.periodKey === 'year:0'
+      ? 'Spent so far'
+      : 'Spent'
+    : headLabel;
   const focused =
     focus === 'spent'
       ? {
@@ -294,7 +302,7 @@ export function ThisMonthHero({
     const bill = displayed.billDays?.includes(day) ? ', bill due' : '';
     return hideAmounts ? `${label}${bill}` : `${label}, ${formatMoney(spentOnDay(iso))} spent${bill}`;
   };
-  const centreLabel = dayIso ? dayName(dayIso) : headLabel;
+  const centreLabel = dayIso ? dayName(dayIso) : figureLabel;
   const centreAmount = dayIso ? formatMoney(daySpent) : formatMoney(headMinor);
   const centreCaption = dayIso
     ? daySpent > 0
@@ -322,8 +330,8 @@ export function ThisMonthHero({
       accessibilityLabel={
         dayIso
           ? `${centreLabel}, ${centreAmount} spent. Tap to go back`
-          : slices.hasIncome
-            ? `${headLabel}, ${formatMoney(headMinor)}, ${headCaption}`
+          : shownFigure
+            ? `${figureLabel}, ${formatMoney(headMinor)}, ${headCaption}`
             : headCaption
       }
       accessibilityHint={slices.hasIncome && !dayIso ? 'How it adds up' : undefined}
@@ -342,7 +350,7 @@ export function ThisMonthHero({
         <Text style={[styles.headValue, balanceInDial && styles.dialAmount, { fontSize: centreFont }]}>
           {centreAmount}
         </Text>
-      ) : slices.hasIncome ? (
+      ) : shownFigure ? (
         <CountUpAmount
           key={displayed.periodKey}
           minor={headMinor}

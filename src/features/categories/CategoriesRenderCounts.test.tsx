@@ -10,11 +10,11 @@ jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMoc
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }));
 jest.mock('@/hooks/useCollapsingHeader', () => ({ useCollapsingHeader: () => ({ headerHeight: 0 }) }));
 jest.mock('@/components/UndoToast', () => ({ useUndoToast: () => ({ show: jest.fn() }) }));
-jest.mock('@/features/home/SkyHeader', () => ({
+jest.mock('@/components/SkyHeader', () => ({
   SkyHeader: ({ actions }: { actions: unknown }) => actions,
   HeaderSummary: () => null,
 }));
-jest.mock('@/features/home/HomeWallpaper', () => ({ HomeWallpaper: () => null }));
+jest.mock('@/components/HomeWallpaper', () => ({ HomeWallpaper: () => null }));
 jest.mock('@/components/ActionSheet', () => ({ ActionSheet: () => null }));
 const mockFocus = new Set<() => void | (() => void)>();
 const mockUndo: (() => void)[] = [];

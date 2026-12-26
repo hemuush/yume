@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { errorBannerStyles, SCREEN, flatSection } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
-import { homeInk } from '@/features/home/homeInk';
+import { homeInk } from '@/theme/ink';
 
 // Shared by the Savings Goals screen and its GoalTile / AddGoalModal /
 // ContributeModal / GoalDetailModal.

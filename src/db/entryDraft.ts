@@ -1,11 +1,6 @@
 import { onSettingsRestored } from '@/lib/dataEvents';
 import { getDb, type AppDb } from './client';
-import {
-  ENTRY_DRAFT_KEY,
-  parseEntryDraft,
-  serializeEntryDraft,
-  type EntryDraft,
-} from '@/features/add/entryDraft';
+import { ENTRY_DRAFT_KEY, parseEntryDraft, serializeEntryDraft, type EntryDraft } from '@/lib/entryDraft';
 
 // Order writes so an older autosave cannot resurrect a draft cleared after Save or Discard.
 let writes: Promise<unknown> = Promise.resolve();

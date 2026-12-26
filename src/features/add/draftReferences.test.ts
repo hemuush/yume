@@ -1,5 +1,5 @@
 import { draftReferencesAvailable } from './draftReferences';
-import type { EntryDraft } from './entryDraft';
+import type { EntryDraft } from '@/lib/entryDraft';
 
 const draft: EntryDraft = {
   type: 'expense',

@@ -53,8 +53,10 @@ it('renders fifty accounts, showing at most eight', () => {
   expect(all(r)).not.toContain('Acct8x');
 });
 
-it('hides an account worth under 50 paise rather than showing ₹0', () => {
-  expect(all(render([acc('Dust', 44)]))).not.toContain('Dust');
+it('shows an account worth under 50 paise as ₹0', () => {
+  const t = all(render([acc('Dust', 44)]));
+  expect(t).toContain('Dust');
+  expect(t).toContain('₹0');
 });
 
 it.each([

@@ -181,7 +181,7 @@ it('opens the new week directly when the prefetched tab crosses a month boundary
 
 it('keeps the initial header inset balanced and the live week mounted through layout changes', async () => {
   const { StyleSheet } = require('react-native');
-  const { SkyHeader } = require('@/features/home/SkyHeader');
+  const { SkyHeader } = require('@/components/SkyHeader');
   const { ActivityPager } = require('./ActivityPager');
   const { ActivityWeekStrip } = require('./ActivityWeekStrip');
   const { ActivityPicture } = require('./ActivityPicture');

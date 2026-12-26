@@ -6,7 +6,8 @@ import { parentNameOf } from '@/lib/categoryLabel';
 import { themeInk } from '@/theme/interactionColors';
 
 import { themedValue } from '@/theme/themedStyles';
-export type EntryType = TransactionType | 'friend';
+import type { EntryType, Staged, StagedTx } from '@/types/entry';
+export type { EntryType, Staged };
 
 export const ADD_TYPES: { label: string; value: EntryType }[] = [
   { label: 'Expense', value: 'expense' },
@@ -33,39 +34,6 @@ export function typeWash(type: EntryType, accent?: string): { bg: string; accent
   if (type !== 'transfer' || !accent) return TYPE_WASH[type];
   return { bg: shade(accent, 95), accent: themeInk(accent) };
 }
-
-interface StagedTx {
-  id: string;
-  kind: 'transaction';
-  type: TransactionType;
-  accountId: string;
-  toAccountId: string | null;
-  categoryId: string | null;
-  label: string;
-  /** The category's parent, when it is a subcategory. */
-  parentName?: string;
-  categoryIcon: string;
-  categoryColor: string;
-  amountMinor: number;
-  date: string;
-  note: string;
-  /** Money back for a purchase: saved as money in against its expense category. */
-  isRefund?: boolean;
-  paymentMode?: PaymentMode | null;
-}
-interface StagedFriend {
-  id: string;
-  kind: 'friend';
-  personId: string;
-  personName: string;
-  sign: 1 | -1;
-  accountId: string | null;
-  accountName: string | null;
-  amountMinor: number;
-  date: string;
-  note: string;
-}
-export type Staged = StagedTx | StagedFriend;
 
 /**
  * What makes two entries "the same" for the repeat check: type, account(s), category, amount, date.

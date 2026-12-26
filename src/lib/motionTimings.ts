@@ -15,8 +15,10 @@ export const DURATIONS = {
   /** A page turn (the month changing): out, then in. */
   slideOut: 75,
   slideIn: 145,
-  /** A goal ring or bar filling after a real change. Nothing draws in from empty on first view. */
+  /** A goal ring or bar filling after a real change. These do not draw in from empty on first view. */
   draw: 240,
+  /** Home's month ring drawing in day by day, the one thing that does draw in on first view. */
+  ringDraw: 800,
   /** The opening fade-in of a row. */
   enter: 180,
   /** Duration for customizable iOS native screen transitions. */

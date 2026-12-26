@@ -27,12 +27,26 @@ jest.mock('@/components/AppDialog', () => ({ showAlert: (...a: unknown[]) => moc
 jest.mock('@/features/home/NeedsYouRow', () => ({
   NeedsYouRow: () => null,
 }));
-const mockSpend: { pct: number | null; checkins: boolean } = { pct: null, checkins: false };
+const mockSpend: { pct: number | null; checkins: boolean; spent: number } = {
+  pct: null,
+  checkins: false,
+  spent: 1000,
+};
 jest.mock('@/db/reports', () => ({
   getMonthToDateComparison: async () => ({
     expenseChangePct: mockSpend.pct,
-    current: { expenseMinor: 0, incomeMinor: 0, categoryBreakdown: [], savingsContributionMinor: 0 },
-    previous: { expenseMinor: 0, incomeMinor: 0, categoryBreakdown: [], savingsContributionMinor: 0 },
+    current: {
+      expenseMinor: mockSpend.spent,
+      incomeMinor: 0,
+      categoryBreakdown: [],
+      savingsContributionMinor: 0,
+    },
+    previous: {
+      expenseMinor: mockSpend.spent,
+      incomeMinor: 0,
+      categoryBreakdown: [],
+      savingsContributionMinor: 0,
+    },
   }),
 }));
 jest.mock('@/db/ledger', () => ({ listAccounts: async () => [] }));
@@ -254,6 +268,16 @@ describe('Suu’s check-in about spending', () => {
     mockSpend.pct = 15;
     const more = shownText(await render());
     expect(more.some((t) => t.includes('more than at this point last month'))).toBe(true);
+  });
+
+  it('says nothing about spending when nothing was spent in either month', async () => {
+    onDay(12);
+    mockSpend.checkins = true;
+    mockSpend.pct = 0;
+    mockSpend.spent = 0;
+    const shown = shownText(await render());
+    mockSpend.spent = 1000;
+    expect(shown.some((t) => t.includes('this point last month'))).toBe(false);
   });
 
   it.each([0, 0.4, -0.4])('does not report a 0%% spending change for %s', async (pct) => {

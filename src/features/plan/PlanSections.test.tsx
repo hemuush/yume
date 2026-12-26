@@ -173,12 +173,15 @@ describe('Runway card', () => {
     expect(tree.root.findAllByProps({ testID: 'outgoing-day-all' }).length).toBeGreaterThan(0);
     act(() => tree.root.findByProps({ testID: 'outgoing-day-all' }).props.onPress());
     expect(tree.root.findAllByProps({ testID: 'outgoing-day-all' })).toHaveLength(0);
-    // A tap at the far left of the chart picks the date nearest today.
-    const chart = () => tree.root.find((node) => node.props.testID === 'runway-chart' && node.props.onPress);
-    act(() => chart().props.onLayout({ nativeEvent: { layout: { width: 310 } } }));
-    act(() => chart().props.onPress({ nativeEvent: { locationX: 0 } }));
+    // A day's bar in the chart picks that date.
+    const bar = () =>
+      tree.root.find(
+        (n) => n.props.testID === 'runway-day-2026-10-10' && typeof n.props.onPress === 'function'
+      );
+    act(() => bar().props.onPress());
     expect(texts(tree)).toContain('Bill');
     expect(texts(tree)).not.toContain('Later bill');
+    expect(bar().props.accessibilityState).toEqual({ selected: true });
     act(() => tree.root.findByProps({ testID: 'outgoing-day-all' }).props.onPress());
     act(() =>
       tree.update(<Dates runway={buildRunway(0, items.slice(0, 2), '2026-10-09', 30)} today="2026-10-09" />)
@@ -188,26 +191,36 @@ describe('Runway card', () => {
     act(() => tree.unmount());
   });
 
-  it('draws one bar per day of the window and ends its labels on the last of them', () => {
-    const last = {
-      key: 'last',
-      title: 'Last day',
+  it('draws a bar only for the days money moves on, and picks or clears that day', () => {
+    const item = (key: string, dueDate: string, amountMinor: number) => ({
+      key,
+      title: key,
       kind: 'bill' as const,
-      dueDate: '2026-11-07',
-      amountMinor: 10000,
+      dueDate,
+      amountMinor,
       route: '/recurring' as const,
-    };
-    const tree = render(<Dates runway={buildRunway(0, [last], '2026-10-09', 30)} today="2026-10-09" />);
-    const chart = tree.root.find((n) => n.props.testID === 'runway-chart' && n.props.onPress);
-    const bars = chart
-      .findAll((n) => String(n.type) === 'View')
-      .map((n) => StyleSheet.flatten(n.props.style))
-      .filter((style) => style?.flex === 1 && typeof style.height === 'number');
-    expect(bars).toHaveLength(30);
-    expect(bars[29].height).toBeGreaterThan(bars[28].height as number);
+    });
+    const runway = buildRunway(
+      0,
+      [item('small', '2026-10-09', 10000), item('big', '2026-11-07', 90000)],
+      '2026-10-09',
+      30
+    );
+    const tree = render(<Dates runway={runway} today="2026-10-09" />);
+    const days = () =>
+      tree.root.findAll(
+        (n) => String(n.props.testID).startsWith('runway-day-') && typeof n.props.onPress === 'function'
+      );
     const { dayMonth } = require('@/lib/dateLabels');
-    expect(texts(tree)).toContain(dayMonth('2026-11-07'));
-    expect(texts(tree)).not.toContain(dayMonth('2026-11-08'));
+    expect([...new Set(days().map((n) => n.props.accessibilityLabel))]).toEqual([
+      'Today, ₹100',
+      `${dayMonth('2026-11-07')}, ₹900`,
+    ]);
+    act(() => days()[0].props.onPress());
+    expect(texts(tree)).toContain('small');
+    expect(texts(tree)).not.toContain('big');
+    act(() => days()[0].props.onPress());
+    expect(texts(tree)).toEqual(expect.arrayContaining(['small', 'big']));
     act(() => tree.unmount());
   });
 
@@ -235,7 +248,8 @@ describe('Runway card', () => {
     // Every date's payments then show at once, with a heading and a plain total per day.
     expect(texts(tree)).toEqual(expect.arrayContaining(['Rent', 'Gym', 'Streaming']));
     expect(texts(tree).some((t) => t.startsWith('Today · '))).toBe(true);
-    expect(texts(tree).filter((t) => t === '₹100')).toHaveLength(3);
+    // Each day's total is written over its bar and beside its heading.
+    expect(texts(tree).filter((t) => t === '₹100')).toHaveLength(6);
     act(() => tree.root.findByProps({ accessibilityLabel: 'Choose scheduled date' }).props.onPress());
     const { ActionSheet } = require('@/components/ActionSheet');
     const sheet = tree.root.findByType(ActionSheet);
@@ -420,4 +434,60 @@ it('keeps shortfalls compact and opens only a transfer draft on request', () => 
   } finally {
     push.mockRestore();
   }
+});
+
+describe('Recording from a row', () => {
+  const rule = (dueDate: string, extra: object = {}) => ({
+    key: 'rule-r1',
+    title: 'Rent',
+    kind: 'bill' as const,
+    dueDate,
+    amountMinor: 20000,
+    route: '/recurring' as const,
+    ruleId: 'r1',
+    confirm: true,
+    ...extra,
+  });
+  const section = (item: ReturnType<typeof rule>, onRecord: jest.Mock, onRule: jest.Mock) =>
+    render(
+      <ComingUpSection
+        today="2026-10-09"
+        onOpen={jest.fn()}
+        onRule={onRule}
+        onRecord={onRecord}
+        groups={[{ date: '2026-10-09', outMinor: 20000, items: [item] }]}
+      />
+    );
+  const button = (tree: ReactTestRenderer, start: string) =>
+    tree.root.findAll(
+      (n) => String(n.props.accessibilityLabel).startsWith(start) && typeof n.props.onPress === 'function'
+    )[0];
+
+  it('records a due Confirm first entry from its pill, and still edits it from the row', () => {
+    const record = jest.fn(),
+      edit = jest.fn();
+    const tree = section(rule('2026-10-09'), record, edit);
+    act(() => button(tree, 'Record Rent').props.onPress());
+    expect(record).toHaveBeenCalledWith('r1');
+    expect(edit).not.toHaveBeenCalled();
+    act(() => button(tree, 'Rent, ').props.onPress());
+    expect(edit).toHaveBeenCalledWith('r1');
+    act(() => tree.unmount());
+  });
+
+  it.each([
+    ['not due yet', '2026-10-10', {}],
+    ['posted automatically', '2026-10-09', { confirm: false }],
+  ])('offers no Record when the entry is %s', (_, date, extra) => {
+    const tree = section(rule(date, extra), jest.fn(), jest.fn());
+    expect(texts(tree)).not.toContain('Record');
+    act(() => tree.unmount());
+  });
+
+  it('says how late expected income is', () => {
+    const tree = section(rule('2026-10-07', { kind: 'income' }), jest.fn(), jest.fn());
+    expect(texts(tree)).toContain('2 days late');
+    expect(texts(tree)).toContain('Record');
+    act(() => tree.unmount());
+  });
 });

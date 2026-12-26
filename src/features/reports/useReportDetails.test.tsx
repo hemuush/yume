@@ -11,6 +11,7 @@ jest.mock('@/db/reports', () => ({
   getSubcategoryBreakdown: (...a: unknown[]) => mockSplit(...a),
   getAccountBreakdown: (...a: unknown[]) => mockAccounts(...a),
   getDailyExpenseTotals: (...a: unknown[]) => mockDaily(...a),
+  getMonthPaceInputs: async () => ({ everydaySpentMinor: 0, dueRestOfMonthMinor: 0 }),
 }));
 
 import { useReportDetails, BIGGEST_COUNT } from './useReportDetails';

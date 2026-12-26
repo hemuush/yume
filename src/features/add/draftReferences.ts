@@ -1,4 +1,4 @@
-import type { EntryDraft } from './entryDraft';
+import type { EntryDraft } from '@/lib/entryDraft';
 
 interface ReferenceData {
   accounts: readonly { id: string; archived: boolean }[];

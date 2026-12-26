@@ -4,7 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 import { Text } from '@/components/Text';
 import { SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
-import { homeInk } from '@/features/home/homeInk';
+import { homeInk } from '@/theme/ink';
 import { longMonth } from '@/lib/dateLabels';
 import { themedStyles } from '@/theme/themedStyles';
 import type { GardenMonth } from './gardenMonth';

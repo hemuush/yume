@@ -32,7 +32,7 @@ jest.mock('react-native-keyboard-controller', () => ({
   KeyboardAwareScrollView: require('react-native').View,
   KeyboardStickyView: require('react-native').View,
 }));
-jest.mock('@/features/home/SkyHeader', () => ({
+jest.mock('@/components/SkyHeader', () => ({
   SkyHeader: ({ children }: { children?: React.ReactNode }) => children ?? null,
 }));
 jest.mock('@/components/UndoToast', () => ({ useUndoToast: () => ({ show: jest.fn() }) }));

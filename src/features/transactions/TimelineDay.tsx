@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useState } from 'react';
+import { Fragment, memo, useCallback, useMemo, useState } from 'react';
 import { keepTogether } from '@/lib/keepTogether';
 import { Pressable, View } from 'react-native';
 import ReanimatedAnimated, { LayoutAnimationConfig } from 'react-native-reanimated';
@@ -142,6 +142,8 @@ function TimelineDayView({
     [items, date, accountCurrency]
   );
   const hidden = (tx: Transaction) => hideAmounts && isSavingsEntry(tx, categoriesById, savingsAccountIds);
+  // The arrow and colour say which way money went; a screen reader needs the word.
+  const spoken = (type: string, amount: string) => `${type === 'expense' ? 'spent' : 'received'} ${amount}`;
   const money = (minor: number, masked: boolean, accountId: string) =>
     formatMaskableMoney(minor, { masked, currency: accountCurrency(accountId) });
   // With savings hidden the day's total leaves those entries out, or a day with one of them would give it
@@ -186,7 +188,7 @@ function TimelineDayView({
             {...reorderProps(i)}
             style={withPressedTint(accent, [styles.line, stacked && styles.wrapLine])}
             accessibilityRole="button"
-            accessibilityLabel={`${categorySpoken(categoryName(tx.categoryId), parentNameOf(tx.categoryId, categoriesById))}${tx.isRefund ? ', refund' : ''}${note ? `, ${note}` : ''}, ${money(tx.amountMinor, hidden(tx), tx.accountId)}`}
+            accessibilityLabel={`${categorySpoken(categoryName(tx.categoryId), parentNameOf(tx.categoryId, categoriesById))}${tx.isRefund ? ', refund' : ''}${note ? `, ${note}` : ''}, ${spoken(tx.type, money(tx.amountMinor, hidden(tx), tx.accountId))}`}
           >
             <JustAddedGlow ids={[tx.id]} surface="activity" />
             <View style={styles.lead}>
@@ -243,7 +245,7 @@ function TimelineDayView({
                 style={withPressedTint(accent, [styles.line, stacked && styles.wrapLine])}
                 accessibilityRole="button"
                 accessibilityState={{ expanded: open }}
-                accessibilityLabel={`${categorySpoken(name, stackParent)}${line.items.every((t) => t.isRefund) ? ', refunds' : ''}, ${line.items.length} entries, ${money(line.totalMinor, lineMasked, first.accountId)}. ${open ? 'Close' : 'Open'}`}
+                accessibilityLabel={`${categorySpoken(name, stackParent)}${line.items.every((t) => t.isRefund) ? ', refunds' : ''}, ${line.items.length} entries, ${spoken(line.type, money(line.totalMinor, lineMasked, first.accountId))}. ${open ? 'Close' : 'Open'}`}
               >
                 {/* A new entry folded into this line glows the line. */}
                 <JustAddedGlow ids={line.items.map((t) => t.id)} surface="activity" />
@@ -299,7 +301,7 @@ function TimelineDayView({
                           onPress={() => onPressTx(tx)}
                           style={withPressedTint(accent, [styles.subLine, stacked && styles.wrapLine])}
                           accessibilityRole="button"
-                          accessibilityLabel={`${categorySpoken(name, stackParent)}${tx.isRefund ? ', refund' : ''}${note ? `, ${note}` : ''}, ${money(tx.amountMinor, hidden(tx), tx.accountId)}`}
+                          accessibilityLabel={`${categorySpoken(name, stackParent)}${tx.isRefund ? ', refund' : ''}${note ? `, ${note}` : ''}, ${spoken(tx.type, money(tx.amountMinor, hidden(tx), tx.accountId))}`}
                         >
                           <View style={styles.subLead}>
                             <View
@@ -380,7 +382,18 @@ function TimelineDayView({
               accessibilityLabel={`${label}, ${dateLabel}${showTotal ? `, ${totalSpoken}` : ''}`}
             >
               <Text style={styles.dayLabel}>{dateInHeading ? `${label} · ${dateLabel}` : label}</Text>
-              {showTotal && <Text style={styles.dayTotal}>{totalText}</Text>}
+              {showTotal && (
+                <Text style={styles.dayTotal}>
+                  {onlyTransfers
+                    ? totalText
+                    : parts.map((part, i) => (
+                        <Fragment key={part.word}>
+                          {i > 0 && ' · '}
+                          {part.word === 'in' ? <Text style={styles.income}>{part.drawn}</Text> : part.drawn}
+                        </Fragment>
+                      ))}
+                </Text>
+              )}
             </View>
           )}
           {shown.map((line, i) => (

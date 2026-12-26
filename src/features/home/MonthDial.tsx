@@ -1,12 +1,17 @@
 import { Fragment, useLayoutEffect } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  useAnimatedProps,
+  useSharedValue,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
 import { themedStyles } from '@/theme/themedStyles';
 import Svg, { Circle, Defs, Line, RadialGradient, Stop } from 'react-native-svg';
 import { theme } from '@/constants/theme';
-import { homeInk } from './homeInk';
+import { homeInk } from '@/theme/ink';
 import { daysInMonthOf, dialTicks } from './dialTicks';
-import { timing } from '@/lib/animation';
 import { DURATIONS } from '@/lib/motionTimings';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useContentWidth } from '@/components/ColumnFrame';
@@ -22,6 +27,10 @@ const BESIDE_DIAL = 160;
 /** How far the picked day's tick stands out of the ring, and how far each tick's shade falls below it. */
 const LIFT = 5;
 const SHADE_DROP = 3.5;
+/** While the ring draws in, how many days' worth of the sweep one tick takes to reach full strength. */
+const FADE_DAYS = 8;
+
+const AnimatedLine = Animated.createAnimatedComponent(Line);
 
 /** The ring around the balance grows with the phone, as far as the figures beside it allow. */
 export function useBalanceDialSize() {
@@ -36,6 +45,9 @@ function Tick({
   drop = 0,
   color,
   width,
+  day,
+  total,
+  shown,
 }: {
   angle: number;
   outer: number;
@@ -43,13 +55,21 @@ function Tick({
   drop?: number;
   color: string;
   width: number;
+  day: number;
+  total: number;
+  /** 0 to 1 as the ring draws in, clockwise from the 1st. */
+  shown: SharedValue<number>;
 }) {
+  const fade = useAnimatedProps(() => ({
+    strokeOpacity: Math.min(1, Math.max(0, (shown.get() * (total + FADE_DAYS) - (day - 1)) / FADE_DAYS)),
+  }));
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
   const x2 = CENTER + cos * outer;
   const y2 = CENTER + sin * outer + drop;
   return (
-    <Line
+    <AnimatedLine
+      animatedProps={fade}
       x1={x2 - cos * length}
       y1={y2 - sin * length}
       x2={x2}
@@ -96,7 +116,8 @@ export function MonthDial({
   const size = balance ? balanceSize : MONTH_DIAL_SIZE;
   const reduceMotion = useReduceMotion();
   const month = today.slice(0, 7);
-  // The ring arrives as one piece: a short fade and settle, set before the first paint so it never flashes full.
+  // The ring draws in clockwise, a day at a time, when it opens and when the month changes. Set before the first
+  // paint so it never flashes full; with reduced motion it is simply there.
   const shown = useSharedValue(reduceMotion ? 1 : 0);
   useLayoutEffect(() => {
     if (reduceMotion) {
@@ -104,19 +125,15 @@ export function MonthDial({
       return;
     }
     shown.set(0);
-    shown.set(withTiming(1, timing(DURATIONS.draw)));
+    shown.set(withTiming(1, { duration: DURATIONS.ringDraw, easing: Easing.linear }));
   }, [month, reduceMotion, shown]);
-  const arrive = useAnimatedStyle(() => ({
-    opacity: shown.get(),
-    transform: [{ scale: 0.96 + 0.04 * shown.get() }],
-  }));
   const ink = homeInk;
   const ticks = dialTicks(daily, today);
   const total = daysInMonthOf(today);
   const bills = new Set(billDays);
   return (
     <View style={[styles.dial, { width: size, height: size }]}>
-      <Animated.View style={arrive}>
+      <View>
         <Svg
           width={size}
           height={size}
@@ -144,11 +161,21 @@ export function MonthDial({
             return (
               <Fragment key={t.day}>
                 {t.state !== 'future' && (
-                  <Tick {...line} drop={picked ? SHADE_DROP * 2 : SHADE_DROP} color={ink.shade} />
+                  <Tick
+                    {...line}
+                    drop={picked ? SHADE_DROP * 2 : SHADE_DROP}
+                    color={ink.shade}
+                    day={t.day}
+                    total={total}
+                    shown={shown}
+                  />
                 )}
                 <Tick
                   {...line}
                   color={picked ? ink.text : isToday ? ink.today : t.state === 'future' ? ink.rest : ink.tick}
+                  day={t.day}
+                  total={total}
+                  shown={shown}
                 />
               </Fragment>
             );
@@ -168,7 +195,7 @@ export function MonthDial({
               );
             })}
         </Svg>
-      </Animated.View>
+      </View>
       {onSelectDay &&
         ticks
           .filter((t) => t.state !== 'future')
