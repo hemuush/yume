@@ -181,9 +181,7 @@ export function ThisMonthHero({
     ? current || displayed.periodKey === 'year:0'
       ? 'Spent so far'
       : 'Spent'
-    : slices.hasIncome
-      ? headLabel
-      : 'Left to spend';
+    : headLabel;
   const focused =
     focus === 'spent'
       ? {
