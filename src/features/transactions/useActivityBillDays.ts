@@ -6,7 +6,8 @@ import { listRecurringRules } from '@/db/recurring';
 import { getDefaultCurrency } from '@/db/settings';
 import { billDaysIn, buildUpcomingItems } from '@/features/home/upcomingItems';
 import { buildLoansSummary } from '@/features/plan/planOverview';
-import { isSavingsEntry, savingsAccountIdsOf } from '@/lib/account';
+import { savingsAccountIdsOf } from '@/lib/account';
+import { isSavingsEntry } from '@/lib/privateSummary';
 import { recurringRulesInCurrency } from '@/lib/recurringScope';
 import type { Account, Category, Transaction } from '@/types';
 
@@ -60,7 +61,7 @@ export function useActivityBillDays({
           cardBills,
           rules: recurringRulesInCurrency(
             hideAmounts ? rules.filter((r) => !isSavingsEntry(r, categoriesById, savingsIds)) : rules,
-            new Map(accounts.map((a) => [a.id, a])),
+            accounts,
             currency
           ),
           // Only the dates are used here, never the names.
