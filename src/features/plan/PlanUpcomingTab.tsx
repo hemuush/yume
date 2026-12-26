@@ -49,6 +49,7 @@ export const PlanUpcomingTab = memo(function PlanUpcomingTab({
         onPay={payEmi}
         onLoan={(id) => openDetail('loan', id)}
         onRule={(id) => openDetail('rule', id)}
+        onRecord={(id) => openDetail('record', id)}
       />
     ),
     [today, open, payEmi, openDetail]

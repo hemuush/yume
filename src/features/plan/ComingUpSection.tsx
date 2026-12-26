@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
@@ -7,6 +8,7 @@ import { withPressedTint } from '@/lib/pressed';
 import { formatMoney } from '@/lib/money';
 import { weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
 import { parseLocalIsoDate } from '@/lib/date';
+import { daysBetween } from '@/lib/report/period';
 import { useAccent } from '@/theme/AccentContext';
 import { themeInk } from '@/theme/interactionColors';
 import { DueGroup, PlanDueItem, PlanRoute, dueTone } from './planOverview';
@@ -34,7 +36,8 @@ function kindIcon(item: PlanDueItem): FeatherName {
  * Plan's upcoming payments as one flat card: a heading per day (its date, with what leaves or arrives that day
  * and "incl. overdue" when late items are counted in it) and a compact row under it (icon, title, kind and,
  * when it is late or close, when; amount). A due or close EMI ends in a Pay pill and its row opens the pay
- * sheet; any other EMI opens its loan. A recurring row opens the form where the rule can be edited or paused.
+ * sheet; any other EMI opens its loan. A recurring row opens the form where the rule can be edited or paused,
+ * and a due "Confirm first" one also carries a Record pill.
  */
 export function ComingUpSection({
   groups,
@@ -43,6 +46,7 @@ export function ComingUpSection({
   onPay,
   onLoan,
   onRule,
+  onRecord,
 }: {
   groups: DueGroup[];
   /** YYYY-MM-DD — the day the amber/red tones count from. */
@@ -52,6 +56,8 @@ export function ComingUpSection({
   onPay?: (loanId: string) => void;
   onLoan?: (loanId: string) => void;
   onRule?: (ruleId: string) => void;
+  /** Records a due "Confirm first" entry — the Record pill on its row. */
+  onRecord?: (ruleId: string) => void;
 }) {
   const { accent } = useAccent();
   const stacked = useStacked('late');
@@ -89,18 +95,21 @@ export function ComingUpSection({
                 const payable = !!item.loanId && item.nextInstallment !== false && !!onPay && tone != null;
                 const editable = !!item.ruleId && !!onRule;
                 const incoming = item.kind === 'income' || item.transfer?.flow === 'in';
-                const subtitle = item.transfer
-                  ? item.transfer.sub
-                  : tone
-                    ? dueDateLabel(item.dueDate)
-                    : KIND_LABEL[item.kind];
+                const recordable = !!item.confirm && !!item.ruleId && !!onRecord && item.dueDate <= today;
+                // Money coming in or moving has no red or amber tone, so say in words that it is late.
+                const daysLate = !tone && item.ruleId ? daysBetween(item.dueDate, today) : 0;
+                const late = daysLate > 0 ? `${daysLate} day${daysLate === 1 ? '' : 's'} late` : '';
+                // What the icon already says ("Bill", "EMI", "Income") is spoken but not written out.
+                const written = [item.transfer?.sub ?? (tone ? dueDateLabel(item.dueDate) : ''), late]
+                  .filter(Boolean)
+                  .join(' · ');
+                const spoken = written || KIND_LABEL[item.kind];
                 // The true minus sign on screen, as Home's rows show it.
                 const money = `${incoming ? '+' : '−'}${formatMoney(item.amountMinor)}`;
-                return (
+                const row = (
                   <Pressable
-                    key={item.key}
                     accessibilityRole="button"
-                    accessibilityLabel={`${item.title}, ${subtitle}, ${money}${payable ? ', Pay' : ''}`}
+                    accessibilityLabel={`${item.title}, ${spoken}, ${money}${payable ? ', Pay' : ''}`}
                     accessibilityHint={
                       editable ? 'Opens options to edit or pause this recurring entry' : undefined
                     }
@@ -110,7 +119,10 @@ export function ComingUpSection({
                       else if (item.ruleId && onRule) onRule(item.ruleId);
                       else onOpen(item.route);
                     }}
-                    style={withPressedTint(accent, [s.row, s.tallRow, itemIndex > 0 && s.rowDivider])}
+                    style={withPressedTint(accent, [
+                      s.row,
+                      recordable ? s.rowBeforeAction : itemIndex > 0 && s.rowDivider,
+                    ])}
                   >
                     <View
                       style={[
@@ -128,7 +140,7 @@ export function ComingUpSection({
                     >
                       <Feather
                         name={kindIcon(item)}
-                        size={18}
+                        size={16}
                         color={
                           tone === 'urgent'
                             ? theme.colors.expenseText
@@ -143,12 +155,18 @@ export function ComingUpSection({
                         <Text style={s.title} numberOfLines={stacked ? undefined : 2}>
                           {item.title}
                         </Text>
-                        <Text
-                          style={[s.sub, tone === 'urgent' && s.subUrgent, tone === 'soon' && s.subSoon]}
-                          numberOfLines={stacked ? undefined : 2}
-                        >
-                          {subtitle}
-                        </Text>
+                        {!!written && (
+                          <Text
+                            style={[
+                              s.sub,
+                              (tone === 'urgent' || !!late) && s.subUrgent,
+                              tone === 'soon' && s.subSoon,
+                            ]}
+                            numberOfLines={stacked ? undefined : 2}
+                          >
+                            {written}
+                          </Text>
+                        )}
                       </View>
                       <View style={[s.end, stacked && s.endStacked]}>
                         <Text
@@ -162,22 +180,31 @@ export function ComingUpSection({
                             <Text style={s.payText}>Pay</Text>
                           </View>
                         )}
-                        {!payable && (
+                        {!payable && !recordable && (
                           <View style={s.rowAction}>
-                            {editable ? (
-                              <Text style={s.actionText}>Edit</Text>
-                            ) : (
-                              <Feather
-                                name="chevron-right"
-                                size={14}
-                                color={theme.colors.home.secondaryText}
-                              />
-                            )}
+                            <Feather name="chevron-right" size={14} color={theme.colors.home.secondaryText} />
                           </View>
                         )}
                       </View>
                     </View>
                   </Pressable>
+                );
+                if (!recordable) return <Fragment key={item.key}>{row}</Fragment>;
+                // Two targets side by side: the row edits the entry, the pill records it.
+                return (
+                  <View key={item.key} style={[s.actionRow, itemIndex > 0 && s.rowDivider]}>
+                    {row}
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Record ${item.title}, ${money}`}
+                      onPress={() => onRecord!(item.ruleId!)}
+                      style={s.recordTarget}
+                    >
+                      <View style={[s.rowAction, s.payPill, { backgroundColor: themeInk(accent) }]}>
+                        <Text style={s.payText}>Record</Text>
+                      </View>
+                    </Pressable>
+                  </View>
                 );
               })}
             </View>
@@ -190,9 +217,11 @@ export function ComingUpSection({
 
 const s = themedStyles(() =>
   StyleSheet.create({
-    tallRow: { minHeight: 58, paddingVertical: 8 },
+    actionRow: { flexDirection: 'row', alignItems: 'center' },
+    rowBeforeAction: { flex: 1, paddingRight: 8 },
+    recordTarget: { minHeight: 44, justifyContent: 'center', paddingRight: 12 },
     rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.home.edge },
-    dayBlock: { marginTop: 14 },
+    dayBlock: { marginTop: 10 },
     card: {
       marginHorizontal: 16,
       overflow: 'hidden',
@@ -229,12 +258,12 @@ const s = themedStyles(() =>
     row: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 12,
-      minHeight: 52,
-      paddingVertical: 6,
-      paddingHorizontal: 14,
+      gap: 10,
+      minHeight: 46,
+      paddingVertical: 5,
+      paddingHorizontal: 12,
     },
-    icon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+    icon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
     mid: { flex: 1, minWidth: 0 },
     entry: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8 },
     entryStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 4 },
@@ -273,6 +302,5 @@ const s = themedStyles(() =>
     },
     payPill: { paddingHorizontal: 14 },
     payText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.onInk },
-    actionText: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.link },
   })
 );

@@ -18,12 +18,17 @@ export function NextOccurrenceSheet({
   rule,
   onClose,
   onSaved,
+  initialAction = 'change',
+  backLabel = 'Back to recurring entry',
 }: {
   rule: RecurringRule;
   onClose: () => void;
   onSaved: () => void;
+  /** The tab it opens on: a due row's Record opens straight on recording. */
+  initialAction?: 'change' | 'confirm' | 'skip';
+  backLabel?: string;
 }) {
-  const [action, setAction] = useState<'change' | 'confirm' | 'skip'>('change');
+  const [action, setAction] = useState<'change' | 'confirm' | 'skip'>(initialAction);
   const [amount, setAmount] = useState(String((rule.nextAmountMinor ?? rule.amountMinor) / 100));
   const [due, setDue] = useState(rule.nextRunDate);
   const [paid, setPaid] = useState(toLocalIsoDate(new Date()));
@@ -58,7 +63,7 @@ export function NextOccurrenceSheet({
     <ModalSheet
       visible
       title="This occurrence only"
-      backLabel="Back to recurring entry"
+      backLabel={backLabel}
       onClose={onClose}
       dismissible={!busy}
       footer={
@@ -72,7 +77,9 @@ export function NextOccurrenceSheet({
                 : action === 'skip'
                   ? 'Confirm skip'
                   : action === 'confirm'
-                    ? 'Record payment'
+                    ? rule.type === 'income'
+                      ? 'Record income'
+                      : 'Record payment'
                     : 'Save this occurrence'
             }
             onPress={save}
