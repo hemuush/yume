@@ -402,7 +402,7 @@ describe('month card with no income', () => {
 
   it('asks for income instead of showing a figure', () => {
     const all = texts(render({ incomeMinor: 0, spentMinor: 0, savingsMinor: 0, surplusMinor: 0 }));
-    expect(all).toEqual(expect.arrayContaining(['Left to spend', '—', 'Add income to see what is left']));
+    expect(all).toEqual(expect.arrayContaining(['No income', '—', 'Add income to see what is left']));
   });
 });
 

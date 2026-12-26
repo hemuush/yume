@@ -1,5 +1,5 @@
 import { PALETTES } from './palette';
-import { HOME_INK } from '@/features/home/homeInk';
+import { HOME_INK } from './ink';
 import { contrastRatio as contrast } from '@/lib/color';
 
 describe.each(['light', 'dark'] as const)('body text in %s mode', (scheme) => {

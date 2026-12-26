@@ -6,7 +6,7 @@
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join } from 'path';
 
-const APP = join(__dirname, '..', '..', 'app');
+const ROOT = join(__dirname, '..', '..');
 const files = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
@@ -14,8 +14,14 @@ const files = (dir: string): string[] =>
     return /\.tsx$/.test(name) && !/\.test\./.test(name) ? [path] : [];
   });
 
-const EXEMPT = ['garden.tsx'];
-const screens = files(APP).filter(
+/** Every screen: the route files, and the screens that live with their features. */
+const allScreens = [
+  ...files(join(ROOT, 'app')),
+  ...files(join(ROOT, 'src', 'features')).filter((f) => /Screen\.tsx$/.test(f)),
+];
+
+const EXEMPT = ['GardenScreen.tsx'];
+const screens = allScreens.filter(
   (f) =>
     /Skeleton/.test(readFileSync(f, 'utf8')) && !EXEMPT.some((name) => f.endsWith(name)) && !/_layout/.test(f)
 );
@@ -24,7 +30,7 @@ it('looks at the screens that show placeholders', () => {
   expect(screens.length).toBeGreaterThan(12);
 });
 
-it.each(screens.map((f) => [f.slice(APP.length + 1), f]))(
+it.each(screens.map((f) => [f.slice(ROOT.length + 1), f]))(
   '%s fades its content in after loading',
   (_name, file) => {
     expect(readFileSync(file, 'utf8')).toMatch(/LoadFade|SolidFade|CONTENT_ENTER/);

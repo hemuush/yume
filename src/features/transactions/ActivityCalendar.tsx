@@ -6,7 +6,7 @@ import { formatMoney } from '@/lib/money';
 import { withPressed } from '@/lib/pressed';
 import { haptics } from '@/lib/haptics';
 import { addDaysToIsoDate, parseLocalIsoDate } from '@/lib/date';
-import { homeInk } from '@/features/home/homeInk';
+import { homeInk } from '@/theme/ink';
 import { themedStyles } from '@/theme/themedStyles';
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];

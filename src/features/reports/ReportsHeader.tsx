@@ -1,6 +1,6 @@
 import { pushOnce } from '@/lib/pushOnce';
 import { HeaderIconButton } from '@/components/AppHeader';
-import { SkyHeader } from '@/features/home/SkyHeader';
+import { SkyHeader } from '@/components/SkyHeader';
 import type { ReportWindow } from '@/lib/period';
 import { useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';

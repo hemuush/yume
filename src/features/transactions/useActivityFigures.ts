@@ -42,7 +42,9 @@ export function useActivityFigures({
     compareLabel:
       loadedPeriod.scope === 'week' && loadedPeriod.fromDate
         ? weekCompareLabel(weekContaining(parseLocalIsoDate(loadedPeriod.fromDate)), today)
-        : `last ${loadedPeriod.scope}`,
+        : today >= loadedPeriod.fromDate && today < loadedPeriod.toDate
+          ? 'same days last month'
+          : 'last month',
     periodIsCurrent: today >= loadedPeriod.fromDate && today <= loadedPeriod.toDate,
   };
 }

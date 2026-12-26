@@ -3,6 +3,7 @@ import { LoanDetailModal } from '@/features/loans/LoanDetailModal';
 import { PayInstallmentSheet } from '@/features/loans/PayInstallmentSheet';
 import { loanHues } from '@/features/loans/loanIdentity';
 import { RuleModal } from '@/features/recurring/RuleModal';
+import { NextOccurrenceSheet } from '@/features/recurring/NextOccurrenceSheet';
 import type { PlanData } from './planData';
 import { usePlanSheets, type PlanSheets as PlanSheetsStore } from './planSheetsStore';
 
@@ -28,14 +29,14 @@ export function PlanSheets({
     detail?.kind === 'loan'
       ? data?.loanDetails.find((l) => l.id === detail.id && l.status !== 'closed')
       : undefined;
-  const selectedRule =
-    detail?.kind === 'rule' ? data?.ruleDetails.find((r) => r.id === detail.id) : undefined;
+  const ruleWanted = detail?.kind === 'rule' || detail?.kind === 'record';
+  const selectedRule = ruleWanted ? data?.ruleDetails.find((r) => r.id === detail.id) : undefined;
   // A rule or a loan that is gone (deleted, or paid off) takes its sheet with it, so Undo doesn't reopen it.
   useEffect(() => {
-    if (data && ((detail?.kind === 'rule' && !selectedRule) || (detail?.kind === 'loan' && !selectedLoan))) {
+    if (data && ((ruleWanted && !selectedRule) || (detail?.kind === 'loan' && !selectedLoan))) {
       sheets.closeDetail();
     }
-  }, [detail, data, selectedRule, selectedLoan, sheets]);
+  }, [detail, data, ruleWanted, selectedRule, selectedLoan, sheets]);
 
   return (
     <>
@@ -48,7 +49,20 @@ export function PlanSheets({
           onChanged={refresh}
         />
       )}
-      {(selectedRule || detail?.kind === 'new-rule') && data && (
+      {selectedRule && detail?.kind === 'record' && (
+        <NextOccurrenceSheet
+          key={selectedRule.id}
+          rule={selectedRule}
+          initialAction="confirm"
+          backLabel="Close"
+          onClose={sheets.closeDetail}
+          onSaved={() => {
+            sheets.closeDetail();
+            refresh();
+          }}
+        />
+      )}
+      {((selectedRule && detail?.kind === 'rule') || detail?.kind === 'new-rule') && data && (
         <RuleModal
           key={selectedRule?.id ?? 'new-rule'}
           visible

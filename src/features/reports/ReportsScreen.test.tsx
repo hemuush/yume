@@ -1,3 +1,4 @@
+import { forecastMinor } from '@/lib/pace';
 import { SpendingCalendar } from './SpendingCalendar';
 import { ReportInsights } from './ReportInsights';
 import { applyScheme, getScheme } from '@/theme/scheme';
@@ -98,6 +99,10 @@ const mockDaily = jest.fn(async (..._args: unknown[]) => [
   // Dated after "today" (Oct 20): in the total, but not a day spent so far.
   { date: '2026-10-28', totalMinor: 50000 },
 ]);
+const mockPace = jest.fn(async (..._args: unknown[]) => ({
+  everydaySpentMinor: 0,
+  dueRestOfMonthMinor: 0,
+}));
 const mockHide = { current: false };
 jest.mock('@/theme/PrivacyContext', () => ({
   ...jest.requireActual('@/theme/PrivacyContext'),
@@ -185,6 +190,7 @@ jest.mock('@/db/reports', () => ({
   getSubcategoryBreakdown: (...args: unknown[]) => mockSubs(...args),
   getLargestExpenses: (...args: unknown[]) => mockLargest(...args),
   getAccountBreakdown: (...args: unknown[]) => mockAccounts(...args),
+  getMonthPaceInputs: (...args: unknown[]) => mockPace(...args),
 }));
 const mockListTransactions = jest.fn(async () => [
   {
@@ -492,7 +498,7 @@ describe('Reports screen', () => {
       applyScheme(before);
     }
   });
-  it('projects the exact spend through today without rounding the daily average first', async () => {
+  it('projects the month the way Home does', async () => {
     jest.mocked(getRangeComparison).mockResolvedValueOnce({
       period: 'month',
       current: summary([cat('food', 'Food', 10049)]),
@@ -500,11 +506,11 @@ describe('Reports screen', () => {
       incomeChangePct: null,
       expenseChangePct: null,
     });
-    mockDaily.mockResolvedValueOnce([{ date: '2026-10-03', totalMinor: 10049 }]);
+    mockPace.mockResolvedValue({ everydaySpentMinor: 100000, dueRestOfMonthMinor: 500000 });
     const tree = await render();
     await pressText(tree, 'History');
     expect(tree.root.findByType(require('./TrendChart').TrendChart).props.projectedMinor).toBe(
-      Math.round((10049 * 31) / 20)
+      forecastMinor(Math.round(10049 + (100000 / 20) * 11 + 500000), 10049)
     );
   });
   it('reveals the grouped categories even when the list was collapsed', async () => {

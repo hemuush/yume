@@ -255,6 +255,7 @@ export function AddLoanModal({
     loanTiming,
     startDate,
     emiStartDate,
+    emiDatePicked: emiTouched,
     alreadyPaidCount,
     disbAccountId,
     disbCategoryId,

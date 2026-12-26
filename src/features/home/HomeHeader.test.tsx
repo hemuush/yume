@@ -9,7 +9,7 @@ jest.mock('@/theme/AccentContext', () => ({
   useAccent: () => ({ accent: '#8FCBFF', secondary: '#8FE8C8' }),
 }));
 jest.mock('@/components/AppHeader', () => ({ HeaderIconButton: () => null }));
-jest.mock('./SkyBackdrop', () => ({ SkyBackdrop: () => null }));
+jest.mock('@/components/SkyBackdrop', () => ({ SkyBackdrop: () => null }));
 jest.mock('./MonthPill', () => ({ MonthPill: () => null }));
 jest.mock('@/components/YumeLogo', () => ({ YumeLogo: () => null }));
 

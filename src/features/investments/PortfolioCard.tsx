@@ -1,7 +1,7 @@
 import { ChoiceRow } from '@/components/ChoiceRow';
 import { memo, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { homeInk } from '@/features/home/homeInk';
+import { homeInk } from '@/theme/ink';
 import { seriesSince, type SeriesPoint } from '@/lib/portfolio';
 import { PortfolioChart } from './PortfolioChart';
 import { themedStyles } from '@/theme/themedStyles';

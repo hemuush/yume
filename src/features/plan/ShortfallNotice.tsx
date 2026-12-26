@@ -10,7 +10,7 @@ import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 import { formatMoneyExact } from '@/lib/money';
 import { dayMonth } from '@/lib/dateLabels';
-import { useToday } from '@/features/budgets/useToday';
+import { useToday } from '@/hooks/useToday';
 import type { AccountShortfall } from './accountShortfalls';
 
 function summary(gap: AccountShortfall, today: string) {
@@ -45,7 +45,7 @@ export function ShortfallNotice({ gaps, today }: { gaps: AccountShortfall[]; tod
       >
         <Feather name="alert-circle" size={16} color={theme.colors.expenseText} />
         <Text style={s.label}>{title}</Text>
-        <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
+        <Feather name="chevron-right" size={16} color={theme.colors.expenseText} />
       </ScaleButton>
       {open && (
         <ModalSheet visible title="Projected shortfalls" onClose={() => setOpen(false)}>
@@ -112,6 +112,9 @@ const s = themedStyles(() =>
       alignItems: 'center',
       gap: 8,
       paddingVertical: 8,
+      paddingHorizontal: 12,
+      borderRadius: 12,
+      backgroundColor: theme.colors.expenseTint,
     },
     label: { flex: 1, fontFamily: theme.font.bodyBold, color: theme.colors.expenseText, fontSize: 13 },
     heading: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText, fontSize: 15 },

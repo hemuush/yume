@@ -3,7 +3,7 @@ import { forecastMinor } from '@/lib/pace';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
-import { homeInk as summaryInk } from './homeInk';
+import { homeInk as summaryInk } from '@/theme/ink';
 import { MonthDial } from './MonthDial';
 import { daysInMonthOf } from './dialTicks';
 import { SolidFade } from '@/components/SolidFade';

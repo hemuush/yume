@@ -3,13 +3,14 @@ import {
   getSubcategoryBreakdown,
   getAccountBreakdown,
   getLargestExpenses,
+  getMonthPaceInputs,
   type LargestExpense,
   type AccountBreakdownItem,
   type CategoryBreakdownItem,
 } from '@/db/reports';
 import { toLocalIsoDate } from '@/lib/date';
 import { errorMessage } from '@/lib/errorMessage';
-import { windowRange, type ReportWindow } from '@/lib/period';
+import { isCustomWindow, windowRange, type ReportWindow } from '@/lib/period';
 
 /** How many single expenses "Biggest spends" lists. */
 export const BIGGEST_COUNT = 5;
@@ -129,7 +130,30 @@ export function useReportDetails({
     };
   }, [cursor, hideAmounts, largestKey, overviewReady, version, retries, setError]);
 
+  // What Home's forecast is worked out from, so History projects the month still going exactly as Home does.
+  const [pace, setPace] = useState<{
+    hideAmounts: boolean;
+    inputs: Awaited<ReturnType<typeof getMonthPaceInputs>>;
+  } | null>(null);
+  const monthInProgress = !isCustomWindow(cursor) && cursor.granularity === 'month' && cursor.offset === 0;
+  useEffect(() => {
+    if (!monthInProgress || !breakdownReady) return;
+    let live = true;
+    getMonthPaceInputs(undefined, hideAmounts)
+      .then((inputs) => {
+        if (live) setPace({ hideAmounts, inputs });
+      })
+      // As on Home: without its inputs there is simply no forecast.
+      .catch(() => {
+        if (live) setPace(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [monthInProgress, hideAmounts, breakdownReady, version, retries]);
+
   return {
+    paceInputs: monthInProgress && pace?.hideAmounts === hideAmounts ? pace.inputs : null,
     errors,
     retry,
     split,

@@ -28,7 +28,7 @@ jest.mock('react-native-keyboard-controller', () => ({
 }));
 // Keeps the header's right-hand button so a test can press it (the bin on an edit).
 const mockHeaderRight: { current: React.ReactElement<{ onPress: () => void }> | null } = { current: null };
-jest.mock('@/features/home/SkyHeader', () => ({
+jest.mock('@/components/SkyHeader', () => ({
   SkyHeader: ({
     actions,
     children,

@@ -1,4 +1,4 @@
-import { homeInk } from '@/features/home/homeInk';
+import { homeInk } from '@/theme/ink';
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';

@@ -6,7 +6,7 @@ import { formatMoney } from '@/lib/money';
 import { BudgetGrid } from './BudgetGrid';
 
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
-jest.mock('./useToday', () => ({ useToday: () => '2026-10-10' }));
+jest.mock('@/hooks/useToday', () => ({ useToday: () => '2026-10-10' }));
 
 const budget = (id: string, name: string, used: number, over = false): BudgetProgress =>
   ({

@@ -8,7 +8,7 @@ import { theme } from '@/constants/theme';
 import { formatMoney, formatMaskableMoney } from '@/lib/money';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { useStacked } from '@/hooks/useStacked';
-import { homeInk } from '@/features/home/homeInk';
+import { homeInk } from '@/theme/ink';
 import type { GoalsTotals } from './goalPlan';
 import { themedStyles } from '@/theme/themedStyles';
 

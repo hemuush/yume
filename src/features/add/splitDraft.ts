@@ -7,13 +7,9 @@ import { evaluateAmount, exprFromMinor } from '@/lib/padMath';
  * The split page's working copy. The first part is "the rest": never typed, it's what the payment leaves
  * after the other parts, so a split always adds up. Pure, so pre-save checks are tested without a screen.
  */
-export interface DraftPart {
-  /** Stable while the page is open, so typing in one part never jumps to another. */
-  key: string;
-  categoryId: string | null;
-  /** What was typed on the pad ("500", "120+45"). Unused for the first part, which holds the rest. */
-  amountText: string;
-}
+
+import type { DraftPart } from '@/types/entry';
+export type { DraftPart };
 
 let nextKey = 0;
 export const newPartKey = () => `part-${++nextKey}`;

@@ -8,7 +8,7 @@ jest.mock('@/db/entryDraft', () => ({
 import { readEntryDraft, writeEntryDraft, writeEntryDraftOn } from '@/db/entryDraft';
 import { emitSettingsRestored } from '@/lib/dataEvents';
 import { useEntryDraftRecovery } from './useEntryDraftRecovery';
-import type { EntryDraft } from './entryDraft';
+import type { EntryDraft } from '@/lib/entryDraft';
 const draft: EntryDraft = {
   type: 'expense',
   expr: '270',

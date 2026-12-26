@@ -21,7 +21,7 @@ jest.mock('@/theme/PrivacyContext', () => ({
   usePrivacy: () => ({ hideAmounts: false, toggleHideAmounts: jest.fn() }),
   PrivacyProvider: ({ children }: { children: unknown }) => children,
 }));
-jest.mock('@/features/budgets/useToday', () => {
+jest.mock('@/hooks/useToday', () => {
   const now = new Date();
   const pad = (n: number) => String(n).padStart(2, '0');
   const iso = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;

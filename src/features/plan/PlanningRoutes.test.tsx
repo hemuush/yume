@@ -7,9 +7,9 @@ jest.mock('react-native-safe-area-context', () => ({
 jest.mock('@/hooks/useCollapsingHeader', () => ({
   useCollapsingHeader: () => ({ headerHeight: 0, collapse: 0, scrollHandler: jest.fn(), scrollRef: null }),
 }));
-jest.mock('@/features/budgets/useToday', () => ({ useToday: () => '2026-10-21' }));
-jest.mock('@/features/home/HomeWallpaper', () => ({ HomeWallpaper: () => null }));
-jest.mock('@/features/home/SkyHeader', () => ({ SkyHeader: () => null, HeaderSummary: () => null }));
+jest.mock('@/hooks/useToday', () => ({ useToday: () => '2026-10-21' }));
+jest.mock('@/components/HomeWallpaper', () => ({ HomeWallpaper: () => null }));
+jest.mock('@/components/SkyHeader', () => ({ SkyHeader: () => null, HeaderSummary: () => null }));
 jest.mock('@/components/MovingRow', () => ({ MovingRow: ({ children }: any) => children }));
 jest.mock('@/components/UndoToast', () => ({ useUndoToast: () => ({ show: jest.fn() }) }));
 jest.mock('@/hooks/useScreenLoad', () => ({

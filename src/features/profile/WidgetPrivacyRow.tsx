@@ -3,6 +3,8 @@ import { SettingsRow } from '@/components/SettingsRow';
 import { showAlert } from '@/components/AppDialog';
 import { ToggleSwitch } from '@/components/ToggleSwitch';
 import { setHideWidgetValues } from '@/db/settings';
+import { authenticate } from '@/lib/appLock';
+import { useAppLock } from '@/lib/AppLockContext';
 import { errorMessage } from '@/lib/errorMessage';
 import { refreshAllWidgets } from '@/widgets/notifyWidgets';
 
@@ -19,10 +21,13 @@ export const WidgetPrivacyRow = memo(function WidgetPrivacyRow({
   onChanged: (enabled: boolean) => void;
 }) {
   const [saving, setSaving] = useState(false);
+  const { lockEnabled } = useAppLock();
   const toggle = async (enabled: boolean) => {
     if (saving) return;
     setSaving(true);
     try {
+      // With app lock on, showing amounts on the home screen again takes the phone's own unlock, as turning the lock off does.
+      if (!enabled && lockEnabled && !(await authenticate().catch(() => false))) return;
       await setHideWidgetValues(enabled);
       onChanged(enabled);
       refreshAllWidgets();

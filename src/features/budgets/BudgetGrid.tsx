@@ -12,7 +12,7 @@ import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
 import type { BudgetProgress } from '@/db/budgets';
 import { BudgetTile } from './BudgetTile';
-import { useToday } from './useToday';
+import { useToday } from '@/hooks/useToday';
 
 const GAP = 8;
 

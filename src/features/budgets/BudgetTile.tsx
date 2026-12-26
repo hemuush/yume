@@ -10,8 +10,8 @@ import { budgetPace, BUDGET_PACE_LABEL } from '@/lib/pace';
 import { categorySentence } from '@/lib/categoryLabel';
 import { useAccent } from '@/theme/AccentContext';
 import { themedStyles } from '@/theme/themedStyles';
-import { homeInk } from '@/features/home/homeInk';
-import { useToday } from './useToday';
+import { homeInk } from '@/theme/ink';
+import { useToday } from '@/hooks/useToday';
 import { monthDayInfo } from './budgetsOverview';
 import type { BudgetProgress } from '@/db/budgets';
 

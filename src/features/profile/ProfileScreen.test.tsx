@@ -17,8 +17,8 @@ jest.mock('@/hooks/useCollapsingHeader', () => ({
     scrollHandler: jest.fn(),
   }),
 }));
-jest.mock('@/features/home/SkyHeader', () => ({ SkyHeader: () => null }));
-jest.mock('@/features/home/HomeWallpaper', () => ({ HomeWallpaper: () => null }));
+jest.mock('@/components/SkyHeader', () => ({ SkyHeader: () => null }));
+jest.mock('@/components/HomeWallpaper', () => ({ HomeWallpaper: () => null }));
 jest.mock('./YouSection', () => ({ YouSection: () => null }));
 jest.mock('./SettingsSection', () => ({ SettingsSection: () => null }));
 jest.mock('expo-router', () => ({ useLocalSearchParams: () => ({}) }));

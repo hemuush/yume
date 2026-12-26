@@ -1,6 +1,6 @@
-import { getScheme } from '@/theme/scheme';
-import { themedValue } from '@/theme/themedStyles';
-import { PALETTES } from '@/theme/palette';
+import { getScheme } from './scheme';
+import { themedValue } from './themedStyles';
+import { PALETTES } from './palette';
 
 const LIGHT = {
   background: '#EDF0FA',

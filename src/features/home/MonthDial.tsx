@@ -4,7 +4,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 import { themedStyles } from '@/theme/themedStyles';
 import Svg, { Circle, Defs, Line, RadialGradient, Stop } from 'react-native-svg';
 import { theme } from '@/constants/theme';
-import { homeInk } from './homeInk';
+import { homeInk } from '@/theme/ink';
 import { daysInMonthOf, dialTicks } from './dialTicks';
 import { timing } from '@/lib/animation';
 import { DURATIONS } from '@/lib/motionTimings';

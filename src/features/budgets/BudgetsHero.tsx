@@ -6,7 +6,7 @@ import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
 import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
-import { homeInk } from '@/features/home/homeInk';
+import { homeInk } from '@/theme/ink';
 import { BalanceFact, BalanceLabel, balanceStyles as balance } from '@/components/BalanceSummary';
 import { ROW_LAYOUT } from '@/lib/animation';
 import ReanimatedAnimated from 'react-native-reanimated';

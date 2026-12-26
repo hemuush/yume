@@ -42,6 +42,8 @@ export interface CreateLoanInput {
    * loan's first EMI period); defaults to `startDate`.
    */
   emiStartDate?: string;
+  /** A new loan's first EMI date was left at its default, a month after the start: later ones keep the start's day. */
+  emiDateFromStart?: boolean;
   /**
    * Disbursement txn (income if borrowed, expense if lent) for a loan starting now; omit for existing loans.
    * `feeAmountMinor`: own expense row needing `feeCategoryId`; the schedule still uses the full amount.
@@ -92,9 +94,12 @@ export async function createLoan(input: CreateLoanInput): Promise<Loan> {
     tenureMonths: input.tenureMonths,
     startDate: scheduleStartDate,
   });
-  // An in-progress loan's first due date is worked out from its start, so a short month may have clamped it
-  // (31 Jan → 28 Feb). Later EMIs keep the start's own day instead of staying on the 28th.
-  if (!input.disbursement && input.emiStartDate === addMonthsToIsoDate(input.startDate, 1)) {
+  // A first due date worked out from the start may have been clamped by a short month (31 Jan → 28 Feb): an
+  // in-progress loan's always is, a new loan's when nobody picked it. Later EMIs keep the start's own day.
+  if (
+    (!input.disbursement || input.emiDateFromStart) &&
+    input.emiStartDate === addMonthsToIsoDate(input.startDate, 1)
+  ) {
     for (const inst of schedule) inst.dueDate = addMonthsToIsoDate(input.startDate, inst.installmentNumber);
   }
 

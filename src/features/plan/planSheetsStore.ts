@@ -3,11 +3,11 @@ import { showAlert } from '@/components/AppDialog';
 import { getLoanPaymentContext, type LoanPaymentContext } from '@/db/loans';
 import { errorMessage } from '@/lib/errorMessage';
 
-export type PlanDetailKind = 'loan' | 'rule' | 'new-rule';
+export type PlanDetailKind = 'loan' | 'rule' | 'new-rule' | 'record';
 
 /** Which of Plan's sheets are open, and for what. */
 export interface PlanSheetsState {
-  /** A loan's or a rule's detail, or the form to add a rule. */
+  /** A loan's or a rule's detail, the form to add a rule, or a rule's due run being recorded. */
   detail: { kind: PlanDetailKind; id: string } | null;
   /** The EMI being paid from Coming up, with the account and category it goes on. */
   paying: LoanPaymentContext | null;

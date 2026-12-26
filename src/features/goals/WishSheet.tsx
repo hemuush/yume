@@ -34,7 +34,7 @@ import {
   type WishDraft,
 } from '@/db/wishlist';
 import { useSheetMutation } from '@/hooks/useSheetMutation';
-import { useToday } from '@/features/budgets/useToday';
+import { useToday } from '@/hooks/useToday';
 import { addMonthsToIsoDate, addDaysToIsoDate } from '@/lib/date';
 import { dayMonthYear } from '@/lib/dateLabels';
 import { toMinor, formatMoneyExact as money } from '@/lib/money';

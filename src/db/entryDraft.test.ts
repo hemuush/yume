@@ -3,7 +3,7 @@ const mockDb = createRealDataTestDb();
 jest.mock('@/db/client', () => ({ getDb: async () => mockDb }));
 import { CREATE_TABLES_SQL } from './schema';
 import { readEntryDraft, writeEntryDraft } from './entryDraft';
-import { parseEntryDraft, serializeEntryDraft, type EntryDraft } from '@/features/add/entryDraft';
+import { parseEntryDraft, serializeEntryDraft, type EntryDraft } from '@/lib/entryDraft';
 const draft: EntryDraft = {
   type: 'expense',
   expr: '70+200',

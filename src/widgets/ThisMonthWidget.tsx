@@ -56,7 +56,7 @@ export function ThisMonthWidget({
           fontFamily: WIDGET_FONT.body,
           fontSize: 36,
           adjustsFontSizeToFit: true,
-          color: balance.freeMinor < 0 ? widgetColor.expenseText : widgetColor.ink,
+          color: slices.hasIncome && balance.freeMinor < 0 ? widgetColor.expenseText : widgetColor.ink,
         }}
       />
       {!hideSavings && (

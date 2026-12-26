@@ -48,15 +48,18 @@ export function monthBalance(surplusMinor: number, billsMinor: number, slices: H
   const over = slices.overMinor > 0 && surplusMinor < 0;
   const hasDue = slices.hasIncome && billsMinor > 0;
   const freeMinor = surplusMinor - (hasDue ? billsMinor : 0);
-  const label = hasDue
-    ? freeMinor < 0
-      ? 'Short for bills'
-      : 'Left after bills'
-    : over
-      ? 'Overspent by'
-      : freeMinor < 0
-        ? 'Short by'
-        : 'Left to spend';
+  // With no income there is no figure to lead with, so the label must not promise one.
+  const label = !slices.hasIncome
+    ? 'No income'
+    : hasDue
+      ? freeMinor < 0
+        ? 'Short for bills'
+        : 'Left after bills'
+      : over
+        ? 'Overspent by'
+        : freeMinor < 0
+          ? 'Short by'
+          : 'Left to spend';
   return { over, hasDue, freeMinor, label };
 }
 

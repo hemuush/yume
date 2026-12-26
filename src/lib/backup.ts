@@ -1,6 +1,6 @@
 import { FLAG_SYSTEM_CATEGORIES_SQL } from '@/db/systemCategories';
 import { validProductUrl } from './productLink';
-import { ENTRY_DRAFT_KEY } from '@/features/add/entryDraft';
+import { ENTRY_DRAFT_KEY } from './entryDraft';
 import { MAX_AMOUNT_MINOR } from '@/lib/amountLimits';
 import { getDb, type AppDb } from '@/db/client';
 import { resetSettingsCache } from '@/db/settings';
