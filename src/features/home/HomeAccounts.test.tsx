@@ -57,7 +57,7 @@ it('offers a direct action to add the first account', () => {
   expect(add).toHaveBeenCalledTimes(1);
 });
 
-it('keeps per-account currencies without inventing a combined total, and skips accounts with no balance', () => {
+it('keeps per-account currencies without inventing a combined total, and puts one with no balance last', () => {
   mockHideAmounts = false;
   const tree = render({
     accounts: [
@@ -68,17 +68,17 @@ it('keeps per-account currencies without inventing a combined total, and skips a
     ],
   });
   const copy = texts(tree).join(' ');
-  expect(copy).not.toContain('Empty');
+  expect(copy.indexOf('Empty')).toBeGreaterThan(copy.indexOf('Pot'));
   expect(copy).toContain('$50');
   expect(copy).toContain('₹9,999');
   expect(copy).toContain('Card');
 });
 
-it('keeps an account with no balance reachable under View all and still offers Add account', () => {
+it('shows an account with no balance and still offers See all and Add account', () => {
   const onOpenAccounts = jest.fn();
   const add = jest.fn();
   const tree = render({ accounts: [account('Empty', 'bank', 0)], onOpenAccounts, onAddAccount: add });
-  expect(texts(tree)).not.toContain('Empty');
+  expect(texts(tree)).toContain('Empty');
   act(() =>
     tree.root
       .find((n) => n.props.accessibilityLabel === 'See all, Your accounts' && n.props.onPress)

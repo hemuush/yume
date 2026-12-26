@@ -108,7 +108,7 @@ export function HomeRefunds({
                   }}
                   style={withPressed(styles.row)}
                 >
-                  {/* Holds the mark's place, so each purchase starts where the total above it does. */}
+                  {/* Holds the mark’s place, so each purchase starts where the total above it does. */}
                   <View style={styles.icon} />
                   <View style={styles.copy}>
                     <Text style={styles.title}>{r.label}</Text>
