@@ -38,6 +38,9 @@ export const SHORTCUTS: Shortcut[] = [
   { key: 'reports', label: 'Reports', icon: 'chart-box-outline', tone: 'sky', route: '/reports' },
   { key: 'categories', label: 'Categories', icon: 'shape-outline', tone: 'honey', route: '/categories' },
 ];
+/** The card's padding at its sides. */
+const CARD_SIDE = 4;
+
 const TONES = {
   sky: { fill: 'primaryTint', glyph: 'link' },
   mint: { fill: 'secondaryTint', glyph: 'incomeText' },
@@ -56,7 +59,7 @@ export const QuickIcons = memo(function QuickIcons({
   const columns = compact ? 2 : 4;
   const { width, fontScale } = useWindowDimensions();
   // Allow for the 42 dp icon, gap and padding before placing Categories beside it.
-  const labelSpace = (width - 2 * SCREEN.gutter) / columns - 42 - 8 - 6;
+  const labelSpace = (width - 2 * (SCREEN.gutter + CARD_SIDE)) / columns - 42 - 8 - 6;
   const inline = compact && labelSpace >= 76 * Math.max(1, fontScale);
   const itemStyle = inline ? [styles.item, styles.inline] : styles.item;
   return (
@@ -110,8 +113,19 @@ export const QuickIcons = memo(function QuickIcons({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    // Eight tinted tiles straight on the page, no card behind them.
-    card: { marginHorizontal: SCREEN.gutter, gap: 2 },
+    // Eight tinted tiles on one card, like the blocks above them.
+    card: {
+      marginHorizontal: SCREEN.gutter,
+      paddingHorizontal: CARD_SIDE,
+      paddingTop: 10,
+      paddingBottom: 6,
+      gap: 2,
+      backgroundColor: theme.colors.home.surface,
+      borderRadius: theme.radius.xl,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.home.edge,
+      ...theme.shadow.card,
+    },
     row: { flexDirection: 'row' },
     item: {
       flex: 1,
