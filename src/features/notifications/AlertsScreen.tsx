@@ -94,7 +94,12 @@ export default function NeedsYouScreen() {
         [prefsResult, comparisonResult, accountsResult].some((result) => result.status === 'rejected')
     );
     const enabled = prefsResult.status === 'fulfilled' && prefsResult.value.suuCheckins;
-    const pct = comparisonResult.status === 'fulfilled' ? comparisonResult.value.expenseChangePct : null;
+    const comparison = comparisonResult.status === 'fulfilled' ? comparisonResult.value : null;
+    // Nothing spent in either stretch is nothing to compare, not "about the same".
+    const pct =
+      comparison && (comparison.current.expenseMinor > 0 || comparison.previous.expenseMinor > 0)
+        ? comparison.expenseChangePct
+        : null;
     const lines: string[] = [];
     // Too few days of the month to say anything fair about its pace before the 5th (as for the month forecast).
     if (enabled && pct != null && new Date().getDate() >= PACE_MIN_DAY) {

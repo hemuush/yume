@@ -53,7 +53,11 @@ jest.mock('@/db/tidyUp', () => ({
   tidyUpCount: (r: typeof mockTidyReport) => r.repeats.length + r.startingBalances.length,
 }));
 const mockDeviceSecured = jest.fn();
-jest.mock('@/lib/appLock', () => ({ isDeviceSecured: () => mockDeviceSecured() }));
+const mockAuthenticate = jest.fn(async () => true);
+jest.mock('@/lib/appLock', () => ({
+  isDeviceSecured: () => mockDeviceSecured(),
+  authenticate: () => mockAuthenticate(),
+}));
 const mockLock = { lockEnabled: true, setLockEnabled: jest.fn() };
 jest.mock('@/lib/AppLockContext', () => ({ useAppLock: () => mockLock }));
 jest.mock('@/theme/PrivacyContext', () => ({
@@ -346,6 +350,11 @@ it('persists widget privacy and refreshes placed widgets; failed writes retain t
   expect(mockSetWidgets).toHaveBeenCalledWith(true);
   expect(toggle().props.value).toBe(true);
   expect(refreshAllWidgets).toHaveBeenCalledTimes(1);
+  // With app lock on, showing the amounts again needs the phone's unlock: refused, nothing changes.
+  mockAuthenticate.mockResolvedValueOnce(false);
+  await act(async () => toggle().props.onChange(false));
+  expect(mockSetWidgets).toHaveBeenCalledTimes(1);
+  expect(toggle().props.value).toBe(true);
   mockSetWidgets.mockRejectedValueOnce(new Error('write failed'));
   await act(async () => toggle().props.onChange(false));
   expect(toggle().props.value).toBe(true);

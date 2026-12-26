@@ -211,8 +211,8 @@ it('falls back to the category or account for legacy whitespace-only notes', () 
       tx('travel', { categoryId: 'travel', note: '  \n' }),
     ],
   });
-  expect(rowTexts(r, 'Travel, ₹')).toContain('Travel');
-  expect(rowTexts(r, 'Food, ₹')).toContain('Bank');
+  expect(rowTexts(r, 'Travel, spent ₹')).toContain('Travel');
+  expect(rowTexts(r, 'Food, spent ₹')).toContain('Bank');
   expect(rowTexts(r, 'Food, Lunch,')).toContain('Lunch');
   act(() => r.unmount());
 });
@@ -250,10 +250,10 @@ describe('TimelineDay with savings amounts hidden', () => {
     expect(all).not.toContain('₹200');
     expect(all).not.toContain('₹3,000');
     expect(all).toContain('••••');
-    expect(byLabel(r, 'Food, 2 entries, ₹200')).toHaveLength(0);
+    expect(byLabel(r, 'Food, 2 entries, spent ₹200')).toHaveLength(0);
     expect(byLabel(r, '₹3,000 moved')).toHaveLength(0);
     // Ordinary entries stay readable.
-    expect(byLabel(r, 'Travel, ₹50').length).toBeGreaterThan(0);
+    expect(byLabel(r, 'Travel, spent ₹50').length).toBeGreaterThan(0);
   });
 });
 
@@ -277,9 +277,9 @@ describe('TimelineDay', () => {
     const r = render(new Set(), toggle);
     // The count is the stack's second line, with its one account, like a single entry's.
     expect(texts(r)).toContain('2 entries · Bank');
-    expect(rowTexts(r, 'Food, 2 entries, ₹200')).toEqual(['Food', '2', '2 entries · Bank', '−₹200']);
+    expect(rowTexts(r, 'Food, 2 entries, spent ₹200')).toEqual(['Food', '2', '2 entries · Bank', '−₹200']);
     expect(byLabel(r, 'Food, Lunch')).toHaveLength(0);
-    const stack = byLabel(r, 'Food, 2 entries, ₹200');
+    const stack = byLabel(r, 'Food, 2 entries, spent ₹200');
     expect(stack).toHaveLength(1);
     act(() => stack[0].props.onPress());
     expect(toggle).toHaveBeenCalledWith(`${DATE}|expense|food`);
