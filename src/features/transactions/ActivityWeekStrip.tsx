@@ -10,7 +10,6 @@ import { withPressed } from '@/lib/pressed';
 import { haptics } from '@/lib/haptics';
 import { hexToRgba } from '@/lib/color';
 import { parseLocalIsoDate } from '@/lib/date';
-import { useStacked } from '@/hooks/useStacked';
 import { homeInk } from '@/theme/ink';
 import type { SpendBar } from './spendChart';
 
@@ -67,7 +66,6 @@ export function ActivityWeekStrip({
   /** A page that is only there to slide in: dates and nothing to press. */
   inert?: boolean;
 }) {
-  const stacked = useStacked();
   const elapsed = days.filter((d) => !d.future);
   const peak = Math.max(1, ...elapsed.map((d) => d.totalMinor));
   const average =
@@ -75,8 +73,6 @@ export function ActivityWeekStrip({
       ? Math.round(elapsed.reduce((sum, d) => sum + d.totalMinor, 0) / elapsed.length)
       : 0;
   const averageHeight = (average / peak) * BAR_MAX;
-  // The average is written over the last two columns while they are still to come, else under the chart.
-  const labelInChart = !stacked && days.slice(-2).every((d) => d.future);
   const tagged = selected ?? days.find((d) => d.today)?.key;
   return (
     <View pointerEvents={inert ? 'none' : 'auto'}>
@@ -87,14 +83,6 @@ export function ActivityWeekStrip({
               <View key={i} style={styles.dash} />
             ))}
           </View>
-        )}
-        {average > 0 && labelInChart && (
-          <Text
-            pointerEvents="none"
-            style={[styles.averageText, styles.averageOnChart, { top: AREA - averageHeight - 30 }]}
-          >
-            {`${formatMoney(average)}\ndaily average`}
-          </Text>
         )}
         {days.map((day) => {
           const dt = parseLocalIsoDate(day.key);
@@ -165,11 +153,11 @@ export function ActivityWeekStrip({
           );
         })}
       </View>
-      {average > 0 && !labelInChart && (
-        <Text
-          style={[styles.averageText, styles.averageBelow]}
-        >{`${formatMoney(average)} daily average`}</Text>
-      )}
+      {/* Always under the columns, and its line is held while there is nothing to average, so the card keeps one
+          height from week to week. */}
+      <Text style={[styles.averageText, styles.averageBelow]}>
+        {average > 0 ? `${formatMoney(average)} daily average` : ' '}
+      </Text>
     </View>
   );
 }
@@ -235,7 +223,6 @@ const styles = themedStyles(() =>
       lineHeight: 13,
       color: homeInk.secondary,
     },
-    averageOnChart: { position: 'absolute', right: 0, textAlign: 'right' },
     averageBelow: { textAlign: 'center', marginTop: 2 },
     name: {
       marginTop: 6,

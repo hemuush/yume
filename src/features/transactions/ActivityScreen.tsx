@@ -48,6 +48,7 @@ import {
   searchSuggestionsFor,
   type ValueNote,
 } from './transactions.helpers';
+import { useActivityBillDays } from './useActivityBillDays';
 import { useActivityChart } from './useActivityChart';
 import { useActivityFigures } from './useActivityFigures';
 import { useActivityFilters } from './useActivityFilters';
@@ -315,6 +316,20 @@ export default function TransactionsScreen() {
         ? categoryName(filterCategoryIds[0])
         : `${filterCategoryIds.length} categories`;
   const comparisonUnavailable = comparisonFailed && !comparisonPending;
+  // Dots on the open calendar for this month's bills, as on Home's ring.
+  const billDays = useActivityBillDays({
+    month:
+      calendarOpen &&
+      loadedPeriod.scope === 'month' &&
+      loadedPeriod.fromDate.slice(0, 7) === today.slice(0, 7)
+        ? today.slice(0, 7)
+        : null,
+    accounts,
+    categories,
+    investmentIds,
+    hideAmounts,
+    transactions,
+  });
   const { spentMinor, incomeMinor, expenseChangeMinor, compareLabel, periodIsCurrent } = useActivityFigures({
     comparison,
     comparisonPending,
@@ -359,6 +374,7 @@ export default function TransactionsScreen() {
               bars={bars}
               selected={selectedDay}
               hideAmounts={hideAmounts}
+              billDays={billDays}
               onSelect={(date) => {
                 toggleDay(date);
                 setCalendarOpen(false);
@@ -388,6 +404,7 @@ export default function TransactionsScreen() {
       stepBack,
       stepForward,
       atCurrent,
+      billDays,
     ]
   );
   const jumpToToday = () => {

@@ -124,9 +124,14 @@ it('labels a received refund without exposing its sensitive amount and still ope
 
 /** The words of one Text: strings and numbers only, so a nested Text (the date after the day's name) is left to itself. */
 function wordsOf(t: { props: { children?: unknown } }): string {
+  // A figure in its own colour is a Text inside the Text, so its words are read through it.
   return [t.props.children]
     .flat(Infinity)
-    .filter((c) => typeof c === 'string' || typeof c === 'number')
+    .map((c) => {
+      if (typeof c === 'string' || typeof c === 'number') return c;
+      const inner = c as { props?: { children?: unknown } } | null | false | undefined;
+      return inner && inner.props ? wordsOf({ props: inner.props }) : '';
+    })
     .join('');
 }
 
@@ -717,10 +722,13 @@ describe('days as a heading above a card', () => {
       // group. The amounts sit directly in their line, drawn at their own size, as on Home.
       const open = render(new Set([`${DATE}|expense|food`]));
       const amounts = open.root.findAllByType(Text).filter((t) => /^[−+]₹/.test(wordsOf(t)));
+      // The day's own total (and the coloured figure inside it) is the heading's, not an entry's.
+      const inHeading = (node: (typeof amounts)[number] | null): boolean =>
+        node != null && (node.props.accessibilityRole === 'header' || inHeading(node.parent));
       const entryAmounts = amounts.flatMap((amount) => {
         let parent = amount.parent;
         while (parent && typeof parent.type !== 'string') parent = parent.parent;
-        return parent?.props.accessibilityRole === 'header' ? [] : [{ amount, parent }];
+        return inHeading(amount) ? [] : [{ amount, parent }];
       });
       expect(entryAmounts.length).toBeGreaterThanOrEqual(3);
       for (const { amount, parent } of entryAmounts) {

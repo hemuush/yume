@@ -58,11 +58,8 @@ export function ActivityHero({
   const slideStyle = usePeriodSlide(periodKey, direction);
   // A finger is on the calendar toggle: build the month now, so it glides open with the tap.
   const [warm, setWarm] = useState(false);
-  const calendarAction = calendarOpen
-    ? 'Hide calendar'
-    : selectedDateLabel
-      ? `Change day · ${selectedDateLabel}`
-      : 'Choose a day';
+  // The day bar below the card names the picked day, so this does not say it a second time.
+  const calendarAction = calendarOpen ? 'Hide calendar' : selectedDateLabel ? 'Change day' : 'Choose a day';
   const stacked = useStacked();
   const kicker = narrowedTo
     ? `${narrowedTo === 'matching entries' ? 'Spent in' : 'Spent on'} ${narrowedTo}${current ? ` this ${viewScope}` : ''}`
@@ -149,8 +146,9 @@ const styles = themedStyles(() =>
     hero: {
       marginHorizontal: SCREEN.gutter,
       marginTop: theme.layout.screenTopGap,
-      paddingHorizontal: 14,
-      paddingTop: 6,
+      // The list rows' own side inset, so the figures and the entries below start on one line.
+      paddingHorizontal: 12,
+      paddingTop: 12,
       paddingBottom: 4,
       borderRadius: theme.radius.xl,
       backgroundColor: theme.colors.home.surface,
@@ -162,7 +160,7 @@ const styles = themedStyles(() =>
     // The week's columns stand on the plain surface, under the card's tinted top.
     weekChart: {
       marginTop: 6,
-      marginHorizontal: -14,
+      marginHorizontal: -12,
       marginBottom: -4,
       paddingHorizontal: 12,
       paddingTop: 8,
