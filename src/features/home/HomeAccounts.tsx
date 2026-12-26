@@ -6,7 +6,7 @@ import { Amount } from '@/components/Amount';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { CategoryGlyph } from '@/components/CategoryGlyph';
 import { theme } from '@/constants/theme';
-import { formatMoney } from '@/lib/money';
+import { formatMoney, formatMoneyDisplay } from '@/lib/money';
 import { accountTypeLabel, accountIcon, accountHue } from '@/lib/account';
 import { categoryTone } from '@/lib/categoryTone';
 import { withPressed, withPressedSurface } from '@/lib/pressed';
@@ -71,23 +71,25 @@ export function HomeAccounts({
       </Pressable>
     );
   }
-  // A masked account always gets the same treatment, regardless of its balance. Other accounts below 50 paise
-  // round to ₹0 and remain available under "See all".
-  const held = accounts.filter(
-    (a) => (hideAmounts && a.type === 'savings') || Math.abs(a.currentBalanceMinor) >= 50
+  // An account with nothing in it (under 50 paise either way) still has its tile, after the ones that hold or owe
+  // something, so a new account shows as soon as it is added. A masked account keeps its place whatever its balance.
+  const isEmpty = (a: Account) =>
+    !(hideAmounts && a.type === 'savings') && Math.abs(a.currentBalanceMinor) < 50;
+  const savings = accounts.filter((a) => a.type === 'savings');
+  const everyday = accounts.filter((a) => a.type !== 'savings');
+  const ordered = [...everyday, ...savings];
+  const preview = [...ordered.filter((a) => !isEmpty(a)), ...ordered.filter(isEmpty)].slice(
+    0,
+    PREVIEW_ACCOUNTS
   );
-  const savings = held.filter((a) => a.type === 'savings');
-  const everyday = held.filter((a) => a.type !== 'savings');
-  const preview = [...everyday, ...savings].slice(0, PREVIEW_ACCOUNTS);
-  // Money you can reach today: bank, cash and wallet balances in the default currency. Savings, investments
-  // and cards stay out, so the line never reveals a hidden savings figure.
+  // Money you can reach today: bank, cash and wallet balances in the default currency, an overdrawn one taken off.
+  // Savings, investments and cards stay out, so the line never reveals a hidden savings figure.
   const inHand = accounts.filter(
-    (a) =>
-      IN_HAND_TYPES.has(a.type) && !a.investment && a.currency === currency && a.currentBalanceMinor >= 50
+    (a) => IN_HAND_TYPES.has(a.type) && !a.investment && a.currency === currency
   );
   const inHandLine =
-    currency && inHand.length > 0
-      ? `${formatMoney(
+    currency && inHand.some((a) => Math.abs(a.currentBalanceMinor) >= 50)
+      ? `${formatMoneyDisplay(
           inHand.reduce((sum, a) => sum + a.currentBalanceMinor, 0),
           currency
         )} in everyday accounts`
@@ -157,7 +159,7 @@ const AccountTile = memo(function AccountTile({
   const typeLabel = accountTypeLabel(a);
   const sensitive = a.type === 'savings';
   const masked = hideAmounts && sensitive;
-  const isOwed = a.currentBalanceMinor < 0 && !masked;
+  const isOwed = a.currentBalanceMinor <= -50 && !masked;
   const balanceLabel = masked ? 'Balance hidden' : formatMoney(a.currentBalanceMinor, a.currency);
 
   return (
