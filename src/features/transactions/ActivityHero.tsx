@@ -58,10 +58,8 @@ export function ActivityHero({
   const slideStyle = usePeriodSlide(periodKey, direction);
   // A finger is on the calendar toggle: build the month now, so it glides open with the tap.
   const [warm, setWarm] = useState(false);
+  // The day bar below the card names the picked day, so this does not say it a second time.
   const calendarAction = calendarOpen ? 'Hide calendar' : selectedDateLabel ? 'Change day' : 'Choose a day';
-  // The day bar below the card names the picked day on screen; a screen reader still hears it here.
-  const calendarSpoken =
-    !calendarOpen && selectedDateLabel ? `${calendarAction} · ${selectedDateLabel}` : calendarAction;
   const stacked = useStacked();
   const kicker = narrowedTo
     ? `${narrowedTo === 'matching entries' ? 'Spent in' : 'Spent on'} ${narrowedTo}${current ? ` this ${viewScope}` : ''}`
@@ -120,7 +118,7 @@ export function ActivityHero({
       {children && viewScope === 'month' && onToggleCalendar && (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={calendarSpoken}
+          accessibilityLabel={calendarAction}
           accessibilityState={{ expanded: calendarOpen }}
           onPressIn={() => setWarm(true)}
           onPress={onToggleCalendar}
