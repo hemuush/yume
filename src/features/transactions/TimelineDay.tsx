@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useState } from 'react';
+import { Fragment, memo, useCallback, useMemo, useState } from 'react';
 import { keepTogether } from '@/lib/keepTogether';
 import { Pressable, View } from 'react-native';
 import ReanimatedAnimated, { LayoutAnimationConfig } from 'react-native-reanimated';
@@ -380,7 +380,18 @@ function TimelineDayView({
               accessibilityLabel={`${label}, ${dateLabel}${showTotal ? `, ${totalSpoken}` : ''}`}
             >
               <Text style={styles.dayLabel}>{dateInHeading ? `${label} · ${dateLabel}` : label}</Text>
-              {showTotal && <Text style={styles.dayTotal}>{totalText}</Text>}
+              {showTotal && (
+                <Text style={styles.dayTotal}>
+                  {onlyTransfers
+                    ? totalText
+                    : parts.map((part, i) => (
+                        <Fragment key={part.word}>
+                          {i > 0 && ' · '}
+                          {part.word === 'in' ? <Text style={styles.income}>{part.drawn}</Text> : part.drawn}
+                        </Fragment>
+                      ))}
+                </Text>
+              )}
             </View>
           )}
           {shown.map((line, i) => (
