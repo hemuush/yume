@@ -288,6 +288,16 @@ describe('month card with bills still to pay', () => {
     act(() => r.unmount());
   });
 
+  it('folds the picked figure’s line away when it is tapped again', async () => {
+    const r = render();
+    act(() => byLabel(r, 'Spent, ₹').props.onPress());
+    expect(texts(r).some((t) => t.endsWith('of what you had to spend'))).toBe(true);
+    act(() => byLabel(r, 'Spent, ₹').props.onPress());
+    await folded();
+    expect(texts(r).some((t) => t.endsWith('of what you had to spend'))).toBe(false);
+    act(() => r.unmount());
+  });
+
   it('shows what bills are still to pay when that slice is picked, and clears a pick when the month turns', () => {
     const r = render({ dueMinor: 2_000_000 });
     act(() => byLabel(r, 'Bills left, ₹').props.onPress());

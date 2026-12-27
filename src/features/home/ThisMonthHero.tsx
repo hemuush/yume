@@ -11,7 +11,7 @@ import ReanimatedAnimated from 'react-native-reanimated';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
 import { haptics } from '@/lib/haptics';
-import { ROW_EXIT, PANEL_ENTER } from '@/lib/animation';
+import { Collapsible } from '@/components/Collapsible';
 import { JustAddedGlow } from '@/components/JustAddedGlow';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { useStacked } from '@/hooks/useStacked';
@@ -36,6 +36,17 @@ const Bars = memo(SpendBars);
 const EntryButtons = memo(HeroActions);
 
 type SliceKey = 'spent' | 'saved' | 'due';
+
+/** What a picked figure means, opening under the card's figures. The last line stays in it while it closes. */
+function FocusCaption({ text }: { text: string | null }) {
+  const [shown, setShown] = useState(text);
+  if (text && text !== shown) setShown(text);
+  return (
+    <Collapsible open={!!text}>
+      <Text style={styles.headCaption}>{shown}</Text>
+    </Collapsible>
+  );
+}
 
 /**
  * Home's compact month card: available money, an inline period footer and calculation disclosure,
@@ -435,13 +446,8 @@ export function ThisMonthHero({
                 )}
               </View>
               {!dial && legend.length > 0 && <HeroLegend items={legend} />}
-              {focused && (
-                <ReanimatedAnimated.View key={focus} entering={PANEL_ENTER} exiting={ROW_EXIT}>
-                  <Text style={styles.headCaption}>
-                    {focused.label} · {focused.caption}
-                  </Text>
-                </ReanimatedAnimated.View>
-              )}
+              {/* Keyed by period: a new month arrives without the old month’s line closing in it. */}
+              <FocusCaption key={displayed.periodKey} text={focused && `${focused.label} · ${focused.caption}`} />
             </ReanimatedAnimated.View>
           </View>
 
