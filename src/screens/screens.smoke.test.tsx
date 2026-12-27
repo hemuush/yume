@@ -1254,7 +1254,7 @@ it('says so, and shows the suggestion again, when hiding it could not be saved',
     date: toLocalIsoDate(new Date()),
   });
   const hide = jest
-    .spyOn(require('@/db/settings'), 'hideSubscriptionSuggestion')
+    .spyOn(require('@/db/settings/dismissed'), 'hideSubscriptionSuggestion')
     .mockRejectedValueOnce(new Error('disk full'));
   const alert = jest.spyOn(require('@/components/AppDialog'), 'showAlert').mockImplementation(() => {});
   const tree = await open(SCREENS.find(([name]) => name === 'recurring')![1]);

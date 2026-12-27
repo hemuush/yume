@@ -62,7 +62,7 @@ import { createBudget } from '@/db/budgets';
 import { createSavingsGoal, contributeToGoal } from '@/db/savingsGoals';
 import { createRecurringRule } from '@/db/recurring';
 import { createPerson, addLedgerEntry } from '@/db/people';
-import * as settingsModule from '@/db/settings';
+import * as settingsModule from '@/db/settings/alertQueue';
 import { queueSpendAlerts } from '@/db/spendAlerts';
 
 const run = (sql: string, params: any[] = []) => mockTestDb.runAsync(sql, params);

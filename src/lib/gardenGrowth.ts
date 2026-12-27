@@ -1,6 +1,6 @@
 /**
  * Pure growth-stage math for Suu's Garden, kept apart from the screen and DB so it's easy to test.
- * A day counts when its expense total is at or under dailySpendingGoal (src/db/settings.ts), or it has none.
+ * A day counts when its expense total is at or under dailySpendingGoal (src/db/settings/dailyGoal.ts), or it has none.
  */
 
 export type GrowthStage = 'seed' | 'sprout' | 'sapling' | 'bloom';
