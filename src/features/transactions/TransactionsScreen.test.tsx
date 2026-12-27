@@ -650,10 +650,12 @@ describe('Activity search results', () => {
   it('names the year of a result that is not from this year, since search spans the whole ledger', async () => {
     const { dayMonth, dayMonthYear } = require('@/lib/dateLabels');
     const year = new Date().getFullYear();
-    const tree = await searchFor([entry('now', `${year}-01-05`), entry('old', `${year - 2}-03-04`)]);
+    // A day of this year that is never today or yesterday, which are headed by name instead of by date.
+    const thisYear = `${year}-${new Date().getMonth() === 0 ? '06' : '01'}-05`;
+    const tree = await searchFor([entry('now', thisYear), entry('old', `${year - 2}-03-04`)]);
     const shown = texts(tree);
     // Each result's day is named in its heading ("5 Jan · Monday"); a result from another year says the year.
-    expect(shown.some((t) => t.startsWith(`${dayMonth(`${year}-01-05`)} · `))).toBe(true);
+    expect(shown.some((t) => t.startsWith(`${dayMonth(thisYear)} · `))).toBe(true);
     expect(shown.some((t) => t.startsWith(`${dayMonthYear(`${year - 2}-03-04`)} · `))).toBe(true);
   });
 });

@@ -40,7 +40,8 @@ const entry = (over: Record<string, unknown>) => ({
   id: 't1',
   type: 'expense',
   amountMinor: 18_000,
-  date: '2026-09-26',
+  // This year, so the row leaves the year off.
+  date: `${new Date().getFullYear()}-09-26`,
   note: 'Lunch',
   categoryId: 'food',
   accountId: 'bank',

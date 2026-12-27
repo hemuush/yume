@@ -105,7 +105,8 @@ async function seed() {
     await createAccount({ name: 'Bank', type: 'bank', currency: 'INR', openingBalanceMinor: 5_000_000 })
   ).id;
   emiCategoryId = (await createCategory({ name: 'Loan EMI', kind: 'expense' })).id;
-  const start = `${today.slice(0, 4)}-01-01`;
+  // Six months back, so both loans have late EMIs whenever this runs.
+  const start = toLocalIsoDate(new Date(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 7, 1));
   const first = await createLoan({
     direction: 'borrowed',
     counterparty: 'Home loan',

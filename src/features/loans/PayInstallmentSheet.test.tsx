@@ -241,7 +241,7 @@ describe('the due date in the pay sheet', () => {
     // The date is glued with non-breaking spaces, so it wraps as a whole.
     expect(next.tree.root.findByType(DraftCard).props.kicker).toContain(String(year + 1));
     act(() => next.tree.unmount());
-    const now = await render(addDaysToIsoDate(todayIso, 2));
+    const now = await render(todayIso);
     expect(now.tree.root.findByType(DraftCard).props.kicker).not.toContain(String(year + 1));
     expect(now.tree.root.findByType(DraftCard).props.kicker).toMatch(/^EMI #3 · due\u00A0/);
     act(() => now.tree.unmount());

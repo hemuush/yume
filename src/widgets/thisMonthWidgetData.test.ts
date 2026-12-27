@@ -22,12 +22,13 @@ import { heroSlices } from '@/features/home/heroSlices';
 import { PRIVATE_HEALTHY_LINES } from '@/features/home/suuLinePools';
 import { createRecurringRule } from '@/db/recurring';
 
+// The first two tests use months far ahead, so their entries never land in the real months used further down.
 it('refreshes widget totals after a write when the clock moved backwards', async () => {
   await mockTestDb.execAsync(CREATE_TABLES_SQL);
   await setHideSensitiveAmounts(false);
   const bank = await createAccount({ name: 'Clock test', type: 'bank', openingBalanceMinor: 0 });
   const food = await createCategory({ name: 'Clock test food', kind: 'expense' });
-  const month = new Date(2029, 0, 15);
+  const month = new Date(2091, 0, 15);
   const startedAt = Date.now() + 10_000;
   const clock = jest.spyOn(Date, 'now').mockReturnValue(startedAt);
   try {
@@ -37,7 +38,7 @@ it('refreshes widget totals after a write when the clock moved backwards', async
       accountId: bank.id,
       categoryId: food.id,
       amountMinor: 10000,
-      date: '2029-01-10',
+      date: '2091-01-10',
     });
     clock.mockReturnValue(startedAt - 60_000);
     expect((await getThisMonthWidgetData(month)).spentMinor).toBe(10000);
@@ -48,7 +49,7 @@ it('refreshes widget totals after a write when the clock moved backwards', async
 
 it('excludes sensitive spending and future repeating bills from hidden widget projections', async () => {
   await mockTestDb.execAsync(CREATE_TABLES_SQL);
-  const now = new Date(2027, 0, 15);
+  const now = new Date(2090, 0, 15);
   const bank = await createAccount({
     name: 'Privacy test',
     type: 'bank',
@@ -61,7 +62,7 @@ it('excludes sensitive spending and future repeating bills from hidden widget pr
     accountId: bank.id,
     categoryId: sensitive.id,
     amountMinor: 999900,
-    date: '2027-01-10',
+    date: '2090-01-10',
   });
   await createRecurringRule({
     type: 'expense',
@@ -70,7 +71,7 @@ it('excludes sensitive spending and future repeating bills from hidden widget pr
     amountMinor: 123400,
     frequency: 'monthly',
     intervalCount: 1,
-    nextRunDate: '2027-01-20',
+    nextRunDate: '2090-01-20',
   });
   await setHideSensitiveAmounts(true);
   const hidden = await getThisMonthWidgetData(now);
