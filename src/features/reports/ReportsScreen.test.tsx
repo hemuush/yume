@@ -405,6 +405,16 @@ describe('Reports screen', () => {
       expect(texts(tree)).toEqual(expect.arrayContaining(['Overview', 'History', 'Breakdown']));
       await pressText(tree, 'Money flow');
       expect(texts(tree)).toContain('Food');
+      // At large text a name can take two lines, so every branch keeps the room for them and its amount.
+      const nodes = tree.root.findAll(
+        (n) =>
+          typeof n.props.onPress === 'function' &&
+          n.props.accessibilityState?.selected !== undefined &&
+          /, ₹/.test(n.props.accessibilityLabel ?? '')
+      );
+      expect(nodes.length).toBeGreaterThan(0);
+      for (const node of nodes)
+        expect(flatten(node.props.style).height).toBeGreaterThanOrEqual(fontScale > 1.3 ? 74 : 46);
       await pressText(tree, 'Breakdown');
       await pressText(tree, 'Accounts');
       expect(texts(tree)).toContain('Everyday account');
@@ -749,7 +759,9 @@ describe('Reports screen', () => {
       const shown = texts(tree);
       expect(shown).toEqual(expect.arrayContaining(['Biggest spends', 'Top 3', 'Weekly groceries', 'Rent']));
       await act(async () => {
-        byLabel(tree, 'Weekly groceries, Mon, 5 Oct. Show this day').props.onPress();
+        const spend = byLabel(tree, 'Weekly groceries, Mon, 5 Oct. Show this day');
+        expect(spend.props.accessibilityValue.text).toMatch(/^₹/);
+        spend.props.onPress();
         await new Promise((resolve) => setTimeout(resolve, 0));
       });
       await settle();

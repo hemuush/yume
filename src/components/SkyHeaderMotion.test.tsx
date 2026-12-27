@@ -21,7 +21,7 @@ jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => mockReduce 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }));
 jest.mock('./SkyBackdrop', () => ({ SkyBackdrop: () => null }));
 
-import { SkyHeader } from './SkyHeader';
+import { HeaderSummary, SkyHeader } from './SkyHeader';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { renderHook } from '@/test-support/renderHook';
 
@@ -218,3 +218,15 @@ it.each([false, true])(
     }
   }
 );
+
+it('keeps the collapsed summary on one line at large text, so it cannot stretch the open header while unseen', () => {
+  const { Dimensions, Text } = require('react-native');
+  // The app's Text drops a one-line limit above this size; the test window's text is that large.
+  expect(Dimensions.get('window').fontScale).toBeGreaterThan(1.3);
+  let tree!: ReactTestRenderer;
+  act(() => {
+    tree = create(<HeaderSummary figure="₹23,249" rest="due in 14 days" dot="#8FCBFF" />);
+  });
+  expect(tree.root.findAllByType(Text)[0].props.numberOfLines).toBe(1);
+  act(() => tree.unmount());
+});

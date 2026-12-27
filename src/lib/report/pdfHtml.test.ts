@@ -80,3 +80,17 @@ it('includes excess refunds in the monthly total and explains the credit', () =>
   expect(html).toMatch(/Total<\/span><span>[^<]*0<\/span><span>−[^<]*500<\/span><span>[^<]*500<\/span>/);
   expect(html).toContain('Refunds exceeded spending by');
 });
+
+it('counts the same entries on its cover as in its list, refunds included', () => {
+  const r = report({ kind: 'month', year: 2026, month: 9 });
+  const refund = { ...r.entries[0], tx: { ...r.entries[0].tx, type: 'income' as const, isRefund: true } };
+  r.entries = [...r.entries, refund];
+  const { html } = buildReportHtml(r, style);
+  expect(html).toContain(`· ${r.entries.length} entries · made`);
+  expect(html).toContain(`${r.entries.length} in all`);
+});
+
+it('says one transfer, not one transfers', () => {
+  const r = { ...report({ kind: 'all' }), transferCount: 1 };
+  expect(buildReportHtml(r, style).html).toContain('1 transfer besides');
+});

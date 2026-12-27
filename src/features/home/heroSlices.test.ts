@@ -1,4 +1,5 @@
-import { heroSlices, heroPct, withoutSavings } from './heroSlices';
+import { heroSlices, withoutSavings } from './heroSlices';
+import { sharePct } from '@/lib/format';
 
 const sum = (s: { spent: number; saved: number; free: number }) => s.spent + s.saved + s.free;
 
@@ -64,15 +65,15 @@ describe('heroSlices', () => {
   });
 });
 
-describe('heroPct', () => {
+describe('sharePct', () => {
   it('rounds to a whole percent', () => {
-    expect(heroPct(0.536)).toBe('54%');
-    expect(heroPct(1)).toBe('100%');
-    expect(heroPct(0)).toBe('0%');
+    expect(sharePct(0.536)).toBe('54%');
+    expect(sharePct(1)).toBe('100%');
+    expect(sharePct(0)).toBe('0%');
   });
 
   it('shows a real but tiny share as "<1%" rather than "0%"', () => {
-    expect(heroPct(0.003)).toBe('<1%');
+    expect(sharePct(0.003)).toBe('<1%');
   });
 });
 

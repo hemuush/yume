@@ -157,7 +157,7 @@ export function TrendChart({
   const read =
     showing === 'spend' || selI !== lastI || points[lastI].month
       ? `${pointRead}${partial && selI === lastI ? ' · so far' : ''}`
-      : `${nwDelta >= 0 ? 'Up' : 'Down'} ${formatMoney(Math.abs(nwDelta))} over the last ${netWorthTrend.length} months, now ${formatMoney(roundedMinor(nwLast))}.`;
+      : `${nwDelta >= 0 ? 'Up' : 'Down'} ${formatMoney(Math.abs(nwDelta))} over the last ${netWorthTrend.length} months, now ${formatMoneyDisplay(roundedMinor(nwLast))}.`;
 
   return (
     <View style={styles.trendCard}>
@@ -333,7 +333,7 @@ export function TrendChart({
       )}
       <ModalSheet visible={how} onClose={() => setHow(false)} title="How to read this chart">
         <Text style={styles.trendRead}>
-          Scale: {formatMoney(roundedMinor(lo))} to {formatMoney(roundedMinor(hi))}.
+          Scale: {formatMoneyDisplay(roundedMinor(lo))} to {formatMoneyDisplay(roundedMinor(hi))}.
         </Text>
         <Text style={styles.trendRead}>
           {showing === 'netWorth'

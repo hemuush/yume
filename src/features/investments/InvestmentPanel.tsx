@@ -9,7 +9,7 @@ import { EYEBROW } from '@/constants/textStyles';
 import { withPressed } from '@/lib/pressed';
 import { formatMaskableMoney } from '@/lib/money';
 import { dayMonthMaybeYear } from '@/lib/dateLabels';
-import { formatReturnPct, returnPct } from '@/lib/investment';
+import { formatReturnPct, gainLabel, returnPct } from '@/lib/investment';
 import { useStacked } from '@/hooks/useStacked';
 import type { Valuation } from '@/db/valuations';
 import type { Account } from '@/types';
@@ -160,6 +160,9 @@ export function InvestmentPanel({
                 style={withPressed([styles.row, i > 0 && styles.divider])}
                 accessibilityRole="button"
                 accessibilityLabel={`Edit the value from ${date}`}
+                accessibilityValue={{
+                  text: `${money(v.valueMinor)}, ${gainLabel(v, { currency: account.currency, masked, moneyOnly: true })}`,
+                }}
               >
                 <View
                   style={[

@@ -37,12 +37,6 @@ export function heroSlices(
   };
 }
 
-/** "54%", or "<1%" for a real but tiny share rather than a misleading "0%". */
-export function heroPct(fraction: number): string {
-  const v = fraction * 100;
-  return v > 0 && v < 1 ? '<1%' : `${Math.round(v)}%`;
-}
-
 /** The balance uses signed carry and withdrawals, while the allocation bar compares spending with income. */
 export function monthBalance(surplusMinor: number, billsMinor: number, slices: HeroSlices) {
   const over = slices.overMinor > 0 && surplusMinor < 0;

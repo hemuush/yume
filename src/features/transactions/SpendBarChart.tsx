@@ -19,6 +19,8 @@ const MAX_BAR_HEIGHT = 52;
 const MIN_BAR_HEIGHT = 6;
 /** Height kept over the bars for the picked day's amount bubble. */
 const BUBBLE_ROOM = 22;
+/** The bubble stops growing here, so an amount over the last column stays on one line and inside the sheet. */
+const BUBBLE_FONT_SCALE = 1.3;
 
 /** How tall a day's bar is, in dp: a day with spend is at least MIN_BAR_HEIGHT; no spend, no bar. */
 function barHeight(totalMinor: number, maxTotal: number) {
@@ -212,7 +214,11 @@ export function SpendBarChart({
               {bar === picked && (
                 <View style={[styles.bubbleWrap, { bottom: bubbleBottom }]}>
                   <View style={[styles.bubble, { backgroundColor: ink }]}>
-                    <Text style={styles.bubbleText} numberOfLines={1}>
+                    <Text
+                      style={styles.bubbleText}
+                      numberOfLines={1}
+                      maxFontSizeMultiplier={BUBBLE_FONT_SCALE}
+                    >
                       {formatMoney(bar.totalMinor)}
                     </Text>
                     <View style={[styles.bubbleNub, { backgroundColor: ink }]} />
@@ -290,7 +296,7 @@ const styles = themedStyles(() =>
       justifyContent: 'space-between',
     },
     bubbleCol: { width: `${100 / 7.4}%`, height: '100%' },
-    bubbleWrap: { position: 'absolute', left: -24, right: -24, alignItems: 'center' },
+    bubbleWrap: { position: 'absolute', left: -36, right: -36, alignItems: 'center' },
     bubble: {
       paddingHorizontal: 7,
       paddingVertical: 3,

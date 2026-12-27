@@ -77,3 +77,41 @@ it('heads an account’s breakdown once, with the account’s icon', () => {
   expect(icons).toEqual(['wallet-outline', 'wallet-outline']);
   act(() => r.unmount());
 });
+
+it('reads out a row’s amount, share and change, which its label replaces', () => {
+  const r = render(
+    list({
+      breakdown: [item('Shopping', 995_000, true), item('Tea', 5_000)],
+      spentMinor: 1_000_000,
+      deltas: new Map([
+        ['Shopping', 24],
+        ['Tea', 3],
+      ]),
+      selectedId: null,
+      split: null,
+    })
+  );
+  const value = (name: string) =>
+    r.root.find((n) => n.props.accessibilityLabel === `${name}. Open breakdown` && n.props.onPress).props
+      .accessibilityValue.text;
+  expect(value('Shopping')).toBe('₹9,950, 100%, up 24%');
+  // A change too small to be marked on screen is not spoken either.
+  expect(value('Tea')).toBe('₹50, <1%');
+  act(() => r.unmount());
+});
+
+it('never calls a small part of a category 0%', () => {
+  const small = [item('Clothes', 999_000), item('Buttons', 1_000)];
+  const sheet = render(list({ breakdown: [item('Shopping', 1_000_000, true)], split: small }));
+  expect(texts(sheet)).toContain('<1%');
+  act(() => sheet.unmount());
+  const page = render(
+    <SplitBreakdown
+      color="#F0876A"
+      totalMinor={1_000_000}
+      items={small.map((row) => ({ key: row.name, name: row.name, minor: row.totalMinor }))}
+    />
+  );
+  expect(texts(page)).toContain('<1%');
+  act(() => page.unmount());
+});

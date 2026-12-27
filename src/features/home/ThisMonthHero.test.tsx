@@ -3,6 +3,7 @@
  * share, today and bills still to pay, the Add buttons, and stepping the period. All figures are made up.
  */
 import { Text, StyleSheet, View } from 'react-native';
+import { Text as AppText } from '@/components/Text';
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 // The allowance and the day tick read the date: fix it (22 October, 9 days left) so the figures are steady.
 beforeAll(() => {
@@ -829,6 +830,12 @@ describe('the allocation breakdown', () => {
       expect(days[0].props.accessibilityElementsHidden).toBe(true);
       act(() => days[0].findAll((n) => n.props.onPress)[0].props.onPress());
       expect(texts(r).some((t) => t.endsWith('tap to go back'))).toBe(true);
+      // The picked day's figure shrinks to the ring like the balance does, instead of breaking over two lines.
+      const picked = r.root.find(
+        (n) => /Tap to go back$/.test(n.props.accessibilityLabel ?? '') && n.props.onPress
+      );
+      const figure = picked.findAllByType(AppText)[1];
+      expect(figure.props).toMatchObject({ numberOfLines: 1, adjustsFontSizeToFit: true });
       act(() =>
         r.root
           .find((n) => /Tap to go back$/.test(n.props.accessibilityLabel ?? '') && n.props.onPress)

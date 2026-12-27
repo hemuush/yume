@@ -316,10 +316,16 @@ export function HeaderSummary({ figure, rest, dot }: { figure?: string; rest: st
   return (
     <View style={summaryStyles.row}>
       <View style={[summaryStyles.dot, { backgroundColor: dot }]} />
-      <Text style={summaryStyles.text} numberOfLines={1}>
+      {/* Not the app’s Text, which lets a one-line label wrap at large text: this line is laid out while it is still
+          invisible, so wrapped it would make the open header taller for nothing. */}
+      <ReanimatedAnimated.Text
+        maxFontSizeMultiplier={MAX_FONT_SCALE}
+        style={summaryStyles.text}
+        numberOfLines={1}
+      >
         {figure ? <Text style={summaryStyles.figure}>{figure} </Text> : null}
         {rest}
-      </Text>
+      </ReanimatedAnimated.Text>
     </View>
   );
 }

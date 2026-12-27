@@ -220,6 +220,7 @@ describe('InvestmentPanel actions', () => {
         (n) => n.props.accessibilityLabel?.startsWith('Edit the value from') && n.props.onPress
       );
     expect(history()).toHaveLength(8);
+    expect(history()[0].props.accessibilityValue.text).toBe('₹10, +₹1');
     const ordered = tree.root.findAll(
       (n) => (n.props.title === 'Update value' || n === history()[0]) && n.props.onPress
     );

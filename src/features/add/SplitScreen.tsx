@@ -1,3 +1,4 @@
+import { useStacked } from '@/hooks/useStacked';
 import { ScaleButton } from '@/components/ScaleButton';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { View, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
@@ -43,6 +44,7 @@ type Picking = { mode: 'add' } | { mode: 'change'; key: string };
  */
 export function SplitScreen() {
   const insets = useSafeAreaInsets();
+  const stacked = useStacked();
   // The header sits over the page and shrinks as it scrolls.
   const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('split');
   const { height: screenHeight } = useWindowDimensions();
@@ -232,10 +234,13 @@ export function SplitScreen() {
             const pct = amount > 0 && totalMinor > 0 ? (amount / totalMinor) * 100 : 0;
             const share = pct > 0 ? `${pct < 1 ? '<1' : Math.round(pct)}%` : null;
             return (
-              <View key={p.key} style={[h.row, styles.partRow, i > 0 && h.divider]}>
+              <View
+                key={p.key}
+                style={[h.row, styles.partRow, stacked && styles.partRowStacked, i > 0 && h.divider]}
+              >
                 <ScaleButton
                   onPress={() => openPicker({ mode: 'change', key: p.key })}
-                  style={styles.pickArea}
+                  style={[styles.pickArea, stacked && styles.pickAreaStacked]}
                   accessibilityRole="button"
                   accessibilityLabel={`${cat ? categorySpoken(cat.name, parentOf(p)) : 'No category yet'}. Change category`}
                 >
@@ -261,7 +266,12 @@ export function SplitScreen() {
                 </ScaleButton>
                 {first ? (
                   <View
-                    style={[styles.box, styles.restBox, nothingLeft && styles.restBoxBad]}
+                    style={[
+                      styles.box,
+                      stacked && styles.boxStacked,
+                      styles.restBox,
+                      nothingLeft && styles.restBoxBad,
+                    ]}
                     accessible
                     accessibilityLabel={`${nameOf(p.key)} holds the rest, ${money(Math.max(0, rest))}`}
                   >
@@ -276,7 +286,7 @@ export function SplitScreen() {
                       haptics.tap();
                       setTarget(p.key);
                     }}
-                    style={[styles.box, live && styles.boxLive]}
+                    style={[styles.box, stacked && styles.boxStacked, live && styles.boxLive]}
                     accessibilityRole="button"
                     accessibilityState={{ selected: live }}
                     accessibilityLabel={`${nameOf(p.key)} amount, ${money(amount)}. Type it`}
@@ -385,6 +395,10 @@ const styles = themedStyles(() =>
     dot: { width: 7, height: 7, borderRadius: 4 },
     share: { flexShrink: 1 },
     pickArea: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 },
+    // Large text: the category on a row of its own, its amount under it, so neither breaks mid-word.
+    partRowStacked: { flexWrap: 'wrap' },
+    pickAreaStacked: { flexBasis: '100%' },
+    boxStacked: { flexGrow: 1 },
     placeholder: { color: theme.colors.textMuted, fontFamily: theme.font.body },
     box: {
       minWidth: 96,
