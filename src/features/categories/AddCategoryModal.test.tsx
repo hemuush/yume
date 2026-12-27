@@ -75,17 +75,6 @@ const element = (visible: boolean, category: Category | null, extra: object = {}
     {...extra}
   />
 );
-/** The colour and icon grids draw once they know their width, so give the first one a width. */
-function measureGrid(tree: ReactTestRenderer, width = 320) {
-  const grid = tree.root.find(
-    (n) =>
-      typeof n.type === 'string' &&
-      typeof n.props.onLayout === 'function' &&
-      StyleSheet.flatten(n.props.style)?.flexWrap === 'wrap'
-  );
-  act(() => grid.props.onLayout({ nativeEvent: { layout: { width, height: 0, x: 0, y: 0 } } }));
-}
-
 async function render(category: Category | null = null, extra: object = {}) {
   const onSaved = jest.fn();
   let tree!: ReactTestRenderer;
@@ -141,7 +130,6 @@ describe('AddCategoryModal — new category', () => {
 
   it('sends the chosen type, colour, icon and sensitivity', async () => {
     const { tree } = await render();
-    measureGrid(tree);
     await type(tree, 'Side income');
     act(() => byId(tree, 'kind').props.onChange('income'));
     act(() => pressable(tree, `Colour 3 of ${CATEGORY_COLOR_PALETTE.length}`).props.onPress());
@@ -214,7 +202,6 @@ describe('AddCategoryModal — new category', () => {
 
   it('keeps color and icon targets at least 44dp on a narrow sheet', async () => {
     const { tree } = await render();
-    measureGrid(tree, 254);
     for (const label of [`Colour 1 of ${CATEGORY_COLOR_PALETTE.length}`, 'tag icon']) {
       const style = StyleSheet.flatten(pressable(tree, label).props.style({ pressed: false }));
       expect(style.width).toBeGreaterThanOrEqual(44);
@@ -225,7 +212,6 @@ describe('AddCategoryModal — new category', () => {
 
   it('offers the whole built-in icon list: the first 24 at once, the rest under Browse all icons', async () => {
     const { tree } = await render();
-    measureGrid(tree);
     expect(CATEGORY_ICON_CHOICES.length).toBe(142);
     expect(new Set(CATEGORY_ICON_CHOICES).size).toBe(CATEGORY_ICON_CHOICES.length);
     const label = (name: string) => `${name.replace(/-/g, ' ')} icon`;
@@ -240,7 +226,6 @@ describe('AddCategoryModal — new category', () => {
 
   it('browses all icons and keeps a chosen extra icon visible when collapsed', async () => {
     const { tree } = await render();
-    measureGrid(tree);
     const iconName = CATEGORY_ICON_CHOICES[CATEGORY_ICON_CHOICES.length - 1];
     const iconLabel = `${iconName.replace(/-/g, ' ')} icon`;
     expect(pressable(tree, iconLabel)).toBeUndefined();
@@ -255,7 +240,6 @@ describe('AddCategoryModal — new category', () => {
 
   it('picks a built-in icon', async () => {
     const { tree } = await render();
-    measureGrid(tree);
     act(() => pressable(tree, 'airplane icon').props.onPress());
     expect(preview(tree)).toBe('airplane');
     await type(tree, 'Trips');
@@ -281,7 +265,7 @@ describe('AddCategoryModal — editing', () => {
     expect(byId(tree, 'name').props.value).toBe('Test Fuel');
     expect(byId(tree, 'sensitive').props.value).toBe(true);
     expect(() => byId(tree, 'kind')).toThrow();
-    expect(texts(tree).some((t) => t.includes('can’t be changed once a category exists'))).toBe(true);
+    expect(texts(tree).some((t) => t.includes('The type can’t be changed'))).toBe(true);
   });
 
   it('updates in place — never creates — and cannot send a type', async () => {
@@ -343,7 +327,6 @@ describe('AddCategoryModal — editing the icon', () => {
   it('shows the icon of a category that is further down the list in the last of the first tiles, and lets it be switched', async () => {
     const further = CATEGORY_ICON_CHOICES[40];
     const { tree } = await render(cat({ id: 'x', name: 'Further', icon: further }));
-    measureGrid(tree);
     expect(preview(tree)).toBe(further);
     expect(pressable(tree, `${further.replace(/-/g, ' ')} icon`).props.accessibilityState).toEqual({
       selected: true,
@@ -356,7 +339,6 @@ describe('AddCategoryModal — editing the icon', () => {
 
   it('keeps an emoji a category already has (from an earlier build) and saves it unchanged, with no field for it', async () => {
     const { tree } = await render(cat({ id: 'coffee', name: 'Coffee runs', icon: COFFEE }));
-    measureGrid(tree);
     expect(preview(tree)).toBe(COFFEE);
     expect(field(tree, 'Your emoji')).toBeUndefined();
     await save(tree);
@@ -365,7 +347,6 @@ describe('AddCategoryModal — editing the icon', () => {
 
   it('draws a damaged icon as the tag, and saves it as the tag', async () => {
     const { tree } = await render(cat({ id: 'bad', name: 'Odd', icon: 'NOT AN ICON' }));
-    measureGrid(tree);
     expect(preview(tree)).toBe('tag');
     await save(tree);
     expect(mockUpdate.mock.calls[0][1]).toEqual(expect.objectContaining({ icon: 'tag' }));

@@ -111,8 +111,8 @@ export default function CategoriesScreen() {
         summary={
           !showArchived && categories.length > 0 ? (
             <HeaderSummary
-              figure={String(topLevelOnly(expenseCats).length + topLevelOnly(incomeCats).length)}
-              rest="in use"
+              figure={String(expenseCount + incomeCount)}
+              rest="active"
               dot={theme.colors.slice.free}
             />
           ) : undefined

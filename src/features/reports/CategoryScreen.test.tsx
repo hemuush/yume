@@ -7,7 +7,10 @@ import { Text } from 'react-native';
 
 jest.setTimeout(30000);
 let mockHidden = false;
-jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: mockHidden }) }));
+const mockToggle = jest.fn();
+jest.mock('@/theme/PrivacyContext', () => ({
+  usePrivacy: () => ({ hideAmounts: mockHidden, toggleHideAmounts: mockToggle }),
+}));
 afterEach(() => {
   mockHidden = false;
 });
@@ -268,6 +271,27 @@ describe('Category page', () => {
   });
 });
 
+it('opens the budget itself, or the new-budget form when there is none', async () => {
+  const below = mockStack.routes.shift()!;
+  try {
+    let tree = await render();
+    const strip = tree.root.findAll(
+      (n) => typeof n.props.onPress === 'function' && /Open Budgets$/.test(n.props.accessibilityLabel ?? '')
+    )[0];
+    act(() => strip.props.onPress());
+    expect(router.push).toHaveBeenLastCalledWith('/budgets?budget=b1');
+    act(() => tree.unmount());
+    mockParams.current = { id: 'rent' };
+    tree = await render();
+    press(tree, 'Set a monthly limit');
+    expect(router.push).toHaveBeenLastCalledWith('/budgets?add=1');
+    act(() => tree.unmount());
+  } finally {
+    mockStack.routes.unshift(below);
+    mockParams.current = { id: 'food' };
+  }
+});
+
 it('offers Loans for the protected EMI category', async () => {
   mockParams.current = { id: 'loans' };
   try {
@@ -287,9 +311,9 @@ it.each(['private-parent', 'public-child'])('keeps private category-family total
   mockParams.current = { id };
   try {
     const tree = await render();
-    expect(texts(tree)).toContain('Hidden for now');
-    act(() => tree.root.findByProps({ title: 'Open the You tab' }).props.onPress());
-    expect(require('expo-router').router.push).toHaveBeenCalledWith('/profile');
+    expect(texts(tree)).toContain('Amounts are hidden');
+    act(() => tree.root.findByProps({ title: 'Show amounts' }).props.onPress());
+    expect(mockToggle).toHaveBeenCalled();
     expect(texts(tree)).not.toContain('₹650');
     act(() => tree.unmount());
   } finally {

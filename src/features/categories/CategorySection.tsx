@@ -57,9 +57,11 @@ export function CategoryTile({
         ? 'Unused'
         : `${uses} ${uses === 1 ? 'entry' : 'entries'}`;
   const countLabel = count ? `${count} ${count === 1 ? 'subcategory' : 'subcategories'}` : null;
-  const subline = nested
-    ? null
-    : [context ?? countLabel, context ? null : usage].filter(Boolean).join(' · ') || (context ? null : usage);
+  const subline = nested ? null : (context ?? [countLabel, usage].filter(Boolean).join(' · '));
+  // What the tile writes under its name, spoken with it (the label replaces the text inside).
+  const spoken = [category.name, context ? `in ${context}` : countLabel, context ? null : usage]
+    .filter(Boolean)
+    .join(', ');
   if (grid) {
     const line = usage && count ? `${usage} · ${count} inside` : (usage ?? countLabel);
     return (
@@ -74,9 +76,7 @@ export function CategoryTile({
           onPress={() => onPress(category)}
           onLongPress={() => onLongPress(category)}
           accessibilityRole="button"
-          accessibilityLabel={
-            count ? `${category.name}, ${count} subcategor${count === 1 ? 'y' : 'ies'}` : category.name
-          }
+          accessibilityLabel={spoken}
           accessibilityState={count ? { expanded: !!selected } : undefined}
           accessibilityHint={
             count ? (selected ? 'Hide subcategories.' : 'Show subcategories.') : 'Edit category.'
@@ -115,13 +115,7 @@ export function CategoryTile({
         onPress={() => onPress(category)}
         onLongPress={() => onLongPress(category)}
         accessibilityRole="button"
-        accessibilityLabel={
-          count
-            ? `${category.name}, ${count} subcategor${count === 1 ? 'y' : 'ies'}`
-            : context
-              ? `${category.name}, in ${context}`
-              : category.name
-        }
+        accessibilityLabel={spoken}
         accessibilityState={count ? { expanded: !!selected } : undefined}
         accessibilityHint={
           category.archived
