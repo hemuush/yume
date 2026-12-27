@@ -102,7 +102,7 @@ export default function RecurringWorkspace({
       {failed}
       {outsideSchedule.length > 0 && (
         <>
-          <SectionHead title="Outside this schedule" />
+          <SectionHead title="Later" />
           <ListCard style={[styles.list, planWorkspaceCard]}>
             {outsideSchedule.map((rule, index) => ruleRow(rule, index))}
           </ListCard>
@@ -110,7 +110,7 @@ export default function RecurringWorkspace({
       )}
       {paused.length > 0 && (
         <>
-          <SectionHead title="Paused entries" />
+          <SectionHead title="Paused" />
           <ListCard style={[styles.list, planWorkspaceCard]}>
             {paused.map((rule, index) => ruleRow(rule, index, true))}
           </ListCard>

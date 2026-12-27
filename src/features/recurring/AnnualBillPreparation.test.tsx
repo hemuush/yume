@@ -34,21 +34,19 @@ it('creates preparation only after the user selects its funding account', async 
       />
     );
   });
-  expect(tree.root.findAll((n) => n.props.title === 'Create preparation goal')).toHaveLength(0);
+  expect(tree.root.findAll((n) => n.props.title === 'Create goal')).toHaveLength(0);
   await act(async () =>
     tree.root
-      .find(
-        (n) => n.props.accessibilityLabel === 'Set up preparation' && typeof n.props.onPress === 'function'
-      )
+      .find((n) => n.props.accessibilityLabel === 'Set money aside' && typeof n.props.onPress === 'function')
       .props.onPress()
   );
-  expect(tree.root.find((n) => n.props.title === 'Create preparation goal').props.disabled).toBe(true);
+  expect(tree.root.find((n) => n.props.title === 'Create goal').props.disabled).toBe(true);
   await act(async () =>
     tree.root.find((n) => n.props.label === 'Bank' && typeof n.props.onPress === 'function').props.onPress()
   );
   await act(async () =>
     tree.root
-      .find((n) => n.props.title === 'Create preparation goal' && typeof n.props.onPress === 'function')
+      .find((n) => n.props.title === 'Create goal' && typeof n.props.onPress === 'function')
       .props.onPress()
   );
   expect(prepareAnnualBill).toHaveBeenCalledWith('annual', { accountId: 'bank' });
@@ -73,8 +71,8 @@ it('does not offer preparation setup for a paused recurring entry', async () => 
       />
     );
   });
-  expect(tree.root.findAll((n) => n.props.accessibilityLabel === 'Set up preparation')).toHaveLength(0);
-  expect(tree.root.findAll((n) => n.props.title === 'Create preparation goal')).toHaveLength(0);
+  expect(tree.root.findAll((n) => n.props.accessibilityLabel === 'Set money aside')).toHaveLength(0);
+  expect(tree.root.findAll((n) => n.props.title === 'Create goal')).toHaveLength(0);
   await act(async () => tree.unmount());
 });
 it('offers an explicit retry after a preparation read fails', async () => {
@@ -98,18 +96,14 @@ it('offers an explicit retry after a preparation read fails', async () => {
     );
   });
   await act(async () =>
-    tree.root
-      .find((n) => n.props.title === 'Retry preparation' && typeof n.props.onPress === 'function')
-      .props.onPress()
+    tree.root.find((n) => n.props.title === 'Retry' && typeof n.props.onPress === 'function').props.onPress()
   );
   await act(async () =>
     tree.root
-      .find(
-        (n) => n.props.accessibilityLabel === 'Set up preparation' && typeof n.props.onPress === 'function'
-      )
+      .find((n) => n.props.accessibilityLabel === 'Set money aside' && typeof n.props.onPress === 'function')
       .props.onPress()
   );
-  expect(tree.root.find((n) => n.props.title === 'Create preparation goal').props.disabled).toBe(true);
+  expect(tree.root.find((n) => n.props.title === 'Create goal').props.disabled).toBe(true);
   await act(async () => tree.unmount());
 });
 
@@ -210,9 +204,7 @@ it('offers only goals in the bill’s own currency', async () => {
   });
   await act(async () =>
     tree.root
-      .find(
-        (n) => n.props.accessibilityLabel === 'Set up preparation' && typeof n.props.onPress === 'function'
-      )
+      .find((n) => n.props.accessibilityLabel === 'Set money aside' && typeof n.props.onPress === 'function')
       .props.onPress()
   );
   const shown = tree.root.findAllByType(Text).map((n) => [n.props.children].flat().join(''));

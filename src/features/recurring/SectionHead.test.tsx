@@ -1,4 +1,4 @@
-/** A heading on Recurring brings the screen gutter itself, so it lines up with the cards under it. */
+/** A heading on Scheduled brings the screen gutter itself, so it lines up with the cards under it. */
 import { StyleSheet } from 'react-native';
 import { create, act } from 'react-test-renderer';
 import { SCREEN } from '@/components/screenStyles';

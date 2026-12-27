@@ -1,10 +1,9 @@
 import { NextOccurrenceSheet } from './NextOccurrenceSheet';
 import { SheetFlow } from '@/components/SheetFlow';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '@/components/Text';
 import {
-  advanceDate,
   setRecurringRuleActive,
   createRecurringRule,
   updateRecurringRule,
@@ -23,24 +22,21 @@ import { SettingsRow } from '@/components/SettingsRow';
 import { theme, modalFooterStyles as f } from '@/constants/theme';
 import { screenStyles as h } from '@/components/screenStyles';
 import { useAccent } from '@/theme/AccentContext';
-import { hexToRgba, shade } from '@/lib/color';
+import { hexToRgba } from '@/lib/color';
 import { weekdayDayMonth, dayMonth } from '@/lib/dateLabels';
-import { DateTile } from '@/components/DateTile';
 import { FormInput } from '@/components/FormInput';
 import { NOTE_MAX_LENGTH } from '@/lib/textLimits';
-import { SearchBox } from '@/components/SearchBox';
 import { AmountField } from '@/components/AmountField';
 import { SheetTabs } from '@/components/SheetTabs';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { Chip } from '@/components/Chip';
-import { ToggleSwitch } from '@/components/ToggleSwitch';
 import { toMinor } from '@/lib/money';
 import { toLocalIsoDate, addMonthsToIsoDate } from '@/lib/date';
 import { runsBetween } from '@/lib/recurrence';
-import { DateField } from '@/components/DateField';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import { styles } from './recurring.styles';
-import { cadenceLabel, frequencyNoun } from './recurring.helpers';
+import { cadenceLabel, MAX_INTERVAL, typedInterval } from './recurring.helpers';
+import { AccountChoices } from './AccountChoices';
+import { RuleSchedule } from './RuleSchedule';
 import { errorMessage } from '@/lib/errorMessage';
 import { showAlert } from '@/components/AppDialog';
 import { categorySentence, parentNameOf, joinSub } from '@/lib/categoryLabel';
@@ -57,67 +53,7 @@ const TX_TYPES: { label: string; value: TransactionType }[] = [
   { label: 'Transfer', value: 'transfer' },
 ];
 
-const FREQUENCIES: { label: string; value: RecurrenceFrequency }[] = [
-  { label: 'Daily', value: 'daily' },
-  { label: 'Weekly', value: 'weekly' },
-  { label: 'Monthly', value: 'monthly' },
-  { label: 'Yearly', value: 'yearly' },
-];
-
-/** The most "every N …" a rule may skip: far enough for any real bill, short of dates in the next century. */
-const MAX_INTERVAL: Record<RecurrenceFrequency, number> = {
-  daily: 365,
-  weekly: 104,
-  monthly: 120,
-  yearly: 10,
-};
-
-function AccountChoices({
-  accounts,
-  selectedId,
-  onPick,
-}: {
-  accounts: Account[];
-  selectedId: string | null;
-  onPick: (id: string) => void;
-}) {
-  const [query, setQuery] = useState('');
-  const searchable = accounts.length > 8;
-  const term = searchable ? query.trim().toLocaleLowerCase() : '';
-  const matches = term
-    ? accounts.filter((account) => account.name.toLocaleLowerCase().includes(term))
-    : accounts;
-  return (
-    <View style={styles.rowPanelGrid}>
-      {searchable && (
-        <SearchBox
-          label="Find an account"
-          placeholder="Find an account"
-          value={query}
-          onChangeText={setQuery}
-        />
-      )}
-      {matches.length === 0 ? (
-        <Text style={styles.hint}>{term ? 'No matching accounts' : 'No eligible accounts'}</Text>
-      ) : (
-        <View style={styles.rowPanel}>
-          {matches.map((account) => (
-            <Chip
-              key={account.id}
-              label={account.name}
-              active={selectedId === account.id}
-              onPress={() => {
-                Keyboard.dismiss();
-                onPick(account.id);
-              }}
-            />
-          ))}
-        </View>
-      )}
-    </View>
-  );
-}
-
+/** A scheduled entry's sheet: a new one, or one being edited, paused or deleted. */
 export function RuleModal({
   visible,
   editing,
@@ -262,7 +198,7 @@ export function RuleModal({
       return;
     }
     if (type === 'transfer' && (!toAccountId || toAccountId === effectiveAccountId)) {
-      setError('Pick a different destination account');
+      setError('Pick the account it goes to');
       return;
     }
     if (hasEndDate && endDate < startDate) {
@@ -415,34 +351,10 @@ export function RuleModal({
     );
   };
 
-  // The calm-sheets sign-off (Direction C): a live card of the rule as it
-  // will be logged, then two pages — what gets logged, and when.
+  // A live card of the entry as it will be logged, then two pages: what gets logged, and when.
   const categoriesById = new Map(categories.map((c) => [c.id, c]));
   const cat = categoriesById.get(categoryId ?? '');
   const accountName = (id: string | null) => accounts.find((a) => a.id === id)?.name;
-  const interval = Math.min(MAX_INTERVAL[frequency], Math.max(1, parseInt(intervalCount || '1', 10) || 1));
-  // An unchanged start keeps the rule's real day: a 31st rule now sitting on the 30th still previews the 31st.
-  const previewAnchor =
-    editing &&
-    startDate === editing.nextRunDate &&
-    frequency === editing.frequency &&
-    interval === editing.intervalCount &&
-    editing.anchorDay
-      ? editing.anchorDay
-      : (newAnchor ?? Number(startDate.slice(8)));
-  const upcoming = !hasEndDate || startDate <= endDate ? [startDate] : [];
-  let previewDate =
-    editing &&
-    startDate === editing.nextRunDate &&
-    frequency === editing.frequency &&
-    interval === editing.intervalCount
-      ? (editing.scheduledDate ?? startDate)
-      : startDate;
-  while (upcoming.length < 3) {
-    previewDate = advanceDate(previewDate, frequency, interval, previewAnchor);
-    if (hasEndDate && previewDate > endDate) break;
-    upcoming.push(previewDate);
-  }
   const toggle = (which: 'account' | 'to' | 'category') => setOpen((o) => (o === which ? null : which));
 
   return (
@@ -470,7 +382,7 @@ export function RuleModal({
           hue={type === 'transfer' ? secondary : (cat?.color ?? accent)}
           icon={type === 'transfer' ? 'swap-horizontal' : (cat?.icon ?? 'repeat')}
           kicker={joinSub([
-            cadenceLabel(frequency, interval),
+            cadenceLabel(frequency, typedInterval(intervalCount, frequency)),
             gluePiece(`next ${weekdayDayMonth(startDate)}`),
           ])}
           title={
@@ -598,6 +510,7 @@ export function RuleModal({
                 <Text style={styles.fieldLabel}>Entry type</Text>
                 <SheetTabs options={TX_TYPES} value={type} onChange={onTypeChange} />
                 <SheetLink
+                  danger={false}
                   label={editing.active ? 'Pause scheduled entry' : 'Resume scheduled entry'}
                   onPress={confirmActive}
                   disabled={saving}
@@ -607,62 +520,25 @@ export function RuleModal({
             )}
           </>
         ) : (
-          <>
-            {editing?.active && (
-              <SettingsRow
-                icon="calendar"
-                label="Manage next occurrence"
-                value="Change or skip"
-                onPress={() => {
-                  if (!saving) setOccurrenceVisible(true);
-                }}
-              />
-            )}
-            <Text style={styles.fieldLabel}>Recording</Text>
-            <SheetTabs
-              options={[
-                { label: 'Automatic', value: 'automatic' },
-                { label: 'Confirm first', value: 'confirm' },
-              ]}
-              value={postingMode}
-              onChange={setPostingMode}
-            />
-            <Text style={styles.hint}>
-              {postingMode === 'confirm'
-                ? 'Due entries stay planned until you record them. No automatic account movement.'
-                : 'Due entries are recorded when Yume runs its catch-up.'}
-            </Text>
-            <SheetTabs options={FREQUENCIES} value={frequency} onChange={setFrequency} />
-            <AmountField
-              decimal={false}
-              label={`Every how many ${frequencyNoun(frequency, 2)}`}
-              value={intervalCount}
-              onChangeText={setIntervalCount}
-              placeholder="1"
-            />
-            <DateField
-              label={editing ? 'Next entry on' : 'Starts on'}
-              value={startDate}
-              onChange={setStartDate}
-            />
-            <View style={styles.endDateRow}>
-              <Text style={styles.fieldLabel}>Ends on a specific date</Text>
-              <ToggleSwitch
-                value={hasEndDate}
-                onChange={setHasEndDate}
-                accessibilityLabel="Ends on a specific date"
-              />
-            </View>
-            {hasEndDate && (
-              <DateField label="Ends on" value={endDate} onChange={setEndDate} minDate={startDate} />
-            )}
-            <Text style={[styles.fieldLabel, styles.upcomingLabel]}>Coming up</Text>
-            <View style={styles.upcoming}>
-              {upcoming.map((d, i) => (
-                <DateTile key={d} iso={d} background={i === 0 ? shade(accent, 95) : undefined} />
-              ))}
-            </View>
-          </>
+          <RuleSchedule
+            editing={editing}
+            postingMode={postingMode}
+            onPostingMode={setPostingMode}
+            frequency={frequency}
+            onFrequency={setFrequency}
+            interval={intervalCount}
+            onInterval={setIntervalCount}
+            startDate={startDate}
+            onStartDate={setStartDate}
+            endDate={hasEndDate ? endDate : null}
+            suggestedEndDate={endDate}
+            onEnds={setHasEndDate}
+            onEndDate={setEndDate}
+            anchorDay={newAnchor}
+            onNextOccurrence={() => {
+              if (!saving) setOccurrenceVisible(true);
+            }}
+          />
         )}
       </ModalSheet>
       {visible && occurrenceVisible && editing && (
