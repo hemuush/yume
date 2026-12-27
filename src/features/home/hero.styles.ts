@@ -128,7 +128,13 @@ export const styles = themedStyles(() =>
       color: summaryInk.text,
     },
     headValueNeg: { color: summaryInk.negative },
-    figureCaption: { fontFamily: theme.font.body, fontSize: 12, color: summaryInk.secondary },
+    figureCaption: {
+      paddingTop: 8,
+      paddingHorizontal: 12,
+      fontFamily: theme.font.body,
+      fontSize: 12,
+      color: summaryInk.secondary,
+    },
     headCaption: {
       flexShrink: 1,
       fontFamily: theme.font.body,
