@@ -86,6 +86,7 @@ export function AccountSummarySheet({
   // Home reloads `accounts` after a value update; follow it so this sheet shows the new figures.
   const account = (accountProp && accounts.find((a) => a.id === accountProp.id)) || accountProp;
   const categoriesById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
+  const investIds = useMemo(() => investmentIdsOf(historyAccounts), [historyAccounts]);
   const { hideAmounts } = usePrivacy();
   const { accent } = useAccent();
   const tracked = !!account?.investment;
@@ -230,9 +231,7 @@ export function AccountSummarySheet({
       ? `Nothing moved in or out ${when}.`
       : net === 0
         ? 'Everything that came in went out.'
-        : net > 0
-          ? 'more came in than went out'
-          : 'more went out than came in';
+        : ''; // The signed figure already says which way it went.
   const feesCategoryId =
     categories.find((c) => c.kind === 'expense' && !c.archived && c.name === 'Fees & Charges')?.id ?? null;
   const typeLabel = ((t) => t.charAt(0).toUpperCase() + t.slice(1))(accountTypeLabel(account));
@@ -356,7 +355,7 @@ export function AccountSummarySheet({
                 fillColor={theme.colors.idCoralDeep}
               />
             </View>
-            {!!netLine && (
+            {flow && (
               <View style={styles.netRow}>
                 <Text style={[styles.netLabel, { width: labelWidth }]}>Net</Text>
                 <Text
@@ -369,7 +368,7 @@ export function AccountSummarySheet({
                   {net > 0 ? '+' : net < 0 ? '−' : ''}
                   {money(Math.abs(net))}
                 </Text>
-                <Text style={styles.netText}>{netLine}</Text>
+                {!!netLine && <Text style={styles.netText}>{netLine}</Text>}
               </View>
             )}
           </>
@@ -399,7 +398,7 @@ export function AccountSummarySheet({
                       (id) => historyAccounts.find((a) => a.id === id)?.type === 'savings'
                     )
                   }
-                  investRole={investRole(tx, investmentIdsOf(historyAccounts))}
+                  investRole={investRole(tx, investIds)}
                   divider={i > 0}
                 />
               ))}
@@ -441,16 +440,16 @@ export function AccountSummarySheet({
   );
 }
 
-/**
- * One in/out line: label, bar sized against the larger of the two sides, amount, and what it was made of.
- * Bar is full colour for real income/spending, pale for transfers between your own accounts (pass-through).
- */
 /** The In / Out / Net label column: 30 dp at normal text, growing with it so "Out" is never split in two. */
 function useFlowLabelWidth() {
   const { fontScale } = useWindowDimensions();
   return Math.round(30 * Math.min(MAX_FONT_SCALE, Math.max(1, fontScale)));
 }
 
+/**
+ * One in/out line: label, bar sized against the larger of the two sides, amount, and what it was made of.
+ * Bar is full colour for real income/spending, pale for transfers between your own accounts (pass-through).
+ */
 function FlowRow({
   label,
   value,

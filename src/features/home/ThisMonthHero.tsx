@@ -21,7 +21,6 @@ import { heroSlices, withoutSavings, heroPct, monthBalance } from './heroSlices'
 import { daysLeftInMonth, dailyAllowance } from './allowance';
 import { HeroLegend, type LegendItem } from './HeroLegend';
 import { TodayRow } from './TodayRow';
-
 import { AllowanceTile } from './AllowanceTile';
 import { weekdayDayMonth } from '@/lib/dateLabels';
 import { styles } from './hero.styles';
@@ -35,15 +34,15 @@ import { withPressed } from '@/lib/pressed';
 
 type SliceKey = 'spent' | 'saved' | 'due';
 
+/** About the height of the sum, so it can start opening before it has been measured. */
+const WORKING_ESTIMATE = 200;
+
 /**
  * Home's compact month card: available money, an inline period footer and calculation disclosure,
  * with entry shortcuts below. Daily allowance and recent spending remain visible. Swipe it sideways
  * to step the period. `displayed` lags `periodKey` so the old figures slide out first; a `runId` guard stops
  * a stale slide overwriting a newer one.
  */
-/** About the height of the sum, so it can start opening before it has been measured. */
-const WORKING_ESTIMATE = 200;
-
 export function ThisMonthHero({
   periodKey,
   direction,
