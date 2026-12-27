@@ -1,5 +1,5 @@
 import { investLines, type InvestRole } from '@/lib/investment';
-import { View, StyleSheet } from 'react-native';
+import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { Category, Transaction } from '@/types';
@@ -11,6 +11,7 @@ import { categoryPath, joinSub } from '@/lib/categoryLabel';
 import { screenStyles as h, SCREEN } from '@/components/screenStyles';
 import { useAccent } from '@/theme/AccentContext';
 import { useStacked } from '@/hooks/useStacked';
+import { withPressed } from '@/lib/pressed';
 import { themedStyles } from '@/theme/themedStyles';
 
 /**
@@ -29,6 +30,7 @@ export function RecentTransactionRow({
   omitCategory = false,
   dense = false,
   currency,
+  onPress,
 }: {
   tx: Transaction;
   category: Category | undefined;
@@ -46,6 +48,8 @@ export function RecentTransactionRow({
   /** A tighter row for sheets: smaller mark and type, less padding. */
   dense?: boolean;
   currency?: string;
+  /** Makes the row a button that opens the entry. */
+  onPress?: () => void;
 }) {
   const { secondary } = useAccent();
   const stacked = useStacked();
@@ -69,10 +73,14 @@ export function RecentTransactionRow({
           dayLabel(tx.date),
         ]);
 
-  return (
-    <View
-      style={[styles.row, dense && styles.denseRow, stacked && styles.stackedRow, divider && styles.divider]}
-    >
+  const rowStyle = [
+    styles.row,
+    dense && styles.denseRow,
+    stacked && styles.stackedRow,
+    divider && styles.divider,
+  ];
+  const content = (
+    <>
       <JustAddedGlow ids={[tx.id]} surface="home" />
       <View style={[styles.lead, dense && styles.denseLead]}>
         <CategoryIcon
@@ -107,7 +115,13 @@ export function RecentTransactionRow({
           currency={currency}
         />
       </Text>
-    </View>
+    </>
+  );
+  if (!onPress) return <View style={rowStyle}>{content}</View>;
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={withPressed(rowStyle)}>
+      {content}
+    </Pressable>
   );
 }
 

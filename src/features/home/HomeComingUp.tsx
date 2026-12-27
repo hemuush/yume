@@ -11,6 +11,7 @@ import { haptics } from '@/lib/haptics';
 import { ROW_LAYOUT, ROW_EXIT } from '@/lib/animation';
 import { SCREEN } from '@/components/screenStyles';
 import { formatMoney } from '@/lib/money';
+import { roundedMinor } from '@/lib/round';
 import { dayMonth } from '@/lib/dateLabels';
 import { withPressed } from '@/lib/pressed';
 import type { ExpectedRefund } from '@/db/refundTracking';
@@ -24,16 +25,25 @@ import { themedStyles } from '@/theme/themedStyles';
 function PaymentRow({
   entry,
   repeatDate,
+  part,
 }: {
   entry: ComingUpItem;
+  /** Everything this loan or rule still owes this month, this row's payment included. */
+  part?: DuePart;
   /** The row above is due the same day: its "Due in 10 days" is not said again. */
   repeatDate: boolean;
 }) {
   const { item } = entry;
+  const moreMinor = part ? part.totalMinor - item.amountMinor : 0;
+  const extra =
+    part && part.count > 1 && moreMinor > 0
+      ? `+${part.count - 1} more this month, ${formatMoney(roundedMinor(moreMinor), item.currency)}`
+      : undefined;
   return (
     <UpcomingRow
       title={item.title}
       subtitle={repeatDate ? '' : item.subtitle}
+      extra={extra}
       amountMinor={item.amountMinor}
       currency={item.currency}
       sign={item.sign}
@@ -54,6 +64,8 @@ function PaymentRow({
     />
   );
 }
+
+type DuePart = { count: number; totalMinor: number };
 
 function sameDayAsPrev(list: ComingUpItem[], i: number) {
   return list[i - 1]?.item.sortDate === list[i].item.sortDate;
@@ -77,6 +89,7 @@ export function HomeComingUp({
   onOpenRefund,
   onRetryRefunds,
   stillToPayMinor = 0,
+  stillToPayParts,
   loadFailed = false,
   onRetry,
 }: {
@@ -90,6 +103,7 @@ export function HomeComingUp({
   onRetryRefunds?: () => void;
   /** Unpaid EMIs and bills left this month: the heading's summary line (0 = nothing said). */
   stillToPayMinor?: number;
+  stillToPayParts?: ReadonlyMap<string, DuePart> | null;
   loadFailed?: boolean;
   onRetry?: () => void;
 }) {
@@ -102,6 +116,12 @@ export function HomeComingUp({
     .slice(0, 2)
     .map((entry) => entry.item.title)
     .join(', ');
+  // What the header's total holds beyond the rows: payments due too far off to be listed yet.
+  const laterMinor =
+    stillToPayParts && first
+      ? stillToPayMinor -
+        roundedMinor(items.reduce((sum, entry) => sum + (stillToPayParts.get(entry.key)?.totalMinor ?? 0), 0))
+      : 0;
   const showRefunds = refunds.length > 0 || refundError;
   // With nothing inside the window the empty row still says what comes next (soonest first, as `all` is sorted).
   const later = first
@@ -135,7 +155,7 @@ export function HomeComingUp({
         <View style={styles.card}>
           {first ? (
             <Animated.View key={first.key} exiting={ROW_EXIT} layout={ROW_LAYOUT}>
-              <PaymentRow entry={first} repeatDate={false} />
+              <PaymentRow entry={first} repeatDate={false} part={stillToPayParts?.get(first.key)} />
             </Animated.View>
           ) : loadFailed ? null : (
             <Pressable
@@ -166,7 +186,11 @@ export function HomeComingUp({
               rest.map((entry, i) => (
                 <View key={entry.key}>
                   <View style={styles.listDivider} />
-                  <PaymentRow entry={entry} repeatDate={sameDayAsPrev(items, i + 1)} />
+                  <PaymentRow
+                    entry={entry}
+                    repeatDate={sameDayAsPrev(items, i + 1)}
+                    part={stillToPayParts?.get(entry.key)}
+                  />
                 </View>
               ))
             }
@@ -206,6 +230,17 @@ export function HomeComingUp({
             >
               <Text style={styles.moreText}>Show less</Text>
               <Feather name="chevron-up" size={16} color={theme.colors.link} />
+            </Pressable>
+          )}
+          {laterMinor > 0 && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${formatMoney(laterMinor)} more later this month. Open Scheduled`}
+              onPress={onSeeAll}
+              style={withPressed(styles.more)}
+            >
+              <Text style={styles.moreText}>{`${formatMoney(laterMinor)} more later this month`}</Text>
+              <Feather name="chevron-right" size={16} color={theme.colors.link} />
             </Pressable>
           )}
           {showRefunds && (

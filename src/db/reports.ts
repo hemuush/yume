@@ -417,9 +417,19 @@ export async function getMonthPaceInputs(
  * when the app opens, which the widget can be drawn before.
  */
 async function recurringExpensesDue(monthEnd: string, excludeSensitive = false): Promise<number> {
+  const rules = await recurringDueByRule(monthEnd, excludeSensitive);
+  return rules.reduce((sum, r) => sum + r.totalMinor, 0);
+}
+
+/** `recurringExpensesDue`, rule by rule: how many runs are owed and what they come to. */
+async function recurringDueByRule(
+  monthEnd: string,
+  excludeSensitive = false
+): Promise<{ id: string; count: number; totalMinor: number }[]> {
   const db = await getDb();
   const currency = await getDefaultCurrency();
   const rules = await db.getAllAsync<{
+    id: string;
     amount_minor: number;
     next_amount_minor: number | null;
     scheduled_date: string | null;
@@ -429,7 +439,7 @@ async function recurringExpensesDue(monthEnd: string, excludeSensitive = false):
     anchor_day: number | null;
     end_date: string | null;
   }>(
-    `SELECT r.amount_minor, r.next_amount_minor, r.scheduled_date, r.next_run_date, r.frequency, r.interval_count, r.anchor_day, r.end_date
+    `SELECT r.id, r.amount_minor, r.next_amount_minor, r.scheduled_date, r.next_run_date, r.frequency, r.interval_count, r.anchor_day, r.end_date
      FROM recurring_rules r
      JOIN accounts a ON a.id = r.account_id
      WHERE r.active = 1 AND r.type = 'expense' AND a.currency = ? AND r.next_run_date <= ?${
@@ -438,7 +448,7 @@ async function recurringExpensesDue(monthEnd: string, excludeSensitive = false):
      }`,
     [currency, monthEnd]
   );
-  return rules.reduce((sum, r) => {
+  return rules.map((r) => {
     const runs = runsBetween(
       {
         nextRunDate: r.next_run_date,
@@ -454,8 +464,8 @@ async function recurringExpensesDue(monthEnd: string, excludeSensitive = false):
     // A one-off amount belongs to the next occurrence alone, when that one is counted.
     const nextCounts = !r.end_date || r.next_run_date <= r.end_date;
     const oneOff = nextCounts ? (r.next_amount_minor ?? r.amount_minor) - r.amount_minor : 0;
-    return sum + r.amount_minor * runs + oneOff;
-  }, 0);
+    return { id: r.id, count: runs, totalMinor: r.amount_minor * runs + oneOff };
+  });
 }
 
 /**
@@ -466,17 +476,36 @@ export async function getStillToPayThisMonth(
   today: string = toIso(new Date()),
   excludeSensitive = false
 ): Promise<number> {
+  const parts = await getStillToPayParts(today, excludeSensitive);
+  return [...parts.values()].reduce((sum, part) => sum + part.totalMinor, 0);
+}
+
+/**
+ * `getStillToPayThisMonth` split by what Home lists: `loan-<id>` for a loan and the rule's id for a repeating
+ * payment, each with how many payments are owed and their sum.
+ */
+export async function getStillToPayParts(
+  today: string = toIso(new Date()),
+  excludeSensitive = false
+): Promise<Map<string, { count: number; totalMinor: number }>> {
   const db = await getDb();
   const [y, m] = today.split('-').map(Number);
   const monthEnd = `${today.slice(0, 7)}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`;
-  const emis = await db.getFirstAsync<{ total: number | null }>(
-    `SELECT SUM(p.emi_amount_minor) AS total FROM loan_payments p
+  const emis = await db.getAllAsync<{ loan_id: string; count: number; total: number }>(
+    `SELECT p.loan_id, COUNT(*) AS count, SUM(p.emi_amount_minor) AS total FROM loan_payments p
      JOIN loans l ON l.id = p.loan_id
      WHERE p.status IN ('pending', 'overdue') AND l.status != 'closed' AND l.direction = 'borrowed'
-       AND p.due_date <= ?`,
+       AND p.due_date <= ?
+     GROUP BY p.loan_id`,
     [monthEnd]
   );
-  return (emis?.total ?? 0) + (await recurringExpensesDue(monthEnd, excludeSensitive));
+  const rules = await recurringDueByRule(monthEnd, excludeSensitive);
+  return new Map([
+    ...emis.map((r) => [`loan-${r.loan_id}`, { count: r.count, totalMinor: r.total }] as const),
+    ...rules
+      .filter((r) => r.count > 0)
+      .map((r) => [r.id, { count: r.count, totalMinor: r.totalMinor }] as const),
+  ]);
 }
 
 export interface DailyGoalStreakPoint {

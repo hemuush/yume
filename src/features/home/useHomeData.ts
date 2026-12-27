@@ -11,6 +11,7 @@ import {
   getTodayEverydaySpend,
   getMonthPaceInputs,
   getStillToPayThisMonth,
+  getStillToPayParts,
   getCarryInMinor,
   getDailyExpenseTotals,
   getDailyGoalStreakSeries,
@@ -80,6 +81,9 @@ export function useHomeData(cursor: PeriodCursor) {
   const scopedExtras = extras?.hideAmounts === hideAmounts ? extras : null;
   // Unpaid EMIs and bills left this month, for the card's "Left after bills".
   const [stillToPayMinor, setStillToPayMinor] = useState(0);
+  const [stillToPayParts, setStillToPayParts] = useState<Awaited<
+    ReturnType<typeof getStillToPayParts>
+  > | null>(null);
   // How many things need you (see needsYou.ts): the bell shows the count and opens the list. Only the count is held,
   // so a refresh that found the same number redraws nothing.
   const [shortfalls, setShortfalls] = useState<AccountShortfall[]>([]);
@@ -233,6 +237,7 @@ export function useHomeData(cursor: PeriodCursor) {
           listRecurringRules().catch(() => null),
           listCardCycles().catch(() => null),
           listExpectedRefunds().catch(() => null),
+          getStillToPayParts(undefined, hideAmounts).catch(() => null),
         ]);
         const supplemental = Promise.all([
           getMonthPaceInputs(undefined, hideAmounts).catch(() => null),
@@ -246,7 +251,7 @@ export function useHomeData(cursor: PeriodCursor) {
             setExtras((prev) => keepFieldsIfEqual(prev, { hideAmounts, paceInputs, streak }));
           }
         });
-        const [loanData, rules, cycles, refundRows] = await upcoming;
+        const [loanData, rules, cycles, refundRows, dueParts] = await upcoming;
         if (fSeq !== fullSeq.current) return false;
         const samePrivacy = lastComingUpPrivacy.current === hideAmounts;
         lastComingUpPrivacy.current = hideAmounts;
@@ -282,6 +287,10 @@ export function useHomeData(cursor: PeriodCursor) {
           refundRows === null ? (samePrivacy ? prev : []) : keepIfEqual(prev, refundRows)
         );
         setRefundError(refundRows === null);
+        // The same parts keep the same map, so a reload that found nothing new draws nothing again.
+        setStillToPayParts((prev) =>
+          prev && dueParts && JSON.stringify([...prev]) === JSON.stringify([...dueParts]) ? prev : dueParts
+        );
         setComingUpPrivacy(hideAmounts);
         // Housekeeping scans do not gate the first useful financial content or the tab transition.
         runWhenIdle(() => {
@@ -379,6 +388,7 @@ export function useHomeData(cursor: PeriodCursor) {
     streakDays: scopedExtras?.streak ?? null,
     paceInputs: scopedExtras?.paceInputs ?? null,
     stillToPayMinor,
+    stillToPayParts,
     shortfalls: hideAmounts ? undefined : shortfalls,
     needsYouCount,
     userName,

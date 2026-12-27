@@ -28,6 +28,7 @@ export function UpcomingRow({
   actionLabel,
   highlight,
   payInline = false,
+  extra,
 }: {
   title: string;
   subtitle: string;
@@ -48,6 +49,8 @@ export function UpcomingRow({
   highlight?: boolean;
   /** Home's list: a payable bill says its amount beside the due date, leaving Pay as the row's ending. */
   payInline?: boolean;
+  /** A second line under the date: what else the same loan or rule still owes. */
+  extra?: string;
 }) {
   const { accent } = useAccent();
   const ink = themeInk(accent);
@@ -71,6 +74,7 @@ export function UpcomingRow({
         {sign === '+' ? money : formatMoney(amountMinor, currency)}
       </Text>
       {when ? <Text style={tone}>{` · ${when}`}</Text> : null}
+      {extra ? `\n${extra}` : null}
     </Text>
   );
   return (
@@ -98,7 +102,7 @@ export function UpcomingRow({
       }
       onPress={onPress}
       highlight={highlight}
-      accessibilityLabel={[title, subtitle || dueDateLabel(date), money, chip, actionLabel]
+      accessibilityLabel={[title, subtitle || dueDateLabel(date), money, chip, extra, actionLabel]
         .filter(Boolean)
         .join(', ')}
     />
