@@ -27,6 +27,8 @@ export interface NeedsYouItem {
   payCard?: { accountId: string; amountMinor: number };
   /** An EMI: the loan it is on. */
   loanId?: string;
+  /** A budget to look at: which one. */
+  budgetId?: string;
 }
 
 export interface NeedsYouInput {
@@ -185,6 +187,7 @@ export function buildNeedsYouItems(input: NeedsYouInput): NeedsYouItem[] {
         ? 'Over budget'
         : `${Math.floor(b.percentUsed)}% used${pace === 'ahead' ? ' · ahead of pace' : ''}`,
       action: 'budgets',
+      budgetId: b.budget.id,
     });
   }
 
