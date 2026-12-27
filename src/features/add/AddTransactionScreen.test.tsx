@@ -142,7 +142,7 @@ import {
 } from '@/db/ledger';
 import { getAddDefaults, setAddDefaults } from '@/db/settings';
 import { saveSplit, deleteSplit, restoreSplit, getSplitParts } from '@/db/splits';
-import { TransferAccounts } from './AddSections';
+import { TransferAccounts } from './components/TransferAccounts';
 import { openSplitSession, finishSplitSession, getSplitSession } from './splitSession';
 import { addLedgerEntry, listPeople } from '@/db/people';
 import { showAlert } from '@/components/AppDialog';

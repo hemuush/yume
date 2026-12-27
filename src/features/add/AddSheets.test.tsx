@@ -17,7 +17,7 @@ jest.mock('@/features/categories/AddCategoryModal', () => ({ AddCategoryModal: m
 jest.mock('@/features/people/AddPersonModal', () => ({ AddPersonModal: mockStub('add-person') }));
 jest.mock('@/features/home/RepeatEntrySheet', () => ({ RepeatEntrySheet: mockStub('repeat') }));
 // One stub row per account, with what the real row is given: its account, whether it is the picked one, a tap.
-jest.mock('./AddSections', () => ({
+jest.mock('./components/AccountPickList', () => ({
   AccountPickList: ({
     accounts,
     activeId,

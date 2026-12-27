@@ -2,7 +2,7 @@ import { View } from 'react-native';
 import { LayoutAnimationConfig } from 'react-native-reanimated';
 import { styles } from '@/features/add/add.styles';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
-import { StagedList } from '@/features/add/AddSections';
+import { StagedList } from '@/features/add/components/StagedList';
 import { AddEntryAmount, AMOUNT_KEYS } from '@/features/add/components/AddEntryAmount';
 import { AddEntryDraftNotices, DRAFT_NOTICES_KEYS } from '@/features/add/components/AddEntryDraftNotices';
 import { AddEntryFields, FIELDS_KEYS } from '@/features/add/components/AddEntryFields';
