@@ -2,7 +2,7 @@ import type { BudgetProgress } from '@/db/budgets';
 import { createValueStore, useStoreValue } from '@/lib/valueStore';
 
 /** Which of the Budgets page's sheets are open, and for what. */
-export interface BudgetsSheetsState {
+interface BudgetsSheetsState {
   /** The budget whose detail is open. */
   detailId: string | null;
   /** The budget form: a new budget (`editing` null) or the limit of one. */
