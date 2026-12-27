@@ -10,14 +10,17 @@ import { ordinalDay } from './starterMonth';
 
 /** The two rows of the month card: an amount and the day of the month it lands. */
 const MONTH_ROWS = [
-  { key: 'pay', label: 'Take-home pay', dayWord: 'paid on the', icon: 'briefcase', tone: 'primary' },
-  { key: 'rent', label: 'Rent', dayWord: 'due on the', icon: 'home', tone: 'expense' },
+  { key: 'pay', label: 'Take-home pay', dayWord: 'Paid on the', icon: 'briefcase', tone: 'primary' },
+  { key: 'rent', label: 'Rent', dayWord: 'Due on the', icon: 'home', tone: 'expense' },
 ] as const;
 export type MonthRowKey = (typeof MONTH_ROWS)[number]['key'];
 
+/** The day before or after, going round from the 1st to the 31st: a late date is a few taps away, not thirty. */
+export const stepDay = (day: number, by: 1 | -1) => ((day - 1 + by + 31) % 31) + 1;
+
 /**
- * Pay and rent on one card: each row has its amount (the docked pad types it) and a ‹ › stepper for the day of
- * the month. What is left is worked out by the page, in one line under the card.
+ * Pay and rent on one card: each row has its amount (the docked pad types it) and, under it, a ‹ › stepper for the
+ * day of the month. What is left is worked out by the page, in one line under the card.
  */
 export function MonthCard({
   amounts,
@@ -41,36 +44,40 @@ export function MonthCard({
             square={36}
           />
           <View style={styles.mid}>
-            <Text style={styles.label}>{row.label}</Text>
-            <Text style={styles.sub}>
-              {row.dayWord} {ordinalDay(days[row.key])}
-            </Text>
+            <View style={styles.line}>
+              <Text style={styles.label}>{row.label}</Text>
+              <AmountField
+                style={styles.amount}
+                placeholder="₹0"
+                placeholderTextColor={theme.colors.textMuted}
+                value={amounts[row.key]}
+                onChangeText={(v) => onAmount(row.key, v)}
+                maxLength={12}
+                accessibilityLabel={`${row.label} a month`}
+              />
+            </View>
+            <View style={styles.line}>
+              <Text style={styles.sub} accessibilityLiveRegion="polite">
+                {row.dayWord} {ordinalDay(days[row.key])}
+              </Text>
+              {(['Earlier', 'Later'] as const).map((way) => (
+                <Pressable
+                  key={way}
+                  onPress={() => onDay(row.key, stepDay(days[row.key], way === 'Later' ? 1 : -1))}
+                  hitSlop={{ top: 4, bottom: 4 }}
+                  style={withPressed(styles.step)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${way} ${row.key} day`}
+                >
+                  <Feather
+                    name={way === 'Later' ? 'chevron-right' : 'chevron-left'}
+                    size={18}
+                    color={theme.colors.textSecondary}
+                  />
+                </Pressable>
+              ))}
+            </View>
           </View>
-          <Pressable
-            onPress={() => onDay(row.key, Math.max(1, days[row.key] - 1))}
-            style={withPressed(styles.step)}
-            accessibilityRole="button"
-            accessibilityLabel={`Earlier ${row.key} day`}
-          >
-            <Feather name="chevron-left" size={16} color={theme.colors.textSecondary} />
-          </Pressable>
-          <Pressable
-            onPress={() => onDay(row.key, Math.min(31, days[row.key] + 1))}
-            style={withPressed(styles.step)}
-            accessibilityRole="button"
-            accessibilityLabel={`Later ${row.key} day`}
-          >
-            <Feather name="chevron-right" size={16} color={theme.colors.textSecondary} />
-          </Pressable>
-          <AmountField
-            style={styles.amount}
-            placeholder="₹0"
-            placeholderTextColor={theme.colors.textMuted}
-            value={amounts[row.key]}
-            onChangeText={(v) => onAmount(row.key, v)}
-            maxLength={12}
-            accessibilityLabel={`${row.label} a month`}
-          />
         </View>
       ))}
     </View>
@@ -89,17 +96,18 @@ const styles = themedStyles(() =>
     row: {
       flexDirection: 'row',
       alignItems: 'center',
-      minHeight: 64,
-      paddingVertical: 6,
+      paddingTop: 8,
+      paddingBottom: 2,
       paddingLeft: 14,
       paddingRight: 8,
-      gap: 6,
+      gap: 12,
     },
     divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
-    mid: { flex: 1, minWidth: 0, marginLeft: 6 },
-    label: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
-    sub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
-    step: { width: 34, height: 44, alignItems: 'center', justifyContent: 'center' },
+    mid: { flex: 1, minWidth: 0 },
+    line: { flexDirection: 'row', alignItems: 'center' },
+    label: { flex: 1, fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
+    sub: { flex: 1, fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
+    step: { width: 44, height: 36, alignItems: 'center', justifyContent: 'center' },
     amount: {
       width: 104,
       minHeight: 44,
