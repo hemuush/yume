@@ -107,7 +107,7 @@ export function AddLoanModal({
         Step {step} of 2 · {step === 1 ? 'The loan' : 'How it started'}
       </Text>
       <View style={styles.progressRow}>
-        <View style={styles.progressSeg} />
+        <View style={[styles.progressSeg, { backgroundColor: accent }]} />
         <View style={styles.progressSeg}>
           <Animated.View
             style={[styles.progressSegOverlay, { backgroundColor: accent, opacity: step2Fill }]}

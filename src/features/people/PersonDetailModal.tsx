@@ -182,6 +182,7 @@ export function PersonDetailModal({
       } else {
         await addLedgerEntry({ personId: person.id, amountMinor: amountMinor * sign, date, note });
       }
+      haptics.confirm();
       form.clear();
     } catch (e) {
       setError(errorMessage(e));
