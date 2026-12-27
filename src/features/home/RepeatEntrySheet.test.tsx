@@ -105,6 +105,10 @@ describe('RepeatEntrySheet', () => {
     );
   });
 
+  it('names an amount with paise exactly, as it will be logged', () => {
+    expect(repeatEntryLabel({ ...metro, amountMinor: 1250 } as any)).toBe('Metro · ₹12.50');
+  });
+
   it('one tap logs it for today, refreshes screens, and offers an Undo that deletes exactly it', async () => {
     const tree = await render();
     await act(async () => {

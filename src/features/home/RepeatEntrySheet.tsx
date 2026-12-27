@@ -22,7 +22,7 @@ export function repeatEntryLabel(entry: RepeatEntry, hideAmounts = false): strin
   const what = note
     ? categorySentence(note, entry.parentName)
     : categoryPath(entry.categoryName, entry.parentName);
-  return `${what} · ${formatMaskableMoney(entry.amountMinor, { currency: entry.accountCurrency, masked: hideAmounts && entry.isSensitive })}`;
+  return `${what} · ${formatMaskableMoney(entry.amountMinor, { currency: entry.accountCurrency, masked: hideAmounts && entry.isSensitive, exact: true })}`;
 }
 
 /**
