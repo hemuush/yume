@@ -156,7 +156,7 @@ export function LoanOverview({
           />
         )}
       </View>
-      {state === 'ready' && !accountName && (
+      {state === 'ready' && !accountName && loan.status !== 'closed' && (
         <>
           <Text style={styles.hintText}>Add an account first to record payments against this loan.</Text>
           <PrimaryButton title="Add an account" variant="secondary" compact onPress={onAddAccount} />

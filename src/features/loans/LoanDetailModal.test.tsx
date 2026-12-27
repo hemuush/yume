@@ -218,6 +218,13 @@ describe('when paying cannot work', () => {
     expect(tree.root.findAllByType(PrimaryButton).map((n) => n.props.title)).toContain('Add an account');
   });
 
+  it('asks for no account on a closed loan, which takes no more payments', async () => {
+    setup([installment(1, todayIso, 'paid')], { accounts: [] });
+    mockGetLoanById.mockImplementation(async () => makeLoan('l1', 'Test Lender', { status: 'closed' }));
+    const tree = await render(makeLoan('l1', 'Test Lender', { status: 'closed' }));
+    expect(tree.root.findAllByType(PrimaryButton).map((n) => n.props.title)).not.toContain('Add an account');
+  });
+
   it('warns when the loan account was deleted and names the fallback account', async () => {
     mockGetLoanById.mockImplementation(async () =>
       makeLoan('l1', 'Test Lender', { linkedAccountId: 'gone' })
