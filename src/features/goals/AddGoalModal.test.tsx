@@ -8,9 +8,15 @@ const mockCreateGoal = jest.fn(async (..._a: unknown[]) => undefined as unknown)
 jest.mock('@/db/savingsGoals', () => ({ createSavingsGoal: (...a: unknown[]) => mockCreateGoal(...a) }));
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('@/components/ModalSheet', () => ({
-  ModalSheet: ({ children, footer }: { children: unknown; footer?: unknown }) =>
-    require('react').createElement(require('react').Fragment, null, children, footer),
+  ModalSheet: ({ children, footer, onClose }: { children: unknown; footer?: unknown; onClose: () => void }) =>
+    require('react').createElement(
+      require('react-native').View,
+      { testID: 'sheet', onClose },
+      children,
+      footer
+    ),
 }));
+jest.mock('@/components/AppDialog', () => ({ showAlert: jest.fn() }));
 function mockStub(testID: string) {
   return (p: object) => require('react').createElement(require('react-native').View, { testID, ...p });
 }
@@ -24,6 +30,7 @@ jest.mock('@/components/ToggleSwitch', () => ({ ToggleSwitch: mockStub('toggle')
 jest.mock('./GoalAccountField', () => ({ GoalAccountField: mockStub('account') }));
 jest.mock('@/components/DraftCard', () => ({ DraftCard: mockStub('card') }));
 
+import { showAlert } from '@/components/AppDialog';
 import { AddGoalModal } from './AddGoalModal';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { addMonthsToIsoDate, toLocalIsoDate } from '@/lib/date';
@@ -184,4 +191,19 @@ it('saves reservation mode only when explicitly selected', async () => {
   expect(mockCreateGoal).toHaveBeenCalledWith(
     expect.objectContaining({ linkedAccountId: 's1', tracksAccount: false, reservesAccount: true })
   );
+});
+
+it('asks before closing on what was typed, and closes a blank form at once', async () => {
+  const onClose = jest.fn();
+  let tree!: ReactTestRenderer;
+  await act(async () => {
+    tree = create(<AddGoalModal visible accounts={[bank]} onClose={onClose} onCreated={jest.fn()} />);
+  });
+  mounted.push(tree);
+  byId(tree, 'sheet').props.onClose();
+  expect(onClose).toHaveBeenCalledTimes(1);
+  await fill(tree, 'Trip', '');
+  byId(tree, 'sheet').props.onClose();
+  expect(onClose).toHaveBeenCalledTimes(1);
+  expect(jest.mocked(showAlert).mock.lastCall![2]!.map((b) => b.text)).toEqual(['Keep editing', 'Discard']);
 });

@@ -16,7 +16,7 @@ it('closes at once while nothing was entered, and asks first when something was'
   act(() => {
     tree = create(<Form entered={false} close={close} />);
   });
-  const requestClose = () => tree.root.findByType(Pressable).props.onPress();
+  const requestClose = () => tree.root.find((n) => n.props.onPress).props.onPress();
   requestClose();
   expect(close).toHaveBeenCalledTimes(1);
   expect(showAlert).not.toHaveBeenCalled();
