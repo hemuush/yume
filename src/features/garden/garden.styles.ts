@@ -6,7 +6,6 @@ import { themedStyles } from '@/theme/themedStyles';
 export const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
-    // Same load-error banner shape as Notifications, Transactions, Loans and Recurring, kept consistent.
     sceneSkeleton: {
       flexDirection: 'row',
       alignItems: 'flex-end',

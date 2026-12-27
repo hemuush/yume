@@ -9,7 +9,6 @@ export const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
     search: { marginHorizontal: SCREEN.gutter, marginBottom: 8 },
-    // The page already pads by the top gap.
     emptyText: {
       fontFamily: theme.font.body,
       marginHorizontal: SCREEN.gutter,
