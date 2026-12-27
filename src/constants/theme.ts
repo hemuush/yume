@@ -34,14 +34,9 @@ export const theme = {
       shadowOffset: { width: 0, height: 6 },
       elevation: 4,
     },
-    // The raised pill of a segmented tray (the picked Week/Month or type).
-    tray: {
-      shadowColor: '#161B33',
-      shadowOpacity: 0.12,
-      shadowRadius: 3,
-      shadowOffset: { width: 0, height: 1 },
-      elevation: 1,
-    },
+    // The raised pill of a segmented tray (the picked Week/Month or type). Never `elevation`: Android draws an
+    // elevated view above its later siblings, so the pill would cover the label it sits behind.
+    tray: { boxShadow: '0px 1px 3px rgba(22,27,51,0.12)' },
     card: {
       shadowColor: '#161B33',
       shadowOpacity: 0.06,

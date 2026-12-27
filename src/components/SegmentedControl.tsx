@@ -200,9 +200,7 @@ const styles = themedStyles(() =>
       bottom: PAD,
       start: PAD,
       borderRadius: theme.radius.pill,
-      // The chosen segment is a white piece raised from the warm track, with ink text; no elevation (on Android an
-      // elevated view draws above its later siblings, over the labels), only a hairline-soft shadow.
-      boxShadow: '0px 1px 2px rgba(60,50,20,0.12)',
+      ...theme.shadow.tray,
     },
     segment: {
       flex: 1,
