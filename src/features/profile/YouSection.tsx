@@ -87,7 +87,7 @@ export function YouSection({
   const countedAccounts = accounts.filter((a) => a.currency === defaultCurrency).length;
   const otherCurrencyAccounts = accounts.length - countedAccounts;
   const heroSub = [
-    `across ${countedAccounts} ${countedAccounts === 1 ? 'account' : 'accounts'}`,
+    `${countedAccounts} ${countedAccounts === 1 ? 'account' : 'accounts'}`,
     otherCurrencyAccounts > 0 ? `${otherCurrencyAccounts} in another currency` : null,
     masked ? 'savings hidden' : null,
   ]
@@ -171,13 +171,15 @@ export function YouSection({
                   }}
                   accessibilityRole="button"
                   accessibilityLabel={list ? 'Show account tiles' : 'Show compact account list'}
+                  hitSlop={4}
                   style={withPressedTint(accent, styles.layoutButton)}
                 >
-                  <Feather name={list ? 'grid' : 'list'} size={18} color={theme.colors.link} />
+                  <Feather name={list ? 'grid' : 'list'} size={16} color={theme.colors.link} />
                 </Pressable>
               )}
               <Pressable
                 onPress={sheets.openAdd}
+                hitSlop={4}
                 accessibilityRole="button"
                 accessibilityLabel="Add an account"
                 style={withPressedTint(accent, styles.addLink)}
@@ -211,7 +213,7 @@ export function YouSection({
 
       {accounts.length === 0 && showTracked && <ListCard style={styles.settingsCard}>{trackedCard}</ListCard>}
 
-      <View style={{ marginTop: 12 }}>
+      <View style={{ marginTop: 8 }}>
         <LinkTiles
           entries={txCount}
           loans={activeLoanCount}

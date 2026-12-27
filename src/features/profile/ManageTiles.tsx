@@ -40,7 +40,7 @@ export const ManageTiles = memo(function ManageTiles({ tiles }: { tiles: ManageT
           style={[styles.tile, stacked && styles.tileWide]}
         >
           <View style={[styles.icon, { backgroundColor: tones[tile.tone][0] }]}>
-            <MaterialCommunityIcons name={tile.icon} size={18} color={tones[tile.tone][1]} />
+            <MaterialCommunityIcons name={tile.icon} size={16} color={tones[tile.tone][1]} />
           </View>
           <View style={styles.copy}>
             <Text style={styles.label}>{tile.label}</Text>
@@ -54,28 +54,28 @@ export const ManageTiles = memo(function ManageTiles({ tiles }: { tiles: ManageT
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginHorizontal: SCREEN.gutter },
+    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginHorizontal: SCREEN.gutter },
     tile: {
       flexGrow: 1,
       flexBasis: '45%',
       minWidth: 0,
-      minHeight: 58,
+      minHeight: 50,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 10,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
-      borderRadius: theme.radius.xl,
+      gap: 8,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: theme.radius.lg,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
       backgroundColor: theme.colors.home.surface,
       ...theme.shadow.card,
     },
     tileWide: { flexBasis: '100%' },
-    icon: { width: 34, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+    icon: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
     copy: { flex: 1, minWidth: 0 },
-    label: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
-    sub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
+    label: { fontFamily: theme.font.bodyBold, fontSize: 13, lineHeight: 17, color: theme.colors.textPrimary },
+    sub: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 16, color: theme.colors.textSecondary },
     alert: { color: theme.colors.expenseText },
   })
 );

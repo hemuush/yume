@@ -148,13 +148,7 @@ describe('Profile · You section', () => {
     const shown = texts(await render());
     // ₹99,999 − ₹5,00,000 + ₹2,500 = −₹3,97,501, built from the lines as shown.
     expect(shown).toEqual(
-      expect.arrayContaining([
-        'In your accounts',
-        '₹99,999',
-        'across 2 accounts',
-        'Tracked balance',
-        '−₹3,97,501',
-      ])
+      expect.arrayContaining(['In your accounts', '₹99,999', '2 accounts', 'Tracked balance', '−₹3,97,501'])
     );
     expect(shown).not.toContain('Loans');
   });
@@ -261,7 +255,7 @@ describe('Profile · You section', () => {
     const shown = texts(tree);
     // Savings row, Savings subtotal, hero, tracked balance and the accounts line are all masked…
     expect(shown.filter((t) => t === '₹••••').length).toBeGreaterThanOrEqual(5);
-    expect(shown).toContain('across 2 accounts · savings hidden');
+    expect(shown).toContain('2 accounts · savings hidden');
     for (const leak of ['₹99,999', '+₹99,999', '₹15,799', '−₹3,97,501']) expect(shown).not.toContain(leak);
     // …while the bank account, the loan and the friend are not.
     expect(shown).toEqual(expect.arrayContaining(['₹84,200', '−₹5,00,000', '+₹2,500']));

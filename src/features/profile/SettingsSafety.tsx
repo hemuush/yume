@@ -40,7 +40,7 @@ export const SettingsSafety = memo(function SettingsSafety({
         <View style={styles.disc}>
           <MaterialCommunityIcons
             name={!backupLoaded ? 'shield-outline' : due ? 'shield-alert-outline' : 'shield-check-outline'}
-            size={26}
+            size={22}
             color={!backupLoaded ? theme.colors.link : due ? theme.colors.warnInk : theme.colors.incomeText}
           />
         </View>
@@ -52,6 +52,7 @@ export const SettingsSafety = memo(function SettingsSafety({
           accessibilityRole="button"
           accessibilityLabel={due ? 'Back up now' : 'Back up'}
           onPress={() => pushOnce('/backup')}
+          hitSlop={4}
           style={withPressed([styles.button, stacked && styles.buttonStacked, due && styles.buttonDue])}
         >
           <Text style={[styles.buttonText, due && styles.buttonDueText]}>
@@ -68,8 +69,8 @@ const styles = themedStyles(() =>
     card: {
       marginHorizontal: 16,
       marginTop: 8,
-      paddingHorizontal: 14,
-      paddingVertical: 12,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
       borderRadius: theme.radius.xl,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
@@ -79,20 +80,20 @@ const styles = themedStyles(() =>
     topStacked: { flexWrap: 'wrap' },
     buttonStacked: { width: '100%' },
     disc: {
-      width: 48,
-      height: 48,
-      borderRadius: 24,
+      width: 40,
+      height: 40,
+      borderRadius: 20,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: theme.colors.home.surface,
     },
     copy: { flexGrow: 1, flexShrink: 1, flexBasis: 140, minWidth: 0 },
-    title: { fontFamily: theme.font.bodyBold, fontSize: 17, lineHeight: 22, color: theme.colors.textPrimary },
+    title: { fontFamily: theme.font.bodyBold, fontSize: 15, lineHeight: 21, color: theme.colors.textPrimary },
     sub: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textSecondary },
     button: {
-      minHeight: 44,
+      minHeight: 36,
       paddingHorizontal: 12,
-      borderRadius: 22,
+      borderRadius: 18,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: theme.colors.ink,

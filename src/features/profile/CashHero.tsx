@@ -96,6 +96,7 @@ export function CashHero({
               color={homeInk.link}
             />
             <Text style={styles.label}>{label}</Text>
+            <Text style={styles.sub}>{sub}</Text>
           </View>
           {masked ? (
             <Text style={styles.figure}>{formatMaskableMoney(0, { masked: true })}</Text>
@@ -104,7 +105,6 @@ export function CashHero({
           )}
         </View>
         {!masked && shares.length > 1 && <ShareBar shares={shares} />}
-        <Text style={styles.sub}>{sub}</Text>
       </View>
       {children}
     </LinearGradient>
@@ -130,8 +130,14 @@ const styles = themedStyles(() =>
       paddingBottom: 8,
     },
     topMain: { flexShrink: 1, minWidth: 0 },
-    labelRow: { flexDirection: 'row', gap: 6, alignItems: 'center' },
-    label: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.secondary },
+    labelRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 6, alignItems: 'center' },
+    label: {
+      flexGrow: 1,
+      flexShrink: 1,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 13,
+      color: homeInk.secondary,
+    },
     figure: {
       fontFamily: theme.font.bodyBold,
       fontSize: 30,
@@ -140,15 +146,15 @@ const styles = themedStyles(() =>
       fontVariant: ['tabular-nums'],
       color: homeInk.text,
     },
-    shares: { gap: 7, marginTop: 6, marginBottom: 4 },
-    bar: { flexDirection: 'row', gap: 3, height: 10 },
+    shares: { gap: 7, marginTop: 6, marginBottom: 2 },
+    bar: { flexDirection: 'row', gap: 3, height: 8 },
     // A sliver stays visible however small its share.
     barPart: { flexBasis: 6, borderRadius: 5 },
-    legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 3 },
-    legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '100%' },
+    legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 3 },
+    legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '100%' },
     dot: { width: 8, height: 8, borderRadius: 4 },
-    legendName: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 12, color: homeInk.text },
-    legendPercent: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
+    legendName: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 11, color: homeInk.text },
+    legendPercent: { fontFamily: theme.font.body, fontSize: 11, color: homeInk.secondary },
     sub: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
   })
 );

@@ -12,34 +12,42 @@ function Stat({
   label,
   icon,
   stacked,
+  first,
   onPress,
 }: {
   value: number;
   label: string;
   icon: React.ComponentProps<typeof Feather>['name'];
   stacked: boolean;
+  first?: boolean;
   onPress: () => void;
 }) {
   return (
     <ScaleButton
-      style={[styles.stat, stacked && styles.statStacked]}
+      style={[
+        styles.stat,
+        !first && (stacked ? styles.dividerAbove : styles.dividerBefore),
+        stacked && styles.statStacked,
+      ]}
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${value} ${label}`}
     >
-      <View style={styles.disc}>
-        <Feather name={icon} size={16} accessible={false} color={theme.colors.onFlat} />
+      <View style={styles.top}>
+        <View style={styles.disc}>
+          <Feather name={icon} size={13} accessible={false} color={theme.colors.onFlat} />
+        </View>
+        <Text style={styles.value}>{value}</Text>
       </View>
-      <Text style={styles.value}>{value}</Text>
       <View style={styles.destination}>
         <Text style={styles.label}>{label}</Text>
-        <Feather accessible={false} name="chevron-right" size={13} color={theme.colors.link} />
+        <Feather accessible={false} name="chevron-right" size={12} color={theme.colors.link} />
       </View>
     </ScaleButton>
   );
 }
 
-/** Three shortcut tiles: an icon, the count and its name, each opening its screen. */
+/** One card with three shortcuts: an icon beside the count, its name under them, each opening its screen. */
 export function LinkTiles({
   entries,
   loans,
@@ -59,6 +67,7 @@ export function LinkTiles({
   return (
     <View style={[styles.strip, stacked && styles.stripStacked]}>
       <Stat
+        first
         icon="list"
         value={entries}
         label={entries === 1 ? 'Entry' : 'Entries'}
@@ -85,32 +94,32 @@ export function LinkTiles({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    strip: { flexDirection: 'row', gap: 8, marginHorizontal: SCREEN.gutter },
-    stripStacked: { flexDirection: 'column' },
-    stat: {
-      flex: 1,
-      minWidth: 0,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
-      gap: 4,
+    strip: {
+      flexDirection: 'row',
+      marginHorizontal: SCREEN.gutter,
       borderRadius: theme.radius.xl,
       backgroundColor: theme.colors.home.surface,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
       ...theme.shadow.card,
     },
+    stripStacked: { flexDirection: 'column' },
+    stat: { flex: 1, minWidth: 0, paddingHorizontal: 10, paddingVertical: 8, gap: 4 },
+    dividerBefore: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.colors.home.edge },
+    dividerAbove: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.home.edge },
     statStacked: { flex: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },
+    top: { flexDirection: 'row', alignItems: 'center', gap: 7 },
     disc: {
-      width: 32,
-      height: 32,
-      borderRadius: 11,
+      width: 24,
+      height: 24,
+      borderRadius: 9,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: theme.colors.primary,
     },
     value: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 20,
+      fontSize: 17,
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,
     },

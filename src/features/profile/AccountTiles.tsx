@@ -30,9 +30,9 @@ const ACCOUNT_TYPE_LABEL: Record<Account['type'], string> = {
 const GAP = 8;
 
 /**
- * The accounts as tiles, two to a row (one with large text or on a narrow screen): the type's icon and name of
- * the type, the account's name and its balance. Accounts that hold something come first; the ones at zero
- * follow in quieter ink, so a long list never buries the ones that matter.
+ * The accounts as tiles, two to a row (one with large text or on a narrow screen): the type's icon beside the
+ * account's name and type, with its balance under them. Accounts that hold something come first; the ones at
+ * zero follow in quieter ink, so a long list never buries the ones that matter.
  */
 export function AccountTiles({
   accounts,
@@ -130,26 +130,19 @@ const AccountTile = memo(function AccountTile({
         <CategoryIcon
           name={accountIcon(account.type, account.investment)}
           color={quiet ? theme.colors.textMuted : accountBadgeColor(account.type, accent)}
-          square={compact ? 28 : 34}
-          size={compact ? 17 : 19}
+          square={compact ? 28 : 30}
+          size={17}
         />
         <View style={styles.caption}>
-          {compact && (
-            <Text style={[styles.name, quiet && styles.quiet]} numberOfLines={2}>
-              {account.name}
-            </Text>
-          )}
+          <Text style={[styles.name, quiet && styles.quiet]} numberOfLines={2}>
+            {account.name}
+          </Text>
           <Text style={styles.kind} numberOfLines={1}>
             {kind}
             {archived ? ' · archived' : ''}
           </Text>
         </View>
       </View>
-      {!compact && (
-        <Text style={[styles.name, quiet && styles.quiet]} numberOfLines={2}>
-          {account.name}
-        </Text>
-      )}
       <View style={[styles.foot, inline && styles.inlineFoot]}>
         <Amount
           minor={minor}
@@ -164,14 +157,10 @@ const AccountTile = memo(function AccountTile({
           adjustsFontSizeToFit
         />
         {account.investment && !archived && <GainPill account={account} moneyOnly />}
-        {usage && !archived && (
-          <View style={!compact && styles.usageBlock}>
-            {!compact && (
-              <View style={styles.usageTrack}>
-                <GrowFill animKey={`card-usage:${account.id}`} pct={usage.pct} style={styles.usageFill} />
-              </View>
-            )}
-            <Text style={styles.usage}>{Math.round(usage.pct)}% of limit used</Text>
+        {usage && !archived && <Text style={styles.usage}>{Math.round(usage.pct)}% used</Text>}
+        {usage && !archived && !compact && (
+          <View style={styles.usageTrack}>
+            <GrowFill animKey={`card-usage:${account.id}`} pct={usage.pct} style={styles.usageFill} />
           </View>
         )}
       </View>
@@ -186,10 +175,10 @@ const styles = themedStyles(() =>
     tile: {
       flex: 1,
       minWidth: 0,
-      minHeight: 92,
-      paddingVertical: 8,
-      paddingHorizontal: 12,
-      gap: 3,
+      minHeight: 76,
+      paddingVertical: 9,
+      paddingHorizontal: 10,
+      gap: 6,
       backgroundColor: theme.colors.surface,
       borderRadius: theme.radius.xl,
       borderWidth: StyleSheet.hairlineWidth,
@@ -201,12 +190,12 @@ const styles = themedStyles(() =>
     inlineHead: { flex: 1, minWidth: 0, gap: 10 },
     caption: { flex: 1, minWidth: 0 },
     inlineFoot: { marginTop: 0, maxWidth: '48%', justifyContent: 'flex-end', columnGap: 8, rowGap: 2 },
-    head: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    head: { flexDirection: 'row', alignItems: 'center', gap: 7 },
     kind: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
     name: {
       fontFamily: theme.font.bodyMedium,
-      fontSize: 15,
-      lineHeight: 18,
+      fontSize: 13,
+      lineHeight: 17,
       color: theme.colors.textPrimary,
     },
     foot: {
@@ -214,19 +203,25 @@ const styles = themedStyles(() =>
       flexWrap: 'wrap',
       alignItems: 'center',
       justifyContent: 'space-between',
-      gap: 6,
+      columnGap: 6,
+      rowGap: 3,
       marginTop: 'auto',
     },
     amount: {
       flexShrink: 1,
       fontFamily: theme.font.bodyBold,
-      fontSize: 18,
+      fontSize: 17,
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,
     },
-    usageBlock: { alignSelf: 'stretch', flexBasis: '100%', gap: 3 },
-    usageTrack: { height: 5, borderRadius: 3, overflow: 'hidden', backgroundColor: theme.colors.surfaceAlt },
-    usageFill: { height: 5, backgroundColor: theme.colors.coral },
+    usageTrack: {
+      flexBasis: '100%',
+      height: 3,
+      borderRadius: 2,
+      overflow: 'hidden',
+      backgroundColor: theme.colors.surfaceAlt,
+    },
+    usageFill: { height: 3, backgroundColor: theme.colors.coral },
     quiet: { color: theme.colors.textMuted },
     usage: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textMuted },
   })

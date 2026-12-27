@@ -29,6 +29,7 @@ import { Chip } from '@/components/Chip';
 import { useUndoToast } from '@/components/UndoToast';
 import { haptics } from '@/lib/haptics';
 import { styles } from './profile.styles';
+import { useStacked } from '@/hooks/useStacked';
 import { ACCOUNT_CHOICES, choiceOf, typeOfChoice, type AccountChoice } from './profile.constants';
 import { InvestmentFields, fundingChoices } from './InvestmentFields';
 import { errorMessage } from '@/lib/errorMessage';
@@ -50,6 +51,7 @@ export function AccountDetailModal({
   onClose: () => void;
   onChanged: () => void;
 }) {
+  const stacked = useStacked();
   const { show: showUndo } = useUndoToast();
   const { accent } = useAccent();
   const { hideAmounts } = usePrivacy();
@@ -335,17 +337,19 @@ export function AccountDetailModal({
       />
       <AccountReservations account={account} onNavigate={onClose} />
       <Text style={styles.fieldLabel}>Type</Text>
-      <View style={styles.chipRow}>
+      <View style={stacked ? styles.chipRow : styles.chipGrid}>
         {ACCOUNT_CHOICES.map((t) => (
-          <Chip
-            key={t.value}
-            label={t.label}
-            active={choice === t.value}
-            onPress={() => {
-              setChoice(t.value);
-              if (t.value !== 'investment') setFundingId(null);
-            }}
-          />
+          <View key={t.value} style={!stacked && styles.chipThird}>
+            <Chip
+              fill={!stacked}
+              label={t.label}
+              active={choice === t.value}
+              onPress={() => {
+                setChoice(t.value);
+                if (t.value !== 'investment') setFundingId(null);
+              }}
+            />
+          </View>
         ))}
       </View>
       <FormInput

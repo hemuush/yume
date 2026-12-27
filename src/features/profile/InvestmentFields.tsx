@@ -7,6 +7,7 @@ import { addDaysToIsoDate, toLocalIsoDate } from '@/lib/date';
 import { earnsKnownRate } from '@/lib/investment';
 import type { Account, InvestmentKind } from '@/types';
 import { styles } from './profile.styles';
+import { useStacked } from '@/hooks/useStacked';
 import { INVESTMENT_KIND_CHOICES } from './profile.constants';
 
 /** The accounts an investment's money can come from: plain bank or wallet accounts in its currency. */
@@ -53,6 +54,7 @@ export function InvestmentFields({
   since: string | null;
   onSince: (v: string) => void;
 }) {
+  const stacked = useStacked();
   const today = toLocalIsoDate(new Date());
   return (
     <View>
@@ -74,14 +76,16 @@ export function InvestmentFields({
         </>
       )}
       <Text style={styles.fieldLabel}>Kind</Text>
-      <View style={styles.chipRow}>
+      <View style={stacked ? styles.chipRow : styles.chipGrid}>
         {INVESTMENT_KIND_CHOICES.map((k) => (
-          <Chip
-            key={k.value}
-            label={k.label}
-            active={kind === k.value}
-            onPress={() => onKind(kind === k.value ? null : k.value)}
-          />
+          <View key={k.value} style={!stacked && styles.chipThird}>
+            <Chip
+              fill={!stacked}
+              label={k.label}
+              active={kind === k.value}
+              onPress={() => onKind(kind === k.value ? null : k.value)}
+            />
+          </View>
         ))}
       </View>
       {earnsKnownRate(kind) && (
