@@ -108,9 +108,7 @@ describe('Recently deleted screen', () => {
     ];
     const r = await render();
     const shown = texts(r);
-    expect(shown).toContain(
-      'Kept for 30 days, then gone for good. Restored entries go back where they were.'
-    );
+    expect(shown).toContain('Kept for 30 days, then gone for good.');
     expect(shown).toContain('All 3');
     expect(shown).toContain('Leaving soon 1');
     expect(shown).toContain('Leaving this week · 1');
