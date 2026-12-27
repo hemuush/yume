@@ -7,7 +7,7 @@ import { homeInk } from '@/theme/ink';
 import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
 
-export type BalanceIcon = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
+type BalanceIcon = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 
 export function BalanceLabel({ icon, children }: { icon?: BalanceIcon; children: React.ReactNode }) {
   return (

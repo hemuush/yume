@@ -11,7 +11,7 @@ import { themedStyles, themedValue } from '@/theme/themedStyles';
  * cards are the same size and shape.
  */
 
-export type FactTone = 'good' | 'bad' | 'warn';
+type FactTone = 'good' | 'bad' | 'warn';
 
 export interface SummaryFact {
   label: string;
