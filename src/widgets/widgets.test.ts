@@ -126,6 +126,26 @@ describe('the five widgets', () => {
     }
   });
 
+  it('This Month leads with the spending before any income, as Home does, and says it once', () => {
+    const words = piecesOf(
+      ThisMonthWidget({
+        monthLabel: 'September',
+        daysLeft: 2,
+        spentMinor: 500000,
+        savedMinor: 0,
+        hideSavings: false,
+        freeMinor: -500000,
+        dueMinor: 0,
+        slices: heroSlices(0, 500000, 0),
+        pace: null,
+        ...pack,
+      })
+    ).flatMap((piece) => (piece.name === 'TextWidget' ? [piece.props.text] : []));
+    expect(words).toContain('Spent so far');
+    expect(words.filter((word) => word === '₹5,000')).toHaveLength(1);
+    expect(words).not.toContain('Saved');
+  });
+
   it('preserves positive proportional weights through Android integer conversion', () => {
     const widget = ThisMonthWidget({
       monthLabel: 'October',

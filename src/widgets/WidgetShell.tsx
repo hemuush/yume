@@ -65,7 +65,7 @@ export function WidgetLabel({ text, color = widgetColor.textMuted }: { text: str
   return (
     <TextWidget
       text={text.toUpperCase()}
-      style={{ fontFamily: WIDGET_FONT.bodyMedium, fontSize: 9, color, letterSpacing: 0.8 }}
+      style={{ fontFamily: WIDGET_FONT.bodyMedium, fontSize: 10, color, letterSpacing: 0.8 }}
     />
   );
 }

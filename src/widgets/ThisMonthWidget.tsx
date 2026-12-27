@@ -20,6 +20,8 @@ export function ThisMonthWidget({
   primary,
 }: ThisMonthWidgetData) {
   const balance = monthBalance(freeMinor + dueMinor, dueMinor, slices);
+  // As on Home: with nothing in yet there is no balance, so once something has gone out the figure is that spending.
+  const spentOnly = !slices.hasIncome && spentMinor > 0;
   // Android consumes weights via getInt; scale shares so positive segments never truncate to zero.
   const parts = [
     { key: 'spent', share: slices.spent, color: widgetColor.slice.spent },
@@ -43,13 +45,19 @@ export function ThisMonthWidget({
         }}
       >
         <TextWidget
-          text={balance.label}
+          text={spentOnly ? 'Spent so far' : balance.label}
           style={{ fontFamily: WIDGET_FONT.bodyMedium, fontSize: 12, color: widgetColor.inkSoft }}
         />
         <WidgetLabel text={monthLabel} />
       </FlexWidget>
       <TextWidget
-        text={slices.hasIncome ? formatMoney(Math.abs(balance.freeMinor)) : '—'}
+        text={
+          slices.hasIncome
+            ? formatMoney(Math.abs(balance.freeMinor))
+            : spentOnly
+              ? formatMoney(spentMinor)
+              : '—'
+        }
         maxLines={1}
         style={{
           width: 'match_parent',
@@ -84,8 +92,10 @@ export function ThisMonthWidget({
         </FlexWidget>
       )}
       <FlexWidget style={{ flexDirection: 'row', width: 'match_parent', marginTop: 6 }}>
-        <Figure label="Spent" value={formatMoney(spentMinor)} color={widgetColor.slice.spent} />
-        {!hideSavings && (
+        {!spentOnly && (
+          <Figure label="Spent" value={formatMoney(spentMinor)} color={widgetColor.slice.spent} />
+        )}
+        {!hideSavings && savedMinor > 0 && (
           <Figure label="Saved" value={formatMoney(savedMinor)} color={widgetColor.slice.saved} />
         )}
         {dueMinor > 0 && (
