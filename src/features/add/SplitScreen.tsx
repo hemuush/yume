@@ -1,5 +1,5 @@
 import { ScaleButton } from '@/components/ScaleButton';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { View, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -61,6 +61,18 @@ export function SplitScreen() {
     [session]
   );
 
+  /** Rewrites the amount being typed, from its latest text, so two quick presses never start from the same stale value. */
+  const typeAmount = useCallback(
+    (next: (text: string) => string) =>
+      setParts((prev) =>
+        prev.map((p, i) => (i > 0 && p.key === target ? { ...p, amountText: next(p.amountText) } : p))
+      ),
+    [target]
+  );
+  // Kept the same while one part is typed into, so a digit does not draw the whole pad again.
+  const onPadKey = useCallback((key: PadKey) => typeAmount((text) => applyPadKey(text, key)), [typeAmount]);
+  const onPadClear = useCallback(() => typeAmount(() => ''), [typeAmount]);
+
   // Reached without Add opening a split (a stale deep link): nothing to show.
   useEffect(() => {
     if (!session) {
@@ -87,15 +99,6 @@ export function SplitScreen() {
 
   const update = (key: string, patch: Partial<DraftPart>) =>
     setParts((prev) => prev.map((p) => (p.key === key ? { ...p, ...patch } : p)));
-
-  const onPadKey = (key: PadKey) => {
-    if (!targetPart) return;
-    const targetKey = targetPart.key;
-    // From the latest text, so two quick presses never start from the same stale value.
-    setParts((prev) =>
-      prev.map((p) => (p.key === targetKey ? { ...p, amountText: applyPadKey(p.amountText, key) } : p))
-    );
-  };
 
   const removePart = (key: string) => {
     if (!canRemovePart(parts, key)) return;
@@ -320,7 +323,7 @@ export function SplitScreen() {
             <Text style={styles.typing} numberOfLines={2}>
               Typing into <Text style={styles.typingName}>{nameOf(targetPart.key)}</Text>
             </Text>
-            <AmountPad onKey={onPadKey} onClear={() => update(targetPart.key, { amountText: '' })}>
+            <AmountPad sky onKey={onPadKey} onClear={onPadClear}>
               {doneButton}
             </AmountPad>
           </>

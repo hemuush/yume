@@ -10,6 +10,7 @@ import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { typeWash } from '@/features/add/addEntry';
 import { AccountPickList } from '@/features/add/components/AccountPickList';
+import { useSlow } from '@/features/add/hooks/useSlow';
 import { childrenOf } from '@/lib/categoryTree';
 import { addDaysToIsoDate } from '@/lib/date';
 import { dayMonth } from '@/lib/dateLabels';
@@ -73,6 +74,8 @@ export function ChatAnswers({
 }
 
 function LoadingStep({ chat, busy }: { chat: Chat; busy: boolean }) {
+  const slow = useSlow(!chat.loadFailed);
+  if (!slow && !chat.loadFailed) return null;
   return (
     <View style={s.loading}>
       {chat.loadFailed ? (
@@ -144,7 +147,7 @@ function UsualStep({ chat }: StepProps) {
         >
           <CategoryIcon name={u.categoryIcon} color={u.categoryColor} />
           <View style={s.usualMid}>
-            <Text style={s.value} numberOfLines={1}>
+            <Text style={s.usualName} numberOfLines={1}>
               {u.parentName ? `${u.parentName} › ${u.categoryName}` : u.categoryName}
             </Text>
             <Text style={s.typeHint} numberOfLines={1}>
@@ -226,6 +229,7 @@ function AmountStep({ chat, entry, keyboardOpen }: StepProps & { keyboardOpen: b
         >
           {chat.amountChips.map((minor) => (
             <Chip
+              ledgerStyle
               key={minor}
               label={formatMoneyExact(minor, currency)}
               active={chat.padMinor === minor}
@@ -234,7 +238,7 @@ function AmountStep({ chat, entry, keyboardOpen }: StepProps & { keyboardOpen: b
           ))}
         </ScrollView>
       )}
-      <AmountPad onKey={chat.padKey} onClear={chat.clearPad}>
+      <AmountPad sky onKey={chat.padKey} onClear={chat.clearPad}>
         <PrimaryButton
           title="Done"
           onPress={step === 'splitAmount' ? chat.finishSplitAmount : chat.finishAmount}
@@ -253,7 +257,8 @@ function AccountStep({ chat, entry, onAdd }: StepProps & { onAdd: () => void }) 
       ? destinationAccounts(chat.lookups, entry.accountId)
       : usableAccounts(chat.lookups, entry.type);
   return (
-    <View style={s.pickCard}>
+    // No card around these: each account is a card of its own.
+    <View style={s.pickPlain}>
       {entry.type === 'friend' && (
         <Pressable
           accessibilityRole="button"
@@ -291,6 +296,7 @@ function PersonStep({ chat, entry, onAdd }: StepProps & { onAdd: () => void }) {
         <View style={s.chips}>
           {people.map((p) => (
             <Chip
+              ledgerStyle
               key={p.id}
               label={p.name}
               active={entry.personId === p.id}

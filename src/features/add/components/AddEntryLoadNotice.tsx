@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { useSlow } from '@/features/add/hooks/useSlow';
 import { styles } from '@/features/add/add.styles';
 import type { AddEntryModel } from '@/features/add/types/addEntryModel';
 import type { ReactElement } from 'react';
@@ -18,12 +18,7 @@ type Props = { model: Pick<AddEntryModel, (typeof LOAD_NOTICE_KEYS)[number]> };
 export function AddEntryLoadNotice({ model }: Props): ReactElement {
   const { formReady, error, retryLoad, isLinked } = model;
 
-  const [slow, setSlow] = useState(false);
-  useEffect(() => {
-    if (formReady || error) return;
-    const timer = setTimeout(() => setSlow(true), 180);
-    return () => clearTimeout(timer);
-  }, [formReady, error]);
+  const slow = useSlow(!formReady && !error);
   return (
     <>
       {!formReady && (!!error || slow) && (

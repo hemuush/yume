@@ -49,6 +49,7 @@ export const s = themedStyles(() =>
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.borderSoft,
     },
+    pickPlain: { marginHorizontal: 16, marginTop: 12, gap: 4 },
     usualRow: {
       minHeight: 54,
       flexDirection: 'row',
@@ -59,6 +60,7 @@ export const s = themedStyles(() =>
       borderBottomColor: theme.colors.home.edge,
     },
     usualMid: { flex: 1, minWidth: 0 },
+    usualName: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
     useParent: { marginTop: 8, marginHorizontal: 6 },
     display: { alignItems: 'center', paddingVertical: 10, gap: 2 },
     displayAmount: {
