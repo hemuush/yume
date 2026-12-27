@@ -462,3 +462,27 @@ it('asks before closing on a change, not on an end date switched on and off agai
   showAlert.mockRestore();
   act(() => tree.unmount());
 });
+
+it('keeps what was typed when the page behind reads the same entry again', async () => {
+  const sheet = (editing: typeof rule) => (
+    <RuleModal
+      visible
+      editing={editing}
+      accounts={accounts}
+      categories={categories}
+      onClose={jest.fn()}
+      onSaved={jest.fn()}
+      onDeleted={jest.fn()}
+    />
+  );
+  let tree!: ReactTestRenderer;
+  await act(async () => {
+    tree = create(sheet(rule));
+  });
+  act(() => tree.root.findByType(AmountField).props.onChangeText('450'));
+  await act(async () => tree.update(sheet({ ...rule })));
+  expect(tree.root.findByType(AmountField).props.value).toBe('450');
+  await act(async () => tree.update(sheet({ ...rule, amountMinor: 50000 })));
+  expect(tree.root.findByType(AmountField).props.value).toBe('500');
+  act(() => tree.unmount());
+});

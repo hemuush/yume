@@ -47,6 +47,7 @@ import { isSavingsEntry } from '@/lib/privateSummary';
 import { AnnualBillPreparation } from './AnnualBillPreparation';
 import { useConfirmClose } from '@/hooks/useConfirmClose';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
+import { useStableValue } from '@/lib/stableData';
 import { emitTransactionsChanged } from '@/lib/dataEvents';
 import { rebuildNotificationsAfterCommit } from '@/db/afterCommit';
 
@@ -79,13 +80,13 @@ const ruleKey = (rule: EnteredRule) =>
 /** A scheduled entry's sheet: a new one, or one being edited, paused or deleted. */
 export function RuleModal({
   visible,
-  editing,
+  editing: editingRead,
   accounts,
   categories,
   onClose,
   onSaved,
   onDeleted,
-  prefill,
+  prefill: prefillRead,
   backLabel,
 }: {
   visible: boolean;
@@ -110,6 +111,9 @@ export function RuleModal({
     anchorDay?: number;
   };
 }) {
+  // The page behind may read the same entry again while this is open: only a real change refills the form.
+  const editing = useStableValue(editingRead);
+  const prefill = useStableValue(prefillRead);
   const { show: showUndo } = useUndoToast();
   const { accent, secondary } = useAccent();
   const [type, setType] = useState<TransactionType>('expense');
