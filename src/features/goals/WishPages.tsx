@@ -1,6 +1,7 @@
 import { Linking, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { SheetLink } from '@/components/SheetActions';
 import type { Wish } from '@/db/wishlist';
 import { dayMonthYear } from '@/lib/dateLabels';
 import { formatMoneyExact as money } from '@/lib/money';
@@ -85,14 +86,7 @@ export function WishDetails({
           }}
         />
       )}
-      {item.archived && (
-        <PrimaryButton
-          compact
-          variant="secondary"
-          title="Delete permanently"
-          onPress={() => onPage('delete')}
-        />
-      )}
+      {item.archived && <SheetLink label="Delete permanently" onPress={() => onPage('delete')} />}
       {!item.archived && (
         <>
           {!item.purchase && (
@@ -105,12 +99,12 @@ export function WishDetails({
               <PrimaryButton
                 compact
                 variant="secondary"
-                title="Already bought? Link an expense"
+                title="Link an expense"
                 onPress={() => onPage('link')}
               />
             </>
           )}
-          <PrimaryButton compact variant="secondary" title="Remove wish" onPress={() => onPage('remove')} />
+          <SheetLink label="Remove wish" onPress={() => onPage('remove')} />
         </>
       )}
     </>
