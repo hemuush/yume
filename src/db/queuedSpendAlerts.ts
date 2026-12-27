@@ -1,5 +1,5 @@
 import { getHideSensitiveAmounts } from './settings';
-import { listBudgetsForMonth } from './budgets';
+import { listBudgetsForMonth } from './budgetList';
 import { listCategories } from './categoryList';
 import { findTopGrowingCategory, getPeriodComparison } from './reports';
 import { budgetAlertCopy, spikeCopy } from '@/lib/notificationCopy';

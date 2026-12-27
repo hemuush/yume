@@ -5,7 +5,7 @@ import { newId } from '@/lib/id';
 import { normalizeCategoryIcon } from '@/lib/categoryIcon';
 import { captureRows, restoreRows, RowSnapshot } from './undoSnapshot';
 import { Category } from '@/types';
-import { refreshPrivacyNotificationsAfterCommit } from './afterCommit';
+import { rebuildNotificationsAfterCommit, refreshPrivacyNotificationsAfterCommit } from './afterCommit';
 import { CATEGORY_SELECT, rowToCategory, listCategories, getCategoryUseCounts } from './categoryList';
 
 export { listCategories, getCategoryUseCounts };
@@ -221,6 +221,7 @@ export async function updateCategory(
   if (!name) throw new Error('Give the category a name');
   const db = await getDb();
   let affectsPrivacy = false;
+  let renamed = false;
   await db.withTransactionAsync(async (tx) => {
     const current = await tx.getFirstAsync<CategoryRow>('SELECT * FROM categories WHERE id = ?', [id]);
     if (!current) throw new Error('Category not found');
@@ -237,6 +238,7 @@ export async function updateCategory(
     }
     const nextIsSensitive = input.isSensitive !== undefined ? input.isSensitive : !!current.is_sensitive;
     affectsPrivacy = nextParentId !== current.parent_id || nextIsSensitive !== !!current.is_sensitive;
+    renamed = name !== current.name;
     if (nextParentId) {
       const hasChildren = await tx.getFirstAsync<{ id: string }>(
         'SELECT id FROM categories WHERE parent_id = ? LIMIT 1',
@@ -255,7 +257,10 @@ export async function updateCategory(
       [name, normalizeCategoryIcon(input.icon), input.color, nextParentId, nextIsSensitive ? 1 : 0, id]
     );
   });
-  return !affectsPrivacy || refreshPrivacyNotificationsAfterCommit();
+  if (affectsPrivacy) return refreshPrivacyNotificationsAfterCommit();
+  // Queued bill, refund and budget reminders carry the category's name.
+  if (renamed) void rebuildNotificationsAfterCommit();
+  return true;
 }
 
 /**
