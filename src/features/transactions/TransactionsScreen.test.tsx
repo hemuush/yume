@@ -156,6 +156,12 @@ it.each([
     expect(read).toHaveBeenCalledTimes(reads);
     expect(tree.root.findByType(SolidFade).props.play).toBe(true);
     expect(tree.root.findByType(ActivityHero)).toBe(card);
+    // Leaving the tab and coming back does not take the fade away and play it again.
+    mockFocused = false;
+    await act(async () => {
+      tree.update(<TransactionsScreen />);
+    });
+    expect(tree.root.findByType(SolidFade).props.play).toBe(true);
   }
 );
 
