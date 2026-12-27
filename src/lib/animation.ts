@@ -37,14 +37,6 @@ export const ROW_EXIT = FadeOut.duration(DURATIONS.rowExit)
   .easing(MOTION.exit)
   .reduceMotion(ReduceMotion.System);
 
-/**
- * A panel opening in place (Settings accordion, archived accounts): fades in while the rows below slide down
- * (wrap them in MovingRow), and fades out as they slide back up.
- */
-export const PANEL_ENTER = FadeIn.duration(DURATIONS.standard)
-  .easing(MOTION.ease)
-  .reduceMotion(ReduceMotion.System);
-
 /** The number pad rises in. Remove it immediately on exit so the phone keyboard has the space. */
 export const DOCK_ENTER = FadeInDown.duration(DURATIONS.standard)
   .easing(MOTION.ease)

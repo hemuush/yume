@@ -41,7 +41,7 @@ export function EmptyScene({ scene }: { scene: Scene }) {
         <Path d="M61 9v8m-4-4h8M106 12v4m-2-2h4" stroke={theme.colors.primary} strokeWidth={2} />
       </Svg>
       <View style={styles.suu}>
-        <SuuIllustration size={44} animate={false} />
+        <SuuIllustration size={44} />
       </View>
     </Animated.View>
   );

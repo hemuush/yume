@@ -1,3 +1,4 @@
+import { DURATIONS } from '@/lib/motionTimings';
 import { pickSnapshot, previewSnapshot } from '@/lib/backupImport';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { useCallback, useState } from 'react';
@@ -120,7 +121,7 @@ export function useBackup() {
         // `opts.confirm` below), not every button this helper runs.
         if (opts?.confirm) {
           setDoneLabel(label);
-          await new Promise((resolve) => setTimeout(resolve, 380));
+          await new Promise((resolve) => setTimeout(resolve, DURATIONS.done));
           setDoneLabel(null);
         }
       } catch (e) {

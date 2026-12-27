@@ -5,6 +5,7 @@ import { Text } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import { styles } from '@/features/add/add.styles';
+import { useHasChanged } from '@/hooks/useHasChanged';
 import { FriendFields } from '@/features/add/AddFields';
 import { TransferAccounts } from '@/features/add/components/TransferAccounts';
 import { SplitCard } from '@/features/add/SplitCard';
@@ -91,9 +92,10 @@ export function AddEntryFields({ model }: Props): ReactElement {
     refund,
     rows,
   } = model;
+  const switched = useHasChanged(type);
   return (
     // Each entry type fades its fields in, so switching Expense, Income, Transfer or Friend is not a hard cut.
-    <SolidFade key={type}>
+    <SolidFade key={type} play={switched}>
       {type === 'friend' ? (
         <View style={styles.fieldCard}>
           <FriendFields

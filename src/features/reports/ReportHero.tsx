@@ -1,5 +1,4 @@
 import { View, StyleSheet } from 'react-native';
-import { SolidFade } from '@/components/SolidFade';
 import { Text } from '@/components/Text';
 import { GrowFill } from '@/components/GrowFill';
 import { Amount } from '@/components/Amount';
@@ -83,34 +82,32 @@ export function ReportHero({
           </View>
         </View>
         {spentMinor >= 0 && previousSpentMinor >= 0 && (
-          <SolidFade>
-            <View style={styles.chart}>
-              {[spentMinor, previousSpentMinor].map((value, i) => (
-                <View key={i} style={{ gap: 5 }}>
-                  <View style={styles.budgetHead}>
-                    <Text style={styles.kpiSub}>
-                      {i ? comparedTo : periodName + (inProgress ? ' so far' : '')}
-                    </Text>
-                    <Text style={styles.balance}>{money(value)}</Text>
-                  </View>
-                  <View style={styles.track}>
-                    <GrowFill
-                      animKey={`spend:${animKey}:${i}`}
-                      pct={(value / scale) * 100}
-                      style={[styles.fill, { backgroundColor: i ? homeInk.secondary : homeInk.link }]}
-                    />
-                  </View>
+          <View style={styles.chart}>
+            {[spentMinor, previousSpentMinor].map((value, i) => (
+              <View key={i} style={{ gap: 5 }}>
+                <View style={styles.budgetHead}>
+                  <Text style={styles.kpiSub}>
+                    {i ? comparedTo : periodName + (inProgress ? ' so far' : '')}
+                  </Text>
+                  <Text style={styles.balance}>{money(value)}</Text>
                 </View>
-              ))}
-              <Text style={styles.kpiSub}>
-                {inProgress
-                  ? 'The previous period includes all days.'
-                  : difference === 0
-                    ? 'Spending was unchanged.'
-                    : money(Math.abs(difference)) + (difference > 0 ? ' more spent' : ' less spent')}
-              </Text>
-            </View>
-          </SolidFade>
+                <View style={styles.track}>
+                  <GrowFill
+                    animKey={`spend:${animKey}:${i}`}
+                    pct={(value / scale) * 100}
+                    style={[styles.fill, { backgroundColor: i ? homeInk.secondary : homeInk.link }]}
+                  />
+                </View>
+              </View>
+            ))}
+            <Text style={styles.kpiSub}>
+              {inProgress
+                ? 'The previous period includes all days.'
+                : difference === 0
+                  ? 'Spending was unchanged.'
+                  : money(Math.abs(difference)) + (difference > 0 ? ' more spent' : ' less spent')}
+            </Text>
+          </View>
         )}
         {coverage != null && (
           <View style={styles.ruler} accessible>

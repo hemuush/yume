@@ -140,7 +140,7 @@ export function YouSection({
   }
 
   return (
-    <>
+    <SolidFade>
       {loadError && (
         <ScreenLoadError
           title="your data"
@@ -234,6 +234,6 @@ export function YouSection({
       </View>
 
       <YouSheets sheets={sheets} reload={load} />
-    </>
+    </SolidFade>
   );
 }

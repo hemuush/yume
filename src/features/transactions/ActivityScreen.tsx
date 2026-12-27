@@ -74,11 +74,13 @@ import { useStableSet } from '@/lib/stableData';
 import { useTabScrollPad } from '@/lib/uiScale';
 import { usePrivacy } from '@/theme/PrivacyContext';
 
-// Prefetch mounts the list offscreen. Only the frame observes focus so the
-// entrance plays on arrival without rebuilding the list, card or calendar.
+// Prefetch mounts the list offscreen. Only the frame observes focus so the entrance plays on the first arrival,
+// without rebuilding the list, card or calendar. Coming back to the tab does not play it again.
 function ActivityListFrame(props: ComponentProps<typeof SolidFade>) {
   const focused = useIsFocused();
-  return <SolidFade {...props} play={focused} coverColor={theme.colors.home.background} />;
+  const [arrived, setArrived] = useState(focused);
+  if (focused && !arrived) setArrived(true);
+  return <SolidFade {...props} play={arrived} coverColor={theme.colors.home.background} />;
 }
 
 export default function TransactionsScreen() {

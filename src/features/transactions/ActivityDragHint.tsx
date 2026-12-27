@@ -2,7 +2,7 @@ import ReanimatedAnimated from 'react-native-reanimated';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
-import { CONTENT_ENTER } from '@/lib/animation';
+import { CONTENT_ENTER, ROW_EXIT } from '@/lib/animation';
 import { useAccent } from '@/theme/AccentContext';
 import { themeInk } from '@/theme/interactionColors';
 import { styles } from './transactions.styles';
@@ -13,6 +13,7 @@ export function ActivityDragHint({ bottom }: { bottom: number }) {
   return (
     <ReanimatedAnimated.View
       entering={CONTENT_ENTER}
+      exiting={ROW_EXIT}
       pointerEvents="none"
       style={[styles.dragHint, { bottom, backgroundColor: themeInk(accent) }]}
     >

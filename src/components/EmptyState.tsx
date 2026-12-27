@@ -16,7 +16,7 @@ interface Props {
 export function EmptyState({ scene, title, subtitle, children }: Props) {
   return (
     <View style={styles.wrap}>
-      {scene ? <EmptyScene scene={scene} /> : <SuuIllustration size={56} pose="sleepy" animate={false} />}
+      {scene ? <EmptyScene scene={scene} /> : <SuuIllustration size={56} pose="sleepy" />}
       <Text accessibilityRole="header" style={styles.title}>
         {title}
       </Text>
