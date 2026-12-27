@@ -109,11 +109,13 @@ describe('recurring sheet', () => {
     act(() => tree.unmount());
   });
   it('keeps rule context compact and the amount editable', async () => {
-    const tree = await render(rule);
+    // This year, so the date is shown without one.
+    const nextRunDate = `${new Date().getFullYear()}-10-01`;
+    const tree = await render({ ...rule, nextRunDate });
     expect(texts(tree)).toContain('YouTube Premium');
     expect(tree.root.findByType(AmountField).props.value).toBe('299');
     expect(texts(tree)).toContain(
-      `Every month · next\u00A0${weekdayDayMonth('2026-10-01').replace(/ /g, '\u00A0')}`
+      `Every month · next\u00A0${weekdayDayMonth(nextRunDate).replace(/ /g, '\u00A0')}`
     );
     expect(texts(tree)).not.toContain('each time');
   });
