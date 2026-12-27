@@ -1,5 +1,5 @@
 import type { Account, AccountInvestment, InvestmentKind, Transaction } from '@/types';
-import { parseLocalIsoDate } from '@/lib/date';
+import { wholeDaysBetween } from '@/lib/date';
 import { formatMoney } from '@/lib/money';
 import { plural } from '@/lib/plural';
 
@@ -21,8 +21,7 @@ export function formatReturnPct(pct: number): string {
 
 /** Whole days between two ISO dates (never negative). */
 export function daysBetween(from: string, to: string): number {
-  const ms = parseLocalIsoDate(to).getTime() - parseLocalIsoDate(from).getTime();
-  return Math.max(0, Math.round(ms / 86400000));
+  return Math.max(0, wholeDaysBetween(from, to));
 }
 
 /** What a deposit or provident fund has grown to since its last update, from its yearly rate. */
