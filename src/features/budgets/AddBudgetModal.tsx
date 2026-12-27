@@ -1,3 +1,4 @@
+import { useConfirmClose } from '@/hooks/useConfirmClose';
 import { useSheetMutation } from '@/hooks/useSheetMutation';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -71,6 +72,9 @@ function BudgetForm({
   const [limit, setLimit] = useState(() => (editing ? String(editing.budget.limitAmountMinor / 100) : ''));
   const [rollover, setRollover] = useState(editing?.budget.rollover ?? false);
   const { run, pending: saving, saved, error } = useSheetMutation();
+  const entered = JSON.stringify([categoryId, limit, rollover]);
+  const [openedWith] = useState(entered);
+  const askThenClose = useConfirmClose(() => !saved && entered !== openedWith, onClose);
 
   const submit = () =>
     run(async () => {
@@ -101,7 +105,7 @@ function BudgetForm({
       visible={visible}
       backLabel={backLabel}
       title={editing ? 'Edit budget' : 'New budget'}
-      onClose={onClose}
+      onClose={askThenClose}
       footer={
         <View style={f.footerCol}>
           <FormError message={error} style={styles.errorText} />

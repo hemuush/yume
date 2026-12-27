@@ -1,3 +1,4 @@
+import { useConfirmClose } from '@/hooks/useConfirmClose';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -37,6 +38,28 @@ import { AccountTypeChips } from './AccountTypeChips';
 import { readAccountForm } from './accountForm';
 import { showAlert } from '@/components/AppDialog';
 import { FormError } from '@/components/FormError';
+
+/** What the form opens on: the account as the fields hold it. */
+function savedFields(account: Account) {
+  return {
+    name: account.name,
+    choice: choiceOf(account.type, !!account.investment),
+    kind: account.investment?.kind ?? null,
+    fundingId: account.investment?.fundingAccountId ?? null,
+    opening: openingToField(account.type, account.openingBalanceMinor),
+    creditLimit: account.creditLimitMinor != null ? toMajor(account.creditLimitMinor).toString() : '',
+    statementDay: account.statementDay != null ? String(account.statementDay) : '',
+    dueDay: account.dueDay != null ? String(account.dueDay) : '',
+    rate:
+      account.investment && account.interestRateAnnualBp != null
+        ? String(account.interestRateAnnualBp / 100)
+        : '',
+    maturity: account.investment?.maturityDate ?? '',
+    since: account.investment?.investedSince ?? '',
+    minDuePct: account.minDueBp != null ? String(account.minDueBp / 100) : '',
+    minDueFloor: account.minDueFloorMinor != null ? String(toMajor(account.minDueFloorMinor)) : '',
+  };
+}
 
 /**
  * Edit/archive/delete an account. Currency is not editable (see `updateAccount`). Any transaction history
@@ -85,23 +108,20 @@ export function AccountDetailModal({
 
   useEffect(() => {
     if (!account) return;
-    setName(account.name);
-    setChoice(choiceOf(account.type, !!account.investment));
-    setKind(account.investment?.kind ?? null);
-    setFundingId(account.investment?.fundingAccountId ?? null);
-    setOpening(openingToField(account.type, account.openingBalanceMinor));
-    setCreditLimit(account.creditLimitMinor != null ? toMajor(account.creditLimitMinor).toString() : '');
-    setStatementDay(account.statementDay != null ? String(account.statementDay) : '');
-    setDueDay(account.dueDay != null ? String(account.dueDay) : '');
-    setRate(
-      account.investment && account.interestRateAnnualBp != null
-        ? String(account.interestRateAnnualBp / 100)
-        : ''
-    );
-    setMaturity(account.investment?.maturityDate ?? '');
-    setSince(account.investment?.investedSince ?? '');
-    setMinDuePct(account.minDueBp != null ? String(account.minDueBp / 100) : '');
-    setMinDueFloor(account.minDueFloorMinor != null ? String(toMajor(account.minDueFloorMinor)) : '');
+    const fields = savedFields(account);
+    setName(fields.name);
+    setChoice(fields.choice);
+    setKind(fields.kind);
+    setFundingId(fields.fundingId);
+    setOpening(fields.opening);
+    setCreditLimit(fields.creditLimit);
+    setStatementDay(fields.statementDay);
+    setDueDay(fields.dueDay);
+    setRate(fields.rate);
+    setMaturity(fields.maturity);
+    setSince(fields.since);
+    setMinDuePct(fields.minDuePct);
+    setMinDueFloor(fields.minDueFloor);
     setError(null);
     setTxCount(null);
     setTxCheckFailed(false);
@@ -122,6 +142,27 @@ export function AccountDetailModal({
       cancelled = true;
     };
   }, [account]);
+
+  const askThenClose = useConfirmClose(() => {
+    if (!account) return false;
+    const entered: ReturnType<typeof savedFields> = {
+      name,
+      choice,
+      kind,
+      fundingId,
+      opening,
+      creditLimit,
+      statementDay,
+      dueDay,
+      rate,
+      maturity,
+      since,
+      minDuePct,
+      minDueFloor,
+    };
+    const opened = savedFields(account);
+    return (Object.keys(opened) as (keyof typeof opened)[]).some((key) => entered[key] !== opened[key]);
+  }, onClose);
 
   if (!account) return null;
 
@@ -277,7 +318,7 @@ export function AccountDetailModal({
       dismissible={!saving && !busy}
       title="Edit account"
       visible
-      onClose={onClose}
+      onClose={askThenClose}
       footer={
         <View style={f.footerCol}>
           <FormError message={error} style={styles.errorText} />

@@ -55,6 +55,8 @@ interface PlannedNotification {
   title: string;
   body: string;
   route: NotificationRoute;
+  /** The one loan its EMIs are for, so a tap opens that payment; missing when there are several. */
+  payLoanId?: string;
   reminderKeys: string[];
 }
 
@@ -63,6 +65,8 @@ interface Entry {
   body: string;
   extra: string;
   route: NotificationRoute;
+  /** The loans an EMI reminder is about. */
+  loanIds?: string[];
   reminderKeys?: string[];
   /** Says nothing about money or people, so it reads the same with app lock on. */
   discreet?: boolean;
@@ -217,6 +221,7 @@ export function planNotifications(input: {
         add(day, slot, {
           ...emiCopy(group),
           route: '/loans',
+          loanIds: group.map((loan) => loan.id),
           reminderKeys: group.map((loan) => topicKey(day, 'emi', loan.id)),
         });
     }
@@ -237,6 +242,7 @@ export function planNotifications(input: {
             dayMonth
           ),
           route: '/loans',
+          loanIds: overdue.map((loan) => loan.id),
           reminderKeys: overdue.map((loan) => topicKey(day, 'emi', loan.id)),
         });
     }
@@ -305,6 +311,7 @@ export function planNotifications(input: {
       // EMIs lead, then bills/spending alerts, refunds and the logging nudge.
       const lead = [...entries].sort((a, b) => priority(a) - priority(b))[0];
       const rest = entries.filter((e) => e !== lead).sort((a, b) => priority(a) - priority(b));
+      const loanIds = new Set(entries.flatMap((entry) => entry.loanIds ?? []));
       return {
         id,
         at: slotTime(day, slot),
@@ -313,6 +320,7 @@ export function planNotifications(input: {
           '\n'
         ),
         route: lead.route,
+        ...(loanIds.size === 1 && { payLoanId: [...loanIds][0] }),
         reminderKeys: entries.flatMap((entry) => entry.reminderKeys ?? []),
       };
     })

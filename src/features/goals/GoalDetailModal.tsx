@@ -1,3 +1,4 @@
+import { useConfirmClose } from '@/hooks/useConfirmClose';
 import { useSheetMutation } from '@/hooks/useSheetMutation';
 import { SheetFlow } from '@/components/SheetFlow';
 import { useState } from 'react';
@@ -70,6 +71,17 @@ function GoalDetailForm({
   );
   const [tracksAccount, setTracksAccount] = useState(goal.tracksAccount);
   const [reservesAccount, setReservesAccount] = useState(!!goal.reservesAccount);
+
+  const entered = JSON.stringify([
+    name,
+    target,
+    hasTargetDate && targetDateValue,
+    linkedAccountId,
+    tracksAccount,
+    reservesAccount,
+  ]);
+  const [openedWith] = useState(entered);
+  const askThenClose = useConfirmClose(() => !saved && entered !== openedWith, onClose);
 
   // Same rule as AddGoalModal: picking a savings account starts on Follow, any other starts by hand.
   const pickAccount = (id: string | null) => {
@@ -159,7 +171,7 @@ function GoalDetailForm({
         title="Edit goal"
         backLabel={backLabel}
         visible={!manageReservation}
-        onClose={onClose}
+        onClose={askThenClose}
         footer={
           <View style={f.footerCol}>
             <FormError message={error} style={styles.errorText} />

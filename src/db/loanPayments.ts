@@ -303,7 +303,7 @@ export async function undoInstallmentPayment(loanPaymentId: string): Promise<voi
       // leave an active loan with no schedule.
       if (!newSchedule.length || newSchedule[newSchedule.length - 1].outstandingAfterMinor !== 0) {
         throw new Error(
-          'This EMI can’t be undone: the current EMI no longer covers the interest on the balance it would restore.'
+          'This payment can’t be undone. It would bring back a balance whose interest is more than the EMI.'
         );
       }
       await tx.runAsync(

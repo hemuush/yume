@@ -21,6 +21,7 @@ import { normalizeCategoryIcon } from '@/lib/categoryIcon';
 import { styles } from './categories.styles';
 import { errorMessage } from '@/lib/errorMessage';
 import { withPressed } from '@/lib/pressed';
+import { useConfirmClose } from '@/hooks/useConfirmClose';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { useUnlockToReveal } from '@/hooks/useUnlockToReveal';
 import { showPrivacyReminderWarning } from '@/lib/privacyReminderFeedback';
@@ -76,20 +77,34 @@ export function AddCategoryModal({
       : `new:${initialKind}:${initialParentId}`
     : null;
   const [syncedKey, setSyncedKey] = useState<string | null>(null);
+  const [openedWith, setOpenedWith] = useState('');
   if (openKey !== syncedKey) {
     setSyncedKey(openKey);
     if (openKey) {
-      setName(category?.name ?? '');
-      setKind(category?.kind ?? initialKind);
-      setParentId(category ? category.parentId : initialParentId);
-      setColor(category?.color ?? CATEGORY_COLOR_PALETTE[0]);
-      setIcon(category ? normalizeCategoryIcon(category.icon) : CATEGORY_ICON_CHOICES[0]);
+      const opened = {
+        name: category?.name ?? '',
+        kind: category?.kind ?? initialKind,
+        parentId: category ? category.parentId : initialParentId,
+        color: category?.color ?? CATEGORY_COLOR_PALETTE[0],
+        icon: category ? normalizeCategoryIcon(category.icon) : CATEGORY_ICON_CHOICES[0],
+        // Its own flag: one inherited from a hidden parent shows below, but isn't this category's to switch.
+        isSensitive: category?.ownIsSensitive ?? category?.isSensitive ?? false,
+      };
+      setOpenedWith(JSON.stringify(opened));
+      setName(opened.name);
+      setKind(opened.kind);
+      setParentId(opened.parentId);
+      setColor(opened.color);
+      setIcon(opened.icon);
+      setIsSensitive(opened.isSensitive);
       setShowAllIcons(false);
-      // Its own flag: one inherited from a hidden parent shows below, but isn't this category's to switch.
-      setIsSensitive(category?.ownIsSensitive ?? category?.isSensitive ?? false);
       setError(null);
     }
   }
+  const askThenClose = useConfirmClose(
+    () => JSON.stringify({ name, kind, parentId, color, icon, isSensitive }) !== openedWith,
+    onClose
+  );
 
   // Parents must be top-level: only one nesting level. A category with children can't become a subcategory
   // (mirrors createCategory/updateCategory in src/db/ledger.ts).
@@ -179,7 +194,7 @@ export function AddCategoryModal({
       dismissible={!saving}
       title={category ? 'Edit category' : 'New category'}
       visible={visible}
-      onClose={onClose}
+      onClose={askThenClose}
       footer={
         <View style={f.footerCol}>
           <FormError message={error} style={styles.errorText} />
