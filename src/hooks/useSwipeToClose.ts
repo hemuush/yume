@@ -1,13 +1,12 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import {
   Animated,
-  Easing,
   type LayoutChangeEvent,
   NativeScrollEvent,
   NativeSyntheticEvent,
   PanResponder,
 } from 'react-native';
-import { DURATIONS, EASE_OUT } from '@/lib/motionTimings';
+import { DURATIONS, EASE_EXIT, EASE_OUT } from '@/lib/motionTimings';
 import { useReduceMotion } from './useReduceMotion';
 
 /** Dragged this far (dp) or flung this fast (dp/ms) downward, a sheet lets go. */
@@ -111,7 +110,7 @@ export function useSwipeToClose({
           Animated.timing(drag, {
             toValue: Math.max(700, sheetHeight.current + 24, g.dy),
             duration: DURATIONS.quick,
-            easing: Easing.in(Easing.cubic),
+            easing: EASE_EXIT,
             useNativeDriver: true,
           }).start(({ finished }) => {
             if (finished && release === dismissal.current) close();

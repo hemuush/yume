@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Animated } from 'react-native';
-import { EASE_OUT } from '@/lib/motionTimings';
+import { DURATIONS, EASE_OUT } from '@/lib/motionTimings';
 import { useReduceMotion } from './useReduceMotion';
 
 /**
@@ -33,7 +33,7 @@ export function usePressScale(pressedScale = 0.982) {
 
   return {
     animatedStyle: { transform: [{ scale }] },
-    onPressIn: () => animate(targetScale, 75),
-    onPressOut: () => animate(1, 165),
+    onPressIn: () => animate(targetScale, DURATIONS.pressIn),
+    onPressOut: () => animate(1, DURATIONS.pressOut),
   };
 }

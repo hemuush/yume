@@ -6,6 +6,9 @@ import { Easing } from 'react-native';
  * short. Screen motion follows navigation, and content reveals and press feedback settle without a bounce.
  */
 export const DURATIONS = {
+  /** A button giving under the finger, and coming back. */
+  pressIn: 75,
+  pressOut: 165,
   /** Fades and highlight changes. */
   quick: 150,
   /** The tab indicator settles while the new tab is already usable. */
@@ -30,3 +33,5 @@ export const DURATIONS = {
 
 /** The shared fast-out, soft-landing curve for core-`Animated` code (MOTION.ease is the same curve for Reanimated). */
 export const EASE_OUT = Easing.bezier(0.22, 1, 0.36, 1);
+/** Leaving: starts gently and speeds away (MOTION.exit is the same curve for Reanimated). */
+export const EASE_EXIT = Easing.bezier(0.4, 0, 1, 1);
