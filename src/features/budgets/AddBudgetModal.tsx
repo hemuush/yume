@@ -65,7 +65,7 @@ function BudgetForm({
   const [categoryId, setCategoryId] = useState<string | null>(
     () =>
       editing?.budget.categoryId ??
-      initialCategoryId ??
+      categories.find((c) => c.id === initialCategoryId)?.id ??
       defaultBudgetCategoryId(categories, budgetedCategoryIds)
   );
   const [limit, setLimit] = useState(() => (editing ? String(editing.budget.limitAmountMinor / 100) : ''));

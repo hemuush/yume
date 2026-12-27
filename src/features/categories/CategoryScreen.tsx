@@ -331,7 +331,7 @@ export default function CategoryScreen() {
                 </View>
               )}
 
-              {showBudget && !budget && !loanRepayments && (
+              {showBudget && !budget && !loanRepayments && !category.archived && (
                 <Section title="Budget">
                   <ScaleButton
                     style={styles.noLimit}

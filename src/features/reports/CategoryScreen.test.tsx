@@ -57,6 +57,7 @@ jest.mock('@/db/ledger', () => ({
     category('bistro', 'Bistro', 'food'),
     { ...category('loans', 'Loan EMI'), isSystem: true },
     category('rent', 'Rent'),
+    { ...category('old', 'Old gym'), archived: true },
     category('private-parent', 'Private family'),
     { ...category('private-child', 'Hidden child', 'private-parent'), isSensitive: true },
     category('public-child', 'Visible sibling', 'private-parent'),
@@ -298,6 +299,18 @@ it('opens the new-budget form on this category when Budgets is the page below', 
     const tree = await render();
     press(tree, 'Set a monthly limit');
     expect(router.dismissTo).toHaveBeenLastCalledWith('/budgets?add=1&category=rent');
+    act(() => tree.unmount());
+  } finally {
+    mockParams.current = { id: 'food' };
+  }
+});
+
+it('offers no monthly limit on an archived category, which cannot have a budget', async () => {
+  mockParams.current = { id: 'old' };
+  try {
+    const tree = await render();
+    expect(texts(tree)).toContain('Old gym');
+    expect(texts(tree)).not.toContain('Set a monthly limit');
     act(() => tree.unmount());
   } finally {
     mockParams.current = { id: 'food' };
