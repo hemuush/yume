@@ -14,6 +14,14 @@ import { keepIfEqual } from '@/lib/stableData';
 import { isCustomWindow, windowRange, type ReportWindow } from '@/lib/period';
 import type { Category } from '@/types';
 
+/**
+ * `next`, or `prev` when it holds the same rows read under the very same categories. An equal but older list of
+ * categories is not enough: rows count as current only by the list they were read under.
+ */
+function keepRead<T extends { categories: Category[] }>(prev: T | null, next: T): T {
+  return prev?.categories === next.categories ? keepIfEqual(prev, next) : next;
+}
+
 /** How many single expenses "Biggest spends" lists. */
 export const BIGGEST_COUNT = 5;
 
@@ -103,7 +111,7 @@ export function useReportDetails({
     getAccountBreakdown(windowRange(cursor), flow, hideAmounts)
       .then((items) => {
         if (!live) return;
-        setAccounts((prev) => keepIfEqual(prev, { key: accountsKey, items, categories }));
+        setAccounts((prev) => keepRead(prev, { key: accountsKey, items, categories }));
         setError('accounts', null);
       })
       .catch((e) => {
@@ -129,7 +137,7 @@ export function useReportDetails({
     getLargestExpenses({ start: r.start, end: r.end < today ? r.end : today }, BIGGEST_COUNT, hideAmounts)
       .then((items) => {
         if (!live) return;
-        setLargest((prev) => keepIfEqual(prev, { key: largestKey, items, categories }));
+        setLargest((prev) => keepRead(prev, { key: largestKey, items, categories }));
         setError('largest', null);
       })
       .catch((e) => {

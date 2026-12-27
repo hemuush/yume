@@ -102,6 +102,18 @@ it('drops rows read before a category was made private while amounts are hidden'
   expect(hook.result.current.accounts).toBeNull();
 });
 
+it('shows the rows again when a category is made private and back before they were read', async () => {
+  const list = () => [{ id: 'x' }] as Props['categories'];
+  const over = { hideAmounts: true, group: 'account' } as const;
+  await mount({ ...over, categories: list() });
+  mockLargest.mockImplementationOnce(() => new Promise(() => {}));
+  mockAccounts.mockImplementationOnce(() => new Promise(() => {}));
+  await show({ ...over, version: 2, categories: [{ id: 'x', isSensitive: true }] as Props['categories'] });
+  await show({ ...over, version: 3, categories: list() });
+  expect(hook.result.current.largest?.items).toEqual([{ id: 'big' }]);
+  expect(hook.result.current.accounts?.items).toEqual([{ accountId: 'bank' }]);
+});
+
 it('never shows one period’s subcategories under another', async () => {
   await mount({ selectedCat: 'food' });
   mockSplit.mockImplementationOnce(() => new Promise(() => {}));
