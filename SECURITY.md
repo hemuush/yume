@@ -20,7 +20,7 @@ Amount hiding, app lock and widget-detail hiding are separate controls. Financia
 
 ## Backups and exports
 
-Backups are readable JSON. Reports, share cards and backups leave the app only through the user's selected destination or backup folder. With app lock on, full backup/report exports require device authentication. Shared temporary files are deleted when the share operation returns; process termination can leave cache files for Android to clean later. A destination app or selected cloud folder controls its own retained copy.
+Backups are readable JSON. Reports and backups leave the app only through the user's selected destination or backup folder. With app lock on, full backup/report exports require device authentication. Shared temporary files are deleted when the share operation returns; process termination can leave cache files for Android to clean later. A destination app or selected cloud folder controls its own retained copy.
 
 Android automatic app backup is disabled. Folder access uses Android's Storage Access Framework rather than broad storage permissions. Forgetting the folder removes Yume's saved reference; it does not delete the folder or promise to revoke Android's persisted grant. Restore keeps phone-bound settings and takes a private recovery snapshot before replacement. See [backup behavior](BACKUP.md).
 
