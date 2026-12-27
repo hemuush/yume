@@ -40,7 +40,7 @@ Changes 2 and 3 act on the phone's native animation layer, which the render repl
 | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | [useActivityLedger](../../src/features/transactions/useActivityLedger.ts)                         | The entries, accounts, categories and totals of the period; the load, newest-wins; the arrival window             |
 | [useActivitySearch](../../src/features/transactions/useActivitySearch.ts)                         | Search mode: the debounced query, newest-wins results, recent searches, the back button                           |
-| [useDayJump](../../src/features/transactions/useDayJump.ts)                                       | Jumping the list to a day from a chart bar, and the one retry when the list has not measured that far             |
+| useDayJump                                       | Jumping the list to a day from a chart bar, and the one retry when the list has not measured that far             |
 | [ActivityPeriodBar](../../src/features/transactions/ActivityPeriodBar.tsx)                        | The ‹ This week › pill and the Week \| Month switch                                                               |
 | [useDayReorder](../../src/features/transactions/useDayReorder.ts)                                 | Hand-ordering inside one day (lift, drag, drop, Move up / down)                                                   |
 | [TimelineDay.styles](../../src/features/transactions/TimelineDay.styles.ts)                       | The day's styles                                                                                                  |
