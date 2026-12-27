@@ -1,5 +1,3 @@
-import { useAccent } from '@/theme/AccentContext';
-import { themeInk } from '@/theme/interactionColors';
 import { useState } from 'react';
 import { View, Pressable, StyleSheet, Keyboard } from 'react-native';
 import { Text } from '@/components/Text';
@@ -7,20 +5,12 @@ import Feather from '@expo/vector-icons/Feather';
 import { CalendarSheet } from '@/components/CalendarSheet';
 import { theme } from '@/constants/theme';
 import { FIELD_LABEL } from '@/constants/textStyles';
+import { dayMonthYear } from '@/lib/dateLabels';
 import { haptics } from '@/lib/haptics';
-import { parseLocalIsoDate, toLocalIsoDate, addDaysToIsoDate } from '@/lib/date';
+import { toLocalIsoDate, addDaysToIsoDate } from '@/lib/date';
 import { useSheetSurface } from './SheetSurface';
 import { withPressed } from '@/lib/pressed';
 import { themedStyles } from '@/theme/themedStyles';
-
-/** "5 Oct 2026" — the full date, since form dates are often in another year. */
-function dateFieldLabel(iso: string): string {
-  return parseLocalIsoDate(iso).toLocaleDateString(undefined, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
 
 /**
  * A form's date: a chip that opens CalendarSheet instead of three typed boxes. `pastFacing` fields get
@@ -42,8 +32,6 @@ export function DateField({
   pastFacing?: boolean;
 }) {
   const inSheet = useSheetSurface();
-  const { accent } = useAccent();
-  const selectedStyle = { backgroundColor: themeInk(accent), borderColor: themeInk(accent) };
   const [open, setOpen] = useState(false);
   const today = toLocalIsoDate(new Date());
   const yesterday = addDaysToIsoDate(today, -1);
@@ -67,7 +55,7 @@ export function DateField({
               if (value !== q.iso) haptics.tap();
               onChange(q.iso);
             }}
-            style={withPressed([styles.chip, inSheet && styles.sheetChip, value === q.iso && selectedStyle])}
+            style={withPressed([styles.chip, inSheet && styles.sheetChip, value === q.iso && styles.chipOn])}
             accessibilityRole="button"
             accessibilityState={{ selected: value === q.iso }}
             accessibilityLabel={`${label}: ${q.label}`}
@@ -84,23 +72,23 @@ export function DateField({
           style={withPressed([
             styles.chip,
             inSheet && styles.sheetChip,
-            !isQuick && pastFacing && selectedStyle,
+            !isQuick && pastFacing && styles.chipOn,
           ])}
           accessibilityRole="button"
-          accessibilityLabel={`${label}: ${dateFieldLabel(value)}. Change`}
+          accessibilityLabel={`${label}: ${dayMonthYear(value)}. Change`}
         >
           <Feather
             name="calendar"
             size={13}
-            color={!isQuick && pastFacing ? theme.colors.surface : theme.colors.ink}
+            color={!isQuick && pastFacing ? theme.colors.onInk : theme.colors.ink}
           />
           <Text style={[styles.chipText, !isQuick && pastFacing && styles.chipTextOn]}>
-            {pastFacing && isQuick ? 'Pick' : dateFieldLabel(value)}
+            {pastFacing && isQuick ? 'Pick' : dayMonthYear(value)}
           </Text>
           <Feather
             name="chevron-down"
             size={12}
-            color={!isQuick && pastFacing ? theme.colors.surface : theme.colors.textMuted}
+            color={!isQuick && pastFacing ? theme.colors.onInk : theme.colors.textMuted}
           />
         </Pressable>
       </View>
@@ -140,7 +128,8 @@ const styles = themedStyles(() =>
       borderColor: theme.colors.borderSoft,
       backgroundColor: theme.colors.surface,
     },
+    chipOn: { backgroundColor: theme.colors.action, borderColor: theme.colors.action },
     chipText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
-    chipTextOn: { color: theme.colors.surface },
+    chipTextOn: { color: theme.colors.onInk },
   })
 );

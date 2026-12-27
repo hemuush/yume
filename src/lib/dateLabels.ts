@@ -32,6 +32,9 @@ export const dayMonth = label({ day: 'numeric', month: 'short' });
 /** "5 Oct 2026" */
 export const dayMonthYear = label({ day: 'numeric', month: 'short', year: 'numeric' });
 
+/** "5 October 2026", for a date that is read out. */
+export const longDate = label({ day: 'numeric', month: 'long', year: 'numeric' });
+
 /**
  * "5 Oct", and "5 Oct 2025" once the date is not in this year: for a date that may be long past (an old entry
  * Tidy up or Recently deleted lists), where "5 Oct" alone could be either of two years.

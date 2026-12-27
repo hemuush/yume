@@ -3,7 +3,7 @@
  * the month title jumps to any month/year, Today/Yesterday are one tap, weeks run Sunday to Saturday.
  */
 import { create, act, ReactTestRenderer, ReactTestInstance } from 'react-test-renderer';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 jest.setTimeout(30000);
 
@@ -16,7 +16,9 @@ jest.mock('@/components/ModalSheet', () => ({
 
 import { CalendarSheet } from './CalendarSheet';
 import { DateField } from './DateField';
+import { theme } from '@/constants/theme';
 import { toLocalIsoDate, addDaysToIsoDate } from '@/lib/date';
+import { longDate } from '@/lib/dateLabels';
 
 const textOf = (n: ReactTestInstance) => [].concat(n.props.children).join('');
 const byLabel = (tree: ReactTestRenderer, label: string) =>
@@ -67,6 +69,15 @@ describe('CalendarSheet', () => {
     expect(day(21).props.disabled).toBe(true);
     act(() => day(12).props.onPress());
     expect(onPick).toHaveBeenCalledWith('2026-10-12');
+  });
+
+  it('fades the arrow at the end of the range, and names today', async () => {
+    const today = toLocalIsoDate(new Date());
+    const { tree } = await renderCalendar({ value: today, maxDate: today });
+    const opacity = (label: string) => StyleSheet.flatten(byLabel(tree, label).props.style).opacity;
+    expect(opacity('Next month')).toBe(theme.opacity.limit);
+    expect(opacity('Previous month')).toBeUndefined();
+    expect(byLabel(tree, `${longDate(today)}, today`).props.accessibilityState.selected).toBe(true);
   });
 
   it('jumps to another month and year from the month title', async () => {
