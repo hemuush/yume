@@ -197,12 +197,12 @@ describe('Profile · Settings section', () => {
 
   it('keeps About behind the footer link until it is opened', async () => {
     const tree = await render();
-    expect(texts(tree)).not.toContain('Track every rupee, on your terms.');
+    expect(texts(tree)).not.toContain('Works offline. No sign-up, no server.');
     await press(tree, 'About Yume');
-    expect(texts(tree)).toContain('Track every rupee, on your terms.');
+    expect(texts(tree)).toContain('Works offline. No sign-up, no server.');
     jest.useFakeTimers();
     await press(tree, 'About Yume');
-    finishClosing(tree, 'Track every rupee, on your terms.');
+    finishClosing(tree, 'Works offline. No sign-up, no server.');
   });
 
   it('keeps every setting row with its current value', async () => {
@@ -220,7 +220,6 @@ describe('Profile · Settings section', () => {
         'Tidy up',
         'All tidy',
         'Yume · v1.4.0',
-        'Works fully offline.',
       ])
     );
   });

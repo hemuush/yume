@@ -225,9 +225,7 @@ describe('Profile · You section', () => {
     const tree = await render();
     openTracked(tree);
     const shown = texts(tree);
-    expect(shown).toContain(
-      'Loans with a tracked asset value count their real equity here, not just the debt.'
-    );
+    expect(shown).toContain('A loan with an asset value counts that value, less what you owe.');
     expect(shown.some((t) => t.startsWith('Loans count only as money owed'))).toBe(false);
     expect(shown).toEqual(expect.arrayContaining(['+₹3,00,000', '₹4,02,499'])); // ₹8,00,000 home − ₹5,00,000 owed
   });

@@ -140,8 +140,8 @@ const styles = themedStyles(() =>
     },
     figure: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 30,
-      lineHeight: 35,
+      fontSize: 28,
+      lineHeight: 34,
       letterSpacing: -0.8,
       fontVariant: ['tabular-nums'],
       color: homeInk.text,

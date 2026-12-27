@@ -15,10 +15,10 @@ import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
 import { styles } from './profile.styles';
 
-function AboutFact({ icon, text }: { icon: string; text: string }) {
+function AboutFact({ icon, text }: { icon: McIconName; text: string }) {
   return (
     <View style={styles.aboutFactRow}>
-      <MaterialCommunityIcons name={icon as McIconName} size={15} color={theme.colors.textSecondary} />
+      <MaterialCommunityIcons name={icon} size={15} color={theme.colors.textSecondary} />
       <Text style={styles.aboutFactText}>{text}</Text>
     </View>
   );
@@ -41,7 +41,6 @@ export const AboutYume = memo(function AboutYume() {
             Yume · v{Application.nativeApplicationVersion ?? '1.0.0'}
             {Constants.expoConfig?.extra?.build ? ` (${Constants.expoConfig.extra.build})` : ''}
           </Text>
-          <Text style={styles.footerSub}>Works fully offline.</Text>
         </View>
         <Pressable
           onPressIn={() => setWarm(true)}
@@ -60,21 +59,14 @@ export const AboutYume = memo(function AboutYume() {
           />
         </Pressable>
       </View>
-      <Collapsible open={aboutOpen} warm={warm} estimate={300}>
+      <Collapsible open={aboutOpen} warm={warm} estimate={120}>
         {() => (
           <View>
             <View style={[h.card, cardSurface.neutral, styles.aboutCard]}>
-              <Text style={styles.aboutTagline}>Track every rupee, on your terms.</Text>
               <View style={styles.aboutFacts}>
-                <AboutFact icon="wifi-off" text="Works fully offline: no account, no server, no signup." />
-                <AboutFact
-                  icon="lock-outline"
-                  text="Your data never leaves this device unless you back it up."
-                />
-                <AboutFact
-                  icon="file-document-outline"
-                  text="Backups are plain JSON you can open and read yourself."
-                />
+                <AboutFact icon="wifi-off" text="Works offline. No sign-up, no server." />
+                <AboutFact icon="lock-outline" text="Your data stays on this phone unless you save a copy." />
+                <AboutFact icon="file-document-outline" text="Backups are plain JSON files you can read." />
               </View>
             </View>
           </View>

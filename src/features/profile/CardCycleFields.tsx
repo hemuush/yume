@@ -79,10 +79,7 @@ export function MinDueFields({
           <AmountField label="At least" value={floor} onChangeText={onChangeFloor} placeholder="e.g. 200" />
         </View>
       </View>
-      <Text style={styles.hint}>
-        An estimate from your card’s terms (often about 5%). Your statement shows the exact minimum. Leave
-        empty to skip.
-      </Text>
+      <Text style={styles.hint}>From your card’s terms, often about 5%. Leave empty to skip.</Text>
     </View>
   );
 }

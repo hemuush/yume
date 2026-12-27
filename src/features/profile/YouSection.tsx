@@ -194,7 +194,7 @@ export function YouSection({
         {accounts.length === 0 ? (
           <EmptyState
             title="Add your first account"
-            subtitle="Track a bank account, cash or wallet. Use its current balance as your starting balance."
+            subtitle="A bank account, cash or a wallet, with what it holds today."
           >
             <PrimaryButton title="Add an account" onPress={sheets.openAdd} />
           </EmptyState>

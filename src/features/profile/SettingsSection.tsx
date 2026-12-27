@@ -82,8 +82,7 @@ export function SettingsSection() {
 
   const [notifPrefs, setNotifPrefs] = useState<NotificationPrefs | null>(null);
   const [lastBackupAt, setLastBackupAt] = useState<string | null>(null);
-  // A failed last attempt used to fall through to "Never backed up" — wrong
-  // either way (there may well be older backups), and it hid the failure.
+  // A failed last attempt is said as one, never as "Never backed up": there may well be older backups.
   const [lastBackupFailed, setLastBackupFailed] = useState(false);
   // A backup a week old or more is worth a nudge: losing the phone then loses a week of entries. Worked out when it is read,
   // not on every render.
@@ -153,7 +152,7 @@ export function SettingsSection() {
         if (!secured) {
           showAlert(
             'No screen lock found',
-            'Set up a fingerprint, face unlock, or PIN/pattern in your phone’s own settings first. Yume locks using whatever your phone is already secured with.'
+            'Yume locks with your phone’s own fingerprint, face or PIN. Set one up in the phone’s settings first.'
           );
           return;
         }
@@ -176,7 +175,7 @@ export function SettingsSection() {
   const backupSub = !backupLoaded
     ? readFailed
       ? 'Backup status unavailable'
-      : 'Checking backup status…'
+      : 'Checking…'
     : lastBackupFailed
       ? 'Last backup failed · tap to check'
       : lastBackupAt
@@ -188,9 +187,7 @@ export function SettingsSection() {
       {readFailed && (
         <Appear style={styles.errorBanner}>
           <Text style={styles.errorTitle}>Some settings couldn’t be read</Text>
-          <Text style={styles.errorDetail}>
-            Previously loaded values are kept. Retry to check the latest settings.
-          </Text>
+          <Text style={styles.errorDetail}>They show the last values Yume read.</Text>
           <PrimaryButton title="Retry" variant="secondary" compact onPress={() => void load()} />
         </Appear>
       )}
@@ -280,7 +277,12 @@ export function SettingsSection() {
               void setColourMode(next);
             }}
           />
-          <CurrencySetting currency={currency} loaded={currencyLoaded} onSelect={onSelectCurrency} />
+          <CurrencySetting
+            currency={currency}
+            loaded={currencyLoaded}
+            unavailable={!currencyLoaded && readFailed}
+            onSelect={onSelectCurrency}
+          />
           <MovingRow>
             <AddStyleSetting />
           </MovingRow>

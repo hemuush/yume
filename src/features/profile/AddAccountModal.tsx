@@ -153,14 +153,13 @@ export function AddAccountModal({
         setError(minDue.error);
         return;
       }
-      const tracking = tracked;
-      const knownRate = tracking && earnsKnownRate(kind);
+      const knownRate = tracked && earnsKnownRate(kind);
       const parsedRate = knownRate ? parseYearlyRate(rate) : { rateBp: null };
       if ('error' in parsedRate) {
         setError(parsedRate.error);
         return;
       }
-      const worthMinor = tracking && worth.trim() ? toMinor(parseFloat(worth)) : null;
+      const worthMinor = tracked && worth.trim() ? toMinor(parseFloat(worth)) : null;
       if (worthMinor !== null && (!Number.isFinite(worthMinor) || worthMinor < 0)) {
         setError('Enter what it is worth today');
         return;
@@ -184,10 +183,10 @@ export function AddAccountModal({
             minDueFloorMinor: minDue.minDueFloorMinor,
             rateBp: parsedRate.rateBp,
             maturityDate: knownRate && kind === 'fixed_deposit' && maturity ? maturity : null,
-            investedSince: tracking && openingBalanceMinor > 0 ? investedSince : null,
-            tracked: tracking,
-            investmentKind: tracking ? kind : null,
-            fundingAccountId: tracking ? fundingId : null,
+            investedSince: tracked && openingBalanceMinor > 0 ? investedSince : null,
+            tracked,
+            investmentKind: tracked ? kind : null,
+            fundingAccountId: tracked ? fundingId : null,
           });
           createdId.current = created.id;
         }
@@ -203,15 +202,13 @@ export function AddAccountModal({
       }
     });
 
-  const trackingNow = tracked;
   const fundingOptions = fundingChoices(existing, currency);
 
-  // The calm-sheets sign-off (Direction C): the new account's card, tinted
-  // by the type you pick, with its opening balance.
+  // The new account's card, tinted by the type you pick, then the form.
   return (
     <ModalSheet
       dismissible={!saving}
-      title="Account setup"
+      title="Add an account"
       visible={visible}
       onClose={close}
       footer={
@@ -255,15 +252,10 @@ export function AddAccountModal({
         maxLength={80}
         placeholder="e.g. HDFC Savings"
       />
-      {choice === 'savings' && (
-        <Text style={styles.hintText}>
-          Move money in with a transfer; a withdrawal is a transfer back out.
-        </Text>
-      )}
+      {choice === 'savings' && <Text style={styles.hintText}>Move money in and out with transfers.</Text>}
       {choice === 'investment' && (
         <Text style={styles.hintText}>
-          For an index fund, stocks, gold or a deposit: money moves in with a transfer or a SIP, and you tell
-          Yume what it is worth.
+          Money moves in with a transfer or a SIP. You update what it is worth.
         </Text>
       )}
       <Text style={styles.fieldLabel}>Currency</Text>
@@ -286,13 +278,13 @@ export function AddAccountModal({
       <View style={styles.pairRow}>
         <View style={styles.pairCell}>
           <AmountField
-            label={openingLabel(type, trackingNow)}
+            label={openingLabel(type, tracked)}
             value={opening}
             onChangeText={setOpening}
             placeholder="0"
           />
         </View>
-        {trackingNow && (
+        {tracked && (
           <View style={styles.pairCell}>
             <AmountField
               label="Worth today (optional)"

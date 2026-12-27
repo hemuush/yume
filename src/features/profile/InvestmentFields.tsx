@@ -71,7 +71,7 @@ export function InvestmentFields({
             </>
           )}
           <Text style={styles.hintText}>
-            About when the money you put in before Yume went in. The yearly return is worked out from it.
+            Roughly when the earlier money went in. Your yearly return is worked out from it.
           </Text>
         </>
       )}
@@ -97,10 +97,7 @@ export function InvestmentFields({
             placeholder="e.g. 7.1"
             maxLength={5}
           />
-          <Text style={styles.hintText}>
-            With a rate, Yume estimates today’s value between your updates. Your bank’s figure is always the
-            one to enter.
-          </Text>
+          <Text style={styles.hintText}>Used to estimate the value between your updates.</Text>
           {kind === 'fixed_deposit' &&
             (maturity ? (
               <>
@@ -138,9 +135,7 @@ export function InvestmentFields({
               />
             ))}
           </View>
-          <Text style={styles.hintText}>
-            Invest and SIPs start from this account. You can change it any time.
-          </Text>
+          <Text style={styles.hintText}>Invest and SIPs start from this account.</Text>
         </>
       )}
     </View>

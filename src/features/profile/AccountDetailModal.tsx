@@ -293,9 +293,7 @@ export function AccountDetailModal({
       { text: 'Delete', style: 'destructive', onPress: deleteNow },
     ]);
 
-  const trackingNow = tracked;
-
-  // Calm-sheets layout: the account's own card, which retints as you change its type, then the form.
+  // The account's own card, which retints as you change its type, then the form.
   // Archive/delete is a quiet link at the end, not a second button beside Save.
   return (
     <ModalSheet
@@ -375,7 +373,7 @@ export function AccountDetailModal({
         />
       )}
       <AmountField
-        label={openingLabel(type, trackingNow)}
+        label={openingLabel(type, tracked)}
         value={opening}
         onChangeText={setOpening}
         placeholder="0"
@@ -383,7 +381,7 @@ export function AccountDetailModal({
       {isCard(type) && opening.startsWith('-') && (
         <Text style={styles.hintText}>A minus means the card started with money in it, not a bill.</Text>
       )}
-      {trackingNow && (
+      {tracked && (
         <Text style={styles.hintText}>
           Only money put in earlier. Transfers you make in Yume are added on their own.
           {account.investment && !hideSavings

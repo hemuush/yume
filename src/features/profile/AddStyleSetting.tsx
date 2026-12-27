@@ -32,15 +32,7 @@ export function AddStyleSetting() {
       label="Add by chat"
       divider
       onPress={failed ? () => setFailed(false) : undefined}
-      sub={
-        failed
-          ? 'Couldn’t load your choice. Tap to retry.'
-          : style === null
-            ? 'Loading your choice…'
-            : style === 'chat'
-              ? 'Suu asks one thing at a time. You tap your answer.'
-              : 'Off: one screen with the amount pad and pickers.'
-      }
+      sub={failed ? 'Couldn’t load your choice. Tap to retry.' : 'Suu asks one thing at a time'}
       right={
         style !== null && (
           <ToggleSwitch
