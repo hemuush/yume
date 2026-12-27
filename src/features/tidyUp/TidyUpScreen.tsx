@@ -350,7 +350,7 @@ const styles = themedStyles(() =>
       marginTop: 2,
       paddingHorizontal: 10,
       paddingVertical: 4,
-      borderRadius: 14,
+      borderRadius: theme.radius.pill,
       backgroundColor: homeInk.chip,
     },
     pillText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.link },
@@ -377,7 +377,7 @@ const styles = themedStyles(() =>
       marginLeft: 50,
       paddingHorizontal: 10,
       paddingVertical: 8,
-      borderRadius: 14,
+      borderRadius: theme.radius.md,
       backgroundColor: theme.colors.tray,
     },
     afterText: {

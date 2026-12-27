@@ -1,8 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
-import { errorBannerStyles, SCREEN, flatSection } from '@/components/screenStyles';
+import { errorBannerStyles, SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
-import { homeInk } from '@/theme/ink';
 
 // Shared by the Savings Goals screen and its GoalTile / AddGoalModal /
 // ContributeModal / GoalDetailModal.
@@ -14,35 +13,35 @@ export const styles = themedStyles(() =>
     grid: {
       flexDirection: 'row',
       flexWrap: 'wrap',
-      gap: 10,
+      gap: 8,
       marginHorizontal: SCREEN.gutter,
-      marginTop: 4,
+      marginTop: 8,
     },
-    // A slim dashed row under the grid, so it never grows into an empty card when the goals fill the last row.
+    // A slim dashed row under the grid, as on Budgets, so it never grows into an empty card.
     newTile: {
       flexBasis: '100%',
-      minHeight: 50,
+      minHeight: 48,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 10,
+      gap: 6,
       borderRadius: theme.radius.xl,
       borderWidth: 1.5,
       borderStyle: 'dashed',
-      borderColor: homeInk.rest,
+      borderColor: theme.colors.home.edge,
     },
-    newDisc: {
-      width: 32,
-      height: 32,
-      borderRadius: 16,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: homeInk.chip,
+    newText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.action },
+    tabsSpace: { height: 68 },
+    tileSkeleton: {
+      flexGrow: 1,
+      flexBasis: '47%',
+      minHeight: 128,
+      justifyContent: 'space-between',
+      padding: 12,
+      borderRadius: theme.radius.xl,
+      backgroundColor: theme.colors.home.surface,
     },
-    newText: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: homeInk.link },
-    list: { ...flatSection(), marginHorizontal: 16, overflow: 'hidden' },
-    skeletonRow: { padding: 14, gap: 8 },
-    skeletonDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.divider },
+    tileSkeletonWide: { flexBasis: '100%' },
 
     errorText: {
       fontFamily: theme.font.body,

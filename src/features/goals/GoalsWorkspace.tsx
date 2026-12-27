@@ -26,10 +26,10 @@ import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { AddButton } from '@/components/AddButton';
 import { EmptyState } from '@/components/EmptyState';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
+import { SummarySkeleton } from '@/components/ListSkeleton';
 import { Skeleton } from '@/components/Skeleton';
 import { GoalTile } from '@/features/goals/GoalTile';
 import Feather from '@expo/vector-icons/Feather';
-import { homeInk } from '@/theme/ink';
 import { reuseUnchanged } from '@/lib/stableData';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
 import { orderGoalsForGrid, summarizeGoals } from '@/features/goals/goalPlan';
@@ -178,13 +178,16 @@ export default function GoalsWorkspace() {
       <View style={styles.container}>
         <HomeWallpaper />
         <SkyHeader title="Goals" showBack wallpaper />
-        <View style={{ paddingTop: 24 }}>
-          <View style={styles.list}>
+        {/* Shaped like the page: the two tabs, the totals card, the first goals. */}
+        <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading goals">
+          <View style={styles.tabsSpace} />
+          <SummarySkeleton />
+          <View style={styles.grid}>
             {[0, 1].map((i) => (
-              <View key={i} style={[styles.skeletonRow, i > 0 && styles.skeletonDivider]}>
-                <Skeleton width={140} height={13} radius={4} />
-                <Skeleton width={280} height={6} radius={3} />
-                <Skeleton width={180} height={10} radius={4} />
+              <View key={i} style={[styles.tileSkeleton, stacked && styles.tileSkeletonWide]}>
+                <Skeleton width={90} height={13} radius={4} />
+                <Skeleton width={110} height={6} radius={3} />
+                <Skeleton width={70} height={10} radius={4} />
               </View>
             ))}
           </View>
@@ -238,9 +241,7 @@ export default function GoalsWorkspace() {
                 onPress={() => setAddVisible(true)}
                 style={withPressed(styles.newTile)}
               >
-                <View style={styles.newDisc}>
-                  <Feather name="plus" size={18} color={homeInk.link} />
-                </View>
+                <Feather name="plus" size={18} color={theme.colors.action} />
                 <Text style={styles.newText}>New goal</Text>
               </Pressable>
             )}

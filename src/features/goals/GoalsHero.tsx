@@ -25,7 +25,7 @@ export function GoalsHero({ totals }: { totals: GoalsTotals }) {
   const percent = Math.max(0, Math.min(100, totals.percent));
   const left = Math.max(0, totals.targetMinor - totals.savedMinor);
   return (
-    <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={[balance.card, styles.spacing]}>
+    <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={balance.card}>
       <View style={[balance.lead, stacked && balance.leadStacked]}>
         <View style={balance.leadText}>
           <BalanceLabel icon="bullseye-arrow">Saved toward goals</BalanceLabel>
@@ -80,12 +80,11 @@ export function GoalsHero({ totals }: { totals: GoalsTotals }) {
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    spacing: { marginBottom: 8 },
     pill: {
       marginTop: 2,
       paddingHorizontal: 10,
       paddingVertical: 4,
-      borderRadius: 14,
+      borderRadius: theme.radius.pill,
       backgroundColor: homeInk.chip,
     },
     pillText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.link },
