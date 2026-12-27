@@ -292,13 +292,13 @@ describe('searchTransactions vs brute force', () => {
     expect(rows.some((r) => r.note === 'cafe')).toBe(true);
     expect((await searchTransactions('café', 1000, TODAY)).filter((t) => t.note === 'cafe')).toHaveLength(0);
   });
-  it('paise amounts are exact, whole amounts cover the rounded rupee', async () => {
+  it('paise amounts are exact, whole amounts cover the rounded rupee and its paise', async () => {
     const exact = await searchTransactions('184.50', 1000, TODAY);
     for (const t of exact) expect(t.amountMinor === 18450 || /184\.50/.test(t.note)).toBe(true);
     const whole = await searchTransactions('184', 1000, TODAY);
     const amounts = new Set(whole.filter((t) => !/184/.test(t.note)).map((t) => t.amountMinor));
-    for (const a of amounts) expect(a >= 18350 && a <= 18449).toBe(true);
-    expect(amounts.has(18450)).toBe(false);
+    for (const a of amounts) expect(a >= 18350 && a <= 18499).toBe(true);
+    expect(amounts.has(18450)).toBe(true);
   });
 });
 
