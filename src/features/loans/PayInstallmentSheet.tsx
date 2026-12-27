@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { Text } from '@/components/Text';
 import { payInstallment, undoInstallmentPayment } from '@/db/loans';
 import { LoanDirection, LoanPayment } from '@/types';
+import { DURATIONS } from '@/lib/motionTimings';
 import { formatMoney } from '@/lib/money';
 import { assertValidIsoDate, toLocalIsoDate } from '@/lib/date';
 import { emitTransactionsChanged } from '@/lib/dataEvents';
@@ -127,7 +128,7 @@ export function PayInstallmentSheet({
     if (!mounted.current) return;
     // A brief "done" tick before the sheet closes — the payment is already
     // saved; this is only the felt confirmation.
-    closeTimer.current = setTimeout(onClose, reduceMotion ? 0 : 380);
+    closeTimer.current = setTimeout(onClose, reduceMotion ? 0 : DURATIONS.done);
   };
 
   return (

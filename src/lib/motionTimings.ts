@@ -22,6 +22,8 @@ export const DURATIONS = {
   grow: 240,
   /** Home's month ring drawing in day by day, the one thing that does draw in on first view. */
   ringDraw: 800,
+  /** How long a button’s “done” tick stays before its sheet closes or the button comes back. */
+  done: 380,
   /** Duration for customizable iOS native screen transitions. */
   screen: 200,
   /** A list row sliding into its new place / fading out when removed. */
