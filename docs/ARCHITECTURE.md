@@ -16,7 +16,7 @@ Main tabs switch immediately and preserve their mounted scenes. The dock keeps t
 
 The Activity month calendar, closed loans, settled friends, Activity groups and the tracked balance, archived accounts, currency and About panels animate their height only when toggled. Closing disables interaction and accessibility immediately, then removes the content after the transition. Category search uses plain rows so filtering does not queue exit animations.
 
-You loads the profile identity and the selected section concurrently. Active and archived accounts share a single read. The account balance and expandable tracked total share one card. With multiple active accounts, the list button switches between tiles and rows without recalculating totals or changing privacy settings.
+You loads the profile identity and the selected section concurrently. Active and archived accounts share a single read. Accounts, categories, loans, repeating rules, a month's summary and what is still to pay are read once and shared by every screen until the next write ([readCache.ts](../src/db/readCache.ts), at most a minute); each caller gets its own list, and the rows in it must not be changed. The account balance and expandable tracked total share one card. With multiple active accounts, the list button switches between tiles and rows without recalculating totals or changing privacy settings.
 
 Profile and Garden track scrolling on the UI thread. The amount pad reads the shared offset only when moving a focused field into view. Charts remember up to 512 recent marks and Garden remembers the latest plant. Restore clears both histories.
 

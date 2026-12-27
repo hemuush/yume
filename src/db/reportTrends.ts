@@ -309,10 +309,10 @@ export async function getSpendByMonth(
 ): Promise<{ byMonth: Map<string, number>; firstMonth: string | null }> {
   const db = await getDb();
   const currency = await getDefaultCurrency();
+  // CROSS keeps the entries first, so they come from the covering index by date rather than a lookup of each row.
   const rows = await db.getAllAsync<{ month: string; total: number }>(
     `SELECT substr(t.date, 1, 7) AS month,
             SUM(CASE WHEN ${SPEND_ROWS} THEN ${SPEND_AMOUNT} ELSE 0 END) AS total
-     -- CROSS keeps the entries first, so they come from the covering index by date rather than a lookup of each row.
      FROM transactions t
      CROSS JOIN accounts a ON a.id = t.account_id
      WHERE a.currency = ?${excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : ''}

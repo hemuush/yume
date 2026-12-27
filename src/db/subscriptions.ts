@@ -148,7 +148,7 @@ export async function findMonthlyPatterns(
   const db = await getDb();
   const since = addMonthsToIsoDate(today.slice(0, 7) + '-01', -6);
   // SQLite does the matching and hands over one row per category: every expense of seven months used to be read into
-  // the app to find a handful of charges.
+  // the app to find a handful of charges. In `latest`, SQLite takes the other columns from the row that holds the MAX.
   const rows = await db.getAllAsync<EntryRow & { months: string }>(
     `WITH entries AS MATERIALIZED (
        SELECT t.category_id, a.currency, t.account_id, t.amount_minor, t.date, t.note,
@@ -158,7 +158,6 @@ export async function findMonthlyPatterns(
        WHERE t.type = 'expense' AND t.loan_payment_id IS NULL AND ${NO_LOAN}
          AND t.date >= ? AND t.date <= ?
      ),
-     -- The other columns come from the row that holds the MAX.
      latest AS (SELECT *, MAX(saved) FROM entries GROUP BY category_id, currency)
      SELECT l.category_id, c.name AS category_name, p.name AS parent_name, c.icon, c.color, l.account_id, l.currency,
        l.amount_minor, l.date, l.note, ${sensitiveOf('c')} AS is_sensitive,
