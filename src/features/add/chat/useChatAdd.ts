@@ -69,7 +69,7 @@ export interface ChatMessage {
 export type Step = 'type' | 'usual' | Field | 'splitCategory' | 'splitAmount' | 'splitMore' | 'summary';
 
 /** One line of the summary card: a field of the form, what it holds, and whether a save still needs it. */
-export interface SummaryRow {
+interface SummaryRow {
   field: Field;
   label: string;
   value: string;

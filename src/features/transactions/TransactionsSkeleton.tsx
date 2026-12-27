@@ -131,7 +131,7 @@ const styles = themedStyles(() =>
       paddingHorizontal: 16,
     },
     // A day: Home's list card, the day named inside it (its heading line), then its rows.
-    day: timeline.day,
+    day: { marginTop: 5 },
     // The filter row's own 4 dp gap sits above the first day.
     firstDay: { marginTop: 9 },
     // Home's day heading: 10 dp above and 2 below a line of small capitals.
