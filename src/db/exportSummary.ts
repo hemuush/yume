@@ -1,5 +1,5 @@
 import { getDb } from './client';
-import { INCOME_ROWS, SPEND_AMOUNT, SPEND_ROWS } from './spendSql';
+import { INCOME_ROWS, PUBLIC_CATEGORY_FAMILY, SPEND_AMOUNT, SPEND_ROWS } from './spendSql';
 
 export interface EntryMonth {
   /** `YYYY-MM`. */
@@ -10,13 +10,17 @@ export interface EntryMonth {
   spentMinor: number;
 }
 
-/** One row per month that has entries, so the export picker offers only real months and can say what is in them. */
-export async function listEntryMonths(currency: string): Promise<EntryMonth[]> {
+/**
+ * One row per month that has entries, so the export picker offers only real months and can say what is in them.
+ * `excludeSensitive` (amounts are hidden) leaves savings and investments out of the spending, as Reports does;
+ * the count stays that of the file, which holds every entry.
+ */
+export async function listEntryMonths(currency: string, excludeSensitive = false): Promise<EntryMonth[]> {
   const db = await getDb();
   const rows = await db.getAllAsync<{ month: string; count: number; spent: number | null }>(
     `SELECT substr(t.date, 1, 7) AS month,
             COUNT(*) AS count,
-            SUM(CASE WHEN a.currency = ? AND (t.type = 'expense' OR (t.type = 'income' AND t.is_refund = 1))
+            SUM(CASE WHEN a.currency = ? AND ${SPEND_ROWS}${excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : ''}
                      THEN ${SPEND_AMOUNT} ELSE 0 END) AS spent
      FROM transactions t
      LEFT JOIN accounts a ON a.id = t.account_id

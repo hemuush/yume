@@ -26,6 +26,8 @@ jest.mock('expo-router', () => ({
 jest.mock('@/theme/AccentContext', () => ({
   useAccent: () => ({ accent: '#A6B4F2', secondary: '#F0B79A', dot: '#F0B79A', onAccent: '#12130F' }),
 }));
+const mockPrivacy = { hideAmounts: false };
+jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => mockPrivacy }));
 const mockLock = { lockEnabled: false };
 jest.mock('@/lib/AppLockContext', () => ({ useAppLock: () => mockLock }));
 const mockAuth = jest.fn(async () => true);
@@ -33,7 +35,7 @@ jest.mock('@/lib/appLock', () => ({ authenticate: () => mockAuth() }));
 jest.mock('@/components/AppDialog', () => ({ showAlert: jest.fn() }));
 jest.mock('@/db/settings', () => ({ getDefaultCurrency: async () => 'INR', getCachedCurrency: () => 'INR' }));
 const mockMonths = jest.fn();
-jest.mock('@/db/exportSummary', () => ({ listEntryMonths: () => mockMonths() }));
+jest.mock('@/db/exportSummary', () => ({ listEntryMonths: (...a: unknown[]) => mockMonths(...a) }));
 const mockPdf = jest.fn();
 jest.mock('@/lib/exportPdf', () => ({ generateReportPdf: (...a: unknown[]) => mockPdf(...a) }));
 const mockXlsx = jest.fn();
@@ -128,9 +130,28 @@ describe('Reports & exports', () => {
     const tree = await render();
     expect(texts(tree)).toContain('September 2026');
     expect(texts(tree)).toEqual(expect.arrayContaining(['Sep 2026', 'Dec 2025']));
-    expect(texts(tree)).toContain('Entries included');
+    expect(texts(tree)).toContain('Entries');
     expect(texts(tree)).toContain('312');
-    expect(createButton(tree).props.title).toBe('Create PDF · 312 entries');
+    expect(createButton(tree).props.title).toBe('Create PDF');
+  });
+
+  it('leaves hidden savings out of the spending it shows', async () => {
+    await render();
+    expect(mockMonths).toHaveBeenLastCalledWith('INR', false);
+    mockPrivacy.hideAmounts = true;
+    try {
+      await render();
+      expect(mockMonths).toHaveBeenLastCalledWith('INR', true);
+    } finally {
+      mockPrivacy.hideAmounts = false;
+    }
+  });
+
+  it('names the months All time covers', async () => {
+    const tree = await render();
+    act(() => segmented(tree, 'month').props.onChange('all'));
+    expect(texts(tree)).toContain('Dec 2025 – Sep 2026');
+    expect(tree.root.findAll((n) => n.props.accessibilityLabel === 'Earlier')).toHaveLength(0);
   });
 
   it('steps only to months that have entries', async () => {

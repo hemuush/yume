@@ -1,5 +1,5 @@
 import type { EntryMonth } from '@/db/exportSummary';
-import { ReportPeriod, latestPeriod } from '@/lib/report/period';
+import { MONTH_SHORT, ReportPeriod, latestPeriod } from '@/lib/report/period';
 
 const ym = (year: number, month: number) => `${year}-${String(month).padStart(2, '0')}`;
 
@@ -47,4 +47,14 @@ export function openPeriod(months: EntryMonth[], kind: ReportPeriod['kind'], tod
     months.map((m) => `${m.month}-01`),
     today
   );
+}
+
+/** What "All time" covers, from the first month with entries to the last: "Dec 2025 – Sep 2026". */
+export function monthSpan(months: EntryMonth[]): string {
+  if (months.length === 0) return 'All time';
+  const list = months.map((m) => m.month).sort();
+  const name = (month: string) => `${MONTH_SHORT[Number(month.slice(5)) - 1]} ${month.slice(0, 4)}`;
+  const first = name(list[0]);
+  const last = name(list[list.length - 1]);
+  return first === last ? first : `${first} – ${last}`;
 }

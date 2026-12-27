@@ -14,6 +14,7 @@ import { HomeWallpaper } from '@/components/HomeWallpaper';
 import { showAlert } from '@/components/AppDialog';
 import { theme } from '@/constants/theme';
 import { useAccent } from '@/theme/AccentContext';
+import { usePrivacy } from '@/theme/PrivacyContext';
 import { useAppLock } from '@/lib/AppLockContext';
 import { authenticate } from '@/lib/appLock';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
@@ -25,16 +26,15 @@ import { toLocalIsoDate } from '@/lib/date';
 import { shareTempFile } from '@/lib/shareTempFile';
 import { generateExportWorkbookBytes } from '@/lib/exportExcel';
 import { generateReportPdf } from '@/lib/exportPdf';
-import { ReportPeriod, periodFileStem, periodLabel } from '@/lib/report/period';
+import { MONTH_SHORT, ReportPeriod, periodFileStem, periodLabel } from '@/lib/report/period';
 import { getDefaultCurrency } from '@/db/settings';
 import { EntryMonth, listEntryMonths } from '@/db/exportSummary';
-import { openPeriod, previewFor, stepPeriod } from './exportChoice';
+import { monthSpan, openPeriod, previewFor, stepPeriod } from './exportChoice';
 import { formatMoney } from '@/lib/money';
 import { homeInk } from '@/theme/ink';
 import { themedStyles } from '@/theme/themedStyles';
 
 type Format = 'pdf' | 'excel';
-const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /**
  * Settings › Export: one month, one year or everything, as a themed PDF report or an
@@ -46,6 +46,7 @@ export default function ExportScreen() {
   const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('export');
   const { accent, secondary, dot } = useAccent();
   const { lockEnabled } = useAppLock();
+  const { hideAmounts } = usePrivacy();
   const [months, setMonths] = useState<EntryMonth[]>([]);
   const [period, setPeriod] = useState<ReportPeriod | null>(null);
   const [format, setFormat] = useState<Format>('pdf');
@@ -54,7 +55,7 @@ export default function ExportScreen() {
 
   const load = useCallback(async () => {
     const cur = await getDefaultCurrency();
-    const list = await listEntryMonths(cur);
+    const list = await listEntryMonths(cur, hideAmounts);
     setMonths(list);
     // Keep a still-valid choice across reloads; otherwise open on the latest month.
     setPeriod((old) =>
@@ -62,7 +63,7 @@ export default function ExportScreen() {
         ? old
         : openPeriod(list, old?.kind ?? 'month', today)
     );
-  }, [today]);
+  }, [today, hideAmounts]);
   const { loaded, hasData, loadError, reload } = useScreenLoad(load);
 
   const preview = useMemo(
@@ -117,7 +118,7 @@ export default function ExportScreen() {
 
   const kind = period?.kind ?? 'month';
   const empty = loaded && months.length === 0;
-  const title = period ? periodLabel(period) : '';
+  const title = !period ? '' : period.kind === 'all' ? monthSpan(months) : periodLabel(period);
   const stepper = (dir: -1 | 1, to: ReportPeriod | null) => (
     <ScaleButton
       onPress={() => !busy && to && setPeriod(to)}
@@ -167,17 +168,13 @@ export default function ExportScreen() {
             onChange={(next) => setPeriod(openPeriod(months, next, today))}
             disabled={busy || empty}
           />
-          {period?.kind !== 'all' ? (
-            <View style={styles.stepper}>
-              {stepper(-1, older)}
-              <Text style={styles.period} accessibilityLiveRegion="polite">
-                {title}
-              </Text>
-              {stepper(1, newer)}
-            </View>
-          ) : (
-            <Text style={styles.periodAll}>Everything you have recorded</Text>
-          )}
+          <View style={styles.stepper}>
+            {kind !== 'all' && stepper(-1, older)}
+            <Text style={styles.period} accessibilityLiveRegion="polite">
+              {title}
+            </Text>
+            {kind !== 'all' && stepper(1, newer)}
+          </View>
           {kind === 'month' && recent.length > 1 && (
             <ScrollView
               horizontal
@@ -208,7 +205,7 @@ export default function ExportScreen() {
           )}
           <View style={styles.facts}>
             <View style={styles.fact}>
-              <Text style={styles.factLabel}>Entries included</Text>
+              <Text style={styles.factLabel}>Entries</Text>
               <Text style={styles.factValue}>{loaded && !empty ? preview.count.toLocaleString() : '—'}</Text>
             </View>
             <View style={[styles.fact, styles.factDivider]}>
@@ -220,15 +217,17 @@ export default function ExportScreen() {
           </View>
         </LinearGradient>
 
-        <Text style={styles.label}>File type</Text>
+        <Text style={styles.label} accessibilityRole="header">
+          File type
+        </Text>
         <View style={styles.formats} accessibilityRole="radiogroup">
           {(
             [
-              { value: 'pdf', title: 'PDF report', hint: 'Ready to read, print or share', icon: 'file-text' },
+              { value: 'pdf', title: 'PDF report', hint: 'To read or print', icon: 'file-text' },
               {
                 value: 'excel',
                 title: 'Excel spreadsheet',
-                hint: 'Sort, filter and work with your numbers',
+                hint: 'To sort and filter',
                 icon: 'grid',
               },
             ] as const
@@ -262,22 +261,16 @@ export default function ExportScreen() {
             );
           })}
         </View>
-        <Text style={styles.note}>Built on your phone from your own entries. Nothing is uploaded.</Text>
+        <Text style={styles.note}>Built on your phone. Nothing is uploaded.</Text>
       </ReanimatedAnimated.ScrollView>
       <View style={[styles.footer, { paddingBottom: 12 + insets.bottom }]}>
         <PrimaryButton
-          title={`${format === 'pdf' ? 'Create PDF' : 'Create Excel file'}${
-            loaded && !empty
-              ? ` · ${preview.count.toLocaleString()} ${preview.count === 1 ? 'entry' : 'entries'}`
-              : ''
-          }`}
+          title={format === 'pdf' ? 'Create PDF' : 'Create Excel file'}
           loading={busy}
           disabled={busy || empty || preview.count === 0}
           onPress={() => void create()}
         />
-        <Text style={styles.foot}>
-          {empty ? 'There are no entries to export yet.' : 'Choose where to save or share.'}
-        </Text>
+        {empty && <Text style={styles.foot}>There are no entries to export yet.</Text>}
       </View>
     </View>
   );
@@ -291,7 +284,7 @@ const styles = themedStyles(() =>
     card: {
       padding: 14,
       gap: 8,
-      borderRadius: 24,
+      borderRadius: theme.radius.xl,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
       ...theme.shadow.card,
@@ -310,7 +303,7 @@ const styles = themedStyles(() =>
       minHeight: 82,
       padding: 10,
       gap: 2,
-      borderRadius: 20,
+      borderRadius: theme.radius.xl,
       backgroundColor: theme.colors.surface,
       // The same edge chosen or not, so picking a type never moves the content.
       borderWidth: 1.5,
@@ -351,7 +344,7 @@ const styles = themedStyles(() =>
       minHeight: 44,
       paddingHorizontal: 13,
       justifyContent: 'center',
-      borderRadius: 18,
+      borderRadius: theme.radius.pill,
       backgroundColor: homeInk.chip,
     },
     stripChipOn: { backgroundColor: homeInk.link },
@@ -380,7 +373,13 @@ const styles = themedStyles(() =>
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.colors.borderSoft,
     },
-    stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+    stepper: {
+      minHeight: 44,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 8,
+    },
     step: {
       width: 44,
       height: 44,
@@ -394,16 +393,8 @@ const styles = themedStyles(() =>
       flex: 1,
       textAlign: 'center',
       fontFamily: theme.font.roundedBold,
-      fontSize: 28,
-      letterSpacing: -0.4,
+      fontSize: 22,
       color: homeInk.text,
-    },
-    periodAll: {
-      textAlign: 'center',
-      fontFamily: theme.font.roundedBold,
-      fontSize: 20,
-      color: homeInk.text,
-      paddingVertical: 8,
     },
     hint: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textMuted },
     foot: {
