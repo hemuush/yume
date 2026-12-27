@@ -1,4 +1,5 @@
 import { daysUntilIsoDate } from './date';
+import { dayMonthYear } from './dateLabels';
 
 /**
  * The full "due ..." phrase: today/in N days when near, "on <date>" when far, "overdue by N days" when past.
@@ -10,7 +11,7 @@ export function dueDateLabel(dateStr: string): string {
   if (days === 0) return 'Due today';
   if (days === 1) return 'Due tomorrow';
   if (days <= 90) return `Due in ${days} days`;
-  return `Due on ${new Date(`${dateStr}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+  return `Due on ${dayMonthYear(dateStr)}`;
 }
 
 /** An EMI or card bill this close (or late) counts as due soon: Home pins it, Loans tints its next EMI. */

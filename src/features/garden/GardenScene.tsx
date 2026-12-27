@@ -5,7 +5,7 @@ import { Text } from '@/components/Text';
 import { SuuIllustration } from '@/components/SuuIllustration';
 import { theme } from '@/constants/theme';
 import { homeInk } from '@/theme/ink';
-import { parseLocalIsoDate } from '@/lib/date';
+import { shortWeekday } from '@/lib/dateLabels';
 import { stageForStreak, stageLabel } from '@/lib/gardenGrowth';
 import type { DailyGoalStreakPoint } from '@/db/reports';
 import { themedStyles } from '@/theme/themedStyles';
@@ -105,9 +105,7 @@ export function GardenScene({
         {days.map((point) => {
           const isToday = point.date === today;
           const stage = stageForStreak(point.streakDays);
-          const label = isToday
-            ? 'Today'
-            : parseLocalIsoDate(point.date).toLocaleDateString(undefined, { weekday: 'short' });
+          const label = isToday ? 'Today' : shortWeekday(point.date);
           const sub =
             point.streakDays > 0 ? `${point.streakDays} ${point.streakDays === 1 ? 'day' : 'days'}` : 'seed';
           return (

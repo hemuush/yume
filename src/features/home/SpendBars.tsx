@@ -18,7 +18,7 @@ import { DURATIONS } from '@/lib/motionTimings';
 import { useAccent } from '@/theme/AccentContext';
 import { hexToRgba } from '@/lib/color';
 import { withPressed } from '@/lib/pressed';
-import { parseLocalIsoDate } from '@/lib/date';
+import { weekdayDayMonth, shortMonth, longWeekdayDayMonth, longMonth } from '@/lib/dateLabels';
 import { defaultBar, monthBars, weekBars, SpendBar } from './spendBarData';
 import { WorkingRow } from './WorkingRow';
 import { styles as hero } from './hero.styles';
@@ -175,12 +175,8 @@ export function SpendBars({
     range === 'week'
       ? isToday
         ? 'Today'
-        : parseLocalIsoDate(selectedKey).toLocaleDateString(undefined, {
-            weekday: 'short',
-            day: 'numeric',
-            month: 'short',
-          })
-      : `Week ${selectedIndex + 1} · ${selectedIndex * 7 + 1}–${Math.min((selectedIndex + 1) * 7, Number(today.slice(8, 10)))} ${parseLocalIsoDate(today).toLocaleDateString(undefined, { month: 'short' })}`;
+        : weekdayDayMonth(selectedKey)
+      : `Week ${selectedIndex + 1} · ${selectedIndex * 7 + 1}–${Math.min((selectedIndex + 1) * 7, Number(today.slice(8, 10)))} ${shortMonth(today)}`;
   const explains = goal != null && isToday;
   const dayRow = (
     <View style={styles.dayRow}>
@@ -266,15 +262,7 @@ export function SpendBars({
             }}
             maxMinor={maxMinor}
             goalMinor={goal}
-            dateLabel={
-              range === 'week'
-                ? parseLocalIsoDate(b.key).toLocaleDateString(undefined, {
-                    weekday: 'long',
-                    day: 'numeric',
-                    month: 'long',
-                  })
-                : `Week ${i + 1} of ${parseLocalIsoDate(today).toLocaleDateString(undefined, { month: 'long' })}`
-            }
+            dateLabel={range === 'week' ? longWeekdayDayMonth(b.key) : `Week ${i + 1} of ${longMonth(today)}`}
           />
         ))}
       </View>

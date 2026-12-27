@@ -4,7 +4,7 @@ import type { ValuationEvent } from '@/db/valuations';
 import { getCachedCurrency } from '@/db/settings';
 import type { ActivityFilter } from './activityFilter';
 import { toLocalIsoDate, parseLocalIsoDate, addDaysToIsoDate, addMonthsToIsoDate } from '@/lib/date';
-import { dayMonth, dayMonthYear, weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
+import { dayMonth, dayMonthYear, weekdayDayMonthMaybeYear, longMonth } from '@/lib/dateLabels';
 import { weekRangesInMonth } from './spendChart';
 import { isSavingsEntry } from '@/lib/privateSummary';
 import { SEARCH_MIN_CHARS } from './searchLimits';
@@ -132,7 +132,7 @@ export function periodHeading(input: {
 }): { title: string; sub: string } {
   const { scope, week, anchor, today } = input;
   if (scope === 'month') {
-    const title = anchor.toLocaleDateString(undefined, { month: 'long' });
+    const title = longMonth(toLocalIsoDate(anchor));
     return { title, sub: anchor.getFullYear() === today.getFullYear() ? '' : String(anchor.getFullYear()) };
   }
   // The same "27 Sept" as each day's heading below it, so the two never disagree ("Sep" vs "Sept").

@@ -4,7 +4,7 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { Amount } from '@/components/Amount';
 import { CategoryIcon } from '@/components/CategoryIcon';
-import { parseLocalIsoDate } from '@/lib/date';
+import { weekdayDayMonth } from '@/lib/dateLabels';
 import { inParent, joinSub, parentNameOf } from '@/lib/categoryLabel';
 import { theme } from '@/constants/theme';
 import { withPressed, withPressedTint } from '@/lib/pressed';
@@ -96,11 +96,7 @@ export function BiggestSpends({
           const cat = e.categoryId ? catById.get(e.categoryId) : undefined;
           const catName = cat?.name ?? 'Expense';
           const note = e.note && e.note !== catName ? e.note : null;
-          const day = parseLocalIsoDate(e.date).toLocaleDateString(undefined, {
-            weekday: 'short',
-            day: 'numeric',
-            month: 'short',
-          });
+          const day = weekdayDayMonth(e.date);
           const sub = joinSub([day, note ? catName : inParent(parentNameOf(e.categoryId, catById))]);
           return (
             <Pressable
