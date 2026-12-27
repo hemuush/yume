@@ -157,7 +157,7 @@ it('does not expose sensitive-category entries in privacy mode', async () => {
   ]);
   const tree = await render();
   expect(words(tree)).not.toContain('Hidden purchase');
-  expect(words(tree)).toContain('No visible spending entries this month.');
+  expect(words(tree)).toContain('Nothing spent this month.');
 });
 
 it('puts the spent-of-limit figures, month and status in the one header card', async () => {
@@ -167,11 +167,16 @@ it('puts the spent-of-limit figures, month and status in the one header card', a
   expect(text).toContain('spent of');
   expect(text).toContain('₹1,000');
   // The month is glued with a non-breaking space so a wrap never leaves the year alone on a line.
-  expect(text.replace(/\u00A0/g, ' ')).toContain('Remaining for this month · Feb 2026');
+  expect(text.replace(/\u00A0/g, ' ')).toContain('Left · Feb 2026');
   expect(text).toContain('Feb\u00A02026');
-  expect(text).toContain('Monthly budget');
+  expect(text).not.toContain('Monthly budget');
   expect(text).not.toContain('Available limit');
   expect(text).not.toContain('No rollover');
+});
+
+it('says a budget is over once, not again under its bar', async () => {
+  const tree = await render(undefined, { ...progress, overBudget: true, remainingMinor: -5000 });
+  expect(words(tree).match(/Over budget/g)).toHaveLength(1);
 });
 
 it('says when unspent money rolls over', async () => {
@@ -190,7 +195,7 @@ it('says when unspent money rolls over', async () => {
     );
   });
   roots.push(tree);
-  expect(words(tree)).toContain('Monthly budget · Rolls over');
+  expect(words(tree)).toContain('Rolls over');
 });
 
 it('lists entries densely without repeating the budget category, and counts them', async () => {

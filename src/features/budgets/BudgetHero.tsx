@@ -41,6 +41,7 @@ export function BudgetHero({
   animKey: string;
   spent: string;
   limit: string;
+  /** The pace, and that it rolls over; empty when there is nothing to add. */
   status: string;
 }) {
   return (
@@ -79,7 +80,7 @@ export function BudgetHero({
         <Text style={styles.spent}>
           <Text style={styles.spentFigure}>{spent}</Text> spent of {limit}
         </Text>
-        <Text style={styles.status}>{status}</Text>
+        {!!status && <Text style={styles.status}>{status}</Text>}
       </View>
     </View>
   );
@@ -116,7 +117,13 @@ const styles = themedStyles(() =>
     names: { flex: 1, minWidth: 0 },
     title: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
     kicker: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textSecondary },
-    amount: { fontFamily: theme.font.body, fontSize: 22, lineHeight: 26, fontVariant: ['tabular-nums'] },
+    amount: {
+      fontFamily: theme.font.body,
+      fontSize: 22,
+      lineHeight: 26,
+      fontVariant: ['tabular-nums'],
+      color: theme.colors.textPrimary,
+    },
     amountOver: { color: theme.colors.expenseText },
     meter: { marginTop: 12 },
     line: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 4, marginTop: 8 },

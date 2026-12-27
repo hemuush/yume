@@ -88,6 +88,6 @@ describe('BudgetsHero', () => {
   it('says last day, and explains nested limits when there are some', () => {
     const shown = texts(render({ daysLeft: 0, perDayMinor: null, nestedCount: 2 }));
     expect(shown).toContain('A day · Last day');
-    expect(shown.some((t) => t.startsWith('Subcategory limits are included'))).toBe(true);
+    expect(shown.some((t) => t.startsWith('Subcategory limits count inside'))).toBe(true);
   });
 });

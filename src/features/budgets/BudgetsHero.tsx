@@ -128,9 +128,7 @@ export function BudgetsHero({
           divider={!stacked}
         />
       </View>
-      {!!h.nestedCount && (
-        <Text style={styles.note}>Subcategory limits are included in their parent budget totals.</Text>
-      )}
+      {!!h.nestedCount && <Text style={styles.note}>Subcategory limits count inside their parent’s.</Text>}
     </LinearGradient>
   );
 }
