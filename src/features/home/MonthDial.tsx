@@ -193,7 +193,6 @@ export function MonthDial({
   balance,
   selectedDay = null,
   onSelectDay,
-  dayLabel,
 }: {
   daily: { date: string; totalMinor: number }[];
   /** The day the ring counts up to: today, or the month's last day for a past month. */
@@ -207,8 +206,6 @@ export function MonthDial({
   selectedDay?: number | null;
   /** Tapping a day (a day already spent, not one to come) picks it, tapping it again clears it. */
   onSelectDay?: (day: number) => void;
-  /** What a screen reader says for a day ("Wed 9 Dec, ₹1,200 spent"). */
-  dayLabel?: (day: number) => string;
 }) {
   const balanceSize = useBalanceDialSize();
   const size = balance ? balanceSize : MONTH_DIAL_SIZE;
@@ -230,19 +227,15 @@ export function MonthDial({
           <View
             key={day}
             pointerEvents="box-none"
+            // Up to 31 thin targets: a screen reader picks a day from the card's "Choose day" list instead.
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
             style={[
               StyleSheet.absoluteFill,
               { transform: [{ rotate: `${((day - 1) / total) * 360}deg` }], alignItems: 'center' },
             ]}
           >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ selected: day === selectedDay }}
-              accessibilityLabel={dayLabel ? dayLabel(day) : `Day ${day}`}
-              hitSlop={{ left: 4, right: 4 }}
-              onPress={() => onSelectDay(day)}
-              style={styles.hit}
-            />
+            <Pressable hitSlop={{ left: 4, right: 4 }} onPress={() => onSelectDay(day)} style={styles.hit} />
           </View>
         ))}
       {balance && (

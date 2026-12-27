@@ -425,7 +425,6 @@ export function ThisMonthHero({
                               : { month: dialMonth, day }
                           );
                         }}
-                        dayLabel={dayLabel}
                       />
                       {beside && <HeroLegend items={legend} beside />}
                     </View>

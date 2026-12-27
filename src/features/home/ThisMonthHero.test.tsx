@@ -813,11 +813,11 @@ describe('the allocation breakdown', () => {
     withScreen({ width: 392, fontScale: 1 }, () => {
       const r = render({});
       const dial = r.root.findByType(MonthDial);
-      const days = dial.findAll(
-        (n) => n.props.accessibilityRole === 'button' && /spent$/.test(n.props.accessibilityLabel ?? '')
-      );
+      const days = dial.findAll((n) => n.props.importantForAccessibility === 'no-hide-descendants');
       expect(days.length).toBeGreaterThan(0);
-      act(() => days[0].props.onPress());
+      // Hidden from a screen reader, which has “Choose day”; still there for a finger.
+      expect(days[0].props.accessibilityElementsHidden).toBe(true);
+      act(() => days[0].findAll((n) => n.props.onPress)[0].props.onPress());
       expect(texts(r).some((t) => t.endsWith('tap to go back'))).toBe(true);
       act(() =>
         r.root
