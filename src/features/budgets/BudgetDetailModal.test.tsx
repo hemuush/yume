@@ -157,7 +157,7 @@ it('does not expose sensitive-category entries in privacy mode', async () => {
   ]);
   const tree = await render();
   expect(words(tree)).not.toContain('Hidden purchase');
-  expect(words(tree)).toContain('Nothing spent this month.');
+  expect(words(tree)).toContain('No entries to show.');
 });
 
 it('puts the spent-of-limit figures, month and status in the one header card', async () => {

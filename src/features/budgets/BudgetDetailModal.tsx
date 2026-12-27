@@ -156,7 +156,7 @@ export function BudgetDetailModal({
         ) : !loaded || loadedScope !== scope ? (
           <LoadingRows label="Loading entries" />
         ) : visibleEntries.length === 0 ? (
-          <Text style={styles.caption}>Nothing spent this month.</Text>
+          <Text style={styles.caption}>No entries to show.</Text>
         ) : (
           <View style={styles.entries}>
             {visibleEntries.map((tx, index) => (
