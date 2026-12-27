@@ -15,11 +15,7 @@ onSettingsRestored(() => lastShown.clear());
  * at once (nothing draws in from empty), a key seen before keeps what it showed, a real change glides old to new,
  * and reduced motion goes straight to the end.
  */
-export function useDrawnValue(
-  key: string,
-  target: number,
-  duration: number = DURATIONS.standard
-): SharedValue<number> {
+export function useDrawnValue(key: string, target: number): SharedValue<number> {
   const reduce = useReduceMotion();
   const value = useSharedValue(reduce ? target : (lastShown.get(key) ?? target));
   const previous = useRef<{ key: string; target: number } | null>(null);
@@ -38,8 +34,8 @@ export function useDrawnValue(
     }
     // A retargeted mark should continue from the frame it actually reached.
     if (!sameMark) value.value = from;
-    value.value = withTiming(target, timing(duration));
+    value.value = withTiming(target, timing(DURATIONS.standard));
     return () => cancelAnimation(value);
-  }, [key, target, duration, reduce, value]);
+  }, [key, target, reduce, value]);
   return value;
 }

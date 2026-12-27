@@ -13,17 +13,15 @@ export const DURATIONS = {
   quick: 150,
   /** The tab indicator settles while the new tab is already usable. */
   tabSwitch: 210,
-  /** Rows opening/closing, a swipe settling back, a bar gliding to a new value. */
+  /** Rows opening/closing, a swipe settling back, a bar or ring gliding to a new value (never up from empty). */
   standard: 180,
   /** A page turn (the month changing): out, then in. */
   slideOut: 75,
   slideIn: 145,
-  /** A goal ring or bar filling after a real change. These do not draw in from empty on first view. */
-  draw: 240,
+  /** The garden plant growing into its next stage. */
+  grow: 240,
   /** Home's month ring drawing in day by day, the one thing that does draw in on first view. */
   ringDraw: 800,
-  /** The opening fade-in of a row. */
-  enter: 180,
   /** Duration for customizable iOS native screen transitions. */
   screen: 200,
   /** A list row sliding into its new place / fading out when removed. */

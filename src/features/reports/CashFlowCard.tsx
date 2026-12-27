@@ -21,7 +21,7 @@ const BAR_MAX = 100;
 /** From this system font scale the summary strip stacks, so each figure keeps a full row. */
 const STACK_STRIP_AT = 1.3;
 
-/** Bars draw together once after app open and glide only when their figures change. */
+/** Shown at its height at once; glides only when its figure changes. */
 function FlowBar({
   animKey,
   heightPx,

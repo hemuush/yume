@@ -112,7 +112,7 @@ function FlowRow({
   const reduce = useReduceMotion();
   const grow = useSharedValue(fraction);
   useEffect(() => {
-    grow.value = reduce ? fraction : withTiming(fraction, timing(MOTION.draw));
+    grow.value = reduce ? fraction : withTiming(fraction, timing(MOTION.standard));
   }, [fraction, reduce, grow]);
   const fillStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: grow.value }] }));
 
