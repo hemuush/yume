@@ -123,18 +123,20 @@ export function LockScreen({ onUnlocked }: { onUnlocked: () => void }) {
         <View style={styles.card}>
           <View style={styles.cardBody}>
             <View style={styles.identityRow}>
-              <Text style={styles.title} accessibilityRole="header">
-                Yume is locked
-              </Text>
+              <View style={styles.identityCopy}>
+                <Text style={styles.title} accessibilityRole="header">
+                  Yume is locked
+                </Text>
+                <Text style={styles.subtitle}>Use your fingerprint, face or screen lock.</Text>
+              </View>
               <SuuIllustration size={48} pose="sleepy" animate={false} />
             </View>
-            <Text style={styles.subtitle}>Use your phone’s fingerprint, face or screen lock.</Text>
             <FormError
               message={
                 deviceUnsecured
-                  ? 'This phone no longer has a screen lock, so Yume can’t check that it’s you. Set one up in your phone’s settings, or turn off the app lock.'
+                  ? 'Your phone no longer has a screen lock. Set one up in its settings, or turn off the app lock.'
                   : failed
-                    ? 'Still locked. Tap Unlock to try again.'
+                    ? 'That didn’t work. Try again.'
                     : null
               }
               style={styles.failedText}
@@ -179,21 +181,17 @@ const styles = themedStyles(() =>
       borderColor: theme.colors.borderSoft,
     },
     cardBody: { padding: 20 },
-    title: {
-      flex: 1,
-      fontFamily: theme.font.roundedBold,
-      fontSize: 22,
-      color: theme.colors.textPrimary,
-    },
+    identityCopy: { flex: 1, minWidth: 0 },
+    title: { fontFamily: theme.font.roundedBold, fontSize: 22, color: theme.colors.textPrimary },
     subtitle: {
       fontFamily: theme.font.body,
       fontSize: 13,
       lineHeight: 19,
       color: theme.colors.textSecondary,
-      marginTop: 6,
+      marginTop: 4,
     },
     failedText: { lineHeight: 19, marginTop: 12 },
     unlockBtn: { marginTop: 18, width: '100%' },
-    turnOffBtn: { marginTop: 8 },
+    turnOffBtn: { marginTop: 12 },
   })
 );
