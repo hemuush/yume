@@ -16,7 +16,7 @@ import {
 } from './categories';
 import { createRecurringRule, listRecurringRules, setRecurringRuleActive } from './recurring';
 import { changeNextOccurrence } from './recurringOccurrence';
-import { createBudget, deleteBudget, updateBudget } from './budgets';
+import { createBudget, deleteBudget, restoreBudget, updateBudget } from './budgets';
 import {
   createPerson,
   recordMoneyReceivedFromPerson,
@@ -377,6 +377,15 @@ describe('budget alerts already queued', () => {
     await deleteBudget(budget.id);
     await refreshed();
     expect(allScheduledText()).not.toContain('Takeaway');
+  });
+
+  it('come back when the delete is undone', async () => {
+    const { budget, refreshed } = await overBudget();
+    const snapshot = await deleteBudget(budget.id);
+    await refreshed();
+    await restoreBudget(snapshot);
+    await refreshed();
+    expect(allScheduledText()).toContain('Takeaway');
   });
 
   it('take the category’s new name', async () => {

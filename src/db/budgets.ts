@@ -6,6 +6,8 @@ import { captureRow, restoreRow, RowSnapshot } from './undoSnapshot';
 import { Budget } from '@/types';
 import { rebuildNotificationsAfterCommit } from './afterCommit';
 import { periodMonthOf, rowToBudget } from './budgetList';
+import { addQueuedAlerts, getAlertQueue } from './settings';
+import type { QueuedAlert } from '@/lib/notificationPlan';
 
 export * from './budgetList';
 
@@ -74,6 +76,9 @@ export async function updateBudget(
   void rebuildNotificationsAfterCommit();
 }
 
+/** Alerts still to be shown for a deleted budget, for its undo: each is sent once a month, so a lost one never returns. */
+const alertsToRestore = new WeakMap<RowSnapshot, QueuedAlert[]>();
+
 /** Permanently removes one month's budget row — single row, no cascade, so instant-delete + undo like a transaction. */
 export async function deleteBudget(id: string): Promise<RowSnapshot> {
   const db = await getDb();
@@ -84,12 +89,33 @@ export async function deleteBudget(id: string): Promise<RowSnapshot> {
     await tx.runAsync('DELETE FROM budgets WHERE id = ?', [id]);
     snapshot = captured;
   });
+  const deleted = snapshot as unknown as RowSnapshot;
+  const queue = await getAlertQueue().catch(() => []);
+  const waiting = queue.filter(
+    (a) =>
+      a.source?.kind === 'budget' &&
+      a.source.budgetId === id &&
+      !(a.scheduledFor && new Date(a.scheduledFor).getTime() <= Date.now())
+  );
+  if (waiting.length > 0) alertsToRestore.set(deleted, waiting);
   void rebuildNotificationsAfterCommit();
-  return snapshot as unknown as RowSnapshot;
+  return deleted;
 }
 
-/** Undoes `deleteBudget` — re-inserts the exact row, never a fresh one. */
+/** Undoes `deleteBudget` — re-inserts the exact row, never a fresh one, and puts back its alerts still to be shown. */
 export async function restoreBudget(snapshot: RowSnapshot): Promise<void> {
   const db = await getDb();
   await restoreRow(db, snapshot);
+  const alerts = alertsToRestore.get(snapshot);
+  if (!alerts) return;
+  try {
+    // The delete took their notifications down, so they wait for a time again.
+    await addQueuedAlerts(
+      alerts.map(({ scheduledFor: _at, scheduledNotificationId: _id, ...alert }) => alert)
+    );
+    alertsToRestore.delete(snapshot);
+  } catch (e) {
+    console.warn('A budget alert could not be put back after undoing a delete:', e);
+  }
+  void rebuildNotificationsAfterCommit();
 }
