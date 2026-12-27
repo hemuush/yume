@@ -8,7 +8,7 @@ import type { CategoryBreakdownItem } from '@/db/reports';
 const item = (id: string, totalMinor: number, color: string) =>
   ({ categoryId: id, name: id, totalMinor, color }) as CategoryBreakdownItem;
 
-const BIG = [item('rent', 60_000, '#aa0000'), item('food', 30_000, '#008800')];
+const BIG = [item('rent', 60_000, '#aa0000'), item('food', 30_000, '#00aa00')];
 const THIN = [item('fee', 500, '#111111'), item('misc', 400, '#222222'), item('gift', 300, '#333333')];
 
 function segments(breakdown: CategoryBreakdownItem[], selectedId: string | null = null) {
@@ -31,13 +31,15 @@ describe.each(['light', 'dark'] as const)('CategoryBar in %s mode', (mode) => {
     applyScheme(original);
   });
   const rent = mode === 'dark' ? '#ff9999' : '#aa0000';
+  // On the Ghost White card this green is just under 3:1, so light mode draws it a shade deeper.
+  const food = mode === 'dark' ? '#00aa00' : '#007a00';
   it('gives each sizeable category its own segment', () => {
-    expect(segments(BIG).map((s) => s.backgroundColor)).toEqual([rent, '#008800']);
+    expect(segments(BIG).map((s) => s.backgroundColor)).toEqual([rent, food]);
   });
 
   it('joins categories under 2% each into one grey segment at the end', () => {
     const segs = segments([...BIG, ...THIN]);
-    expect(segs.map((s) => s.backgroundColor)).toEqual([rent, '#008800', theme.colors.otherSlice]);
+    expect(segs.map((s) => s.backgroundColor)).toEqual([rent, food, theme.colors.otherSlice]);
     expect(segs[2].flexGrow).toBe(1200);
   });
 
@@ -45,7 +47,7 @@ describe.each(['light', 'dark'] as const)('CategoryBar in %s mode', (mode) => {
     const segs = segments([...BIG, THIN[0]]);
     expect(segs.map((s) => s.backgroundColor)).toEqual([
       rent,
-      '#008800',
+      food,
       mode === 'dark' ? '#cccccc' : '#111111',
     ]);
   });
@@ -54,7 +56,7 @@ describe.each(['light', 'dark'] as const)('CategoryBar in %s mode', (mode) => {
     const segs = segments([...BIG, ...THIN], 'misc');
     expect(segs.map((s) => s.backgroundColor)).toEqual([
       rent,
-      '#008800',
+      food,
       mode === 'dark' ? '#cccccc' : '#222222',
       theme.colors.otherSlice,
     ]);
