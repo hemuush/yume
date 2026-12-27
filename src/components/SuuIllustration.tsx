@@ -15,7 +15,7 @@ import { themedStyles } from '@/theme/themedStyles';
 
 interface Props {
   size?: number;
-  pose?: 'default' | 'peek' | 'sleepy';
+  pose?: 'default' | 'sleepy';
   /** Static where idle movement would distract from the main action. */
   animate?: boolean;
 }

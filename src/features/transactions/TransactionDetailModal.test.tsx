@@ -47,6 +47,7 @@ const mockRule = {
   current: null as null | {
     visible: boolean;
     onClose: () => void;
+    onSaved: () => void;
     prefill?: { nextRunDate: string; amountMinor: number };
   },
 };
@@ -389,6 +390,21 @@ it('routes an expected refund to its receipt tracker instead of an unlinked refu
     expect(tracker.props.request).toEqual(expect.objectContaining({ mode: 'receive' }));
   } finally {
     alert.mockRestore();
+  }
+});
+
+it('says the ledger changed once an entry is scheduled, so Home’s Upcoming shows it without leaving', async () => {
+  const changed = jest.fn();
+  const stop = require('@/lib/dataEvents').onTransactionsChanged(changed);
+  try {
+    const tree = await render();
+    act(() => rows(tree, 'Schedule it')[0].props.onPress());
+    expect(changed).not.toHaveBeenCalled();
+    act(() => mockRule.current!.onSaved());
+    expect(changed).toHaveBeenCalledTimes(1);
+    expect(mockRule.current!.visible).toBe(false);
+  } finally {
+    stop();
   }
 });
 

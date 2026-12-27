@@ -95,6 +95,16 @@ it('saves a quick amount, tells Home and closes', async () => {
   expect(onClose).toHaveBeenCalled();
 });
 
+it('saves once for two taps in the same frame', async () => {
+  const tree = render(50000);
+  const save = tree.root.findAll((n) => n.props.title === 'Save goal' && n.props.onPress)[0];
+  await act(async () => {
+    save.props.onPress();
+    save.props.onPress();
+  });
+  expect(mockSet).toHaveBeenCalledTimes(1);
+});
+
 it('clears a saved goal', async () => {
   const onSaved = jest.fn();
   const tree = render(50000, { onSaved });

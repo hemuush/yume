@@ -1,9 +1,8 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { investRole, investmentIdsOf } from '@/lib/investment';
-import { View, StyleSheet, Pressable, useWindowDimensions } from 'react-native';
+import { View, StyleSheet, Pressable } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
-import { Text, MAX_FONT_SCALE } from '@/components/Text';
-import ReanimatedAnimated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import { Text } from '@/components/Text';
 import { getAccountFlow, listTransactions, AccountFlow } from '@/db/ledger';
 import { Account, Category, Transaction } from '@/types';
 import { theme } from '@/constants/theme';
@@ -19,16 +18,14 @@ import { accountHue, accountIcon, accountTypeLabel } from '@/lib/account';
 import { useAccent } from '@/theme/AccentContext';
 import { formatMaskableMoney } from '@/lib/money';
 import { usePrivacy } from '@/theme/PrivacyContext';
-import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { MOTION, timing } from '@/lib/animation';
 import { PeriodCursor, periodLabel, periodRange } from '@/lib/period';
 import { RecentTransactionRow } from './RecentTransactionRow';
 import { parentNameOf } from '@/lib/categoryLabel';
 import { withPressed } from '@/lib/pressed';
 import { getCardCycle, AccountCardCycle } from '@/db/cardCycles';
+import { AccountFlowPanel } from './AccountFlowPanel';
 import { CardBill, CardUsageBar } from './CardPanels';
 import { dayMonth } from '@/lib/dateLabels';
-import { EYEBROW } from '@/constants/textStyles';
 import { listValuations, Valuation } from '@/db/valuations';
 import { listRecurringRules } from '@/db/recurring';
 import { InvestmentPanel, NextSip } from '@/features/investments/InvestmentPanel';
@@ -86,6 +83,7 @@ export function AccountSummarySheet({
   // Home reloads `accounts` after a value update; follow it so this sheet shows the new figures.
   const account = (accountProp && accounts.find((a) => a.id === accountProp.id)) || accountProp;
   const categoriesById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
+  const investIds = useMemo(() => investmentIdsOf(historyAccounts), [historyAccounts]);
   const { hideAmounts } = usePrivacy();
   const { accent } = useAccent();
   const tracked = !!account?.investment;
@@ -108,6 +106,7 @@ export function AccountSummarySheet({
   );
   // The figures (flow / latest / bill) couldn't be read — said as such rather than shown as an empty month.
   const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [cycleError, setCycleError] = useState(false);
   const loadSeq = useRef(0);
   const cycleSeq = useRef(0);
@@ -125,7 +124,6 @@ export function AccountSummarySheet({
 
   // A different account starts on its own first tab; stepping the period keeps the tab you're on.
   const [tabFor, setTabFor] = useState(accountId);
-  const labelWidth = useFlowLabelWidth();
   if (tabFor !== accountId) {
     setTabFor(accountId);
     setTab(tracked ? 'value' : 'flow');
@@ -144,7 +142,7 @@ export function AccountSummarySheet({
       .catch(() => {
         if (seq === loadSeq.current) setLoadError(true);
       });
-  }, [accountId, start, end, entryKey]);
+  }, [accountId, start, end, entryKey, attempt]);
 
   // The bill depends on the card's own statement and due days (and what was spent or paid since), not on the
   // period being browsed — so it reloads when those change, e.g. after the days are edited.
@@ -209,30 +207,12 @@ export function AccountSummarySheet({
 
   const masked = hideAmounts && account.type === 'savings';
   const money = (minor: number) => formatMaskableMoney(minor, { currency: account.currency, masked });
-  const maxFlow = Math.max(flow?.inMinor ?? 0, flow?.outMinor ?? 0);
+  const retryEntries = () => setAttempt((n) => n + 1);
   const isSavings = account.type === 'savings';
   const nameOf = (id: string | null) => historyAccounts.find((a) => a.id === id)?.name;
   const unit = cursor.granularity === 'year' ? 'year' : 'month';
   // "this month" is only true of the current one; a past period is named (browsing October, it is not "this month").
   const when = cursor.offset === 0 ? `this ${unit}` : `during ${periodLabel(cursor)}`;
-  const parts = (own: number, ownLabel: string, moved: number, movedLabel: string) =>
-    [own > 0 ? `${ownLabel} ${money(own)}` : null, moved > 0 ? `${movedLabel} ${money(moved)}` : null]
-      .filter(Boolean)
-      .join(' · ');
-  // What a bar was made of, said only when it adds to the amount beside it: both parts when they are mixed, the
-  // transfer's name alone when it is all a transfer, and nothing for a plain "Income" or "Spent".
-  const detail = (own: number, ownLabel: string, moved: number, movedLabel: string) =>
-    own > 0 && moved > 0 ? parts(own, ownLabel, moved, movedLabel) : moved > 0 ? movedLabel : '';
-  const net = flow ? flow.inMinor - flow.outMinor : 0;
-  const netLine = !flow
-    ? ''
-    : flow.inMinor === 0 && flow.outMinor === 0
-      ? `Nothing moved in or out ${when}.`
-      : net === 0
-        ? 'Everything that came in went out.'
-        : net > 0
-          ? 'more came in than went out'
-          : 'more went out than came in';
   const feesCategoryId =
     categories.find((c) => c.kind === 'expense' && !c.archived && c.name === 'Fees & Charges')?.id ?? null;
   const typeLabel = ((t) => t.charAt(0).toUpperCase() + t.slice(1))(accountTypeLabel(account));
@@ -326,57 +306,15 @@ export function AccountSummarySheet({
         )}
 
         {tab === 'flow' && loadError && (
-          <Text style={styles.empty}>Couldn’t load this account’s figures.</Text>
+          <LoadFailed text="Couldn’t load this account’s figures" onRetry={retryEntries} />
         )}
 
         {tab === 'flow' && !loadError && (
-          <>
-            <Text style={[styles.label, cycle && styles.sectionGap]}>Money in and out</Text>
-            <View style={styles.flows}>
-              <FlowRow
-                label="In"
-                value={flow ? `+${money(flow.inMinor)}` : '…'}
-                fraction={flow && maxFlow > 0 ? flow.inMinor / maxFlow : 0}
-                ownShare={flow && flow.inMinor > 0 ? flow.incomeMinor / flow.inMinor : 1}
-                detail={
-                  flow ? detail(flow.incomeMinor, 'Income', flow.transferInMinor, 'from your accounts') : ''
-                }
-                color={theme.colors.incomeText}
-                fillColor={theme.colors.secondary}
-              />
-              <FlowRow
-                label="Out"
-                value={flow ? `−${money(flow.outMinor)}` : '…'}
-                fraction={flow && maxFlow > 0 ? flow.outMinor / maxFlow : 0}
-                ownShare={flow && flow.outMinor > 0 ? flow.expenseMinor / flow.outMinor : 1}
-                detail={
-                  flow ? detail(flow.expenseMinor, 'Spent', flow.transferOutMinor, 'to your accounts') : ''
-                }
-                color={theme.colors.expenseText}
-                fillColor={theme.colors.idCoralDeep}
-              />
-            </View>
-            {!!netLine && (
-              <View style={styles.netRow}>
-                <Text style={[styles.netLabel, { width: labelWidth }]}>Net</Text>
-                <Text
-                  style={[
-                    styles.netValue,
-                    net > 0 && { color: theme.colors.incomeText },
-                    net < 0 && { color: theme.colors.expenseText },
-                  ]}
-                >
-                  {net > 0 ? '+' : net < 0 ? '−' : ''}
-                  {money(Math.abs(net))}
-                </Text>
-                <Text style={styles.netText}>{netLine}</Text>
-              </View>
-            )}
-          </>
+          <AccountFlowPanel flow={flow} when={when} money={money} gapAbove={cycle != null} />
         )}
 
         {tab === 'latest' && loadError && (
-          <Text style={styles.empty}>Couldn’t load this account’s entries.</Text>
+          <LoadFailed text="Couldn’t load this account’s entries" onRetry={retryEntries} />
         )}
         {tab === 'latest' &&
           !loadError &&
@@ -399,7 +337,7 @@ export function AccountSummarySheet({
                       (id) => historyAccounts.find((a) => a.id === id)?.type === 'savings'
                     )
                   }
-                  investRole={investRole(tx, investmentIdsOf(historyAccounts))}
+                  investRole={investRole(tx, investIds)}
                   divider={i > 0}
                 />
               ))}
@@ -413,7 +351,7 @@ export function AccountSummarySheet({
             accessibilityLabel={`See everything in ${account.name} in Activity`}
           >
             <Text style={styles.seeAllText}>See all in Activity</Text>
-            <Feather name="chevron-right" size={14} color={theme.colors.textSecondary} />
+            <Feather name="chevron-right" size={14} color={theme.colors.link} />
           </Pressable>
         )}
       </ModalSheet>
@@ -441,57 +379,11 @@ export function AccountSummarySheet({
   );
 }
 
-/**
- * One in/out line: label, bar sized against the larger of the two sides, amount, and what it was made of.
- * Bar is full colour for real income/spending, pale for transfers between your own accounts (pass-through).
- */
-/** The In / Out / Net label column: 30 dp at normal text, growing with it so "Out" is never split in two. */
-function useFlowLabelWidth() {
-  const { fontScale } = useWindowDimensions();
-  return Math.round(30 * Math.min(MAX_FONT_SCALE, Math.max(1, fontScale)));
-}
-
-function FlowRow({
-  label,
-  value,
-  fraction,
-  ownShare,
-  detail,
-  color,
-  fillColor,
-}: {
-  label: string;
-  value: string;
-  fraction: number;
-  /** 0–1: how much of this bar is real income/spending rather than transfers. */
-  ownShare: number;
-  detail: string;
-  color: string;
-  fillColor: string;
-}) {
-  const labelWidth = useFlowLabelWidth();
-  const reduce = useReduceMotion();
-  const grow = useSharedValue(fraction);
-  useEffect(() => {
-    grow.value = reduce ? fraction : withTiming(fraction, timing(MOTION.draw));
-  }, [fraction, reduce, grow]);
-  const fillStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: grow.value }] }));
-
+function LoadFailed({ text, onRetry }: { text: string; onRetry: () => void }) {
   return (
-    <View>
-      <View style={styles.flowRow}>
-        <Text style={[styles.flowLabel, { width: labelWidth }]}>{label}</Text>
-        <View style={styles.track}>
-          <ReanimatedAnimated.View style={[styles.fill, fillStyle]}>
-            <View style={{ flex: ownShare, backgroundColor: fillColor }} />
-            <View style={{ flex: 1 - ownShare, backgroundColor: fillColor, opacity: 0.35 }} />
-          </ReanimatedAnimated.View>
-        </View>
-        <Text style={[styles.flowValue, { color }]} numberOfLines={1}>
-          {value}
-        </Text>
-      </View>
-      {!!detail && <Text style={styles.flowDetail}>{detail}</Text>}
+    <View style={styles.failed}>
+      <Text style={styles.empty}>{text}</Text>
+      <PrimaryButton title="Retry" compact variant="secondary" onPress={onRetry} />
     </View>
   );
 }
@@ -500,75 +392,6 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     footerRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     footerBtn: { flexGrow: 1, flexBasis: 140 },
-    label: { ...EYEBROW, color: theme.colors.home.secondaryText },
-    sectionGap: { marginTop: 18 },
-    flows: { gap: 8, marginTop: 8 },
-    flowRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-    flowLabel: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 12,
-      color: theme.colors.textSecondary,
-      width: 30,
-    },
-    track: {
-      flex: 1,
-      height: 8,
-      borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.home.control,
-      overflow: 'hidden',
-    },
-    fill: {
-      position: 'absolute',
-      top: 0,
-      bottom: 0,
-      left: 0,
-      right: 0,
-      flexDirection: 'row',
-      transformOrigin: 'left',
-    },
-    flowDetail: {
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      color: theme.colors.textMuted,
-      marginLeft: 40,
-      marginTop: 2,
-    },
-    netRow: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      alignItems: 'baseline',
-      gap: 8,
-      marginTop: 8,
-      paddingTop: 8,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: theme.colors.borderSoft,
-    },
-    netLabel: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 12,
-      color: theme.colors.textSecondary,
-      width: 30,
-    },
-    netValue: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
-      fontVariant: ['tabular-nums'],
-      color: theme.colors.textPrimary,
-    },
-    netText: {
-      flexGrow: 1,
-      flexBasis: 120,
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      color: theme.colors.textSecondary,
-    },
-    flowValue: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
-      fontVariant: ['tabular-nums'],
-      minWidth: 92,
-      textAlign: 'right',
-    },
     latest: {
       marginTop: 8,
       overflow: 'hidden',
@@ -578,6 +401,7 @@ const styles = themedStyles(() =>
       backgroundColor: theme.colors.home.surface,
     },
     empty: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted, marginTop: 8 },
+    failed: { alignItems: 'flex-start', gap: 8 },
     seeAll: {
       minHeight: 48,
       flexDirection: 'row',

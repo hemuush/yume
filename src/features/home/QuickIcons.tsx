@@ -86,7 +86,9 @@ export const QuickIcons = memo(function QuickIcons({
               <ScaleButton
                 key={s.key}
                 accessibilityRole="button"
-                accessibilityLabel={badge > 0 ? `${s.label}, ${badge} need a look` : s.label}
+                accessibilityLabel={
+                  badge > 0 ? `${s.label}, ${badge} ${badge === 1 ? 'needs' : 'need'} a look` : s.label
+                }
                 onPress={() => {
                   haptics.tap();
                   pushOnce(s.route);
@@ -149,15 +151,15 @@ const styles = themedStyles(() =>
       position: 'absolute',
       top: -4,
       right: -4,
-      minWidth: 17,
-      height: 17,
+      minWidth: 18,
+      minHeight: 18,
       paddingHorizontal: 4,
-      borderRadius: 8,
+      borderRadius: theme.radius.pill,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: theme.colors.coral,
     },
-    badgeText: { fontFamily: theme.font.bodyBold, fontSize: 10, lineHeight: 12, color: theme.colors.onCoral },
+    badgeText: { fontFamily: theme.font.bodyBold, fontSize: 11, lineHeight: 13, color: theme.colors.onCoral },
     label: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 12,

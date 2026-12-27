@@ -2,11 +2,12 @@ import { withPressed } from '@/lib/pressed';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { SCREEN } from '@/components/screenStyles';
+import { SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { longMonthYear, longMonth } from '@/lib/dateLabels';
 import { stageForStreak } from '@/lib/gardenGrowth';
 import { homeInk } from '@/theme/ink';
-import { GardenMonth } from './gardenMonth';
+import { gardenWeeks, type GardenMonth } from './gardenMonth';
 import { GardenPlant } from './GardenPlant';
 import { showAlert } from '@/components/AppDialog';
 import { themedStyles } from '@/theme/themedStyles';
@@ -19,13 +20,13 @@ const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
  * seven columns share the card's width.
  */
 export function GardenMonthCard({ month, today }: { month: GardenMonth; today: string }) {
-  const cells: (GardenMonth['days'][number] | null)[] = [...Array(month.lead).fill(null), ...month.days];
-  while (cells.length % 7) cells.push(null);
-  const weeks = Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
+  const weeks = gardenWeeks(month);
   return (
     <View>
       <View style={styles.head}>
-        <Text style={styles.month}>{longMonth(today)}</Text>
+        <Text style={styles.month} accessibilityRole="header">
+          {longMonth(today)}
+        </Text>
         {month.counted > 0 && (
           <View style={[styles.chip, month.kept > 0 && styles.chipOk]}>
             <Text style={[styles.chipText, month.kept > 0 && styles.chipTextOk]}>
@@ -91,9 +92,7 @@ export function GardenMonthCard({ month, today }: { month: GardenMonth; today: s
           </View>
         ))}
       </View>
-      <Text style={styles.caption}>
-        Each day grows from the streak it ended on. A day over the goal starts again from a seed.
-      </Text>
+      <Text style={styles.caption}>A day over the goal starts again from a seed.</Text>
     </View>
   );
 }
@@ -106,11 +105,11 @@ const styles = themedStyles(() =>
       rowGap: 6,
       alignItems: 'center',
       justifyContent: 'space-between',
-      marginHorizontal: SCREEN.gutter + 6,
-      marginTop: 10,
-      marginBottom: 6,
+      marginHorizontal: SCREEN.gutter,
+      marginTop: SECTION_GAP.top,
+      marginBottom: SECTION_GAP.bottom,
     },
-    month: { flexShrink: 1, fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
+    month: { ...SECTION_TITLE, flexShrink: 1 },
     chip: {
       maxWidth: '100%',
       paddingHorizontal: 10,
@@ -125,7 +124,7 @@ const styles = themedStyles(() =>
       marginHorizontal: SCREEN.gutter,
       paddingHorizontal: 8,
       paddingVertical: 8,
-      borderRadius: 22,
+      borderRadius: theme.radius.xl,
       backgroundColor: theme.colors.surface,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.borderSoft,
@@ -160,7 +159,7 @@ const styles = themedStyles(() =>
       fontFamily: theme.font.body,
       fontSize: 12,
       color: theme.colors.textMuted,
-      marginHorizontal: SCREEN.gutter + 6,
+      marginHorizontal: SCREEN.gutter,
       marginTop: 8,
     },
   })

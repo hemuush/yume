@@ -75,7 +75,7 @@ export function QuickAddWidget({ primary, categories }: QuickAddWidgetData) {
                   width: 'match_parent',
                   textAlign: 'center',
                   fontFamily: WIDGET_FONT.body,
-                  fontSize: 9,
+                  fontSize: 10,
                   color: widgetColor.inkSoft,
                   marginTop: 3,
                 }}

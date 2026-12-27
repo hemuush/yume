@@ -50,7 +50,7 @@ export function NextDueWidget({ data }: { data: NextDueWidgetData | null }) {
           text={month}
           style={{
             fontFamily: WIDGET_FONT.bodyMedium,
-            fontSize: 9,
+            fontSize: 10,
             letterSpacing: 0.5,
             color: widgetColor.inkSoft,
           }}

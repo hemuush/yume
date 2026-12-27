@@ -14,6 +14,9 @@ import { withPressed } from '@/lib/pressed';
 import { SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
+/** One refund's row, the same height as a bill's. */
+const ROW_HEIGHT = 56;
+
 /**
  * The pending refunds under Home's Upcoming: one refund is its own row, several read as one total that opens into the
  * list.
@@ -56,7 +59,6 @@ export function HomeRefunds({
     return (
       <View style={styles.body}>
         <Text style={styles.title}>Couldn’t load refunds</Text>
-        <Text style={styles.hint}>Retry to check what’s still expected.</Text>
         <PrimaryButton title="Retry refunds" variant="secondary" compact onPress={() => onRetry?.()} />
       </View>
     );
@@ -91,7 +93,7 @@ export function HomeRefunds({
           </View>
           <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={16} color={theme.colors.textMuted} />
         </Pressable>
-        <Collapsible open={expanded} warm={warm} estimate={ordered.length * 56}>
+        <Collapsible open={expanded} warm={warm} estimate={ordered.length * ROW_HEIGHT}>
           {() =>
             ordered.map((r) => {
               const { overdue, date, amount } = describe(r);
@@ -157,16 +159,15 @@ export function HomeRefunds({
 const styles = themedStyles(() =>
   StyleSheet.create({
     body: { padding: 14, gap: 4 },
-    // Inside Home's Coming up card (whose rows sit 26 in from its edge): the mark and text line up with theirs.
+    // Inside Home's Upcoming card: the mark and text line up with the bills above.
     row: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
       gap: 12,
-      padding: 14,
-      paddingBottom: 6,
-      paddingHorizontal: 26,
-      minHeight: 64,
+      paddingVertical: 8,
+      paddingHorizontal: SCREEN.rowInset,
+      minHeight: ROW_HEIGHT,
     },
     // As wide as a bill's mark, so the refund's text starts where the bill names do.
     icon: {
@@ -176,13 +177,18 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    copy: { flex: 1, minWidth: 100, gap: 3 },
-    title: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
-    hint: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
+    copy: { flex: 1, minWidth: 100, gap: 2 },
+    title: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: theme.typeSize.row,
+      lineHeight: 20,
+      color: theme.colors.textPrimary,
+    },
+    hint: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 16, color: theme.colors.textSecondary },
     overdue: { color: theme.colors.expenseText },
     amount: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 13,
+      fontSize: theme.typeSize.row,
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,
       flexShrink: 1,

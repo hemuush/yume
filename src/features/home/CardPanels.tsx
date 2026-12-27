@@ -38,7 +38,7 @@ export function CardUsageBar({ account, money }: { account: Account; money: (min
       </Text>
       {usage.high && (
         <Text style={styles.note}>
-          Keeping use under about {HIGH_USE_PCT}% of the limit is a common guide for a healthy credit score.
+          Under about {HIGH_USE_PCT}% is the usual guide for a healthy credit score.
         </Text>
       )}
     </View>

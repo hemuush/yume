@@ -41,7 +41,7 @@ export function SuuWidget({ line, dot, primary }: SuuWidgetData) {
           <WidgetLabel text="Suu says" />
         </FlexWidget>
         <TextWidget
-          text={line.text}
+          text={line}
           maxLines={4}
           truncate="END"
           style={{

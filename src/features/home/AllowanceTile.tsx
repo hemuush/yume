@@ -82,7 +82,10 @@ const styles = themedStyles(() =>
     tile: {
       alignSelf: 'stretch',
       flexShrink: 1,
+      // On the page between two cards: clear of the one above, and in line with the text inside the one below.
+      paddingTop: 8,
       paddingBottom: 2,
+      paddingHorizontal: 12,
       gap: 4,
     },
     today: { gap: 4 },

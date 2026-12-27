@@ -12,6 +12,7 @@ import { categoryTone } from '@/lib/categoryTone';
 import { withPressed, withPressedSurface } from '@/lib/pressed';
 import { haptics } from '@/lib/haptics';
 import { useAccent } from '@/theme/AccentContext';
+import { SCREEN } from '@/components/screenStyles';
 import { Section } from '@/components/Section';
 import type { Account } from '@/types';
 import { themedStyles } from '@/theme/themedStyles';
@@ -156,7 +157,8 @@ const AccountTile = memo(function AccountTile({
   // A pale wash with a deep glyph of the same hue, as on the category tiles: the bare hue was too faint to see on white.
   const tone = categoryTone(hue);
   const { hideAmounts } = usePrivacy();
-  const typeLabel = accountTypeLabel(a);
+  // "Credit card", as the account's own sheet writes it.
+  const typeLabel = accountTypeLabel(a).replace(/^./, (first) => first.toUpperCase());
   const sensitive = a.type === 'savings';
   const masked = hideAmounts && sensitive;
   const isOwed = a.currentBalanceMinor <= -50 && !masked;
@@ -202,7 +204,7 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     // A horizontally-scrolling strip of modern cards with gentle gaps between them.
     strip: { overflow: 'visible' },
-    row: { paddingHorizontal: 16, columnGap: TILE_GAP },
+    row: { paddingHorizontal: SCREEN.gutter, columnGap: TILE_GAP },
     tile: {
       padding: 12,
       justifyContent: 'center',
@@ -234,7 +236,6 @@ const styles = themedStyles(() =>
       flexShrink: 1,
       fontFamily: theme.font.body,
       fontSize: 12,
-      textTransform: 'capitalize',
       color: theme.colors.textSecondary,
     },
     balance: {
@@ -270,7 +271,7 @@ const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
       textAlign: 'center',
     },
-    wrap: { marginHorizontal: 16 },
+    wrap: { marginHorizontal: SCREEN.gutter },
     fresh: {
       backgroundColor: theme.colors.home.surface,
       borderRadius: theme.radius.xl,
@@ -278,11 +279,7 @@ const styles = themedStyles(() =>
       borderColor: theme.colors.home.edge,
       padding: 16,
       gap: 6,
-      shadowColor: theme.colors.ink,
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.04,
-      shadowRadius: 6,
-      elevation: 1,
+      ...theme.shadow.card,
     },
     freshHead: {
       flexDirection: 'row',

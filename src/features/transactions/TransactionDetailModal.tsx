@@ -623,6 +623,8 @@ export function TransactionDetailModal({
         onSaved={() => {
           setRuleOpen(false);
           haptics.confirm();
+          // The sheet closes back onto the same screen, so nothing refocuses to show the new payment.
+          emitTransactionsChanged();
         }}
         onDeleted={() => setRuleOpen(false)}
       />
