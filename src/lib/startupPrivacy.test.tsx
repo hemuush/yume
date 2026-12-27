@@ -68,10 +68,7 @@ jest.mock('@/lib/notifications', () => ({
 jest.mock('@/widgets/notifyWidgets', () => ({ refreshAllWidgets: jest.fn() }));
 jest.mock('@/lib/appIcon', () => ({ restoreDefaultAppIcon: async () => {} }));
 jest.mock('@/components/ErrorBoundary', () => ({ ErrorBoundary: ({ children }: any) => children }));
-jest.mock('@/theme/AccentContext', () => ({
-  AccentProvider: ({ children }: { children: ReactNode }) => children,
-  useAccent: () => ({ themeSaveError: null, waitForThemePersistence: async () => undefined }),
-}));
+jest.mock('@/theme/AccentContext', () => ({ useAccent: () => ({}) }));
 jest.mock('@/theme/PrivacyContext', () => ({ PrivacyProvider: ({ children }: any) => children }));
 jest.mock('@/lib/AppLockContext', () => ({
   AppLockProvider: ({ children }: any) => children,

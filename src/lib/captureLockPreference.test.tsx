@@ -71,10 +71,7 @@ jest.mock('@/widgets/notifyWidgets', () => ({ refreshAllWidgets: jest.fn() }));
 jest.mock('@/components/ErrorBoundary', () => ({
   ErrorBoundary: ({ children }: { children: ReactNode }) => children,
 }));
-jest.mock('@/theme/AccentContext', () => ({
-  AccentProvider: ({ children }: { children: ReactNode }) => children,
-  useAccent: () => ({ accent: '#8FCBFF', themeSaveError: null, waitForThemePersistence: async () => {} }),
-}));
+jest.mock('@/theme/AccentContext', () => ({ useAccent: () => ({ accent: '#8FCBFF' }) }));
 jest.mock('@/theme/PrivacyContext', () => ({
   PrivacyProvider: ({ children }: { children: ReactNode }) => children,
 }));

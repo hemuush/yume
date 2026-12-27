@@ -16,8 +16,6 @@ export function createReanimatedMock() {
     default: { View, Text, ScrollView, FlatList, createAnimatedComponent: (Component: unknown) => Component },
     FadeIn: chainableProxy,
     FadeInDown: chainableProxy,
-    FadeInRight: chainableProxy,
-    FadeInUp: chainableProxy,
     FadeOut: chainableProxy,
     FadeOutDown: chainableProxy,
     LinearTransition: chainableProxy,
@@ -56,7 +54,6 @@ export function createReanimatedMock() {
     withRepeat: (toValue: unknown) => toValue,
     withTiming: (toValue: unknown) => toValue,
     withSpring: (toValue: unknown) => toValue,
-    withDelay: (_delay: number, toValue: unknown) => toValue,
     cancelAnimation: (...args: unknown[]) => mockCancelAnimation(...args),
     // src/lib/animation.ts builds its shared curve at import time.
     Easing: {
