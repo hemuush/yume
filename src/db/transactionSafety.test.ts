@@ -23,6 +23,7 @@ import {
   applyPrepayment,
   getLoanById,
   deleteLoan,
+  restoreLoan,
   updateLoanAsset,
   updateLoanAccount,
 } from '@/db/loans';
@@ -552,6 +553,45 @@ describe('transaction-wrapped writes against a real SQLite engine', () => {
     const afterDelete = await listTransactions({ limit: 1000 });
     expect(afterDelete.some((t) => t.note === 'Loan disbursement — Cascade Test Loan')).toBe(false);
     expect(afterDelete.some((t) => t.note === 'Loan processing fee — Cascade Test Loan')).toBe(false);
+  });
+
+  it('undoing a loan delete puts back the loan, its schedule, rate changes and entries exactly', async () => {
+    const loan = await createLoan({
+      direction: 'borrowed',
+      counterparty: 'Undo Test Loan',
+      principalMinor: 200000,
+      interestRateAnnualBp: 900,
+      tenureMonths: 12,
+      startDate: '2026-01-01',
+      rateType: 'floating',
+      disbursement: {
+        accountId,
+        categoryId: incomeCategoryId,
+        feeAmountMinor: 1500,
+        feeCategoryId: expenseCategoryId,
+      },
+    });
+    await applyRateChange(loan.id, { newAnnualRateBp: 1100, effectiveDate: '2026-01-15' });
+    const { tables: before } = await buildBackupSnapshot();
+    expect(before.loan_rate_changes.some((r) => r.loan_id === loan.id)).toBe(true);
+
+    const deleted = await deleteLoan(loan.id);
+    const { tables: without } = await buildBackupSnapshot();
+    for (const table of ['loan_payments', 'loan_rate_changes', 'transactions'])
+      expect(without[table].some((r) => r.loan_id === loan.id)).toBe(false);
+
+    await restoreLoan(deleted);
+    const { tables: after } = await buildBackupSnapshot();
+    const byId = (rows: { id?: unknown }[]) =>
+      [...rows].sort((a, b) => String(a.id).localeCompare(String(b.id)));
+    for (const table of Object.keys(before)) expect(byId(after[table])).toEqual(byId(before[table]));
+    expect(await mockTestDb.getAllAsync('PRAGMA foreign_key_check')).toEqual([]);
+
+    // A second Undo of the same delete fails whole, leaving the restored loan as it is.
+    await expect(restoreLoan(deleted)).rejects.toThrow();
+    expect(await getLoanSchedule(loan.id)).toHaveLength(
+      before.loan_payments.filter((r) => r.loan_id === loan.id).length
+    );
   });
 
   it('deleteLoan is blocked while a prepayment exists, since prepayments have no undo path yet', async () => {
