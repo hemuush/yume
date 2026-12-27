@@ -8,12 +8,12 @@ import { BRAND } from './brand';
 const brand: Record<keyof typeof BRAND, string> = BRAND;
 
 const LIGHT = {
-  background: '#F5F7FC',
-  surface: '#FFFFFF',
+  background: '#F0F8FF',
+  surface: '#F8F8FF',
   surfaceAlt: '#EBEFF6',
   home: {
-    background: '#F5F7FC',
-    surface: '#FFFFFF',
+    background: '#F0F8FF',
+    surface: '#F8F8FF',
     control: '#E8EBF5',
     selected: '#D9E7FC',
     pressed: '#CCDDF3',
@@ -99,7 +99,7 @@ const LIGHT = {
   // The soft tray under the month card's figures (Today, pace) and its meter track.
   tray: '#EFF1F5',
   // The chosen pill of a segmented switch: raised above its tray, white on paper and a lighter slate on the dark.
-  pill: '#FFFFFF',
+  pill: '#F8F8FF',
   trayTrack: '#DCE2EB',
   // The one grey segment that joins the thin categories in the Reports breakdown bar.
   otherSlice: '#818DA4',
