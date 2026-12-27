@@ -6,6 +6,8 @@ import { Amount } from '@/components/Amount';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { weekdayDayMonth } from '@/lib/dateLabels';
 import { inParent, joinSub, parentNameOf } from '@/lib/categoryLabel';
+import { formatMaskableMoney } from '@/lib/money';
+import { usePrivacy } from '@/theme/PrivacyContext';
 import { theme } from '@/constants/theme';
 import { withPressed, withPressedTint } from '@/lib/pressed';
 import { softTint } from '@/components/softTint';
@@ -40,6 +42,7 @@ export function BiggestSpends({
   inProgress: boolean;
 }) {
   const { accent } = useAccent();
+  const { hideAmounts } = usePrivacy();
   const [expanded, setExpanded] = useState(false);
   const shown = expanded ? items : items.slice(0, 3);
   if (items.length < BIGGEST_MIN_ENTRIES) return null;
@@ -110,6 +113,9 @@ export function BiggestSpends({
               ])}
               accessibilityRole="button"
               accessibilityLabel={`${note ?? catName}, ${day}. Show this day`}
+              accessibilityValue={{
+                text: formatMaskableMoney(e.amountMinor, { masked: hideAmounts && !!cat?.isSensitive }),
+              }}
             >
               <CategoryIcon
                 name={cat?.icon ?? 'swap-horizontal'}
@@ -122,7 +128,7 @@ export function BiggestSpends({
                 <Text style={styles.dayName} numberOfLines={2}>
                   {note ?? catName}
                 </Text>
-                <Text style={[styles.daySub, compact.sub]} numberOfLines={1}>
+                <Text style={[styles.daySub, compact.sub]} numberOfLines={2}>
                   {sub}
                 </Text>
               </View>

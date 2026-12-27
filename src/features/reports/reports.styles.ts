@@ -383,7 +383,7 @@ export const styles = themedStyles(() =>
       fontFamily: theme.font.body,
       fontSize: 12,
       color: theme.colors.textMuted,
-      width: 38,
+      minWidth: 38,
       textAlign: 'right',
     },
     // A minimum width, so the row bars end in the same place unless an amount is unusually wide.

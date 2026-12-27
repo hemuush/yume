@@ -178,6 +178,7 @@ export function SpendBars({
         : weekdayDayMonth(selectedKey)
       : `Week ${selectedIndex + 1} · ${selectedIndex * 7 + 1}–${Math.min((selectedIndex + 1) * 7, Number(today.slice(8, 10)))} ${shortMonth(today)}`;
   const explains = goal != null && isToday;
+  const spokenDay = [title, formatMoney(selectedSpent), chip?.text].filter(Boolean).join(', ');
   const dayRow = (
     <View style={styles.dayRow}>
       <View style={styles.dayFigure}>
@@ -211,16 +212,13 @@ export function SpendBars({
             onPress={() => setShowWorking((v) => !v)}
             accessibilityRole="button"
             accessibilityLabel="How today’s allowance is calculated"
+            accessibilityValue={{ text: spokenDay }}
             accessibilityState={{ expanded: showWorking }}
           >
             {dayRow}
           </Pressable>
         ) : (
-          <View
-            style={styles.headMain}
-            accessible
-            accessibilityLabel={`${title}, ${formatMoney(selectedSpent)}`}
-          >
+          <View style={styles.headMain} accessible accessibilityLabel={spokenDay}>
             {dayRow}
           </View>
         )}

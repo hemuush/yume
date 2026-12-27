@@ -15,7 +15,8 @@ import { Collapsible } from '@/components/Collapsible';
 import { JustAddedGlow } from '@/components/JustAddedGlow';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { useStacked } from '@/hooks/useStacked';
-import { heroSlices, withoutSavings, heroPct, monthBalance } from './heroSlices';
+import { heroSlices, withoutSavings, monthBalance } from './heroSlices';
+import { sharePct } from '@/lib/format';
 import { daysLeftInMonth, dailyAllowance } from './allowance';
 import { HeroLegend, type LegendItem } from './HeroLegend';
 import { TodayRow } from './TodayRow';
@@ -196,7 +197,7 @@ export function ThisMonthHero({
     focus === 'spent'
       ? {
           label: current ? 'Spent this month' : 'Spent',
-          caption: `${heroPct(slices.spent)} of what you had to spend`,
+          caption: `${sharePct(slices.spent)} of what you had to spend`,
         }
       : focus === 'saved'
         ? {
@@ -242,7 +243,7 @@ export function ThisMonthHero({
           label: 'Spent',
           color: summaryInk.tick,
           minor: displayed.spentMinor,
-          share: hideAmounts ? undefined : heroPct(slices.spent),
+          share: hideAmounts ? undefined : sharePct(slices.spent),
           onPress: hideAmounts ? undefined : () => pick('spent'),
           selected: focus === 'spent',
           hint: 'Shows the spending share',
@@ -254,7 +255,7 @@ export function ThisMonthHero({
                 label: 'Saved',
                 color: theme.colors.slice.saved,
                 minor: displayed.savingsMinor,
-                share: heroPct(slices.saved),
+                share: sharePct(slices.saved),
                 onPress: () => pick('saved'),
                 selected: focus === 'saved',
                 hint: 'Explains what was saved in this period',
@@ -268,7 +269,7 @@ export function ThisMonthHero({
                 label: 'Bills left',
                 color: theme.colors.slice.due,
                 minor: billsMinor,
-                share: hideAmounts ? undefined : heroPct(slices.due ?? 0),
+                share: hideAmounts ? undefined : sharePct(slices.due ?? 0),
                 onPress: () => {
                   // Bills left also opens the sum behind the figure. It only closes the sum when it closes its own
                   // pick: a sum already opened from "How it adds up" stays open.

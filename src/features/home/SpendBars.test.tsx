@@ -251,6 +251,8 @@ describe('against a daily goal', () => {
         typeof n.props.onPress === 'function'
     );
     expect(action.props.accessibilityState.expanded).toBe(false);
+    // The label names the action, so the figures it covers are its value.
+    expect(action.props.accessibilityValue.text).toBe('Today, ₹270, ₹230 left');
     act(() => action.props.onPress());
     expect(text(r)).toContain('Daily goal');
     expect(text(r)).toContain('Expenses today');

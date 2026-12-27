@@ -88,7 +88,14 @@ export function HeroFigure({
     >
       <Text style={[styles.balanceLabel, inRing && styles.dialLabel]}>{day ? day.name : label}</Text>
       {day ? (
-        <Text style={[styles.headValue, ringText]}>{amount}</Text>
+        <Text
+          style={[styles.headValue, ringText]}
+          numberOfLines={stacked ? undefined : 1}
+          adjustsFontSizeToFit={!stacked}
+          minimumFontScale={0.75}
+        >
+          {amount}
+        </Text>
       ) : amountMinor != null ? (
         <CountUpAmount
           key={periodKey}
