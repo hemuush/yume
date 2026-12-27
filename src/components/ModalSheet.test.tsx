@@ -1,6 +1,16 @@
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { useEffect, useState } from 'react';
-import { Animated, Modal, Pressable, StyleSheet, Text, TextInput, View, Keyboard, Dimensions } from 'react-native';
+import {
+  Animated,
+  Modal,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  Keyboard,
+  Dimensions,
+} from 'react-native';
 jest.unmock('./SheetFlow');
 jest.mock('@expo/vector-icons/Feather', () => () => null);
 let mockHeight = -300;

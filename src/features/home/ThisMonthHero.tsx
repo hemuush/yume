@@ -447,7 +447,10 @@ export function ThisMonthHero({
               </View>
               {!dial && legend.length > 0 && <HeroLegend items={legend} />}
               {/* Keyed by period: a new month arrives without the old month’s line closing in it. */}
-              <FocusCaption key={displayed.periodKey} text={focused && `${focused.label} · ${focused.caption}`} />
+              <FocusCaption
+                key={displayed.periodKey}
+                text={focused && `${focused.label} · ${focused.caption}`}
+              />
             </ReanimatedAnimated.View>
           </View>
 

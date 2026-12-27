@@ -92,7 +92,12 @@ it('glides back when the month is stepped back before the old figures have left'
     hook.rerender({ ...initial, periodKey: 'dec' });
     expect(withTiming).toHaveBeenCalledTimes(2);
     hook.rerender({ ...initial, direction: -1 });
-    expect(jest.mocked(withTiming).mock.calls.slice(2).map(([to]) => to)).toEqual([0, 1]);
+    expect(
+      jest
+        .mocked(withTiming)
+        .mock.calls.slice(2)
+        .map(([to]) => to)
+    ).toEqual([0, 1]);
     expect(hook.result.current.displayed.periodKey).toBe('nov');
     // At rest again: a refresh of the same month moves nothing.
     hook.rerender({ ...initial, direction: -1, spentMinor: 30 });
