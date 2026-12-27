@@ -17,6 +17,7 @@ import { styles } from './loans.styles';
 import { shortMonthYear } from '@/lib/dateLabels';
 import { errorMessage } from '@/lib/errorMessage';
 import { CompletionCard } from '@/components/CompletionCard';
+import { FormError } from '@/components/FormError';
 import { themedStyles } from '@/theme/themedStyles';
 
 /**
@@ -288,7 +289,7 @@ export function PrepayModal({
       title={lent ? 'Record a prepayment' : 'Make a prepayment'}
       footer={
         <View style={f.footerCol}>
-          {error && <Text style={styles.errorText}>{error}</Text>}
+          <FormError message={error} style={styles.errorText} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : lent ? 'Record prepayment' : 'Apply prepayment'}

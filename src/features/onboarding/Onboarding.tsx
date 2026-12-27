@@ -24,6 +24,7 @@ import { useAccent } from '@/theme/AccentContext';
 import { YumeLogo } from '@/components/YumeLogo';
 import { withPressed } from '@/lib/pressed';
 import { showAlert } from '@/components/AppDialog';
+import { FormError } from '@/components/FormError';
 import { errorMessage } from '@/lib/errorMessage';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { themedStyles } from '@/theme/themedStyles';
@@ -304,7 +305,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                 })}
               </View>
               <Text style={styles.hint}>Tick what you use; add a balance if you like.</Text>
-              {accountsError && <Text style={styles.error}>{accountsError}</Text>}
+              <FormError message={accountsError} style={styles.error} />
 
               <Text style={styles.label}>Your month</Text>
               <MonthCard
@@ -324,7 +325,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                   {`Pay on the ${ordinalDay(monthDays.pay)}${rentMinor > 0 ? `, rent on the ${ordinalDay(monthDays.rent)}` : ''}. Both ask before they’re saved each month.`}
                 </Text>
               )}
-              {monthError && <Text style={styles.error}>{monthError}</Text>}
+              <FormError message={monthError} style={styles.error} />
             </ScrollView>
 
             <View style={styles.footer}>

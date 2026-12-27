@@ -43,6 +43,7 @@ import { styles } from './recurring.styles';
 import { cadenceLabel, frequencyNoun } from './recurring.helpers';
 import { errorMessage } from '@/lib/errorMessage';
 import { showAlert } from '@/components/AppDialog';
+import { FormError } from '@/components/FormError';
 import { categorySentence, parentNameOf, joinSub } from '@/lib/categoryLabel';
 import { gluePiece } from '@/lib/keepTogether';
 import { spendableAccountsOf } from '@/lib/account';
@@ -456,7 +457,7 @@ export function RuleModal({
         onClose={onClose}
         footer={
           <View style={f.footerCol}>
-            {error && <Text style={styles.errorText}>{error}</Text>}
+            <FormError message={error} style={styles.errorText} />
             <PrimaryButton
               title={saving ? 'Saving…' : editing ? 'Save changes' : 'Create'}
               onPress={submitOnce}

@@ -37,6 +37,7 @@ import { earnsKnownRate, parseYearlyRate } from '@/lib/investment';
 import { CardCycleFields, MinDueFields } from './CardCycleFields';
 import { parseCycleDays, parseMinDue } from '@/lib/cardCycle';
 import { showAlert } from '@/components/AppDialog';
+import { FormError } from '@/components/FormError';
 
 /**
  * Edit/archive/delete an account. Currency is not editable (see `updateAccount`). Any transaction history
@@ -305,7 +306,7 @@ export function AccountDetailModal({
       onClose={onClose}
       footer={
         <View style={f.footerCol}>
-          {error && <Text style={styles.errorText}>{error}</Text>}
+          <FormError message={error} style={styles.errorText} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : 'Save changes'}

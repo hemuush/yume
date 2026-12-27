@@ -15,6 +15,7 @@ import { usePrivacy } from '@/theme/PrivacyContext';
 import { errorMessage } from '@/lib/errorMessage';
 import { styles } from './recurring.styles';
 import { InsightHeader, InsightStat, InsightRow, InsightDisclosure, insight } from '@/components/InsightCard';
+import { FormError } from '@/components/FormError';
 export function AnnualBillPreparation({
   rule,
   accounts,
@@ -93,7 +94,7 @@ export function AnnualBillPreparation({
         subtitle={`Next bill · ${dayMonthYear(rule.nextRunDate)}`}
         icon="calendar"
       />
-      {error && <Text style={styles.errorText}>{error}</Text>}
+      <FormError message={error} style={styles.errorText} />
       {error && !busy ? (
         <PrimaryButton
           compact

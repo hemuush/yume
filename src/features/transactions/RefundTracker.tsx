@@ -26,6 +26,7 @@ import {
 } from '@/db/refundTracking';
 import { styles } from './transactions.styles';
 import { InsightHeader, InsightStat, InsightDisclosure, insight } from '@/components/InsightCard';
+import { FormError } from '@/components/FormError';
 
 export function RefundTracker({
   transaction,
@@ -128,7 +129,7 @@ export function RefundTracker({
         subtitle={refund?.closed ? 'Tracking closed' : 'Expected refunds stay outside your balance'}
         icon="corner-down-left"
       />
-      {error && <Text style={styles.errorText}>{error}</Text>}
+      <FormError message={error} style={styles.errorText} />
       {!loaded ? (
         <Text style={styles.hintText}>{error ? 'Reopen this purchase to retry.' : 'Checking refunds…'}</Text>
       ) : (

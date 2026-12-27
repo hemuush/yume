@@ -6,6 +6,7 @@ import { Chip } from '@/components/Chip';
 import { DateField } from '@/components/DateField';
 import { useToday } from '@/hooks/useToday';
 import { FormInput } from '@/components/FormInput';
+import { FormError } from '@/components/FormError';
 import { NOTE_MAX_LENGTH } from '@/lib/textLimits';
 import { inputMinor, formatMoney } from '@/lib/money';
 import type { Account } from '@/types';
@@ -75,7 +76,7 @@ export const SettleForm = memo(function SettleForm({
           : 'Balance only adjusts what’s owed. Choose an account if money moved.'}
       </Text>
 
-      {error && <Text style={styles.errorText}>{error}</Text>}
+      <FormError message={error} style={styles.errorText} />
     </>
   );
 });

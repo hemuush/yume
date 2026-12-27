@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { Text } from '@/components/Text';
 import { createPerson } from '@/db/people';
 import { FormInput } from '@/components/FormInput';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ModalSheet } from '@/components/ModalSheet';
+import { FormError } from '@/components/FormError';
 import { modalFooterStyles as f } from '@/constants/theme';
 import { styles } from './people.styles';
 import { errorMessage } from '@/lib/errorMessage';
@@ -56,7 +56,7 @@ export function AddPersonModal({
       title="New person"
       footer={
         <View style={f.footerCol}>
-          {error && <Text style={styles.errorText}>{error}</Text>}
+          <FormError message={error} style={styles.errorText} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : 'Add person'}

@@ -13,6 +13,7 @@ import { AmountField } from '@/components/AmountField';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ToggleSwitch } from '@/components/ToggleSwitch';
 import { CategoryPicker } from '@/components/CategoryPicker';
+import { FormError } from '@/components/FormError';
 import { topLevelOnly } from '@/lib/categoryTree';
 import { styles } from './budgets.styles';
 import { categorySentence } from '@/lib/categoryLabel';
@@ -96,7 +97,7 @@ function BudgetForm({
       onClose={onClose}
       footer={
         <View style={f.footerCol}>
-          {error && <Text style={styles.errorText}>{error}</Text>}
+          <FormError message={error} style={styles.errorText} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : saved ? 'Budget saved' : editing ? 'Save changes' : 'Create budget'}

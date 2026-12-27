@@ -6,6 +6,7 @@ import { SheetTabs } from '@/components/SheetTabs';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { AmountField } from '@/components/AmountField';
 import { DateField } from '@/components/DateField';
+import { FormError } from '@/components/FormError';
 import { changeNextOccurrence } from '@/db/recurringOccurrence';
 import type { RecurringRule } from '@/types';
 import { toLocalIsoDate } from '@/lib/date';
@@ -68,7 +69,7 @@ export function NextOccurrenceSheet({
       dismissible={!busy}
       footer={
         <View style={{ gap: 8 }}>
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
+          <FormError message={error} style={styles.errorText} />
           <PrimaryButton
             disabled={busy}
             title={

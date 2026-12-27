@@ -44,6 +44,7 @@ import { ModalSheet } from '@/components/ModalSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { styles } from '@/features/goals/goals.styles';
 import { showAlert } from '@/components/AppDialog';
+import { FormError } from '@/components/FormError';
 import { useStacked } from '@/hooks/useStacked';
 
 // The totals card is drawn again only when the totals change, not for a sheet opening.
@@ -339,7 +340,7 @@ export default function GoalsWorkspace() {
           onClose={() => void acknowledgeLetter(true)}
           footer={
             <View>
-              {letterError && <Text style={styles.errorText}>{letterError}</Text>}
+              <FormError message={letterError} style={styles.errorText} />
               <PrimaryButton
                 loading={letterSaving}
                 title="Nice, thanks Suu"

@@ -23,6 +23,7 @@ import { CategoryPicker } from '@/components/CategoryPicker';
 import { ModalSheet } from '@/components/ModalSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ToggleSwitch } from '@/components/ToggleSwitch';
+import { FormError } from '@/components/FormError';
 import { modalFooterStyles as f } from '@/constants/theme';
 import {
   MatchingExpense,
@@ -266,7 +267,7 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
       onClose={backLabel ? goBack : close}
       footer={
         <View style={f.footerCol}>
-          {!!error && <Text style={s.error}>{error}</Text>}
+          <FormError message={error} style={s.error} />
           {similar && (
             <PrimaryButton
               compact

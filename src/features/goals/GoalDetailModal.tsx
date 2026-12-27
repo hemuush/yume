@@ -28,6 +28,7 @@ import { useUndoToast } from '@/components/UndoToast';
 import { haptics } from '@/lib/haptics';
 import { styles } from './goals.styles';
 import { showAlert } from '@/components/AppDialog';
+import { FormError } from '@/components/FormError';
 
 /**
  * Edit/archive/delete a goal (from a GoalTile). Hand-added progress (`currentAmountMinor > 0`) means Archive
@@ -164,7 +165,7 @@ function GoalDetailForm({
         onClose={onClose}
         footer={
           <View style={f.footerCol}>
-            {error && <Text style={styles.errorText}>{error}</Text>}
+            <FormError message={error} style={styles.errorText} />
             <PrimaryButton
               loading={saving}
               title={saving ? 'Saving…' : saved ? 'Goal saved' : 'Save changes'}

@@ -13,6 +13,7 @@ import { ModalSheet } from '@/components/ModalSheet';
 import { modalFooterStyles as f } from '@/constants/theme';
 import { toLocalIsoDate } from '@/lib/date';
 import { DateField } from '@/components/DateField';
+import { FormError } from '@/components/FormError';
 import { styles } from './loans.styles';
 import { errorMessage } from '@/lib/errorMessage';
 import { rateProblem } from '@/lib/loanLimits';
@@ -91,7 +92,7 @@ export function RateChangeModal({
       title="Update interest rate"
       footer={
         <View style={f.footerCol}>
-          {error && <Text style={styles.errorText}>{error}</Text>}
+          <FormError message={error} style={styles.errorText} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : 'Update rate'}

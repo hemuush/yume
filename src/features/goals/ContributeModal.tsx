@@ -24,6 +24,7 @@ import { haptics } from '@/lib/haptics';
 import { styles } from './goals.styles';
 import { errorMessage } from '@/lib/errorMessage';
 import { useMilestoneNote } from '@/components/MilestoneNote';
+import { FormError } from '@/components/FormError';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { getMilestonesSeen, markMilestonesSeen } from '@/db/settings';
 import { goalMilestoneCopy, goalMilestoneKey, milestonesUpTo, milestoneReached } from '@/lib/milestones';
@@ -245,7 +246,7 @@ function ContributionForm({
       footer={
         reveal ? (
           <View style={f.footerCol}>
-            {error && <Text style={styles.errorText}>{error}</Text>}
+            <FormError message={error} style={styles.errorText} />
             {goal.reservesAccount && (
               <PrimaryButton
                 loading={releasing}
@@ -297,7 +298,7 @@ function ContributionForm({
           </View>
         ) : (
           <View style={f.footerCol}>
-            {error && <Text style={styles.errorText}>{error}</Text>}
+            <FormError message={error} style={styles.errorText} />
             <PrimaryButton
               loading={saving}
               title={

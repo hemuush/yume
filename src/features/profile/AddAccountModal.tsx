@@ -16,6 +16,7 @@ import { FormInput } from '@/components/FormInput';
 import { AmountField } from '@/components/AmountField';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Chip } from '@/components/Chip';
+import { FormError } from '@/components/FormError';
 import { addValuation } from '@/db/valuations';
 import { toLocalIsoDate } from '@/lib/date';
 import { styles } from './profile.styles';
@@ -216,7 +217,7 @@ export function AddAccountModal({
       onClose={close}
       footer={
         <View style={f.footerCol}>
-          {error && <Text style={styles.errorText}>{error}</Text>}
+          <FormError message={error} style={styles.errorText} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : 'Create account'}

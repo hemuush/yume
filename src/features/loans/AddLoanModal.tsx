@@ -19,6 +19,7 @@ import { modalFooterStyles as f, theme } from '@/constants/theme';
 import { toLocalIsoDate, addMonthsToIsoDate } from '@/lib/date';
 import { DateField } from '@/components/DateField';
 import { ToggleSwitch } from '@/components/ToggleSwitch';
+import { FormError } from '@/components/FormError';
 import { OptionCards, CountStepper, Option } from './AddLoanParts';
 import { buildLoanInput, emisDueBy, problemWithLoanBasics, type LoanSetupForm } from './loanSetup';
 import { styles } from './loans.styles';
@@ -308,7 +309,7 @@ export function AddLoanModal({
       onClose={onClose}
       footer={
         <View style={f.footerCol}>
-          {error && <Text style={styles.errorText}>{error}</Text>}
+          <FormError message={error} style={styles.errorText} />
           <View style={f.footerRow}>
             {wizardStep === 1 ? (
               <PrimaryButton title="Next" onPress={nextStep} style={f.footerBtn} />

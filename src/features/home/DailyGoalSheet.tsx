@@ -5,6 +5,7 @@ import { Chip } from '@/components/Chip';
 import { ModalSheet, SheetLink } from '@/components/ModalSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Text } from '@/components/Text';
+import { FormError } from '@/components/FormError';
 import { theme } from '@/constants/theme';
 import { setDailySpendingGoal } from '@/db/settings';
 import { errorMessage } from '@/lib/errorMessage';
@@ -96,7 +97,7 @@ export function DailyGoalSheet({
           This month’s money allows about {formatMoney(paceMinor, currency)} a day from here.
         </Text>
       )}
-      {error && <Text style={styles.error}>{error}</Text>}
+      <FormError message={error} style={styles.error} />
       {goalMinor != null && <SheetLink label="Remove the goal" onPress={() => void run(null)} />}
     </ModalSheet>
   );
