@@ -23,7 +23,6 @@ export function PlanMoneyRow({
   highlight,
   onPress,
   accessibilityLabel,
-  accessibilityHint,
 }: {
   icon: React.ReactNode;
   title: string;
@@ -42,7 +41,6 @@ export function PlanMoneyRow({
   onPress: () => void;
   /** Left out, the row is read from its text. */
   accessibilityLabel?: string;
-  accessibilityHint?: string;
 }) {
   const stacked = useStacked();
   return (
@@ -50,7 +48,6 @@ export function PlanMoneyRow({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityHint={accessibilityHint}
       style={[s.row, divider && s.divider, highlight && s.highlight]}
     >
       <View style={s.icon}>{icon}</View>

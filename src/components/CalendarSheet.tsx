@@ -37,7 +37,6 @@ export function CalendarSheet({
   title = 'Pick a date',
   onClose,
   onPick,
-  monthOnly = false,
 }: {
   visible: boolean;
   value: string;
@@ -47,8 +46,6 @@ export function CalendarSheet({
   title?: string;
   onClose: () => void;
   onPick: (isoDate: string) => void;
-  /** A month choice returns its first local calendar day. */
-  monthOnly?: boolean;
 }) {
   const ink = theme.colors.home.selected;
   const onAccent = theme.colors.textPrimary;
@@ -57,7 +54,6 @@ export function CalendarSheet({
   // The month currently on screen — starts on the selected date's month.
   const [viewMonth, setViewMonth] = useState(() => value.slice(0, 7));
   const [pickingMonth, setPickingMonth] = useState(false);
-  const showMonths = monthOnly || pickingMonth;
   const yearStripRef = useRef<ScrollViewInstance>(null);
 
   // Re-seed the view when the sheet is reopened for a different value.
@@ -93,8 +89,6 @@ export function CalendarSheet({
     const key = `${y}-${String(month).padStart(2, '0')}`;
     return (minDate ? `${key}-31` < minDate : false) || (maxDate ? `${key}-01` > maxDate : false);
   };
-  const monthSelected = (month: number) =>
-    monthOnly ? value.slice(0, 7) === `${y}-${String(month).padStart(2, '0')}` : month === m;
 
   const pick = (iso: string) => {
     haptics.tap();
@@ -102,13 +96,13 @@ export function CalendarSheet({
     onClose();
   };
   const stepMonth = (by: number) => setViewMonth(addMonthsToIsoDate(`${viewMonth}-01`, by).slice(0, 7));
-  const cannotGoBack = showMonths ? y <= firstYear : minDate != null && viewMonth <= minDate.slice(0, 7);
-  const cannotGoForward = showMonths ? y >= lastYear : maxDate != null && viewMonth >= maxDate.slice(0, 7);
+  const cannotGoBack = pickingMonth ? y <= firstYear : minDate != null && viewMonth <= minDate.slice(0, 7);
+  const cannotGoForward = pickingMonth ? y >= lastYear : maxDate != null && viewMonth >= maxDate.slice(0, 7);
 
   return (
     <ModalSheet visible={visible} onClose={onClose} variant="center" title={title}>
       <View style={styles.calendar}>
-        {quickPicks && !monthOnly && (
+        {quickPicks && (
           <View style={styles.quickRow}>
             {[
               { iso: today, label: 'Today' },
@@ -134,54 +128,46 @@ export function CalendarSheet({
 
         <View style={styles.header}>
           <AnimatedPressable
-            onPress={() => (showMonths ? setViewMonth(`${y - 1}-${viewMonth.slice(5)}`) : stepMonth(-1))}
+            onPress={() => (pickingMonth ? setViewMonth(`${y - 1}-${viewMonth.slice(5)}`) : stepMonth(-1))}
             disabled={cannotGoBack}
             onPressIn={prevBtn.onPressIn}
             onPressOut={prevBtn.onPressOut}
             hitSlop={10}
             style={[styles.navBtn, cannotGoBack && styles.atLimit, prevBtn.animatedStyle]}
             accessibilityRole="button"
-            accessibilityLabel={showMonths ? 'Previous year' : 'Previous month'}
+            accessibilityLabel={pickingMonth ? 'Previous year' : 'Previous month'}
             accessibilityState={{ disabled: cannotGoBack }}
           >
             <Feather name="chevron-left" size={20} color={theme.colors.ink} />
           </AnimatedPressable>
-          {monthOnly ? (
-            <Text style={styles.monthLabel}>{y}</Text>
-          ) : (
-            <Pressable
-              onPress={() => {
-                haptics.tap();
-                setPickingMonth((v) => !v);
-              }}
-              style={withPressed(styles.titleBtn)}
-              accessibilityRole="button"
-              accessibilityLabel={pickingMonth ? 'Back to the days' : `${viewTitle}. Pick a month and year`}
-            >
-              <Text style={styles.monthLabel}>{pickingMonth ? String(y) : viewTitle}</Text>
-              <Feather
-                name={pickingMonth ? 'chevron-up' : 'chevron-down'}
-                size={15}
-                color={theme.colors.ink}
-              />
-            </Pressable>
-          )}
+          <Pressable
+            onPress={() => {
+              haptics.tap();
+              setPickingMonth((v) => !v);
+            }}
+            style={withPressed(styles.titleBtn)}
+            accessibilityRole="button"
+            accessibilityLabel={pickingMonth ? 'Back to the days' : `${viewTitle}. Pick a month and year`}
+          >
+            <Text style={styles.monthLabel}>{pickingMonth ? String(y) : viewTitle}</Text>
+            <Feather name={pickingMonth ? 'chevron-up' : 'chevron-down'} size={15} color={theme.colors.ink} />
+          </Pressable>
           <AnimatedPressable
-            onPress={() => (showMonths ? setViewMonth(`${y + 1}-${viewMonth.slice(5)}`) : stepMonth(1))}
+            onPress={() => (pickingMonth ? setViewMonth(`${y + 1}-${viewMonth.slice(5)}`) : stepMonth(1))}
             disabled={cannotGoForward}
             onPressIn={nextBtn.onPressIn}
             onPressOut={nextBtn.onPressOut}
             hitSlop={10}
             style={[styles.navBtn, cannotGoForward && styles.atLimit, nextBtn.animatedStyle]}
             accessibilityRole="button"
-            accessibilityLabel={showMonths ? 'Next year' : 'Next month'}
+            accessibilityLabel={pickingMonth ? 'Next year' : 'Next month'}
             accessibilityState={{ disabled: cannotGoForward }}
           >
             <Feather name="chevron-right" size={20} color={theme.colors.ink} />
           </AnimatedPressable>
         </View>
 
-        {showMonths ? (
+        {pickingMonth ? (
           <>
             <ScrollView
               ref={yearStripRef}
@@ -222,22 +208,15 @@ export function CalendarSheet({
                       key={month}
                       disabled={monthOutOfRange(month)}
                       onPress={() => {
-                        if (monthOnly) {
-                          pick(minDate && minDate > first ? minDate : first);
-                          return;
-                        }
                         haptics.tap();
                         setViewMonth(first.slice(0, 7));
                         setPickingMonth(false);
                       }}
-                      style={withPressed([
-                        styles.monthCell,
-                        monthSelected(month) && { backgroundColor: ink },
-                      ])}
+                      style={withPressed([styles.monthCell, month === m && { backgroundColor: ink }])}
                       accessibilityRole="button"
                       accessibilityLabel={longMonthYear(first)}
                       accessibilityState={{
-                        selected: monthSelected(month),
+                        selected: month === m,
                         disabled: monthOutOfRange(month),
                       }}
                     >
@@ -245,7 +224,7 @@ export function CalendarSheet({
                         style={[
                           styles.monthCellText,
                           monthOutOfRange(month) && styles.dayTextDisabled,
-                          monthSelected(month) && { color: onAccent },
+                          month === m && { color: onAccent },
                         ]}
                       >
                         {shortMonth(first)}

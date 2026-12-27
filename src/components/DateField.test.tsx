@@ -88,12 +88,14 @@ describe('CalendarSheet', () => {
     expect(tree.root.findAllByType(Text).map(textOf)).toContain('March 2025');
   });
 
-  it('selects the first day of a completed month directly and disables later months', async () => {
-    const { tree, onPick } = await renderCalendar({ monthOnly: true, maxDate: '2026-10-31' });
+  it('marks the month on screen and disables months past the last date', async () => {
+    const { tree, onPick } = await renderCalendar({ maxDate: '2026-10-31' });
+    await act(async () => byLabel(tree, 'October 2026. Pick a month and year').props.onPress());
     expect(byLabel(tree, 'October 2026').props.accessibilityState.selected).toBe(true);
     expect(byLabel(tree, 'November 2026').props.disabled).toBe(true);
-    act(() => byLabel(tree, 'September 2026').props.onPress());
-    expect(onPick).toHaveBeenCalledWith('2026-09-01');
+    await act(async () => byLabel(tree, 'September 2026').props.onPress());
+    expect(tree.root.findAllByType(Text).map(textOf)).toContain('September 2026');
+    expect(onPick).not.toHaveBeenCalled();
     act(() => tree.unmount());
   });
 
