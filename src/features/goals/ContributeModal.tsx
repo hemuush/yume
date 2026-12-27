@@ -398,7 +398,10 @@ function ContributionForm({
                 : DIRECTIONS
             }
             value={direction}
-            onChange={setDirection}
+            onChange={(next) => {
+              setError(null);
+              setDirection(next);
+            }}
           />
           {direction === 'move' && (
             <View style={styles.chipRow}>
