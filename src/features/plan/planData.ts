@@ -116,7 +116,7 @@ export function buildPlanData(input: PlanInput): PlanData {
     loanDetails: loans,
     ruleDetails: visibleRules,
     shortfalls: hideAmounts ? [] : accountShortfalls(input, loanPayments, today, dueItems),
-    schedule: buildRunway(0, dueItems, today, PLAN_DAYS),
+    schedule: buildRunway(dueItems, today, PLAN_DAYS),
     // A savings balance stays hidden in privacy mode, so the pay sheet doesn't show it either.
     balances: Object.fromEntries(
       accounts.filter((a) => !(hideAmounts && a.type === 'savings')).map((a) => [a.id, a.currentBalanceMinor])

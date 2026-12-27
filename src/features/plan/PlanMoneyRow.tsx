@@ -7,9 +7,9 @@ import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
 
 /**
- * The one row of Plan › Money plan, for a budget, a goal and a holding alike: an icon disc, a name with one quiet
- * line under it, the amount that matters at the right with its note under it, and an optional bar beneath the text.
- * `trailing` is the row's own action (a budget's ⋯, a goal's add button). Large text moves the amount below the name.
+ * A money row, shared by Home's Upcoming and the holdings: an icon disc, a name with one quiet line under it, the
+ * amount that matters at the right with its note under it, and an optional bar beneath the text. `trailing` is the row's
+ * own action (Pay). Large text moves the amount below the name.
  */
 export function PlanMoneyRow({
   icon,
@@ -22,7 +22,6 @@ export function PlanMoneyRow({
   divider,
   highlight,
   onPress,
-  onLongPress,
   accessibilityLabel,
   accessibilityHint,
 }: {
@@ -41,7 +40,6 @@ export function PlanMoneyRow({
   /** A pale amber panel behind the row (a bill due soon). */
   highlight?: boolean;
   onPress: () => void;
-  onLongPress?: () => void;
   /** Left out, the row is read from its text. */
   accessibilityLabel?: string;
   accessibilityHint?: string;
@@ -50,7 +48,6 @@ export function PlanMoneyRow({
   return (
     <ScaleButton
       onPress={onPress}
-      onLongPress={onLongPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}

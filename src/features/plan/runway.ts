@@ -3,9 +3,8 @@ import { Account } from '@/types';
 import type { PlanDueItem } from './planOverview';
 
 /**
- * Plan's runway: what your spending accounts hold today, stepped down by each EMI and bill and up by each
- * income over the next days, so the hero can say whether they cover what's due and where the balance bottoms
- * out. Pure (today and the starting balance are inputs). Transfers between your own accounts are left out.
+ * The days Scheduled lists: what leaves and what arrives on each. Pure (today is an input). Transfers that change
+ * nothing you can spend are left out.
  */
 
 /** Where day-to-day bills come out of: bank, cash and wallets in the default currency, not archived. */
@@ -42,9 +41,6 @@ export function transferFlow(
 
 export interface RunwayDay {
   date: string;
-  /** The balance going into the day, and after its items. */
-  beforeMinor: number;
-  afterMinor: number;
   /** What moves money that day (EMIs, bills, income); anything overdue counts on the first day. */
   items: PlanDueItem[];
   outMinor: number;
@@ -52,15 +48,7 @@ export interface RunwayDay {
 }
 
 export interface Runway {
-  startMinor: number;
   days: RunwayDay[];
-  endMinor: number;
-  lowMinor: number;
-  lowDate: string;
-  /** The first day the balance goes below zero, and by how much — null when the accounts cover it all. */
-  short: { date: string; minor: number } | null;
-  /** Income landing in the window. */
-  inMinor: number;
 }
 
 const moves = (it: PlanDueItem) =>
@@ -68,27 +56,18 @@ const moves = (it: PlanDueItem) =>
 /** Money coming in: income, or a transfer back into spending accounts. */
 const isIn = (it: PlanDueItem) => it.kind === 'income' || it.transfer?.flow === 'in';
 
-export function buildRunway(startMinor: number, items: PlanDueItem[], today: string, count: number): Runway {
-  let balance = startMinor;
-  let lowMinor = startMinor;
-  let lowDate = today;
-  let short: Runway['short'] = null;
-  let inTotal = 0;
-  const days: RunwayDay[] = [];
-  for (let i = 0; i < count; i++) {
+/** The next `count` days from `today`, each with what is due on it and what that adds up to each way. */
+export function buildRunway(items: PlanDueItem[], today: string, count: number): Runway {
+  const days = Array.from({ length: count }, (_, i): RunwayDay => {
     const date = addDaysToIsoDate(today, i);
     const dayItems = items.filter((it) => moves(it) && (i === 0 ? it.dueDate <= date : it.dueDate === date));
-    const outMinor = dayItems.filter((it) => !isIn(it)).reduce((s, it) => s + it.amountMinor, 0);
-    const inMinor = dayItems.filter(isIn).reduce((s, it) => s + it.amountMinor, 0);
-    const beforeMinor = balance;
-    balance = balance - outMinor + inMinor;
-    inTotal += inMinor;
-    days.push({ date, beforeMinor, afterMinor: balance, items: dayItems, outMinor, inMinor });
-    if (balance < lowMinor) {
-      lowMinor = balance;
-      lowDate = date;
-    }
-    if (balance < 0 && !short) short = { date, minor: -balance };
-  }
-  return { startMinor, days, endMinor: balance, lowMinor, lowDate, short, inMinor: inTotal };
+    const total = (list: PlanDueItem[]) => list.reduce((sum, it) => sum + it.amountMinor, 0);
+    return {
+      date,
+      items: dayItems,
+      outMinor: total(dayItems.filter((it) => !isIn(it))),
+      inMinor: total(dayItems.filter(isIn)),
+    };
+  });
+  return { days };
 }
