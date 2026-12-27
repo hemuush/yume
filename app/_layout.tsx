@@ -9,7 +9,6 @@ import {
   AppStateStatus,
   Platform,
 } from 'react-native';
-import { Text } from '@/components/Text';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { useFonts } from 'expo-font';
@@ -49,6 +48,7 @@ import {
   cancelLegacyScheduledNotifications,
   subscribeToNotificationTaps,
 } from '@/lib/notifications';
+import { AppErrorScreen } from '@/components/AppErrorScreen';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { refreshAllWidgets } from '@/widgets/notifyWidgets';
 import { PrivacyProvider } from '@/theme/PrivacyContext';
@@ -64,7 +64,6 @@ import { LockScreen } from '@/components/LockScreen';
 import { Onboarding } from '@/features/onboarding/Onboarding';
 import { theme } from '@/constants/theme';
 import { ColumnFrame } from '@/components/ColumnFrame';
-import { PrimaryButton } from '@/components/PrimaryButton';
 import { errorMessage } from '@/lib/errorMessage';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -158,19 +157,15 @@ function RootGate() {
 
   if (error) {
     return (
-      <View style={styles.center}>
-        <Text style={styles.errorText}>Database failed to start</Text>
-        <Text style={styles.errorDetail}>{error}</Text>
-        <PrimaryButton
-          title="Retry"
-          onPress={() => {
-            // getDb() clears its cached failure, so a second call really does retry the setup.
-            setError(null);
-            setStartAttempt((n) => n + 1);
-          }}
-          style={styles.retry}
-        />
-      </View>
+      <AppErrorScreen
+        title="Couldn’t open your data"
+        detail={error}
+        onRetry={() => {
+          // getDb() clears its cached failure, so a second call really does retry the setup.
+          setError(null);
+          setStartAttempt((n) => n + 1);
+        }}
+      />
     );
   }
 
@@ -470,20 +465,6 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: theme.colors.background,
-      padding: 24,
     },
-    errorText: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 15,
-      color: theme.colors.expenseText,
-      marginBottom: 8,
-    },
-    errorDetail: {
-      fontFamily: theme.font.body,
-      fontSize: 13,
-      color: theme.colors.textSecondary,
-      textAlign: 'center',
-    },
-    retry: { marginTop: 20, alignSelf: 'center', minWidth: 160 },
   })
 );
