@@ -71,8 +71,9 @@ export const theme = {
     body: 'Archivo_400Regular',
     bodyMedium: 'Archivo_600SemiBold',
     bodyBold: 'Archivo_700Bold',
-    mono: 'SpaceMono_400Regular',
-    monoBold: 'SpaceMono_700Bold',
+    // Figures line up through tabular numerals in Archivo itself. The two names stay for styles still to be moved.
+    mono: 'Archivo_400Regular',
+    monoBold: 'Archivo_700Bold',
     // Fredoka preserves Yume's character in the wordmark, greeting and screen headers.
     // Functional labels and monetary figures use Archivo; the wordmark and greeting retain Fredoka.
     roundedMedium: 'Fredoka_500Medium',

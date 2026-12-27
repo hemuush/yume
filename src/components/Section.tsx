@@ -130,7 +130,7 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    badgeText: { fontFamily: theme.font.monoBold, fontSize: 11, color: theme.colors.onInk },
+    badgeText: { fontFamily: theme.font.bodyBold, fontSize: 11, color: theme.colors.onInk },
     seeAll: {
       flexDirection: 'row',
       alignItems: 'center',

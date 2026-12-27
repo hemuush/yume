@@ -98,7 +98,7 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    countText: { fontFamily: theme.font.monoBold, fontSize: 11, color: theme.colors.onInk },
+    countText: { fontFamily: theme.font.bodyBold, fontSize: 11, color: theme.colors.onInk },
     badge: {
       position: 'absolute',
       top: -2,
