@@ -21,7 +21,6 @@ import { createAccount, createCategory } from '@/db/ledger';
 import { getPeriodRanges, getPeriodSummary, getCarryInMinor } from '@/db/reportsCore';
 import { getMonthlyCashFlow } from '@/db/reportTrends';
 import { createBudget, listBudgetsForMonth } from '@/db/budgets';
-import { subscriptionTotals, monthlyCostMinor } from '@/db/subscriptions';
 
 interface Tx {
   type: 'income' | 'expense' | 'transfer';
@@ -326,30 +325,6 @@ describe('budgets', () => {
 });
 
 describe('subscriptions and period ranges', () => {
-  it('totals equal the sum of parts, ignoring paused and non-expense rules', () => {
-    const mk = (
-      amountMinor: number,
-      frequency: string,
-      intervalCount: number,
-      active = true,
-      type = 'expense'
-    ) => ({ amountMinor, frequency, intervalCount, active, type }) as any;
-    const rules = [
-      mk(19999, 'monthly', 1),
-      mk(12345, 'weekly', 1),
-      mk(99900, 'yearly', 1),
-      mk(777, 'daily', 3),
-      mk(500, 'monthly', 2, false),
-      mk(500, 'monthly', 1, true, 'income'),
-    ];
-    const t = subscriptionTotals(rules);
-    const parts = rules.slice(0, 4).reduce((s, r) => s + monthlyCostMinor(r), 0);
-    expect(t.count).toBe(4);
-    expect(t.monthlyMinor).toBe(Math.round(parts));
-    expect(t.yearlyMinor).toBe(Math.round(parts * 12));
-    expect(subscriptionTotals([])).toEqual({ monthlyMinor: 0, yearlyMinor: 0, count: 0 });
-  });
-
   it('month ranges cover leap Feb and the year boundary; previous abuts current', () => {
     for (const [y, m] of MONTHS) {
       const { current, previous } = getPeriodRanges('month', new Date(y, m - 1, 17));

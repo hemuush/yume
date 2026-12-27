@@ -78,6 +78,8 @@ export function useActivityBillDays({
       return () => {
         live = false;
       };
+      // `transactions` is not read here: a change to the ledger is what asks for the dots again.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [month, accounts, categories, investmentIds, hideAmounts, transactions])
   );
   return useMemo(

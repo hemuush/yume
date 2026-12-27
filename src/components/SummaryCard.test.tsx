@@ -1,19 +1,11 @@
 /**
- * The flat summary card shared by Budgets, Recurring, Investments and Friends & family: its figure, side note,
+ * The flat summary card shared by Budgets, Recurring, Investments and Friends & family: its figure,
  * facts and list card. Made-up figures.
  */
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { StyleSheet, Text } from 'react-native';
 import { theme } from '@/constants/theme';
-import {
-  ListCard,
-  SummaryCard,
-  SummaryFacts,
-  SummarySide,
-  SummaryTop,
-  summaryFigure,
-  summaryFigureBig,
-} from './SummaryCard';
+import { ListCard, SummaryFacts, summaryFigureBig } from './SummaryCard';
 
 const texts = (tree: ReactTestRenderer) =>
   tree.root.findAllByType(Text).map((t) => [t.props.children].flat().join(''));
@@ -31,25 +23,11 @@ function render(ui: React.ReactElement) {
 }
 
 describe('SummaryCard pieces', () => {
-  it('puts the label over the figure, with the side note beside them', () => {
-    const tree = render(
-      <SummaryCard>
-        <SummaryTop
-          label="Left this month"
-          figure={<Text style={summaryFigure}>₹14,820</Text>}
-          side={<SummarySide main="₹690 a day" note="13 days left" />}
-        />
-      </SummaryCard>
-    );
-    expect(texts(tree)).toEqual(['Left this month', '₹14,820', '₹690 a day', '13 days left']);
-  });
-
-  it('uses the authored figure sizes before applying the system text scale', () => {
-    expect(summaryFigure.fontSize).toBe(22);
+  it('uses the authored figure size before applying the system text scale', () => {
     expect(summaryFigureBig.fontSize).toBe(30);
   });
 
-  it('colours a fact or the side line by tone, and leaves the rest neutral', () => {
+  it('colours a fact by tone, and leaves the rest neutral', () => {
     const tree = render(
       <>
         <SummaryFacts
@@ -60,14 +38,12 @@ describe('SummaryCard pieces', () => {
             { label: 'Pace', value: '1 ahead', tone: 'warn' },
           ]}
         />
-        <SummarySide main="+12.4% return" tone="good" />
       </>
     );
     expect(colorOf(tree, '₹24,180')).toBe(theme.colors.textPrimary);
     expect(colorOf(tree, '+₹92,300')).toBe(theme.colors.incomeText);
     expect(colorOf(tree, '1 over')).toBe(theme.colors.expenseText);
     expect(colorOf(tree, '1 ahead')).toBe(theme.colors.warnInk);
-    expect(colorOf(tree, '+12.4% return')).toBe(theme.colors.incomeText);
   });
 
   it('draws nothing for no facts', () => {

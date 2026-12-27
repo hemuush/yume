@@ -99,7 +99,7 @@ A per-category monthly spending limit (`src/db/budgets.ts`). Progress is the cat
 
 ## Subscriptions and bills (`src/db/subscriptions.ts`)
 
-Not a table: worked out from `recurring_rules` and `transactions` for the Recurring screen. `subscriptionTotals` adds up running expense rules at their monthly share (a weekly rule counts about 4.35 times, a yearly one a twelfth). Suggestions come from two places: entries under a Subscriptions subcategory in the last 60 days with no running rule, and `findMonthlyPatterns`, which finds the same category charged once a month for three months in a row (within 10% of the latest amount and five days of its day of the month, the latest in this month or last). Loan entries, system categories, and categories that already have a running rule are never suggested. A suggestion hidden with ✕ is stored in `hidden_subscription_suggestions`; a pattern also shows in Needs you, and hiding it in either place hides it in both.
+Not a table: worked out from `recurring_rules` and `transactions` for the Recurring screen. `monthlyCostMinor` gives a rule's monthly share (a weekly rule counts about 4.35 times, a yearly one a twelfth). Suggestions come from two places: entries under a Subscriptions subcategory in the last 60 days with no running rule, and `findMonthlyPatterns`, which finds the same category charged once a month for three months in a row (within 10% of the latest amount and five days of its day of the month, the latest in this month or last). Loan entries, system categories, and categories that already have a running rule are never suggested. A suggestion hidden with ✕ is stored in `hidden_subscription_suggestions`; a pattern also shows in Needs you, and hiding it in either place hides it in both.
 
 ## Migrations
 

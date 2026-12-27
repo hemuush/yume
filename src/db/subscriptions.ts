@@ -21,23 +21,6 @@ export function monthlyCostMinor(rule: RecurringRule): number {
   return (rule.amountMinor * RUNS_PER_MONTH[rule.frequency]) / Math.max(1, rule.intervalCount);
 }
 
-export interface SubscriptionTotals {
-  monthlyMinor: number;
-  yearlyMinor: number;
-  /** Running (active) expense rules counted. */
-  count: number;
-}
-
-/**
- * Monthly and yearly cost of running expense rules (weekly/daily/yearly at their monthly share); paused rules,
- * income and transfers don't count. Rounded to whole minor units. Callers scope rules to one currency first.
- */
-export function subscriptionTotals(rules: RecurringRule[]): SubscriptionTotals {
-  const running = rules.filter((r) => r.active && r.type === 'expense');
-  const monthly = running.reduce((sum, r) => sum + monthlyCostMinor(r), 0);
-  return { monthlyMinor: Math.round(monthly), yearlyMinor: Math.round(monthly * 12), count: running.length };
-}
-
 export interface SubscriptionSuggestion {
   /** Stable per category and currency; old category-only hidden keys still hide all denominations. */
   key: string;
