@@ -128,9 +128,10 @@ export function AddAccountModal({
   const askThenClose = useConfirmClose(
     () =>
       createdId.current === null &&
-      (opening !== '0' ||
-        [name, worth, creditLimit, statementDay, dueDay, minDuePct, minDueFloor, rate].some((text) =>
-          text.trim()
+      // It opens on 0: emptying that, or typing it again, enters nothing.
+      (Number(opening) !== 0 ||
+        [name, worth, creditLimit, statementDay, dueDay, minDuePct, minDueFloor, rate, maturity, since].some(
+          (text) => text.trim()
         )),
     close
   );

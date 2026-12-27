@@ -414,3 +414,24 @@ it('starts clean after any close, so typed card debt cannot come back as bank mo
   expect(onCreated).not.toHaveBeenCalled();
   act(() => tree.unmount());
 });
+
+it('asks before closing only when something was entered', async () => {
+  const { tree, onClose } = await render();
+  const close = () => act(async () => tree.root.findByProps({ testID: 'sheet' }).props.onClose());
+  const opening = () => tree.root.findAll((n) => n.props.value === '0' && n.props.onChangeText)[0];
+  jest.mocked(showAlert).mockClear();
+  // Emptying the 0 the balance opens on enters nothing.
+  act(() => opening().props.onChangeText(''));
+  await close();
+  expect(showAlert).not.toHaveBeenCalled();
+  expect(onClose).toHaveBeenCalledTimes(1);
+
+  // Dates that were set are entered too.
+  for (const label of ['Investment', 'Fixed deposit'])
+    await act(async () => byProps(tree, { label }).props.onPress());
+  await act(async () => byProps(tree, { label: 'Set a maturity date' }).props.onPress());
+  await close();
+  expect(showAlert).toHaveBeenCalledTimes(1);
+  expect(onClose).toHaveBeenCalledTimes(1);
+  act(() => tree.unmount());
+});

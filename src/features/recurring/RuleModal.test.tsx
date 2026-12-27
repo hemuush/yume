@@ -438,3 +438,27 @@ it('starts a scheduled transfer to the only other account, and turns it round wh
   );
   act(() => tree.unmount());
 });
+
+it('asks before closing on a change, not on an end date switched on and off again', async () => {
+  const tree = await render(rule);
+  const close = () =>
+    act(() =>
+      tree.root.find((n) => n.props.title === 'Edit scheduled entry' && n.props.onClose).props.onClose()
+    );
+  const toggle = (on: boolean) =>
+    act(() => tree.root.find((n) => n.props.accessibilityLabel === 'Ends on a date').props.onChange(on));
+  const showAlert = jest.spyOn(require('@/components/AppDialog'), 'showAlert').mockImplementation(() => {});
+  showAlert.mockClear();
+  act(() => tree.root.find((n) => n.props.value === 'setup' && n.props.onChange).props.onChange('schedule'));
+  toggle(true);
+  act(() =>
+    tree.root.find((n) => n.props.label === 'Ends on' && n.props.onChange).props.onChange('2031-01-01')
+  );
+  close();
+  expect(showAlert).toHaveBeenCalledTimes(1);
+  toggle(false);
+  close();
+  expect(showAlert).toHaveBeenCalledTimes(1);
+  showAlert.mockRestore();
+  act(() => tree.unmount());
+});

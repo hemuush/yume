@@ -72,6 +72,10 @@ interface EnteredRule {
   endDate: string;
 }
 
+/** What a form would save, to tell whether anything changed: an end date counts only while there is one. */
+const ruleKey = (rule: EnteredRule) =>
+  JSON.stringify({ ...rule, endDate: rule.hasEndDate ? rule.endDate : '' });
+
 /** A scheduled entry's sheet: a new one, or one being edited, paused or deleted. */
 export function RuleModal({
   visible,
@@ -173,7 +177,7 @@ export function RuleModal({
     setStartDate(opened.startDate);
     setHasEndDate(opened.hasEndDate);
     setEndDate(opened.endDate);
-    setOpenedWith(JSON.stringify(opened));
+    setOpenedWith(ruleKey(opened));
     setError(null);
     setTab('setup');
     // A new rule opens on the category grid; an existing one on its summary.
@@ -221,7 +225,7 @@ export function RuleModal({
     hasEndDate,
     endDate,
   };
-  const askThenClose = useConfirmClose(() => JSON.stringify(entered) !== openedWith, onClose);
+  const askThenClose = useConfirmClose(() => ruleKey(entered) !== openedWith, onClose);
 
   const onTypeChange = (next: TransactionType) => {
     setType(next);
