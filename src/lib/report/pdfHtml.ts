@@ -141,7 +141,9 @@ function kpis(r: Report): Fixed {
       : card(
           'Entries',
           String(r.entryCount),
-          r.transferCount ? `${r.transferCount} transfers besides` : 'in all'
+          r.transferCount
+            ? `${r.transferCount} transfer${r.transferCount === 1 ? '' : 's'} besides`
+            : 'in all'
         );
   const row2 = [
     card(
@@ -614,7 +616,7 @@ export function buildReportHtml(r: Report, s: ReportStyle): { html: string; page
       const top = i === 0 ? FIRST_TOP : NEXT_TOP;
       const header =
         i === 0
-          ? `<div class="band"><div class="kick">Money report</div><h1>${esc(label)}</h1><p>${esc(span)} · ${r.entryCount + r.transferCount} entr${r.entryCount + r.transferCount === 1 ? 'y' : 'ies'} · made ${esc(dayMonthYear(s.today))}</p>${mark(s)}</div>`
+          ? `<div class="band"><div class="kick">Money report</div><h1>${esc(label)}</h1><p>${esc(span)} · ${r.entries.length} entr${r.entries.length === 1 ? 'y' : 'ies'} · made ${esc(dayMonthYear(s.today))}</p>${mark(s)}</div>`
           : `<div class="run"><div style="display:flex;align-items:center;gap:2.5mm">${mark(s)}Yume · ${esc(label)}</div><span>Money report</span></div>`;
       return `<section class="page">${header}<div class="content" style="top:${mm(top)}">${blocksHtml.join('')}</div>${footer(i + 1)}</section>`;
     })
