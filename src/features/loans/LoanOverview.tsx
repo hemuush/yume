@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Collapsible } from '@/components/Collapsible';
+import { PrimaryButton } from '@/components/PrimaryButton';
 import { SettingsRow } from '@/components/SettingsRow';
 import { Text } from '@/components/Text';
 import { screenStyles as h } from '@/components/screenStyles';
@@ -30,6 +31,7 @@ export function LoanOverview({
   missingCategory,
   linkedAccountMissing,
   onAccount,
+  onAddAccount,
   onAsset,
 }: {
   loan: Loan;
@@ -47,6 +49,7 @@ export function LoanOverview({
   missingCategory: string | null;
   linkedAccountMissing: boolean;
   onAccount: () => void;
+  onAddAccount: () => void;
   onAsset: () => void;
 }) {
   const borrowed = loan.direction === 'borrowed';
@@ -154,7 +157,10 @@ export function LoanOverview({
         )}
       </View>
       {state === 'ready' && !accountName && (
-        <Text style={styles.hintText}>Add an account first to record payments against this loan.</Text>
+        <>
+          <Text style={styles.hintText}>Add an account first to record payments against this loan.</Text>
+          <PrimaryButton title="Add an account" variant="secondary" compact onPress={onAddAccount} />
+        </>
       )}
       {state === 'ready' && !!accountName && !!missingCategory && (
         <Text style={styles.hintText}>

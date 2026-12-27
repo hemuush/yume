@@ -1,7 +1,7 @@
 import { investRole, investTypeLabel, investmentIdsOf } from '@/lib/investment';
 import { SheetFlow } from '@/components/SheetFlow';
 import { useEffect, useMemo, useState } from 'react';
-import { View, Pressable } from 'react-native';
+import { View, Pressable, AccessibilityInfo } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { withPressed } from '@/lib/pressed';
 import { useFontScale } from '@/hooks/useFontScale';
@@ -20,6 +20,7 @@ import { savingsAccountIdsOf } from '@/lib/account';
 import { isSavingsEntry } from '@/lib/privateSummary';
 import { parentNameOf } from '@/lib/categoryLabel';
 import { entryDateLabel } from './transactions.helpers';
+import { weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
 import { haptics } from '@/lib/haptics';
 import { dayOfIsoDate, toLocalIsoDate, nextMonthlyDateAfter } from '@/lib/date';
 import { EntryLinkNote } from './EntryLinkNote';
@@ -60,6 +61,8 @@ export function TransactionDetailModal({
   const [linkFailed, setLinkFailed] = useState(false);
   const { hideAmounts } = usePrivacy();
   const [ruleOpen, setRuleOpen] = useState(false);
+  // Set once this entry has been scheduled from here: the sheet says so, and doesn't offer to do it twice.
+  const [scheduled, setScheduled] = useState<string | null>(null);
   const [refundRequest, setRefundRequest] = useState<{
     transactionId: string;
     sequence: number;
@@ -95,6 +98,7 @@ export function TransactionDetailModal({
   useEffect(() => {
     setAskDelete(false);
     setRuleOpen(false);
+    setScheduled(null);
     setRefundRequest(undefined);
     setLinkFailed(false);
     setLink(undefined);
@@ -163,7 +167,8 @@ export function TransactionDetailModal({
       onPress: actions.logAgainToday,
     },
     canRepeat &&
-      !tx.isRefund && {
+      !tx.isRefund &&
+      !scheduled && {
         icon: 'repeat' as const,
         short: 'Schedule',
         label: 'Schedule it',
@@ -390,6 +395,7 @@ export function TransactionDetailModal({
         )}
 
         <EntryLinkNote link={link} failed={linkFailed} />
+        {scheduled && <Text style={styles.hintText}>{scheduled}</Text>}
       </ModalSheet>
       <RuleModal
         backLabel="Back to entry"
@@ -399,9 +405,14 @@ export function TransactionDetailModal({
         categories={categories}
         prefill={rulePrefill}
         onClose={() => setRuleOpen(false)}
-        onSaved={() => {
+        onSaved={(saved) => {
           setRuleOpen(false);
           haptics.confirm();
+          const said = saved
+            ? `Scheduled from ${weekdayDayMonthMaybeYear(saved.nextRunDate)}.`
+            : 'Scheduled.';
+          setScheduled(said);
+          void AccessibilityInfo.announceForAccessibility(said);
           // The sheet closes back onto the same screen, so nothing refocuses to show the new payment.
           emitTransactionsChanged();
         }}

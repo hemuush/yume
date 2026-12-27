@@ -89,7 +89,8 @@ export function RuleModal({
   accounts: Account[];
   categories: Category[];
   onClose: () => void;
-  onSaved: () => void;
+  /** The saved entry, when the save came from this form itself. */
+  onSaved: (saved?: RecurringRule) => void;
   onDeleted: () => void;
   backLabel?: string;
   /** A new rule's starting values — "Make it recurring" on an entry fills the form from it. */
@@ -321,13 +322,11 @@ export function RuleModal({
     runMutation(async () => {
       setSaving(true);
       try {
-        if (editing) {
-          await updateRecurringRule(editing.id, input);
-        } else {
-          await createRecurringRule(input);
-        }
+        const saved = editing
+          ? await updateRecurringRule(editing.id, input)
+          : await createRecurringRule(input);
         await postRunsAlreadyDue(input);
-        onSaved();
+        onSaved(saved);
       } catch (e) {
         setError(errorMessage(e));
       } finally {

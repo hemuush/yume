@@ -47,7 +47,7 @@ const mockRule = {
   current: null as null | {
     visible: boolean;
     onClose: () => void;
-    onSaved: () => void;
+    onSaved: (saved?: { nextRunDate: string }) => void;
     prefill?: { nextRunDate: string; amountMinor: number };
   },
 };
@@ -405,6 +405,9 @@ it('says the ledger changed once an entry is scheduled, so Home’s Upcoming sho
     act(() => mockRule.current!.onSaved());
     expect(changed).toHaveBeenCalledTimes(1);
     expect(mockRule.current!.visible).toBe(false);
+    // The sheet says it happened, and doesn't offer to schedule the same entry twice.
+    expect(tree.root.findAll((n) => n.props.children === 'Scheduled.').length).toBeGreaterThan(0);
+    expect(rows(tree, 'Schedule it')).toHaveLength(0);
   } finally {
     stop();
   }

@@ -118,7 +118,8 @@ const emiCategories = [cat('c1', 'Loan EMI', 'expense'), cat('c2', 'Loan Repayme
 const mounted: ReactTestRenderer[] = [];
 const texts = (t: ReactTestRenderer) =>
   t.root.findAllByType(Text).map((n) => [].concat(n.props.children).join(''));
-const payButton = (t: ReactTestRenderer) => t.root.findAllByType(PrimaryButton)[0];
+const payButton = (t: ReactTestRenderer) =>
+  t.root.findAllByType(PrimaryButton).filter((n) => n.props.title !== 'Add an account')[0];
 
 async function render(loan: Loan = makeLoan('l1', 'Test Lender')) {
   let tree!: ReactTestRenderer;
@@ -214,6 +215,7 @@ describe('when paying cannot work', () => {
     const tree = await render();
     expect(payButton(tree).props.disabled).toBe(true);
     expect(texts(tree)).toContain('Add an account first to record payments against this loan.');
+    expect(tree.root.findAllByType(PrimaryButton).map((n) => n.props.title)).toContain('Add an account');
   });
 
   it('warns when the loan account was deleted and names the fallback account', async () => {

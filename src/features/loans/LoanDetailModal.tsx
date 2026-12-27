@@ -30,6 +30,7 @@ import { toLocalIsoDate } from '@/lib/date';
 import { styles } from './loans.styles';
 import { AssetModal } from './AssetModal';
 import { AccountModal } from './AccountModal';
+import { AddAccountModal } from '@/features/profile/AddAccountModal';
 import { RateChangeModal } from './RateChangeModal';
 import { PrepayModal } from './PrepayModal';
 import { spendableAccountsOf, defaultCurrencyAccountsOf } from '@/lib/account';
@@ -84,6 +85,7 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
   const [rateChangeVisible, setRateChangeVisible] = useState(false);
   const [assetModalVisible, setAssetModalVisible] = useState(false);
   const [accountModalVisible, setAccountModalVisible] = useState(false);
+  const [addAccountVisible, setAddAccountVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [moreActionsVisible, setMoreActionsVisible] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -274,7 +276,8 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
             (prepayVisible && defaultAccount && emiCategory) ||
             rateChangeVisible ||
             assetModalVisible ||
-            accountModalVisible
+            accountModalVisible ||
+            addAccountVisible
           )
         }
         title={moreActionsVisible ? 'Loan actions' : 'Loan details'}
@@ -369,6 +372,7 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
                 missingCategory={emiCategory ? null : emiCategoryName}
                 linkedAccountMissing={linkedAccountMissing}
                 onAccount={() => setAccountModalVisible(true)}
+                onAddAccount={() => setAddAccountVisible(true)}
                 onAsset={() => setAssetModalVisible(true)}
               />
             ) : (
@@ -441,6 +445,17 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
             setAssetModalVisible(false);
             await load();
             await onChanged();
+          }}
+        />
+      )}
+
+      {addAccountVisible && (
+        <AddAccountModal
+          visible
+          onClose={() => setAddAccountVisible(false)}
+          onCreated={() => {
+            setAddAccountVisible(false);
+            void load();
           }}
         />
       )}
