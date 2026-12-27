@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { View } from 'react-native';
 import { AmountField } from '@/components/AmountField';
 import { SettingsRow } from '@/components/SettingsRow';
@@ -13,13 +13,10 @@ export function PrivateAmountField({
   sensitive,
   label,
   ...field
-}: {
+}: Omit<ComponentProps<typeof AmountField>, 'label'> & {
   /** Whether the amount it opened with is a hidden one. */
   sensitive: boolean;
   label: string;
-  value: string;
-  onChangeText: (value: string) => void;
-  placeholder?: string;
 }) {
   const { guarded, reveal } = useUnlockToReveal();
   const [shown, setShown] = useState(false);

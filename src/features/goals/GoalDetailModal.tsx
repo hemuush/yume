@@ -18,7 +18,7 @@ import { ModalSheet, SheetLink } from '@/components/ModalSheet';
 import { modalFooterStyles as f } from '@/constants/theme';
 import { GoalDraftHero } from './GoalDraftHero';
 import { FormInput } from '@/components/FormInput';
-import { AmountField } from '@/components/AmountField';
+import { PrivateAmountField } from '@/components/PrivateAmountField';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ToggleSwitch } from '@/components/ToggleSwitch';
 import { ContributeModal } from './ContributeModal';
@@ -193,7 +193,8 @@ function GoalDetailForm({
             maxLength={80}
             placeholder="e.g. Goa trip"
           />
-          <AmountField
+          <PrivateAmountField
+            sensitive
             label="Target amount"
             editable={!busy}
             value={target}

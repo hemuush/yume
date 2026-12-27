@@ -5,6 +5,8 @@ import { Text } from '@/components/Text';
 import { ModalSheet, SheetFooter } from '@/components/ModalSheet';
 import { DraftCard } from '@/components/DraftCard';
 import { AmountField } from '@/components/AmountField';
+import { PrivateAmountField } from '@/components/PrivateAmountField';
+import { useUnlockToReveal } from '@/hooks/useUnlockToReveal';
 import { DateField } from '@/components/DateField';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useUndoToast } from '@/components/UndoToast';
@@ -51,6 +53,7 @@ export function UpdateValueSheet({
 }) {
   const { accent } = useAccent();
   const { hideAmounts } = usePrivacy();
+  const { guarded, reveal } = useUnlockToReveal();
   const { show: showUndo } = useUndoToast();
   const inv = account.investment;
   const today = toLocalIsoDate(new Date());
@@ -196,7 +199,9 @@ export function UpdateValueSheet({
         per="value now"
         meta={`Invested ${money(inv.investedMinor)}`}
       />
-      <AmountField
+      <PrivateAmountField
+        key={valuation?.id ?? 'new'}
+        sensitive={!!valuation}
         label={
           date === today ? 'What is it worth today?' : `What was it worth on ${dayMonthMaybeYear(date)}?`
         }
@@ -208,7 +213,9 @@ export function UpdateValueSheet({
       {estimate != null && (
         <View style={styles.estimateRow}>
           <Pressable
-            onPress={() => setValue(String(estimate / 100))}
+            onPress={async () => {
+              if (!guarded || (await reveal())) setValue(String(estimate / 100));
+            }}
             hitSlop={8}
             style={({ pressed }) => [
               styles.estimateChip,
