@@ -4,7 +4,7 @@ import { isEmojiIcon } from '@/lib/categoryIcon';
 import { widgetColor, WIDGET_FONT, WIDGET_RADIUS } from './widgetTheme';
 
 /**
- * The shell every widget is built on: Home's calm cream card, warm hairline border, 22 corner. Components
+ * The shell every widget is built on: Home's white card, hairline border and 22 corner. Components
  * must be plain sync functions with no hooks (Android renders them to RemoteViews outside React's loop).
  */
 export function WidgetShell({

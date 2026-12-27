@@ -95,9 +95,9 @@ export function ThisMonthWidget({
       <TextWidget
         text={
           !slices.hasIncome
-            ? 'Add income to see what is free'
+            ? 'Add income to see what is left'
             : pace
-              ? `Pace ${formatMoney(forecastMinor(pace.projectedMinor, spentMinor))} by ${pace.byLabel}`
+              ? `Likely ${formatMoney(forecastMinor(pace.projectedMinor, spentMinor))} spent by ${pace.byLabel}`
               : daysLeft === 0
                 ? 'Last day of the month'
                 : `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left this month`

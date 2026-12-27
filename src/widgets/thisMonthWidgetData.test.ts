@@ -19,7 +19,6 @@ import { toLocalIsoDate } from '@/lib/date';
 import { getThisMonthWidgetData, getSuuWidgetData } from './data';
 import { ThisMonthWidget } from './ThisMonthWidget';
 import { heroSlices } from '@/features/home/heroSlices';
-import { PRIVATE_HEALTHY_LINES } from '@/features/home/suuLinePools';
 import { createRecurringRule } from '@/db/recurring';
 
 // The first two tests use months far ahead, so their entries never land in the real months used further down.
@@ -253,10 +252,8 @@ describe('the This Month widget with savings hidden', () => {
 
   it('Suu’s widget line stops naming a saved share while hiding is on', async () => {
     await setHideSensitiveAmounts(true);
-    for (let i = 0; i < 30; i++) {
-      const { line } = await getSuuWidgetData();
-      expect(PRIVATE_HEALTHY_LINES).toContain(line.text);
-    }
+    const { line } = await getSuuWidgetData();
+    expect(line).toBe('Spending is below income.');
   });
 
   it('Suu’s widget line sets the month so far against the same days of last month', async () => {
@@ -272,6 +269,6 @@ describe('the This Month widget with savings hidden', () => {
     await add('expense', food.id, 10000, '2031-04-03');
     await add('expense', food.id, 500000, '2031-04-25');
     const { line } = await getSuuWidgetData(new Date(2031, 4, 10));
-    expect(line.text).toContain('mostly Suu food');
+    expect(line).toContain('mostly Suu food');
   });
 });

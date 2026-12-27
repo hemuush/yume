@@ -22,9 +22,9 @@ import { dueDateLabel } from '@/lib/dueDate';
 import { accountIcon, savingsAccountIdsOf } from '@/lib/account';
 import { toLocalIsoDate } from '@/lib/date';
 import { monthPace } from '@/lib/pace';
-import { suuLine, SuuLine } from '@/features/home/suuLine';
 import { heroSlices, withoutSavings, HeroSlices } from '@/features/home/heroSlices';
 import type { Account } from '@/types';
+import { suuLine } from './suuLine';
 import { widgetColor } from './widgetTheme';
 
 /**
@@ -167,7 +167,7 @@ export async function getQuickAddWidgetData(now: Date = new Date()): Promise<Qui
 }
 
 export interface SuuWidgetData {
-  line: SuuLine;
+  line: string;
   /** The active pack's mascot-dot colour — Suu's one dot follows the theme, as in the app. */
   dot: string;
   /** The pack's primary colour, for the same deep action ink used in the app. */
@@ -191,7 +191,6 @@ export async function getSuuWidgetData(now: Date = new Date()): Promise<SuuWidge
     rawCmp.current.incomeMinor > 0 ? savingsPct : null,
     cmp.expenseChangePct ?? null,
     topGrowing?.name ?? null,
-    undefined,
     hideSavings
   );
   return { line, dot: theme.dot, primary: theme.primary };

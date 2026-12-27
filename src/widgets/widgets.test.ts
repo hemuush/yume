@@ -189,9 +189,7 @@ describe('the five widgets', () => {
   });
 
   it('Suu, Next Due and Accounts build', () => {
-    expect(
-      expand(SuuWidget({ line: { text: 'Food is up 30%.', tone: 'warn' } as never, dot: '#F0B79A', ...pack }))
-    ).toContain('ImageWidget');
+    expect(expand(SuuWidget({ line: 'Food is up 30%.', dot: '#F0B79A', ...pack }))).toContain('ImageWidget');
     expect(expand(NextDueWidget({ data: null }))).toContain('TextWidget');
     expect(
       expand(

@@ -34,7 +34,7 @@ export const WIDGET_FONT = {
   icons: 'MaterialCommunityIcons',
 } as const;
 
-/** Home's calm card corner (theme.radius.xl2). */
+/** Home's card corner (theme.radius.xl). */
 export const WIDGET_RADIUS = 22;
 
 /** Space for four 44dp category targets plus shell padding/border and three action rows. */
