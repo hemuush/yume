@@ -1,0 +1,88 @@
+import { Pressable, View } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
+import { Collapsible } from '@/components/Collapsible';
+import { Text } from '@/components/Text';
+import { formatMaskableMoney, formatMoney, formatMoneyDisplay } from '@/lib/money';
+import { forecastMinor } from '@/lib/pace';
+import { withPressed } from '@/lib/pressed';
+import { homeInk } from '@/theme/ink';
+import { styles } from './hero.styles';
+import type { HeroContent } from './useHeroTurn';
+import { WorkingRow } from './WorkingRow';
+
+/** About the height of the sum, so it can start opening before it has been measured. */
+const WORKING_ESTIMATE = 200;
+
+/** An amount as it enters the sum: taken off, unless it is negative and so adds. */
+const takenOff = (minor: number) => `${minor < 0 ? '+' : '−'}${formatMoney(Math.abs(minor))}`;
+
+/** "How it adds up": the sum behind the month card's figure, opened in place. */
+export function HeroSum({
+  content,
+  freeMinor,
+  dueMinor,
+  hideAmounts,
+  open,
+  warm,
+  onWarm,
+  onToggle,
+}: {
+  content: HeroContent;
+  /** What is left once the bills are off. */
+  freeMinor: number;
+  /** Bills and EMIs still to pay; 0 leaves their two lines out. */
+  dueMinor: number;
+  hideAmounts: boolean;
+  open: boolean;
+  /** A finger is on a control that opens the sum: have it built, so it glides open with the tap. */
+  warm: boolean;
+  onWarm: () => void;
+  onToggle: () => void;
+}) {
+  const { incomeMinor, carryMinor, spentMinor, savingsMinor, surplusMinor, pace } = content;
+  return (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="How it adds up"
+        accessibilityState={{ expanded: open }}
+        onPressIn={onWarm}
+        onPress={onToggle}
+        style={withPressed(styles.breakdown)}
+      >
+        <Text style={styles.breakdownText}>{open ? 'Hide breakdown' : 'How it adds up'}</Text>
+        <Feather name={open ? 'chevron-up' : 'chevron-down'} color={homeInk.secondary} size={14} />
+      </Pressable>
+      {/* Opens by its own height, so the rows below move with it and never cross it. */}
+      <Collapsible open={open} warm={warm} estimate={WORKING_ESTIMATE}>
+        <View style={[styles.working, styles.workingLast]}>
+          {!hideAmounts && <WorkingRow label="Income" value={formatMoney(incomeMinor)} />}
+          {!hideAmounts && carryMinor !== 0 && (
+            <WorkingRow
+              label="Carried over"
+              value={`${carryMinor < 0 ? '−' : '+'}${formatMoney(Math.abs(carryMinor))}`}
+            />
+          )}
+          <WorkingRow label="Spent" value={takenOff(spentMinor)} />
+          <WorkingRow
+            label="Saved"
+            value={hideAmounts ? `−${formatMaskableMoney(0, { masked: true })}` : takenOff(savingsMinor)}
+          />
+          <WorkingRow label="Left to spend" value={formatMoneyDisplay(surplusMinor)} total />
+          {dueMinor > 0 && (
+            <>
+              <WorkingRow label="Still to pay" value={`−${formatMoney(dueMinor)}`} due />
+              <WorkingRow label="Left after bills" value={formatMoneyDisplay(freeMinor)} total />
+            </>
+          )}
+          {pace && (
+            <WorkingRow
+              label={`Likely spent by ${pace.byLabel}`}
+              value={`about ${formatMoney(forecastMinor(pace.projectedMinor, spentMinor))}`}
+            />
+          )}
+        </View>
+      </Collapsible>
+    </>
+  );
+}
