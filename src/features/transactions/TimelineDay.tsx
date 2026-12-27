@@ -236,8 +236,10 @@ function TimelineDayView({
     const name = categoryName(line.categoryId);
     const stackParent = parentNameOf(line.categoryId, categoriesById);
     const lineMasked = line.items.some(hidden);
-    // A stack from one account names it, like a single entry does; from several, just the count.
-    const sameAccount = line.items.every((t) => t.accountId === first.accountId);
+    // A stack from one account names it, like a single entry does; from several, it says how many. The chip beside the
+    // name already counts the entries.
+    const accountCount = new Set(line.items.map((t) => t.accountId)).size;
+    const sameAccount = accountCount === 1;
     return (
       // moving={false}: the open panel animates its own height (Collapsible), so a layout animation on the row
       // would chase it a frame behind.
@@ -286,8 +288,7 @@ function TimelineDayView({
                   <Text style={styles.sub}>
                     {joinSub([
                       stackParent,
-                      `${line.items.length} entries`,
-                      sameAccount && accountName(first.accountId),
+                      sameAccount ? accountName(first.accountId) : `${accountCount} accounts`,
                     ])}
                   </Text>
                 </View>

@@ -280,9 +280,8 @@ describe('TimelineDay', () => {
   it('stacks two Food entries into one closed line', () => {
     const toggle = jest.fn();
     const r = render(new Set(), toggle);
-    // The count is the stack's second line, with its one account, like a single entry's.
-    expect(texts(r)).toContain('2 entries · Bank');
-    expect(rowTexts(r, 'Food, 2 entries, spent ₹200')).toEqual(['Food', '2', '2 entries · Bank', '−₹200']);
+    // The chip counts the entries; the second line names their one account, like a single entry's.
+    expect(rowTexts(r, 'Food, 2 entries, spent ₹200')).toEqual(['Food', '2', 'Bank', '−₹200']);
     expect(byLabel(r, 'Food, Lunch')).toHaveLength(0);
     const stack = byLabel(r, 'Food, 2 entries, spent ₹200');
     expect(stack).toHaveLength(1);
@@ -872,5 +871,26 @@ it('shows and speaks paise as recorded, with the account and note of every kind 
     ])
   );
   expect(texts(tree)).toContain('₹99.99');
+  act(() => tree.unmount());
+});
+
+it('says how many accounts a group spans when it is not one', () => {
+  let tree!: ReactTestRenderer;
+  act(() => {
+    tree = create(
+      <TimelineDay
+        date={DATE}
+        label="Today"
+        dateLabel="25 Sept"
+        items={[tx('a', {}), tx('b', { accountId: 'cash' })]}
+        categories={categories}
+        accountName={(id) => accounts[id]}
+        categoryName={(id) => names[id ?? ''] ?? ''}
+        onPressTx={jest.fn()}
+        stacks={createStackStore()}
+      />
+    );
+  });
+  expect(texts(tree)).toContain('2 accounts');
   act(() => tree.unmount());
 });
