@@ -55,6 +55,9 @@ export function ChatSummary({ chat, entry }: { chat: ReturnType<typeof useChatAd
             <Text
               style={[row.field === 'amount' ? s.amount : s.value, row.needed && s.needed]}
               numberOfLines={1}
+              // A very large amount shrinks to fit rather than being cut off.
+              adjustsFontSizeToFit={row.field === 'amount'}
+              minimumFontScale={0.6}
             >
               {row.value}
             </Text>

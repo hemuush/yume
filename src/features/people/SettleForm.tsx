@@ -4,6 +4,7 @@ import { Text } from '@/components/Text';
 import { AmountField } from '@/components/AmountField';
 import { Chip } from '@/components/Chip';
 import { DateField } from '@/components/DateField';
+import { useToday } from '@/hooks/useToday';
 import { FormInput } from '@/components/FormInput';
 import { NOTE_MAX_LENGTH } from '@/lib/textLimits';
 import { inputMinor, formatMoney } from '@/lib/money';
@@ -29,6 +30,7 @@ export const SettleForm = memo(function SettleForm({
   error: string | null;
 }) {
   const { amount, note, dateIso, accountId } = useSettleForm(form);
+  const today = useToday();
   return (
     <>
       <AmountField label="Amount" value={amount} onChangeText={form.setAmount} placeholder="0" />
@@ -50,7 +52,8 @@ export const SettleForm = memo(function SettleForm({
         placeholder="e.g. Dinner split"
       />
 
-      <DateField label="Date" value={dateIso} onChange={form.setDate} pastFacing />
+      {/* A settle-up changes the balance at once, so it cannot be dated ahead. */}
+      <DateField label="Date" value={dateIso} onChange={form.setDate} maxDate={today} pastFacing />
 
       <Text style={styles.fieldLabel}>Did cash actually move?</Text>
       <View style={styles.chipRow}>
