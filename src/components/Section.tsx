@@ -3,6 +3,7 @@ import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
 import { usePressScale } from '@/hooks/usePressScale';
+import { plural } from '@/lib/plural';
 import { SCREEN } from './screenStyles';
 import { SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
 
@@ -62,7 +63,7 @@ export function Section({
               {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
             </View>
             {badge != null && badge > 0 && (
-              <View style={styles.badge} accessibilityLabel={`${badge} item${badge === 1 ? '' : 's'}`}>
+              <View accessible style={styles.badge} accessibilityLabel={plural(badge, 'item')}>
                 <Text style={styles.badgeText}>{badge}</Text>
               </View>
             )}

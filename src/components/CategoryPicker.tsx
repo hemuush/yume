@@ -489,9 +489,9 @@ const styles = themedStyles(() =>
     medalBody: { alignItems: 'center', alignSelf: 'stretch' },
     // Selection changes the ring and tint while vertical padding stays fixed.
     medalBodyCompact: { paddingVertical: 2 },
-    medalDimmed: { opacity: 0.35 },
+    medalDimmed: { opacity: theme.opacity.limit },
     // The picked tile: a light theme tint behind the whole tile, not only a ring.
-    medalBodyActive: { borderRadius: 16, paddingVertical: 4 },
+    medalBodyActive: { borderRadius: theme.radius.lg, paddingVertical: 4 },
     quickTile: {
       width: 52,
       height: 52,

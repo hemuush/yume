@@ -15,9 +15,11 @@ function RowSkeleton({
   meter?: boolean;
   divider?: boolean;
 }) {
+  // The marks the loaded rows have, so a row keeps its height and its text its place when they arrive.
+  const mark = subtitle ? SCREEN.mark : SCREEN.iconTile;
   return (
     <View style={[styles.row, divider && styles.rowDivider]}>
-      <Skeleton width={subtitle ? 26 : 24} height={subtitle ? 26 : 24} circle radius={subtitle ? 13 : 8} />
+      <Skeleton width={mark} height={mark} circle />
       <View style={styles.rowMid}>
         <Skeleton width={subtitle ? 130 : 110} height={11} radius={4} />
         {subtitle && <Skeleton width={70} height={8} radius={3} style={{ marginTop: 4 }} />}
@@ -99,7 +101,14 @@ const styles = themedStyles(() =>
       borderColor: theme.colors.borderSoft,
       overflow: 'hidden',
     },
-    row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14 },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      paddingVertical: 8,
+      paddingHorizontal: SCREEN.rowInset,
+      minHeight: SCREEN.rowMinHeight,
+    },
     rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
     rowMid: { flex: 1 },
     // Seen on a sheet's grey page as well as on a white card.

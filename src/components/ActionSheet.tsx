@@ -101,13 +101,18 @@ const styles = themedStyles(() =>
     icon: {
       width: 32,
       height: 32,
-      borderRadius: 10,
+      borderRadius: theme.radius.md,
       backgroundColor: theme.colors.home.control,
       alignItems: 'center',
       justifyContent: 'center',
     },
     iconDestructive: { backgroundColor: theme.colors.expenseTint },
-    rowLabel: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
+    rowLabel: {
+      flex: 1,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: theme.typeSize.row,
+      color: theme.colors.textPrimary,
+    },
     rowLabelDestructive: { color: theme.colors.expenseText },
   })
 );

@@ -125,7 +125,7 @@ export const insight = themedStyles(() =>
     card: {
       padding: 14,
       gap: 12,
-      borderRadius: 22,
+      borderRadius: theme.radius.xl,
       backgroundColor: theme.colors.surfaceAlt,
       marginVertical: 8,
     },
