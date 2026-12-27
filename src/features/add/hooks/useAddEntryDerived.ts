@@ -37,7 +37,9 @@ export function useAddEntryDerived(input: Input) {
   const effectiveAccountId =
     accountId && pickableAccounts.some((a) => a.id === accountId)
       ? accountId
-      : (pickableAccounts[0]?.id ?? null);
+      : // Never the account a transfer already goes to.
+        ((pickableAccounts.find((a) => type !== 'transfer' || a.id !== toAccountId) ?? pickableAccounts[0])
+          ?.id ?? null);
 
   // With one other account to move money to, the transfer goes there until another is picked.
   const effectiveToAccountId =

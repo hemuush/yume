@@ -1020,6 +1020,45 @@ describe('Add screen — leaving with an unsaved entry', () => {
     expect(tree.root.findByType(TransferAccounts).props).toMatchObject({ fromId: 'cash', toId: 'bank' });
   });
 
+  it('takes a remembered transfer from another account when the one it came from is gone', async () => {
+    mockParams.current = { type: 'transfer' };
+    jest
+      .mocked(getAddDefaults)
+      .mockResolvedValueOnce({ transfer: { accountId: 'archived', toAccountId: 'bank' } } as never);
+    const tree = await render();
+    expect(tree.root.findByType(TransferAccounts).props).toMatchObject({ fromId: 'cash', toId: 'bank' });
+  });
+
+  it('keeps money coming in when only a savings account is left to take it from', async () => {
+    mockParams.current = { type: 'transfer', toAccountId: 'bank' };
+    jest
+      .mocked(listAccounts)
+      .mockResolvedValue([account('bank', 'Bank'), account('pot', 'Pot', 'savings')] as never);
+    try {
+      const tree = await render();
+      expect(tree.root.findByType(TransferAccounts).props).toMatchObject({ fromId: 'pot', toId: 'bank' });
+    } finally {
+      jest
+        .mocked(listAccounts)
+        .mockResolvedValue([account('bank', 'Bank'), account('cash', 'Cash', 'cash')] as never);
+    }
+  });
+
+  it('does not put the last expense account on both sides when switching to a transfer', async () => {
+    mockParams.current = {};
+    jest.mocked(getAddDefaults).mockResolvedValueOnce({
+      expense: { accountId: 'bank', categoryId: null },
+      transfer: { accountId: 'archived', toAccountId: 'bank' },
+    } as never);
+    const tree = await render();
+    act(() =>
+      tree.root
+        .findAll((n) => n.props.value === 'expense' && typeof n.props.onChange === 'function')[0]
+        .props.onChange('transfer')
+    );
+    expect(tree.root.findByType(TransferAccounts).props).toMatchObject({ fromId: 'cash', toId: 'bank' });
+  });
+
   it('offers to add a second account when there is nowhere to transfer to', async () => {
     mockParams.current = { type: 'transfer' };
     jest.mocked(listAccounts).mockResolvedValueOnce([account('bank', 'Bank')] as never);

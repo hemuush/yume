@@ -74,6 +74,8 @@ export function useAddEntryData(input: Input) {
       if (t === 'transfer') {
         const td = d.transfer;
         if (td && accs.some((a) => a.id === td.accountId)) setAccountId(td.accountId);
+        // The account it came from is gone: the one picked for another type must not end up on both sides.
+        else if (td) setAccountId((from) => (from === td.toAccountId ? null : from));
         if (td?.toAccountId && accs.some((a) => a.id === td.toAccountId)) setToAccountId(td.toAccountId);
         return;
       }
@@ -199,7 +201,7 @@ export function useAddEntryData(input: Input) {
           setAccountId((from) =>
             from && from !== askedTo.id
               ? from
-              : (accs.find((a) => a.id !== askedTo.id && !a.archived && a.type !== 'savings')?.id ?? from)
+              : (accs.find((a) => a.id !== askedTo.id && !a.archived && a.type !== 'savings')?.id ?? null)
           );
         }
       }
