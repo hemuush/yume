@@ -122,7 +122,7 @@ export default function PlanScreen() {
         actions={
           <AddButton
             label="+ Add"
-            accessibilityLabel="Add recurring"
+            accessibilityLabel="Add a scheduled entry"
             disabled={!scoped}
             onPress={() => sheets.openDetail('new-rule', '')}
           />

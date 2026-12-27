@@ -288,6 +288,11 @@ describe('archive and delete', () => {
       await act(async () => {
         await link(tree).props.onPress();
       });
+      // It asks first: nothing is deleted until Delete is pressed on the question.
+      expect(mockDelete).not.toHaveBeenCalled();
+      await act(async () => {
+        await (mockAlert.mock.calls.at(-1) as any)[2][1].onPress();
+      });
       expect(mockDelete).toHaveBeenCalledWith('g1');
       expect(onChanged).toHaveBeenCalledTimes(1);
       expect(mockShowUndo).toHaveBeenCalledWith('Deleted “Test Goal”', expect.any(Function));

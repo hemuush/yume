@@ -247,7 +247,7 @@ export function UpcomingDates({
             title={mode === 'income' ? 'No scheduled income' : 'No upcoming outgoing payments'}
             subtitle={
               mode === 'income'
-                ? 'Add recurring income from the Add menu.'
+                ? 'Tap + Add and choose Income.'
                 : 'New scheduled bills and EMIs will appear here.'
             }
           />

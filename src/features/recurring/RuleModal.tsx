@@ -341,7 +341,7 @@ export function RuleModal({
     });
   const submitOnce = useSaveOnce(submit);
 
-  const confirmDelete = () =>
+  const deleteNow = () =>
     runMutation(async () => {
       if (!editing) return;
       setSaving(true);
@@ -349,7 +349,7 @@ export function RuleModal({
         const snapshot = await deleteRecurringRule(editing.id);
         haptics.warn();
         onDeleted();
-        showUndo('Deleted recurring entry', async () => {
+        showUndo('Deleted scheduled entry', async () => {
           await restoreRecurringRule(snapshot);
           onDeleted();
         });
@@ -359,6 +359,18 @@ export function RuleModal({
         setSaving(false);
       }
     });
+
+  const confirmDelete = () => {
+    if (!editing || saving) return;
+    showAlert(
+      'Delete this scheduled entry?',
+      'It stops posting. Entries it already recorded stay. You can undo this right after.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: () => void deleteNow() },
+      ]
+    );
+  };
 
   const toggleActive = () =>
     runMutation(async () => {
@@ -376,7 +388,7 @@ export function RuleModal({
   const confirmActive = () => {
     if (!editing || saving) return;
     showAlert(
-      editing.active ? 'Pause this recurring entry?' : 'Resume this recurring entry?',
+      editing.active ? 'Pause this scheduled entry?' : 'Resume this scheduled entry?',
       'This changes its running status. Unsaved edits in this sheet won’t be saved.',
       [
         { text: 'Cancel', style: 'cancel' },
@@ -422,7 +434,7 @@ export function RuleModal({
         backLabel={backLabel}
         dismissible={!saving}
         visible={visible && !occurrenceVisible}
-        title={editing ? 'Edit recurring entry' : 'New recurring entry'}
+        title={editing ? 'Edit scheduled entry' : 'New scheduled entry'}
         onClose={onClose}
         footer={
           <View style={f.footerCol}>
@@ -450,8 +462,8 @@ export function RuleModal({
               : cat
                 ? categorySentence(cat.name, parentNameOf(cat.id, categoriesById))
                 : editing
-                  ? 'Recurring entry'
-                  : 'New recurring entry')
+                  ? 'Scheduled entry'
+                  : 'New scheduled entry')
           }
         />
         {editing && editing.type === 'expense' && editing.frequency === 'yearly' && (
@@ -568,11 +580,11 @@ export function RuleModal({
                 <Text style={styles.fieldLabel}>Entry type</Text>
                 <SheetTabs options={TX_TYPES} value={type} onChange={onTypeChange} />
                 <SheetLink
-                  label={editing.active ? 'Pause recurring entry' : 'Resume recurring entry'}
+                  label={editing.active ? 'Pause scheduled entry' : 'Resume scheduled entry'}
                   onPress={confirmActive}
                   disabled={saving}
                 />
-                <SheetLink label="Delete recurring entry" onPress={confirmDelete} disabled={saving} />
+                <SheetLink label="Delete scheduled entry" onPress={confirmDelete} disabled={saving} />
               </InsightDisclosure>
             )}
           </>

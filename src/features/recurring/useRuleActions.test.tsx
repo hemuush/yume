@@ -60,7 +60,7 @@ describe('useRuleActions', () => {
     mockSetActive.mockRejectedValueOnce(new Error('Disk full'));
     const { result, setRuleActive } = setup();
     await act(async () => result.current.togglePause(rule));
-    expect(mockAlert).toHaveBeenCalledWith('Couldn’t update recurring entry', 'Disk full');
+    expect(mockAlert).toHaveBeenCalledWith('Couldn’t update scheduled entry', 'Disk full');
     expect(setRuleActive).not.toHaveBeenCalled();
     expect(result.current.busyRuleIds.size).toBe(0);
   });

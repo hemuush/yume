@@ -40,7 +40,7 @@ export function useCategoryActions({
   const onUnarchive = useStableCallback((cat: Category) => {
     showAlert(
       'Unarchive category?',
-      `Bring “${cat.name}” back into pickers? Paused recurring entries stay paused until you resume them in Scheduled.`,
+      `Bring “${cat.name}” back into pickers? Paused scheduled entries stay paused until you resume them in Scheduled.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -60,8 +60,8 @@ export function useCategoryActions({
     showAlert(
       `Archive “${cat.name}”?`,
       childCount > 0
-        ? `Hides it and its ${childCount} subcategor${childCount === 1 ? 'y' : 'ies'} from pickers. Past entries keep them. Any recurring entries in them are paused until you resume them in Scheduled.`
-        : `Hides it from pickers. Past entries keep it. Any recurring entries in it are paused until you resume them in Scheduled.`,
+        ? `Hides it and its ${childCount} subcategor${childCount === 1 ? 'y' : 'ies'} from pickers. Past entries keep them. Any scheduled entries in them are paused until you resume them in Scheduled.`
+        : `Hides it from pickers. Past entries keep it. Any scheduled entries in it are paused until you resume them in Scheduled.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {

@@ -154,7 +154,7 @@ describe('recurring sheet', () => {
 
   it('deletes from the quiet link, with an undo', async () => {
     const tree = await render(rule);
-    expect(texts(tree)).not.toContain('Delete recurring entry');
+    expect(texts(tree)).not.toContain('Delete scheduled entry');
     const more = tree.root.findAll(
       (n) => n.props.accessibilityLabel === 'More options' && typeof n.props.onPress === 'function'
     )[0];
@@ -162,13 +162,21 @@ describe('recurring sheet', () => {
     const link = tree.root.find(
       (n) =>
         typeof n.props.onPress === 'function' &&
-        n.findAllByType(Text).some((c) => c.props.children === 'Delete recurring entry')
+        n.findAllByType(Text).some((c) => c.props.children === 'Delete scheduled entry')
     );
+    const ask = jest.spyOn(require('@/components/AppDialog'), 'showAlert').mockImplementation(() => {});
     await act(async () => {
       await link.props.onPress();
     });
+    // It asks first: nothing is deleted until Delete is pressed on the question.
+    const buttons = ask.mock.calls[0]![2] as { text: string; onPress?: () => void }[];
+    expect(buttons.map((b) => b.text)).toEqual(['Cancel', 'Delete']);
+    await act(async () => {
+      await buttons[1]!.onPress!();
+    });
+    ask.mockRestore();
     expect(deleteRecurringRule).toHaveBeenCalledWith('r1');
-    expect(mockShowUndo).toHaveBeenCalledWith('Deleted recurring entry', expect.any(Function));
+    expect(mockShowUndo).toHaveBeenCalledWith('Deleted scheduled entry', expect.any(Function));
   });
 
   const amountField = (tree: ReactTestRenderer) =>
@@ -233,7 +241,7 @@ it.each([true, false])('confirms a status change from active=%s before writing',
   // Disclosure content mounts only when expanded.
   const button = disclosure.findAll((n) => n.props.accessibilityRole === 'button' && n.props.onPress)[0];
   if (button) act(() => button.props.onPress());
-  const label = active ? 'Pause recurring entry' : 'Resume recurring entry';
+  const label = active ? 'Pause scheduled entry' : 'Resume scheduled entry';
   act(() => tree.root.find((n) => n.props.label === label && n.props.onPress).props.onPress());
   expect(setRecurringRuleActive).not.toHaveBeenCalled();
   const args = alert.mock.calls.at(-1) as any[];
@@ -287,10 +295,10 @@ it('serializes confirmed recurring saves with save, delete and pause actions', a
   act(() =>
     disclosure.findAll((n) => n.props.accessibilityRole === 'button' && n.props.onPress)[0].props.onPress()
   );
-  const remove = tree.root.find((n) => n.props.label === 'Delete recurring entry' && n.props.onPress).props
+  const remove = tree.root.find((n) => n.props.label === 'Delete scheduled entry' && n.props.onPress).props
     .onPress;
   act(() =>
-    tree.root.find((n) => n.props.label === 'Pause recurring entry' && n.props.onPress).props.onPress()
+    tree.root.find((n) => n.props.label === 'Pause scheduled entry' && n.props.onPress).props.onPress()
   );
   const pause = (alert.mock.calls.at(-1)?.[2] as { onPress: () => void }[])[1].onPress;
   act(() => tree.root.find((n) => n.props.value === 'setup' && n.props.onChange).props.onChange('schedule'));

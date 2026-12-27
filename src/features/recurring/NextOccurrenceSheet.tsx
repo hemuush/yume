@@ -19,7 +19,7 @@ export function NextOccurrenceSheet({
   onClose,
   onSaved,
   initialAction = 'change',
-  backLabel = 'Back to recurring entry',
+  backLabel = 'Back to scheduled entry',
 }: {
   rule: RecurringRule;
   onClose: () => void;

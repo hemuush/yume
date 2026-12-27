@@ -164,7 +164,7 @@ export function AnnualBillPreparation({
             </Text>
           )}
           {!rule.active ? (
-            <Text style={insight.caption}>Resume this recurring entry before setting up preparation.</Text>
+            <Text style={insight.caption}>Resume this scheduled entry before setting up preparation.</Text>
           ) : (
             <InsightDisclosure title="Set up preparation">
               {goals.length > 0 && <Text style={styles.fieldLabel}>Use an existing goal</Text>}

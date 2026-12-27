@@ -7,6 +7,8 @@ import { listGoalActivity, type GoalActivity } from '@/db/goalHistory';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
+import { toLocalIsoDate } from '@/lib/date';
+import { dayMonthYear } from '@/lib/dateLabels';
 import { themedStyles } from '@/theme/themedStyles';
 
 export function GoalHistory({ goalId, refreshToken }: { goalId: string; refreshToken?: object }) {
@@ -84,9 +86,13 @@ export function GoalHistory({ goalId, refreshToken }: { goalId: string; refreshT
                   : 'Withdrawn'}
             </Text>
             <Text style={styles.hint}>
-              {new Date(
-                row.created_at.includes('T') ? row.created_at : row.created_at.replace(' ', 'T') + 'Z'
-              ).toLocaleString()}
+              {dayMonthYear(
+                toLocalIsoDate(
+                  new Date(
+                    row.created_at.includes('T') ? row.created_at : row.created_at.replace(' ', 'T') + 'Z'
+                  )
+                )
+              )}
             </Text>
           </View>
           <View style={styles.amounts}>

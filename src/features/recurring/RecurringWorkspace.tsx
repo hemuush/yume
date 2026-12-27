@@ -85,7 +85,7 @@ export default function RecurringWorkspace({
 
   const failed = !!loadError && (
     <ScreenLoadError
-      title="other recurring entries"
+      title="other scheduled entries"
       message={loadError}
       onRetry={() => void load()}
       embedded

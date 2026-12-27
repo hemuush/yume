@@ -223,7 +223,7 @@ describe('deleteAccount', () => {
       intervalCount: 1,
       nextRunDate: '2026-12-01',
     });
-    await expect(deleteAccount(acct)).rejects.toThrow('recurring');
+    await expect(deleteAccount(acct)).rejects.toThrow('scheduled entries');
     expect(
       (await one<{ n: number }>('SELECT COUNT(*) AS n FROM recurring_rules WHERE account_id = ?', [acct]))?.n
     ).toBe(1);

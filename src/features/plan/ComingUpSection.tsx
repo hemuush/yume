@@ -111,7 +111,7 @@ export function ComingUpSection({
                     accessibilityRole="button"
                     accessibilityLabel={`${item.title}, ${spoken}, ${money}${payable ? ', Pay' : ''}`}
                     accessibilityHint={
-                      editable ? 'Opens options to edit or pause this recurring entry' : undefined
+                      editable ? 'Opens options to edit or pause this scheduled entry' : undefined
                     }
                     onPress={() => {
                       if (payable) onPay!(item.loanId!);

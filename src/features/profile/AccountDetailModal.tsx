@@ -220,9 +220,9 @@ export function AccountDetailModal({
       'Archive this account?',
       `It disappears from account pickers and totals, but every past entry against it stays exactly as it is. You can unarchive it later.${
         active > 0
-          ? ` Its ${active} recurring ${active === 1 ? 'entry is' : 'entries are'} paused too, and stay${active === 1 ? 's' : ''} paused until you resume ${active === 1 ? 'it' : 'them'} in Scheduled.`
+          ? ` Its ${active} scheduled ${active === 1 ? 'entry is' : 'entries are'} paused too, and stay${active === 1 ? 's' : ''} paused until you resume ${active === 1 ? 'it' : 'them'} in Scheduled.`
           : counts === null
-            ? ' Any recurring entries on this account will pause until you resume them in Scheduled.'
+            ? ' Any scheduled entries on this account will pause until you resume them in Scheduled.'
             : ''
       }`,
       [
@@ -257,7 +257,7 @@ export function AccountDetailModal({
         if (paused > 0) {
           showAlert(
             'Unarchived',
-            `Its ${paused} recurring ${paused === 1 ? 'entry is' : 'entries are'} still paused. Resume ${paused === 1 ? 'it' : 'them'} in Scheduled if you want ${paused === 1 ? 'it' : 'them'} to post again.`
+            `Its ${paused} scheduled ${paused === 1 ? 'entry is' : 'entries are'} still paused. Resume ${paused === 1 ? 'it' : 'them'} in Scheduled if you want ${paused === 1 ? 'it' : 'them'} to post again.`
           );
         }
       } catch (e) {

@@ -91,7 +91,7 @@ export function RuleRow({
         onPress={onPress}
         disabled={busy}
         accessibilityRole="button"
-        accessibilityLabel={`${title}. ${when}. ${formatMaskableMoney(rule.nextAmountMinor ?? rule.amountMinor, { masked, currency })}. Open recurring entry`}
+        accessibilityLabel={`${title}. ${when}. ${formatMaskableMoney(rule.nextAmountMinor ?? rule.amountMinor, { masked, currency })}. Open scheduled entry`}
       >
         <CategoryIcon
           name={
