@@ -534,7 +534,7 @@ export function AddChatScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Start over"
-              onPress={() => chat.reset('No problem. What would you like to add?')}
+              onPress={() => chat.reset()}
               hitSlop={8}
               style={withPressed(s.footBtn)}
             >
@@ -598,7 +598,7 @@ export function AddChatScreen() {
         onClose={() => setAddPerson(false)}
         onCreated={() => {
           setAddPerson(false);
-          void chat.refreshLists();
+          chat.pickAdded('person');
         }}
       />
       <AddAccountModal
@@ -606,7 +606,7 @@ export function AddChatScreen() {
         onClose={() => setAddAccount(false)}
         onCreated={() => {
           setAddAccount(false);
-          void chat.refreshLists();
+          chat.pickAdded(step === 'toAccount' ? 'toAccount' : 'account');
         }}
       />
     </View>

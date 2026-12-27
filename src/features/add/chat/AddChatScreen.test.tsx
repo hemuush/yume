@@ -159,7 +159,13 @@ jest.mock('@/features/people/AddPersonModal', () => ({
     return null;
   },
 }));
-jest.mock('@/features/profile/AddAccountModal', () => ({ AddAccountModal: () => null }));
+let mockAccountCreated: { onCreated: () => void } | null = null;
+jest.mock('@/features/profile/AddAccountModal', () => ({
+  AddAccountModal: (props: { visible: boolean; onCreated: () => void }) => {
+    if (props.visible) mockAccountCreated = props;
+    return null;
+  },
+}));
 
 const mockAccounts = [
   { id: 'sbi', name: 'SBI', type: 'bank', currency: 'INR', archived: false },
@@ -324,7 +330,7 @@ it('walks an expense with taps only: category, amount on the pad, account, day, 
     accountId: 'sbi',
     note: '',
   });
-  expect(texts(tree).some((t) => t.startsWith('Saved ✓'))).toBe(true);
+  expect(texts(tree).some((t) => t.startsWith('Saved ·'))).toBe(true);
   expect(setAddDefaults).toHaveBeenCalledWith({ expense: { accountId: 'sbi', categoryId: 'food' } });
   expect(control(tree, 'Add Expense')).toBeTruthy(); // ready for the next one
 });
@@ -590,7 +596,28 @@ it('adds a person on the spot when there is no one under People yet', async () =
   mockPeople = [{ id: 'asha', name: 'Asha' }];
   await act(async () => mockCreated?.onCreated());
   await act(async () => {});
-  expect(control(tree, 'Asha')).toBeTruthy();
+  // The person just added is the answer: no second tap on their name.
+  expect(texts(tree)).toEqual(expect.arrayContaining(['Asha', 'Which way did the money go?']));
+});
+
+it('picks an account added on the spot, unless this entry cannot use it', async () => {
+  const ledger = jest.requireMock('@/db/ledger');
+  const tree = await open();
+  await press(tree, 'Add Expense');
+  await press(tree, 'Rent');
+  await pad(tree, '100');
+  const add = async (row: object) => {
+    await press(tree, 'Add an account');
+    ledger.listAccounts.mockResolvedValueOnce([...mockAccounts, row]);
+    await act(async () => mockAccountCreated?.onCreated());
+    await act(async () => {});
+  };
+  const row = { id: 'axis', name: 'Axis', type: 'savings', currency: 'INR', archived: false };
+  await add(row);
+  expect(texts(tree)).toContain('Which account did you pay from?');
+  expect(texts(tree)).not.toContain('When was it?');
+  await add({ ...row, id: 'kotak', type: 'bank' });
+  expect(texts(tree)).toContain('When was it?');
 });
 
 it('takes a date from the calendar', async () => {
@@ -818,7 +845,7 @@ describe('splitting between categories', () => {
       })
     );
     expect(persistStaged).not.toHaveBeenCalled(); // a split is saved as one, not as a plain entry
-    expect(texts(tree).some((t) => t.startsWith('Saved ✓'))).toBe(true);
+    expect(texts(tree).some((t) => t.startsWith('Saved ·'))).toBe(true);
   });
 
   it('refuses a part that leaves nothing for the first one, and asks again', async () => {
