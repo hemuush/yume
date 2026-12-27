@@ -161,9 +161,9 @@ export default function BudgetsWorkspace() {
         <EmptyState
           scene="plan"
           title="No budgets yet"
-          subtitle="Set a monthly category limit and see how much you have left as you spend."
+          subtitle="Set a monthly limit for a category to see what’s left."
         >
-          <PrimaryButton title="Create a budget" onPress={openForm} />
+          <PrimaryButton title="Add a budget" onPress={openForm} />
         </EmptyState>
       ) : (
         budgets.length > 0 && (

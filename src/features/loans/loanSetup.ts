@@ -92,7 +92,7 @@ export function buildLoanInput(
     const elapsedMonths = emisDueBy(f.startDate, today);
     if (f.alreadyPaidCount > elapsedMonths)
       return {
-        error: `You said ${plural(f.alreadyPaidCount, 'instalment')} ${f.alreadyPaidCount === 1 ? 'is' : 'are'} already paid, but only about ${plural(elapsedMonths, 'month')} ${elapsedMonths === 1 ? 'has' : 'have'} passed since ${dayMonthYear(f.startDate)}. Check the start date or the paid count.`,
+        error: `You said ${plural(f.alreadyPaidCount, 'EMI')} ${f.alreadyPaidCount === 1 ? 'is' : 'are'} already paid, but only about ${plural(elapsedMonths, 'month')} ${elapsedMonths === 1 ? 'has' : 'have'} passed since ${dayMonthYear(f.startDate)}. Check the start date or the paid count.`,
       };
   }
   // A processing fee is only asked for on a borrowed loan, so a stale value from before switching to

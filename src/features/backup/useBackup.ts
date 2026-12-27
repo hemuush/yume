@@ -171,7 +171,7 @@ export function useBackup() {
   const confirmUndo = () =>
     showAlert(
       'Put back your earlier data?',
-      'This replaces what is in the app now with the saved recovery snapshot. Check its saved date before continuing: it may come from an earlier restore. What is there now is kept as a new recovery copy.',
+      'This replaces what’s in the app now with the recovery snapshot. Check its date first: it may be from an earlier restore. What’s here now is kept as a new snapshot.',
       [
         { text: 'Cancel', style: 'cancel', onPress: () => void load() },
         {

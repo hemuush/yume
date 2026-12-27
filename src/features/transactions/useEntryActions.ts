@@ -95,7 +95,7 @@ export function useEntryActions(tx: Transaction | null, onChanged: () => void) {
     undoLoanPayment: (loanPaymentId: string) =>
       confirmUndo(
         'Undo this EMI payment?',
-        'The instalment goes back to pending and the loan’s outstanding balance is restored. You can then re-enter it correctly.',
+        'The EMI goes back to pending and the loan’s balance is restored. You can then record it again.',
         'Undo payment',
         () => undoInstallmentPayment(loanPaymentId)
       ),

@@ -187,7 +187,7 @@ export default function CategoriesScreen() {
                 <View style={styles.categorySearch}>
                   <SearchBox
                     label="Find a category"
-                    placeholder={showArchived ? 'Search archive' : 'Search expenses and income'}
+                    placeholder={showArchived ? 'Find an archived category' : 'Find a category'}
                     value={query}
                     onChangeText={setQuery}
                   />
@@ -238,7 +238,7 @@ export default function CategoriesScreen() {
                   <EmptyState
                     scene={searching ? 'search' : 'clear'}
                     title={searching ? `No matches for “${query.trim()}”` : 'No archived categories'}
-                    subtitle={searching ? 'Try part of a category’s name.' : undefined}
+                    subtitle={searching ? 'Try part of a name.' : undefined}
                   />
                 </View>
               )
@@ -253,7 +253,7 @@ export default function CategoriesScreen() {
             ) : (
               <EmptyState title={`No ${kind} categories yet`}>
                 <PrimaryButton
-                  title="Add category"
+                  title="Add a category"
                   compact
                   onPress={() => {
                     Keyboard.dismiss();

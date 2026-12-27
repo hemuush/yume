@@ -137,7 +137,7 @@ export function RefundTracker({
           {refund && (
             <>
               <View style={insight.facts}>
-                <InsightStat label="Still awaiting" value={money(refund.remainingMinor)} />
+                <InsightStat label="Still expected" value={money(refund.remainingMinor)} />
                 <InsightStat label="Received" value={money(refund.receivedMinor)} />
               </View>
               {refund.dueDate && (
@@ -162,7 +162,7 @@ export function RefundTracker({
                           showAlert(
                             'Undo this refund receipt?',
                             r.createdTransaction
-                              ? 'The refund entry is removed and its amount is awaited again.'
+                              ? 'The refund entry is deleted and its amount is expected again.'
                               : 'The refund entry stays. Only its link to this purchase is removed.',
                             [
                               { text: 'Cancel', style: 'cancel' },
@@ -303,10 +303,10 @@ export function RefundTracker({
                     disabled={busy}
                     onPress={() =>
                       showAlert(
-                        'Stop awaiting this refund?',
+                        'Stop tracking this refund?',
                         'Refunds already received stay in your entries.',
                         [
-                          { text: 'Keep awaiting', style: 'cancel' },
+                          { text: 'Keep tracking', style: 'cancel' },
                           {
                             text: 'Stop tracking',
                             onPress: () => void run(() => closeExpectedRefund(transaction.id)),

@@ -17,16 +17,13 @@ interface NotificationText {
  * and one gives permission to ignore it on a day nothing was spent.
  */
 const LOG_LINES: { title: string; body: string }[] = [
-  { title: 'Anything to log from today?', body: 'Ten seconds now keeps this month’s numbers right.' },
-  { title: 'Log today before you forget', body: 'Cash and small spends are the easiest to lose track of.' },
+  { title: 'Anything to log from today?', body: 'Add it while it’s fresh.' },
+  { title: 'Log today before you forget', body: 'Cash and small spends are easy to miss.' },
   { title: 'Did you spend anything today?', body: 'Add it now, while you still remember the amount.' },
-  {
-    title: 'Is today in your ledger?',
-    body: 'A spend added tonight is one you won’t have to remember tomorrow.',
-  },
+  { title: 'Is today’s spending in?', body: 'Add what’s missing before tomorrow.' },
   { title: 'Close out today', body: 'Add what you spent. If it was a no-spend day, ignore this.' },
-  { title: 'Today’s spends, while they’re fresh', body: 'Your budgets are only as right as what’s logged.' },
-  { title: 'Anything from today missing?', body: 'A quick add now saves guessing at the end of the month.' },
+  { title: 'Today’s spends, while they’re fresh', body: 'Your budgets count what you’ve logged.' },
+  { title: 'Anything from today missing?', body: 'Add it now, not from memory at month end.' },
 ];
 
 /** The evening nudge for a weekday (0 = Sunday). */

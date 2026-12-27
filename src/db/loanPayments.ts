@@ -41,7 +41,7 @@ export async function payInstallment(
       loanPaymentId,
     ]);
     if (!current) throw new Error('Loan payment not found');
-    if (current.status === 'paid') throw new Error('This instalment has already been paid');
+    if (current.status === 'paid') throw new Error('This EMI has already been paid');
     const loan = await tx.getFirstAsync<LoanRow>('SELECT * FROM loans WHERE id = ?', [current.loan_id]);
     if (!loan) throw new Error('Loan not found');
     const type = loan.direction === 'borrowed' ? 'expense' : 'income';
@@ -51,7 +51,7 @@ export async function payInstallment(
       "SELECT id FROM loan_payments WHERE loan_id = ? AND status IN ('pending', 'overdue') AND installment_number < ? LIMIT 1",
       [current.loan_id, current.installment_number]
     );
-    if (earlier) throw new Error('Pay the earlier instalments first');
+    if (earlier) throw new Error('Pay the earlier EMIs first');
     await tx.runAsync(
       `INSERT INTO transactions (id, type, account_id, category_id, amount_minor, date, note)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -131,7 +131,7 @@ export async function applyRateChange(
     const remainingMonths = pendingRows?.n ?? 0;
     const lastPendingInstallment = pendingRows?.last ?? nextInstallmentNumber + remainingMonths - 1;
     if (mode === 'keepTenure' && remainingMonths <= 0) {
-      throw new Error('This loan has no remaining instalments to recalculate a tenure-preserving EMI over.');
+      throw new Error('This loan has no EMIs left to recalculate.');
     }
     const emiForSchedule =
       mode === 'keepTenure'
@@ -167,13 +167,13 @@ export async function applyRateChange(
       : loan.outstanding_principal_minor;
     if (mode === 'keepEmi' && stillOwesAfterSchedule > 0) {
       throw new Error(
-        `At ${(opts.newAnnualRateBp / 100).toFixed(2)}% p.a., the current EMI of ${formatMoney(loan.emi_amount_minor)} doesn’t even cover the monthly interest, so this loan would never pay off. Increase the EMI (via a new loan entry) or choose a lower rate.`
+        `At ${(opts.newAnnualRateBp / 100).toFixed(2)}% p.a., the current EMI of ${formatMoney(loan.emi_amount_minor)} doesn’t cover the monthly interest, so this loan would never pay off. Increase the EMI (via a new loan entry) or choose a lower rate.`
       );
     }
 
     if (stillOwesAfterSchedule > 0) {
       throw new Error(
-        `At ${(opts.newAnnualRateBp / 100).toFixed(2)}% p.a., the remaining instalments can’t be worked out to clear this loan, so nothing was changed. Check the rate, or keep the current EMI instead.`
+        `At ${(opts.newAnnualRateBp / 100).toFixed(2)}% p.a., the remaining EMIs can’t be worked out to clear this loan, so nothing was changed. Check the rate, or keep the current EMI instead.`
       );
     }
 
@@ -234,16 +234,14 @@ export async function undoInstallmentPayment(loanPaymentId: string): Promise<voi
     loanPaymentId,
   ]);
   if (!payment) throw new Error('Loan payment not found');
-  if (payment.status !== 'paid') throw new Error('This instalment has not been paid');
+  if (payment.status !== 'paid') throw new Error('This EMI has not been paid');
 
   const laterPaid = await db.getFirstAsync<{ id: string }>(
     `SELECT id FROM loan_payments WHERE loan_id = ? AND status = 'paid' AND installment_number > ?`,
     [payment.loan_id, payment.installment_number]
   );
   if (laterPaid) {
-    throw new Error(
-      'Undo the most recently paid instalment first. Earlier ones can’t be undone out of order.'
-    );
+    throw new Error('Undo the most recently paid EMI first. Earlier ones can’t be undone out of order.');
   }
 
   const loan = await db.getFirstAsync<{ id: string }>('SELECT id FROM loans WHERE id = ?', [payment.loan_id]);
@@ -256,15 +254,13 @@ export async function undoInstallmentPayment(loanPaymentId: string): Promise<voi
       loanPaymentId,
     ]);
     if (!current) throw new Error('Loan payment not found');
-    if (current.status !== 'paid') throw new Error('This instalment has not been paid');
+    if (current.status !== 'paid') throw new Error('This EMI has not been paid');
     const stillLaterPaid = await tx.getFirstAsync<{ id: string }>(
       `SELECT id FROM loan_payments WHERE loan_id = ? AND status = 'paid' AND installment_number > ?`,
       [current.loan_id, current.installment_number]
     );
     if (stillLaterPaid) {
-      throw new Error(
-        'Undo the most recently paid instalment first. Earlier ones can’t be undone out of order.'
-      );
+      throw new Error('Undo the most recently paid EMI first. Earlier ones can’t be undone out of order.');
     }
     const loanNow = await tx.getFirstAsync<LoanRow>('SELECT * FROM loans WHERE id = ?', [current.loan_id]);
     if (!loanNow) throw new Error('Loan not found');
@@ -307,7 +303,7 @@ export async function undoInstallmentPayment(loanPaymentId: string): Promise<voi
       // leave an active loan with no schedule.
       if (!newSchedule.length || newSchedule[newSchedule.length - 1].outstandingAfterMinor !== 0) {
         throw new Error(
-          'This instalment can’t be undone: the current EMI no longer covers the interest on the balance it would restore.'
+          'This EMI can’t be undone: the current EMI no longer covers the interest on the balance it would restore.'
         );
       }
       await tx.runAsync(

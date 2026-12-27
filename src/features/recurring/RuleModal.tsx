@@ -23,7 +23,7 @@ import { theme, modalFooterStyles as f } from '@/constants/theme';
 import { screenStyles as h } from '@/components/screenStyles';
 import { useAccent } from '@/theme/AccentContext';
 import { hexToRgba } from '@/lib/color';
-import { weekdayDayMonth, dayMonth } from '@/lib/dateLabels';
+import { weekdayDayMonthMaybeYear, dayMonth } from '@/lib/dateLabels';
 import { FormInput } from '@/components/FormInput';
 import { NOTE_MAX_LENGTH } from '@/lib/textLimits';
 import { PrivateAmountField } from '@/components/PrivateAmountField';
@@ -388,7 +388,7 @@ export function RuleModal({
           icon={type === 'transfer' ? 'swap-horizontal' : (cat?.icon ?? 'repeat')}
           kicker={joinSub([
             cadenceLabel(frequency, typedInterval(intervalCount, frequency)),
-            gluePiece(`next ${weekdayDayMonth(startDate)}`),
+            gluePiece(`next ${weekdayDayMonthMaybeYear(startDate)}`),
           ])}
           title={
             note ||

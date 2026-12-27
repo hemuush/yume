@@ -391,6 +391,5 @@ export const styles = themedStyles(() =>
       marginBottom: 8,
     },
     income: { color: theme.colors.incomeText },
-    expense: { color: theme.colors.expenseText },
   })
 );

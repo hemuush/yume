@@ -116,7 +116,7 @@ export function NextOccurrenceSheet({
       />
       <Text style={[styles.hint, styles.hintUnderTabs]}>
         {action === 'skip'
-          ? 'Nothing is recorded, and the schedule carries on after it.'
+          ? 'Nothing is recorded. The schedule carries on after it.'
           : action === 'confirm'
             ? 'Recorded once, then the schedule moves on.'
             : 'Later ones keep the usual amount and dates.'}

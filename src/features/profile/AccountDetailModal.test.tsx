@@ -106,7 +106,7 @@ describe('AccountDetailModal usage check', () => {
     const archive = tree.root.find((node) => node.props.label === 'Archive account · 3 entries');
     await act(async () => archive.props.onPress());
     expect(showAlert).toHaveBeenCalledWith(
-      'Archive this account?',
+      'Archive “Rainy day”?',
       expect.stringContaining('Any scheduled entries on this account will pause'),
       expect.any(Array)
     );

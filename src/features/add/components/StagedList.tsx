@@ -92,7 +92,7 @@ export function StagedList({
                 {r.kind === 'friend' ? ` · ${r.accountName ?? 'balance only'}` : ''}
               </Text>
             </View>
-            <Text style={[styles.stagedValue, incomeLike && styles.income, expenseLike && styles.expense]}>
+            <Text style={[styles.stagedValue, incomeLike && styles.income]}>
               {incomeLike ? '+' : expenseLike ? '−' : ''}
               {formatMaskableMoney(r.amountMinor, {
                 currency: currencyOf(r),

@@ -111,7 +111,7 @@ const styles = themedStyles(() =>
     parent: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     left: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 19,
+      fontSize: 17,
       letterSpacing: -0.4,
       color: homeInk.text,
       fontVariant: ['tabular-nums'],

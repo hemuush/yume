@@ -22,6 +22,7 @@ import { shortMonthYear } from '@/lib/dateLabels';
 import { budgetPace, BUDGET_PACE_LABEL } from '@/lib/pace';
 import { errorMessage } from '@/lib/errorMessage';
 import { theme } from '@/constants/theme';
+import { SECTION_TITLE } from '@/constants/textStyles';
 import { noBreak } from '@/lib/keepTogether';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -143,7 +144,9 @@ export function BudgetDetailModal({
         />
         {onMore && <SheetLink label="More options" danger={false} onPress={onMore} />}
         <View style={styles.headingRow}>
-          <Text style={styles.heading}>Recent entries</Text>
+          <Text style={styles.heading} accessibilityRole="header">
+            Recent entries
+          </Text>
           {loaded && loadedScope === scope && visibleEntries.length > 0 && (
             <Text style={styles.count}>{entryCount} this month</Text>
           )}
@@ -206,7 +209,7 @@ const styles = themedStyles(() =>
       marginBottom: 8,
       marginHorizontal: 2,
     },
-    heading: { fontFamily: theme.font.roundedBold, fontSize: 15, color: theme.colors.textPrimary },
+    heading: SECTION_TITLE,
     count: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     entries: { borderRadius: theme.radius.xl, backgroundColor: theme.colors.surface, overflow: 'hidden' },
   })

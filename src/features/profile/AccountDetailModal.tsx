@@ -196,8 +196,8 @@ export function AccountDetailModal({
     const counts = await getAccountRuleCounts(account.id).catch(() => null);
     const active = counts?.active ?? 0;
     showAlert(
-      'Archive this account?',
-      `It disappears from account pickers and totals, but every past entry against it stays exactly as it is. You can unarchive it later.${
+      `Archive “${account.name}”?`,
+      `Hides it from pickers and totals. Past entries keep it. You can unarchive it later.${
         active > 0
           ? ` Its ${active} scheduled ${active === 1 ? 'entry is' : 'entries are'} paused too, and stay${active === 1 ? 's' : ''} paused until you resume ${active === 1 ? 'it' : 'them'} in Scheduled.`
           : counts === null

@@ -159,7 +159,7 @@ export function UpdateValueSheet({
     });
 
   const remove = () =>
-    showAlert('Delete this value?', 'You can undo right after, if needed.', [
+    showAlert('Delete this value?', 'You can undo this right after.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: () => void runRemove() },
     ]);
