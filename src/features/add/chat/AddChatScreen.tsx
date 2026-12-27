@@ -301,9 +301,7 @@ export function AddChatScreen() {
                 if (childrenOf(categories, id).length > 0) setPickedParent(id);
                 else chooseCategory(id);
               }}
-              variant="medal"
               searchable
-              compact
             />
             {pickedParent && (
               <PrimaryButton

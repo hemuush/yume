@@ -578,8 +578,6 @@ export function RuleModal({
                           setCategoryId(id);
                           setOpen(null);
                         }}
-                        variant="medal"
-                        compact
                         searchable
                       />
                     </View>

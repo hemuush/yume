@@ -134,12 +134,7 @@ function BudgetForm({
             <Text style={styles.modalHint}>Add an expense category before setting a budget.</Text>
           ) : (
             <View style={styles.pickerGap}>
-              <CategoryPicker
-                categories={categories}
-                selectedId={categoryId}
-                onSelect={setCategoryId}
-                variant="medal"
-              />
+              <CategoryPicker categories={categories} selectedId={categoryId} onSelect={setCategoryId} />
             </View>
           ))}
 

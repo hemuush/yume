@@ -167,8 +167,6 @@ export function AddEntryFields({ model }: Props): ReactElement {
                   categories={filteredCategories}
                   selectedId={categoryId}
                   onSelect={setCategoryId}
-                  variant="medal"
-                  compact
                   quick
                   quickTitle={type === 'income' ? 'Where is it from?' : 'What was it for?'}
                   searchable

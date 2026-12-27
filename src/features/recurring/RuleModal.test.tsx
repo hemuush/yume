@@ -144,8 +144,8 @@ describe('recurring sheet', () => {
 
   it('opens a new rule on the category grid', async () => {
     const tree = await render(null);
-    const picker = tree.root.find((n) => n.props.variant === 'medal' && n.props.onSelect);
-    expect(picker.props).toMatchObject({ compact: true, searchable: true });
+    const picker = tree.root.find((n) => Array.isArray(n.props.categories) && n.props.onSelect);
+    expect(picker.props).toMatchObject({ searchable: true });
   });
 
   it('shows the next three dates on the Schedule page', async () => {

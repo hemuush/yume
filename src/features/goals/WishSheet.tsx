@@ -233,8 +233,6 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
       {showCats && (
         <CategoryPicker
           categories={data.categories}
-          variant="medal"
-          compact
           searchable
           selectedId={category}
           onSelect={(id) => {
