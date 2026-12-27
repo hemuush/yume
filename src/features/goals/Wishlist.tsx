@@ -15,6 +15,8 @@ import { Text } from '@/components/Text';
 import { LoadingRows } from '@/components/ListSkeleton';
 import { SolidFade } from '@/components/SolidFade';
 import { theme } from '@/constants/theme';
+import { SECTION_TITLE } from '@/constants/textStyles';
+import { plural } from '@/lib/plural';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { dayMonthYear } from '@/lib/dateLabels';
 import { formatMoneyExact as money } from '@/lib/money';
@@ -126,7 +128,7 @@ export function Wishlist({
             {money(total)}
           </Text>
           <Text style={s.caption}>
-            {active.length} {active.length === 1 ? 'item' : 'items'} · {money(saved)} set aside
+            {plural(active.length, 'wish', 'wishes')} · {money(saved)} set aside
           </Text>
           {data.underfunded.size > 0 && (
             <Text style={s.caption}>
@@ -158,11 +160,9 @@ export function Wishlist({
         {rows.length === 0 && (
           <EmptyState
             scene="wish"
-            title={filter === 'all' ? 'No wishes yet' : 'No items here yet'}
+            title={filter === 'all' ? 'No wishes yet' : 'No wishes here yet'}
             subtitle={
-              filter === 'all'
-                ? 'Save something to buy later. Setting money aside is optional.'
-                : 'Your other wishes are under Active.'
+              filter === 'all' ? 'Save something to buy later.' : 'Your other wishes are under Active.'
             }
           >
             <PrimaryButton
@@ -285,12 +285,14 @@ const s = themedStyles(() =>
     caption: { fontFamily: theme.font.body, fontSize: 13, color: homeInk.secondary },
     total: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 30,
+      fontSize: 28,
+      lineHeight: 34,
+      letterSpacing: -0.8,
       color: homeInk.text,
       fontVariant: ['tabular-nums'],
     },
     section: { gap: 8, marginBottom: 16 },
-    heading: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textSecondary },
+    heading: SECTION_TITLE,
     list: { borderRadius: theme.radius.lg, backgroundColor: theme.colors.surface, paddingHorizontal: 12 },
     row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14, minHeight: 64 },
     divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },

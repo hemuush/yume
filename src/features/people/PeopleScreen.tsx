@@ -118,7 +118,7 @@ export default function PeopleScreen() {
                 <View style={styles.search}>
                   <SearchBox
                     label="Find a person"
-                    placeholder="Search by name"
+                    placeholder="Find a person"
                     value={query}
                     onChangeText={setQuery}
                   />

@@ -58,7 +58,7 @@ export function AddLoanModal({
   return (
     <ModalSheet
       dismissible={!saving}
-      title="Loan setup"
+      title="New loan"
       visible={visible}
       onClose={onClose}
       footer={

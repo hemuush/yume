@@ -1199,7 +1199,7 @@ it('opens goal setup from the empty state without creating a goal on cancel', as
     act(() =>
       tree.root
         .findAllByType(PrimaryButton)
-        .find((n) => n.props.title === 'Create a goal')!
+        .find((n) => n.props.title === 'Add a goal')!
         .props.onPress()
     );
     expect(tree.root.findByType(AddGoalModal).props.visible).toBe(true);

@@ -207,7 +207,7 @@ export default function RecentlyDeletedScreen() {
             <EmptyState
               scene="clear"
               title="Nothing here"
-              subtitle="Entries you delete wait here for 30 days, then they’re gone for good."
+              subtitle="Deleted entries are kept here for 30 days."
             />
           ) : (
             <>
@@ -332,7 +332,7 @@ const styles = themedStyles(() =>
     },
     groupDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: theme.colors.link },
     groupDotSoon: { backgroundColor: theme.colors.warnInk },
-    groupTitle: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.textSecondary },
+    groupTitle: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textSecondary },
     groupTitleSoon: { color: theme.colors.warnInk },
     more: {
       borderRadius: theme.radius.pill,

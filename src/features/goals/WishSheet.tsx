@@ -146,7 +146,7 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
   return (
     <ModalSheet
       visible
-      title={item ? titles[page] : 'Add a wish'}
+      title={item ? titles[page] : 'New wish'}
       dismissible={!pending}
       backLabel={backLabel}
       onClose={backLabel ? goBack : close}

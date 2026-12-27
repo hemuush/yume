@@ -109,7 +109,7 @@ function GoalDetailForm({
           : 'Archive this goal and keep its money reserved. It stays unavailable to other goals until released.'
         : goal.tracksAccount
           ? 'Automatic tracking stops. Archived progress shows zero. Your account balance stays unchanged. Unarchiving resumes tracking the available balance.'
-          : 'It disappears from the active list, but its saved amount stays exactly as it is. You can unarchive it later.',
+          : 'Hides it from the active list. Its saved amount stays. You can unarchive it later.',
       [
         { text: 'Cancel', style: 'cancel' },
         {

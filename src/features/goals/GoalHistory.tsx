@@ -6,6 +6,7 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { listGoalActivity, type GoalActivity } from '@/db/goalHistory';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { theme } from '@/constants/theme';
+import { SECTION_TITLE } from '@/constants/textStyles';
 import { formatMoney } from '@/lib/money';
 import { toLocalIsoDate } from '@/lib/date';
 import { dayMonthYear } from '@/lib/dateLabels';
@@ -123,7 +124,7 @@ export function GoalHistory({ goalId, refreshToken }: { goalId: string; refreshT
 const styles = themedStyles(() =>
   StyleSheet.create({
     wrap: { gap: 4, paddingTop: 2 },
-    title: { fontFamily: theme.font.roundedBold, fontSize: 15, color: theme.colors.textPrimary },
+    title: SECTION_TITLE,
     hint: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textSecondary },
     label: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
     row: {

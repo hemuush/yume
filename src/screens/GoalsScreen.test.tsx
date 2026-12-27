@@ -27,7 +27,7 @@ jest.mock('@/components/ModalSheet', () => ({
     footer: React.ReactNode;
   }) =>
     title === 'Record purchase' ||
-    title === 'Add a wish' ||
+    title === 'New wish' ||
     title === 'Wish details' ||
     title === 'Delete permanently' ? (
       <>

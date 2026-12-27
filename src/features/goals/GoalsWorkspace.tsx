@@ -212,13 +212,9 @@ export default function GoalsWorkspace() {
         <EmptyState
           scene="grow"
           title={showArchived ? 'No archived goals' : 'No savings goals yet'}
-          subtitle={
-            showArchived
-              ? undefined
-              : 'Set something you’re saving toward: a trip, an emergency fund, a big purchase.'
-          }
+          subtitle={showArchived ? undefined : 'A trip, an emergency fund, a big purchase.'}
         >
-          {!showArchived && <PrimaryButton title="Create a goal" onPress={() => setAddVisible(true)} />}
+          {!showArchived && <PrimaryButton title="Add a goal" onPress={() => setAddVisible(true)} />}
         </EmptyState>
       ) : (
         <>
@@ -237,7 +233,7 @@ export default function GoalsWorkspace() {
             {!showArchived && (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Create a goal"
+                accessibilityLabel="Add a goal"
                 onPress={() => setAddVisible(true)}
                 style={withPressed(styles.newTile)}
               >

@@ -183,7 +183,7 @@ export function AddAccountModal({
   return (
     <ModalSheet
       dismissible={!saving}
-      title="Add an account"
+      title="New account"
       visible={visible}
       onClose={close}
       footer={

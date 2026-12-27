@@ -240,7 +240,7 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
   const confirmDelete = () => {
     showAlert(
       `Delete “${liveLoan.counterparty}”?`,
-      'This also removes its payment schedule and any entries it recorded. You can undo right after, if needed.',
+      'This also removes its payment schedule and any entries it recorded. You can undo this right after.',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Delete', style: 'destructive', onPress: () => runDelete() },

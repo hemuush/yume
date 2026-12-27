@@ -248,13 +248,7 @@ export const OverviewTab = memo(function OverviewTab({
       <>
         {(showCalendar || hasActivity) && summary}
         {daySheet}
-        {!showCalendar && !hasActivity && (
-          <EmptyState
-            scene="chart"
-            title="Nothing spent in this period"
-            subtitle="Use the arrows to look back at an earlier period."
-          />
-        )}
+        {!showCalendar && !hasActivity && <EmptyState scene="chart" title="Nothing spent in this period" />}
       </>
     );
   }

@@ -125,7 +125,7 @@ export function patternFacts(
       key: 'heaviest',
       kicker: 'Heaviest day',
       big: day,
-      detail: `${formatMoney(heaviest.totalMinor)} went out — ${pct}% of ${span}${live ? ' so far' : ''} in one day.`,
+      detail: `${formatMoney(heaviest.totalMinor)} went out, ${pct}% of ${span}${live ? ' so far' : ''} in one day.`,
     });
   }
 
