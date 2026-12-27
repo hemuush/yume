@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { Section } from '@/components/Section';
 import { SECTION_TITLE } from '@/constants/textStyles';
@@ -10,6 +10,10 @@ import { useBalanceDialSize, MONTH_DIAL_SIZE } from './MonthDial';
 import { useAccountTileWidth, TILE_GAP, TILE_HEIGHT } from './useAccountTileWidth';
 import { legendStyles } from './HeroLegend';
 import { HeroActionsSkeleton } from './HeroActions';
+import { TodayRowSkeleton } from './TodayRow';
+import { SCREEN } from '@/components/screenStyles';
+import { theme } from '@/constants/theme';
+import { themedStyles } from '@/theme/themedStyles';
 
 export { CardRowsSkeleton } from '@/components/ListSkeleton';
 
@@ -73,7 +77,7 @@ export function ThisMonthHeroSkeleton() {
         </View>
       </View>
       <View style={hero.card}>
-        <View style={styles.todayCard} />
+        <TodayRowSkeleton />
       </View>
       <HeroActionsSkeleton />
     </>
@@ -115,18 +119,24 @@ export function AccountTilesSkeleton() {
   return (
     <View style={styles.accountTiles}>
       {[0, 1, 2].map((i) => (
-        <Skeleton key={i} width={width} height={TILE_HEIGHT} radius={22} />
+        <Skeleton key={i} width={width} height={TILE_HEIGHT} radius={theme.radius.xl} />
       ))}
     </View>
   );
 }
 
-const styles = {
-  dial: { alignSelf: 'center' },
-  heading: { flex: 1, minWidth: 0, gap: 1 },
-  headingLine: { height: 17, justifyContent: 'center' },
-  stepSlot: { width: 44, height: 44 },
-  todayCard: { height: 56, marginTop: 6, borderRadius: 22, backgroundColor: 'rgba(120,130,160,0.12)' },
-  links: { minHeight: 44, alignItems: 'center' },
-  accountTiles: { marginHorizontal: 16, flexDirection: 'row', gap: TILE_GAP, overflow: 'hidden' },
-} as const;
+const styles = themedStyles(() =>
+  StyleSheet.create({
+    dial: { alignSelf: 'center' },
+    heading: { flex: 1, minWidth: 0, gap: 1 },
+    headingLine: { height: 17, justifyContent: 'center' },
+    stepSlot: { width: 44, height: 44 },
+    links: { minHeight: 44, alignItems: 'center' },
+    accountTiles: {
+      marginHorizontal: SCREEN.gutter,
+      flexDirection: 'row',
+      gap: TILE_GAP,
+      overflow: 'hidden',
+    },
+  })
+);

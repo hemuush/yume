@@ -387,7 +387,6 @@ export function useHomeData(cursor: PeriodCursor) {
     comingUpError,
     comingUpReady: comingUpPrivacy === hideAmounts,
     hideAmounts,
-    load,
     reload,
   };
 }

@@ -279,14 +279,14 @@ it('withholds the previous financial snapshot when privacy changes', async () =>
 
 it('opens an account’s summary from its tile', async () => {
   const tree = await openHome();
-  act(() => press(tree, 'Bank, bank').props.onPress());
+  act(() => press(tree, 'Bank, Bank').props.onPress());
   expect(mockSeen.summary).toBe('Bank');
 });
 
 it('does not redraw the page behind a sheet when one opens', async () => {
   const tree = await openHome();
   const before = { ...mockDrawn };
-  act(() => press(tree, 'Bank, bank').props.onPress());
+  act(() => press(tree, 'Bank, Bank').props.onPress());
   expect(mockSeen.summary).toBe('Bank');
   expect(mockDrawn).toEqual(before);
 });
@@ -407,6 +407,6 @@ it('leaves out an archived account, and a closed loan, from what it shows', asyn
   const labels = tree.root
     .findAll((n) => typeof n.props.accessibilityLabel === 'string')
     .map((n) => String(n.props.accessibilityLabel));
-  expect(labels.some((l) => l.startsWith('Bank, bank'))).toBe(true);
+  expect(labels.some((l) => l.startsWith('Bank, Bank'))).toBe(true);
   expect(labels.some((l) => l.startsWith('Spare'))).toBe(false);
 });

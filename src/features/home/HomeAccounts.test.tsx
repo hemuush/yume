@@ -207,7 +207,7 @@ it('shows the account kind and keeps a masked balance out of the spoken label', 
   } as unknown as Account;
   const tree = render({ accounts: [fund], currency: 'INR' });
   expect(texts(tree)).toContain('Index fund');
-  expect(texts(tree)).toContain('investment · mutual fund');
+  expect(texts(tree)).toContain('Investment · mutual fund');
   const tile = tree.root.find(
     (n) =>
       n.props.onPress &&
@@ -215,7 +215,7 @@ it('shows the account kind and keeps a masked balance out of the spoken label', 
       n.props.accessibilityLabel.startsWith('Index fund,')
   );
   expect(tile.props.accessibilityLabel).toBe(
-    'Index fund, investment · mutual fund, Balance hidden. Open summary'
+    'Index fund, Investment · mutual fund, Balance hidden. Open summary'
   );
   act(() => tree.unmount());
 });
@@ -239,6 +239,6 @@ it('gives an empty account a tile after the funded ones', () => {
   expect(copy.indexOf('Dust')).toBeGreaterThan(copy.indexOf('Main'));
   expect(copy).toContain('₹924 in everyday accounts');
   expect(
-    tree.root.findAll((node) => String(node.props.accessibilityLabel).startsWith('Main, bank, ₹924')).length
+    tree.root.findAll((node) => String(node.props.accessibilityLabel).startsWith('Main, Bank, ₹924')).length
   ).toBeGreaterThan(0);
 });

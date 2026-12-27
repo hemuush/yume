@@ -11,7 +11,7 @@ import { useTabScrollToTop } from '@/hooks/useTabScrollToTop';
 import { useStacked } from '@/hooks/useStacked';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Text } from '@/components/Text';
-import { SCREEN } from '@/components/screenStyles';
+import { errorBannerStyles } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import { categorySentence } from '@/lib/categoryLabel';
 import { HomeStartupContext } from '@/lib/HomeStartupContext';
@@ -345,7 +345,7 @@ export default function DashboardScreen() {
       >
         {loadError && (
           <Appear style={styles.errorBanner}>
-            <Text style={styles.errorTitle}>Couldn&rsquo;t load your data</Text>
+            <Text style={styles.errorTitle}>Couldn’t load your data</Text>
             <Text style={styles.errorDetail}>{loadError}</Text>
             {/* Pulling down also retries, but nothing says so: offer it where the problem is said. */}
             <PrimaryButton
@@ -394,12 +394,16 @@ export default function DashboardScreen() {
 
         {!loaded && (
           <>
-            <HomeSectionSkeleton title="Upcoming" lineWidth={170}>
-              <CardRowsSkeleton rows={1} subtitle />
-            </HomeSectionSkeleton>
-            <HomeSectionSkeleton title="Your accounts" lineWidth={190}>
-              <AccountTilesSkeleton />
-            </HomeSectionSkeleton>
+            <View style={styles.group}>
+              <HomeSectionSkeleton title="Upcoming" lineWidth={170}>
+                <CardRowsSkeleton rows={1} subtitle />
+              </HomeSectionSkeleton>
+            </View>
+            <View style={styles.group}>
+              <HomeSectionSkeleton title="Your accounts" lineWidth={190}>
+                <AccountTilesSkeleton />
+              </HomeSectionSkeleton>
+            </View>
             <View style={styles.shortcuts}>
               <QuickIcons loading />
             </View>
@@ -408,9 +412,11 @@ export default function DashboardScreen() {
 
         {/* Next payments and pending refunds stay visible without tabs. */}
         {loaded && historyAccounts.length > 0 && !comingUpReady && (
-          <HomeSectionSkeleton title="Upcoming" lineWidth={170}>
-            <CardRowsSkeleton rows={1} subtitle />
-          </HomeSectionSkeleton>
+          <View style={styles.group}>
+            <HomeSectionSkeleton title="Upcoming" lineWidth={170}>
+              <CardRowsSkeleton rows={1} subtitle />
+            </HomeSectionSkeleton>
+          </View>
         )}
         {loaded && historyAccounts.length > 0 && comingUpReady && (
           <SolidFade style={styles.group}>
@@ -480,23 +486,7 @@ const styles = themedStyles(() =>
     // Blocks that belong together sit 8 apart; a new group starts 20 down (the section's 12 and these 8).
     group: { marginTop: 8 },
     shortcuts: { marginTop: 20 },
-    errorBanner: {
-      marginHorizontal: SCREEN.gutter,
-      marginTop: 16,
-      padding: 16,
-      borderRadius: theme.radius.md,
-      backgroundColor: theme.colors.expenseTint,
-      borderWidth: theme.border.thin,
-      borderColor: theme.colors.expense,
-    },
-    errorTitle: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.expenseText },
-    errorDetail: {
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      color: theme.colors.textSecondary,
-      marginTop: 4,
-      lineHeight: 16,
-    },
+    ...errorBannerStyles(),
     errorRetry: { marginTop: 8, alignSelf: 'flex-start' },
   })
 );
