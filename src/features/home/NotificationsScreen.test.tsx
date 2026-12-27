@@ -296,3 +296,16 @@ describe('Suu’s check-in about spending', () => {
     expect(shownText(await render()).some((t) => t.includes('last month'))).toBe(false);
   });
 });
+
+it('opens the EMI to pay from its Pay button', async () => {
+  mockData.loadNeedsYou.mockResolvedValue({
+    shown: [item('e', { tone: 'urgent', action: 'loans', loanId: 'home' }), item('b')],
+    dismissed: [],
+  });
+  const tree = await render();
+  // Past the double-tap guard an earlier test's push may have started.
+  const clock = jest.spyOn(Date, 'now').mockReturnValue(Date.now() + 10_000);
+  act(() => rows(tree)[0].props.onPress(rows(tree)[0].props.item));
+  clock.mockRestore();
+  expect(require('expo-router').router.push).toHaveBeenLastCalledWith('/loans?pay=home');
+});
