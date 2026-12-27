@@ -335,7 +335,11 @@ export default function CategoryScreen() {
                 <Section title="Budget">
                   <ScaleButton
                     style={styles.noLimit}
-                    onPress={() => returnOrPush({ name: 'budgets' }, '/budgets?add=1')}
+                    onPress={() =>
+                      returnOrPush({ name: 'budgets' }, `/budgets?add=1&category=${params.id}`, {
+                        deliver: true,
+                      })
+                    }
                     accessibilityRole="button"
                   >
                     <Feather name="pie-chart" size={16} color={theme.colors.textSecondary} />

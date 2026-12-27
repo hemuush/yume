@@ -42,6 +42,8 @@ export function AddBudgetModal(props: AddBudgetProps) {
 interface AddBudgetProps {
   visible: boolean;
   editing: BudgetProgress | null;
+  /** The category a new budget starts on, when the person came from one; else the first without a budget. */
+  initialCategoryId?: string;
   categories: Category[];
   budgetedCategoryIds?: ReadonlySet<string>;
   onClose: () => void;
@@ -52,6 +54,7 @@ interface AddBudgetProps {
 function BudgetForm({
   visible,
   editing,
+  initialCategoryId,
   categories,
   budgetedCategoryIds,
   onClose,
@@ -60,7 +63,10 @@ function BudgetForm({
 }: AddBudgetProps) {
   const { accent } = useAccent();
   const [categoryId, setCategoryId] = useState<string | null>(
-    () => editing?.budget.categoryId ?? defaultBudgetCategoryId(categories, budgetedCategoryIds)
+    () =>
+      editing?.budget.categoryId ??
+      initialCategoryId ??
+      defaultBudgetCategoryId(categories, budgetedCategoryIds)
   );
   const [limit, setLimit] = useState(() => (editing ? String(editing.budget.limitAmountMinor / 100) : ''));
   const [rollover, setRollover] = useState(editing?.budget.rollover ?? false);

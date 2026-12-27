@@ -28,6 +28,17 @@ describe('the Budgets page sheets', () => {
     expect(sheets.get().form).toBeNull();
   });
 
+  it('opens a new budget on a given category, putting an open detail away', () => {
+    const sheets = createBudgetsSheets();
+    sheets.openDetail('b1');
+    sheets.openNew('rent');
+    expect(sheets.get()).toEqual({
+      detailId: null,
+      manage: null,
+      form: { editing: null, categoryId: 'rent' },
+    });
+  });
+
   it('replaces the detail with the menu and opens the form from there', () => {
     const sheets = createBudgetsSheets();
     const target = progress('b1');

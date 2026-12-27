@@ -5,8 +5,8 @@ import { createValueStore, useStoreValue } from '@/lib/valueStore';
 export interface BudgetsSheetsState {
   /** The budget whose detail is open. */
   detailId: string | null;
-  /** The budget form: a new budget (`editing` null) or the limit of one. */
-  form: { editing: BudgetProgress | null } | null;
+  /** The budget form: a new budget (`editing` null, on `categoryId` when one was asked for) or the limit of one. */
+  form: { editing: BudgetProgress | null; categoryId?: string } | null;
   /** The budget whose "Edit limit / Delete" menu is open. */
   manage: BudgetProgress | null;
 }
@@ -27,6 +27,9 @@ export function createBudgetsSheets() {
     closeDetail: () => set({ detailId: null }),
     /** The budget form; pass a budget to change its limit. */
     openForm: (editing: BudgetProgress | null = null) => set({ form: { editing } }),
+    /** The form for a new budget, on this category when given; over the page alone. */
+    openNew: (categoryId?: string) =>
+      set({ detailId: null, manage: null, form: { editing: null, categoryId } }),
     closeForm: () => set({ form: null }),
     openManage: (progress: BudgetProgress) => set({ detailId: null, manage: progress }),
     closeManage: () => set({ manage: null }),

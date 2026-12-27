@@ -66,15 +66,20 @@ export default function BudgetsWorkspace() {
     }
   );
 
-  const { budget: budgetId, add } = useLocalSearchParams<{
+  const {
+    budget: budgetId,
+    add,
+    category: addCategoryId,
+  } = useLocalSearchParams<{
     budget?: string;
     add?: string;
+    category?: string;
   }>();
   useEffect(() => {
     if (!loaded || loadError || (!budgetId && add !== '1')) return;
     const selected = budgets.find((item) => item.budget.id === budgetId);
     if (add === '1' || selected) {
-      if (add === '1') sheets.openForm(null);
+      if (add === '1') sheets.openNew(addCategoryId);
       else if (selected) sheets.openDetail(selected.budget.id);
     } else if (budgetId) {
       showAlert(
@@ -82,8 +87,8 @@ export default function BudgetsWorkspace() {
         'This budget is no longer available in the current month or privacy view.'
       );
     }
-    router.setParams({ budget: undefined, add: undefined });
-  }, [loaded, loadError, budgetId, add, budgets, sheets]);
+    router.setParams({ budget: undefined, add: undefined, category: undefined });
+  }, [loaded, loadError, budgetId, add, addCategoryId, budgets, sheets]);
 
   const hero = useMemo(() => budgetsOverview(budgets, today), [budgets, today]);
   // The hero bar: each budget's spending in its own colour, never counting a parent and its subcategory twice.

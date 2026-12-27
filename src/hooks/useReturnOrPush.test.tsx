@@ -54,6 +54,13 @@ describe('useReturnOrPush', () => {
     expect(router.back).toHaveBeenCalledTimes(1);
   });
 
+  it('hands the link to a screen right below when it asks for something', () => {
+    mockStack.routes = [{ name: 'budgets' }, { name: 'category/[id]', params: { id: 'food' } }];
+    expect(go({ name: 'budgets' }, '/budgets?add=1', { deliver: true })).toBe('back');
+    expect(router.dismissTo).toHaveBeenCalledWith('/budgets?add=1');
+    expect(router.back).not.toHaveBeenCalled();
+  });
+
   it('goes back down to it when it is further down', () => {
     mockStack.routes = [
       { name: 'budgets' },

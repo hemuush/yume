@@ -117,6 +117,23 @@ describe('AddBudgetModal', () => {
     expect(field(r).props.decimal).toBe(false);
   });
 
+  it('opens on the category it was opened from', () => {
+    let r!: ReactTestRenderer;
+    act(() => {
+      r = create(
+        <AddBudgetModal
+          visible
+          editing={null}
+          initialCategoryId="bus"
+          categories={categories}
+          onClose={jest.fn()}
+          onSaved={jest.fn()}
+        />
+      );
+    });
+    expect(picker(r).props.selectedId).toBe('bus');
+  });
+
   it('says at once that a picked category already has a budget, and does not offer to create it', () => {
     let r!: ReactTestRenderer;
     act(() => {

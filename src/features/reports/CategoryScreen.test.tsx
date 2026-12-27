@@ -284,10 +284,22 @@ it('opens the budget itself, or the new-budget form when there is none', async (
     mockParams.current = { id: 'rent' };
     tree = await render();
     press(tree, 'Set a monthly limit');
-    expect(router.push).toHaveBeenLastCalledWith('/budgets?add=1');
+    expect(router.push).toHaveBeenLastCalledWith('/budgets?add=1&category=rent');
     act(() => tree.unmount());
   } finally {
     mockStack.routes.unshift(below);
+    mockParams.current = { id: 'food' };
+  }
+});
+
+it('opens the new-budget form on this category when Budgets is the page below', async () => {
+  mockParams.current = { id: 'rent' };
+  try {
+    const tree = await render();
+    press(tree, 'Set a monthly limit');
+    expect(router.dismissTo).toHaveBeenLastCalledWith('/budgets?add=1&category=rent');
+    act(() => tree.unmount());
+  } finally {
     mockParams.current = { id: 'food' };
   }
 });
