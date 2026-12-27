@@ -105,7 +105,6 @@ export function AddEntryHeader({ model }: Props): ReactElement {
         onChange={onTypeChange}
         disabled={!formReady || formBusy}
         onBand
-        ledgerStyle
       />
     </SkyHeader>
   );

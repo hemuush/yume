@@ -63,7 +63,6 @@ export function ReportTrends({ cashFlow, metric, onMetric, inProgress, ...props 
               setPicked(true);
               onMetric(m);
             }}
-            ledgerStyle
           />
         </View>
       )}

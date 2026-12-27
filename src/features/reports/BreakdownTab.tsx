@@ -177,7 +177,6 @@ export const BreakdownTab = memo(function BreakdownTab({
           <ExpenseLabelsButton flow={flow} onLabels={onOpenLabels} />
         </View>
         <SegmentedControl<CategoryGroup>
-          ledgerStyle
           options={[
             { label: 'Categories', value: 'category' },
             { label: 'Accounts', value: 'account' },

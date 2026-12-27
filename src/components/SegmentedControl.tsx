@@ -1,4 +1,3 @@
-import { getScheme } from '@/theme/scheme';
 import {
   View,
   Pressable,
@@ -29,9 +28,8 @@ interface Props<T extends string> {
   /** No selection while a saved entry is still being read. */
   value: T | null;
   onChange: (value: T) => void;
-  /** On a coloured band (Add's sky header): a see-through track and an ink pill. */
+  /** In a header, which has its own space below: no gap under the switch. */
   onBand?: boolean;
-  ledgerStyle?: boolean;
   disabled?: boolean;
   /** A smaller switch inside a card's heading row: 36 tall, with the touch area kept at 44. */
   compact?: boolean;
@@ -53,31 +51,19 @@ export function SegmentedControl<T extends string>(props: Props<T>) {
     PAD
   );
   if (stacked) return <StackedSwitch {...props} measure={onLayout} />;
-  const { options, value, onChange, onBand, compact = false, disabled = false, ledgerStyle = false } = props;
-  const pillColor = theme.colors.pill;
+  const { options, value, onChange, onBand, compact = false, disabled = false } = props;
   return (
     <View
-      style={[
-        styles.wrap,
-        onBand && styles.wrapBand,
-        compact && styles.wrapCompact,
-        ledgerStyle && styles.ledgerTrack,
-        disabled && styles.disabled,
-      ]}
+      style={[styles.wrap, (onBand || compact) && styles.wrapFlush, disabled && styles.disabled]}
       onLayout={onLayout}
       accessibilityRole="tablist"
     >
-      {indicator && (
-        <Animated.View
-          pointerEvents="none"
-          style={[styles.pill, { backgroundColor: pillColor }, indicator]}
-        />
-      )}
+      {indicator && <Animated.View pointerEvents="none" style={[styles.pill, styles.picked, indicator]} />}
       {options.map((opt) => (
         <Segment
           key={opt.value}
           active={opt.value === value}
-          fallbackInk={indicator ? undefined : pillColor}
+          filled={!indicator && opt.value === value}
           label={opt.label}
           disabled={disabled}
           compact={compact}
@@ -94,14 +80,13 @@ function StackedSwitch<T extends string>({
   value,
   onChange,
   disabled = false,
-  ledgerStyle,
   measure,
 }: Props<T> & { measure: (event: LayoutChangeEvent) => void }) {
   const { accent } = useAccent();
   return (
     <View
       onLayout={measure}
-      style={[styles.stackTrack, ledgerStyle && styles.ledgerTrack, disabled && styles.disabled]}
+      style={[styles.stackTrack, disabled && styles.disabled]}
       accessibilityRole="tablist"
     >
       {Array.from({ length: Math.ceil(options.length / 2) }, (_, i) => options.slice(i * 2, i * 2 + 2)).map(
@@ -120,17 +105,7 @@ function StackedSwitch<T extends string>({
                     haptics.tap();
                     onChange(opt.value);
                   }}
-                  style={withPressedTint(accent, [
-                    styles.stackTab,
-                    active && {
-                      backgroundColor:
-                        getScheme() === 'dark'
-                          ? theme.colors.pill
-                          : ledgerStyle
-                            ? theme.colors.home.selected
-                            : theme.colors.surface,
-                    },
-                  ])}
+                  style={withPressedTint(accent, [styles.stackTab, active && styles.picked])}
                 >
                   <Text style={[styles.stackLabel, active && styles.segmentTextActive]}>{opt.label}</Text>
                 </Pressable>
@@ -147,26 +122,22 @@ function Segment({
   active,
   label,
   onPress,
-  fallbackInk,
+  filled,
   disabled,
   compact,
 }: {
   active: boolean;
   label: string;
   onPress: () => void;
-  fallbackInk?: string;
+  /** Draws its own pill until the track has been measured. */
+  filled: boolean;
   disabled: boolean;
   compact: boolean;
 }) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.98);
   return (
     <AnimatedPressable
-      style={[
-        styles.segment,
-        compact && styles.segmentCompact,
-        active && fallbackInk ? { backgroundColor: fallbackInk } : undefined,
-        animatedStyle,
-      ]}
+      style={[styles.segment, compact && styles.segmentCompact, filled && styles.picked, animatedStyle]}
       onPress={() => {
         // A light tick when the choice actually changes — every switch in the app gets it here.
         if (active || disabled) return;
@@ -189,7 +160,7 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     wrap: {
       flexDirection: 'row',
-      backgroundColor: theme.colors.surfaceAlt,
+      backgroundColor: theme.colors.home.control,
       borderRadius: theme.radius.pill,
       padding: PAD,
       marginBottom: 14,
@@ -200,7 +171,6 @@ const styles = themedStyles(() =>
       bottom: PAD,
       start: PAD,
       borderRadius: theme.radius.pill,
-      ...theme.shadow.tray,
     },
     segment: {
       flex: 1,
@@ -221,20 +191,14 @@ const styles = themedStyles(() =>
       textAlign: 'center',
       flexShrink: 1,
     },
-    wrapCompact: { marginBottom: 0, backgroundColor: theme.colors.tray, borderWidth: 0 },
+    wrapFlush: { marginBottom: 0 },
     segmentCompact: { minHeight: 36, paddingVertical: 4, paddingHorizontal: 3 },
     segmentTextActive: { color: theme.colors.textPrimary, fontFamily: theme.font.bodyMedium },
-    // On a wallpaper (Add's header): a frosted track and an ink pill.
-    wrapBand: {
-      marginBottom: 0,
-    },
-    // Inside Plan and Reports it is the same tray and white pill as everywhere else.
-    ledgerTrack: { backgroundColor: theme.colors.surfaceAlt },
     stackTrack: {
       padding: 4,
       gap: 4,
       borderRadius: 24,
-      backgroundColor: theme.colors.surfaceAlt,
+      backgroundColor: theme.colors.home.control,
     },
     stackRow: { flexDirection: 'row', gap: 4 },
     stackTab: {
@@ -247,6 +211,7 @@ const styles = themedStyles(() =>
       paddingVertical: 6,
       paddingHorizontal: 4,
     },
+    picked: { backgroundColor: theme.colors.pill, ...theme.shadow.tray },
     stackLabel: {
       fontFamily: theme.font.body,
       fontSize: 13,
