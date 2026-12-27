@@ -1,7 +1,5 @@
-import { Appear } from '@/components/Appear';
-import { PrimaryButton } from '@/components/PrimaryButton';
-import { Text } from '@/components/Text';
-import { styles } from './transactions.styles';
+import { ErrorBanner } from '@/components/ErrorBanner';
+import { ScreenLoadError } from '@/components/ScreenLoadError';
 
 /** Under the header, at the top of the list: a load that failed, or totals or value updates that couldn't load. */
 export function ActivityBanners({
@@ -20,25 +18,29 @@ export function ActivityBanners({
   return (
     <>
       {loadError && (
-        <Appear style={styles.errorBanner}>
-          <Text style={styles.errorTitle}>Couldn’t load your entries</Text>
-          <Text style={styles.errorDetail}>{loadError}</Text>
-          <PrimaryButton title="Retry" compact variant="secondary" onPress={onRetry} />
-        </Appear>
+        <ScreenLoadError
+          title="your entries"
+          message={loadError}
+          onRetry={onRetry}
+          embedded
+          placement="inline"
+        />
       )}
 
       {comparisonFailed && !loadError && (
-        <Appear style={styles.errorBanner}>
-          <Text style={styles.errorTitle}>Couldn’t refresh the period comparison</Text>
-          <Text style={styles.errorDetail}>Spending and entries are still available.</Text>
-          <PrimaryButton title="Retry" compact variant="secondary" onPress={onRetry} />
-        </Appear>
+        <ErrorBanner
+          title="Couldn’t refresh the period comparison"
+          detail="Spending and entries are still available."
+          onRetry={onRetry}
+          placement="inline"
+        />
       )}
       {notesFailed && (
-        <Appear style={styles.errorBanner}>
-          <Text style={styles.errorTitle}>Couldn’t load investment value updates</Text>
-          <PrimaryButton title="Retry" compact variant="secondary" onPress={onRetryNotes} />
-        </Appear>
+        <ErrorBanner
+          title="Couldn’t load investment value updates"
+          onRetry={onRetryNotes}
+          placement="inline"
+        />
       )}
     </>
   );

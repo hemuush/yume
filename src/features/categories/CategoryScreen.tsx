@@ -1,6 +1,5 @@
 import { ScaleButton } from '@/components/ScaleButton';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
-import { Appear } from '@/components/Appear';
 import { LoadFade } from '@/components/LoadFade';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -22,7 +21,7 @@ import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { theme } from '@/constants/theme';
 import { SkyHeader, HeaderSummary } from '@/components/SkyHeader';
 import { ListCard } from '@/components/SummaryCard';
-import { errorBannerStyles, SCREEN, flatSection } from '@/components/screenStyles';
+import { SCREEN, flatSection } from '@/components/screenStyles';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
@@ -251,11 +250,12 @@ export default function CategoryScreen() {
       >
         <LoadFade loaded={!loadingScope && !!overview && !!category}>
           {loadError && (
-            <Appear style={styles.errorBanner}>
-              <Text style={styles.errorTitle}>Couldn’t load this category</Text>
-              <Text style={styles.errorDetail}>{loadError}</Text>
-              <PrimaryButton title="Retry" compact variant="secondary" onPress={() => void reload()} />
-            </Appear>
+            <ScreenLoadError
+              title="this category"
+              message={loadError}
+              onRetry={() => void reload()}
+              embedded
+            />
           )}
 
           {loadingScope || !overview || !category ? (
@@ -442,6 +442,5 @@ const styles = themedStyles(() =>
       color: theme.colors.textMuted,
       marginHorizontal: SCREEN.gutter,
     },
-    ...errorBannerStyles('compact'),
   })
 );

@@ -4,7 +4,7 @@ Maintained module and behavior map, updated through the [25 October repository r
 
 ## Ownership and data flow
 
-Budgets, Goals, Loans and Investments are standalone routes. Each workspace owns its data refresh and sheets. Schedule uses its own detail sheets. Shared list error styles come from `errorBannerStyles` in `screenStyles.ts`, with placement chosen by each screen. Budgets and Categories spread the unscaled list styles inside their theme factories so compact spacing applies once.
+Budgets, Goals, Loans and Investments are standalone routes. Each workspace owns its data refresh and sheets. Schedule uses its own detail sheets. The red error banner is `ErrorBanner` (`ScreenLoadError` with `embedded` for a plain “Couldn’t load …”), with `placement` chosen by each screen. Budgets and Categories spread the unscaled list styles inside their theme factories so compact spacing applies once.
 
 Schedule loads the dated forecast first, then budgets, goals and people for its detail sheets. Home and Garden own the daily streak display. Schedule skips the old Plan reads for category averages, daily goals and streak history.
 

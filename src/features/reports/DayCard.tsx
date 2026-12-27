@@ -9,7 +9,7 @@ import { Category, Transaction } from '@/types';
 import { theme } from '@/constants/theme';
 import { withPressed } from '@/lib/pressed';
 import { DayTotal } from './DayTotal';
-import { ReportError } from './ReportError';
+import { ErrorBanner } from '@/components/ErrorBanner';
 import { styles } from './reports.styles';
 
 /**
@@ -33,7 +33,7 @@ export function DayCard({
     <View style={styles.dayCard}>
       {error ? (
         <View style={styles.dayError}>
-          <ReportError title="Couldn’t load this day" detail={error} onRetry={onRetry} />
+          <ErrorBanner placement="flush" title="Couldn’t load this day" detail={error} onRetry={onRetry} />
         </View>
       ) : txs === null ? (
         <LoadingRows label="Loading this day" style={styles.dayLoading} />

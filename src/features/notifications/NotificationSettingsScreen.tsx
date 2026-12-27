@@ -175,6 +175,7 @@ export default function NotificationSettingsScreen() {
       message={loadError}
       onRetry={() => void load()}
       embedded
+      placement="section"
     />
   ) : null;
 

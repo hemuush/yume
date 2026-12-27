@@ -1,4 +1,4 @@
-import { errorBannerStyles, SCREEN } from '@/components/screenStyles';
+import { SCREEN } from '@/components/screenStyles';
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
@@ -7,7 +7,6 @@ export const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
     // Same load-error banner shape as Notifications, Transactions, Loans and Recurring, kept consistent.
-    ...errorBannerStyles(),
     sceneSkeleton: {
       flexDirection: 'row',
       alignItems: 'flex-end',

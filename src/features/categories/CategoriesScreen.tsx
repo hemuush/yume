@@ -1,5 +1,4 @@
 import { ScaleButton } from '@/components/ScaleButton';
-import { Appear } from '@/components/Appear';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { memo, useMemo, useState } from 'react';
@@ -145,11 +144,12 @@ export default function CategoriesScreen() {
           }}
         >
           {loadError && (
-            <Appear style={styles.errorBanner}>
-              <Text style={styles.errorTitle}>Couldn’t load your categories</Text>
-              <Text style={styles.errorDetail}>{loadError}</Text>
-              <PrimaryButton title="Retry" compact variant="secondary" onPress={() => void load()} />
-            </Appear>
+            <ScreenLoadError
+              title="your categories"
+              message={loadError}
+              onRetry={() => void load()}
+              embedded
+            />
           )}
           <View style={styles.screenIntro}>
             {showArchived ? (

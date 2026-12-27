@@ -134,6 +134,7 @@ export default function InvestmentsWorkspace() {
               message={loadError}
               onRetry={() => void reload()}
               embedded
+              placement="section"
             />
           )}
           {!loaded && !loadError ? (

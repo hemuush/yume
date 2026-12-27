@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { FIELD_LABEL } from '@/constants/textStyles';
-import { errorBannerStyles, SCREEN, flatSection } from '@/components/screenStyles';
+import { SCREEN, flatSection } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 import { homeInk } from '@/theme/ink';
 
@@ -9,7 +9,6 @@ import { homeInk } from '@/theme/ink';
 export const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
-    ...errorBannerStyles('section'),
     // The loans of one group sit in one white card, as the rows on Budgets and Friends & family do.
     listCard: {
       marginHorizontal: SCREEN.gutter,

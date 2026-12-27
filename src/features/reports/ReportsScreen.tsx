@@ -25,7 +25,7 @@ import { TransactionDetailModal } from '@/features/transactions/TransactionDetai
 import { listAccounts } from '@/db/ledger';
 import type { Account, Transaction } from '@/types';
 
-import { ReportError } from './ReportError';
+import { ErrorBanner } from '@/components/ErrorBanner';
 import { ReportsHeader } from './ReportsHeader';
 import { ReportsSkeleton } from './ReportsSkeleton';
 import { TrendsTab } from './TrendsTab';
@@ -340,14 +340,16 @@ export default function ReportsScreen() {
           </ScaleButton>
         )}
         {status === 'error' && (
-          <ReportError
+          <ErrorBanner
+            placement="flush"
             title="Couldn’t refresh your report"
             detail={errorText}
             onRetry={() => void load(cursor)}
           />
         )}
         {page !== 'trends' && detailErrors.length > 0 && (
-          <ReportError
+          <ErrorBanner
+            placement="flush"
             title="Some report details couldn’t load"
             detail={detailErrors.join('\n')}
             onRetry={() => {
@@ -432,7 +434,8 @@ export default function ReportsScreen() {
           ) : (
             <View testID="reports-trends">
               {trendsError && (
-                <ReportError
+                <ErrorBanner
+                  placement="flush"
                   title={trendsReady ? 'Couldn’t refresh your history' : 'Couldn’t load your history'}
                   detail={trendsError}
                   onRetry={retryTrends}

@@ -2,13 +2,13 @@ import { useContext } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { Text } from '@/components/Text';
-import { Appear } from '@/components/Appear';
+import { ErrorBanner, type BannerPlacement } from '@/components/ErrorBanner';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { SkyHeader } from './SkyHeader';
 import { HomeWallpaper } from './HomeWallpaper';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
-import { errorBannerStyles, SCREEN } from './screenStyles';
+import { SCREEN } from './screenStyles';
 
 /**
  * Initial fetch failure: show an honest, recoverable state instead of invented empty data. A whole screen carries its
@@ -20,24 +20,43 @@ export function ScreenLoadError({
   message,
   onRetry,
   embedded = false,
+  placement,
   showBack = true,
 }: {
   title: string;
   message: string;
   onRetry: () => void;
   embedded?: boolean;
+  /** The room around the embedded banner (see `ErrorBanner`). */
+  placement?: BannerPlacement;
   /** Off when the failed screen is a tab: there is nothing to go back to. */
   showBack?: boolean;
 }) {
-  const bottom = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   if (embedded)
     return (
-      <Appear style={styles.errorBanner} accessibilityLiveRegion="polite">
-        <Text style={styles.errorTitle}>Couldn’t load {title}</Text>
-        <Text style={styles.errorDetail}>{message}</Text>
-        <PrimaryButton title="Retry" compact variant="secondary" onPress={onRetry} />
-      </Appear>
+      <ErrorBanner
+        title={`Couldn’t load ${title}`}
+        detail={message}
+        onRetry={onRetry}
+        placement={placement}
+      />
     );
+  return <FailedPage title={title} message={message} onRetry={onRetry} showBack={showBack} />;
+}
+
+/** The whole screen when nothing could be loaded: its header, then why and Retry. */
+function FailedPage({
+  title,
+  message,
+  onRetry,
+  showBack,
+}: {
+  title: string;
+  message: string;
+  onRetry: () => void;
+  showBack: boolean;
+}) {
+  const bottom = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   const content = (
     <View style={styles.card}>
       <Text style={styles.heading} accessibilityRole="header" accessibilityLiveRegion="polite">
@@ -58,7 +77,6 @@ export function ScreenLoadError({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    ...errorBannerStyles('section'),
     page: { flex: 1, backgroundColor: theme.colors.background },
     card: {
       marginHorizontal: SCREEN.gutter,

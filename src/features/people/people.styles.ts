@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { FIELD_LABEL, SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
-import { errorBannerStyles, SCREEN } from '@/components/screenStyles';
+import { SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 // Shared by the Friends & Family screen, PersonTile, and the person modals.
@@ -10,7 +10,6 @@ export const styles = themedStyles(() =>
     container: { flex: 1, backgroundColor: theme.colors.background },
     search: { marginHorizontal: SCREEN.gutter, marginBottom: 8 },
     // The page already pads by the top gap.
-    ...errorBannerStyles('inline'),
     emptyText: {
       fontFamily: theme.font.body,
       marginHorizontal: SCREEN.gutter,

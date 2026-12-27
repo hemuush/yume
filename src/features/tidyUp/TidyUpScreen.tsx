@@ -1,7 +1,6 @@
 import { BalanceLabel, balanceStyles as balance } from '@/components/BalanceSummary';
 import { useStacked } from '@/hooks/useStacked';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
-import { Appear } from '@/components/Appear';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { LoadFade } from '@/components/LoadFade';
 import { useCallback, useState } from 'react';
@@ -30,11 +29,12 @@ import { SkyHeader } from '@/components/SkyHeader';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { CategoryIcon } from '@/components/CategoryIcon';
+import { ErrorBanner } from '@/components/ErrorBanner';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { CardRowsSkeleton, SummarySkeleton } from '@/components/ListSkeleton';
 import { useUndoToast } from '@/components/UndoToast';
 import { Section } from '@/components/Section';
-import { errorBannerStyles, screenStyles as h } from '@/components/screenStyles';
+import { screenStyles as h } from '@/components/screenStyles';
 import { dayMonthMaybeYear, longMonth, shortMonthYear } from '@/lib/dateLabels';
 import { noBreak } from '@/lib/keepTogether';
 import { errorMessage } from '@/lib/errorMessage';
@@ -195,11 +195,7 @@ export default function TidyUpScreen() {
       >
         <LoadFade loaded={loaded && !!report}>
           {loadError && (
-            <Appear style={styles.errorBanner}>
-              <Text style={styles.errorTitle}>Couldn’t check your data</Text>
-              <Text style={styles.errorDetail}>{loadError}</Text>
-              <PrimaryButton title="Retry" compact variant="secondary" onPress={() => void reload()} />
-            </Appear>
+            <ErrorBanner title="Couldn’t check your data" detail={loadError} onRetry={() => void reload()} />
           )}
 
           {!loaded || !report ? (
@@ -392,6 +388,5 @@ const styles = themedStyles(() =>
     itemTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
     actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8 },
     action: { flexShrink: 1 },
-    ...errorBannerStyles('compact'),
   })
 );
