@@ -117,7 +117,7 @@ export const s = themedStyles(() =>
       flexShrink: 1,
       textAlign: 'right',
       fontFamily: theme.font.bodyBold,
-      fontSize: 24,
+      fontSize: 22,
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
@@ -157,7 +157,7 @@ export const s = themedStyles(() =>
     formLink: {
       minHeight: 44,
       paddingHorizontal: 12,
-      borderRadius: 22,
+      borderRadius: theme.radius.pill,
       backgroundColor: theme.colors.home.control,
       flexDirection: 'row',
       alignItems: 'center',

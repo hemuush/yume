@@ -58,11 +58,12 @@ export const styles = themedStyles(() =>
       color: theme.colors.textMuted,
       maxWidth: 280,
     },
-    searchSuggest: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
+    searchSuggest: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
     searchSuggestChip: {
-      minHeight: 48,
+      // Drawn 40 tall like the filter chips; the touch area stays 48 (hitSlop).
+      minHeight: 40,
       paddingHorizontal: 12,
-      borderRadius: 16,
+      borderRadius: theme.radius.pill,
       justifyContent: 'center',
       backgroundColor: theme.colors.surface,
       borderWidth: StyleSheet.hairlineWidth,
@@ -79,7 +80,7 @@ export const styles = themedStyles(() =>
     recentLabel: { ...EYEBROW, color: theme.colors.textMuted },
     recentClear: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.link },
     recentCard: {
-      borderRadius: 22,
+      borderRadius: theme.radius.xl,
       paddingHorizontal: 14,
       backgroundColor: theme.colors.surface,
       borderWidth: StyleSheet.hairlineWidth,

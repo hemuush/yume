@@ -69,7 +69,7 @@ it('has the filter row (the Filters button and four choices) and two days as Hom
         s.paddingHorizontal === undefined
     )
   ).toHaveLength(2);
-  expect(styles.filter((s) => s.minHeight === 29)).toHaveLength(2);
+  expect(styles.filter((s) => s.minHeight === 28)).toHaveLength(2);
   // 3 + 2 entries, each with a 40 dp category disc like Home's.
   expect(styles.filter((s) => s.width === 32 && s.height === 32 && s.borderRadius === 16)).toHaveLength(5);
   act(() => tree.unmount());

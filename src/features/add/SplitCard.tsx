@@ -8,7 +8,6 @@ import { categorySentence, parentNameOf } from '@/lib/categoryLabel';
 import { Category } from '@/types';
 import { DraftPart, partAmounts, splitProblem, splitProblemText } from './splitDraft';
 import { themedStyles } from '@/theme/themedStyles';
-import { flatSection } from '@/components/screenStyles';
 
 /**
  * How a payment divides, as one bar: a segment per part, as wide as its share, in its category's colour.
@@ -130,9 +129,15 @@ const styles = themedStyles(() =>
       overflow: 'hidden',
       backgroundColor: theme.colors.surfaceAlt,
     },
-    wrap: { marginBottom: 18 },
-    // Frosted, like the category card it stands in for.
-    card: { ...flatSection(), padding: 16, gap: 12 },
+    wrap: { marginBottom: 16 },
+    card: {
+      padding: 12,
+      gap: 12,
+      borderRadius: theme.radius.lg,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.home.edge,
+      backgroundColor: theme.colors.home.surface,
+    },
     head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     eyebrow: EYEBROW,
     edit: {

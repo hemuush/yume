@@ -111,9 +111,10 @@ export function ChatSummary({ chat, entry }: { chat: ReturnType<typeof useChatAd
         </Pressable>
       )}
       <PrimaryButton
-        title={chat.saving ? 'Saving…' : 'Save'}
+        title="Save"
+        loading={chat.saving}
         onPress={() => void chat.save()}
-        disabled={!summary.complete || chat.saving}
+        disabled={!summary.complete}
         style={s.save}
       />
     </View>

@@ -9,7 +9,7 @@ import { addDaysToIsoDate, parseLocalIsoDate } from '@/lib/date';
 import { homeInk } from '@/theme/ink';
 import { themedStyles } from '@/theme/themedStyles';
 
-const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 const LONG_DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const LONG_MONTH = [
   'January',
@@ -60,7 +60,8 @@ export function ActivityCalendar({
   /** A page that is only there to slide in: dates and nothing to press. */
   inert?: boolean;
 }) {
-  const lead = (parseLocalIsoDate(monthStart).getDay() + 6) % 7;
+  // Sunday first, so a row here is one of the weeks the Week view steps through (and as every other calendar).
+  const lead = parseLocalIsoDate(monthStart).getDay();
   const days: string[] = [];
   for (let d = monthStart; d <= monthEnd; d = addDaysToIsoDate(d, 1)) days.push(d);
   let peak = 0;

@@ -405,9 +405,9 @@ export function TransactionDetailModal({
             </View>
           ) : link?.kind === 'refund-received' ? (
             <PrimaryButton
-              title={busy ? 'Undoing…' : 'Undo refund receipt'}
+              title="Undo refund receipt"
+              loading={busy}
               variant="secondary"
-              disabled={busy}
               onPress={() =>
                 showAlert(
                   'Undo this refund receipt?',
@@ -437,17 +437,17 @@ export function TransactionDetailModal({
             />
           ) : link?.kind === 'loan' ? (
             <PrimaryButton
-              title={busy ? 'Undoing…' : 'Undo payment'}
+              title="Undo payment"
+              loading={busy}
               variant="secondary"
               onPress={() => confirmUndoLoan(link.loanPaymentId)}
-              disabled={busy}
             />
           ) : link?.kind === 'person' ? (
             <PrimaryButton
-              title={busy ? 'Undoing…' : 'Undo entry'}
+              title="Undo entry"
+              loading={busy}
               variant="secondary"
               onPress={confirmUndoPerson}
-              disabled={busy}
             />
           ) : undefined
         }
@@ -531,83 +531,81 @@ export function TransactionDetailModal({
           </View>
         )}
 
-        <>
-          {!!tx.note && (
-            <View style={[h.card, h.cardInSheet]}>
-              <SettingsRow
-                round
-                icon="note-text-outline"
-                iconBg={theme.colors.idGold}
-                field
-                label={tx.type === 'expense' || tx.isRefund ? 'Label' : 'Note'}
-                sub={tx.note}
-              />
-            </View>
-          )}
+        {!!tx.note && (
+          <View style={[h.card, h.cardInSheet]}>
+            <SettingsRow
+              round
+              icon="note-text-outline"
+              iconBg={theme.colors.idGold}
+              field
+              label={tx.type === 'expense' || tx.isRefund ? 'Label' : 'Note'}
+              sub={tx.note}
+            />
+          </View>
+        )}
 
-          {tx.splitId && splitParts && splitParts.length > 0 && (
-            <View style={styles.splitCard}>
-              <Text style={styles.splitCardTitle}>
-                Part of a{' '}
-                {formatMaskableMoney(
-                  splitParts.reduce((s, p) => s + p.amountMinor, 0),
-                  {
-                    currency: account?.currency,
-                    masked: hideAmounts && splitParts.some(sensitiveEntry),
-                    exact: true,
-                  }
-                )}{' '}
-                split
-              </Text>
-              {splitParts.map((p) => {
-                const pc = categories.find((c) => c.id === p.categoryId);
-                const mine = p.id === tx.id;
-                return (
-                  <View key={p.id} style={styles.splitPart}>
-                    <Text style={[styles.splitPartName, mine && styles.splitPartMine]}>
-                      {pc
-                        ? categorySentence(pc.name, parentNameOf(p.categoryId, categoriesById))
-                        : 'Uncategorised'}
-                    </Text>
-                    <Amount
-                      currency={accounts.find((a) => a.id === p.accountId)?.currency}
-                      minor={p.amountMinor}
-                      exact
-                      sensitive={sensitiveEntry(p)}
-                      style={[styles.splitPartAmount, mine && styles.splitPartMine]}
-                    />
-                  </View>
-                );
-              })}
-            </View>
-          )}
+        {tx.splitId && splitParts && splitParts.length > 0 && (
+          <View style={styles.splitCard}>
+            <Text style={styles.splitCardTitle}>
+              Part of a{' '}
+              {formatMaskableMoney(
+                splitParts.reduce((s, p) => s + p.amountMinor, 0),
+                {
+                  currency: account?.currency,
+                  masked: hideAmounts && splitParts.some(sensitiveEntry),
+                  exact: true,
+                }
+              )}{' '}
+              split
+            </Text>
+            {splitParts.map((p) => {
+              const pc = categories.find((c) => c.id === p.categoryId);
+              const mine = p.id === tx.id;
+              return (
+                <View key={p.id} style={styles.splitPart}>
+                  <Text style={[styles.splitPartName, mine && styles.splitPartMine]}>
+                    {pc
+                      ? categorySentence(pc.name, parentNameOf(p.categoryId, categoriesById))
+                      : 'Uncategorised'}
+                  </Text>
+                  <Amount
+                    currency={accounts.find((a) => a.id === p.accountId)?.currency}
+                    minor={p.amountMinor}
+                    exact
+                    sensitive={sensitiveEntry(p)}
+                    style={[styles.splitPartAmount, mine && styles.splitPartMine]}
+                  />
+                </View>
+              );
+            })}
+          </View>
+        )}
 
-          {link === undefined ? (
-            <Text style={styles.hintText}>Checking…</Text>
-          ) : link === null ? (
-            linkFailed ? (
-              <Text style={styles.hintText}>
-                Couldn’t check whether this entry is tied to a loan or a person. You can still edit it.
-              </Text>
-            ) : null
-          ) : link.kind === 'refund-expected' ? (
-            <Text style={styles.hintText}>To edit this entry, stop tracking its refund first.</Text>
-          ) : link.kind === 'refund-received' ? (
-            <Text style={styles.hintText}>To edit this refund, undo its receipt first.</Text>
-          ) : link.kind === 'loan' ? (
+        {link === undefined ? (
+          <Text style={styles.hintText}>Checking…</Text>
+        ) : link === null ? (
+          linkFailed ? (
             <Text style={styles.hintText}>
-              A loan EMI payment can’t be edited directly. Undo it to put the instalment back to pending.
+              Couldn’t check whether this entry is tied to a loan or a person. You can still edit it.
             </Text>
-          ) : link.kind === 'person' ? (
-            <Text style={styles.hintText}>
-              A Friends & family entry can’t be edited directly. Undo it to remove it from their balance too.
-            </Text>
-          ) : (
-            <Text style={styles.hintText}>
-              This is a loan disbursement or prepayment. Editing isn’t supported yet.
-            </Text>
-          )}
-        </>
+          ) : null
+        ) : link.kind === 'refund-expected' ? (
+          <Text style={styles.hintText}>To edit this entry, stop tracking its refund first.</Text>
+        ) : link.kind === 'refund-received' ? (
+          <Text style={styles.hintText}>To edit this refund, undo its receipt first.</Text>
+        ) : link.kind === 'loan' ? (
+          <Text style={styles.hintText}>
+            A loan EMI payment can’t be edited directly. Undo it to put the instalment back to pending.
+          </Text>
+        ) : link.kind === 'person' ? (
+          <Text style={styles.hintText}>
+            A Friends & family entry can’t be edited directly. Undo it to remove it from their balance too.
+          </Text>
+        ) : (
+          <Text style={styles.hintText}>
+            This is a loan disbursement or prepayment. Editing isn’t supported yet.
+          </Text>
+        )}
       </ModalSheet>
       <RuleModal
         backLabel="Back to entry"

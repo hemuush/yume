@@ -157,12 +157,7 @@ export function FilterModal({
   };
   // Counted only while the sheet is open: the count scans every transaction, and the sheet stays mounted.
   const count = visible ? countFor?.(draft) : undefined;
-  const applyTitle =
-    count == null
-      ? 'Apply'
-      : count === 0
-        ? 'Show 0 entries'
-        : `Show ${count} ${count === 1 ? 'entry' : 'entries'}`;
+  const applyTitle = count == null ? 'Apply' : `Show ${count} ${count === 1 ? 'entry' : 'entries'}`;
 
   return (
     <ModalSheet

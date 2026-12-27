@@ -154,7 +154,7 @@ export function SplitScreen() {
     ? { text: overLine, bad: true }
     : parts.length < 2
       ? {
-          text: 'The first category holds whatever the others don’t, so the split adds up on its own.',
+          text: 'The first category keeps what the others leave.',
           bad: false,
         }
       : null;
