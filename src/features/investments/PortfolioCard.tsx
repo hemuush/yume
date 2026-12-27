@@ -1,5 +1,6 @@
 import { ChoiceRow } from '@/components/ChoiceRow';
 import { memo, useMemo, useState } from 'react';
+import { useStacked } from '@/hooks/useStacked';
 import { StyleSheet } from 'react-native';
 import { homeInk } from '@/theme/ink';
 import { seriesSince, type SeriesPoint } from '@/lib/portfolio';
@@ -30,6 +31,7 @@ export const PortfolioCard = memo(function PortfolioCard({
   currency: string;
   masked: boolean;
 }) {
+  const stacked = useStacked();
   const [range, setRange] = useState<Range>('1y');
   const shown = useMemo(() => seriesSince(series, RANGE_MONTHS[range], today), [series, range, today]);
   // Nothing to draw at all. A range with too little in it keeps its chips, so another can be picked.
@@ -47,7 +49,7 @@ export const PortfolioCard = memo(function PortfolioCard({
           options={CHIPS}
           value={range}
           onChange={setRange}
-          style={styles.chips}
+          style={stacked ? styles.chipsStacked : styles.chips}
         />
       }
     />
@@ -57,5 +59,7 @@ export const PortfolioCard = memo(function PortfolioCard({
 const styles = themedStyles(() =>
   StyleSheet.create({
     chips: { width: 160 },
+    // A row of its own at large text, where four chips need the width.
+    chipsStacked: { width: '100%' },
   })
 );

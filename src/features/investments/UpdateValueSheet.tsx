@@ -311,8 +311,9 @@ const styles = themedStyles(() =>
       lineHeight: 17,
     },
     unitsBlock: { gap: 8, marginBottom: 6 },
-    unitsRow: { flexDirection: 'row', gap: 8 },
-    unitsHalf: { flex: 1 },
+    // Side by side, wrapping to separate rows at large text.
+    unitsRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 },
+    unitsHalf: { flexGrow: 1, flexBasis: 130, minWidth: 0 },
     strip: {
       backgroundColor: theme.colors.inkWash,
       borderRadius: theme.radius.lg,

@@ -16,6 +16,7 @@ import { showAlert } from '@/components/AppDialog';
 import { styles } from './loans.styles';
 import { shortMonthYear } from '@/lib/dateLabels';
 import { errorMessage } from '@/lib/errorMessage';
+import { plural } from '@/lib/plural';
 import { CompletionCard } from '@/components/CompletionCard';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -60,7 +61,7 @@ function PrepaymentPreview({
         value={closes ? 'Closed today' : shortMonthYear(preview.newPayoffDate)}
         was={closes || preview.monthsShaved > 0 ? shortMonthYear(preview.oldPayoffDate) : undefined}
       />
-      <PreviewRow label="EMIs saved" value={String(preview.monthsShaved)} />
+      <PreviewRow label="Fewer EMIs" value={String(preview.monthsShaved)} />
     </View>
   );
 }
@@ -116,11 +117,11 @@ function PrepaymentReveal({ summary, lent }: { summary: PrepaymentSummary; lent:
   const closed = summary.newRemainingCount === 0;
   const detail = closed
     ? lent
-      ? 'Fully repaid. No instalments remain.'
-      : 'Fully paid off. No instalments remain.'
+      ? 'Fully repaid.'
+      : 'Fully paid off.'
     : summary.monthsShaved > 0
-      ? `${summary.monthsShaved} fewer instalment${summary.monthsShaved === 1 ? '' : 's'}. Your new payoff date is ${shortMonthYear(summary.newPayoffDate)}.`
-      : 'Your balance is lower. The payoff date stays the same.';
+      ? `${plural(summary.monthsShaved, 'EMI')} fewer. It now ends in ${shortMonthYear(summary.newPayoffDate)}.`
+      : 'The balance is lower. It still ends when it did.';
   return (
     <CompletionCard title={closed ? 'Loan closed' : 'Prepayment saved'} detail={detail}>
       {summary.interestSavedMinor > 0 && (
@@ -130,7 +131,7 @@ function PrepaymentReveal({ summary, lent }: { summary: PrepaymentSummary; lent:
         </View>
       )}
       {!closed && summary.monthsShaved > 0 && (
-        <Text style={revealStyles.previous}>Previously ending {shortMonthYear(summary.oldPayoffDate)}</Text>
+        <Text style={revealStyles.previous}>Was {shortMonthYear(summary.oldPayoffDate)}</Text>
       )}
     </CompletionCard>
   );

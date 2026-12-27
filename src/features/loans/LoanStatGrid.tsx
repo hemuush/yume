@@ -19,7 +19,11 @@ export function LoanStatGrid({ stats }: { stats: LoanStat[] }) {
       {stats.map((s, i) => (
         <View
           key={s.label}
-          style={[styles.cell, i > 0 && (stacked ? styles.dividerTop : styles.dividerLeft)]}
+          style={[
+            styles.cell,
+            stacked && styles.cellStacked,
+            i > 0 && (stacked ? styles.dividerTop : styles.dividerLeft),
+          ]}
         >
           <Text style={styles.label}>{s.label}</Text>
           <Text style={styles.value}>{s.value}</Text>
@@ -43,6 +47,7 @@ const styles = themedStyles(() =>
     },
     cardStacked: { flexDirection: 'column' },
     cell: { flex: 1, minWidth: 0, paddingHorizontal: 12, paddingVertical: 10 },
+    cellStacked: { flex: 0 },
     dividerLeft: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.colors.divider },
     dividerTop: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.divider },
     label: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },

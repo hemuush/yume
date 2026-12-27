@@ -3,6 +3,7 @@ import { View, StyleSheet, LayoutChangeEvent } from 'react-native';
 import Svg, { Polyline, Circle, Line } from 'react-native-svg';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
+import { useStacked } from '@/hooks/useStacked';
 import { daysBetween } from '@/lib/investment';
 import { formatMaskableMoney } from '@/lib/money';
 import { dayMonthYear } from '@/lib/dateLabels';
@@ -30,6 +31,7 @@ export function PortfolioChart({
   /** Range chips, beside the key. They stay in place whatever the range has in it. */
   controls: React.ReactNode;
 }) {
+  const stacked = useStacked();
   return (
     <View>
       {points.length < 2 ? (
@@ -48,7 +50,7 @@ export function PortfolioChart({
           <View style={[styles.swatch, styles.dashed]} />
           <Text style={styles.axisText}>Put in</Text>
         </View>
-        <View style={styles.controls}>{controls}</View>
+        <View style={[styles.controls, stacked && styles.controlsStacked]}>{controls}</View>
       </View>
     </View>
   );
@@ -143,6 +145,7 @@ const styles = themedStyles(() =>
     },
     legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     controls: { marginStart: 'auto' },
+    controlsStacked: { width: '100%' },
     swatch: { width: 14, height: 3, borderRadius: 2 },
     dashed: { backgroundColor: theme.colors.textMuted, opacity: 0.6 },
   })

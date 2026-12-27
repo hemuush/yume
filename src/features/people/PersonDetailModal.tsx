@@ -244,7 +244,7 @@ export function PersonDetailModal({
     }
     showAlert(
       'Delete this entry?',
-      'The entry it made in Activity will be removed too, and account balances will update immediately. You can undo right after, if needed.',
+      'Its entry in Activity goes too, and the account balance with it. You can undo this right after.',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Delete', style: 'destructive', onPress: () => runDeleteEntry(entry) },

@@ -251,7 +251,7 @@ it.each([true, false])('confirms a status change from active=%s before writing',
   act(() => tree.root.find((n) => n.props.label === label && n.props.onPress).props.onPress());
   expect(setRecurringRuleActive).not.toHaveBeenCalled();
   const args = alert.mock.calls.at(-1) as any[];
-  expect(args[1]).toContain('Unsaved edits');
+  expect(args[1]).toContain('haven’t saved');
   await act(async () => {
     await args[2][1].onPress();
   });

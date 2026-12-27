@@ -8,6 +8,7 @@ import { ModalSheet } from '@/components/ModalSheet';
 import { modalFooterStyles as f } from '@/constants/theme';
 import { styles } from './people.styles';
 import { errorMessage } from '@/lib/errorMessage';
+import type { Person } from '@/types';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 
 export function AddPersonModal({
@@ -17,7 +18,8 @@ export function AddPersonModal({
 }: {
   visible: boolean;
   onClose: () => void;
-  onCreated: () => void;
+  /** The person just added. */
+  onCreated: (person: Person) => void;
 }) {
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
@@ -31,9 +33,9 @@ export function AddPersonModal({
     }
     setSaving(true);
     try {
-      await createPerson({ name: name.trim() });
+      const person = await createPerson({ name: name.trim() });
       setName('');
-      onCreated();
+      onCreated(person);
     } catch (e) {
       setError(errorMessage(e));
     } finally {

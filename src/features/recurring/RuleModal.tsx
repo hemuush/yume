@@ -343,7 +343,7 @@ export function RuleModal({
     if (!editing || saving) return;
     showAlert(
       editing.active ? 'Pause this scheduled entry?' : 'Resume this scheduled entry?',
-      'This changes its running status. Unsaved edits in this sheet won’t be saved.',
+      'Changes you haven’t saved here will be lost.',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: editing.active ? 'Pause' : 'Resume', onPress: () => void toggleActive() },

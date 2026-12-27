@@ -137,6 +137,17 @@ it('opens first-person setup directly from the empty state', async () => {
   act(() => tree.unmount());
 });
 
+it('goes from adding a person to their sheet, ready to record what is owed', async () => {
+  mockPeople.current = [];
+  const tree = await render();
+  const { AddPersonModal } = require('./AddPersonModal');
+  const { PersonDetailModal } = require('./PersonDetailModal');
+  await act(async () => tree.root.findByType(AddPersonModal).props.onCreated({ id: 'p9', name: 'Zoya' }));
+  expect(tree.root.findByType(AddPersonModal).props.visible).toBe(false);
+  expect(tree.root.findByType(PersonDetailModal).props.person).toMatchObject({ id: 'p9', balanceMinor: 0 });
+  act(() => tree.unmount());
+});
+
 it('finds settled and open people together, and restores the collapsed list on clear', async () => {
   mockPeople.current = ['Mina', 'Mira', 'Arun', 'Ana', 'Pia'].map((name, i) => ({
     id: String(i),
