@@ -399,3 +399,14 @@ it('clears minimum payment terms between consecutive credit cards', async () => 
   );
   act(() => tree.unmount());
 });
+
+it('starts clean after any close, so typed card debt cannot come back as bank money', async () => {
+  const { tree, onClose, onCreated } = await render();
+  await act(async () => byProps(tree, { label: 'Name' }).props.onChangeText('My card'));
+  await act(async () => tree.root.findByProps({ testID: 'sheet' }).props.onClose());
+  act(() => tree.update(<AddAccountModal visible={false} onClose={onClose} onCreated={onCreated} />));
+  await act(async () => tree.update(<AddAccountModal visible onClose={onClose} onCreated={onCreated} />));
+  expect(byProps(tree, { label: 'Name' }).props.value).toBe('');
+  expect(onCreated).not.toHaveBeenCalled();
+  act(() => tree.unmount());
+});

@@ -376,7 +376,8 @@ export async function getTodayEverydaySpend(
 /**
  * Home's forecast inputs (lib/pace.ts): everyday spend 1st→`today` (excl. Loan EMI, fees, Friends & Family and
  * anything a repeating rule posted, so rent isn't carried over every day left)
- * plus still-due this month: unpaid non-closed borrowed-loan EMIs and active recurring expenses. Default currency only.
+ * plus still-due this month: unpaid non-closed borrowed-loan EMIs (late ones too, until marked paid) and active
+ * recurring expenses. Default currency only.
  */
 export async function getMonthPaceInputs(
   today: string = toIso(new Date()),
@@ -400,8 +401,8 @@ export async function getMonthPaceInputs(
     `SELECT SUM(p.emi_amount_minor) AS total FROM loan_payments p
      JOIN loans l ON l.id = p.loan_id
      WHERE p.status IN ('pending', 'overdue') AND l.status != 'closed' AND l.direction = 'borrowed'
-       AND p.due_date > ? AND p.due_date <= ?`,
-    [today, monthEnd]
+       AND p.due_date <= ?`,
+    [monthEnd]
   );
   return {
     everydaySpentMinor: Math.max(0, everyday?.total ?? 0),

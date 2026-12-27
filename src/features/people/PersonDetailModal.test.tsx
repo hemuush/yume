@@ -23,7 +23,8 @@ jest.mock('@/components/AmountField', () => ({
 }));
 jest.mock('@/components/DateField', () => ({ DateField: () => null }));
 jest.mock('@/components/ActionSheet', () => ({ ActionSheet: () => null }));
-jest.mock('@/components/UndoToast', () => ({ useUndoToast: () => ({ show: jest.fn() }) }));
+const mockShowUndo = jest.fn();
+jest.mock('@/components/UndoToast', () => ({ useUndoToast: () => ({ show: mockShowUndo }) }));
 jest.mock('@/theme/AccentContext', () => ({ useAccent: () => ({ accent: '#A6B4F2' }) }));
 jest.mock('@/db/settings', () => ({ getCachedCurrency: () => 'INR' }));
 jest.mock('@/db/people', () => ({
@@ -48,6 +49,7 @@ import {
   addLedgerEntry,
   recordMoneyGivenToPerson,
   recordMoneyReceivedFromPerson,
+  deleteLedgerEntry,
 } from '@/db/people';
 import { Chip } from '@/components/Chip';
 import { listAccounts, listCategories } from '@/db/ledger';
@@ -257,4 +259,20 @@ describe('recording money with an account', () => {
     }
     expect(addLedgerEntry).not.toHaveBeenCalled();
   });
+});
+
+it('closes the sheet after a delete, so the Undo behind it can be seen', async () => {
+  (deleteLedgerEntry as jest.Mock).mockResolvedValue({});
+  const onClose = jest.fn();
+  let tree!: ReactTestRenderer;
+  await act(async () => {
+    tree = create(
+      <PersonDetailModal person={person} initialTab="history" onClose={onClose} onChanged={jest.fn()} />
+    );
+  });
+  trees.push(tree);
+  const history = tree.root.findAll((n) => typeof n.props.onDelete === 'function')[0];
+  await act(async () => history.props.onDelete(ledger[0]));
+  expect(onClose).toHaveBeenCalled();
+  expect(mockShowUndo).toHaveBeenCalledWith('Deleted Dinner', expect.any(Function));
 });

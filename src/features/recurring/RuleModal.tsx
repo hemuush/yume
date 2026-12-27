@@ -11,6 +11,7 @@ import {
   deleteRecurringRule,
   restoreRecurringRule,
   RecurringRuleInput,
+  runDueRecurringRules,
 } from '@/db/recurring';
 import { useUndoToast } from '@/components/UndoToast';
 import { haptics } from '@/lib/haptics';
@@ -47,6 +48,8 @@ import { gluePiece } from '@/lib/keepTogether';
 import { spendableAccountsOf } from '@/lib/account';
 import { AnnualBillPreparation } from './AnnualBillPreparation';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
+import { emitTransactionsChanged } from '@/lib/dataEvents';
+import { rebuildNotificationsAfterCommit } from '@/db/afterCommit';
 
 const TX_TYPES: { label: string; value: TransactionType }[] = [
   { label: 'Expense', value: 'expense' },
@@ -332,6 +335,7 @@ export function RuleModal({
         } else {
           await createRecurringRule(input);
         }
+        await postRunsAlreadyDue(input);
         onSaved();
       } catch (e) {
         setError(errorMessage(e));
@@ -340,6 +344,20 @@ export function RuleModal({
       }
     });
   const submitOnce = useSaveOnce(submit);
+
+  // A run due today or earlier is recorded now, not the next time the app opens. The entry is already saved, so a
+  // failure here must not read as a failed save (a retry would add it twice); the next app open tries again.
+  const postRunsAlreadyDue = async (input: RecurringRuleInput) => {
+    if (input.postingMode !== 'automatic' || input.nextRunDate > toLocalIsoDate(new Date())) return;
+    try {
+      if ((await runDueRecurringRules()) > 0) {
+        emitTransactionsChanged();
+        await rebuildNotificationsAfterCommit();
+      }
+    } catch (e) {
+      console.error('Recurring catch-up failed:', e);
+    }
+  };
 
   const deleteNow = () =>
     runMutation(async () => {

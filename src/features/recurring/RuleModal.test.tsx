@@ -32,13 +32,19 @@ jest.mock('@/components/UndoToast', () => ({ useUndoToast: () => ({ show: mockSh
 jest.mock('@/db/recurring', () => ({
   ...jest.requireActual('@/db/recurring'),
   createRecurringRule: jest.fn(async () => {}),
+  runDueRecurringRules: jest.fn(async () => 0),
   deleteRecurringRule: jest.fn(async () => ({ snapshot: true })),
   updateRecurringRule: jest.fn(async () => {}),
   setRecurringRuleActive: jest.fn(async () => {}),
 }));
 
 import { RuleModal } from './RuleModal';
-import { createRecurringRule, deleteRecurringRule, updateRecurringRule } from '@/db/recurring';
+import {
+  createRecurringRule,
+  deleteRecurringRule,
+  runDueRecurringRules,
+  updateRecurringRule,
+} from '@/db/recurring';
 import { weekdayDayMonth } from '@/lib/dateLabels';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { AmountField } from '@/components/AmountField';
@@ -396,4 +402,16 @@ it('does not offer to log past entries for a paused rule', async () => {
     expect(updateRecurringRule).toHaveBeenCalledTimes(active ? 0 : 1);
     act(() => tree.unmount());
   }
+});
+
+it.each([
+  ['2026-01-01', 1],
+  ['2999-01-01', 0],
+])('records what is already due as soon as a rule starting %s is saved', async (nextRunDate, runs) => {
+  jest.mocked(runDueRecurringRules).mockClear();
+  const tree = await render({ ...rule, nextRunDate });
+  const save = tree.root.findAllByType(PrimaryButton).at(-1)!;
+  await act(async () => save.props.onPress());
+  expect(runDueRecurringRules).toHaveBeenCalledTimes(runs);
+  act(() => tree.unmount());
 });

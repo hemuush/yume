@@ -1,6 +1,6 @@
 import { getDb } from './client';
 import type { PlanLoan } from '@/lib/notificationPlan';
-import { addDaysToIsoDate } from '@/lib/date';
+import { addDaysToIsoDate, toLocalIsoDate } from '@/lib/date';
 import { getHideSensitiveAmounts } from './settings';
 
 /** Only the next active recurring expense, and outstanding dated refund expectations. No forecasted cash is posted. */
@@ -69,8 +69,11 @@ export async function listReminderAttention(today: string, recurring: boolean, r
   return items;
 }
 
-/** The next unpaid EMI of each non-closed borrowed loan, for planNotifications. */
-export async function listLoansDue(): Promise<PlanLoan[]> {
+/**
+ * For each non-closed borrowed loan, for planNotifications: the latest unpaid EMI already past due and the next
+ * one due today or later. An old EMI never marked paid must not hide the ones after it.
+ */
+export async function listLoansDue(today: string = toLocalIsoDate(new Date())): Promise<PlanLoan[]> {
   const db = await getDb();
   const rows = await db.getAllAsync<{
     id: string;
@@ -82,9 +85,14 @@ export async function listLoansDue(): Promise<PlanLoan[]> {
      FROM loans l
      JOIN loan_payments p ON p.loan_id = l.id AND p.status IN ('pending', 'overdue')
      WHERE l.direction = 'borrowed' AND l.status != 'closed'
-       AND p.installment_number = (
-         SELECT MIN(q.installment_number) FROM loan_payments q WHERE q.loan_id = l.id AND q.status IN ('pending', 'overdue')
-       )`
+       AND (p.installment_number = (
+         SELECT MAX(q.installment_number) FROM loan_payments q
+         WHERE q.loan_id = l.id AND q.status IN ('pending', 'overdue') AND q.due_date < ?
+       ) OR p.installment_number = (
+         SELECT MIN(q.installment_number) FROM loan_payments q
+         WHERE q.loan_id = l.id AND q.status IN ('pending', 'overdue') AND q.due_date >= ?
+       ))`,
+    [today, today]
   );
   return rows.map((r) => ({
     id: r.id,

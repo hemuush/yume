@@ -69,8 +69,9 @@ it('adds up everyday spending so far, and what is still due this month', async (
   });
 });
 
-it('counts nothing as still due on the last day of the month', async () => {
-  expect((await getMonthPaceInputs('2026-09-30')).dueRestOfMonthMinor).toBe(0);
+it('keeps an unpaid EMI in the forecast on its due day and after, until it is marked paid', async () => {
+  expect((await getMonthPaceInputs('2026-09-29')).dueRestOfMonthMinor).toBe(90000 + 29900);
+  expect((await getMonthPaceInputs('2026-09-30')).dueRestOfMonthMinor).toBe(90000);
 });
 
 describe('getStillToPayThisMonth', () => {
@@ -100,7 +101,8 @@ it('counts a weekly bill every time it falls due in the rest of the month, not o
      FROM accounts a, categories c WHERE a.name = 'Bank' AND c.name = 'Food'`
   );
   // 4, 11, 18 and 25 Nov are all after the 2nd, plus the ₹299 rule on 30 Nov (the ₹111 rule's 1 Nov run is past).
-  expect((await getMonthPaceInputs('2026-11-02')).dueRestOfMonthMinor).toBe(4 * 5000 + 29900);
+  // The two EMIs never marked paid are still owed too.
+  expect((await getMonthPaceInputs('2026-11-02')).dueRestOfMonthMinor).toBe(2 * 90000 + 4 * 5000 + 29900);
 });
 
 describe('with savings & investment amounts hidden', () => {

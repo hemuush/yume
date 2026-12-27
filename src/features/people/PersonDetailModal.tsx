@@ -208,15 +208,15 @@ export function PersonDetailModal({
       const snapshot = await deleteLedgerEntry(entry.id);
       haptics.warn();
       // The entry is gone, so a failed refresh must not hide the Undo or read as a failed delete.
-      await load();
       try {
         await onChanged();
       } catch {
         // The parent refreshes again on focus.
       }
+      // The Undo is drawn on the screen behind this sheet, so the sheet has to close for it to be seen and pressed.
+      onClose();
       showUndo(entry.note ? `Deleted ${entry.note}` : 'Entry deleted', async () => {
         await restoreLedgerEntry(snapshot);
-        await load();
         await onChanged();
       });
     } catch (e) {

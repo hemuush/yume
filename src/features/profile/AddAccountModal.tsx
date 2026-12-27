@@ -110,14 +110,13 @@ export function AddAccountModal({
     setCurrency(getCachedCurrency());
   };
 
-  // Closing after the account was created but its valuation failed: the account exists, so refresh the list
-  // and start clean instead of leaving a half-done form that would create a duplicate on reopen.
+  // Every close starts clean: reopening puts the type back to its default, so anything left typed (a card debt)
+  // would be saved as that type instead. If the account was created but its valuation failed, the account
+  // exists, so the list is refreshed too.
   const close = () => {
     const partial = createdId.current !== null;
-    if (partial) {
-      reset();
-      onCreated();
-    }
+    reset();
+    if (partial) onCreated();
     onClose();
   };
 
