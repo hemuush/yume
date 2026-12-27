@@ -243,6 +243,67 @@ describe('transaction-wrapped writes against a real SQLite engine', () => {
     }
   });
 
+  it('undoing an EMI paid before a prepayment does not add an instalment either', async () => {
+    const loan = await createLoan({
+      direction: 'borrowed',
+      counterparty: 'Undo Bank',
+      principalMinor: 123457_00,
+      interestRateAnnualBp: 900,
+      tenureMonths: 12,
+      startDate: '2026-01-01',
+      rateType: 'floating',
+      disbursement: { accountId, categoryId: incomeCategoryId },
+    });
+    const [first] = await getLoanSchedule(loan.id);
+    await payInstallment(first.id, { accountId, categoryId: expenseCategoryId, paidDate: '2026-02-01' });
+    await applyPrepayment(loan.id, {
+      amountMinor: 100,
+      accountId,
+      categoryId: expenseCategoryId,
+      date: '2026-02-02',
+    });
+    await undoInstallmentPayment(first.id);
+    const schedule = await getLoanSchedule(loan.id);
+    expect(schedule).toHaveLength(12);
+    expect(schedule[11].outstandingAfterMinor).toBe(0);
+  });
+
+  // A schedule cut short (damaged or old data) is rebuilt in full, not squeezed into the rows it still has.
+  it.each([
+    [
+      'a rate cut',
+      (id: string) => applyRateChange(id, { newAnnualRateBp: 850, effectiveDate: '2026-01-15' }),
+    ],
+    [
+      'a prepayment',
+      (id: string) =>
+        applyPrepayment(id, {
+          amountMinor: 1000_00,
+          accountId,
+          categoryId: expenseCategoryId,
+          date: '2026-01-15',
+        }),
+    ],
+  ])('%s on a loan whose schedule stops early does not ask for the rest at once', async (_name, change) => {
+    const loan = await createLoan({
+      direction: 'borrowed',
+      counterparty: 'Short Schedule Bank',
+      principalMinor: 120000_00,
+      interestRateAnnualBp: 900,
+      tenureMonths: 12,
+      startDate: '2026-01-01',
+      rateType: 'floating',
+      disbursement: { accountId, categoryId: incomeCategoryId },
+    });
+    await mockTestDb.runAsync('DELETE FROM loan_payments WHERE loan_id = ? AND installment_number > 3', [
+      loan.id,
+    ]);
+    await change(loan.id);
+    const schedule = await getLoanSchedule(loan.id);
+    expect(schedule[schedule.length - 1].outstandingAfterMinor).toBe(0);
+    expect(Math.max(...schedule.map((p) => p.emiAmountMinor))).toBeLessThan(loan.emiAmountMinor + 12_00);
+  });
+
   it('applyRateChange records a rate history entry with the given effective date, and rejects a date before the loan started', async () => {
     const loan = await createLoan({
       direction: 'borrowed',

@@ -123,9 +123,9 @@ export async function applyRateChange(
     // The EMI to amortize against: the old EMI in keepEmi mode, or one solved to close out in exactly the
     // remaining installments in keepTenure mode. "Remaining" is what's on the schedule now, not the original
     // tenure: a prepayment or earlier change may have moved the payoff, and keepTenure keeps today's.
-    const pendingRows = await tx.getFirstAsync<{ n: number; last: number | null }>(
-      `SELECT COUNT(*) AS n, MAX(installment_number) AS last FROM loan_payments
-       WHERE loan_id = ? AND status IN ('pending', 'overdue')`,
+    const pendingRows = await tx.getFirstAsync<{ n: number; last: number | null; left: number | null }>(
+      `SELECT COUNT(*) AS n, MAX(installment_number) AS last, MIN(outstanding_after_minor) AS left
+       FROM loan_payments WHERE loan_id = ? AND status IN ('pending', 'overdue')`,
       [loanId]
     );
     const remainingMonths = pendingRows?.n ?? 0;
@@ -150,9 +150,10 @@ export async function applyRateChange(
             anchorInstallmentNumber: anchor.anchorInstallmentNumber,
             // keepTenure promises a fixed payoff date, and a rate that did not rise can't add an instalment to the
             // same EMI: the last one absorbs the leftover rounding instead of spilling into an extra one of a few
-            // rupees.
+            // rupees. A schedule that stops before the loan is cleared sets no such limit.
             lastInstallmentNumber:
-              mode === 'keepTenure' || opts.newAnnualRateBp <= loan.interest_rate_annual_bp
+              mode === 'keepTenure' ||
+              (pendingRows?.left === 0 && opts.newAnnualRateBp <= loan.interest_rate_annual_bp)
                 ? lastPendingInstallment
                 : undefined,
           })
@@ -278,7 +279,7 @@ export async function undoInstallmentPayment(loanPaymentId: string): Promise<voi
     }
     if (balanceMovedSince) {
       const anchor = await scheduleAnchor(tx, current.loan_id, current.installment_number, current.due_date);
-      const newSchedule = recalculateAfterPrepayment({
+      const plan = {
         loanId: current.loan_id,
         outstandingPrincipalMinor: restoredOutstanding,
         annualRateBp: loanNow.interest_rate_annual_bp,
@@ -286,7 +287,22 @@ export async function undoInstallmentPayment(loanPaymentId: string): Promise<voi
         fromInstallmentNumber: current.installment_number,
         fromDate: anchor.fromDate,
         anchorInstallmentNumber: anchor.anchorInstallmentNumber,
-      });
+      };
+      let newSchedule = recalculateAfterPrepayment(plan);
+      // With this EMI back in front, the ones after it start from no more than they do now, so they need no instalment
+      // past the last one there is: it absorbs the leftover rounding (see applyRateChange).
+      const last = await tx.getFirstAsync<{ installment_number: number; outstanding_after_minor: number }>(
+        `SELECT installment_number, outstanding_after_minor FROM loan_payments
+         WHERE loan_id = ? AND status IN ('pending', 'overdue') ORDER BY installment_number DESC LIMIT 1`,
+        [current.loan_id]
+      );
+      if (
+        last?.outstanding_after_minor === 0 &&
+        newSchedule.length > 0 &&
+        newSchedule[0].outstandingAfterMinor <= loanNow.outstanding_principal_minor
+      ) {
+        newSchedule = recalculateAfterPrepayment({ ...plan, lastInstallmentNumber: last.installment_number });
+      }
       // The EMI may no longer cover interest on the restored (higher) balance: refuse rather than delete the row and
       // leave an active loan with no schedule.
       if (!newSchedule.length || newSchedule[newSchedule.length - 1].outstandingAfterMinor !== 0) {
@@ -379,11 +395,13 @@ async function planPrepayment(
     interest_component_minor: number;
     due_date: string;
     installment_number: number;
+    outstanding_after_minor: number;
   }>(
-    `SELECT interest_component_minor, due_date, installment_number FROM loan_payments WHERE loan_id = ? AND status IN ('pending', 'overdue') ORDER BY installment_number ASC`,
+    `SELECT interest_component_minor, due_date, installment_number, outstanding_after_minor FROM loan_payments WHERE loan_id = ? AND status IN ('pending', 'overdue') ORDER BY installment_number ASC`,
     [loanId]
   );
 
+  const oldLast = oldPending.at(-1);
   const newOutstanding = Math.max(0, loan.outstanding_principal_minor - amountMinor);
 
   const newSchedule =
@@ -398,7 +416,8 @@ async function planPrepayment(
           anchorInstallmentNumber: anchor.anchorInstallmentNumber,
           // Paying extra never makes a loan longer: the last instalment absorbs the leftover rounding (see
           // applyRateChange).
-          lastInstallmentNumber: oldPending.at(-1)?.installment_number,
+          lastInstallmentNumber:
+            oldLast?.outstanding_after_minor === 0 ? oldLast.installment_number : undefined,
         })
       : [];
 
