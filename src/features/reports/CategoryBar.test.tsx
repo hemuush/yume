@@ -8,7 +8,7 @@ import type { CategoryBreakdownItem } from '@/db/reports';
 const item = (id: string, totalMinor: number, color: string) =>
   ({ categoryId: id, name: id, totalMinor, color }) as CategoryBreakdownItem;
 
-const BIG = [item('rent', 60_000, '#aa0000'), item('food', 30_000, '#00aa00')];
+const BIG = [item('rent', 60_000, '#aa0000'), item('food', 30_000, '#008800')];
 const THIN = [item('fee', 500, '#111111'), item('misc', 400, '#222222'), item('gift', 300, '#333333')];
 
 function segments(breakdown: CategoryBreakdownItem[], selectedId: string | null = null) {
@@ -32,12 +32,12 @@ describe.each(['light', 'dark'] as const)('CategoryBar in %s mode', (mode) => {
   });
   const rent = mode === 'dark' ? '#ff9999' : '#aa0000';
   it('gives each sizeable category its own segment', () => {
-    expect(segments(BIG).map((s) => s.backgroundColor)).toEqual([rent, '#00aa00']);
+    expect(segments(BIG).map((s) => s.backgroundColor)).toEqual([rent, '#008800']);
   });
 
   it('joins categories under 2% each into one grey segment at the end', () => {
     const segs = segments([...BIG, ...THIN]);
-    expect(segs.map((s) => s.backgroundColor)).toEqual([rent, '#00aa00', theme.colors.otherSlice]);
+    expect(segs.map((s) => s.backgroundColor)).toEqual([rent, '#008800', theme.colors.otherSlice]);
     expect(segs[2].flexGrow).toBe(1200);
   });
 
@@ -45,7 +45,7 @@ describe.each(['light', 'dark'] as const)('CategoryBar in %s mode', (mode) => {
     const segs = segments([...BIG, THIN[0]]);
     expect(segs.map((s) => s.backgroundColor)).toEqual([
       rent,
-      '#00aa00',
+      '#008800',
       mode === 'dark' ? '#cccccc' : '#111111',
     ]);
   });
@@ -54,7 +54,7 @@ describe.each(['light', 'dark'] as const)('CategoryBar in %s mode', (mode) => {
     const segs = segments([...BIG, ...THIN], 'misc');
     expect(segs.map((s) => s.backgroundColor)).toEqual([
       rent,
-      '#00aa00',
+      '#008800',
       mode === 'dark' ? '#cccccc' : '#222222',
       theme.colors.otherSlice,
     ]);
