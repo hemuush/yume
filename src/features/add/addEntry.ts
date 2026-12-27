@@ -1,7 +1,8 @@
 import { Account, Category, TransactionType, PaymentMode } from '@/types';
 import { theme } from '@/constants/theme';
 import { shade } from '@/lib/color';
-import { parseLocalIsoDate, toLocalIsoDate } from '@/lib/date';
+import { toLocalIsoDate } from '@/lib/date';
+import { dayMonthMaybeYear } from '@/lib/dateLabels';
 import { parentNameOf } from '@/lib/categoryLabel';
 import { themeInk } from '@/theme/interactionColors';
 
@@ -52,11 +53,7 @@ export function isTxType(v: string | undefined): v is TransactionType {
  * the wrong year is the likeliest mistake on this form, and "12 Nov" alone would look like today's day and month.
  */
 export function dateChipLabel(iso: string, now: Date = new Date()): string {
-  const sameYear = iso.slice(0, 4) === String(now.getFullYear());
-  return parseLocalIsoDate(iso).toLocaleDateString(
-    undefined,
-    sameYear ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' }
-  );
+  return dayMonthMaybeYear(iso, now);
 }
 
 /** Everything on the Add form that a staged entry is built from. */

@@ -8,27 +8,29 @@
  * transfers in. Two sums: entries from the account, and transfers into it. Each
  * runs on its own covering index (idx_transactions_account_flow / _to_account_flow), where one query with
  * "account_id = a OR to_account_id = a" had to look up every entry's row. `dateBound`, if given, is a SQL
- * expression the entry's date must be on or before (e.g. a valuation's date).
+ * expression the entry's date must be on or before (e.g. a valuation's date). The plus in front of the entry's date
+ * keeps SQLite on those covering indexes: given the date plainly it picks the one on account and date, which then
+ * looks up every row.
  */
 export function ledgerFlowSql(a: string, dateBound?: string): string {
-  const upTo = dateBound ? ` AND t.date <= ${dateBound}` : '';
+  const upTo = dateBound ? ` AND +t.date <= ${dateBound}` : '';
   return `(COALESCE((SELECT SUM(CASE WHEN t.type = 'income' THEN t.amount_minor ELSE -t.amount_minor END)
        FROM transactions t WHERE t.account_id = ${a}.id${upTo}), 0)
      + COALESCE((SELECT SUM(t.amount_minor) FROM transactions t WHERE t.to_account_id = ${a}.id${upTo}), 0))`;
 }
 
 /** The tail of a "latest valuation of account `a`" query: newest date, then newest entry. */
-function latestValuationFrom(a: string, cutoff: boolean): string {
+function latestValuationFrom(a: string, cutoff?: string): string {
   return `FROM account_valuations v
-     WHERE v.account_id = ${a}.id${cutoff ? ' AND v.date <= ?' : ''}
+     WHERE v.account_id = ${a}.id${cutoff ? ` AND v.date <= ${cutoff}` : ''}
      ORDER BY v.date DESC, v.created_at DESC, v.rowid DESC LIMIT 1`;
 }
 
 /**
  * The latest valuation's gap from the ledger on its own date: add it to the ledger balance for the value. 0 if
- * untracked/unvalued. With `cutoff` the SQL holds one `?` (ISO date, later valuations ignored) to bind.
+ * untracked/unvalued. `cutoff`, if given, is a SQL expression for a date after which valuations are ignored.
  */
-export function valuationAdjSql(a: string, cutoff = false): string {
+export function valuationAdjSql(a: string, cutoff?: string): string {
   return `CASE WHEN ${a}.tracked = 1 THEN COALESCE((
     SELECT v.value_minor - ${a}.opening_balance_minor - ${ledgerFlowSql(a, 'v.date')}
     ${latestValuationFrom(a, cutoff)}
@@ -37,10 +39,10 @@ export function valuationAdjSql(a: string, cutoff = false): string {
 
 /** The latest valuation's date, for the "updated 28 Sep" line. */
 export function latestValuedAtSql(a: string): string {
-  return `(SELECT v.date ${latestValuationFrom(a, false)})`;
+  return `(SELECT v.date ${latestValuationFrom(a)})`;
 }
 
 /** The latest valuation's value. */
 export function latestValueSql(a: string): string {
-  return `(SELECT v.value_minor ${latestValuationFrom(a, false)})`;
+  return `(SELECT v.value_minor ${latestValuationFrom(a)})`;
 }

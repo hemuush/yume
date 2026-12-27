@@ -1,5 +1,5 @@
 import { LoanPayment } from '@/types';
-import { parseLocalIsoDate } from './date';
+import { longMonthYear, shortMonthYear } from './dateLabels';
 
 interface LoanPayoff {
   /** Last pending EMI date only when it clears principal; null for absent/incomplete payoff schedules. */
@@ -28,7 +28,7 @@ export function loanPayoff(schedule: LoanPayment[], outstandingMinor: number): L
 
 /** "January 2045" — the month a loan is paid off. */
 export function payoffMonth(lastDueDate: string): string {
-  return parseLocalIsoDate(lastDueDate).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  return longMonthYear(lastDueDate);
 }
 
 /**
@@ -52,5 +52,5 @@ export function balanceLinePath(balances: number[], width: number, height: numbe
 
 /** "Jan 2045" — the short form of payoffMonth, for a tight card caption. */
 export function payoffMonthShort(lastDueDate: string): string {
-  return parseLocalIsoDate(lastDueDate).toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+  return shortMonthYear(lastDueDate);
 }

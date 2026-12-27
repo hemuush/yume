@@ -11,7 +11,7 @@ import { ModalSheet } from '@/components/ModalSheet';
 import { theme } from '@/constants/theme';
 import type { DailyExpensePoint, LargestExpense, PeriodComparison } from '@/db/reports';
 import { findTopGrowingCategory } from '@/db/reports';
-import { parseLocalIsoDate } from '@/lib/date';
+import { weekdayDayLongMonth } from '@/lib/dateLabels';
 import { roundedMinor } from '@/lib/round';
 import { isCustomWindow, previousPeriodLabel, type ReportWindow } from '@/lib/period';
 import type { Category, DateRange, Transaction } from '@/types';
@@ -224,11 +224,7 @@ export const OverviewTab = memo(function OverviewTab({
     <ModalSheet
       visible
       onClose={onCloseSheet}
-      title={parseLocalIsoDate(inspectIso).toLocaleDateString(undefined, {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'long',
-      })}
+      title={weekdayDayLongMonth(inspectIso)}
       subtitle={
         dayTx && dayTx.length > 0 ? `${dayTx.length} ${dayTx.length === 1 ? 'entry' : 'entries'}` : undefined
       }

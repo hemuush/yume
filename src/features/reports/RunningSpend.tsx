@@ -8,7 +8,8 @@ import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 import { formatMoneyDisplay } from '@/lib/money';
-import { addDaysToIsoDate, parseLocalIsoDate } from '@/lib/date';
+import { addDaysToIsoDate } from '@/lib/date';
+import { dayMonth } from '@/lib/dateLabels';
 import { rangeDays } from '@/lib/period';
 import type { DailyExpensePoint } from '@/db/reports';
 import type { DateRange } from '@/types';
@@ -37,7 +38,7 @@ export function running(points: DailyExpensePoint[], range: DateRange, today: st
     rows.push({
       date,
       total: Math.max(0, sum),
-      label: parseLocalIsoDate(date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }),
+      label: dayMonth(date),
     });
     if (date >= today && index === sorted.length) break;
   }

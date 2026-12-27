@@ -13,6 +13,7 @@ import { theme } from '@/constants/theme';
 import { categorySentence } from '@/lib/categoryLabel';
 import { HomeStartupContext } from '@/lib/HomeStartupContext';
 import { toLocalIsoDate } from '@/lib/date';
+import { dayMonth } from '@/lib/dateLabels';
 import { investmentIdsOf } from '@/lib/investment';
 import { monthPace } from '@/lib/pace';
 import { CURRENT_PERIOD, PeriodCursor, periodRange, stepPeriod, canStepForward } from '@/lib/period';
@@ -239,7 +240,7 @@ export default function DashboardScreen() {
       : null;
   const monthEndLabel = (() => {
     const [y, m] = todayIso.split('-').map(Number);
-    return new Date(y, m, 0).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    return dayMonth(toLocalIsoDate(new Date(y, m, 0)));
   })();
   const savingsInPeriod = roundedMinor(summary?.savingsContributionMinor ?? 0);
   // Income − expense − whatever was already moved into savings this period.

@@ -46,7 +46,13 @@ import {
   setDefaultCurrency,
   resetSettingsCache,
 } from '@/db/settings';
-import { listAccounts, listCategories, listTransactions, searchTransactions } from '@/db/ledger';
+import {
+  listAccounts,
+  listCategories,
+  listTransactions,
+  searchTransactions,
+  countTransactions,
+} from '@/db/ledger';
 import { listLoans, getLoanProgress, getNextDueInstallment, listPendingLoanPayments } from '@/db/loans';
 import { listRecurringRules } from '@/db/recurring';
 import { listCardCycles } from '@/db/cardCycles';
@@ -62,6 +68,8 @@ import {
   getTodayEverydaySpend,
   getMonthPaceInputs,
   getStillToPayThisMonth,
+  getStillToPayParts,
+  getDailyGoalStreakSeries,
   getNetWorthTrend,
   getMonthlyCashFlow,
   getCategoryMonthlyTotals,
@@ -151,6 +159,17 @@ const reportsTrends = async () => {
     getDailyExpenseTotals(range, false),
   ]);
 };
+/** What a cold start reads: Home, its Needs you count, then Activity and You built in the background. */
+const coldStart = async () => {
+  await homeLoad();
+  await getStillToPayParts();
+  await loadNeedsYou();
+  await Promise.all([
+    activityEntries(),
+    getRangeComparison(range, previousPeriodRange(CURRENT_PERIOD), 'month'),
+  ]);
+  await Promise.all([listAccounts(true), countTransactions(), listLoans(), listPeople()]);
+};
 const planForecast = () =>
   Promise.all([
     listRecurringRules(),
@@ -181,6 +200,7 @@ run('load performance', () => {
     mockSlow.clear();
     await measure('Home primary data', homePrimaryLoad);
     await measure('Home with Coming up', homeLoad);
+    await measure('Cold start, all tabs', coldStart);
     await measure('Activity month entries', activityEntries);
     await measure('Reports summary', reportsSummary);
     await measure('Reports with Days', reportsDays);
@@ -225,6 +245,7 @@ run('load performance', () => {
       ['getMonthlyCashFlow', () => getMonthlyCashFlow(7, new Date(), false)],
       ['getCategoryMonthlyTotals', () => getCategoryMonthlyTotals(7, new Date(), false)],
       ['getDailyExpenseTotals', () => getDailyExpenseTotals(range, false)],
+      ['getDailyGoalStreakSeries', () => getDailyGoalStreakSeries(100000, 1)],
       ['listPeople', () => listPeople()],
       ['findRepeatGroups', () => findRepeatGroups()],
       ['findStartingBalances', () => findStartingBalances()],

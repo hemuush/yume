@@ -60,6 +60,15 @@ export const weekdayDayMonthYear = label({
 export const weekdayDayMonthMaybeYear = (iso: string, today: Date = new Date()) =>
   iso.slice(0, 4) === String(today.getFullYear()) ? weekdayDayMonth(iso) : weekdayDayMonthYear(iso);
 
+/** "Thu 1 October" */
+export const weekdayDayLongMonth = label({ weekday: 'short', day: 'numeric', month: 'long' });
+
+/** "Thursday 1 October" */
+export const longWeekdayDayMonth = label({ weekday: 'long', day: 'numeric', month: 'long' });
+
+/** "Thu" */
+export const shortWeekday = label({ weekday: 'short' });
+
 /** "Thursday" */
 export const longWeekday = label({ weekday: 'long' });
 

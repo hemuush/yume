@@ -105,9 +105,10 @@ export async function listLoansDue(today: string = toLocalIsoDate(new Date())): 
 /** Whether a standalone entry was logged on this date. Loan bookkeeping and rule-linked entries don't count. */
 export async function hasLoggedOn(dateIso: string): Promise<boolean> {
   const db = await getDb();
+  // The plus keeps SQLite on the day's entries, not the index on loans (nearly every entry has none).
   const row = await db.getFirstAsync<{ logged: number }>(
     `SELECT 1 AS logged FROM transactions t WHERE t.date = ? AND t.rule_id IS NULL
-       AND t.loan_payment_id IS NULL AND t.loan_id IS NULL
+       AND t.loan_payment_id IS NULL AND +t.loan_id IS NULL
        AND NOT EXISTS (SELECT 1 FROM loan_payments p WHERE p.transaction_id = t.id) LIMIT 1`,
     [dateIso]
   );

@@ -23,13 +23,14 @@ async function refreshCategoryPrivacy(onReminderRefreshFailed?: () => void): Pro
  */
 export async function listMostUsedExpenseCategories(limit: number, sinceIso: string): Promise<Category[]> {
   const db = await getDb();
+  // The pluses have SQLite find the recent entries by date, not walk every entry category by category.
   const rows = await db.getAllAsync<CategoryRow>(
     `SELECT c.*, COALESCE(p.is_sensitive, 0) AS parent_is_sensitive FROM categories c
      LEFT JOIN categories p ON p.id = c.parent_id
      LEFT JOIN (
        SELECT category_id, COUNT(*) AS uses FROM transactions
-       WHERE type = 'expense' AND date >= ? AND category_id IS NOT NULL
-       GROUP BY category_id
+       WHERE type = 'expense' AND date >= ? AND +category_id IS NOT NULL
+       GROUP BY +category_id
      ) u ON u.category_id = c.id
      WHERE c.kind = 'expense' AND c.archived = 0 AND c.is_system = 0
      ORDER BY COALESCE(u.uses, 0) DESC, c.parent_id IS NOT NULL, c.name COLLATE NOCASE ASC, c.id ASC

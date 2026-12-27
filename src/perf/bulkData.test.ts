@@ -9,14 +9,21 @@
 import { createRealDataTestDb } from '@/test-support/realDataTestDb';
 
 const mockRaw = createRealDataTestDb();
-const mockStats = { calls: 0 };
+const mockStats = { calls: 0, rows: 0 };
+const mockAsked: { sql: string; params: unknown[] }[] = [];
 const counted = <T>(fn: () => Promise<T>) => {
   mockStats.calls++;
   return fn();
 };
 const mockTestDb = {
   getFirstAsync: <T>(sql: string, p?: unknown[]) => counted(() => mockRaw.getFirstAsync<T>(sql, p)),
-  getAllAsync: <T>(sql: string, p?: unknown[]) => counted(() => mockRaw.getAllAsync<T>(sql, p)),
+  getAllAsync: <T>(sql: string, p?: unknown[]) =>
+    counted(async () => {
+      mockAsked.push({ sql, params: p ?? [] });
+      const rows = await mockRaw.getAllAsync<T>(sql, p);
+      mockStats.rows += rows.length;
+      return rows;
+    }),
   runAsync: (sql: string, p?: unknown[]) =>
     counted(() => mockRaw.runAsync(sql, p).finally(require('@/db/dataVersion').bumpDataVersion)),
   execAsync: (sql: string) =>
@@ -34,7 +41,14 @@ import { seedLedger } from './seedLedger';
 import { trackDataVersion } from '@/db/dataVersion';
 import { clearReadCache } from '@/db/readCache';
 import { resetSettingsCache, setDefaultCurrency } from '@/db/settings';
-import { listAccounts, listCategories, listTransactions } from '@/db/ledger';
+import {
+  countTransactions,
+  getRepeatEntries,
+  listAccounts,
+  listCategories,
+  listMostUsedExpenseCategories,
+  listTransactions,
+} from '@/db/ledger';
 import { listLoans, getLoanProgress } from '@/db/loans';
 import { listRecurringRules } from '@/db/recurring';
 import { listCardCycles } from '@/db/cardCycles';
@@ -47,16 +61,21 @@ import {
   getTodaySpend,
   getMonthPaceInputs,
   getStillToPayThisMonth,
+  getStillToPayParts,
+  getPeriodSummary,
+  getDailyGoalStreakSeries,
   getNetWorthTrend,
   getMonthlyCashFlow,
   getCategoryMonthlyTotals,
   getDailyExpenseTotals,
 } from '@/db/reports';
-import { getTidyUpReport } from '@/db/tidyUp';
+import { getTidyUpReport, findStartingBalances } from '@/db/tidyUp';
+import { findMonthlyPatterns, findUnscheduledSubscriptions } from '@/db/subscriptions';
+import { purchaseMatches } from '@/db/wishlist';
 import { loadNeedsYou } from '@/features/home/needsYouData';
 import { INCOME_ROWS, SPEND_AMOUNT, SPEND_ROWS } from '@/db/spendSql';
 import { periodRange, previousPeriodRange, CURRENT_PERIOD } from '@/lib/period';
-import { addDaysToIsoDate, toLocalIsoDate } from '@/lib/date';
+import { addDaysToIsoDate, addMonthsToIsoDate, toLocalIsoDate } from '@/lib/date';
 
 const ENTRIES = 20000;
 const range = periodRange(CURRENT_PERIOD);
@@ -66,9 +85,11 @@ async function loadWithStats(load: () => Promise<unknown>) {
   resetSettingsCache();
   await setDefaultCurrency('INR');
   mockStats.calls = 0;
+  mockStats.rows = 0;
+  mockAsked.length = 0;
   const start = performance.now();
   await load();
-  return { ms: performance.now() - start, queries: mockStats.calls };
+  return { ms: performance.now() - start, queries: mockStats.calls, rows: mockStats.rows };
 }
 
 describe(`a ${ENTRIES.toLocaleString('en-US')}-entry ledger`, () => {
@@ -179,6 +200,105 @@ describe(`a ${ENTRIES.toLocaleString('en-US')}-entry ledger`, () => {
     });
   });
 
+  describe('reads that let SQLite do the work', () => {
+    it('gives every month-end of a net worth trend what asking for it alone gives, in four round-trips', async () => {
+      const now = new Date();
+      let trend: Awaited<ReturnType<typeof getNetWorthTrend>> = [];
+      const { queries } = await loadWithStats(async () => (trend = await getNetWorthTrend(14, now)));
+      expect(queries).toBeLessThanOrEqual(4);
+      for (const [k, point] of trend.entries()) {
+        const back = trend.length - 1 - k;
+        const end = back === 0 ? now : new Date(now.getFullYear(), now.getMonth() - back + 1, 0);
+        expect((await getNetWorthTrend(1, end))[0].netWorthMinor).toBe(point.netWorthMinor);
+      }
+    });
+
+    it('finds the same monthly charges as going through every entry, without reading them all', async () => {
+      const today = toLocalIsoDate(new Date());
+      let found: Awaited<ReturnType<typeof findMonthlyPatterns>> = [];
+      const { rows } = await loadWithStats(async () => (found = await findMonthlyPatterns(today)));
+      expect(rows).toBeLessThan(200);
+
+      const thisMonth = today.slice(0, 7);
+      const monthBefore = (ym: string) => addMonthsToIsoDate(`${ym}-01`, -1).slice(0, 7);
+      const entries = await mockRaw.getAllAsync<{ key: string; amount: number; date: string }>(
+        `SELECT 'sub-' || t.category_id || ':' || a.currency AS key, t.amount_minor AS amount, t.date
+         FROM transactions t JOIN accounts a ON a.id = t.account_id JOIN categories c ON c.id = t.category_id
+         WHERE t.type = 'expense' AND t.loan_payment_id IS NULL AND t.loan_id IS NULL AND t.date >= ? AND t.date <= ?
+           AND c.archived = 0 AND c.is_system = 0 AND NOT EXISTS (
+             SELECT 1 FROM recurring_rules r JOIN accounts ra ON ra.id = r.account_id
+             WHERE r.active = 1 AND r.type = 'expense' AND r.category_id = t.category_id AND ra.currency = a.currency)
+         ORDER BY t.date DESC, t.created_at DESC`,
+        [addMonthsToIsoDate(`${thisMonth}-01`, -6), today]
+      );
+      const expected = new Map<string, number>();
+      for (const key of new Set(entries.map((e) => e.key))) {
+        const own = entries.filter((e) => e.key === key);
+        const latest = own[0];
+        let month = latest.date.slice(0, 7);
+        if (month !== thisMonth && month !== monthBefore(thisMonth)) continue;
+        const like = own.filter(
+          (e) =>
+            Math.abs(e.amount - latest.amount) <= latest.amount * 0.1 &&
+            Math.abs(Number(e.date.slice(8)) - Number(latest.date.slice(8))) <= 5
+        );
+        let months = 0;
+        for (; like.some((e) => e.date.startsWith(month)); month = monthBefore(month)) months += 1;
+        if (months >= 3) expected.set(key, months);
+      }
+      expect(expected.size).toBeGreaterThan(0);
+      expect(new Map(found.map((s) => [s.key, s.months]))).toEqual(expected);
+    });
+
+    it('finds recent entries by date, never through an index every entry shares', async () => {
+      await loadWithStats(async () => {
+        await findMonthlyPatterns();
+        await findUnscheduledSubscriptions();
+        await getRepeatEntries();
+        await listMostUsedExpenseCategories(6, addDaysToIsoDate(toLocalIsoDate(new Date()), -90));
+        await purchaseMatches();
+      });
+      const onEntries = mockAsked.filter(({ sql }) => /FROM transactions/.test(sql));
+      expect(onEntries).toHaveLength(5);
+      for (const { sql, params } of [...onEntries]) {
+        const plan = (
+          await mockRaw.getAllAsync<{ detail: string }>(`EXPLAIN QUERY PLAN ${sql}`, params as any[])
+        ).map((step) => step.detail);
+        // "loan_id IS NULL" and "split_id IS NULL" fit nearly every entry: an index on them reads the whole ledger.
+        expect(plan.filter((step) => /idx_transactions_(loan|split|category) /.test(step))).toEqual([]);
+        expect(plan.some((step) => /idx_transactions_(date|repeat) \(date[<>]/.test(step))).toBe(true);
+      }
+    });
+
+    it('reads no entry to say that no income is an old balance', async () => {
+      const { rows } = await loadWithStats(async () => expect(await findStartingBalances()).toEqual([]));
+      const [categories] = await mockRaw.getAllAsync<{ n: number }>('SELECT COUNT(*) AS n FROM categories');
+      expect(rows).toBeLessThanOrEqual(categories.n);
+    });
+
+    it('counts a daily goal streak from the last day over it, not from the first expense', async () => {
+      const today = toLocalIsoDate(new Date());
+      const days = await mockRaw.getAllAsync<{ date: string; total: number }>(
+        `SELECT t.date, SUM(t.amount_minor) AS total FROM transactions t JOIN accounts a ON a.id = t.account_id
+         WHERE t.type = 'expense' AND a.currency = 'INR' AND t.date <= ? GROUP BY t.date`,
+        [today]
+      );
+      // A goal broken often, one broken now and then, and one never broken.
+      const totals = days.map((d) => d.total).sort((a, b) => a - b);
+      for (const goal of [0.5, 0.995, 1].map((share) => totals[Math.floor(share * (totals.length - 1))])) {
+        const over = new Set(days.filter((d) => d.total > goal).map((d) => d.date));
+        let expected = 0;
+        for (let day = today; day >= days[0].date && !over.has(day); day = addDaysToIsoDate(day, -1))
+          expected += 1;
+        const { rows } = await loadWithStats(async () => {
+          const [point] = await getDailyGoalStreakSeries(goal, 1, today);
+          expect(point.streakDays).toBe(expected);
+        });
+        expect(rows).toBeLessThanOrEqual(1);
+      }
+    });
+  });
+
   describe('each screen’s load stays within its round-trips and a generous time', () => {
     // Round-trips are exact and the same on every machine: a new one per row or per month shows here at once.
     // Times are ten or more times what a laptop takes, so a slow CI runner does not trip them; a lost index would.
@@ -231,7 +351,39 @@ describe(`a ${ENTRIES.toLocaleString('en-US')}-entry ledger`, () => {
             getTidyUpReport(),
             listAccounts(),
           ]),
-        62,
+        30,
+        2000,
+      ],
+      [
+        'a cold start (Home, Needs you, then Activity and You)',
+        async () => {
+          await Promise.all([
+            listTransactions({ fromDate: range.start, toDate: range.end, limit: 5 }),
+            getPeriodSummary(range),
+            getCarryInMinor(range.start, false),
+            listAccounts(true),
+            listCategories(true),
+            getStillToPayThisMonth(),
+          ]);
+          await Promise.all([
+            listLoans(),
+            getLoanProgress(),
+            listRecurringRules(),
+            listCardCycles(),
+            getStillToPayParts(),
+            getMonthPaceInputs(),
+          ]);
+          await loadNeedsYou();
+          await Promise.all([
+            listTransactions({ fromDate: range.start, toDate: range.end }),
+            listAccounts(true),
+            listCategories(true),
+            getRangeComparison(range, previousPeriodRange(CURRENT_PERIOD), 'month'),
+          ]);
+          await Promise.all([listAccounts(true), countTransactions(), listLoans(), listPeople()]);
+        },
+        // Accounts, categories, loans, rules and this month's summary are each read once between them all.
+        38,
         2000,
       ],
       [
