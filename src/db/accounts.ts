@@ -1,6 +1,7 @@
 import { found } from './found';
 import { AccountRow } from './rows';
 import { getDb, type AppDb } from './client';
+import { cachedRows } from './readCache';
 import { newId } from '@/lib/id';
 import { captureRow, restoreRow, RowSnapshot } from './undoSnapshot';
 import { getDefaultCurrency } from './settings';
@@ -97,6 +98,12 @@ function rowToAccount(row: AccountRow & BalanceColumns): Account {
 }
 
 export async function listAccounts(includeArchived = false): Promise<Account[]> {
+  // One shared read serves both lists: it adds up every balance from the ledger, and nearly every screen asks for it.
+  const all = await cachedRows('accounts', readAccounts);
+  return includeArchived ? all : all.filter((account) => !account.archived);
+}
+
+async function readAccounts(): Promise<Account[]> {
   const db = await getDb();
   // One grouped query for all balances (as getAccountBalance), not per-account queries in the shared queue.
   // CASE selects investment columns (valuation gap, in/out, latest update) only for tracked accounts.
@@ -113,7 +120,7 @@ export async function listAccounts(includeArchived = false): Promise<Account[]> 
        ${flowSum(`CASE WHEN t.type = 'transfer' AND t.account_id = a.id THEN t.amount_minor ELSE 0 END`)} AS inv_out,
        CASE WHEN a.tracked = 1 THEN ${latestValuedAtSql('a')} END AS inv_valued_at,
        CASE WHEN a.tracked = 1 THEN ${latestValueSql('a')} END AS inv_last_value
-     FROM accounts a ${includeArchived ? '' : 'WHERE a.archived = 0'} ORDER BY a.created_at ASC`
+     FROM accounts a ORDER BY a.created_at ASC`
   );
   return rows.map(rowToAccount);
 }
@@ -449,9 +456,16 @@ export interface AccountFlow {
  */
 export async function getAccountFlow(
   accountId: string,
-  range: { start: string; end: string }
+  /** Without a start: everything up to `end`. */
+  range: { start?: string; end: string }
 ): Promise<AccountFlow> {
   const db = await getDb();
+  // From the beginning, each sum reads the account's covering index (the plus keeps SQLite off the date one, which
+  // would look up every row of the account); a short range finds its few rows by date.
+  const inRange = range.start == null ? '+date <= ?' : 'date >= ? AND date <= ?';
+  const dates = range.start == null ? [range.end] : [range.start, range.end];
+  const sumOf = (type: 'income' | 'expense' | 'transfer', side: 'account_id' | 'to_account_id') =>
+    `(SELECT SUM(amount_minor) FROM transactions WHERE ${side} = ? AND type = '${type}' AND ${inRange})`;
   const row = await db.getFirstAsync<{
     income: number | null;
     transfer_in: number | null;
@@ -459,13 +473,11 @@ export async function getAccountFlow(
     transfer_out: number | null;
   }>(
     `SELECT
-       SUM(CASE WHEN type = 'income' AND account_id = ? THEN amount_minor ELSE 0 END) AS income,
-       SUM(CASE WHEN type = 'transfer' AND to_account_id = ? THEN amount_minor ELSE 0 END) AS transfer_in,
-       SUM(CASE WHEN type = 'expense' AND account_id = ? THEN amount_minor ELSE 0 END) AS expense,
-       SUM(CASE WHEN type = 'transfer' AND account_id = ? THEN amount_minor ELSE 0 END) AS transfer_out
-     FROM transactions
-     WHERE (account_id = ? OR to_account_id = ?) AND date >= ? AND date <= ?`,
-    [accountId, accountId, accountId, accountId, accountId, accountId, range.start, range.end]
+       ${sumOf('income', 'account_id')} AS income,
+       ${sumOf('transfer', 'to_account_id')} AS transfer_in,
+       ${sumOf('expense', 'account_id')} AS expense,
+       ${sumOf('transfer', 'account_id')} AS transfer_out`,
+    [1, 2, 3, 4].flatMap(() => [accountId, ...dates])
   );
   const incomeMinor = row?.income ?? 0;
   const transferInMinor = row?.transfer_in ?? 0;

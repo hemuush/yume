@@ -70,6 +70,12 @@ async function categoriesWithRules(): Promise<Set<string>> {
 
 const suggestionKey = (categoryId: string, currency: string) => `sub-${categoryId}:${currency}`;
 
+/**
+ * The plus keeps SQLite off the index on loans: nearly every entry has none, so it would read the whole ledger through
+ * it instead of the months wanted.
+ */
+const NO_LOAN = '+t.loan_id IS NULL';
+
 const suggestionFrom = (e: EntryRow, source: SubscriptionSuggestion['source'], months?: number) => ({
   key: suggestionKey(e.category_id, e.currency),
   categoryId: e.category_id,
@@ -104,7 +110,7 @@ export async function findUnscheduledSubscriptions(
      JOIN categories c ON c.id = t.category_id
      JOIN accounts a ON a.id = t.account_id
      LEFT JOIN categories p ON p.id = c.parent_id
-     WHERE t.type = 'expense' AND t.loan_payment_id IS NULL AND t.loan_id IS NULL
+     WHERE t.type = 'expense' AND t.loan_payment_id IS NULL AND ${NO_LOAN}
        AND t.date >= ? AND t.date <= ?
        AND c.archived = 0 AND c.kind = 'expense'
        AND (LOWER(p.name) = 'subscriptions' AND p.parent_id IS NULL
@@ -141,43 +147,45 @@ export async function findMonthlyPatterns(
 ): Promise<SubscriptionSuggestion[]> {
   const db = await getDb();
   const since = addMonthsToIsoDate(today.slice(0, 7) + '-01', -6);
-  const rows = await db.getAllAsync<EntryRow>(
-    `SELECT t.category_id, c.name AS category_name, p.name AS parent_name, c.icon, c.color, t.account_id, a.currency, t.amount_minor, t.date, t.note,
-       ${sensitiveOf('c')} AS is_sensitive
-     FROM transactions t
-     JOIN categories c ON c.id = t.category_id
-     JOIN accounts a ON a.id = t.account_id
+  // SQLite does the matching and hands over one row per category: every expense of seven months used to be read into
+  // the app to find a handful of charges.
+  const rows = await db.getAllAsync<EntryRow & { months: string }>(
+    `WITH entries AS MATERIALIZED (
+       SELECT t.category_id, a.currency, t.account_id, t.amount_minor, t.date, t.note,
+         t.date || t.created_at AS saved, CAST(substr(t.date, 9, 2) AS INTEGER) AS day
+       FROM transactions t
+       JOIN accounts a ON a.id = t.account_id
+       WHERE t.type = 'expense' AND t.loan_payment_id IS NULL AND ${NO_LOAN}
+         AND t.date >= ? AND t.date <= ?
+     ),
+     -- The other columns come from the row that holds the MAX.
+     latest AS (SELECT *, MAX(saved) FROM entries GROUP BY category_id, currency)
+     SELECT l.category_id, c.name AS category_name, p.name AS parent_name, c.icon, c.color, l.account_id, l.currency,
+       l.amount_minor, l.date, l.note, ${sensitiveOf('c')} AS is_sensitive,
+       (SELECT GROUP_CONCAT(DISTINCT substr(e.date, 1, 7)) FROM entries e
+         WHERE e.category_id = l.category_id AND e.currency = l.currency
+           AND ABS(e.amount_minor - l.amount_minor) <= l.amount_minor * ${PATTERN_AMOUNT_TOLERANCE}
+           AND ABS(e.day - l.day) <= ${PATTERN_DAY_TOLERANCE}) AS months
+     FROM latest l
+     JOIN categories c ON c.id = l.category_id
      LEFT JOIN categories p ON p.id = c.parent_id
-     WHERE t.type = 'expense' AND t.loan_payment_id IS NULL AND t.loan_id IS NULL
-       AND t.date >= ? AND t.date <= ?
-       AND c.archived = 0 AND c.is_system = 0
-     ORDER BY t.date DESC, t.created_at DESC`,
+     WHERE c.archived = 0 AND c.is_system = 0
+     ORDER BY l.saved DESC`,
     [since, today]
   );
   const ruled = await categoriesWithRules();
-  const byCategory = new Map<string, EntryRow[]>();
-  for (const r of rows) {
-    const key = suggestionKey(r.category_id, r.currency);
-    if (ruled.has(key)) continue;
-    const list = byCategory.get(key) ?? [];
-    list.push(r);
-    byCategory.set(key, list);
-  }
 
   const thisMonth = today.slice(0, 7);
   const lastMonth = addMonthsToIsoDate(thisMonth + '-01', -1).slice(0, 7);
   const out: SubscriptionSuggestion[] = [];
-  for (const entries of byCategory.values()) {
-    const latest = entries[0];
+  for (const latest of rows) {
+    if (ruled.has(suggestionKey(latest.category_id, latest.currency))) continue;
     if (latest.date.slice(0, 7) !== thisMonth && latest.date.slice(0, 7) !== lastMonth) continue;
-    const day = Number(latest.date.slice(8, 10));
-    const matches = (e: EntryRow) =>
-      Math.abs(e.amount_minor - latest.amount_minor) <= latest.amount_minor * PATTERN_AMOUNT_TOLERANCE &&
-      Math.abs(Number(e.date.slice(8, 10)) - day) <= PATTERN_DAY_TOLERANCE;
+    const matched = new Set(latest.months.split(','));
     // Walk back month by month from the latest one while each has a match.
     let months = 0;
     let month = latest.date.slice(0, 7);
-    while (entries.some((e) => e.date.startsWith(month) && matches(e))) {
+    while (matched.has(month)) {
       months += 1;
       month = addMonthsToIsoDate(month + '-01', -1).slice(0, 7);
     }

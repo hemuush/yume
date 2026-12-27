@@ -1,6 +1,7 @@
 import { found } from './found';
 import { RecurringRuleRow } from './rows';
 import { getDb } from './client';
+import { cachedRows } from './readCache';
 import { assertActiveRuleTargets, TransactionValidationError } from './transactionRules';
 import { newId } from '@/lib/id';
 import {
@@ -123,12 +124,14 @@ function validate(input: RecurringRuleInput) {
   }
 }
 
-export async function listRecurringRules(): Promise<RecurringRule[]> {
-  const db = await getDb();
-  const rows = await db.getAllAsync<RecurringRuleRow>(
-    'SELECT * FROM recurring_rules ORDER BY active DESC, next_run_date ASC'
-  );
-  return rows.map(rowToRule);
+export function listRecurringRules(): Promise<RecurringRule[]> {
+  return cachedRows('recurringRules', async () => {
+    const db = await getDb();
+    const rows = await db.getAllAsync<RecurringRuleRow>(
+      'SELECT * FROM recurring_rules ORDER BY active DESC, next_run_date ASC'
+    );
+    return rows.map(rowToRule);
+  });
 }
 
 export async function createRecurringRule(input: RecurringRuleInput): Promise<RecurringRule> {

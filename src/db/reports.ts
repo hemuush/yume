@@ -484,10 +484,20 @@ export async function getStillToPayThisMonth(
  * `getStillToPayThisMonth` split by what Home lists: `loan-<id>` for a loan and the rule's id for a repeating
  * payment, each with how many payments are owed and their sum.
  */
-export async function getStillToPayParts(
+export function getStillToPayParts(
   today: string = toIso(new Date()),
   excludeSensitive = false
-): Promise<Map<string, { count: number; totalMinor: number }>> {
+): Promise<ReadonlyMap<string, { count: number; totalMinor: number }>> {
+  // Home reads the total first and the parts just after it.
+  return cachedRead(`stillToPay:${today}:${excludeSensitive}`, () =>
+    readStillToPayParts(today, excludeSensitive)
+  );
+}
+
+async function readStillToPayParts(
+  today: string,
+  excludeSensitive: boolean
+): Promise<ReadonlyMap<string, { count: number; totalMinor: number }>> {
   const db = await getDb();
   const [y, m] = today.split('-').map(Number);
   const monthEnd = `${today.slice(0, 7)}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`;
@@ -527,7 +537,7 @@ export async function getDailyGoalStreakSeries(
 ): Promise<DailyGoalStreakPoint[]> {
   const db = await getDb();
   const currency = await getDefaultCurrency();
-  // Floor the lookback at the first expense/default-currency transaction (as getDailyExpenseTotals below);
+  // Floor the lookback at the first expense in the default currency (as getDailyExpenseTotals below);
   // otherwise empty pre-install days read as "under goal" and a new user sees a decades-long streak.
   const earliestRow = await db.getFirstAsync<{ earliest: string | null }>(
     `SELECT MIN(t.date) as earliest FROM transactions t
@@ -537,18 +547,25 @@ export async function getDailyGoalStreakSeries(
   );
   const start = earliestRow?.earliest ?? today;
   const visibleStart = addDaysToIsoDate(today, -(days - 1));
-  const totals = await getDailyExpenseTotals({ start, end: today }, excludeSensitive, 'outgoing');
-  const overGoal = new Set<string>();
-  let runStart = start;
-  // Seed the visible window from the last earlier break, without allocating a row for each empty day.
-  for (const { date, totalMinor } of totals) {
-    if (totalMinor <= goalMinor) continue;
-    if (date >= visibleStart) overGoal.add(date);
-    else {
-      const next = addDaysToIsoDate(date, 1);
-      if (next > runStart) runStart = next;
-    }
-  }
+  // Seed the visible window from the last break before it: found walking the days backwards from the window, so it
+  // stops at that break instead of adding up every day since the first expense.
+  const lastBreak = await db.getFirstAsync<{ date: string }>(
+    `SELECT t.date AS date FROM transactions t
+     JOIN accounts a ON a.id = t.account_id
+     WHERE t.type = 'expense' AND a.currency = ? AND t.date < ?${excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : ''}
+     GROUP BY t.date
+     HAVING SUM(t.amount_minor) > ?
+     ORDER BY t.date DESC
+     LIMIT 1`,
+    [currency, visibleStart, goalMinor]
+  );
+  const visible = await getDailyExpenseTotals(
+    { start: visibleStart, end: today },
+    excludeSensitive,
+    'outgoing'
+  );
+  const overGoal = new Set(visible.filter((day) => day.totalMinor > goalMinor).map((day) => day.date));
+  const runStart = lastBreak ? addDaysToIsoDate(lastBreak.date, 1) : start;
   let streak = runStart < visibleStart ? rangeDays({ start: runStart, end: visibleStart }) - 1 : 0;
   return isoDatesInRange(visibleStart, today).map((date) => {
     const tracked = date >= start;

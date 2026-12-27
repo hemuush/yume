@@ -188,6 +188,11 @@ export async function findRepeatGroups(): Promise<RepeatGroup[]> {
 /** Income filed under a "this is money I already had" category — a balance, not earnings. */
 export async function findStartingBalances(): Promise<StartingBalanceGroup[]> {
   const db = await getDb();
+  // The names first: with none that fits, which is usual, no entry is read at all (Reports asks on every load).
+  const named = (
+    await db.getAllAsync<{ id: string; name: string }>('SELECT id, name FROM categories WHERE is_system = 0')
+  ).filter((category) => STARTING_BALANCE_NAME.test(category.name));
+  if (named.length === 0) return [];
   const rows = await db.getAllAsync<
     Pick<TransactionRow, 'id' | 'account_id' | 'amount_minor' | 'date'> & {
       category_id: string;
@@ -202,13 +207,13 @@ export async function findStartingBalances(): Promise<StartingBalanceGroup[]> {
      FROM transactions t
      JOIN accounts a ON a.id = t.account_id
      JOIN categories c ON c.id = t.category_id
-     WHERE t.type = 'income' AND t.is_refund = 0 AND c.is_system = 0 AND ${PLAIN}
-     ORDER BY t.date ASC`
+     WHERE t.type = 'income' AND t.is_refund = 0 AND t.category_id IN (${named.map(() => '?').join(', ')}) AND ${PLAIN}
+     ORDER BY t.date ASC`,
+    named.map((category) => category.id)
   );
   const kept = new Set(await getKeptList(KEPT_INCOME_KEY));
   const groups = new Map<string, StartingBalanceGroup>();
   for (const r of rows) {
-    if (!STARTING_BALANCE_NAME.test(r.category_name)) continue;
     const key = `${r.account_id}|${r.category_id}`;
     if (kept.has(key)) continue;
     const g = groups.get(key);

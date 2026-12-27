@@ -1,5 +1,6 @@
 import { getDb } from './client';
 import { toLocalIsoDate } from '@/lib/date';
+import { shortMonth } from '@/lib/dateLabels';
 import { getDefaultCurrency } from './settings';
 import { valuationAdjSql } from './valuationSql';
 import { SPEND_ROWS, SPEND_AMOUNT, INCOME_ROWS, PUBLIC_CATEGORY_FAMILY } from './spendSql';
@@ -21,7 +22,7 @@ function monthSlots(months: number, reference: Date): { ym: string; label: strin
     const d = new Date(reference.getFullYear(), reference.getMonth() - i, 1);
     slots.push({
       ym: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
-      label: d.toLocaleDateString(undefined, { month: 'short' }),
+      label: shortMonth(toIso(d)),
     });
   }
   return slots;
@@ -216,7 +217,6 @@ export function trackedBalanceParts(input: TrackedBalanceInput): TrackedBalanceP
 export async function getNetWorthTrend(months = 6, reference: Date = new Date()): Promise<NetWorthPoint[]> {
   const db = await getDb();
   const currency = await getDefaultCurrency();
-  const points: NetWorthPoint[] = [];
 
   const cutoffs = Array.from({ length: months }, (_, k) => {
     const i = months - 1 - k;
@@ -225,11 +225,12 @@ export async function getNetWorthTrend(months = 6, reference: Date = new Date())
 
   // One grouped pass over the ledger, not one full re-sum per month. Archived accounts are excluded to match
   // listAccounts()'s default, else they'd count toward Net Worth after vanishing from the Accounts tab's total.
+  // Account by account, each from its covering index (see ledgerFlowSql on the plus).
   const monthlyNet = await db.getAllAsync<{ ym: string; net: number }>(
     `SELECT substr(t.date, 1, 7) AS ym,
-       SUM(CASE t.type WHEN 'income' THEN t.amount_minor WHEN 'expense' THEN -t.amount_minor ELSE 0 END) AS net
-     FROM transactions t JOIN accounts a ON a.id = t.account_id
-     WHERE a.currency = ? AND a.archived = 0 AND t.date <= ?
+       SUM(CASE t.type WHEN 'income' THEN t.amount_minor ELSE -t.amount_minor END) AS net
+     FROM accounts a CROSS JOIN transactions t ON t.account_id = a.id
+     WHERE a.currency = ? AND a.archived = 0 AND t.type IN ('income', 'expense') AND +t.date <= ?
      GROUP BY ym`,
     [currency, toIso(reference)]
   );
@@ -238,69 +239,65 @@ export async function getNetWorthTrend(months = 6, reference: Date = new Date())
     [currency]
   );
 
-  for (let k = 0; k < months; k++) {
-    // The last point is "Now" only when the window ends in the month in progress; ending in a past month (Reports
-    // on October, or on last year) it is that month, named like the rest.
-    const today = new Date();
-    const isCurrentMonth =
-      k === months - 1 &&
-      reference.getFullYear() === today.getFullYear() &&
-      reference.getMonth() === today.getMonth();
-    const cutoff = cutoffs[k];
-    const cutoffIso = toIso(cutoff);
-    const cutoffMonth = cutoffIso.slice(0, 7);
+  // Everything else is read for all the month-ends at once: a query per month made this 23 trips through the queue
+  // for seven points, and 38 for a year's.
+  const cutoffIsos = cutoffs.map(toIso);
+  const monthEnds = `month_ends(k, day) AS (VALUES ${cutoffIsos.map((_, k) => `(${k}, ?)`).join(', ')})`;
+  const valuedAndOwed = await db.getAllAsync<{ k: number; valuation: number | null; people: number | null }>(
+    `WITH ${monthEnds}
+     SELECT m.k AS k,
+       (SELECT SUM(${valuationAdjSql('a', 'm.day')}) FROM accounts a
+         WHERE a.tracked = 1 AND a.currency = ? AND a.archived = 0) AS valuation,
+       (SELECT SUM(e.amount_minor) FROM person_ledger_entries e
+         LEFT JOIN transactions t ON t.id = e.transaction_id
+         LEFT JOIN accounts a ON a.id = t.account_id
+         WHERE e.date <= m.day AND (e.transaction_id IS NULL OR a.currency = ?)) AS people
+     FROM month_ends m`,
+    [...cutoffIsos, currency, currency]
+  );
+  const loanRows = await db.getAllAsync<{
+    k: number;
+    direction: string;
+    principal_minor: number;
+    paid_principal: number | null;
+    asset_value_minor: number | null;
+  }>(
+    // A prepayment reduces principal but isn't a loan_payments row; without the second SUM its cash left
+    // the accounts total while the debt never dropped (phantom debt forever).
+    `WITH ${monthEnds}
+     SELECT m.k AS k, l.direction as direction, l.principal_minor as principal_minor, l.asset_value_minor as asset_value_minor,
+       (SELECT COALESCE(SUM(lp.principal_component_minor), 0) FROM loan_payments lp
+         WHERE lp.loan_id = l.id AND lp.status = 'paid' AND COALESCE(lp.paid_date, lp.due_date) <= m.day) +
+       (SELECT COALESCE(SUM(pt.amount_minor), 0) FROM transactions pt
+         WHERE pt.loan_id = l.id AND pt.loan_tx_kind = 'prepayment' AND pt.date <= m.day) as paid_principal
+     FROM month_ends m JOIN loans l ON l.start_date <= m.day`,
+    cutoffIsos
+  );
+  const extraMinor = new Array<number>(months).fill(0);
+  for (const row of valuedAndOwed) extraMinor[row.k] += (row.valuation ?? 0) + (row.people ?? 0);
+  for (const row of loanRows) {
+    extraMinor[row.k] += loanNetWorthContribution(
+      row.direction as 'borrowed' | 'lent',
+      row.principal_minor,
+      row.paid_principal ?? 0,
+      row.asset_value_minor ?? 0
+    );
+  }
 
+  // The last point is "Now" only when the window ends in the month in progress; ending in a past month (Reports
+  // on October, or on last year) it is that month, named like the rest.
+  const today = new Date();
+  const endsNow =
+    reference.getFullYear() === today.getFullYear() && reference.getMonth() === today.getMonth();
+  return cutoffIsos.map((cutoffIso, k) => {
+    const cutoffMonth = cutoffIso.slice(0, 7);
     let ledgerNet = 0;
     for (const row of monthlyNet) if (row.ym <= cutoffMonth) ledgerNet += row.net;
-    const valuationRow = await db.getFirstAsync<{ total: number | null }>(
-      `SELECT COALESCE(SUM(${valuationAdjSql('a', true)}), 0) AS total FROM accounts a
-       WHERE a.tracked = 1 AND a.currency = ? AND a.archived = 0`,
-      [cutoffIso, currency]
-    );
-    const accountsMinor = (openingRow?.total ?? 0) + ledgerNet + (valuationRow?.total ?? 0);
-
-    const loanRows = await db.getAllAsync<{
-      direction: string;
-      principal_minor: number;
-      paid_principal: number | null;
-      asset_value_minor: number | null;
-    }>(
-      // A prepayment reduces principal but isn't a loan_payments row; without the second SUM its cash left
-      // the accounts total while the debt never dropped (phantom debt forever).
-      `SELECT l.direction as direction, l.principal_minor as principal_minor, l.asset_value_minor as asset_value_minor,
-         (SELECT COALESCE(SUM(lp.principal_component_minor), 0) FROM loan_payments lp
-           WHERE lp.loan_id = l.id AND lp.status = 'paid' AND COALESCE(lp.paid_date, lp.due_date) <= ?) +
-         (SELECT COALESCE(SUM(pt.amount_minor), 0) FROM transactions pt
-           WHERE pt.loan_id = l.id AND pt.loan_tx_kind = 'prepayment' AND pt.date <= ?) as paid_principal
-       FROM loans l
-       WHERE l.start_date <= ?`,
-      [cutoffIso, cutoffIso, cutoffIso]
-    );
-    let loansNet = 0;
-    for (const row of loanRows) {
-      loansNet += loanNetWorthContribution(
-        row.direction as 'borrowed' | 'lent',
-        row.principal_minor,
-        row.paid_principal ?? 0,
-        row.asset_value_minor ?? 0
-      );
-    }
-
-    const peopleRow = await db.getFirstAsync<{ total: number | null }>(
-      `SELECT SUM(e.amount_minor) as total FROM person_ledger_entries e
-       LEFT JOIN transactions t ON t.id = e.transaction_id
-       LEFT JOIN accounts a ON a.id = t.account_id
-       WHERE e.date <= ? AND (e.transaction_id IS NULL OR a.currency = ?)`,
-      [cutoffIso, currency]
-    );
-
-    const netWorthMinor = accountsMinor + loansNet + (peopleRow?.total ?? 0);
-    points.push({
-      label: isCurrentMonth ? 'Now' : cutoff.toLocaleDateString(undefined, { month: 'short' }),
-      netWorthMinor,
-    });
-  }
-  return points;
+    return {
+      label: endsNow && k === months - 1 ? 'Now' : shortMonth(cutoffIso),
+      netWorthMinor: (openingRow?.total ?? 0) + ledgerNet + extraMinor[k],
+    };
+  });
 }
 
 /**
@@ -315,8 +312,9 @@ export async function getSpendByMonth(
   const rows = await db.getAllAsync<{ month: string; total: number }>(
     `SELECT substr(t.date, 1, 7) AS month,
             SUM(CASE WHEN ${SPEND_ROWS} THEN ${SPEND_AMOUNT} ELSE 0 END) AS total
+     -- CROSS keeps the entries first, so they come from the covering index by date rather than a lookup of each row.
      FROM transactions t
-     JOIN accounts a ON a.id = t.account_id
+     CROSS JOIN accounts a ON a.id = t.account_id
      WHERE a.currency = ?${excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : ''}
      GROUP BY month
      ORDER BY month`,

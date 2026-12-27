@@ -1,18 +1,21 @@
 import { assertValidIsoDate } from '@/lib/date';
 import { LoanPaymentRow, LoanRateChangeRow, LoanRow } from './rows';
 import { getDb } from './client';
+import { cachedRows } from './readCache';
 import { Loan, LoanPayment } from '@/types';
 
 import { rowToLoan, LOAN_SELECT, rowToLoanPayment } from './loanRows';
 
 /** Reading loans: lists, schedules, progress and what is due next (re-exported from ./loans). */
 
-export async function listLoans(): Promise<Loan[]> {
-  const db = await getDb();
-  const rows = await db.getAllAsync<LoanRow & { next_due_date: string | null }>(
-    `${LOAN_SELECT} ORDER BY l.created_at DESC`
-  );
-  return rows.map(rowToLoan);
+export function listLoans(): Promise<Loan[]> {
+  return cachedRows('loans', async () => {
+    const db = await getDb();
+    const rows = await db.getAllAsync<LoanRow & { next_due_date: string | null }>(
+      `${LOAN_SELECT} ORDER BY l.created_at DESC`
+    );
+    return rows.map(rowToLoan);
+  });
 }
 
 export interface LoanProgress {
@@ -34,7 +37,11 @@ export interface LoanProgress {
  * Every loan's schedule progress in one grouped query (Plan: paid count + next EMI), not a read per loan.
  * The next EMI amount is the pending installment's own: a loan's last installment usually differs.
  */
-export async function getLoanProgress(): Promise<LoanProgress[]> {
+export function getLoanProgress(): Promise<LoanProgress[]> {
+  return cachedRows('loanProgress', readLoanProgress);
+}
+
+async function readLoanProgress(): Promise<LoanProgress[]> {
   const db = await getDb();
   const rows = await db.getAllAsync<{
     loan_id: string;

@@ -25,6 +25,14 @@ export function cachedRead<T>(key: string, read: () => Promise<T>): Promise<T> {
   return value;
 }
 
+/**
+ * `cachedRead` for a list that several screens hold: each caller gets its own array, so sorting or adding to one never
+ * reaches another. The rows themselves are shared and must not be changed.
+ */
+export async function cachedRows<T>(key: string, read: () => Promise<T[]>): Promise<T[]> {
+  return [...(await cachedRead(key, read))];
+}
+
 /** Test hook. */
 export function clearReadCache(): void {
   entries.clear();
