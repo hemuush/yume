@@ -24,7 +24,7 @@ function render(ui: React.ReactElement) {
 
 describe('SummaryCard pieces', () => {
   it('uses the authored figure size before applying the system text scale', () => {
-    expect(summaryFigureBig.fontSize).toBe(30);
+    expect(summaryFigureBig.fontSize).toBe(28);
   });
 
   it('colours a fact by tone, and leaves the rest neutral', () => {

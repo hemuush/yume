@@ -557,7 +557,12 @@ const styles = themedStyles(() =>
     headerText: { flex: 1, minWidth: 0 },
     // A confirmation dialog: a card over the dimmed page, not a page of its own.
     cardSurface: { backgroundColor: theme.colors.surface },
-    title: { fontFamily: theme.font.bodyBold, fontSize: 19, color: theme.colors.textPrimary },
+    title: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: theme.typeSize.title,
+      lineHeight: 23,
+      color: theme.colors.textPrimary,
+    },
     subtitle: {
       fontFamily: theme.font.body,
       fontSize: 12,

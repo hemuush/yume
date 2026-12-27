@@ -72,8 +72,8 @@ export function SummaryFacts({ facts }: { facts: SummaryFact[] }) {
 /** The figure on a washed card: larger, as on Home's month card. */
 export const summaryFigureBig = themedStyles(() => ({
   fontFamily: theme.font.bodyBold,
-  fontSize: 30,
-  lineHeight: 36,
+  fontSize: 28,
+  lineHeight: 34,
   letterSpacing: -0.6,
   fontVariant: ['tabular-nums'] as 'tabular-nums'[],
   color: theme.colors.textPrimary,
