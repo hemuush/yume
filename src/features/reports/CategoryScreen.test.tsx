@@ -312,6 +312,8 @@ it.each(['private-parent', 'public-child'])('keeps private category-family total
   try {
     const tree = await render();
     expect(texts(tree)).toContain('Amounts are hidden');
+    // Neither is marked itself: the page must not say it is.
+    expect(texts(tree)).toContain('A category in this group is marked sensitive.');
     act(() => tree.root.findByProps({ title: 'Show amounts' }).props.onPress());
     expect(mockToggle).toHaveBeenCalled();
     expect(texts(tree)).not.toContain('₹650');
