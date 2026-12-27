@@ -142,10 +142,23 @@ function TimelineDayView({
     [items, date, accountCurrency]
   );
   const hidden = (tx: Transaction) => hideAmounts && isSavingsEntry(tx, categoriesById, savingsAccountIds);
-  // The arrow and colour say which way money went; a screen reader needs the word.
-  const spoken = (type: string, amount: string) => `${type === 'expense' ? 'spent' : 'received'} ${amount}`;
   const money = (minor: number, masked: boolean, accountId: string) =>
-    formatMaskableMoney(minor, { masked, currency: accountCurrency(accountId) });
+    formatMaskableMoney(minor, { masked, currency: accountCurrency(accountId), exact: true });
+  // The arrow and colour say which way money went; a screen reader needs the word.
+  const spokenMoney = (type: string, amount: string) =>
+    `${type === 'expense' ? 'spent' : 'received'} ${amount}`;
+  /** An entry read out in one line: everything its row shows, so nothing is only for the eye. */
+  const spokenEntry = (tx: Transaction) =>
+    [
+      categorySpoken(categoryName(tx.categoryId), parentNameOf(tx.categoryId, categoriesById)),
+      tx.isRefund && 'refund',
+      tx.splitId && 'part of a split',
+      tx.note?.trim(),
+      spokenMoney(tx.type, money(tx.amountMinor, hidden(tx), tx.accountId)),
+      accountName(tx.accountId),
+    ]
+      .filter(Boolean)
+      .join(', ');
   // With savings hidden the day's total leaves those entries out, or a day with one of them would give it
   // away.
   const totals = dayTotalsOf(
@@ -188,7 +201,7 @@ function TimelineDayView({
             {...reorderProps(i)}
             style={withPressedTint(accent, [styles.line, stacked && styles.wrapLine])}
             accessibilityRole="button"
-            accessibilityLabel={`${categorySpoken(categoryName(tx.categoryId), parentNameOf(tx.categoryId, categoriesById))}${tx.isRefund ? ', refund' : ''}${note ? `, ${note}` : ''}, ${spoken(tx.type, money(tx.amountMinor, hidden(tx), tx.accountId))}`}
+            accessibilityLabel={spokenEntry(tx)}
           >
             <JustAddedGlow ids={[tx.id]} surface="activity" />
             <View style={styles.lead}>
@@ -245,7 +258,7 @@ function TimelineDayView({
                 style={withPressedTint(accent, [styles.line, stacked && styles.wrapLine])}
                 accessibilityRole="button"
                 accessibilityState={{ expanded: open }}
-                accessibilityLabel={`${categorySpoken(name, stackParent)}${line.items.every((t) => t.isRefund) ? ', refunds' : ''}, ${line.items.length} entries, ${spoken(line.type, money(line.totalMinor, lineMasked, first.accountId))}. ${open ? 'Close' : 'Open'}`}
+                accessibilityLabel={`${categorySpoken(name, stackParent)}${line.items.every((t) => t.isRefund) ? ', refunds' : ''}, ${line.items.length} entries, ${spokenMoney(line.type, money(line.totalMinor, lineMasked, first.accountId))}${sameAccount ? `, ${accountName(first.accountId)}` : ''}. ${open ? 'Close' : 'Open'}`}
               >
                 {/* A new entry folded into this line glows the line. */}
                 <JustAddedGlow ids={line.items.map((t) => t.id)} surface="activity" />
@@ -301,7 +314,7 @@ function TimelineDayView({
                           onPress={() => onPressTx(tx)}
                           style={withPressedTint(accent, [styles.subLine, stacked && styles.wrapLine])}
                           accessibilityRole="button"
-                          accessibilityLabel={`${categorySpoken(name, stackParent)}${tx.isRefund ? ', refund' : ''}${note ? `, ${note}` : ''}, ${spoken(tx.type, money(tx.amountMinor, hidden(tx), tx.accountId))}`}
+                          accessibilityLabel={spokenEntry(tx)}
                         >
                           <View style={styles.subLead}>
                             <View
@@ -432,7 +445,7 @@ function TimelineDayView({
                       : role === 'withdraw'
                         ? `withdrawn from ${accountName(tx.accountId)} to ${accountName(tx.toAccountId!)}`
                         : `moved from ${accountName(tx.accountId)} to ${accountName(tx.toAccountId!)}`
-                  }`}
+                  }${tx.note?.trim() ? `, ${tx.note.trim()}` : ''}`}
                 >
                   <JustAddedGlow ids={[tx.id]} surface="activity" />
                   <View style={styles.lead}>

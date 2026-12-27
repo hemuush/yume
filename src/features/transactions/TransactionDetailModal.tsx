@@ -555,6 +555,7 @@ export function TransactionDetailModal({
                   {
                     currency: account?.currency,
                     masked: hideAmounts && splitParts.some(sensitiveEntry),
+                    exact: true,
                   }
                 )}{' '}
                 split

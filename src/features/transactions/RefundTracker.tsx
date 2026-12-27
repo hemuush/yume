@@ -63,7 +63,11 @@ export function RefundTracker({
   // Starts on the account that paid, unless it can no longer take money: then none is chosen for the person.
   const accountId = receivingAccounts.find((a) => a.id === pickedAccountId)?.id;
   const money = (minor: number) =>
-    formatMaskableMoney(minor, { currency, masked: hideAmounts && (sensitive || !!refund?.isSensitive) });
+    formatMaskableMoney(minor, {
+      currency,
+      masked: hideAmounts && (sensitive || !!refund?.isSensitive),
+      exact: true,
+    });
   useEffect(() => {
     let live = true;
     Promise.all([getExpectedRefund(transaction.id), refundCandidates(transaction.id)])

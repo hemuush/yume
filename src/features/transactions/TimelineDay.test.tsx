@@ -834,3 +834,43 @@ describe('how a day’s lines move', () => {
     act(() => tree.unmount());
   });
 });
+
+it('shows and speaks paise as recorded, with the account and note of every kind of entry', () => {
+  const rows = [
+    tx('lunch', { amountMinor: 1250, note: 'Lunch' }),
+    tx('bus', { categoryId: 'travel', amountMinor: 1550 }),
+    tx('ticket', { categoryId: 'travel', amountMinor: 1000 }),
+    tx('move', { type: 'transfer', categoryId: null, toAccountId: 'cash', amountMinor: 9999, note: 'ATM' }),
+  ];
+  const stacks = createStackStore([`${DATE}|expense|travel`]);
+  let tree!: ReactTestRenderer;
+  act(() => {
+    tree = create(
+      <TimelineDay
+        date={DATE}
+        label="Today"
+        dateLabel="25 Sept"
+        items={rows}
+        categories={categories}
+        accountName={(id) => accounts[id]}
+        categoryName={(id) => names[id ?? ''] ?? ''}
+        accountCurrency={() => 'INR'}
+        onPressTx={jest.fn()}
+        stacks={stacks}
+      />
+    );
+  });
+  const labels = tree.root
+    .findAll((n) => n.props.accessibilityRole === 'button' && typeof n.props.onPress === 'function')
+    .map((n) => n.props.accessibilityLabel);
+  expect(labels).toEqual(
+    expect.arrayContaining([
+      'Food, Lunch, spent ₹12.50, Bank',
+      'Travel, 2 entries, spent ₹25.50, Bank. Close',
+      'Travel, spent ₹15.50, Bank',
+      '₹99.99 moved from Bank to Cash, ATM',
+    ])
+  );
+  expect(texts(tree)).toContain('₹99.99');
+  act(() => tree.unmount());
+});
