@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { setHasOnboarded, setUserName } from '@/db/settings';
 import { createAccount } from '@/db/ledger';
 import { toMinor, formatMoneyDisplay } from '@/lib/money';
-import { ordinalDay, saveStarterMonth, type StarterMonthDone } from './starterMonth';
+import { saveStarterMonth, type StarterMonthDone } from './starterMonth';
 import { MonthCard, type MonthRowKey } from './MonthCard';
 import { BackupSnapshot } from '@/lib/backup';
 import { restoreKeepingSafetyCopy, SafetyCopyError } from '@/lib/safetyCopy';
@@ -336,7 +336,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
               </Text>
               {payMinor > 0 && leftMinor >= 0 && (
                 <Text style={styles.hint}>
-                  {`Pay on the ${ordinalDay(monthDays.pay)}${rentMinor > 0 ? `, rent on the ${ordinalDay(monthDays.rent)}` : ''}. Both ask before they’re saved each month.`}
+                  {`Yume asks before saving ${rentMinor > 0 ? 'these' : 'this'} each month.`}
                 </Text>
               )}
               {monthError && (
