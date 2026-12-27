@@ -242,3 +242,19 @@ it('keeps a receipt draft and skips refresh when the write itself fails', async 
     act(() => tree.unmount());
   }
 });
+it('starts the receipt on all that is still expected', async () => {
+  mockRefund.value = {
+    id: 'e1',
+    expectedMinor: 100000,
+    receivedMinor: 25050,
+    remainingMinor: 74950,
+    dueDate: null,
+    closed: false,
+    receipts: [],
+  };
+  const { tree } = await render({ sequence: 1, mode: 'receive' });
+  expect(tree.root.findByProps({ testID: 'Refund received' }).props.value).toBe('749.5');
+  await act(async () => press(tree, 'Record refund').props.onPress());
+  expect(receiveRefund).toHaveBeenCalledWith('purchase', expect.objectContaining({ amountMinor: 74950 }));
+  await act(async () => tree.unmount());
+});

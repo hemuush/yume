@@ -32,6 +32,7 @@ import { useReturnOrPush } from '@/hooks/useReturnOrPush';
 import { useAccent } from '@/theme/AccentContext';
 import { emitTransactionsChanged } from '@/lib/dataEvents';
 import { getSplitParts } from '@/db/splits';
+import { usePrivacy } from '@/theme/PrivacyContext';
 import { useUnlockToReveal } from '@/hooks/useUnlockToReveal';
 import { pushOnce } from '@/lib/pushOnce';
 import { showAlert } from '@/components/AppDialog';
@@ -57,6 +58,7 @@ export function TransactionDetailModal({
   const [link, setLink] = useState<TransactionLink | undefined>(undefined);
   // The link lookup failed: stop saying "Checking…" and treat the entry as plain, so Edit stays usable.
   const [linkFailed, setLinkFailed] = useState(false);
+  const { hideAmounts } = usePrivacy();
   const [ruleOpen, setRuleOpen] = useState(false);
   const [refundRequest, setRefundRequest] = useState<{
     transactionId: string;
@@ -191,7 +193,10 @@ export function TransactionDetailModal({
                 }
                 onClose();
                 pushOnce(
-                  `/add-transaction?type=expense&refund=1&accountId=${tx.accountId}${cat ? `&categoryId=${cat.id}` : ''}` +
+                  `/add-transaction?type=expense&refund=1&accountId=${tx.accountId}` +
+                    // The whole price, the usual refund; a hidden amount is not put on the page.
+                    (hideAmounts && sensitiveEntry(tx) ? '' : `&amount=${tx.amountMinor}`) +
+                    `${cat ? `&categoryId=${cat.id}` : ''}` +
                     (tx.note ? `&note=${encodeURIComponent(tx.note)}` : '')
                 );
               },

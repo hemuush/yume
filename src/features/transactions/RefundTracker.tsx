@@ -46,7 +46,7 @@ export function RefundTracker({
   const [refund, setRefund] = useState<ExpectedRefund | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [amount, setAmount] = useState('');
+  const [amount, setAmount] = useState<string | null>(null);
   const [expected, setExpected] = useState('');
   const [date, setDate] = useState(() => toLocalIsoDate(new Date()));
   const [hasDue, setHasDue] = useState(false);
@@ -68,6 +68,12 @@ export function RefundTracker({
       masked: hideAmounts && (sensitive || !!refund?.isSensitive),
       exact: true,
     });
+  // All of what is still expected, until another amount is typed; blank while amounts are hidden.
+  const received =
+    amount ??
+    (refund && !(hideAmounts && (sensitive || refund.isSensitive))
+      ? String(refund.remainingMinor / 100)
+      : '');
   useEffect(() => {
     let live = true;
     Promise.all([getExpectedRefund(transaction.id), refundCandidates(transaction.id)])
@@ -102,6 +108,7 @@ export function RefundTracker({
     }
     // Money/expectation changes are committed. Never present a later refresh error as a failed write.
     emitTransactionsChanged();
+    // Blank until the new remaining amount is read: the old one here would invite recording it twice.
     setAmount('');
     setEditing(false);
     try {
@@ -112,6 +119,7 @@ export function RefundTracker({
       setRefund(updated);
       setCandidates(matches);
       await onChanged();
+      setAmount(null);
     } catch (e) {
       setError(
         `Saved. Couldn’t refresh the refund details: ${errorMessage(e)}. Reopen this entry; don’t record it again.`
@@ -227,7 +235,7 @@ export function RefundTracker({
                   initiallyOpen={request?.mode === 'receive'}
                   title="Record money received"
                 >
-                  <AmountField label="Refund received" value={amount} onChangeText={setAmount} />
+                  <AmountField label="Refund received" value={received} onChangeText={setAmount} />
                   <DateField
                     label="Received date"
                     value={date}
@@ -253,7 +261,7 @@ export function RefundTracker({
                       void run(async () => {
                         if (!accountId) throw new Error('Choose the account the refund came into.');
                         await receiveRefund(transaction.id, {
-                          amountMinor: toMinor(Number(amount)),
+                          amountMinor: toMinor(Number(received)),
                           date,
                           accountId,
                         });
