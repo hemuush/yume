@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { View, Pressable, ScrollView, ScrollViewInstance, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
+import { ChoiceRow } from '@/components/ChoiceRow';
 import { ModalSheet } from '@/components/ModalSheet';
 import { theme } from '@/constants/theme';
 import { getSpendByMonth } from '@/db/reports';
@@ -10,6 +11,11 @@ import { haptics } from '@/lib/haptics';
 import { withPressed } from '@/lib/pressed';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { themedStyles } from '@/theme/themedStyles';
+
+const MODES = [
+  { value: 'month', label: 'Month' },
+  { value: 'year', label: 'Year' },
+] as const;
 
 interface PickedPeriod {
   kind: 'month' | 'year';
@@ -133,23 +139,7 @@ export function PeriodPicker({
             </Pressable>
           </View>
         )}
-        {allowYear && (
-          <View style={styles.seg} accessibilityRole="radiogroup">
-            {(['month', 'year'] as const).map((m) => (
-              <Pressable
-                key={m}
-                onPress={() => setMode(m)}
-                style={withPressed([styles.segBtn, mode === m && styles.selected])}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: mode === m }}
-              >
-                <Text style={[styles.segText, mode === m && styles.onInk]}>
-                  {m === 'month' ? 'Month' : 'Year'}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        )}
+        {allowYear && <ChoiceRow label="Month or year" options={MODES} value={mode} onChange={setMode} />}
 
         {mode === 'month' ? (
           <>
@@ -204,13 +194,14 @@ export function PeriodPicker({
                     style={withPressed([styles.cell, isSelected && styles.selected, off && styles.off])}
                     accessibilityRole="button"
                     accessibilityLabel={`${longMonth(iso(year, m))} ${year}${now ? ', this month' : ''}`}
+                    accessibilityValue={total ? { text: `${compactMoney(total)} spent` } : undefined}
                     accessibilityState={{ selected: isSelected, disabled: off }}
                   >
                     <Text style={[styles.cellText, isSelected && styles.onInk]}>
                       {shortMonth(iso(year, m))}
                     </Text>
                     <Text style={[styles.cellSub, isSelected && styles.onInkSoft]} numberOfLines={1}>
-                      {future ? ' ' : total ? compactMoney(total) : '—'}
+                      {future || !spend ? ' ' : total ? compactMoney(total) : '—'}
                     </Text>
                     {now && <View style={[styles.nowDot, isSelected && styles.nowDotOn]} />}
                   </Pressable>
@@ -258,11 +249,12 @@ export function PeriodPicker({
                   style={withPressed([styles.yearCell, on && styles.selected])}
                   accessibilityRole="button"
                   accessibilityLabel={`${y}${y === thisYear ? ', this year' : ''}`}
+                  accessibilityValue={total ? { text: `${compactMoney(total)} spent` } : undefined}
                   accessibilityState={{ selected: on }}
                 >
                   <Text style={[styles.yearCellText, on && styles.onInk]}>{y}</Text>
                   <Text style={[styles.cellSub, on && styles.onInkSoft]} numberOfLines={1}>
-                    {y === thisYear ? 'so far' : total ? `spent ${compactMoney(total)}` : '—'}
+                    {!spend ? ' ' : total ? compactMoney(total) : '—'}
                   </Text>
                 </Pressable>
               );
@@ -286,22 +278,6 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     body: { gap: 14, paddingBottom: 4 },
     selected: { backgroundColor: theme.colors.home.selected, borderColor: theme.colors.home.selected },
-    seg: {
-      flexDirection: 'row',
-      gap: 2,
-      padding: 3,
-      borderRadius: theme.radius.lg,
-      backgroundColor: theme.colors.home.control,
-    },
-    segBtn: {
-      flex: 1,
-      minHeight: 44,
-      paddingVertical: 6,
-      borderRadius: theme.radius.pill,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    segText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textSecondary },
     // The chosen cell is the theme colour: ink text on it, not a dark fill.
     onInk: { color: theme.colors.textPrimary },
     onInkSoft: { color: theme.colors.textSecondary },
@@ -322,7 +298,7 @@ const styles = themedStyles(() =>
       width: '23%',
       flexGrow: 1,
       minHeight: 50,
-      borderRadius: 12,
+      borderRadius: theme.radius.md,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: theme.colors.home.surface,
@@ -350,7 +326,7 @@ const styles = themedStyles(() =>
       width: '31%',
       flexGrow: 1,
       minHeight: 58,
-      borderRadius: 12,
+      borderRadius: theme.radius.md,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: theme.colors.home.surface,
