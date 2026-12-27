@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useCallback, useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
@@ -30,6 +30,10 @@ import { SpendBars } from './SpendBars';
 import { HeroActions } from './HeroActions';
 import { weekBars, monthBars } from './spendBarData';
 import { withPressed } from '@/lib/pressed';
+
+// Neither changes when a figure is picked or the sum is opened, so neither is drawn again for it.
+const Bars = memo(SpendBars);
+const EntryButtons = memo(HeroActions);
 
 type SliceKey = 'spent' | 'saved' | 'due';
 
@@ -218,6 +222,7 @@ export function ThisMonthHero({
   const shownTodaySpend = isCurrentMonth && slices.hasIncome ? (displayed.todaySpentMinor ?? null) : null;
   const todayBudgetMinor =
     shownTodaySpend == null ? null : (dailyAllowance(freeMinor + shownTodaySpend, daysLeft + 1) ?? 0);
+  const editGoal = useCallback(() => onEditGoal?.(perDayMinor), [onEditGoal, perDayMinor]);
   const legend: LegendItem[] = !slices.hasIncome
     ? []
     : [
@@ -343,7 +348,7 @@ export function ThisMonthHero({
             goalMinor={shownToday?.goalMinor ?? null}
             spentMinor={shownToday?.spentMinor ?? 0}
             streakDays={displayed.streakDays ?? null}
-            onEditGoal={() => onEditGoal(perDayMinor)}
+            onEditGoal={editGoal}
             onOpenGarden={onOpenGarden}
           />
         </>
@@ -452,7 +457,7 @@ export function ThisMonthHero({
                 {weekMode && (
                   <Text style={styles.weekTitle}>{formatMoney(trendTotalMinor)} spent in 7 days</Text>
                 )}
-                <SpendBars
+                <Bars
                   daily={displayed.spendingTrend.daily}
                   today={displayed.spendingTrend.today}
                   periodMode={displayed.spendingTrend.mode}
@@ -516,7 +521,7 @@ export function ThisMonthHero({
         )}
       </View>
       {(!showingWeek || hasTodayRow) && <View style={styles.card}>{allowance}</View>}
-      <HeroActions />
+      <EntryButtons />
       {dayPickerOpen && dial && (
         <ActionSheet
           visible
