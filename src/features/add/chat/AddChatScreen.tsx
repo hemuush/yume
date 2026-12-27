@@ -1,22 +1,16 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Keyboard, Pressable, ScrollView, View } from 'react-native';
+import { Keyboard, Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import Feather from '@expo/vector-icons/Feather';
 import { router } from 'expo-router';
 import { useKeyboardOpen } from '@/components/useKeyboardOpen';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AmountPad } from '@/components/AmountPad';
 import { CalendarSheet } from '@/components/CalendarSheet';
-import { CategoryIcon } from '@/components/CategoryIcon';
-import { CategoryPicker } from '@/components/CategoryPicker';
-import { Chip } from '@/components/Chip';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { SuuIllustration } from '@/components/SuuIllustration';
 import { Text, TextInput } from '@/components/Text';
 import { theme } from '@/constants/theme';
-import { AccountPickList } from '@/features/add/components/AccountPickList';
-import { typeWash } from '@/features/add/addEntry';
 import { useDiscardGuard } from '@/features/add/useDiscardGuard';
 import { SkyHeader } from '@/components/SkyHeader';
 import { AddPersonModal } from '@/features/people/AddPersonModal';
@@ -24,17 +18,11 @@ import { AddAccountModal } from '@/features/profile/AddAccountModal';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { CONTENT_ENTER } from '@/lib/animation';
-import { childrenOf } from '@/lib/categoryTree';
-import { addDaysToIsoDate } from '@/lib/date';
-import { dayMonth } from '@/lib/dateLabels';
-import { formatMaskableMoney, formatMoneyExact } from '@/lib/money';
-import { hasOperator } from '@/lib/padMath';
 import { withPressed } from '@/lib/pressed';
-import { useAccent } from '@/theme/AccentContext';
-import { usePrivacy } from '@/theme/PrivacyContext';
-import { destinationAccounts, fieldLabel, usableAccounts, usableCategories } from './chatEntry';
+import { fieldLabel } from './chatEntry';
 import { useChatAdd } from './useChatAdd';
-import { ChatSummary, TYPES } from './ChatSummary';
+import { ChatAnswers } from './ChatAnswers';
+import { ChatSummary } from './ChatSummary';
 import { s } from './chatStyles';
 import { NOTE_MAX_LENGTH } from '@/lib/textLimits';
 
@@ -46,29 +34,15 @@ import { NOTE_MAX_LENGTH } from '@/lib/textLimits';
  */
 export function AddChatScreen() {
   const insets = useSafeAreaInsets();
-  const { accent } = useAccent();
-  const { hideAmounts } = usePrivacy();
   const chat = useChatAdd();
-  /** A usual entry's amount, hidden for a sensitive category while savings amounts are hidden (as the form's chips). */
-  const usualMoney = (u: { amountMinor: number; accountCurrency: string; isSensitive?: boolean }) =>
-    formatMaskableMoney(u.amountMinor, {
-      currency: u.accountCurrency,
-      masked: hideAmounts && !!u.isSensitive,
-      exact: true,
-    });
   const [text, setText] = useState('');
   const [calendar, setCalendar] = useState(false);
   const [addPerson, setAddPerson] = useState(false);
   const [addAccount, setAddAccount] = useState(false);
-  // A parent category picked while its subcategories are shown: used as it is, or one of them is tapped instead.
-  const [pickedParent, setPickedParent] = useState<string | null>(null);
   const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('add-chat');
   const [barHeight, setBarHeight] = useState(0);
   const { entry, step, lookups } = chat;
-  const yesterday = addDaysToIsoDate(lookups.today, -1);
   const typing = step === 'note';
-  /** The entry is on a day that is neither today nor yesterday. */
-  const otherDay = !!entry && entry.date !== lookups.today && entry.date !== yesterday;
   const note = entry?.note ?? '';
   const keyboardOpen = useKeyboardOpen();
   const amountStep = step === 'amount' || step === 'splitAmount';
@@ -116,7 +90,6 @@ export function AddChatScreen() {
     else scroll.scrollTo({ y: Math.max(0, promptY - headerHeight - 8), animated });
   };
   useLayoutEffect(() => {
-    setPickedParent(null);
     setText(step === 'note' ? note : '');
   }, [step, note]);
 
@@ -125,23 +98,6 @@ export function AddChatScreen() {
     Keyboard.dismiss();
     chat.submitNote(text);
   };
-
-  /** A category picked for the entry, or for the next part of a split. */
-  const chooseCategory = (id: string) => {
-    if (step === 'splitCategory') chat.pickSplitCategory(id);
-    else chat.answer('category', id);
-  };
-
-  const categories =
-    entry && (entry.type === 'income' || entry.type === 'expense')
-      ? usableCategories(lookups, entry.type)
-      : [];
-  const accounts = !entry
-    ? []
-    : step === 'toAccount'
-      ? destinationAccounts(lookups, entry.accountId)
-      : usableAccounts(lookups, entry.type);
-  const currency = lookups.accounts.find((a) => a.id === entry?.accountId)?.currency;
 
   return (
     <View style={s.container}>
@@ -219,290 +175,14 @@ export function AddChatScreen() {
           );
         })}
 
-        {step === 'type' && (!chat.ready || busy) && (
-          <View style={s.loading}>
-            {chat.loadFailed ? (
-              <PrimaryButton
-                title="Retry loading accounts"
-                compact
-                onPress={() => void chat.refreshLists()}
-              />
-            ) : (
-              <>
-                <ActivityIndicator size="small" color={theme.colors.link} />
-                <Text style={s.typeHint} accessibilityLiveRegion="polite">
-                  {busy ? 'Finding recent entries…' : 'Loading accounts…'}
-                </Text>
-              </>
-            )}
-          </View>
-        )}
-
-        {step === 'type' && chat.ready && !busy && (
-          <View style={s.typeGrid}>
-            {TYPES.map((t) => {
-              const wash = typeWash(t.value, accent);
-              return (
-                <Pressable
-                  key={t.value}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Add ${t.label}`}
-                  onPress={() => void chat.start(t.value)}
-                  style={withPressed([s.typeCard, { backgroundColor: wash.bg }])}
-                >
-                  <View style={s.typeTitle}>
-                    <Feather name={t.icon} size={18} color={wash.accent} />
-                    <Text style={[s.typeLabel, { color: wash.accent }]}>{t.label}</Text>
-                  </View>
-                  <Text style={s.typeHint}>{t.hint}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        )}
-
-        {entry && step === 'usual' && (
-          <View style={s.pickCard}>
-            {chat.usual.map((u) => (
-              <Pressable
-                key={`${u.categoryId}:${u.amountMinor}:${u.accountId}`}
-                accessibilityRole="button"
-                accessibilityLabel={[
-                  u.categoryName,
-                  usualMoney(u),
-                  lookups.accounts.find((a) => a.id === u.accountId)?.name,
-                  u.note,
-                ]
-                  .filter(Boolean)
-                  .join(', ')}
-                onPress={() => chat.pickUsual(u)}
-                style={withPressed(s.usualRow)}
-              >
-                <CategoryIcon name={u.categoryIcon} color={u.categoryColor} />
-                <View style={s.usualMid}>
-                  <Text style={s.value} numberOfLines={1}>
-                    {u.parentName ? `${u.parentName} › ${u.categoryName}` : u.categoryName}
-                  </Text>
-                  <Text style={s.typeHint} numberOfLines={1}>
-                    {lookups.accounts.find((a) => a.id === u.accountId)?.name ?? ''}
-                    {u.note ? ` · ${u.note}` : ''}
-                  </Text>
-                </View>
-                <Text style={s.value}>{usualMoney(u)}</Text>
-              </Pressable>
-            ))}
-            <PrimaryButton
-              title="Something else"
-              variant="secondary"
-              compact
-              onPress={chat.skipUsual}
-              style={s.useParent}
-            />
-          </View>
-        )}
-
-        {entry && (step === 'category' || step === 'splitCategory') && (
-          <View style={s.pickCard}>
-            <CategoryPicker
-              categories={categories}
-              selectedId={pickedParent ?? (step === 'category' ? entry.categoryId : null)}
-              onSelect={(id) => {
-                // A category with subcategories shows them first: tap one, or use the parent as it is.
-                if (childrenOf(categories, id).length > 0) setPickedParent(id);
-                else chooseCategory(id);
-              }}
-              variant="medal"
-              searchable
-              compact
-            />
-            {pickedParent && (
-              <PrimaryButton
-                title={`Use ${categories.find((c) => c.id === pickedParent)?.name ?? 'this'}`}
-                variant="secondary"
-                compact
-                onPress={() => chooseCategory(pickedParent)}
-                style={s.useParent}
-              />
-            )}
-          </View>
-        )}
-
-        {entry && amountStep && !keyboardOpen && (
-          <View style={s.pickCard}>
-            <View style={s.display} accessibilityLiveRegion="polite">
-              <Text numberOfLines={1} adjustsFontSizeToFit style={s.displayAmount}>
-                {formatMoneyExact(chat.padMinor ?? 0, currency)}
-              </Text>
-              {hasOperator(chat.padExpr) && <Text style={s.typeHint}>{chat.padExpr}</Text>}
-            </View>
-            {step === 'amount' && chat.amountChips.length > 0 && (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                keyboardShouldPersistTaps="handled"
-                contentContainerStyle={s.amountChips}
-              >
-                {chat.amountChips.map((minor) => (
-                  <Chip
-                    key={minor}
-                    label={formatMoneyExact(minor, currency)}
-                    active={chat.padMinor === minor}
-                    onPress={() => chat.answer('amount', minor)}
-                  />
-                ))}
-              </ScrollView>
-            )}
-            <AmountPad onKey={chat.padKey} onClear={chat.clearPad}>
-              <PrimaryButton
-                title="Done"
-                onPress={step === 'splitAmount' ? chat.finishSplitAmount : chat.finishAmount}
-                disabled={chat.padMinor === null}
-                style={s.done}
-              />
-            </AmountPad>
-          </View>
-        )}
-
-        {entry && (step === 'account' || step === 'toAccount') && (
-          <View style={s.pickCard}>
-            {entry.type === 'friend' && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Not tied to an account"
-                onPress={() => chat.answer('account', '')}
-                style={withPressed(s.noneRow)}
-              >
-                <Feather name="slash" size={16} color={theme.colors.textSecondary} />
-                <Text style={s.noneText}>Not tied to an account</Text>
-              </Pressable>
-            )}
-            <AccountPickList
-              accounts={accounts}
-              activeId={step === 'toAccount' ? entry.toAccountId : entry.accountId}
-              onPick={(id) => chat.answer(step as 'account' | 'toAccount', id)}
-            />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Add an account"
-              onPress={() => setAddAccount(true)}
-              style={withPressed(s.noneRow)}
-            >
-              <Feather name="plus" size={16} color={theme.colors.link} />
-              <Text style={s.footText}>Add an account</Text>
-            </Pressable>
-          </View>
-        )}
-
-        {entry && step === 'person' && (
-          <View style={s.pickCard}>
-            {lookups.people.length > 0 && (
-              <View style={s.chips}>
-                {lookups.people.map((p) => (
-                  <Chip
-                    key={p.id}
-                    label={p.name}
-                    active={entry.personId === p.id}
-                    onPress={() => chat.answer('person', p.id)}
-                  />
-                ))}
-              </View>
-            )}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Add a person"
-              onPress={() => setAddPerson(true)}
-              style={withPressed(s.noneRow)}
-            >
-              <Feather name="plus" size={16} color={theme.colors.link} />
-              <Text style={s.footText}>
-                {lookups.people.length > 0 ? 'Add a person' : 'Add your first person'}
-              </Text>
-            </Pressable>
-          </View>
-        )}
-
-        {entry && step === 'direction' && (
-          <View style={s.twoCards}>
-            {(
-              [
-                { label: 'I gave', hint: 'They owe me', value: 1 },
-                { label: 'I got', hint: 'I owe them', value: -1 },
-              ] as const
-            ).map((d) => (
-              <Pressable
-                key={d.value}
-                accessibilityRole="button"
-                accessibilityLabel={d.label}
-                accessibilityHint={d.hint}
-                accessibilityState={{ selected: entry.friendSign === d.value }}
-                onPress={() => chat.answer('direction', d.value)}
-                style={withPressed([s.bigCard, entry.friendSign === d.value && s.bigCardOn])}
-              >
-                <Text style={s.bigLabel}>{d.label}</Text>
-                <Text style={s.typeHint}>{d.hint}</Text>
-              </Pressable>
-            ))}
-          </View>
-        )}
-
-        {entry && step === 'date' && (
-          <View style={s.twoCards}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Today"
-              accessibilityState={{ selected: entry.date === lookups.today }}
-              onPress={() => chat.answer('date', lookups.today)}
-              style={withPressed([s.bigCard, entry.date === lookups.today && s.bigCardOn])}
-            >
-              <Text style={s.bigLabel}>Today</Text>
-              <Text style={s.typeHint}>{dayMonth(lookups.today)}</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Yesterday"
-              accessibilityState={{ selected: entry.date === yesterday }}
-              onPress={() => chat.answer('date', yesterday)}
-              style={withPressed([s.bigCard, entry.date === yesterday && s.bigCardOn])}
-            >
-              <Text style={s.bigLabel}>Yesterday</Text>
-              <Text style={s.typeHint}>{dayMonth(yesterday)}</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={otherDay ? `${dayMonth(entry.date)}. Pick another date` : 'Pick a date'}
-              accessibilityState={{ selected: otherDay }}
-              onPress={() => setCalendar(true)}
-              style={withPressed([s.bigCard, otherDay && s.bigCardOn])}
-            >
-              <Feather name="calendar" size={18} color={theme.colors.textPrimary} />
-              <Text style={s.bigLabel}>{otherDay ? dayMonth(entry.date) : 'Pick a date'}</Text>
-            </Pressable>
-          </View>
-        )}
-
-        {entry && step === 'splitMore' && (
-          <View style={s.twoCards}>
-            {chat.canAddPart && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Add another part"
-                onPress={chat.addSplitPart}
-                style={withPressed(s.bigCard)}
-              >
-                <Feather name="plus" size={18} color={theme.colors.textPrimary} />
-                <Text style={s.bigLabel}>Add another part</Text>
-              </Pressable>
-            )}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Done splitting"
-              onPress={chat.finishSplit}
-              style={withPressed([s.bigCard, s.bigCardOn])}
-            >
-              <Text style={s.bigLabel}>Done</Text>
-            </Pressable>
-          </View>
-        )}
+        <ChatAnswers
+          chat={chat}
+          busy={busy}
+          keyboardOpen={keyboardOpen}
+          onAddPerson={() => setAddPerson(true)}
+          onAddAccount={() => setAddAccount(true)}
+          onPickDate={() => setCalendar(true)}
+        />
 
         {typing && (
           <View style={s.noteRow}>
