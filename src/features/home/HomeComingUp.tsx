@@ -59,14 +59,14 @@ function sameDayAsPrev(list: ComingUpItem[], i: number) {
   return list[i - 1]?.item.sortDate === list[i].item.sortDate;
 }
 
+/** About the height of one payment row and its line. */
+const ROW_ESTIMATE = 57;
+
 /**
  * Home's Upcoming: only the payments due in the next 10 days (and any overdue), the most pressing first. Closed, it
  * shows the first and says what else follows; "+N more" opens the rest in place and "Show less" folds them again.
  * Budgets and goals have their own screens. Pending refunds sit under the payments.
  */
-/** About the height of one payment row and its line. */
-const ROW_ESTIMATE = 46;
-
 export function HomeComingUp({
   upcoming,
   today,
@@ -257,17 +257,12 @@ const styles = themedStyles(() =>
     },
     listDivider: {
       // Where the bill names start: the row's inset, its mark, and the gap after it.
-      marginLeft: SCREEN.rowInset + SCREEN.mark + 10,
+      marginLeft: SCREEN.rowInset + SCREEN.mark + 12,
       marginRight: SCREEN.rowInset,
       height: StyleSheet.hairlineWidth,
       backgroundColor: theme.colors.home.edge,
     },
-    refunds: {
-      marginTop: 4,
-      marginHorizontal: -12,
-      borderRadius: theme.radius.lg,
-      backgroundColor: theme.colors.home.surface,
-    },
+    refunds: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.home.edge },
     empty: {
       minHeight: 52,
       flexDirection: 'row',
