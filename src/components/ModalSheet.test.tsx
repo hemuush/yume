@@ -1,6 +1,6 @@
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View, Keyboard, Dimensions } from 'react-native';
+import { Animated, Modal, Pressable, StyleSheet, Text, TextInput, View, Keyboard, Dimensions } from 'react-native';
 jest.unmock('./SheetFlow');
 jest.mock('@expo/vector-icons/Feather', () => () => null);
 let mockHeight = -300;
@@ -11,7 +11,8 @@ jest.mock('react-native-reanimated', () => ({
     mockReaction = react;
   },
 }));
-jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => true }));
+let mockReduce = true;
+jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => mockReduce }));
 jest.mock('@/hooks/usePressScale', () => ({
   usePressScale: () => ({ animatedStyle: {}, onPressIn: jest.fn(), onPressOut: jest.fn() }),
 }));
@@ -534,4 +535,31 @@ describe('on a wide screen', () => {
     expect(style).toMatchObject({ alignSelf: 'center', width: '100%', maxWidth: 552 });
     expect(style.marginHorizontal).toBeUndefined();
   });
+});
+
+it('rises when a sheet opens, but not for a step inside a flow that is already up', () => {
+  mockReduce = false;
+  const timing = jest.spyOn(Animated, 'timing');
+  try {
+    const flow = (step: boolean) => (
+      <SheetFlow visible>
+        <ModalSheet flowPage visible={!step} onClose={jest.fn()} title="Loan">
+          <Text>Loan body</Text>
+        </ModalSheet>
+        <ModalSheet backLabel="Back to loan" visible={step} onClose={jest.fn()} title="Pay">
+          <Text>Pay body</Text>
+        </ModalSheet>
+      </SheetFlow>
+    );
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = create(flow(false));
+    });
+    expect(timing).toHaveBeenCalledTimes(1);
+    act(() => tree.update(flow(true)));
+    expect(timing).toHaveBeenCalledTimes(1);
+    act(() => tree.unmount());
+  } finally {
+    mockReduce = true;
+  }
 });

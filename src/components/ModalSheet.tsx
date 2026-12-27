@@ -206,7 +206,7 @@ function useRise(distance: number, drag?: Animated.Value) {
   const reduceMotion = useReduceMotion();
   const [y] = useState(() => new Animated.Value(reduceMotion ? 0 : distance));
   useLayoutEffect(() => {
-    if (reduceMotion) {
+    if (reduceMotion || !distance) {
       y.setValue(0);
       return;
     }
@@ -219,7 +219,7 @@ function useRise(distance: number, drag?: Animated.Value) {
     });
     run.start();
     return () => run.stop();
-  }, [reduceMotion, y]);
+  }, [distance, reduceMotion, y]);
   return { transform: drag ? [{ translateY: y }, { translateY: drag }] : [{ translateY: y }] };
 }
 
@@ -274,7 +274,8 @@ function ModalSheetBody({
         }),
       }
     : undefined;
-  const rise = useRise(isSheet ? 24 : 8, isSheet ? swipe.drag : undefined);
+  // A step inside a flow takes the place of a sheet that is already up, so it does not rise again.
+  const rise = useRise(inFlow && backLabel ? 0 : isSheet ? 24 : 8, isSheet ? swipe.drag : undefined);
   const viewportHeight = flow?.viewportHeight ? Math.min(height, flow.viewportHeight) : height;
   // What this page needs on its own: header, content and footer as laid out. A page shared with a flow is held at
   // most FLOW_STRETCH above it, so a short page after a tall one is not left mostly empty.
