@@ -6,8 +6,6 @@ import { usePressScale } from '@/hooks/usePressScale';
 import { SCREEN } from './screenStyles';
 import { SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
 
-import { useAccent } from '@/theme/AccentContext';
-import { themeInk } from '@/theme/interactionColors';
 import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
 
@@ -44,8 +42,6 @@ export function Section({
   children: React.ReactNode;
 }) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale();
-  const { accent } = useAccent();
-  const ink = themeInk(accent);
   const stacked = useStacked() && (onSeeAll != null || right != null);
   return (
     <View style={[styles.wrap, compact && { marginTop: 12 }, first && styles.wrapFirst]}>
@@ -87,8 +83,8 @@ export function Section({
               animatedStyle,
             ]}
           >
-            <Text style={[styles.seeAllText, { color: ink }]}>{actionLabel}</Text>
-            <Feather name="arrow-right" size={14} color={ink} />
+            <Text style={styles.seeAllText}>{actionLabel}</Text>
+            <Feather name="arrow-right" size={14} color={theme.colors.action} />
           </AnimatedPressable>
         )}
       </View>
@@ -145,6 +141,11 @@ const styles = themedStyles(() =>
     // Centres the 48-high tap target on the title's 22-high line; the target still reaches above it.
     seeAllOnTitle: { marginTop: (22 - 48) / 2 },
     seeAllStacked: { alignSelf: 'flex-start', maxWidth: '100%' },
-    seeAllText: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
+    seeAllText: {
+      flexShrink: 1,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 13,
+      color: theme.colors.action,
+    },
   })
 );

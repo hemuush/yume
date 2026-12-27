@@ -10,9 +10,7 @@ import { usePressScale } from '@/hooks/usePressScale';
 import { haptics } from '@/lib/haptics';
 import { DURATIONS } from '@/lib/motionTimings';
 import { MOTION } from '@/lib/animation';
-import { useAccent } from '@/theme/AccentContext';
 import { useSchemeVersion } from '@/theme/SchemeBoundary';
-import { themeInk } from '@/theme/interactionColors';
 import { showAlert } from '@/components/AppDialog';
 import { emitTransactionsChanged } from '@/lib/dataEvents';
 import { errorMessage } from '@/lib/errorMessage';
@@ -135,8 +133,6 @@ function ToastView({
   const insets = useSafeAreaInsets();
   const tabScrollPad = useTabScrollPad();
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.94);
-  const { accent } = useAccent();
-  const ink = themeInk(accent);
 
   // A toast is silent to TalkBack otherwise (it never takes focus); MilestoneNote announces the same way.
   // Each toast mounts its own ToastView (keyed), so this speaks once per toast.
@@ -158,7 +154,7 @@ function ToastView({
       style={[styles.wrap, { bottom: insets.bottom + tabScrollPad - 12 - SHADOW_ROOM.bottom }]}
       pointerEvents="box-none"
     >
-      <View style={[styles.pill, { backgroundColor: ink }]}>
+      <View style={styles.pill}>
         <Text style={styles.message}>
           {toast.message}
           {/* Another delete landed while this toast was still showing — say so,
@@ -212,6 +208,7 @@ const styles = themedStyles(() =>
       paddingVertical: 8,
       paddingLeft: 18,
       paddingRight: 8,
+      backgroundColor: theme.colors.action,
       maxWidth: 420,
       width: '100%',
       shadowColor: theme.colors.ink,

@@ -21,8 +21,6 @@ import { MOTION } from '@/lib/animation';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 
 import { useSheetSurface } from './SheetSurface';
-import { useAccent } from '@/theme/AccentContext';
-import { interactionColors } from '@/theme/interactionColors';
 import { themedStyles } from '@/theme/themedStyles';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -74,8 +72,6 @@ export function PrimaryButton({
   const uiScale = useUiScale();
   // In a sheet the main action is Home's coral, the same as Expense on Home.
   const inSheet = useSheetSurface();
-  const { accent } = useAccent();
-  const colors = interactionColors(accent);
   const reduceMotion = useReduceMotion();
   // Fires once as the checkmark comes in; every Pay/Save/Restore confirm funnels through `done`,
   // so none needs its own haptic.
@@ -112,7 +108,7 @@ export function PrimaryButton({
         // Padding follows the font size at half rate; the default (1) leaves the designed 12 / 7.
         { paddingVertical: Math.round((compact ? 7 : 12) * uiScale) },
         variantStyle,
-        variant === 'primary' && { backgroundColor: inSheet ? theme.colors.coral : colors.ink },
+        variant === 'primary' && inSheet && styles.primaryInSheet,
         (icon || loading) && !done && styles.withIcon,
         animatedStyle,
         // Dimmed only when it can't be used: a button that is working or done keeps its full colour.
@@ -170,6 +166,7 @@ const styles = themedStyles(() =>
     leading: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center' },
     textCompact: { fontFamily: theme.font.bodyMedium, fontSize: 13 },
     primary: { backgroundColor: theme.colors.action },
+    primaryInSheet: { backgroundColor: theme.colors.coral },
     danger: { backgroundColor: theme.colors.expenseText },
     secondary: {
       backgroundColor: theme.colors.surface,

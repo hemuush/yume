@@ -5,8 +5,6 @@ import { ModalSheet } from './ModalSheet';
 import { theme } from '@/constants/theme';
 import { usePressScale } from '@/hooks/usePressScale';
 
-import { useAccent } from '@/theme/AccentContext';
-import { interactionColors } from '@/theme/interactionColors';
 import { themedStyles } from '@/theme/themedStyles';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -56,8 +54,6 @@ export function ActionList({ items, onClose }: { items: ActionSheetItem[]; onClo
 
 function ActionSheetRow({ item, onClose }: { item: ActionSheetItem; onClose: () => void }) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.98);
-  const { accent } = useAccent();
-  const colors = interactionColors(accent);
   return (
     <AnimatedPressable
       onPress={() => {
@@ -74,7 +70,7 @@ function ActionSheetRow({ item, onClose }: { item: ActionSheetItem; onClose: () 
           <Feather
             name={item.icon}
             size={16}
-            color={item.destructive ? theme.colors.expenseText : colors.ink}
+            color={item.destructive ? theme.colors.expenseText : theme.colors.action}
           />
         </View>
       )}

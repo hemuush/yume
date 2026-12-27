@@ -1,4 +1,3 @@
-import { shade } from '@/lib/color';
 import { theme } from '@/constants/theme';
 
 /**
@@ -8,10 +7,6 @@ import { theme } from '@/constants/theme';
  */
 export function themeInk(_accent?: string): string {
   return theme.colors.action;
-}
-
-export function interactionColors(accent: string) {
-  return { ink: themeInk(accent), tint: shade(accent, 95), edge: shade(accent, 78, -30) };
 }
 
 /**

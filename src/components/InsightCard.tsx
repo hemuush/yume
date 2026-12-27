@@ -65,7 +65,7 @@ export function InsightRow({
       accessibilityRole="button"
       accessibilityLabel={[label, detail, value].filter(Boolean).join('. ')}
       onPress={onPress}
-      style={({ pressed }) => [insight.row, pressed && { opacity: theme.opacity.pressed }]}
+      style={withPressed(insight.row)}
     >
       {content}
     </Pressable>

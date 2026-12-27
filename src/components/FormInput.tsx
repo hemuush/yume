@@ -5,10 +5,11 @@ import { Text, TextInput } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { useSheetSurface } from './SheetSurface';
 import { FIELD_LABEL } from '@/constants/textStyles';
+import { shade } from '@/lib/color';
+import { themedStyles, themedValue } from '@/theme/themedStyles';
 
-import { useAccent } from '@/theme/AccentContext';
-import { interactionColors } from '@/theme/interactionColors';
-import { themedStyles } from '@/theme/themedStyles';
+/** Selected text in light mode: a soft sky behind the dark ink. Dark mode takes TextInput's own. */
+const SELECTION = themedValue(() => ({ light: shade(theme.colors.primary, 78, -30) }));
 
 interface Props extends TextInputProps {
   label: string;
@@ -19,8 +20,6 @@ export const FormInput = forwardRef<TextInputInstance, Props>(function FormInput
   ref
 ) {
   const inSheet = useSheetSurface();
-  const { accent } = useAccent();
-  const colors = interactionColors(accent);
   const [focused, setFocused] = useState(false);
   return (
     <View style={styles.wrap}>
@@ -28,14 +27,9 @@ export const FormInput = forwardRef<TextInputInstance, Props>(function FormInput
       <TextInput
         ref={ref}
         accessibilityLabel={label}
-        style={[
-          styles.input,
-          inSheet && styles.sheetInput,
-          focused && [styles.inputFocused, { borderColor: colors.ink }],
-          style,
-        ]}
-        {...(getScheme() === 'light' && { selectionColor: colors.edge })}
-        cursorColor={colors.ink}
+        style={[styles.input, inSheet && styles.sheetInput, focused && styles.inputFocused, style]}
+        {...(getScheme() === 'light' && { selectionColor: SELECTION.light })}
+        cursorColor={theme.colors.action}
         placeholderTextColor={theme.colors.textMuted}
         onFocus={(e) => {
           setFocused(true);
@@ -79,6 +73,7 @@ const styles = themedStyles(() =>
       fontFamily: theme.font.body,
     },
     inputFocused: {
+      borderColor: theme.colors.action,
       backgroundColor: theme.colors.surface,
     },
   })

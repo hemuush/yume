@@ -4,8 +4,6 @@ import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
 import { HEADER } from './headerMetrics';
 import { GLASS } from '@/components/Glass';
-import { themeInk } from '@/theme/interactionColors';
-import { useAccent } from '@/theme/AccentContext';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { usePressScale } from '@/hooks/usePressScale';
 import { themedStyles } from '@/theme/themedStyles';
@@ -49,8 +47,6 @@ export function HeaderIconButton({
   glass?: boolean;
 }) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale();
-  const { accent } = useAccent();
-  const ink = themeInk(accent);
   return (
     <AnimatedPressable
       onPress={onPress}
@@ -61,15 +57,14 @@ export function HeaderIconButton({
       accessibilityLabel={label}
       style={[
         styles.iconBtn,
-        styles.bare,
         size != null && { width: size, height: size, borderRadius: size / 2 },
         glass && styles.glass,
         animatedStyle,
       ]}
     >
-      <Feather name={icon} size={20} color={ink} />
+      <Feather name={icon} size={20} color={theme.colors.action} />
       {count != null && count > 0 ? (
-        <View style={[styles.countBadge, { backgroundColor: ink }]}>
+        <View style={styles.countBadge}>
           <Text style={styles.countText}>{count}</Text>
         </View>
       ) : (
@@ -81,22 +76,13 @@ export function HeaderIconButton({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
+    // Just the icon on the header, with no disc and no border unless it is `glass`.
     iconBtn: {
       width: HEADER.actionSize,
       height: HEADER.actionSize,
       borderRadius: HEADER.actionSize / 2,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
       alignItems: 'center',
       justifyContent: 'center',
-    },
-    // A header action: just the icon on the header, no disc and no border (the quiet bar).
-    bare: {
-      width: HEADER.actionSize,
-      height: HEADER.actionSize,
-      borderRadius: HEADER.actionSize / 2,
-      borderWidth: 0,
-      backgroundColor: 'transparent',
     },
     glass: { borderWidth: 1, borderColor: GLASS.edge, backgroundColor: GLASS.fillStrong },
     countBadge: {
@@ -112,7 +98,7 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    countText: { fontFamily: theme.font.monoBold, fontSize: 11, color: theme.colors.surface },
+    countText: { fontFamily: theme.font.monoBold, fontSize: 11, color: theme.colors.onInk },
     badge: {
       position: 'absolute',
       top: -2,
