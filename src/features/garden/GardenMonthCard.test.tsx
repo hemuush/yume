@@ -43,9 +43,7 @@ describe('GardenMonthCard', () => {
     expect(tree.root.findAll((n) => n.props.horizontal === true)).toHaveLength(0);
     const shown = tree.root.findAllByType(Text).map((t) => [].concat(t.props.children).join(''));
     expect(shown.filter((t) => t.includes('can change until the day ends'))).toHaveLength(0);
-    expect(shown).toContain(
-      'Each day grows from the streak it ended on. A day over the goal starts again from a seed.'
-    );
+    expect(shown).toContain('A day over the goal starts again from a seed.');
     expect(shown).not.toContain('✓');
     act(() => tree.unmount());
   });

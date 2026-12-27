@@ -1,5 +1,6 @@
 import { create, act } from 'react-test-renderer';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { GardenScene } from './GardenScene';
 
 jest.mock('@/components/SuuIllustration', () => ({ SuuIllustration: () => null }));
@@ -41,6 +42,24 @@ describe('GardenScene', () => {
       tree.root.findAll((n) => n.props.accessibilityLabel === 'Today: Sapling, 4 day streak').length
     ).toBeGreaterThan(0);
     act(() => tree.unmount());
+  });
+
+  it('grows with the phone’s text size, so the note keeps clear of the plants', () => {
+    const size = jest.spyOn(require('react-native'), 'useWindowDimensions');
+    const height = (fontScale: number) => {
+      size.mockReturnValue({ width: 393, height: 852, scale: 3, fontScale });
+      const tree = render();
+      const found = StyleSheet.flatten(tree.root.findByType(LinearGradient).props.style).height;
+      act(() => tree.unmount());
+      return found;
+    };
+    try {
+      expect(height(1)).toBe(296);
+      expect(height(2)).toBe(456);
+      expect(height(3)).toBe(456);
+    } finally {
+      size.mockRestore();
+    }
   });
 
   it('shows the sun with how much of today’s goal is used, and drops it while amounts are hidden', () => {

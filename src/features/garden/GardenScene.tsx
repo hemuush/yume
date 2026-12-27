@@ -3,16 +3,17 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
 import { Text } from '@/components/Text';
 import { SuuIllustration } from '@/components/SuuIllustration';
-import { SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import { homeInk } from '@/theme/ink';
 import { parseLocalIsoDate } from '@/lib/date';
 import { stageForStreak, stageLabel } from '@/lib/gardenGrowth';
 import type { DailyGoalStreakPoint } from '@/db/reports';
 import { themedStyles } from '@/theme/themedStyles';
+import { gardenFrame, SCENE_HEIGHT, useSceneHeight } from './gardenFrame';
 import { GardenPlant } from './GardenPlant';
 
-const HEIGHT = 296;
+/** The pots stand five to a row, so their labels stop growing here instead of breaking mid-word. */
+const POT_FONT_SCALE = 1.5;
 const RING_R = 23;
 const RING = 2 * Math.PI * RING_R;
 
@@ -38,14 +39,18 @@ export function GardenScene({
   showSun: boolean;
   suuPose: 'default' | 'sleepy';
 }) {
+  const height = useSceneHeight();
   const used = goalMinor > 0 ? Math.min(1, spentMinor / goalMinor) : 0;
   const over = spentMinor > goalMinor;
   return (
-    <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={styles.scene}>
+    <LinearGradient
+      colors={[homeInk.panelTop, homeInk.panelBottom]}
+      style={[gardenFrame.card, styles.scene, { height }]}
+    >
       <Svg
         width="100%"
-        height={HEIGHT}
-        viewBox="0 0 372 296"
+        height={height}
+        viewBox={`0 0 372 ${SCENE_HEIGHT}`}
         preserveAspectRatio="none"
         style={StyleSheet.absoluteFill}
         accessibilityElementsHidden
@@ -121,8 +126,15 @@ export function GardenScene({
                 decorative
               />
               <View style={[styles.soil, isToday && styles.soilToday]} />
-              <Text style={[styles.dayLabel, isToday && styles.dayLabelToday]}>{label}</Text>
-              <Text style={styles.daySub}>{sub}</Text>
+              <Text
+                maxFontSizeMultiplier={POT_FONT_SCALE}
+                style={[styles.dayLabel, isToday && styles.dayLabelToday]}
+              >
+                {label}
+              </Text>
+              <Text maxFontSizeMultiplier={POT_FONT_SCALE} style={styles.daySub}>
+                {sub}
+              </Text>
             </View>
           );
         })}
@@ -133,16 +145,7 @@ export function GardenScene({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    scene: {
-      height: HEIGHT,
-      marginHorizontal: SCREEN.gutter,
-      marginTop: 2,
-      borderRadius: 30,
-      overflow: 'hidden',
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      ...theme.shadow.card,
-    },
+    scene: theme.shadow.card,
     sun: { position: 'absolute', right: 16, top: 14, width: 50, height: 50 },
     bubble: {
       position: 'absolute',

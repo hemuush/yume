@@ -1,4 +1,4 @@
-import { errorBannerStyles } from '@/components/screenStyles';
+import { errorBannerStyles, SCREEN } from '@/components/screenStyles';
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
@@ -9,16 +9,11 @@ export const styles = themedStyles(() =>
     // Same load-error banner shape as Notifications, Transactions, Loans and Recurring, kept consistent.
     ...errorBannerStyles(),
     sceneSkeleton: {
-      height: 296,
-      marginHorizontal: 16,
-      borderRadius: 30,
       flexDirection: 'row',
       alignItems: 'flex-end',
       justifyContent: 'space-between',
       padding: 16,
       backgroundColor: theme.colors.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
     },
     skeletonPot: { flex: 1, alignItems: 'center', gap: 6 },
     todayRow: {
@@ -26,8 +21,8 @@ export const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: 8,
-      marginHorizontal: 26,
-      marginTop: 10,
+      marginHorizontal: SCREEN.gutter,
+      marginTop: 12,
     },
     todayText: { flex: 1, minWidth: 0 },
     todayFigure: {
@@ -39,12 +34,12 @@ export const styles = themedStyles(() =>
     },
     summaryGoal: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     editGoal: { minHeight: 44, paddingHorizontal: 4, justifyContent: 'center' },
-    editGoalText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.link },
+    editGoalText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
     introHint: {
       fontFamily: theme.font.body,
       fontSize: 12,
       color: theme.colors.textMuted,
-      marginHorizontal: 26,
+      marginHorizontal: SCREEN.gutter,
       marginTop: 4,
     },
 

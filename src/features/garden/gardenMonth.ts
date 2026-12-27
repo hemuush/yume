@@ -21,6 +21,13 @@ export interface GardenMonth {
   counted: number;
 }
 
+/** The month in rows of seven, Monday first, with blanks before the 1st and after the last day. */
+export function gardenWeeks(month: GardenMonth): (GardenDay | null)[][] {
+  const cells: (GardenDay | null)[] = [...Array<null>(month.lead).fill(null), ...month.days];
+  while (cells.length % 7) cells.push(null);
+  return Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
+}
+
 /**
  * This month as a calendar of kept days, from the streak series (which must reach back to the 1st). Pure:
  * `today` is an input.
