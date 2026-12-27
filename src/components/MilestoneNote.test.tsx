@@ -16,7 +16,9 @@ import { createAccount, createCategory, createTransaction } from '@/db/ledger';
 import { createBudget } from '@/db/budgets';
 import { getMilestonesSeen, resetSettingsCache } from '@/db/settings';
 import type { MilestoneCopy } from '@/lib/milestones';
-import { showClosedBudgetMonth } from './MilestoneNote';
+import { AccessibilityInfo } from 'react-native';
+import { act, render, screen } from '@testing-library/react-native';
+import { MilestoneNoteProvider, showClosedBudgetMonth, useMilestoneNote } from './MilestoneNote';
 
 /** The note the month's decision would show now, or null; it counts as shown, so the month is marked seen. */
 async function checkClosedBudgetMonth(now: Date, excludeSensitive: boolean): Promise<MilestoneCopy | null> {
@@ -119,4 +121,26 @@ describe('checkClosedBudgetMonth', () => {
     expect(await showClosedBudgetMonth(now, false, again)).toBe(false);
     expect(again).not.toHaveBeenCalled();
   });
+});
+
+it('keeps the note up for as long as the phone is set to allow', async () => {
+  jest.useFakeTimers();
+  const longer = jest.spyOn(AccessibilityInfo, 'getRecommendedTimeoutMillis').mockResolvedValue(9000);
+  let show!: (copy: MilestoneCopy) => void;
+  const Probe = () => {
+    show = useMilestoneNote();
+    return null;
+  };
+  await render(
+    <MilestoneNoteProvider>
+      <Probe />
+    </MilestoneNoteProvider>
+  );
+  await act(async () => show({ title: 'Halfway there', body: '₹500 to go for Trip.', strong: false }));
+  await act(async () => jest.advanceTimersByTime(8000));
+  expect(screen.getByText('Halfway there')).toBeTruthy();
+  await act(async () => jest.advanceTimersByTime(2000));
+  expect(screen.queryByText('Halfway there')).toBeNull();
+  longer.mockRestore();
+  jest.useRealTimers();
 });
