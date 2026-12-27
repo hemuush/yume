@@ -4,6 +4,8 @@ import { PayInstallmentSheet } from '@/features/loans/PayInstallmentSheet';
 import { loanHues } from '@/features/loans/loanIdentity';
 import { RuleModal } from '@/features/recurring/RuleModal';
 import { NextOccurrenceSheet } from '@/features/recurring/NextOccurrenceSheet';
+import { savingsAccountIdsOf } from '@/lib/account';
+import { isSavingsEntry } from '@/lib/privateSummary';
 import type { PlanData } from './planData';
 import { usePlanSheets, type PlanSheets as PlanSheetsStore } from './planSheetsStore';
 
@@ -53,6 +55,14 @@ export function PlanSheets({
         <NextOccurrenceSheet
           key={selectedRule.id}
           rule={selectedRule}
+          sensitive={
+            !!data &&
+            isSavingsEntry(
+              selectedRule,
+              new Map(data.categories.map((c) => [c.id, c])),
+              savingsAccountIdsOf(data.accounts)
+            )
+          }
           initialAction="confirm"
           backLabel="Close"
           onClose={sheets.closeDetail}

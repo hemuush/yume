@@ -4,7 +4,7 @@ import { Text } from '@/components/Text';
 import { ModalSheet } from '@/components/ModalSheet';
 import { SheetTabs } from '@/components/SheetTabs';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { AmountField } from '@/components/AmountField';
+import { PrivateAmountField } from '@/components/PrivateAmountField';
 import { DateField } from '@/components/DateField';
 import { changeNextOccurrence } from '@/db/recurringOccurrence';
 import type { RecurringRule } from '@/types';
@@ -18,12 +18,15 @@ export function NextOccurrenceSheet({
   rule,
   onClose,
   onSaved,
+  sensitive = false,
   initialAction = 'change',
   backLabel = 'Back to scheduled entry',
 }: {
   rule: RecurringRule;
   onClose: () => void;
   onSaved: () => void;
+  /** Its amount is one "Hide amounts" hides. */
+  sensitive?: boolean;
   /** The tab it opens on: a due row's Record opens straight on recording. */
   initialAction?: 'change' | 'confirm' | 'skip';
   backLabel?: string;
@@ -105,7 +108,12 @@ export function NextOccurrenceSheet({
       </Text>
       {action !== 'skip' && (
         <>
-          <AmountField label="Actual amount" value={amount} onChangeText={setAmount} />
+          <PrivateAmountField
+            sensitive={sensitive}
+            label="Actual amount"
+            value={amount}
+            onChangeText={setAmount}
+          />
           <DateField
             label={action === 'confirm' ? 'Recorded date' : 'Due date'}
             value={action === 'confirm' ? paid : due}

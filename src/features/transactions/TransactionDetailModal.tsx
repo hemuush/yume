@@ -42,6 +42,7 @@ import { useReturnOrPush } from '@/hooks/useReturnOrPush';
 import { getSplitParts, deleteSplit, restoreSplit } from '@/db/splits';
 import { formatMaskableMoney } from '@/lib/money';
 import { usePrivacy } from '@/theme/PrivacyContext';
+import { useUnlockToReveal } from '@/hooks/useUnlockToReveal';
 import { useAccent } from '@/theme/AccentContext';
 import { pushOnce } from '@/lib/pushOnce';
 import { showAlert } from '@/components/AppDialog';
@@ -63,6 +64,7 @@ export function TransactionDetailModal({
 }) {
   const returnOrPush = useReturnOrPush();
   const { hideAmounts } = usePrivacy();
+  const { reveal } = useUnlockToReveal();
   const { show: showUndo } = useUndoToast();
   const { secondary } = useAccent();
   const runAction = useSaveOnce(async (action: () => Promise<void>) => {
@@ -153,6 +155,12 @@ export function TransactionDetailModal({
   const transfer = tx.type === 'transfer';
   const savingsAccountIds = savingsAccountIdsOf(accounts);
   const sensitiveEntry = (entry: Transaction) => isSavingsEntry(entry, categoriesById, savingsAccountIds);
+
+  /** The edit form shows the amounts as typed, so a hidden one is unlocked first. A split opens with all its parts. */
+  const edit = async () => {
+    const hidden = sensitiveEntry(tx) || (!!tx.splitId && (!splitParts || splitParts.some(sensitiveEntry)));
+    if (!hidden || (await reveal())) onEdit(tx);
+  };
 
   /** Saves the same entry for today, with an undo — like ↻ Repeat on Add. */
   const logAgainToday = () =>
@@ -371,12 +379,7 @@ export function TransactionDetailModal({
         footer={
           canEdit ? (
             <View style={styles.detailFoot}>
-              <PrimaryButton
-                title="Edit"
-                onPress={() => onEdit(tx)}
-                disabled={busy}
-                style={styles.detailEdit}
-              />
+              <PrimaryButton title="Edit" onPress={edit} disabled={busy} style={styles.detailEdit} />
               {/* Asks once in place ("Delete?"), then deletes with an undo. */}
               <Pressable
                 onPress={() => {

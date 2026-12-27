@@ -21,6 +21,7 @@ import { styles } from './categories.styles';
 import { errorMessage } from '@/lib/errorMessage';
 import { withPressed } from '@/lib/pressed';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
+import { useUnlockToReveal } from '@/hooks/useUnlockToReveal';
 import { showPrivacyReminderWarning } from '@/lib/privacyReminderFeedback';
 import { categoryTone } from '@/lib/categoryTone';
 
@@ -55,6 +56,7 @@ export function AddCategoryModal({
   initialParentId?: string | null;
 }) {
   const { accent } = useAccent();
+  const { reveal } = useUnlockToReveal();
   const [gridWidth, setGridWidth] = useState(0);
   // Fixed, compact cells: the choices fill the row and wrap, instead of stretching to a big tile each.
   const cellSize = useMemo(() => ({ width: 44, height: 44 }), []);
@@ -111,6 +113,9 @@ export function AddCategoryModal({
       setError('Enter a name');
       return;
     }
+    // Switched off, or moved out from under a sensitive parent: its hidden amounts would show.
+    const staysHidden = isSensitive || !!allCategories.find((c) => c.id === parentId)?.isSensitive;
+    if (category?.isSensitive && !staysHidden && !(await reveal())) return;
     setSaving(true);
     try {
       if (category) {

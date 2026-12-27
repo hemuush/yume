@@ -30,6 +30,7 @@ import { FormInput } from '@/components/FormInput';
 import { NOTE_MAX_LENGTH } from '@/lib/textLimits';
 import { SearchBox } from '@/components/SearchBox';
 import { AmountField } from '@/components/AmountField';
+import { PrivateAmountField } from '@/components/PrivateAmountField';
 import { SheetTabs } from '@/components/SheetTabs';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Chip } from '@/components/Chip';
@@ -45,7 +46,8 @@ import { errorMessage } from '@/lib/errorMessage';
 import { showAlert } from '@/components/AppDialog';
 import { categorySentence, parentNameOf, joinSub } from '@/lib/categoryLabel';
 import { gluePiece } from '@/lib/keepTogether';
-import { spendableAccountsOf } from '@/lib/account';
+import { savingsAccountIdsOf, spendableAccountsOf } from '@/lib/account';
+import { isSavingsEntry } from '@/lib/privateSummary';
 import { AnnualBillPreparation } from './AnnualBillPreparation';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { emitTransactionsChanged } from '@/lib/dataEvents';
@@ -419,6 +421,9 @@ export function RuleModal({
   // will be logged, then two pages — what gets logged, and when.
   const categoriesById = new Map(categories.map((c) => [c.id, c]));
   const cat = categoriesById.get(categoryId ?? '');
+  // Judged on what the form opened with: picking another category must not uncover the saved amount.
+  const source = editing ?? prefill;
+  const sensitiveSource = !!source && isSavingsEntry(source, categoriesById, savingsAccountIdsOf(accounts));
   const accountName = (id: string | null) => accounts.find((a) => a.id === id)?.name;
   const interval = Math.min(MAX_INTERVAL[frequency], Math.max(1, parseInt(intervalCount || '1', 10) || 1));
   // An unchanged start keeps the rule's real day: a 31st rule now sitting on the 30th still previews the 31st.
@@ -509,7 +514,14 @@ export function RuleModal({
         {tab === 'setup' ? (
           <>
             {!editing && <SheetTabs options={TX_TYPES} value={type} onChange={onTypeChange} />}
-            <AmountField label="Amount" value={amount} onChangeText={setAmount} placeholder="0.00" />
+            <PrivateAmountField
+              key={editing?.id ?? 'new'}
+              sensitive={sensitiveSource}
+              label="Amount"
+              value={amount}
+              onChangeText={setAmount}
+              placeholder="0.00"
+            />
             <View style={[h.card, h.cardInSheet]}>
               <SettingsRow
                 compact
@@ -668,6 +680,7 @@ export function RuleModal({
       {visible && occurrenceVisible && editing && (
         <NextOccurrenceSheet
           rule={editing}
+          sensitive={sensitiveSource}
           onClose={() => setOccurrenceVisible(false)}
           onSaved={() => {
             setOccurrenceVisible(false);

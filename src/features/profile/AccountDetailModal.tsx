@@ -23,6 +23,8 @@ import { useAccent } from '@/theme/AccentContext';
 import { accountHue, accountIcon } from '@/lib/account';
 import { FormInput } from '@/components/FormInput';
 import { AmountField } from '@/components/AmountField';
+import { PrivateAmountField } from '@/components/PrivateAmountField';
+import { useUnlockToReveal } from '@/hooks/useUnlockToReveal';
 import { AccountReservations } from '@/features/goals/AccountReservations';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Chip } from '@/components/Chip';
@@ -56,6 +58,7 @@ export function AccountDetailModal({
   const { accent } = useAccent();
   const { hideAmounts } = usePrivacy();
   const hideSavings = hideAmounts && account?.type === 'savings';
+  const { reveal } = useUnlockToReveal();
   const runAction = useSaveOnce(async (action: () => Promise<void>) => {
     await action();
   });
@@ -174,6 +177,8 @@ export function AccountDetailModal({
         setError(parsedRate.error);
         return;
       }
+      // Savings and investments are what "Hide amounts" hides: any other type shows this balance everywhere.
+      if (account.type === 'savings' && type !== 'savings' && !(await reveal())) return;
       if (account.investment && !tracked) {
         const proceed = await new Promise<boolean>((resolve) =>
           showAlert(
@@ -374,7 +379,9 @@ export function AccountDetailModal({
           choices={fundingChoices(allAccounts, account.currency, account.id)}
         />
       )}
-      <AmountField
+      <PrivateAmountField
+        key={account.id}
+        sensitive={account.type === 'savings'}
         label={openingLabel(type, trackingNow)}
         value={opening}
         onChangeText={setOpening}
