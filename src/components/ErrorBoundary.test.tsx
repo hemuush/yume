@@ -7,6 +7,7 @@ import { Text } from 'react-native';
 
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 
+import { AppErrorScreen } from './AppErrorScreen';
 import { ErrorBoundary } from './ErrorBoundary';
 
 let shouldThrow = true;
@@ -60,4 +61,14 @@ describe('ErrorBoundary', () => {
     });
     expect(textOf(tree)).toBe('fine');
   });
+});
+
+it('does not promise the entries are safe when the data itself would not open', async () => {
+  let tree!: ReactTestRenderer;
+  await act(async () => {
+    tree = create(<AppErrorScreen title="Couldn’t open your data" detail="malformed" onRetry={jest.fn()} />);
+  });
+  const text = textOf(tree);
+  expect(text).toContain('Tap Retry');
+  expect(text).not.toContain('safe');
 });

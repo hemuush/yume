@@ -9,11 +9,14 @@ import { useSchemeVersion } from '@/theme/SchemeBoundary';
 export function AppErrorScreen({
   title,
   detail,
+  entriesSafe = false,
   onRetry,
 }: {
   title: string;
   /** The error's own words, for a bug report. */
   detail: string;
+  /** Say the entries are safe: only when the data did open, since a file that will not open can’t be vouched for. */
+  entriesSafe?: boolean;
   onRetry: () => void;
 }) {
   useSchemeVersion();
@@ -23,7 +26,8 @@ export function AppErrorScreen({
         {title}
       </Text>
       <Text style={styles.body}>
-        Your entries are safe on this phone. Tap Retry, and if it keeps happening, close Yume and reopen it.
+        {entriesSafe && 'Your entries are safe on this phone. '}
+        Tap Retry, and if it keeps happening, close Yume and reopen it.
       </Text>
       <Text style={styles.detail}>{detail}</Text>
       <PrimaryButton title="Retry" onPress={onRetry} style={styles.retry} />

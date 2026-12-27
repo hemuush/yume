@@ -204,7 +204,14 @@ export default function CategoryScreen() {
       <View style={styles.container}>
         <HomeWallpaper />
         <SkyHeader title={category.name} showBack wallpaper />
-        <EmptyState title="Amounts are hidden" subtitle="This category is marked sensitive.">
+        <EmptyState
+          title="Amounts are hidden"
+          subtitle={
+            category.isSensitive
+              ? 'This category is marked sensitive.'
+              : 'A category in this group is marked sensitive.'
+          }
+        >
           <PrimaryButton title="Show amounts" compact onPress={() => void toggleHideAmounts()} />
         </EmptyState>
       </View>
