@@ -63,7 +63,7 @@ export function ActivityDayBar({
             accessibilityRole="header"
             accessibilityLabel={
               showSpent && !hideAmounts
-                ? `${label}, spent ${formatMaskableMoney(spentMinor, { masked: false })}`
+                ? `${label}, spent ${formatMaskableMoney(spentMinor, { exact: true })}`
                 : undefined
             }
           >
@@ -77,7 +77,7 @@ export function ActivityDayBar({
         </View>
         {showSpent && (
           <Text accessible={false} style={styles.total}>
-            {`${formatMaskableMoney(spentMinor, { masked: hideAmounts })} spent`}
+            {`${formatMaskableMoney(spentMinor, { masked: hideAmounts, exact: true })} spent`}
           </Text>
         )}
       </View>

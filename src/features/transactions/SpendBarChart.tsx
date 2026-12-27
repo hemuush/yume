@@ -4,6 +4,7 @@ import { View, Pressable, StyleSheet, Animated, useWindowDimensions } from 'reac
 import { Text, MAX_FONT_SCALE } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { longMonth, weekdayDayMonth } from '@/lib/dateLabels';
 import { formatMoney } from '@/lib/money';
 import type { SpendBar } from './spendChart';
 
@@ -81,7 +82,6 @@ export function SpendBarChart({
   bars,
   onPressDay,
   selectedKey = null,
-  inset = 22,
   dates = false,
   averageMinor = null,
 }: {
@@ -89,8 +89,6 @@ export function SpendBarChart({
   onPressDay: (key: string) => void;
   /** The tapped bar: it turns to the theme's ink and shows its exact amount; the rest stay in a soft tint. */
   selectedKey?: string | null;
-  /** Side padding — 0 when the chart sits inside a card that already pads it. */
-  inset?: number;
   /** A week of days: the date sits under each weekday. */
   dates?: boolean;
   /** The average spent a bar so far (a day, or a week in Month): a dashed line across the chart, named at its right end. */
@@ -128,7 +126,7 @@ export function SpendBarChart({
     bubbleBottom + Math.ceil(22 * k) > averageBottom;
 
   return (
-    <View style={[styles.row, { paddingHorizontal: inset, height: rowHeight }]}>
+    <View style={[styles.row, { height: rowHeight }]}>
       {showAverage && (
         // The dashed line runs behind the capsules; its name is drawn after them (below), so a capsule never
         // paints over the words.
@@ -136,7 +134,7 @@ export function SpendBarChart({
           pointerEvents="none"
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-          style={[styles.average, { bottom: averageBottom, left: inset, right: inset }]}
+          style={[styles.average, { bottom: averageBottom }]}
         />
       )}
       {bars.map((bar) => {
@@ -166,7 +164,7 @@ export function SpendBarChart({
             style={withPressed(styles.col)}
             accessibilityRole="button"
             accessibilityState={{ selected }}
-            accessibilityLabel={`${bar.key} (${bar.label})${bar.totalMinor > 0 ? `, spent ${formatMoney(bar.totalMinor)}` : ', nothing spent'}`}
+            accessibilityLabel={`${dates ? weekdayDayMonth(bar.key) : `${bar.label} ${longMonth(bar.key)}`}, ${bar.totalMinor > 0 ? `spent ${formatMoney(bar.totalMinor)}` : 'nothing spent'}`}
           >
             <View style={[styles.barTrack, { backgroundColor: track }]}>
               {bar.totalMinor > 0 ? (
@@ -198,7 +196,7 @@ export function SpendBarChart({
           pointerEvents="none"
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
-          style={[styles.averageLabel, { bottom: averageBottom, left: inset, right: inset }]}
+          style={[styles.averageLabel, { bottom: averageBottom }]}
         >
           <Text style={styles.averageText}>
             avg {formatMoney(averageMinor!)} {dates ? 'a day' : 'a week'}
@@ -208,7 +206,7 @@ export function SpendBarChart({
       {picked && (
         // The picked day's amount, drawn last on a row laid out like the columns: it is not cut by the capsule (which
         // clips its children to 26 dp and its own height), and it stays over the next capsules and the average's name.
-        <View pointerEvents="none" style={[styles.bubbleRow, { paddingHorizontal: inset }]}>
+        <View pointerEvents="none" style={styles.bubbleRow}>
           {bars.map((bar) => (
             <View key={bar.key} style={styles.bubbleCol}>
               {bar === picked && (
@@ -235,7 +233,6 @@ const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'flex-end',
       justifyContent: 'space-between',
-      height: MAX_BAR_HEIGHT + 22,
     },
     col: {
       width: `${100 / 7.4}%`,
@@ -313,12 +310,14 @@ const styles = themedStyles(() =>
     },
     average: {
       position: 'absolute',
+      left: 0,
+      right: 0,
       borderTopWidth: 1,
       borderStyle: 'dashed',
       borderColor: theme.colors.inkOff,
     },
     // Sits on the line's right end, above the capsules.
-    averageLabel: { position: 'absolute', alignItems: 'flex-end' },
+    averageLabel: { position: 'absolute', left: 0, right: 0, alignItems: 'flex-end' },
     averageText: {
       marginTop: -16,
       paddingLeft: 4,

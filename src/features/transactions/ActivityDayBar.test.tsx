@@ -30,6 +30,15 @@ it('writes what the day spent at the right, masked while amounts are hidden', ()
   act(() => r.unmount());
 });
 
+it('keeps the paise of a day, as the entries under it do', () => {
+  let r!: ReturnType<typeof create>;
+  act(() => {
+    r = create(<ActivityDayBar label="Sat 5 Dec" empty={false} spentMinor={1250} hideAmounts={false} />);
+  });
+  expect(texts(r)).toEqual(['Sat 5 Dec', '₹12.50 spent']);
+  act(() => r.unmount());
+});
+
 it('steps to the day before or after from its chevrons, and disables one with nowhere to go', () => {
   const onPrev = jest.fn();
   let r!: ReturnType<typeof create>;

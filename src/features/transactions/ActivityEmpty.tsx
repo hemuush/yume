@@ -34,7 +34,7 @@ export function ActivityEmpty({
   return (
     <>
       {!hasAccounts && !loadFailed && (
-        <EmptyState scene="plan" title="No accounts yet" subtitle="Add an account before recording entries.">
+        <EmptyState scene="plan" title="No accounts yet" subtitle="Add one to start recording.">
           <PrimaryButton
             title="Manage accounts"
             variant="secondary"
@@ -43,11 +43,7 @@ export function ActivityEmpty({
         </EmptyState>
       )}
       {hasAccounts && hasEntries && !hasDays && (
-        <EmptyState
-          scene="search"
-          title="No entries match these filters"
-          subtitle="Clear the filters to see this period’s entries."
-        >
+        <EmptyState scene="search" title="No entries match these filters">
           <PrimaryButton title="Clear filters" variant="secondary" onPress={onClearFilters} />
         </EmptyState>
       )}
@@ -61,7 +57,6 @@ export function ActivityEmpty({
             from: loadedPeriod.fromDate,
             today: todayDate,
           })}
-          subtitle={periodIsCurrent ? 'New entries will appear here.' : undefined}
         >
           <PrimaryButton
             title={periodIsCurrent ? 'Add an entry' : 'Go to current period'}

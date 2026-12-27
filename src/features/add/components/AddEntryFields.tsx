@@ -6,7 +6,7 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import { styles } from '@/features/add/add.styles';
 import { FriendFields } from '@/features/add/AddFields';
-import { TransferAccounts } from '@/features/add/AddSections';
+import { TransferAccounts } from '@/features/add/components/TransferAccounts';
 import { SplitCard } from '@/features/add/SplitCard';
 import { AddBudgetCard } from '@/features/add/components/AddBudgetCard';
 import type { AddEntryModel } from '@/features/add/types/addEntryModel';

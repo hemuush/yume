@@ -128,10 +128,7 @@ export function AmountCard({
         </View>
       )}
       {amountIssue && (
-        <Text
-          style={[styles.hint, amountIssue.startsWith('Enter') && styles.amountError]}
-          accessibilityLiveRegion="polite"
-        >
+        <Text style={[styles.hint, styles.amountError]} accessibilityLiveRegion="polite">
           {amountIssue}
         </Text>
       )}

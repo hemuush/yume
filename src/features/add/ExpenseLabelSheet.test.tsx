@@ -1,5 +1,5 @@
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
-import { TextInput } from '@/components/Text';
+import { Text, TextInput } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Chip } from '@/components/Chip';
 import { ModalSheet } from '@/components/ModalSheet';
@@ -85,4 +85,23 @@ it('dismisses the keyboard before returning to the amount pad', async () => {
   expect(dismiss).toHaveBeenCalledTimes(1);
   expect(close).toHaveBeenCalledTimes(1);
   dismiss.mockRestore();
+});
+
+it('says when a typed label is a new one, and offers to read past labels again after a failure', async () => {
+  const words = () => tree.root.findAllByType(Text).map((t) => t.props.children);
+  await render();
+  expect(words()).toContain('Recent');
+  act(() => tree.root.findByType(TextInput).props.onChangeText('Zoo'));
+  expect(words()).toContain('New label');
+  act(() => tree.unmount());
+
+  (listExpenseLabels as jest.Mock).mockRejectedValueOnce(new Error('busy'));
+  await render();
+  expect(tree.root.findAllByType(Chip)).toHaveLength(0);
+  const retry = tree.root.findAll(
+    (n) =>
+      typeof n.props.onPress === 'function' && n.findAllByType(Text).some((t) => t.props.children === 'Retry')
+  )[0];
+  await act(async () => retry.props.onPress());
+  expect(tree.root.findByType(Chip).props.label).toBe('Lunch');
 });

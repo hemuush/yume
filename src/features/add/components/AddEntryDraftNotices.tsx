@@ -24,21 +24,14 @@ export function AddEntryDraftNotices({ model }: Props): ReactElement {
     <>
       {recovery.candidate && (
         <View style={styles.draftCard}>
-          <Text style={styles.draftTitle}>Continue your unfinished entry?</Text>
-          <Text style={styles.draftText}>
-            Nothing in this draft has been recorded. Check its date and accounts before saving.
-          </Text>
+          <Text style={styles.draftTitle}>You have an unfinished entry</Text>
+          <Text style={styles.draftText}>It hasn’t been saved. Check its date and account.</Text>
           <View style={styles.draftActions}>
-            <PrimaryButton
-              compact
-              title="Resume draft"
-              disabled={recovery.discarding}
-              onPress={resumeDraft}
-            />
+            <PrimaryButton compact title="Resume" disabled={recovery.discarding} onPress={resumeDraft} />
             <PrimaryButton
               compact
               variant="secondary"
-              title="Discard draft"
+              title="Discard"
               loading={recovery.discarding}
               onPress={() =>
                 void recovery
@@ -49,12 +42,10 @@ export function AddEntryDraftNotices({ model }: Props): ReactElement {
           </View>
         </View>
       )}
-      {recovery.error && (
-        <Text style={{ marginHorizontal: 16, color: theme.colors.textSecondary }}>{recovery.error}</Text>
-      )}
+      {recovery.error && <Text style={[styles.hint, styles.hintFirst]}>{recovery.error}</Text>}
       {repeatWarning && (
         <Appear style={styles.repeatNote} accessibilityLiveRegion="polite">
-          <Feather name="alert-triangle" size={14} color={theme.colors.idGoldDeep} />
+          <Feather name="alert-triangle" size={14} color={theme.colors.dueInk} />
           <Text style={styles.repeatNoteText}>{repeatWarning.message}</Text>
         </Appear>
       )}

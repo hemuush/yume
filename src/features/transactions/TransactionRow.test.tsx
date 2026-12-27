@@ -75,3 +75,9 @@ it('masks sensitive amounts in both visible text and spoken entry details', () =
   expect(labels).toContain('••••');
   act(() => tree.unmount());
 });
+it('speaks an amount with its paise, as it is drawn', () => {
+  const tree = render({ ...tx, amountMinor: 1250 });
+  const row = tree.root.findAll((n) => n.props.accessibilityRole === 'button')[0];
+  expect(row.props.accessibilityLabel).toContain('spent ₹12.50, Bank');
+  act(() => tree.unmount());
+});

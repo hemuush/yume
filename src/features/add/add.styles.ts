@@ -3,23 +3,25 @@ import { theme } from '@/constants/theme';
 import { EYEBROW, FIELD_LABEL } from '@/constants/textStyles';
 import { GLASS } from '@/components/Glass';
 import { themedStyles } from '@/theme/themedStyles';
-import { flatSection } from '@/components/screenStyles';
 
 // Shared by the Add screen (app/add-transaction.tsx) and its fields (AddFields.tsx).
+const fieldCard = () =>
+  ({
+    padding: 12,
+    borderRadius: theme.radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: theme.colors.home.edge,
+    backgroundColor: theme.colors.home.surface,
+  }) as const;
+
 export const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.home.background },
     entryBody: { flex: 1 },
     pinnedAmount: { paddingHorizontal: 16, paddingTop: 4 },
     section: { marginBottom: 8 },
-    // One quiet cream surface for categories, transfer accounts and friend details.
-    fieldCard: {
-      padding: 12,
-      borderRadius: theme.radius.lg,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      backgroundColor: theme.colors.home.surface,
-    },
+    // One surface for transfer accounts, friend details, notes and a draft.
+    fieldCard: fieldCard(),
     categorySection: { paddingTop: 4 },
     categoryHint: { marginBottom: 4 },
     selectedControl: {
@@ -32,7 +34,8 @@ export const styles = themedStyles(() =>
     avatarRing: { padding: 2, borderRadius: 28, borderWidth: 2, borderColor: 'transparent' },
     avatar: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
     avatarAdd: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: theme.colors.borderSoft },
-    avatarText: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.ink },
+    // Dark in both modes: the avatar's own colour does not change with the mode.
+    avatarText: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.onFlat },
     personName: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textSecondary },
     personNameOn: { color: theme.colors.textPrimary, fontFamily: theme.font.bodyBold },
     transfer: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 8 },
@@ -52,13 +55,7 @@ export const styles = themedStyles(() =>
     },
     transferIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
     transferMid: { flex: 1, minWidth: 0 },
-    transferLabel: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 12,
-      letterSpacing: 0.5,
-      textTransform: 'uppercase',
-      color: theme.colors.textMuted,
-    },
+    transferLabel: EYEBROW,
     transferName: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
     transferBal: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
     swapBtn: {
@@ -76,7 +73,7 @@ export const styles = themedStyles(() =>
       gap: 12,
       minHeight: 48,
       paddingHorizontal: 12,
-      borderRadius: 18,
+      borderRadius: theme.radius.lg,
       backgroundColor: theme.colors.home.surface,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
@@ -95,6 +92,7 @@ export const styles = themedStyles(() =>
       lineHeight: 18,
       marginTop: 8,
     },
+    hintFirst: { marginTop: 0, marginBottom: 8 },
 
     heroLabel: {
       fontFamily: theme.font.bodyMedium,
@@ -158,9 +156,9 @@ export const styles = themedStyles(() =>
     },
     amountText: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 44,
-      lineHeight: 50,
-      letterSpacing: -1.6,
+      fontSize: 40,
+      lineHeight: 46,
+      letterSpacing: -1.4,
       fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,
       flexShrink: 1,
@@ -190,7 +188,7 @@ export const styles = themedStyles(() =>
       ...theme.shadow.card,
     },
     noAccountCard: { marginBottom: 12 },
-    noAccountTitle: { fontFamily: theme.font.roundedBold, fontSize: 15, color: theme.colors.textPrimary },
+    noAccountTitle: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
     noAccountText: {
       fontFamily: theme.font.body,
       fontSize: 12,
@@ -214,17 +212,6 @@ export const styles = themedStyles(() =>
     },
 
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    chip: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: 13,
-      paddingVertical: 8,
-      borderRadius: theme.radius.pill,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
-      backgroundColor: theme.colors.surface,
-    },
-    chipText: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textPrimary },
 
     addToList: {
       flexDirection: 'row',
@@ -247,7 +234,7 @@ export const styles = themedStyles(() =>
       backgroundColor: theme.colors.surface,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.borderSoft,
-      borderRadius: 22,
+      borderRadius: theme.radius.xl,
       paddingHorizontal: 14,
       paddingTop: 12,
       paddingBottom: 4,
@@ -286,8 +273,7 @@ export const styles = themedStyles(() =>
 
     // A tinted note: amber, because the entry can't be edited here.
     linkedNote: { marginBottom: 12, backgroundColor: theme.colors.dueTint },
-    // A flat note card.
-    noteCard: { ...flatSection(), padding: 14 },
+    noteCard: fieldCard(),
     linkedText: {
       fontFamily: theme.font.body,
       fontSize: 12,
@@ -311,8 +297,8 @@ export const styles = themedStyles(() =>
     footer: {
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.colors.home.edge,
-      borderTopLeftRadius: 26,
-      borderTopRightRadius: 26,
+      borderTopLeftRadius: theme.radius.xl2,
+      borderTopRightRadius: theme.radius.xl2,
       backgroundColor: theme.colors.home.surface,
       paddingHorizontal: 16,
       paddingTop: 8,
@@ -339,7 +325,7 @@ export const styles = themedStyles(() =>
       borderColor: theme.colors.home.edge,
     },
     repeatBtnText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
-    draftCard: { ...flatSection(), marginBottom: 12, padding: 14, gap: 8 },
+    draftCard: { ...fieldCard(), marginBottom: 12, gap: 8 },
     draftTitle: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
     draftText: {
       fontFamily: theme.font.body,
@@ -355,7 +341,7 @@ export const styles = themedStyles(() =>
       marginBottom: 16,
       paddingHorizontal: 12,
       paddingVertical: 10,
-      borderRadius: 16,
+      borderRadius: theme.radius.lg,
       backgroundColor: theme.colors.dueTint,
     },
     repeatNoteText: {

@@ -169,7 +169,7 @@ const styles = themedStyles(() =>
       flex: 1,
       alignItems: 'center',
       paddingBottom: 4,
-      borderRadius: 12,
+      borderRadius: theme.radius.md,
       // Always a background (a 1 % tint): a rounded view that only gets its first background later shows square on Android.
       backgroundColor: hexToRgba(homeInk.tick, 0.01),
     },

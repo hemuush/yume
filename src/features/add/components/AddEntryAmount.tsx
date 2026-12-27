@@ -1,5 +1,5 @@
 import { Keyboard } from 'react-native';
-import { AmountCard } from '@/features/add/AddSections';
+import { AmountCard } from '@/features/add/components/AmountCard';
 import { dateChipLabel } from '@/features/add/addEntry';
 import type { AddEntryModel } from '@/features/add/types/addEntryModel';
 import type { ReactElement } from 'react';

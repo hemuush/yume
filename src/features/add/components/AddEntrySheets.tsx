@@ -8,6 +8,7 @@ import type { ReactElement } from 'react';
 export const SHEETS_KEYS = [
   'accountSheetOpen',
   'type',
+  'refund',
   'pickableAccounts',
   'effectiveAccountId',
   'setAccountSheetOpen',
@@ -39,6 +40,7 @@ export function AddEntrySheets({ model }: Props): ReactElement {
   const {
     accountSheetOpen,
     type,
+    refund,
     pickableAccounts,
     effectiveAccountId,
     setAccountSheetOpen,
@@ -69,7 +71,7 @@ export function AddEntrySheets({ model }: Props): ReactElement {
     <AddSheets
       accountSheet={{
         open: accountSheetOpen,
-        title: type === 'income' ? 'Received in' : 'Pay from',
+        title: type === 'income' || (type === 'expense' && refund) ? 'Received in' : 'Pay from',
         accounts: pickableAccounts,
         activeId: effectiveAccountId,
         onClose: () => setAccountSheetOpen(false),

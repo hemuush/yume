@@ -1,5 +1,4 @@
-import { useSaveOnce } from '@/hooks/useSaveOnce';
-import { investRole, investmentIdsOf } from '@/lib/investment';
+import { investRole, investTypeLabel, investmentIdsOf } from '@/lib/investment';
 import { SheetFlow } from '@/components/SheetFlow';
 import { useEffect, useMemo, useState } from 'react';
 import { View, Pressable } from 'react-native';
@@ -7,15 +6,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { withPressed } from '@/lib/pressed';
 import { useFontScale } from '@/hooks/useFontScale';
 import { Text } from '@/components/Text';
-import {
-  createTransaction,
-  deleteTransaction,
-  restoreTransaction,
-  getTransactionLink,
-  TransactionLink,
-} from '@/db/ledger';
-import { undoInstallmentPayment } from '@/db/loans';
-import { undoPersonTransaction } from '@/db/people';
+import { getTransactionLink, type TransactionLink } from '@/db/ledger';
 import { Account, Category, Transaction } from '@/types';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Amount } from '@/components/Amount';
@@ -27,23 +18,21 @@ import { theme } from '@/constants/theme';
 import { screenStyles as h } from '@/components/screenStyles';
 import { savingsAccountIdsOf } from '@/lib/account';
 import { isSavingsEntry } from '@/lib/privateSummary';
-import { categorySentence, parentNameOf } from '@/lib/categoryLabel';
+import { parentNameOf } from '@/lib/categoryLabel';
 import { entryDateLabel } from './transactions.helpers';
-import { useUndoToast } from '@/components/UndoToast';
 import { haptics } from '@/lib/haptics';
-import { emitTransactionsChanged } from '@/lib/dataEvents';
 import { dayOfIsoDate, toLocalIsoDate, nextMonthlyDateAfter } from '@/lib/date';
+import { EntryLinkNote } from './EntryLinkNote';
 import { RefundTracker } from './RefundTracker';
-import { undoRefundReceipt } from '@/db/refundTracking';
+import { SplitPaymentCard } from './SplitPaymentCard';
+import { useEntryActions } from './useEntryActions';
 import { RuleModal } from '@/features/recurring/RuleModal';
 import { styles } from './transactions.styles';
-import { errorMessage } from '@/lib/errorMessage';
 import { useReturnOrPush } from '@/hooks/useReturnOrPush';
-import { getSplitParts, deleteSplit, restoreSplit } from '@/db/splits';
-import { formatMaskableMoney } from '@/lib/money';
-import { usePrivacy } from '@/theme/PrivacyContext';
-import { useUnlockToReveal } from '@/hooks/useUnlockToReveal';
 import { useAccent } from '@/theme/AccentContext';
+import { emitTransactionsChanged } from '@/lib/dataEvents';
+import { getSplitParts } from '@/db/splits';
+import { useUnlockToReveal } from '@/hooks/useUnlockToReveal';
 import { pushOnce } from '@/lib/pushOnce';
 import { showAlert } from '@/components/AppDialog';
 
@@ -63,17 +52,11 @@ export function TransactionDetailModal({
   onChanged: () => void;
 }) {
   const returnOrPush = useReturnOrPush();
-  const { hideAmounts } = usePrivacy();
   const { reveal } = useUnlockToReveal();
-  const { show: showUndo } = useUndoToast();
   const { secondary } = useAccent();
-  const runAction = useSaveOnce(async (action: () => Promise<void>) => {
-    await action();
-  });
   const [link, setLink] = useState<TransactionLink | undefined>(undefined);
   // The link lookup failed: stop saying "Checking…" and treat the entry as plain, so Edit stays usable.
   const [linkFailed, setLinkFailed] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [ruleOpen, setRuleOpen] = useState(false);
   const [refundRequest, setRefundRequest] = useState<{
     transactionId: string;
@@ -82,7 +65,7 @@ export function TransactionDetailModal({
   }>();
   // Delete asks once in place before it deletes; it settles back after a moment untouched.
   const [askDelete, setAskDelete] = useState(false);
-  // Three across leave "Recurring" less than a third of the row; past the reflow size each gets its own row.
+  // Three across leave "Log today" less than a third of the row; past the reflow size each gets its own row.
   const wideActions = useFontScale() > theme.accessibility.reflowFontScale;
   useEffect(() => {
     if (!askDelete) return;
@@ -90,8 +73,8 @@ export function TransactionDetailModal({
     return () => clearTimeout(t);
   }, [askDelete]);
 
-  // "Make it recurring": the same entry, monthly, from its next same day of
-  // the month still ahead. Memoised — the rule form resets whenever this changes.
+  // "Schedule": the same entry, monthly, from its next same day of the month still ahead. Memoised, as the rule form
+  // resets whenever this changes.
   const rulePrefill = useMemo(() => {
     if (!tx) return undefined;
     const next = nextMonthlyDateAfter(tx.date, toLocalIsoDate(new Date()));
@@ -129,21 +112,8 @@ export function TransactionDetailModal({
     };
   }, [tx]);
 
-  // A split part shows the whole payment it belongs to.
-  const [splitParts, setSplitParts] = useState<Transaction[] | null>(null);
-  useEffect(() => {
-    setSplitParts(null);
-    if (!tx?.splitId) return;
-    let alive = true;
-    getSplitParts(tx.splitId)
-      .then((parts) => {
-        if (alive) setSplitParts(parts);
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [tx]);
+  const actions = useEntryActions(tx, onChanged);
+  const { busy } = actions;
 
   if (!tx) return null;
 
@@ -158,121 +128,15 @@ export function TransactionDetailModal({
 
   /** The edit form shows the amounts as typed, so a hidden one is unlocked first. A split opens with all its parts. */
   const edit = async () => {
-    const hidden = sensitiveEntry(tx) || (!!tx.splitId && (!splitParts || splitParts.some(sensitiveEntry)));
+    let hidden = sensitiveEntry(tx);
+    // Parts that can't be read count as hidden.
+    if (!hidden && tx.splitId) {
+      hidden = await getSplitParts(tx.splitId).then(
+        (parts) => parts.some(sensitiveEntry),
+        () => true
+      );
+    }
     if (!hidden || (await reveal())) onEdit(tx);
-  };
-
-  /** Saves the same entry for today, with an undo — like ↻ Repeat on Add. */
-  const logAgainToday = () =>
-    runAction(async () => {
-      setBusy(true);
-      try {
-        const again = await createTransaction({
-          type: tx.type,
-          accountId: tx.accountId,
-          toAccountId: tx.toAccountId,
-          categoryId: tx.categoryId,
-          amountMinor: tx.amountMinor,
-          date: toLocalIsoDate(new Date()),
-          note: tx.note,
-          // A refund logged again is still a refund, not ordinary income.
-          isRefund: tx.isRefund,
-          paymentMode: tx.paymentMode,
-        });
-        haptics.confirm();
-        emitTransactionsChanged();
-        onChanged();
-        showUndo('Logged again for today', async () => {
-          await deleteTransaction(again.id, { keep: false });
-          emitTransactionsChanged();
-          onChanged();
-        });
-      } catch (e) {
-        showAlert('Couldn’t log it', errorMessage(e));
-      } finally {
-        setBusy(false);
-      }
-    });
-
-  const confirmDelete = () =>
-    runAction(async () => {
-      setBusy(true);
-      try {
-        if (tx.splitId) {
-          // One payment: every part goes together, and comes back together.
-          const snapshots = await deleteSplit(tx.splitId);
-          haptics.warn();
-          onChanged();
-          showUndo('Split moved to Recently deleted', async () => {
-            await restoreSplit(snapshots);
-            onChanged();
-          });
-          return;
-        }
-        const snapshot = await deleteTransaction(tx.id);
-        haptics.warn();
-        onChanged();
-        showUndo('Moved to Recently deleted', async () => {
-          await restoreTransaction(snapshot);
-          onChanged();
-        });
-      } catch (e) {
-        showAlert('Couldn’t delete', errorMessage(e));
-      } finally {
-        setBusy(false);
-      }
-    });
-
-  const confirmUndoLoan = (loanPaymentId: string) => {
-    showAlert(
-      'Undo this EMI payment?',
-      'The instalment goes back to pending and the loan’s outstanding balance is restored. You can then re-enter it correctly.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Undo payment',
-          style: 'destructive',
-          onPress: () =>
-            runAction(async () => {
-              setBusy(true);
-              try {
-                await undoInstallmentPayment(loanPaymentId);
-                onChanged();
-              } catch (e) {
-                showAlert('Couldn’t undo', errorMessage(e));
-              } finally {
-                setBusy(false);
-              }
-            }),
-        },
-      ]
-    );
-  };
-
-  const confirmUndoPerson = () => {
-    showAlert(
-      'Undo this entry?',
-      'This removes both the account entry and the Friends & family entry it created.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Undo entry',
-          style: 'destructive',
-          onPress: () =>
-            runAction(async () => {
-              setBusy(true);
-              try {
-                await undoPersonTransaction(tx.id);
-                onChanged();
-              } catch (e) {
-                showAlert('Couldn’t undo', errorMessage(e));
-              } finally {
-                setBusy(false);
-              }
-            }),
-        },
-      ]
-    );
   };
 
   // The entry card, contextual actions and details share one scrollable sheet.
@@ -294,7 +158,7 @@ export function TransactionDetailModal({
         tx.type === 'expense' || tx.isRefund
           ? 'Same amount, account and label'
           : 'Same amount, account and note',
-      onPress: logAgainToday,
+      onPress: actions.logAgainToday,
     },
     canRepeat &&
       !tx.isRefund && {
@@ -310,7 +174,7 @@ export function TransactionDetailModal({
         icon: 'corner-down-left' as const,
         short: 'Refund',
         label: 'Refund options',
-        sub: 'Record money received or track a refund expected later',
+        sub: 'Record a refund, or track one you expect',
         onPress: () =>
           showAlert('Refund', 'Has the money arrived, or are you expecting it later?', [
             { text: 'Cancel', style: 'cancel' },
@@ -344,22 +208,11 @@ export function TransactionDetailModal({
           ]),
       },
   ].filter((a) => !!a);
-  const role = investRole(tx, investmentIdsOf(accounts));
-  const kind = role
-    ? role === 'invest'
-      ? tx.ruleId
-        ? 'SIP'
-        : 'Invested'
-      : role === 'withdraw'
-        ? 'Withdrawn'
-        : 'Moved'
-    : transfer
-      ? 'Transfer'
-      : tx.isRefund
-        ? 'Refund'
-        : tx.type === 'income'
-          ? 'Income'
-          : 'Expense';
+  const investmentIds = investmentIdsOf(accounts);
+  const role = investRole(tx, investmentIds);
+  const kind =
+    investTypeLabel(tx, investmentIds) ??
+    (transfer ? 'Transfer' : tx.isRefund ? 'Refund' : tx.type === 'income' ? 'Income' : 'Expense');
   const route = transfer ? `${accountName(tx.accountId)} → ${accountName(tx.toAccountId!)}` : null;
   /** The category name on the card opens its page; from that page's own sheet, closing is enough. */
   const openCategory = () => {
@@ -388,7 +241,7 @@ export function TransactionDetailModal({
                     setAskDelete(true);
                     return;
                   }
-                  void confirmDelete();
+                  void actions.remove();
                 }}
                 disabled={busy}
                 hitSlop={4}
@@ -408,49 +261,24 @@ export function TransactionDetailModal({
             </View>
           ) : link?.kind === 'refund-received' ? (
             <PrimaryButton
-              title={busy ? 'Undoing…' : 'Undo refund receipt'}
+              title="Undo refund receipt"
+              loading={busy}
               variant="secondary"
-              disabled={busy}
-              onPress={() =>
-                showAlert(
-                  'Undo this refund receipt?',
-                  'If recorded here, its refund entry is removed. If linked from an existing entry, that entry stays recorded and is unlinked.',
-                  [
-                    { text: 'Cancel', style: 'cancel' },
-                    {
-                      text: 'Undo',
-                      style: 'destructive',
-                      onPress: () =>
-                        void runAction(async () => {
-                          setBusy(true);
-                          try {
-                            await undoRefundReceipt(link.receiptId);
-                            emitTransactionsChanged();
-                            onChanged();
-                          } catch (e) {
-                            showAlert('Couldn’t undo', errorMessage(e));
-                          } finally {
-                            setBusy(false);
-                          }
-                        }),
-                    },
-                  ]
-                )
-              }
+              onPress={() => actions.undoRefund(link.receiptId)}
             />
           ) : link?.kind === 'loan' ? (
             <PrimaryButton
-              title={busy ? 'Undoing…' : 'Undo payment'}
+              title="Undo payment"
+              loading={busy}
               variant="secondary"
-              onPress={() => confirmUndoLoan(link.loanPaymentId)}
-              disabled={busy}
+              onPress={() => actions.undoLoanPayment(link.loanPaymentId)}
             />
           ) : link?.kind === 'person' ? (
             <PrimaryButton
-              title={busy ? 'Undoing…' : 'Undo entry'}
+              title="Undo entry"
+              loading={busy}
               variant="secondary"
-              onPress={confirmUndoPerson}
-              disabled={busy}
+              onPress={actions.undoPersonEntry}
             />
           ) : undefined
         }
@@ -509,7 +337,6 @@ export function TransactionDetailModal({
             transaction={tx}
             accounts={accounts}
             onChanged={onChanged}
-            hideCreateAction
             request={refundRequest?.transactionId === tx.id ? refundRequest : undefined}
           />
         )}
@@ -535,82 +362,29 @@ export function TransactionDetailModal({
           </View>
         )}
 
-        <>
-          {!!tx.note && (
-            <View style={[h.card, h.cardInSheet]}>
-              <SettingsRow
-                round
-                icon="note-text-outline"
-                iconBg={theme.colors.idGold}
-                field
-                label={tx.type === 'expense' || tx.isRefund ? 'Label' : 'Note'}
-                sub={tx.note}
-              />
-            </View>
-          )}
+        {!!tx.note && (
+          <View style={[h.card, h.cardInSheet]}>
+            <SettingsRow
+              round
+              icon="note-text-outline"
+              iconBg={theme.colors.idGold}
+              field
+              label={tx.type === 'expense' || tx.isRefund ? 'Label' : 'Note'}
+              sub={tx.note}
+            />
+          </View>
+        )}
 
-          {tx.splitId && splitParts && splitParts.length > 0 && (
-            <View style={styles.splitCard}>
-              <Text style={styles.splitCardTitle}>
-                Part of a{' '}
-                {formatMaskableMoney(
-                  splitParts.reduce((s, p) => s + p.amountMinor, 0),
-                  {
-                    currency: account?.currency,
-                    masked: hideAmounts && splitParts.some(sensitiveEntry),
-                  }
-                )}{' '}
-                split
-              </Text>
-              {splitParts.map((p) => {
-                const pc = categories.find((c) => c.id === p.categoryId);
-                const mine = p.id === tx.id;
-                return (
-                  <View key={p.id} style={styles.splitPart}>
-                    <Text style={[styles.splitPartName, mine && styles.splitPartMine]}>
-                      {pc
-                        ? categorySentence(pc.name, parentNameOf(p.categoryId, categoriesById))
-                        : 'Uncategorised'}
-                    </Text>
-                    <Amount
-                      currency={accounts.find((a) => a.id === p.accountId)?.currency}
-                      minor={p.amountMinor}
-                      exact
-                      sensitive={sensitiveEntry(p)}
-                      style={[styles.splitPartAmount, mine && styles.splitPartMine]}
-                    />
-                  </View>
-                );
-              })}
-            </View>
-          )}
+        {tx.splitId && (
+          <SplitPaymentCard
+            tx={tx}
+            accounts={accounts}
+            categoriesById={categoriesById}
+            sensitive={sensitiveEntry}
+          />
+        )}
 
-          {link === undefined ? (
-            <Text style={styles.hintText}>Checking…</Text>
-          ) : link === null ? (
-            linkFailed ? (
-              <Text style={styles.hintText}>
-                Couldn’t check whether this entry is tied to a loan or a person. You can still edit it.
-              </Text>
-            ) : null
-          ) : link.kind === 'refund-expected' || link.kind === 'refund-received' ? (
-            <Text style={styles.hintText}>
-              Tracked refund. Manage the expectation or undo its receipt here before editing the linked entry.
-            </Text>
-          ) : link.kind === 'loan' ? (
-            <Text style={styles.hintText}>
-              A loan EMI payment can’t be edited directly. Undo it to put the instalment back to pending.
-            </Text>
-          ) : link.kind === 'person' ? (
-            <Text style={styles.hintText}>
-              A Friends & family entry can’t be edited directly. Undo it to remove it from their balance too.
-            </Text>
-          ) : (
-            <Text style={styles.hintText}>
-              This is a loan disbursement or prepayment. Editing isn’t supported yet.
-            </Text>
-          )}
-        </>
+        <EntryLinkNote link={link} failed={linkFailed} />
       </ModalSheet>
       <RuleModal
         backLabel="Back to entry"

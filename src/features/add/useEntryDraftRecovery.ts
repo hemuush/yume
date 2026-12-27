@@ -38,7 +38,7 @@ export function useEntryDraftRecovery(draft: EntryDraft, enabled: boolean, meani
       () => {
         if (live && request === readRequest.current && !blocked.current) {
           readFailed.current = true;
-          setError('Draft recovery unavailable. Keep this screen open until you save.');
+          setError('Drafts can’t be kept right now. Save before you leave.');
           setReady(true);
         }
       }

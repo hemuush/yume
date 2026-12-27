@@ -1,5 +1,4 @@
 import { Fragment, memo, useCallback, useMemo, useState } from 'react';
-import { keepTogether } from '@/lib/keepTogether';
 import { Pressable, View } from 'react-native';
 import ReanimatedAnimated, { LayoutAnimationConfig } from 'react-native-reanimated';
 import Feather from '@expo/vector-icons/Feather';
@@ -11,8 +10,7 @@ import { Collapsible } from '@/components/Collapsible';
 import { useStackOpen, type StackStore } from './stackStore';
 import { JustAddedGlow } from '@/components/JustAddedGlow';
 import { Category, Transaction } from '@/types';
-import { dayMonth } from '@/lib/dateLabels';
-import { formatMaskableMoney, formatMoney, formatMoneyExact } from '@/lib/money';
+import { formatMaskableMoney, formatMoneyExact } from '@/lib/money';
 import { getCachedCurrency } from '@/db/settings';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { useAccent } from '@/theme/AccentContext';
@@ -22,9 +20,10 @@ import { buildDayLane, LaneLine, laneKey, type ValueNote } from './transactions.
 import { sameElements } from '@/lib/stableData';
 import { useDayReorder } from './useDayReorder';
 import { MARK, styles } from './TimelineDay.styles';
-import { investLines, investRole } from '@/lib/investment';
+import { investRole } from '@/lib/investment';
 import { isSavingsEntry } from '@/lib/privateSummary';
 import { DraggableLine } from './DraggableLine';
+import { TransferLine, ValueNoteLine } from './TimelineLines';
 import { withPressedTint } from '@/lib/pressed';
 import { categoryPath, categorySpoken, joinSub, parentNameOf } from '@/lib/categoryLabel';
 import { useStacked } from '@/hooks/useStacked';
@@ -133,7 +132,7 @@ function TimelineDayView({
 }) {
   const { hideAmounts } = usePrivacy();
   const stacked = useStacked();
-  const { accent, secondary } = useAccent();
+  const { accent } = useAccent();
   const categoriesById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   // Parent context for a subcategory; top-level categories need no extra label.
   const parentLine = (categoryId: string | null) => parentNameOf(categoryId, categoriesById);
@@ -142,10 +141,23 @@ function TimelineDayView({
     [items, date, accountCurrency]
   );
   const hidden = (tx: Transaction) => hideAmounts && isSavingsEntry(tx, categoriesById, savingsAccountIds);
-  // The arrow and colour say which way money went; a screen reader needs the word.
-  const spoken = (type: string, amount: string) => `${type === 'expense' ? 'spent' : 'received'} ${amount}`;
   const money = (minor: number, masked: boolean, accountId: string) =>
-    formatMaskableMoney(minor, { masked, currency: accountCurrency(accountId) });
+    formatMaskableMoney(minor, { masked, currency: accountCurrency(accountId), exact: true });
+  // The arrow and colour say which way money went; a screen reader needs the word.
+  const spokenMoney = (type: string, amount: string) =>
+    `${type === 'expense' ? 'spent' : 'received'} ${amount}`;
+  /** An entry read out in one line: everything its row shows, so nothing is only for the eye. */
+  const spokenEntry = (tx: Transaction) =>
+    [
+      categorySpoken(categoryName(tx.categoryId), parentNameOf(tx.categoryId, categoriesById)),
+      tx.isRefund && 'refund',
+      tx.splitId && 'part of a split',
+      tx.note?.trim(),
+      spokenMoney(tx.type, money(tx.amountMinor, hidden(tx), tx.accountId)),
+      accountName(tx.accountId),
+    ]
+      .filter(Boolean)
+      .join(', ');
   // With savings hidden the day's total leaves those entries out, or a day with one of them would give it
   // away.
   const totals = dayTotalsOf(
@@ -188,7 +200,7 @@ function TimelineDayView({
             {...reorderProps(i)}
             style={withPressedTint(accent, [styles.line, stacked && styles.wrapLine])}
             accessibilityRole="button"
-            accessibilityLabel={`${categorySpoken(categoryName(tx.categoryId), parentNameOf(tx.categoryId, categoriesById))}${tx.isRefund ? ', refund' : ''}${note ? `, ${note}` : ''}, ${spoken(tx.type, money(tx.amountMinor, hidden(tx), tx.accountId))}`}
+            accessibilityLabel={spokenEntry(tx)}
           >
             <JustAddedGlow ids={[tx.id]} surface="activity" />
             <View style={styles.lead}>
@@ -224,8 +236,10 @@ function TimelineDayView({
     const name = categoryName(line.categoryId);
     const stackParent = parentNameOf(line.categoryId, categoriesById);
     const lineMasked = line.items.some(hidden);
-    // A stack from one account names it, like a single entry does; from several, just the count.
-    const sameAccount = line.items.every((t) => t.accountId === first.accountId);
+    // A stack from one account names it, like a single entry does; from several, it says how many. The chip beside the
+    // name already counts the entries.
+    const accountCount = new Set(line.items.map((t) => t.accountId)).size;
+    const sameAccount = accountCount === 1;
     return (
       // moving={false}: the open panel animates its own height (Collapsible), so a layout animation on the row
       // would chase it a frame behind.
@@ -245,7 +259,7 @@ function TimelineDayView({
                 style={withPressedTint(accent, [styles.line, stacked && styles.wrapLine])}
                 accessibilityRole="button"
                 accessibilityState={{ expanded: open }}
-                accessibilityLabel={`${categorySpoken(name, stackParent)}${line.items.every((t) => t.isRefund) ? ', refunds' : ''}, ${line.items.length} entries, ${spoken(line.type, money(line.totalMinor, lineMasked, first.accountId))}. ${open ? 'Close' : 'Open'}`}
+                accessibilityLabel={`${categorySpoken(name, stackParent)}${line.items.every((t) => t.isRefund) ? ', refunds' : ''}, ${line.items.length} entries, ${spokenMoney(line.type, money(line.totalMinor, lineMasked, first.accountId))}${sameAccount ? `, ${accountName(first.accountId)}` : ''}. ${open ? 'Close' : 'Open'}`}
               >
                 {/* A new entry folded into this line glows the line. */}
                 <JustAddedGlow ids={line.items.map((t) => t.id)} surface="activity" />
@@ -274,8 +288,7 @@ function TimelineDayView({
                   <Text style={styles.sub}>
                     {joinSub([
                       stackParent,
-                      `${line.items.length} entries`,
-                      sameAccount && accountName(first.accountId),
+                      sameAccount ? accountName(first.accountId) : `${accountCount} accounts`,
                     ])}
                   </Text>
                 </View>
@@ -301,7 +314,7 @@ function TimelineDayView({
                           onPress={() => onPressTx(tx)}
                           style={withPressedTint(accent, [styles.subLine, stacked && styles.wrapLine])}
                           accessibilityRole="button"
-                          accessibilityLabel={`${categorySpoken(name, stackParent)}${tx.isRefund ? ', refund' : ''}${note ? `, ${note}` : ''}, ${spoken(tx.type, money(tx.amountMinor, hidden(tx), tx.accountId))}`}
+                          accessibilityLabel={spokenEntry(tx)}
                         >
                           <View style={styles.subLead}>
                             <View
@@ -409,92 +422,30 @@ function TimelineDayView({
               {renderLine(line, i)}
             </DraggableLine>
           ))}
-          {transfers.map((tx, i) => {
-            const role = investRole(tx, investmentIds);
-            const text = role
-              ? investLines(tx, role, accountName)
-              : {
-                  // As Home's row: "Transfer" (or the note) over "SBI → Emergency fund". The arrow stays with where it
-                  // goes: the line wraps after "SBI", never leaving "fund" alone.
-                  title: tx.note?.trim() || 'Transfer',
-                  sub: keepTogether(`${accountName(tx.accountId)} → ${accountName(tx.toAccountId!)}`),
-                };
-            return (
-              <View key={tx.id}>
-                {(lines.length > 0 || i > 0) && <View style={styles.separator} />}
-                <Pressable
-                  onPress={() => onPressTx(tx)}
-                  style={withPressedTint(accent, [styles.line, stacked && styles.wrapLine])}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${money(tx.amountMinor, hidden(tx), tx.accountId)} ${
-                    role === 'invest'
-                      ? `invested in ${accountName(tx.toAccountId!)}${tx.ruleId ? ' by SIP' : ''}, from ${accountName(tx.accountId)}`
-                      : role === 'withdraw'
-                        ? `withdrawn from ${accountName(tx.accountId)} to ${accountName(tx.toAccountId!)}`
-                        : `moved from ${accountName(tx.accountId)} to ${accountName(tx.toAccountId!)}`
-                  }`}
-                >
-                  <JustAddedGlow ids={[tx.id]} surface="activity" />
-                  <View style={styles.lead}>
-                    <CategoryIcon
-                      name={
-                        role === 'invest'
-                          ? 'trending-up'
-                          : role === 'withdraw'
-                            ? 'trending-down'
-                            : 'swap-horizontal'
-                      }
-                      color={secondary}
-                      square={MARK}
-                      size={14}
-                      round
-                    />
-                  </View>
-                  <View style={[styles.mid, stacked && styles.wideMid]}>
-                    <Text style={styles.name}>{text.title}</Text>
-                    <Text style={styles.sub}>{text.sub}</Text>
-                  </View>
-                  <Text style={styles.amount} numberOfLines={1}>
-                    {money(tx.amountMinor, hidden(tx), tx.accountId)}
-                  </Text>
-                </Pressable>
-              </View>
-            );
-          })}
-          {notes.map((note, i) => {
-            const masked = hideAmounts && savingsAccountIds.has(note.accountId);
-            const change = note.previousMinor == null ? null : note.valueMinor - note.previousMinor;
-            const cur = accountCurrency(note.accountId);
-            return (
-              <View key={note.id}>
-                {(lines.length > 0 || transfers.length > 0 || i > 0) && <View style={styles.separator} />}
-                <Pressable
-                  onPress={onPressNote ? () => onPressNote(note) : undefined}
-                  disabled={!onPressNote}
-                  accessibilityRole={onPressNote ? 'button' : undefined}
-                  accessibilityHint={onPressNote ? 'Opens your investments' : undefined}
-                  style={[styles.line, stacked && styles.wrapLine]}
-                  accessibilityLabel={`${accountName(note.accountId)} value updated to ${formatMaskableMoney(note.valueMinor, { masked, currency: cur })}`}
-                >
-                  <View style={styles.lead}>
-                    <CategoryIcon name="pencil" color={theme.colors.idGold} square={MARK} size={14} round />
-                  </View>
-                  <View style={[styles.mid, stacked && styles.wideMid]}>
-                    <Text style={styles.name}>
-                      {accountName(note.accountId)} now worth{' '}
-                      {formatMaskableMoney(note.valueMinor, { masked, currency: cur })}
-                    </Text>
-                    <Text style={styles.sub}>
-                      Value update
-                      {change != null && !masked
-                        ? ` · ${change < 0 ? '−' : '+'}${formatMoney(Math.abs(change), cur)} since ${dayMonth(note.previousDate!)}`
-                        : ''}
-                    </Text>
-                  </View>
-                </Pressable>
-              </View>
-            );
-          })}
+          {transfers.map((tx, i) => (
+            <View key={tx.id}>
+              {(lines.length > 0 || i > 0) && <View style={styles.separator} />}
+              <TransferLine
+                tx={tx}
+                role={investRole(tx, investmentIds)}
+                amount={money(tx.amountMinor, hidden(tx), tx.accountId)}
+                accountName={accountName}
+                onPress={onPressTx}
+              />
+            </View>
+          ))}
+          {notes.map((note, i) => (
+            <View key={note.id}>
+              {(lines.length > 0 || transfers.length > 0 || i > 0) && <View style={styles.separator} />}
+              <ValueNoteLine
+                note={note}
+                name={accountName(note.accountId)}
+                currency={accountCurrency(note.accountId)}
+                masked={hideAmounts && savingsAccountIds.has(note.accountId)}
+                onPress={onPressNote}
+              />
+            </View>
+          ))}
         </View>
       </ReanimatedAnimated.View>
     </LayoutAnimationConfig>

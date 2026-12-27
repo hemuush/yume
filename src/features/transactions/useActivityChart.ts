@@ -89,5 +89,5 @@ export function useActivityChart({
     [allBars, narrowedTransactions, chartTransactions, loadedPeriod, today]
   );
 
-  return { chartTransactions, narrowedTransactions, hasSpendFilters, bars };
+  return { narrowedTransactions, hasSpendFilters, bars };
 }

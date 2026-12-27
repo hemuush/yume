@@ -16,7 +16,7 @@ jest.mock('@/theme/PrivacyContext', () => ({
   usePrivacy: () => ({ hideAmounts: false, toggleHideAmounts: jest.fn() }),
 }));
 
-import { TransferAccounts } from './AddSections';
+import { TransferAccounts } from './components/TransferAccounts';
 import type { Account } from '@/types';
 
 const acc = (id: string): Account =>

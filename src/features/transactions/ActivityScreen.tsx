@@ -345,45 +345,43 @@ export default function TransactionsScreen() {
   const summary = useMemo(
     () =>
       !!loadedPeriod.fromDate && (
-        <View>
-          <ActivityHero
+        <ActivityHero
+          periodKey={`${loadedPeriod.scope}-${loadedPeriod.fromDate}`}
+          direction={direction}
+          spentMinor={spentMinor}
+          entryCount={narrowedTransactions.length}
+          expenseChangeMinor={expenseChangeMinor}
+          compareLabel={compareLabel}
+          viewScope={loadedPeriod.scope}
+          current={periodIsCurrent}
+          narrowedTo={narrowedTo}
+          calendarOpen={calendarOpen}
+          selectedDateLabel={selectedDay ? weekdayDayMonth(selectedDay) : undefined}
+          onToggleCalendar={() => setCalendarOpen((open) => !open)}
+          onInsights={() => {
+            haptics.tap();
+            setInsightsVisible(true);
+          }}
+        >
+          <ActivityPicture
+            scope={loadedPeriod.scope}
             periodKey={`${loadedPeriod.scope}-${loadedPeriod.fromDate}`}
-            direction={direction}
-            spentMinor={spentMinor}
-            entryCount={narrowedTransactions.length}
-            expenseChangeMinor={expenseChangeMinor}
-            compareLabel={compareLabel}
-            viewScope={loadedPeriod.scope}
-            current={periodIsCurrent}
-            narrowedTo={narrowedTo}
-            calendarOpen={calendarOpen}
-            selectedDateLabel={selectedDay ? weekdayDayMonth(selectedDay) : undefined}
-            onToggleCalendar={() => setCalendarOpen((open) => !open)}
-            onInsights={() => {
-              haptics.tap();
-              setInsightsVisible(true);
+            fromDate={loadedPeriod.fromDate}
+            toDate={loadedPeriod.toDate}
+            today={today}
+            daily={dailyTotals}
+            bars={bars}
+            selected={selectedDay}
+            hideAmounts={hideAmounts}
+            billDays={billDays}
+            onSelect={(date) => {
+              toggleDay(date);
+              setCalendarOpen(false);
             }}
-          >
-            <ActivityPicture
-              scope={loadedPeriod.scope}
-              periodKey={`${loadedPeriod.scope}-${loadedPeriod.fromDate}`}
-              fromDate={loadedPeriod.fromDate}
-              toDate={loadedPeriod.toDate}
-              today={today}
-              daily={dailyTotals}
-              bars={bars}
-              selected={selectedDay}
-              hideAmounts={hideAmounts}
-              billDays={billDays}
-              onSelect={(date) => {
-                toggleDay(date);
-                setCalendarOpen(false);
-              }}
-              onStep={(dir) => (dir < 0 ? stepBack(false) : stepForward(false))}
-              canForward={!atCurrent}
-            />
-          </ActivityHero>
-        </View>
+            onStep={(dir) => (dir < 0 ? stepBack(false) : stepForward(false))}
+            canForward={!atCurrent}
+          />
+        </ActivityHero>
       ),
     [
       loadedPeriod,
@@ -472,14 +470,12 @@ export default function TransactionsScreen() {
           )
         }
         actions={
-          <>
-            <HeaderIconButton
-              icon={searching ? 'x' : 'search'}
-              glass
-              onPress={searching ? closeSearch : search.open}
-              label={searching ? 'Close search' : 'Search entries'}
-            />
-          </>
+          <HeaderIconButton
+            icon={searching ? 'x' : 'search'}
+            glass
+            onPress={searching ? closeSearch : search.open}
+            label={searching ? 'Close search' : 'Search entries'}
+          />
         }
       >
         {searching ? (
@@ -553,22 +549,20 @@ export default function TransactionsScreen() {
               }}
               ListHeaderComponent={
                 searching ? (
-                  <>
-                    <SearchStatus
-                      query={search.trimmed}
-                      minChars={SEARCH_MIN_CHARS}
-                      loading={search.loading}
-                      failed={search.failed}
-                      onRetry={() => search.run(search.trimmed)}
-                      resultCount={search.results.length}
-                      capped={search.capped}
-                      limit={SEARCH_RESULT_LIMIT}
-                      suggestions={searchSuggestions}
-                      recent={search.recent}
-                      onPick={pickSearch}
-                      onClearRecent={search.clearRecent}
-                    />
-                  </>
+                  <SearchStatus
+                    query={search.trimmed}
+                    minChars={SEARCH_MIN_CHARS}
+                    loading={search.loading}
+                    failed={search.failed}
+                    onRetry={() => search.run(search.trimmed)}
+                    resultCount={search.results.length}
+                    capped={search.capped}
+                    limit={SEARCH_RESULT_LIMIT}
+                    suggestions={searchSuggestions}
+                    recent={search.recent}
+                    onPick={pickSearch}
+                    onClearRecent={search.clearRecent}
+                  />
                 ) : (
                   <>
                     <ActivityBanners
@@ -672,7 +666,6 @@ export default function TransactionsScreen() {
         scrollable={fontScale > 1.2 || height < 700}
       >
         <TransactionsHeadline
-          bare
           periodKey={`${loadedPeriod.scope}-${loadedPeriod.fromDate}`}
           direction={direction}
           expenseMinor={spentMinor}

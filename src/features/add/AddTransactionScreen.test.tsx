@@ -142,7 +142,7 @@ import {
 } from '@/db/ledger';
 import { getAddDefaults, setAddDefaults } from '@/db/settings';
 import { saveSplit, deleteSplit, restoreSplit, getSplitParts } from '@/db/splits';
-import { TransferAccounts } from './AddSections';
+import { TransferAccounts } from './components/TransferAccounts';
 import { openSplitSession, finishSplitSession, getSplitSession } from './splitSession';
 import { addLedgerEntry, listPeople } from '@/db/people';
 import { showAlert } from '@/components/AppDialog';
@@ -1267,9 +1267,9 @@ it('resumes an unfinished entry only after a tap and clears its draft after savi
   });
   const tree = await render();
   try {
-    expect(texts(tree)).toContain('Continue your unfinished entry?');
+    expect(texts(tree)).toContain('You have an unfinished entry');
     expect(createTransaction).not.toHaveBeenCalled();
-    await press(tree, 'Resume draft');
+    await press(tree, 'Resume');
     await save(tree);
     expect(createTransaction).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -1310,12 +1310,12 @@ it('asks before a resumed draft takes the place of what was typed since', async 
     await press(tree, 'Food');
     await typeAmount(tree, '120');
     jest.mocked(showAlert).mockClear();
-    await press(tree, 'Resume draft');
+    await press(tree, 'Resume');
     expect(showAlert).toHaveBeenCalledWith('Replace this entry?', expect.any(String), expect.any(Array));
     // Still unanswered: both the typed entry and the draft are there.
-    expect(texts(tree)).toContain('Continue your unfinished entry?');
+    expect(texts(tree)).toContain('You have an unfinished entry');
     const buttons = jest.mocked(showAlert).mock.calls[0][2]!;
-    await act(async () => buttons.find((b) => b.text === 'Resume draft')!.onPress!());
+    await act(async () => buttons.find((b) => b.text === 'Use the draft')!.onPress!());
     await save(tree);
     expect(createTransaction).toHaveBeenCalledTimes(1);
     expect(createTransaction).toHaveBeenCalledWith(

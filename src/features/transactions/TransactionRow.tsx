@@ -55,6 +55,7 @@ export function TransactionRow({
   const spokenAmount = formatMaskableMoney(tx.amountMinor, {
     masked: hideAmounts && !!(cat?.isSensitive || savingsTransfer),
     currency,
+    exact: true,
   });
   const spoken = [
     isTransfer
@@ -110,7 +111,7 @@ export function TransactionRow({
             : ''}
           {isTransfer ? 'Own accounts' : accountName(tx.accountId)}
           {tx.splitTotalMinor
-            ? ` · Part of a ${formatMaskableMoney(tx.splitTotalMinor, { currency, masked: hideAmounts && !!cat?.isSensitive })} split`
+            ? ` · Part of a ${formatMaskableMoney(tx.splitTotalMinor, { currency, masked: hideAmounts && !!cat?.isSensitive, exact: true })} split`
             : ''}
         </Text>
       </View>
@@ -137,7 +138,7 @@ const local = themedStyles(() =>
       minWidth: 40,
       minHeight: 44,
       padding: 4,
-      borderRadius: 12,
+      borderRadius: theme.radius.md,
       backgroundColor: theme.colors.surfaceAlt,
       alignItems: 'center',
       justifyContent: 'center',
