@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Appear } from '@/components/Appear';
 import { Text } from '@/components/Text';
 import { useFocusEffect } from 'expo-router';
@@ -29,7 +29,7 @@ import { AboutYume } from './AboutYume';
 import { AddStyleSetting } from './AddStyleSetting';
 import { ColourModeSetting } from './ColourModeSetting';
 import { CurrencySetting } from './CurrencySetting';
-import { ManageTiles } from './ManageTiles';
+import { ManageTiles, type ManageTile } from './ManageTiles';
 import { SettingsSafety } from './SettingsSafety';
 import { WidgetPrivacyRow } from './WidgetPrivacyRow';
 import { useStableCallback } from '@/hooks/useStableCallback';
@@ -171,6 +171,47 @@ export function SettingsSection() {
   };
 
   const alertsOn = notifPrefs ? ALERT_KEYS.filter((k) => notifPrefs[k]).length : null;
+  const tiles = useMemo<ManageTile[]>(
+    () => [
+      {
+        label: 'Notifications',
+        sub: alertsOn == null ? 'Morning and evening' : `${alertsOn} of ${ALERT_KEYS.length} on`,
+        icon: 'bell-outline',
+        tone: 'lavender',
+        onPress: () => pushOnce('/notification-settings'),
+      },
+      {
+        label: 'Backup & restore',
+        sub: 'Save or bring back',
+        icon: 'folder-outline',
+        tone: 'mint',
+        onPress: () => pushOnce('/backup'),
+      },
+      {
+        label: 'Recently deleted',
+        sub: !deletedCount
+          ? 'Kept for 30 days'
+          : `${deletedCount} ${deletedCount === 1 ? 'entry' : 'entries'}`,
+        icon: 'delete-restore',
+        tone: 'coral',
+        onPress: () => pushOnce('/recently-deleted'),
+      },
+      {
+        label: 'Tidy up',
+        sub:
+          tidyCount == null
+            ? 'Repeats and old balances'
+            : tidyCount === 0
+              ? 'All tidy'
+              : `${tidyCount} thing${tidyCount === 1 ? '' : 's'} to check`,
+        alert: !!tidyCount,
+        icon: 'broom',
+        tone: 'gold',
+        onPress: () => pushOnce('/tidy-up'),
+      },
+    ],
+    [alertsOn, deletedCount, tidyCount]
+  );
   const backupOk = !!lastBackupAt && !lastBackupFailed && !backupStale;
   const backupSub = !backupLoaded
     ? readFailed
@@ -227,46 +268,7 @@ export function SettingsSection() {
       </Section>
 
       <Section compact title="Manage">
-        <ManageTiles
-          tiles={[
-            {
-              label: 'Notifications',
-              sub: alertsOn == null ? 'Morning and evening' : `${alertsOn} of ${ALERT_KEYS.length} on`,
-              icon: 'bell-outline',
-              tone: 'lavender',
-              onPress: () => pushOnce('/notification-settings'),
-            },
-            {
-              label: 'Backup & restore',
-              sub: 'Save or bring back',
-              icon: 'folder-outline',
-              tone: 'mint',
-              onPress: () => pushOnce('/backup'),
-            },
-            {
-              label: 'Recently deleted',
-              sub: !deletedCount
-                ? 'Kept for 30 days'
-                : `${deletedCount} ${deletedCount === 1 ? 'entry' : 'entries'}`,
-              icon: 'delete-restore',
-              tone: 'coral',
-              onPress: () => pushOnce('/recently-deleted'),
-            },
-            {
-              label: 'Tidy up',
-              sub:
-                tidyCount == null
-                  ? 'Repeats and old balances'
-                  : tidyCount === 0
-                    ? 'All tidy'
-                    : `${tidyCount} thing${tidyCount === 1 ? '' : 's'} to check`,
-              alert: !!tidyCount,
-              icon: 'broom',
-              tone: 'gold',
-              onPress: () => pushOnce('/tidy-up'),
-            },
-          ]}
-        />
+        <ManageTiles tiles={tiles} />
       </Section>
 
       <Section compact title="Look and feel">
