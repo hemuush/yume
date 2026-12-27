@@ -239,6 +239,12 @@ describe('withdrawing more than is saved', () => {
     expect(shown(tree).some((t) => t.startsWith('You can withdraw up to'))).toBe(true);
   });
 
+  it('names the exact amount, so typing it is not refused again', async () => {
+    const { tree } = await add(goal({ currentAmountMinor: 10_060 }), '101', 'withdraw');
+    expect(mockContribute).not.toHaveBeenCalled();
+    expect(shown(tree).some((t) => t.includes('100.60'))).toBe(true);
+  });
+
   it('lets a withdrawal of exactly what is saved through', async () => {
     const { onContributed } = await add(goal({ currentAmountMinor: 200_000 }), '2000', 'withdraw');
     expect(mockContribute).toHaveBeenCalledWith('g1', -200_000);

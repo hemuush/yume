@@ -129,8 +129,8 @@ export function AddAccountModal({
     () =>
       createdId.current === null &&
       (opening !== '0' ||
-        [name, worth, creditLimit, statementDay, dueDay, minDuePct, minDueFloor, rate].some((text) =>
-          text.trim()
+        [name, worth, creditLimit, statementDay, dueDay, minDuePct, minDueFloor, rate, maturity, since].some(
+          (text) => text.trim()
         )),
     close
   );
