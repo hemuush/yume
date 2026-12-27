@@ -1,7 +1,7 @@
 import type { AccountShortfall } from '@/features/plan/accountShortfalls';
 import { dayMonth } from '@/lib/dateLabels';
 import { categorySentence } from '@/lib/categoryLabel';
-import { parseLocalIsoDate } from '@/lib/date';
+import { wholeDaysBetween } from '@/lib/date';
 import { budgetPace } from '@/lib/pace';
 import { formatPctChange } from '@/lib/format';
 
@@ -80,10 +80,6 @@ const EMI_SOON_DAYS = 3;
 const UPCOMING_EMI_DAYS = 14;
 /** A card bill shows in the last few days before it's due, and once it's late. */
 const CARD_BILL_DAYS = 5;
-
-function wholeDaysBetween(fromIso: string, toIso: string): number {
-  return Math.round((parseLocalIsoDate(toIso).getTime() - parseLocalIsoDate(fromIso).getTime()) / 86400000);
-}
 
 /** Everything that needs you, most pressing first: urgent, then warnings, then info. */
 export function buildNeedsYouItems(input: NeedsYouInput): NeedsYouItem[] {

@@ -30,6 +30,11 @@ jest.mock('@/components/AmountField', () => ({
 }));
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 
+// Confirm dialogs are answered with their action button.
+jest.mock('@/components/AppDialog', () => ({
+  showAlert: (_t: string, _m: string, buttons?: { onPress?: () => void }[]) => buttons?.[1]?.onPress?.(),
+}));
+
 import { PrepayModal } from './PrepayModal';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import type { Account, Loan } from '@/types';

@@ -1,7 +1,7 @@
 import { Account, Category, TransactionType, PaymentMode } from '@/types';
 import { theme } from '@/constants/theme';
 import { shade } from '@/lib/color';
-import { parseLocalIsoDate } from '@/lib/date';
+import { parseLocalIsoDate, toLocalIsoDate } from '@/lib/date';
 import { parentNameOf } from '@/lib/categoryLabel';
 import { themeInk } from '@/theme/interactionColors';
 
@@ -91,6 +91,8 @@ export function formToStaged(
 
   if (type === 'friend') {
     if (!form.personId) return { error: 'Pick a person' };
+    // Money with a friend is recorded once it has happened, as in Settle up.
+    if (date > toLocalIsoDate(new Date())) return { error: 'Pick today or an earlier date' };
     const person = lookups.people.find((p) => p.id === form.personId);
     const acc = form.friendAccountId ? lookups.accounts.find((a) => a.id === form.friendAccountId) : null;
     return {

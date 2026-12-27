@@ -114,6 +114,8 @@ export const s = themedStyles(() =>
       borderBottomColor: theme.colors.home.edge,
     },
     amount: {
+      flexShrink: 1,
+      textAlign: 'right',
       fontFamily: theme.font.bodyBold,
       fontSize: 24,
       color: theme.colors.textPrimary,

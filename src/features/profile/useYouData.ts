@@ -81,7 +81,9 @@ export function useYouData() {
       defaultCurrency: currency,
       hasOtherCurrency: accs.some((a) => a.currency !== currency),
       hasLoans: openLoans.length > 0,
-      hasUntrackedAssetLoan: openLoans.some((l) => l.direction === 'borrowed' && !l.assetValueMinor),
+      hasUntrackedAssetLoan: openLoans.some(
+        (l) => l.direction === 'borrowed' && !l.personId && !l.assetValueMinor
+      ),
     });
     if (next === prev) return;
     held.current = next;

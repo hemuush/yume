@@ -5,7 +5,7 @@ import { PALETTES } from './palette';
 const LIGHT = {
   background: '#EDF0FA',
   panelTop: '#E1E8FB',
-  panelBottom: '#F6F8FD',
+  panelBottom: PALETTES.light.surface,
   // The soft light behind the ring: indigo wash, softened on dark.
   glow: '#6E8CFF',
   glowOpacity: 0.26,

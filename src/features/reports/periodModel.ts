@@ -1,5 +1,4 @@
-import { parseLocalIsoDate } from '@/lib/date';
-import { isCustomWindow, windowLabel, type ReportWindow } from '@/lib/period';
+import { isCustomWindow, rangeDays, windowLabel, type ReportWindow } from '@/lib/period';
 import type { DateRange } from '@/types';
 import type { DailyExpensePoint } from '@/db/reports';
 import { RANGE_DAY_GRID_MAX_DAYS, daySpendFacts } from './reportsInsights';
@@ -22,10 +21,7 @@ export function periodModel({
 }) {
   const custom = isCustomWindow(cursor);
   const isYear = cursor.granularity === 'year';
-  const daysInPeriod =
-    Math.round(
-      (parseLocalIsoDate(range.end).getTime() - parseLocalIsoDate(range.start).getTime()) / 86400000
-    ) + 1;
+  const daysInPeriod = rangeDays(range);
   const facts = daySpendFacts(daily, range, today, expenseMinor);
   return {
     periodName: windowLabel(cursor),

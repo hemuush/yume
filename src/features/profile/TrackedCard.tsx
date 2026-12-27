@@ -117,12 +117,12 @@ export function TrackedCard({
                 style={withPressedTint(secondary, [styles.hint, styles.hintWarn, styles.inset])}
                 onPress={() => pushOnce('/loans')}
                 accessibilityRole="button"
-                accessibilityLabel="Loans count only as money owed. Open loans to add the value of a home or vehicle one bought"
+                accessibilityLabel="Loans count only as money owed. Open loans to add the value of something one paid for"
               >
                 <MaterialCommunityIcons name="home-outline" size={16} color={theme.colors.ink} />
                 <Text style={styles.hintText}>
-                  Loans count only as money owed, so this can run negative. If one bought a home or vehicle,
-                  add its value on the loan.
+                  Loans count only as money owed, so this can run negative. If one paid for something you own,
+                  like a home, add its value on the loan.
                 </Text>
                 <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
               </Pressable>

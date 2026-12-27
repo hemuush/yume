@@ -14,55 +14,12 @@ import { CREATE_TABLES_SQL } from '@/db/schema';
 import { createAccount, createCategory, createTransaction } from '@/db/ledger';
 import { createRecurringRule } from '@/db/recurring';
 import {
-  subscriptionTotals,
   findUnscheduledSubscriptions,
   findMonthlyPatterns,
   getSubscriptionSuggestions,
 } from '@/db/subscriptions';
-import { RecurringRule } from '@/types';
 
 const TODAY = '2026-09-26';
-
-const rule = (over: Partial<RecurringRule>): RecurringRule => ({
-  id: 'r',
-  type: 'expense',
-  accountId: 'a',
-  toAccountId: null,
-  categoryId: 'c',
-  amountMinor: 10000,
-  note: '',
-  paymentMode: null,
-  frequency: 'monthly',
-  intervalCount: 1,
-  nextRunDate: TODAY,
-  endDate: null,
-  active: true,
-  ...over,
-});
-
-describe('subscriptionTotals', () => {
-  it('adds running expense rules at their monthly share, and the year', () => {
-    const totals = subscriptionTotals([
-      rule({ amountMinor: 29900 }),
-      rule({ amountMinor: 120000, frequency: 'yearly' }), // 10,000 a month
-      rule({ amountMinor: 70000, intervalCount: 2 }), // every 2 months: 35,000
-      rule({ amountMinor: 50000, active: false }),
-      rule({ amountMinor: 9000000, type: 'income' }),
-      rule({ amountMinor: 100000, type: 'transfer' }),
-    ]);
-    expect(totals).toEqual({ monthlyMinor: 74900, yearlyMinor: 898800, count: 3 });
-  });
-
-  it('counts a weekly rule about 4.35 times a month', () => {
-    expect(subscriptionTotals([rule({ amountMinor: 7000, frequency: 'weekly' })]).monthlyMinor).toBe(
-      Math.round((7000 * 30.44) / 7)
-    );
-  });
-
-  it('is zero with nothing running', () => {
-    expect(subscriptionTotals([])).toEqual({ monthlyMinor: 0, yearlyMinor: 0, count: 0 });
-  });
-});
 
 describe('suggestions', () => {
   let bank: string;

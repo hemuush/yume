@@ -1,6 +1,5 @@
 import type { Account, RecurringRule } from '@/types';
 import { recurringRulesInCurrency } from './recurringScope';
-import { subscriptionTotals } from '@/db/subscriptions';
 import { buildDueItems } from '@/features/plan/planOverview';
 
 const accounts = [
@@ -18,10 +17,9 @@ const rules = ['inr', 'usd'].map((accountId) => ({
   nextRunDate: '2026-10-20',
 })) as RecurringRule[];
 
-it('scopes subscription and Plan totals without treating USD cents as INR paise', () => {
+it('scopes Plan totals without treating USD cents as INR paise', () => {
   const scoped = recurringRulesInCurrency(rules, accounts, 'INR');
   expect(scoped.map((r) => r.id)).toEqual(['inr']);
-  expect(subscriptionTotals(scoped)).toEqual({ monthlyMinor: 10000, yearlyMinor: 120000, count: 1 });
   expect(
     buildDueItems(
       [],

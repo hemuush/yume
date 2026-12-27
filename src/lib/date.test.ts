@@ -6,6 +6,7 @@ import {
   isoDatesInRange,
   addDaysToIsoDate,
   dayLabel,
+  wholeDaysBetween,
   isIsoDate,
 } from './date';
 
@@ -119,6 +120,16 @@ describe('daysUntilIsoDate', () => {
 
   it('measures from local midnight, so the current time of day never changes the count', () => {
     expect(daysUntilIsoDate(shift(1))).toBe(1);
+  });
+});
+
+describe('wholeDaysBetween', () => {
+  it('counts calendar days in either direction, over month and clock changes', () => {
+    expect(wholeDaysBetween('2026-09-28', '2026-10-02')).toBe(4);
+    expect(wholeDaysBetween('2026-10-02', '2026-09-28')).toBe(-4);
+    expect(wholeDaysBetween('2026-03-01', '2026-04-01')).toBe(31);
+    expect(wholeDaysBetween('2026-10-01', '2026-11-30')).toBe(60);
+    expect(wholeDaysBetween('', '2026-10-02')).toBeNaN();
   });
 });
 

@@ -1,5 +1,11 @@
 import type { DateRange } from '@/types';
-import { toLocalIsoDate, addDaysToIsoDate, addMonthsToIsoDate, parseLocalIsoDate } from './date';
+import {
+  toLocalIsoDate,
+  addDaysToIsoDate,
+  addMonthsToIsoDate,
+  parseLocalIsoDate,
+  wholeDaysBetween,
+} from './date';
 
 type PeriodGranularity = 'month' | 'year';
 
@@ -104,11 +110,7 @@ function wholeMonths(start: string, end: string): number | null {
 
 /** Days in an inclusive range. */
 export function rangeDays(range: DateRange): number {
-  return (
-    Math.round(
-      (parseLocalIsoDate(range.end).getTime() - parseLocalIsoDate(range.start).getTime()) / 86400000
-    ) + 1
-  );
+  return wholeDaysBetween(range.start, range.end) + 1;
 }
 
 export function windowRange(w: ReportWindow, reference: Date = new Date()): DateRange {

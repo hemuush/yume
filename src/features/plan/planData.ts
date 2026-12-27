@@ -62,7 +62,7 @@ export function buildPlanData(input: PlanInput): PlanData {
     if (role) return investRuleTitle(role, accountName(r.accountId), accountName(r.toAccountId));
     return r.type === 'transfer'
       ? `${accountName(r.accountId)} → ${accountName(r.toAccountId)}`
-      : r.note || categoryLabelOf(r.categoryId) || 'Recurring';
+      : r.note || categoryLabelOf(r.categoryId) || 'Scheduled';
   };
   // A transfer is listed only when it moves money you can spend.
   const transferOf = (r: RecurringRule) => {

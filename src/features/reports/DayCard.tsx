@@ -20,11 +20,13 @@ export function DayCard({
   catById,
   error,
   onRetry,
+  onOpen,
 }: {
   txs: Transaction[] | null;
   catById: Map<string, Category>;
   error?: string | null;
   onRetry?: () => void;
+  onOpen?: (tx: Transaction) => void;
 }) {
   return (
     <View style={styles.dayCard}>
@@ -52,7 +54,12 @@ export function DayCard({
           const sub = joinSub([inParent(parentNameOf(tx.categoryId, catById)), note]);
           const sign = tx.type === 'expense' ? '−' : tx.type === 'income' ? '+' : '';
           return (
-            <View key={tx.id} style={styles.dayRow}>
+            <Pressable
+              key={tx.id}
+              onPress={() => onOpen?.(tx)}
+              accessibilityRole="button"
+              style={withPressed(styles.dayRow)}
+            >
               <CategoryIcon name={cat?.icon ?? 'swap-horizontal'} color={cat?.color} />
               <View style={styles.dayMid}>
                 <Text style={styles.dayName} numberOfLines={2}>
@@ -75,7 +82,7 @@ export function DayCard({
                 {sign}
                 <Amount minor={tx.amountMinor} sensitive={cat?.isSensitive} />
               </Text>
-            </View>
+            </Pressable>
           );
         })
       )}

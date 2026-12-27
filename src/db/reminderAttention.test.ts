@@ -3,7 +3,7 @@ const mockDb = createRealDataTestDb();
 jest.mock('./client', () => ({ getDb: async () => mockDb }));
 import { CREATE_TABLES_SQL } from './schema';
 import { listReminderAttention } from './notificationData';
-import * as settings from './settings';
+import * as settings from './settings/privacy';
 
 beforeAll(async () => {
   jest.spyOn(settings, 'getHideSensitiveAmounts').mockResolvedValue(true);

@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo } from 'react';
 import { ActionSheet, type ActionSheetItem } from '@/components/ActionSheet';
+import { showAlert } from '@/components/AppDialog';
 import type { BudgetProgress } from '@/db/budgets';
 import { getCachedCurrency } from '@/db/settings';
 import { categorySentence } from '@/lib/categoryLabel';
@@ -62,7 +63,15 @@ export const BudgetsSheets = memo(function BudgetsSheets({
               label: 'Delete',
               icon: 'trash-2',
               destructive: true,
-              onPress: () => onDelete(manage),
+              onPress: () =>
+                showAlert(
+                  `Delete the ${categorySentence(manage.categoryName, manage.parentName)} budget?`,
+                  'Your entries stay. You can undo this right after.',
+                  [
+                    { text: 'Cancel', style: 'cancel' },
+                    { text: 'Delete', style: 'destructive', onPress: () => onDelete(manage) },
+                  ]
+                ),
             },
           ]
         : [],

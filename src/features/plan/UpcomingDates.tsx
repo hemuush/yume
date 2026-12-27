@@ -16,6 +16,7 @@ import { parseLocalIsoDate } from '@/lib/date';
 import { homeInk } from '@/theme/ink';
 import { formatMoney } from '@/lib/money';
 import { withPressedTint } from '@/lib/pressed';
+import { useStacked } from '@/hooks/useStacked';
 import { useAccent } from '@/theme/AccentContext';
 import type { Runway, RunwayDay } from './runway';
 import { PLAN_DAYS } from './planOverview';
@@ -54,6 +55,7 @@ export function UpcomingDates({
   onSelectionChange: (selection: UpcomingSelection) => void;
 }) {
   const { accent } = useAccent();
+  const stacked = useStacked();
   const [pickerOpen, setPickerOpen] = useState(false);
   const { mode } = selection;
   const dates = runway.days.filter((day) => (mode === 'income' ? day.inMinor : day.outMinor) > 0);
@@ -93,6 +95,26 @@ export function UpcomingDates({
     late: day.date === today && lateToday,
     height: Math.max(3, Math.round((amount(day) / maxDay) * BAR_HEIGHT)),
   }));
+  const headText = (
+    <View style={[s.headText, stacked && s.headTextStacked]}>
+      <Text style={balance.label}>
+        {selected
+          ? `${mode === 'income' ? 'Expected' : 'Due'} · ${weekdayDayMonthMaybeYear(selected.date, reference)}`
+          : mode === 'income'
+            ? `Expected in ${PLAN_DAYS} days`
+            : `Due in ${PLAN_DAYS} days`}
+      </Text>
+      <Text style={[s.heroSub, overdueMinor > 0 && s.heroSubLate]}>
+        {visibleCount === 0
+          ? mode === 'income'
+            ? 'Nothing expected'
+            : 'Nothing due'
+          : overdueMinor > 0
+            ? `${formatMoney(overdueMinor, currency)} overdue · ${visibleCount} ${visibleCount === 1 ? 'payment' : 'payments'}`
+            : `${visibleCount} ${visibleCount === 1 ? 'entry' : 'entries'}`}
+      </Text>
+    </View>
+  );
   return (
     <View testID="runway" style={s.root}>
       <ChoiceRow<Mode>
@@ -107,27 +129,13 @@ export function UpcomingDates({
       />
       <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={balance.card}>
         <View style={s.head}>
-          <Text style={balance.figure} accessibilityLiveRegion="polite">
+          <Text
+            style={[balance.figure, s.headFigure, stacked && s.headFigureStacked]}
+            accessibilityLiveRegion="polite"
+          >
             {formatMoney(visibleTotal, currency)}
           </Text>
-          <View style={s.headText}>
-            <Text style={balance.label}>
-              {selected
-                ? `${mode === 'income' ? 'Expected' : 'Due'} · ${weekdayDayMonthMaybeYear(selected.date, reference)}`
-                : mode === 'income'
-                  ? `Expected in ${PLAN_DAYS} days`
-                  : `Due in ${PLAN_DAYS} days`}
-            </Text>
-            <Text style={[s.heroSub, overdueMinor > 0 && s.heroSubLate]}>
-              {visibleCount === 0
-                ? mode === 'income'
-                  ? 'Nothing expected'
-                  : 'Nothing due'
-                : overdueMinor > 0
-                  ? `${formatMoney(overdueMinor, currency)} overdue · ${visibleCount} ${visibleCount === 1 ? 'payment' : 'payments'}`
-                  : `${visibleCount} ${visibleCount === 1 ? 'entry' : 'entries'}`}
-            </Text>
-          </View>
+          {!stacked && headText}
           {dates.length > 1 && (
             <Pressable
               accessibilityRole="button"
@@ -140,6 +148,7 @@ export function UpcomingDates({
               <Feather name="calendar" size={18} color={theme.colors.link} />
             </Pressable>
           )}
+          {stacked && headText}
         </View>
         {columns.length > 0 && (
           <ScrollView
@@ -247,7 +256,7 @@ export function UpcomingDates({
             title={mode === 'income' ? 'No scheduled income' : 'No upcoming outgoing payments'}
             subtitle={
               mode === 'income'
-                ? 'Add recurring income from the Add menu.'
+                ? 'Tap + Add and choose Income.'
                 : 'New scheduled bills and EMIs will appear here.'
             }
           />
@@ -262,7 +271,10 @@ const s = themedStyles(() =>
     heroSub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     heroSubLate: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
     head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10 },
+    headFigure: { flexShrink: 1 },
+    headFigureStacked: { flexGrow: 1, flexBasis: 0 },
     headText: { flexGrow: 1, flexShrink: 1, flexBasis: 110 },
+    headTextStacked: { flexBasis: '100%' },
     calendar: {
       width: 40,
       height: 40,

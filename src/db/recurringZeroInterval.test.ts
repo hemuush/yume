@@ -45,6 +45,6 @@ it('restore turns away a backup with a zero interval and leaves current data alo
   });
   const snapshot = JSON.parse(JSON.stringify(await buildBackupSnapshot()));
   snapshot.tables.recurring_rules[0].interval_count = 0;
-  await expect(restoreFromSnapshot(snapshot)).rejects.toThrow('invalid recurring entry');
+  await expect(restoreFromSnapshot(snapshot)).rejects.toThrow('invalid scheduled entry');
   expect((await listRecurringRules()).map((r) => r.note)).toEqual(['Keep me']);
 });

@@ -1,7 +1,6 @@
 import type { Account, AccountInvestment, InvestmentKind, Transaction } from '@/types';
-import { parseLocalIsoDate } from '@/lib/date';
+import { wholeDaysBetween } from '@/lib/date';
 import { formatMoney } from '@/lib/money';
-import { plural } from '@/lib/plural';
 
 /** A tracked account's value is "old" once its latest update is more than this many days back. */
 export const STALE_DAYS = 35;
@@ -21,8 +20,7 @@ export function formatReturnPct(pct: number): string {
 
 /** Whole days between two ISO dates (never negative). */
 export function daysBetween(from: string, to: string): number {
-  const ms = parseLocalIsoDate(to).getTime() - parseLocalIsoDate(from).getTime();
-  return Math.max(0, Math.round(ms / 86400000));
+  return Math.max(0, wholeDaysBetween(from, to));
 }
 
 /** What a deposit or provident fund has grown to since its last update, from its yearly rate. */
@@ -194,12 +192,4 @@ export function investTypeLabel(
   const role = investRole(tx, investmentIds);
   if (!role) return null;
   return role === 'invest' ? (tx.ruleId ? 'SIP' : 'Invested') : role === 'withdraw' ? 'Withdrawn' : 'Moved';
-}
-
-/** How long a return is quoted over: months for the first two years, then years to a tenth ("1 month", "2.5 years"). */
-export function returnSpanLabel(days: number): string {
-  const years = days / 365;
-  return years >= 2
-    ? `${Math.round(years * 10) / 10} years`
-    : plural(Math.max(1, Math.round(days / 30.44)), 'month');
 }

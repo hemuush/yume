@@ -62,7 +62,7 @@ import { createBudget } from '@/db/budgets';
 import { createSavingsGoal, contributeToGoal } from '@/db/savingsGoals';
 import { createRecurringRule } from '@/db/recurring';
 import { createPerson, addLedgerEntry } from '@/db/people';
-import * as settingsModule from '@/db/settings';
+import * as settingsModule from '@/db/settings/alertQueue';
 import { queueSpendAlerts } from '@/db/spendAlerts';
 
 const run = (sql: string, params: any[] = []) => mockTestDb.runAsync(sql, params);
@@ -223,7 +223,7 @@ describe('deleteAccount', () => {
       intervalCount: 1,
       nextRunDate: '2026-12-01',
     });
-    await expect(deleteAccount(acct)).rejects.toThrow('recurring');
+    await expect(deleteAccount(acct)).rejects.toThrow('scheduled entries');
     expect(
       (await one<{ n: number }>('SELECT COUNT(*) AS n FROM recurring_rules WHERE account_id = ?', [acct]))?.n
     ).toBe(1);

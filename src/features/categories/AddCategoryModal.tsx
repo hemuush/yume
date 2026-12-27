@@ -284,7 +284,7 @@ export function AddCategoryModal({
                 style={withPressed([styles.colorSwatch, color === c && styles.colorSwatchActive])}
               >
                 <View style={[styles.colorSwatchFill, { backgroundColor: c }]}>
-                  {color === c && <Feather name="check" size={17} color={theme.colors.ink} />}
+                  {color === c && <Feather name="check" size={17} color={theme.colors.onFlat} />}
                 </View>
               </Pressable>
             ))}

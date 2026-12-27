@@ -307,7 +307,7 @@ function validateLinks(
       rule.interval_count !== undefined &&
       (!Number.isSafeInteger(rule.interval_count) || Number(rule.interval_count) < 1)
     )
-      throw new Error('This backup contains an invalid recurring entry. Nothing was changed.');
+      throw new Error('This backup contains an invalid scheduled entry. Nothing was changed.');
   }
   const rulesById = new Map((snapshot.tables.recurring_rules ?? []).map((row) => [row.id, row]));
   const goalsById = new Map((snapshot.tables.savings_goals ?? []).map((row) => [row.id, row]));

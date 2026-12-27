@@ -49,9 +49,9 @@ export function SuggestionsList({
                 style={withPressed(styles.make)}
                 onPress={() => onMakeRecurring(s)}
                 accessibilityRole="button"
-                accessibilityLabel={`Make ${categorySentence(s.categoryName, s.parentName)} recurring`}
+                accessibilityLabel={`Schedule ${categorySentence(s.categoryName, s.parentName)}`}
               >
-                <Text style={styles.makeText}>Make recurring</Text>
+                <Text style={styles.makeText}>Schedule it</Text>
               </Pressable>
               <Pressable
                 style={withPressed(styles.hide)}

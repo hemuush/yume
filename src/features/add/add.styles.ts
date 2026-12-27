@@ -393,6 +393,7 @@ export const styles = themedStyles(() =>
       fontSize: 11,
       color: theme.colors.textPrimary,
       maxWidth: '100%',
+      textAlign: 'center',
     },
     detailChipDisabled: { opacity: theme.opacity.disabled },
     detailChipTextMuted: { color: theme.colors.home.secondaryText },

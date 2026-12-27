@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import * as Application from 'expo-application';
+import Constants from 'expo-constants';
 import { Collapsible } from '@/components/Collapsible';
 import { Text } from '@/components/Text';
 import { YumeLogo } from '@/components/YumeLogo';
@@ -35,7 +36,10 @@ export const AboutYume = memo(function AboutYume() {
     <>
       <View style={styles.footer}>
         <YumeLogo size={30} />
-        <Text style={styles.footerName}>Yume · v{Application.nativeApplicationVersion ?? '1.0.0'}</Text>
+        <Text style={styles.footerName}>
+          Yume · v{Application.nativeApplicationVersion ?? '1.0.0'}
+          {Constants.expoConfig?.extra?.build ? ` (${Constants.expoConfig.extra.build})` : ''}
+        </Text>
         <Text style={styles.footerSub}>Works fully offline.</Text>
         <Pressable
           onPressIn={() => setWarm(true)}

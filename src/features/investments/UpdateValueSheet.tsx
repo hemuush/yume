@@ -8,6 +8,7 @@ import { AmountField } from '@/components/AmountField';
 import { DateField } from '@/components/DateField';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useUndoToast } from '@/components/UndoToast';
+import { showAlert } from '@/components/AppDialog';
 import { theme, modalFooterStyles as f } from '@/constants/theme';
 import { useAccent } from '@/theme/AccentContext';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -131,7 +132,7 @@ export function UpdateValueSheet({
       }
     });
 
-  const remove = () =>
+  const runRemove = () =>
     runAction(async () => {
       if (!valuation) return;
       setSaving(true);
@@ -149,6 +150,12 @@ export function UpdateValueSheet({
         setSaving(false);
       }
     });
+
+  const remove = () =>
+    showAlert('Delete this value?', 'You can undo right after, if needed.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: () => void runRemove() },
+    ]);
 
   return (
     <ModalSheet
@@ -192,6 +199,11 @@ export function UpdateValueSheet({
         placeholder="e.g. 44560"
         autoFocus
       />
+      {priced && !!inv.valuedAt && date < inv.valuedAt && (
+        <Text style={styles.estimateHint}>
+          This date is older than your latest value, so your units stay as they are.
+        </Text>
+      )}
       {estimate != null && (
         <View style={styles.estimateRow}>
           <Pressable

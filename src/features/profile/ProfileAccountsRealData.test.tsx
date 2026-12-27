@@ -452,7 +452,7 @@ describe('archiving, unarchiving and deleting an account', () => {
     const { tree } = await openDetail(id);
     const { message, confirm } = await archiveFlow(tree, id);
     expect(message).toContain(
-      'Its 2 recurring entries are paused too, and stay paused until you resume them in Scheduled.'
+      'Its 2 scheduled entries are paused too, and stay paused until you resume them in Scheduled.'
     );
     await confirm();
     expect((await accounts())[0].archived).toBe(1);
@@ -473,7 +473,7 @@ describe('archiving, unarchiving and deleting an account', () => {
     const { tree } = await openDetail(id);
     const { message } = await archiveFlow(tree, id);
     expect(message).toContain(
-      'Its 1 recurring entry is paused too, and stays paused until you resume it in Scheduled.'
+      'Its 1 scheduled entry is paused too, and stays paused until you resume it in Scheduled.'
     );
     act(() => tree.unmount());
   });
@@ -498,7 +498,7 @@ describe('archiving, unarchiving and deleting an account', () => {
     expect(onChanged).toHaveBeenCalled();
     expect(mockAlert).toHaveBeenCalledWith(
       'Unarchived',
-      'Its 2 recurring entries are still paused. Resume them in Scheduled if you want them to post again.'
+      'Its 2 scheduled entries are still paused. Resume them in Scheduled if you want them to post again.'
     );
     expect((await activeRules()).every((r) => r.active === 0)).toBe(true);
     act(() => tree.unmount());
@@ -558,7 +558,7 @@ describe('archiving, unarchiving and deleting an account', () => {
     });
     expect(await accounts()).toHaveLength(1);
     expect(lastAlert()[0]).toBe('Couldn’t delete');
-    expect(lastAlert()[1]).toMatch(/recurring entries/);
+    expect(lastAlert()[1]).toMatch(/scheduled entries/);
     act(() => tree.unmount());
   });
 });

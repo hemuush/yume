@@ -370,7 +370,7 @@ export async function updateAccount(id: string, input: UpdateAccountInput): Prom
       );
       if (blockingRule) {
         throw new Error(
-          `A recurring entry${blockingRule.note ? ` (“${blockingRule.note}”)` : ''} still posts income/expenses from this account. Pause or reassign it first.`
+          `A scheduled entry${blockingRule.note ? ` (“${blockingRule.note}”)` : ''} still posts income/expenses from this account. Pause or reassign it first.`
         );
       }
     }
@@ -577,7 +577,7 @@ export async function deleteAccount(id: string): Promise<DeletedAccount> {
     );
     if ((rules?.total ?? 0) > 0) {
       throw new Error(
-        'This account has recurring entries set up against it. Delete those first, or archive the account instead.'
+        'This account has scheduled entries set up against it. Delete those first, or archive the account instead.'
       );
     }
     const row = await captureRow(tx, 'accounts', id);

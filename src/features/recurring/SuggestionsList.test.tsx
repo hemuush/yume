@@ -65,11 +65,11 @@ describe('SuggestionsList', () => {
     expect(shown).toContain('₹1,999 each month · 3 months in a row');
   });
 
-  it('makes one recurring or hides it', async () => {
+  it('schedules one or hides it', async () => {
     const onMakeRecurring = jest.fn();
     const onHide = jest.fn();
     const tree = await render({ onMakeRecurring, onHide });
-    act(() => byLabel(tree, 'Make Stream A recurring').props.onPress());
+    act(() => byLabel(tree, 'Schedule Stream A').props.onPress());
     expect(onMakeRecurring).toHaveBeenCalledWith(streamA);
     act(() => byLabel(tree, 'Hide Wifi').props.onPress());
     expect(onHide).toHaveBeenCalledWith(wifi);

@@ -165,10 +165,10 @@ export async function createRecurringRule(input: RecurringRuleInput): Promise<Re
       ]
     );
     const row = await tx.getFirstAsync<RecurringRuleRow>('SELECT * FROM recurring_rules WHERE id = ?', [id]);
-    created = rowToRule(found(row, 'recurring entry'));
+    created = rowToRule(found(row, 'scheduled entry'));
   });
   await rebuildAttentionNotificationsAfterCommit('recurringAlerts');
-  return found<RecurringRule>(created, 'recurring entry');
+  return found<RecurringRule>(created, 'scheduled entry');
 }
 
 export async function updateRecurringRule(id: string, input: RecurringRuleInput): Promise<RecurringRule> {
@@ -190,7 +190,7 @@ export async function updateRecurringRule(id: string, input: RecurringRuleInput)
   await db.withTransactionAsync(async (tx) => {
     const live = await tx.getFirstAsync<RecurringRuleRow>('SELECT * FROM recurring_rules WHERE id = ?', [id]);
     if (!live || JSON.stringify(live) !== JSON.stringify(current))
-      throw new Error('This recurring entry changed. Close and reopen it.');
+      throw new Error('This scheduled entry changed. Close and reopen it.');
     await assertValidTransactionInput({ ...input, date: input.nextRunDate }, tx);
     if (live.active)
       await assertActiveRuleTargets(tx, {
@@ -241,7 +241,7 @@ export async function updateRecurringRule(id: string, input: RecurringRuleInput)
   });
   const row = await db.getFirstAsync<RecurringRuleRow>('SELECT * FROM recurring_rules WHERE id = ?', [id]);
   await rebuildAttentionNotificationsAfterCommit('recurringAlerts');
-  return rowToRule(found(row, 'recurring entry'));
+  return rowToRule(found(row, 'scheduled entry'));
 }
 
 /**
@@ -262,7 +262,7 @@ export async function setRecurringRuleActive(
   await db.withTransactionAsync(async (tx) => {
     const row = found(
       await tx.getFirstAsync<RecurringRuleRow>('SELECT * FROM recurring_rules WHERE id = ?', [id]),
-      'recurring entry'
+      'scheduled entry'
     );
     await assertActiveRuleTargets(tx, rowToRule(row));
     await assertValidTransactionInput({ ...rowToRule(row), date: row.next_run_date }, tx);
@@ -278,7 +278,7 @@ export async function setRecurringRuleActive(
       );
     }
     if (row.end_date && next > row.end_date) {
-      throw new Error('This recurring entry has already ended. Edit its end date to resume it.');
+      throw new Error('This scheduled entry has already ended. Edit its end date to resume it.');
     }
     await tx.runAsync(
       'UPDATE recurring_rules SET active = 1, next_run_date = ?, next_amount_minor = ?, scheduled_date = ? WHERE id = ?',
@@ -304,7 +304,7 @@ export async function deleteRecurringRule(id: string): Promise<RowSnapshot> {
     ]);
     if (preparation) throw new Error('Unlink the preparation goal before deleting this annual bill.');
     const captured = await captureRow(tx, 'recurring_rules', id);
-    if (!captured) throw new Error('This recurring entry is already deleted.');
+    if (!captured) throw new Error('This scheduled entry is already deleted.');
     await tx.runAsync('DELETE FROM recurring_rules WHERE id = ?', [id]);
     snapshot = captured;
   });

@@ -1,4 +1,3 @@
-import { BalanceLabel, type BalanceIcon } from './BalanceSummary';
 import { View, StyleSheet, useWindowDimensions, StyleProp, ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { homeInk } from '@/theme/ink';
@@ -6,12 +5,10 @@ import { Text } from '@/components/Text';
 import { groupedSurface, SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import { themedStyles, themedValue } from '@/theme/themedStyles';
-import { useStacked } from '@/hooks/useStacked';
 
 /**
- * The flat summary card a screen leads with (Home, Activity, Reports, Loans, and now Budgets, Recurring,
- * Investments and Friends & family): a small label over a 20 px figure with a side note, one slim bar, then a row
- * of facts. The pieces are shared so every screen's first card is the same size and shape.
+ * The summary card a screen leads with, the flat list card and a row of small facts, shared so every screen's
+ * cards are the same size and shape.
  */
 
 export type FactTone = 'good' | 'bad' | 'warn';
@@ -55,44 +52,6 @@ export function ListCard({ children, style }: { children: React.ReactNode; style
   return <View style={[styles.frame, style]}>{children}</View>;
 }
 
-/** The label over the figure on the left, and a short note on the right (see SummarySide). */
-export function SummaryTop({
-  icon,
-  label,
-  figure,
-  side,
-}: {
-  label: string;
-  icon?: BalanceIcon;
-  /** The figure, usually a CountUpAmount styled with `summaryFigure`. */
-  figure: React.ReactNode;
-  side?: React.ReactNode;
-}) {
-  const stacked = useStacked();
-  return (
-    <View style={[styles.top, stacked && styles.topStacked]}>
-      <View style={styles.topMain}>
-        <BalanceLabel icon={icon}>{label}</BalanceLabel>
-        {figure}
-      </View>
-      {side}
-    </View>
-  );
-}
-
-/** A bold line over a muted one, right-aligned beside the figure. */
-export function SummarySide({ main, note, tone }: { main: string; note?: string; tone?: FactTone }) {
-  const stacked = useStacked();
-  return (
-    <View style={[styles.side, stacked && styles.sideStacked]}>
-      <Text style={[styles.sideMain, stacked && styles.sideTextStacked, !!tone && { color: TONE[tone] }]}>
-        {main}
-      </Text>
-      {!!note && <Text style={[styles.sideNote, stacked && styles.sideTextStacked]}>{note}</Text>}
-    </View>
-  );
-}
-
 /** Small label-and-value facts in a wrapping row; a column keeps its width as text grows and the row wraps. */
 export function SummaryFacts({ facts }: { facts: SummaryFact[] }) {
   const { fontScale } = useWindowDimensions();
@@ -109,16 +68,6 @@ export function SummaryFacts({ facts }: { facts: SummaryFact[] }) {
     </View>
   );
 }
-
-/** The figure's text style: pass it to CountUpAmount or a Text. */
-export const summaryFigure = themedStyles(() => ({
-  fontFamily: theme.font.bodyMedium,
-  fontSize: 22,
-  lineHeight: 26,
-  letterSpacing: -0.2,
-  fontVariant: ['tabular-nums'] as 'tabular-nums'[],
-  color: theme.colors.textPrimary,
-}));
 
 /** The figure on a washed card: larger, as on Home's month card. */
 export const summaryFigureBig = themedStyles(() => ({
@@ -160,32 +109,6 @@ const styles = themedStyles(() =>
       paddingVertical: 10,
       paddingHorizontal: 14,
       gap: 6,
-    },
-    top: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      alignItems: 'flex-end',
-      justifyContent: 'space-between',
-      columnGap: 12,
-      rowGap: 4,
-      paddingHorizontal: 0,
-    },
-    topMain: { flexShrink: 1, minWidth: 0 },
-    topStacked: { flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'stretch' },
-    side: { flexShrink: 1, alignItems: 'flex-end' },
-    sideStacked: { alignItems: 'flex-start' },
-    sideTextStacked: { textAlign: 'left' },
-    sideMain: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
-      color: theme.colors.textPrimary,
-      textAlign: 'right',
-    },
-    sideNote: {
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      color: theme.colors.textSecondary,
-      textAlign: 'right',
     },
     facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 8, paddingHorizontal: 0 },
     fact: { flexGrow: 1, minWidth: 0 },

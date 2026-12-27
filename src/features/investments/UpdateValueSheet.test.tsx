@@ -37,6 +37,10 @@ jest.mock('@/theme/PrivacyContext', () => ({
   usePrivacy: () => ({ hideAmounts: false, toggleHideAmounts: jest.fn() }),
 }));
 jest.mock('@/theme/AccentContext', () => ({ useAccent: () => ({ accent: '#8CCED6', dot: '#8CCED6' }) }));
+// Confirm dialogs are answered with their action button.
+jest.mock('@/components/AppDialog', () => ({
+  showAlert: (_t: string, _m: string, buttons?: { onPress?: () => void }[]) => buttons?.[1]?.onPress?.(),
+}));
 jest.mock('@/db/valuations', () => ({
   addValuation: jest.fn(async () => ({})),
   updateValuation: jest.fn(async () => ({})),

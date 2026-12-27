@@ -31,30 +31,28 @@ describe.each(['light', 'dark'] as const)('CategoryBar in %s mode', (mode) => {
     applyScheme(original);
   });
   const rent = mode === 'dark' ? '#ff9999' : '#aa0000';
+  // On the Ghost White card this green is just under 3:1, so light mode draws it a shade deeper.
+  const food = mode === 'dark' ? '#00aa00' : '#007a00';
   it('gives each sizeable category its own segment', () => {
-    expect(segments(BIG).map((s) => s.backgroundColor)).toEqual([rent, '#00aa00']);
+    expect(segments(BIG).map((s) => s.backgroundColor)).toEqual([rent, food]);
   });
 
   it('joins categories under 2% each into one grey segment at the end', () => {
     const segs = segments([...BIG, ...THIN]);
-    expect(segs.map((s) => s.backgroundColor)).toEqual([rent, '#00aa00', theme.colors.otherSlice]);
+    expect(segs.map((s) => s.backgroundColor)).toEqual([rent, food, theme.colors.otherSlice]);
     expect(segs[2].flexGrow).toBe(1200);
   });
 
   it('keeps a single thin category in its own colour', () => {
     const segs = segments([...BIG, THIN[0]]);
-    expect(segs.map((s) => s.backgroundColor)).toEqual([
-      rent,
-      '#00aa00',
-      mode === 'dark' ? '#cccccc' : '#111111',
-    ]);
+    expect(segs.map((s) => s.backgroundColor)).toEqual([rent, food, mode === 'dark' ? '#cccccc' : '#111111']);
   });
 
   it('keeps the picked category as its own segment even when it is thin, and fades the rest', () => {
     const segs = segments([...BIG, ...THIN], 'misc');
     expect(segs.map((s) => s.backgroundColor)).toEqual([
       rent,
-      '#00aa00',
+      food,
       mode === 'dark' ? '#cccccc' : '#222222',
       theme.colors.otherSlice,
     ]);

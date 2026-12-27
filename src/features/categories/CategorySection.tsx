@@ -335,7 +335,7 @@ export function CategorySection({
             accessibilityState={{ expanded: showUnused }}
             style={withPressed(styles.unused)}
           >
-            <Text style={styles.unusedText}>Not used yet · {unused.map((cat) => cat.name).join(', ')}</Text>
+            <Text style={styles.unusedText}>Not used yet · {unused.length}</Text>
             <Feather
               name={showUnused ? 'chevron-up' : 'chevron-down'}
               size={18}

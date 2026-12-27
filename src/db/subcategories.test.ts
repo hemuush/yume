@@ -272,7 +272,7 @@ describe('subcategories', () => {
       nextRunDate: '2031-03-01',
     });
 
-    await expect(deleteCategory(rulesCat.id)).rejects.toThrow('recurring entry');
+    await expect(deleteCategory(rulesCat.id)).rejects.toThrow('scheduled entry');
     expect((await listCategories(true)).some((c) => c.id === rulesCat.id)).toBe(true);
   });
 

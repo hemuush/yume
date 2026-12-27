@@ -2,7 +2,7 @@ import { billCopy, emiCopy, emiOverdueCopy, keepGoingCopy, logCopy, refundCopy }
 import { formatMoney } from './money';
 import { dayMonth } from './dateLabels';
 import { clampSlotMinutes, TimeSlotKind } from './notificationTimes';
-import { toLocalIsoDate, addDaysToIsoDate } from './date';
+import { toLocalIsoDate, addDaysToIsoDate, parseLocalIsoDate } from './date';
 import {
   NOTIFICATION_ROUTES,
   type NotificationRoute,
@@ -120,11 +120,6 @@ function daysBetween(from: Date, to: Date): number {
   return Math.round((startOfDay(to).getTime() - startOfDay(from).getTime()) / DAY_MS);
 }
 
-function parseIsoDate(iso: string): Date {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d);
-}
-
 export function planNotifications(input: {
   attention?: {
     kind: 'bill' | 'refund' | 'wish';
@@ -173,7 +168,7 @@ export function planNotifications(input: {
     if ((item.kind === 'bill' && !prefs.recurringAlerts) || (item.kind === 'refund' && !prefs.refundAlerts))
       continue;
     if (item.kind === 'wish') {
-      const day = parseIsoDate(item.date);
+      const day = parseLocalIsoDate(item.date);
       const key = topicKey(day, 'wish', item.id);
       const slot = firstSlotOn(day);
       if (slot && !elapsedTopics.has(key))
@@ -190,7 +185,7 @@ export function planNotifications(input: {
     const dates =
       item.kind === 'bill' ? [addDaysToIsoDate(item.date, -1)] : [item.date, addDaysToIsoDate(item.date, 3)];
     for (const iso of dates) {
-      const day = parseIsoDate(iso);
+      const day = parseLocalIsoDate(iso);
       if (daysBetween(today, day) < 0 || daysBetween(today, day) >= PLAN_DAYS) continue;
       const key = topicKey(day, item.kind, item.id);
       if (elapsedTopics.has(key)) continue;
@@ -211,11 +206,11 @@ export function planNotifications(input: {
   if (prefs.billAlerts) {
     const byDate = new Map<string, PlanLoan[]>();
     for (const loan of loans) {
-      if (elapsedTopics.has(topicKey(parseIsoDate(loan.dueDate), 'emi', loan.id))) continue;
+      if (elapsedTopics.has(topicKey(parseLocalIsoDate(loan.dueDate), 'emi', loan.id))) continue;
       byDate.set(loan.dueDate, [...(byDate.get(loan.dueDate) ?? []), loan]);
     }
     for (const [iso, group] of byDate) {
-      const day = parseIsoDate(iso);
+      const day = parseLocalIsoDate(iso);
       if (daysBetween(today, day) < 0) continue;
       const slot = firstSlotOn(day);
       if (slot)
@@ -230,7 +225,7 @@ export function planNotifications(input: {
     for (let i = 0; i < PLAN_DAYS; i++) {
       const day = startOfDay(today, i);
       const overdue = loans.filter((l) => {
-        const late = daysBetween(parseIsoDate(l.dueDate), day);
+        const late = daysBetween(parseLocalIsoDate(l.dueDate), day);
         return late > 0 && late <= OVERDUE_EMI_DAYS && !elapsedTopics.has(topicKey(day, 'emi', l.id));
       });
       if (overdue.length === 0) continue;
@@ -238,7 +233,7 @@ export function planNotifications(input: {
       if (slot)
         add(day, slot, {
           ...emiOverdueCopy(
-            overdue.map((l) => ({ ...l, daysLate: daysBetween(parseIsoDate(l.dueDate), day) })),
+            overdue.map((l) => ({ ...l, daysLate: daysBetween(parseLocalIsoDate(l.dueDate), day) })),
             dayMonth
           ),
           route: '/loans',

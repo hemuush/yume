@@ -35,7 +35,7 @@ export function useRuleActions({
         setRuleActive(rule.id, !rule.active);
         await reload();
       } catch (e) {
-        showAlert('Couldn’t update recurring entry', errorMessage(e));
+        showAlert('Couldn’t update scheduled entry', errorMessage(e));
       } finally {
         pending.current.delete(rule.id);
         setBusyRuleIds(new Set(pending.current));

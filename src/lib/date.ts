@@ -57,6 +57,14 @@ export function parseLocalIsoDate(isoDate: string): Date {
 }
 
 /**
+ * Whole days from `from` to `to` (YYYY-MM-DD), negative when `to` is earlier. Rounded, because a day that changes
+ * the clocks is 23 or 25 hours long.
+ */
+export function wholeDaysBetween(from: string, to: string): number {
+  return Math.round((parseLocalIsoDate(to).getTime() - parseLocalIsoDate(from).getTime()) / 86400000);
+}
+
+/**
  * Whole calendar months from `from` to `to` (YYYY-MM-DD), floored: 2025-09-05 to 2026-09-04 is 11, not 12.
  * Sanity-checks "installments already paid" against a loan's start date.
  */

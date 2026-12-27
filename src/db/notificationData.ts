@@ -30,7 +30,7 @@ export async function listReminderAttention(today: string, recurring: boolean, r
       amountMinor: number;
       currency: string;
     }>(
-      `SELECT r.id, COALESCE(NULLIF(trim(r.note), ''), c.name, 'Recurring bill') AS label, r.next_run_date AS date,
+      `SELECT r.id, COALESCE(NULLIF(trim(r.note), ''), c.name, 'Scheduled bill') AS label, r.next_run_date AS date,
          COALESCE(r.next_amount_minor, r.amount_minor) AS amountMinor, a.currency AS currency
        FROM recurring_rules r JOIN accounts a ON a.id = r.account_id LEFT JOIN categories c ON c.id = r.category_id
        WHERE r.active = 1 AND r.type = 'expense' AND a.archived = 0 AND c.archived = 0

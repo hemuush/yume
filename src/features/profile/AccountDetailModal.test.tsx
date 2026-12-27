@@ -93,7 +93,7 @@ describe('AccountDetailModal usage check', () => {
     await act(async () => archive.props.onPress());
     expect(showAlert).toHaveBeenCalledWith(
       'Archive this account?',
-      expect.stringContaining('Any recurring entries on this account will pause'),
+      expect.stringContaining('Any scheduled entries on this account will pause'),
       expect.any(Array)
     );
   });

@@ -8,16 +8,16 @@ import { BRAND } from './brand';
 const brand: Record<keyof typeof BRAND, string> = BRAND;
 
 const LIGHT = {
-  background: '#F5F7FC',
-  surface: '#FFFFFF',
-  surfaceAlt: '#EBEFF6',
+  background: '#F0F8FF',
+  surface: '#F8F8FF',
+  surfaceAlt: '#E5E9F0',
   home: {
-    background: '#F5F7FC',
-    surface: '#FFFFFF',
-    control: '#E8EBF5',
+    background: '#F0F8FF',
+    surface: '#F8F8FF',
+    control: '#E2E5EF',
     selected: '#D9E7FC',
     pressed: '#CCDDF3',
-    edge: '#DEE1EC',
+    edge: '#D8DBE6',
     secondaryText: '#475268',
   },
 
@@ -77,9 +77,9 @@ const LIGHT = {
 
   // A soft warm hairline for the calm card style, separating cards by a thin line and whitespace.
   // This is the default edge for cards, chips, inputs and sheets; `border` (ink) is the rare exception.
-  borderSoft: '#DDE0E6',
+  borderSoft: '#D7DAE0',
   // A fainter line for dividers inside a card (Home's legend, the glance card's rows).
-  divider: '#E9EBEF',
+  divider: '#E3E5E9',
 
   // One disc colour per Plan collection (Plan at a glance); the glyph on it is `onFlat`, dark in both modes.
   collection: { budgets: '#9EC5FC', goals: '#8FE8C8', investments: '#C9B8FF', debt: '#FC7B5E' },
@@ -93,14 +93,14 @@ const LIGHT = {
     debt: '#BBA9F7',
   },
   // The "still to pay" family: the chip and date tile, a paler row behind a bill due soon, and its text.
-  dueTint: '#EBEFF6',
-  dueRow: '#FBF4E5',
+  dueTint: '#E5E9F0',
+  dueRow: '#F5EEDF',
   dueInk: '#79500C',
   // The soft tray under the month card's figures (Today, pace) and its meter track.
-  tray: '#EFF1F5',
+  tray: '#E9EBEF',
   // The chosen pill of a segmented switch: raised above its tray, white on paper and a lighter slate on the dark.
-  pill: '#FFFFFF',
-  trayTrack: '#DCE2EB',
+  pill: '#F8F8FF',
+  trayTrack: '#D6DCE5',
   // The one grey segment that joins the thin categories in the Reports breakdown bar.
   otherSlice: '#818DA4',
   // Readable sky for links and the transfer icon: 5.6:1 on the card, 5:1 on the page.

@@ -18,9 +18,9 @@ import { useAccent } from '@/theme/AccentContext';
 
 const FILTER_TYPES: { label: string; value: ActivityType }[] = [
   { label: 'All', value: 'all' },
-  { label: 'Expense', value: 'expense' },
+  { label: 'Spent', value: 'expense' },
   { label: 'Income', value: 'income' },
-  { label: 'Transfer', value: 'transfer' },
+  { label: 'Transfers', value: 'transfer' },
   { label: 'Invest', value: 'invest' },
 ];
 

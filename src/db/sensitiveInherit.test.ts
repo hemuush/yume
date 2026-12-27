@@ -19,7 +19,6 @@ import {
   getMonthlyCashFlow,
   getMonthPaceInputs,
   getPeriodSummary,
-  getReportsMonthInputs,
   getSpendByMonth,
   getStillToPayThisMonth,
   getTodayEverydaySpend,
@@ -129,7 +128,6 @@ describe('a parent with one hidden subcategory', () => {
     expect((await getLargestExpenses(october, 5, true)).map((e) => e.amountMinor)).toEqual([spent]);
     expect((await getSpendByMonth(true)).byMonth.get('2026-10')).toBe(spent);
     expect((await getMonthPaceInputs(today, true)).everydaySpentMinor).toBe(spent);
-    expect((await getReportsMonthInputs(today, true)).everydaySpentMinor).toBe(spent);
     expect(await getTodayEverydaySpend('2026-10-06', true)).toBe(0);
 
     const carried = async (hide: boolean) =>

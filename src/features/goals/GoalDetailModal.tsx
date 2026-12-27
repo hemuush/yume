@@ -123,7 +123,7 @@ function GoalDetailForm({
 
   const onUnarchive = () => run(() => unarchiveSavingsGoal(goal.id), onChanged);
 
-  const confirmDelete = () =>
+  const deleteNow = () =>
     run(
       () => deleteSavingsGoal(goal.id),
       async (snapshot) => {
@@ -135,6 +135,11 @@ function GoalDetailForm({
         await onChanged();
       }
     );
+  const confirmDelete = () =>
+    showAlert(`Delete “${goal.name}”?`, 'You can undo this right after.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: () => void deleteNow() },
+    ]);
 
   const draftSavedMinor = reservesAccount
     ? goal.reservesAccount && goal.linkedAccountId === linkedAccountId

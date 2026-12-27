@@ -184,7 +184,7 @@
           "image": "./assets/splash-mark.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#F5F7FC",
+          "backgroundColor": "#F0F8FF",
           "dark": {
             "image": "./assets/splash-mark.png",
             "backgroundColor": "#0D0F14"

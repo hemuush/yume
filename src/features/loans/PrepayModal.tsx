@@ -12,6 +12,7 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { Chip } from '@/components/Chip';
 import { ModalSheet } from '@/components/ModalSheet';
 import { toLocalIsoDate } from '@/lib/date';
+import { showAlert } from '@/components/AppDialog';
 import { styles } from './loans.styles';
 import { shortMonthYear } from '@/lib/dateLabels';
 import { errorMessage } from '@/lib/errorMessage';
@@ -156,6 +157,10 @@ export function PrepayModal({
   const runAction = useSaveOnce(async (action: () => Promise<void>) => {
     await action();
   });
+  // The confirmed write has its own guard: the dialog is answered while the first press may still be settling.
+  const runApply = useSaveOnce(async (action: () => Promise<void>) => {
+    await action();
+  });
   const [amount, setAmount] = useState('');
   // No jurisdiction default is assumed: whether a prepayment charge applies, and how much, depends on the
   // loan agreement and local law, which Yume can't know. Starts blank; the hint below says what to check.
@@ -229,6 +234,18 @@ export function PrepayModal({
         setError('Enter a valid non-negative charge and tax percentage');
         return;
       }
+      showAlert(
+        lent ? 'Record this prepayment?' : 'Make this prepayment?',
+        `${formatMoney(payMinor)} from today’s balance. A prepayment has no undo.`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: lent ? 'Record' : 'Apply', onPress: () => void apply() },
+        ]
+      );
+    });
+
+  const apply = () =>
+    runApply(async () => {
       setSaving(true);
       try {
         const summary = await applyPrepayment(loan.id, {
