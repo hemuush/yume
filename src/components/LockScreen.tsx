@@ -129,7 +129,7 @@ export function LockScreen({ onUnlocked }: { onUnlocked: () => void }) {
                 </Text>
                 <Text style={styles.subtitle}>Use your fingerprint, face or screen lock.</Text>
               </View>
-              <SuuIllustration size={48} pose="sleepy" animate={false} />
+              <SuuIllustration size={48} pose="sleepy" />
             </View>
             <FormError
               message={

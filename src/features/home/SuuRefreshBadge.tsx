@@ -55,7 +55,7 @@ export function SuuRefreshBadge({ refreshing }: { refreshing: boolean }) {
       // Below the status bar: at the very top it sat among the clock and battery.
       style={[styles.badge, { top: insets.top + 4, opacity, transform: [{ scale }] }]}
     >
-      <SuuIllustration size={40} animate={false} />
+      <SuuIllustration size={40} />
     </Animated.View>
   );
 }

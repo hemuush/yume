@@ -66,7 +66,7 @@ export const TodayRow = memo(function TodayRow({
           <GoalRing percent={hasGoal ? Math.min(100, share * 100) : 0} color={ringColor} size={36} />
           <View style={styles.suu} pointerEvents="none">
             {hasGoal && streak > 0 ? (
-              <SuuIllustration size={21} animate={false} />
+              <SuuIllustration size={21} />
             ) : (
               <Feather name="sun" size={14} color={homeInk.link} />
             )}

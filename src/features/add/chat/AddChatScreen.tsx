@@ -154,7 +154,7 @@ export function AddChatScreen() {
               entering={reduceMotion || m.id === 0 ? undefined : CONTENT_ENTER}
               style={[s.bubbleRow, own && s.bubbleRowYou]}
             >
-              {index === 0 && <SuuIllustration size={32} animate={false} />}
+              {index === 0 && <SuuIllustration size={32} />}
               {field && entry ? (
                 <Pressable
                   accessibilityRole="button"
