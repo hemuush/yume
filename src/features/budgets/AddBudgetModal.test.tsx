@@ -117,6 +117,17 @@ describe('AddBudgetModal', () => {
     expect(field(r).props.decimal).toBe(false);
   });
 
+  it('says at once that a picked category already has a budget, and does not offer to create it', () => {
+    let r!: ReactTestRenderer;
+    act(() => {
+      r = create(element(true, new Set(['food'])));
+    });
+    expect(r.root.findByType(PrimaryButton).props.disabled).toBe(false);
+    act(() => picker(r).props.onSelect('food'));
+    expect(JSON.stringify(r.toJSON())).toContain('already has a budget this month');
+    expect(r.root.findByType(PrimaryButton).props.disabled).toBe(true);
+  });
+
   it('starts fresh when it is opened again', () => {
     let r!: ReactTestRenderer;
     act(() => {
