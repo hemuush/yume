@@ -152,6 +152,7 @@ export default function ReportsScreen() {
     flow,
     group,
     selectedCat,
+    categories,
   });
   const { retry: retryDetails } = details;
   useLayoutEffect(() => {

@@ -12,6 +12,7 @@ import { toLocalIsoDate } from '@/lib/date';
 import { errorMessage } from '@/lib/errorMessage';
 import { keepIfEqual } from '@/lib/stableData';
 import { isCustomWindow, windowRange, type ReportWindow } from '@/lib/period';
+import type { Category } from '@/types';
 
 /** How many single expenses "Biggest spends" lists. */
 export const BIGGEST_COUNT = 5;
@@ -33,6 +34,7 @@ export function useReportDetails({
   flow,
   group,
   selectedCat,
+  categories,
 }: {
   cursor: ReportWindow;
   cursorKey: string;
@@ -44,6 +46,8 @@ export function useReportDetails({
   flow: 'expense' | 'income';
   group: CategoryGroup;
   selectedCat: string | null;
+  /** As last read: which ones "Hide amounts" leaves out decides what the rows below may show. */
+  categories: Category[];
 }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [retries, setRetries] = useState(0);
@@ -87,7 +91,11 @@ export function useReportDetails({
   }, [selectedCat, splitKey, cursor, flow, ready, version, retries, setError]);
 
   // Where the period's spending (or income) went, by account.
-  const [accounts, setAccounts] = useState<{ key: string; items: AccountBreakdownItem[] } | null>(null);
+  const [accounts, setAccounts] = useState<{
+    key: string;
+    items: AccountBreakdownItem[];
+    categories: Category[];
+  } | null>(null);
   const accountsKey = `${cursorKey}|${flow}|${hideAmounts}`;
   useEffect(() => {
     if (group !== 'account' || !ready) return;
@@ -95,7 +103,7 @@ export function useReportDetails({
     getAccountBreakdown(windowRange(cursor), flow, hideAmounts)
       .then((items) => {
         if (!live) return;
-        setAccounts((prev) => keepIfEqual(prev, { key: accountsKey, items }));
+        setAccounts((prev) => keepIfEqual(prev, { key: accountsKey, items, categories }));
         setError('accounts', null);
       })
       .catch((e) => {
@@ -104,10 +112,14 @@ export function useReportDetails({
     return () => {
       live = false;
     };
-  }, [group, cursor, flow, hideAmounts, accountsKey, ready, version, retries, setError]);
+  }, [group, cursor, flow, hideAmounts, accountsKey, categories, ready, version, retries, setError]);
 
   // The period's biggest single expenses, up to today (entries logged ahead aren't spent yet).
-  const [largest, setLargest] = useState<{ key: string; items: LargestExpense[] } | null>(null);
+  const [largest, setLargest] = useState<{
+    key: string;
+    items: LargestExpense[];
+    categories: Category[];
+  } | null>(null);
   const largestKey = `${cursorKey}|${hideAmounts}`;
   useEffect(() => {
     if (!ready) return;
@@ -117,7 +129,7 @@ export function useReportDetails({
     getLargestExpenses({ start: r.start, end: r.end < today ? r.end : today }, BIGGEST_COUNT, hideAmounts)
       .then((items) => {
         if (!live) return;
-        setLargest((prev) => keepIfEqual(prev, { key: largestKey, items }));
+        setLargest((prev) => keepIfEqual(prev, { key: largestKey, items, categories }));
         setError('largest', null);
       })
       .catch((e) => {
@@ -126,7 +138,7 @@ export function useReportDetails({
     return () => {
       live = false;
     };
-  }, [cursor, hideAmounts, largestKey, ready, version, retries, setError]);
+  }, [cursor, hideAmounts, largestKey, categories, ready, version, retries, setError]);
 
   // What Home's forecast is worked out from, so History projects the month still going exactly as Home does.
   const [pace, setPace] = useState<{
@@ -150,14 +162,17 @@ export function useReportDetails({
     };
   }, [monthInProgress, hideAmounts, ready, version, retries]);
 
+  // While amounts are hidden, rows read before a category was made private never stay up in their place.
+  const current = <T extends { categories: Category[] }>(read: T | null) =>
+    hideAmounts && read?.categories !== categories ? null : read;
   return {
     paceInputs: monthInProgress && pace?.hideAmounts === hideAmounts ? pace.inputs : null,
     errors,
     retry,
     split: split?.key === splitKey ? split : null,
-    accounts,
+    accounts: current(accounts),
     accountsKey,
-    largest,
+    largest: current(largest),
     largestKey,
   };
 }

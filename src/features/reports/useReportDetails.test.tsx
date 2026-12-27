@@ -18,6 +18,7 @@ import { useReportDetails, BIGGEST_COUNT } from './useReportDetails';
 
 type Props = Parameters<typeof useReportDetails>[0];
 const month = { granularity: 'month', offset: 0 } as const;
+const cats: Props['categories'] = [];
 const props = (over: Partial<Props> = {}): Props => ({
   cursor: month,
   cursorKey: 'month:0',
@@ -27,6 +28,7 @@ const props = (over: Partial<Props> = {}): Props => ({
   flow: 'expense',
   group: 'category',
   selectedCat: null,
+  categories: cats,
   ...over,
 });
 let hook: ReturnType<typeof renderHook<ReturnType<typeof useReportDetails>, Props>>;
@@ -83,6 +85,21 @@ it('keeps the rows on screen until a fresh load of the same period lands', async
   expect(hook.result.current.accounts?.items).toEqual([{ accountId: 'bank' }]);
   await act(async () => finish([{ id: 'bigger' }]));
   expect(hook.result.current.largest?.items).toEqual([{ id: 'bigger' }]);
+});
+
+it('drops rows read before a category was made private while amounts are hidden', async () => {
+  await mount({ hideAmounts: true, group: 'account' });
+  expect(hook.result.current.largest?.items).toEqual([{ id: 'big' }]);
+  mockLargest.mockImplementationOnce(() => new Promise(() => {}));
+  mockAccounts.mockRejectedValueOnce(new Error('db locked'));
+  await show({
+    hideAmounts: true,
+    group: 'account',
+    version: 2,
+    categories: [{ id: 'x' }] as Props['categories'],
+  });
+  expect(hook.result.current.largest).toBeNull();
+  expect(hook.result.current.accounts).toBeNull();
 });
 
 it('never shows one period’s subcategories under another', async () => {
