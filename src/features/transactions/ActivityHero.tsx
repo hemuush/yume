@@ -111,7 +111,7 @@ export function ActivityHero({
           </Text>
         ) : entryCount != null ? (
           <Text style={styles.changeText}>
-            {entryCount} {entryCount === 1 ? 'entry' : 'entries'} in this {viewScope}
+            {entryCount} {entryCount === 1 ? 'entry' : 'entries'}
           </Text>
         ) : null}
       </View>

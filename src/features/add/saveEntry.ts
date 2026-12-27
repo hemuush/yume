@@ -101,8 +101,8 @@ export function saveButtonTitle({
   if (saving) return 'Saving…';
   if (editing) return 'Save changes';
   if (split) return 'Save split';
-  if (refund && rowCount === 0) return 'Save refund';
   if (repeatWarning) return 'Save anyway';
+  if (refund && rowCount === 0) return 'Save refund';
   const count = rowCount + (hasCurrent ? 1 : 0);
   if (rowCount > 0) return `Save ${count} ${count === 1 ? 'entry' : 'entries'}`;
   return summary && hasCurrent ? `Save ${summary}` : 'Save';

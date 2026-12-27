@@ -313,7 +313,7 @@ export function SplitScreen() {
         </ListCard>
       </ReanimatedAnimated.ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+      <View style={[styles.footer, { paddingBottom: insets.bottom + 8 }]}>
         {status && <Text style={[styles.status, status.bad && styles.bad]}>{status.text}</Text>}
         {targetPart ? (
           <>
@@ -421,15 +421,13 @@ const styles = themedStyles(() =>
       textAlign: 'center',
       marginBottom: 8,
     },
-    // A glass dock over the wallpaper.
+    // The same dock as Add's.
     footer: {
       borderTopLeftRadius: theme.radius.xl2,
       borderTopRightRadius: theme.radius.xl2,
-      borderWidth: 1,
-      borderBottomWidth: 0,
-      borderColor: theme.colors.borderSoft,
-      backgroundColor: theme.colors.surface,
-      boxShadow: '0px -8px 24px rgba(18,19,15,0.06)',
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: theme.colors.home.edge,
+      backgroundColor: theme.colors.home.surface,
       paddingHorizontal: 16,
       paddingTop: 8,
     },
