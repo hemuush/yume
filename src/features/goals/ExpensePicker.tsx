@@ -75,7 +75,7 @@ export function ExpensePicker({
           <PrimaryButton compact title="Retry" onPress={() => setRetry((n) => n + 1)} />
         </>
       ) : !rows.length ? (
-        <Text style={s.meta}>No eligible standalone expenses found.</Text>
+        <Text style={s.meta}>No expenses to link.</Text>
       ) : rows.length > EXPENSE_PAGE_SIZE ? (
         <PrimaryButton
           compact

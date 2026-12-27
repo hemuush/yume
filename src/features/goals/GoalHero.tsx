@@ -39,9 +39,9 @@ export function GoalHero({
   toGo?: { figure: string } | { reached: true };
   /** The target date, already formatted. */
   date?: string;
-  /** "Ahead", "Behind", "Past its date" … on the right of that line. */
+  /** "Ahead", "Behind", "Past target date" … on the right of that line. */
   status?: string;
-  /** "₹3,167 a month to stay on track". */
+  /** "₹3,167 a month to stay on track", or "to catch up". */
   perMonth?: string;
 }) {
   // This bar only: each opening starts at its own figure, then a change glides.

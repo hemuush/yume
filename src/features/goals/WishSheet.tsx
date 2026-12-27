@@ -271,7 +271,7 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
             <PrimaryButton
               compact
               variant="secondary"
-              title={'Review existing expense'}
+              title="Review existing expense"
               disabled={pending}
               onPress={() => {
                 setReviewing(true);
@@ -303,12 +303,7 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
         </View>
       }
     >
-      <SolidFade
-        key={page}
-
-        style={s.body}
-        pointerEvents={pending || saved ? 'none' : 'auto'}
-      >
+      <SolidFade key={page} style={s.body} pointerEvents={pending || saved ? 'none' : 'auto'}>
         {item && page !== 'edit' && (
           <WishSummary item={item} sourceName={source?.name} underfunded={data.underfunded.has(item.id)} />
         )}
@@ -379,8 +374,8 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
             ) : (
               <Text style={s.meta}>
                 {item?.reserved
-                  ? 'Saving releases the reservation without transferring cash.'
-                  : 'Save just the idea. You can reserve money later.'}
+                  ? 'Saving releases what’s set aside. No money moves.'
+                  : 'You can set money aside later.'}
               </Text>
             )}
             {!!item?.reserved && !!item.account && item.account !== account && (
@@ -404,7 +399,8 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
               <PrimaryButton
                 compact
                 variant="secondary"
-                title={options ? 'Hide optional details' : 'Priority, reminders, category and link'}
+                title={options ? 'Hide details' : 'More details'}
+                accessibilityState={{ expanded: options }}
                 onPressIn={() => setWarm(true)}
                 onPress={() => {
                   Keyboard.dismiss();
@@ -459,7 +455,7 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
                       <Text style={s.meta}>
                         {reminder < today
                           ? 'This reminder has passed. Choose a new date.'
-                          : 'Uses your first enabled notification time. Item names and prices stay private.'}
+                          : 'The reminder doesn’t name the item or its price.'}
                       </Text>
                     </>
                   )}
@@ -530,8 +526,7 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
             <DateField label="Purchase date" value={date} onChange={setDate} maxDate={today} />
             {eligibleTransfer && paid > 0 && !canMove && (
               <Text style={s.error}>
-                Only {money(transferable)} can be transferred without using other reservations. Recording this
-                expense won’t include a transfer.
+                Only {money(transferable)} isn’t reserved elsewhere, so no transfer will be recorded.
               </Text>
             )}
             {canMove && (
@@ -571,9 +566,8 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
               </>
             )}
             <Text style={s.meta}>
-              This records one expense
-              {item.reserved ? ' and releases ' + money(item.reserved) + ' reserved for this wish' : ''}.{' '}
-              {canMove ? 'Only include the transfer if it happened and isn’t already recorded.' : ''}
+              Records one expense{item.reserved ? ` and releases ${money(item.reserved)}` : ''}.
+              {canMove ? ' Add the transfer only if it isn’t recorded yet.' : ''}
             </Text>
           </>
         )}
@@ -588,9 +582,7 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
         )}
         {page === 'link' && (
           <>
-            <Text style={s.meta}>
-              Select the original expense. Linking releases the reservation without creating another payment.
-            </Text>
+            <Text style={s.meta}>Pick the expense you already recorded.</Text>
             {match && (
               <Text style={s.title}>
                 {match.label} · {money(match.amount)} · {dayMonthYear(match.date)} · {match.account}

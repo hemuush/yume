@@ -11,7 +11,6 @@ export const styles = themedStyles(() =>
     container: { flex: 1, backgroundColor: theme.colors.background },
     ...errorBannerStyles(),
 
-    // The one card holding every goal row.
     grid: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -27,7 +26,7 @@ export const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'center',
       gap: 10,
-      borderRadius: 22,
+      borderRadius: theme.radius.xl,
       borderWidth: 1.5,
       borderStyle: 'dashed',
       borderColor: homeInk.rest,
@@ -75,7 +74,6 @@ export const styles = themedStyles(() =>
       marginBottom: 8,
     },
     noteInput: { minHeight: 56, textAlignVertical: 'top', paddingTop: 12 },
-    // The account choices as one card, a row each with a hairline between.
     // One rounded card for the three choices, 12 below the chips above it like every gap in the sheet; the picked row's
     // fill is clipped to its corners.
     followGroup: {
@@ -90,8 +88,9 @@ export const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'flex-start',
       gap: 8,
+      minHeight: theme.accessibility.minTouchTarget,
       paddingHorizontal: 12,
-      paddingVertical: 10,
+      paddingVertical: 12,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.colors.divider,
     },
@@ -119,7 +118,7 @@ export const styles = themedStyles(() =>
       lineHeight: 17,
       color: theme.colors.textPrimary,
       backgroundColor: theme.colors.idGold,
-      borderRadius: 16,
+      borderRadius: theme.radius.lg,
       padding: 10,
       marginBottom: 8,
     },

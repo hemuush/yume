@@ -15,7 +15,6 @@ import { toLocalIsoDate, addMonthsToIsoDate } from '@/lib/date';
 import { DateField } from '@/components/DateField';
 import { Account, SavingsGoal } from '@/types';
 import { ModalSheet, SheetLink } from '@/components/ModalSheet';
-import { InsightDisclosure } from '@/components/InsightCard';
 import { modalFooterStyles as f } from '@/constants/theme';
 import { GoalDraftHero } from './GoalDraftHero';
 import { FormInput } from '@/components/FormInput';
@@ -150,15 +149,13 @@ function GoalDetailForm({
       : (goal.manualAmountMinor ??
         (!goal.tracksAccount && !goal.reservesAccount ? goal.currentAmountMinor : 0));
 
-  // Calm-sheets layout: a live card of the goal as typed, then the form. Archive/delete is a quiet link at
-  // the end.
-
+  // A live card of the goal as typed, then the form. Archive and delete are quiet links at the end.
   return (
     <SheetFlow>
       <ModalSheet
         flowPage
         dismissible={!saving}
-        title={backLabel ? 'Edit goal' : 'Goal details'}
+        title="Edit goal"
         backLabel={backLabel}
         visible={!manageReservation}
         onClose={onClose}
@@ -169,7 +166,7 @@ function GoalDetailForm({
               loading={saving}
               title={saving ? 'Saving…' : saved ? 'Goal saved' : 'Save changes'}
               onPress={submit}
-              disabled={saving || busy}
+              disabled={busy}
             />
           </View>
         }
@@ -234,14 +231,13 @@ function GoalDetailForm({
           {goal.reservesAccount && (
             <>
               <Text style={styles.modalHint}>
-                Release this reservation before changing the account or tracking mode. Earlier manual progress
-                is kept separately.
+                Release the reservation to change the account or how it’s tracked.
               </Text>
               <PrimaryButton
                 variant="secondary"
                 title="Manage reservation"
                 onPress={() => setManageReservation(true)}
-                disabled={busy || saving}
+                disabled={busy}
               />
             </>
           )}
@@ -252,36 +248,34 @@ function GoalDetailForm({
             </>
           )}
 
-          <InsightDisclosure title="More options">
-            {goal.archived ? (
+          {goal.archived ? (
+            <SheetLink
+              label={busy ? 'Working…' : 'Unarchive goal'}
+              onPress={onUnarchive}
+              disabled={busy}
+              danger={false}
+            />
+          ) : goal.hasHistory ||
+            (!goal.tracksAccount && (goal.currentAmountMinor > 0 || goal.reservesAccount)) ? (
+            <View>
               <SheetLink
-                label={busy ? 'Working…' : 'Unarchive goal'}
-                onPress={onUnarchive}
+                label={
+                  busy ? 'Working…' : goal.reservesAccount ? 'Archive and keep reserved' : 'Archive goal'
+                }
+                onPress={() => confirmArchive()}
                 disabled={busy}
-                danger={false}
               />
-            ) : goal.hasHistory ||
-              (!goal.tracksAccount && (goal.currentAmountMinor > 0 || goal.reservesAccount)) ? (
-              <View>
+              {goal.reservesAccount && (
                 <SheetLink
-                  label={
-                    busy ? 'Working…' : goal.reservesAccount ? 'Archive and keep reserved' : 'Archive goal'
-                  }
-                  onPress={() => confirmArchive()}
+                  label="Release reservation and archive"
+                  onPress={() => confirmArchive(true)}
                   disabled={busy}
                 />
-                {goal.reservesAccount && (
-                  <SheetLink
-                    label="Release reservation and archive"
-                    onPress={() => confirmArchive(true)}
-                    disabled={busy}
-                  />
-                )}
-              </View>
-            ) : (
-              <SheetLink label={busy ? 'Working…' : 'Delete goal'} onPress={confirmDelete} disabled={busy} />
-            )}
-          </InsightDisclosure>
+              )}
+            </View>
+          ) : (
+            <SheetLink label={busy ? 'Working…' : 'Delete goal'} onPress={confirmDelete} disabled={busy} />
+          )}
         </View>
       </ModalSheet>
       <ContributeModal

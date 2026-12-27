@@ -130,3 +130,20 @@ it('hides saved amounts, remaining money and completion while keeping the target
   expect(text).not.toContain('Target reached');
   expect(text).not.toMatch(/\d+%/);
 });
+it('says once that a goal is past its date', async () => {
+  const text = words(await render({ ...goal, targetDate: '2020-01-31' }));
+  expect(text).toContain('Past target date');
+  expect(text).not.toContain('Behind');
+});
+it('asks a goal that is behind to catch up, not to stay on track', async () => {
+  const year = new Date().getFullYear();
+  const text = words(
+    await render({
+      ...goal,
+      currentAmountMinor: 100,
+      createdAt: `${year - 3}-01-01 00:00:00`,
+      targetDate: `${year + 1}-12-31`,
+    })
+  );
+  expect(text).toContain('a month to catch up');
+});

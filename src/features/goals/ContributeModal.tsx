@@ -92,7 +92,7 @@ function ContributionForm({
     setSummaryFailed(false);
     setMoveTo(null);
     setDestinations([]);
-    if (!goal?.reservesAccount || !goal.linkedAccountId) return;
+    if (!goal.reservesAccount || !goal.linkedAccountId) return;
     Promise.all([getGoalReservationSummary(goal.linkedAccountId), listSavingsGoals()])
       .then(([s, goals]) => {
         if (!live) return;
@@ -114,7 +114,6 @@ function ContributionForm({
   // Once per line, ever: crossing 25 and 50 in one save marks both so neither fires later. The completion
   // card already confirms a finished goal, so 100% is remembered but not announced a second time.
   const announceMilestone = async (deltaMinor: number, completionShown: boolean) => {
-    if (!goal) return;
     try {
       const after = goal.currentAmountMinor + deltaMinor;
       const reached = milestoneReached(goal.currentAmountMinor, after, goal.targetAmountMinor);
@@ -143,7 +142,7 @@ function ContributionForm({
     // Reject an over-withdrawal before writing; the database also checks the live balance atomically.
     if (direction !== 'add' && amountMinor > goal.currentAmountMinor) {
       setError(
-        `You can ${direction === 'move' ? 'move' : 'withdraw'} up to ${formatMaskableMoney(goal.currentAmountMinor, { masked: hideAmounts })}. That’s what’s saved so far`
+        `You can ${direction === 'move' ? 'move' : 'withdraw'} up to ${formatMaskableMoney(goal.currentAmountMinor, { masked: hideAmounts })}. That’s what’s saved so far.`
       );
       return;
     }
@@ -367,7 +366,7 @@ function ContributionForm({
               {!summary && (
                 <Text style={styles.modalHint}>
                   {summaryFailed
-                    ? 'Couldn’t load available money. Retry to reserve; releases remain available.'
+                    ? 'Couldn’t load the available money. You can still release.'
                     : 'Checking available money…'}
                 </Text>
               )}
@@ -382,8 +381,7 @@ function ContributionForm({
               {summary && summary.shortfallMinor > 0 && (
                 <Text style={styles.errorText}>
                   Reservations exceed the balance by{' '}
-                  {hideAmounts ? '••••' : formatMoney(summary.shortfallMinor)}. Release money or move it
-                  between goals to review your plan.
+                  {hideAmounts ? '••••' : formatMoney(summary.shortfallMinor)}.
                 </Text>
               )}
             </>
@@ -422,8 +420,8 @@ function ContributionForm({
           />
           <Text style={styles.modalHint}>
             {goal.reservesAccount
-              ? 'Stays in the linked account. Releasing or moving doesn’t create a transfer.'
-              : 'This updates goal progress only. No money moves.'}
+              ? 'The money stays in its account.'
+              : 'Updates the goal only. No money moves.'}
           </Text>
         </View>
       )}

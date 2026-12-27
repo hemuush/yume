@@ -56,14 +56,11 @@ export function AccountReservations({ account, onNavigate }: { account: Account;
       </View>
       {summary.follower && (
         <Text style={styles.hint}>
-          {summary.follower.name} tracks the available amount. New reservations reduce its progress.
+          {summary.follower.name} follows what’s available, so a new reservation lowers it.
         </Text>
       )}
       {summary.shortfallMinor > 0 && (
-        <Text style={styles.warning}>
-          Balance is {money(summary.shortfallMinor)} below reservations. Release or reassign money to review
-          your plan.
-        </Text>
+        <Text style={styles.warning}>Balance is {money(summary.shortfallMinor)} below reservations.</Text>
       )}
       {summary.goals.map((goal) => (
         <InsightRow

@@ -334,17 +334,13 @@ export default function GoalsWorkspace() {
       {letterGoal && !hideAmounts && !addVisible && !editingGoal && !contributingGoal && (
         <ModalSheet
           visible
-          title="Your goal milestone"
+          title="Goal completed"
           dismissible={!letterSaving}
           onClose={() => void acknowledgeLetter(true)}
           footer={
             <View>
               {letterError && <Text style={styles.errorText}>{letterError}</Text>}
-              <PrimaryButton
-                loading={letterSaving}
-                title="Nice, thanks Suu"
-                onPress={() => void acknowledgeLetter()}
-              />
+              <PrimaryButton loading={letterSaving} title="Done" onPress={() => void acknowledgeLetter()} />
             </View>
           }
         >

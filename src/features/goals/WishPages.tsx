@@ -35,7 +35,7 @@ export function WishSummary({
               dayMonthYear(item.bought) +
               ' · planned ' +
               money(item.price)
-            : 'Linked expense unavailable. Restore it in Activity or unlink this wish.'
+            : 'Its expense was deleted. Restore it from Recently deleted, or unlink it.'
           : item.archived
             ? 'Removed · no funds held'
             : item.account
@@ -118,12 +118,10 @@ export function WishDetails({
 }
 
 const CONFIRM_NOTES: Partial<Record<WishPage, string>> = {
-  delete:
-    'Delete this wish and its price history? This can’t be undone. Expenses and transfers stay in Activity.',
-  remove: 'Release reserved money and move this item to Removed. Any recorded expense stays in Activity.',
-  restore: 'Restore the wish without reserving money or changing your accounts.',
-  unlink:
-    'Return this wish to Active. The original expense and any transfer stay in Activity. No money is reserved automatically.',
+  delete: 'Deletes the wish and its price history for good. Expenses stay in Activity.',
+  remove: 'Releases what’s set aside and moves the wish to Removed. Expenses stay in Activity.',
+  restore: 'Brings the wish back with nothing set aside.',
+  unlink: 'Moves the wish back to Active. The expense stays in Activity.',
 };
 
 /** What a removal, restore, unlink or delete does, said before its button. */

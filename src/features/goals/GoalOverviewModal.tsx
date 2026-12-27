@@ -94,13 +94,15 @@ export function GoalOverviewModal({
           status={
             hideAmounts
               ? undefined
-              : [plan.pace && GOAL_PACE_LABEL[plan.pace], plan.pastDue && 'Past its date']
-                  .filter(Boolean)
-                  .join(' · ') || undefined
+              : plan.pastDue
+                ? 'Past target date'
+                : plan.pace
+                  ? GOAL_PACE_LABEL[plan.pace]
+                  : undefined
           }
           perMonth={
             !hideAmounts && plan.perMonthMinor != null
-              ? `${formatMoney(plan.perMonthMinor)} a month to stay on track`
+              ? `${formatMoney(plan.perMonthMinor)} a month to ${plan.pace === 'behind' ? 'catch up' : 'stay on track'}`
               : undefined
           }
         />
@@ -115,17 +117,15 @@ export function GoalOverviewModal({
           {(goal.linkedAccountId || following) && (
             <Text style={styles.account}>{account?.name ?? 'Linked account unavailable'}</Text>
           )}
-          <Text style={styles.caption}>
-            {following
-              ? account
+          {following && (
+            <Text style={styles.caption}>
+              {account
                 ? goal.otherFollower
-                  ? goal.otherFollower + ' tracks this balance. Edit this goal to reserve a separate amount.'
-                  : 'Progress tracks the balance left after wishlist and goal reservations. Releasing money adds it back.'
-                : 'Edit the goal to choose an available account before moving money.'
-              : goal.reservesAccount
-                ? 'Manage reserved money without creating a new bank transfer.'
-                : 'Adding money updates goal progress; it doesn’t create a bank transfer.'}
-          </Text>
+                  ? `${goal.otherFollower} already follows this balance. Edit the goal to reserve a separate amount.`
+                  : 'Counts what’s left after goal and wishlist reservations.'
+                : 'Edit the goal to choose another account.'}
+            </Text>
+          )}
         </View>
         <GoalHistory
           key={`${goal.id}:${goal.currentAmountMinor}:${goal.reservedAmountMinor}`}
