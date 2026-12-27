@@ -156,7 +156,9 @@ export function RangeSheet({
         >
           <Feather name="chevron-left" size={20} color={theme.colors.ink} />
         </Pressable>
-        <Text style={styles.monthLabel}>{monthTitle}</Text>
+        <Text style={styles.monthLabel} accessibilityLiveRegion="polite">
+          {monthTitle}
+        </Text>
         <Pressable
           onPress={() => canNext && stepMonth(1)}
           disabled={!canNext}
@@ -214,12 +216,6 @@ export function RangeSheet({
           })}
         </View>
       ))}
-
-      <Text style={styles.summary}>
-        {end
-          ? `From ${dayMonthYear(start)} to ${dayMonthYear(end)}`
-          : `From ${dayMonthYear(start)}. Now tap the last day`}
-      </Text>
     </ModalSheet>
   );
 }
@@ -271,12 +267,5 @@ const styles = themedStyles(() =>
     },
     dayText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
     dayTextDisabled: { color: theme.colors.textMuted, opacity: theme.opacity.disabled },
-    summary: {
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      color: theme.colors.textSecondary,
-      textAlign: 'center',
-      marginTop: 8,
-    },
   })
 );

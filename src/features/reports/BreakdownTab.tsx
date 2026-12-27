@@ -12,7 +12,6 @@ import { withPressed } from '@/lib/pressed';
 import { roundedMinor } from '@/lib/round';
 import { formatMoney } from '@/lib/money';
 import type { Category, DateRange } from '@/types';
-
 import { CategoryList } from './CategoryList';
 import { ComparisonNote, FlowSwitch, ExpenseLabelsButton } from './ReportControls';
 import { ExpenseLabelsReport } from './ExpenseLabelsReport';
@@ -20,8 +19,7 @@ import { accountRows, categoryDeltas } from './reportsInsights';
 import type { CategoryGroup } from './useReportDetails';
 import { styles } from './reports.styles';
 
-// Each section compares its props by identity; the tab hands them values that keep theirs until what is in them changes.
-
+// The list compares its props by identity; the tab hands it values that keep theirs until what is in them changes.
 const List = memo(CategoryList);
 
 const NO_DELTAS = new Map<string, number | null>();
@@ -120,14 +118,13 @@ export const BreakdownTab = memo(function BreakdownTab({
   // By account: the same bar and rows, one per account; an opened account lists its top categories.
   const accountItems = accounts?.key === accountsKey ? accounts.items : null;
   const byAccount = group === 'account';
-  // The rows do not add up to the period's spending when a refund outweighs a category: say so, so this total and the
-  // Overview figure can be read together.
-
   const accountBreakdown = useMemo(() => (accountItems ? accountRows(accountItems) : []), [accountItems]);
   const accountTotal = useMemo(
     () => roundedMinor(accountBreakdown.reduce((sum, a) => sum + a.totalMinor, 0)),
     [accountBreakdown]
   );
+  // The rows do not add up to the period's spending when a refund outweighs a category: say so, so this total and the
+  // Overview figure can be read together.
   const visibleTotal = byAccount ? accountTotal : shownTotal;
   const net = roundedMinor(current.expenseMinor);
   const excess = income ? 0 : roundedMinor(current.excessRefundMinor ?? 0);

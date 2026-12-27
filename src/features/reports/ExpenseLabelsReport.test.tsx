@@ -27,7 +27,7 @@ it('retries a failed load without showing an empty report as success', async () 
       <ExpenseLabelsReport visible range={{ start: '2026-10-01', end: '2026-10-13' }} onClose={jest.fn()} />
     );
   });
-  expect(tree.root.findByType(PrimaryButton).props.title).toBe('Retry labels');
+  expect(tree.root.findByType(PrimaryButton).props.title).toBe('Retry');
   await act(async () => tree.root.findByType(PrimaryButton).props.onPress());
   expect(tree.root.findAllByType(Text).map((node) => node.props.children)).toContain(
     'No spending in this period.'

@@ -4,6 +4,7 @@ import { pushOnce } from '@/lib/pushOnce';
 import { LinearGradient } from 'expo-linear-gradient';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Text } from '@/components/Text';
+import { SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import { withPressed } from '@/lib/pressed';
 import { themedStyles } from '@/theme/themedStyles';
@@ -28,7 +29,7 @@ export const SettingsSafety = memo(function SettingsSafety({
   const stacked = useStacked('early');
   const due = backupLoaded && (attention || failed);
   const title = !backupLoaded
-    ? 'Checking your backup'
+    ? 'Backup'
     : failed
       ? 'Backup failed'
       : due
@@ -67,7 +68,7 @@ export const SettingsSafety = memo(function SettingsSafety({
 const styles = themedStyles(() =>
   StyleSheet.create({
     card: {
-      marginHorizontal: 16,
+      marginHorizontal: SCREEN.gutter,
       marginTop: 8,
       paddingHorizontal: 12,
       paddingVertical: 8,
@@ -93,7 +94,7 @@ const styles = themedStyles(() =>
     button: {
       minHeight: 36,
       paddingHorizontal: 12,
-      borderRadius: 18,
+      borderRadius: theme.radius.pill,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: theme.colors.ink,

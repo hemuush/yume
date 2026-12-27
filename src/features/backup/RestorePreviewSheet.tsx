@@ -67,8 +67,7 @@ export function RestorePreviewSheet({
         />
       }
     >
-      {/* The calm-sheets sign-off (Direction C): the backup as a card — when
-          it was made and what’s in it — then what’s on the phone now. */}
+      {/* The backup as a card, when it was made and what is in it, then what is on the phone now. */}
       <DraftCard
         hue={accent}
         icon="backup-restore"

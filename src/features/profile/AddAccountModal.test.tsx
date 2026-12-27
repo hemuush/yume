@@ -26,10 +26,6 @@ jest.mock('@/components/Chip', () => ({ Chip: () => null }));
 jest.mock('@/components/PrimaryButton', () => ({ PrimaryButton: () => null }));
 jest.mock('@/components/ToggleSwitch', () => ({ ToggleSwitch: () => null }));
 jest.mock('@/components/AmountField', () => ({ AmountField: () => null }));
-jest.mock('./CardCycleFields', () => ({
-  ...jest.requireActual('./CardCycleFields'),
-  CardCycleFields: () => null,
-}));
 jest.mock('@/theme/AccentContext', () => ({ useAccent: () => ({ accent: '#8FCBFF' }) }));
 
 const mockCreateAccount = jest.fn();

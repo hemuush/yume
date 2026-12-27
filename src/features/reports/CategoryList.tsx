@@ -2,6 +2,7 @@ import { chartColor } from '@/lib/categoryTone';
 import { View, Pressable, ActivityIndicator } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { CategoryIcon } from '@/components/CategoryIcon';
+import { ReportError } from './ReportError';
 import { ShareRing } from './ShareRing';
 import { useStacked } from '@/hooks/useStacked';
 import { CategoryBar } from './CategoryBar';
@@ -194,17 +195,7 @@ export function CategoryList({
               </View>
             </View>
             {splitError ? (
-              <View style={styles.tidyNudge}>
-                <Text style={styles.errTitle}>Couldn’t load this breakdown</Text>
-                <Text style={styles.errDetail}>{splitError}</Text>
-                <Pressable
-                  onPress={onRetrySplit}
-                  accessibilityRole="button"
-                  style={withPressed(styles.catLink)}
-                >
-                  <Text style={styles.catLinkText}>Retry breakdown</Text>
-                </Pressable>
-              </View>
+              <ReportError title="Couldn’t load this breakdown" detail={splitError} onRetry={onRetrySplit} />
             ) : (
               selected.hasSubcategories &&
               (split === null ? (
@@ -215,7 +206,9 @@ export function CategoryList({
                 />
               ) : (
                 <View>
-                  <Text style={styles.breakdownHeading}>{splitCaption ?? 'By subcategory'}</Text>
+                  <Text style={styles.breakdownHeading} accessibilityRole="header">
+                    {splitCaption ?? 'By subcategory'}
+                  </Text>
                   {split.map((row) => (
                     <View key={row.categoryId} style={styles.catSplitRow}>
                       <View style={[styles.catDot, { backgroundColor: chartColor(row.color) }]} />
@@ -233,20 +226,18 @@ export function CategoryList({
                 </View>
               ))
             )}
-            <View style={styles.catLinks}>
-              {onOpen && (
-                <Pressable
-                  onPress={() => {
-                    close();
-                    onOpen(selected);
-                  }}
-                  accessibilityRole="link"
-                  style={withPressed(styles.catLink)}
-                >
-                  <Text style={styles.catLinkText}>Open {selected.name} ›</Text>
-                </Pressable>
-              )}
-            </View>
+            {onOpen && (
+              <Pressable
+                onPress={() => {
+                  close();
+                  onOpen(selected);
+                }}
+                accessibilityRole="link"
+                style={withPressed(styles.catLink)}
+              >
+                <Text style={styles.catLinkText}>Open {selected.name} ›</Text>
+              </Pressable>
+            )}
           </>
         )}
       </ModalSheet>

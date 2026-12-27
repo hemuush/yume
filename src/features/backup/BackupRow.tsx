@@ -96,7 +96,7 @@ const styles = themedStyles(() =>
       marginVertical: 10,
       width: 36,
       height: 36,
-      borderRadius: 11,
+      borderRadius: theme.radius.md,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: theme.colors.idGold,

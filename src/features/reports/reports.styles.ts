@@ -9,8 +9,9 @@ import { themedStyles, themedValue } from '@/theme/themedStyles';
 const CARD = themedValue(() => ({
   backgroundColor: theme.colors.home.surface,
   borderWidth: StyleSheet.hairlineWidth,
-  borderColor: theme.colors.borderSoft,
+  borderColor: theme.colors.home.edge,
   borderRadius: theme.radius.xl,
+  ...theme.shadow.card,
 }));
 
 /** The even gap between Reports' blocks (heatmap card, day card, story cards, "Where it went"). */
@@ -112,8 +113,6 @@ export const styles = themedStyles(() =>
       borderRadius: theme.radius.pill,
     },
     granChipText: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.ink },
-    // The Days tab's heatmap card.
-
     // Shared section headings.
     storyHead: {
       flexDirection: 'row',
@@ -124,15 +123,7 @@ export const styles = themedStyles(() =>
     storyPos: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted },
 
     // The day open under the heatmap.
-    dayCard: {
-      ...CARD,
-      backgroundColor: 'transparent',
-      borderWidth: 0,
-      paddingTop: 0,
-      paddingBottom: 0,
-      marginBottom: 0,
-      marginHorizontal: -16,
-    },
+    dayCard: { marginHorizontal: -16 },
     dayFoot: {
       marginTop: 4,
       paddingTop: 10,
@@ -140,8 +131,6 @@ export const styles = themedStyles(() =>
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.colors.borderSoft,
     },
-
-    // Weekday rhythm: seven bars, a dashed "usual day" line, and a read line.
 
     // Biggest spends: the period's largest single expenses, in the day card's row.
     bigBlock: { marginBottom: BLOCK_GAP },
@@ -154,7 +143,6 @@ export const styles = themedStyles(() =>
     },
     bigFootStrong: { fontFamily: theme.font.bodyMedium, color: theme.colors.textPrimary },
 
-    // Categories: how the list is grouped (by category or by account).
     catSplitCaption: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 13,
@@ -165,9 +153,6 @@ export const styles = themedStyles(() =>
     // Trends: one line chart with a Spending / Net worth switch.
     trendCard: {
       ...CARD,
-      backgroundColor: theme.colors.surface,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderRadius: theme.radius.xl,
       paddingHorizontal: 12,
       paddingVertical: 12,
       gap: 8,
@@ -181,10 +166,12 @@ export const styles = themedStyles(() =>
     },
     trendTitle: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
     trendReadTray: {
-      borderRadius: 14,
-      backgroundColor: theme.colors.tray,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
+      flexDirection: 'row',
+      alignItems: 'center',
+      borderRadius: theme.radius.md,
+      paddingLeft: 12,
+      paddingRight: 2,
+      paddingVertical: 4,
     },
     trendRead: {
       fontFamily: theme.font.body,
@@ -217,6 +204,12 @@ export const styles = themedStyles(() =>
       ...CARD,
       overflow: 'hidden',
     },
+    // The picked month's three figures, inside the chart's own card: a line above them, not a second card.
+    stripInCard: {
+      flexDirection: 'row',
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: theme.colors.borderSoft,
+    },
     stripCardStack: { flexDirection: 'column' },
     stripCell: { flex: 1, minWidth: 0, paddingHorizontal: 9, paddingVertical: 9, gap: 3 },
     stripFull: { flex: 0 },
@@ -245,7 +238,7 @@ export const styles = themedStyles(() =>
       paddingVertical: 10,
       paddingHorizontal: 0,
       minHeight: 52,
-      borderTopWidth: 1,
+      borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.colors.divider,
     },
     trackMid: { flex: 1, minWidth: 0 },
@@ -261,7 +254,7 @@ export const styles = themedStyles(() =>
       justifyContent: 'space-between',
       minHeight: 48,
       paddingHorizontal: 16,
-      borderTopWidth: 1,
+      borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.colors.divider,
     },
     trackFootText: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted },
@@ -273,7 +266,7 @@ export const styles = themedStyles(() =>
     tidyNudge: {
       marginTop: 12,
       padding: 14,
-      borderRadius: 18,
+      borderRadius: theme.radius.lg,
       backgroundColor: theme.colors.dueTint,
     },
     tidyNudgeText: {
@@ -307,7 +300,7 @@ export const styles = themedStyles(() =>
       borderRadius: 4,
       boxShadow: `inset 0px 0px 0px 1px ${theme.colors.inkHairline}`,
     },
-    // The card over "Where it went": its title and group menu, the total and the split as one bar.
+    // The switches over the list: spending or income, its labels, and by category or account.
     sumCard: { gap: 4, marginBottom: 6, paddingHorizontal: 4 },
     sumKicker: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textSecondary },
     backToSummary: {
@@ -337,7 +330,7 @@ export const styles = themedStyles(() =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 12,
-      borderRadius: 20,
+      borderRadius: theme.radius.xl,
       paddingHorizontal: 14,
       paddingVertical: 10,
       marginBottom: 8,
@@ -368,7 +361,6 @@ export const styles = themedStyles(() =>
       fontSize: 13,
       color: theme.colors.textPrimary,
     },
-    catLinks: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 2 },
     catLink: { minHeight: 44, justifyContent: 'center', paddingVertical: 8 },
 
     catTop: {
@@ -429,7 +421,7 @@ export const styles = themedStyles(() =>
       minHeight: 52,
       paddingVertical: 8,
       paddingHorizontal: 16,
-      borderTopWidth: 1,
+      borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.colors.divider,
     },
     dayMid: { flex: 1, minWidth: 0 },
@@ -452,6 +444,7 @@ export const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
     daySpinner: { paddingVertical: 24 },
+    dayError: { paddingHorizontal: 16 },
     dayEmpty: { alignItems: 'center', paddingVertical: 8, gap: 4 },
     dayTotalRow: {
       flexDirection: 'row',

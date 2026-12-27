@@ -365,14 +365,8 @@ describe('buildStoryCards', () => {
     expect(cards[0].detail).toContain('75%');
   });
 
-  it('offers a breakdown without guessing trends when category totals are unavailable', () => {
-    expect(buildStoryCards({ ...base, spendDays: 2 }).map((c) => c.key)).toEqual(['early']);
-    // It is a slim note, not a full-height card.
-    expect(buildStoryCards({ ...base, spendDays: 2 })[0].compact).toBe(true);
-    // A finished period is never "too early".
-    expect(
-      buildStoryCards({ ...base, spendDays: 2, isCurrentPeriod: false }).map((c) => c.key)
-    ).not.toContain('early');
+  it('says nothing yet when it is early and no category has spending', () => {
+    expect(buildStoryCards({ ...base, spendDays: 2 })).toEqual([]);
   });
 });
 
@@ -467,7 +461,6 @@ describe('keptSummary', () => {
     expect(s.avgKeptMinor).toBe(2000000);
     expect(s.best).toEqual({ label: 'Sep', keptMinor: 4000000, ratePct: 50 });
     expect(s.inBlack).toBe(2);
-    expect(s.usualRatePct).toBe(25);
   });
 
   it('counts a last month that is finished', () => {
@@ -486,30 +479,14 @@ describe('keptSummary', () => {
 describe('cashFlowReadLine', () => {
   const p = (incomeMinor: number, expenseMinor: number) => ({ label: 'Oct', incomeMinor, expenseMinor });
 
-  it('reads a finished month that kept something', () => {
-    expect(cashFlowReadLine(p(8000000, 5000000), false, 30)).toMatch(
-      /^Oct: .* in, .* out\. Kept .*, 38%\u00A0of\u00A0it\.$/
-    );
+  it('names the month and the share of its income kept, and leaves the amounts to the figures above it', () => {
+    expect(cashFlowReadLine(p(8000000, 5000000), false)).toBe('Oct · 38% of income kept');
+    expect(cashFlowReadLine(p(8000000, 5600000), true)).toBe('Oct so far · 30% of income kept');
   });
 
-  it('keeps the share and its last words together, so a wrapped line never strands "of it."', () => {
-    const line = cashFlowReadLine(p(8000000, 5000000), false, 30);
-    expect(line.endsWith('38%\u00A0of\u00A0it.')).toBe(true);
-    expect(line).not.toMatch(/ of it\.$/);
-  });
-
-  it('reads a month still going against the usual rate', () => {
-    expect(cashFlowReadLine(p(8000000, 5600000), true, 36)).toMatch(
-      /^Oct so far: .* in, .* out\. You have kept 30% of it, your usual is 36%\.$/
-    );
-  });
-
-  it('says when more went out than came in', () => {
-    expect(cashFlowReadLine(p(8000000, 9000000), false, null)).toMatch(/more went out than came in\.$/);
-  });
-
-  it('says when no income was recorded', () => {
-    expect(cashFlowReadLine(p(0, 500000), false, null)).toMatch(/^Oct: no income recorded, .* out\.$/);
+  it('says when more went out than came in, and when no income was recorded', () => {
+    expect(cashFlowReadLine(p(8000000, 9000000), false)).toBe('Oct · more out than in');
+    expect(cashFlowReadLine(p(0, 500000), false)).toBe('Oct · no income recorded');
   });
 });
 

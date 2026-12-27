@@ -59,7 +59,7 @@ export function ProfileIdentity({
           <Text style={local.name} numberOfLines={stacked ? undefined : 2}>
             {name || 'Add your name'}
           </Text>
-          <Text style={local.sub}>{memberSince ? `Member since ${memberSince}` : 'On this device'}</Text>
+          {memberSince !== null && <Text style={local.sub}>Member since {memberSince}</Text>}
         </View>
         {!editing && (
           <Pressable

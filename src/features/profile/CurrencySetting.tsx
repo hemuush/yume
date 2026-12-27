@@ -18,11 +18,14 @@ import { styles } from './profile.styles';
 export const CurrencySetting = memo(function CurrencySetting({
   currency,
   loaded,
+  unavailable,
   onSelect,
 }: {
   currency: string;
-  /** The currency has been read (otherwise the row says it is unavailable). */
+  /** The currency has been read; until then the row shows none. */
   loaded: boolean;
+  /** Reading it failed. */
+  unavailable: boolean;
   onSelect: (code: string) => void;
 }) {
   const { accent } = useAccent();
@@ -38,7 +41,7 @@ export const CurrencySetting = memo(function CurrencySetting({
         tone="sky"
         label="Default currency"
         sub="New accounts and displayed amounts"
-        value={loaded ? currency : 'Unavailable'}
+        value={loaded ? currency : unavailable ? 'Unavailable' : undefined}
         onPressIn={() => setWarm(true)}
         onPress={() => setOpen((v) => !v)}
         expanded={open}
@@ -47,8 +50,7 @@ export const CurrencySetting = memo(function CurrencySetting({
         {() => (
           <View style={styles.accordionBody}>
             <Text style={styles.pickerHint}>
-              Existing accounts keep whatever currency they were created with. Combined totals only add up
-              accounts in this currency.
+              Accounts keep the currency they were made with. Totals add up only the ones in this currency.
             </Text>
             {SUPPORTED_CURRENCIES.map((c, i) => (
               <Pressable
@@ -58,9 +60,9 @@ export const CurrencySetting = memo(function CurrencySetting({
                   setOpen(false);
                   onSelect(c.code);
                 }}
-                accessibilityRole="button"
+                accessibilityRole="radio"
                 accessibilityLabel={`${c.label}, ${c.code}`}
-                accessibilityState={{ selected: currency === c.code }}
+                accessibilityState={{ selected: currency === c.code, checked: currency === c.code }}
               >
                 <View style={styles.codeBubble}>
                   <Text style={styles.codeText}>{c.code}</Text>

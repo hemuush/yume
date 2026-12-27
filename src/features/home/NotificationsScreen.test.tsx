@@ -208,7 +208,7 @@ it('when nothing needs you, says so and links to what Yume mentions', async () =
   const shown = tree.root.findAllByType(Text).map((t) => [].concat(t.props.children).join(''));
   expect(shown).toContain('All caught up');
   act(() =>
-    tree.root.find((n) => n.props.title === 'Choose what Yume mentions' && n.props.onPress).props.onPress()
+    tree.root.find((n) => n.props.title === 'Notification settings' && n.props.onPress).props.onPress()
   );
   expect(router.push).toHaveBeenCalledWith('/notification-settings');
 });
@@ -264,7 +264,7 @@ describe('Suu’s check-in about spending', () => {
     mockSpend.pct = -20;
     const less = shownText(await render());
     expect(less.some((t) => t.includes('less than at this point last month'))).toBe(true);
-    expect(less.some((t) => t.endsWith('less than last month. Nice pace.'))).toBe(false);
+    expect(less.some((t) => t.endsWith('less than last month.'))).toBe(false);
     mockSpend.pct = 15;
     const more = shownText(await render());
     expect(more.some((t) => t.includes('more than at this point last month'))).toBe(true);

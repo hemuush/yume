@@ -9,6 +9,7 @@ import { Category, Transaction } from '@/types';
 import { theme } from '@/constants/theme';
 import { withPressed } from '@/lib/pressed';
 import { DayTotal } from './DayTotal';
+import { ReportError } from './ReportError';
 import { styles } from './reports.styles';
 
 /**
@@ -31,12 +32,8 @@ export function DayCard({
   return (
     <View style={styles.dayCard}>
       {error ? (
-        <View style={styles.dayEmpty}>
-          <Text style={styles.errTitle}>Couldn’t load this day</Text>
-          <Text style={styles.errDetail}>{error}</Text>
-          <Pressable onPress={onRetry} accessibilityRole="button" style={withPressed(styles.catLink)}>
-            <Text style={styles.catLinkText}>Retry day</Text>
-          </Pressable>
+        <View style={styles.dayError}>
+          <ReportError title="Couldn’t load this day" detail={error} onRetry={onRetry} />
         </View>
       ) : txs === null ? (
         <LoadingRows label="Loading this day" style={styles.dayLoading} />

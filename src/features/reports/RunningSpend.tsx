@@ -90,7 +90,7 @@ export const RunningSpend = memo(function RunningSpend({
   const ticks = Array.from(new Set([0, Math.floor(end / 2), end]));
   return (
     <>
-      <View style={[s.head, { minHeight: 44 }]}>
+      <View style={[s.head, s.lead]}>
         <View style={{ flexShrink: 1 }}>
           <Text style={s.label}>Running total</Text>
           <Text style={s.amount}>{formatMoneyDisplay(row.total)}</Text>
@@ -98,7 +98,7 @@ export const RunningSpend = memo(function RunningSpend({
         {canOpen ? (
           <ScaleButton
             accessibilityRole="button"
-            accessibilityLabel={'Open entries for ' + row.date}
+            accessibilityLabel={'Open entries for ' + row.label}
             onPress={() => onOpenDay?.(row.date)}
             style={s.date}
           >
@@ -202,10 +202,11 @@ const s = themedStyles(() =>
       gap: 5,
       marginVertical: 4,
     },
+    lead: { minHeight: 44 },
     label: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     amount: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 21,
+      fontSize: 22,
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },

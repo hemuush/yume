@@ -98,7 +98,6 @@ describe('RangeSheet', () => {
     );
     if (tomorrow.startsWith(month)) expect(cells.length).toBeGreaterThan(0);
     for (const c of cells) expect(c.props.disabled).toBe(true);
-    expect(texts(tree).some((t) => t.startsWith('From '))).toBe(true);
   });
 });
 

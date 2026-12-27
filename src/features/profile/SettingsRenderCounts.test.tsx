@@ -105,7 +105,7 @@ it('opens the currency list in place, and the About panel', async () => {
   pressRow(tree, 'Default currency');
   expect(texts(tree)).toContain('US Dollar');
   press(tree, 'About Yume');
-  expect(texts(tree)).toContain('Track every rupee, on your terms.');
+  expect(texts(tree)).toContain('Works offline. No sign-up, no server.');
 });
 
 it('draws only the currency row when its list opens and closes', async () => {

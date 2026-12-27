@@ -169,6 +169,35 @@ describe('Onboarding account step', () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
+  it('with pay typed and no account picked, says so instead of dropping it', async () => {
+    const onDone = jest.fn();
+    const tree = await render(onDone);
+    await press(byLabel(tree, 'Bank account'));
+    await press(byLabel(tree, 'Cash'));
+    await act(async () => {
+      byLabel(tree, 'Take-home pay a month').props.onChangeText('60000');
+    });
+    await press(cta(tree));
+    expect(onDone).not.toHaveBeenCalled();
+    expect(saveMonthMock).not.toHaveBeenCalled();
+    expect(shownText(tree)).toContain('Tick an account above for this to go into, or clear the amounts.');
+    await press(byLabel(tree, 'Bank account'));
+    await press(cta(tree));
+    expect(saveMonthMock).toHaveBeenCalledTimes(1);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('goes round from the 1st to the 31st when stepping a day', async () => {
+    const tree = await render();
+    await act(async () => {
+      byLabel(tree, 'Take-home pay a month').props.onChangeText('60000');
+    });
+    await press(byLabel(tree, 'Earlier pay day'));
+    expect(shownText(tree)).toContain('31st');
+    await press(byLabel(tree, 'Later pay day'));
+    expect(shownText(tree)).toContain('1st');
+  });
+
   it('saves pay and rent with their days, shows what is left, then finishes', async () => {
     const onDone = jest.fn();
     const tree = await render(onDone);
@@ -180,7 +209,7 @@ describe('Onboarding account step', () => {
     await press(byLabel(tree, 'Later rent day'));
     const text = shownText(tree);
     expect(text.some((t) => t.includes('₹42,000 left after rent · about ₹1,400 a day'))).toBe(true);
-    expect(text.some((t) => t.includes('Pay on the 1st, rent on the 7th'))).toBe(true);
+    expect(text).toEqual(expect.arrayContaining(['1st', '7th', 'Yume asks before saving these each month.']));
     await press(cta(tree));
     expect(saveMonthMock).toHaveBeenCalledWith(
       { payMinor: 6000000, payDay: 1, rentMinor: 1800000, rentDay: 7 },
@@ -192,7 +221,7 @@ describe('Onboarding account step', () => {
 
   it('before any pay is typed, the result card asks for it', async () => {
     const tree = await render();
-    expect(shownText(tree)).toContain('Add your pay to see what is yours to spend each month.');
+    expect(shownText(tree)).toContain('Add your pay to see what is left each month.');
   });
 
   it('a failed save stays on the month step, and Skip this step still finishes', async () => {

@@ -3,10 +3,8 @@ import { useState } from 'react';
 import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
-
 import { ModalSheet } from '@/components/ModalSheet';
 import { theme } from '@/constants/theme';
-
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -73,16 +71,14 @@ export function ComparisonNote({ label, partial }: { label: string; partial: boo
       <ModalSheet visible={open} onClose={() => setOpen(false)} title="About comparisons">
         <Text style={s.explanation}>
           {partial
-            ? 'This period is still in progress. Changes compare the amount recorded so far with the full previous period. They do not predict the final total.'
-            : 'Changes compare this selected period with the full previous period.'}
+            ? 'This period isn’t over: each change sets what you have recorded so far against the whole period before.'
+            : 'Each change is against the whole period before.'}
         </Text>
         <Text style={s.explanation}>
-          A decrease is favourable for spending; an increase is favourable for income. Small changes are left
-          unmarked. All shares and totals follow your saved privacy setting.
+          Green is less spent or more earned; red is the other way round. Changes under 10% aren’t marked.
         </Text>
         <Text style={s.explanation}>
-          The “What changed?” insight inside a category compares matching days instead. Its amount can differ
-          from this full-period comparison.
+          “What changed?” inside a category compares matching days instead, so its figure can differ.
         </Text>
       </ModalSheet>
     </>
@@ -113,7 +109,7 @@ const s = themedStyles(() =>
     explanation: {
       fontFamily: theme.font.body,
       fontSize: 13,
-      lineHeight: 21,
+      lineHeight: 19,
       color: theme.colors.textSecondary,
       marginBottom: 14,
     },

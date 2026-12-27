@@ -31,7 +31,7 @@ function render(ui: React.ReactElement) {
 describe('CashFlowCard', () => {
   it('reads the latest month as so far and shows the summary strip', () => {
     const shown = texts(render(<CashFlowCard points={flow} inProgress />));
-    expect(shown.some((t) => t.startsWith('Oct so far:'))).toBe(true);
+    expect(shown.some((t) => t.startsWith('Oct so far · '))).toBe(true);
     expect(shown).toEqual(
       expect.arrayContaining(['Money in and out', 'Avg kept', 'Best month', 'Months kept'])
     );
@@ -85,7 +85,7 @@ describe('CashFlowCard', () => {
     const r = render(<CashFlowCard points={flow} inProgress />);
     const jun = r.root.findAll((n) => n.props.accessibilityLabel?.startsWith('Jun,'))[0];
     act(() => jun.props.onPress());
-    expect(texts(r).some((t) => t.startsWith('Jun:') && t.includes('more went out than came in'))).toBe(true);
+    expect(texts(r).some((t) => t === 'Jun · more out than in')).toBe(true);
   });
 
   it('falls back to the latest month when the selected point leaves the chart', () => {
@@ -94,7 +94,7 @@ describe('CashFlowCard', () => {
       const sep = r.root.findAll((n) => n.props.accessibilityLabel?.startsWith('Sep,'))[0];
       act(() => sep.props.onPress());
       act(() => r.update(<CashFlowCard points={flow.slice(0, 5)} inProgress />));
-      expect(texts(r).some((t) => t.startsWith('Aug so far:'))).toBe(true);
+      expect(texts(r).some((t) => t.startsWith('Aug so far · '))).toBe(true);
     } finally {
       act(() => r.unmount());
     }
@@ -106,7 +106,7 @@ describe('CashFlowCard', () => {
     const link = r.root.findAll((n) => n.props.accessibilityRole === 'link')[0];
     act(() => link.props.onPress());
     expect(open).toHaveBeenCalled();
-    expect(texts(r)).toContain('Open October in Reports ›');
+    expect(texts(r)).toContain('Open October ›');
   });
 
   it('is left out with too few months or no income', () => {
