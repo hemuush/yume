@@ -1,16 +1,15 @@
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
+import { FIELD_LABEL } from '@/constants/textStyles';
 import { errorBannerStyles, SCREEN, flatSection } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 import { homeInk } from '@/theme/ink';
 
-// Shared by the Loans screen and every loan modal (LoanCard, LoanDetailModal, AssetModal, AccountModal,
-// RateChangeModal, PrepayModal, AddLoanModal), so styling stays in one place.
+// Shared by the Loans screen and its sheets.
 export const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
     ...errorBannerStyles('section'),
-    card: { ...flatSection(), marginHorizontal: 0, marginBottom: 8, padding: 12 },
     // The loans of one group sit in one white card, as the rows on Budgets and Friends & family do.
     listCard: {
       marginHorizontal: SCREEN.gutter,
@@ -43,7 +42,6 @@ export const styles = themedStyles(() =>
       fontFamily: theme.font.body,
       color: theme.colors.expenseText,
       fontSize: 13,
-      marginBottom: 12,
     },
     hintText: {
       fontFamily: theme.font.body,
@@ -82,30 +80,27 @@ export const styles = themedStyles(() =>
       paddingVertical: 2,
       marginTop: 3,
     },
-    fieldLabel: {
+    fieldLabel: { ...FIELD_LABEL, marginBottom: 6 },
+    loadError: { gap: 8, marginBottom: 12 },
+    rateRow: { flexWrap: 'wrap', gap: 8 },
+    rateCopy: { flexGrow: 1, flexBasis: 180, minWidth: 0 },
+    rateValue: { flexShrink: 1 },
+    stepLabel: {
+      fontFamily: theme.font.bodyMedium,
       fontSize: 12,
-      fontFamily: theme.font.roundedMedium,
       color: theme.colors.textMuted,
       marginBottom: 6,
     },
-    wizardEyebrow: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 11,
-      letterSpacing: 0.5,
-      color: theme.colors.textMuted,
-      marginBottom: 6,
-    },
-    progressRow: { flexDirection: 'row', gap: 5, marginBottom: 8 },
+    progressRow: { flexDirection: 'row', gap: 4, marginBottom: 12 },
     progressSeg: {
       flex: 1,
       height: 4,
-      borderRadius: 999,
+      borderRadius: theme.radius.pill,
       backgroundColor: theme.colors.surfaceAlt,
       overflow: 'hidden',
     },
-    // Cross-faded in over the base segment above rather than swapped for it —
-    // see AddLoanModal's own step2Fill comment.
-    progressSegOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 999 },
+    // Fades in over the segment as step 2 opens (AddLoanModal).
+    progressSegOverlay: { ...StyleSheet.absoluteFill, borderRadius: theme.radius.pill },
     // Two fields side by side, wrapping to separate rows on a narrow screen or at large text.
     pairRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 },
     pairCell: { flexGrow: 1, flexBasis: 150, minWidth: 0 },

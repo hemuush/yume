@@ -22,8 +22,9 @@ const NONE: RecurringData = {
 };
 
 /**
- * What the Recurring page reads: the rules, the accounts and categories they use and the subscriptions Yume suggests making recurring. Reloaded when the page is shown after a write or on a new day, as one
- * update, and a row that did not change stays the very same object so only the rules that changed are drawn again.
+ * What the lists under the schedule read: the rules, the accounts and categories they use, and the subscriptions Yume
+ * suggests scheduling. Reloaded when the page is shown after a write or on a new day, as one update, and a row that did
+ * not change stays the very same object so only the rules that changed are drawn again.
  * `setRuleActive` and `dropSuggestion` change what is held at once, ahead of the write that follows them.
  */
 export function useRecurringData() {

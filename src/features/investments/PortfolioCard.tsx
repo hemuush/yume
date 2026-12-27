@@ -1,6 +1,7 @@
 import { ChoiceRow } from '@/components/ChoiceRow';
 import { memo, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useStacked } from '@/hooks/useStacked';
+import { StyleSheet } from 'react-native';
 import { homeInk } from '@/theme/ink';
 import { seriesSince, type SeriesPoint } from '@/lib/portfolio';
 import { PortfolioChart } from './PortfolioChart';
@@ -30,34 +31,35 @@ export const PortfolioCard = memo(function PortfolioCard({
   currency: string;
   masked: boolean;
 }) {
+  const stacked = useStacked();
   const [range, setRange] = useState<Range>('1y');
   const shown = useMemo(() => seriesSince(series, RANGE_MONTHS[range], today), [series, range, today]);
   // Nothing to draw at all. A range with too little in it keeps its chips, so another can be picked.
   if (series.length < 2) return null;
   return (
-    <View>
-      <PortfolioChart
-        points={shown}
-        currency={currency}
-        masked={masked}
-        color={homeInk.link}
-        controls={
-          // A set width: beside the key the row has none of its own, and its equal chips would shrink to nothing.
-          <ChoiceRow
-            label="Portfolio range"
-            options={CHIPS}
-            value={range}
-            onChange={setRange}
-            style={styles.chips}
-          />
-        }
-      />
-    </View>
+    <PortfolioChart
+      points={shown}
+      currency={currency}
+      masked={masked}
+      color={homeInk.link}
+      controls={
+        // A set width: beside the key the row has none of its own, and its equal chips would shrink to nothing.
+        <ChoiceRow
+          label="Portfolio range"
+          options={CHIPS}
+          value={range}
+          onChange={setRange}
+          style={stacked ? styles.chipsStacked : styles.chips}
+        />
+      }
+    />
   );
 });
 
 const styles = themedStyles(() =>
   StyleSheet.create({
     chips: { width: 160 },
+    // A row of its own at large text, where four chips need the width.
+    chipsStacked: { width: '100%' },
   })
 );

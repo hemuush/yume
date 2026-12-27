@@ -20,14 +20,12 @@ export const SettleForm = memo(function SettleForm({
   form,
   accounts,
   dispBalanceMinor,
-  error,
 }: {
   form: SettleFormStore;
   /** The accounts cash can move through. */
   accounts: Account[];
   /** The balance as shown (rounded), signed: positive when they owe you. */
   dispBalanceMinor: number;
-  error: string | null;
 }) {
   const { amount, note, dateIso, accountId } = useSettleForm(form);
   const today = useToday();
@@ -55,7 +53,7 @@ export const SettleForm = memo(function SettleForm({
       {/* A settle-up changes the balance at once, so it cannot be dated ahead. */}
       <DateField label="Date" value={dateIso} onChange={form.setDate} maxDate={today} pastFacing />
 
-      <Text style={styles.fieldLabel}>Did cash actually move?</Text>
+      <Text style={styles.fieldLabel}>Did money move?</Text>
       <View style={styles.chipRow}>
         <Chip label="Just adjust balance" active={accountId === null} onPress={() => form.setAccount(null)} />
         {accounts.map((acc) => (
@@ -72,10 +70,8 @@ export const SettleForm = memo(function SettleForm({
           ? dispBalanceMinor < 0
             ? '“I owe more” adds money to the account; “I paid them back” takes it out.'
             : '“They owe more” takes money from the account; “They repaid” adds it.'
-          : 'Balance only adjusts what’s owed. Choose an account if money moved.'}
+          : 'Changes only what’s owed. Choose an account if money moved.'}
       </Text>
-
-      {error && <Text style={styles.errorText}>{error}</Text>}
     </>
   );
 });

@@ -10,6 +10,7 @@ import { withPressed } from '@/lib/pressed';
 import { formatMaskableMoney } from '@/lib/money';
 import { dayMonthMaybeYear } from '@/lib/dateLabels';
 import { formatReturnPct, returnPct } from '@/lib/investment';
+import { useStacked } from '@/hooks/useStacked';
 import type { Valuation } from '@/db/valuations';
 import type { Account } from '@/types';
 import { GainBadge, StalePill } from './GainPill';
@@ -52,6 +53,7 @@ export function InvestmentPanel({
   onRetryHistory?: () => void;
 }) {
   const [historyLimit, setHistoryLimit] = useState(HISTORY_PAGE_SIZE);
+  const stacked = useStacked();
   const inv = account.investment;
   if (!inv) return null;
   const money = (minor: number) => formatMaskableMoney(minor, { currency: account.currency, masked });
@@ -67,7 +69,7 @@ export function InvestmentPanel({
   return (
     <>
       <View style={styles.trioCard}>
-        <View style={styles.trio}>
+        <View style={[styles.trio, stacked && styles.trioStacked]}>
           <Stat label="Invested" value={money(inv.investedMinor)} />
           <Stat
             label="Gain"
@@ -145,9 +147,7 @@ export function InvestmentPanel({
           />
         </>
       ) : valuations === null ? null : valuations.length === 0 ? (
-        <Text style={styles.empty}>
-          No updates yet. Tell Yume what it is worth now and the gain appears here.
-        </Text>
+        <Text style={styles.empty}>No updates yet. Add what it is worth now to see the gain.</Text>
       ) : (
         <View style={styles.card}>
           {valuations.slice(0, historyLimit).map((v, i) => {
@@ -227,8 +227,9 @@ function Stat({
   color?: string;
   divider?: boolean;
 }) {
+  const stacked = useStacked();
   return (
-    <View style={[styles.stat, divider && styles.statDivider]}>
+    <View style={[styles.stat, stacked && styles.statStacked, divider && !stacked && styles.statDivider]}>
       <Text style={styles.statLabel}>{label}</Text>
       <Text style={[styles.statValue, color ? { color } : null]} numberOfLines={1} adjustsFontSizeToFit>
         {value}
@@ -244,10 +245,13 @@ const styles = themedStyles(() =>
     // A white card with a green strip, like the hero cards on Plan's screens.
     trioCard: { ...flatSection(), marginHorizontal: -4, overflow: 'hidden' },
     trio: { flexDirection: 'row' },
+    trioStacked: { flexDirection: 'column', paddingVertical: 4 },
+    // One under another a stat takes its own height, not a share of none.
+    statStacked: { flex: 0, paddingVertical: 6 },
     stat: { flex: 1, paddingVertical: 10, paddingHorizontal: 12, gap: 4 },
     statDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.colors.borderSoft },
     statLabel: { ...EYEBROW, marginBottom: 0 },
-    statValue: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
+    statValue: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
     contextRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
     card: { ...flatSection(), marginTop: 8, marginHorizontal: -4, overflow: 'hidden' },
     row: {
@@ -261,7 +265,7 @@ const styles = themedStyles(() =>
     divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
     tile: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
     rowText: { flex: 1, minWidth: 0 },
-    rowValue: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
+    rowValue: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
     rowMeta: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted, marginTop: 2 },
     empty: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted, marginTop: 8 },
     sip: {

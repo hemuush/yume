@@ -251,7 +251,7 @@ it.each([true, false])('confirms a status change from active=%s before writing',
   act(() => tree.root.find((n) => n.props.label === label && n.props.onPress).props.onPress());
   expect(setRecurringRuleActive).not.toHaveBeenCalled();
   const args = alert.mock.calls.at(-1) as any[];
-  expect(args[1]).toContain('Unsaved edits');
+  expect(args[1]).toContain('haven’t saved');
   await act(async () => {
     await args[2][1].onPress();
   });
@@ -339,7 +339,7 @@ it('opens one-off controls from Schedule and returns without losing the recurrin
   expect(tree.root.findAllByType(NextOccurrenceSheet)).toHaveLength(0);
   act(() => tree.root.find((n) => n.props.value === 'setup' && n.props.onChange).props.onChange('schedule'));
   const action = tree.root.findAll(
-    (n) => n.props.label === 'Manage next occurrence' && typeof n.props.onPress === 'function'
+    (n) => n.props.label === 'Next one only' && typeof n.props.onPress === 'function'
   )[0];
   act(() => action.props.onPress());
   expect(tree.root.findByType(NextOccurrenceSheet).props.rule.id).toBe(rule.id);

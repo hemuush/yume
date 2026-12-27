@@ -32,6 +32,8 @@ export function createPeopleSheets() {
       set({ adding: true });
     },
     closeAdd: () => set({ adding: false }),
+    /** The new-person form gives way to the sheet of the person it added. */
+    openAdded: (person: PersonWithBalance) => set({ adding: false, person }),
   };
 }
 

@@ -15,6 +15,7 @@ import { usePrivacy } from '@/theme/PrivacyContext';
 import { accountHue, accountIcon } from '@/lib/account';
 import { formatMaskableMoney, inputMinor, toMinor } from '@/lib/money';
 import { toLocalIsoDate } from '@/lib/date';
+import { dayMonthMaybeYear } from '@/lib/dateLabels';
 import { shade } from '@/lib/color';
 import { errorMessage } from '@/lib/errorMessage';
 import { haptics } from '@/lib/haptics';
@@ -84,6 +85,8 @@ export function UpdateValueSheet({
     !valuation && inv.valuedAt && date === today ? (growth?.valueMinor ?? account.currentBalanceMinor) : null;
   // Funds and shares: units you hold times today's price. Deposits and provident funds have the estimate instead.
   const priced = inv.kind !== 'fixed_deposit' && inv.kind !== 'ppf_epf';
+  // Only the latest value changes the units on the account (see db/valuations).
+  const pastValue = !!inv.valuedAt && date < inv.valuedAt;
   const unitsNum = parseFloat(units);
   const priceNum = parseFloat(price);
   const byPrice =
@@ -161,7 +164,7 @@ export function UpdateValueSheet({
     <ModalSheet
       backLabel={backLabel}
       dismissible={!saving}
-      title="Update value"
+      title={valuation ? 'Edit value' : 'Update value'}
       visible={visible}
       onClose={onClose}
       footer={
@@ -193,17 +196,14 @@ export function UpdateValueSheet({
         meta={`Invested ${money(inv.investedMinor)}`}
       />
       <AmountField
-        label="What is it worth today?"
+        label={
+          date === today ? 'What is it worth today?' : `What was it worth on ${dayMonthMaybeYear(date)}?`
+        }
         value={value}
         onChangeText={setValue}
         placeholder="e.g. 44560"
         autoFocus
       />
-      {priced && !!inv.valuedAt && date < inv.valuedAt && (
-        <Text style={styles.estimateHint}>
-          This date is older than your latest value, so your units stay as they are.
-        </Text>
-      )}
       {estimate != null && (
         <View style={styles.estimateRow}>
           <Pressable
@@ -268,8 +268,9 @@ export function UpdateValueSheet({
             </Pressable>
           ) : (
             <Text style={styles.estimateHint}>
-              Optional. Enter today’s price and Yume works out the value. Your units are remembered; change
-              them when a SIP buys more or you sell some.
+              {pastValue
+                ? 'Optional. The units you hold now stay as they are.'
+                : 'Optional. Units are remembered; change them when you buy or sell.'}
             </Text>
           )}
         </View>
@@ -302,7 +303,7 @@ const styles = themedStyles(() =>
       paddingVertical: 6,
     },
     pressed: { opacity: theme.opacity.pressed },
-    estimateText: { fontFamily: theme.font.monoBold, fontSize: 12, color: theme.colors.textPrimary },
+    estimateText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.textPrimary },
     estimateHint: {
       fontFamily: theme.font.body,
       fontSize: 12,
@@ -310,8 +311,9 @@ const styles = themedStyles(() =>
       lineHeight: 17,
     },
     unitsBlock: { gap: 8, marginBottom: 6 },
-    unitsRow: { flexDirection: 'row', gap: 8 },
-    unitsHalf: { flex: 1 },
+    // Side by side, wrapping to separate rows at large text.
+    unitsRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8 },
+    unitsHalf: { flexGrow: 1, flexBasis: 130, minWidth: 0 },
     strip: {
       backgroundColor: theme.colors.inkWash,
       borderRadius: theme.radius.lg,

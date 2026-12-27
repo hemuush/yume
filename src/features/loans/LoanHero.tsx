@@ -115,7 +115,7 @@ const styles = themedStyles(() =>
     title: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
     kicker: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textSecondary },
     amount: {
-      fontFamily: theme.font.body,
+      fontFamily: theme.font.bodyBold,
       fontSize: 22,
       lineHeight: 26,
       fontVariant: ['tabular-nums'],

@@ -26,7 +26,7 @@ import { formatMoney } from '@/lib/money';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { themedStyles } from '@/theme/themedStyles';
 
-/** The standalone screen that took over a part of the old Plan hub, or undefined for what Plan still shows. */
+/** Where an old link to a part of the Plan hub goes now, or undefined for the schedule itself. */
 function ownScreenOf(tab: string | undefined, section: string | undefined) {
   if (tab === 'debt') return '/loans' as const;
   if (tab === 'goals') return '/savings-goals' as const;
@@ -39,7 +39,8 @@ function ownScreenOf(tab: string | undefined, section: string | undefined) {
       : ('/budgets' as const);
 }
 
-export default function PlanScreen() {
+/** Scheduled: every dated payment ahead, then the entries further out, the paused ones and what is not set up yet. */
+export default function RecurringScreen() {
   const insets = useSafeAreaInsets();
   const recurringRefreshRef = useRef<(() => Promise<void>) | null>(null);
   const [scheduleSelection, setScheduleSelection] = useState(upcomingSelection);
@@ -82,7 +83,7 @@ export default function PlanScreen() {
       ...(rule ? { rule: undefined } : {}),
     });
   }, [tabParam, collection, upcoming, rule, sheets, scrollRef]);
-  // Leaving Plan drops a payment lookup still in flight.
+  // Leaving the page drops a payment lookup still in flight.
   useFocusEffect(useCallback(() => () => sheets.cancelPayment(), [sheets]));
   useEffect(() => () => sheets.cancelPayment(), [sheets]);
 
@@ -151,7 +152,7 @@ export default function PlanScreen() {
 
         {!scoped ? (
           loadError ? null : (
-            <View style={{ gap: SCREEN.sectionGap }}>
+            <View style={styles.skeletons}>
               <CardRowsSkeleton rows={3} meter />
               <CardRowsSkeleton rows={2} subtitle />
             </View>
@@ -177,6 +178,7 @@ export default function PlanScreen() {
 const styles = themedStyles(() =>
   StyleSheet.create({
     scroll: { flex: 1 },
+    skeletons: { marginTop: theme.layout.screenTopGap, gap: SCREEN.sectionGap },
     container: { flex: 1, backgroundColor: theme.colors.home.background },
     ...errorBannerStyles('section'),
   })

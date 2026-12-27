@@ -1,4 +1,4 @@
-import { addMonthsToIsoDate } from './date';
+import { addMonthsToIsoDate, createdLocalDate } from './date';
 import type { Account, InvestmentKind, RecurringRule } from '@/types';
 import type { InvestmentFlow, InvestmentValuation } from '@/db/investmentHistory';
 import {
@@ -150,22 +150,24 @@ export function undatedHoldings(portfolio: Portfolio): Holding[] {
 }
 
 /**
- * About how much the portfolio grows a year, from when each holding's money went in to today. Null until at least
- * one holding has a value update, the history spans at least three months, and money from before Yume has its date.
+ * About how much the portfolio grows a year, from when each holding's money went in to today. Like the gain, it leaves
+ * out holdings with no value update: they count as worth what was put in, which would read as money that never grew.
+ * Null until a holding has one, the history spans at least three months, and money from before Yume has its date.
  */
 export function annualisedReturn(
   portfolio: Portfolio,
   flows: InvestmentFlow[],
   today: string
 ): { rate: number; days: number } | null {
-  const ids = new Set(portfolio.holdings.map((h) => h.id));
-  if (!portfolio.holdings.some((h) => h.gainMinor != null)) return null;
+  const valued = portfolio.holdings.filter((h) => h.gainMinor != null);
+  const ids = new Set(valued.map((h) => h.id));
+  if (valued.length === 0) return null;
   if (undatedHoldings(portfolio).length > 0) return null;
   const cash: { date: string; amountMinor: number }[] = [];
-  for (const h of portfolio.holdings) {
+  for (const h of valued) {
     if (h.account.openingBalanceMinor > 0) {
       cash.push({
-        date: h.account.investment?.investedSince ?? h.account.createdAt.slice(0, 10),
+        date: h.account.investment?.investedSince ?? createdLocalDate(h.account.createdAt),
         amountMinor: -h.account.openingBalanceMinor,
       });
     }
@@ -226,7 +228,7 @@ export function buildSeries(
     let value = 0;
     let putIn = 0;
     for (const h of holdings) {
-      const opened = h.account.createdAt.slice(0, 10);
+      const opened = createdLocalDate(h.account.createdAt);
       const balance = balances.get(h.id)!;
       if (opened > date && !balance.hasFlow) continue;
       putIn += h.account.openingBalanceMinor + balance.moved;

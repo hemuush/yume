@@ -181,6 +181,6 @@ it.each(['-1', 'abc'])(
       await tree.root.findByType(PrimaryButton).props.onPress();
     });
     expect(mockApply).not.toHaveBeenCalled();
-    expect(texts(tree)).toContain('Enter a valid non-negative charge and tax percentage');
+    expect(texts(tree)).toContain('Enter the charge as a percentage, or leave it blank');
   }
 );

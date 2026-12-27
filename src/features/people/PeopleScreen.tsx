@@ -5,7 +5,7 @@ import { Appear } from '@/components/Appear';
 import { LoadFade } from '@/components/LoadFade';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useMemo, useState } from 'react';
-import { Keyboard, View, RefreshControl } from 'react-native';
+import { View, RefreshControl } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { SearchBox } from '@/components/SearchBox';
 import { Text } from '@/components/Text';
@@ -80,16 +80,7 @@ export default function PeopleScreen() {
         title="Friends & family"
         showBack
         wallpaper
-        actions={
-          <AddButton
-            onPress={() => {
-              Keyboard.dismiss();
-              sheets.openAdd();
-            }}
-            label="+ Add"
-            accessibilityLabel="Add a person"
-          />
-        }
+        actions={<AddButton onPress={sheets.openAdd} label="+ Add" accessibilityLabel="Add a person" />}
       />
       <ReanimatedAnimated.ScrollView
         ref={scrollRef}
@@ -98,7 +89,6 @@ export default function PeopleScreen() {
         scrollEventThrottle={16}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
-
         contentContainerStyle={{
           paddingTop: headerHeight + theme.layout.screenTopGap,
           paddingBottom: theme.layout.screenScrollPad + insets.bottom,
@@ -117,16 +107,10 @@ export default function PeopleScreen() {
           ) : people.length === 0 ? (
             <EmptyState
               scene="people"
-              title="Keep track of money between people"
-              subtitle="Add a friend or family member, then record money given or received."
+              title="No one here yet"
+              subtitle="Add someone, then record what you give and get back."
             >
-              <PrimaryButton
-                title="Add a person"
-                onPress={() => {
-                  Keyboard.dismiss();
-                  sheets.openAdd();
-                }}
-              />
+              <PrimaryButton title="Add a person" onPress={sheets.openAdd} />
             </EmptyState>
           ) : (
             <>

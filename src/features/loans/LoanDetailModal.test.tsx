@@ -238,6 +238,8 @@ describe('when paying cannot work', () => {
     mockListCategories.mockImplementation(async () => []);
     const tree = await render();
     expect(texts(tree)).toContain('Couldn’t load the latest details: disk unavailable');
+    // Nothing is still on its way, so nothing says it is loading.
+    expect(texts(tree).filter((t) => t.startsWith('Loading'))).toEqual([]);
   });
 });
 

@@ -65,11 +65,13 @@ describe('AddPersonModal', () => {
   });
 
   it('saves the trimmed name, clears the field and reports it', async () => {
+    mockCreatePerson.mockResolvedValueOnce({ id: 'new', name: 'Test Person' });
     const { tree, onCreated } = await render();
     await act(async () => nameField(tree).props.onChangeText('  Test Person  '));
     await submit(tree);
     expect(mockCreatePerson).toHaveBeenCalledWith({ name: 'Test Person' });
     expect(onCreated).toHaveBeenCalledTimes(1);
+    expect(onCreated).toHaveBeenCalledWith({ id: 'new', name: 'Test Person' });
     expect(nameField(tree).props.value).toBe('');
   });
 

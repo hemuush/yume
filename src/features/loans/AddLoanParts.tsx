@@ -94,7 +94,9 @@ export function CountStepper({
       >
         <MaterialCommunityIcons name="minus" size={18} color={theme.colors.textPrimary} />
       </Pressable>
-      <Text style={styles.count}>{value}</Text>
+      <Text style={styles.count} accessibilityLiveRegion="polite">
+        {value}
+      </Text>
       <Pressable
         onPress={() => step(1)}
         disabled={value >= max}
@@ -128,12 +130,12 @@ const styles = themedStyles(() =>
     pressed: { opacity: theme.opacity.pressed },
     copy: { flex: 1, minWidth: 0 },
     title: {
-      fontFamily: theme.font.roundedMedium,
+      fontFamily: theme.font.bodyMedium,
       fontSize: 13,
       color: theme.colors.textSecondary,
     },
-    titleActive: { fontFamily: theme.font.roundedBold, color: theme.colors.textPrimary },
-    sub: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 15, color: theme.colors.textMuted },
+    titleActive: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
+    sub: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 16, color: theme.colors.textMuted },
     stepper: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 14 },
     stepBtn: {
       width: 44,
@@ -147,7 +149,8 @@ const styles = themedStyles(() =>
     count: {
       minWidth: 48,
       textAlign: 'center',
-      fontFamily: theme.font.monoBold,
+      fontFamily: theme.font.bodyBold,
+      fontVariant: ['tabular-nums'],
       fontSize: 22,
       color: theme.colors.textPrimary,
     },

@@ -126,3 +126,17 @@ export function daysLeftInMonth(now: Date): number {
   const last = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   return Math.max(0, last - now.getDate());
 }
+
+/**
+ * The local calendar day a row was created, from its `created_at`. SQLite's `datetime('now')` is UTC ("YYYY-MM-DD HH:MM:SS", no
+ * zone), so slicing it gives the UTC date, which can be a day off the local date
+ * everything else uses. A date-only or unparseable value falls back to its first ten characters.
+ */
+export function createdLocalDate(createdAt: string): string {
+  const m = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(Z|[+-]\d{2}:?\d{2})?$/.exec(
+    createdAt
+  );
+  if (!m) return createdAt.slice(0, 10);
+  const parsed = new Date(`${m[1]}T${m[2].length === 5 ? `${m[2]}:00` : m[2]}${m[3] ?? 'Z'}`);
+  return Number.isNaN(parsed.getTime()) ? createdAt.slice(0, 10) : toLocalIsoDate(parsed);
+}

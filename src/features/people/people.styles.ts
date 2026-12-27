@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
-import { SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
+import { FIELD_LABEL, SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
 import { errorBannerStyles, SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -51,7 +51,7 @@ export const styles = themedStyles(() =>
     tileName: {
       flexShrink: 1,
       minWidth: 0,
-      fontFamily: theme.font.roundedMedium,
+      fontFamily: theme.font.bodyMedium,
       fontSize: 15,
       color: theme.colors.textPrimary,
     },
@@ -62,36 +62,15 @@ export const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: 8,
-      paddingHorizontal: 16,
+      paddingHorizontal: 14,
     },
     settledSummary: {
       flexShrink: 1,
-      fontFamily: theme.font.bodyBold,
+      fontFamily: theme.font.bodyMedium,
       fontSize: 13,
       color: theme.colors.textPrimary,
     },
-    quietRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 12,
-      paddingHorizontal: 14,
-      paddingVertical: 10,
-    },
-    quietDivider: { borderTopWidth: 1, borderTopColor: theme.colors.divider },
-    quietAvatar: {
-      width: 40,
-      height: 40,
-      borderRadius: theme.radius.xl,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    quietName: {
-      minWidth: 0,
-      fontFamily: theme.font.roundedMedium,
-      fontSize: 13,
-      color: theme.colors.textPrimary,
-    },
-    quietSub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
+    rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
     // The detail sheet's linked-loan and history rows: a plain divided list
     // suits a modal's inner list better than more tiles.
     row: {
@@ -120,19 +99,12 @@ export const styles = themedStyles(() =>
     detailCopy: { flexGrow: 1, flexBasis: 120, minWidth: 0 },
     footerStack: { flexDirection: 'column', gap: 8 },
     footerStackButton: { flex: 0, width: '100%' },
-    // The Settle / History switch under a person's card.
     sectionTitle: {
       ...SECTION_TITLE,
       marginTop: SECTION_GAP.top,
       marginBottom: SECTION_GAP.bottom,
     },
-    fieldLabel: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
-      color: theme.colors.textSecondary,
-      marginBottom: 6,
-      marginTop: 4,
-    },
+    fieldLabel: { ...FIELD_LABEL, marginBottom: 6 },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
     hintText: {
       fontFamily: theme.font.body,
@@ -141,12 +113,8 @@ export const styles = themedStyles(() =>
       marginBottom: 8,
       lineHeight: 17,
     },
-    errorText: {
-      fontFamily: theme.font.bodyBold,
-      color: theme.colors.expenseText,
-      fontSize: 13,
-      marginBottom: 12,
-    },
+    errorText: { fontFamily: theme.font.body, color: theme.colors.expenseText, fontSize: 13 },
+    loadError: { gap: 8, marginBottom: 12 },
     historyIcon: {
       width: 30,
       height: 30,

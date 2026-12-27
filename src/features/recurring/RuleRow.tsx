@@ -39,7 +39,7 @@ export function RuleRow({
   /** The category's parent, when it is a subcategory. */
   parentName?: string;
   accountName: (id: string) => string;
-  /** Position within its own group (running or paused) — each group's stagger restarts from 0. */
+  /** Position within its own group (running or paused); every row but the first has a line above it. */
   index: number;
   onPress: () => void;
   onTogglePause: () => void;
@@ -71,8 +71,8 @@ export function RuleRow({
     rule.nextAmountMinor != null && 'One-off amount',
   ];
   const when = joinSub(whenParts);
-  // Two lines under the title: when it runs, then where it comes from or goes. Each wraps between its pieces, never inside one: a date ("Next Tue, 1 Dec"), a cadence
-  // or an account ("From SBI") is kept whole, so no "Dec" or "Play" is left alone on a line.
+  // Two lines under the title: when it runs, then where it comes from or goes. Each wraps between its pieces, never
+  // inside a date ("Next Tue, 1 Dec"), a cadence or an account ("From SBI").
   const whenShown = joinSub(whenParts.map((part) => part && noBreak(part)));
   const where = (part: string | false | null | undefined) => part && gluePiece(part);
   return (

@@ -106,7 +106,7 @@ const styles = themedStyles(() =>
     sideLabel: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
     sideFigure: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 18,
+      fontSize: 17,
       lineHeight: 24,
       fontVariant: ['tabular-nums'],
     },

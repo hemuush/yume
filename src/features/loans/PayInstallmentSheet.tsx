@@ -10,7 +10,7 @@ import { ModalSheet } from '@/components/ModalSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { DateField } from '@/components/DateField';
 import { useUndoToast } from '@/components/UndoToast';
-import { theme } from '@/constants/theme';
+import { modalFooterStyles as f, theme } from '@/constants/theme';
 import { DraftCard } from '@/components/DraftCard';
 import { dayMonthYear, weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
 import { styles } from './loans.styles';
@@ -146,7 +146,7 @@ export function PayInstallmentSheet({
             : 'Confirm payment'
       }
       footer={
-        <View>
+        <View style={f.footerCol}>
           {error && (
             <Text style={styles.errorText} accessibilityLiveRegion="polite">
               {error}
@@ -187,8 +187,7 @@ export function PayInstallmentSheet({
       )}
       {early && (
         <Text style={styles.hintText}>
-          Paying ahead of schedule completes this instalment early. For an extra principal payment, use Make a
-          prepayment on the loan.
+          This pays the EMI itself early. To pay extra off the balance, make a prepayment from the loan.
         </Text>
       )}
       {busy ? (
@@ -197,14 +196,13 @@ export function PayInstallmentSheet({
         </Text>
       ) : (
         <DateField
-          label={lent ? 'Actually received on' : 'Actually paid on'}
+          label={lent ? 'Received on' : 'Paid on'}
           value={paidDateIso}
           onChange={setPaidDateIso}
           maxDate={todayIso}
           pastFacing
         />
       )}
-      <Text style={styles.hintText}>The due date stays unchanged.</Text>
     </ModalSheet>
   );
 }

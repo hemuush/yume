@@ -9,6 +9,8 @@ import { join } from 'path';
 const ROOT = join(__dirname, '..', '..');
 const ROW_STYLES: [file: string, styles: string[]][] = [
   ['src/features/loans/LoanCard.tsx', ['name']],
+  ['src/features/loans/LoanTile.tsx', ['name', 'rowName']],
+  ['src/features/people/people.styles.ts', ['tileName']],
   ['src/features/recurring/recurring.styles.ts', ['rowTitle', 'ruleAmount']],
 ];
 

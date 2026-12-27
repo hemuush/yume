@@ -2,6 +2,7 @@ import { View, Pressable } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { ListCard } from '@/components/SummaryCard';
+import { planWorkspaceCard } from '@/features/plan/plan.styles';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { MovingRow } from '@/components/MovingRow';
 import { SubscriptionSuggestion } from '@/db/subscriptions';
@@ -15,7 +16,7 @@ import { categorySentence } from '@/lib/categoryLabel';
 
 /**
  * "Not set up yet": subscriptions and monthly charges that don't have a rule.
- * "Make recurring" opens the ordinary rule form filled in; ✕ hides one for good.
+ * "Schedule it" opens the ordinary rule form filled in; ✕ hides one for good.
  */
 export function SuggestionsList({
   suggestions,
@@ -30,7 +31,7 @@ export function SuggestionsList({
   return (
     <>
       <SectionHead title="Not set up yet" />
-      <ListCard style={styles.list}>
+      <ListCard style={[styles.list, planWorkspaceCard]}>
         {suggestions.map((s, i) => (
           <MovingRow key={s.key} style={[styles.suggestion, i > 0 && styles.rowDivider]}>
             <View style={styles.suggestionHead}>

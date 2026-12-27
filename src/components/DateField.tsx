@@ -121,11 +121,7 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     wrap: { marginBottom: 14 },
     sheetChip: { backgroundColor: theme.colors.home.surface, borderColor: theme.colors.home.edge },
-    label: {
-      ...FIELD_LABEL,
-      color: theme.colors.textMuted,
-      marginBottom: 6,
-    },
+    label: { ...FIELD_LABEL, marginBottom: 6 },
     row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     chip: {
       minHeight: 44,

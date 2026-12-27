@@ -3,15 +3,14 @@ import { View, StyleSheet, LayoutChangeEvent } from 'react-native';
 import Svg, { Polyline, Circle, Line } from 'react-native-svg';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
+import { useStacked } from '@/hooks/useStacked';
 import { daysBetween } from '@/lib/investment';
 import { formatMaskableMoney } from '@/lib/money';
 import { dayMonthYear } from '@/lib/dateLabels';
 import type { SeriesPoint } from '@/lib/portfolio';
 import { themedStyles } from '@/theme/themedStyles';
 
-const HEIGHT = 112;
-/** Inside the hero card the chart is shorter. */
-const SHORT = 72;
+const HEIGHT = 72;
 const PAD = 8;
 
 /**
@@ -29,24 +28,48 @@ export function PortfolioChart({
   currency: string;
   masked: boolean;
   color: string;
-  /** Range chips, drawn beside the key; with them the chart is the shorter one. */
-  controls?: React.ReactNode;
+  /** Range chips, beside the key. They stay in place whatever the range has in it. */
+  controls: React.ReactNode;
 }) {
-  const height = controls ? SHORT : HEIGHT;
+  const stacked = useStacked();
+  return (
+    <View>
+      {points.length < 2 ? (
+        <View style={styles.emptyBox}>
+          <Text style={styles.empty}>Nothing changed in this range.</Text>
+        </View>
+      ) : (
+        <Lines points={points} currency={currency} masked={masked} color={color} />
+      )}
+      <View style={styles.legend}>
+        <View style={styles.legendItem}>
+          <View style={[styles.swatch, { backgroundColor: color }]} />
+          <Text style={styles.axisText}>Worth</Text>
+        </View>
+        <View style={styles.legendItem}>
+          <View style={[styles.swatch, styles.dashed]} />
+          <Text style={styles.axisText}>Put in</Text>
+        </View>
+        <View style={[styles.controls, stacked && styles.controlsStacked]}>{controls}</View>
+      </View>
+    </View>
+  );
+}
+
+/** The two lines and the dates under them, read out as one picture. */
+function Lines({
+  points,
+  currency,
+  masked,
+  color,
+}: {
+  points: SeriesPoint[];
+  currency: string;
+  masked: boolean;
+  color: string;
+}) {
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
-  if (points.length < 2) {
-    return (
-      <View>
-        <Text style={styles.empty}>
-          {controls
-            ? 'Nothing changed in this range. Pick a longer one.'
-            : 'The trend appears once you have updated a value, or put money in, on two different days.'}
-        </Text>
-        {controls}
-      </View>
-    );
-  }
   const first = points[0].date;
   const span = Math.max(1, daysBetween(first, points[points.length - 1].date));
   const all = points.flatMap((p) => [p.valueMinor, p.putInMinor]);
@@ -55,20 +78,26 @@ export function PortfolioChart({
   const range = Math.max(1, hi - lo);
   const x = (date: string) =>
     PAD + (width > 2 * PAD ? ((width - 2 * PAD) * daysBetween(first, date)) / span : 0);
-  const y = (v: number) => PAD + (height - 2 * PAD) * (1 - (v - lo) / range);
+  const y = (v: number) => PAD + (HEIGHT - 2 * PAD) * (1 - (v - lo) / range);
   const line = (pick: (p: SeriesPoint) => number) =>
     points.map((p) => `${x(p.date).toFixed(1)},${y(pick(p)).toFixed(1)}`).join(' ');
   const last = points[points.length - 1];
   const label = `Worth ${formatMaskableMoney(last.valueMinor, { currency, masked })}, put in ${formatMaskableMoney(last.putInMinor, { currency, masked })}, from ${dayMonthYear(first)} to ${dayMonthYear(last.date)}`;
   return (
-    <View onLayout={onLayout} accessible accessibilityRole="image" accessibilityLabel={label}>
+    <View
+      onLayout={onLayout}
+      style={styles.chart}
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={label}
+    >
       {width > 0 && (
-        <Svg width={width} height={height}>
+        <Svg width={width} height={HEIGHT}>
           <Line
             x1={PAD}
             x2={width - PAD}
-            y1={height - PAD}
-            y2={height - PAD}
+            y1={HEIGHT - PAD}
+            y2={HEIGHT - PAD}
             stroke={theme.colors.borderSoft}
             strokeWidth={1}
           />
@@ -93,30 +122,30 @@ export function PortfolioChart({
         <Text style={styles.axisText}>{dayMonthYear(first)}</Text>
         <Text style={styles.axisText}>{dayMonthYear(last.date)}</Text>
       </View>
-      <View style={[styles.legend, !!controls && styles.legendRow]}>
-        <View style={styles.legendItem}>
-          <View style={[styles.swatch, { backgroundColor: color }]} />
-          <Text style={styles.axisText}>Worth</Text>
-        </View>
-        <View style={styles.legendItem}>
-          <View style={[styles.swatch, styles.dashed]} />
-          <Text style={styles.axisText}>Put in</Text>
-        </View>
-        {controls && <View style={styles.controls}>{controls}</View>}
-      </View>
     </View>
   );
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
+    // As tall as the chart and its dates.
+    emptyBox: { minHeight: HEIGHT + 18, justifyContent: 'center', paddingHorizontal: PAD },
     empty: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textMuted },
+    chart: { minHeight: HEIGHT },
     axis: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: PAD, marginTop: 2 },
     axisText: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textMuted },
-    legend: { flexDirection: 'row', gap: 14, paddingHorizontal: PAD, marginTop: 6 },
-    legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-    legendRow: { flexWrap: 'wrap', alignItems: 'center', columnGap: 10 },
+    legend: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      columnGap: 10,
+      rowGap: 6,
+      paddingHorizontal: PAD,
+      marginTop: 6,
+    },
+    legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     controls: { marginStart: 'auto' },
+    controlsStacked: { width: '100%' },
     swatch: { width: 14, height: 3, borderRadius: 2 },
     dashed: { backgroundColor: theme.colors.textMuted, opacity: 0.6 },
   })

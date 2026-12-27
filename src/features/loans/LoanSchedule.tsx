@@ -15,7 +15,7 @@ import { isOverdueInstallment, isUnpaidInstallment, nextUnpaidInstallment } from
 import { toLocalIsoDate } from '@/lib/date';
 import { shade } from '@/lib/color';
 import { useAccent } from '@/theme/AccentContext';
-import { softTint } from '@/components/softTint';
+import { withPressed, withPressedTint } from '@/lib/pressed';
 import { useStacked } from '@/hooks/useStacked';
 import { themedStyles } from '@/theme/themedStyles';
 import { SheetLink } from '@/components/SheetActions';
@@ -149,16 +149,12 @@ export function LoanSchedule({
               }}
               accessibilityRole="button"
               accessibilityState={{ expanded: open }}
-              style={({ pressed }) => [
-                styles.yearHead,
-                pressed && { backgroundColor: softTint(accent, 0.2) },
-              ]}
+              style={withPressedTint(accent, styles.yearHead)}
             >
               <Text style={styles.year}>{y.year}</Text>
               <Text style={styles.yearSub}>
                 {y.paidCount} of {y.payments.length} paid
               </Text>
-              <View style={{ flex: 1 }} />
               <MaterialCommunityIcons
                 name={open ? 'chevron-up' : 'chevron-down'}
                 size={18}
@@ -175,10 +171,7 @@ export function LoanSchedule({
                         haptics.tap();
                         setShowPaid((v) => ({ ...v, [y.year]: true }));
                       }}
-                      style={({ pressed }) => [
-                        styles.paidFold,
-                        pressed && { opacity: theme.opacity.pressed },
-                      ]}
+                      style={withPressed(styles.paidFold)}
                     >
                       <Text style={styles.paidFoldText}>
                         {donePayments.length} {direction === 'lent' ? 'received' : 'paid'} · Show
@@ -218,8 +211,8 @@ const styles = themedStyles(() =>
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: theme.colors.borderSoft,
     },
-    year: { fontFamily: theme.font.roundedBold, fontSize: 15, color: theme.colors.textPrimary },
-    yearSub: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textMuted },
+    year: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
+    yearSub: { flex: 1, fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
     paidFold: {
       minHeight: 44,
       justifyContent: 'center',
