@@ -108,6 +108,7 @@ export default function DashboardScreen() {
     streakDays,
     paceInputs,
     stillToPayMinor,
+    stillToPayParts,
     shortfalls,
     needsYouCount,
     userName,
@@ -424,6 +425,7 @@ export default function DashboardScreen() {
               onRetryRefunds={retryLoad}
               onSeeAll={openComingUp}
               stillToPayMinor={roundedMinor(stillToPayMinor)}
+              stillToPayParts={stillToPayParts}
               loadFailed={comingUpError}
               onRetry={retryLoad}
             />

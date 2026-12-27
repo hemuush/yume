@@ -31,6 +31,9 @@ function mockStub(testID: string) {
 jest.mock('@/components/DraftCard', () => ({ DraftCard: mockStub('card') }));
 jest.mock('@/components/SheetTabs', () => ({ SheetTabs: mockStub('tabs') }));
 jest.mock('./RecentTransactionRow', () => ({ RecentTransactionRow: mockStub('row') }));
+jest.mock('@/features/transactions/TransactionDetailModal', () => ({
+  TransactionDetailModal: mockStub('entry'),
+}));
 jest.mock('@/features/investments/InvestmentPanel', () => ({ InvestmentPanel: mockStub('panel') }));
 jest.mock('@/features/investments/UpdateValueSheet', () => ({ UpdateValueSheet: mockStub('value-sheet') }));
 
@@ -617,4 +620,14 @@ it('names an archived savings account in Latest, and still treats the entry as s
   mounted.push(tree);
   await act(async () => pickTab(tree, 'latest'));
   expect(byId(tree, 'row').props).toMatchObject({ toAccountName: 'Old pot', savingsTransfer: true });
+});
+
+it('opens a Latest entry, and comes back to the sheet when it is closed', async () => {
+  mockList.mockResolvedValue([tx('t1')]);
+  const tree = await render();
+  await pickTab(tree, 'latest');
+  act(() => byId(tree, 'row').props.onPress());
+  expect(byId(tree, 'entry').props.tx).toEqual(tx('t1'));
+  act(() => byId(tree, 'entry').props.onClose());
+  expect(has(tree, 'entry')).toBe(false);
 });

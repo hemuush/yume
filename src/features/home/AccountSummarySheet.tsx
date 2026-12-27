@@ -22,6 +22,8 @@ import { usePrivacy } from '@/theme/PrivacyContext';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { MOTION, timing } from '@/lib/animation';
 import { PeriodCursor, periodLabel, periodRange } from '@/lib/period';
+import { TransactionDetailModal } from '@/features/transactions/TransactionDetailModal';
+import { pushOnce } from '@/lib/pushOnce';
 import { RecentTransactionRow } from './RecentTransactionRow';
 import { parentNameOf } from '@/lib/categoryLabel';
 import { withPressed } from '@/lib/pressed';
@@ -97,6 +99,9 @@ export function AccountSummarySheet({
   } | null>(null);
   const [valueSheet, setValueSheet] = useState<{ valuation: Valuation | null } | null>(null);
   const [valuationRevision, setValuationRevision] = useState(0);
+  // A Latest entry opened over the sheet; closing it comes back here.
+  const [openEntry, setOpenEntry] = useState<Transaction | null>(null);
+  const [entryRevision, setEntryRevision] = useState(0);
   const [entryData, setEntryData] = useState<{
     key: string;
     flow: AccountFlow;
@@ -144,7 +149,7 @@ export function AccountSummarySheet({
       .catch(() => {
         if (seq === loadSeq.current) setLoadError(true);
       });
-  }, [accountId, start, end, entryKey]);
+  }, [accountId, start, end, entryKey, entryRevision]);
 
   // The bill depends on the card's own statement and due days (and what was spent or paid since), not on the
   // period being browsed — so it reloads when those change, e.g. after the days are edited.
@@ -243,7 +248,7 @@ export function AccountSummarySheet({
         flowPage
         size="expanded"
         title="Account details"
-        visible={!(valueSheet && inv)}
+        visible={!(valueSheet && inv) && !openEntry}
         onClose={onClose}
         footer={
           <View style={styles.footerRow}>
@@ -401,6 +406,7 @@ export function AccountSummarySheet({
                   }
                   investRole={investRole(tx, investmentIdsOf(historyAccounts))}
                   divider={i > 0}
+                  onPress={() => setOpenEntry(tx)}
                 />
               ))}
             </View>
@@ -417,6 +423,24 @@ export function AccountSummarySheet({
           </Pressable>
         )}
       </ModalSheet>
+      {openEntry && (
+        <TransactionDetailModal
+          tx={openEntry}
+          accounts={historyAccounts}
+          categories={categories}
+          onClose={() => setOpenEntry(null)}
+          onEdit={(tx) => {
+            setOpenEntry(null);
+            onClose();
+            pushOnce({ pathname: '/add-transaction', params: { id: tx.id } });
+          }}
+          onChanged={() => {
+            setOpenEntry(null);
+            setEntryRevision((revision) => revision + 1);
+            onChanged?.();
+          }}
+        />
+      )}
       {valueSheet && inv && (
         <UpdateValueSheet
           backLabel="Back to account"
