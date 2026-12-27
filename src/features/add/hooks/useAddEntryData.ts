@@ -208,7 +208,7 @@ export function useAddEntryData(input: Input) {
       setCategories(cats);
       setPeople(ppl);
       // One person to choose from: they are the one it is with.
-      if (!editingId && ppl.length === 1) setPersonId((picked) => picked ?? ppl[0].id);
+      if (!editingId && !chatId && ppl.length === 1) setPersonId((picked) => picked ?? ppl[0].id);
       seededRef.current = true;
       setError(null);
       setFormReady(true);

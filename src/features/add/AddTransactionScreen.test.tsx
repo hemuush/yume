@@ -633,7 +633,7 @@ describe('Add screen', () => {
   it('a friend entry with no account only adjusts their balance', async () => {
     const tree = await render();
     await press(tree, 'Friend');
-    await press(tree, 'Aarav');
+    // The only person there is starts picked.
     await typeAmount(tree, '300');
     await save(tree);
 

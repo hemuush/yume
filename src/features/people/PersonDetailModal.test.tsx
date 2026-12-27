@@ -43,6 +43,7 @@ jest.mock('@/db/loans', () => ({ listLoansForPerson: jest.fn(async () => []) }))
 
 import { PersonDetailModal } from './PersonDetailModal';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { ModalSheet } from '@/components/ModalSheet';
 import { SheetTabs } from '@/components/SheetTabs';
 import {
   getPersonLedger,
@@ -327,4 +328,23 @@ it('closes the sheet after a delete, so the Undo behind it can be seen', async (
   await act(async () => history.props.onDelete(ledger[0]));
   expect(onClose).toHaveBeenCalled();
   expect(mockShowUndo).toHaveBeenCalledWith('Deleted Dinner', expect.any(Function));
+});
+
+it('asks before closing on an amount that was not recorded', async () => {
+  const alert = jest.spyOn(require('@/components/AppDialog'), 'showAlert').mockImplementation(() => {});
+  const onClose = jest.fn();
+  let tree!: ReactTestRenderer;
+  await act(async () => {
+    tree = create(<PersonDetailModal person={person} onClose={onClose} onChanged={jest.fn()} />);
+  });
+  trees.push(tree);
+  const sheet = () => tree.root.findByType(ModalSheet).props;
+  act(() => tree.root.findByProps({ testID: 'amount' }).props.onChangeText('500'));
+  act(() => sheet().onClose());
+  expect(onClose).not.toHaveBeenCalled();
+  expect(alert).toHaveBeenCalledTimes(1);
+  act(() => tree.root.findByProps({ testID: 'amount' }).props.onChangeText(''));
+  act(() => sheet().onClose());
+  expect(onClose).toHaveBeenCalledTimes(1);
+  alert.mockRestore();
 });
