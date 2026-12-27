@@ -268,6 +268,7 @@ export function useChatAdd() {
       const shown = formatMaskableMoney(u.amountMinor, {
         currency: u.accountCurrency,
         masked: hideAmounts && !!u.isSensitive,
+        exact: true,
       });
       say('you', `${u.categoryName} · ${shown}`);
       setEntry(next);

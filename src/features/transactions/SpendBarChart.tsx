@@ -4,6 +4,7 @@ import { View, Pressable, StyleSheet, Animated, useWindowDimensions } from 'reac
 import { Text, MAX_FONT_SCALE } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { longMonth, weekdayDayMonth } from '@/lib/dateLabels';
 import { formatMoney } from '@/lib/money';
 import type { SpendBar } from './spendChart';
 
@@ -163,7 +164,7 @@ export function SpendBarChart({
             style={withPressed(styles.col)}
             accessibilityRole="button"
             accessibilityState={{ selected }}
-            accessibilityLabel={`${bar.key} (${bar.label})${bar.totalMinor > 0 ? `, spent ${formatMoney(bar.totalMinor)}` : ', nothing spent'}`}
+            accessibilityLabel={`${dates ? weekdayDayMonth(bar.key) : `${bar.label} ${longMonth(bar.key)}`}, ${bar.totalMinor > 0 ? `spent ${formatMoney(bar.totalMinor)}` : 'nothing spent'}`}
           >
             <View style={[styles.barTrack, { backgroundColor: track }]}>
               {bar.totalMinor > 0 ? (

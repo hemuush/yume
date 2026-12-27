@@ -18,8 +18,6 @@ import { childrenOf } from '@/lib/categoryTree';
 import { categorySentence, categorySpoken, inParent, parentNameOf } from '@/lib/categoryLabel';
 import { formatMoneyExact } from '@/lib/money';
 import { haptics } from '@/lib/haptics';
-import { shade } from '@/lib/color';
-import { useAccent } from '@/theme/AccentContext';
 import { AmountPad } from '@/components/AmountPad';
 import { applyPadKey, PadKey } from '@/lib/padMath';
 import { ListCard, SummaryCard, summaryFigureBig, summaryNote } from '@/components/SummaryCard';
@@ -48,7 +46,6 @@ export function SplitScreen() {
   // The header sits over the page and shrinks as it scrolls.
   const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('split');
   const { height: screenHeight } = useWindowDimensions();
-  const { secondary } = useAccent();
   const [session] = useState(getSplitSession);
   const [categoriesById] = useState(() => new Map(session?.categories.map((c) => [c.id, c])));
   const [parts, setParts] = useState<DraftPart[]>(() => session?.parts ?? []);
@@ -188,7 +185,6 @@ export function SplitScreen() {
         ref={scrollRef}
         onScroll={scrollHandler}
         scrollEventThrottle={16}
-
         contentContainerStyle={[
           styles.content,
           { paddingTop: headerHeight + theme.layout.screenTopGap, paddingBottom: 24 },
@@ -262,21 +258,12 @@ export function SplitScreen() {
                 </ScaleButton>
                 {first ? (
                   <View
-                    style={[
-                      styles.box,
-                      styles.restBox,
-                      { backgroundColor: shade(secondary, 94) },
-                      rest <= 0 && parts.length > 1 && styles.restBoxBad,
-                    ]}
+                    style={[styles.box, styles.restBox, nothingLeft && styles.restBoxBad]}
                     accessible
                     accessibilityLabel={`${nameOf(p.key)} holds the rest, ${money(Math.max(0, rest))}`}
                   >
-                    <Text style={[styles.restLabel, rest <= 0 && parts.length > 1 && styles.bad]}>
-                      The rest
-                    </Text>
-                    <Text
-                      style={[styles.boxText, styles.restText, rest <= 0 && parts.length > 1 && styles.bad]}
-                    >
+                    <Text style={[styles.restLabel, nothingLeft && styles.bad]}>The rest</Text>
+                    <Text style={[styles.boxText, nothingLeft && styles.bad]}>
                       {money(Math.max(0, rest))}
                     </Text>
                   </View>
@@ -399,19 +386,21 @@ const styles = themedStyles(() =>
     placeholder: { color: theme.colors.textMuted, fontFamily: theme.font.body },
     box: {
       minWidth: 96,
+      minHeight: theme.accessibility.minTouchTarget,
       alignItems: 'flex-end',
+      justifyContent: 'center',
       paddingHorizontal: 10,
-      paddingVertical: 8,
+      paddingVertical: 6,
       borderRadius: theme.radius.md,
       backgroundColor: theme.colors.surface,
       borderWidth: 1,
       borderColor: theme.colors.borderSoft,
     },
-    boxLive: { borderColor: theme.colors.textSecondary, backgroundColor: theme.colors.surface },
+    boxLive: { borderColor: theme.colors.textSecondary },
     boxRow: { flexDirection: 'row', alignItems: 'center' },
     boxText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
     caret: { width: 1.5, height: 15, backgroundColor: theme.colors.action, marginLeft: 2 },
-    restBox: { paddingVertical: 6, backgroundColor: theme.colors.incomeTint },
+    restBox: { backgroundColor: theme.colors.incomeTint },
     restBoxBad: { backgroundColor: theme.colors.expenseTint },
     restLabel: {
       fontFamily: theme.font.bodyMedium,
@@ -419,7 +408,6 @@ const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
       marginBottom: 1,
     },
-    restText: { color: theme.colors.textPrimary },
     bad: { color: theme.colors.expenseText },
     // Narrow to look at, 44 wide to touch with the hit slop. The first row keeps the same space empty.
     remove: { width: 32, height: 44, alignItems: 'center', justifyContent: 'center' },

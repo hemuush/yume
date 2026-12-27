@@ -134,6 +134,24 @@ describe('SpendBarChart calm chart', () => {
     expect(texts(render(null, null)).some((t) => t.startsWith('avg'))).toBe(false);
   });
 
+  it('names its bars by day or by week when read aloud, never by their keys', () => {
+    const labels = (dates: boolean) => {
+      let r!: ReactTestRenderer;
+      act(() => {
+        r = create(
+          <SpendBarChart
+            bars={[{ key: '2026-10-04', label: dates ? 'S' : '4–10', totalMinor: 50_000, isCurrent: false }]}
+            onPressDay={jest.fn()}
+            dates={dates}
+          />
+        );
+      });
+      return r.root.findAll((n) => n.props.accessibilityRole === 'button')[0].props.accessibilityLabel;
+    };
+    expect(labels(true)).toMatch(/^Sun,? 4 Oct, spent ₹500$/);
+    expect(labels(false)).toBe('4–10 October, spent ₹500');
+  });
+
   it('says a week, not a day, when the bars are weeks', () => {
     let r!: ReactTestRenderer;
     act(() => {

@@ -32,7 +32,8 @@ export const styles = themedStyles(() =>
     avatarRing: { padding: 2, borderRadius: 28, borderWidth: 2, borderColor: 'transparent' },
     avatar: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
     avatarAdd: { borderWidth: 1.5, borderStyle: 'dashed', borderColor: theme.colors.borderSoft },
-    avatarText: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.ink },
+    // Dark in both modes: the avatar's own colour does not change with the mode.
+    avatarText: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.onFlat },
     personName: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textSecondary },
     personNameOn: { color: theme.colors.textPrimary, fontFamily: theme.font.bodyBold },
     transfer: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 8 },
@@ -52,13 +53,7 @@ export const styles = themedStyles(() =>
     },
     transferIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
     transferMid: { flex: 1, minWidth: 0 },
-    transferLabel: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 12,
-      letterSpacing: 0.5,
-      textTransform: 'uppercase',
-      color: theme.colors.textMuted,
-    },
+    transferLabel: EYEBROW,
     transferName: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
     transferBal: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
     swapBtn: {
@@ -95,6 +90,7 @@ export const styles = themedStyles(() =>
       lineHeight: 18,
       marginTop: 8,
     },
+    hintFirst: { marginTop: 0, marginBottom: 8 },
 
     heroLabel: {
       fontFamily: theme.font.bodyMedium,
@@ -214,17 +210,6 @@ export const styles = themedStyles(() =>
     },
 
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    chip: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: 13,
-      paddingVertical: 8,
-      borderRadius: theme.radius.pill,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
-      backgroundColor: theme.colors.surface,
-    },
-    chipText: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textPrimary },
 
     addToList: {
       flexDirection: 'row',
@@ -355,7 +340,7 @@ export const styles = themedStyles(() =>
       marginBottom: 16,
       paddingHorizontal: 12,
       paddingVertical: 10,
-      borderRadius: 16,
+      borderRadius: theme.radius.lg,
       backgroundColor: theme.colors.dueTint,
     },
     repeatNoteText: {

@@ -54,6 +54,7 @@ export function AddChatScreen() {
     formatMaskableMoney(u.amountMinor, {
       currency: u.accountCurrency,
       masked: hideAmounts && !!u.isSensitive,
+      exact: true,
     });
   const [text, setText] = useState('');
   const [calendar, setCalendar] = useState(false);
@@ -66,6 +67,8 @@ export function AddChatScreen() {
   const { entry, step, lookups } = chat;
   const yesterday = addDaysToIsoDate(lookups.today, -1);
   const typing = step === 'note';
+  /** The entry is on a day that is neither today nor yesterday. */
+  const otherDay = !!entry && entry.date !== lookups.today && entry.date !== yesterday;
   const note = entry?.note ?? '';
   const keyboardOpen = useKeyboardOpen();
   const amountStep = step === 'amount' || step === 'splitAmount';
@@ -264,7 +267,14 @@ export function AddChatScreen() {
               <Pressable
                 key={`${u.categoryId}:${u.amountMinor}:${u.accountId}`}
                 accessibilityRole="button"
-                accessibilityLabel={`${u.categoryName}, ${usualMoney(u)}`}
+                accessibilityLabel={[
+                  u.categoryName,
+                  usualMoney(u),
+                  lookups.accounts.find((a) => a.id === u.accountId)?.name,
+                  u.note,
+                ]
+                  .filter(Boolean)
+                  .join(', ')}
                 onPress={() => chat.pickUsual(u)}
                 style={withPressed(s.usualRow)}
               >
@@ -423,6 +433,8 @@ export function AddChatScreen() {
                 key={d.value}
                 accessibilityRole="button"
                 accessibilityLabel={d.label}
+                accessibilityHint={d.hint}
+                accessibilityState={{ selected: entry.friendSign === d.value }}
                 onPress={() => chat.answer('direction', d.value)}
                 style={withPressed([s.bigCard, entry.friendSign === d.value && s.bigCardOn])}
               >
@@ -438,6 +450,7 @@ export function AddChatScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Today"
+              accessibilityState={{ selected: entry.date === lookups.today }}
               onPress={() => chat.answer('date', lookups.today)}
               style={withPressed([s.bigCard, entry.date === lookups.today && s.bigCardOn])}
             >
@@ -447,6 +460,7 @@ export function AddChatScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Yesterday"
+              accessibilityState={{ selected: entry.date === yesterday }}
               onPress={() => chat.answer('date', yesterday)}
               style={withPressed([s.bigCard, entry.date === yesterday && s.bigCardOn])}
             >
@@ -455,19 +469,13 @@ export function AddChatScreen() {
             </Pressable>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Pick a date"
+              accessibilityLabel={otherDay ? `${dayMonth(entry.date)}. Pick another date` : 'Pick a date'}
+              accessibilityState={{ selected: otherDay }}
               onPress={() => setCalendar(true)}
-              style={withPressed([
-                s.bigCard,
-                entry.date !== lookups.today && entry.date !== yesterday && s.bigCardOn,
-              ])}
+              style={withPressed([s.bigCard, otherDay && s.bigCardOn])}
             >
               <Feather name="calendar" size={18} color={theme.colors.textPrimary} />
-              <Text style={s.bigLabel}>
-                {entry.date !== lookups.today && entry.date !== yesterday
-                  ? dayMonth(entry.date)
-                  : 'Pick a date'}
-              </Text>
+              <Text style={s.bigLabel}>{otherDay ? dayMonth(entry.date) : 'Pick a date'}</Text>
             </Pressable>
           </View>
         )}
@@ -576,6 +584,8 @@ export function AddChatScreen() {
           visible={calendar}
           value={entry.date}
           quickPicks
+          // Money with a friend is recorded once it has happened, as in the form.
+          maxDate={entry.type === 'friend' ? lookups.today : undefined}
           onClose={() => setCalendar(false)}
           onPick={(iso) => {
             setCalendar(false);

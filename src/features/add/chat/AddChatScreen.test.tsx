@@ -110,10 +110,22 @@ jest.mock('@/components/Chip', () => ({
 }));
 let mockCalendarPick = '2026-10-05';
 jest.mock('@/components/CalendarSheet', () => ({
-  CalendarSheet: ({ visible, onPick }: { visible: boolean; onPick: (iso: string) => void }) => {
+  CalendarSheet: ({
+    visible,
+    maxDate,
+    onPick,
+  }: {
+    visible: boolean;
+    maxDate?: string;
+    onPick: (iso: string) => void;
+  }) => {
     const { Pressable: P } = require('react-native');
     return visible ? (
-      <P accessibilityLabel="calendar: pick" onPress={() => onPick(mockCalendarPick)} />
+      <P
+        accessibilityLabel="calendar: pick"
+        accessibilityHint={maxDate}
+        onPress={() => onPick(mockCalendarPick)}
+      />
     ) : null;
   },
 }));
@@ -382,7 +394,7 @@ it('offers your usual entries first: one tap fills the category, amount and acco
   const tree = await open();
   await press(tree, 'Add Expense');
   expect(texts(tree)).toContain('One of your usual, or something else?');
-  await press(tree, 'Food & Dining, ₹340');
+  await press(tree, 'Food & Dining, ₹340, Cash, lunch');
   // Straight to the summary, with all of it filled in.
   expect(texts(tree)).toContain('Here it is. Tap anything to change it, then save.');
   expect(texts(tree)).toEqual(expect.arrayContaining(['−₹340', 'Food & Dining', 'Cash', 'lunch']));
@@ -907,8 +919,8 @@ describe('privacy: "Hide savings & investment amounts"', () => {
     await press(tree, 'Add Expense');
     expect(texts(tree).some((t) => t.includes('5,000'))).toBe(false);
     expect(texts(tree)).toContain('₹••••');
-    expect(control(tree, 'Investments, ₹••••')).toBeTruthy();
-    await press(tree, 'Investments, ₹••••');
+    expect(control(tree, 'Investments, ₹••••, SBI')).toBeTruthy();
+    await press(tree, 'Investments, ₹••••, SBI');
     // The line that goes into the conversation is masked too.
     expect(texts(tree)).toContain('Investments · ₹••••');
   });
@@ -917,13 +929,13 @@ describe('privacy: "Hide savings & investment amounts"', () => {
     mockUsual = [usualEntry()];
     let tree = await open();
     await press(tree, 'Add Expense');
-    expect(control(tree, 'Food & Dining, ₹5,000')).toBeTruthy();
+    expect(control(tree, 'Food & Dining, ₹5,000, SBI')).toBeTruthy();
 
     mockHideAmounts = false;
     mockUsual = [usualEntry({ isSensitive: true })];
     tree = await open();
     await press(tree, 'Add Expense');
-    expect(control(tree, 'Food & Dining, ₹5,000')).toBeTruthy();
+    expect(control(tree, 'Food & Dining, ₹5,000, SBI')).toBeTruthy();
   });
 });
 
@@ -977,6 +989,27 @@ describe('amounts keep their paise, as in the form', () => {
       })
     );
   });
+});
+
+it('keeps the paise of a usual entry, on its card and in the conversation', async () => {
+  mockUsual = [usualEntry({ amountMinor: 1250 })];
+  const tree = await open();
+  await press(tree, 'Add Expense');
+  await press(tree, 'Food & Dining, ₹12.50, SBI');
+  expect(texts(tree)).toContain('Food & Dining · ₹12.50');
+});
+
+it('says which direction is picked, and offers a friend entry no day to come', async () => {
+  const tree = await open();
+  await press(tree, 'Add Friend');
+  await press(tree, 'Ravi');
+  expect(control(tree, 'I gave')?.props.accessibilityState).toEqual({ selected: true });
+  expect(control(tree, 'I got')?.props.accessibilityHint).toBe('I owe them');
+  await press(tree, 'I got');
+  await pad(tree, '500');
+  expect(control(tree, 'Today')?.props.accessibilityState).toEqual({ selected: true });
+  await press(tree, 'Pick a date');
+  expect(control(tree, 'calendar: pick')?.props.accessibilityHint).toBe(toLocalIsoDate(new Date()));
 });
 
 describe('a date far ahead is confirmed, as in the form', () => {

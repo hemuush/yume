@@ -8,8 +8,10 @@ import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
 import { Account } from '@/types';
 import { styles } from '@/features/add/add.styles';
+import { formatMaskableMoney } from '@/lib/money';
 import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
+import { usePrivacy } from '@/theme/PrivacyContext';
 
 export function TransferCard({
   label,
@@ -21,12 +23,21 @@ export function TransferCard({
   onPress: () => void;
 }) {
   const { accent } = useAccent();
+  const { hideAmounts } = usePrivacy();
   return (
     <Pressable
       onPress={onPress}
       style={withPressedTint(accent, styles.transferCard)}
       accessibilityRole="button"
       accessibilityLabel={`${label}, ${account ? account.name : 'pick an account'}. Change`}
+      accessibilityValue={
+        account && {
+          text: formatMaskableMoney(account.currentBalanceMinor, {
+            currency: account.currency,
+            masked: hideAmounts && account.type === 'savings',
+          }),
+        }
+      }
     >
       <View
         style={[
@@ -37,7 +48,7 @@ export function TransferCard({
         <MaterialCommunityIcons
           name={(account ? accountIcon(account.type, account.investment) : 'bank-outline') as McIconName}
           size={18}
-          color={theme.colors.ink}
+          color={account ? theme.colors.onFlat : theme.colors.textSecondary}
         />
       </View>
       <View style={styles.transferMid}>

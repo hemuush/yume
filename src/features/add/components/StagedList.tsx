@@ -105,7 +105,7 @@ export function StagedList({
               hitSlop={4}
               style={withPressedTint(accent, styles.removeBtn)}
               accessibilityRole="button"
-              accessibilityLabel="Remove this entry from the list"
+              accessibilityLabel={`Remove ${r.kind === 'transaction' ? r.label : r.personName} from the list`}
             >
               <Feather name="x" size={14} color={theme.colors.textMuted} />
             </Pressable>

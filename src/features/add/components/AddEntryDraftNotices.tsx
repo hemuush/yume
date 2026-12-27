@@ -49,12 +49,10 @@ export function AddEntryDraftNotices({ model }: Props): ReactElement {
           </View>
         </View>
       )}
-      {recovery.error && (
-        <Text style={{ marginHorizontal: 16, color: theme.colors.textSecondary }}>{recovery.error}</Text>
-      )}
+      {recovery.error && <Text style={[styles.hint, styles.hintFirst]}>{recovery.error}</Text>}
       {repeatWarning && (
         <Appear style={styles.repeatNote} accessibilityLiveRegion="polite">
-          <Feather name="alert-triangle" size={14} color={theme.colors.idGoldDeep} />
+          <Feather name="alert-triangle" size={14} color={theme.colors.dueInk} />
           <Text style={styles.repeatNoteText}>{repeatWarning.message}</Text>
         </Appear>
       )}
