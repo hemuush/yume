@@ -23,9 +23,9 @@ import { useStacked } from '@/hooks/useStacked';
 import { ACCOUNT_CHOICES, typeOfChoice, type AccountChoice } from './profile.constants';
 import { InvestmentFields, fundingChoices } from './InvestmentFields';
 import { errorMessage } from '@/lib/errorMessage';
-import { earnsKnownRate, parseYearlyRate } from '@/lib/investment';
-import { CardCycleFields, MinDueFields } from './CardCycleFields';
-import { parseCycleDays, parseMinDue } from '@/lib/cardCycle';
+import { CreditCardFields } from './CreditCardFields';
+import { AccountTypeChips } from './AccountTypeChips';
+import { readAccountForm } from './accountForm';
 
 export function AddAccountModal({
   visible,
@@ -125,40 +125,25 @@ export function AddAccountModal({
   const submit = () =>
     runAction(async () => {
       setError(null);
-      if (!name.trim()) {
-        setError('Enter a name');
+      const read = readAccountForm({
+        name,
+        type,
+        tracked,
+        kind,
+        openingBalanceMinor: openingToMinor(type, opening),
+        creditLimitMinor: creditLimit ? toMinor(parseFloat(creditLimit)) : null,
+        statementDay,
+        dueDay,
+        minDuePct,
+        minDueFloor,
+        rate,
+        maturity,
+      });
+      if (!read.values) {
+        setError(read.error);
         return;
       }
-      const openingBalanceMinor = openingToMinor(type, opening);
-      const creditLimitMinor =
-        type === 'credit_card' && creditLimit ? toMinor(parseFloat(creditLimit)) : null;
-      if (
-        !Number.isFinite(openingBalanceMinor) ||
-        (creditLimitMinor !== null && !Number.isFinite(creditLimitMinor))
-      ) {
-        setError('Enter a valid opening balance and credit limit');
-        return;
-      }
-      const days =
-        type === 'credit_card' ? parseCycleDays(statementDay, dueDay) : { statementDay: null, dueDay: null };
-      if ('error' in days) {
-        setError(days.error);
-        return;
-      }
-      const minDue =
-        type === 'credit_card'
-          ? parseMinDue(minDuePct, minDueFloor)
-          : { minDueBp: null, minDueFloorMinor: null };
-      if ('error' in minDue) {
-        setError(minDue.error);
-        return;
-      }
-      const knownRate = tracked && earnsKnownRate(kind);
-      const parsedRate = knownRate ? parseYearlyRate(rate) : { rateBp: null };
-      if ('error' in parsedRate) {
-        setError(parsedRate.error);
-        return;
-      }
+      const { openingBalanceMinor } = read.values;
       const worthMinor = tracked && worth.trim() ? toMinor(parseFloat(worth)) : null;
       if (worthMinor !== null && (!Number.isFinite(worthMinor) || worthMinor < 0)) {
         setError('Enter what it is worth today');
@@ -172,20 +157,9 @@ export function AddAccountModal({
       try {
         if (createdId.current === null) {
           const created = await createAccount({
-            name: name.trim(),
-            type,
+            ...read.values,
             currency,
-            openingBalanceMinor,
-            creditLimitMinor,
-            statementDay: days.statementDay,
-            dueDay: days.dueDay,
-            minDueBp: minDue.minDueBp,
-            minDueFloorMinor: minDue.minDueFloorMinor,
-            rateBp: parsedRate.rateBp,
-            maturityDate: knownRate && kind === 'fixed_deposit' && maturity ? maturity : null,
             investedSince: tracked && openingBalanceMinor > 0 ? investedSince : null,
-            tracked,
-            investmentKind: tracked ? kind : null,
             fundingAccountId: tracked ? fundingId : null,
           });
           createdId.current = created.id;
@@ -229,22 +203,13 @@ export function AddAccountModal({
         title={name.trim() || 'New account'}
         kicker={ACCOUNT_CHOICES.find((t) => t.value === choice)?.label ?? ''}
       />
-      <Text style={styles.fieldLabel}>Type</Text>
-      <View style={stacked ? styles.chipRow : styles.chipGrid}>
-        {ACCOUNT_CHOICES.map((t) => (
-          <View key={t.value} style={!stacked && styles.chipThird}>
-            <Chip
-              fill={!stacked}
-              label={t.label}
-              active={choice === t.value}
-              onPress={() => {
-                setChoice(t.value);
-                if (t.value !== 'investment') setFundingId(null);
-              }}
-            />
-          </View>
-        ))}
-      </View>
+      <AccountTypeChips
+        value={choice}
+        onChange={(next) => {
+          setChoice(next);
+          if (next !== 'investment') setFundingId(null);
+        }}
+      />
       <FormInput
         label="Name"
         value={name}
@@ -311,26 +276,18 @@ export function AddAccountModal({
         />
       )}
       {type === 'credit_card' && (
-        <>
-          <AmountField
-            label="Credit limit"
-            value={creditLimit}
-            onChangeText={setCreditLimit}
-            placeholder="e.g. 100000"
-          />
-          <CardCycleFields
-            statementDay={statementDay}
-            dueDay={dueDay}
-            onChangeStatementDay={setStatementDay}
-            onChangeDueDay={setDueDay}
-          />
-          <MinDueFields
-            pct={minDuePct}
-            floor={minDueFloor}
-            onChangePct={setMinDuePct}
-            onChangeFloor={setMinDueFloor}
-          />
-        </>
+        <CreditCardFields
+          limit={creditLimit}
+          onLimit={setCreditLimit}
+          statementDay={statementDay}
+          onStatementDay={setStatementDay}
+          dueDay={dueDay}
+          onDueDay={setDueDay}
+          minDuePct={minDuePct}
+          onMinDuePct={setMinDuePct}
+          minDueFloor={minDueFloor}
+          onMinDueFloor={setMinDueFloor}
+        />
       )}
     </ModalSheet>
   );

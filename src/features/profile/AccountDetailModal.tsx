@@ -25,17 +25,15 @@ import { FormInput } from '@/components/FormInput';
 import { AmountField } from '@/components/AmountField';
 import { AccountReservations } from '@/features/goals/AccountReservations';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { Chip } from '@/components/Chip';
 import { useUndoToast } from '@/components/UndoToast';
 import { haptics } from '@/lib/haptics';
 import { styles } from './profile.styles';
-import { useStacked } from '@/hooks/useStacked';
 import { ACCOUNT_CHOICES, choiceOf, typeOfChoice, type AccountChoice } from './profile.constants';
 import { InvestmentFields, fundingChoices } from './InvestmentFields';
 import { errorMessage } from '@/lib/errorMessage';
-import { earnsKnownRate, parseYearlyRate } from '@/lib/investment';
-import { CardCycleFields, MinDueFields } from './CardCycleFields';
-import { parseCycleDays, parseMinDue } from '@/lib/cardCycle';
+import { CreditCardFields } from './CreditCardFields';
+import { AccountTypeChips } from './AccountTypeChips';
+import { readAccountForm } from './accountForm';
 import { showAlert } from '@/components/AppDialog';
 
 /**
@@ -51,7 +49,6 @@ export function AccountDetailModal({
   onClose: () => void;
   onChanged: () => void;
 }) {
-  const stacked = useStacked();
   const { show: showUndo } = useUndoToast();
   const { accent } = useAccent();
   const { hideAmounts } = usePrivacy();
@@ -136,42 +133,28 @@ export function AccountDetailModal({
   const submit = () =>
     runAction(async () => {
       setError(null);
-      if (!name.trim()) {
-        setError('Enter a name');
-        return;
-      }
-      const openingBalanceMinor = openingMinor;
-      const creditLimitMinor =
-        type === 'credit_card' && creditLimit
-          ? account.creditLimitMinor != null && creditLimit === toMajor(account.creditLimitMinor).toString()
+      const keptLimit =
+        account.creditLimitMinor != null && creditLimit === toMajor(account.creditLimitMinor).toString();
+      const read = readAccountForm({
+        name,
+        type,
+        tracked,
+        kind,
+        openingBalanceMinor: openingMinor,
+        creditLimitMinor: !creditLimit
+          ? null
+          : keptLimit
             ? account.creditLimitMinor
-            : toMinor(parseFloat(creditLimit))
-          : null;
-      if (
-        !Number.isFinite(openingBalanceMinor) ||
-        (creditLimitMinor !== null && !Number.isFinite(creditLimitMinor))
-      ) {
-        setError('Enter a valid opening balance and credit limit');
-        return;
-      }
-      const days =
-        type === 'credit_card' ? parseCycleDays(statementDay, dueDay) : { statementDay: null, dueDay: null };
-      if ('error' in days) {
-        setError(days.error);
-        return;
-      }
-      const minDue =
-        type === 'credit_card'
-          ? parseMinDue(minDuePct, minDueFloor)
-          : { minDueBp: null, minDueFloorMinor: null };
-      if ('error' in minDue) {
-        setError(minDue.error);
-        return;
-      }
-      const knownRate = tracked && earnsKnownRate(kind);
-      const parsedRate = knownRate ? parseYearlyRate(rate) : { rateBp: null };
-      if ('error' in parsedRate) {
-        setError(parsedRate.error);
+            : toMinor(parseFloat(creditLimit)),
+        statementDay,
+        dueDay,
+        minDuePct,
+        minDueFloor,
+        rate,
+        maturity,
+      });
+      if (!read.values) {
+        setError(read.error);
         return;
       }
       if (account.investment && !tracked) {
@@ -190,19 +173,8 @@ export function AccountDetailModal({
       setSaving(true);
       try {
         await updateAccount(account.id, {
-          name: name.trim(),
-          type,
-          openingBalanceMinor,
-          creditLimitMinor,
-          statementDay: days.statementDay,
-          dueDay: days.dueDay,
-          minDueBp: minDue.minDueBp,
-          minDueFloorMinor: minDue.minDueFloorMinor,
-          rateBp: parsedRate.rateBp,
-          maturityDate: knownRate && kind === 'fixed_deposit' && maturity ? maturity : null,
-          investedSince: tracked && openingBalanceMinor > 0 && since ? since : null,
-          tracked,
-          investmentKind: tracked ? kind : null,
+          ...read.values,
+          investedSince: tracked && openingMinor > 0 && since ? since : null,
           fundingAccountId: tracked ? fundingId : null,
         });
         onChanged();
@@ -334,22 +306,13 @@ export function AccountDetailModal({
         }
       />
       <AccountReservations account={account} onNavigate={onClose} />
-      <Text style={styles.fieldLabel}>Type</Text>
-      <View style={stacked ? styles.chipRow : styles.chipGrid}>
-        {ACCOUNT_CHOICES.map((t) => (
-          <View key={t.value} style={!stacked && styles.chipThird}>
-            <Chip
-              fill={!stacked}
-              label={t.label}
-              active={choice === t.value}
-              onPress={() => {
-                setChoice(t.value);
-                if (t.value !== 'investment') setFundingId(null);
-              }}
-            />
-          </View>
-        ))}
-      </View>
+      <AccountTypeChips
+        value={choice}
+        onChange={(next) => {
+          setChoice(next);
+          if (next !== 'investment') setFundingId(null);
+        }}
+      />
       <FormInput
         label="Name"
         value={name}
@@ -390,26 +353,18 @@ export function AccountDetailModal({
         </Text>
       )}
       {type === 'credit_card' && (
-        <>
-          <AmountField
-            label="Credit limit"
-            value={creditLimit}
-            onChangeText={setCreditLimit}
-            placeholder="e.g. 100000"
-          />
-          <CardCycleFields
-            statementDay={statementDay}
-            dueDay={dueDay}
-            onChangeStatementDay={setStatementDay}
-            onChangeDueDay={setDueDay}
-          />
-          <MinDueFields
-            pct={minDuePct}
-            floor={minDueFloor}
-            onChangePct={setMinDuePct}
-            onChangeFloor={setMinDueFloor}
-          />
-        </>
+        <CreditCardFields
+          limit={creditLimit}
+          onLimit={setCreditLimit}
+          statementDay={statementDay}
+          onStatementDay={setStatementDay}
+          dueDay={dueDay}
+          onDueDay={setDueDay}
+          minDuePct={minDuePct}
+          onMinDuePct={setMinDuePct}
+          minDueFloor={minDueFloor}
+          onMinDueFloor={setMinDueFloor}
+        />
       )}
       {account.archived ? (
         <SheetLink

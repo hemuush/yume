@@ -284,7 +284,7 @@ export default function NotificationSettingsScreen() {
               />
               <SlotCard
                 kind="evening"
-                sub="Asks you to log only if you haven’t"
+                sub="Log reminder, unless you’ve logged"
                 on={prefs.eveningEnabled}
                 minutes={eveningMinutes}
                 onToggle={toggleEvening}
@@ -297,7 +297,7 @@ export default function NotificationSettingsScreen() {
             evening={{ on: prefs.eveningEnabled, minutes: eveningMinutes }}
           />
           {noTimes ? (
-            <Text style={styles.warn}>Turn on a time to get these.</Text>
+            <Text style={styles.warn}>Both times are off, so reminders won’t arrive.</Text>
           ) : (
             <Text style={styles.footNote}>At most one notification at each time.</Text>
           )}
