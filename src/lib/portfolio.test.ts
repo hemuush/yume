@@ -222,6 +222,25 @@ describe('annualisedReturn', () => {
     expect(undatedHoldings(portfolio([old(null)])).map((h) => h.id)).toEqual(['old']);
     expect(undatedHoldings(portfolio([old('2021-10-24')]))).toEqual([]);
   });
+  it('leaves out holdings with no value update, which would drag the rate towards zero', () => {
+    const grown = inv(
+      {
+        id: 'a',
+        createdAt: '2025-10-24 09:00:00',
+        openingBalanceMinor: 1000_00,
+        currentBalanceMinor: 1100_00,
+      },
+      { investedMinor: 1000_00, gainMinor: 100_00, valuedAt: '2026-10-20', investedSince: '2025-10-24' }
+    );
+    const unvalued = inv({
+      id: 'u',
+      createdAt: '2025-10-24 09:00:00',
+      openingBalanceMinor: 9000_00,
+      currentBalanceMinor: 9500_00,
+    });
+    const flows = [{ accountId: 'u', date: '2026-04-24', amountMinor: 500_00 }];
+    expect(annualisedReturn(portfolio([grown, unvalued]), flows, TODAY)!.rate).toBeCloseTo(0.1, 3);
+  });
   it('waits for three months of history and for a value update', () => {
     const young = inv(
       {
@@ -309,6 +328,23 @@ describe('buildSeries', () => {
     expect(buildSeries(none, { flows: [], valuations: [] }, TODAY)).toEqual([
       { date: TODAY, valueMinor: 500_00, putInMinor: 500_00 },
     ]);
+  });
+  // Behind UTC, an account added in the evening is already stored under tomorrow's UTC date.
+  it('counts a holding from the local day it was added', () => {
+    const stored = new Date(2026, 9, 24, 23, 30).toISOString().slice(0, 19).replace('T', ' ');
+    const early = new Date(2026, 9, 24, 0, 30).toISOString().slice(0, 19).replace('T', ' ');
+    for (const createdAt of [stored, early]) {
+      const fresh = inv({
+        id: 'n',
+        createdAt,
+        openingBalanceMinor: 500_00,
+        currentBalanceMinor: 500_00,
+      });
+      const p3 = buildPortfolio([fresh], 'INR', '2026-10-24');
+      expect(buildSeries(p3, { flows: [], valuations: [] }, '2026-10-24')).toEqual([
+        { date: '2026-10-24', valueMinor: 500_00, putInMinor: 500_00 },
+      ]);
+    }
   });
   it('grows a deposit between its update and today, ending at the worth on the page', () => {
     const p2 = buildPortfolio([deposit], 'INR', TODAY, { estimates: true });

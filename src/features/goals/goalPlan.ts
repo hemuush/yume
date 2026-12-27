@@ -1,4 +1,4 @@
-import { parseLocalIsoDate, toLocalIsoDate } from '@/lib/date';
+import { createdLocalDate, parseLocalIsoDate } from '@/lib/date';
 import type { SavingsGoal } from '@/types';
 
 /** How far a goal may sit from the even-saving line, as a share of its target, and still be "on pace". */
@@ -26,20 +26,6 @@ function monthsBetween(today: string, target: string): number {
   const b = parseLocalIsoDate(target);
   const whole = (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth());
   return b.getDate() > a.getDate() ? whole + 1 : whole;
-}
-
-/**
- * The local calendar day a goal was created. SQLite's `datetime('now')` is UTC ("YYYY-MM-DD HH:MM:SS", no
- * zone), so slicing it gives the UTC date, which differs from the local date the rest of the plan uses
- * around midnight. A date-only or unparseable value falls back to its first ten characters.
- */
-export function createdLocalDate(createdAt: string): string {
-  const m = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(Z|[+-]\d{2}:?\d{2})?$/.exec(
-    createdAt
-  );
-  if (!m) return createdAt.slice(0, 10);
-  const parsed = new Date(`${m[1]}T${m[2].length === 5 ? `${m[2]}:00` : m[2]}${m[3] ?? 'Z'}`);
-  return Number.isNaN(parsed.getTime()) ? createdAt.slice(0, 10) : toLocalIsoDate(parsed);
 }
 
 /**
