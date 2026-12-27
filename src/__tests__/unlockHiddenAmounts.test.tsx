@@ -1,6 +1,7 @@
 /**
  * With "Hide amounts" and App lock on, no sheet shows or uncovers a hidden amount before the phone's own unlock:
- * the category switch, a scheduled entry's amount, an account's opening balance and type, and editing an entry.
+ * the category switch, a scheduled entry's amount, an account's opening balance and type, a goal's target, an investment's
+ * earlier value and estimate, an expected refund, and editing an entry.
  */
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 import type { ReactElement } from 'react';
@@ -20,8 +21,17 @@ jest.mock('@/components/ModalSheet', () => ({
       ? null
       : require('react').createElement(require('react').Fragment, null, children, footer),
   SheetLink: () => null,
+  SheetFooter: ({ children }: { children: unknown }) => children,
 }));
 jest.mock('@/components/AmountField', () => ({ AmountField: () => null }));
+jest.mock('@/features/goals/GoalAccountField', () => ({ GoalAccountField: () => null }));
+jest.mock('@/features/goals/ContributeModal', () => ({ ContributeModal: () => null }));
+const mockSplitParts = jest.fn();
+jest.mock('@/db/splits', () => ({ getSplitParts: (...a: unknown[]) => mockSplitParts(...a) }));
+jest.mock('@/db/refundTracking', () => ({
+  getExpectedRefund: async () => null,
+  refundCandidates: async () => [],
+}));
 jest.mock('@/components/UndoToast', () => ({ useUndoToast: () => ({ show: jest.fn() }) }));
 jest.mock('@/features/goals/AccountReservations', () => ({ AccountReservations: () => null }));
 jest.mock('expo-router', () => ({
@@ -49,6 +59,9 @@ import { RuleModal } from '@/features/recurring/RuleModal';
 import { NextOccurrenceSheet } from '@/features/recurring/NextOccurrenceSheet';
 import { AccountDetailModal } from '@/features/profile/AccountDetailModal';
 import { TransactionDetailModal } from '@/features/transactions/TransactionDetailModal';
+import { RefundTracker } from '@/features/transactions/RefundTracker';
+import { GoalDetailModal } from '@/features/goals/GoalDetailModal';
+import { UpdateValueSheet } from '@/features/investments/UpdateValueSheet';
 
 const category = (over: object) =>
   ({ kind: 'expense', parentId: null, icon: 'food', color: '#FF9E7D', isSensitive: false, ...over }) as any;
@@ -244,4 +257,116 @@ it('unlocks before opening a hidden entry’s edit form, and opens an ordinary o
   await press(button(t, 'Edit'));
   expect(onEdit).toHaveBeenCalledTimes(2);
   expect(mockAuthenticate).not.toHaveBeenCalled();
+});
+
+it('unlocks before editing a split with a hidden part, or whose parts cannot be read', async () => {
+  const onEdit = jest.fn();
+  const split = { ...entry, categoryId: 'food', splitId: 's1' };
+  const open = () =>
+    render(
+      <TransactionDetailModal
+        tx={split}
+        accounts={[bank, savings]}
+        categories={[sip, food]}
+        onClose={jest.fn()}
+        onEdit={onEdit}
+        onChanged={jest.fn()}
+      />
+    );
+  mockSplitParts.mockResolvedValue([split, { ...split, id: 't2', categoryId: 'sip' }]);
+  let t = await open();
+  await press(button(t, 'Edit'));
+  expect(mockAuthenticate).toHaveBeenCalledTimes(1);
+  act(() => t.unmount());
+
+  mockSplitParts.mockRejectedValue(new Error('disk'));
+  t = await open();
+  await press(button(t, 'Edit'));
+  expect(mockAuthenticate).toHaveBeenCalledTimes(2);
+  expect(onEdit).not.toHaveBeenCalled();
+  act(() => t.unmount());
+
+  mockSplitParts.mockResolvedValue([split]);
+  t = await open();
+  await press(button(t, 'Edit'));
+  expect(mockAuthenticate).toHaveBeenCalledTimes(2);
+  expect(onEdit).toHaveBeenCalledTimes(1);
+});
+
+it('masks a goal’s target until it is unlocked', async () => {
+  const goal = {
+    id: 'g1',
+    name: 'Trip',
+    targetAmountMinor: 4000000,
+    currentAmountMinor: 0,
+    targetDate: null,
+    linkedAccountId: null,
+    tracksAccount: false,
+  } as any;
+  const t = await render(
+    <GoalDetailModal goal={goal} accounts={[]} onClose={jest.fn()} onChanged={jest.fn()} />
+  );
+  expect(amounts(t)).toEqual([]);
+  mockAuthenticate.mockResolvedValue(true);
+  await press(hiddenRow(t)!);
+  expect(amounts(t)).toEqual(['40000']);
+});
+
+it('masks an earlier investment value, and unlocks before the estimate fills the box', async () => {
+  const fund = {
+    ...savings,
+    investment: {
+      kind: 'mutual_fund',
+      investedMinor: 500000,
+      takenOutMinor: 0,
+      lastValueMinor: 600000,
+      valuedAt: '2026-01-01',
+      units: null,
+    },
+  };
+  const sheet = (valuation?: object) => (
+    <UpdateValueSheet
+      account={fund}
+      valuation={valuation as any}
+      visible
+      onClose={jest.fn()}
+      onSaved={jest.fn()}
+      onDeleted={jest.fn()}
+    />
+  );
+  let t = await render(sheet({ id: 'v1', valueMinor: 600000, date: '2026-01-01' }));
+  expect(hiddenRow(t)).toBeDefined();
+  expect(amounts(t)).not.toContain('6000');
+  act(() => t.unmount());
+
+  t = await render(sheet());
+  expect(hiddenRow(t)).toBeUndefined();
+  const estimate = () =>
+    t.root.find(
+      (n) =>
+        /^Use the estimate/.test(String(n.props.accessibilityLabel)) && typeof n.props.onPress === 'function'
+    );
+  await press(estimate());
+  expect(amounts(t)[0]).toBe('');
+  mockAuthenticate.mockResolvedValue(true);
+  await press(estimate());
+  expect(amounts(t)[0]).toBe('5000');
+});
+
+it('masks the expected refund of a hidden entry, not of an ordinary one', async () => {
+  const tracker = (sensitive: boolean) => (
+    <RefundTracker
+      transaction={entry}
+      accounts={[bank]}
+      sensitive={sensitive}
+      onChanged={jest.fn()}
+      request={{ sequence: 1, mode: 'expect' }}
+    />
+  );
+  let t = await render(tracker(true));
+  expect(hiddenRow(t)).toBeDefined();
+  expect(amounts(t)).toEqual([]);
+  act(() => t.unmount());
+  t = await render(tracker(false));
+  expect(amounts(t)).toEqual(['7500']);
 });

@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { Transaction, Account } from '@/types';
 import { Text } from '@/components/Text';
 import { AmountField } from '@/components/AmountField';
+import { PrivateAmountField } from '@/components/PrivateAmountField';
 import { DateField } from '@/components/DateField';
 import { Chip } from '@/components/Chip';
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -182,7 +183,12 @@ export function RefundTracker({
           )}
           {!refund || editing ? (
             <>
-              <AmountField label="Expected refund amount" value={expected} onChangeText={setExpected} />
+              <PrivateAmountField
+                sensitive={sensitive || !!refund?.isSensitive}
+                label="Expected refund amount"
+                value={expected}
+                onChangeText={setExpected}
+              />
               <View style={styles.splitPart}>
                 <Text style={styles.splitPartName}>Expected by a date</Text>
                 <ToggleSwitch accessibilityLabel="Expected refund date" value={hasDue} onChange={setHasDue} />
