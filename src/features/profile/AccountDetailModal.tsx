@@ -335,12 +335,16 @@ export function AccountDetailModal({
           choices={fundingChoices(allAccounts, account.currency, account.id)}
         />
       )}
-      <AmountField
-        label={openingLabel(type, tracked)}
-        value={opening}
-        onChangeText={setOpening}
-        placeholder="0"
-      />
+      {hideSavings ? (
+        <Text style={styles.hintText}>Show amounts to change what it started with.</Text>
+      ) : (
+        <AmountField
+          label={openingLabel(type, tracked)}
+          value={opening}
+          onChangeText={setOpening}
+          placeholder="0"
+        />
+      )}
       {isCard(type) && opening.startsWith('-') && (
         <Text style={styles.hintText}>A minus means the card started with money in it, not a bill.</Text>
       )}

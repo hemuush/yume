@@ -29,7 +29,8 @@ jest.mock('@/components/AmountField', () => ({
 jest.mock('@/components/UndoToast', () => ({ useUndoToast: () => ({ show: jest.fn() }) }));
 jest.mock('@/components/AppDialog', () => ({ showAlert: jest.fn() }));
 jest.mock('@/theme/AccentContext', () => ({ useAccent: () => ({ accent: '#8FCBFF' }) }));
-jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: false }) }));
+let mockHide = false;
+jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: mockHide }) }));
 jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn(), warn: jest.fn(), confirm: jest.fn() } }));
 
 const mockCount = jest.fn();
@@ -79,6 +80,23 @@ async function render(acc = account()) {
 }
 
 beforeEach(() => mockCount.mockReset());
+
+it('keeps a savings account’s starting balance out of the form while amounts are hidden', async () => {
+  mockCount.mockResolvedValue(0);
+  const { AmountField } = require('@/components/AmountField');
+  const fields = (tree: ReactTestRenderer) => tree.root.findAllByType(AmountField).map((n) => n.props.value);
+  expect(fields(await render(account({ type: 'savings' })))).toContain('12500');
+  mockHide = true;
+  try {
+    const tree = await render(account({ type: 'savings' }));
+    expect(fields(tree)).toEqual([]);
+    expect(texts(tree)).toContain('Show amounts to change what it started with.');
+    // An everyday account is never hidden.
+    expect(fields(await render())).toContain('12500');
+  } finally {
+    mockHide = false;
+  }
+});
 
 describe('AccountDetailModal usage check', () => {
   it('warns about pausing recurring entries when their count cannot load', async () => {

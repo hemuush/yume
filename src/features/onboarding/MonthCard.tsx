@@ -16,7 +16,7 @@ const MONTH_ROWS = [
 export type MonthRowKey = (typeof MONTH_ROWS)[number]['key'];
 
 /** The day before or after, going round from the 1st to the 31st: a late date is a few taps away, not thirty. */
-export const stepDay = (day: number, by: 1 | -1) => ((day - 1 + by + 31) % 31) + 1;
+const stepDay = (day: number, by: 1 | -1) => ((day - 1 + by + 31) % 31) + 1;
 
 /**
  * Pay and rent on one card: each row has its amount (the docked pad types it) and, under it, a ‹ › stepper for the
