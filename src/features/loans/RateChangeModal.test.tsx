@@ -110,6 +110,14 @@ describe('rate change', () => {
     expect(texts(tree)).toContain('Interest rate can be at most 100% a year');
   });
 
+  it('refuses the rate the loan already has, which would only add an empty line to its history', async () => {
+    const { tree, onDone } = await render();
+    await press(tree);
+    expect(mockApplyRateChange).not.toHaveBeenCalled();
+    expect(onDone).not.toHaveBeenCalled();
+    expect(texts(tree)).toContain('That is the rate it has now');
+  });
+
   it('previews the recalculated EMI when the tenure is kept', async () => {
     const { tree } = await render(10);
     await act(async () => byId(tree, 'rate').props.onChangeText('12'));

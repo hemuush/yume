@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { Text } from '@/components/Text';
 import { updateLoanAsset } from '@/db/loans';
 import { toWholeMinor, formatMoney } from '@/lib/money';
+import { roundedMinor } from '@/lib/round';
 import { Loan } from '@/types';
 import { FormInput } from '@/components/FormInput';
 import { AmountField } from '@/components/AmountField';
@@ -97,14 +98,14 @@ export function AssetModal({
         placeholder="e.g. Home, Car"
       />
       <AmountField
-        label="Current estimated value (optional)"
+        label="Worth now (optional)"
         value={value}
         onChangeText={setValue}
         placeholder="e.g. 3500000"
       />
       <Text style={styles.hintText}>
-        Value minus what’s still owed ({formatMoney(loan.outstandingPrincipalMinor)}) counts toward Net Worth.
-        Leave the value blank if you don’t have one yet, and update it when it changes.
+        Its value counts toward your net worth, less the{' '}
+        {formatMoney(roundedMinor(loan.outstandingPrincipalMinor))} still owed.
       </Text>
       {(!!loan.assetLabel || loan.assetValueMinor != null) && (
         <SheetLink label="Stop tracking this asset" onPress={stopTracking} disabled={saving} />

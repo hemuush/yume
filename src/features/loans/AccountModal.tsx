@@ -72,10 +72,7 @@ export function AccountModal({
       }
     >
       <Text style={styles.hintText}>
-        {direction === 'lent'
-          ? 'Choose the account future repayments arrive in.'
-          : 'Choose the account future EMIs come out of.'}{' '}
-        Recorded entries stay unchanged.
+        {direction === 'lent' ? 'For repayments' : 'For EMIs'} from now on. Recorded entries stay as they are.
       </Text>
       <View style={styles.chipRow}>
         {defaultCurrencyAccountsOf(spendableAccountsOf(accounts)).map((acc) => (

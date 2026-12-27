@@ -68,25 +68,6 @@ export function LoanTile({
     : `${late ? `${when} · ${formatMoney(emi)}` : `${borrowed ? 'EMI' : 'Next'} ${formatMoney(emi)} · ${when}`}${borrowed && count && !late ? ` · ${count}` : ''}`;
   const footStyle = late ? styles.footLate : soon ? styles.footSoon : styles.foot;
   const label = `${loan.counterparty}, ${formatMoney(left)} ${borrowed ? 'left to repay' : 'owed to you'}${foot ? ', ' + foot : ''}`;
-  const icon = (size: number, glyph: number) => (
-    <View style={[styles.icon, { width: size, height: size, backgroundColor: loanTint(hue) }]}>
-      <MaterialCommunityIcons name={loanIcon(loan) as McIconName} size={glyph} color={loanGlyph(hue)} />
-    </View>
-  );
-  const bar = (height: number) => (
-    <View
-      style={[styles.track, { height }]}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      <GrowFill
-        animKey={`loan-repaid:${loan.id}`}
-        pct={fraction * 100}
-        style={{ height, backgroundColor: loanBarTone(hue) }}
-      />
-    </View>
-  );
-
   if (variant === 'row') {
     const urgent = borrowed && (late || soon);
     return (
@@ -146,7 +127,9 @@ export function LoanTile({
         style={withPressed(styles.cardBody)}
       >
         <View style={styles.cardTop}>
-          {icon(36, 17)}
+          <View style={[styles.icon, { backgroundColor: loanTint(hue) }]}>
+            <MaterialCommunityIcons name={loanIcon(loan) as McIconName} size={17} color={loanGlyph(hue)} />
+          </View>
           <View style={styles.cardCopy}>
             <Text style={styles.name}>{loan.counterparty}</Text>
             <Text style={styles.sub}>
@@ -156,7 +139,17 @@ export function LoanTile({
           </View>
           <CountUpAmount minor={left} style={styles.amount} />
         </View>
-        {bar(5)}
+        <View
+          style={styles.track}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+        >
+          <GrowFill
+            animKey={`loan-repaid:${loan.id}`}
+            pct={fraction * 100}
+            style={[styles.fill, { backgroundColor: loanBarTone(hue) }]}
+          />
+        </View>
       </Pressable>
       {!!dueDate && (
         <View style={styles.cardFoot}>
@@ -180,8 +173,15 @@ export function LoanTile({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    icon: { borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-    track: { borderRadius: 3, overflow: 'hidden', backgroundColor: theme.colors.inkHairline },
+    icon: {
+      width: 36,
+      height: 36,
+      borderRadius: theme.radius.md,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    fill: { height: 5 },
+    track: { height: 5, borderRadius: 3, overflow: 'hidden', backgroundColor: theme.colors.inkHairline },
     pressed: { opacity: theme.opacity.pressed },
     card: {
       borderRadius: theme.radius.xl,
@@ -197,7 +197,7 @@ const styles = themedStyles(() =>
     noPayment: { paddingBottom: 12 },
     cardTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
     cardCopy: { flexGrow: 1, flexShrink: 1, flexBasis: 120 },
-    name: { fontFamily: theme.font.bodyBold, fontSize: 15, color: homeInk.text },
+    name: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: homeInk.text },
     sub: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
     amount: {
       fontFamily: theme.font.bodyBold,
@@ -218,7 +218,7 @@ const styles = themedStyles(() =>
     },
     payText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.onInk },
     row: { minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14 },
-    rowIcon: { width: 34, height: 34, backgroundColor: theme.colors.primaryTint },
+    rowIcon: { backgroundColor: theme.colors.primaryTint },
     rowTrack: { height: 5, borderRadius: 3, overflow: 'hidden', backgroundColor: theme.colors.surfaceAlt },
     rowFill: { height: 5, backgroundColor: theme.colors.link },
     rowSoon: { fontFamily: theme.font.bodyBold, color: theme.colors.warnInk },
@@ -238,7 +238,7 @@ const styles = themedStyles(() =>
       flexGrow: 1,
       flexShrink: 1,
       flexBasis: 110,
-      fontFamily: theme.font.bodyBold,
+      fontFamily: theme.font.bodyMedium,
       fontSize: 15,
       color: homeInk.text,
     },

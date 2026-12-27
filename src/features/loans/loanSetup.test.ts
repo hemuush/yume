@@ -66,11 +66,9 @@ describe('emisDueBy', () => {
 
 describe('buildLoanInput', () => {
   it('needs the disbursement account and category for a new loan, and the repaying account for one already running', () => {
-    expect(errorOf({ disbAccountId: null })).toMatch(/account and category for the disbursement/);
-    expect(errorOf({ disbCategoryId: null })).toMatch(/account and category for the disbursement/);
-    expect(errorOf({ loanTiming: 'existing', repayAccountId: null })).toMatch(
-      /future EMIs should come out of/
-    );
+    expect(errorOf({ disbAccountId: null })).toMatch(/account for the money, or choose “Already running”/);
+    expect(errorOf({ disbCategoryId: null })).toMatch(/account for the money, or choose “Already running”/);
+    expect(errorOf({ loanTiming: 'existing', repayAccountId: null })).toMatch(/account EMIs come out of/);
   });
 
   it('does not let the first EMI fall before the disbursement', () => {

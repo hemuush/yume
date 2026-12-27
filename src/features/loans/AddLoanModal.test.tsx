@@ -77,9 +77,9 @@ async function render(onCreated = jest.fn()) {
 
 async function fillStepOne(tree: ReactTestRenderer) {
   await act(async () => byId(tree, 'options-borrowed').props.onChange('lent'));
-  await act(async () => byId(tree, 'Borrower (person)').props.onChangeText('Sam'));
-  await act(async () => byId(tree, 'Principal amount').props.onChangeText('12000'));
-  await act(async () => byId(tree, 'Annual interest rate (%)').props.onChangeText('0'));
+  await act(async () => byId(tree, 'Borrower').props.onChangeText('Sam'));
+  await act(async () => byId(tree, 'Amount').props.onChangeText('12000'));
+  await act(async () => byId(tree, 'Interest rate (% a year)').props.onChangeText('0'));
   const custom = tree.root.findAll((n) => n.props.label === 'Custom' && n.props.onPress)[0];
   await act(async () => custom.props.onPress());
   await act(async () => byId(tree, 'Tenure (months)').props.onChangeText('12'));
@@ -97,7 +97,7 @@ describe('add loan', () => {
     expect(byId(tree, 'card').props.emi).toBeUndefined();
     expect(byId(tree, 'card').props.meta).toContain('EMI shows once');
     await fillStepOne(tree);
-    await act(async () => byId(tree, 'Annual interest rate (%)').props.onChangeText('12'));
+    await act(async () => byId(tree, 'Interest rate (% a year)').props.onChangeText('12'));
     expect(byId(tree, 'card').props.emi).toMatch(/1,0[0-9]{2}/);
     expect(byId(tree, 'card').props.meta).toContain('interest over the term');
   });
@@ -105,7 +105,7 @@ describe('add loan', () => {
   it('won’t treat a blank rate as 0%', async () => {
     const { tree } = await render();
     await fillStepOne(tree);
-    await act(async () => byId(tree, 'Annual interest rate (%)').props.onChangeText(''));
+    await act(async () => byId(tree, 'Interest rate (% a year)').props.onChangeText(''));
     await act(async () => footerButton(tree, 'Next').props.onPress());
     expect(hasId(tree, 'Disbursement date')).toBe(false);
     expect(JSON.stringify(tree.toJSON())).toContain('Enter the interest rate');
@@ -114,7 +114,7 @@ describe('add loan', () => {
   it('ignores hidden asset fields after switching from borrowing to lending', async () => {
     const { tree } = await render();
     act(() => tree.root.findByType(ToggleSwitch).props.onChange(true));
-    act(() => byId(tree, 'Current estimated value (optional)').props.onChangeText('invalid'));
+    act(() => byId(tree, 'Worth now (optional)').props.onChangeText('invalid'));
     await fillStepOne(tree);
     await act(async () => footerButton(tree, 'Next').props.onPress());
     await act(async () => footerButton(tree, 'Create loan').props.onPress());
@@ -156,7 +156,7 @@ describe('add loan', () => {
     const { tree } = await render();
     await fillStepOne(tree);
     await act(async () => footerButton(tree, 'Next').props.onPress());
-    expect(hasId(tree, 'Processing / documentation fees deducted (optional)')).toBe(false);
+    expect(hasId(tree, 'Processing fee deducted (optional)')).toBe(false);
     await act(async () => {
       await footerButton(tree, 'Create loan').props.onPress();
     });
@@ -179,7 +179,7 @@ describe('add loan', () => {
     expect(onCreated).toHaveBeenCalledTimes(1);
     expect(byId(tree, 'options-borrowed').props.value).toBe('borrowed');
     expect(byId(tree, 'card').props.title).toBe('New loan');
-    expect(byId(tree, 'Lender (bank/person)').props.value).toBe('');
+    expect(byId(tree, 'Lender').props.value).toBe('');
   });
 
   it('refuses more EMIs already paid than the loan has', async () => {
@@ -237,7 +237,7 @@ describe('add loan', () => {
         .find((c) => c.props.label === 'Asha')!
         .props.onPress()
     );
-    expect(byId(tree, 'Borrower (person)').props.value).toBe('Asha');
+    expect(byId(tree, 'Borrower').props.value).toBe('Asha');
     await act(async () => footerButton(tree, 'Next').props.onPress());
     await act(async () => footerButton(tree, 'Create loan').props.onPress());
     expect(mockCreateLoan).toHaveBeenLastCalledWith(
@@ -251,7 +251,7 @@ describe('add loan', () => {
         .find((c) => c.props.label === 'Asha')!
         .props.onPress()
     );
-    await act(async () => byId(tree, 'Borrower (person)').props.onChangeText('Asha K'));
+    await act(async () => byId(tree, 'Borrower').props.onChangeText('Asha K'));
     await act(async () => footerButton(tree, 'Next').props.onPress());
     await act(async () => footerButton(tree, 'Create loan').props.onPress());
     expect(mockCreateLoan).toHaveBeenLastCalledWith(expect.objectContaining({ personId: null }));
