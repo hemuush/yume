@@ -47,7 +47,7 @@ jobs:
       - run: npm run format:check
       - run: npm test
       - run: npm run test:security
-      # Database load timings on a 20,000-entry fixture plus output parity. Report only: shared runners
+      # Database load timings on a 20,000-entry fixture. Report only: shared runners
       # are too noisy for a time limit, so a failure here is read, not blocking.
       - run: npm run test:perf
         continue-on-error: true
