@@ -158,7 +158,6 @@ export const SpendingCalendar = memo(function SpendingCalendar({
         <View style={s.caption}>
           <Feather name="bar-chart-2" size={14} color={c.link} />
           <Text style={s.label}>Daily spending</Text>
-
           <Feather name="corner-up-left" size={13} color={c.incomeText} />
           <Text style={s.label}>Net refund</Text>
         </View>
@@ -171,8 +170,11 @@ const s = themedStyles(() =>
     card: {
       backgroundColor: theme.colors.home.surface,
       borderRadius: theme.radius.xl,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.home.edge,
+      ...theme.shadow.card,
       padding: 10,
-      marginVertical: 6,
+      marginBottom: 12,
     },
     top: {
       flexDirection: 'row',
@@ -181,7 +183,7 @@ const s = themedStyles(() =>
       minHeight: 48,
       paddingHorizontal: 10,
       paddingVertical: 8,
-      borderRadius: 15,
+      borderRadius: theme.radius.md,
       marginBottom: 8,
     },
     peakFigures: {
@@ -206,7 +208,7 @@ const s = themedStyles(() =>
     slot: { width: '14.2857%', minHeight: 44, padding: 2 },
     tile: {
       flex: 1,
-      borderRadius: 12,
+      borderRadius: theme.radius.md,
       borderWidth: 1,
       borderColor: 'transparent',
       justifyContent: 'center',

@@ -19,7 +19,7 @@ import { themedStyles } from '@/theme/themedStyles';
 const BIGGEST_MIN_ENTRIES = 3;
 
 /**
- * The period's largest single expenses, in the day card's row; tapping one opens its day on the heatmap.
+ * The period's largest single expenses, in the day card's row; tapping one opens its day.
  * `shareOfMinor` is what the list's total is measured against ("Together 46% of what you've spent so far").
  */
 export function BiggestSpends({
@@ -33,12 +33,11 @@ export function BiggestSpends({
   items: LargestExpense[];
   catById: Map<string, Category>;
   shareOfMinor: number;
-  /** The heatmap day currently open, marked in the list. */
+  /** The day currently open, marked in the list. */
   openIso: string | null;
   onOpenDay: (iso: string) => void;
   /** The period isn't over: "so far". */
   inProgress: boolean;
-  /** The category the heatmap is narrowed to, when it is. */
 }) {
   const { accent } = useAccent();
   const [expanded, setExpanded] = useState(false);
@@ -50,7 +49,9 @@ export function BiggestSpends({
   return (
     <View style={styles.bigBlock}>
       <View style={styles.storyHead}>
-        <Text style={styles.blockTitle}>Biggest spends</Text>
+        <Text style={styles.blockTitle} accessibilityRole="header">
+          Biggest spends
+        </Text>
         {items.length > 3 ? (
           <Pressable
             accessibilityRole="button"

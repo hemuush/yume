@@ -40,8 +40,7 @@ export function PeriodRow({
   onChange: (c: ReportWindow) => void;
 }) {
   const { accent } = useAccent();
-  const narrow = useStacked();
-  const stacked = narrow;
+  const stacked = useStacked();
   const [rangeOpen, setRangeOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const fwd = canStepWindowForward(cursor);

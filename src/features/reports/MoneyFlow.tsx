@@ -16,6 +16,8 @@ import { Text } from '@/components/Text';
 import { ScaleButton } from '@/components/ScaleButton';
 import { SolidFade } from '@/components/SolidFade';
 
+import { DURATIONS } from '@/lib/motionTimings';
+import { timing } from '@/lib/animation';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import type { PeriodComparison } from '@/db/reports';
 import { formatMoneyDisplay as money } from '@/lib/money';
@@ -39,7 +41,9 @@ const Band = memo(function Band({
   const reduce = useReduceMotion();
   const animatedProps = useAnimatedProps(() => {
     const opacity = selected ? 1 : 0.68;
-    return { opacity: reduce ? opacity : withTiming(opacity, { duration: 165 }) };
+    return {
+      opacity: reduce ? opacity : withTiming(opacity, timing(DURATIONS.quick)),
+    };
   });
   return <Ribbon onPress={() => select(branchKey)} d={path} fill={paint} animatedProps={animatedProps} />;
 });
@@ -435,19 +439,19 @@ const s = themedStyles(() =>
     eyebrow: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textSecondary },
     compare: { flexDirection: 'row', minHeight: 44, alignItems: 'center', gap: 6, paddingHorizontal: 5 },
     amount: {
-      fontSize: 38,
+      fontSize: 40,
       letterSpacing: -1.4,
       fontFamily: theme.font.bodyBold,
       fontVariant: ['tabular-nums'],
     },
     metrics: { flexDirection: 'row', gap: 10, marginTop: 12 },
-    metric: { padding: 11, borderRadius: 16, gap: 5 },
+    metric: { padding: 11, borderRadius: theme.radius.lg, gap: 5 },
     line: { flexDirection: 'row', gap: 4, alignItems: 'center' },
     caption: { fontSize: 13, fontFamily: theme.font.bodyMedium, flex: 1 },
     before: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textSecondary },
     metricAmount: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 18,
+      fontSize: 17,
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
@@ -503,7 +507,7 @@ const s = themedStyles(() =>
       fontVariant: ['tabular-nums'],
     },
     card: {
-      borderRadius: 17,
+      borderRadius: theme.radius.xl,
       backgroundColor: theme.colors.home.surface,
       paddingHorizontal: 16,
       paddingTop: 11,

@@ -156,7 +156,7 @@ export function TrendChart({
   const link = monthLink ? monthLink(selI, points.length) : null;
   const read =
     showing === 'spend' || selI !== lastI || points[lastI].month
-      ? `${pointRead}${partial && selI === lastI ? ' · so far versus full recorded months' : ''}`
+      ? `${pointRead}${partial && selI === lastI ? ' · so far' : ''}`
       : `${nwDelta >= 0 ? 'Up' : 'Down'} ${formatMoney(Math.abs(nwDelta))} over the last ${netWorthTrend.length} months, now ${formatMoney(roundedMinor(nwLast))}.`;
 
   return (
@@ -310,13 +310,7 @@ export function TrendChart({
           </Svg>
         )}
       </ChartTouch>
-      <View
-        style={[
-          styles.trendReadTray,
-          { backgroundColor: softTint(accent, 0.16) },
-          { flexDirection: 'row', alignItems: 'center', paddingRight: 2, paddingVertical: 4 },
-        ]}
-      >
+      <View style={[styles.trendReadTray, { backgroundColor: softTint(accent, 0.16) }]}>
         <Text style={[styles.trendRead, { flex: 1 }]}>{read}</Text>
         <Pressable
           onPress={() => setHow(true)}
@@ -334,7 +328,7 @@ export function TrendChart({
           style={withPressed(styles.trendLink)}
           accessibilityRole="link"
         >
-          <Text style={styles.trendLinkText}>Open {link.name} in Reports ›</Text>
+          <Text style={styles.trendLinkText}>Open {link.name} ›</Text>
         </Pressable>
       )}
       <ModalSheet visible={how} onClose={() => setHow(false)} title="How to read this chart">

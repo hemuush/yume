@@ -217,8 +217,8 @@ const styles = themedStyles(() =>
     chart: { gap: 10, paddingBottom: 12 },
     figure: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 30,
-      lineHeight: 36,
+      fontSize: 28,
+      lineHeight: 34,
       letterSpacing: -1,
       textAlign: 'left',
       color: homeInk.text,
@@ -261,8 +261,8 @@ const styles = themedStyles(() =>
     kpiLabel: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
     kpiValue: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 19,
-      lineHeight: 26,
+      fontSize: 17,
+      lineHeight: 24,
       color: homeInk.text,
       fontVariant: ['tabular-nums'],
     },

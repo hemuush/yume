@@ -100,9 +100,7 @@ describe('TrendChart sentence', () => {
   });
 
   it('reads a month still going as "so far"', () => {
-    expect(texts(chart(true))).toContain(
-      'Oct: ₹13784 · 59% below your usual · so far versus full recorded months'
-    );
+    expect(texts(chart(true))).toContain('Oct: ₹13784 · 59% below your usual · so far');
   });
 });
 
@@ -198,7 +196,7 @@ describe('TrendChart touch', () => {
     expect(texts(r).some((t) => t.startsWith('Open '))).toBe(false);
     at(14);
     act(() => {
-      pressable(r, 'Open May in Reports ›').props.onPress();
+      pressable(r, 'Open May ›').props.onPress();
     });
     expect(open).toHaveBeenCalledTimes(1);
     at(286);
