@@ -9,9 +9,11 @@ import { Text } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
+import { SCREEN } from '@/components/screenStyles';
 import { SkyHeader } from '@/components/SkyHeader';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
 import { showAlert } from '@/components/AppDialog';
+import { SECTION_TITLE } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { useAccent } from '@/theme/AccentContext';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -280,7 +282,7 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
     scroll: { flex: 1 },
-    content: { paddingHorizontal: 16, gap: 8 },
+    content: { paddingHorizontal: SCREEN.gutter, gap: 8 },
     card: {
       padding: 14,
       gap: 8,
@@ -289,13 +291,7 @@ const styles = themedStyles(() =>
       borderColor: theme.colors.home.edge,
       ...theme.shadow.card,
     },
-    label: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 12,
-      color: theme.colors.textSecondary,
-      marginTop: 4,
-      marginHorizontal: 6,
-    },
+    label: { ...SECTION_TITLE, marginTop: 4 },
     formats: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     fullWidth: { flexBasis: '100%' },
     format: {
@@ -314,7 +310,7 @@ const styles = themedStyles(() =>
     formatIcon: {
       width: 34,
       height: 34,
-      borderRadius: 11,
+      borderRadius: theme.radius.md,
       marginBottom: 4,
       alignItems: 'center',
       justifyContent: 'center',
@@ -337,7 +333,6 @@ const styles = themedStyles(() =>
       fontFamily: theme.font.body,
       fontSize: 12,
       color: theme.colors.textMuted,
-      marginHorizontal: 6,
     },
     strip: { gap: 6, paddingVertical: 2 },
     stripChip: {
