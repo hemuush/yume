@@ -16,6 +16,7 @@ import { LoadingRows } from '@/components/ListSkeleton';
 import { SolidFade } from '@/components/SolidFade';
 import { theme } from '@/constants/theme';
 import { SECTION_TITLE } from '@/constants/textStyles';
+import { groupedSurface, SCREEN } from '@/components/screenStyles';
 import { plural } from '@/lib/plural';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { dayMonthYear } from '@/lib/dateLabels';
@@ -166,7 +167,6 @@ export function Wishlist({
             }
           >
             <PrimaryButton
-              compact
               title={filter === 'all' ? 'Add a wish' : 'View active wishes'}
               onPress={filter === 'all' ? onAdd : () => setFilter('all')}
             />
@@ -269,7 +269,7 @@ export function Wishlist({
 const s = themedStyles(() =>
   StyleSheet.create({
     sort: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 },
-    page: { marginHorizontal: 16, gap: 12 },
+    page: { marginHorizontal: SCREEN.gutter, gap: 12 },
     loading: { margin: 20 },
     stale: { gap: 8 },
     staleText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.expenseText },
@@ -293,8 +293,8 @@ const s = themedStyles(() =>
     },
     section: { gap: 8, marginBottom: 16 },
     heading: SECTION_TITLE,
-    list: { borderRadius: theme.radius.lg, backgroundColor: theme.colors.surface, paddingHorizontal: 12 },
-    row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14, minHeight: 64 },
+    list: { ...groupedSurface.frame, paddingHorizontal: SCREEN.rowInset },
+    row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, minHeight: 56 },
     divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
     badge: {
       height: 36,

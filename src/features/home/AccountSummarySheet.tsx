@@ -324,7 +324,7 @@ export function AccountSummarySheet({
         {tab === 'latest' &&
           !loadError &&
           (latest === null ? null : latest.length === 0 ? (
-            <Text style={styles.empty}>Nothing recorded against this account yet.</Text>
+            <Text style={styles.empty}>No entries yet.</Text>
           ) : (
             <View style={styles.latest}>
               {latest.map((tx, i) => (

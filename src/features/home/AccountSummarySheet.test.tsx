@@ -281,7 +281,7 @@ describe('AccountSummarySheet', () => {
   it('says so when nothing is recorded, and offers no See all', async () => {
     const tree = await render();
     await pickTab(tree, 'latest');
-    expect(texts(tree)).toContain('Nothing recorded against this account yet.');
+    expect(texts(tree)).toContain('No entries yet.');
     expect(texts(tree)).not.toContain('See all in Activity');
   });
 

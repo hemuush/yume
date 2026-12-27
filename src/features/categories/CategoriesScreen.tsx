@@ -187,7 +187,7 @@ export default function CategoriesScreen() {
                 <View style={styles.categorySearch}>
                   <SearchBox
                     label="Find a category"
-                    placeholder={showArchived ? 'Search archive' : 'Search expenses and income'}
+                    placeholder={showArchived ? 'Find an archived category' : 'Find a category'}
                     value={query}
                     onChangeText={setQuery}
                   />
