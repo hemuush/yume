@@ -45,6 +45,8 @@ export function MonthBars({
                 <Text
                   numberOfLines={1}
                   adjustsFontSizeToFit
+                  // Six share the card's width: larger, an amount would break in the middle.
+                  maxFontSizeMultiplier={1.1}
                   style={[styles.value, i === last && styles.lastText, { bottom: height + 6 }]}
                 >
                   {m.totalMinor !== 0 ? compactMoney(m.totalMinor) : '—'}

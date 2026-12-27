@@ -136,7 +136,10 @@ export function CashFlowCard({
                 onPress={() => pick(i)}
                 style={withPressedTint(accent, [
                   styles.flowCol,
-                  { minWidth: 44, opacity: p.recorded === false ? 0.35 : 1 },
+                  {
+                    minWidth: Math.max(44, Math.ceil(26 * fontScale)),
+                    opacity: p.recorded === false ? 0.35 : 1,
+                  },
                   on && { backgroundColor: softTint(accent, 0.16) },
                 ])}
                 accessibilityRole="button"

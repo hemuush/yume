@@ -5,6 +5,7 @@ import { Amount } from '@/components/Amount';
 import { CountUpAmount } from '@/components/CountUpAmount';
 import { theme } from '@/constants/theme';
 import { formatMoneyDisplay } from '@/lib/money';
+import { coveredPct } from './flowModel';
 import { roundedMinor } from '@/lib/round';
 import { homeInk } from '@/theme/ink';
 import type { BudgetCover } from './reportsInsights';
@@ -120,7 +121,7 @@ export function ReportHero({
             </View>
             <Text style={styles.kpiSub}>
               {kept < 0
-                ? 'Income covered ' + Math.round(coverage) + '% of spending'
+                ? 'Income covered ' + coveredPct(incomeMinor, spentMinor) + '% of spending'
                 : spentPct + '% of income spent'}
             </Text>
           </View>

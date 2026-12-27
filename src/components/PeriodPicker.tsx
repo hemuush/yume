@@ -26,6 +26,8 @@ interface PickedPeriod {
 
 const iso = (year: number, month: number, day = 1) =>
   `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+/** Four cells share the row: an amount larger than this would break in the middle. */
+const AMOUNT_FONT_SCALE = 1.5;
 /** How much of the year before the chosen one stays in view, so the row still reads as scrollable. */
 const YEAR_PEEK = 40;
 const monthKey = (year: number, month: number) => iso(year, month).slice(0, 7);
@@ -200,7 +202,11 @@ export function PeriodPicker({
                     <Text style={[styles.cellText, isSelected && styles.onInk]}>
                       {shortMonth(iso(year, m))}
                     </Text>
-                    <Text style={[styles.cellSub, isSelected && styles.onInkSoft]} numberOfLines={1}>
+                    <Text
+                      style={[styles.cellSub, isSelected && styles.onInkSoft]}
+                      numberOfLines={1}
+                      maxFontSizeMultiplier={AMOUNT_FONT_SCALE}
+                    >
                       {future || !spend ? ' ' : total ? compactMoney(total) : '—'}
                     </Text>
                     {now && <View style={[styles.nowDot, isSelected && styles.nowDotOn]} />}
@@ -253,7 +259,11 @@ export function PeriodPicker({
                   accessibilityState={{ selected: on }}
                 >
                   <Text style={[styles.yearCellText, on && styles.onInk]}>{y}</Text>
-                  <Text style={[styles.cellSub, on && styles.onInkSoft]} numberOfLines={1}>
+                  <Text
+                    style={[styles.cellSub, on && styles.onInkSoft]}
+                    numberOfLines={1}
+                    maxFontSizeMultiplier={AMOUNT_FONT_SCALE}
+                  >
                     {!spend ? ' ' : total ? compactMoney(total) : '—'}
                   </Text>
                 </Pressable>
@@ -298,6 +308,8 @@ const styles = themedStyles(() =>
       width: '23%',
       flexGrow: 1,
       minHeight: 50,
+      // Keeps the dot under the month clear of the amount when large text makes the cell taller.
+      paddingVertical: 8,
       borderRadius: theme.radius.md,
       alignItems: 'center',
       justifyContent: 'center',
@@ -339,6 +351,7 @@ const styles = themedStyles(() =>
     weekRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
     weekChip: {
       minHeight: 44,
+      paddingVertical: 8,
       paddingHorizontal: 12,
       borderRadius: theme.radius.pill,
       justifyContent: 'center',

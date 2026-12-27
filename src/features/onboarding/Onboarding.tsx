@@ -1,3 +1,4 @@
+import { useStacked } from '@/hooks/useStacked';
 import { pickSnapshot, previewSnapshot } from '@/lib/backupImport';
 import { themeInk } from '@/theme/interactionColors';
 import { useRef, useState } from 'react';
@@ -59,6 +60,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const { accent } = useAccent();
   const ink = themeInk(accent);
   const insets = useSafeAreaInsets();
+  const stacked = useStacked();
   const [name, setName] = useState('');
   const [nameFocused, setNameFocused] = useState(false);
   const [picked, setPicked] = useState<Record<string, boolean>>({ bank: true, cash: true, upi: false });
@@ -279,10 +281,17 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                 {starterAccounts().map((starter, i) => {
                   const on = !!picked[starter.key];
                   return (
-                    <View key={starter.key} style={[styles.accountRow, i > 0 && styles.divider]}>
+                    <View
+                      key={starter.key}
+                      style={[
+                        styles.accountRow,
+                        stacked && styles.accountRowStacked,
+                        i > 0 && styles.divider,
+                      ]}
+                    >
                       <Pressable
                         onPress={() => setPicked((prev) => ({ ...prev, [starter.key]: !prev[starter.key] }))}
-                        style={withPressed(styles.accountHead)}
+                        style={withPressed([styles.accountHead, stacked && styles.accountHeadStacked])}
                         accessibilityRole="checkbox"
                         accessibilityState={{ checked: on }}
                         accessibilityLabel={starter.name}
@@ -300,7 +309,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                       </Pressable>
                       {on && (
                         <AmountField
-                          style={styles.balance}
+                          style={[styles.balance, stacked && styles.balanceStacked]}
                           placeholder="Balance"
                           placeholderTextColor={theme.colors.textMuted}
                           value={openings[starter.key] ?? ''}
@@ -435,6 +444,14 @@ const styles = themedStyles(() =>
     divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
     accountRow: { flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 8, gap: 10 },
     accountHead: { flex: 1, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, minWidth: 0 },
+    // Large text: the balance goes under the name, where a whole amount fits.
+    accountRowStacked: {
+      flexDirection: 'column',
+      alignItems: 'stretch',
+      gap: 0,
+      paddingLeft: 14,
+      paddingRight: 14,
+    },
     accountName: {
       flex: 1,
       fontFamily: theme.font.bodyBold,
@@ -463,6 +480,8 @@ const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
       textAlign: 'right',
     },
+    accountHeadStacked: { flex: 0 },
+    balanceStacked: { width: '100%', marginBottom: 8 },
     hint: {
       fontFamily: theme.font.body,
       fontSize: 12,

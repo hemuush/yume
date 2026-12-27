@@ -211,12 +211,12 @@ export default function ExportScreen() {
               })}
             </ScrollView>
           )}
-          <View style={styles.facts}>
-            <View style={styles.fact}>
+          <View style={[styles.facts, stacked && styles.factsStacked]}>
+            <View style={[styles.fact, stacked && styles.factStacked]}>
               <Text style={styles.factLabel}>Entries</Text>
               <Text style={styles.factValue}>{loaded && !empty ? preview.count.toLocaleString() : '—'}</Text>
             </View>
-            <View style={[styles.fact, styles.factDivider]}>
+            <View style={[styles.fact, stacked ? styles.factStacked : styles.factDivider]}>
               <Text style={styles.factLabel}>Spent</Text>
               <Text style={styles.factValue} numberOfLines={1} adjustsFontSizeToFit>
                 {loaded && !empty ? formatMoney(preview.spentMinor) : '—'}
@@ -358,6 +358,9 @@ const styles = themedStyles(() =>
       borderTopColor: homeInk.divider,
     },
     fact: { flex: 1, minWidth: 0, alignItems: 'center' },
+    // Large text: one under the other, so a whole amount fits on its line.
+    factsStacked: { flexDirection: 'column', gap: 8 },
+    factStacked: { flex: 0 },
     factDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: homeInk.divider },
     factLabel: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
     factValue: {

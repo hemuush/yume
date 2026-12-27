@@ -232,6 +232,9 @@ it.each(['light', 'dark'] as const)(
       expect(labels()).toEqual(expect.arrayContaining(['13% of income spent', '87% of income']));
       act(() => tree.update(hero(1600, 800)));
       expect(labels()).toContain('Income covered 50% of spending');
+      // A shortfall is never called fully covered.
+      act(() => tree.update(hero(100_000, 99_900)));
+      expect(labels()).toContain('Income covered 99% of spending');
       act(() => tree.update(hero(1600, 0)));
       expect(labels()).toContain('No income recorded');
       expect(labels().join(' ')).not.toMatch(/NaN|Infinity|Income covered/);

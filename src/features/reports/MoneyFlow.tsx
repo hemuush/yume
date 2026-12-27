@@ -21,7 +21,7 @@ import { timing } from '@/lib/animation';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import type { PeriodComparison } from '@/db/reports';
 import { formatMoneyDisplay as money } from '@/lib/money';
-import { moneyFlow, ribbons } from './flowModel';
+import { coveredPct, moneyFlow, ribbons } from './flowModel';
 import { roundedMinor } from '@/lib/round';
 
 const Ribbon = Animated.createAnimatedComponent(Path);
@@ -47,6 +47,13 @@ const Band = memo(function Band({
   });
   return <Ribbon onPress={() => select(branchKey)} d={path} fill={paint} animatedProps={animatedProps} />;
 });
+
+/** The diagram's labels stop growing here: a node's height is its share of the flow. The card below has the full size. */
+const NODE_FONT_SCALE = 1.3;
+/** Two lines of name and one of amount at that size. */
+const NODE_REFLOW_HEIGHT = 74;
+/** The headline figure is large already; grown further it would break in the middle of the number. */
+const HEADLINE_FONT_SCALE = 1.2;
 
 const charts = ['Pace', 'Calendar', 'Money flow'] as const;
 export type OverviewChart = (typeof charts)[number];
@@ -85,10 +92,12 @@ export const MoneyFlow = memo(function MoneyFlow({
   const [changedChart, setChangedChart] = useState(false);
   const [compare, setCompare] = useState(false);
   const { fontScale } = useWindowDimensions();
-  const layout = useMemo(
-    () => ribbons(branches, total, Math.ceil(46 * Math.max(1, fontScale))),
-    [branches, total, fontScale]
-  );
+  // Past the reflow size a name takes two lines (Text lets one-line labels wrap), so each node needs the room for them.
+  const nodeHeight =
+    fontScale > theme.accessibility.reflowFontScale
+      ? Math.max(NODE_REFLOW_HEIGHT, Math.ceil(46 * fontScale))
+      : Math.ceil(46 * Math.max(1, fontScale));
+  const layout = useMemo(() => ribbons(branches, total, nodeHeight), [branches, total, nodeHeight]);
   const active =
     branches.find((b) => b.key === picked) ??
     (!inProgress ? driver : null) ??
@@ -193,13 +202,14 @@ export const MoneyFlow = memo(function MoneyFlow({
         <Amount
           minor={gap || kept}
           style={[s.amount, { color: outcomeColor }]}
+          maxFontSizeMultiplier={HEADLINE_FONT_SCALE}
           adjustsFontSizeToFit
           numberOfLines={1}
         />
         {income > 0 && (
           <Text style={s.sub}>
             {gap
-              ? 'Income covered ' + Math.round((100 * income) / spent) + '% of spending'
+              ? 'Income covered ' + coveredPct(income, spent) + '% of spending'
               : 100 - Math.round((spent / income) * 100) + '% of income kept, including savings'}
           </Text>
         )}
@@ -373,10 +383,19 @@ export const MoneyFlow = memo(function MoneyFlow({
                       ]}
                     >
                       <View style={{ flex: 1 }}>
-                        <Text numberOfLines={1} style={s.sub}>
+                        <Text
+                          numberOfLines={fontScale > theme.accessibility.reflowFontScale ? 2 : 1}
+                          maxFontSizeMultiplier={NODE_FONT_SCALE}
+                          style={s.sub}
+                        >
                           {b.name}
                         </Text>
-                        <Text numberOfLines={1} adjustsFontSizeToFit style={s.value}>
+                        <Text
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                          maxFontSizeMultiplier={NODE_FONT_SCALE}
+                          style={s.value}
+                        >
                           {money(b.amount)}
                         </Text>
                       </View>

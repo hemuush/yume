@@ -15,6 +15,9 @@ type Branch = {
 };
 
 // Kept includes transfers to savings. netMinor already subtracts those transfers.
+/** How much of a shortfall period's spending its income covered: never "100%" while there is a shortfall. */
+export const coveredPct = (income: number, spent: number) => Math.min(99, Math.round((100 * income) / spent));
+
 export function moneyFlow(current: Summary, previous: Summary) {
   const income = roundedMinor(current.incomeMinor);
   const spent = roundedMinor(current.expenseMinor);
