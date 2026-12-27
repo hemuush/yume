@@ -177,7 +177,7 @@ const styles = themedStyles(() =>
     shareRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 6 },
     share: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 19,
+      fontSize: 17,
       letterSpacing: -0.4,
       fontVariant: ['tabular-nums'],
     },
