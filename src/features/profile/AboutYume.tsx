@@ -35,12 +35,14 @@ export const AboutYume = memo(function AboutYume() {
   return (
     <>
       <View style={styles.footer}>
-        <YumeLogo size={30} />
-        <Text style={styles.footerName}>
-          Yume · v{Application.nativeApplicationVersion ?? '1.0.0'}
-          {Constants.expoConfig?.extra?.build ? ` (${Constants.expoConfig.extra.build})` : ''}
-        </Text>
-        <Text style={styles.footerSub}>Works fully offline.</Text>
+        <View style={styles.footerLine}>
+          <YumeLogo size={20} />
+          <Text style={styles.footerName}>
+            Yume · v{Application.nativeApplicationVersion ?? '1.0.0'}
+            {Constants.expoConfig?.extra?.build ? ` (${Constants.expoConfig.extra.build})` : ''}
+          </Text>
+          <Text style={styles.footerSub}>Works fully offline.</Text>
+        </View>
         <Pressable
           onPressIn={() => setWarm(true)}
           onPress={() => setAboutOpen((v) => !v)}

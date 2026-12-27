@@ -60,7 +60,7 @@ export function SettingsRow({
   round?: boolean;
   /** Muted field label above a prominent value (sub). */
   field?: boolean;
-  /** The denser row Settings uses: a 28 dp round icon, 12 dp line under the label, 52 dp tall. */
+  /** The denser row Settings uses: a 30 dp round icon, 12 dp line under the label, 48 dp tall. */
   compact?: boolean;
 }) {
   const inSheet = useSheetSurface();
@@ -90,7 +90,13 @@ export function SettingsRow({
   const content = (
     <>
       <View
-        style={[h.iconTile, round && styles.round, inSheet && styles.sheetIcon, { backgroundColor: tileBg }]}
+        style={[
+          h.iconTile,
+          round && styles.round,
+          compact && styles.compactIcon,
+          inSheet && styles.sheetIcon,
+          { backgroundColor: tileBg },
+        ]}
       >
         <MaterialCommunityIcons
           name={icon as McIconName}
@@ -175,7 +181,8 @@ const styles = themedStyles(() =>
       textAlign: 'right',
     },
     dimmed: { opacity: theme.opacity.disabled },
-    compactRow: { minHeight: 52, paddingVertical: 8 },
+    compactRow: { minHeight: 48, paddingVertical: 6 },
+    compactIcon: { width: 30, height: 30 },
     compactSub: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, marginTop: 0 },
     compactValue: { fontFamily: theme.font.bodyBold, fontSize: 12 },
     round: { borderRadius: 19 },

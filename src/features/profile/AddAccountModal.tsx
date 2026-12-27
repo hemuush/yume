@@ -19,6 +19,7 @@ import { Chip } from '@/components/Chip';
 import { addValuation } from '@/db/valuations';
 import { toLocalIsoDate } from '@/lib/date';
 import { styles } from './profile.styles';
+import { useStacked } from '@/hooks/useStacked';
 import { ACCOUNT_CHOICES, typeOfChoice, type AccountChoice } from './profile.constants';
 import { InvestmentFields, fundingChoices } from './InvestmentFields';
 import { errorMessage } from '@/lib/errorMessage';
@@ -38,6 +39,7 @@ export function AddAccountModal({
   /** The type the form opens on (the Investments page opens it on Investment). */
   initialChoice?: AccountChoice;
 }) {
+  const stacked = useStacked();
   const { accent } = useAccent();
   const runAction = useSaveOnce(async (action: () => Promise<void>) => {
     await action();
@@ -231,17 +233,19 @@ export function AddAccountModal({
         kicker={ACCOUNT_CHOICES.find((t) => t.value === choice)?.label ?? ''}
       />
       <Text style={styles.fieldLabel}>Type</Text>
-      <View style={styles.chipRow}>
+      <View style={stacked ? styles.chipRow : styles.chipGrid}>
         {ACCOUNT_CHOICES.map((t) => (
-          <Chip
-            key={t.value}
-            label={t.label}
-            active={choice === t.value}
-            onPress={() => {
-              setChoice(t.value);
-              if (t.value !== 'investment') setFundingId(null);
-            }}
-          />
+          <View key={t.value} style={!stacked && styles.chipThird}>
+            <Chip
+              fill={!stacked}
+              label={t.label}
+              active={choice === t.value}
+              onPress={() => {
+                setChoice(t.value);
+                if (t.value !== 'investment') setFundingId(null);
+              }}
+            />
+          </View>
         ))}
       </View>
       <FormInput
@@ -263,17 +267,19 @@ export function AddAccountModal({
         </Text>
       )}
       <Text style={styles.fieldLabel}>Currency</Text>
-      <View style={styles.chipRow}>
+      <View style={stacked ? styles.chipRow : styles.chipGrid}>
         {SUPPORTED_CURRENCIES.map((c) => (
-          <Chip
-            key={c.code}
-            label={c.code}
-            active={currency === c.code}
-            onPress={() => {
-              currencyChosen.current = true;
-              setCurrency(c.code);
-            }}
-          />
+          <View key={c.code} style={!stacked && styles.chipEven}>
+            <Chip
+              fill={!stacked}
+              label={c.code}
+              active={currency === c.code}
+              onPress={() => {
+                currencyChosen.current = true;
+                setCurrency(c.code);
+              }}
+            />
+          </View>
         ))}
       </View>
       <Text style={styles.hintText}>Fixed once the account has entries.</Text>

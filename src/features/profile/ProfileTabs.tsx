@@ -11,7 +11,7 @@ const TABS: { label: string; value: ProfileTab }[] = [
 /** You | Settings as the app's pill switch: one pill glides to the tapped side. */
 export function ProfileTabs({ value, onChange }: { value: ProfileTab; onChange: (tab: ProfileTab) => void }) {
   return (
-    <View style={{ marginHorizontal: SCREEN.gutter, marginTop: 8, marginBottom: 2 }}>
+    <View style={{ marginHorizontal: SCREEN.gutter, marginTop: 6, marginBottom: 2 }}>
       <SegmentedControl compact options={TABS} value={value} onChange={onChange} />
     </View>
   );
