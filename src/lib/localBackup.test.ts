@@ -502,6 +502,35 @@ describe('folder discovery and automatic backup protection', () => {
     );
   });
 
+  it('keeps backing up each day when an earlier backup was made with the phone’s clock ahead', async () => {
+    const dayMs = 24 * 60 * 60 * 1000;
+    const ahead = new Date(Date.now() + dayMs * 90);
+    const yesterday = new Date(Date.now() - dayMs);
+    const files: Record<string, Date> = {
+      [`content://folder/yume-backup-${toLocalIsoDate(ahead)}`]: ahead,
+      [`content://folder/yume-backup-${toLocalIsoDate(yesterday)}`]: yesterday,
+    };
+    settings.getLocalBackupFolderUri.mockResolvedValue('content://folder');
+    settings.getLastLocalBackupAt.mockResolvedValue(yesterday.toISOString());
+    settings.getBackupFrequency.mockResolvedValue('daily');
+    saf.readDirectoryAsync.mockResolvedValue(Object.keys(files));
+    saf.readAsStringAsync.mockImplementation(async (uri) =>
+      JSON.stringify({ exportedAt: files[uri].toISOString(), tables: { transactions: [] } })
+    );
+    saf.createFileAsync.mockResolvedValue('content://new');
+
+    await runLocalBackupIfDue();
+    expect(saf.createFileAsync).toHaveBeenCalledTimes(1);
+    expect(saf.deleteAsync).not.toHaveBeenCalled();
+    expect(settings.setLastLocalBackupResult).toHaveBeenCalledWith(expect.objectContaining({ ok: true }));
+
+    // A phone that has never backed up here still asks for a review first: the file may be another phone's.
+    saf.createFileAsync.mockClear();
+    settings.getLastLocalBackupAt.mockResolvedValue(null);
+    await runLocalBackupIfDue();
+    expect(saf.createFileAsync).not.toHaveBeenCalled();
+  });
+
   it('waits for a manual backup before checking whether an automatic backup is due', async () => {
     settings.getLocalBackupFolderUri.mockResolvedValue('content://folder');
     settings.getBackupFrequency.mockResolvedValue('daily');

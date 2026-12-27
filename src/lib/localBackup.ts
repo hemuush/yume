@@ -258,7 +258,7 @@ async function backUpIfDue(): Promise<void> {
     // Not due by this phone's own record: skip reading the folder, which parses every backup file in it.
     if (!isLocalBackupDue(lastBackup, frequency, new Date())) return;
     const files = await listLocalBackups(directoryUri, Infinity);
-    const latest = files.find((file) => file.summary);
+    const latest = latestBackup(files, lastBackup);
     // A newer file may belong to another install. Never overwrite it automatically.
     if (localBackupNeedsReview(latest, lastBackup)) {
       throw new Error(
@@ -288,6 +288,19 @@ export interface LocalBackupFile {
   sizeBytes: number;
   /** Null when the file couldn't be read as a Yume backup. */
   summary: BackupSummary | null;
+}
+
+/**
+ * The newest readable backup in a newest-first list. Once this phone has backed up here, a file named for a day still
+ * to come is passed over: it was made while a clock was ahead, today's backup never replaces it, and counting it as
+ * newer data would stop automatic backups until that day.
+ */
+export function latestBackup(
+  files: LocalBackupFile[],
+  lastBackup: string | null
+): LocalBackupFile | undefined {
+  const today = toLocalIsoDate(new Date());
+  return files.find((file) => file.summary && !(lastBackup && (backupFileDate(file.uri) ?? '') > today));
 }
 
 export function localBackupNeedsReview(latest: LocalBackupFile | undefined, lastBackup: string | null) {

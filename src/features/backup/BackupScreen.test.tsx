@@ -69,6 +69,7 @@ const mockState = {
 };
 jest.mock('@/lib/localBackup', () => ({
   localBackupNeedsReview: jest.requireActual('@/lib/localBackup').localBackupNeedsReview,
+  latestBackup: jest.requireActual('@/lib/localBackup').latestBackup,
   pickBackupFolder: jest.fn(),
   forgetBackupFolder: jest.fn(),
   writeLocalBackupNow: jest.fn(),

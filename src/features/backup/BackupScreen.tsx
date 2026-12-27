@@ -27,6 +27,7 @@ import {
   forgetBackupFolder,
   writeLocalBackupNow,
   queueLocalBackup,
+  latestBackup,
   listLocalBackups,
   localBackupNeedsReview,
   readLocalBackup,
@@ -123,7 +124,7 @@ export default function BackupScreen() {
     setSafetyUnavailable(safety.unavailable);
     setLocalFolderUri(folder);
     setFiles(list);
-    const latest = list?.find((file) => file.summary);
+    const latest = list ? latestBackup(list, lastAt) : undefined;
     setLastLocalBackup(latest?.exportedAt ?? null);
     setLocalResult(
       latest && result?.ok ? { ...result, sizeBytes: latest.sizeBytes } : result?.ok ? null : result
@@ -382,9 +383,9 @@ Restore anyway? Your current data would be replaced with no way back.`,
           if (!localFolderUri) return;
           try {
             const scannedFiles = await listLocalBackups(localFolderUri, Infinity);
-            const latest = scannedFiles.find((file) => file.summary);
+            const lastAt = await getLastLocalBackupAt();
             const { sizeBytes } = await writeLocalBackupNow(localFolderUri, {
-              preserveExisting: localBackupNeedsReview(latest, await getLastLocalBackupAt()),
+              preserveExisting: localBackupNeedsReview(latestBackup(scannedFiles, lastAt), lastAt),
               scannedFiles,
             });
             await setLastLocalBackupResult({ at: new Date().toISOString(), ok: true, sizeBytes });
