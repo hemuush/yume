@@ -17,6 +17,8 @@ const RISE = 54;
 const MARK = 15;
 /** Half the Noon label's box, so it centres on noon's place on the arc (not the middle of the row). */
 const NOON_HALF = 30;
+/** The drawing's labels sit in fixed places, so they grow only a little; the cards say the same times in full size. */
+const LABEL_MAX_SCALE = 1.3;
 
 type Slot = { on: boolean; minutes: number };
 
@@ -44,7 +46,6 @@ export function DayArc({ morning, evening }: { morning: Slot; evening: Slot }) {
 
   return (
     <SummaryCard style={styles.card}>
-      <Text style={styles.kicker}>Your day with Yume</Text>
       <View
         style={styles.plot}
         onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
@@ -105,6 +106,7 @@ export function DayArc({ morning, evening }: { morning: Slot; evening: Slot }) {
                   },
                 ]}
                 numberOfLines={1}
+                maxFontSizeMultiplier={LABEL_MAX_SCALE}
               >
                 {formatSlotTime(s.minutes)}
               </Text>
@@ -113,11 +115,20 @@ export function DayArc({ morning, evening }: { morning: Slot; evening: Slot }) {
         )}
       </View>
       <View style={styles.axis} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Text style={styles.axisText}>5 AM</Text>
+        <Text style={styles.axisText} maxFontSizeMultiplier={LABEL_MAX_SCALE}>
+          5 AM
+        </Text>
         {width > 0 && (
-          <Text style={[styles.axisText, styles.noon, { left: x(12 * 60) - NOON_HALF }]}>Noon</Text>
+          <Text
+            style={[styles.axisText, styles.noon, { left: x(12 * 60) - NOON_HALF }]}
+            maxFontSizeMultiplier={LABEL_MAX_SCALE}
+          >
+            Noon
+          </Text>
         )}
-        <Text style={styles.axisText}>Midnight</Text>
+        <Text style={styles.axisText} maxFontSizeMultiplier={LABEL_MAX_SCALE}>
+          Midnight
+        </Text>
       </View>
     </SummaryCard>
   );
@@ -126,8 +137,7 @@ export function DayArc({ morning, evening }: { morning: Slot; evening: Slot }) {
 const styles = themedStyles(() =>
   StyleSheet.create({
     card: { gap: 8 },
-    kicker: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textSecondary },
-    plot: { height: HEIGHT, marginTop: 4 },
+    plot: { height: HEIGHT },
     icon: {
       position: 'absolute',
       width: MARK * 2,

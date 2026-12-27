@@ -38,7 +38,9 @@ export function BackupStatusCard({
   return (
     <LinearGradient colors={[theme.colors.home.selected, theme.colors.primaryTint]} style={styles.card}>
       <BackupShield icon={status.icon} tone={status.tone} />
-      <Text style={styles.title}>{status.title}</Text>
+      <Text style={styles.title} accessibilityRole="header">
+        {status.title}
+      </Text>
       {lines.map((line) => (
         <Text key={line} style={[styles.line, status.failed && styles.lineFailed]}>
           {line}
@@ -131,7 +133,7 @@ const styles = themedStyles(() =>
     },
     title: {
       fontFamily: theme.font.roundedBold,
-      fontSize: 20,
+      fontSize: 22,
       marginTop: 4,
       textAlign: 'center',
       color: homeInk.text,
@@ -149,7 +151,7 @@ const styles = themedStyles(() =>
       flexDirection: 'row',
       marginTop: 10,
       paddingVertical: 8,
-      borderRadius: 16,
+      borderRadius: theme.radius.lg,
       backgroundColor: theme.colors.home.surface,
     },
     figure: { flex: 1, minWidth: 0 },

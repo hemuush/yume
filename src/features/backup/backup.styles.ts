@@ -27,7 +27,7 @@ export const styles = themedStyles(() =>
     fileIcon: {
       width: 34,
       height: 34,
-      borderRadius: 11,
+      borderRadius: theme.radius.md,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: theme.colors.home.selected,
@@ -40,12 +40,10 @@ export const styles = themedStyles(() =>
       flexWrap: 'wrap',
       alignItems: 'center',
       justifyContent: 'space-between',
-      paddingRight: 20,
+      paddingRight: SCREEN.gutter,
     },
     seeAll: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
     timeline: { overflow: 'hidden' },
-    emptyCard: { padding: 16, alignItems: 'center' },
-    emptyAfter: { marginTop: 12 },
     linkAction: { minHeight: 48, justifyContent: 'center' },
   })
 );

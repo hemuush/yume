@@ -16,7 +16,6 @@ import { AlertRow, type AlertKey } from './AlertRow';
 import { SlotCard } from './SlotCard';
 import { CardRowsSkeleton } from '@/components/ListSkeleton';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
-import type { NotificationPrefs } from '@/db/settings';
 import { useNotificationPreferences } from './useNotificationPreferences';
 import { useLocalDayRefresh } from '@/hooks/useLocalDayRefresh';
 import { useStableCallback } from '@/hooks/useStableCallback';
@@ -43,7 +42,6 @@ import { themedStyles } from '@/theme/themedStyles';
 type SwitchKey =
   'morningEnabled' | 'eveningEnabled' | 'billAlerts' | 'overspendAlerts' | 'recurringAlerts' | 'refundAlerts';
 
-const noTimesEarly = (p: NotificationPrefs) => !p.morningEnabled && !p.eveningEnabled;
 const MENTION_KEYS = ['billAlerts', 'overspendAlerts', 'recurringAlerts', 'refundAlerts'] as const;
 
 export default function NotificationSettingsScreen() {
@@ -207,6 +205,7 @@ export default function NotificationSettingsScreen() {
 
   const morningMinutes = prefs.morningHour * 60 + prefs.morningMinute;
   const eveningMinutes = prefs.eveningHour * 60 + prefs.eveningMinute;
+  const noTimes = !prefs.morningEnabled && !prefs.eveningEnabled;
   // Morning alone has nothing to send on a day nothing is due, so zero scheduled is then the right answer.
   const idleMorning =
     !!delivery && delivery.scheduledCount === 0 && prefs.morningEnabled && !prefs.eveningEnabled;
@@ -216,7 +215,7 @@ export default function NotificationSettingsScreen() {
     !!delivery &&
     delivery.permitted &&
     !delivery.channelBlocked &&
-    !noTimesEarly(prefs) &&
+    !noTimes &&
     (delivery.scheduledCount > 0 || idleMorning);
   const deliveryTitle = deliveryError
     ? 'Couldn’t check notifications'
@@ -226,7 +225,7 @@ export default function NotificationSettingsScreen() {
         ? 'Phone permission is off'
         : delivery.channelBlocked
           ? 'Yume reminders category is off'
-          : noTimesEarly(prefs)
+          : noTimes
             ? 'Reminder times are off'
             : scheduleFailed
               ? 'Reminders need rebuilding'
@@ -242,7 +241,6 @@ export default function NotificationSettingsScreen() {
       : delivery.permitted && !delivery.channelBlocked
         ? `${delivery.scheduledCount} ${delivery.scheduledCount === 1 ? 'reminder' : 'reminders'} scheduled`
         : 'Tap to see how to fix it';
-  const noTimes = !prefs.morningEnabled && !prefs.eveningEnabled;
   const onCount = MENTION_KEYS.filter((k) => prefs[k] === true).length;
 
   return (
@@ -286,7 +284,7 @@ export default function NotificationSettingsScreen() {
               />
               <SlotCard
                 kind="evening"
-                sub="Logging reminder only if you haven’t logged today"
+                sub="Asks you to log only if you haven’t"
                 on={prefs.eveningEnabled}
                 minutes={eveningMinutes}
                 onToggle={toggleEvening}
@@ -299,9 +297,9 @@ export default function NotificationSettingsScreen() {
             evening={{ on: prefs.eveningEnabled, minutes: eveningMinutes }}
           />
           {noTimes ? (
-            <Text style={styles.warn}>Topics arrive at your morning and evening times. Turn one on.</Text>
+            <Text style={styles.warn}>Turn on a time to get these.</Text>
           ) : (
-            <Text style={styles.footNote}>At most one notification per time. Nothing leaves your phone.</Text>
+            <Text style={styles.footNote}>At most one notification at each time.</Text>
           )}
 
           <Section
@@ -366,7 +364,7 @@ export default function NotificationSettingsScreen() {
                   },
                 ]}
               />
-              <View style={{ flex: 1, minWidth: 0 }}>
+              <View style={styles.troubleCopy}>
                 <Text style={styles.troubleLabel}>{deliveryTitle}</Text>
                 <Text style={styles.deliveryHint}>{deliverySub}</Text>
               </View>
@@ -381,7 +379,7 @@ export default function NotificationSettingsScreen() {
                 <View>
                   <Text style={[styles.deliveryHint, styles.deliveryNote]}>
                     {deliveryError ??
-                      'Morning only sends when something is due: an EMI, a bill, a refund or an alert. Evening skips the log reminder if you’ve logged that day. Reminders are planned 14 days ahead and renewed when you open Yume; Android may delay delivery.'}
+                      'Reminders are planned 14 days ahead and renewed when you open Yume. Android may deliver them late.'}
                   </Text>
                   {delivery?.permitted &&
                     !delivery.channelBlocked &&
@@ -460,7 +458,7 @@ const styles = themedStyles(() =>
       marginHorizontal: SCREEN.gutter,
       marginTop: 8,
       padding: 14,
-      borderRadius: theme.radius.xl2,
+      borderRadius: theme.radius.xl,
       backgroundColor: theme.colors.expenseTint,
       flexDirection: 'row',
       alignItems: 'center',
@@ -487,6 +485,7 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       gap: 8,
     },
+    troubleCopy: { flex: 1, minWidth: 0 },
     troubleLabel: {
       flexShrink: 1,
       fontFamily: theme.font.bodyMedium,

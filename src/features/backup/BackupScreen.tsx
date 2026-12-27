@@ -8,7 +8,6 @@ import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/Text';
-import { EmptyState } from '@/components/EmptyState';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
@@ -237,7 +236,7 @@ export default function BackupScreen() {
     const note =
       (wishlistNotice ? '\n\n' + wishlistNotice : '') +
       (skippedColumns.length > 0
-        ? `\n\nHeads up: ${skippedColumns.length} field${
+        ? `\n\n${skippedColumns.length} field${
             skippedColumns.length === 1 ? '' : 's'
           } in this backup aren’t part of this version of Yume and were skipped (${skippedColumns.join(
             ', '
@@ -519,7 +518,9 @@ Restore anyway? Your current data would be replaced with no way back.`,
           )}
           {loaded && (
             <>
-              <Text style={styles.sectionTitle}>Automatic backup</Text>
+              <Text style={styles.sectionTitle} accessibilityRole="header">
+                Automatic backup
+              </Text>
               <AutomaticBackupCard
                 hasFolder={hasFolder}
                 busy={!!busy}
@@ -531,9 +532,11 @@ Restore anyway? Your current data would be replaced with no way back.`,
           )}
         </LoadFade>
 
-        {(hasFolder || safetyInfo || safetyUnavailable) && (
+        {(safetyInfo || safetyUnavailable || allFiles.length > 0) && (
           <View style={styles.titleRow}>
-            <Text style={styles.sectionTitle}>Restore points</Text>
+            <Text style={styles.sectionTitle} accessibilityRole="header">
+              Restore points
+            </Text>
             {files && files.length > COLLAPSED_FILES && (
               <ScaleButton
                 onPressIn={() => setWarm(true)}
@@ -586,15 +589,9 @@ Restore anyway? Your current data would be replaced with no way back.`,
             </Collapsible>
           </ListCard>
         )}
-        {loaded && hasFolder && !folderError && allFiles.length === 0 && (
-          <ListCard style={[styles.emptyCard, (safetyInfo || safetyUnavailable) && styles.emptyAfter]}>
-            <EmptyState
-              title="No backups yet"
-              subtitle="Nothing in this folder yet. Tap Back up now to write the first one."
-            />
-          </ListCard>
-        )}
-        <Text style={styles.sectionTitle}>Move or keep a copy</Text>
+        <Text style={styles.sectionTitle} accessibilityRole="header">
+          Move or keep a copy
+        </Text>
         <ListCard>
           <FileTile
             icon="download"
