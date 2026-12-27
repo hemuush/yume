@@ -76,6 +76,7 @@ export function UpcomingDates({
   const visibleItems = shownDays.flatMap((day) => day.items.filter(matchesDirection));
   const visibleTotal = shownDays.reduce((sum, day) => sum + amount(day), 0);
   const visibleCount = visibleItems.length;
+  const countLabel = `${visibleCount} ${visibleCount === 1 ? 'payment' : 'payments'}`;
   const overdueMinor =
     mode === 'income'
       ? 0
@@ -110,8 +111,8 @@ export function UpcomingDates({
             ? 'Nothing expected'
             : 'Nothing due'
           : overdueMinor > 0
-            ? `${formatMoney(overdueMinor, currency)} overdue · ${visibleCount} ${visibleCount === 1 ? 'payment' : 'payments'}`
-            : `${visibleCount} ${visibleCount === 1 ? 'entry' : 'entries'}`}
+            ? `${formatMoney(overdueMinor, currency)} overdue · ${countLabel}`
+            : countLabel}
       </Text>
     </View>
   );
@@ -253,11 +254,9 @@ export function UpcomingDates({
         <View style={s.summary}>
           <EmptyState
             scene="calendar"
-            title={mode === 'income' ? 'No scheduled income' : 'No upcoming outgoing payments'}
+            title={mode === 'income' ? 'No scheduled income' : 'No scheduled payments'}
             subtitle={
-              mode === 'income'
-                ? 'Tap + Add and choose Income.'
-                : 'New scheduled bills and EMIs will appear here.'
+              mode === 'income' ? 'Tap + Add and choose Income.' : 'Bills and EMIs you schedule show here.'
             }
           />
         </View>
@@ -291,7 +290,7 @@ const s = themedStyles(() =>
       paddingHorizontal: 2,
       borderRadius: 10,
     },
-    muted: { opacity: 0.45 },
+    muted: { opacity: theme.opacity.disabled },
     columnValue: {
       fontFamily: theme.font.bodyBold,
       fontSize: 12,

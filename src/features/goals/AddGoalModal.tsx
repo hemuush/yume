@@ -101,7 +101,7 @@ function AddGoalForm({ visible, accounts, onClose, onCreated }: AddGoalProps) {
   return (
     <ModalSheet
       dismissible={!saving}
-      title="Savings goal"
+      title="New goal"
       visible={visible}
       onClose={onClose}
       footer={
@@ -192,7 +192,7 @@ function AddGoalForm({ visible, accounts, onClose, onCreated }: AddGoalProps) {
           numberOfLines={3}
           style={styles.noteInput}
         />
-        <Text style={styles.modalHint}>Sealed until you finish saving. Suu hands it back to you then.</Text>
+        <Text style={styles.modalHint}>Shown again when you reach the goal.</Text>
       </View>
     </ModalSheet>
   );

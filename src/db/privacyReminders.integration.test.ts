@@ -16,7 +16,7 @@ import {
 } from './categories';
 import { createRecurringRule, listRecurringRules, setRecurringRuleActive } from './recurring';
 import { changeNextOccurrence } from './recurringOccurrence';
-import { createBudget } from './budgets';
+import { createBudget, deleteBudget, updateBudget } from './budgets';
 import {
   createPerson,
   recordMoneyReceivedFromPerson,
@@ -344,6 +344,68 @@ it('regenerates budget amounts and labels from live data before applying family 
   });
   expect(allScheduledText()).not.toContain('Renamed budget');
   expect((await getAlertQueue()).some((a) => a.title.includes('budget'))).toBe(false);
+});
+
+describe('budget alerts already queued', () => {
+  const overBudget = async () => {
+    await updateNotificationPrefs({ overspendAlerts: true });
+    const cat = await createCategory({ name: 'Takeaway', kind: 'expense' });
+    const budget = await createBudget({ categoryId: cat.id, limitAmountMinor: 10000, rollover: false });
+    const refresh = jest.spyOn(afterCommit, 'rebuildNotificationsAfterCommit');
+    await createTransaction({
+      type: 'expense',
+      accountId,
+      categoryId: cat.id,
+      amountMinor: 12000,
+      date: '2026-10-19',
+    });
+    const refreshed = () => refresh.mock.results.at(-1)!.value;
+    await refreshed();
+    expect(allScheduledText()).toContain('Takeaway');
+    return { cat, budget, refreshed };
+  };
+
+  it('are withdrawn when the limit is raised past what was spent', async () => {
+    const { budget, refreshed } = await overBudget();
+    await updateBudget(budget.id, { limitAmountMinor: 50000, rollover: false });
+    await refreshed();
+    expect(allScheduledText()).not.toContain('Takeaway');
+  });
+
+  it('are withdrawn when the budget is deleted', async () => {
+    const { budget, refreshed } = await overBudget();
+    await deleteBudget(budget.id);
+    await refreshed();
+    expect(allScheduledText()).not.toContain('Takeaway');
+  });
+
+  it('take the category’s new name', async () => {
+    const { cat, refreshed } = await overBudget();
+    await updateCategory(cat.id, { name: 'Eating out', icon: cat.icon, color: cat.color });
+    await refreshed();
+    expect(allScheduledText()).toContain('Eating out');
+    expect(allScheduledText()).not.toContain('Takeaway');
+  });
+});
+
+it('a renamed category renames the bill reminder that has no note of its own', async () => {
+  const cat = await createCategory({ name: 'Electricity', kind: 'expense' });
+  await createRecurringRule({
+    type: 'expense',
+    accountId,
+    categoryId: cat.id,
+    note: '',
+    amountMinor: 5000,
+    frequency: 'monthly',
+    intervalCount: 1,
+    nextRunDate: '2026-10-20',
+  });
+  expect(allScheduledText()).toContain('Electricity');
+  const refresh = jest.spyOn(afterCommit, 'rebuildNotificationsAfterCommit');
+  await updateCategory(cat.id, { name: 'Power', icon: cat.icon, color: cat.color });
+  await refresh.mock.results.at(-1)!.value;
+  expect(allScheduledText()).toContain('Power');
+  expect(allScheduledText()).not.toContain('Electricity');
 });
 
 it('drops legacy queued copy without privacy provenance when hiding', async () => {

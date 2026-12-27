@@ -27,7 +27,7 @@ export const BudgetTile = memo(function BudgetTile({
   onMore,
 }: {
   progress: BudgetProgress;
-  width: number | string;
+  width: number;
   showParent?: boolean;
   onOpen: (id: string) => void;
   onMore: (progress: BudgetProgress) => void;
@@ -59,7 +59,7 @@ export const BudgetTile = memo(function BudgetTile({
       onLongPress={() => onMore(progress)}
       style={withPressedSurface(accent, theme.colors.home.surface, [
         styles.tile,
-        { width: width as number },
+        { width },
         over && styles.tileOver,
       ])}
       accessibilityRole="button"

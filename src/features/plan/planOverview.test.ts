@@ -13,53 +13,21 @@ const loan = (over: Partial<PlanLoanInput> & { id: string }): PlanLoanInput => (
   counterparty: over.id,
   direction: 'borrowed',
   status: 'active',
-  principalMinor: 1000000,
-  outstandingPrincipalMinor: 800000,
   ...over,
 });
 const prog = (over: Partial<PlanLoanProgressInput> & { loanId: string }): PlanLoanProgressInput => ({
-  paidCount: 0,
-  totalCount: 12,
   nextDueDate: null,
   nextEmiMinor: null,
   ...over,
 });
 
 describe('buildLoansSummary', () => {
-  it('does not use one loan payoff date as the date for all outstanding debt', () => {
+  it('leaves closed loans out, but keeps a defaulted one', () => {
     const s = buildLoansSummary(
-      [loan({ id: 'a' }), loan({ id: 'missing' })],
-      [prog({ loanId: 'a', lastDueDate: '2028-01-01' })]
-    );
-    expect(s.debtFreeDate).toBeNull();
-  });
-  it('totals debt left and how much is paid off, across borrowed loans only', () => {
-    const s = buildLoansSummary(
-      [
-        loan({ id: 'house', principalMinor: 3000000, outstandingPrincipalMinor: 2400000 }),
-        loan({ id: 'car', principalMinor: 1000000, outstandingPrincipalMinor: 600000 }),
-        loan({ id: 'friend', direction: 'lent', principalMinor: 50000, outstandingPrincipalMinor: 20000 }),
-      ],
-      []
-    );
-    expect(s.debtLeftMinor).toBe(3000000);
-    expect(s.borrowedPrincipalMinor).toBe(4000000);
-    expect(s.paidOffMinor).toBe(1000000);
-    expect(s.paidFraction).toBeCloseTo(0.25);
-    expect(s.borrowedCount).toBe(2);
-    expect(s.lentLeftMinor).toBe(20000);
-  });
-
-  it('leaves closed loans out, but still counts a defaulted one', () => {
-    const s = buildLoansSummary(
-      [
-        loan({ id: 'done', status: 'closed', outstandingPrincipalMinor: 0 }),
-        loan({ id: 'late', status: 'defaulted', outstandingPrincipalMinor: 500000 }),
-      ],
+      [loan({ id: 'done', status: 'closed' }), loan({ id: 'late', status: 'defaulted' })],
       []
     );
     expect(s.rows.map((r) => r.id)).toEqual(['late']);
-    expect(s.debtLeftMinor).toBe(500000);
   });
 
   it('lists borrowed loans soonest EMI first, then money lent', () => {
@@ -72,36 +40,11 @@ describe('buildLoansSummary', () => {
       ],
       [
         prog({ loanId: 'later', nextDueDate: '2026-10-10', nextEmiMinor: 940000 }),
-        prog({
-          loanId: 'sooner',
-          nextDueDate: '2026-10-05',
-          nextEmiMinor: 2400000,
-          paidCount: 42,
-          totalCount: 240,
-        }),
+        prog({ loanId: 'sooner', nextDueDate: '2026-10-05', nextEmiMinor: 2400000 }),
       ]
     );
     expect(s.rows.map((r) => r.id)).toEqual(['sooner', 'later', 'none', 'lent']);
-    expect(s.rows[0]).toMatchObject({ nextEmiMinor: 2400000, paidCount: 42, totalCount: 240 });
-  });
-
-  it('is debt-free on the last EMI across borrowed loans, ignoring money lent', () => {
-    const summary = buildLoansSummary(
-      [loan({ id: 'house' }), loan({ id: 'car' }), loan({ id: 'lentOut', direction: 'lent' })],
-      [
-        prog({ loanId: 'house', lastDueDate: '2045-01-05' }),
-        prog({ loanId: 'car', lastDueDate: '2029-04-07' }),
-        prog({ loanId: 'lentOut', lastDueDate: '2050-01-01' }),
-      ]
-    );
-    expect(summary.debtFreeDate).toBe('2045-01-05');
-    expect(summary.rows.find((r) => r.id === 'car')?.endDate).toBe('2029-04-07');
-    expect(buildLoansSummary([], []).debtFreeDate).toBeNull();
-  });
-
-  it('reads as nothing borrowed when there are no loans', () => {
-    const s = buildLoansSummary([], []);
-    expect(s).toMatchObject({ debtLeftMinor: 0, paidFraction: 0, borrowedCount: 0, rows: [] });
+    expect(s.rows[0]).toMatchObject({ nextEmiMinor: 2400000 });
   });
 });
 
@@ -134,7 +77,7 @@ describe('buildDueItems', () => {
     }
   );
 
-  it('does not forecast a March-28 shortfall for a day-31 bill clamped to February', () => {
+  it('does not count a day-31 bill twice when it is clamped to February', () => {
     const items = buildDueItems(
       [],
       [
@@ -150,9 +93,8 @@ describe('buildDueItems', () => {
       '2026-03-29'
     );
     expect(items.map((i) => i.dueDate)).toEqual(['2026-02-28']);
-    const runway = buildRunway(15000, items, '2026-02-28', 30);
-    expect(runway.short).toBeNull();
-    expect(runway.endMinor).toBe(5000);
+    const { days } = buildRunway(items, '2026-02-28', 30);
+    expect(days.reduce((sum, day) => sum + day.outMinor, 0)).toBe(10000);
   });
   const rows = buildLoansSummary(
     [loan({ id: 'house' }), loan({ id: 'lentOut', direction: 'lent' })],
@@ -244,11 +186,9 @@ it('includes all unpaid EMIs and permits payment only for the first', () => {
         counterparty: 'Bank',
         direction: 'borrowed',
         status: 'active',
-        principalMinor: 1200000,
-        outstandingPrincipalMinor: 1200000,
       },
     ],
-    [{ loanId: 'l1', paidCount: 0, totalCount: 12, nextDueDate: '2026-11-01', nextEmiMinor: 100000 }]
+    [{ loanId: 'l1', nextDueDate: '2026-11-01', nextEmiMinor: 100000 }]
   ).rows;
   const items = buildDueItems(rows, [], [], '2026-12-04', [
     { id: 'nov', loanId: 'l1', dueDate: '2026-11-01', emiAmountMinor: 100000 },

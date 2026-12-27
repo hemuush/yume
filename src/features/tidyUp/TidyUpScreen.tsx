@@ -1,4 +1,5 @@
 import { BalanceLabel, balanceStyles as balance } from '@/components/BalanceSummary';
+import { useStacked } from '@/hooks/useStacked';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { Appear } from '@/components/Appear';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
@@ -87,6 +88,7 @@ export default function TidyUpScreen() {
   const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('tidy-up');
   const { show: showUndo } = useUndoToast();
   const { hideAmounts } = usePrivacy();
+  const stacked = useStacked();
   // Savings and investment amounts stay masked here too while hidden.
   const money = (minor: number, savings: boolean, currency: string) =>
     formatMaskableMoney(minor, { currency, masked: hideAmounts && savings });
@@ -108,8 +110,8 @@ export default function TidyUpScreen() {
       setBusy(true);
       try {
         await fix();
-        emitTransactionsChanged();
         await reload();
+        emitTransactionsChanged();
       } catch (e) {
         showAlert(failTitle, errorMessage(e));
       } finally {
@@ -123,8 +125,8 @@ export default function TidyUpScreen() {
       haptics.warn();
       showUndo('Repeat moved to Recently deleted', async () => {
         await undoDeleteNewestOfGroup(snapshot);
-        emitTransactionsChanged();
         await reload();
+        emitTransactionsChanged();
       });
     }, 'Couldn’t delete it');
 
@@ -140,8 +142,8 @@ export default function TidyUpScreen() {
       haptics.confirm();
       showUndo(`Moved to ${group.accountName}’s opening balance`, async () => {
         await undoMoveToOpeningBalance(move);
-        emitTransactionsChanged();
         await reload();
+        emitTransactionsChanged();
       });
     }, 'Couldn’t move it');
 
@@ -213,24 +215,19 @@ export default function TidyUpScreen() {
                 colors={[homeInk.panelTop, homeInk.panelBottom]}
                 style={[balance.card, styles.hero]}
               >
-                <View style={balance.lead}>
+                <View style={[balance.lead, stacked && balance.leadStacked]}>
                   <View style={balance.leadText}>
                     <BalanceLabel icon="broom">{allTidy ? 'All tidy' : 'To look at'}</BalanceLabel>
                     <Text style={balance.figure} numberOfLines={1} adjustsFontSizeToFit>
                       {allTidy ? 'Nothing to fix' : `${toLook} ${toLook === 1 ? 'thing' : 'things'}`}
                     </Text>
                   </View>
-                  <View style={[styles.pill, allTidy && styles.pillOk]}>
-                    <Text style={[styles.pillText, allTidy && styles.pillTextOk]}>
-                      {allTidy ? 'All clear' : 'Fixes can be undone'}
-                    </Text>
-                  </View>
+                  {!allTidy && (
+                    <View style={styles.pill}>
+                      <Text style={styles.pillText}>Fixes can be undone</Text>
+                    </View>
+                  )}
                 </View>
-                <Text style={styles.heroLine}>
-                  {allTidy
-                    ? 'Nothing looks off. Suu checks again whenever you open this.'
-                    : 'might not be what you meant'}
-                </Text>
                 {checklist}
               </LinearGradient>
 
@@ -260,15 +257,15 @@ export default function TidyUpScreen() {
                         </View>
                         <View style={styles.actions}>
                           <PrimaryButton
-                            title={g.ids.length === 2 ? 'Keep both' : 'Keep all'}
-                            onPress={() => keepBoth(g)}
+                            title={g.ids.length === 2 ? 'Delete one' : 'Delete newest'}
+                            variant="secondary"
+                            onPress={() => deleteOne(g)}
                             disabled={busy}
                             style={styles.action}
                           />
                           <PrimaryButton
-                            title={g.ids.length === 2 ? 'Delete one' : 'Delete newest'}
-                            variant="secondary"
-                            onPress={() => deleteOne(g)}
+                            title={g.ids.length === 2 ? 'Keep both' : 'Keep all'}
+                            onPress={() => keepBoth(g)}
                             disabled={busy}
                             style={styles.action}
                           />
@@ -349,17 +346,14 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
     hero: { marginTop: theme.layout.screenTopGap },
-    heroLine: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
     pill: {
       marginTop: 2,
       paddingHorizontal: 10,
       paddingVertical: 4,
-      borderRadius: 14,
+      borderRadius: theme.radius.pill,
       backgroundColor: homeInk.chip,
     },
-    pillOk: { backgroundColor: theme.colors.incomeTint },
     pillText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.link },
-    pillTextOk: { color: theme.colors.incomeText },
     checks: {
       marginTop: 8,
       paddingTop: 4,
@@ -376,13 +370,14 @@ const styles = themedStyles(() =>
     // What a fix changes: one small pane per line under the item.
     afterPane: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       alignItems: 'center',
       justifyContent: 'space-between',
-      gap: 8,
+      columnGap: 8,
       marginLeft: 50,
       paddingHorizontal: 10,
       paddingVertical: 8,
-      borderRadius: 14,
+      borderRadius: theme.radius.md,
       backgroundColor: theme.colors.tray,
     },
     afterText: {

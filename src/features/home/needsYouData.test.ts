@@ -23,7 +23,7 @@ import {
   setNeedsYouDismissed,
   getBackupNudgeSnoozedUntil,
 } from '@/db/settings';
-import * as budgetsDb from '@/db/budgets';
+import * as budgetsDb from '@/db/budgetList';
 import { toLocalIsoDate, addMonthsToIsoDate } from '@/lib/date';
 import { loadNeedsYou, dismissNeedsYou, restoreNeedsYou, snoozeBackupReminder } from './needsYouData';
 

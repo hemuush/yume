@@ -108,7 +108,7 @@ export function useCategoryActions({
     if (cat.isSystem) {
       showAlert(
         'Built-in category',
-        `“${cat.name}” is used by Yume to auto-categorise loan EMIs, fees and Friends & family entries, so it can’t be archived, deleted, or renamed. You can still change its icon and colour.`
+        `Yume files entries under “${cat.name}”, so it can’t be renamed, archived or deleted. Its icon and colour can be changed.`
       );
       return;
     }

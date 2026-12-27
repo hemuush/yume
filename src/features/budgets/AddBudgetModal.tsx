@@ -84,9 +84,10 @@ function BudgetForm({
       }
     }, onSaved);
 
-  // The calm-sheets sign-off (Direction C): a live card of the budget in
-  // its category's colour, then the form.
+  // A live card of the budget in its category's colour, then the form.
   const cat = categories.find((c) => c.id === categoryId);
+  // Said as soon as it is picked, not after Save.
+  const taken = !editing && !saved && !!cat && !!budgetedCategoryIds?.has(cat.id);
   return (
     <ModalSheet
       dismissible={!saving}
@@ -101,7 +102,7 @@ function BudgetForm({
             loading={saving}
             title={saving ? 'Saving…' : saved ? 'Budget saved' : editing ? 'Save changes' : 'Create budget'}
             onPress={submit}
-            disabled={saving || saved}
+            disabled={saving || saved || taken}
           />
         </View>
       }
@@ -122,11 +123,7 @@ function BudgetForm({
               ? categorySentence(editing.categoryName, editing.parentName)
               : (cat?.name ?? 'Pick a category')
           }
-          meta={
-            editing
-              ? `${longMonthYear(`${editing.budget.periodMonth}-01`)} · category and month are fixed`
-              : undefined
-          }
+          meta={editing ? longMonthYear(`${editing.budget.periodMonth}-01`) : undefined}
         />
         {!editing &&
           (categories.length === 0 ? (
@@ -139,6 +136,11 @@ function BudgetForm({
                 onSelect={setCategoryId}
                 variant="medal"
               />
+              {taken && (
+                <Text accessibilityLiveRegion="polite" style={styles.modalHint}>
+                  {cat.name} already has a budget this month.
+                </Text>
+              )}
             </View>
           ))}
 
@@ -154,7 +156,7 @@ function BudgetForm({
         <View style={styles.toggleRow}>
           <View style={styles.rolloverCopy}>
             <Text style={styles.fieldLabel}>Roll over unspent</Text>
-            <Text style={styles.modalHint}>Add this month’s remaining amount to next month’s limit.</Text>
+            <Text style={styles.modalHint}>Adds what’s left to next month’s limit.</Text>
           </View>
           <ToggleSwitch value={rollover} onChange={setRollover} accessibilityLabel="Roll over unspent" />
         </View>

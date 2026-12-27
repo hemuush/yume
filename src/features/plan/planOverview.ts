@@ -1,4 +1,3 @@
-import { loanIcon } from '@/features/loans/loanIdentity';
 import { parseLocalIsoDate } from '@/lib/date';
 import { advanceOccurrence } from '@/lib/recurrence';
 import type { RecurrenceFrequency } from '@/types';
@@ -26,102 +25,47 @@ export interface PlanLoanInput {
   counterparty: string;
   direction: 'borrowed' | 'lent';
   status: 'active' | 'closed' | 'defaulted';
-  principalMinor: number;
-  outstandingPrincipalMinor: number;
-  /** What it financed ("HDFC House"); picks the row's icon. */
-  assetLabel?: string | null;
 }
 
 export interface PlanLoanProgressInput {
   loanId: string;
-  paidCount: number;
-  totalCount: number;
   nextDueDate: string | null;
   nextEmiMinor: number | null;
-  /** The last installment's due date — when the loan is done. */
-  lastDueDate?: string | null;
 }
 
 interface PlanLoanRow {
   id: string;
   name: string;
   direction: 'borrowed' | 'lent';
-  /** MaterialCommunityIcons name for the row's mark. */
-  icon?: string;
-  leftMinor: number;
   nextDueDate: string | null;
   nextEmiMinor: number | null;
-  paidCount: number;
-  totalCount: number;
-  /** When its last EMI is due (YYYY-MM-DD), if known. */
-  endDate: string | null;
 }
 
-export interface LoansSummary {
-  /** Outstanding on everything you borrowed (not closed). */
-  debtLeftMinor: number;
-  /** Principal repaid so far on those same loans. */
-  paidOffMinor: number;
-  /** Their original principal — debtLeft + paidOff. */
-  borrowedPrincipalMinor: number;
-  /** 0–1: share of borrowed principal repaid. */
-  paidFraction: number;
-  borrowedCount: number;
-  /** The last EMI across everything borrowed — the month you're debt-free. Null if unknown. */
-  debtFreeDate: string | null;
-  /** Outstanding on money you lent out — owed to you. */
-  lentLeftMinor: number;
-  /** Every open loan: borrowed first, soonest EMI first, then money lent. */
-  rows: PlanLoanRow[];
-}
-
-export function buildLoansSummary(loans: PlanLoanInput[], progress: PlanLoanProgressInput[]): LoansSummary {
-  const open = loans.filter((l) => l.status !== 'closed');
+/** Every open loan with its next installment: borrowed first, soonest first, then money lent. */
+export function buildLoansSummary(
+  loans: PlanLoanInput[],
+  progress: PlanLoanProgressInput[]
+): { rows: PlanLoanRow[] } {
   const byId = new Map(progress.map((p) => [p.loanId, p]));
-  const borrowed = open.filter((l) => l.direction === 'borrowed');
-  const debtLeftMinor = borrowed.reduce((s, l) => s + l.outstandingPrincipalMinor, 0);
-  const borrowedPrincipalMinor = borrowed.reduce((s, l) => s + l.principalMinor, 0);
-  const paidOffMinor = Math.max(0, borrowedPrincipalMinor - debtLeftMinor);
-  const rows: PlanLoanRow[] = open.map((l) => {
-    const p = byId.get(l.id);
-    return {
-      id: l.id,
-      name: l.counterparty,
-      direction: l.direction,
-      icon: loanIcon({ direction: l.direction, assetLabel: l.assetLabel ?? null }),
-      leftMinor: l.outstandingPrincipalMinor,
-      nextDueDate: p?.nextDueDate ?? null,
-      nextEmiMinor: p?.nextEmiMinor ?? null,
-      paidCount: p?.paidCount ?? 0,
-      totalCount: p?.totalCount ?? 0,
-      endDate: p?.lastDueDate ?? null,
-    };
-  });
+  const rows = loans
+    .filter((l) => l.status !== 'closed')
+    .map((l): PlanLoanRow => {
+      const p = byId.get(l.id);
+      return {
+        id: l.id,
+        name: l.counterparty,
+        direction: l.direction,
+        nextDueDate: p?.nextDueDate ?? null,
+        nextEmiMinor: p?.nextEmiMinor ?? null,
+      };
+    });
   rows.sort((a, b) => {
     if (a.direction !== b.direction) return a.direction === 'borrowed' ? -1 : 1;
     if (a.nextDueDate && b.nextDueDate)
       return a.nextDueDate < b.nextDueDate ? -1 : a.nextDueDate > b.nextDueDate ? 1 : 0;
     return a.nextDueDate ? -1 : b.nextDueDate ? 1 : 0;
   });
-  return {
-    debtLeftMinor,
-    paidOffMinor,
-    borrowedPrincipalMinor,
-    paidFraction: borrowedPrincipalMinor > 0 ? Math.min(1, paidOffMinor / borrowedPrincipalMinor) : 0,
-    borrowedCount: borrowed.length,
-    debtFreeDate: borrowed.every((l) => l.outstandingPrincipalMinor <= 0 || byId.get(l.id)?.lastDueDate)
-      ? rows
-          .filter((row) => row.direction === 'borrowed' && row.endDate)
-          .reduce<string | null>(
-            (latest, row) => (latest && latest > row.endDate! ? latest : row.endDate),
-            null
-          )
-      : null,
-    lentLeftMinor: open
-      .filter((l) => l.direction === 'lent')
-      .reduce((s, l) => s + l.outstandingPrincipalMinor, 0),
-    rows,
-  };
+  return { rows };
 }
 
 /* ---------- Coming up ---------- */

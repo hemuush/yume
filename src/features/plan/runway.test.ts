@@ -29,9 +29,8 @@ const account = (over: Partial<Account>): Account => ({
 });
 
 describe('buildRunway', () => {
-  it('steps the balance down for bills and EMIs and up for income, day by day', () => {
+  it('adds up what leaves and what arrives, day by day', () => {
     const r = buildRunway(
-      100000,
       [
         item('2026-10-10', 'emi', 30000),
         item('2026-10-12', 'income', 20000),
@@ -41,30 +40,26 @@ describe('buildRunway', () => {
       '2026-10-09',
       5
     );
-    expect(r.days.map((d) => d.afterMinor)).toEqual([100000, 70000, 70000, 85000, 85000]);
-    expect(r.days[3]).toMatchObject({ beforeMinor: 70000, outMinor: 5000, inMinor: 20000 });
-    expect(r.endMinor).toBe(85000);
-    expect(r.lowMinor).toBe(70000);
-    expect(r.lowDate).toBe('2026-10-10');
-    expect(r.inMinor).toBe(20000);
-    expect(r.short).toBeNull();
-  });
-
-  it('counts anything overdue on today', () => {
-    const r = buildRunway(10000, [item('2026-10-01', 'bill', 4000)], '2026-10-09', 2);
-    expect(r.days[0].items).toHaveLength(1);
-    expect(r.days[0].afterMinor).toBe(6000);
-  });
-
-  it('says on which day the accounts run short, and by how much', () => {
-    const r = buildRunway(
-      10000,
-      [item('2026-10-10', 'emi', 8000), item('2026-10-11', 'bill', 5000), item('2026-10-12', 'bill', 1000)],
+    expect(r.days.map((d) => d.date)).toEqual([
       '2026-10-09',
-      4
+      '2026-10-10',
+      '2026-10-11',
+      '2026-10-12',
+      '2026-10-13',
+    ]);
+    expect(r.days.map((d) => d.outMinor)).toEqual([0, 30000, 0, 5000, 0]);
+    expect(r.days.map((d) => d.inMinor)).toEqual([0, 0, 0, 20000, 0]);
+  });
+
+  it('counts anything overdue on today, and nothing past the window', () => {
+    const r = buildRunway(
+      [item('2026-10-01', 'bill', 4000), item('2026-10-11', 'bill', 9000)],
+      '2026-10-09',
+      2
     );
-    expect(r.short).toEqual({ date: '2026-10-11', minor: 3000 });
-    expect(r.lowMinor).toBe(-4000);
+    expect(r.days[0].items).toHaveLength(1);
+    expect(r.days[0].outMinor).toBe(4000);
+    expect(r.days[1].items).toEqual([]);
   });
 });
 
@@ -130,12 +125,11 @@ describe('scheduled transfers in the runway and Upcoming', () => {
   const plain = { ...sip, id: 'plain', transfer: undefined };
   const items = buildDueItems([], [sip, sweep, plain]);
   it('counts a SIP as money out and a sweep as money in, on the day they are due', () => {
-    const runway = buildRunway(1000000, items, '2026-11-01', 3);
+    const runway = buildRunway(items, '2026-11-01', 3);
     expect(runway.days[0].outMinor).toBe(500000);
     expect(runway.days[0].inMinor).toBe(200000);
-    expect(runway.days[0].afterMinor).toBe(700000);
   });
   it('ignores a transfer that moves no spendable money', () => {
-    expect(buildRunway(0, buildDueItems([], [plain]), '2026-11-01', 3).days[0].items).toEqual([]);
+    expect(buildRunway(buildDueItems([], [plain]), '2026-11-01', 3).days[0].items).toEqual([]);
   });
 });

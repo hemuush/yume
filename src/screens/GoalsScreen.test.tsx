@@ -362,7 +362,9 @@ it('requires confirmation before permanently deleting a removed wish', async () 
         .findAll(
           (n) =>
             typeof n.props.onPress === 'function' &&
-            (n.props.title === label || n.props.accessibilityLabel?.startsWith?.(label))
+            (n.props.title === label ||
+              n.props.label === label ||
+              n.props.accessibilityLabel?.startsWith?.(label))
         )[0]
         .props.onPress();
     });

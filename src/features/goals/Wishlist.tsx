@@ -62,14 +62,11 @@ export function Wishlist({
   const { reload, loadError } = useScreenLoad(load);
   if (hideAmounts)
     return (
-      <EmptyState
-        title="Wishlist amounts are hidden"
-        subtitle="Show savings and investment amounts to view and manage purchases."
-      >
+      <EmptyState title="Wishlist amounts are hidden">
         <PrimaryButton compact title="Show amounts" onPress={() => void toggleHideAmounts()} />
       </EmptyState>
     );
-  if (loadError)
+  if (loadError && !data)
     return (
       <EmptyState title="Couldn’t load your wishlist" subtitle={loadError}>
         <PrimaryButton compact title="Retry" onPress={() => void reload()} />
@@ -101,6 +98,12 @@ export function Wishlist({
   };
   return (
     <View style={s.page}>
+      {loadError && (
+        <View style={s.stale}>
+          <Text style={s.staleText}>Couldn’t refresh your wishlist: {loadError}</Text>
+          <PrimaryButton compact variant="secondary" title="Retry" onPress={() => void reload()} />
+        </View>
+      )}
       {active.length > 0 && filter !== 'purchased' && filter !== 'removed' && (
         <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={s.hero}>
           <View style={s.line}>
@@ -155,10 +158,10 @@ export function Wishlist({
         {rows.length === 0 && (
           <EmptyState
             scene="wish"
-            title={filter === 'all' ? 'What would you love to buy?' : 'No items here yet'}
+            title={filter === 'all' ? 'No wishes yet' : 'No items here yet'}
             subtitle={
               filter === 'all'
-                ? 'Save an idea now. Set money aside only when you’re ready.'
+                ? 'Save something to buy later. Setting money aside is optional.'
                 : 'Your other wishes are under Active.'
             }
           >
@@ -175,7 +178,9 @@ export function Wishlist({
           if (!group.length) return null;
           return (
             <View key={kind} style={s.section}>
-              <Text style={s.heading}>{title}</Text>
+              <Text accessibilityRole="header" style={s.heading}>
+                {title}
+              </Text>
               <View style={s.list}>
                 {group.map((w, i) => {
                   const hasAccount = !!w.account && data.allocations.has(w.account);
@@ -266,7 +271,17 @@ const s = themedStyles(() =>
     sort: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 },
     page: { marginHorizontal: 16, gap: 12 },
     loading: { margin: 20 },
-    hero: { borderRadius: theme.radius.xl, padding: 18, gap: 7, ...theme.shadow.card },
+    stale: { gap: 8 },
+    staleText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.expenseText },
+    hero: {
+      borderRadius: theme.radius.xl,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.home.edge,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      gap: 6,
+      ...theme.shadow.card,
+    },
     caption: { fontFamily: theme.font.body, fontSize: 13, color: homeInk.secondary },
     total: {
       fontFamily: theme.font.bodyBold,

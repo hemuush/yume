@@ -56,6 +56,7 @@ export function LapsedBudgetsCard({
           disabled={busy}
           accessibilityRole="button"
           accessibilityLabel={many ? 'Continue all budgets' : 'Continue budget'}
+          accessibilityState={{ disabled: busy, busy: continuingAll }}
         >
           <Text style={styles.continueBtnText}>
             {continuingAll ? 'Continuing…' : many ? 'Continue all' : 'Continue'}

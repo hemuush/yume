@@ -50,9 +50,11 @@ export function WishOrder({ items, onDrag, cancel, saved }: Props) {
   const [sizes, setSizes] = useState<number[]>([]);
   return (
     <View style={s.body} pointerEvents={pending ? 'none' : 'auto'}>
-      <Text style={s.heading}>Arrange wishes</Text>
+      <Text accessibilityRole="header" style={s.heading}>
+        Arrange wishes
+      </Text>
       <Text style={s.hint}>
-        Hold and drag, or use the arrows. Order applies within each priority and funding group.
+        Hold and drag, or use the arrows. A wish moves among those with the same priority and status.
       </Text>
       {rows.map((row, i) => {
         const bounds = (target: number) =>
@@ -121,7 +123,7 @@ export function WishOrder({ items, onDrag, cancel, saved }: Props) {
           </DraggableLine>
         );
       })}
-      {!!error && <Text style={s.hint}>{error}</Text>}
+      {!!error && <Text style={s.error}>{error}</Text>}
       <PrimaryButton
         title="Save order"
         loading={pending}
@@ -137,10 +139,11 @@ const s = themedStyles(() =>
     row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 },
     name: { flex: 1 },
     grip: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 60 },
-    heading: { fontFamily: theme.font.bodyBold, fontSize: 19, color: theme.colors.textPrimary },
+    heading: { fontFamily: theme.font.bodyBold, fontSize: 17, color: theme.colors.textPrimary },
     title: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
     hint: { fontFamily: theme.font.body, fontSize: 13, lineHeight: 19, color: theme.colors.textSecondary },
+    error: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.expenseText },
     arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-    off: { opacity: theme.opacity.disabled },
+    off: { opacity: theme.opacity.limit },
   })
 );

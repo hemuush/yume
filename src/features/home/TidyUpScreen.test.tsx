@@ -149,6 +149,7 @@ describe('Tidy up screen', () => {
     const shown = texts(await render());
     expect(shown).toContain('All tidy');
     expect(shown.filter((t) => t === 'None')).toHaveLength(2);
+    expect(shown).not.toContain('Fixes can be undone');
     mockReport.current = saved;
   });
 });
