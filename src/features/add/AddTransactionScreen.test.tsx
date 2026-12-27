@@ -132,6 +132,7 @@ jest.mock('@/db/people', () => ({
 import AddTransactionScreen from '../../../app/add-transaction';
 import { router } from 'expo-router';
 import {
+  listAccounts,
   createTransaction,
   updateTransaction,
   deleteTransaction,
@@ -632,7 +633,7 @@ describe('Add screen', () => {
   it('a friend entry with no account only adjusts their balance', async () => {
     const tree = await render();
     await press(tree, 'Friend');
-    await press(tree, 'Aarav');
+    // The only person there is starts picked.
     await typeAmount(tree, '300');
     await save(tree);
 
@@ -997,6 +998,35 @@ describe('Add screen — leaving with an unsaved entry', () => {
     expect(mockGuard.prevent).toBe(true);
     act(() => tree.root.findByType(TransferAccounts).props.onPickTo('cash'));
     expect(mockGuard.prevent).toBe(false);
+  });
+
+  it('sends a transfer to the only other account until another is picked', async () => {
+    mockParams.current = { type: 'transfer' };
+    const tree = await render();
+    expect(tree.root.findByType(TransferAccounts).props).toMatchObject({ fromId: 'bank', toId: 'cash' });
+    await typeAmount(tree, '500');
+    await press(tree, 'Save ₹500');
+    expect(createTransaction).toHaveBeenLastCalledWith(
+      expect.objectContaining({ type: 'transfer', accountId: 'bank', toAccountId: 'cash' })
+    );
+  });
+
+  it('does not send money back to the account it was opened to take it from', async () => {
+    mockParams.current = { type: 'transfer', accountId: 'cash' };
+    jest
+      .mocked(getAddDefaults)
+      .mockResolvedValueOnce({ transfer: { accountId: 'bank', toAccountId: 'cash' } } as never);
+    const tree = await render();
+    expect(tree.root.findByType(TransferAccounts).props).toMatchObject({ fromId: 'cash', toId: 'bank' });
+  });
+
+  it('offers to add a second account when there is nowhere to transfer to', async () => {
+    mockParams.current = { type: 'transfer' };
+    jest.mocked(listAccounts).mockResolvedValueOnce([account('bank', 'Bank')] as never);
+    const tree = await render();
+    expect(texts(tree)).toContain('Add a second account');
+    expect(tree.root.findAllByType(TransferAccounts)).toHaveLength(0);
+    expect(pressable(tree, 'Add an account')).toBeTruthy();
   });
 
   it('protects a changed refund flag', async () => {

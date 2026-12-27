@@ -25,6 +25,10 @@ export interface NeedsYouItem {
   snoozable?: boolean;
   /** A credit card bill: which card, and what's left to pay. */
   payCard?: { accountId: string; amountMinor: number };
+  /** An EMI: the loan it is on. */
+  loanId?: string;
+  /** A budget to look at: which one. */
+  budgetId?: string;
 }
 
 export interface NeedsYouInput {
@@ -108,6 +112,7 @@ export function buildNeedsYouItems(input: NeedsYouInput): NeedsYouItem[] {
       title: `${input.nextDue.counterparty} EMI`,
       amountMinor: input.nextDue.emiAmountMinor,
       action: 'loans' as const,
+      loanId: input.nextDue.loanId,
     };
     if (days <= 0) {
       const late = -days;
@@ -182,6 +187,7 @@ export function buildNeedsYouItems(input: NeedsYouInput): NeedsYouItem[] {
         ? 'Over budget'
         : `${Math.floor(b.percentUsed)}% used${pace === 'ahead' ? ' · ahead of pace' : ''}`,
       action: 'budgets',
+      budgetId: b.budget.id,
     });
   }
 

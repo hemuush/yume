@@ -110,7 +110,8 @@ export function formToStaged(
 
   if (!accountId) return { error: 'Pick an account' };
   if (type !== 'transfer' && !categoryId) return { error: 'Pick a category' };
-  if (type === 'transfer' && (!toAccountId || toAccountId === accountId)) {
+  if (type === 'transfer' && !toAccountId) return { error: 'Pick the account it goes to' };
+  if (type === 'transfer' && toAccountId === accountId) {
     return { error: 'Pick a different destination account' };
   }
   if (type === 'transfer') {

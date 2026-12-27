@@ -1,3 +1,4 @@
+import { useConfirmClose } from '@/hooks/useConfirmClose';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/Text';
@@ -53,6 +54,11 @@ function AddGoalForm({ visible, accounts, onClose, onCreated }: AddGoalProps) {
     setTracksAccount(accounts.find((a) => a.id === id)?.type === 'savings');
   };
 
+  const askThenClose = useConfirmClose(
+    () => !saved && [name, target, noteToSelf].some((text) => text.trim()),
+    onClose
+  );
+
   const targetMinor = inputMinor(target);
   // The same monthly figure the goal screens show, worked out as if nothing were saved yet.
   const pace =
@@ -104,7 +110,7 @@ function AddGoalForm({ visible, accounts, onClose, onCreated }: AddGoalProps) {
       dismissible={!saving}
       title="New goal"
       visible={visible}
-      onClose={onClose}
+      onClose={askThenClose}
       footer={
         <View style={f.footerCol}>
           <FormError message={error} style={styles.errorText} />

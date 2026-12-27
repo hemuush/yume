@@ -82,3 +82,13 @@ it('quantizes a new amount and prevents a second submission while saving', async
     await pending;
   });
 });
+it('drops an old error when another tab is opened', async () => {
+  (changeNextOccurrence as jest.Mock).mockRejectedValue(new Error('Enter a valid amount.'));
+  await act(async () => {
+    tree = create(<NextOccurrenceSheet rule={rule} onClose={jest.fn()} onSaved={jest.fn()} />);
+  });
+  await act(async () => tree.root.findByType(PrimaryButton).props.onPress());
+  expect(JSON.stringify(tree.toJSON())).toContain('Enter a valid amount.');
+  act(() => tree.root.findByType(SheetTabs).props.onChange('skip'));
+  expect(JSON.stringify(tree.toJSON())).not.toContain('Enter a valid amount.');
+});

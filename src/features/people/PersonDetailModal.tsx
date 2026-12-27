@@ -32,6 +32,7 @@ import { PersonHistory } from './PersonHistory';
 import { friendCategory } from './people.helpers';
 import { SettleForm } from './SettleForm';
 import { createSettleForm } from './settleFormStore';
+import { useConfirmClose } from '@/hooks/useConfirmClose';
 import { useStableCallback } from '@/hooks/useStableCallback';
 import { styles } from './people.styles';
 import { errorMessage } from '@/lib/errorMessage';
@@ -254,6 +255,11 @@ export function PersonDetailModal({
     );
   };
 
+  const askThenClose = useConfirmClose(() => {
+    const { amount, note } = form.get();
+    return !!amount.trim() || !!note.trim();
+  }, onClose);
+
   // Worded from where the balance stands, the likelier one last: when you owe them, paying back is the main action.
   const actions: { sign: 1 | -1; title: string }[] =
     dispBalanceMinor < 0
@@ -274,7 +280,7 @@ export function PersonDetailModal({
       dismissible={!saving}
       visible
       title="Friends & family"
-      onClose={onClose}
+      onClose={askThenClose}
       footer={
         tab === 'history' ? (
           <PrimaryButton

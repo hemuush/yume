@@ -1,3 +1,4 @@
+import { haptics } from '@/lib/haptics';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/Text';
@@ -59,6 +60,7 @@ export function NextOccurrenceSheet({
                   : inputMinor(amount),
             }
       );
+      haptics.confirm();
       onSaved();
     } catch (e) {
       setError(errorMessage(e));
@@ -112,7 +114,10 @@ export function NextOccurrenceSheet({
           { label: 'Skip', value: 'skip' },
         ]}
         value={action}
-        onChange={setAction}
+        onChange={(next) => {
+          setError('');
+          setAction(next);
+        }}
       />
       <Text style={[styles.hint, styles.hintUnderTabs]}>
         {action === 'skip'

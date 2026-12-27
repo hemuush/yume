@@ -1,3 +1,4 @@
+import { useConfirmClose } from '@/hooks/useConfirmClose';
 import { FormError } from '@/components/FormError';
 import { wishStyles as s } from './wish.styles';
 import { WishConfirmNote, WishDetails, WishSummary, type WishPage } from './WishPages';
@@ -81,6 +82,8 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
     setMatch(undefined);
     setError(null);
   }
+  const [openedWith] = useState(() => JSON.stringify(draft));
+  const askThenClose = useConfirmClose(() => !saved && JSON.stringify(draft) !== openedWith, close);
   const submit = () => {
     Keyboard.dismiss();
     void run(
@@ -149,7 +152,7 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
       title={item ? titles[page] : 'New wish'}
       dismissible={!pending}
       backLabel={backLabel}
-      onClose={backLabel ? goBack : close}
+      onClose={backLabel ? goBack : askThenClose}
       footer={
         <View style={f.footerCol}>
           <FormError message={error} style={s.error} />

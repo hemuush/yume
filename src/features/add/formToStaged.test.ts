@@ -41,7 +41,7 @@ describe('formToStaged', () => {
   });
 
   it('needs a transfer to go somewhere else, in the same currency', () => {
-    expect(error({ type: 'transfer', toAccountId: null })).toBe('Pick a different destination account');
+    expect(error({ type: 'transfer', toAccountId: null })).toBe('Pick the account it goes to');
     expect(error({ type: 'transfer', toAccountId: 'bank' })).toBe('Pick a different destination account');
     expect(error({ type: 'transfer', toAccountId: 'usd' })).toBe(
       'These accounts use different currencies (INR and USD)'

@@ -415,3 +415,24 @@ it.each([
   expect(runDueRecurringRules).toHaveBeenCalledTimes(runs);
   act(() => tree.unmount());
 });
+
+it('starts a scheduled transfer to the only other account, and turns it round when From is that account', async () => {
+  const inr = { type: 'bank', currency: 'INR', archived: false };
+  const two = [
+    { ...inr, id: 'sbi', name: 'SBI' },
+    { ...inr, id: 'cash', name: 'Cash' },
+  ] as any[];
+  jest.mocked(createRecurringRule).mockClear();
+  const tree = await render(null, two);
+  act(() =>
+    tree.root.find((n) => n.props.value === 'expense' && n.props.onChange).props.onChange('transfer')
+  );
+  act(() => tree.root.findAllByType(AmountField)[0].props.onChangeText('500'));
+  act(() => tree.root.find((n) => n.props.label === 'From' && n.props.onPress).props.onPress());
+  act(() => tree.root.find((n) => n.props.selectedId === 'sbi' && n.props.onPick).props.onPick('cash'));
+  await act(async () => tree.root.findAllByType(PrimaryButton).at(-1)!.props.onPress());
+  expect(createRecurringRule).toHaveBeenCalledWith(
+    expect.objectContaining({ type: 'transfer', accountId: 'cash', toAccountId: 'sbi' })
+  );
+  act(() => tree.unmount());
+});

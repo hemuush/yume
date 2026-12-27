@@ -65,6 +65,7 @@ describe('buildNeedsYouItems', () => {
       detail: 'Due today',
       amountMinor: 987000,
       action: 'loans',
+      loanId: 'home',
     });
     expect(buildNeedsYouItems(base({ nextDue: emi('2026-09-24') }))[0].detail).toBe('Overdue by 1 day');
     expect(buildNeedsYouItems(base({ nextDue: emi('2026-09-20') }))[0].detail).toBe('Overdue by 5 days');

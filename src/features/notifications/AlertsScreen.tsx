@@ -122,8 +122,11 @@ export default function NeedsYouScreen() {
   const { loadError, reload } = useScreenLoad(load);
 
   const open = (item: NeedsYouItem) => {
-    if (item.action === 'loans') pushOnce('/loans');
-    else if (item.action === 'budgets') pushOnce('/budgets');
+    if (item.action === 'loans')
+      // Its button says Pay, so it opens that EMI's payment, not the list of loans.
+      pushOnce(item.loanId ? `/loans?pay=${item.loanId}` : '/loans');
+    else if (item.action === 'budgets')
+      pushOnce(item.budgetId ? `/budgets?budget=${item.budgetId}` : '/budgets');
     else if (item.action === 'reports') router.navigate('/reports');
     else if (item.action === 'tidy') pushOnce('/tidy-up');
     else if (item.action === 'recurring' || item.action === 'shortfall') pushOnce('/recurring');

@@ -371,6 +371,8 @@ it('offers one refund action with separate received and expected choices', async
     expect(tree.root.findAll((n) => n.props.title === 'Expect refund')).toHaveLength(0);
     act(() => buttons.find((b) => b.text === 'Received now')!.onPress!());
     expect(router.push).toHaveBeenLastCalledWith(expect.stringContaining('refund=1'));
+    // The whole price is filled in, the usual refund.
+    expect(router.push).toHaveBeenLastCalledWith(expect.stringContaining(`&amount=${lunch.amountMinor}`));
   } finally {
     alert.mockRestore();
   }

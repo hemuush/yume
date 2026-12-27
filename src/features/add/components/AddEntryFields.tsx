@@ -29,7 +29,7 @@ export const FIELDS_KEYS = [
   'accounts',
   'setAddAccountVisible',
   'effectiveAccountId',
-  'toAccountId',
+  'effectiveToAccountId',
   'pickAccount',
   'setToAccountId',
   'splitParts',
@@ -71,7 +71,7 @@ export function AddEntryFields({ model }: Props): ReactElement {
     accounts,
     setAddAccountVisible,
     effectiveAccountId,
-    toAccountId,
+    effectiveToAccountId,
     pickAccount,
     setToAccountId,
     splitParts,
@@ -93,6 +93,8 @@ export function AddEntryFields({ model }: Props): ReactElement {
     rows,
   } = model;
   const switched = useHasChanged(type);
+  // A transfer needs somewhere to go: with one account there is nothing to pick from.
+  const needsSecondAccount = type === 'transfer' && accounts.length === 1;
   return (
     // Each entry type fades its fields in, so switching Expense, Income, Transfer or Friend is not a hard cut.
     <SolidFade key={type} play={switched}>
@@ -132,12 +134,24 @@ export function AddEntryFields({ model }: Props): ReactElement {
             </View>
           )}
 
-          {type === 'transfer' ? (
+          {needsSecondAccount && (
+            <View style={[styles.noteCard, styles.noAccountCard]}>
+              <Text style={styles.noAccountTitle}>Add a second account</Text>
+              <Text style={styles.noAccountText}>A transfer moves money between two of your accounts.</Text>
+              <PrimaryButton
+                title="Add an account"
+                onPress={() => setAddAccountVisible(true)}
+                style={styles.noAccountBtn}
+              />
+            </View>
+          )}
+
+          {needsSecondAccount ? null : type === 'transfer' ? (
             <TransferAccounts
               fromOptions={pickableAccounts}
               accounts={accounts}
               fromId={effectiveAccountId}
-              toId={toAccountId}
+              toId={effectiveToAccountId}
               onPickFrom={pickAccount}
               onPickTo={setToAccountId}
             />
