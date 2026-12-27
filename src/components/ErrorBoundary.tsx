@@ -29,7 +29,12 @@ export class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.error) {
       return (
-        <AppErrorScreen title="Something went wrong" detail={this.state.error.message} onRetry={this.reset} />
+        <AppErrorScreen
+          title="Something went wrong"
+          detail={this.state.error.message}
+          entriesSafe
+          onRetry={this.reset}
+        />
       );
     }
     return this.props.children;
