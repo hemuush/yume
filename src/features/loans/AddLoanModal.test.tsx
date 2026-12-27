@@ -217,13 +217,11 @@ describe('add loan', () => {
     );
   });
 
-  it('says "1 instalment is" and "0 months have", agreeing with the counts', async () => {
+  it('says "1 EMI is" and "0 months have", agreeing with the counts', async () => {
     const { tree } = await render();
     const shown = await createExisting(tree, '12', 1);
     expect(
-      shown.some((t) =>
-        /^You said 1 instalment is already paid, but only about 0 months have passed since /.test(t)
-      )
+      shown.some((t) => /^You said 1 EMI is already paid, but only about 0 months have passed since /.test(t))
     ).toBe(true);
   });
 
