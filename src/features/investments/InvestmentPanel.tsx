@@ -145,9 +145,7 @@ export function InvestmentPanel({
           />
         </>
       ) : valuations === null ? null : valuations.length === 0 ? (
-        <Text style={styles.empty}>
-          No updates yet. Tell Yume what it is worth now and the gain appears here.
-        </Text>
+        <Text style={styles.empty}>No updates yet. Add what it is worth now to see the gain.</Text>
       ) : (
         <View style={styles.card}>
           {valuations.slice(0, historyLimit).map((v, i) => {
@@ -247,7 +245,7 @@ const styles = themedStyles(() =>
     stat: { flex: 1, paddingVertical: 10, paddingHorizontal: 12, gap: 4 },
     statDivider: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.colors.borderSoft },
     statLabel: { ...EYEBROW, marginBottom: 0 },
-    statValue: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
+    statValue: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
     contextRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
     card: { ...flatSection(), marginTop: 8, marginHorizontal: -4, overflow: 'hidden' },
     row: {
@@ -261,7 +259,7 @@ const styles = themedStyles(() =>
     divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
     tile: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
     rowText: { flex: 1, minWidth: 0 },
-    rowValue: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
+    rowValue: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
     rowMeta: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted, marginTop: 2 },
     empty: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted, marginTop: 8 },
     sip: {

@@ -194,7 +194,7 @@ describe('Investments page', () => {
     });
     expect(tree.root.findAllByType(Skeleton).length).toBeGreaterThan(0);
     expect(texts(tree)).not.toContain('Invest money');
-    expect(texts(tree)).not.toContain('Start tracking');
+    expect(texts(tree)).not.toContain('No investments yet');
     await act(async () => {
       release([bank, fund, gold]);
     });
@@ -362,8 +362,12 @@ describe('Investments page', () => {
     mockRules.mockResolvedValue([]);
     mockHistory.mockResolvedValue({ flows: [], valuations: [] });
     const tree = await render();
-    expect(texts(tree)).toContain('Start tracking in 3 steps');
-    await press(tree, 'Add your first investment');
+    expect(texts(tree)).toContain('No investments yet');
+    // The button on the empty page, not the header's.
+    const button = tree.root.find(
+      (n) => n.props.title === 'Add an investment' && typeof n.props.onPress === 'function'
+    );
+    await act(async () => button.props.onPress());
     expect(texts(tree)).toContain('add-investment');
   });
 });

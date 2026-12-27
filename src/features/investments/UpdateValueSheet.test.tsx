@@ -52,6 +52,7 @@ import { UpdateValueSheet } from './UpdateValueSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { addValuation, updateValuation, deleteValuation, restoreValuation } from '@/db/valuations';
 import { toLocalIsoDate } from '@/lib/date';
+import { dayMonthMaybeYear } from '@/lib/dateLabels';
 import type { Account } from '@/types';
 
 const account = {
@@ -136,6 +137,7 @@ describe('UpdateValueSheet', () => {
 
   it('saves a new value as of today', async () => {
     const { r, onSaved } = render();
+    expect(shown(r)).toContain('What is it worth today?');
     type(r, '44560');
     await save(r);
     expect(addValuation).toHaveBeenCalledWith('fund', { date: today, valueMinor: 4_456_000 });
@@ -154,6 +156,9 @@ describe('UpdateValueSheet', () => {
     };
     const { r, onSaved } = render({ valuation });
     expect(r.root.findAllByType(TextInput)[0].props.value).toBe('43060');
+    // It asks about that day, not about today.
+    expect(shown(r)).toContain(`What was it worth on ${dayMonthMaybeYear('2026-09-28')}?`);
+    expect(shown(r)).not.toContain('today');
     type(r, '43500');
     await save(r);
     expect(updateValuation).toHaveBeenCalledWith('v1', { date: '2026-09-28', valueMinor: 4_350_000 });

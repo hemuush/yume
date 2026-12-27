@@ -1,6 +1,6 @@
 import { ChoiceRow } from '@/components/ChoiceRow';
 import { memo, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { homeInk } from '@/theme/ink';
 import { seriesSince, type SeriesPoint } from '@/lib/portfolio';
 import { PortfolioChart } from './PortfolioChart';
@@ -35,24 +35,22 @@ export const PortfolioCard = memo(function PortfolioCard({
   // Nothing to draw at all. A range with too little in it keeps its chips, so another can be picked.
   if (series.length < 2) return null;
   return (
-    <View>
-      <PortfolioChart
-        points={shown}
-        currency={currency}
-        masked={masked}
-        color={homeInk.link}
-        controls={
-          // A set width: beside the key the row has none of its own, and its equal chips would shrink to nothing.
-          <ChoiceRow
-            label="Portfolio range"
-            options={CHIPS}
-            value={range}
-            onChange={setRange}
-            style={styles.chips}
-          />
-        }
-      />
-    </View>
+    <PortfolioChart
+      points={shown}
+      currency={currency}
+      masked={masked}
+      color={homeInk.link}
+      controls={
+        // A set width: beside the key the row has none of its own, and its equal chips would shrink to nothing.
+        <ChoiceRow
+          label="Portfolio range"
+          options={CHIPS}
+          value={range}
+          onChange={setRange}
+          style={styles.chips}
+        />
+      }
+    />
   );
 });
 
