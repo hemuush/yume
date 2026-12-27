@@ -3,7 +3,7 @@ import type { PersonWithBalance } from '@/db/people';
 import { createValueStore, useStoreValue } from '@/lib/valueStore';
 
 /** Which of the Friends & family page's sheets are open. */
-export interface PeopleSheetsState {
+interface PeopleSheetsState {
   /** The new-person form. */
   adding: boolean;
   /** The person whose sheet is open. */

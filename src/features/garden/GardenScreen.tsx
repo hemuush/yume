@@ -1,7 +1,6 @@
 import { ScaleButton } from '@/components/ScaleButton';
 import Animated from 'react-native-reanimated';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
-import { Appear } from '@/components/Appear';
 import { useCallback, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/Text';
@@ -166,11 +165,12 @@ export default function GardenScreen() {
               }}
             >
               {loadError && (
-                <Appear style={styles.errorBanner}>
-                  <Text style={styles.errorTitle}>Couldn’t load your garden</Text>
-                  <Text style={styles.errorDetail}>{loadError}</Text>
-                  <PrimaryButton title="Retry" compact variant="secondary" onPress={() => void reload()} />
-                </Appear>
+                <ScreenLoadError
+                  title="your garden"
+                  message={loadError}
+                  onRetry={() => void reload()}
+                  embedded
+                />
               )}
 
               {dailyGoalMinor == null ? (

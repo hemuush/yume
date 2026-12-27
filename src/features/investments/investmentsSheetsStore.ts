@@ -2,7 +2,7 @@ import type { Account, RecurringRule } from '@/types';
 import { createValueStore, useStoreValue } from '@/lib/valueStore';
 
 /** Which of the Investments page's sheets are open, and for what. */
-export interface InvestmentsSheetsState {
+interface InvestmentsSheetsState {
   /** The holding whose summary is open. */
   summary: Account | null;
   /** The holding being edited. */

@@ -1,5 +1,4 @@
 import { ScaleButton } from '@/components/ScaleButton';
-import { Appear } from '@/components/Appear';
 import { Collapsible } from '@/components/Collapsible';
 import { LoadFade } from '@/components/LoadFade';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
@@ -18,7 +17,6 @@ import { FileRow } from './FileRow';
 import { useBackup } from './useBackup';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
-import { PrimaryButton } from '@/components/PrimaryButton';
 import { theme } from '@/constants/theme';
 import { styles } from './backup.styles';
 import { formatBytes, formatWhen } from './backupStatus';
@@ -108,11 +106,12 @@ export default function BackupScreen() {
         }}
       >
         {loadError && (
-          <Appear style={styles.errorBanner}>
-            <Text style={styles.errorTitle}>Couldn’t load your backup settings</Text>
-            <Text style={styles.errorDetail}>{loadError}</Text>
-            <PrimaryButton title="Retry" compact variant="secondary" onPress={() => void load()} />
-          </Appear>
+          <ScreenLoadError
+            title="your backup settings"
+            message={loadError}
+            onRetry={() => void load()}
+            embedded
+          />
         )}
         <LoadFade loaded={loaded}>
           {!loaded ? (

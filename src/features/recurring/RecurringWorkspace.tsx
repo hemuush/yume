@@ -89,6 +89,7 @@ export default function RecurringWorkspace({
       message={loadError}
       onRetry={() => void load()}
       embedded
+      placement="section"
     />
   );
   // A refresh that fails keeps what was already read, and the form that may be open over it.

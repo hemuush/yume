@@ -157,7 +157,13 @@ export default function ExportScreen() {
         ]}
       >
         {loadError && (
-          <ScreenLoadError title="your months" message={loadError} onRetry={() => void reload()} embedded />
+          <ScreenLoadError
+            title="your months"
+            message={loadError}
+            onRetry={() => void reload()}
+            embedded
+            placement="section"
+          />
         )}
         <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={styles.card}>
           <SegmentedControl

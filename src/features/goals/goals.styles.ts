@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
-import { errorBannerStyles, SCREEN } from '@/components/screenStyles';
+import { SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 // Shared by the Savings Goals screen and its GoalTile / AddGoalModal /
@@ -8,7 +8,6 @@ import { themedStyles } from '@/theme/themedStyles';
 export const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
-    ...errorBannerStyles(),
 
     grid: {
       flexDirection: 'row',

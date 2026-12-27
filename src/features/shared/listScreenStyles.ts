@@ -1,11 +1,9 @@
 import { FIELD_LABEL } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
-import { errorBannerStyles } from '@/components/screenStyles';
 
 /** Styles Budgets and Categories (screens, rows, and their add/edit sheets) have in common. */
 export const listScreenStyles = () => ({
   container: { flex: 1, backgroundColor: theme.colors.background },
-  ...errorBannerStyles(),
   errorText: {
     fontFamily: theme.font.body,
     color: theme.colors.expenseText,

@@ -1,6 +1,5 @@
 import { ModalSheet } from '@/components/ModalSheet';
 import { SettingsRow } from '@/components/SettingsRow';
-import { cardSurface } from '@/components/CardSurface';
 import { screenStyles as h } from '@/components/screenStyles';
 import { View } from 'react-native';
 import { formatMaskableMoney } from '@/lib/money';
@@ -25,7 +24,7 @@ export function HoldingPickerSheet({
   const { hideAmounts } = usePrivacy();
   return (
     <ModalSheet visible={visible} title={title} onClose={onClose}>
-      <View style={[h.card, h.cardInSheet, cardSurface.neutral]}>
+      <View style={[h.card, h.cardInSheet]}>
         {holdings.map((holding, i) => (
           <SettingsRow
             key={holding.id}

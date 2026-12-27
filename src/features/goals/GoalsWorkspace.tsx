@@ -3,7 +3,6 @@ import { getSharedPayloads, clearSharedPayloads } from 'expo-sharing';
 import { Wishlist } from './Wishlist';
 import { ChoiceRow } from '@/components/ChoiceRow';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
-import { Appear } from '@/components/Appear';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { pushOnce } from '@/lib/pushOnce';
@@ -199,11 +198,7 @@ export default function GoalsWorkspace() {
   const content = (
     <>
       {loadError && (
-        <Appear style={styles.errorBanner}>
-          <Text style={styles.errorTitle}>Couldn’t load your goals</Text>
-          <Text style={styles.errorDetail}>{loadError}</Text>
-          <PrimaryButton title="Retry" compact variant="secondary" onPress={() => void load()} />
-        </Appear>
+        <ScreenLoadError title="your goals" message={loadError} onRetry={() => void load()} embedded />
       )}
 
       <View style={{ height: theme.layout.screenTopGap }} />

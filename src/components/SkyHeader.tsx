@@ -37,11 +37,9 @@ const COLLAPSED_TITLE_SIZE = 18;
 /** Shared title/actions header. Optional collapse pins the title and reveals the summary/accessory. */
 export function SkyHeader({
   title,
-  subtitle,
   actions,
   children,
   showBack,
-  onBack,
   collapse,
   listInset,
   summary,
@@ -53,12 +51,9 @@ export function SkyHeader({
   closeIcon = false,
 }: {
   title: string;
-  subtitle?: string;
   actions?: React.ReactNode;
   children?: React.ReactNode;
   showBack?: boolean;
-  /** What Back does first, instead of leaving the screen. */
-  onBack?: () => void;
   collapse?: CollapsingHeader;
   /** Cancel the list's matching top inset in native layout, leaving the real header height in flow. */
   listInset?: number;
@@ -89,7 +84,7 @@ export function SkyHeader({
   const titleWidth = useSharedValue(0);
   // Stop invalidating every header style once scrolling passes the collapse range.
   const shift = useDerivedValue(() => Math.min(Math.max(0, distance.value), Math.max(0, scrollY.value)));
-  const hasExpanded = Boolean(subtitle || children);
+  const hasExpanded = Boolean(children);
   const hasCompact = summary != null || collapsedAccessory != null;
   // A single row only sheds 2 dp of padding. Keep the backdrop pinned to that
   // distance, but give the title and summary a full row of scroll to transition.
@@ -185,7 +180,7 @@ export function SkyHeader({
         >
           {showBack && (
             <Pressable
-              onPress={onBack ?? (() => router.back())}
+              onPress={() => router.back()}
               hitSlop={12}
               style={withPressed(styles.backBtn)}
               accessibilityRole="button"
@@ -245,7 +240,7 @@ export function SkyHeader({
           )}
           {actions != null && <View style={styles.actions}>{actions}</View>}
         </ReanimatedAnimated.View>
-        {(subtitle || children) && (
+        {hasExpanded && (
           // Stays under the title row and cuts off there, so nothing scrolling away is drawn through the title.
           <ReanimatedAnimated.View style={[styles.belowClip, rowStyle]} pointerEvents="box-none">
             <ReanimatedAnimated.View
@@ -254,11 +249,6 @@ export function SkyHeader({
               accessibilityElementsHidden={!expandedInteractive}
               importantForAccessibility={expandedInteractive ? 'auto' : 'no-hide-descendants'}
             >
-              {subtitle ? (
-                <Text style={styles.subtitle} numberOfLines={1}>
-                  {subtitle}
-                </Text>
-              ) : null}
               {children}
             </ReanimatedAnimated.View>
           </ReanimatedAnimated.View>
@@ -314,11 +304,6 @@ const styles = themedStyles(() =>
       backgroundColor: GLASS.fillStrong,
       borderWidth: 1,
       borderColor: GLASS.edge,
-    },
-    subtitle: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
-      color: theme.colors.textSecondary,
     },
   })
 );

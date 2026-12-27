@@ -1,6 +1,5 @@
 import { SolidFade } from '@/components/SolidFade';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
-import { Appear } from '@/components/Appear';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useMemo, useState } from 'react';
 import { View, Pressable } from 'react-native';
@@ -114,7 +113,15 @@ export function YouSection({
   );
 
   if (!hasData && loadError)
-    return <ScreenLoadError title="your accounts" message={loadError} onRetry={() => void load()} embedded />;
+    return (
+      <ScreenLoadError
+        title="your accounts"
+        message={loadError}
+        onRetry={() => void load()}
+        embedded
+        placement="section"
+      />
+    );
 
   if (!loaded && !loadError) {
     // Not a full-screen gate: the shell's header, identity and tabs are already visible; this only fills
@@ -135,11 +142,13 @@ export function YouSection({
   return (
     <>
       {loadError && (
-        <Appear style={styles.errorBanner}>
-          <Text style={styles.errorTitle}>Couldn’t load your data</Text>
-          <Text style={styles.errorDetail}>{loadError}</Text>
-          <PrimaryButton title="Retry" compact variant="secondary" onPress={() => void load()} />
-        </Appear>
+        <ScreenLoadError
+          title="your data"
+          message={loadError}
+          onRetry={() => void load()}
+          embedded
+          placement="section"
+        />
       )}
 
       {accounts.length > 0 && (

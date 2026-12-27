@@ -29,7 +29,7 @@ function KeyItem({ color, name }: { color: string; name: string }) {
 const PILL: Record<BudgetsTone, string> = { ok: 'On track', ahead: 'Ahead of pace', over: 'Over budget' };
 
 /** One budget's share of the month's spending, drawn as a segment of the card's bar in its category colour. */
-export interface HeroSegment {
+interface HeroSegment {
   id: string;
   name: string;
   spentMinor: number;

@@ -1,11 +1,8 @@
 import { useKeptAcrossModeChange } from '@/theme/useKeptAcrossModeChange';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
-import { Appear } from '@/components/Appear';
-import { PrimaryButton } from '@/components/PrimaryButton';
 import { memo, useCallback, useEffect, useState } from 'react';
 import { useLocalSearchParams } from 'expo-router';
 import { View, Keyboard } from 'react-native';
-import { Text } from '@/components/Text';
 import { SolidFade } from '@/components/SolidFade';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -122,11 +119,13 @@ export function ProfileScreenBody({ asTab = false }: { asTab?: boolean }) {
             >
               <>
                 {loadError && (
-                  <Appear style={styles.errorBanner}>
-                    <Text style={styles.errorTitle}>Couldn’t load your data</Text>
-                    <Text style={styles.errorDetail}>{loadError}</Text>
-                    <PrimaryButton title="Retry" compact variant="secondary" onPress={() => void reload()} />
-                  </Appear>
+                  <ScreenLoadError
+                    title="your data"
+                    message={loadError}
+                    onRetry={() => void reload()}
+                    embedded
+                    placement="section"
+                  />
                 )}
 
                 {!loaded && !loadError ? (

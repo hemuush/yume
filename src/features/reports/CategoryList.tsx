@@ -2,7 +2,7 @@ import { chartColor } from '@/lib/categoryTone';
 import { View, Pressable, ActivityIndicator } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { CategoryIcon } from '@/components/CategoryIcon';
-import { ReportError } from './ReportError';
+import { ErrorBanner } from '@/components/ErrorBanner';
 import { ShareRing } from './ShareRing';
 import { useStacked } from '@/hooks/useStacked';
 import { CategoryBar } from './CategoryBar';
@@ -195,7 +195,12 @@ export function CategoryList({
               </View>
             </View>
             {splitError ? (
-              <ReportError title="Couldn’t load this breakdown" detail={splitError} onRetry={onRetrySplit} />
+              <ErrorBanner
+                placement="flush"
+                title="Couldn’t load this breakdown"
+                detail={splitError}
+                onRetry={onRetrySplit}
+              />
             ) : (
               selected.hasSubcategories &&
               (split === null ? (

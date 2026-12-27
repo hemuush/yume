@@ -27,7 +27,7 @@ const BAR_INK = themedValue(() =>
     : { above: ['#5B6FE0', '#33409E'], below: ['#C3CCF6', '#A3AFEA'], today: ['#FF8266', '#D9452E'] }
 ) as { above: [string, string]; below: [string, string]; today: [string, string] };
 
-export interface StripDay {
+interface StripDay {
   /** YYYY-MM-DD. */
   key: string;
   totalMinor: number;

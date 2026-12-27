@@ -1,4 +1,3 @@
-import { errorBannerStyles } from '@/components/screenStyles';
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { EYEBROW } from '@/constants/textStyles';
@@ -8,7 +7,6 @@ import { themedStyles } from '@/theme/themedStyles';
 export const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.home.background },
-    ...errorBannerStyles('inline'),
     errorText: {
       fontFamily: theme.font.body,
       fontSize: 13,
@@ -174,8 +172,6 @@ export const styles = themedStyles(() =>
       color: theme.colors.link,
     },
 
-    income: { color: theme.colors.incomeText },
-    expense: { color: theme.colors.expenseText },
     rowRefund: { fontFamily: theme.font.bodyBold, color: theme.colors.incomeText },
     // A transaction's actions, as three compact buttons under its card (the hint text is the accessibility hint).
     quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },

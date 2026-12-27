@@ -7,7 +7,6 @@ import Constants from 'expo-constants';
 import { Collapsible } from '@/components/Collapsible';
 import { Text } from '@/components/Text';
 import { YumeLogo } from '@/components/YumeLogo';
-import { cardSurface } from '@/components/CardSurface';
 import type { McIconName } from '@/components/iconName';
 import { screenStyles as h } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
@@ -62,7 +61,7 @@ export const AboutYume = memo(function AboutYume() {
       <Collapsible open={aboutOpen} warm={warm} estimate={120}>
         {() => (
           <View>
-            <View style={[h.card, cardSurface.neutral, styles.aboutCard]}>
+            <View style={[h.card, styles.aboutCard]}>
               <View style={styles.aboutFacts}>
                 <AboutFact icon="wifi-off" text="Works offline. No sign-up, no server." />
                 <AboutFact icon="lock-outline" text="Your data stays on this phone unless you save a copy." />

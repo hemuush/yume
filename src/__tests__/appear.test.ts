@@ -1,6 +1,7 @@
 /**
- * An error banner is an `Appear`, so it fades in and out instead of popping (and the blocks around it do not
- * jump). A plain `<View style={…errorBanner}>` would bring the pop back.
+ * Every error banner is the shared `ErrorBanner` (or `ScreenLoadError` with `embedded`), so it looks the same, fades
+ * in and out instead of popping, keeps its Retry and is read aloud. A screen with an `errorBanner` style of its own
+ * would drift from that.
  */
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join } from 'path';
@@ -11,19 +12,16 @@ const files = (dir: string): string[] =>
     const path = join(dir, name);
     if (statSync(path).isDirectory())
       return /__tests__|test-support|node_modules/.test(path) ? [] : files(path);
-    return /\.tsx$/.test(name) && !/\.test\./.test(name) ? [path] : [];
+    return /\.tsx?$/.test(name) && !/\.test\./.test(name) ? [path] : [];
   });
+const sources = [...files(join(ROOT, 'app')), ...files(join(ROOT, 'src'))];
+const naming = (pattern: RegExp) =>
+  sources.filter((f) => pattern.test(readFileSync(f, 'utf8'))).map((f) => f.slice(ROOT.length + 1));
 
-it('has no error banner drawn as a plain View', () => {
-  const offenders = [...files(join(ROOT, 'app')), ...files(join(ROOT, 'src'))].filter((f) =>
-    /<View style=\{\w+\.errorBanner\}>/.test(readFileSync(f, 'utf8'))
-  );
-  expect(offenders.map((f) => f.slice(ROOT.length + 1))).toEqual([]);
+it('has no screen drawing an error banner of its own', () => {
+  expect(naming(/\berrorBanner\b/)).toEqual([]);
 });
 
-it('still has error banners to check', () => {
-  const using = [...files(join(ROOT, 'app')), ...files(join(ROOT, 'src'))].filter((f) =>
-    /<Appear style=\{\w+\.errorBanner\}>/.test(readFileSync(f, 'utf8'))
-  );
-  expect(using.length).toBeGreaterThan(15);
+it('uses the shared banner across the screens', () => {
+  expect(naming(/<ErrorBanner\b|\bembedded\b/).length).toBeGreaterThan(15);
 });

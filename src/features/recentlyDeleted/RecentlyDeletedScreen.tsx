@@ -3,10 +3,8 @@ import { ChoiceRow } from '@/components/ChoiceRow';
 import { DeletedEntryRow } from './DeletedEntryRow';
 import { useStableCallback } from '@/hooks/useStableCallback';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
-import { Appear } from '@/components/Appear';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { LoadFade } from '@/components/LoadFade';
-import { PrimaryButton } from '@/components/PrimaryButton';
 import { useCallback, useMemo, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,7 +15,7 @@ import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { EmptyState } from '@/components/EmptyState';
 import { CardRowsSkeleton } from '@/components/ListSkeleton';
 import { theme } from '@/constants/theme';
-import { errorBannerStyles, SCREEN } from '@/components/screenStyles';
+import { SCREEN } from '@/components/screenStyles';
 import { listCategories } from '@/db/categories';
 import { listAccounts } from '@/db/accounts';
 import {
@@ -193,11 +191,12 @@ export default function RecentlyDeletedScreen() {
       >
         <LoadFade loaded={loaded}>
           {loadError && (
-            <Appear style={styles.errorBanner}>
-              <Text style={styles.errorTitle}>Couldn’t load Recently deleted</Text>
-              <Text style={styles.errorDetail}>{loadError}</Text>
-              <PrimaryButton title="Retry" compact variant="secondary" onPress={() => void reload()} />
-            </Appear>
+            <ScreenLoadError
+              title="Recently deleted"
+              message={loadError}
+              onRetry={() => void reload()}
+              embedded
+            />
           )}
           {!loaded ? (
             <View style={{ marginTop: theme.layout.screenTopGap }}>
@@ -345,6 +344,5 @@ const styles = themedStyles(() =>
       paddingHorizontal: 16,
     },
     moreText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
-    ...errorBannerStyles(),
   })
 );

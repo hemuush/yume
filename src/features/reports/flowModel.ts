@@ -5,7 +5,7 @@ type Summary = Pick<
   PeriodComparison['current'],
   'incomeMinor' | 'expenseMinor' | 'categoryBreakdown' | 'excessRefundMinor'
 >;
-export type Branch = {
+type Branch = {
   key: string;
   name: string;
   amount: number;

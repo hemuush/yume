@@ -5,13 +5,10 @@ import Animated, { useSharedValue, useAnimatedScrollHandler } from 'react-native
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { pushOnce } from '@/lib/pushOnce';
-import { Appear } from '@/components/Appear';
 import { SolidFade } from '@/components/SolidFade';
 import { useTabScrollToTop } from '@/hooks/useTabScrollToTop';
 import { useStacked } from '@/hooks/useStacked';
-import { PrimaryButton } from '@/components/PrimaryButton';
-import { Text } from '@/components/Text';
-import { errorBannerStyles } from '@/components/screenStyles';
+import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { theme } from '@/constants/theme';
 import { categorySentence } from '@/lib/categoryLabel';
 import { HomeStartupContext } from '@/lib/HomeStartupContext';
@@ -344,20 +341,7 @@ export default function DashboardScreen() {
         }}
         refreshControl={<RefreshControl {...pull} />}
       >
-        {loadError && (
-          <Appear style={styles.errorBanner}>
-            <Text style={styles.errorTitle}>Couldn’t load your data</Text>
-            <Text style={styles.errorDetail}>{loadError}</Text>
-            {/* Pulling down also retries, but nothing says so: offer it where the problem is said. */}
-            <PrimaryButton
-              title="Retry"
-              compact
-              variant="secondary"
-              onPress={retryLoad}
-              style={styles.errorRetry}
-            />
-          </Appear>
-        )}
+        {loadError && <ScreenLoadError title="your data" message={loadError} onRetry={retryLoad} embedded />}
 
         <View style={styles.heroGap}>
           {loaded && historyAccounts.length === 0 ? null : loaded ? (
@@ -488,7 +472,5 @@ const styles = themedStyles(() =>
     // Blocks that belong together sit 8 apart; a new group starts 20 down (the section's 12 and these 8).
     group: { marginTop: 8 },
     shortcuts: { marginTop: 20 },
-    ...errorBannerStyles(),
-    errorRetry: { marginTop: 8, alignSelf: 'flex-start' },
   })
 );

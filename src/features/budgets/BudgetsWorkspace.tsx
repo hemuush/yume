@@ -1,11 +1,9 @@
 import { ScreenLoadError } from '@/components/ScreenLoadError';
-import { Appear } from '@/components/Appear';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { View, RefreshControl } from 'react-native';
-import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BudgetProgress } from '@/db/budgets';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -137,11 +135,7 @@ export default function BudgetsWorkspace() {
   const content = (
     <>
       {loadError && (
-        <Appear style={styles.errorBanner}>
-          <Text style={styles.errorTitle}>Couldn’t load your budgets</Text>
-          <Text style={styles.errorDetail}>{loadError}</Text>
-          <PrimaryButton title="Retry" compact variant="secondary" onPress={() => void load()} />
-        </Appear>
+        <ScreenLoadError title="your budgets" message={loadError} onRetry={() => void load()} embedded />
       )}
 
       {budgets.length > 0 && <Hero figures={hero} segments={segments} />}

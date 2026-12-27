@@ -1,6 +1,4 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { Appear } from '@/components/Appear';
-import { Text } from '@/components/Text';
 import { useFocusEffect } from 'expo-router';
 import { pushOnce } from '@/lib/pushOnce';
 import {
@@ -19,7 +17,7 @@ import { usePrivacy } from '@/theme/PrivacyContext';
 import { ToggleSwitch } from '@/components/ToggleSwitch';
 import { SettingsRow } from '@/components/SettingsRow';
 import { MovingRow } from '@/components/MovingRow';
-import { PrimaryButton } from '@/components/PrimaryButton';
+import { ErrorBanner } from '@/components/ErrorBanner';
 import { useAppearance } from '@/theme/AppearanceContext';
 import { Section } from '@/components/Section';
 import { ListCard } from '@/components/SummaryCard';
@@ -226,11 +224,12 @@ export function SettingsSection() {
   return (
     <>
       {readFailed && (
-        <Appear style={styles.errorBanner}>
-          <Text style={styles.errorTitle}>Some settings couldn’t be read</Text>
-          <Text style={styles.errorDetail}>They show the last values Yume read.</Text>
-          <PrimaryButton title="Retry" variant="secondary" compact onPress={() => void load()} />
-        </Appear>
+        <ErrorBanner
+          title="Some settings couldn’t be read"
+          detail="They show the last values Yume read."
+          onRetry={() => void load()}
+          placement="section"
+        />
       )}
       <SettingsSafety
         backupLoaded={backupLoaded}

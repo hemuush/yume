@@ -58,7 +58,7 @@ import {
   type Field,
 } from './chatEntry';
 
-export interface ChatMessage {
+interface ChatMessage {
   id: number;
   from: 'you' | 'suu';
   field?: Field;

@@ -5,11 +5,9 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { pushOnce } from '@/lib/pushOnce';
 import { SolidFade } from '@/components/SolidFade';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Appear } from '@/components/Appear';
 import { CardRowsSkeleton } from '@/components/ListSkeleton';
-import { PrimaryButton } from '@/components/PrimaryButton';
-import { errorBannerStyles, SCREEN } from '@/components/screenStyles';
-import { Text } from '@/components/Text';
+import { ScreenLoadError } from '@/components/ScreenLoadError';
+import { SCREEN } from '@/components/screenStyles';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { theme } from '@/constants/theme';
 import { AddButton } from '@/components/AddButton';
@@ -143,11 +141,13 @@ export default function RecurringScreen() {
         }}
       >
         {loadError && (
-          <Appear style={styles.errorBanner}>
-            <Text style={styles.errorTitle}>Couldn’t load your schedule</Text>
-            <Text style={styles.errorDetail}>{loadError}</Text>
-            <PrimaryButton title="Retry" compact variant="secondary" onPress={() => void reload()} />
-          </Appear>
+          <ScreenLoadError
+            title="your schedule"
+            message={loadError}
+            onRetry={() => void reload()}
+            embedded
+            placement="section"
+          />
         )}
 
         {!scoped ? (
@@ -180,6 +180,5 @@ const styles = themedStyles(() =>
     scroll: { flex: 1 },
     skeletons: { marginTop: theme.layout.screenTopGap, gap: SCREEN.sectionGap },
     container: { flex: 1, backgroundColor: theme.colors.home.background },
-    ...errorBannerStyles('section'),
   })
 );

@@ -1,5 +1,4 @@
 import { ScreenLoadError } from '@/components/ScreenLoadError';
-import { Appear } from '@/components/Appear';
 import { LoadFade } from '@/components/LoadFade';
 import { memo, useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -85,11 +84,13 @@ export default function LoansWorkspace() {
   const content = (
     <LoadFade loaded={!loading}>
       {loadError && (
-        <Appear style={styles.errorBanner}>
-          <Text style={styles.errorTitle}>Couldn’t load your loans</Text>
-          <Text style={styles.errorDetail}>{loadError}</Text>
-          <PrimaryButton title="Retry" compact variant="secondary" onPress={() => void load()} />
-        </Appear>
+        <ScreenLoadError
+          title="your loans"
+          message={loadError}
+          onRetry={() => void load()}
+          embedded
+          placement="section"
+        />
       )}
       {(loading || loans.length > 0) && (
         <Hero totals={totals} next={next} onPay={sheets.payLoan} loading={loading} />

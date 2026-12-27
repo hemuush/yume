@@ -1,7 +1,6 @@
 import { ScaleButton } from '@/components/ScaleButton';
 import { Collapsible } from '@/components/Collapsible';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
-import { Appear } from '@/components/Appear';
 import { LoadFade } from '@/components/LoadFade';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useMemo, useState } from 'react';
@@ -96,11 +95,13 @@ export default function PeopleScreen() {
       >
         <LoadFade loaded={!loading}>
           {loadError && (
-            <Appear style={styles.errorBanner}>
-              <Text style={styles.errorTitle}>Couldn&rsquo;t load Friends &amp; family</Text>
-              <Text style={styles.errorDetail}>{loadError}</Text>
-              <PrimaryButton title="Retry" compact variant="secondary" onPress={() => void reload()} />
-            </Appear>
+            <ScreenLoadError
+              title="Friends & family"
+              message={loadError}
+              onRetry={() => void reload()}
+              embedded
+              placement="inline"
+            />
           )}
           {loading ? (
             <PeopleSkeleton />

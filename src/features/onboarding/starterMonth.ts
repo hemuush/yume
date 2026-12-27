@@ -3,7 +3,7 @@ import { createRecurringRule } from '@/db/recurring';
 import { addMonthsToIsoDate, toLocalIsoDate } from '@/lib/date';
 
 /** What onboarding's "Your month" step asks: take-home pay and rent, each with its day of the month. */
-export interface StarterMonth {
+interface StarterMonth {
   payMinor: number;
   payDay: number;
   rentMinor: number;

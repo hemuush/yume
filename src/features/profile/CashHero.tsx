@@ -11,7 +11,7 @@ import { themedStyles } from '@/theme/themedStyles';
 import { ROW_LAYOUT } from '@/lib/animation';
 import ReanimatedAnimated from 'react-native-reanimated';
 
-export interface MoneyShare {
+interface MoneyShare {
   id: string;
   name: string;
   minor: number;
