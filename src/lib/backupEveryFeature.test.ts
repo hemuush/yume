@@ -50,6 +50,7 @@ it('restores everything the app can create, on an empty phone', async () => {
     INSERT INTO categories (id, name, kind, icon, is_sensitive) VALUES ('food','Food','expense','🍜',0), ('private','Doctor','expense','hospital-box',1);
     INSERT INTO categories (id, name, kind, parent_id, archived) VALUES ('sub','Snacks','expense','food',0), ('old','Old','expense',NULL,1);
     INSERT INTO categories (id, name, kind) VALUES ('pay','Salary','income');
+    INSERT INTO categories (id, name, kind, icon, is_system) VALUES ('ffi','Friends & Family','income','account-heart',1), ('ffe','Friends & Family','expense','account-heart',1);
     INSERT INTO settings (key, value) VALUES ('app_lock_enabled','1'), ('hide_widget_values','1');`);
   const make = (over: object) =>
     createAccount({ name: 'A', type: 'bank', openingBalanceMinor: 90000000, ...over } as never);
@@ -229,8 +230,19 @@ it('restores everything the app can create, on an empty phone', async () => {
   mockDb = await freshDb();
   const result = await restoreFromSnapshot(JSON.parse(JSON.stringify(before)));
   expect(result).toEqual({ skippedColumns: [], emptiedTables: [] });
-  await runMigrations(mockDb);
   expect((await buildBackupSnapshot()).tables).toEqual(before.tables);
+
+  // The next launch runs the start-up repairs on it, which only give a savings goal without an icon and colour its own.
+  await runMigrations(mockDb);
+  const repaired = (await buildBackupSnapshot()).tables;
+  const wishIds = new Set(before.tables.wishlist_items.map((w) => w.goal_id));
+  const look = { icon: expect.any(String), color: expect.any(String) };
+  expect(repaired).toEqual({
+    ...before.tables,
+    savings_goals: before.tables.savings_goals.map((g) =>
+      (g.icon && g.color) || wishIds.has(g.id) ? g : { ...g, ...look }
+    ),
+  });
 
   // Every stored table is in the backup, apart from Recently deleted (kept off backups on purpose).
   const stored = await mockDb.getAllAsync<{ name: string }>(
