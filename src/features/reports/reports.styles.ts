@@ -368,7 +368,6 @@ export const styles = themedStyles(() =>
       fontSize: 13,
       color: theme.colors.textPrimary,
     },
-    catLinks: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 2 },
     catLink: { minHeight: 44, justifyContent: 'center', paddingVertical: 8 },
 
     catTop: {
@@ -452,6 +451,7 @@ export const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
     daySpinner: { paddingVertical: 24 },
+    dayError: { paddingHorizontal: 16 },
     dayEmpty: { alignItems: 'center', paddingVertical: 8, gap: 4 },
     dayTotalRow: {
       flexDirection: 'row',

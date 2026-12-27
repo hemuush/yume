@@ -352,10 +352,10 @@ it('keeps cached trends visible and retries when their refresh fails', async () 
   await act(async () => scroll!.props.refreshControl.props.onRefresh());
   expect(tree.root.findAllByType(CashFlowCard)).toHaveLength(1);
   const retry = tree.root.find(
-    (node) => node.props.title === 'Retry trends' && typeof node.props.onPress === 'function'
+    (node) => node.props.title === 'Retry' && typeof node.props.onPress === 'function'
   );
   await act(async () => retry.props.onPress());
-  expect(tree.root.findAll((node) => node.props.title === 'Retry trends')).toHaveLength(0);
+  expect(tree.root.findAll((node) => node.props.title === 'Retry')).toHaveLength(0);
   expect(tree.root.findAllByType(CashFlowCard)).toHaveLength(1);
 });
 
@@ -591,7 +591,7 @@ describe('Reports screen', () => {
     await pressText(tree, 'Breakdown');
     await pressText(tree, 'Accounts');
     expect(texts(tree)).toContain('Some report details couldn’t load');
-    await pressText(tree, 'Retry details');
+    await pressText(tree, 'Retry');
     expect(texts(tree)).not.toContain('Some report details couldn’t load');
     expect(texts(tree)).toContain('Everyday account');
   });
