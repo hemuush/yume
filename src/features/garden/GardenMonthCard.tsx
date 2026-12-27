@@ -12,7 +12,7 @@ import { GardenPlant } from './GardenPlant';
 import { showAlert } from '@/components/AppDialog';
 import { themedStyles } from '@/theme/themedStyles';
 
-const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 /**
  * The garden's month as a garden: each day shows the plant it grew, from the streak it ended on (a missed day is

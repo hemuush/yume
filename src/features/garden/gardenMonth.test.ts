@@ -3,8 +3,8 @@ import { buildGardenMonth } from './gardenMonth';
 const point = (date: string, streakDays: number, tracked = true) => ({ date, streakDays, tracked });
 
 describe('buildGardenMonth', () => {
-  it('lays October 2026 out from Monday, marking kept, missed, untracked and future days', () => {
-    // 1 Oct 2026 is a Thursday: three blanks before it.
+  it('lays October 2026 out from Sunday, marking kept, missed, untracked and future days', () => {
+    // 1 Oct 2026 is a Thursday: four blanks before it.
     const m = buildGardenMonth(
       [
         point('2026-10-01', 0, false),
@@ -15,7 +15,7 @@ describe('buildGardenMonth', () => {
       ],
       '2026-10-05'
     );
-    expect(m.lead).toBe(3);
+    expect(m.lead).toBe(4);
     expect(m.days).toHaveLength(31);
     expect(m.days.slice(0, 6).map((d) => d.state)).toEqual([
       'untracked',
