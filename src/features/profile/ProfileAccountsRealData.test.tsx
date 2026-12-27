@@ -422,7 +422,7 @@ describe('archiving, unarchiving and deleting an account', () => {
       await settle();
     });
     const [title, message, buttons] = lastAlert();
-    expect(title).toBe('Archive this account?');
+    expect(title).toMatch(/^Archive “.+”\?$/);
     return {
       message,
       confirm: async () =>

@@ -70,7 +70,7 @@ async function render(onCreated = jest.fn(), onClose = jest.fn()) {
 async function fillTrackedSavings(tree: ReactTestRenderer) {
   await act(async () => byProps(tree, { label: 'Name' }).props.onChangeText('Gold pot'));
   await act(async () => byProps(tree, { label: 'Investment' }).props.onPress());
-  await act(async () => byProps(tree, { label: 'Worth today (optional)' }).props.onChangeText('12000'));
+  await act(async () => byProps(tree, { label: 'Worth now (optional)' }).props.onChangeText('12000'));
 }
 
 const save = (tree: ReactTestRenderer) =>
@@ -246,7 +246,7 @@ describe('Money put in before Yume', () => {
   const fill = async (tree: ReactTestRenderer, opening: string, worth: string) => {
     await fillTrackedSavings(tree);
     await act(async () => byProps(tree, { label: 'Invested before Yume' }).props.onChangeText(opening));
-    await act(async () => byProps(tree, { label: 'Worth today (optional)' }).props.onChangeText(worth));
+    await act(async () => byProps(tree, { label: 'Worth now (optional)' }).props.onChangeText(worth));
   };
   const saved = async (tree: ReactTestRenderer) => {
     await save(tree);

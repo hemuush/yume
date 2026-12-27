@@ -252,7 +252,7 @@ describe('archive and delete', () => {
     const { tree } = await render(makeGoal({ currentAmountMinor: 20_000 }));
     expect(link(tree).props.label).toBe('Archive goal');
     await act(async () => link(tree).props.onPress());
-    expect(mockAlert).toHaveBeenCalledWith('Archive this goal?', expect.any(String), expect.any(Array));
+    expect(mockAlert).toHaveBeenCalledWith('Archive “Test Goal”?', expect.any(String), expect.any(Array));
     expect(mockDelete).not.toHaveBeenCalled();
   });
 

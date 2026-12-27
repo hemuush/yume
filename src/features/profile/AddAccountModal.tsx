@@ -253,7 +253,7 @@ export function AddAccountModal({
         {tracked && (
           <View style={styles.pairCell}>
             <AmountField
-              label="Worth today (optional)"
+              label="Worth now (optional)"
               value={worth}
               onChangeText={setWorth}
               placeholder="Add it later"

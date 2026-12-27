@@ -102,13 +102,13 @@ function GoalDetailForm({
 
   const confirmArchive = (release = false) => {
     showAlert(
-      'Archive this goal?',
+      `Archive “${goal.name}”?`,
       goal.reservesAccount
         ? release
-          ? 'Release its reserved money and archive this goal. The account balance stays unchanged.'
-          : 'Archive this goal and keep its money reserved. It stays unavailable to other goals until released.'
+          ? 'Its reserved money is released. The account balance stays the same.'
+          : 'Its money stays reserved, so other goals can’t use it until you release it.'
         : goal.tracksAccount
-          ? 'Automatic tracking stops. Archived progress shows zero. Your account balance stays unchanged. Unarchiving resumes tracking the available balance.'
+          ? 'Tracking stops and its progress shows zero. The account balance stays the same. Unarchive it to track again.'
           : 'Hides it from the active list. Its saved amount stays. You can unarchive it later.',
       [
         { text: 'Cancel', style: 'cancel' },
