@@ -302,7 +302,7 @@ export function TransactionDetailModal({
         icon: 'corner-down-left' as const,
         short: 'Refund',
         label: 'Refund options',
-        sub: 'Record money received or track a refund expected later',
+        sub: 'Record a refund, or track one you expect',
         onPress: () =>
           showAlert('Refund', 'Has the money arrived, or are you expecting it later?', [
             { text: 'Cancel', style: 'cancel' },
@@ -411,7 +411,7 @@ export function TransactionDetailModal({
               onPress={() =>
                 showAlert(
                   'Undo this refund receipt?',
-                  'If recorded here, its refund entry is removed. If linked from an existing entry, that entry stays recorded and is unlinked.',
+                  'A refund recorded here is removed. One you linked stays, without its link.',
                   [
                     { text: 'Cancel', style: 'cancel' },
                     {
@@ -506,7 +506,6 @@ export function TransactionDetailModal({
             transaction={tx}
             accounts={accounts}
             onChanged={onChanged}
-            hideCreateAction
             request={refundRequest?.transactionId === tx.id ? refundRequest : undefined}
           />
         )}
@@ -591,10 +590,10 @@ export function TransactionDetailModal({
                 Couldn’t check whether this entry is tied to a loan or a person. You can still edit it.
               </Text>
             ) : null
-          ) : link.kind === 'refund-expected' || link.kind === 'refund-received' ? (
-            <Text style={styles.hintText}>
-              Tracked refund. Manage the expectation or undo its receipt here before editing the linked entry.
-            </Text>
+          ) : link.kind === 'refund-expected' ? (
+            <Text style={styles.hintText}>To edit this entry, stop tracking its refund first.</Text>
+          ) : link.kind === 'refund-received' ? (
+            <Text style={styles.hintText}>To edit this refund, undo its receipt first.</Text>
           ) : link.kind === 'loan' ? (
             <Text style={styles.hintText}>
               A loan EMI payment can’t be edited directly. Undo it to put the instalment back to pending.

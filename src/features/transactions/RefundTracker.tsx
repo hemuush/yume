@@ -31,7 +31,6 @@ export function RefundTracker({
   transaction,
   accounts,
   onChanged,
-  hideCreateAction = false,
   request,
   sensitive = false,
 }: {
@@ -39,22 +38,21 @@ export function RefundTracker({
   accounts: Account[];
   /** May be async: the tracker waits for it before it says the change is saved. */
   onChanged: () => void | Promise<void>;
-  hideCreateAction?: boolean;
   sensitive?: boolean;
   request?: { sequence: number; mode: 'expect' | 'receive' };
 }) {
   const [refund, setRefund] = useState<ExpectedRefund | null>(null);
-  const [loaded, setLoaded] = useState(false),
-    [editing, setEditing] = useState(false);
-  const [amount, setAmount] = useState(''),
-    [expected, setExpected] = useState('');
-  const [date, setDate] = useState(toLocalIsoDate(new Date())),
-    [hasDue, setHasDue] = useState(false),
-    [due, setDue] = useState(toLocalIsoDate(new Date()));
+  const [loaded, setLoaded] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [amount, setAmount] = useState('');
+  const [expected, setExpected] = useState('');
+  const [date, setDate] = useState(() => toLocalIsoDate(new Date()));
+  const [hasDue, setHasDue] = useState(false);
+  const [due, setDue] = useState(() => toLocalIsoDate(new Date()));
   const [pickedAccountId, setAccountId] = useState(transaction.accountId);
   const [candidates, setCandidates] = useState<{ id: string; date: string; amount_minor: number }[]>([]);
-  const [busy, setBusy] = useState(false),
-    [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const { hideAmounts } = usePrivacy();
   const currency = accounts.find((a) => a.id === transaction.accountId)?.currency ?? 'INR';
   const receivingAccounts = accounts.filter(
@@ -120,21 +118,18 @@ export function RefundTracker({
       setBusy(false);
     }
   });
-  if (loaded && !refund && !editing && hideCreateAction) return null;
-  if (loaded && !refund && !editing)
-    return (
-      <PrimaryButton compact variant="secondary" title="Expect refund" onPress={() => setEditing(true)} />
-    );
+  // Most purchases have no refund to track: nothing is drawn for them, nor while that is being looked up.
+  if (!refund && !editing && !error) return null;
   return (
     <View style={insight.card}>
       <InsightHeader
         title="Money coming back"
-        subtitle={refund?.closed ? 'Tracking closed' : 'Expected refunds stay outside your balance'}
+        subtitle={refund?.closed ? 'No longer tracked' : undefined}
         icon="corner-down-left"
       />
       {error && <Text style={styles.errorText}>{error}</Text>}
       {!loaded ? (
-        <Text style={styles.hintText}>{error ? 'Reopen this purchase to retry.' : 'Checking refunds…'}</Text>
+        error && <Text style={styles.hintText}>Close this entry and open it again to retry.</Text>
       ) : (
         <>
           {refund && (
@@ -150,7 +145,7 @@ export function RefundTracker({
                 <Text style={styles.errorText}>Past the expected date</Text>
               )}
               {refund.receipts.length > 0 && (
-                <InsightDisclosure title={`Receipt history · ${refund.receipts.length}`}>
+                <InsightDisclosure title={`Received · ${refund.receipts.length}`}>
                   {refund.receipts.map((r) => (
                     <View key={r.id} style={styles.splitPart}>
                       <Text style={styles.splitPartName}>
@@ -165,8 +160,8 @@ export function RefundTracker({
                           showAlert(
                             'Undo this refund receipt?',
                             r.createdTransaction
-                              ? 'This removes the received refund entry and restores the pending amount.'
-                              : 'The original refund entry stays recorded. Only its link is removed.',
+                              ? 'The refund entry is removed and its amount is awaited again.'
+                              : 'The refund entry stays. Only its link to this purchase is removed.',
                             [
                               { text: 'Cancel', style: 'cancel' },
                               {
@@ -194,11 +189,9 @@ export function RefundTracker({
               {hasDue && (
                 <DateField label="Expected date" value={due} onChange={setDue} minDate={transaction.date} />
               )}
-              <Text style={styles.hintText}>
-                Expectation only. Your balance changes when money is received.
-              </Text>
+              <Text style={styles.hintText}>Your balance changes only when the money arrives.</Text>
               <PrimaryButton
-                title="Save expectation"
+                title="Save"
                 loading={busy}
                 disabled={busy}
                 onPress={() =>
@@ -208,7 +201,7 @@ export function RefundTracker({
               <PrimaryButton
                 compact
                 variant="secondary"
-                title="Cancel editing"
+                title="Cancel"
                 disabled={busy}
                 onPress={() => {
                   setEditing(false);
@@ -246,7 +239,7 @@ export function RefundTracker({
                     ))}
                   </View>
                   <PrimaryButton
-                    title="Record received refund"
+                    title="Record refund"
                     loading={busy}
                     disabled={busy}
                     onPress={() =>
@@ -262,9 +255,7 @@ export function RefundTracker({
                   />
                   {candidates.length > 0 && (
                     <>
-                      <Text style={styles.hintText}>
-                        Already logged? Link a refund below to avoid recording it twice.
-                      </Text>
+                      <Text style={styles.hintText}>Already logged? Link it instead.</Text>
                       <View style={styles.chipRow}>
                         {candidates.map((c) => (
                           <Chip
@@ -289,11 +280,11 @@ export function RefundTracker({
                   )}
                 </InsightDisclosure>
               )}
-              <InsightDisclosure title="Manage expectation">
+              <InsightDisclosure title="Manage tracking">
                 <PrimaryButton
                   compact
                   variant="secondary"
-                  title={refund.closed ? 'Reopen expectation' : 'Edit expectation'}
+                  title={refund.closed ? 'Track again' : 'Edit expected refund'}
                   disabled={busy}
                   onPress={() => setEditing(true)}
                 />
@@ -301,12 +292,12 @@ export function RefundTracker({
                   <PrimaryButton
                     compact
                     variant="secondary"
-                    title={refund.receipts.length ? 'Close remaining expectation' : 'Cancel expectation'}
+                    title="Stop tracking"
                     disabled={busy}
                     onPress={() =>
                       showAlert(
                         'Stop awaiting this refund?',
-                        'Closing doesn’t record additional received money. Existing refunds remain in your ledger.',
+                        'Refunds already received stay in your entries.',
                         [
                           { text: 'Keep awaiting', style: 'cancel' },
                           {

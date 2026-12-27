@@ -233,9 +233,7 @@ export function SearchStatus({
       <View style={styles.searchEmpty}>
         <EmptyScene scene="search" />
         <Text style={styles.searchEmptyTitle}>Search everything</Text>
-        <Text style={styles.searchEmptySub}>
-          Labels, notes, categories, accounts, amounts and days, across your whole history.
-        </Text>
+        <Text style={styles.searchEmptySub}>Labels, notes, categories, accounts, amounts and days.</Text>
         {suggestions.length > 0 && (
           <View style={styles.searchSuggest}>
             {suggestions.map((s) => (
@@ -297,9 +295,9 @@ export function SearchStatus({
     return (
       <View style={styles.searchEmpty}>
         <Text style={styles.searchEmptyTitle}>Couldn’t search</Text>
-        <Text style={styles.searchEmptySub}>Your entries haven’t changed. Please try again.</Text>
+        <Text style={styles.searchEmptySub}>Your entries are safe. Try again.</Text>
         <Pressable onPress={onRetry} accessibilityRole="button" style={withPressed(styles.searchSuggestChip)}>
-          <Text style={styles.searchSuggestText}>Retry search</Text>
+          <Text style={styles.searchSuggestText}>Retry</Text>
         </Pressable>
       </View>
     );

@@ -27,11 +27,13 @@ const transaction = {
   date: '2026-10-01',
 } as Transaction;
 const accounts = [{ id: 'bank', name: 'Bank', type: 'bank', currency: 'INR' }] as Account[];
-async function render() {
+async function render(request?: { sequence: number; mode: 'expect' | 'receive' }) {
   let tree!: ReactTestRenderer;
   const changed = jest.fn();
   await act(async () => {
-    tree = create(<RefundTracker transaction={transaction} accounts={accounts} onChanged={changed} />);
+    tree = create(
+      <RefundTracker transaction={transaction} accounts={accounts} onChanged={changed} request={request} />
+    );
   });
   return { tree, changed };
 }
@@ -42,12 +44,11 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 it('records an expectation through a separate action rather than receiving money', async () => {
-  const { tree, changed } = await render();
-  await act(async () => press(tree, 'Expect refund').props.onPress());
+  const { tree, changed } = await render({ sequence: 1, mode: 'expect' });
   await act(async () =>
     tree.root.findByProps({ testID: 'Expected refund amount' }).props.onChangeText('500')
   );
-  await act(async () => press(tree, 'Save expectation').props.onPress());
+  await act(async () => press(tree, 'Save').props.onPress());
   expect(expectRefund).toHaveBeenCalledWith('purchase', 50000, null);
   expect(receiveRefund).not.toHaveBeenCalled();
   expect(changed).toHaveBeenCalledTimes(1);
@@ -72,7 +73,7 @@ it('records a partial receipt in the selected account', async () => {
       .props.onPress()
   );
   await act(async () => tree.root.findByProps({ testID: 'Refund received' }).props.onChangeText('100'));
-  await act(async () => press(tree, 'Record received refund').props.onPress());
+  await act(async () => press(tree, 'Record refund').props.onPress());
   expect(receiveRefund).toHaveBeenCalledWith(
     'purchase',
     expect.objectContaining({ amountMinor: 10000, accountId: 'bank' })
@@ -106,42 +107,43 @@ it('does not put a refund on an archived account: one has to be chosen', async (
     );
   });
   await act(async () => tree.root.findByProps({ testID: 'Refund received' }).props.onChangeText('100'));
-  await act(async () => press(tree, 'Record received refund').props.onPress());
+  await act(async () => press(tree, 'Record refund').props.onPress());
   expect(receiveRefund).not.toHaveBeenCalled();
   await act(async () =>
     tree.root.find((n) => n.props.label === 'Cash' && typeof n.props.onPress === 'function').props.onPress()
   );
-  await act(async () => press(tree, 'Record received refund').props.onPress());
+  await act(async () => press(tree, 'Record refund').props.onPress());
   expect(receiveRefund).toHaveBeenCalledWith('purchase', expect.objectContaining({ accountId: 'cash' }));
   await act(async () => tree.unmount());
 });
 it('cancels expectation edits without creating or receiving money', async () => {
-  const { tree, changed } = await render();
-  await act(async () => press(tree, 'Expect refund').props.onPress());
+  const { tree, changed } = await render({ sequence: 1, mode: 'expect' });
   await act(async () =>
     tree.root.findByProps({ testID: 'Expected refund amount' }).props.onChangeText('500')
   );
-  await act(async () => press(tree, 'Cancel editing').props.onPress());
-  expect(press(tree, 'Expect refund')).toBeTruthy();
+  await act(async () => press(tree, 'Cancel').props.onPress());
+  expect(tree.toJSON()).toBeNull();
   expect(expectRefund).not.toHaveBeenCalled();
   expect(receiveRefund).not.toHaveBeenCalled();
   expect(changed).not.toHaveBeenCalled();
   await act(async () => tree.unmount());
 });
 
-it('hides the redundant creation button and opens expectation editing on request', async () => {
+it('draws nothing for a purchase with no refund, even while looking, and opens on request', async () => {
   let tree!: ReactTestRenderer;
-  const base = { transaction, accounts, onChanged: jest.fn(), hideCreateAction: true };
-  await act(async () => {
+  const base = { transaction, accounts, onChanged: jest.fn() };
+  act(() => {
     tree = create(<RefundTracker {...base} />);
   });
-  expect(tree.root.findAll((n) => n.props.title === 'Expect refund')).toHaveLength(0);
+  expect(tree.toJSON()).toBeNull();
+  await act(async () => {});
+  expect(tree.toJSON()).toBeNull();
   expect(tree.root.findAllByProps({ testID: 'Expected refund amount' })).toHaveLength(0);
   await act(async () => {
     tree.update(<RefundTracker {...base} request={{ sequence: 1, mode: 'expect' }} />);
   });
   expect(tree.root.findAllByProps({ testID: 'Expected refund amount' }).length).toBeGreaterThan(0);
-  await act(async () => press(tree, 'Cancel editing').props.onPress());
+  await act(async () => press(tree, 'Cancel').props.onPress());
   expect(tree.root.findAllByProps({ testID: 'Expected refund amount' })).toHaveLength(0);
   act(() => tree.unmount());
 });
@@ -162,7 +164,6 @@ it('opens receipt recording for an existing expectation without creating another
         transaction={transaction}
         accounts={accounts}
         onChanged={jest.fn()}
-        hideCreateAction
         request={{ sequence: 1, mode: 'receive' }}
       />
     );
@@ -200,7 +201,7 @@ it('reports a refresh failure as saved and clears the receipt amount instead of 
   try {
     act(() => tree.root.findByProps({ testID: 'Refund received' }).props.onChangeText('100'));
     await act(async () => {
-      await press(tree, 'Record received refund').props.onPress();
+      await press(tree, 'Record refund').props.onPress();
     });
     expect(receiveRefund).toHaveBeenCalledTimes(1);
     expect(tree.root.findByProps({ testID: 'Refund received' }).props.value).toBe('');
@@ -233,7 +234,7 @@ it('keeps a receipt draft and skips refresh when the write itself fails', async 
     );
     act(() => tree.root.findByProps({ testID: 'Refund received' }).props.onChangeText('100'));
     await act(async () => {
-      await press(tree, 'Record received refund').props.onPress();
+      await press(tree, 'Record refund').props.onPress();
     });
     expect(tree.root.findByProps({ testID: 'Refund received' }).props.value).toBe('100');
     expect(changed).not.toHaveBeenCalled();
