@@ -187,7 +187,7 @@ export const OverviewTab = memo(function OverviewTab({
       preferredChart={chart}
       onChart={onChart}
       calendar={
-        cursor.granularity === 'month' && !detailsFailed ? (
+        cursor.granularity === 'month' && (series || !detailsFailed) ? (
           <SpendingCalendar
             range={range}
             today={today}
@@ -237,7 +237,8 @@ export const OverviewTab = memo(function OverviewTab({
     </ModalSheet>
   );
   if (!hasSpend) {
-    const showCalendar = cursor.granularity === 'month' && chart === 'Calendar' && !detailsFailed;
+    const showCalendar =
+      cursor.granularity === 'month' && chart === 'Calendar' && (!!series || !detailsFailed);
     const hasActivity =
       hasData ||
       current.categoryBreakdown.length > 0 ||

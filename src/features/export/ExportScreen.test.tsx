@@ -181,7 +181,7 @@ describe('Reports & exports', () => {
   it('makes an Excel file for a whole year', async () => {
     const tree = await render();
     act(() => segmented(tree, 'month').props.onChange('year'));
-    await pressLabel(tree, 'Excel spreadsheet');
+    await pressLabel(tree, 'Excel file');
     await act(async () => {
       await createButton(tree).props.onPress();
     });

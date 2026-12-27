@@ -226,7 +226,7 @@ export default function ExportScreen() {
               { value: 'pdf', title: 'PDF report', hint: 'To read or print', icon: 'file-text' },
               {
                 value: 'excel',
-                title: 'Excel spreadsheet',
+                title: 'Excel file',
                 hint: 'To sort and filter',
                 icon: 'grid',
               },

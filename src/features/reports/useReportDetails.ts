@@ -10,6 +10,7 @@ import {
 } from '@/db/reports';
 import { toLocalIsoDate } from '@/lib/date';
 import { errorMessage } from '@/lib/errorMessage';
+import { keepIfEqual } from '@/lib/stableData';
 import { isCustomWindow, windowRange, type ReportWindow } from '@/lib/period';
 
 /** How many single expenses "Biggest spends" lists. */
@@ -20,8 +21,8 @@ export type CategoryGroup = 'category' | 'account';
 /**
  * What Reports reads on top of a period's main load, each tied to what is open: the subcategories of the category picked in Breakdown, where the money went by account, and the
  * period's biggest single expenses. Each is fetched once the period's data has landed (`ready`), and again after each
- * fresh load of it (`version`); results carry the key they were fetched for, so one for another period, flow or filter
- * is never shown in place of the current one.
+ * fresh load of it (`version`), with what is on screen kept until the new rows land; results carry the key they were
+ * fetched for, so one for another period, flow or filter is never shown in place of the current one.
  */
 export function useReportDetails({
   cursor,
@@ -64,15 +65,17 @@ export function useReportDetails({
   }, [cursorKey, hideAmounts, selectedCat, flow, group]);
 
   // The picked category's subcategories.
-  const [split, setSplit] = useState<{ id: string; items: CategoryBreakdownItem[] } | null>(null);
+  const [split, setSplit] = useState<{ key: string; id: string; items: CategoryBreakdownItem[] } | null>(
+    null
+  );
+  const splitKey = `${cursorKey}|${flow}|${selectedCat}`;
   useEffect(() => {
     if (selectedCat == null || !ready) return;
     let live = true;
-    setSplit(null);
     getSubcategoryBreakdown(selectedCat, windowRange(cursor), flow)
       .then((items) => {
         if (!live) return;
-        setSplit({ id: selectedCat, items });
+        setSplit((prev) => keepIfEqual(prev, { key: splitKey, id: selectedCat, items }));
         setError('split', null);
       })
       .catch((e) => {
@@ -81,7 +84,7 @@ export function useReportDetails({
     return () => {
       live = false;
     };
-  }, [selectedCat, cursor, flow, ready, version, retries, setError]);
+  }, [selectedCat, splitKey, cursor, flow, ready, version, retries, setError]);
 
   // Where the period's spending (or income) went, by account.
   const [accounts, setAccounts] = useState<{ key: string; items: AccountBreakdownItem[] } | null>(null);
@@ -89,11 +92,10 @@ export function useReportDetails({
   useEffect(() => {
     if (group !== 'account' || !ready) return;
     let live = true;
-    setAccounts(null);
     getAccountBreakdown(windowRange(cursor), flow, hideAmounts)
       .then((items) => {
         if (!live) return;
-        setAccounts({ key: accountsKey, items });
+        setAccounts((prev) => keepIfEqual(prev, { key: accountsKey, items }));
         setError('accounts', null);
       })
       .catch((e) => {
@@ -110,13 +112,12 @@ export function useReportDetails({
   useEffect(() => {
     if (!ready) return;
     let live = true;
-    setLargest(null);
     const r = windowRange(cursor);
     const today = toLocalIsoDate(new Date());
     getLargestExpenses({ start: r.start, end: r.end < today ? r.end : today }, BIGGEST_COUNT, hideAmounts)
       .then((items) => {
         if (!live) return;
-        setLargest({ key: largestKey, items });
+        setLargest((prev) => keepIfEqual(prev, { key: largestKey, items }));
         setError('largest', null);
       })
       .catch((e) => {
@@ -153,7 +154,7 @@ export function useReportDetails({
     paceInputs: monthInProgress && pace?.hideAmounts === hideAmounts ? pace.inputs : null,
     errors,
     retry,
-    split,
+    split: split?.key === splitKey ? split : null,
     accounts,
     accountsKey,
     largest,

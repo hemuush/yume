@@ -73,6 +73,25 @@ it('reads again after a fresh load of the same period, and not for a re-render',
   expect(mockLargest).toHaveBeenCalledTimes(2);
 });
 
+it('keeps the rows on screen until a fresh load of the same period lands', async () => {
+  await mount({ selectedCat: 'food', group: 'account' });
+  let finish!: (rows: unknown[]) => void;
+  mockLargest.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+  await show({ selectedCat: 'food', group: 'account', version: 2 });
+  expect(hook.result.current.largest?.items).toEqual([{ id: 'big' }]);
+  expect(hook.result.current.split?.items).toEqual([{ categoryId: 'sub' }]);
+  expect(hook.result.current.accounts?.items).toEqual([{ accountId: 'bank' }]);
+  await act(async () => finish([{ id: 'bigger' }]));
+  expect(hook.result.current.largest?.items).toEqual([{ id: 'bigger' }]);
+});
+
+it('never shows one period’s subcategories under another', async () => {
+  await mount({ selectedCat: 'food' });
+  mockSplit.mockImplementationOnce(() => new Promise(() => {}));
+  await show({ selectedCat: 'food', cursorKey: 'month:-1', cursor: { granularity: 'month', offset: -1 } });
+  expect(hook.result.current.split).toBeNull();
+});
+
 it('reads a picked category’s subcategories only while one is picked', async () => {
   await mount();
   expect(mockSplit).not.toHaveBeenCalled();
