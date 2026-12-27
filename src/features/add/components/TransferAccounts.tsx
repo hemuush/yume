@@ -66,8 +66,11 @@ export function TransferAccounts({
           accounts={options}
           activeId={picking === 'from' ? fromId : toId}
           onPick={(id) => {
-            if (picking === 'from') onPickFrom(id);
-            else onPickTo(id);
+            if (picking === 'from') {
+              // Moving it out of the account it was going to turns the transfer round.
+              if (id === toId && fromId) onPickTo(fromId);
+              onPickFrom(id);
+            } else onPickTo(id);
             setPicking(null);
           }}
         />

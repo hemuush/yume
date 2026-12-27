@@ -1,3 +1,4 @@
+import { useConfirmClose } from '@/hooks/useConfirmClose';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -123,6 +124,17 @@ export function AddAccountModal({
     onClose();
   };
 
+  // An account already created has nothing left to lose: closing only leaves out its first value.
+  const askThenClose = useConfirmClose(
+    () =>
+      createdId.current === null &&
+      (opening !== '0' ||
+        [name, worth, creditLimit, statementDay, dueDay, minDuePct, minDueFloor, rate].some((text) =>
+          text.trim()
+        )),
+    close
+  );
+
   const submit = () =>
     runAction(async () => {
       setError(null);
@@ -185,7 +197,7 @@ export function AddAccountModal({
       dismissible={!saving}
       title="New account"
       visible={visible}
-      onClose={close}
+      onClose={askThenClose}
       footer={
         <View style={f.footerCol}>
           <FormError message={error} style={styles.errorText} />

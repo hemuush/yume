@@ -42,9 +42,10 @@ import { showAlert } from '@/components/AppDialog';
 import { FormError } from '@/components/FormError';
 import { categorySentence, parentNameOf, joinSub } from '@/lib/categoryLabel';
 import { gluePiece } from '@/lib/keepTogether';
-import { savingsAccountIdsOf, spendableAccountsOf } from '@/lib/account';
+import { onlyDestinationOf, savingsAccountIdsOf, spendableAccountsOf } from '@/lib/account';
 import { isSavingsEntry } from '@/lib/privateSummary';
 import { AnnualBillPreparation } from './AnnualBillPreparation';
+import { useConfirmClose } from '@/hooks/useConfirmClose';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { emitTransactionsChanged } from '@/lib/dataEvents';
 import { rebuildNotificationsAfterCommit } from '@/db/afterCommit';
@@ -54,6 +55,22 @@ const TX_TYPES: { label: string; value: TransactionType }[] = [
   { label: 'Income', value: 'income' },
   { label: 'Transfer', value: 'transfer' },
 ];
+
+/** Everything the form holds, as typed and picked. */
+interface EnteredRule {
+  type: TransactionType;
+  accountId: string | null;
+  toAccountId: string | null;
+  categoryId: string | null;
+  amount: string;
+  note: string;
+  postingMode: 'automatic' | 'confirm';
+  frequency: RecurrenceFrequency;
+  intervalCount: string;
+  startDate: string;
+  hasEndDate: boolean;
+  endDate: string;
+}
 
 /** A scheduled entry's sheet: a new one, or one being edited, paused or deleted. */
 export function RuleModal({
@@ -110,6 +127,8 @@ export function RuleModal({
   });
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<'setup' | 'schedule'>('setup');
+  // The entered fields as the sheet opened, so closing with something changed asks first.
+  const [openedWith, setOpenedWith] = useState('');
   // Which row's picker is open in place — one at a time.
   const [open, setOpen] = useState<'account' | 'to' | 'category' | null>(null);
 
@@ -125,32 +144,35 @@ export function RuleModal({
     // Taken when it opens, not frozen at mount: the screen stays alive past midnight.
     const today = toLocalIsoDate(new Date());
     setOccurrenceVisible(false);
-    setPostingMode(editing?.postingMode ?? 'automatic');
-    if (editing) {
-      setType(editing.type);
-      setAccountId(editing.accountId);
-      setToAccountId(editing.toAccountId);
-      setCategoryId(editing.categoryId);
-      setAmount((editing.amountMinor / 100).toString());
-      setNote(editing.note);
-      setFrequency(editing.frequency);
-      setIntervalCount(String(editing.intervalCount));
-      setStartDate(editing.nextRunDate);
-      setHasEndDate(!!editing.endDate);
-      setEndDate(editing.endDate ?? addMonthsToIsoDate(editing.nextRunDate, 12));
-    } else {
-      setType(prefill?.type ?? 'expense');
-      setAccountId(prefill?.accountId ?? accountsRef.current[0]?.id ?? null);
-      setToAccountId(prefill?.toAccountId ?? null);
-      setCategoryId(prefill?.categoryId ?? null);
-      setAmount(prefill && prefill.amountMinor > 0 ? (prefill.amountMinor / 100).toString() : '');
-      setNote(prefill?.note ?? '');
-      setFrequency('monthly');
-      setIntervalCount('1');
-      setStartDate(prefill?.nextRunDate ?? today);
-      setHasEndDate(false);
-      setEndDate(addMonthsToIsoDate(today, 12));
-    }
+    const start = editing?.nextRunDate ?? prefill?.nextRunDate ?? today;
+    const source = editing ?? prefill;
+    const opened: EnteredRule = {
+      type: source?.type ?? 'expense',
+      accountId: source?.accountId ?? accountsRef.current[0]?.id ?? null,
+      toAccountId: source?.toAccountId ?? null,
+      categoryId: source?.categoryId ?? null,
+      amount: source && source.amountMinor > 0 ? (source.amountMinor / 100).toString() : '',
+      note: source?.note ?? '',
+      postingMode: editing?.postingMode ?? 'automatic',
+      frequency: editing?.frequency ?? 'monthly',
+      intervalCount: String(editing?.intervalCount ?? 1),
+      startDate: start,
+      hasEndDate: !!editing?.endDate,
+      endDate: editing?.endDate ?? addMonthsToIsoDate(editing ? start : today, 12),
+    };
+    setType(opened.type);
+    setAccountId(opened.accountId);
+    setToAccountId(opened.toAccountId);
+    setCategoryId(opened.categoryId);
+    setAmount(opened.amount);
+    setNote(opened.note);
+    setPostingMode(opened.postingMode);
+    setFrequency(opened.frequency);
+    setIntervalCount(opened.intervalCount);
+    setStartDate(opened.startDate);
+    setHasEndDate(opened.hasEndDate);
+    setEndDate(opened.endDate);
+    setOpenedWith(JSON.stringify(opened));
     setError(null);
     setTab('setup');
     // A new rule opens on the category grid; an existing one on its summary.
@@ -177,12 +199,39 @@ export function RuleModal({
   const effectiveAccountId =
     accountId && pickableAccounts.some((a) => a.id === accountId)
       ? accountId
-      : (pickableAccounts[0]?.id ?? null);
+      : // Never the account a transfer already goes to (a SIP opens with only that one known).
+        ((pickableAccounts.find((a) => type !== 'transfer' || a.id !== toAccountId) ?? pickableAccounts[0])
+          ?.id ?? null);
+  // With one other account to move money to, the transfer goes there until another is picked.
+  const effectiveToAccountId =
+    toAccountId ?? (type === 'transfer' ? onlyDestinationOf(offeredAccounts, effectiveAccountId) : null);
+
+  const entered: EnteredRule = {
+    type,
+    accountId,
+    toAccountId,
+    categoryId,
+    amount,
+    note,
+    postingMode,
+    frequency,
+    intervalCount,
+    startDate,
+    hasEndDate,
+    endDate,
+  };
+  const askThenClose = useConfirmClose(() => JSON.stringify(entered) !== openedWith, onClose);
 
   const onTypeChange = (next: TransactionType) => {
     setType(next);
     setCategoryId(null);
-    setOpen(next === 'transfer' ? null : 'category');
+    setOpen(
+      next !== 'transfer'
+        ? 'category'
+        : toAccountId || onlyDestinationOf(offeredAccounts, effectiveAccountId)
+          ? null
+          : 'to'
+    );
   };
 
   // A new rule keeps its prefilled day of the month until its start date is changed.
@@ -191,15 +240,19 @@ export function RuleModal({
   const submit = async () => {
     setError(null);
     const amountMinor = toMinor(parseFloat(amount || '0'));
-    if (!effectiveAccountId || !Number.isFinite(amountMinor) || amountMinor <= 0) {
-      setError('Enter a valid amount and account');
+    if (!Number.isFinite(amountMinor) || amountMinor <= 0) {
+      setError('Enter a valid amount');
+      return;
+    }
+    if (!effectiveAccountId) {
+      setError('Add an account first');
       return;
     }
     if (type !== 'transfer' && !categoryId) {
       setError('Pick a category');
       return;
     }
-    if (type === 'transfer' && (!toAccountId || toAccountId === effectiveAccountId)) {
+    if (type === 'transfer' && (!effectiveToAccountId || effectiveToAccountId === effectiveAccountId)) {
       setError('Pick the account it goes to');
       return;
     }
@@ -216,7 +269,7 @@ export function RuleModal({
     const input: RecurringRuleInput = {
       type,
       accountId: effectiveAccountId,
-      toAccountId: type === 'transfer' ? toAccountId : null,
+      toAccountId: type === 'transfer' ? effectiveToAccountId : null,
       categoryId: type === 'transfer' ? null : categoryId,
       amountMinor,
       note,
@@ -370,7 +423,7 @@ export function RuleModal({
         dismissible={!saving}
         visible={visible && !occurrenceVisible}
         title={editing ? 'Edit scheduled entry' : 'New scheduled entry'}
-        onClose={onClose}
+        onClose={askThenClose}
         footer={
           <View style={f.footerCol}>
             <FormError message={error} style={styles.errorText} />
@@ -393,7 +446,7 @@ export function RuleModal({
           title={
             note ||
             (type === 'transfer'
-              ? `${accountName(effectiveAccountId) ?? '—'} → ${accountName(toAccountId) ?? '…'}`
+              ? `${accountName(effectiveAccountId) ?? '—'} → ${accountName(effectiveToAccountId) ?? '…'}`
               : cat
                 ? categorySentence(cat.name, parentNameOf(cat.id, categoriesById))
                 : editing
@@ -449,6 +502,9 @@ export function RuleModal({
                   accounts={pickableAccounts}
                   selectedId={effectiveAccountId}
                   onPick={(id) => {
+                    // Moving it out of the account it was going to turns the transfer round.
+                    if (type === 'transfer' && id === effectiveToAccountId)
+                      setToAccountId(effectiveAccountId);
                     setAccountId(id);
                     setOpen(null);
                   }}
@@ -461,7 +517,7 @@ export function RuleModal({
                     round
                     icon="swap-horizontal"
                     label="To"
-                    value={accountName(toAccountId) ?? 'Pick one'}
+                    value={accountName(effectiveToAccountId) ?? 'Pick one'}
                     onPress={() => toggle('to')}
                     expanded={open === 'to'}
                     divider
@@ -469,7 +525,7 @@ export function RuleModal({
                   {open === 'to' && (
                     <AccountChoices
                       accounts={offeredAccounts.filter((a) => a.id !== effectiveAccountId)}
-                      selectedId={toAccountId}
+                      selectedId={effectiveToAccountId}
                       onPick={(id) => {
                         setToAccountId(id);
                         setOpen(null);

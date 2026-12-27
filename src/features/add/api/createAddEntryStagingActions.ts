@@ -39,7 +39,6 @@ export function createAddEntryStagingActions(input: Input) {
     type,
     date,
     note,
-    toAccountId,
     categoryId,
     personId,
     friendSign,
@@ -58,7 +57,7 @@ export function createAddEntryStagingActions(input: Input) {
   } = input.state;
   const { applyDefaults } = input.loader;
   const { amountMinor } = input.draft;
-  const { effectiveAccountId, currency } = input.derived;
+  const { effectiveAccountId, effectiveToAccountId, currency } = input.derived;
 
   const onTypeChange = (next: EntryType) => {
     if (committedRef.current || saveInFlightRef.current || saving || addingRow || saveDone) return;
@@ -122,7 +121,7 @@ export function createAddEntryStagingActions(input: Input) {
         date,
         note,
         accountId: effectiveAccountId,
-        toAccountId,
+        toAccountId: effectiveToAccountId,
         categoryId,
         personId,
         friendSign,

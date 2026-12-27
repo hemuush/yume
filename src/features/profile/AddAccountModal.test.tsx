@@ -17,6 +17,7 @@ jest.mock('@/components/ModalSheet', () => ({
       footer
     ),
 }));
+jest.mock('@/components/AppDialog', () => ({ showAlert: jest.fn() }));
 jest.mock('@/components/DraftCard', () => ({
   DraftCard: (p: { icon: string }) =>
     require('react').createElement(require('react-native').View, { testID: 'draft', icon: p.icon }),
@@ -47,6 +48,7 @@ jest.mock('@/db/settings', () => ({
 }));
 
 import { toLocalIsoDate } from '@/lib/date';
+import { showAlert } from '@/components/AppDialog';
 import { AddAccountModal } from './AddAccountModal';
 
 // The form widgets are mocked to null; their props are still readable from the element tree.
@@ -400,6 +402,12 @@ it('starts clean after any close, so typed card debt cannot come back as bank mo
   const { tree, onClose, onCreated } = await render();
   await act(async () => byProps(tree, { label: 'Name' }).props.onChangeText('My card'));
   await act(async () => tree.root.findByProps({ testID: 'sheet' }).props.onClose());
+  // What was typed is not dropped without asking.
+  expect(onClose).not.toHaveBeenCalled();
+  await act(async () =>
+    jest.mocked(showAlert).mock.lastCall![2]!.find((b) => b.text === 'Discard')!.onPress!()
+  );
+  expect(onClose).toHaveBeenCalledTimes(1);
   act(() => tree.update(<AddAccountModal visible={false} onClose={onClose} onCreated={onCreated} />));
   await act(async () => tree.update(<AddAccountModal visible onClose={onClose} onCreated={onCreated} />));
   expect(byProps(tree, { label: 'Name' }).props.value).toBe('');

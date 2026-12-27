@@ -132,6 +132,7 @@ jest.mock('@/db/people', () => ({
 import AddTransactionScreen from '../../../app/add-transaction';
 import { router } from 'expo-router';
 import {
+  listAccounts,
   createTransaction,
   updateTransaction,
   deleteTransaction,
@@ -997,6 +998,26 @@ describe('Add screen — leaving with an unsaved entry', () => {
     expect(mockGuard.prevent).toBe(true);
     act(() => tree.root.findByType(TransferAccounts).props.onPickTo('cash'));
     expect(mockGuard.prevent).toBe(false);
+  });
+
+  it('sends a transfer to the only other account until another is picked', async () => {
+    mockParams.current = { type: 'transfer' };
+    const tree = await render();
+    expect(tree.root.findByType(TransferAccounts).props).toMatchObject({ fromId: 'bank', toId: 'cash' });
+    await typeAmount(tree, '500');
+    await press(tree, 'Save ₹500');
+    expect(createTransaction).toHaveBeenLastCalledWith(
+      expect.objectContaining({ type: 'transfer', accountId: 'bank', toAccountId: 'cash' })
+    );
+  });
+
+  it('offers to add a second account when there is nowhere to transfer to', async () => {
+    mockParams.current = { type: 'transfer' };
+    jest.mocked(listAccounts).mockResolvedValueOnce([account('bank', 'Bank')] as never);
+    const tree = await render();
+    expect(texts(tree)).toContain('Add a second account');
+    expect(tree.root.findAllByType(TransferAccounts)).toHaveLength(0);
+    expect(pressable(tree, 'Add an account')).toBeTruthy();
   });
 
   it('protects a changed refund flag', async () => {
