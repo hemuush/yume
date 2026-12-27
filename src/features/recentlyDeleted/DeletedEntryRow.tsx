@@ -82,7 +82,7 @@ export const DeletedEntryRow = memo(function DeletedEntryRow({
         {!!when && <Text style={[h.sub, !!what && styles.subNext]}>{when}</Text>}
       </View>
       <View style={[styles.end, stacked && styles.endStacked]}>
-        <Text style={[h.amount, entry.type === 'expense' && h.expense, entry.type === 'income' && h.income]}>
+        <Text style={[h.amount, entry.type === 'income' && h.income]}>
           {sign}
           <Amount minor={entry.amountMinor} currency={currency} sensitive={sensitive} />
         </Text>

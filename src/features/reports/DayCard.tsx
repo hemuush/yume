@@ -68,14 +68,7 @@ export function DayCard({
                   </Text>
                 ) : null}
               </View>
-              <Text
-                style={[
-                  styles.dayAmt,
-                  tx.type === 'income' && { color: theme.colors.incomeText },
-                  tx.type === 'expense' && { color: theme.colors.expenseText },
-                  tx.type === 'transfer' && { color: theme.colors.textSecondary },
-                ]}
-              >
+              <Text style={[styles.dayAmt, tx.type === 'income' && { color: theme.colors.incomeText }]}>
                 {sign}
                 <Amount minor={tx.amountMinor} sensitive={cat?.isSensitive} />
               </Text>
