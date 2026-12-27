@@ -202,6 +202,46 @@ describe('transaction-wrapped writes against a real SQLite engine', () => {
     expect(schedule.every((p) => p.emiAmountMinor <= originalEmi)).toBe(true);
   });
 
+  // The whole-rupee EMI is rounded down, so its last instalment carries a few rupees more. A rebuilt schedule must
+  // carry them the same way, not in an extra instalment of its own.
+  it.each([
+    [
+      'a tiny rate cut',
+      async (id: string) => applyRateChange(id, { newAnnualRateBp: 899, effectiveDate: '2026-01-15' }),
+    ],
+    [
+      'a tiny prepayment',
+      async (id: string) => {
+        const summary = await applyPrepayment(id, {
+          amountMinor: 100,
+          accountId,
+          categoryId: expenseCategoryId,
+          date: '2026-01-15',
+        });
+        expect(summary.newRemainingCount).toBeLessThanOrEqual(summary.oldRemainingCount);
+      },
+    ],
+  ])('%s never adds an instalment to the schedule', async (_name, change) => {
+    for (const principalMinor of [10007_00, 12345_00, 20011_00, 100000_00, 123457_00, 250001_00, 499999_00]) {
+      const loan = await createLoan({
+        direction: 'borrowed',
+        counterparty: 'Rounding Bank',
+        principalMinor,
+        interestRateAnnualBp: 900,
+        tenureMonths: 12,
+        startDate: '2026-01-01',
+        rateType: 'floating',
+        disbursement: { accountId, categoryId: incomeCategoryId },
+      });
+      await change(loan.id);
+      const schedule = await getLoanSchedule(loan.id);
+      const last = schedule[schedule.length - 1];
+      expect(schedule.length).toBeLessThanOrEqual(12);
+      expect(last.outstandingAfterMinor).toBe(0);
+      expect(last.emiAmountMinor).toBeLessThan(loan.emiAmountMinor + 12_00);
+    }
+  });
+
   it('applyRateChange records a rate history entry with the given effective date, and rejects a date before the loan started', async () => {
     const loan = await createLoan({
       direction: 'borrowed',

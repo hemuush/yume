@@ -148,9 +148,13 @@ export async function applyRateChange(
             fromInstallmentNumber: nextInstallmentNumber,
             fromDate: anchor.fromDate,
             anchorInstallmentNumber: anchor.anchorInstallmentNumber,
-            // keepTenure promises a fixed payoff date: the EMI is paisa-rounded, so the last installment
-            // absorbs the leftover rounding instead of spilling into a phantom extra one.
-            lastInstallmentNumber: mode === 'keepTenure' ? lastPendingInstallment : undefined,
+            // keepTenure promises a fixed payoff date, and a rate that did not rise can't add an instalment to the
+            // same EMI: the last one absorbs the leftover rounding instead of spilling into an extra one of a few
+            // rupees.
+            lastInstallmentNumber:
+              mode === 'keepTenure' || opts.newAnnualRateBp <= loan.interest_rate_annual_bp
+                ? lastPendingInstallment
+                : undefined,
           })
         : [];
 
@@ -371,8 +375,12 @@ async function planPrepayment(
 
   // The "before" half of the interest-saved/months-shaved comparison — read
   // before any pending rows are replaced.
-  const oldPending = await db.getAllAsync<{ interest_component_minor: number; due_date: string }>(
-    `SELECT interest_component_minor, due_date FROM loan_payments WHERE loan_id = ? AND status IN ('pending', 'overdue') ORDER BY installment_number ASC`,
+  const oldPending = await db.getAllAsync<{
+    interest_component_minor: number;
+    due_date: string;
+    installment_number: number;
+  }>(
+    `SELECT interest_component_minor, due_date, installment_number FROM loan_payments WHERE loan_id = ? AND status IN ('pending', 'overdue') ORDER BY installment_number ASC`,
     [loanId]
   );
 
@@ -388,6 +396,9 @@ async function planPrepayment(
           fromInstallmentNumber: nextInstallmentNumber,
           fromDate: anchor.fromDate,
           anchorInstallmentNumber: anchor.anchorInstallmentNumber,
+          // Paying extra never makes a loan longer: the last instalment absorbs the leftover rounding (see
+          // applyRateChange).
+          lastInstallmentNumber: oldPending.at(-1)?.installment_number,
         })
       : [];
 
