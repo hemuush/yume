@@ -85,7 +85,7 @@ describe('Friends & Family screen', () => {
     expect(shown.indexOf('Meera')).toBeLessThan(shown.indexOf('Riya'));
     // Tapping a tile opens the sheet; there is no second Settle up button on it.
     expect(shown.filter((t) => t === 'Settle up')).toHaveLength(0);
-    expect(shown).toContain('Settled · No activity');
+    expect(shown).toContain('No entries yet');
     expect(shown).toContain('Overall, you get back');
   });
 
@@ -118,7 +118,7 @@ describe('Friends & Family screen', () => {
 
   it('invites the first person when no one is added', async () => {
     mockPeople.current = [];
-    expect(texts(await render())).toContain('Keep track of money between people');
+    expect(texts(await render())).toContain('No one here yet');
   });
 });
 

@@ -153,6 +153,7 @@ export const PersonHistory = memo(function PersonHistory({
       {loaded && ledger.length > shown && (
         <SheetLink
           label={`Show ${Math.min(PAGE, ledger.length - shown)} more`}
+          danger={false}
           onPress={() => setShown((n) => n + PAGE)}
         />
       )}

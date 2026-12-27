@@ -35,7 +35,7 @@ export const PersonTile = memo(function PersonTile({
     <ReanimatedAnimated.View layout={ROW_LAYOUT} exiting={ROW_EXIT}>
       <ScaleButton
         onPress={() => onOpen(person)}
-        style={[styles.personRow, divider && styles.quietDivider]}
+        style={[styles.personRow, divider && styles.rowDivider]}
         accessibilityRole="button"
         accessibilityHint="Open activity and settlement options"
         accessibilityLabel={`${person.name}, ${owed ? 'Owes you' : 'You owe'} ${formatMoney(Math.abs(dispBalanceMinor))}`}

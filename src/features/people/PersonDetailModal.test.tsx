@@ -1,4 +1,4 @@
-import { act, create, ReactTestRenderer } from 'react-test-renderer';
+import { act, create, ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('expo-router', () => ({
@@ -53,6 +53,8 @@ import {
 } from '@/db/people';
 import { Chip } from '@/components/Chip';
 import { listAccounts, listCategories } from '@/db/ledger';
+import { listLoansForPerson } from '@/db/loans';
+import { router } from 'expo-router';
 
 const ledger = [
   {
@@ -259,6 +261,56 @@ describe('recording money with an account', () => {
     }
     expect(addLedgerEntry).not.toHaveBeenCalled();
   });
+});
+
+it('says what is wrong beside the buttons, where it is in view, not at the end of the form', async () => {
+  const tree = await render();
+  await act(async () => {
+    await button(tree, 'They repaid').props.onPress();
+  });
+  const said = (n: ReactTestInstance) => n.findAll((c) => c.props.children === 'Enter a valid amount').length;
+  expect(said(tree.root)).toBeGreaterThan(0);
+  expect(said(tree.root.findAll((n) => n.props.dispBalanceMinor !== undefined)[0])).toBe(0);
+});
+
+it('shows only the pressed button as saving', async () => {
+  let finish!: () => void;
+  (addLedgerEntry as jest.Mock).mockImplementation(() => new Promise<void>((done) => (finish = done)));
+  const tree = await render();
+  act(() => tree.root.findByProps({ testID: 'amount' }).props.onChangeText('100'));
+  let saving!: Promise<void>;
+  act(() => {
+    saving = button(tree, 'They repaid').props.onPress();
+  });
+  expect(button(tree, 'Saving…').props.loading).toBe(true);
+  expect(button(tree, 'They owe more').props).toMatchObject({ loading: false, disabled: true });
+  await act(async () => {
+    finish();
+    await saving;
+  });
+});
+
+it('opens the very loan that was tapped', async () => {
+  (listLoansForPerson as jest.Mock).mockResolvedValueOnce([
+    {
+      id: 'l1',
+      direction: 'lent',
+      interestRateAnnualBp: 0,
+      status: 'active',
+      outstandingPrincipalMinor: 500000,
+    },
+  ]);
+  const tree = await render();
+  act(() => tree.root.findByType(SheetTabs).props.onChange('history'));
+  const row = tree.root.findAll(
+    (n) =>
+      n.props.accessibilityRole === 'button' &&
+      typeof n.props.onPress === 'function' &&
+      !n.props.disabled &&
+      n.findAll((c) => c.props.children === 'Active').length > 0
+  )[0];
+  act(() => row.props.onPress());
+  expect(router.push).toHaveBeenCalledWith('/loans?loan=l1');
 });
 
 it('closes the sheet after a delete, so the Undo behind it can be seen', async () => {
