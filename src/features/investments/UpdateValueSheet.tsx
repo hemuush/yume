@@ -114,8 +114,9 @@ export function UpdateValueSheet({
   const submit = () =>
     runAction(async () => {
       setError(null);
-      const valueMinor = toMinor(parseFloat(value || ''));
-      if (!value.trim() || !Number.isFinite(valueMinor) || valueMinor < 0) {
+      // Units and a price with no value typed: what they come to is the value.
+      const valueMinor = !value.trim() && byPrice != null ? byPrice : toMinor(parseFloat(value || ''));
+      if (!Number.isFinite(valueMinor) || valueMinor < 0) {
         setError('Enter what it is worth');
         return;
       }

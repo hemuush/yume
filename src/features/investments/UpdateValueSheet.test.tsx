@@ -135,6 +135,17 @@ describe('UpdateValueSheet', () => {
     expect(onSaved).not.toHaveBeenCalled();
   });
 
+  it('saves units times price when no value was typed', async () => {
+    const { r, onSaved } = render();
+    const field = (label: string) =>
+      r.root.find((n) => n.props.label === label && typeof n.props.onChangeText === 'function');
+    act(() => field('Units held').props.onChangeText('100'));
+    act(() => field('Price per unit').props.onChangeText('450.5'));
+    await save(r);
+    expect(addValuation).toHaveBeenCalledWith('fund', { date: today, valueMinor: 4_505_000, units: 100 });
+    expect(onSaved).toHaveBeenCalled();
+  });
+
   it('saves a new value as of today', async () => {
     const { r, onSaved } = render();
     expect(shown(r)).toContain('What is it worth today?');
