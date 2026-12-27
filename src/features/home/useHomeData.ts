@@ -315,14 +315,19 @@ export function useHomeData(cursor: PeriodCursor) {
     },
     [hideAmounts, fetchPeriod, landPeriod]
   );
-  // For what reloads Home in place for whatever period is showing now.
-  const reload = useCallback(() => load(cursorRef.current), [load]);
-
   // Coming back to Home with nothing changed (no write, same day, same settings) shows what's already here
   // instead of re-running every query.
   const freshness = useFreshness();
+  // Reloads Home in place for whatever period is showing now. Every full load is remembered, so one made while Home
+  // was open (a pull, a save in a sheet) is not run again the next time it is shown.
+  const reload = useCallback(async () => {
+    const started = freshness.start([load]);
+    const ok = await load(cursorRef.current);
+    if (ok) freshness.commit(started);
+    return ok;
+  }, [load, freshness]);
   useLocalDayRefresh(() => {
-    void load(cursorRef.current);
+    void reload();
   }, true);
   // Whether Home is on screen: a save made elsewhere is picked up when Home is next focused (the write marks
   // it stale), so the change event only reloads in place while Home is showing.
@@ -337,20 +342,16 @@ export function useHomeData(cursor: PeriodCursor) {
   );
   useFocusEffect(
     useCallback(() => {
-      if (freshness.isFresh([load])) return;
-      const started = freshness.start([load]);
-      void load(cursorRef.current).then((ok) => {
-        if (ok) freshness.commit(started);
-      });
-    }, [load, freshness])
+      if (!freshness.isFresh([load])) void reload();
+    }, [load, reload, freshness])
   );
   // A save that doesn't leave Home (the + long-press sheet) — reload in place.
   useEffect(
     () =>
       onTransactionsChanged(() => {
-        if (focused.current) void load(cursorRef.current);
+        if (focused.current) void reload();
       }),
-    [load]
+    [reload]
   );
   // A new month or year: just that period's figures.
   useEffect(() => {
