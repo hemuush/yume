@@ -290,3 +290,20 @@ it('leaves the amounts off the capsules at a large font size, keeping the picked
     spy.mockRestore();
   }
 });
+
+it('caps the day names under the capsules, so “Today” never breaks in its narrow column', () => {
+  const rn = require('react-native');
+  const spy = jest
+    .spyOn(rn, 'useWindowDimensions')
+    .mockReturnValue({ width: 360, height: 800, scale: 3, fontScale: 2 });
+  try {
+    const r = render([{ date: '2026-10-16', totalMinor: 92_700 }], '2026-10-17');
+    const names = r.root.findAll(
+      (n) => n.props.numberOfLines === 1 && n.props.children === 'Today' && n.props.maxFontSizeMultiplier
+    );
+    expect(names.length).toBeGreaterThan(0);
+    expect(names[0].props.maxFontSizeMultiplier).toBeLessThanOrEqual(1.3);
+  } finally {
+    spy.mockRestore();
+  }
+});
