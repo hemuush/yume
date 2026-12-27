@@ -188,6 +188,8 @@ export function useAddEntryData(input: Input) {
         const asked = initialAccountId ? accs.find((a) => a.id === initialAccountId) : undefined;
         if (asked && (startType === 'transfer' || asked.type !== 'savings')) {
           setAccountId(asked.id);
+          // The remembered destination can be the very account this one was opened to move money out of.
+          setToAccountId((to) => (to === asked.id ? null : to));
           accountPickedByHandRef.current = true;
         }
         const askedTo = initialToAccountId ? accs.find((a) => a.id === initialToAccountId) : undefined;

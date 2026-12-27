@@ -1011,6 +1011,15 @@ describe('Add screen — leaving with an unsaved entry', () => {
     );
   });
 
+  it('does not send money back to the account it was opened to take it from', async () => {
+    mockParams.current = { type: 'transfer', accountId: 'cash' };
+    jest
+      .mocked(getAddDefaults)
+      .mockResolvedValueOnce({ transfer: { accountId: 'bank', toAccountId: 'cash' } } as never);
+    const tree = await render();
+    expect(tree.root.findByType(TransferAccounts).props).toMatchObject({ fromId: 'cash', toId: 'bank' });
+  });
+
   it('offers to add a second account when there is nowhere to transfer to', async () => {
     mockParams.current = { type: 'transfer' };
     jest.mocked(listAccounts).mockResolvedValueOnce([account('bank', 'Bank')] as never);
