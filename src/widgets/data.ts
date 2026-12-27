@@ -59,7 +59,6 @@ function coalesced<A extends unknown[], T>(
   };
 }
 
-const getActiveThemeOnce = coalesced(() => Promise.resolve(BRAND));
 // Keyed by the month asked for, so a widget built for a given `now` never reuses another month's comparison.
 const getMonthComparisonOnce = coalesced(
   (now: Date) =>
@@ -85,16 +84,14 @@ export interface ThisMonthWidgetData {
   /** Home's "On pace for about … by …" line, from the 5th on. */
   pace: { projectedMinor: number; byLabel: string } | null;
   primary: string;
-  secondary: string;
 }
 
 /** Home's month card, for today's month: the same figures ThisMonthHero shows. */
 export async function getThisMonthWidgetData(now: Date = new Date()): Promise<ThisMonthWidgetData> {
   const today = toLocalIsoDate(now);
   const hideSavings = await getHideSensitiveAmounts();
-  const [rawCmp, theme, paceIn] = await Promise.all([
+  const [rawCmp, paceIn] = await Promise.all([
     getMonthComparisonOnce(now),
-    getActiveThemeOnce(),
     getMonthPaceInputs(today, hideSavings),
   ]);
   // What earlier months left over, and bills still due this month: Home's card counts both, so the widget does.
@@ -131,8 +128,7 @@ export async function getThisMonthWidgetData(now: Date = new Date()): Promise<Th
             byLabel: monthEnd.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }),
           }
         : null,
-    primary: theme.primary,
-    secondary: theme.secondary,
+    primary: BRAND.primary,
   };
 }
 
@@ -156,31 +152,24 @@ const QUICK_ADD_CATEGORY_COUNT = 4;
 export async function getQuickAddWidgetData(now: Date = new Date()): Promise<QuickAddWidgetData> {
   const since = new Date(now);
   since.setDate(since.getDate() - QUICK_ADD_LOOKBACK_DAYS);
-  const [cats, theme] = await Promise.all([
-    listMostUsedExpenseCategories(QUICK_ADD_CATEGORY_COUNT, toLocalIsoDate(since)),
-    getActiveThemeOnce(),
-  ]);
+  const cats = await listMostUsedExpenseCategories(QUICK_ADD_CATEGORY_COUNT, toLocalIsoDate(since));
   return {
-    primary: theme.primary,
-    categories: cats.map((c) => ({ id: c.id, name: c.name, icon: c.icon, color: c.color || theme.primary })),
+    primary: BRAND.primary,
+    categories: cats.map((c) => ({ id: c.id, name: c.name, icon: c.icon, color: c.color || BRAND.primary })),
   };
 }
 
 export interface SuuWidgetData {
   line: string;
-  /** The active pack's mascot-dot colour — Suu's one dot follows the theme, as in the app. */
+  /** Suu's one dot, in the logo's colour as in the app. */
   dot: string;
-  /** The pack's primary colour, for the same deep action ink used in the app. */
+  /** For the same deep action ink used in the app. */
   primary: string;
 }
 
 export async function getSuuWidgetData(now: Date = new Date()): Promise<SuuWidgetData> {
   // Month so far against the same days of last month: a part month always looks lower than a whole one.
-  const [rawCmp, theme, hideSavings] = await Promise.all([
-    getMonthToDateComparison(now),
-    getActiveThemeOnce(),
-    getHideSensitiveAmounts(),
-  ]);
+  const [rawCmp, hideSavings] = await Promise.all([getMonthToDateComparison(now), getHideSensitiveAmounts()]);
   const cmp = privateComparison(rawCmp, hideSavings);
   const incomeMinor = roundedMinor(cmp.current.incomeMinor);
   const expenseMinor = roundedMinor(cmp.current.expenseMinor);
@@ -193,7 +182,7 @@ export async function getSuuWidgetData(now: Date = new Date()): Promise<SuuWidge
     topGrowing?.name ?? null,
     hideSavings
   );
-  return { line, dot: theme.dot, primary: theme.primary };
+  return { line, dot: BRAND.dot, primary: BRAND.primary };
 }
 
 export interface NextDueWidgetData {
@@ -206,7 +195,7 @@ export interface NextDueWidgetData {
   route: '/loans' | '/recurring';
   /** The due date, for the date tile: "01" over "OCT". */
   dateIso: string;
-  /** The date tile's colour: the pack's own for an EMI, the category's for a rule. */
+  /** The date tile's colour: the logo's sky for an EMI, the category's for a rule. */
   tint: string;
 }
 
@@ -215,11 +204,10 @@ interface DueCandidate extends NextDueWidgetData {
 }
 
 export async function getNextDueWidgetData(): Promise<NextDueWidgetData | null> {
-  const [nextDue, allRules, categories, theme, hideAmounts, accounts, currency] = await Promise.all([
+  const [nextDue, allRules, categories, hideAmounts, accounts, currency] = await Promise.all([
     getNextDueInstallment(),
     listRecurringRules(),
     listCategories(),
-    getActiveThemeOnce(),
     getHideSensitiveAmounts(),
     listAccounts(),
     getDefaultCurrency(),
@@ -239,7 +227,7 @@ export async function getNextDueWidgetData(): Promise<NextDueWidgetData | null> 
       route: '/loans',
       dateIso: nextDue.dueDate,
       sortDate: nextDue.dueDate,
-      tint: theme.primary,
+      tint: BRAND.primary,
     });
   }
   for (const rule of rules) {
@@ -248,7 +236,7 @@ export async function getNextDueWidgetData(): Promise<NextDueWidgetData | null> 
     if (!rule.active || rule.type === 'transfer') continue;
     // With savings hidden, the home screen mustn't show a SIP the app itself masks.
     if (hideAmounts && isSavingsEntry(rule, categoriesById, savingsIds)) continue;
-    const cat = categories.find((c) => c.id === rule.categoryId);
+    const cat = rule.categoryId ? categoriesById.get(rule.categoryId) : undefined;
     candidates.push({
       title:
         rule.note || (cat ? categorySentence(cat.name, parentNameOf(cat.id, categoriesById)) : 'Scheduled'),
@@ -258,7 +246,7 @@ export async function getNextDueWidgetData(): Promise<NextDueWidgetData | null> 
       route: '/recurring',
       dateIso: rule.nextRunDate,
       sortDate: rule.nextRunDate,
-      tint: cat?.color ?? theme.primary,
+      tint: cat?.color ?? BRAND.primary,
     });
   }
   // Soonest date wins, same ordering Home's own merge uses.
@@ -307,11 +295,7 @@ export function accountWidgetHue(type: Account['type'], primary: string, seconda
 }
 
 export async function getAccountsWidgetData(): Promise<AccountsWidgetData> {
-  const [accounts, theme, hideAmounts] = await Promise.all([
-    listAccounts(),
-    getActiveThemeOnce(),
-    getHideSensitiveAmounts(),
-  ]);
+  const [accounts, hideAmounts] = await Promise.all([listAccounts(), getHideSensitiveAmounts()]);
   const hidden = (a: Account) => hideAmounts && a.type === 'savings';
   const rows: AccountWidgetRow[] = accounts.slice(0, 3).map((a) => ({
     name: a.name,
@@ -319,7 +303,7 @@ export async function getAccountsWidgetData(): Promise<AccountsWidgetData> {
       ? 'Investment'
       : a.type.charAt(0).toUpperCase() + a.type.slice(1).replace('_', ' '),
     icon: accountIcon(a.type, a.investment),
-    hue: accountWidgetHue(a.type, theme.primary, theme.secondary),
+    hue: accountWidgetHue(a.type, BRAND.primary, BRAND.secondary),
     // Same rule as Home's account cards: the account's own currency, and a
     // savings balance masked when "hide savings & investment amounts" is on.
     balanceText: formatMaskableMoney(a.currentBalanceMinor, {

@@ -118,7 +118,6 @@ it.each([
       slices: heroSlices(incomeMinor, spentMinor, savedMinor, dueMinor),
       pace: null,
       primary: '#A6B4F2',
-      secondary: '#F0B79A',
     })
   );
   expect(shown).toContain(label);
