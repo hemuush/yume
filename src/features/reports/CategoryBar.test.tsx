@@ -45,11 +45,7 @@ describe.each(['light', 'dark'] as const)('CategoryBar in %s mode', (mode) => {
 
   it('keeps a single thin category in its own colour', () => {
     const segs = segments([...BIG, THIN[0]]);
-    expect(segs.map((s) => s.backgroundColor)).toEqual([
-      rent,
-      food,
-      mode === 'dark' ? '#cccccc' : '#111111',
-    ]);
+    expect(segs.map((s) => s.backgroundColor)).toEqual([rent, food, mode === 'dark' ? '#cccccc' : '#111111']);
   });
 
   it('keeps the picked category as its own segment even when it is thin, and fades the rest', () => {
