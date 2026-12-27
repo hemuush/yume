@@ -1,6 +1,7 @@
 import type { Wish } from '@/db/wishlist';
 import { readWishlist, type WishData } from './wishlistData';
 import { WishOrder } from './WishOrder';
+import { useHasChanged } from '@/hooks/useHasChanged';
 import { useToday } from '@/hooks/useToday';
 import { useCallback, useRef, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
@@ -55,6 +56,7 @@ export function Wishlist({
   const today = useToday();
   const [ordering, setOrdering] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
+  const filtered = useHasChanged(filter);
   const [selected, setSelected] = useState<Wish | null>(null);
   const request = useRef(0);
   const load = useCallback(async () => {
@@ -157,7 +159,7 @@ export function Wishlist({
           onChange={setFilter}
         />
       )}
-      <SolidFade key={filter}>
+      <SolidFade key={filter} play={filtered}>
         {rows.length === 0 && (
           <EmptyState
             scene="wish"

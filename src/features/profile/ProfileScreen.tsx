@@ -13,6 +13,7 @@ import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { AmountPadDock } from '@/components/AmountField';
 import { ProfileTabs, type ProfileTab } from './ProfileTabs';
 import { theme } from '@/constants/theme';
+import { useHasChanged } from '@/hooks/useHasChanged';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { Skeleton } from '@/components/Skeleton';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
@@ -57,6 +58,7 @@ export function ProfileScreenBody({ asTab = false }: { asTab?: boolean }) {
     asTab ? 'you-tab' : 'profile-tab',
     requestedTab === 'settings' ? 'settings' : 'you'
   );
+  const switched = useHasChanged(tab);
   useEffect(() => {
     if (requestedTab === 'settings' || requestedTab === 'you') setTab(requestedTab);
   }, [requestedTab, setTab]);
@@ -171,7 +173,7 @@ export function ProfileScreenBody({ asTab = false }: { asTab?: boolean }) {
                   }}
                 />
 
-                <SolidFade key={tab}>
+                <SolidFade key={tab} play={switched}>
                   {tab === 'you' ? <You initialList={list} onListChange={setList} /> : <Settings />}
                 </SolidFade>
               </>
