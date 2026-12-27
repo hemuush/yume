@@ -351,7 +351,6 @@ export function SplitScreen() {
             categories={categories}
             selectedId={pickingKey ? (parts.find((p) => p.key === pickingKey)?.categoryId ?? null) : null}
             onSelect={onPickCategory}
-            variant="medal"
             searchable
             // Already in this split: faded, so it's clear which ones are taken.
             dimmedIds={parts

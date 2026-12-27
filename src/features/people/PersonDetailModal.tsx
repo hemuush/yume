@@ -1,3 +1,4 @@
+import { FormError } from '@/components/FormError';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Pressable } from 'react-native';
 import { Text } from '@/components/Text';
@@ -283,7 +284,7 @@ export function PersonDetailModal({
           />
         ) : (
           <View style={f.footerCol}>
-            {error && <Text style={styles.errorText}>{error}</Text>}
+            <FormError message={error} style={styles.errorText} />
             <View style={[f.footerRow, stacked && styles.footerStack]}>
               {actions.map(({ sign, title }, i) => (
                 <PrimaryButton

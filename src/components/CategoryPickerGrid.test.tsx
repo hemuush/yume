@@ -39,18 +39,11 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-function render(dimmedIds?: string[], minColumnWidth?: number) {
+function render(dimmedIds?: string[]) {
   let r!: ReactTestRenderer;
   act(() => {
     r = create(
-      <CategoryPicker
-        categories={cats}
-        selectedId={null}
-        onSelect={jest.fn()}
-        variant="medal"
-        dimmedIds={dimmedIds}
-        minColumnWidth={minColumnWidth}
-      />
+      <CategoryPicker categories={cats} selectedId={null} onSelect={jest.fn()} dimmedIds={dimmedIds} />
     );
   });
   // The grid measures itself: 371 px wide, as on a 411 dp phone with 20 px margins.
@@ -67,7 +60,7 @@ const tileOf = (r: ReactTestRenderer, name: string) =>
   );
 
 describe('category grid', () => {
-  it('keeps subcategory discovery and search selection working in compact mode', () => {
+  it('keeps subcategory discovery and search selection working in the grid', () => {
     const onSelect = jest.fn();
     let tree!: ReactTestRenderer;
     act(() => {
@@ -76,8 +69,6 @@ describe('category grid', () => {
           categories={[...cats, { ...cats[0], id: 'coffee', name: 'Coffee', parentId: 'c0' }]}
           selectedId={null}
           onSelect={onSelect}
-          variant="medal"
-          compact
           searchable
         />
       );
@@ -96,8 +87,8 @@ describe('category grid', () => {
     act(() => tree.unmount());
   });
 
-  it('gives transaction category names wider columns when requested', () => {
-    const r = render(undefined, 80);
+  it('keeps three columns on a narrow grid', () => {
+    const r = render();
     expect(flat(tileOf(r, 'Food').props.style).width).toBe(92);
     const grid = r.root.find((n) => n.type === View && typeof n.props.onLayout === 'function');
     act(() => grid.props.onLayout({ nativeEvent: { layout: { width: 284, height: 0, x: 0, y: 0 } } }));
@@ -116,8 +107,8 @@ describe('category grid', () => {
     const width = 404.8;
     act(() => grid.props.onLayout({ nativeEvent: { layout: { width, height: 0, x: 0, y: 0 } } }));
     const tileWidth = flat(tileOf(r, 'Food').props.style).width;
-    expect(tileWidth).toBe(80);
-    expect(tileWidth * 5).toBeLessThanOrEqual(width);
+    expect(tileWidth).toBe(101);
+    expect(tileWidth * 4).toBeLessThanOrEqual(width);
     act(() => r.unmount());
   });
 
@@ -151,15 +142,7 @@ describe('category grid', () => {
     let tree!: ReactTestRenderer;
     act(() => {
       tree = create(
-        <CategoryPicker
-          categories={cats}
-          selectedId="c6"
-          onSelect={onSelect}
-          variant="medal"
-          compact
-          quick
-          searchable
-        />
+        <CategoryPicker categories={cats} selectedId="c6" onSelect={onSelect} quick searchable />
       );
     });
     const labels = () =>

@@ -36,6 +36,7 @@ import { CreditCardFields } from './CreditCardFields';
 import { AccountTypeChips } from './AccountTypeChips';
 import { readAccountForm } from './accountForm';
 import { showAlert } from '@/components/AppDialog';
+import { FormError } from '@/components/FormError';
 
 /**
  * Edit/archive/delete an account. Currency is not editable (see `updateAccount`). Any transaction history
@@ -279,7 +280,7 @@ export function AccountDetailModal({
       onClose={onClose}
       footer={
         <View style={f.footerCol}>
-          {error && <Text style={styles.errorText}>{error}</Text>}
+          <FormError message={error} style={styles.errorText} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : 'Save changes'}

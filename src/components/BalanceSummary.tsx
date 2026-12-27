@@ -7,7 +7,7 @@ import { homeInk } from '@/theme/ink';
 import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
 
-export type BalanceIcon = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
+type BalanceIcon = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 
 export function BalanceLabel({ icon, children }: { icon?: BalanceIcon; children: React.ReactNode }) {
   return (
@@ -56,8 +56,8 @@ export const balanceStyles = themedStyles(() =>
     label: { flexShrink: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.secondary },
     figure: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 30,
-      lineHeight: 35,
+      fontSize: 28,
+      lineHeight: 34,
       letterSpacing: -1,
       color: homeInk.text,
       fontVariant: ['tabular-nums'],

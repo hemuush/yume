@@ -6,6 +6,7 @@ import { SheetTabs } from '@/components/SheetTabs';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { PrivateAmountField } from '@/components/PrivateAmountField';
 import { DateField } from '@/components/DateField';
+import { FormError } from '@/components/FormError';
 import { changeNextOccurrence } from '@/db/recurringOccurrence';
 import type { RecurringRule } from '@/types';
 import { modalFooterStyles as f } from '@/constants/theme';
@@ -84,7 +85,7 @@ export function NextOccurrenceSheet({
       dismissible={!busy}
       footer={
         <View style={f.footerCol}>
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
+          <FormError message={error} style={styles.errorText} />
           <PrimaryButton
             loading={busy}
             disabled={busy}

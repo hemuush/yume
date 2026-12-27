@@ -9,6 +9,7 @@ import { DateField } from '@/components/DateField';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useUndoToast } from '@/components/UndoToast';
 import { showAlert } from '@/components/AppDialog';
+import { FormError } from '@/components/FormError';
 import { theme, modalFooterStyles as f } from '@/constants/theme';
 import { useAccent } from '@/theme/AccentContext';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -169,7 +170,7 @@ export function UpdateValueSheet({
       onClose={onClose}
       footer={
         <View style={f.footerCol}>
-          {error && <Text style={styles.errorText}>{error}</Text>}
+          <FormError message={error} style={styles.errorText} />
           <SheetFooter
             onDelete={valuation ? remove : undefined}
             deleteLabel="Delete this value"

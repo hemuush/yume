@@ -27,8 +27,6 @@ import { haptics } from '@/lib/haptics';
 import { useTabDockMetrics } from '@/lib/uiScale';
 import { usePressScale } from '@/hooks/usePressScale';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { useAccent } from '@/theme/AccentContext';
-import { selectedFill } from '@/theme/interactionColors';
 import { themedStyles } from '@/theme/themedStyles';
 import { useSchemeVersion } from '@/theme/SchemeBoundary';
 
@@ -138,7 +136,6 @@ function Tab({
  */
 export function PillTabBar({ state, descriptors, emitter, navigateToTab, insets }: TabBarProps) {
   useSchemeVersion();
-  const { accent } = useAccent();
   const { stacked: stackedLabel, height, bottomGap, side, clearance } = useTabDockMetrics();
   const inner = stackedLabel ? theme.accessibility.minTouchTarget : Math.max(44, height - 12);
   const active = state.routes[state.index];
@@ -210,7 +207,7 @@ export function PillTabBar({ state, descriptors, emitter, navigateToTab, insets 
                   height: inner,
                   width: `${100 / visible.length}%`,
                   borderRadius: inner / 2,
-                  backgroundColor: selectedFill(accent),
+                  backgroundColor: theme.colors.home.selected,
                   borderColor: hexToRgba(theme.colors.link, 0.22),
                 },
                 indicatorStyle,

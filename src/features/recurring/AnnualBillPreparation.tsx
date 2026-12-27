@@ -1,3 +1,4 @@
+import { FormError } from '@/components/FormError';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { pushOnce } from '@/lib/pushOnce';
@@ -95,7 +96,7 @@ export function AnnualBillPreparation({
         subtitle={`Due ${dayMonthYear(rule.nextRunDate)}`}
         icon="calendar"
       />
-      {error && <Text style={styles.errorText}>{error}</Text>}
+      <FormError message={error} style={styles.errorText} />
       {error && !busy ? (
         <PrimaryButton compact variant="secondary" title="Retry" onPress={() => setRevision((v) => v + 1)} />
       ) : !loaded ? (

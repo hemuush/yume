@@ -23,33 +23,26 @@ import { topLevelOnly, childrenOf, searchCategories } from '@/lib/categoryTree';
 import { usePressScale } from '@/hooks/usePressScale';
 import { haptics } from '@/lib/haptics';
 import { withPressed } from '@/lib/pressed';
-import { softTint } from './softTint';
-import { useAccent } from '@/theme/AccentContext';
 import { themedStyles } from '@/theme/themedStyles';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 /**
- * The narrowest a medal column gets: the 48px tile, its ring, and room for the longest everyday name ("Miscellaneous",
- * "Entertainment") on one line. Narrower and those split mid-word.
+ * The narrowest a column gets: room for the longest everyday name ("Miscellaneous", "Entertainment") on one line.
+ * Narrower and those split mid-word.
  */
-const MEDAL_MIN_WIDTH = 80;
+const COLUMN_MIN_WIDTH = 80;
 
 interface Props {
   /** Already filtered to the relevant kind (income/expense) — this component doesn't filter by kind itself. */
   categories: Category[];
   selectedId: string | null;
   onSelect: (id: string) => void;
-  /** The icon-tile picker, the only one there is. */
-  variant: 'medal';
-  /** Adds "Find a category" above the medal grid. */
+  /** Adds "Find a category" above the grid. */
   searchable?: boolean;
   /** Tells the host when the search field has the keyboard (Add hides its number pad). */
   onSearchFocusChange?: (focused: boolean) => void;
   /** Shown faded: already used elsewhere (a split's other parts). Still tappable, so the host can say why. */
   dimmedIds?: string[];
-  minColumnWidth?: number;
-  /** Tighter medal spacing for Add, without changing names or touch targets. */
-  compact?: boolean;
   /**
    * Add's calm layout: one row of the first few categories and an "All" tile that opens the whole picker (search, subcategories,
    * New) in a sheet. The picked category shows in the row even when it is not one of the first.
@@ -57,7 +50,7 @@ interface Props {
   quick?: boolean;
   /** The quick row's heading. */
   quickTitle?: string;
-  /** Adds a "New" tile at the end of the medal grid (and under an empty search) that opens the host's add-category form. */
+  /** Adds a "New" tile at the end of the grid (and under an empty search) that opens the host's add-category form. */
   onAddCategory?: () => void;
 }
 
@@ -72,14 +65,12 @@ export function CategoryPicker({
   searchable,
   onSearchFocusChange,
   dimmedIds,
-  minColumnWidth = MEDAL_MIN_WIDTH,
-  compact = false,
   quick = false,
   quickTitle = 'What was it for?',
   onAddCategory,
 }: Props) {
   const topLevel = topLevelOnly(categories);
-  // The medal grid fills its width evenly: as many columns as fit, each an equal share,
+  // The grid fills its width evenly: up to four columns, as many as fit, each an equal share,
   // so a row never ends in a lopsided gap on the right.
   const [gridWidth, setGridWidth] = useState(0);
   // Past the reflow size a tile's name no longer shrinks to fit (Text turns that off), so each column needs the
@@ -90,8 +81,8 @@ export function CategoryPicker({
   const cols =
     gridWidth > 0
       ? Math.min(
-          compact ? 4 : Infinity,
-          Math.max(reflow ? 2 : 3, Math.floor(gridWidth / (minColumnWidth * (reflow ? textScale : 1))))
+          4,
+          Math.max(reflow ? 2 : 3, Math.floor(gridWidth / (COLUMN_MIN_WIDTH * (reflow ? textScale : 1))))
         )
       : 0;
   const tileWidth = cols > 0 ? Math.floor(gridWidth / cols) : undefined;
@@ -103,7 +94,6 @@ export function CategoryPicker({
   const dimmed = (id: string) => !!dimmedIds?.includes(id);
   const [query, setQuery] = useState('');
   const [allOpen, setAllOpen] = useState(false);
-  const matches = searchCategories(categories, query);
   const [expandedParentId, setExpandedParentId] = useState<string | null>(() => {
     const selected = categories.find((c) => c.id === selectedId);
     if (!selected) return null;
@@ -143,6 +133,24 @@ export function CategoryPicker({
   const expandedChildren = expandedParentId ? childrenOf(categories, expandedParentId) : [];
   const expandedParent = expandedParentId ? categories.find((c) => c.id === expandedParentId) : undefined;
 
+  const subcategories = expandedChildren.length > 0 && (
+    <Reanimated.View entering={CONTENT_ENTER} style={styles.subGroup}>
+      <Text style={styles.subGroupLabel}>{expandedParent?.name}</Text>
+      <View style={styles.subChips}>
+        {expandedChildren.map((cat) => (
+          <View key={cat.id} style={dimmed(cat.id) && styles.dimmed}>
+            <Chip
+              ledgerStyle
+              label={cat.name}
+              active={selectedId === cat.id}
+              onPress={() => select(cat.id)}
+            />
+          </View>
+        ))}
+      </View>
+    </Reanimated.View>
+  );
+
   if (quick) {
     // With large text there is room for one tile fewer.
     const QUICK_COUNT = reflow ? 3 : 4;
@@ -155,22 +163,6 @@ export function CategoryPicker({
     if (pickedTop && !row.some((c) => c.id === pickedTop.id))
       row = [...row.slice(0, QUICK_COUNT - 1), pickedTop];
     const share = gridWidth > 0 ? Math.floor(gridWidth / (QUICK_COUNT + 1)) : undefined;
-    const subs = expandedChildren.length > 0 && (
-      <Reanimated.View entering={CONTENT_ENTER} style={[styles.subGroup, styles.inlineSubGroup]}>
-        <Text style={styles.subGroupLabel}>{expandedParent?.name}</Text>
-        <View style={styles.inlineSubChips}>
-          {expandedChildren.map((cat) => (
-            <Chip
-              key={cat.id}
-              ledgerStyle
-              label={cat.name}
-              active={selectedId === cat.id}
-              onPress={() => select(cat.id)}
-            />
-          ))}
-        </View>
-      </Reanimated.View>
-    );
     const pickInSheet = (id: string) => {
       select(id);
       if (!childrenOf(categories, id).length) setAllOpen(false);
@@ -180,9 +172,8 @@ export function CategoryPicker({
         <Text style={styles.quickLabel}>{quickTitle}</Text>
         <View style={styles.quickRow} onLayout={onGridLayout}>
           {row.map((cat) => (
-            <MedalTile
+            <CategoryTile
               key={cat.id}
-              compact
               quick
               width={share}
               dimmed={dimmed(cat.id)}
@@ -193,8 +184,7 @@ export function CategoryPicker({
               onPress={() => onPressTopLevel(cat)}
             />
           ))}
-          <MedalTile
-            compact
+          <CategoryTile
             quick
             width={share}
             active={false}
@@ -205,15 +195,13 @@ export function CategoryPicker({
             onPress={() => setAllOpen(true)}
           />
         </View>
-        {subs}
+        {subcategories}
         <ModalSheet visible={allOpen} onClose={() => setAllOpen(false)} title="All categories">
           <CategoryPicker
             categories={categories}
             selectedId={selectedId}
             onSelect={pickInSheet}
-            variant="medal"
             searchable
-            compact
             dimmedIds={dimmedIds}
             onSearchFocusChange={onSearchFocusChange}
             onAddCategory={
@@ -231,7 +219,7 @@ export function CategoryPicker({
   }
 
   const search = searchable && (
-    <View style={[styles.search, compact && styles.searchCompact]}>
+    <View style={styles.search}>
       <SearchBox
         label="Find a category"
         placeholder="Find a category"
@@ -243,6 +231,7 @@ export function CategoryPicker({
   );
 
   if (query.trim() !== '') {
+    const matches = searchCategories(categories, query);
     const parentName = (c: Category) =>
       c.parentId ? categories.find((p) => p.id === c.parentId)?.name : undefined;
     return (
@@ -265,11 +254,10 @@ export function CategoryPicker({
             )}
           </View>
         ) : (
-          <View style={[styles.medalGrid, compact && styles.medalGridCompact]} onLayout={onGridLayout}>
+          <View style={styles.grid} onLayout={onGridLayout}>
             {matches.map((cat) => (
-              <MedalTile
+              <CategoryTile
                 key={cat.id}
-                compact={compact}
                 width={tileWidth}
                 dimmed={dimmed(cat.id)}
                 active={selectedId === cat.id}
@@ -296,49 +284,13 @@ export function CategoryPicker({
     topLevel.length - 1,
     (Math.floor(parentIndex / columns) + 1) * columns - 1
   );
-  const SubcategoryGroup = compact ? Reanimated.View : View;
-  const subcategories = expandedChildren.length > 0 && (
-    <SubcategoryGroup
-      entering={compact ? CONTENT_ENTER : undefined}
-      style={[styles.subGroup, compact && styles.inlineSubGroup]}
-    >
-      <Text style={styles.subGroupLabel}>{expandedParent?.name}</Text>
-      <View style={compact ? styles.inlineSubChips : styles.medalGrid}>
-        {expandedChildren.map((cat) =>
-          compact ? (
-            <Chip
-              key={cat.id}
-              ledgerStyle
-              label={cat.name}
-              active={selectedId === cat.id}
-              onPress={() => select(cat.id)}
-            />
-          ) : (
-            <MedalTile
-              key={cat.id}
-              compact={compact}
-              width={tileWidth}
-              dimmed={dimmed(cat.id)}
-              active={selectedId === cat.id}
-              name={cat.name}
-              icon={cat.icon}
-              color={cat.color}
-              onPress={() => select(cat.id)}
-              sub
-            />
-          )
-        )}
-      </View>
-    </SubcategoryGroup>
-  );
   return (
     <View>
       {search}
-      <View style={[styles.medalGrid, compact && styles.medalGridCompact]} onLayout={onGridLayout}>
+      <View style={styles.grid} onLayout={onGridLayout}>
         {topLevel.map((cat, index) => (
           <Fragment key={cat.id}>
-            <MedalTile
-              compact={compact}
+            <CategoryTile
               width={tileWidth}
               dimmed={dimmed(cat.id)}
               active={selectedId === cat.id}
@@ -347,12 +299,11 @@ export function CategoryPicker({
               color={cat.color}
               onPress={() => onPressTopLevel(cat)}
             />
-            {compact && parentIndex >= 0 && index === subcategoryRowEnd && subcategories}
+            {parentIndex >= 0 && index === subcategoryRowEnd && subcategories}
           </Fragment>
         ))}
         {onAddCategory && (
-          <MedalTile
-            compact={compact}
+          <CategoryTile
             width={tileWidth}
             active={false}
             name="New"
@@ -362,23 +313,21 @@ export function CategoryPicker({
           />
         )}
       </View>
-      {(!compact || parentIndex < 0) && subcategories}
+      {parentIndex < 0 && subcategories}
     </View>
   );
 }
 
-/** One tile in the medal grid — its own component (not inlined in the .map() above) so each gets its own `usePressScale` instance. */
-function MedalTile({
+/** One tile in the grid — its own component (not inlined in the .map() above) so each gets its own `usePressScale` instance. */
+function CategoryTile({
   active,
   name,
   icon,
   color,
   onPress,
-  sub,
   hint,
   width,
   dimmed,
-  compact,
   quick,
   hintLabel,
 }: {
@@ -387,23 +336,20 @@ function MedalTile({
   icon: string;
   color: string;
   onPress: () => void;
-  sub?: boolean;
   /** A second, quieter line — a search result's parent ("in Travel"). */
   hint?: string;
   /** An equal share of the grid's width; the fixed default until the grid has measured itself. */
   width?: number;
   dimmed?: boolean;
-  compact?: boolean;
   /** Add's quick row: a larger tile with a one-line name. */
   quick?: boolean;
   /** The spoken name where the visible one is short ("All" → "All categories"). */
   hintLabel?: string;
 }) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.92);
-  const { accent } = useAccent();
   return (
     <AnimatedPressable
-      style={[sub ? styles.medalItemSub : styles.medalItem, width != null && { width }, animatedStyle]}
+      style={[styles.item, width != null && { width }, animatedStyle]}
       onPress={onPress}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
@@ -411,19 +357,7 @@ function MedalTile({
       accessibilityLabel={hintLabel ?? (hint ? `${name}, ${hint}` : name)}
       accessibilityState={{ selected: active }}
     >
-      {/* The fade sits on the contents, not the pressable: the press animation drives the pressable’s own opacity. */}
-      <View
-        style={[
-          styles.medalBody,
-          active &&
-            !quick && [
-              styles.medalBodyActive,
-              { backgroundColor: compact ? theme.colors.home.selected : softTint(accent, 0.22) },
-            ],
-          compact && styles.medalBodyCompact,
-          dimmed && styles.medalDimmed,
-        ]}
-      >
+      <View style={[styles.body, active && !quick && styles.bodyActive, dimmed && styles.dimmed]}>
         {quick ? (
           <View style={[styles.quickTile, active && styles.quickTileActive]}>
             <CategoryGlyph
@@ -434,26 +368,13 @@ function MedalTile({
             {active && <View style={styles.quickDot} />}
           </View>
         ) : (
-          <View
-            style={[
-              styles.medalRing,
-              sub && styles.medalRingSub,
-              active && !compact && styles.medalRingActive,
-            ]}
-          >
-            <CategoryIcon
-              name={icon}
-              color={color}
-              size={sub ? 15 : compact ? 17 : 20}
-              square={compact ? 34 : sub ? 38 : 48}
-              round={!compact}
-              ledgerStyle={compact}
-            />
+          <View style={styles.mark}>
+            <CategoryIcon name={icon} color={color} size={17} square={34} ledgerStyle />
           </View>
         )}
         {/* A single long word shrinks a little rather than splitting mid-word (larger text sizes, narrow phones). */}
         <Text
-          style={[styles.medalName, active && styles.medalNameActive]}
+          style={[styles.name, active && styles.nameActive]}
           // A single long word is shortened rather than broken in the middle or run into the next tile.
           numberOfLines={quick && !name.includes(' ') ? 1 : 2}
           // The quick row shares one line between four tiles, so its names stop growing before they collide.
@@ -464,7 +385,7 @@ function MedalTile({
           {name}
         </Text>
         {hint && (
-          <Text style={styles.medalHint} numberOfLines={1}>
+          <Text style={styles.hint} numberOfLines={1}>
             {hint}
           </Text>
         )}
@@ -484,14 +405,11 @@ const styles = themedStyles(() =>
     },
     quickRow: { flexDirection: 'row' },
     // Columns are an equal share of the width (see `cols` above), so only rows need a gap.
-    medalGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 },
-    medalGridCompact: { rowGap: 8 },
-    medalBody: { alignItems: 'center', alignSelf: 'stretch' },
-    // Selection changes the ring and tint while vertical padding stays fixed.
-    medalBodyCompact: { paddingVertical: 2 },
-    medalDimmed: { opacity: 0.35 },
-    // The picked tile: a light theme tint behind the whole tile, not only a ring.
-    medalBodyActive: { borderRadius: 16, paddingVertical: 4 },
+    grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8 },
+    body: { alignItems: 'center', alignSelf: 'stretch', paddingVertical: 2 },
+    // The picked tile: a light tint behind the whole tile.
+    bodyActive: { borderRadius: theme.radius.lg, backgroundColor: theme.colors.home.selected },
+    dimmed: { opacity: theme.opacity.limit },
     quickTile: {
       width: 52,
       height: 52,
@@ -514,14 +432,9 @@ const styles = themedStyles(() =>
       borderColor: theme.colors.home.background,
       backgroundColor: theme.colors.coral,
     },
-    medalItem: { width: 64, alignItems: 'center' },
-    medalItemSub: { width: 56, alignItems: 'center' },
-    medalRing: { borderRadius: 30, borderWidth: 2, borderColor: 'transparent', padding: 2 },
-    // One consistent "selected" ring across the picker (ink), instead of each
-    // tile lighting up in its own category colour.
-    medalRingActive: { borderColor: theme.colors.textSecondary },
-    medalRingSub: { opacity: 0.88 },
-    medalName: {
+    item: { width: 64, alignItems: 'center' },
+    mark: { padding: 4 },
+    name: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 11,
       lineHeight: 13,
@@ -530,23 +443,23 @@ const styles = themedStyles(() =>
       textAlign: 'center',
       paddingHorizontal: 2,
     },
-    medalNameActive: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
-    medalHint: {
+    nameActive: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
+    hint: {
       fontFamily: theme.font.body,
       fontSize: 11,
       color: theme.colors.textMuted,
       textAlign: 'center',
     },
-    search: { marginBottom: 12 },
-    searchCompact: { marginBottom: 8 },
+    search: { marginBottom: 8 },
     noMatch: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted, paddingVertical: 8 },
     noMatchAdd: { minHeight: 44, justifyContent: 'center' },
     noMatchAddText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textSecondary },
     subGroup: {
-      marginTop: 8,
-      paddingTop: 10,
+      width: '100%',
+      paddingTop: 8,
+      paddingBottom: 6,
       borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: theme.colors.borderSoft,
+      borderTopColor: theme.colors.home.edge,
     },
     subGroupLabel: {
       fontSize: 12,
@@ -554,13 +467,6 @@ const styles = themedStyles(() =>
       color: theme.colors.textMuted,
       marginBottom: 8,
     },
-    inlineSubGroup: {
-      width: '100%',
-      marginTop: 0,
-      paddingTop: 8,
-      paddingBottom: 6,
-      borderTopColor: theme.colors.home.edge,
-    },
-    inlineSubChips: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 14, paddingBottom: 4 },
+    subChips: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 14, paddingBottom: 4 },
   })
 );

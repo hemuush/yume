@@ -31,6 +31,9 @@ export function errorBannerStyles(placement: 'screen' | 'section' | 'inline' | '
       ...(placement === 'inline' ? {} : { marginTop: theme.layout.screenTopGap }),
       marginBottom: placement === 'section' || placement === 'inline' ? 12 : 4,
       padding: 14,
+      // Between the title, the line under it and the Retry button.
+      gap: 6,
+      alignItems: 'flex-start' as const,
       borderRadius: theme.radius.md,
       backgroundColor: theme.colors.expenseTint,
       borderWidth: theme.border.thin,
@@ -41,7 +44,6 @@ export function errorBannerStyles(placement: 'screen' | 'section' | 'inline' | '
       fontFamily: theme.font.body,
       fontSize: 12,
       color: theme.colors.textSecondary,
-      marginTop: 3,
       ...(placement === 'compact' ? {} : { lineHeight: 16 }),
     },
   };

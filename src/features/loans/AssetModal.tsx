@@ -10,6 +10,7 @@ import { FormInput } from '@/components/FormInput';
 import { AmountField } from '@/components/AmountField';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ModalSheet, SheetLink } from '@/components/ModalSheet';
+import { FormError } from '@/components/FormError';
 import { modalFooterStyles as f } from '@/constants/theme';
 import { styles } from './loans.styles';
 import { errorMessage } from '@/lib/errorMessage';
@@ -80,7 +81,7 @@ export function AssetModal({
       title="Loan asset"
       footer={
         <View style={f.footerCol}>
-          {error && <Text style={styles.errorText}>{error}</Text>}
+          <FormError message={error} style={styles.errorText} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : 'Save'}

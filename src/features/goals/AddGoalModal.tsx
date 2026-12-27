@@ -16,6 +16,7 @@ import { NOTE_MAX_LENGTH } from '@/lib/textLimits';
 import { AmountField } from '@/components/AmountField';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ToggleSwitch } from '@/components/ToggleSwitch';
+import { FormError } from '@/components/FormError';
 import { GoalAccountField } from './GoalAccountField';
 import { styles } from './goals.styles';
 import { useSheetMutation } from '@/hooks/useSheetMutation';
@@ -106,7 +107,7 @@ function AddGoalForm({ visible, accounts, onClose, onCreated }: AddGoalProps) {
       onClose={onClose}
       footer={
         <View style={f.footerCol}>
-          {error && <Text style={styles.errorText}>{error}</Text>}
+          <FormError message={error} style={styles.errorText} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : saved ? 'Goal saved' : 'Create goal'}

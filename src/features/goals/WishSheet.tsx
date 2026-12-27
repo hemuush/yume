@@ -1,3 +1,4 @@
+import { FormError } from '@/components/FormError';
 import { wishStyles as s } from './wish.styles';
 import { WishConfirmNote, WishDetails, WishSummary, type WishPage } from './WishPages';
 import { AllocationPreview } from './AllocationPreview';
@@ -151,7 +152,7 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
       onClose={backLabel ? goBack : close}
       footer={
         <View style={f.footerCol}>
-          {!!error && <Text style={s.error}>{error}</Text>}
+          <FormError message={error} style={s.error} />
           {similar && (
             <PrimaryButton
               compact

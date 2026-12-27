@@ -72,6 +72,8 @@ export function Chip({
       onPressIn={onPressIn}
       onPressOut={onPressOut}
       accessibilityRole="button"
+      // The arrow after the label is drawn as text; `expanded` already says what it means.
+      accessibilityLabel={label}
       accessibilityState={expanded === undefined ? { selected: active } : { selected: active, expanded }}
       // The pill is ~30dp tall; the slop lifts the touch target to 48dp without changing how it looks.
       hitSlop={HIT_SLOP}

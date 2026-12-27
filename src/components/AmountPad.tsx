@@ -138,9 +138,7 @@ export function PadButton({
       {padKey === 'back' ? (
         <Feather name="delete" size={19} color={theme.colors.ink} />
       ) : (
-        <Text style={[styles.keyText, operator && styles.keyOperatorText, ledgerStyle && styles.ledgerText]}>
-          {padKey}
-        </Text>
+        <Text style={[styles.keyText, operator && styles.keyOperatorText]}>{padKey}</Text>
       )}
     </AnimatedPressable>
   );
@@ -168,7 +166,6 @@ const styles = themedStyles(() =>
     ledgerOperator: { flex: 0.78, backgroundColor: theme.colors.home.control },
     skyOperator: { backgroundColor: theme.colors.primaryTint },
     keypadSurfaceSky: { backgroundColor: theme.colors.home.surface },
-    ledgerText: { fontFamily: theme.font.bodyMedium, fontSize: 19 },
     keyText: { fontFamily: theme.font.bodyMedium, fontSize: 22, color: theme.colors.textPrimary },
     keyOperatorText: { fontFamily: theme.font.body, fontSize: 22, color: theme.colors.textSecondary },
   })

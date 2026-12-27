@@ -205,7 +205,7 @@ it('still opens when the saved colour mode cannot be read (it only changes how t
     tree = create(<RootLayout />);
   });
   expect(shown()).toContain('Financial screens');
-  expect(shown()).not.toContain('Database failed to start');
+  expect(shown()).not.toContain('Couldn’t open your data');
 });
 
 it('keeps financial screens unmounted when the privacy preference cannot be read', async () => {

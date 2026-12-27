@@ -97,6 +97,8 @@ describe('period picker', () => {
     );
     act(() => r.update(<PeriodPicker {...props} visible />));
     expect(texts(r)).not.toContain('₹74k');
+    // Not read yet is not the same as nothing spent.
+    expect(texts(r)).not.toContain('—');
     await act(async () => resolve({ byMonth: new Map([['2026-09', 10000]]), firstMonth: '2026-09' }));
     expect(texts(r)).toContain('₹100');
     act(() => r.unmount());
@@ -105,6 +107,7 @@ describe('period picker', () => {
   it('shows what each month cost, and keeps the future and the months before the first entry off', async () => {
     const r = await render();
     expect(texts(r)).toEqual(expect.arrayContaining(['₹74k', '₹53k']));
+    expect(button(r, 'September 2026').props.accessibilityValue).toEqual({ text: '₹74k spent' });
     expect(button(r, 'November 2026').props.disabled).toBe(true);
     expect(button(r, 'October 2026, this month').props.disabled).toBe(false);
     act(() => button(r, '2025').props.onPress());
@@ -138,6 +141,7 @@ describe('period picker', () => {
         n.findAllByType(Text).some((t) => t.props.children === 'Year')
     );
     act(() => yearTab.props.onPress());
+    expect(texts(r)).toEqual(expect.arrayContaining(['₹45k', '₹1.3L']));
     act(() => button(r, '2025').props.onPress());
     expect(onPickYear).toHaveBeenCalledWith(2025);
     expect(texts(r)).toContain('This year');

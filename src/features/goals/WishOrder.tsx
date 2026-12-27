@@ -4,6 +4,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Text } from '@/components/Text';
 import { ScaleButton } from '@/components/ScaleButton';
+import { FormError } from '@/components/FormError';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 import type { WishRow } from './wishlistData';
@@ -123,7 +124,7 @@ export function WishOrder({ items, onDrag, cancel, saved }: Props) {
           </DraggableLine>
         );
       })}
-      {!!error && <Text style={s.error}>{error}</Text>}
+      <FormError message={error} style={s.error} />
       <PrimaryButton
         title="Save order"
         loading={pending}

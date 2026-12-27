@@ -557,7 +557,12 @@ const styles = themedStyles(() =>
     headerText: { flex: 1, minWidth: 0 },
     // A confirmation dialog: a card over the dimmed page, not a page of its own.
     cardSurface: { backgroundColor: theme.colors.surface },
-    title: { fontFamily: theme.font.bodyBold, fontSize: 19, color: theme.colors.textPrimary },
+    title: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: theme.typeSize.title,
+      lineHeight: 23,
+      color: theme.colors.textPrimary,
+    },
     subtitle: {
       fontFamily: theme.font.body,
       fontSize: 12,
@@ -583,8 +588,8 @@ const styles = themedStyles(() =>
     framedSheet: {
       backgroundColor: theme.colors.home.background,
       overflow: 'hidden',
-      borderTopLeftRadius: 28,
-      borderTopRightRadius: 28,
+      borderTopLeftRadius: theme.radius.xl2,
+      borderTopRightRadius: theme.radius.xl2,
       flexShrink: 1,
       ...SHEET_SHADOW,
     },
@@ -612,15 +617,15 @@ const styles = themedStyles(() =>
     sheet: {
       backgroundColor: theme.colors.home.background,
       overflow: 'hidden',
-      borderTopLeftRadius: 28,
-      borderTopRightRadius: 28,
+      borderTopLeftRadius: theme.radius.xl2,
+      borderTopRightRadius: theme.radius.xl2,
       paddingHorizontal: 20,
       paddingTop: 12,
       ...SHEET_SHADOW,
     },
     dialog: {
       backgroundColor: theme.colors.home.background,
-      borderRadius: 28,
+      borderRadius: theme.radius.xl2,
       padding: 20,
       shadowColor: theme.colors.ink,
       shadowOffset: { width: 0, height: 16 },

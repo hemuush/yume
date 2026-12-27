@@ -16,6 +16,7 @@ import { dayMonthYear, weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
 import { styles } from './loans.styles';
 import { errorMessage } from '@/lib/errorMessage';
 import { showAlert } from '@/components/AppDialog';
+import { FormError } from '@/components/FormError';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { noBreak } from '@/lib/keepTogether';
 
@@ -147,11 +148,7 @@ export function PayInstallmentSheet({
       }
       footer={
         <View style={f.footerCol}>
-          {error && (
-            <Text style={styles.errorText} accessibilityLiveRegion="polite">
-              {error}
-            </Text>
-          )}
+          <FormError message={error} style={styles.errorText} />
           <PrimaryButton
             title={busy ? 'Recording…' : lent ? 'Record receipt' : early ? 'Pay early' : 'Confirm payment'}
             loading={busy && !done}

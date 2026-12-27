@@ -9,7 +9,6 @@ import {
   AppStateStatus,
   Platform,
 } from 'react-native';
-import { Text } from '@/components/Text';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { useFonts } from 'expo-font';
@@ -19,8 +18,6 @@ import * as SplashScreen from 'expo-splash-screen';
 import { Archivo_400Regular } from '@expo-google-fonts/archivo/400Regular';
 import { Archivo_600SemiBold } from '@expo-google-fonts/archivo/600SemiBold';
 import { Archivo_700Bold } from '@expo-google-fonts/archivo/700Bold';
-import { SpaceMono_400Regular } from '@expo-google-fonts/space-mono/400Regular';
-import { SpaceMono_700Bold } from '@expo-google-fonts/space-mono/700Bold';
 import { Fredoka_500Medium } from '@expo-google-fonts/fredoka/500Medium';
 import { Fredoka_600SemiBold } from '@expo-google-fonts/fredoka/600SemiBold';
 import { getDb } from '@/db/client';
@@ -49,6 +46,7 @@ import {
   cancelLegacyScheduledNotifications,
   subscribeToNotificationTaps,
 } from '@/lib/notifications';
+import { AppErrorScreen } from '@/components/AppErrorScreen';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { refreshAllWidgets } from '@/widgets/notifyWidgets';
 import { PrivacyProvider } from '@/theme/PrivacyContext';
@@ -64,7 +62,6 @@ import { LockScreen } from '@/components/LockScreen';
 import { Onboarding } from '@/features/onboarding/Onboarding';
 import { theme } from '@/constants/theme';
 import { ColumnFrame } from '@/components/ColumnFrame';
-import { PrimaryButton } from '@/components/PrimaryButton';
 import { errorMessage } from '@/lib/errorMessage';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -109,8 +106,6 @@ function RootGate() {
     Archivo_400Regular,
     Archivo_600SemiBold,
     Archivo_700Bold,
-    SpaceMono_400Regular,
-    SpaceMono_700Bold,
     Fredoka_500Medium,
     Fredoka_600SemiBold,
   });
@@ -158,19 +153,15 @@ function RootGate() {
 
   if (error) {
     return (
-      <View style={styles.center}>
-        <Text style={styles.errorText}>Database failed to start</Text>
-        <Text style={styles.errorDetail}>{error}</Text>
-        <PrimaryButton
-          title="Retry"
-          onPress={() => {
-            // getDb() clears its cached failure, so a second call really does retry the setup.
-            setError(null);
-            setStartAttempt((n) => n + 1);
-          }}
-          style={styles.retry}
-        />
-      </View>
+      <AppErrorScreen
+        title="Couldn’t open your data"
+        detail={error}
+        onRetry={() => {
+          // getDb() clears its cached failure, so a second call really does retry the setup.
+          setError(null);
+          setStartAttempt((n) => n + 1);
+        }}
+      />
     );
   }
 
@@ -470,20 +461,6 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: theme.colors.background,
-      padding: 24,
     },
-    errorText: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 15,
-      color: theme.colors.expenseText,
-      marginBottom: 8,
-    },
-    errorDetail: {
-      fontFamily: theme.font.body,
-      fontSize: 13,
-      color: theme.colors.textSecondary,
-      textAlign: 'center',
-    },
-    retry: { marginTop: 20, alignSelf: 'center', minWidth: 160 },
   })
 );

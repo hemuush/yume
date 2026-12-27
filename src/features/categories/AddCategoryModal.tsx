@@ -14,6 +14,7 @@ import { ModalSheet, SheetLink } from '@/components/ModalSheet';
 import { SwitchRow } from '@/components/SwitchRow';
 import { Collapsible } from '@/components/Collapsible';
 import { InsightDisclosure } from '@/components/InsightCard';
+import { FormError } from '@/components/FormError';
 import { CATEGORY_COLOR_PALETTE, modalFooterStyles as f, theme } from '@/constants/theme';
 import { CATEGORY_ICON_CHOICES } from '@/constants/categories';
 import { normalizeCategoryIcon } from '@/lib/categoryIcon';
@@ -181,7 +182,7 @@ export function AddCategoryModal({
       onClose={onClose}
       footer={
         <View style={f.footerCol}>
-          {error && <Text style={styles.errorText}>{error}</Text>}
+          <FormError message={error} style={styles.errorText} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : category ? 'Save changes' : 'Create category'}

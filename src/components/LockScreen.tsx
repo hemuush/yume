@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SuuIllustration } from './SuuIllustration';
 import { YumeLogo } from './YumeLogo';
+import { FormError } from './FormError';
 import { PrimaryButton } from './PrimaryButton';
 import { HeaderHills } from './HeaderHills';
 import { theme } from '@/constants/theme';
@@ -130,23 +131,21 @@ export function LockScreen({ onUnlocked }: { onUnlocked: () => void }) {
               </View>
               <SuuIllustration size={48} pose="sleepy" animate={false} />
             </View>
-            {failed && !deviceUnsecured && (
-              <Text style={styles.failedText} accessibilityLiveRegion="polite">
-                That didn’t work. Try again.
-              </Text>
-            )}
-            {deviceUnsecured && (
-              <Text style={styles.failedText} accessibilityLiveRegion="polite">
-                Your phone no longer has a screen lock. Set one up in its settings, or turn off the app lock.
-              </Text>
-            )}
+            <FormError
+              message={
+                deviceUnsecured
+                  ? 'Your phone no longer has a screen lock. Set one up in its settings, or turn off the app lock.'
+                  : failed
+                    ? 'That didn’t work. Try again.'
+                    : null
+              }
+              style={styles.failedText}
+            />
             <PrimaryButton
-              title={busy ? 'Unlocking…' : 'Unlock'}
+              title="Unlock"
               icon="unlock"
-              variant="primary"
+              loading={busy}
               onPress={tryUnlock}
-              disabled={busy}
-              accessibilityState={{ busy }}
               style={styles.unlockBtn}
             />
             {deviceUnsecured && (
@@ -191,13 +190,7 @@ const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
       marginTop: 4,
     },
-    failedText: {
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      color: theme.colors.expenseText,
-      marginTop: 12,
-      lineHeight: 17,
-    },
+    failedText: { lineHeight: 19, marginTop: 12 },
     unlockBtn: { marginTop: 18, width: '100%' },
     turnOffBtn: { marginTop: 12 },
   })

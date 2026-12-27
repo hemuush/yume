@@ -2,7 +2,7 @@ import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { SCREEN } from '@/components/screenStyles';
-import { parseLocalIsoDate } from '@/lib/date';
+import { shortMonth } from '@/lib/dateLabels';
 import { themedStyles } from '@/theme/themedStyles';
 
 /**
@@ -20,16 +20,13 @@ export function DateTile({
   urgent?: boolean;
   soon?: boolean;
 }) {
-  const d = parseLocalIsoDate(iso);
   const warn = !urgent && soon;
   const fill = urgent ? theme.colors.expenseTint : warn ? theme.colors.idGold : background;
   return (
     <View style={[styles.tile, { backgroundColor: fill }]}>
-      <Text style={[styles.day, urgent && styles.urgent, warn && styles.soon]}>
-        {String(d.getDate()).padStart(2, '0')}
-      </Text>
+      <Text style={[styles.day, urgent && styles.urgent, warn && styles.soon]}>{iso.slice(8, 10)}</Text>
       <Text style={[styles.month, urgent && styles.urgent, warn && styles.soon]}>
-        {d.toLocaleDateString(undefined, { month: 'short' }).toUpperCase()}
+        {shortMonth(iso).toUpperCase()}
       </Text>
     </View>
   );

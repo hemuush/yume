@@ -10,6 +10,7 @@ import { theme } from '@/constants/theme';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { styles } from '@/features/add/add.styles';
 import { AmountPad } from '@/components/AmountPad';
+import { FormError } from '@/components/FormError';
 import { AddDetailRow } from '@/features/add/AddDetailRow';
 import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
@@ -176,11 +177,7 @@ export function AddEntryFooter({ model }: Props): ReactElement {
             </Text>
           ) : null}
           {rows.length > 0 && <Text style={styles.queueHint}>{rows.length} on your list</Text>}
-          {!!error && (
-            <Text style={styles.error} accessibilityRole="alert">
-              {error}
-            </Text>
-          )}
+          <FormError message={error} style={styles.error} />
         </View>
       )}
       <View

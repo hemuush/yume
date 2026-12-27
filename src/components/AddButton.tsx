@@ -3,8 +3,6 @@ import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { usePressScale } from '@/hooks/usePressScale';
 
-import { useAccent } from '@/theme/AccentContext';
-import { themeInk } from '@/theme/interactionColors';
 import { themedStyles } from '@/theme/themedStyles';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -19,13 +17,12 @@ interface Props extends Omit<PressableProps, 'style'> {
 // a compact ink pill matching PrimaryButton, not a bordered doodle chip.
 export function AddButton({ label = '+ Add', disabled, ...rest }: Props) {
   const { animatedStyle, onPressIn, onPressOut } = usePressScale();
-  const { accent } = useAccent();
   return (
     <AnimatedPressable
       disabled={disabled}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
-      style={[styles.btn, { backgroundColor: themeInk(accent) }, animatedStyle, disabled && styles.disabled]}
+      style={[styles.btn, animatedStyle, disabled && styles.disabled]}
       accessibilityRole="button"
       // The pill is 36dp tall; the slop lifts the touch target to 52dp without changing how it looks.
       hitSlop={HIT_SLOP}
@@ -45,7 +42,7 @@ const styles = themedStyles(() =>
       borderRadius: theme.radius.pill,
       backgroundColor: theme.colors.action,
     },
-    text: { fontFamily: theme.font.roundedBold, fontSize: 13, color: theme.colors.surface },
+    text: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.onInk },
     disabled: { opacity: theme.opacity.disabled },
   })
 );

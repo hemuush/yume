@@ -38,16 +38,7 @@ export function WishCategoryField({
         }}
       />
       {optional && value && <Chip label="Clear category" active={false} onPress={() => pick(null)} />}
-      {open && (
-        <CategoryPicker
-          categories={categories}
-          variant="medal"
-          compact
-          searchable
-          selectedId={value}
-          onSelect={pick}
-        />
-      )}
+      {open && <CategoryPicker categories={categories} searchable selectedId={value} onSelect={pick} />}
     </>
   );
 }

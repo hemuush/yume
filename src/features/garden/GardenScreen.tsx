@@ -27,6 +27,7 @@ import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { AmountField, AmountPadDock } from '@/components/AmountField';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { FormError } from '@/components/FormError';
 import { toMinor, formatMoney } from '@/lib/money';
 import { styles } from './garden.styles';
 import { errorMessage } from '@/lib/errorMessage';
@@ -184,7 +185,7 @@ export default function GardenScreen() {
                     onChangeText={setGoalInput}
                     placeholder="e.g. 800"
                   />
-                  {goalError && <Text style={styles.goalError}>{goalError}</Text>}
+                  <FormError message={goalError} style={styles.goalError} />
                   <PrimaryButton
                     title={goalSaving ? 'Saving…' : 'Save goal'}
                     onPress={() => void startGoalOnce()}

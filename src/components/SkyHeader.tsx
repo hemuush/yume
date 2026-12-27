@@ -324,8 +324,8 @@ const styles = themedStyles(() =>
 );
 
 /**
- * The line a collapsed SkyHeader shows beside its title: a dot in the screen's colour, the figure in bold
- * mono, then a few words ("₹23,249 due in 14 days"). With no figure, just the words ("Backed up today").
+ * The line a collapsed SkyHeader shows beside its title: a dot in the screen's colour, the figure in
+ * bold, then a few words ("₹23,249 due in 14 days"). With no figure, just the words ("Backed up today").
  */
 export function HeaderSummary({ figure, rest, dot }: { figure?: string; rest: string; dot: string }) {
   return (
@@ -349,6 +349,11 @@ const summaryStyles = themedStyles(() =>
       fontSize: 12,
       color: theme.colors.textSecondary,
     },
-    figure: { fontFamily: theme.font.monoBold, fontSize: 12, color: theme.colors.textPrimary },
+    figure: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 12,
+      fontVariant: ['tabular-nums'],
+      color: theme.colors.textPrimary,
+    },
   })
 );

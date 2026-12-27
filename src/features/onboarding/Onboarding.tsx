@@ -24,6 +24,7 @@ import { useAccent } from '@/theme/AccentContext';
 import { YumeLogo } from '@/components/YumeLogo';
 import { withPressed } from '@/lib/pressed';
 import { showAlert } from '@/components/AppDialog';
+import { FormError } from '@/components/FormError';
 import { errorMessage } from '@/lib/errorMessage';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { themedStyles } from '@/theme/themedStyles';
@@ -313,11 +314,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                 })}
               </View>
               <Text style={styles.hint}>Tick the ones you use. Balances are optional.</Text>
-              {accountsError && (
-                <Text style={styles.error} accessibilityLiveRegion="polite">
-                  {accountsError}
-                </Text>
-              )}
+              <FormError message={accountsError} style={styles.error} />
 
               <Text style={styles.label} accessibilityRole="header">
                 Your month
@@ -339,11 +336,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                   {`Yume asks before saving ${rentMinor > 0 ? 'these' : 'this'} each month.`}
                 </Text>
               )}
-              {monthError && (
-                <Text style={styles.error} accessibilityLiveRegion="polite">
-                  {monthError}
-                </Text>
-              )}
+              <FormError message={monthError} style={styles.error} />
             </ScrollView>
 
             <View style={styles.footer}>

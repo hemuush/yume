@@ -26,6 +26,7 @@ import {
 } from '@/db/refundTracking';
 import { styles } from './transactions.styles';
 import { InsightHeader, InsightStat, InsightDisclosure, insight } from '@/components/InsightCard';
+import { FormError } from '@/components/FormError';
 
 export function RefundTracker({
   transaction,
@@ -127,7 +128,7 @@ export function RefundTracker({
         subtitle={refund?.closed ? 'No longer tracked' : undefined}
         icon="corner-down-left"
       />
-      {error && <Text style={styles.errorText}>{error}</Text>}
+      <FormError message={error} style={styles.errorText} />
       {!loaded ? (
         error && <Text style={styles.hintText}>Close this entry and open it again to retry.</Text>
       ) : (

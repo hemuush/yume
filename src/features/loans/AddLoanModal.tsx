@@ -1,3 +1,4 @@
+import { FormError } from '@/components/FormError';
 import { useEffect, useState } from 'react';
 import { Animated, View } from 'react-native';
 import { DraftCard } from '@/components/DraftCard';
@@ -62,7 +63,7 @@ export function AddLoanModal({
       onClose={onClose}
       footer={
         <View style={f.footerCol}>
-          {error && <Text style={styles.errorText}>{error}</Text>}
+          <FormError message={error} style={styles.errorText} />
           <View style={f.footerRow}>
             {step === 1 ? (
               <PrimaryButton title="Next" onPress={setup.next} style={f.footerBtn} />
