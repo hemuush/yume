@@ -147,8 +147,8 @@ it('counts a postponed rule with no saved day on its real day in what is still t
     "UPDATE recurring_rules SET anchor_day = NULL, scheduled_date = '2026-05-31', next_run_date = '2026-06-02' WHERE id = ?",
     [rule.id]
   );
-  // 2 June (moved from 31 May) has passed; the June run is on the 30th, not the 2nd.
-  expect(await getStillToPayThisMonth('2026-06-10')).toBe(10000);
+  // 2 June (moved from 31 May) is not recorded yet; the June run follows on the 30th, not on 2 July.
+  expect(await getStillToPayThisMonth('2026-06-10')).toBe(2 * 10000);
 });
 it('rejects postponement into the next cycle without changing the rule', async () => {
   const rule = await createRecurringRule(ruleInput());

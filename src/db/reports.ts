@@ -406,34 +406,30 @@ export async function getMonthPaceInputs(
   );
   return {
     everydaySpentMinor: Math.max(0, everyday?.total ?? 0),
-    dueRestOfMonthMinor: (emis?.total ?? 0) + (await recurringExpensesDue(today, monthEnd, excludeSensitive)),
+    dueRestOfMonthMinor: (emis?.total ?? 0) + (await recurringExpensesDue(monthEnd, excludeSensitive)),
   };
 }
 
 /**
- * What active repeating expenses (default currency) will still post after `today` through `monthEnd`, every
- * run counted: a weekly bill due four more times this month counts four times. A confirm-first rule also owes every
- * earlier occurrence not recorded yet.
+ * What active repeating expenses (default currency) still owe through `monthEnd`, every run counted: a weekly bill
+ * due four more times this month counts four times. A rule's next run moves on as each one is recorded, so one dated
+ * today or earlier is not in the ledger yet: a confirm-first rule waits for its tap, and an automatic one posts only
+ * when the app opens, which the widget can be drawn before.
  */
-async function recurringExpensesDue(
-  today: string,
-  monthEnd: string,
-  excludeSensitive = false
-): Promise<number> {
+async function recurringExpensesDue(monthEnd: string, excludeSensitive = false): Promise<number> {
   const db = await getDb();
   const currency = await getDefaultCurrency();
   const rules = await db.getAllAsync<{
     amount_minor: number;
     next_amount_minor: number | null;
     scheduled_date: string | null;
-    posting_mode: string;
     next_run_date: string;
     frequency: RecurrenceFrequency;
     interval_count: number;
     anchor_day: number | null;
     end_date: string | null;
   }>(
-    `SELECT r.amount_minor, r.next_amount_minor, r.scheduled_date, r.posting_mode, r.next_run_date, r.frequency, r.interval_count, r.anchor_day, r.end_date
+    `SELECT r.amount_minor, r.next_amount_minor, r.scheduled_date, r.next_run_date, r.frequency, r.interval_count, r.anchor_day, r.end_date
      FROM recurring_rules r
      JOIN accounts a ON a.id = r.account_id
      WHERE r.active = 1 AND r.type = 'expense' AND a.currency = ? AND r.next_run_date <= ?${
@@ -443,9 +439,6 @@ async function recurringExpensesDue(
     [currency, monthEnd]
   );
   return rules.reduce((sum, r) => {
-    // An automatic rule has posted everything up to today; a confirm-first one posts nothing by itself, so each
-    // occurrence it has passed is still owed.
-    const after = r.posting_mode === 'confirm' ? '' : today;
     const runs = runsBetween(
       {
         nextRunDate: r.next_run_date,
@@ -455,20 +448,19 @@ async function recurringExpensesDue(
         anchorDay: r.anchor_day ?? dayOfIsoDate(r.scheduled_date ?? r.next_run_date),
         endDate: r.end_date,
       },
-      after,
+      '',
       monthEnd
     );
     // A one-off amount belongs to the next occurrence alone, when that one is counted.
-    const nextCounts = r.next_run_date > after && (!r.end_date || r.next_run_date <= r.end_date);
+    const nextCounts = !r.end_date || r.next_run_date <= r.end_date;
     const oneOff = nextCounts ? (r.next_amount_minor ?? r.amount_minor) - r.amount_minor : 0;
     return sum + r.amount_minor * runs + oneOff;
   }, 0);
 }
 
 /**
- * Still owed through this month: unpaid EMIs through month end, including older arrears, and active recurring
- * expenses after `today`. Earlier automatic occurrences have already posted; confirm-first ones not recorded yet count.
- * Default currency.
+ * Still owed through this month: unpaid EMIs through month end, including older arrears, and every run of an active
+ * recurring expense that is not recorded yet. Default currency.
  */
 export async function getStillToPayThisMonth(
   today: string = toIso(new Date()),
@@ -484,7 +476,7 @@ export async function getStillToPayThisMonth(
        AND p.due_date <= ?`,
     [monthEnd]
   );
-  return (emis?.total ?? 0) + (await recurringExpensesDue(today, monthEnd, excludeSensitive));
+  return (emis?.total ?? 0) + (await recurringExpensesDue(monthEnd, excludeSensitive));
 }
 
 export interface DailyGoalStreakPoint {

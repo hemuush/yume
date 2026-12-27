@@ -1,6 +1,6 @@
 /**
  * getMonthPaceInputs on real SQLite: everyday spending excludes system categories, other months/currencies;
- * "still due" counts only pending EMIs and active recurring expenses after today, before month end.
+ * "still due" counts pending EMIs and active recurring expenses not recorded yet, through month end.
  */
 import { createRealDataTestDb } from '@/test-support/realDataTestDb';
 
@@ -71,7 +71,7 @@ it('adds up everyday spending so far, and what is still due this month', async (
 
 it('keeps an unpaid EMI in the forecast on its due day and after, until it is marked paid', async () => {
   expect((await getMonthPaceInputs('2026-09-29')).dueRestOfMonthMinor).toBe(90000 + 29900);
-  expect((await getMonthPaceInputs('2026-09-30')).dueRestOfMonthMinor).toBe(90000);
+  expect((await getMonthPaceInputs('2026-09-30')).dueRestOfMonthMinor).toBe(90000 + 29900);
 });
 
 describe('getStillToPayThisMonth', () => {
@@ -83,14 +83,19 @@ describe('getStillToPayThisMonth', () => {
     expect(await getStillToPayThisMonth('2026-09-29')).toBe(90000 + 29900);
   });
 
-  it('counts an overdue pending EMI from earlier this month, but not a recurring bill due today (already posted)', async () => {
+  it('counts an automatic bill due today until it has posted, and not after', async () => {
+    // The app has not been opened yet, so the ledger does not hold it: the widget must not show that money as free.
+    expect(await getStillToPayThisMonth('2026-09-30')).toBe(90000 + 29900);
+    // Posting moves the rule on to its next run.
+    await run(`UPDATE recurring_rules SET next_run_date = '2026-10-30' WHERE id = 'r1'`);
     expect(await getStillToPayThisMonth('2026-09-30')).toBe(90000);
+    await run(`UPDATE recurring_rules SET next_run_date = '2026-09-30' WHERE id = 'r1'`);
   });
 
-  it('reserves overdue EMIs and counts recurring runs only in the remaining month', async () => {
-    // October: unpaid EMI #2 from September, EMI #3 (29 Oct), and the monthly ₹299 rule's run on 30 Oct. The ₹111
-    // rule's 1 Oct run is before today and its next is in November.
-    expect(await getStillToPayThisMonth('2026-10-05')).toBe(2 * 90000 + 29900);
+  it('reserves overdue EMIs and every recurring run not recorded yet, through month end', async () => {
+    // October: unpaid EMI #2 from September and EMI #3 (29 Oct), the monthly ₹299 rule's runs on 30 Sep and 30 Oct, and
+    // the ₹111 rule's run on 1 Oct (its next is in November).
+    expect(await getStillToPayThisMonth('2026-10-05')).toBe(2 * 90000 + 2 * 29900 + 11100);
   });
 });
 
@@ -100,9 +105,11 @@ it('counts a weekly bill every time it falls due in the rest of the month, not o
      SELECT 'w1', 'expense', a.id, c.id, 5000, 'weekly', '2026-11-04', 1
      FROM accounts a, categories c WHERE a.name = 'Bank' AND c.name = 'Food'`
   );
-  // 4, 11, 18 and 25 Nov are all after the 2nd, plus the ₹299 rule on 30 Nov (the ₹111 rule's 1 Nov run is past).
-  // The two EMIs never marked paid are still owed too.
-  expect((await getMonthPaceInputs('2026-11-02')).dueRestOfMonthMinor).toBe(2 * 90000 + 4 * 5000 + 29900);
+  // 4, 11, 18 and 25 Nov, plus the monthly rules' unrecorded runs: ₹299 on 30 Sep, 30 Oct and 30 Nov, ₹111 on 1 Oct and
+  // 1 Nov. The two EMIs never marked paid are still owed too.
+  expect((await getMonthPaceInputs('2026-11-02')).dueRestOfMonthMinor).toBe(
+    2 * 90000 + 4 * 5000 + 3 * 29900 + 2 * 11100
+  );
 });
 
 describe('with savings & investment amounts hidden', () => {
