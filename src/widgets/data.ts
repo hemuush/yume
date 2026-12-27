@@ -252,7 +252,7 @@ export async function getNextDueWidgetData(): Promise<NextDueWidgetData | null> 
     const cat = categories.find((c) => c.id === rule.categoryId);
     candidates.push({
       title:
-        rule.note || (cat ? categorySentence(cat.name, parentNameOf(cat.id, categoriesById)) : 'Recurring'),
+        rule.note || (cat ? categorySentence(cat.name, parentNameOf(cat.id, categoriesById)) : 'Scheduled'),
       subtitle: dueDateLabel(rule.nextRunDate),
       amountMinor: rule.nextAmountMinor ?? rule.amountMinor,
       sign: rule.type === 'income' ? '+' : '-',

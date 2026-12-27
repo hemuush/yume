@@ -25,6 +25,7 @@ export const SHEETS_KEYS = [
   'setCategories',
   'setCategoryId',
   'calendarOpen',
+  'today',
   'date',
   'setCalendarOpen',
   'setDate',
@@ -55,6 +56,7 @@ export function AddEntrySheets({ model }: Props): ReactElement {
     setCategories,
     setCategoryId,
     calendarOpen,
+    today,
     date,
     setCalendarOpen,
     setDate,
@@ -114,6 +116,7 @@ export function AddEntrySheets({ model }: Props): ReactElement {
         value: date,
         onClose: () => setCalendarOpen(false),
         onPick: setDate,
+        maxDate: type === 'friend' ? today : undefined,
       }}
       repeat={{
         visible: repeatSheetVisible,

@@ -113,10 +113,12 @@ export function RateChangeModal({
         value={effectiveDate}
         onChange={setEffectiveDate}
         minDate={loan.startDate}
+        maxDate={toLocalIsoDate(new Date())}
         pastFacing
       />
       <Text style={styles.hintText}>
-        Change it if your bank applied the change earlier. Paid instalments aren’t rewritten.
+        Change it if your bank applied the change earlier. Add a coming change once it starts. Paid
+        instalments aren’t rewritten.
       </Text>
       <Text style={styles.fieldLabel}>What should change?</Text>
       <SheetTabs options={RATE_CHANGE_MODES} value={mode} onChange={setMode} />

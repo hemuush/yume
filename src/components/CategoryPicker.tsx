@@ -144,7 +144,8 @@ export function CategoryPicker({
   const expandedParent = expandedParentId ? categories.find((c) => c.id === expandedParentId) : undefined;
 
   if (quick) {
-    const QUICK_COUNT = 4;
+    // With large text there is room for one tile fewer.
+    const QUICK_COUNT = reflow ? 3 : 4;
     const owner = (id: string | null) => {
       const c = categories.find((x) => x.id === id);
       return c ? (c.parentId ?? c.id) : null;
@@ -453,7 +454,10 @@ function MedalTile({
         {/* A single long word shrinks a little rather than splitting mid-word (larger text sizes, narrow phones). */}
         <Text
           style={[styles.medalName, active && styles.medalNameActive]}
-          numberOfLines={quick ? 1 : 2}
+          // A single long word is shortened rather than broken in the middle or run into the next tile.
+          numberOfLines={quick && !name.includes(' ') ? 1 : 2}
+          // The quick row shares one line between four tiles, so its names stop growing before they collide.
+          {...(quick ? { maxFontSizeMultiplier: 1.1 } : null)}
           adjustsFontSizeToFit
           minimumFontScale={0.8}
         >

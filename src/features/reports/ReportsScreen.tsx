@@ -19,6 +19,9 @@ import type { HistoryMetric } from './ReportTrends';
 import type { FlowDestination, OverviewChart } from './MoneyFlow';
 import { OverviewTab } from './OverviewTab';
 import { periodModel } from './periodModel';
+import { TransactionDetailModal } from '@/features/transactions/TransactionDetailModal';
+import { listAccounts } from '@/db/ledger';
+import type { Account, Transaction } from '@/types';
 
 import { ReportsHeader } from './ReportsHeader';
 import { ReportsSkeleton } from './ReportsSkeleton';
@@ -168,6 +171,14 @@ export default function ReportsScreen() {
   });
   // A day's sheet opens from a story or a biggest spend.
   const closeDay = useCallback(() => setSheetOpen(false), []);
+  // A day's entry opens its detail, as in Activity. The day's sheet closes first, so only one sheet is up.
+  const [detail, setDetail] = useState<{ tx: Transaction; accounts: Account[] } | null>(null);
+  const openEntry = useCallback((tx: Transaction) => {
+    void listAccounts(true).then((accounts) => {
+      setSheetOpen(false);
+      setDetail({ tx, accounts });
+    });
+  }, []);
   const showBiggestDay = useCallback((iso: string) => {
     setSelectedDay(iso);
     setSheetOpen(true);
@@ -376,6 +387,7 @@ export default function ReportsScreen() {
               onStoryAction={onStoryAction}
               onShowBiggestDay={showBiggestDay}
               onRetryDay={retryDay}
+              onOpenEntry={openEntry}
             />
           ) : page === 'cats' ? (
             <View testID="reports-cats">
@@ -450,6 +462,22 @@ export default function ReportsScreen() {
           )}
         </SolidFade>
       </ScrollView>
+      {detail && (
+        <TransactionDetailModal
+          tx={detail.tx}
+          accounts={detail.accounts}
+          categories={categories}
+          onClose={() => setDetail(null)}
+          onEdit={(tx) => {
+            setDetail(null);
+            pushOnce(`/add-transaction?id=${tx.id}`);
+          }}
+          onChanged={() => {
+            setDetail(null);
+            void data.reload();
+          }}
+        />
+      )}
     </View>
   );
 }

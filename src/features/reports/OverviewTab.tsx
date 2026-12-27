@@ -72,6 +72,7 @@ export const OverviewTab = memo(function OverviewTab({
   onStoryAction,
   onShowBiggestDay,
   onRetryDay,
+  onOpenEntry,
   onOpen,
   onJump,
 }: {
@@ -113,6 +114,7 @@ export const OverviewTab = memo(function OverviewTab({
   onStoryAction: (action: StoryAction) => void;
   onShowBiggestDay: (iso: string) => void;
   onRetryDay: () => void;
+  onOpenEntry: (tx: Transaction) => void;
 }) {
   const plotWidth = Math.max(0, useContentWidth() - 2 * SCREEN.gutter - 28);
   const dispExpense = roundedMinor(current.expenseMinor);
@@ -234,7 +236,13 @@ export const OverviewTab = memo(function OverviewTab({
           : undefined
       }
     >
-      <DayCard txs={shownDayTx} catById={catById} error={dayError} onRetry={onRetryDay} />
+      <DayCard
+        txs={shownDayTx}
+        catById={catById}
+        error={dayError}
+        onRetry={onRetryDay}
+        onOpen={onOpenEntry}
+      />
     </ModalSheet>
   );
   if (!hasSpend) {

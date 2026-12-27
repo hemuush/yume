@@ -1,5 +1,5 @@
 /**
- * Entry detail sheet: "Log again today" saves it for today with undo; "Make it recurring" opens a prefilled
+ * Entry detail sheet: "Log again today" saves it for today with undo; "Schedule it" opens a prefilled
  * rule form (monthly, from its next same day); the category row opens its page. Loan-tied entries get none.
  */
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
@@ -228,7 +228,7 @@ describe('entry detail', () => {
   it('opens the rule form filled in, monthly from its next same day still ahead', async () => {
     const tree = await render();
     await act(async () => {
-      rows(tree, 'Make it recurring')[0].props.onPress();
+      rows(tree, 'Schedule it')[0].props.onPress();
     });
     expect(mockRule.current?.visible).toBe(true);
     expect(rows(tree, 'Log again today')).toHaveLength(0);
@@ -269,7 +269,7 @@ describe('entry detail', () => {
     // No "Do more" page at all, so nothing to switch to.
     expect(tree.root.findAll((n) => n.props.value === 'details' && n.props.onChange)).toHaveLength(0);
     expect(rows(tree, 'Log again today')).toHaveLength(0);
-    expect(rows(tree, 'Make it recurring')).toHaveLength(0);
+    expect(rows(tree, 'Schedule it')).toHaveLength(0);
   });
 });
 
@@ -394,7 +394,7 @@ it('routes an expected refund to its receipt tracker instead of an unlinked refu
 
 it('does not offer recurring income for a refund with an expense category', async () => {
   const tree = await render({ ...lunch, type: 'income', isRefund: true });
-  expect(rows(tree, 'Make it recurring')).toHaveLength(0);
+  expect(rows(tree, 'Schedule it')).toHaveLength(0);
   expect(rows(tree, 'Log again today').length).toBeGreaterThan(0);
 });
 

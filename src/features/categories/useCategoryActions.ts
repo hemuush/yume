@@ -89,16 +89,13 @@ export function useCategoryActions({
     });
 
   const onDelete = useStableCallback((cat: Category) => {
-    // A single category is instant-delete + undo, but one with subcategories cascades them all in the same
-    // tap, which the undo toast alone doesn't make obvious, so that case gets an extra confirm step first.
+    // Every delete asks first; one with subcategories says they go too.
     const childCount = allCategories.filter((c) => c.parentId === cat.id).length;
-    if (childCount === 0) {
-      void runDelete(cat);
-      return;
-    }
     showAlert(
       `Delete “${cat.name}”?`,
-      `This also deletes its ${childCount} subcategor${childCount === 1 ? 'y' : 'ies'}. You can undo right after, if needed.`,
+      childCount === 0
+        ? 'You can undo right after, if needed.'
+        : `This also deletes its ${childCount} subcategor${childCount === 1 ? 'y' : 'ies'}. You can undo right after, if needed.`,
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Delete', style: 'destructive', onPress: () => runDelete(cat) },

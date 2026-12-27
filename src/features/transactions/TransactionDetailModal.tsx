@@ -291,8 +291,8 @@ export function TransactionDetailModal({
     canRepeat &&
       !tx.isRefund && {
         icon: 'repeat' as const,
-        short: 'Recurring',
-        label: 'Make it recurring',
+        short: 'Schedule',
+        label: 'Schedule it',
         sub: 'Yume logs it for you on a schedule',
         onPress: () => setRuleOpen(true),
       },

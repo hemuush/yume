@@ -18,8 +18,8 @@ const ROWS: Record<AlertKey, { icon: string; label: string; sub: string }> = {
   },
   recurringAlerts: {
     icon: 'repeat',
-    label: 'Recurring expense heads-up',
-    sub: 'Day before a recurring expense',
+    label: 'Scheduled expense heads-up',
+    sub: 'Day before a scheduled expense',
   },
   refundAlerts: {
     icon: 'cash-refund',

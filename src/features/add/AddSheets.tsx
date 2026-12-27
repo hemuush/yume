@@ -33,7 +33,13 @@ export function AddSheets({
     onClose: () => void;
     onSaved: (created?: Category) => void | Promise<void>;
   };
-  calendar: { visible: boolean; value: string; onClose: () => void; onPick: (date: string) => void };
+  calendar: {
+    visible: boolean;
+    value: string;
+    maxDate?: string;
+    onClose: () => void;
+    onPick: (date: string) => void;
+  };
   repeat: { visible: boolean; onClose: () => void; onLogged: () => void };
 }) {
   return (
@@ -68,6 +74,7 @@ export function AddSheets({
         visible={calendar.visible}
         value={calendar.value}
         quickPicks
+        maxDate={calendar.maxDate}
         onClose={calendar.onClose}
         onPick={calendar.onPick}
       />

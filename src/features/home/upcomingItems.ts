@@ -102,7 +102,7 @@ export function buildUpcomingItems(input: {
           )
         : isTransfer
           ? `${input.accountName(rule.accountId) ?? '—'} → ${input.accountName(rule.toAccountId) ?? '—'}`
-          : rule.note || input.categoryName(rule.categoryId) || 'Recurring',
+          : rule.note || input.categoryName(rule.categoryId) || 'Scheduled',
       subtitle: dueDateLabel(rule.nextRunDate),
       amountMinor: rule.nextAmountMinor ?? rule.amountMinor,
       sign: rule.type === 'income' ? '+' : rule.type === 'expense' ? '-' : '',
