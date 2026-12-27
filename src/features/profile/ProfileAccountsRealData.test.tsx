@@ -267,7 +267,7 @@ describe('a credit card that already carries a bill', () => {
     expect(await getAccountBalance(card.id)).toBe(-2_000_000);
     const shown = texts(tree);
     // The ₹10,000 in the bank less the ₹20,000 owed: ₹10,000 short, not ₹30,000 in hand.
-    expect(shown).toContain('-₹10,000');
+    expect(shown).toContain('−₹10,000');
     expect(shown).toContain('20% used');
     act(() => tree.unmount());
   });

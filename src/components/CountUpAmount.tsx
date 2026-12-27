@@ -1,6 +1,6 @@
 import { TextProps } from 'react-native';
 import { Text } from '@/components/Text';
-import { formatMoney } from '@/lib/money';
+import { formatMoneyDisplay } from '@/lib/money';
 
 interface Props extends TextProps {
   /** Amount in minor units, same as formatMoney. */
@@ -14,7 +14,7 @@ interface Props extends TextProps {
  * Kept as its own component so every figure formats the same way.
  */
 export function CountUpAmount({ minor, currency, style, ...rest }: Props) {
-  const text = formatMoney(minor, currency);
+  const text = formatMoneyDisplay(minor, currency);
   return (
     <Text style={style} accessibilityLabel={text} {...rest}>
       {text}
