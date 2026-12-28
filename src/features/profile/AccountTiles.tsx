@@ -8,7 +8,7 @@ import { theme } from '@/constants/theme';
 import { cardUsage } from '@/lib/cardUsage';
 import { accountBadgeColor, accountIcon } from '@/lib/account';
 import { INVESTMENT_KIND_LABEL, investmentLabel } from '@/lib/investment';
-import { formatMaskableMoney } from '@/lib/money';
+import { formatMoney } from '@/lib/money';
 import { withPressedSurface } from '@/lib/pressed';
 import { roundedMinor } from '@/lib/round';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -110,15 +110,13 @@ const AccountTile = memo(function AccountTile({
       : 'Investment'
     : kindFull;
   const usage = cardUsage(account);
-  const balance = formatMaskableMoney(minor, {
-    currency: account.currency,
-    masked,
-  });
+  // The dots a hidden balance is drawn as say nothing out loud.
+  const balance = masked ? 'Balance hidden' : formatMoney(minor, account.currency);
   return (
     <Pressable
       onPress={() => onPress(account)}
       accessibilityRole="button"
-      accessibilityLabel={`${account.name}, ${kindFull}${archived ? ', archived' : ''}, ${balance}`}
+      accessibilityLabel={`${account.name}, ${kindFull}${archived ? ', archived' : ''}, ${balance}${usage && !archived ? `, ${Math.round(usage.pct)}% of its limit used` : ''}`}
       accessibilityHint="Edit account"
       style={withPressedSurface(accent, theme.colors.surface, [
         styles.tile,
@@ -185,7 +183,7 @@ const styles = themedStyles(() =>
       borderColor: theme.colors.home.edge,
       ...theme.shadow.card,
     },
-    compact: { minHeight: 56, paddingVertical: 7, borderRadius: 16 },
+    compact: { minHeight: 56, paddingVertical: 7, borderRadius: theme.radius.lg },
     inline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
     inlineHead: { flex: 1, minWidth: 0, gap: 10 },
     caption: { flex: 1, minWidth: 0 },
