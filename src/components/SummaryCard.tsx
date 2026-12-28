@@ -33,7 +33,7 @@ export function SummaryCard({
 }: {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
-  /** Home's look: the logo's sky washed down the card, a larger radius and no outline. */
+  /** Home's look: the logo's sky washed down the card, and no outline. */
   wash?: boolean;
 }) {
   if (!wash) return <View style={[styles.frame, styles.card, style]}>{children}</View>;
@@ -104,13 +104,9 @@ const styles = themedStyles(() =>
     },
     wash: {
       borderWidth: 0,
-      borderRadius: theme.radius.xl,
       backgroundColor: 'transparent',
-      paddingVertical: 10,
-      paddingHorizontal: 14,
-      gap: 6,
     },
-    facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 8, paddingHorizontal: 0 },
+    facts: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 8 },
     fact: { flexGrow: 1, minWidth: 0 },
     factLabel: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     factValue: {

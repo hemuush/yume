@@ -155,13 +155,12 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     base: {
       borderRadius: theme.radius.lg,
-      paddingVertical: 12,
       paddingHorizontal: 18,
       alignItems: 'center',
       justifyContent: 'center',
       minHeight: 48,
     },
-    baseCompact: { paddingVertical: 8, paddingHorizontal: 14 },
+    baseCompact: { paddingHorizontal: 14 },
     withIcon: { flexDirection: 'row', gap: 8 },
     leading: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center' },
     textCompact: { fontFamily: theme.font.bodyMedium, fontSize: 13 },

@@ -3,7 +3,7 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { KickerDot } from '@/components/StripCard';
+import { KickerDot } from '@/components/KickerDot';
 import { theme } from '@/constants/theme';
 import { EYEBROW } from '@/constants/textStyles';
 import { withPressed } from '@/lib/pressed';

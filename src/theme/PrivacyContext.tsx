@@ -44,8 +44,7 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    // Same reasoning as AccentContext: falls back to the cached default
-    // already seeded above rather than leaving an unhandled rejection.
+    // A failed read keeps the cached value already seeded above.
     const read = () => {
       const call = ++generation.current;
       return getHideSensitiveAmounts()

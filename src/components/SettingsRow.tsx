@@ -39,7 +39,7 @@ export function SettingsRow({
   icon: string;
   /** Defaults to the neutral tile; only pass a colour when it says something. */
   iconBg?: string;
-  /** A group's colour from the logo's palette: a pastel tile with dark ink on it. Wins over the neutral default. */
+  /** A group's colour from the logo's palette: a soft tint with its own ink on it. `iconBg` wins over it. */
   tone?: 'sky' | 'mint' | 'lavender' | 'coral';
   label: string;
   sub?: string;
@@ -66,16 +66,8 @@ export function SettingsRow({
   const inSheet = useSheetSurface();
   const placeValueBelow = useStacked();
   const { accent } = useAccent();
-  const toneBg =
-    tone &&
-    {
-      sky: theme.colors.primary,
-      mint: theme.colors.secondary,
-      lavender: theme.colors.accent,
-      coral: theme.colors.coral,
-    }[tone];
-  const compactTint =
-    compact && tone && !iconBg
+  const tint =
+    tone && !iconBg
       ? {
           sky: [theme.colors.primaryTint, theme.colors.link],
           mint: [theme.colors.secondaryTint, theme.colors.incomeText],
@@ -83,8 +75,7 @@ export function SettingsRow({
           coral: [theme.colors.expenseTint, theme.colors.expenseText],
         }[tone]
       : undefined;
-  const tileBg =
-    compactTint?.[0] ?? iconBg ?? toneBg ?? (inSheet ? theme.colors.surfaceAlt : shade(accent, 92));
+  const tileBg = tint?.[0] ?? iconBg ?? (inSheet ? theme.colors.surfaceAlt : shade(accent, 92));
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.99);
   const chevron = expanded === undefined ? 'chevron-right' : expanded ? 'chevron-up' : 'chevron-down';
   const content = (
@@ -98,11 +89,7 @@ export function SettingsRow({
           { backgroundColor: tileBg },
         ]}
       >
-        <MaterialCommunityIcons
-          name={icon as McIconName}
-          size={17}
-          color={compactTint?.[1] ?? (toneBg ? theme.colors.onFlat : theme.colors.ink)}
-        />
+        <MaterialCommunityIcons name={icon as McIconName} size={17} color={tint?.[1] ?? theme.colors.ink} />
       </View>
       <View style={h.mid}>
         <Text
