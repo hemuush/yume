@@ -32,8 +32,6 @@ const AMOUNT_FONT_SCALE = 1.5;
 const YEAR_PEEK = 40;
 const monthKey = (year: number, month: number) => iso(year, month).slice(0, 7);
 
-export { compactMoney };
-
 /**
  * The period picker, one sheet for Home and Activity: Month | Year (Year only where the screen has a year
  * view), the years as chips, the twelve months in a grid with what each cost, and a button back to now.
@@ -338,6 +336,7 @@ const styles = themedStyles(() =>
       width: '31%',
       flexGrow: 1,
       minHeight: 58,
+      paddingVertical: 8,
       borderRadius: theme.radius.md,
       alignItems: 'center',
       justifyContent: 'center',
@@ -345,7 +344,7 @@ const styles = themedStyles(() =>
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
     },
-    yearCellText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
+    yearCellText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
     weeks: { gap: 8 },
     weeksLabel: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textSecondary },
     weekRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
