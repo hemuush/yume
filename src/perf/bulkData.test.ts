@@ -178,25 +178,22 @@ describe(`a ${ENTRIES.toLocaleString('en-US')}-entry ledger`, () => {
       }
     });
 
-    it('is the same total whichever month of the last three years is asked for', async () => {
+    it('adds up the spending of each quarter of the last year as the rows do', async () => {
       const today = toLocalIsoDate(new Date());
       let from = addDaysToIsoDate(today, -365);
-      let sum = 0;
-      let raw = 0;
       for (let step = 0; step < 4; step++) {
         const to = addDaysToIsoDate(from, 90);
         const cmp = await getRangeComparison({ start: from, end: to }, { start: from, end: from }, 'month');
-        sum += cmp.current.expenseMinor;
         const [r] = await mockRaw.getAllAsync<{ expense: number }>(
           `SELECT COALESCE(SUM(CASE WHEN ${SPEND_ROWS} THEN ${SPEND_AMOUNT} ELSE 0 END), 0) AS expense
            FROM transactions t JOIN accounts a ON a.id = t.account_id
            WHERE t.date >= ? AND t.date <= ? AND a.currency = 'INR'`,
           [from, to]
         );
-        raw += r.expense;
+        expect(r.expense).toBeGreaterThan(0);
+        expect(cmp.current.expenseMinor).toBe(r.expense);
         from = addDaysToIsoDate(to, 1);
       }
-      expect(sum).toBe(raw);
     });
   });
 

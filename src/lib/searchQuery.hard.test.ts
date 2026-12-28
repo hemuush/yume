@@ -108,10 +108,8 @@ describe('odd input', () => {
     for (const q of ['', ' ', '\t\n  ', ' ']) {
       const r = p(q);
       expect(r.date).toBeNull();
-      expect(r.words.every((w) => w.text.trim() !== '' || false)).toBe(true);
+      expect(r.words).toEqual([]);
     }
-    expect(p('').words).toEqual([]);
-    expect(p('   \n\t ').words).toEqual([]);
   });
   it('collapses whitespace', () => {
     expect(texts('  a \t b\n\nc  ')).toEqual(['a', 'b', 'c']);
@@ -133,12 +131,14 @@ describe('odd input', () => {
     const long = '1'.repeat(50000);
     expect(p(long).words).toHaveLength(1);
     const pathological = '1 '.repeat(20000) + 'x';
-    expect(Date.now() - t0).toBeLessThan(4000);
     expect(p(pathological).words.length).toBe(20001);
+    expect(Date.now() - t0).toBeLessThan(4000);
   });
   it('a very long digit string does not produce a bad amount range', () => {
-    const w = p('9'.repeat(30)).words[0];
-    if (w.amountMinor) expect(Number.isFinite(w.amountMinor.max)).toBe(true);
+    const { min, max } = p('9'.repeat(30)).words[0].amountMinor!;
+    expect(Number.isFinite(max)).toBe(true);
+    expect(min).toBeGreaterThan(0);
+    expect(min).toBeLessThanOrEqual(max);
   });
 });
 

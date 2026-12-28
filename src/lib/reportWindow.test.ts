@@ -71,7 +71,7 @@ describe('custom report ranges', () => {
   it('labels a financial year, a whole month, and other ranges', () => {
     expect(customRangeLabel(financialYearRange(2026))).toBe('FY 2026–27');
     expect(customRangeLabel(financialYearRange(2099))).toBe('FY 2099–00');
-    expect(customRangeLabel(custom('2026-09-01', '2026-09-30'))).toMatch(/2026/);
+    expect(customRangeLabel(custom('2026-09-01', '2026-09-30'))).toMatch(/^Sept? 2026$/);
     const sameYear = customRangeLabel(custom('2026-04-01', '2026-09-26'));
     expect(sameYear).toContain(' – ');
     expect(sameYear.match(/2026/g)).toHaveLength(1);

@@ -10,6 +10,7 @@ import {
   undatedHoldings,
   xirr,
 } from './portfolio';
+import { setTimeZone } from '@/test-support/timeZone';
 
 const TODAY = '2026-10-24';
 function inv(
@@ -217,6 +218,8 @@ describe('annualisedReturn', () => {
 });
 
 describe('buildSeries', () => {
+  let restoreZone = () => {};
+  afterEach(() => restoreZone());
   it('handles unsorted history, same-day transfers, withdrawals and holdings opened later', () => {
     const accounts = [
       inv({ id: 'a', createdAt: '2026-01-01', openingBalanceMinor: 1000 }),
@@ -283,23 +286,28 @@ describe('buildSeries', () => {
       { date: TODAY, valueMinor: 500_00, putInMinor: 500_00 },
     ]);
   });
-  // Behind UTC, an account added in the evening is already stored under tomorrow's UTC date.
-  it('counts a holding from the local day it was added', () => {
-    const stored = new Date(2026, 9, 24, 23, 30).toISOString().slice(0, 19).replace('T', ' ');
-    const early = new Date(2026, 9, 24, 0, 30).toISOString().slice(0, 19).replace('T', ' ');
-    for (const createdAt of [stored, early]) {
-      const fresh = inv({
-        id: 'n',
-        createdAt,
-        openingBalanceMinor: 500_00,
-        currentBalanceMinor: 500_00,
-      });
-      const p3 = buildPortfolio([fresh], 'INR', '2026-10-24');
-      expect(buildSeries(p3, { flows: [], valuations: [] }, '2026-10-24')).toEqual([
-        { date: '2026-10-24', valueMinor: 500_00, putInMinor: 500_00 },
-      ]);
+  // The stored date is UTC: behind it, an account added in the evening is already under tomorrow's date; ahead of it, one
+  // added just after midnight is still under yesterday's.
+  it.each(['America/New_York', 'Asia/Kolkata'])(
+    'counts a holding from the local day it was added (%s)',
+    (zone) => {
+      restoreZone = setTimeZone(zone);
+      const stored = new Date(2026, 9, 24, 23, 30).toISOString().slice(0, 19).replace('T', ' ');
+      const early = new Date(2026, 9, 24, 0, 30).toISOString().slice(0, 19).replace('T', ' ');
+      for (const createdAt of [stored, early]) {
+        const fresh = inv({
+          id: 'n',
+          createdAt,
+          openingBalanceMinor: 500_00,
+          currentBalanceMinor: 500_00,
+        });
+        const p3 = buildPortfolio([fresh], 'INR', '2026-10-24');
+        expect(buildSeries(p3, { flows: [], valuations: [] }, '2026-10-24')).toEqual([
+          { date: '2026-10-24', valueMinor: 500_00, putInMinor: 500_00 },
+        ]);
+      }
     }
-  });
+  );
 });
 
 describe('SIPs', () => {

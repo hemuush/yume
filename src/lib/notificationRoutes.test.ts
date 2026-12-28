@@ -259,11 +259,17 @@ describe('rebuildNotifications', () => {
   });
 
   it('never schedules two notifications at the same moment', async () => {
-    jest.mocked(listLoansDue).mockResolvedValue([]);
-    await rebuildNotifications();
+    const tomorrow = addDaysToIsoDate(toLocalIsoDate(new Date()), 1);
+    jest
+      .mocked(listLoansDue)
+      .mockResolvedValue(
+        ['l1', 'l2'].map((id) => ({ id, dueDate: tomorrow, counterparty: id, emiMinor: 1000 }))
+      );
+    expect(await rebuildNotifications()).toBe(true);
     const times = N.scheduleNotificationAsync.mock.calls.map((c) =>
       (c[0].trigger as { date: Date }).date.getTime()
     );
+    expect(times.length).toBeGreaterThan(13);
     expect(new Set(times).size).toBe(times.length);
   });
   it('loads enabled attention topics and merges them into the scheduled reminder', async () => {
@@ -366,7 +372,7 @@ describe('rebuildNotifications', () => {
     jest
       .mocked(getNotificationPrefs)
       .mockResolvedValue({ ...prefs, morningEnabled: false, eveningEnabled: false });
-    await rebuildNotifications();
+    expect(await rebuildNotifications()).toBe(true);
     expect(N.scheduleNotificationAsync).not.toHaveBeenCalled();
   });
 
