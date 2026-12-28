@@ -1,5 +1,5 @@
 /** The Loans screen's loan shapes: a slim row for one you owe, a card for one you lent. All figures are made up. */
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
@@ -10,6 +10,8 @@ jest.mock('@/components/CountUpAmount', () => {
 });
 
 import { LoanTile } from './LoanTile';
+import { theme } from '@/constants/theme';
+import { addDaysToIsoDate, toLocalIsoDate } from '@/lib/date';
 import { formatMoney } from '@/lib/money';
 import type { Loan } from '@/types';
 import type { LoanProgress } from '@/db/loans';
@@ -74,6 +76,17 @@ describe('LoanTile', () => {
       late.r.root.findByProps({ accessibilityLabel: 'Pay next EMI for Sample Bank' }).props.onPress()
     );
     expect(late.onPay).toHaveBeenCalled();
+  });
+
+  it('borrowed: due today is as red as late, tomorrow is amber', () => {
+    const color = (dueDate: string, word: string) => {
+      const { r } = render(loan(), { ...progress, nextDueDate: dueDate });
+      const foot = r.root.findAllByType(Text).find((t) => String(t.props.children).includes(word))!;
+      return StyleSheet.flatten(foot.props.style).color;
+    };
+    const today = toLocalIsoDate(new Date());
+    expect(color(today, 'today')).toBe(theme.colors.expenseText);
+    expect(color(addDaysToIsoDate(today, 1), 'tomorrow')).toBe(theme.colors.warnInk);
   });
 
   it('borrowed and on schedule: one slim line with no Pay pill that opens the loan', () => {

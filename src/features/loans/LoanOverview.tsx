@@ -76,6 +76,7 @@ export function LoanOverview({
                   ? 'Schedule unavailable'
                   : 'None left'),
             sub: next ? `${weekdayDayMonthMaybeYear(next.dueDate)}${overdue ? ' · overdue' : ''}` : undefined,
+            late: overdue,
           },
           {
             label: borrowed ? 'Borrowed' : 'Lent',

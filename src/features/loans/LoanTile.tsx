@@ -62,6 +62,8 @@ export function LoanTile({
   const foot = !dueDate
     ? ''
     : `${late ? `${when} · ${formatMoney(emi)}` : `${borrowed ? 'EMI' : 'Next'} ${formatMoney(emi)} · ${when}`}${borrowed && progress && !late ? ` · ${progress.paidCount}/${progress.totalCount}` : ''}`;
+  // An EMI due today is as pressing as a late one, in the same red as on Home and Plan.
+  const pressing = late || days === 0;
   const footStyle = late ? styles.footLate : soon ? styles.footSoon : styles.foot;
   const label = `${loan.counterparty}, ${formatMoney(left)} ${borrowed ? 'left to repay' : 'owed to you'}${foot ? ', ' + foot : ''}`;
   if (borrowed) {
@@ -91,7 +93,9 @@ export function LoanTile({
               <GrowFill animKey={`loan-repaid:${loan.id}`} pct={fraction * 100} style={styles.rowFill} />
             </View>
             <View style={styles.rowTop}>
-              <Text style={[styles.rowFoot, urgent && (late ? styles.rowLate : styles.rowSoon)]}>{foot}</Text>
+              <Text style={[styles.rowFoot, urgent && (pressing ? styles.rowLate : styles.rowSoon)]}>
+                {foot}
+              </Text>
               <Text style={styles.rowPaid}>{repaid} repaid</Text>
             </View>
           </View>

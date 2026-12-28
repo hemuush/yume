@@ -3,7 +3,7 @@
  * Pay can't work, and that a slow earlier load never overwrites a newer one. Names and figures are made up.
  */
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 jest.setTimeout(120000); // cold module loading is slow while the whole suite runs in parallel
 
@@ -78,6 +78,7 @@ import { AccountModal } from './AccountModal';
 import { AddAccountModal } from '@/features/profile/AddAccountModal';
 import { deleteLoan } from '@/db/loans';
 import { showAlert } from '@/components/AppDialog';
+import { theme } from '@/constants/theme';
 import { LoanDetailModal } from './LoanDetailModal';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { formatMoney } from '@/lib/money';
@@ -158,6 +159,10 @@ describe('next installment', () => {
     const tree = await render();
     const shown = texts(tree);
     expect(shown).toContain(`${weekdayDayMonthMaybeYear(due)} · overdue`);
+    const line = tree.root
+      .findAllByType(Text)
+      .find((t) => t.props.children === `${weekdayDayMonthMaybeYear(due)} · overdue`)!;
+    expect(StyleSheet.flatten(line.props.style).color).toBe(theme.colors.expenseText);
     expect(tree.root.findByProps({ testID: 'card' }).props.paid).toEqual({ figure: '1 of 3' });
     expect(payButton(tree).props.title).toBe(`Record EMI 2 · ${formatMoney(100_000)}`);
     expect(payButton(tree).props.disabled).toBe(false);

@@ -1,5 +1,5 @@
 /** The Loans hero in each state: owing, all paid off, only lending, and loading. All figures are made up. */
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { create, act, ReactTestRenderer, ReactTestInstance } from 'react-test-renderer';
 
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
@@ -9,6 +9,8 @@ jest.mock('@/components/CountUpAmount', () => {
   return { CountUpAmount: ({ minor }: { minor: number }) => <RNText>{formatMoney(minor)}</RNText> };
 });
 
+import { theme } from '@/constants/theme';
+import { toLocalIsoDate } from '@/lib/date';
 import { LoansHero } from './LoansHero';
 import { LoanPayoffTools } from './LoanPayoffTools';
 import type { LoanTotals } from './loanTotals';
@@ -57,6 +59,20 @@ describe('LoansHero next payment', () => {
     expect(shown).toContain('EMIs a month');
     act(() => tree.root.findByProps({ accessibilityLabel: 'Pay next EMI for Sample Bank' }).props.onPress());
     expect(onPay).toHaveBeenCalledWith(next.loan);
+  });
+
+  it('says due today in the red of a late one', () => {
+    const next = {
+      loan: { id: 'a', counterparty: 'Sample Bank' } as never,
+      dueDate: toLocalIsoDate(new Date()),
+      emiMinor: 180700,
+    };
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = create(<LoansHero totals={totals()} next={next} onPay={jest.fn()} />);
+    });
+    const tag = tree.root.findAllByType(Text).find((t) => flat(t) === 'Due today')!;
+    expect(StyleSheet.flatten(tag.props.style).color).toBe(theme.colors.expenseText);
   });
 });
 

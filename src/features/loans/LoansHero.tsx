@@ -184,7 +184,9 @@ export function LoansHero({
 function NextStrip({ next, onPay }: { next: NextPayment; onPay: (loan: Loan) => void }) {
   const days = daysUntilIsoDate(next.dueDate);
   const late = days < 0;
-  const soon = !late && days <= LOAN_ATTENTION_DAYS;
+  // Due today is as pressing as late, in the same red as on Home and Plan.
+  const pressing = days <= 0;
+  const soon = !pressing && days <= LOAN_ATTENTION_DAYS;
   const tag = late
     ? `Overdue ${-days} ${days === -1 ? 'day' : 'days'}`
     : days === 0
@@ -198,7 +200,7 @@ function NextStrip({ next, onPay }: { next: NextPayment; onPay: (loan: Loan) => 
   return (
     <View style={styles.strip}>
       <View style={styles.stripCopy}>
-        <Text style={[styles.stripTag, late && styles.stripLate, soon && styles.stripSoon]}>{tag}</Text>
+        <Text style={[styles.stripTag, pressing && styles.stripLate, soon && styles.stripSoon]}>{tag}</Text>
         <Text style={styles.stripText}>{text}</Text>
       </View>
       <Pressable
