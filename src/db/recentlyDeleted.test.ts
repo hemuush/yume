@@ -112,6 +112,9 @@ describe('Recently deleted', () => {
     await mockTestDb.runAsync('DELETE FROM accounts WHERE id = ?', [bank]);
     const [entry] = await listDeletedEntries();
     expect(entry.blockedReason).toBe('Its account no longer exists');
+    await expect(restoreDeletedEntry(tx.id)).rejects.toThrow('account no longer exists');
+    expect(await listTransactions()).toHaveLength(0);
+    expect(await countDeletedEntries()).toBe(1);
   });
 
   it('can be emptied for good', async () => {

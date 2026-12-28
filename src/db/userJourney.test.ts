@@ -359,8 +359,8 @@ describe('a user journey, checked on every screen’s numbers after each step', 
     });
     expectedCash -= 8000;
     await expectBalancesConsistent();
-    let person = (await listPeople()).find((p) => p.id === friend);
-    expect(JSON.stringify(person)).toContain('8000');
+    const owed = async () => (await listPeople()).find((p) => p.id === friend)?.balanceMinor;
+    expect(await owed()).toBe(8000);
     await recordMoneyReceivedFromPerson({
       personId: friend,
       accountId: bank,
@@ -370,12 +370,12 @@ describe('a user journey, checked on every screen’s numbers after each step', 
     });
     expectedCash += 8000;
     await expectBalancesConsistent();
-    person = (await listPeople()).find((p) => p.id === friend);
-    expect(JSON.stringify(person)).not.toContain('8000');
+    expect(await owed()).toBe(0);
     const back = (await listTransactions({ limit: 50 })).find(
       (t) => t.categoryId === repay && t.amountMinor === 8000
     );
     await undoPersonTransaction(back!.id);
+    expect(await owed()).toBe(8000);
     expectedCash -= 8000;
     await expectBalancesConsistent();
   });

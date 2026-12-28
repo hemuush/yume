@@ -192,8 +192,7 @@ describe('savings goals', () => {
 
     await restoreSavingsGoal(snapshot);
     const restored = (await listSavingsGoals()).find((g) => g.id === goal.id)!;
-    expect(restored.name).toBe('Never Funded');
-    expect(restored.currentAmountMinor).toBe(0);
+    expect(restored).toEqual(goal);
   });
 
   it('deleteSavingsGoal on an already-deleted id throws instead of returning a bogus snapshot', async () => {

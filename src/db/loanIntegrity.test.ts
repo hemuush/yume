@@ -56,6 +56,12 @@ describe('loan integrity', () => {
     ]);
   });
 
+  /** The next launch of an install that has not had the repairs yet: a stamped database skips them. */
+  const launchUnrepaired = async () => {
+    await mockTestDb.runAsync("DELETE FROM settings WHERE key = 'repairs_version'");
+    await runMigrations(mockTestDb);
+  };
+
   const borrowed = (counterparty: string, extra: Partial<CreateLoanInput> = {}) =>
     createLoan({
       direction: 'borrowed',
@@ -94,12 +100,9 @@ describe('loan integrity', () => {
     // The startup date repair leaves them alone.
     const thirtieth = await running('2026-03-31', '2026-04-30');
     const before = (await getLoanSchedule(thirtieth.id)).map((p) => p.dueDate);
-    await mockTestDb.runAsync("DELETE FROM settings WHERE key = 'repairs_version'");
-    await runMigrations(mockTestDb as any);
+    await launchUnrepaired();
     expect((await getLoanSchedule(thirtieth.id)).map((p) => p.dueDate)).toEqual(before);
     expect(before.slice(0, 2)).toEqual(['2026-04-30', '2026-05-31']);
-    // Unstamped again, so a later test runs the repairs itself.
-    await mockTestDb.runAsync("DELETE FROM settings WHERE key = 'repairs_version'");
     // A rebuild after a prepayment keeps the start's day too.
     await applyPrepayment(clamped.id, {
       amountMinor: 50000,
@@ -349,7 +352,7 @@ describe('loan integrity', () => {
         [legacyDates[n - 1], loan.id, n]
       );
     }
-    await runMigrations(mockTestDb);
+    await launchUnrepaired();
 
     const kinds = await mockTestDb.getAllAsync<{ loan_tx_kind: string }>(
       'SELECT loan_tx_kind FROM transactions WHERE loan_id = ? ORDER BY loan_tx_kind',
@@ -365,7 +368,7 @@ describe('loan integrity', () => {
       '2026-06-30',
     ]);
 
-    await runMigrations(mockTestDb);
+    await launchUnrepaired();
     expect((await getLoanSchedule(loan.id)).map((p) => p.dueDate)).toEqual([
       '2026-01-31',
       '2026-02-28',
@@ -386,7 +389,7 @@ describe('loan integrity', () => {
       second.id,
     ]);
 
-    await runMigrations(mockTestDb);
+    await launchUnrepaired();
 
     const paidSecond = (await getLoanSchedule(loan.id)).find((p) => p.id === second.id)!;
     expect(paidSecond.dueDate).toBe('2026-03-03');

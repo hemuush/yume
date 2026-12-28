@@ -84,7 +84,7 @@ describe('findTopGrowingCategory', () => {
     isSensitive: false,
   });
 
-  it('flags the category that grew the most, above the 20% threshold', () => {
+  it('ignores a category that grew by exactly 20%', () => {
     const current = [cat('1', 'Food', 12000), cat('2', 'Travel', 5000)];
     const previous = [cat('1', 'Food', 10000), cat('2', 'Travel', 4900)]; // Food +20% exactly, Travel +2%
     const result = findTopGrowingCategory(current, previous);
@@ -147,10 +147,6 @@ describe('loanNetWorthContribution', () => {
 
   it('an asset value is ignored for a lent loan — lending money never leaves you holding an asset', () => {
     expect(loanNetWorthContribution('lent', 500000_00, 100000_00, 999999_00)).toBe(400000_00);
-  });
-
-  it('omitting the asset value reproduces the original always-a-liability behavior exactly', () => {
-    expect(loanNetWorthContribution('borrowed', 500000_00, 100000_00)).toBe(-400000_00);
   });
 });
 

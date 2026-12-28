@@ -4,6 +4,7 @@
  * the zone is switched per test and restored afterwards.
  */
 import { createRealDataTestDb } from '@/test-support/realDataTestDb';
+import { setTimeZone } from '@/test-support/timeZone';
 
 const mockTestDb = createRealDataTestDb();
 jest.mock('@/db/client', () => ({
@@ -22,7 +23,7 @@ import {
 import type { RecurrenceFrequency } from '@/types';
 
 describe('recurring rules, hard time cases', () => {
-  const originalTz = process.env.TZ;
+  let restoreZone = () => {};
   let accountId: string;
   let categoryId: string;
   let seq = 0;
@@ -34,10 +35,7 @@ describe('recurring rules, hard time cases', () => {
     ).id;
     categoryId = (await createCategory({ name: 'Bills', kind: 'expense' })).id;
   });
-  afterEach(() => {
-    if (originalTz === undefined) delete process.env.TZ;
-    else process.env.TZ = originalTz;
-  });
+  afterEach(() => restoreZone());
 
   async function make(
     nextRunDate: string,
@@ -68,7 +66,7 @@ describe('recurring rules, hard time cases', () => {
   it.each(['America/New_York', 'Asia/Kolkata', 'Pacific/Auckland', 'Europe/London'])(
     'a 31st monthly rule posts the clamped month ends through leap and century years (%s)',
     async (zone) => {
-      process.env.TZ = zone;
+      restoreZone = setTimeZone(zone);
       const { rule, note } = await make('2027-12-31', 'monthly');
       expect(await runDueRecurringRules('2028-06-30')).toBeGreaterThanOrEqual(7);
       expect(await datesOf(note)).toEqual([
@@ -135,14 +133,15 @@ describe('recurring rules, hard time cases', () => {
     expect((await ruleOf(future.rule.id)).nextRunDate).toBe('2033-01-01');
   });
 
-  it('a paused rule posts nothing while paused; after resuming it catches up without double posting', async () => {
+  it('a paused rule posts nothing while paused; resumed before its next run, it carries on without double posting', async () => {
     const { rule, note } = await make('2034-01-10', 'monthly');
     await runDueRecurringRules('2034-01-10');
     expect(await datesOf(note)).toEqual(['2034-01-10']);
     await setRecurringRuleActive(rule.id, false);
     await runDueRecurringRules('2034-05-10');
     expect(await datesOf(note)).toEqual(['2034-01-10']);
-    await setRecurringRuleActive(rule.id, true);
+    // Resumed on 1 February, not on the real today: resuming later would move the next run up to that day.
+    await setRecurringRuleActive(rule.id, true, '2034-02-01');
     await runDueRecurringRules('2034-05-10');
     const dates = await datesOf(note);
     expect(dates).toEqual(['2034-01-10', '2034-02-10', '2034-03-10', '2034-04-10', '2034-05-10']);

@@ -66,6 +66,7 @@ describe('findRecentRepeat', () => {
       { amountMinor: 5100 },
       { accountId: cash },
       { categoryId: travel },
+      { type: 'income' as const },
       { date: '2026-09-25' },
     ]) {
       expect(await findRecentRepeat({ ...lunch(), ...change }, NOW)).toBeNull();

@@ -185,6 +185,7 @@ const pressBack = (tree: ReactTestRenderer) =>
 
 describe('Add hard cases', () => {
   it('survives random keystrokes (including long-press clear) and saves exactly what the pad computes, or nothing', async () => {
+    let savedRounds = 0;
     for (let round = 0; round < 6; round++) {
       await mockDb.runAsync('DELETE FROM transactions');
       const tree = await render();
@@ -209,9 +210,13 @@ describe('Add hard cases', () => {
       const rows = await saved();
       const value = evaluateAmount(expr);
       if (value === null) expect(rows).toEqual([]);
-      else expect(rows.map((r) => r.amount_minor)).toEqual([toMinor(value)]);
+      else {
+        expect(rows.map((r) => r.amount_minor)).toEqual([toMinor(value)]);
+        savedRounds++;
+      }
       act(() => tree.unmount());
     }
+    expect(savedRounds).toBeGreaterThan(0);
   });
 
   it.each([

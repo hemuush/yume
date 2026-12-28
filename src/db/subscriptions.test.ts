@@ -99,6 +99,12 @@ describe('suggestions', () => {
     await mockTestDb.runAsync('DELETE FROM transactions WHERE category_id = ?', [sip]);
   });
 
+  it('forgets a monthly charge that stopped two months ago', async () => {
+    // Wifi has no rule yet here, so only the months that passed can be why.
+    expect(await findMonthlyPatterns(TODAY)).toHaveLength(1);
+    expect(await findMonthlyPatterns('2026-11-26')).toEqual([]);
+  });
+
   it('stops spotting a charge once it has a rule', async () => {
     await createRecurringRule({
       type: 'expense',
@@ -110,10 +116,6 @@ describe('suggestions', () => {
       nextRunDate: '2026-10-01',
     });
     expect(await findMonthlyPatterns(TODAY)).toEqual([]);
-  });
-
-  it('forgets a monthly charge that stopped two months ago', async () => {
-    expect(await findMonthlyPatterns('2026-11-26')).toEqual([]);
   });
 
   it('leaves out what was hidden with ✕', async () => {

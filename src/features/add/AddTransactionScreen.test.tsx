@@ -1,6 +1,7 @@
 jest.mock('@/db/entryDraft', () => ({
   readEntryDraft: jest.fn(async () => null),
   writeEntryDraft: jest.fn(async () => {}),
+  writeEntryDraftOn: jest.fn(async () => {}),
 }));
 /**
  * The Add screen's save paths with the data layer mocked: save/edit, validation errors, staged batches,
@@ -1377,7 +1378,7 @@ it('keeps invalid actions visibly disabled and preserves pad hide/show and valid
 });
 
 it('resumes an unfinished entry only after a tap and clears its draft after saving', async () => {
-  const { readEntryDraft, writeEntryDraft } = require('@/db/entryDraft');
+  const { readEntryDraft, writeEntryDraft, writeEntryDraftOn } = require('@/db/entryDraft');
   readEntryDraft.mockResolvedValueOnce({
     type: 'expense',
     expr: '270',
@@ -1410,7 +1411,11 @@ it('resumes an unfinished entry only after a tap and clears its draft after savi
         note: 'Recovered lunch',
       })
     );
-    expect(writeEntryDraft).toHaveBeenCalledWith(expect.objectContaining({ note: 'Recovered lunch' }));
+    expect(writeEntryDraft).toHaveBeenLastCalledWith(expect.objectContaining({ note: 'Recovered lunch' }));
+    // The draft goes in the same write as the entry, so it can't outlive it.
+    const tx = {} as never;
+    await jest.mocked(createTransaction).mock.calls[0][0].afterWrite!(tx);
+    expect(writeEntryDraftOn).toHaveBeenLastCalledWith(tx, null);
   } finally {
     act(() => tree.unmount());
   }

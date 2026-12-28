@@ -46,10 +46,9 @@ it('paying and undoing an instalment still succeed when the reminder rebuild thr
   await expect(
     payInstallment(first.id, { accountId: bank, categoryId: emi, paidDate: '2026-01-01' })
   ).resolves.not.toThrow();
+  const status = async () => (await getLoanSchedule(loan.id))[0].status;
+  expect(await status()).toBe('paid');
   await expect(undoInstallmentPayment(first.id)).resolves.not.toThrow();
-  const row = await mockTestDb.getFirstAsync<{ transaction_id: string | null }>(
-    'SELECT transaction_id FROM loan_payments WHERE id = ?',
-    [first.id]
-  );
-  expect(row?.transaction_id).toBeNull();
+  expect(await status()).toBe('pending');
+  expect(warn).toHaveBeenCalled();
 });

@@ -106,8 +106,14 @@ describe('searchTransactions', () => {
   });
 
   it('returns nothing for an empty or whitespace-only query, without touching the database', async () => {
-    expect(await searchTransactions('')).toEqual([]);
-    expect(await searchTransactions('   ')).toEqual([]);
+    const read = jest.spyOn(mockTestDb, 'getAllAsync');
+    try {
+      expect(await searchTransactions('')).toEqual([]);
+      expect(await searchTransactions('   ')).toEqual([]);
+      expect(read).not.toHaveBeenCalled();
+    } finally {
+      read.mockRestore();
+    }
   });
 
   it('returns nothing for a query that matches nothing', async () => {
@@ -120,8 +126,8 @@ describe('searchTransactions', () => {
   });
 
   it('caps at the given limit', async () => {
-    const capped = await searchTransactions('o', 2);
-    expect(capped.length).toBeLessThanOrEqual(2);
+    expect(await searchTransactions('o')).toHaveLength(3);
+    expect(await searchTransactions('o', 2)).toHaveLength(2);
   });
 
   it('finds an amount as it is shown, with or without ₹ and commas', async () => {

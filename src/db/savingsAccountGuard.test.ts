@@ -202,9 +202,7 @@ describe('savings accounts are never a valid income/expense account', () => {
     ).rejects.toThrow(SAVINGS_ERROR);
   });
 
-  it('createLoan rejects a savings account when a processing fee is charged, even though disbursement itself is income', async () => {
-    // A borrowed disbursement is 'income' (passes the check) but its processing fee posts as 'expense' on the
-    // same account: the case the two-part check in loans.ts exists for.
+  it('createLoan rejects a savings account when a processing fee is charged too', async () => {
     await expect(
       createLoan({
         direction: 'borrowed',
@@ -213,7 +211,12 @@ describe('savings accounts are never a valid income/expense account', () => {
         interestRateAnnualBp: 900,
         tenureMonths: 12,
         startDate: '2026-01-01',
-        disbursement: { accountId: savingsId, categoryId: incomeCategoryId, feeAmountMinor: 500 },
+        disbursement: {
+          accountId: savingsId,
+          categoryId: incomeCategoryId,
+          feeAmountMinor: 500,
+          feeCategoryId: expenseCategoryId,
+        },
       })
     ).rejects.toThrow(SAVINGS_ERROR);
   });
