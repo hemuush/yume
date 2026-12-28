@@ -8,7 +8,7 @@ import { theme } from '@/constants/theme';
 import { cardUsage } from '@/lib/cardUsage';
 import { accountBadgeColor, accountIcon } from '@/lib/account';
 import { INVESTMENT_KIND_LABEL, investmentLabel } from '@/lib/investment';
-import { formatMoney } from '@/lib/money';
+import { formatMoneyDisplay } from '@/lib/money';
 import { withPressedSurface } from '@/lib/pressed';
 import { roundedMinor } from '@/lib/round';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -111,7 +111,7 @@ const AccountTile = memo(function AccountTile({
     : kindFull;
   const usage = cardUsage(account);
   // The dots a hidden balance is drawn as say nothing out loud.
-  const balance = masked ? 'Balance hidden' : formatMoney(minor, account.currency);
+  const balance = masked ? 'Balance hidden' : formatMoneyDisplay(minor, account.currency);
   return (
     <Pressable
       onPress={() => onPress(account)}

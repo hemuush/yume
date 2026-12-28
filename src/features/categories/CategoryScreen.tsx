@@ -14,7 +14,7 @@ import { getDefaultCurrency } from '@/db/settings';
 import { getCategoryOverview, usualMonthly, CategoryOverview } from '@/db/reports';
 import { listBudgetsForMonth, BudgetProgress } from '@/db/budgets';
 import { Account, Category, Transaction } from '@/types';
-import { formatMoney } from '@/lib/money';
+import { formatMoneyDisplay } from '@/lib/money';
 import { toLocalIsoDate, parseLocalIsoDate, isIsoDate } from '@/lib/date';
 import { ReportWindow, windowRange, windowLabel } from '@/lib/period';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
@@ -152,10 +152,10 @@ export default function CategoryScreen() {
     gap == null || usual == null
       ? null
       : gap > 0
-        ? { text: `${formatMoney(gap)} more than usual`, good: !spend }
+        ? { text: `${formatMoneyDisplay(gap)} more than usual`, good: !spend }
         : isThisMonth(shown) || gap === 0
-          ? { text: `Usually ${formatMoney(usual)} a month`, good: false }
-          : { text: `${formatMoney(-gap)} less than usual`, good: spend };
+          ? { text: `Usually ${formatMoneyDisplay(usual)} a month`, good: false }
+          : { text: `${formatMoneyDisplay(-gap)} less than usual`, good: spend };
   const split = overview?.split ?? [];
   const splitRest = split.slice(SPLIT_SHOWN);
   const splitShown = split.slice(0, splitRest.length === 1 ? SPLIT_SHOWN + 1 : SPLIT_SHOWN);
@@ -230,7 +230,7 @@ export default function CategoryScreen() {
         summary={
           !loadingScope && overview ? (
             <HeaderSummary
-              figure={formatMoney(overview.totalMinor)}
+              figure={formatMoneyDisplay(overview.totalMinor)}
               rest={category?.kind === 'income' ? 'received' : 'spent'}
               dot={category?.kind === 'income' ? theme.colors.slice.saved : theme.colors.slice.spent}
             />
@@ -245,7 +245,7 @@ export default function CategoryScreen() {
         scrollEventThrottle={16}
         contentContainerStyle={{
           paddingTop: headerHeight,
-          paddingBottom: Math.max(48, theme.layout.screenScrollPad) + insets.bottom,
+          paddingBottom: theme.layout.screenScrollPad + insets.bottom,
         }}
       >
         <LoadFade loaded={!loadingScope && !!overview && !!category}>

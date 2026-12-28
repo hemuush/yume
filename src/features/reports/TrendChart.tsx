@@ -157,10 +157,12 @@ export function TrendChart({
       {(avg != null || (partial && projected != null)) && (
         <View style={styles.trendHead}>
           {avg != null && (
-            <Text style={styles.trendRead}>{'┄ Average ' + formatMoney(roundedMinor(avg))}</Text>
+            <Text style={styles.trendRead}>{'┄ Average ' + formatMoneyDisplay(roundedMinor(avg))}</Text>
           )}
           {partial && projected != null && (
-            <Text style={styles.trendRead}>{'○ Projected ' + formatMoney(roundedMinor(projected))}</Text>
+            <Text style={styles.trendRead}>
+              {'○ Projected ' + formatMoneyDisplay(roundedMinor(projected))}
+            </Text>
           )}
         </View>
       )}
@@ -171,7 +173,7 @@ export function TrendChart({
         style={{ height: H }}
         accessible
         accessibilityRole="adjustable"
-        accessibilityLabel={`${points[selI].label}: ${formatMoney(roundedMinor(points[selI].value))}. Swipe to change month`}
+        accessibilityLabel={`${points[selI].label}: ${formatMoneyDisplay(roundedMinor(points[selI].value))}. Swipe to change month`}
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={(e) => {
           const step = e.nativeEvent.actionName === 'increment' ? 1 : -1;

@@ -1,7 +1,7 @@
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
-import { formatMoney } from '@/lib/money';
+import { formatMoneyDisplay } from '@/lib/money';
 import { compactMoney } from '@/lib/compactMoney';
 import { themedStyles } from '@/theme/themedStyles';
 import { useAccent } from '@/theme/AccentContext';
@@ -94,7 +94,7 @@ export function ActivityWeekStrip({
               accessibilityState={{ selected: isSelected, disabled }}
               accessibilityHint={isSelected ? 'Show the full week' : undefined}
               accessibilityLabel={`${SHORT_DAY[dt.getDay()]} ${dt.getDate()}${day.today ? ', today' : ''}${
-                day.future || hideAmounts ? '' : `, ${formatMoney(day.totalMinor)}`
+                day.future || hideAmounts ? '' : `, ${formatMoneyDisplay(day.totalMinor)}`
               }`}
             >
               <View style={styles.area}>
@@ -146,7 +146,9 @@ export function ActivityWeekStrip({
           height from week to week. */}
       <View style={styles.key}>
         {average > 0 && <View style={styles.swatch} />}
-        <Text style={styles.averageText}>{average > 0 ? `Daily average ${formatMoney(average)}` : ' '}</Text>
+        <Text style={styles.averageText}>
+          {average > 0 ? `Daily average ${formatMoneyDisplay(average)}` : ' '}
+        </Text>
       </View>
     </View>
   );

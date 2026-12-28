@@ -8,7 +8,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
-import { formatMoney } from '@/lib/money';
+import { formatMoneyDisplay } from '@/lib/money';
 import { compactMoney } from '@/lib/compactMoney';
 import { haptics } from '@/lib/haptics';
 import { timing } from '@/lib/animation';
@@ -89,7 +89,7 @@ function Capsule({
       onPress={onSelect}
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      accessibilityLabel={`${dateLabel}, ${formatMoney(bar.totalMinor)}`}
+      accessibilityLabel={`${dateLabel}, ${formatMoneyDisplay(bar.totalMinor)}`}
     >
       <Animated.View
         style={[
@@ -134,8 +134,8 @@ function dayChip(spent: number, goal: number | null): { text: string; tone: 'ok'
   if (spent <= 0) return { text: 'No spending', tone: 'ok' };
   if (goal == null || goal <= 0) return null;
   if (spent > goal * BIG_DAY_FACTOR) return { text: 'A big day', tone: 'warn' };
-  if (spent > goal) return { text: `${formatMoney(spent - goal)} over`, tone: 'warn' };
-  return { text: `${formatMoney(goal - spent)} left`, tone: 'plain' };
+  if (spent > goal) return { text: `${formatMoneyDisplay(spent - goal)} over`, tone: 'warn' };
+  return { text: `${formatMoneyDisplay(goal - spent)} left`, tone: 'plain' };
 }
 
 /**
@@ -194,12 +194,12 @@ export function SpendBars({
         : weekdayDayMonth(selectedKey)
       : `Week ${selectedIndex + 1} · ${weekDays(selectedIndex, Number(today.slice(8, 10)))} ${shortMonth(today)}`;
   const explains = goal != null && isToday;
-  const spokenDay = [title, formatMoney(selectedSpent), chip?.text].filter(Boolean).join(', ');
+  const spokenDay = [title, formatMoneyDisplay(selectedSpent), chip?.text].filter(Boolean).join(', ');
   const dayRow = (
     <View style={styles.dayRow}>
       <View style={styles.dayFigure}>
         <Text style={styles.dayTitle}>{title}</Text>
-        <Text style={styles.dayAmount}>{formatMoney(selectedSpent)}</Text>
+        <Text style={styles.dayAmount}>{formatMoneyDisplay(selectedSpent)}</Text>
       </View>
       {chip && (
         <View
@@ -247,8 +247,8 @@ export function SpendBars({
         {() =>
           goal != null && (
             <View style={hero.working}>
-              <WorkingRow label="Daily goal" value={formatMoney(goal)} />
-              <WorkingRow label="Expenses today" value={formatMoney(selectedSpent)} />
+              <WorkingRow label="Daily goal" value={formatMoneyDisplay(goal)} />
+              <WorkingRow label="Expenses today" value={formatMoneyDisplay(selectedSpent)} />
               <Text style={styles.note}>
                 Refunds and income don’t refill your daily goal. Transfers are excluded.
               </Text>

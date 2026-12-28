@@ -4,7 +4,7 @@ import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { compactMoney } from '@/lib/compactMoney';
-import { formatMoney } from '@/lib/money';
+import { formatMoneyDisplay } from '@/lib/money';
 import { shortMonth } from '@/lib/dateLabels';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -40,7 +40,7 @@ export function MonthBars({
                 key={m.month}
                 style={styles.col}
                 accessible
-                accessibilityLabel={`${shortMonth(`${m.month}-01`)}: ${formatMoney(m.totalMinor)}`}
+                accessibilityLabel={`${shortMonth(`${m.month}-01`)}: ${formatMoneyDisplay(m.totalMinor)}`}
               >
                 <Text
                   numberOfLines={1}

@@ -4,7 +4,7 @@ import { Text } from '@/components/Text';
 import { payInstallment, undoInstallmentPayment } from '@/db/loans';
 import { LoanDirection, LoanPayment } from '@/types';
 import { DURATIONS } from '@/lib/motionTimings';
-import { formatMoney } from '@/lib/money';
+import { formatMoneyDisplay } from '@/lib/money';
 import { assertValidIsoDate, toLocalIsoDate } from '@/lib/date';
 import { emitTransactionsChanged } from '@/lib/dataEvents';
 import { ModalSheet } from '@/components/ModalSheet';
@@ -166,11 +166,11 @@ export function PayInstallmentSheet({
         icon="calendar-check"
         title={`${lent ? 'Into' : 'From'} ${account?.name ?? '—'}`}
         kicker={`EMI #${installment.installmentNumber} · ${noBreak(`due ${weekdayDayMonthMaybeYear(installment.dueDate)}`)}`}
-        figure={formatMoney(installment.emiAmountMinor)}
+        figure={formatMoneyDisplay(installment.emiAmountMinor)}
         per="this EMI"
         meta={
           account && balanceBefore != null
-            ? `${account.name} after ${lent ? 'receiving' : 'paying'}: ${formatMoney(balanceBefore + (lent ? 1 : -1) * installment.emiAmountMinor)}`
+            ? `${account.name} after ${lent ? 'receiving' : 'paying'}: ${formatMoneyDisplay(balanceBefore + (lent ? 1 : -1) * installment.emiAmountMinor)}`
             : undefined
         }
       />
