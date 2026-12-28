@@ -49,13 +49,14 @@ const HistoryRow = memo(function HistoryRow({
   saving: boolean;
   onMenu: (entry: PersonLedgerEntry) => void;
 }) {
+  const amount = `${entry.amountMinor >= 0 ? '+' : '−'}${formatMoney(Math.abs(amountMinor), entry.currency)}`;
   return (
     <Pressable
       style={withPressed(styles.row)}
       onPress={() => onMenu(entry)}
       onLongPress={() => onMenu(entry)}
       accessibilityRole="button"
-      accessibilityLabel={`${label}, ${formatMoney(Math.abs(amountMinor), entry.currency)}, ${dayMonthYear(entry.date)}`}
+      accessibilityLabel={`${label}, ${amount}, ${dayMonthYear(entry.date)}`}
       accessibilityHint="Opens entry actions"
       disabled={saving}
     >
@@ -81,8 +82,7 @@ const HistoryRow = memo(function HistoryRow({
           { color: entry.amountMinor >= 0 ? theme.colors.incomeText : theme.colors.expenseText },
         ]}
       >
-        {entry.amountMinor >= 0 ? '+' : '−'}
-        {formatMoney(Math.abs(amountMinor), entry.currency)}
+        {amount}
       </Text>
       <Pressable
         onPress={(event) => {
