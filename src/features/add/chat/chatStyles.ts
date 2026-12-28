@@ -98,7 +98,7 @@ export const s = themedStyles(() =>
       borderWidth: 1,
       borderColor: theme.colors.borderSoft,
     },
-    bigCardOn: { borderColor: theme.colors.ink, backgroundColor: theme.colors.home.selected },
+    bigCardOn: { borderColor: theme.colors.home.selected, backgroundColor: theme.colors.home.selected },
     bigLabel: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
     noteRow: {
       flexDirection: 'row',

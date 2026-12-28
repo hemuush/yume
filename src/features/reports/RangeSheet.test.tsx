@@ -3,7 +3,7 @@
  * both, a finished range restarts on the next tap, and days after today can't be picked.
  */
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
-import { Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('@/components/ModalSheet', () => ({
@@ -16,6 +16,7 @@ jest.mock('@/components/ModalSheet', () => ({
     ) : null,
 }));
 
+import { theme } from '@/constants/theme';
 import { RangeSheet, rangeQuickPicks } from './RangeSheet';
 import { toLocalIsoDate, addDaysToIsoDate } from '@/lib/date';
 
@@ -44,6 +45,14 @@ const texts = (tree: ReactTestRenderer) =>
   tree.root.findAllByType(Text).map((t) => [t.props.children].flat().join(''));
 
 describe('RangeSheet', () => {
+  it('draws the picked ends as round days with no ink edge', async () => {
+    const tree = await render();
+    const circle = StyleSheet.flatten(day(tree, today).findAllByType(View)[1].props.style);
+    expect(circle.borderColor).toBe(circle.backgroundColor);
+    expect(circle.borderRadius).toBe(theme.radius.pill);
+    act(() => tree.unmount());
+  });
+
   it('explains the next selection before the calendar and updates after choosing a start', async () => {
     const tree = await render();
     try {

@@ -199,9 +199,7 @@ export function RangeSheet({
                 accessibilityHint={end ? 'Sets the start of a new range' : 'Sets the end of the range'}
                 testID={`range-day-${iso}`}
               >
-                <View
-                  style={[styles.day, isEnd && { backgroundColor: accent, borderColor: theme.colors.ink }]}
-                >
+                <View style={[styles.day, isEnd && { backgroundColor: accent, borderColor: accent }]}>
                   <Text
                     style={[styles.dayText, future && styles.dayTextDisabled, isEnd && { color: onAccent }]}
                   >
@@ -255,7 +253,7 @@ const styles = themedStyles(() =>
       minWidth: 36,
       minHeight: 36,
       padding: 4,
-      borderRadius: theme.radius.lg,
+      borderRadius: theme.radius.pill,
       alignItems: 'center',
       justifyContent: 'center',
       borderWidth: StyleSheet.hairlineWidth,
