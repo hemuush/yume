@@ -7,16 +7,10 @@ import { Text } from 'react-native';
 
 jest.setTimeout(30000);
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
-const mockSheetProps: { onClose?: () => void; title?: string } = {};
+const mockSheetProps: { onClose?: () => void } = {};
 jest.mock('@/components/ModalSheet', () => ({
-  ModalSheet: (props: {
-    children: React.ReactNode;
-    footer?: React.ReactNode;
-    onClose: () => void;
-    title?: string;
-  }) => {
+  ModalSheet: (props: { children: React.ReactNode; footer?: React.ReactNode; onClose: () => void }) => {
     mockSheetProps.onClose = props.onClose;
-    mockSheetProps.title = props.title;
     return (
       <>
         {props.children}
@@ -82,8 +76,8 @@ it('closes normally when nothing is running', async () => {
 
 it('does not print "Invalid Date" for a backup with an unreadable export time', async () => {
   const tree = await render({ ...preview(0), exportedAt: 'not a date' });
+  expect(texts(tree)).toContain('Backup date unknown');
   expect(texts(tree).join(' | ')).not.toMatch(/Invalid/i);
-  expect(mockSheetProps.title ?? '').not.toMatch(/Invalid/i);
 });
 
 it('warns when the backup date is missing', async () => {

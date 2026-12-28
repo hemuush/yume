@@ -56,10 +56,9 @@ describe('Home header', () => {
     expect(texts(r)).toContain('Yume');
   });
 
-  it('greets by name with the date, left-aligned', () => {
+  it('greets by name, left-aligned', () => {
     const r = render();
-    const all = texts(r).join(' ');
-    expect(all).toContain('hemu');
+    expect(texts(r).join(' ')).toMatch(/Good \w+, hemu\./);
     for (const t of r.root.findAllByType(Text)) {
       expect(StyleSheet.flatten(t.props.style)?.textAlign).not.toBe('center');
     }

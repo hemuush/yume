@@ -73,6 +73,7 @@ describe('GoalsHero', () => {
     expect(shown.some((t) => t.includes('25%'))).toBe(false);
     expect(shown).not.toContain('₹50,000');
     expect(shown.join(' ')).not.toContain(formatMoney(20000000));
-    expect(shown.some((t) => t.includes('a month'))).toBe(false);
+    expect(shown.some((t) => t.startsWith('A month'))).toBe(false);
+    expect(shown).not.toContain('₹3,000');
   });
 });

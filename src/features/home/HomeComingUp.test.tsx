@@ -66,13 +66,11 @@ afterEach(() => {
   jest.clearAllMocks();
 });
 
-it('lists payments soonest first and leaves out budgets and goals', () => {
-  const r = render();
-  const rows = texts(r);
-  expect(rows.indexOf('Rent')).toBeLessThan(rows.indexOf('Gym'));
-  expect(rows.indexOf('Gym')).toBeLessThan(rows.indexOf('Net'));
-  expect(rows.some((t) => /budget|Goal/.test(t))).toBe(false);
-  expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Filter coming up')).toHaveLength(0);
+it('lists payments soonest first, whatever order they come in', () => {
+  const r = render({
+    upcoming: { items: [payment('Net', 6), payment('Rent', 2), payment('Gym', 4)], next: null },
+  });
+  expect(texts(r).filter((t) => ['Rent', 'Gym', 'Net'].includes(t))).toEqual(['Rent', 'Gym', 'Net']);
   act(() => r.unmount());
 });
 

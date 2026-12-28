@@ -59,7 +59,7 @@ describe('AccountPickList', () => {
     const tree = render([account({ name })]);
     expect(tree.root.findAllByProps({ accessibilityLabel: `${name}, savings` }).length).toBeGreaterThan(0);
     expect(
-      tree.root.findAllByType(Text).find((text) => text.props.children === name)?.props.numberOfLines
+      tree.root.findAllByType(Text).find((text) => text.props.children === name)!.props.numberOfLines
     ).toBeUndefined();
     act(() => tree.unmount());
   });

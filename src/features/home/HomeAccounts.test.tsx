@@ -60,6 +60,7 @@ it('offers a direct action to add the first account', () => {
 it('keeps per-account currencies without inventing a combined total, and puts one with no balance last', () => {
   mockHideAmounts = false;
   const tree = render({
+    currency: 'INR',
     accounts: [
       account('Empty', 'bank', 0),
       account('Foreign', 'wallet', 5000, 'USD'),
@@ -67,11 +68,18 @@ it('keeps per-account currencies without inventing a combined total, and puts on
       account('Card', 'credit_card', -2500),
     ],
   });
-  const copy = texts(tree).join(' ');
-  expect(copy.indexOf('Empty')).toBeGreaterThan(copy.indexOf('Pot'));
+  const shown = texts(tree);
+  expect(shown.filter((t) => ['Empty', 'Foreign', 'Pot', 'Card'].includes(t))).toEqual([
+    'Foreign',
+    'Card',
+    'Pot',
+    'Empty',
+  ]);
+  const copy = shown.join(' ');
   expect(copy).toContain('$50');
   expect(copy).toContain('₹9,999');
-  expect(copy).toContain('Card');
+  // Dollars, a card and savings: none of them is everyday money in the default currency.
+  expect(copy).not.toContain('in everyday accounts');
 });
 
 it('shows an account with no balance and still offers See all and Add account', () => {
@@ -124,9 +132,10 @@ it('groups spending and savings previews while keeping the complete account list
   expect(onOpenAccounts).toHaveBeenCalledTimes(1);
 });
 it('masks a savings-only preview and never invents an everyday balance', () => {
-  const tree = render({ accounts: [account('Pot', 'savings', 999900)] });
+  const tree = render({ currency: 'INR', accounts: [account('Pot', 'savings', 999900)] });
   expect(texts(tree)).toContain('Pot');
   expect(texts(tree).join(' ')).not.toContain('9,999');
+  expect(texts(tree).join(' ')).not.toContain('in everyday accounts');
 });
 
 it.each([

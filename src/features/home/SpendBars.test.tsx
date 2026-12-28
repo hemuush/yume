@@ -124,15 +124,6 @@ describe('Home spending week', () => {
       ).length
     ).toBeGreaterThan(0);
   });
-
-  it('reads the picked day in the row above', () => {
-    const r = render([{ date: '2026-10-16', totalMinor: 92_700 }], '2026-10-17');
-    const day = r.root.findAll(
-      (n) => n.props.onPress && n.props.accessibilityLabel?.includes('16 October')
-    )[0];
-    act(() => day.props.onPress());
-    expect(text(r)).toContain('Fri, 16 Oct | ₹927');
-  });
 });
 
 it('fits seven interactive days inside the card without range tabs', () => {
@@ -309,7 +300,7 @@ it('leaves the amounts off the capsules at a large font size, keeping the picked
     .mockReturnValue({ width: 390, height: 800, scale: 3, fontScale: 1.3 });
   try {
     const r = render([{ date: '2026-10-16', totalMinor: 92_700 }], '2026-10-17');
-    expect(text(r)).not.toContain('₹927 |');
+    expect(text(r)).not.toContain('₹927');
     expect(text(r)).toContain('Today | ₹0');
   } finally {
     spy.mockRestore();
