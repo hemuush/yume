@@ -52,8 +52,7 @@ function TrendLine({ coords, color }: { coords: { x: number; y: number }[]; colo
 }
 
 /**
- * Trends line chart, Spending / Net worth switch: spending vs a dashed average (Reports' headline baseline),
- * or net worth's path. Touch/drag picks a month; one off-screen can offer `monthLink` to move Reports to it.
+ * The Trends line chart: spending against a dashed average (Reports' headline baseline), or net worth's path. Touch/drag picks a month; one off-screen can offer `monthLink` to move Reports to it.
  */
 export function TrendChart({
   trend,
@@ -136,9 +135,6 @@ export function TrendChart({
     setSel(next);
   };
 
-  const nwFirst = netWorthTrend[0]?.netWorthMinor ?? 0;
-  const nwLast = netWorthTrend[netWorthTrend.length - 1]?.netWorthMinor ?? 0;
-  const nwDelta = roundedMinor(nwLast - nwFirst);
   const pointRead = (() => {
     const p = points[selI];
     const money = formatMoneyDisplay(roundedMinor(p.value));
@@ -154,10 +150,7 @@ export function TrendChart({
     return `${p.label}: ${money} net worth · ${diff >= 0 ? 'up' : 'down'} ${formatMoney(Math.abs(diff))} on ${before.label}`;
   })();
   const link = monthLink ? monthLink(selI, points.length) : null;
-  const read =
-    showing === 'spend' || selI !== lastI || points[lastI].month
-      ? `${pointRead}${partial && selI === lastI ? ' · so far' : ''}`
-      : `${nwDelta >= 0 ? 'Up' : 'Down'} ${formatMoney(Math.abs(nwDelta))} over the last ${netWorthTrend.length} months, now ${formatMoneyDisplay(roundedMinor(nwLast))}.`;
+  const read = `${pointRead}${partial && selI === lastI ? ' · so far' : ''}`;
 
   return (
     <View style={styles.trendCard}>

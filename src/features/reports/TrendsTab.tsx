@@ -1,5 +1,6 @@
 import { memo, useMemo } from 'react';
 import type { CashFlowPoint, CategoryTrack, NetWorthPoint, TrendPoint } from '@/db/reports';
+import { longMonth, longMonthYear } from '@/lib/dateLabels';
 import type { ReportWindow } from '@/lib/period';
 import { isCustomWindow } from '@/lib/period';
 import type { Category, DateRange } from '@/types';
@@ -69,12 +70,10 @@ export const TrendsTab = memo(function TrendsTab({
             const offset = monthIdx - (now.getFullYear() * 12 + now.getMonth());
             if (offset > 0 || offset < -120) return null;
             if (cursor.granularity === 'month' && offset === cursor.offset) return null;
-            const d = new Date(Math.floor(monthIdx / 12), monthIdx % 12, 1);
+            const year = Math.floor(monthIdx / 12);
+            const iso = `${year}-${String((monthIdx % 12) + 1).padStart(2, '0')}-01`;
             return {
-              name: d.toLocaleDateString(undefined, {
-                month: 'long',
-                ...(d.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' as const }),
-              }),
+              name: year === now.getFullYear() ? longMonth(iso) : longMonthYear(iso),
               open: () => onStepCursor({ granularity: 'month', offset }),
             };
           },

@@ -86,7 +86,7 @@ describe('TrendChart sentence', () => {
       );
     });
     mounted.push(r);
-    expect(texts(r).join(' | ')).toContain('now −₹250.');
+    expect(texts(r).join(' | ')).toContain('Oct: −₹250 net worth · up ₹250 on Sep');
   });
   it('reads the selected monthly amount rather than a whole-year total and disables missing slots', () => {
     let r!: ReactTestRenderer;
