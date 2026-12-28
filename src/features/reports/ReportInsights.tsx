@@ -18,8 +18,6 @@ const TONE_HEX = themedValue(() => ({
   coral: theme.colors.slice.free,
   sky: theme.colors.primary,
   lavender: theme.colors.collection.investments,
-  mint: theme.colors.slice.saved,
-  gold: theme.colors.slice.due,
 }));
 
 // "Already spoken for" leads with a moon instead.

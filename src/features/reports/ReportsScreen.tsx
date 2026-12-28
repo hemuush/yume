@@ -360,7 +360,6 @@ export default function ReportsScreen() {
               custom={model.custom}
               isYear={model.isYear}
               byMonth={model.byMonth}
-              daysInPeriod={model.daysInPeriod}
               cursorKey={cursorKey}
               today={today}
               current={current}

@@ -47,7 +47,6 @@ export const OverviewTab = memo(function OverviewTab({
   custom,
   isYear,
   byMonth,
-  daysInPeriod,
   cursorKey,
   today,
   current,
@@ -84,7 +83,6 @@ export const OverviewTab = memo(function OverviewTab({
   isYear: boolean;
   /** A year or a long custom range: shown by month, with no daily patterns. */
   byMonth: boolean;
-  daysInPeriod: number;
   cursorKey: string;
   /** Today's date (ISO). */
   today: string;
@@ -142,7 +140,7 @@ export const OverviewTab = memo(function OverviewTab({
           }
         : null,
       comparisonLabel: isCustomWindow(cursor) ? 'the period before' : previousPeriodLabel(cursor),
-      patterns: byMonth ? [] : patternFacts(daily, daysInPeriod, range, today),
+      patterns: byMonth ? [] : patternFacts(daily, range, today),
       recurringMinor,
       discretionaryMinor,
       spendDays: facts.spendDays,
@@ -159,7 +157,6 @@ export const OverviewTab = memo(function OverviewTab({
     isYear,
     byMonth,
     daily,
-    daysInPeriod,
     range,
     today,
     facts,

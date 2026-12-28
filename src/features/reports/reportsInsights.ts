@@ -11,7 +11,6 @@ import type {
   TrendPoint,
 } from '@/db/reports';
 import { roundedMinor } from '@/lib/round';
-import { dayMonth } from '@/lib/dateLabels';
 
 /** A period up to this many days is drawn day by day; a longer one by month. */
 export const RANGE_DAY_GRID_MAX_DAYS = 62;
@@ -82,7 +81,7 @@ const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday
 
 /** One notable thing about a period's daily-spend shape, as a story card: its label, headline and detail. */
 interface PatternFact {
-  key: 'heaviest' | 'frontLoaded' | 'weekends' | 'noSpend' | 'busiestDay';
+  key: 'frontLoaded' | 'weekends' | 'busiestDay';
   kicker: string;
   big: string;
   /** The rest of the card, under `big`. */
@@ -90,12 +89,11 @@ interface PatternFact {
 }
 
 /**
- * The notable reads of a month's daily-spend shape, most telling first, at most three; a flat month gets
- * fewer. The weekend read averages over every day so far, spend-free ones included.
+ * The notable reads of a month's daily-spend shape, most telling first; a near-empty month gets none. The heaviest day
+ * is left to the heatmap and Biggest spends. The weekend read averages over every day so far, spend-free ones included.
  */
 export function patternFacts(
   daily: DailyExpensePoint[],
-  totalDaysInPeriod: number,
   range: { start: string; end: string },
   today: string
 ): PatternFact[] {
@@ -104,32 +102,10 @@ export function patternFacts(
 
   const facts: PatternFact[] = [];
   const total = spent.reduce((s, d) => s + d.totalMinor, 0);
-  // A custom range (a trip, the last 30 days) isn't "the month", and its first days aren't the 1st–8th.
-  const wholeMonth =
-    range.start.endsWith('-01') &&
-    addDaysToIsoDate(range.end, 1).endsWith('-01') &&
-    range.start.slice(0, 7) === range.end.slice(0, 7);
-  const span = wholeMonth ? 'the month' : 'the period';
-  // The period is still going: shares are of what has been spent so far, and say so.
-  const live = range.end >= today;
   // The last day there is anything to count: today for the period in progress, else its end.
   const lastDay = today < range.end ? today : range.end;
 
-  // 1 — heaviest day
-  const heaviest = spent.reduce((a, b) => (b.totalMinor > a.totalMinor ? b : a));
-  const heaviestShare = heaviest.totalMinor / total;
-  if (heaviestShare > 0.2) {
-    const day = dayMonth(heaviest.date);
-    const pct = Math.round(heaviestShare * 100);
-    facts.push({
-      key: 'heaviest',
-      kicker: 'Heaviest day',
-      big: day,
-      detail: `${formatMoney(heaviest.totalMinor)} went out, ${pct}% of ${span}${live ? ' so far' : ''} in one day.`,
-    });
-  }
-
-  // 2 — front-loaded (bills week)
+  // 1 — front-loaded (bills week)
   const eighthDay = addDaysToIsoDate(range.start, 7);
   const firstWeek = spent.filter((d) => d.date <= eighthDay).reduce((s, d) => s + d.totalMinor, 0);
   // Only once there is a day after the first eight to compare them with: on the 3rd, everything so far is in the
@@ -140,11 +116,12 @@ export function patternFacts(
       key: 'frontLoaded',
       kicker: 'Front-loaded',
       big: `${pct}% in 8 days`,
-      detail: `Most of ${span} went out in its first eight days.`,
+      // The headline already says it all.
+      detail: '',
     });
   }
 
-  // 3 — weekday vs weekend
+  // 2 — weekday vs weekend
   const wk = { wdSum: 0, wdN: 0, weSum: 0, weN: 0 };
   const spentOn = new Map(daily.map((d) => [d.date, d.totalMinor]));
   for (let d = parseLocalIsoDate(range.start); toLocalIsoDate(d) <= lastDay; d.setDate(d.getDate() + 1)) {
@@ -180,42 +157,25 @@ export function patternFacts(
     }
   }
 
-  // 4 — quiet stretch (fallback so there's usually at least one read). Only days so far count: a month in
-  // progress has days still to come, which aren't "no-spend" yet.
-  if (facts.length === 0) {
-    const countedDays = Math.min(totalDaysInPeriod, wk.wdN + wk.weN);
-    const noSpend = countedDays - spent.filter((d) => d.date <= lastDay).length;
-    if (noSpend >= 3) {
-      facts.push({
-        key: 'noSpend',
-        kicker: 'Quiet days',
-        big: `${noSpend} no-spend days`,
-        detail: 'Days nothing went out at all.',
-      });
-    }
+  // 3 — busiest weekday
+  const byDow = new Array(7).fill(0);
+  for (const d of daily) byDow[parseLocalIsoDate(d.date).getDay()] += d.totalMinor;
+  const maxDow = byDow.indexOf(Math.max(...byDow));
+  if (byDow[maxDow] > 0) {
+    facts.push({
+      key: 'busiestDay',
+      kicker: 'Your rhythm',
+      big: `${WEEKDAY[maxDow]}s`,
+      detail: 'Your biggest spending day of the week.',
+    });
   }
 
-  // 5 — busiest weekday
-  if (facts.length < 3) {
-    const byDow = new Array(7).fill(0);
-    for (const d of daily) byDow[parseLocalIsoDate(d.date).getDay()] += d.totalMinor;
-    const maxDow = byDow.indexOf(Math.max(...byDow));
-    if (byDow[maxDow] > 0) {
-      facts.push({
-        key: 'busiestDay',
-        kicker: 'Your rhythm',
-        big: `${WEEKDAY[maxDow]}s`,
-        detail: 'Your biggest spending day of the week.',
-      });
-    }
-  }
-
-  return facts.slice(0, 3);
+  return facts;
 }
 
 /** What tapping a story card does on the page: open its category row, or go to Categories. */
 export type StoryAction = { type: 'category'; id: string } | { type: 'categories' };
-type StoryTone = 'coral' | 'sky' | 'lavender' | 'mint' | 'gold';
+type StoryTone = 'coral' | 'sky' | 'lavender';
 
 export interface StoryCard {
   key: string;
@@ -250,11 +210,9 @@ export interface StoryInput {
   unit: 'month' | 'year' | 'period';
 }
 
-const PATTERN_TONE: StoryTone[] = ['sky', 'gold'];
-
 /**
  * Reports' story cards: the period in a few big answers, most telling first (what moved, daily rhythm, fixed-vs-
- * flexible moon, quiet days), from figures Reports computes. Use recorded amounts even when it is too early to infer a trend.
+ * flexible moon), from figures Reports computes. Use recorded amounts even when it is too early to infer a trend.
  */
 export function buildStoryCards(input: StoryInput): StoryCard[] {
   const cards: StoryCard[] = [];
@@ -294,20 +252,16 @@ export function buildStoryCards(input: StoryInput): StoryCard[] {
       cta: 'Show in categories',
     });
   }
-  (early ? [] : input.patterns)
-    // The heaviest day is already on the heatmap and, as its biggest payment, under Biggest spends.
-    .filter((p) => p.key !== 'noSpend' && p.key !== 'heaviest')
-    .slice(0, 1)
-    .forEach((p, i) => {
-      cards.push({
-        key: `pattern-${p.key}`,
-        kicker: p.kicker,
-        big: p.big,
-        // "74% in 8 days" already says what the sentence would; the card drops it to save a line.
-        detail: p.key === 'frontLoaded' ? '' : p.detail,
-        tone: PATTERN_TONE[i % PATTERN_TONE.length],
-      });
+  const pattern = early ? undefined : input.patterns[0];
+  if (pattern) {
+    cards.push({
+      key: `pattern-${pattern.key}`,
+      kicker: pattern.kicker,
+      big: pattern.big,
+      detail: pattern.detail,
+      tone: 'sky',
     });
+  }
 
   const total = input.recurringMinor + input.discretionaryMinor;
   if (total > 0 && input.recurringMinor > 0) {
