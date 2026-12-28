@@ -28,6 +28,7 @@ export function formatWhen(iso: string, now: Date = new Date()): string {
 
 type StatusView = {
   icon: McIconName;
+  /** The dot beside the title in the closed-up header. */
   tint: string;
   /** The shield's colour: backed up, failed, or waiting on a folder or a first backup. */
   tone: 'ok' | 'failed' | 'waiting';
@@ -58,7 +59,7 @@ export function backupStatus({
   if (!folder) {
     return {
       icon: 'folder-outline',
-      tint: theme.colors.idGold,
+      tint: theme.colors.slice.due,
       tone: 'waiting',
       title: 'No backup folder yet',
       lines: ['Pick a folder once. Yume writes a backup there on its own.'],
@@ -68,7 +69,7 @@ export function backupStatus({
   if (existingOnly) {
     return {
       icon: 'folder-outline',
-      tint: theme.colors.idGold,
+      tint: theme.colors.slice.due,
       tone: 'waiting',
       title: 'Existing backup found',
       lines: [
@@ -81,7 +82,7 @@ export function backupStatus({
   if (outcome && !outcome.ok) {
     return {
       icon: 'alert-circle-outline',
-      tint: theme.colors.idCoral,
+      tint: theme.colors.expense,
       tone: 'failed',
       title: 'Last backup failed',
       lines: [outcome.error || 'Couldn’t write to the folder. Check that it still exists.'],
@@ -91,7 +92,7 @@ export function backupStatus({
   if (!lastAt) {
     return {
       icon: 'clock-outline',
-      tint: theme.colors.idGold,
+      tint: theme.colors.slice.due,
       tone: 'waiting',
       title: 'Not backed up yet',
       lines: ['Tap Back up now to write the first one.'],
@@ -103,7 +104,7 @@ export function backupStatus({
   const next = nextLocalBackupLabel(lastAt, frequency, now);
   return {
     icon: 'shield-check-outline',
-    tint: theme.colors.idSage,
+    tint: theme.colors.slice.saved,
     tone: 'ok',
     title: today
       ? 'Backed up today'
