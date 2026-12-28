@@ -55,6 +55,7 @@ export function LoanOverview({
   const borrowed = loan.direction === 'borrowed';
   const [forecastOpen, setForecastOpen] = useState(false);
   const [forecastWarm, setForecastWarm] = useState(false);
+  const open = loan.status !== 'closed';
   const pending = state === 'loading' ? 'Loading…' : state === 'failed' ? 'Unavailable' : null;
   // Rounded as shown, and equity worked out from those figures, so it always equals the value minus the balance.
   const outstanding = roundedMinor(loan.outstandingPrincipalMinor);
@@ -136,7 +137,8 @@ export function LoanOverview({
           icon="bank"
           label={borrowed ? 'EMI account' : 'Receiving account'}
           sub={pending ?? accountName ?? 'Add an account first'}
-          onPress={onAccount}
+          // With no account to pick from, the picker would open empty.
+          onPress={pending ? undefined : accountName ? onAccount : onAddAccount}
         />
         {borrowed && (
           <SettingsRow
@@ -156,18 +158,18 @@ export function LoanOverview({
           />
         )}
       </View>
-      {state === 'ready' && !accountName && loan.status !== 'closed' && (
+      {state === 'ready' && !accountName && open && (
         <>
           <Text style={styles.hintText}>Add an account first to record payments against this loan.</Text>
           <PrimaryButton title="Add an account" variant="secondary" compact onPress={onAddAccount} />
         </>
       )}
-      {state === 'ready' && !!accountName && !!missingCategory && (
+      {state === 'ready' && !!accountName && !!missingCategory && open && (
         <Text style={styles.hintText}>
           The built-in “{missingCategory}” category is missing. Payments need it to record against.
         </Text>
       )}
-      {linkedAccountMissing && !!accountName && (
+      {linkedAccountMissing && !!accountName && open && (
         <Text style={styles.hintText}>
           This loan’s original account is unavailable. Payments will go through {accountName} instead.
         </Text>
