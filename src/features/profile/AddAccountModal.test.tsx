@@ -435,3 +435,18 @@ it('asks before closing only when something was entered', async () => {
   expect(onClose).toHaveBeenCalledTimes(1);
   act(() => tree.unmount());
 });
+
+it('drops the account picked to pay from when the currency changes, as it is no longer listed', async () => {
+  const bank = { id: 'bank-1', name: 'HDFC', type: 'bank', currency: 'INR', archived: false };
+  mockListAccounts.mockResolvedValue([bank]);
+  const { tree } = await render();
+  await act(async () => byProps(tree, { label: 'Name' }).props.onChangeText('US fund'));
+  await act(async () => byProps(tree, { label: 'Investment' }).props.onPress());
+  await act(async () => byProps(tree, { label: 'HDFC' }).props.onPress());
+  await act(async () => byProps(tree, { label: 'USD' }).props.onPress());
+  await save(tree);
+  expect(mockCreateAccount).toHaveBeenCalledWith(
+    expect.objectContaining({ currency: 'USD', fundingAccountId: null })
+  );
+  act(() => tree.unmount());
+});
