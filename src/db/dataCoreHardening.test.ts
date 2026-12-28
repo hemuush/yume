@@ -64,19 +64,18 @@ import { createRecurringRule } from '@/db/recurring';
 import { createPerson, addLedgerEntry } from '@/db/people';
 import * as settingsModule from '@/db/settings/alertQueue';
 import { queueSpendAlerts } from '@/db/spendAlerts';
+import { toLocalIsoDate } from '@/lib/date';
 
 const run = (sql: string, params: any[] = []) => mockTestDb.runAsync(sql, params);
 const one = <T>(sql: string, params: any[] = []) => mockTestDb.getFirstAsync<T>(sql, params);
 
 let bank: string;
 let food: string;
-let salary: string;
 
 beforeAll(async () => {
   await mockTestDb.execAsync(CREATE_TABLES_SQL);
   bank = (await createAccount({ name: 'Bank', type: 'bank', currency: 'INR', openingBalanceMinor: 0 })).id;
   food = (await createCategory({ name: 'Food', kind: 'expense' })).id;
-  salary = (await createCategory({ name: 'Salary', kind: 'income' })).id;
 });
 
 beforeEach(() => {
@@ -468,7 +467,8 @@ describe('spend alerts', () => {
     await run(
       `INSERT INTO transactions (id, type, account_id, category_id, amount_minor, date)
                VALUES ('nudge-tx', 'expense', ?, ?, 90000, ?)`,
-      [bank, cat, new Date().toISOString().slice(0, 10)]
+      // Today here, not in UTC: early on the 1st, UTC is still in last month, whose spending the budget leaves out.
+      [bank, cat, toLocalIsoDate(new Date())]
     );
     const spy = jest.spyOn(settingsModule, 'addQueuedAlerts').mockRejectedValueOnce(new Error('disk full'));
     await expect(queueSpendAlerts(cat)).rejects.toThrow('disk full');
@@ -482,15 +482,25 @@ describe('spend alerts', () => {
 });
 
 describe('a saved entry is never reported as failed by what runs after it', () => {
-  it('createTransaction resolves', async () => {
-    const t = await createTransaction({
-      type: 'income',
-      accountId: bank,
-      categoryId: salary,
-      amountMinor: 5000,
-      date: '2026-06-01',
-    });
-    expect(t.id).toBeTruthy();
+  it('createTransaction resolves although queueing its alert fails', async () => {
+    const cat = (await createCategory({ name: 'Taxis', kind: 'expense' })).id;
+    await createBudget({ categoryId: cat, limitAmountMinor: 100000, rollover: false });
+    const spy = jest.spyOn(settingsModule, 'addQueuedAlerts').mockRejectedValueOnce(new Error('disk full'));
+    try {
+      const t = await createTransaction({
+        type: 'expense',
+        accountId: bank,
+        categoryId: cat,
+        amountMinor: 90000,
+        date: toLocalIsoDate(new Date()),
+      });
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(await one('SELECT amount_minor FROM transactions WHERE id = ?', [t.id])).toEqual({
+        amount_minor: 90000,
+      });
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
 
