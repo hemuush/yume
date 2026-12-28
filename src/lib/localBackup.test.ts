@@ -72,6 +72,11 @@ afterEach(() => {
 });
 
 describe('isLocalBackupDue', () => {
+  it('is due when the record of the last one is damaged, whatever the frequency', () => {
+    for (const frequency of ['daily', 'weekly', 'monthly'] as const)
+      expect(isLocalBackupDue('not a date', frequency, new Date())).toBe(true);
+  });
+
   // Local times — the daily rule is about the phone's own calendar day.
   const at = (day: number, hour: number, minute = 0) => new Date(2026, 8, day, hour, minute);
 
@@ -398,6 +403,24 @@ describe('recognising backup files by their own name', () => {
     const deleted = (StorageAccessFramework.deleteAsync as jest.Mock).mock.calls.map((c) => c[0]);
     expect(deleted).toEqual(uris.slice(0, 3));
     expect(deleted).not.toContain(safUri('Backups', 'keep-me.txt'));
+  });
+
+  it('prunes an original before its newer numbered copy of the same day', async () => {
+    const day = (n: number, suffix = '.json') =>
+      safUri('Backups', `yume-backup-2025-02-${String(n).padStart(2, '0')}${suffix}`);
+    const original = day(1);
+    const copies = [day(1, ' (10).json'), day(1, ' (2).json')];
+    const later = Array.from({ length: 12 }, (_, i) => day(i + 2));
+    (StorageAccessFramework.readDirectoryAsync as jest.Mock).mockResolvedValue([
+      ...copies,
+      original,
+      ...later,
+    ]);
+    (StorageAccessFramework.createFileAsync as jest.Mock).mockResolvedValue('content://new-file');
+
+    await writeLocalBackupNow('content://folder/Backups');
+
+    expect((StorageAccessFramework.deleteAsync as jest.Mock).mock.calls.map((c) => c[0])).toEqual([original]);
   });
 
   it('skips same-day replacement and pruning on a manual write when one managed backup is unreadable', async () => {
