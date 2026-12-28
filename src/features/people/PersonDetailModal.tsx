@@ -324,10 +324,14 @@ export function PersonDetailModal({
   };
 
   const confirmRemove = () =>
-    showAlert(`Remove ${name}?`, 'They leave Friends & family. Past entries and linked loans stay.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Remove', style: 'destructive', onPress: runRemove },
-    ]);
+    showAlert(
+      `Remove ${name}?`,
+      'They leave Friends & family. Past entries and linked loans stay. You can undo this right after.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Remove', style: 'destructive', onPress: runRemove },
+      ]
+    );
 
   // Worded from where the balance stands, the likelier one last: when you owe them, paying back is the main action.
   const actions: { sign: 1 | -1; title: string }[] =

@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
+import { SECTION_TITLE } from '@/constants/textStyles';
 import { SCREEN, screenStyles as h } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -31,13 +32,7 @@ export const styles = themedStyles(() =>
       borderRadius: theme.radius.md,
       backgroundColor: theme.colors.home.selected,
     },
-    dayLabel: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 17,
-      lineHeight: 22,
-      letterSpacing: -0.3,
-      color: theme.colors.textPrimary,
-    },
+    dayLabel: { ...SECTION_TITLE },
     dayTotal: {
       maxWidth: '100%',
       fontFamily: theme.font.bodyMedium,

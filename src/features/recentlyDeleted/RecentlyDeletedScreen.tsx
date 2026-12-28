@@ -1,4 +1,5 @@
 import { ScaleButton } from '@/components/ScaleButton';
+import { ShowMoreButton } from '@/components/ShowMoreButton';
 import { ChoiceRow } from '@/components/ChoiceRow';
 import { DeletedEntryRow } from './DeletedEntryRow';
 import { useStableCallback } from '@/hooks/useStableCallback';
@@ -277,14 +278,10 @@ export default function RecentlyDeletedScreen() {
                 </View>
               ))}
               {groups.total > shown && (
-                <ScaleButton
+                <ShowMoreButton
+                  count={Math.min(PAGE, groups.total - shown)}
                   onPress={() => setShown((n) => n + PAGE)}
-                  accessibilityRole="button"
-                  style={styles.more}
-                  hitSlop={8}
-                >
-                  <Text style={styles.moreText}>{`Show ${Math.min(PAGE, groups.total - shown)} more`}</Text>
-                </ScaleButton>
+                />
               )}
             </>
           )}
@@ -333,16 +330,5 @@ const styles = themedStyles(() =>
     groupDotSoon: { backgroundColor: theme.colors.warnInk },
     groupTitle: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textSecondary },
     groupTitleSoon: { color: theme.colors.warnInk },
-    more: {
-      borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.primaryTint,
-      alignSelf: 'center',
-      marginTop: 10,
-      minHeight: 44,
-      justifyContent: 'center',
-      paddingVertical: 8,
-      paddingHorizontal: 16,
-    },
-    moreText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
   })
 );

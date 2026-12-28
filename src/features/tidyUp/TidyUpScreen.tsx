@@ -31,6 +31,7 @@ import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { ErrorBanner } from '@/components/ErrorBanner';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { ShowMoreButton } from '@/components/ShowMoreButton';
 import { CardRowsSkeleton, SummarySkeleton } from '@/components/ListSkeleton';
 import { useUndoToast } from '@/components/UndoToast';
 import { Section } from '@/components/Section';
@@ -275,12 +276,9 @@ export default function TidyUpScreen() {
                     ))}
                   </ListCard>
                   {report.repeats.length > shown && (
-                    <PrimaryButton
-                      title={`Show ${Math.min(PAGE, report.repeats.length - shown)} more`}
-                      variant="secondary"
-                      compact
+                    <ShowMoreButton
+                      count={Math.min(PAGE, report.repeats.length - shown)}
                       onPress={() => setShown((n) => n + PAGE)}
-                      style={styles.more}
                     />
                   )}
                 </Section>
@@ -402,6 +400,5 @@ const styles = themedStyles(() =>
     itemTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
     actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8 },
     action: { flexShrink: 1 },
-    more: { alignSelf: 'center', marginTop: 10 },
   })
 );
