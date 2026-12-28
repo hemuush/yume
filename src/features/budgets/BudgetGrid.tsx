@@ -67,9 +67,14 @@ export function BudgetGrid({
       {groups.map((group) => (
         <View key={group.key}>
           {groups.length > 1 && (
-            <View style={styles.head} accessibilityRole="header">
+            <View style={styles.head}>
               <View style={[styles.dot, group.tone === 'warn' ? styles.dotWarn : styles.dotOk]} />
-              <Text style={[styles.headText, group.tone === 'warn' && styles.headWarn]}>{group.title}</Text>
+              <Text
+                accessibilityRole="header"
+                style={[styles.headText, group.tone === 'warn' && styles.headWarn]}
+              >
+                {group.title}
+              </Text>
             </View>
           )}
           <View style={styles.grid}>

@@ -41,6 +41,11 @@ describe('BudgetGrid', () => {
     const { tree } = render();
     const shown = texts(tree);
     expect(shown).toEqual(expect.arrayContaining(['Needs a look', 'On track', 'New budget']));
+    const headings = tree.root
+      .findAllByType(Text)
+      .filter((t) => t.props.accessibilityRole === 'header')
+      .map((t) => t.props.children);
+    expect(headings).toEqual(['Needs a look', 'On track']);
     // Needs a look (Rent, Food) comes before On track (Fun).
     expect(shown.indexOf('Rent')).toBeLessThan(shown.indexOf('On track'));
     expect(shown.indexOf('On track')).toBeLessThan(shown.indexOf('Fun'));

@@ -62,6 +62,7 @@ describe('BudgetsHero', () => {
     );
     expect(card.props.accessibilityLabel).toContain('₹24,180 spent of ₹39,000');
     expect(card.props.accessibilityLabel).toContain('On track');
+    expect(card.props.accessibilityLabel).toContain('₹690 a day, 13 days left.');
   });
 
   it('names the month on pace, ahead of pace or over budget in one pill', () => {
