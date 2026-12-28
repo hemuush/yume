@@ -11,6 +11,7 @@ import { styles } from '@/features/add/add.styles';
 import { formatMaskableMoney } from '@/lib/money';
 import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
+import { useStacked } from '@/hooks/useStacked';
 import { usePrivacy } from '@/theme/PrivacyContext';
 
 export function TransferCard({
@@ -24,6 +25,7 @@ export function TransferCard({
 }) {
   const { accent } = useAccent();
   const { hideAmounts } = usePrivacy();
+  const stacked = useStacked();
   return (
     <Pressable
       onPress={onPress}
@@ -53,7 +55,7 @@ export function TransferCard({
       </View>
       <View style={styles.transferMid}>
         <Text style={styles.transferLabel}>{label}</Text>
-        <Text style={styles.transferName} numberOfLines={1}>
+        <Text style={styles.transferName} numberOfLines={stacked ? undefined : 1}>
           {account ? account.name : 'Pick an account'}
         </Text>
         {account && (

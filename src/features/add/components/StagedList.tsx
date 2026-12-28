@@ -14,6 +14,7 @@ import { Staged, dateChipLabel } from '@/features/add/addEntry';
 import { withPressedTint } from '@/lib/pressed';
 import { inParent } from '@/lib/categoryLabel';
 import { useAccent } from '@/theme/AccentContext';
+import { useStacked } from '@/hooks/useStacked';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { isSavingsEntry } from '@/lib/privateSummary';
 import { savingsAccountIdsOf } from '@/lib/account';
@@ -32,6 +33,7 @@ export function StagedList({
 }) {
   const { accent, secondary } = useAccent();
   const { hideAmounts } = usePrivacy();
+  const stacked = useStacked();
   const byCategory = new Map(categories.map((category) => [category.id, category]));
   const savingsIds = savingsAccountIdsOf(accounts);
   const masked = (row: Staged) =>
@@ -60,7 +62,7 @@ export function StagedList({
             const privateTotal = group.some(masked);
             return (
               <Text key={currency} style={styles.stagedHeadTotal}>
-                {!privateTotal && (netMinor >= 0 ? '+' : '−')}
+                {!privateTotal && (netMinor > 0 ? '+' : netMinor < 0 ? '−' : '')}
                 {formatMaskableMoney(Math.abs(netMinor), { currency, masked: privateTotal, exact: true })}
               </Text>
             );
@@ -79,7 +81,7 @@ export function StagedList({
               square={30}
             />
             <View style={styles.stagedMid}>
-              <Text style={styles.stagedLabel} numberOfLines={1}>
+              <Text style={styles.stagedLabel} numberOfLines={stacked ? undefined : 1}>
                 {r.kind === 'transaction'
                   ? r.label
                   : `${r.personName} ${r.sign === 1 ? 'owes more' : 'repaid'}`}
