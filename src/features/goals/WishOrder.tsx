@@ -17,6 +17,14 @@ import { dropIndex } from '@/features/transactions/transactions.helpers';
 
 /** The space between two rows: a lifted row and the ones making room for it travel over it too. */
 const ROW_GAP = 8;
+const PRIORITY: Record<WishRow['priority'], string> = { high: 'High', normal: 'Normal', later: 'Later' };
+const STATUS: Record<WishRow['status'], string> = {
+  ready: 'Ready',
+  saving: 'In progress',
+  idea: 'Someday',
+  purchased: 'Purchased',
+  removed: 'Removed',
+};
 
 type Props = {
   items: WishRow[];
@@ -61,6 +69,7 @@ export function WishOrder({ items, onDrag, cancel, saved }: Props) {
           rows[target]?.priority === row.priority && rows[target].status === row.status;
         const shift =
           from < 0 ? 0 : i > from && i <= to ? -sizes[from] : i < from && i >= to ? sizes[from] : 0;
+        const place = `${PRIORITY[row.priority]} priority · ${STATUS[row.status]}`;
         return (
           <DraggableLine
             key={row.id}
@@ -79,7 +88,7 @@ export function WishOrder({ items, onDrag, cancel, saved }: Props) {
             <View style={s.row}>
               <ScaleButton
                 accessibilityRole="button"
-                accessibilityLabel={'Reorder ' + row.name}
+                accessibilityLabel={`Reorder ${row.name}, ${place}`}
                 style={s.grip}
                 delayLongPress={350}
                 onLongPress={() => {
@@ -96,11 +105,7 @@ export function WishOrder({ items, onDrag, cancel, saved }: Props) {
                   <Text style={s.title} numberOfLines={2}>
                     {row.name}
                   </Text>
-                  <Text style={s.hint}>
-                    {row.priority === 'high' ? 'High' : row.priority === 'later' ? 'Later' : 'Normal'}{' '}
-                    priority ·{' '}
-                    {row.status === 'idea' ? 'Someday' : row.status === 'ready' ? 'Ready' : 'In progress'}
-                  </Text>
+                  <Text style={s.hint}>{place}</Text>
                 </View>
               </ScaleButton>
               {([-1, 1] as const).map((by) => (

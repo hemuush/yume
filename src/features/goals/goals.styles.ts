@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
+import { FIELD_LABEL } from '@/constants/textStyles';
 import { SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -55,12 +56,7 @@ export const styles = themedStyles(() =>
       marginBottom: 14,
       lineHeight: 17,
     },
-    fieldLabel: {
-      fontSize: 12,
-      fontFamily: theme.font.roundedMedium,
-      color: theme.colors.textMuted,
-      marginBottom: 6,
-    },
+    fieldLabel: { ...FIELD_LABEL, marginBottom: 6 },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
     toggleRow: {
       flexDirection: 'row',

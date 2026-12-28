@@ -82,8 +82,9 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
     setMatch(undefined);
     setError(null);
   }
-  const [openedWith] = useState(() => JSON.stringify(draft));
-  const askThenClose = useConfirmClose(() => !saved && JSON.stringify(draft) !== openedWith, close);
+  const entered = JSON.stringify([draft, purchase]);
+  const [openedWith] = useState(entered);
+  const askThenClose = useConfirmClose(() => !saved && entered !== openedWith, close);
   const submit = () => {
     Keyboard.dismiss();
     void run(
