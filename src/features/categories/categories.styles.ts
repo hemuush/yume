@@ -8,7 +8,7 @@ import { themedStyles } from '@/theme/themedStyles';
 const GRID_GAP = 8;
 
 // Shared by the Categories screen, its list section (CategorySection /
-// CategoryTile / SubcategoryPill) and AddCategoryModal.
+// CategoryTile) and AddCategoryModal.
 export const styles = themedStyles(() =>
   StyleSheet.create({
     ...listScreenStyles(),

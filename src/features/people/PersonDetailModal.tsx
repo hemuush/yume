@@ -57,13 +57,11 @@ export function PersonDetailModal({
   person,
   onClose,
   onChanged,
-  initialTab = 'settle',
 }: {
   person: PersonWithBalance;
   onClose: () => void;
   /** May be async: the sheet waits for it before it finishes. */
   onChanged: () => void | Promise<void>;
-  initialTab?: 'settle' | 'history';
 }) {
   const { show: showUndo } = useUndoToast();
   const { accent } = useAccent();
@@ -78,7 +76,7 @@ export function PersonDetailModal({
   // Which of the two buttons was pressed, so only that one shows it is working.
   const [savingSign, setSavingSign] = useState<1 | -1>(1);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<'settle' | 'history'>(initialTab);
+  const [tab, setTab] = useState<'settle' | 'history'>('settle');
 
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadedPersonId, setLoadedPersonId] = useState<string | null>(null);

@@ -162,7 +162,7 @@ export function loanNetWorthContribution(
 }
 
 /**
- * "Tracked Balance" (Home and Profile headline), shared so they can't drift: default-currency account balances
+ * The "Tracked balance" total You shows (TrackedCard adds the same parts): default-currency account balances
  * + loans' net-worth contribution + net friends balance. A closed loan has no debt/receivable, but the
  * tracked asset financed by a borrowed loan remains owned after repayment.
  */

@@ -4,8 +4,7 @@ import { screenStyles as h } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 /**
- * Activity’s days are drawn from the same measures as Home’s Recent activity (RecentTransactionRow’s compact row and
- * HomeRecentActivity): the same card, a 32 dp category disc in its own slot, name and “category · account” beneath,
+ * Activity’s days are drawn from the same measures as Home’s Recent activity (RecentTransactionRow’s compact row): the same card, a 32 dp category disc in its own slot, name and “category · account” beneath,
  * amount alone at the right, a hairline between rows that starts under the name, and the day named inside the card in
  * small capitals. What is Activity’s own is below: groups, the drag lift, and the picked day’s tint.
  */
