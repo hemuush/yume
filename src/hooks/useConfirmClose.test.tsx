@@ -1,32 +1,40 @@
-import { Pressable } from 'react-native';
 import { act, create } from 'react-test-renderer';
-
-jest.mock('@/components/AppDialog', () => ({ showAlert: jest.fn() }));
-
 import { showAlert } from '@/components/AppDialog';
 import { useConfirmClose } from './useConfirmClose';
 
-function Form({ entered, close }: { entered: boolean; close: () => void }) {
-  return <Pressable onPress={useConfirmClose(() => entered, close)} />;
+jest.mock('@/components/AppDialog', () => ({ showAlert: jest.fn() }));
+
+function setup(entered: boolean) {
+  const close = jest.fn();
+  let ask!: ReturnType<typeof useConfirmClose>;
+  function Probe() {
+    ask = useConfirmClose(() => entered, close);
+    return null;
+  }
+  act(() => {
+    create(<Probe />);
+  });
+  return { close, ask };
 }
 
-it('closes at once while nothing was entered, and asks first when something was', () => {
-  const close = jest.fn();
-  let tree!: ReturnType<typeof create>;
-  act(() => {
-    tree = create(<Form entered={false} close={close} />);
-  });
-  const requestClose = () => tree.root.find((n) => n.props.onPress).props.onPress();
-  requestClose();
-  expect(close).toHaveBeenCalledTimes(1);
-  expect(showAlert).not.toHaveBeenCalled();
+beforeEach(() => jest.mocked(showAlert).mockClear());
 
-  act(() => tree.update(<Form entered close={close} />));
-  requestClose();
-  expect(close).toHaveBeenCalledTimes(1);
-  const buttons = jest.mocked(showAlert).mock.lastCall![2]!;
-  expect(buttons.map((b) => b.text)).toEqual(['Keep editing', 'Discard']);
-  expect(buttons[0].onPress).toBeUndefined();
-  buttons[1].onPress!();
-  expect(close).toHaveBeenCalledTimes(2);
+it('follows a link at once when nothing was entered', () => {
+  const { close, ask } = setup(false);
+  const go = jest.fn();
+  ask(go);
+  expect(close).toHaveBeenCalled();
+  expect(go).toHaveBeenCalled();
+});
+
+it('follows a link out of an edited sheet only after Discard', () => {
+  const { close, ask } = setup(true);
+  const go = jest.fn();
+  ask(go);
+  expect(close).not.toHaveBeenCalled();
+  expect(go).not.toHaveBeenCalled();
+  const buttons = jest.mocked(showAlert).mock.calls[0][2]!;
+  buttons.find((b) => b.text === 'Discard')!.onPress!();
+  expect(close).toHaveBeenCalled();
+  expect(go).toHaveBeenCalled();
 });

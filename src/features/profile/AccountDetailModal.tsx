@@ -351,7 +351,7 @@ export function AccountDetailModal({
                 : `Opened with ${formatMoney(openingMinor || 0, account.currency)}`
         }
       />
-      <AccountReservations account={account} onNavigate={onClose} />
+      <AccountReservations account={account} onNavigate={askThenClose} />
       <AccountTypeChips
         value={choice}
         onChange={(next) => {

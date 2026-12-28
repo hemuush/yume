@@ -465,7 +465,7 @@ export function RuleModal({
           <AnnualBillPreparation
             rule={editing}
             accounts={accounts}
-            onNavigate={onClose}
+            onNavigate={askThenClose}
             sensitive={
               !!(
                 categoriesById.get(editing.categoryId ?? '')?.isSensitive ||

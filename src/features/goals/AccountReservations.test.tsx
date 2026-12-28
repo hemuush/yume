@@ -23,7 +23,7 @@ const words = (tree: ReactTestRenderer) =>
     .map((n) => [n.props.children].flat().join(''))
     .join(' ');
 async function render() {
-  const close = jest.fn();
+  const close = jest.fn((go: () => void) => go());
   let tree!: ReactTestRenderer;
   await act(async () => {
     tree = create(<AccountReservations account={account} onNavigate={close} />);

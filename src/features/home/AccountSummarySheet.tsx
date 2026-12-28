@@ -269,7 +269,13 @@ export function AccountSummarySheet({
         {!hideAmounts && shortfall?.accountId === account.id && (
           <AccountShortfallNote gap={shortfall} onClose={onClose} />
         )}
-        <AccountReservations account={account} onNavigate={onClose} />
+        <AccountReservations
+          account={account}
+          onNavigate={(go) => {
+            onClose();
+            go();
+          }}
+        />
         <SheetTabs
           options={[
             ...(inv ? [{ label: 'Value', value: 'value' as const }] : []),

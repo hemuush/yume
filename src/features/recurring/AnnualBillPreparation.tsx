@@ -27,7 +27,8 @@ export function AnnualBillPreparation({
 }: {
   rule: RecurringRule;
   accounts: Account[];
-  onNavigate: () => void;
+  /** Closes the sheet this is on, then goes there. */
+  onNavigate: (go: () => void) => void;
   sensitive?: boolean;
 }) {
   const [goal, setGoal] = useState<Awaited<ReturnType<typeof getAnnualBillGoal>>>(null);
@@ -126,10 +127,7 @@ export function AnnualBillPreparation({
           <InsightRow
             label={goal.name}
             detail={goal.archived ? 'Goal · archived' : 'Goal'}
-            onPress={() => {
-              onNavigate();
-              pushOnce(`/savings-goals?goal=${goal.id}`);
-            }}
+            onPress={() => onNavigate(() => pushOnce(`/savings-goals?goal=${goal.id}`))}
           />
           <InsightDisclosure title="Unlink the goal">
             <PrimaryButton
