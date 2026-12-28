@@ -250,6 +250,29 @@ describe('recurring rules', () => {
     await deleteRecurringRule(rule.id);
   });
 
+  it('a changed interval keeps the real day of a rule that shows a clamped date', async () => {
+    const input = {
+      type: 'expense' as const,
+      accountId,
+      categoryId: expenseCategoryId,
+      amountMinor: 5000,
+      note: 'Interval on the 31st',
+      frequency: 'monthly' as const,
+      intervalCount: 1,
+      nextRunDate: '2026-02-28',
+    };
+    const rule = await createRecurringRule({ ...input, anchorDay: 31 });
+    expect((await updateRecurringRule(rule.id, { ...input, intervalCount: 2 })).anchorDay).toBe(31);
+    expect((await updateRecurringRule(rule.id, { ...input, frequency: 'yearly' })).anchorDay).toBe(31);
+    // A date the person moved is the new day.
+    expect((await updateRecurringRule(rule.id, { ...input, nextRunDate: '2026-02-27' })).anchorDay).toBe(27);
+    // A weekly rule has no day of the month to keep.
+    await updateRecurringRule(rule.id, { ...input, frequency: 'weekly' });
+    await mockTestDb.runAsync('UPDATE recurring_rules SET anchor_day = 3 WHERE id = ?', [rule.id]);
+    expect((await updateRecurringRule(rule.id, input)).anchorDay).toBe(28);
+    await deleteRecurringRule(rule.id);
+  });
+
   it('isolates a single rule failure so it does not abort the rest of the batch', async () => {
     // A rule whose category was removed via raw SQL: ON DELETE SET NULL leaves categoryId null, which
     // createTransaction rejects; one failing rule must not abort the whole batch.

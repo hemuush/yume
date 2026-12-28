@@ -186,8 +186,13 @@ export async function updateRecurringRule(id: string, input: RecurringRuleInput)
     current?.next_run_date === input.nextRunDate &&
     current.frequency === input.frequency &&
     current.interval_count === input.intervalCount;
+  // A changed interval (monthly to every 2 months) or monthly/yearly switch on the same date keeps the day too.
+  const byMonth = (frequency: RecurrenceFrequency) => frequency === 'monthly' || frequency === 'yearly';
+  const keepsDay =
+    keepsSchedule ||
+    (current?.next_run_date === input.nextRunDate && byMonth(current.frequency) && byMonth(input.frequency));
   const anchorDay =
-    keepsSchedule && current
+    keepsDay && current
       ? (current.anchor_day ?? dayOfIsoDate(current.scheduled_date ?? current.next_run_date))
       : dayOfIsoDate(input.nextRunDate);
   await db.withTransactionAsync(async (tx) => {
