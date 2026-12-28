@@ -1,6 +1,6 @@
 /** The read-only account peek on Home: tabs, in/out figures, a card's bill, latest entries, and load failures. */
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 jest.setTimeout(120000);
 
@@ -37,6 +37,7 @@ jest.mock('@/features/transactions/TransactionDetailModal', () => ({
 jest.mock('@/features/investments/InvestmentPanel', () => ({ InvestmentPanel: mockStub('panel') }));
 jest.mock('@/features/investments/UpdateValueSheet', () => ({ UpdateValueSheet: mockStub('value-sheet') }));
 
+import { theme } from '@/constants/theme';
 import { AccountSummarySheet } from './AccountSummarySheet';
 import { ModalSheet } from '@/components/ModalSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -392,6 +393,17 @@ describe('AccountSummarySheet — credit card bill', () => {
     expect(onAddCharge).toHaveBeenCalledWith(expect.objectContaining({ id: 'a1' }), 'fees');
   });
 
+  it('keeps “Money in and out” clear of the card charge button when the card has no bill', async () => {
+    const gap = (t: ReactTestRenderer) =>
+      StyleSheet.flatten(
+        t.root.findAllByType(Text).find((n) => n.props.children === 'Money in and out')!.props.style
+      ).marginTop;
+    expect(gap(await render({ account: card, accounts: [card], onAddCharge: jest.fn() }))).toBeGreaterThan(
+      12
+    );
+    expect(gap(await render({ onAddCharge: jest.fn() }))).toBeUndefined();
+  });
+
   it('offers no card charge on an ordinary account', async () => {
     const tree = await render({ onAddCharge: jest.fn() });
     expect(button(tree, 'Add a card charge')).toBeUndefined();
@@ -430,6 +442,23 @@ describe('AccountSummarySheet — credit card bill', () => {
     const tree = await render({ account: card, accounts: [card] });
     expect(texts(tree).some((s) => s.startsWith('Left to pay · was due '))).toBe(true);
   });
+
+  it.each([
+    [1, theme.colors.textPrimary],
+    [0, theme.colors.expenseText],
+  ])(
+    'draws what is left to pay %i days before it is due in the right colour',
+    async (daysUntilDue, color) => {
+      const bill = cycle({ daysUntilDue });
+      mockCycle.mockResolvedValue(bill);
+      const tree = await render({ account: card, accounts: [card] });
+      const values = tree.root
+        .findAllByType(Text)
+        .filter((t) => [t.props.children].flat().join('') === formatMoney(bill.leftToPayMinor))
+        .map((t) => StyleSheet.flatten(t.props.style).color);
+      expect(values.at(-1)).toBe(color);
+    }
+  );
 
   it('shows a failure when the bill cannot be read, without hiding the flow', async () => {
     mockCycle.mockRejectedValue(new Error('disk'));
@@ -639,6 +668,8 @@ it('opens a Latest entry, and comes back to the sheet when it is closed', async 
   await pickTab(tree, 'latest');
   act(() => byId(tree, 'row').props.onPress());
   expect(byId(tree, 'entry').props.tx).toEqual(tx('t1'));
+  expect(tree.root.findByType(ModalSheet).props.visible).toBe(false);
   act(() => byId(tree, 'entry').props.onClose());
   expect(has(tree, 'entry')).toBe(false);
+  expect(tree.root.findByType(ModalSheet).props.visible).toBe(true);
 });

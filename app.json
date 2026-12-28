@@ -194,10 +194,6 @@
     ],
     "extra": {
       "router": {},
-      "expo-navigation-bar": {
-        "enforceContrast": false,
-        "style": "dark"
-      },
       "eas": {
         "projectId": "e61e3321-7ddb-466a-b323-afe516d8d229"
       }

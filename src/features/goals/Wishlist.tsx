@@ -74,7 +74,7 @@ export function Wishlist({
   if (loadError && !data)
     return (
       <EmptyState title="Couldn’t load your wishlist" subtitle={loadError}>
-        <PrimaryButton compact title="Retry" onPress={() => void reload()} />
+        <PrimaryButton compact variant="secondary" title="Retry" onPress={() => void reload()} />
       </EmptyState>
     );
   if (!data)
@@ -209,7 +209,9 @@ export function Wishlist({
                     <ScaleButton
                       key={w.id}
                       accessibilityRole="button"
-                      accessibilityLabel={'Open ' + w.name + ', ' + money(w.actual ?? w.price) + ', ' + info}
+                      accessibilityLabel={['Open ' + w.name, money(w.actual ?? w.price), info]
+                        .filter(Boolean)
+                        .join(', ')}
                       style={[s.row, i > 0 && s.divider]}
                       onPress={() => setSelected(w)}
                     >

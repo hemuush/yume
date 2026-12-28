@@ -346,11 +346,14 @@ const styles = themedStyles(() =>
       paddingHorizontal: 13,
       justifyContent: 'center',
       borderRadius: theme.radius.pill,
-      backgroundColor: homeInk.chip,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.home.edge,
+      backgroundColor: theme.colors.home.surface,
     },
-    stripChipOn: { backgroundColor: homeInk.link },
-    stripText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.link },
-    stripTextOn: { color: theme.colors.surface },
+    // Only the picked month is tinted, like every other chip.
+    stripChipOn: { backgroundColor: theme.colors.home.selected, borderColor: theme.colors.home.selected },
+    stripText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.home.secondaryText },
+    stripTextOn: { color: theme.colors.textPrimary },
     facts: {
       flexDirection: 'row',
       paddingTop: 10,

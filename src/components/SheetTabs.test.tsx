@@ -102,3 +102,27 @@ it('retargets the same native highlight and resizes without another slide', () =
     timing.mockRestore();
   }
 });
+
+it('passes on a tap of the picked tab only where the caller wants it', () => {
+  const change = jest.fn();
+  const reselect = jest.fn();
+  let tree!: ReactTestRenderer;
+  act(() => {
+    tree = create(
+      <SheetTabs
+        options={[
+          { label: 'Month', value: 'month' },
+          { label: 'Custom', value: 'custom' },
+        ]}
+        value="custom"
+        onChange={change}
+        onReselect={reselect}
+      />
+    );
+  });
+  const tabs = tree.root.findAll((n) => n.props.accessibilityRole === 'tab' && n.props.onPress);
+  act(() => tabs[1].props.onPress());
+  expect(reselect).toHaveBeenCalledWith('custom');
+  expect(change).not.toHaveBeenCalled();
+  act(() => tree.unmount());
+});

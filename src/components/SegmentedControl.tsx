@@ -79,6 +79,8 @@ function StackedSwitch<T extends string>({
   options,
   value,
   onChange,
+  onBand,
+  compact,
   disabled = false,
   measure,
 }: Props<T> & { measure: (event: LayoutChangeEvent) => void }) {
@@ -86,7 +88,7 @@ function StackedSwitch<T extends string>({
   return (
     <View
       onLayout={measure}
-      style={[styles.stackTrack, disabled && styles.disabled]}
+      style={[styles.stackTrack, (onBand || compact) && styles.wrapFlush, disabled && styles.disabled]}
       accessibilityRole="tablist"
     >
       {Array.from({ length: Math.ceil(options.length / 2) }, (_, i) => options.slice(i * 2, i * 2 + 2)).map(
@@ -195,8 +197,9 @@ const styles = themedStyles(() =>
     segmentCompact: { minHeight: 36, paddingVertical: 4, paddingHorizontal: 3 },
     segmentTextActive: { color: theme.colors.textPrimary, fontFamily: theme.font.bodyMedium },
     stackTrack: {
-      padding: 4,
+      padding: PAD,
       gap: 4,
+      marginBottom: 14,
       borderRadius: 24,
       backgroundColor: theme.colors.home.control,
     },

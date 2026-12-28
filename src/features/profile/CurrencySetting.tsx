@@ -7,6 +7,7 @@ import { SettingsRow } from '@/components/SettingsRow';
 import { screenStyles as h } from '@/components/screenStyles';
 import { SUPPORTED_CURRENCIES } from '@/db/settings';
 import { theme } from '@/constants/theme';
+import { haptics } from '@/lib/haptics';
 import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
 import { styles } from './profile.styles';
@@ -19,6 +20,7 @@ export const CurrencySetting = memo(function CurrencySetting({
   currency,
   loaded,
   unavailable,
+  locked,
   onSelect,
 }: {
   currency: string;
@@ -26,6 +28,8 @@ export const CurrencySetting = memo(function CurrencySetting({
   loaded: boolean;
   /** Reading it failed. */
   unavailable: boolean;
+  /** Something holds amounts in it, so it can’t change. */
+  locked: boolean;
   onSelect: (code: string) => void;
 }) {
   const { accent } = useAccent();
@@ -40,13 +44,24 @@ export const CurrencySetting = memo(function CurrencySetting({
         icon="currency-inr"
         tone="sky"
         label="Default currency"
-        sub="New accounts and displayed amounts"
+        sub={
+          locked
+            ? 'Can’t change while loans, goals, budgets or Friends & family use it'
+            : 'New accounts and displayed amounts'
+        }
         value={loaded ? currency : unavailable ? 'Unavailable' : undefined}
         onPressIn={() => setWarm(true)}
-        onPress={() => setOpen((v) => !v)}
-        expanded={open}
+        onPress={
+          locked
+            ? undefined
+            : () => {
+                haptics.tap();
+                setOpen((v) => !v);
+              }
+        }
+        expanded={locked ? undefined : open}
       />
-      <Collapsible open={open} warm={warm} estimate={240}>
+      <Collapsible open={open && !locked} warm={warm} estimate={240}>
         {() => (
           <View style={styles.accordionBody}>
             <Text style={styles.pickerHint}>

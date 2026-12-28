@@ -5,6 +5,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Collapsible } from '@/components/Collapsible';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
+import { haptics } from '@/lib/haptics';
 import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
 import type { Account } from '@/types';
@@ -32,7 +33,10 @@ export const ArchivedAccounts = memo(function ArchivedAccounts({
       <Pressable
         style={withPressedTint(accent, styles.archivedRow)}
         onPressIn={() => setWarm(true)}
-        onPress={() => setOpen((v) => !v)}
+        onPress={() => {
+          haptics.tap();
+          setOpen((v) => !v);
+        }}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         accessibilityLabel={`Archived accounts, ${accounts.length}. ${open ? 'Hide' : 'Show'}`}

@@ -6,7 +6,7 @@ import type { RecurringRule } from '@/types';
 interface RecurringSheetsState {
   /** The rule being edited. */
   rule: RecurringRule | null;
-  /** "Make recurring" on a suggestion: the form, filled in from it. */
+  /** "Schedule it" on a suggestion: the form, filled in from it. */
   suggestion: SubscriptionSuggestion | null;
 }
 

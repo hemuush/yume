@@ -154,6 +154,25 @@ describe('showAlert', () => {
     act(() => tree.unmount());
   });
 
+  it.each([
+    ['Delete', 1],
+    ['Discard', 1],
+    ['Archive', 0],
+    ['Put back', 0],
+  ])('draws the bin only where something is thrown away: %s', async (text, bins) => {
+    const tree = await render();
+    act(() =>
+      showAlert('Sure?', undefined, [
+        { text: 'Cancel', style: 'cancel' },
+        { text, style: 'destructive' },
+      ])
+    );
+    expect(tree.root.findAll((n) => n.props.name === 'trash-2' && n.props.size === 18).length > 0).toBe(
+      bins > 0
+    );
+    act(() => tree.unmount());
+  });
+
   it('holds a dialog asked while no host is mounted, cancelling the one it replaces', async () => {
     const cancel = jest.fn();
     showAlert('First', undefined, [{ text: 'Cancel', style: 'cancel', onPress: cancel }]);
@@ -215,5 +234,18 @@ describe('showAlert', () => {
     act(() => second.props.onPress());
     expect(onDelete).toHaveBeenCalledTimes(1);
     expect(buttons(tree)).toHaveLength(0);
+  });
+
+  it('draws the only button as the main one, even when Back runs it too', async () => {
+    const tree = await render();
+    act(() => showAlert('This entry no longer exists', undefined, [{ text: 'OK', style: 'cancel' }]));
+    expect(buttons(tree)[0].props.variant).toBe('primary');
+    act(() => tree.unmount());
+  });
+
+  it('ends its message as a sentence', async () => {
+    const tree = await render();
+    act(() => showAlert('Couldn’t save', 'Loan not found'));
+    expect(texts(tree)).toContain('Loan not found.');
   });
 });

@@ -1,4 +1,5 @@
 import { getDb } from '../client';
+import { createdLocalDate } from '@/lib/date';
 
 const HAS_ONBOARDED_KEY = 'has_onboarded';
 
@@ -78,9 +79,8 @@ export async function getMemberSinceYear(): Promise<number> {
   const row = await db.getFirstAsync<{ earliest: string | null }>(
     'SELECT MIN(created_at) as earliest FROM accounts'
   );
-  // `created_at` is SQLite `datetime('now')` format (space, not "T"): `new Date(...)` can yield Invalid Date
-  // ("Member since NaN") on some engines, so just take the first 4 characters.
-  const year = row?.earliest ? parseInt(row.earliest.slice(0, 4), 10) : NaN;
+  // `created_at` is UTC: an account added early on 1 January in India would otherwise say the year before.
+  const year = row?.earliest ? parseInt(createdLocalDate(row.earliest).slice(0, 4), 10) : NaN;
   return Number.isFinite(year) ? year : new Date().getFullYear();
 }
 

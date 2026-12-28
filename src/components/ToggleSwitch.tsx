@@ -96,7 +96,6 @@ const styles = themedStyles(() =>
       height: 26,
       borderRadius: 13,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
       justifyContent: 'center',
     },
     trackSmall: { width: 38, height: 22, borderRadius: 11 },
@@ -108,7 +107,6 @@ const styles = themedStyles(() =>
       width: 18,
       height: 18,
       borderRadius: 9,
-      backgroundColor: theme.colors.action,
     },
     disabled: { opacity: theme.opacity.disabled },
   })

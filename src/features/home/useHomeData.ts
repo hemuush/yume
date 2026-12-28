@@ -67,8 +67,8 @@ export function useHomeData(cursor: PeriodCursor) {
   const [refunds, setRefunds] = useState<ExpectedRefund[]>([]);
   const [refundError, setRefundError] = useState(false);
   const [dailySpend, setDailySpend] = useState<{ date: string; totalMinor: number }[]>(NO_DAILY);
-  // Both are always about today, not the browsed period (like Budgets/Goals above); `dailyGoal` stays
-  // `null` until the user sets one from Home's Today row (which then invites them to).
+  // Both are always about today, not the browsed period; `dailyGoalMinor` stays `null` until the user sets one
+  // from Home's Today row (which then invites them to).
   const [todaySpendMinor, setTodaySpendMinor] = useState(0);
   const [todayEverydayMinor, setTodayEverydayMinor] = useState(0);
   const [dailyGoalMinor, setDailyGoalMinor] = useState<number | null>(null);

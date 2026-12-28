@@ -11,6 +11,7 @@ jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => {} }
 import { CREATE_TABLES_SQL } from '@/db/schema';
 import { createAccount, createCategory, listTransactions } from '@/db/ledger';
 import { runDueRecurringRules, createRecurringRule, listRecurringRules } from '@/db/recurring';
+import { changeNextOccurrence } from '@/db/recurringOccurrence';
 import { buildBackupSnapshot, restoreFromSnapshot } from '@/lib/backup';
 
 it('posts a zero-interval rule once for its date, not once per loop', async () => {
@@ -24,7 +25,15 @@ it('posts a zero-interval rule once for its date, not once per loop', async () =
   );
   await runDueRecurringRules('2026-12-03');
   const posted = (await listTransactions({ limit: 1000 })).filter((t) => t.note === 'Zero');
-  expect(posted.length).toBeLessThanOrEqual(1);
+  expect(posted.map((t) => t.date)).toEqual(['2026-12-01']);
+});
+
+it('skipping a zero-interval occurrence still moves on', async () => {
+  await mockTestDb.runAsync(
+    "UPDATE recurring_rules SET next_run_date = '2026-12-01', active = 1 WHERE id = 'zero'"
+  );
+  await changeNextOccurrence('zero', '2026-12-01', { kind: 'skip' });
+  expect((await listRecurringRules())[0].nextRunDate).toBe('2027-01-01');
 });
 
 it('restore turns away a backup with a zero interval and leaves current data alone', async () => {

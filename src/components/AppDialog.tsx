@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { ModalSheet } from '@/components/ModalSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { theme } from '@/constants/theme';
+import { useStacked } from '@/hooks/useStacked';
+import { asSentence } from '@/lib/sentence';
 import { themedStyles } from '@/theme/themedStyles';
 import { useSchemeVersion } from '@/theme/SchemeBoundary';
 
@@ -23,6 +25,9 @@ interface Dialog {
 let show: ((d: Dialog) => void) | null = null;
 /** The dialog still waiting for an answer. A notice outlives the host, which unmounts while the app is locked. */
 let pending: Dialog | null = null;
+
+/** The bin is for what throws something away: archiving, undoing or restoring is red too, but deletes nothing. */
+const DELETES = /^(delete|remove|discard)\b/i;
 
 const cancelOf = (d: Dialog) => d.buttons.find((b) => b.style === 'cancel');
 
@@ -44,14 +49,18 @@ function clearPending() {
  * notice comes back after the unlock and an unanswered question counts as cancelled.
  */
 export function showAlert(title: string, message?: string, buttons?: DialogButton[]): void {
-  const next: Dialog = { title, message, buttons: buttons?.length ? buttons : [{ text: 'OK' }] };
+  const next: Dialog = {
+    title,
+    message: message && asSentence(message),
+    buttons: buttons?.length ? buttons : [{ text: 'OK' }],
+  };
   if (show) show(next);
   else replacePending(next);
 }
 
 export function AppDialogHost() {
   useSchemeVersion();
-  const { width, fontScale } = useWindowDimensions();
+  const narrow = useStacked('late');
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const current = useRef<Dialog | null>(null);
   useEffect(() => {
@@ -77,8 +86,8 @@ export function AppDialogHost() {
   }, []);
   if (!dialog) return null;
 
-  const stacked = dialog.buttons.length > 2 || fontScale > 1.3 || width < 340;
-  const destructive = dialog.buttons.some((b) => b.style === 'destructive');
+  const stacked = dialog.buttons.length > 2 || narrow;
+  const deletes = dialog.buttons.some((b) => b.style === 'destructive' && DELETES.test(b.text));
   // Cancel first, so the risky button sits on the right, under the thumb.
   const buttons = [...dialog.buttons].sort(
     (a, b) => Number(b.style === 'cancel') - Number(a.style === 'cancel')
@@ -111,7 +120,14 @@ export function AppDialogHost() {
             <PrimaryButton
               key={i}
               title={b.text}
-              variant={b.style === 'destructive' ? 'danger' : b.style === 'cancel' ? 'secondary' : 'primary'}
+              // Quiet beside another button; the only one ("OK") is the main one, however it is closed.
+              variant={
+                b.style === 'destructive'
+                  ? 'danger'
+                  : b.style === 'cancel' && buttons.length > 1
+                    ? 'secondary'
+                    : 'primary'
+              }
               onPress={() => press(b)}
               style={stacked ? undefined : styles.button}
             />
@@ -120,13 +136,15 @@ export function AppDialogHost() {
       }
     >
       <View style={styles.head}>
-        {destructive && (
+        {deletes && (
           <View style={styles.icon}>
             <Feather name="trash-2" size={18} color={theme.colors.expense} />
           </View>
         )}
         <View style={styles.headText}>
-          <Text style={styles.title}>{dialog.title}</Text>
+          <Text style={styles.title} accessibilityRole="header">
+            {dialog.title}
+          </Text>
           {dialog.message ? <Text style={styles.message}>{dialog.message}</Text> : null}
         </View>
       </View>

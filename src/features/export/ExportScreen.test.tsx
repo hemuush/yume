@@ -3,7 +3,7 @@
  * entries are offered, app lock is asked first, and a failure is said out loud.
  */
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('react-native-safe-area-context', () => ({
@@ -43,6 +43,7 @@ jest.mock('@/lib/exportExcel', () => ({ generateExportWorkbookBytes: (...a: unkn
 const mockShare = jest.fn();
 jest.mock('@/lib/shareTempFile', () => ({ shareTempFile: (...a: unknown[]) => mockShare(...a) }));
 
+import { theme } from '@/constants/theme';
 import ExportScreen from '../../../app/export';
 
 const MONTHS = [
@@ -130,6 +131,14 @@ describe('Reports & exports', () => {
     const tree = await render();
     expect(texts(tree)).toContain('September 2026');
     expect(texts(tree)).toEqual(expect.arrayContaining(['Sep 2026', 'Dec 2025']));
+    // Only the picked month carries the selected tint.
+    const chip = (name: string) =>
+      StyleSheet.flatten(
+        tree.root.find((n) => n.props.accessibilityLabel === name && typeof n.props.onPress === 'function')
+          .props.style
+      ).backgroundColor;
+    expect(chip('Sep 2026')).toBe(theme.colors.home.selected);
+    expect(chip('Dec 2025')).toBe(theme.colors.home.surface);
     expect(texts(tree)).toContain('Entries');
     expect(texts(tree)).toContain('312');
     expect(createButton(tree).props.title).toBe('Create PDF');

@@ -10,6 +10,7 @@ import {
   undatedHoldings,
   xirr,
 } from './portfolio';
+import { setTimeZone } from '@/test-support/timeZone';
 
 const TODAY = '2026-10-24';
 function inv(
@@ -65,14 +66,12 @@ describe('buildPortfolio', () => {
     expect(p.valueMinor).toBe(538_000_00);
     expect(p.investedMinor).toBe(500_000_00);
     expect(p.gainMinor).toBe(38_000_00);
-    expect(p.returnPct).toBeCloseTo(9.5); // 38,000 on the 4,00,000 that has a value, not on all 5,00,000
     expect(p.unvaluedCount).toBe(1);
   });
 
   it('has no gain at all before any value update', () => {
     const p = buildPortfolio([gold], 'INR', TODAY);
     expect(p.gainMinor).toBeNull();
-    expect(p.returnPct).toBeNull();
   });
 
   it('keeps other currencies and archived holdings out of the totals', () => {
@@ -87,50 +86,6 @@ describe('buildPortfolio', () => {
   it('flags a value that is more than 35 days old', () => {
     const stale = inv({ id: 's' }, { gainMinor: 0, valuedAt: '2026-08-01' });
     expect(buildPortfolio([stale], 'INR', TODAY).holdings[0]).toMatchObject({ stale: true, ageDays: 84 });
-  });
-});
-
-const deposit = inv(
-  {
-    id: 'fd',
-    name: 'Deposit',
-    createdAt: '2026-04-24 10:00:00',
-    openingBalanceMinor: 100_000_00,
-    currentBalanceMinor: 100_000_00,
-    interestRateAnnualBp: 700,
-  },
-  {
-    investedMinor: 100_000_00,
-    gainMinor: 0,
-    valuedAt: '2026-04-24',
-    lastValueMinor: 100_000_00,
-    kind: 'fixed_deposit',
-    maturityDate: '2027-04-24',
-    investedSince: '2026-04-24',
-  }
-);
-
-describe('estimates', () => {
-  it('count only when asked for, in the worth, the gain and the return alike', () => {
-    expect(buildPortfolio([deposit], 'INR', TODAY)).toMatchObject({
-      valueMinor: 100_000_00,
-      estimated: false,
-    });
-    const p = buildPortfolio([deposit, fund], 'INR', TODAY, { estimates: true });
-    const [fd] = p.holdings;
-    expect(p.estimated).toBe(true);
-    expect(fd.estimate).not.toBeNull();
-    expect(fd.gainMinor).toBe(fd.valueMinor - 100_000_00);
-    expect(fd.returnPct).toBeCloseTo((fd.gainMinor! / 100_000_00) * 100);
-    // What went in, less what came out, plus what was earned, is what it is worth.
-    expect(p.investedMinor - p.takenOutMinor + p.gainMinor!).toBe(p.valueMinor);
-  });
-  it('spare a deposit from being due for a value, however old its last one is', () => {
-    expect(buildPortfolio([deposit], 'INR', TODAY, { estimates: true }).holdings[0]).toMatchObject({
-      stale: true,
-      due: false,
-    });
-    expect(buildPortfolio([deposit], 'INR', TODAY).holdings[0].due).toBe(true);
   });
 });
 
@@ -263,6 +218,8 @@ describe('annualisedReturn', () => {
 });
 
 describe('buildSeries', () => {
+  let restoreZone = () => {};
+  afterEach(() => restoreZone());
   it('handles unsorted history, same-day transfers, withdrawals and holdings opened later', () => {
     const accounts = [
       inv({ id: 'a', createdAt: '2026-01-01', openingBalanceMinor: 1000 }),
@@ -329,34 +286,28 @@ describe('buildSeries', () => {
       { date: TODAY, valueMinor: 500_00, putInMinor: 500_00 },
     ]);
   });
-  // Behind UTC, an account added in the evening is already stored under tomorrow's UTC date.
-  it('counts a holding from the local day it was added', () => {
-    const stored = new Date(2026, 9, 24, 23, 30).toISOString().slice(0, 19).replace('T', ' ');
-    const early = new Date(2026, 9, 24, 0, 30).toISOString().slice(0, 19).replace('T', ' ');
-    for (const createdAt of [stored, early]) {
-      const fresh = inv({
-        id: 'n',
-        createdAt,
-        openingBalanceMinor: 500_00,
-        currentBalanceMinor: 500_00,
-      });
-      const p3 = buildPortfolio([fresh], 'INR', '2026-10-24');
-      expect(buildSeries(p3, { flows: [], valuations: [] }, '2026-10-24')).toEqual([
-        { date: '2026-10-24', valueMinor: 500_00, putInMinor: 500_00 },
-      ]);
+  // The stored date is UTC: behind it, an account added in the evening is already under tomorrow's date; ahead of it, one
+  // added just after midnight is still under yesterday's.
+  it.each(['America/New_York', 'Asia/Kolkata'])(
+    'counts a holding from the local day it was added (%s)',
+    (zone) => {
+      restoreZone = setTimeZone(zone);
+      const stored = new Date(2026, 9, 24, 23, 30).toISOString().slice(0, 19).replace('T', ' ');
+      const early = new Date(2026, 9, 24, 0, 30).toISOString().slice(0, 19).replace('T', ' ');
+      for (const createdAt of [stored, early]) {
+        const fresh = inv({
+          id: 'n',
+          createdAt,
+          openingBalanceMinor: 500_00,
+          currentBalanceMinor: 500_00,
+        });
+        const p3 = buildPortfolio([fresh], 'INR', '2026-10-24');
+        expect(buildSeries(p3, { flows: [], valuations: [] }, '2026-10-24')).toEqual([
+          { date: '2026-10-24', valueMinor: 500_00, putInMinor: 500_00 },
+        ]);
+      }
     }
-  });
-  it('grows a deposit between its update and today, ending at the worth on the page', () => {
-    const p2 = buildPortfolio([deposit], 'INR', TODAY, { estimates: true });
-    const series = buildSeries(
-      p2,
-      { flows: [], valuations: [{ accountId: 'fd', date: '2026-04-24', valueMinor: 100_000_00 }] },
-      TODAY
-    );
-    expect(series[0].valueMinor).toBe(100_000_00);
-    expect(series[series.length - 1].valueMinor).toBe(p2.valueMinor);
-    expect(p2.valueMinor).toBeGreaterThan(103_000_00);
-  });
+  );
 });
 
 describe('SIPs', () => {

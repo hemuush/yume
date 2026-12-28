@@ -79,7 +79,6 @@ export function GardenMonthCard({ month, today }: { month: GardenMonth; today: s
                       <GardenPlant
                         stage={d.state === 'kept' ? stageForStreak(d.streakDays) : 'seed'}
                         size={22}
-                        decorative
                       />
                     )}
                   </View>
@@ -114,7 +113,7 @@ const styles = themedStyles(() =>
       maxWidth: '100%',
       paddingHorizontal: 10,
       paddingVertical: 3,
-      borderRadius: 12,
+      borderRadius: theme.radius.md,
       backgroundColor: homeInk.chip,
     },
     chipOk: { backgroundColor: theme.colors.incomeTint },
@@ -146,7 +145,7 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'flex-end',
       paddingBottom: 2,
-      borderRadius: 12,
+      borderRadius: theme.radius.md,
       borderWidth: 2,
       borderColor: 'transparent',
     },

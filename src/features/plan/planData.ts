@@ -71,9 +71,9 @@ export function buildPlanData(input: PlanInput): PlanData {
     const role = investRole(r, investIds);
     const sub =
       role === 'invest'
-        ? `from ${accountName(r.accountId)}`
+        ? `From ${accountName(r.accountId)}`
         : role === 'withdraw'
-          ? `to ${accountName(r.toAccountId)}`
+          ? `To ${accountName(r.toAccountId)}`
           : flow === 'out'
             ? `Moving to ${accountName(r.toAccountId)}`
             : `Coming back from ${accountName(r.accountId)}`;

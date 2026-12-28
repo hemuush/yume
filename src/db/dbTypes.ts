@@ -1,12 +1,12 @@
 import type { SQLiteBindValue } from 'expo-sqlite';
 
+/** One value bound to a `?` in a query — what expo-sqlite accepts. */
+export type SqlParam = SQLiteBindValue;
+
 /**
  * App-facing db handle: its own type, not `SQLite.SQLiteDatabase`, because `withTransactionAsync` passes a
  * `tx` to its callback (see serializeDb). Only used methods; src/test-support's AsyncDb mirrors this shape.
  */
-/** One value bound to a `?` in a query — what expo-sqlite accepts. */
-export type SqlParam = SQLiteBindValue;
-
 export interface AppDb {
   getFirstAsync<T>(sql: string, params?: SqlParam[]): Promise<T | null>;
   getAllAsync<T>(sql: string, params?: SqlParam[]): Promise<T[]>;

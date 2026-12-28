@@ -5,6 +5,7 @@ import Svg, { Circle, Line, Polyline } from 'react-native-svg';
 import { Text } from '@/components/Text';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { theme } from '@/constants/theme';
+import { haptics } from '@/lib/haptics';
 import { formatMoney } from '@/lib/money';
 import { roundedMinor } from '@/lib/round';
 import { withPressedTint } from '@/lib/pressed';
@@ -169,9 +170,13 @@ export function CategoryTracks({
         ))}
         {hidden > 0 && (
           <Pressable
-            onPress={() => setExpanded((v) => !v)}
+            onPress={() => {
+              haptics.tap();
+              setExpanded((v) => !v);
+            }}
             style={withPressedTint(accent, styles.trackFoot)}
             accessibilityRole="button"
+            accessibilityState={{ expanded }}
           >
             <Text style={styles.trackFootText}>
               {expanded

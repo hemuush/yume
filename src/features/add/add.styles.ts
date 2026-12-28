@@ -230,7 +230,6 @@ export const styles = themedStyles(() =>
 
     // The entries queued with Add to list, on one frosted card.
     staged: {
-      marginTop: 0,
       backgroundColor: theme.colors.surface,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.borderSoft,
@@ -273,7 +272,6 @@ export const styles = themedStyles(() =>
 
     // A tinted note: amber, because the entry can't be edited here.
     linkedNote: { marginBottom: 12, backgroundColor: theme.colors.dueTint },
-    noteCard: fieldCard(),
     linkedText: {
       fontFamily: theme.font.body,
       fontSize: 12,
@@ -324,6 +322,8 @@ export const styles = themedStyles(() =>
       borderWidth: 1,
       borderColor: theme.colors.home.edge,
     },
+    // Enlarged text: less around the words, so the page's title keeps its place beside them.
+    repeatBtnLarge: { paddingHorizontal: 10 },
     repeatBtnText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
     draftCard: { ...fieldCard(), marginBottom: 12, gap: 8 },
     draftTitle: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
@@ -383,13 +383,7 @@ export const styles = themedStyles(() =>
     },
     detailChipDisabled: { opacity: theme.opacity.disabled },
     detailChipTextMuted: { color: theme.colors.home.secondaryText },
-    error: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 12,
-      color: theme.colors.expenseText,
-      textAlign: 'center',
-      marginBottom: 8,
-    },
+    error: { marginBottom: 8 },
     income: { color: theme.colors.incomeText },
   })
 );

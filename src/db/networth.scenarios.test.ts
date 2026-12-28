@@ -11,22 +11,14 @@ jest.mock('@/db/client', () => ({
 jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => {} }));
 
 import { CREATE_TABLES_SQL } from '@/db/schema';
-import { createAccount, createCategory, createTransaction } from '@/db/ledger';
+import { archiveAccount, createAccount, createCategory, createTransaction, listAccounts } from '@/db/ledger';
 import { createLoan, listLoans, getLoanSchedule, payInstallment } from '@/db/loans';
-import { getNetWorthTrend } from '@/db/reports';
+import { computeTrackedBalance, getNetWorthTrend } from '@/db/reports';
 import { setDefaultCurrency } from '@/db/settings';
 
-/** The formula Home/Profile/the Loans tab all use (or, after this fix, should all use identically) for "how much do these loans net to". */
-function loansNetWorth(
-  loans: { status: string; direction: 'borrowed' | 'lent'; outstandingPrincipalMinor: number }[]
-): number {
-  return loans
-    .filter((l) => l.status !== 'closed')
-    .reduce(
-      (sum, l) => sum + (l.direction === 'lent' ? l.outstandingPrincipalMinor : -l.outstandingPrincipalMinor),
-      0
-    );
-}
+/** What these loans add to the balance every screen shows. */
+const loansNetWorth = (loans: Awaited<ReturnType<typeof listLoans>>) =>
+  computeTrackedBalance({ accounts: [], loans, people: [], defaultCurrency: 'INR' });
 
 describe('net worth calculation matrix — every loan direction × status combination', () => {
   let accountId: string;
@@ -99,17 +91,19 @@ describe('net worth calculation matrix — every loan direction × status combin
     expect(loansNetWorth([closed])).toBe(0);
   });
 
-  it('mixed active + defaulted + closed loans net to exactly the sum of their individual contributions', async () => {
+  it('active, defaulted and closed loans together net to what is owed to you less what you owe', async () => {
+    await createLoan({
+      direction: 'borrowed',
+      counterparty: 'Active Lender',
+      principalMinor: 30000,
+      interestRateAnnualBp: 0,
+      tenureMonths: 6,
+      startDate: '2026-01-01',
+      disbursement: { accountId, categoryId: incomeCat },
+    });
     const loans = await listLoans();
-    const total = loansNetWorth(loans);
-    const expected = loans
-      .filter((l) => l.status !== 'closed')
-      .reduce(
-        (sum, l) =>
-          sum + (l.direction === 'lent' ? l.outstandingPrincipalMinor : -l.outstandingPrincipalMinor),
-        0
-      );
-    expect(total).toBe(expected);
+    expect(loans.map((l) => l.status).sort()).toEqual(['active', 'closed', 'defaulted', 'defaulted']);
+    expect(loansNetWorth(loans)).toBe(75000 - 200000 - 30000);
   });
 });
 
@@ -150,6 +144,34 @@ describe('getNetWorthTrend historical cutoff correctness', () => {
     // March's ₹5,000 income must land exactly on top of February's
     // snapshot — not more (double-counted), not less (leaked away).
     expect(points[2].netWorthMinor).toBe(points[1].netWorthMinor + 500000);
+  });
+});
+
+describe('getNetWorthTrend and closed accounts', () => {
+  it('counts money moved out of, or into, an account that was archived afterwards', async () => {
+    const make = (name: string, openingBalanceMinor: number) =>
+      createAccount({ name, type: 'bank', currency: 'INR', openingBalanceMinor });
+    const closing = await make('ClosingAccount', 700_000);
+    const kept = await make('KeptAccount', 0);
+    const accountsTotal = async () =>
+      (await listAccounts()).reduce((sum, a) => sum + a.currentBalanceMinor, 0);
+    const reference = new Date(2032, 4, 31);
+    const gapBefore = (await getNetWorthTrend(1, reference))[0].netWorthMinor - (await accountsTotal());
+
+    const move = (from: string, to: string, amountMinor: number) =>
+      createTransaction({
+        type: 'transfer',
+        accountId: from,
+        toAccountId: to,
+        amountMinor,
+        date: '2032-05-10',
+      });
+    await move(kept.id, closing.id, 50_000);
+    await move(closing.id, kept.id, 750_000);
+    await archiveAccount(closing.id);
+
+    // Loans and people are unchanged, so the gap between the trend and the accounts' own total must be too.
+    expect((await getNetWorthTrend(1, reference))[0].netWorthMinor - (await accountsTotal())).toBe(gapBefore);
   });
 });
 

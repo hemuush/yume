@@ -80,13 +80,20 @@ describe('Activity helpers', () => {
   });
 
   it('says "same days" unless the week is whole and over', () => {
-    expect(weekCompareLabel({ start: '2026-10-01', end: '2026-10-03' }, '2026-10-20')).toBe(
+    expect(weekCompareLabel({ start: '2026-10-01', end: '2026-10-03' }, '2026-10-03')).toBe(
       'same days last week'
     );
     expect(weekCompareLabel({ start: '2026-09-20', end: '2026-09-26' }, '2026-09-23')).toBe(
       'same days last week'
     );
-    expect(weekCompareLabel({ start: '2026-09-20', end: '2026-09-26' }, '2026-10-01')).toBe('last week');
+    expect(weekCompareLabel({ start: '2026-09-20', end: '2026-09-26' }, '2026-09-26')).toBe('last week');
+    // From an earlier week, "last week" would be a different one.
+    expect(weekCompareLabel({ start: '2026-09-20', end: '2026-09-26' }, '2026-10-01')).toBe(
+      'the week before'
+    );
+    expect(weekCompareLabel({ start: '2026-10-01', end: '2026-10-03' }, '2026-10-20')).toBe(
+      'same days the week before'
+    );
   });
 
   it('groups consecutive same-date transactions, keeping order', () => {

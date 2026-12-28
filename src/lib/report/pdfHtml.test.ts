@@ -21,7 +21,9 @@ describe('report PDF html', () => {
     expect(esc(`<img src=x onerror="a">&'`)).toBe('&lt;img src=x onerror=&quot;a&quot;&gt;&amp;&#39;');
     const r = report({ kind: 'month', year: 2026, month: 9 });
     r.entries[0] = { ...r.entries[0], title: '<script>alert(1)</script>' };
-    expect(buildReportHtml(r, style).html).not.toContain('<script>alert');
+    const { html } = buildReportHtml(r, style);
+    expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+    expect(html).not.toContain('<script>alert');
   });
 
   it('numbers every page truthfully', () => {
@@ -57,17 +59,18 @@ describe('report PDF html', () => {
     }
   });
 
-  it('writes a preview when asked', () => {
-    const out = process.env.REPORT_PREVIEW_DIR;
-    if (!out) return;
+  // Not a check: REPORT_PREVIEW_DIR=<folder> writes the pages there to be looked at in a browser.
+  const out = process.env.REPORT_PREVIEW_DIR;
+  const writePreviews = () => {
     const sets: [string, Parameters<typeof report>[0]][] = [
       ['month', { kind: 'month', year: 2026, month: 9 }],
       ['year', { kind: 'year', year: 2026 }],
       ['empty', { kind: 'month', year: 1999, month: 1 }],
     ];
     for (const [name, p] of sets)
-      fs.writeFileSync(path.join(out, `${name}.html`), buildReportHtml(report(p), style).html);
-  });
+      fs.writeFileSync(path.join(out!, `${name}.html`), buildReportHtml(report(p), style).html);
+  };
+  if (out) it('writes a preview', writePreviews);
 });
 
 it('includes excess refunds in the monthly total and explains the credit', () => {
@@ -93,4 +96,43 @@ it('counts the same entries on its cover as in its list, refunds included', () =
 it('says one transfer, not one transfers', () => {
   const r = { ...report({ kind: 'all' }), transferCount: 1 };
   expect(buildReportHtml(r, style).html).toContain('1 transfer besides');
+});
+
+describe('figures on the page', () => {
+  const sep = { kind: 'month', year: 2026, month: 9 } as const;
+  const rupees = (html: string) => html.replace(/&nbsp;|\u00a0/g, ' ');
+
+  it('prints a net that is the money in less the spending shown beside it', () => {
+    // 100.40 shows as 100 and 50.60 as 51, so the net beside them is 49, not the 50 its exact value rounds to.
+    const r = { ...report(sep), currency: 'INR', incomeMinor: 10040, spentMinor: 5060, netMinor: 4980 };
+    expect(rupees(buildReportHtml(r, style).html)).toMatch(/<small>Net<\/small><strong><span[^>]*>₹49</);
+  });
+
+  it('never prints a minus in front of zero', () => {
+    const r = { ...report(sep), currency: 'INR', incomeMinor: 0, spentMinor: 30, netMinor: -30 };
+    expect(buildReportHtml(r, style).html).not.toMatch(/−₹0[<.]/);
+  });
+
+  it('shows a tiny share as <1% and caps a huge change, as the app does', () => {
+    const r = report(sep);
+    r.spendByCategory = [{ ...r.spendByCategory[0], share: 0.002 }];
+    r.previous = {
+      label: 'Aug 2026',
+      spentMinor: 100,
+      incomeMinor: 0,
+      current: { spentMinor: 500000, incomeMinor: 0 },
+    };
+    const { html } = buildReportHtml(r, style);
+    expect(html).toContain('&lt;1%');
+    expect(html).toContain('&gt;999% more');
+  });
+
+  it('gives a day’s total to the paise, like the entries under it', () => {
+    const r = report(sep);
+    const entry = r.entries.find((e) => e.tx.type === 'expense')!;
+    r.currency = 'INR';
+    r.entries = [{ ...entry, currency: 'INR', tx: { ...entry.tx, amountMinor: 1250 } }];
+    const { html } = buildReportHtml(r, style);
+    expect(html).toMatch(/class="dhead"><b>[^<]*<\/b><span[^>]*>−₹12\.50</);
+  });
 });

@@ -16,7 +16,8 @@ jest.mock('expo-file-system/legacy', () => ({
 jest.mock('./backup', () => ({
   buildBackupSnapshot: jest.fn(async () => ({ formatVersion: 1, exportedAt: 'x', tables: {} })),
   summarizeSnapshot: () => null,
-  isTooLargeForBackup: (bytes: number | null | undefined) => bytes != null && bytes > 150 * 1024 * 1024,
+  isTooLargeForBackup: jest.requireActual('./backup').isTooLargeForBackup,
+  MAX_BACKUP_FILE_BYTES: jest.requireActual('./backup').MAX_BACKUP_FILE_BYTES,
 }));
 jest.mock('@/db/settings', () => ({
   getLocalBackupFolderUri: jest.fn(),
@@ -48,7 +49,8 @@ import { StorageAccessFramework } from 'expo-file-system/legacy';
 import { listLocalBackups, readLocalBackup } from './localBackup';
 import { resyncAfterRestore } from './restoreSync';
 import { buildExportWorkbook, generateExportWorkbookBytes, MAX_EXPORT_TRANSACTIONS } from './exportExcel';
-const MAX_BACKUP_FILE_BYTES = 150 * 1024 * 1024;
+import { MAX_BACKUP_FILE_BYTES } from './backup';
+import { refreshAllWidgets } from '@/widgets/notifyWidgets';
 
 const saf = StorageAccessFramework as jest.Mocked<typeof StorageAccessFramework>;
 
@@ -89,6 +91,7 @@ describe('after a restore', () => {
   it('a widget refresh that throws does not make the finished restore an error', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     await expect(resyncAfterRestore()).resolves.toBeUndefined();
+    expect(refreshAllWidgets).toHaveBeenCalledTimes(1);
     warn.mockRestore();
   });
 });
@@ -163,7 +166,7 @@ describe('workbook export', () => {
     });
   });
 
-  it('exports a ledger at the ceiling or below as before', async () => {
+  it('exports a ledger below the ceiling', async () => {
     mockListTransactions.mockResolvedValueOnce([tx('1', 100, 'expense')]);
     const bytes = await generateExportWorkbookBytes();
     expect(XLSX.read(bytes, { type: 'array' }).SheetNames).toContain('Entries');

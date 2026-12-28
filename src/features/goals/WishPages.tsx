@@ -81,12 +81,13 @@ export function WishDetails({
           variant="secondary"
           title="Open product link"
           onPress={() => {
-            if (validProductUrl(item.url))
-              void Linking.openURL(item.url).catch(() => onError('Couldn’t open this link.'));
+            const failed = () => onError('Couldn’t open this link.');
+            if (validProductUrl(item.url)) void Linking.openURL(item.url).catch(failed);
+            else failed();
           }}
         />
       )}
-      {item.archived && <SheetLink label="Delete permanently" onPress={() => onPage('delete')} />}
+      {item.archived && <SheetLink label="Delete for good" onPress={() => onPage('delete')} />}
       {!item.archived && (
         <>
           {!item.purchase && (

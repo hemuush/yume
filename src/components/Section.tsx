@@ -13,6 +13,12 @@ import { useStacked } from '@/hooks/useStacked';
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /**
+ * Centres the 48-high tap target on the title's 22-high line; the target still reaches above it. Not in the sheet below:
+ * `themedStyles` tightens vertical margins, which would leave the link 2 dp under the title's middle.
+ */
+const SEE_ALL_ON_TITLE = { marginTop: (22 - 48) / 2 };
+
+/**
  * Titled Home block with optional "See all →"; `badge` adds a count after the title (Needs you). `heading`
  * replaces the title text (Plans tabs sit there); `right` replaces "See all" (Profile's "+ Account").
  */
@@ -79,7 +85,7 @@ export function Section({
             accessibilityLabel={`${actionLabel}, ${title}`}
             style={[
               styles.seeAll,
-              !!subtitle && !stacked && styles.seeAllOnTitle,
+              !!subtitle && !stacked && SEE_ALL_ON_TITLE,
               stacked && styles.seeAllStacked,
               animatedStyle,
             ]}
@@ -139,8 +145,6 @@ const styles = themedStyles(() =>
       minWidth: 48,
       maxWidth: '50%',
     },
-    // Centres the 48-high tap target on the title's 22-high line; the target still reaches above it.
-    seeAllOnTitle: { marginTop: (22 - 48) / 2 },
     seeAllStacked: { alignSelf: 'flex-start', maxWidth: '100%' },
     seeAllText: {
       flexShrink: 1,

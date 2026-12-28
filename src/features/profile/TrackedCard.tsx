@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { haptics } from '@/lib/haptics';
 import { pushOnce } from '@/lib/pushOnce';
 import { Collapsible } from '@/components/Collapsible';
 import { Text } from '@/components/Text';
@@ -65,7 +66,10 @@ export function TrackedCard({
       <Pressable
         style={withPressedTint(secondary, styles.head)}
         onPressIn={() => setWarm(true)}
-        onPress={() => setOpen((v) => !v)}
+        onPress={() => {
+          haptics.tap();
+          setOpen((v) => !v);
+        }}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         accessibilityLabel={`Tracked balance, ${signedMoney(totalMinor, false, masked, currency)}, after loans and friends`}

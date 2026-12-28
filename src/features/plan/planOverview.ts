@@ -8,15 +8,8 @@ import { payCardRoute, PayCardRoute } from '@/lib/payCard';
  * input), so rules are tested without a DB or clock.
  */
 
-export type PlanRoute =
-  | '/budgets'
-  | '/savings-goals'
-  | '/recurring'
-  | '/loans'
-  | '/people'
-  | '/garden'
-  | '/investments'
-  | PayCardRoute;
+/** Where a scheduled row leads when it has no sheet of its own. */
+export type PlanRoute = '/recurring' | '/loans' | PayCardRoute;
 
 /* ---------- Loans ---------- */
 
@@ -95,7 +88,7 @@ export interface PlanRuleInput {
 /** What a scheduled transfer does to the money you can spend, and how its row describes it. */
 interface DueTransfer {
   flow: 'out' | 'in';
-  /** The row's second line: "SIP", "To savings", "From Groww". */
+  /** The row's second line: "From HDFC", "Moving to Savings". */
   sub: string;
   invest: boolean;
 }
@@ -108,8 +101,8 @@ export interface PlanDueItem {
   kind: DueKind;
   dueDate: string;
   amountMinor: number;
-  route: '/loans' | '/recurring' | PayCardRoute;
-  /** Set on an EMI — Coming up's Paid button records that loan's next installment. */
+  route: PlanRoute;
+  /** Set on an EMI — Scheduled's Pay pill records that loan's next installment. */
   loanId?: string;
   nextInstallment?: boolean;
   ruleId?: string;

@@ -150,6 +150,7 @@ describe('CategoryTracks', () => {
     press(r, (l) => l === undefined);
     expect(texts(r)).toContain('Cat G');
     expect(texts(r)).toContain('Show less');
+    expect(r.root.findAll((n) => n.props.accessibilityState?.expanded === true).length).toBeGreaterThan(0);
     press(r, (l) => l === undefined);
     expect(texts(r)).not.toContain('Cat D');
   });

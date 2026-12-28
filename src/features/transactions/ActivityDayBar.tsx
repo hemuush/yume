@@ -3,6 +3,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { haptics } from '@/lib/haptics';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
+import { SECTION_TITLE } from '@/constants/textStyles';
 import { SCREEN } from '@/components/screenStyles';
 import { withPressed } from '@/lib/pressed';
 import { formatMaskableMoney } from '@/lib/money';
@@ -151,8 +152,8 @@ const styles = themedStyles(() =>
       justifyContent: 'center',
       backgroundColor: theme.colors.home.surface,
     },
-    stepOff: { opacity: theme.opacity.disabled },
-    label: { fontFamily: theme.font.bodyBold, fontSize: 17, letterSpacing: -0.3, color: homeInk.text },
+    stepOff: { opacity: theme.opacity.limit },
+    label: { ...SECTION_TITLE },
     empty: { fontFamily: theme.font.body, fontSize: 13, color: homeInk.secondary },
     total: {
       fontFamily: theme.font.bodyMedium,

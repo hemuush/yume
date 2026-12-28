@@ -1,6 +1,7 @@
 import type { Account, AccountInvestment, InvestmentKind, Transaction } from '@/types';
 import { wholeDaysBetween } from '@/lib/date';
 import { formatMoney } from '@/lib/money';
+import { roundedMinor } from '@/lib/round';
 
 /** A tracked account's value is "old" once its latest update is more than this many days back. */
 export const STALE_DAYS = 35;
@@ -101,13 +102,14 @@ export function gainLabel(
 ): string | null {
   if (inv.gainMinor == null) return null;
   if (opts.masked) return opts.moneyOnly ? '••••' : '•••• · ••%';
-  const gain = inv.gainMinor;
+  // Signed by the figure shown, so a few paise read as "₹0", never "+₹0" or "−₹0".
+  const gain = roundedMinor(inv.gainMinor);
   const money = `${gain < 0 ? '−' : gain > 0 ? '+' : ''}${formatMoney(Math.abs(gain), opts.currency)}`;
   const pct = returnPct(inv);
   return pct == null || opts.moneyOnly ? money : `${money} · ${formatReturnPct(pct)}`;
 }
 
-/** "28 days old" / "Today" for a value's age. */
+/** "28 days old" / "Updated today" for a value's age. */
 export function ageLabel(days: number): string {
   return days === 0 ? 'Updated today' : days === 1 ? '1 day old' : `${days} days old`;
 }

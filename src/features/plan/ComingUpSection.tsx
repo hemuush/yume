@@ -4,7 +4,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { dueDateLabel } from '@/lib/dueDate';
-import { withPressedTint } from '@/lib/pressed';
+import { withPressed, withPressedTint } from '@/lib/pressed';
 import { formatMoney } from '@/lib/money';
 import { weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
 import { parseLocalIsoDate } from '@/lib/date';
@@ -12,6 +12,7 @@ import { daysBetween } from '@/lib/report/period';
 import { useAccent } from '@/theme/AccentContext';
 import { themeInk } from '@/theme/interactionColors';
 import { DueGroup, PlanDueItem, PlanRoute, dueTone } from './planOverview';
+import { isMoneyIn } from './runway';
 import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
 
@@ -93,7 +94,7 @@ export function ComingUpSection({
                 const tone = dueTone(item, today);
                 const payable = !!item.loanId && item.nextInstallment !== false && !!onPay && tone != null;
                 const editable = !!item.ruleId && !!onRule;
-                const incoming = item.kind === 'income' || item.transfer?.flow === 'in';
+                const incoming = isMoneyIn(item);
                 const recordable = !!item.confirm && !!item.ruleId && !!onRecord && item.dueDate <= today;
                 // Money coming in or moving has no red or amber tone, so say in words that it is late.
                 const overdueDays = !tone && item.ruleId ? daysBetween(item.dueDate, today) : 0;
@@ -103,7 +104,7 @@ export function ComingUpSection({
                 const written = [item.transfer?.sub ?? (tone ? dueDateLabel(item.dueDate) : ''), lateLabel]
                   .filter(Boolean)
                   .join(' · ');
-                const spoken = written || KIND_LABEL[item.kind];
+                const spoken = [KIND_LABEL[item.kind], written].filter(Boolean).join(', ');
                 // The true minus sign on screen, as Home's rows show it.
                 const money = `${incoming ? '+' : '−'}${formatMoney(item.amountMinor)}`;
                 const row = (
@@ -198,7 +199,7 @@ export function ComingUpSection({
                       accessibilityRole="button"
                       accessibilityLabel={`Record ${item.title}, ${money}`}
                       onPress={() => onRecord!(item.ruleId!)}
-                      style={s.recordTarget}
+                      style={withPressed(s.recordTarget)}
                     >
                       <View style={[s.rowAction, s.payPill, { backgroundColor: themeInk(accent) }]}>
                         <Text style={s.payText}>Record</Text>

@@ -1,3 +1,4 @@
+import { theme } from '@/constants/theme';
 import { backupStatus, formatBytes } from './backupStatus';
 
 const NOW = new Date('2026-10-03T12:00:00');
@@ -25,6 +26,15 @@ describe('backupStatus', () => {
       backupStatus({ ...base, outcome: { ok: false, error: 'x', at: '2026-10-03T08:00:00' } as never }).tone
     ).toBe('failed');
     expect(backupStatus({ ...base, lastAt: '2026-10-03T08:00:00' }).tone).toBe('ok');
+  });
+
+  it('gives the header a dot that can be seen, not a pale tile colour', () => {
+    const dots = [
+      backupStatus(base),
+      backupStatus({ ...base, outcome: { ok: false, error: 'x', at: '2026-10-03T08:00:00' } as never }),
+      backupStatus({ ...base, lastAt: '2026-10-03T08:00:00' }),
+    ].map((s) => s.tint);
+    expect(dots).toEqual([theme.colors.slice.due, theme.colors.expense, theme.colors.slice.saved]);
   });
 
   it('asks for a folder first', () => {

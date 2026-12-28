@@ -107,7 +107,7 @@ const styles = themedStyles(() =>
     stat: { flex: 1, minWidth: 0, paddingHorizontal: 10, paddingVertical: 8, gap: 4 },
     dividerBefore: { borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: theme.colors.home.edge },
     dividerAbove: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.home.edge },
-    statStacked: { flex: 0, flexDirection: 'row', alignItems: 'center', gap: 10 },
+    statStacked: { flex: 0, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10 },
     top: { flexDirection: 'row', alignItems: 'center', gap: 7 },
     disc: {
       width: 24,

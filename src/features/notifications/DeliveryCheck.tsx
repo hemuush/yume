@@ -6,6 +6,7 @@ import { View, StyleSheet, Linking } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { SCREEN } from '@/components/screenStyles';
+import { haptics } from '@/lib/haptics';
 import { NotificationDeliveryStatus } from '@/lib/notifications';
 import { theme } from '@/constants/theme';
 import { errorMessage } from '@/lib/errorMessage';
@@ -91,11 +92,15 @@ export const DeliveryCheck = memo(function DeliveryCheck({
     <ListCard style={styles.statusCard}>
       <ScaleButton
         onPressIn={() => setWarm(true)}
-        onPress={() => setOpen((v) => !v)}
+        onPress={() => {
+          haptics.tap();
+          setOpen((v) => !v);
+        }}
         style={styles.troubleRow}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         accessibilityLabel="Delivery check"
+        accessibilityValue={{ text: `${deliveryTitle}, ${deliverySub}` }}
       >
         <View
           style={[

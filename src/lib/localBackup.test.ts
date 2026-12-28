@@ -72,6 +72,11 @@ afterEach(() => {
 });
 
 describe('isLocalBackupDue', () => {
+  it('is due when the record of the last one is damaged, whatever the frequency', () => {
+    for (const frequency of ['daily', 'weekly', 'monthly'] as const)
+      expect(isLocalBackupDue('not a date', frequency, new Date())).toBe(true);
+  });
+
   // Local times — the daily rule is about the phone's own calendar day.
   const at = (day: number, hour: number, minute = 0) => new Date(2026, 8, day, hour, minute);
 
@@ -129,11 +134,12 @@ describe('nextLocalBackupLabel', () => {
 
   it('names the date for weekly and monthly, matching the window isLocalBackupDue uses', () => {
     const last = at(20, 9);
-    const due = new Date(last.getTime() + 6.5 * 24 * 60 * 60 * 1000);
-    const day = due.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-    expect(nextLocalBackupLabel(last.toISOString(), 'weekly', at(22, 9))).toBe(
-      `Backs up when you open Yume on or after ${day}`
+    // Six and a half days after 9 AM on 20 September.
+    const due = at(26, 21);
+    expect(nextLocalBackupLabel(last.toISOString(), 'weekly', at(22, 9))).toMatch(
+      /^Backs up when you open Yume on or after 26 Sept?$/
     );
+    expect(isLocalBackupDue(last.toISOString(), 'weekly', at(26, 20))).toBe(false);
     expect(isLocalBackupDue(last.toISOString(), 'weekly', due)).toBe(true);
   });
 });
@@ -330,7 +336,23 @@ describe('listLocalBackups', () => {
     expect(second[0].exportedAt).toBe('2026-09-25T11:00:00Z');
   });
 
-  it('forgets files that have left the folder, and retries ones it could not read', async () => {
+  it('forgets the summary of a file that has left the folder', async () => {
+    const uri = file('2026-10-06');
+    const read = jest.mocked(StorageAccessFramework.readAsStringAsync);
+    const listFolder = jest.mocked(StorageAccessFramework.readDirectoryAsync);
+    read.mockResolvedValue(readableBackup);
+    mockFileInfo.mockReturnValue({ exists: true, size: readableBackup.length, modificationTime: 100 });
+    const options = { reuseSummaries: true };
+    listFolder.mockResolvedValue([uri]);
+    await listLocalBackups(folder, undefined, options);
+    listFolder.mockResolvedValue([]);
+    await listLocalBackups(folder, undefined, options);
+    listFolder.mockResolvedValue([uri]);
+    await listLocalBackups(folder, undefined, options);
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads a file again when it could not be read as a backup last time', async () => {
     (StorageAccessFramework.readDirectoryAsync as jest.Mock).mockResolvedValue([file('2026-09-25')]);
     (StorageAccessFramework.readAsStringAsync as jest.Mock).mockResolvedValue('not json');
     await listLocalBackups(folder);
@@ -398,6 +420,24 @@ describe('recognising backup files by their own name', () => {
     const deleted = (StorageAccessFramework.deleteAsync as jest.Mock).mock.calls.map((c) => c[0]);
     expect(deleted).toEqual(uris.slice(0, 3));
     expect(deleted).not.toContain(safUri('Backups', 'keep-me.txt'));
+  });
+
+  it('prunes an original before its newer numbered copy of the same day', async () => {
+    const day = (n: number, suffix = '.json') =>
+      safUri('Backups', `yume-backup-2025-02-${String(n).padStart(2, '0')}${suffix}`);
+    const original = day(1);
+    const copies = [day(1, ' (10).json'), day(1, ' (2).json')];
+    const later = Array.from({ length: 12 }, (_, i) => day(i + 2));
+    (StorageAccessFramework.readDirectoryAsync as jest.Mock).mockResolvedValue([
+      ...copies,
+      original,
+      ...later,
+    ]);
+    (StorageAccessFramework.createFileAsync as jest.Mock).mockResolvedValue('content://new-file');
+
+    await writeLocalBackupNow('content://folder/Backups');
+
+    expect((StorageAccessFramework.deleteAsync as jest.Mock).mock.calls.map((c) => c[0])).toEqual([original]);
   });
 
   it('skips same-day replacement and pruning on a manual write when one managed backup is unreadable', async () => {

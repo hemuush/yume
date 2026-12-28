@@ -1,4 +1,4 @@
-import { stageForStreak, streakSeries } from './gardenGrowth';
+import { stageForStreak } from './gardenGrowth';
 
 describe('stageForStreak', () => {
   it('maps streak length to the right stage', () => {
@@ -13,18 +13,5 @@ describe('stageForStreak', () => {
 
   it('never goes negative', () => {
     expect(stageForStreak(-3)).toBe('seed');
-  });
-});
-
-describe('streakSeries', () => {
-  it('counts consecutive under-goal days, resetting on a break', () => {
-    expect(streakSeries([true, true, true])).toEqual([1, 2, 3]);
-    expect(streakSeries([true, false, true, true])).toEqual([1, 0, 1, 2]);
-    expect(streakSeries([false, false])).toEqual([0, 0]);
-    expect(streakSeries([])).toEqual([]);
-  });
-
-  it('a broken streak never carries over the earlier run length', () => {
-    expect(streakSeries([true, true, true, false, true])).toEqual([1, 2, 3, 0, 1]);
   });
 });

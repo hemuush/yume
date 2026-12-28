@@ -65,6 +65,10 @@ const parentChoices = (t: ReactTestRenderer) => [
   ),
 ];
 
+/** The folded parent picker: its choices are only drawn once it is opened, so look for the control itself. */
+const hasParentPicker = (t: ReactTestRenderer) =>
+  ['Parent category (optional)', 'Move to another category'].some((label) => !!pressable(t, label));
+
 const element = (visible: boolean, category: Category | null, extra: object = {}) => (
   <AddCategoryModal
     visible={visible}
@@ -297,14 +301,32 @@ describe('AddCategoryModal — editing', () => {
 
   it('gives no parent picker to a category that has subcategories of its own', async () => {
     const { tree } = await render(food);
-    expect(parentChoices(tree)).toEqual([]);
+    expect(hasParentPicker(tree)).toBe(false);
+    // The same category with nothing under it gets one.
+    expect(hasParentPicker((await render(food, { allCategories: [food, salary] })).tree)).toBe(true);
+  });
+
+  it('counts archived subcategories too, and never offers an archived category as a parent', async () => {
+    const travel = cat({ id: 'travel', name: 'Test Travel' });
+    const oldTrips = cat({ id: 'trips', name: 'Test Trips', parentId: 'travel', archived: true });
+    const oldTop = cat({ id: 'oldtop', name: 'Test Old', archived: true });
+    const allCategories = [...all, travel, oldTrips, oldTop];
+    // Saving one with an archived subcategory under another would only fail.
+    expect(hasParentPicker((await render(travel, { allCategories })).tree)).toBe(false);
+    const { tree } = await render(eatOut, { allCategories });
+    act(() => pressable(tree, 'Move to another category').props.onPress());
+    expect(parentChoices(tree)).toEqual([
+      'Top level, no parent category',
+      'Inside Test Food',
+      'Inside Test Travel',
+    ]);
   });
 
   it('locks the name of a built-in category and hides Archive or delete for it', async () => {
     const builtIn = cat({ id: 'loans', name: 'Test Loans', isSystem: true });
     const { tree } = await render(builtIn, { onManage: jest.fn() });
     expect(byId(tree, 'name').props.editable).toBe(false);
-    expect(parentChoices(tree)).toEqual([]);
+    expect(hasParentPicker(tree)).toBe(false);
     expect(tree.root.findAllByType(SheetLink)).toHaveLength(0);
     expect(texts(tree).some((t) => t.startsWith('Built-in category'))).toBe(true);
   });

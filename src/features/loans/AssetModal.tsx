@@ -60,6 +60,7 @@ export function AssetModal({
 
   const stopTracking = () =>
     runAction(async () => {
+      setError(null);
       setSaving(true);
       try {
         await updateLoanAsset(loan.id, { assetLabel: null, assetValueMinor: null });
@@ -81,7 +82,7 @@ export function AssetModal({
       title="Loan asset"
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} style={styles.errorText} />
+          <FormError message={error} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : 'Save'}

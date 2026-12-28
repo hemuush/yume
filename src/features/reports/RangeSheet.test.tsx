@@ -3,7 +3,7 @@
  * both, a finished range restarts on the next tap, and days after today can't be picked.
  */
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
-import { Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('@/components/ModalSheet', () => ({
@@ -16,11 +16,27 @@ jest.mock('@/components/ModalSheet', () => ({
     ) : null,
 }));
 
+import { theme } from '@/constants/theme';
 import { RangeSheet, rangeQuickPicks } from './RangeSheet';
-import { toLocalIsoDate, addDaysToIsoDate } from '@/lib/date';
+import { addDaysToIsoDate } from '@/lib/date';
 
-const today = toLocalIsoDate(new Date());
-const month = today.slice(0, 7);
+// Mid-month, so the days before and after today are both on the calendar. Only Date is pinned.
+const today = '2026-09-15';
+const month = '2026-09';
+beforeAll(() =>
+  jest.useFakeTimers({
+    now: new Date(2026, 8, 15, 9, 0, 0),
+    doNotFake: [
+      'setTimeout',
+      'clearTimeout',
+      'setInterval',
+      'clearInterval',
+      'setImmediate',
+      'clearImmediate',
+    ],
+  })
+);
+afterAll(() => jest.useRealTimers());
 
 async function render(onApply = jest.fn()) {
   let tree!: ReactTestRenderer;
@@ -44,6 +60,14 @@ const texts = (tree: ReactTestRenderer) =>
   tree.root.findAllByType(Text).map((t) => [t.props.children].flat().join(''));
 
 describe('RangeSheet', () => {
+  it('draws the picked ends as round days with no ink edge', async () => {
+    const tree = await render();
+    const circle = StyleSheet.flatten(day(tree, today).findAllByType(View)[1].props.style);
+    expect(circle.borderColor).toBe(circle.backgroundColor);
+    expect(circle.borderRadius).toBe(theme.radius.pill);
+    act(() => tree.unmount());
+  });
+
   it('explains the next selection before the calendar and updates after choosing a start', async () => {
     const tree = await render();
     try {
@@ -69,9 +93,7 @@ describe('RangeSheet', () => {
     // …and this earlier one becomes the start.
     act(() => day(tree, first).props.onPress());
     act(() => show(tree).props.onPress());
-    expect(onApply).toHaveBeenCalledWith(
-      today === first ? { start: first, end: first } : { start: first, end: today }
-    );
+    expect(onApply).toHaveBeenCalledWith({ start: first, end: today });
   });
 
   it('fills both ends from a quick pick', async () => {
@@ -91,13 +113,8 @@ describe('RangeSheet', () => {
 
   it('doesn’t let a day after today be picked', async () => {
     const tree = await render();
-    const tomorrow = addDaysToIsoDate(today, 1);
-    // Tomorrow may fall in next month, which the sheet doesn't show yet.
-    const cells = tree.root.findAll(
-      (n) => n.props.testID === `range-day-${tomorrow}` && typeof n.props.onPress === 'function'
-    );
-    if (tomorrow.startsWith(month)) expect(cells.length).toBeGreaterThan(0);
-    for (const c of cells) expect(c.props.disabled).toBe(true);
+    expect(day(tree, today).props.disabled).toBe(false);
+    expect(day(tree, addDaysToIsoDate(today, 1)).props.disabled).toBe(true);
   });
 });
 

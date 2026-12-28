@@ -14,7 +14,7 @@ export const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
     },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    // The Running, Paused and Not set up yet cards: rows with a hairline between.
+    // The Later, Paused and Not set up yet cards: rows with a hairline between.
     list: { paddingVertical: 2, paddingHorizontal: 14 },
     row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
     rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
@@ -89,7 +89,7 @@ export const styles = themedStyles(() =>
       flexWrap: 'wrap',
       gap: 8,
     },
-    rowPanelGrid: { paddingHorizontal: 8, paddingBottom: 12 },
+    rowPanelGrid: { paddingHorizontal: 8, paddingBottom: 12, gap: 8 },
     upcoming: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     endDateRow: {
       flexDirection: 'row',
@@ -99,11 +99,6 @@ export const styles = themedStyles(() =>
       minHeight: 44,
       justifyContent: 'space-between',
       marginBottom: 14,
-    },
-    errorText: {
-      fontFamily: theme.font.body,
-      color: theme.colors.expenseText,
-      fontSize: 13,
     },
   })
 );

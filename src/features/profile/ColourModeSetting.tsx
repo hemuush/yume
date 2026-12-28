@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Text } from '@/components/Text';
+import { SettingsRow } from '@/components/SettingsRow';
 import { theme } from '@/constants/theme';
 import { withPressed } from '@/lib/pressed';
 import { PALETTES, type Palette } from '@/theme/palette';
@@ -35,7 +36,7 @@ export const ColourModeSetting = memo(function ColourModeSetting({
 }) {
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel="Colour mode">
-      <Text style={styles.title}>Colour mode</Text>
+      <SettingsRow compact icon="brightness-6" tone="sky" label="Colour mode" />
       <View style={styles.row}>
         {OPTIONS.map((option) => {
           const selected = value === option.value;
@@ -76,14 +77,7 @@ export const ColourModeSetting = memo(function ColourModeSetting({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    row: { flexDirection: 'row', gap: 10, paddingHorizontal: 14, paddingTop: 6, paddingBottom: 6 },
-    title: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
-      color: theme.colors.textPrimary,
-      paddingHorizontal: 14,
-      paddingTop: 8,
-    },
+    row: { flexDirection: 'row', gap: 10, paddingHorizontal: 14, paddingTop: 2, paddingBottom: 8 },
     option: { flex: 1, minWidth: 0, alignItems: 'center', gap: 4 },
     frame: {
       alignSelf: 'stretch',

@@ -189,8 +189,12 @@ afterEach(() => {
 
 it('lists each budget as a tile, with the New budget row at the end', async () => {
   const tree = await openBudgets();
-  expect(texts(tree)).toContain('New budget');
   expect(rows(tree)).toHaveLength(2);
+  const shown = texts(tree);
+  expect(shown.indexOf('Food')).toBeGreaterThanOrEqual(0);
+  expect(shown.indexOf('New budget')).toBeGreaterThan(
+    Math.max(shown.lastIndexOf('Food'), shown.lastIndexOf('Transport'))
+  );
   expect(mockDrawn.hero).toBeGreaterThan(0);
 });
 

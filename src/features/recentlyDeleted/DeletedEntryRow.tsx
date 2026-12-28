@@ -84,7 +84,7 @@ export const DeletedEntryRow = memo(function DeletedEntryRow({
       <View style={[styles.end, stacked && styles.endStacked]}>
         <Text style={[h.amount, entry.type === 'income' && h.income]}>
           {sign}
-          <Amount minor={entry.amountMinor} currency={currency} sensitive={sensitive} />
+          <Amount minor={entry.amountMinor} currency={currency} sensitive={sensitive} exact />
         </Text>
         {!entry.blockedReason && (
           <ScaleButton

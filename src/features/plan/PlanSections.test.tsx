@@ -1,6 +1,6 @@
 /**
- * Plan's new sections on their own: the prompts they show when there's nothing yet, goals with amounts
- * hidden, and the runway without a spending account. The full screen is in PlanScreen.test.tsx.
+ * Scheduled's sections on their own: the dates ahead and their chart, each payment's row with its Pay and Record
+ * pills, projected shortfalls, and what shows when nothing is due.
  */
 import { useState } from 'react';
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
@@ -13,8 +13,7 @@ jest.mock('@/components/ModalSheet', () => ({
 }));
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 
-let mockHide = false;
-jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: mockHide }) }));
+jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: false }) }));
 
 import { ComingUpSection } from './ComingUpSection';
 import { buildRunway } from './runway';
@@ -104,6 +103,10 @@ it.each([
     />
   );
   expect(texts(tree).some((t) => t.includes(label))).toBe(true);
+  // The icon is the only sign on screen that it is an EMI, so the row says it.
+  expect(
+    tree.root.findAll((n) => String(n.props.accessibilityLabel).startsWith(`Home loan, EMI, ${label}, `))
+  ).not.toHaveLength(0);
   // The Pay pill ends the row; the row is the one tap target and opens the pay sheet.
   act(() =>
     tree.root
@@ -324,6 +327,7 @@ describe('Runway card', () => {
         node.findAllByType(Text).some((label) => label.props.children === 'Money in')
     )[0];
     act(() => income.props.onPress());
+    expect(texts(tree)).toContain('Salary');
     expect(texts(tree)).not.toContain('Rent');
     const outgoing = tree.root.findAll(
       (node) =>

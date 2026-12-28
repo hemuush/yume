@@ -32,10 +32,18 @@ describe('AmountPad', () => {
         </AmountPad>
       );
     });
-    act(() => keyOf(tree, '7').props.onPress());
-    act(() => keyOf(tree, 'plus').props.onPress());
-    act(() => keyOf(tree, 'delete').props.onPress());
-    expect(onKey.mock.calls.map(([key]) => key)).toEqual(['7', '+', 'back']);
+    const named = {
+      '÷': 'divide',
+      '×': 'times',
+      '−': 'minus',
+      '+': 'plus',
+      '.': 'decimal point',
+      back: 'delete',
+    };
+    const keys = [...'0123456789', ...Object.keys(named)];
+    expect(keys).toHaveLength(16);
+    for (const key of keys) act(() => keyOf(tree, named[key as keyof typeof named] ?? key).props.onPress());
+    expect(onKey.mock.calls.map(([key]) => key)).toEqual(keys);
   });
 
   it('clears the amount with a long press on delete, and only there', () => {

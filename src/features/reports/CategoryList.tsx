@@ -11,6 +11,7 @@ import { Amount } from '@/components/Amount';
 import { ModalSheet } from '@/components/ModalSheet';
 import type { CategoryBreakdownItem } from '@/db/reports';
 import { formatPctChange, sharePct } from '@/lib/format';
+import { haptics } from '@/lib/haptics';
 import { formatMaskableMoney } from '@/lib/money';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { allocateRoundedMinor, roundedMinor } from '@/lib/round';
@@ -21,7 +22,8 @@ import { softTint } from '@/components/softTint';
 import { withPressed, withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
 
-const COLLAPSED_COUNT = 5;
+/** Rows shown before "See all". */
+export const COLLAPSED_COUNT = 5;
 const DELTA_MIN_PCT = 10;
 
 /** Aligned category/account rows; details open in one sheet without dimming the report. */
@@ -170,7 +172,10 @@ export function CategoryList({
         })}
         {breakdown.length > COLLAPSED_COUNT && (
           <Pressable
-            onPress={onToggleExpanded}
+            onPress={() => {
+              haptics.tap();
+              onToggleExpanded();
+            }}
             accessibilityState={{ expanded }}
             style={withPressedTint(accent, styles.catMore)}
             accessibilityRole="button"

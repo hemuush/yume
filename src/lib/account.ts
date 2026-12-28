@@ -1,7 +1,6 @@
 import { INVESTMENT_KIND_LABEL } from './investment';
-import type { InvestmentKind } from '@/types';
 import { theme } from '@/constants/theme';
-import { Account } from '@/types';
+import type { Account, InvestmentKind } from '@/types';
 import { getCachedCurrency } from '@/db/settings';
 
 /** Account choices for workflows whose amounts are denominated in the default currency. */
@@ -9,14 +8,7 @@ export function defaultCurrencyAccountsOf(accounts: Account[]): Account[] {
   return accounts.filter((a) => a.currency === getCachedCurrency());
 }
 
-/**
- * Badge colour rule for one account: a fixed warm tone for savings/credit, the user's accent otherwise.
- * Shared by Home's account cards and the Accounts widget so they never disagree on which get the warm tone.
- */
-export function accountBadgeColor(type: Account['type'], accent: string): string {
-  return type === 'savings' || type === 'credit_card' ? theme.colors.idCoralDeep : accent;
-}
-
+/** The icon for an account, by type: one mapping, so an account looks the same everywhere it appears. */
 const ACCOUNT_ICON: Record<Account['type'], string> = {
   bank: 'bank',
   cash: 'cash',
@@ -25,8 +17,7 @@ const ACCOUNT_ICON: Record<Account['type'], string> = {
   savings: 'piggy-bank',
 };
 
-/** The icon for an account, by type — one mapping, so an account looks the same everywhere it appears. */
-/** "bank", "credit card", "savings · tracked": what kind of account it is, in words. */
+/** "bank", "credit card", "investment · gold": what kind of account it is, in words. */
 export function accountTypeLabel(account: Pick<Account, 'type' | 'investment'>): string {
   if (!account.investment) return account.type.replace(/_/g, ' ');
   return account.investment.kind
@@ -78,7 +69,7 @@ export function onlyDestinationOf(
   return others.length === 1 ? others[0].id : null;
 }
 
-/** The colour family an account is tinted in, by type — its Home card and its summary sheet alike. */
+/** The colour family an account is tinted in, by type: the same on its Home card, its sheets, You, the pickers and the widget. */
 export function accountHue(type: Account['type'], accent: string): string {
   switch (type) {
     case 'cash':

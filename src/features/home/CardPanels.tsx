@@ -4,7 +4,7 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { PaceBar } from '@/components/Frost';
 import { theme } from '@/constants/theme';
 import { EYEBROW } from '@/constants/textStyles';
-import { cardUsage, HIGH_USE_PCT } from '@/lib/cardUsage';
+import { cardUsage, cardUsageColor, HIGH_USE_PCT } from '@/lib/cardUsage';
 import { dayMonth } from '@/lib/dateLabels';
 import type { AccountCardCycle } from '@/db/cardCycles';
 import type { Account } from '@/types';
@@ -21,13 +21,7 @@ export function CardUsageBar({ account, money }: { account: Account; money: (min
       <PaceBar
         animKey={`card:${account.id}`}
         pct={Math.min(100, usage.pct)}
-        color={
-          usage.availableMinor < 0
-            ? theme.colors.expense
-            : usage.high
-              ? theme.colors.slice.due
-              : theme.colors.slice.saved
-        }
+        color={cardUsageColor(usage)}
         accessibilityLabel={`${used} percent of the credit limit used`}
       />
       <Text style={styles.usageLine}>
@@ -137,8 +131,9 @@ export function CardBill({
               }
               value={money(cycle.leftToPayMinor)}
               strong
+              // Red from the due day itself, as on Home's rows and Plan.
               valueColor={
-                cycle.daysUntilDue < 0 && cycle.leftToPayMinor > 0 ? theme.colors.expenseText : undefined
+                cycle.daysUntilDue <= 0 && cycle.leftToPayMinor > 0 ? theme.colors.expenseText : undefined
               }
             />
           </View>

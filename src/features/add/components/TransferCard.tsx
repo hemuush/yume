@@ -2,7 +2,7 @@ import { Pressable, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { McIconName } from '@/components/iconName';
 import { Amount } from '@/components/Amount';
-import { accountBadgeColor, accountIcon } from '@/lib/account';
+import { accountHue, accountIcon } from '@/lib/account';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
@@ -11,6 +11,7 @@ import { styles } from '@/features/add/add.styles';
 import { formatMaskableMoney } from '@/lib/money';
 import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
+import { useStacked } from '@/hooks/useStacked';
 import { usePrivacy } from '@/theme/PrivacyContext';
 
 export function TransferCard({
@@ -24,6 +25,7 @@ export function TransferCard({
 }) {
   const { accent } = useAccent();
   const { hideAmounts } = usePrivacy();
+  const stacked = useStacked();
   return (
     <Pressable
       onPress={onPress}
@@ -42,7 +44,7 @@ export function TransferCard({
       <View
         style={[
           styles.transferIcon,
-          { backgroundColor: account ? accountBadgeColor(account.type, accent) : theme.colors.surfaceAlt },
+          { backgroundColor: account ? accountHue(account.type, accent) : theme.colors.surfaceAlt },
         ]}
       >
         <MaterialCommunityIcons
@@ -53,7 +55,7 @@ export function TransferCard({
       </View>
       <View style={styles.transferMid}>
         <Text style={styles.transferLabel}>{label}</Text>
-        <Text style={styles.transferName} numberOfLines={1}>
+        <Text style={styles.transferName} numberOfLines={stacked ? undefined : 1}>
           {account ? account.name : 'Pick an account'}
         </Text>
         {account && (

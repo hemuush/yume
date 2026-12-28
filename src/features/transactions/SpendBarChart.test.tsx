@@ -1,6 +1,6 @@
 /**
- * The Activity chart's week: the tapped day's amount shows in a bubble over its bar, today's label is an ink
- * pill, and days of the neighbouring month are named once above their dots. All figures are made up.
+ * The Activity chart: the tapped day's amount shows in a bubble over its bar, days of the neighbouring month are
+ * placeholders without a caption, and the average is named on its line. All figures are made up.
  */
 import { Text, StyleSheet } from 'react-native';
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
@@ -187,6 +187,16 @@ describe('SpendBarChart calm chart', () => {
     const amount = r.root.findAllByType(Text).find((t) => [t.props.children].flat().join('') === '₹13484')!;
     for (let node = amount.parent; node; node = node.parent) {
       expect(StyleSheet.flatten(node.props.style)?.overflow).not.toBe('hidden');
+    }
+    act(() => r.unmount());
+  });
+
+  it('hides the picked bubble and the placeholder days from a screen reader, labels and all', () => {
+    const r = render('2026-10-01');
+    for (const text of ['₹13484', '30', '3']) {
+      let node = r.root.findAllByType(Text).find((t) => [t.props.children].flat().join('') === text)!.parent;
+      while (node && node.props.importantForAccessibility !== 'no-hide-descendants') node = node.parent;
+      expect(node).not.toBeNull();
     }
     act(() => r.unmount());
   });

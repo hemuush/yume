@@ -124,15 +124,6 @@ describe('Home spending week', () => {
       ).length
     ).toBeGreaterThan(0);
   });
-
-  it('reads the picked day in the row above', () => {
-    const r = render([{ date: '2026-10-16', totalMinor: 92_700 }], '2026-10-17');
-    const day = r.root.findAll(
-      (n) => n.props.onPress && n.props.accessibilityLabel?.includes('16 October')
-    )[0];
-    act(() => day.props.onPress());
-    expect(text(r)).toContain('Fri, 16 Oct | ₹927');
-  });
 });
 
 it('fits seven interactive days inside the card without range tabs', () => {
@@ -164,6 +155,15 @@ it('shows every completed-month week including the last partial week', () => {
   )[0];
   act(() => week.props.onPress());
   expect(text(r)).toContain('Week 2 · 8–14 Sept | ₹200');
+  act(() => r.unmount());
+});
+
+it('names a week of one day by that day alone', () => {
+  let r!: ReactTestRenderer;
+  act(() => {
+    r = create(<SpendBars daily={[]} today="2028-02-29" periodMode="month" />);
+  });
+  expect(text(r)).toContain('Week 5 · 29 Feb');
   act(() => r.unmount());
 });
 
@@ -243,6 +243,22 @@ describe('against a daily goal', () => {
     const r = goalBars(27000);
     expect(text(r)).toContain('Daily goal ₹500');
   });
+  it('keeps the goal’s tick inside the capsule when no day went past it', () => {
+    const ticks = goalBars(27000).root.findAll((n) => {
+      const style = StyleSheet.flatten(n.props.style);
+      return (
+        String(n.type) === 'View' &&
+        style?.position === 'absolute' &&
+        style?.bottom != null &&
+        !!style.borderTopWidth
+      );
+    });
+    expect(ticks).toHaveLength(7);
+    for (const tick of ticks) {
+      const style = StyleSheet.flatten(tick.props.style);
+      expect(style.bottom + style.borderTopWidth).toBeLessThanOrEqual(FULL);
+    }
+  });
   it('opens how the allowance works from today’s row, without refilling it from refunds', () => {
     const r = goalBars(27000);
     const action = r.root.find(
@@ -284,7 +300,7 @@ it('leaves the amounts off the capsules at a large font size, keeping the picked
     .mockReturnValue({ width: 390, height: 800, scale: 3, fontScale: 1.3 });
   try {
     const r = render([{ date: '2026-10-16', totalMinor: 92_700 }], '2026-10-17');
-    expect(text(r)).not.toContain('₹927 |');
+    expect(text(r)).not.toContain('₹927');
     expect(text(r)).toContain('Today | ₹0');
   } finally {
     spy.mockRestore();

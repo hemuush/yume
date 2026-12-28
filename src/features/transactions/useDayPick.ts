@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { addDaysToIsoDate } from '@/lib/date';
+import { addDaysToIsoDate, parseLocalIsoDate } from '@/lib/date';
 import { haptics } from '@/lib/haptics';
 import type { LoadedPeriod } from './useActivityLedger';
+
+/** The Saturday that ends a month bar's week: a month's first bar can start on any day, and is that much shorter. */
+const barEnd = (start: string) => addDaysToIsoDate(start, 6 - parseLocalIsoDate(start).getDay());
 
 /**
  * The one day picked from the calendar, the week's columns or an Insights bar; the list then shows only it. The bar last tapped
@@ -68,9 +71,9 @@ export function useDayPick({
   const pickBar = (key: string) => {
     haptics.tap();
     // A bar counts every entry, but the list may be filtered: only pick a bar whose day is in the list. A week's bar
-    // is a day; a month's bar is a week, which lands on its first day with entries.
+    // is a day; a month's bar is a week, which lands on its newest day with entries.
     // An entry can be dated ahead, but a day after today cannot be picked.
-    const weekEnd = addDaysToIsoDate(key, 6);
+    const weekEnd = barEnd(key);
     const last = weekEnd < lastDay ? weekEnd : lastDay;
     const hit =
       scope === 'week'
@@ -84,9 +87,7 @@ export function useDayPick({
   /** Whether a day of the list belongs to the tapped bar. */
   const inSelectedBar = (date: string) =>
     selectedBar != null &&
-    (scope === 'week'
-      ? selectedBar === date
-      : date >= selectedBar && date <= addDaysToIsoDate(selectedBar, 6));
+    (scope === 'week' ? selectedBar === date : date >= selectedBar && date <= barEnd(selectedBar));
 
   return {
     selectedDay,

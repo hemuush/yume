@@ -23,8 +23,6 @@ it('keeps expense labels out of the income view', () => {
 });
 it('gives the comparison note a 44 dp touch area though its row is drawn 36 tall', () => {
   const { StyleSheet } = require('react-native');
-  let tree!: ReactTestRenderer;
-  jest.mock('@/theme/AccentContext', () => ({ useAccent: () => ({ accent: '#8FCBFF' }) }));
   act(() => {
     tree = create(<ComparisonNote label="So far vs the whole month before" partial />);
   });

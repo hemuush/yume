@@ -164,13 +164,18 @@ afterEach(() => {
   mockUndo.splice(0).forEach((undo) => undo());
 });
 
-it('lists each loan once, with the late EMIs first in one list and a Pay strip in the hero', async () => {
+it('lists each loan once in one list, with a strip in the hero that pays the late EMI', async () => {
   const tree = await openLoans();
   expect(texts(tree)).toContain('Your loans');
   expect(texts(tree).some((t) => t.startsWith('Overdue'))).toBe(true);
   expect(new Set(mockDrawn.cards)).toEqual(new Set(await loanIds()));
   expect(cards(tree)).toHaveLength(2);
-  expect(mockDrawn.hero).toBeGreaterThan(0);
+  const [strip] = tree.root.findAll(
+    (n) =>
+      typeof n.props.onPress === 'function' && /^Pay next EMI for /.test(String(n.props.accessibilityLabel))
+  );
+  act(() => strip.props.onPress());
+  expect(mockSheet.pay).toBe(true);
 });
 
 async function loanIds() {

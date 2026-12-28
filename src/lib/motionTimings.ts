@@ -20,8 +20,16 @@ export const DURATIONS = {
   slideIn: 145,
   /** The garden plant growing into its next stage. */
   grow: 240,
-  /** Home's month ring drawing in day by day, the one thing that does draw in on first view. */
-  ringDraw: 800,
+  /** Home's month ring and daily goal ring drawing in together, the two things that do draw in on first view. */
+  ringDraw: 700,
+  /** Today's tick and the daily goal ring gliding to a new day's spending, so the change can be seen. */
+  spendGlide: 450,
+  /** A day picked on the month ring rising out of it, and settling back. */
+  lift: 160,
+  /** How long a finger rests on the month ring before it starts reading days under it. */
+  holdToRead: 180,
+  /** How long a day read by holding stays on show after the finger lifts. */
+  holdLinger: 1600,
   /** How long a button’s “done” tick stays before its sheet closes or the button comes back. */
   done: 380,
   /** Duration for customizable iOS native screen transitions. */

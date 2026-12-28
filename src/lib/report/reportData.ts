@@ -2,12 +2,15 @@ import type { Account, Category, Loan, Transaction } from '@/types';
 import { investLines, investRole, investmentIdsOf } from '@/lib/investment';
 import type { PersonWithBalance } from '@/db/people';
 import {
+  MONTH_SHORT,
   ReportPeriod,
+  WEEKDAY_SHORT,
   addDays,
   comparisonRange,
   daysBetween,
   daysInMonth,
   inPeriod,
+  periodLabel,
   periodRange,
   previousPeriod,
   weekdayIndex,
@@ -101,8 +104,6 @@ export interface Report {
   people: PersonWithBalance[];
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
 /** A refund lowers spending and is never income; the rule every total in the app follows. */
 const spendEffect = (t: Transaction) =>
   t.type === 'expense' ? t.amountMinor : t.type === 'income' && t.isRefund ? -t.amountMinor : 0;
@@ -182,7 +183,7 @@ export function computeReport(input: ReportInput): Report {
     const labels = Array.from({ length: daysInMonth(period.year, period.month) }, (_, i) => String(i + 1));
     series = { kind: 'days', points: bucket((d) => String(Number(d.slice(8, 10))), labels) };
   } else if (period.kind === 'year') {
-    series = { kind: 'months', points: bucket((d) => MONTHS[Number(d.slice(5, 7)) - 1], MONTHS) };
+    series = { kind: 'months', points: bucket((d) => MONTH_SHORT[Number(d.slice(5, 7)) - 1], MONTH_SHORT) };
   } else {
     const y0 = Number(range.from.slice(0, 4));
     const y1 = Number(range.to.slice(0, 4));
@@ -252,8 +253,7 @@ export function computeReport(input: ReportInput): Report {
   const weekdayDays = Array<number>(7).fill(0);
   for (let i = 0; i < elapsedDays; i++) weekdayDays[weekdayIndex(addDays(range.from, i))]++;
   for (const [date, v] of spendByDay) weekdayTotals[weekdayIndex(date)] += v;
-  const weekdayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  const weekday = weekdayLabels.map((label, i) => ({
+  const weekday = WEEKDAY_SHORT.map((label, i) => ({
     label,
     totalMinor: Math.max(0, weekdayTotals[i]),
     avgMinor: weekdayDays[i] ? Math.max(0, Math.round(weekdayTotals[i] / weekdayDays[i])) : 0,
@@ -360,12 +360,7 @@ export function computeReport(input: ReportInput): Report {
             return day >= prevRange.from && day <= prevRange.to && currencyOf(t) === currency;
           })
         : [];
-    const name =
-      prev.kind === 'month'
-        ? `${MONTHS[prev.month - 1]} ${prev.year}`
-        : prev.kind === 'year'
-          ? String(prev.year)
-          : 'All time';
+    const name = prev.kind === 'month' ? `${MONTH_SHORT[prev.month - 1]} ${prev.year}` : periodLabel(prev);
     const label = prevRange.partial ? `the same days of ${name}` : name;
     const current = prevRange.partial
       ? { spentMinor: spentSoFarMinor, incomeMinor: soFar.reduce((s, t) => s + incomeEffect(t), 0) }
@@ -394,14 +389,15 @@ export function computeReport(input: ReportInput): Report {
       const m = byMonth.get(key) ?? { income: 0, spent: 0, count: 0 };
       m.income += incomeEffect(t);
       m.spent += spendEffect(t);
-      m.count += t.isRefund ? 0 : 1;
+      // As `entryCount`: a transfer or a refund is not an entry of its own.
+      m.count += t.type === 'transfer' || t.isRefund ? 0 : 1;
       byMonth.set(key, m);
     }
     for (const key of [...byMonth.keys()].sort()) {
       const m = byMonth.get(key)!;
       const spent = m.spent;
       months.push({
-        label: `${MONTHS[Number(key.slice(5, 7)) - 1]} ${key.slice(0, 4)}`,
+        label: `${MONTH_SHORT[Number(key.slice(5, 7)) - 1]} ${key.slice(0, 4)}`,
         incomeMinor: m.income,
         spentMinor: spent,
         netMinor: m.income - spent,

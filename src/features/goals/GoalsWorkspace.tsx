@@ -288,7 +288,7 @@ export default function GoalsWorkspace() {
         collapse={collapse}
         listInset={headerHeight}
         summary={
-          !wishlist && !hideAmounts && activeGoals.length > 0 ? (
+          !wishlist && !showArchived && !hideAmounts && activeGoals.length > 0 ? (
             <HeaderSummary
               figure={formatMoney(totals.savedMinor)}
               rest="saved"
@@ -316,7 +316,7 @@ export default function GoalsWorkspace() {
                 label={showArchived ? 'Hide archived goals' : 'Show archived goals'}
                 badge={!showArchived && archivedGoals.length > 0}
               />
-              <AddButton onPress={() => setAddVisible(true)} label="+ Add" />
+              <AddButton onPress={() => setAddVisible(true)} label="+ Add" accessibilityLabel="Add a goal" />
             </>
           )
         }

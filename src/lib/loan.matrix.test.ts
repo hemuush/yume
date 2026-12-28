@@ -1,6 +1,6 @@
 /**
  * Combinatorial sweep of the EMI/amortization engine (principal x rate x tenure); invariants for ANY loan:
- * `tenure` installments, last at zero, principals sum to principal, EMI matches formula, balance never rises.
+ * at most `tenure` installments, last at zero, principals sum to principal, EMI matches formula, balance never rises.
  */
 import {
   calculateEmi,
@@ -10,8 +10,10 @@ import {
 } from './loan';
 import { addMonthsToIsoDate } from './date';
 
-// Minor units (paise) — a ₹10 loan up to a ₹1 crore one.
-const PRINCIPALS = [1000, 5000, 25000, 100000, 500000, 1000000, 2500000, 5000000, 10000000, 50000000];
+// Minor units (paise) — a ₹10 loan up to a ₹5 lakh one.
+const PRINCIPALS = [
+  1000, 5000, 10000, 25000, 50000, 100000, 500000, 1000000, 2500000, 5000000, 10000000, 50000000,
+];
 // Basis points: 0% (interest-free) through 30% p.a.
 const RATES_BP = [0, 100, 250, 500, 750, 900, 1050, 1200, 1500, 1800, 2400, 3000];
 // 1 month through a 20-year home loan.

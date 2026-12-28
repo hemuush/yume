@@ -2,7 +2,13 @@ import { findRecentRepeat } from '@/db/ledger';
 import { AddDefaults, setAddDefaults } from '@/db/settings';
 import { formatMoneyExact } from '@/lib/money';
 import { haptics } from '@/lib/haptics';
-import { EntryType, formToStaged as formToStagedEntry, repeatKey, Staged } from '@/features/add/addEntry';
+import {
+  EntryType,
+  formToStaged as formToStagedEntry,
+  repeatKey,
+  savedAlready,
+  Staged,
+} from '@/features/add/addEntry';
 import { applyPadKey, PadKey } from '@/lib/padMath';
 import { showAlert } from '@/components/AppDialog';
 import type { useAddDraftWorkflow } from '@/features/add/hooks/useAddDraftWorkflow';
@@ -70,6 +76,8 @@ export function createAddEntryStagingActions(input: Input) {
       );
       return;
     }
+    // What was missing from the old type ("Enter the amount first", for a split) says nothing about the new one.
+    setError(null);
     setType(next);
     setCategoryId(null);
     // Only expenses split, or take money back.
@@ -140,20 +148,13 @@ export function createAddEntryStagingActions(input: Input) {
     if (editing || row.kind !== 'transaction') return false;
     const key = repeatKey(row);
     if (repeatWarning?.key === key) return false;
-    const what = `${formatMoneyExact(row.amountMinor, currency)} · ${row.label}`;
     let message: string | null = null;
     if (rows.some((r) => r.kind === 'transaction' && repeatKey(r) === key)) {
+      const what = `${formatMoneyExact(row.amountMinor, currency)} · ${row.label}`;
       message = `${what} is already on your list below. Tap again to add it anyway.`;
     } else {
       const hit = await findRecentRepeat(row).catch(() => null);
-      if (hit) {
-        const at = new Date(hit.savedAt).toLocaleTimeString(undefined, {
-          hour: 'numeric',
-          minute: '2-digit',
-        });
-        const from = accounts.find((a) => a.id === row.accountId)?.name;
-        message = `You added ${what}${from ? ` from ${from}` : ''} at ${at}. Tap again to add it anyway.`;
-      }
+      if (hit) message = `${savedAlready(row, hit.savedAt, accounts)} Tap again to add it anyway.`;
     }
     if (!mountedRef.current) return true;
     if (!message) return false;
@@ -202,7 +203,6 @@ export function createAddEntryStagingActions(input: Input) {
     pickAccount,
     onPadKey,
     rememberDefaults,
-    clearForm,
     formToStaged,
     warnIfRepeat,
     addRow,

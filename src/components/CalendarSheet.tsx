@@ -237,7 +237,12 @@ export function CalendarSheet({
           </>
         ) : (
           <>
-            <View style={styles.row}>
+            {/* Single letters over the columns: each day already says its full date. */}
+            <View
+              style={styles.row}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            >
               {WEEKDAYS.map((w, i) => (
                 <Text key={i} style={[styles.slot, styles.weekday]}>
                   {w}

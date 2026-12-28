@@ -92,7 +92,7 @@ export function GoalOverviewModal({
           toGo={hideAmounts ? undefined : done ? { reached: true } : { figure: formatMoney(plan.toGoMinor) }}
           date={!hideAmounts && goal.targetDate ? dayMonthYear(goal.targetDate) : undefined}
           status={
-            hideAmounts
+            hideAmounts || goal.archived
               ? undefined
               : plan.pastDue
                 ? 'Past target date'
@@ -101,7 +101,7 @@ export function GoalOverviewModal({
                   : undefined
           }
           perMonth={
-            !hideAmounts && plan.perMonthMinor != null
+            !hideAmounts && !goal.archived && plan.perMonthMinor != null
               ? `${formatMoney(plan.perMonthMinor)} a month to ${plan.pace === 'behind' ? 'catch up' : 'stay on track'}`
               : undefined
           }

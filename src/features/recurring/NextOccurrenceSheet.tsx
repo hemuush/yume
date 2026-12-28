@@ -87,7 +87,7 @@ export function NextOccurrenceSheet({
       dismissible={!busy}
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} style={styles.errorText} />
+          <FormError message={error} />
           <PrimaryButton
             loading={busy}
             disabled={busy}

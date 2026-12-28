@@ -6,9 +6,9 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { ModalSheet } from '@/components/ModalSheet';
 import { FormError } from '@/components/FormError';
 import { modalFooterStyles as f } from '@/constants/theme';
-import { styles } from './people.styles';
 import { errorMessage } from '@/lib/errorMessage';
 import type { Person } from '@/types';
+import { useConfirmClose } from '@/hooks/useConfirmClose';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 
 export function AddPersonModal({
@@ -43,22 +43,26 @@ export function AddPersonModal({
     }
   };
   const submitOnce = useSaveOnce(submit);
-  // The sheet stays mounted, so an old error would greet the next person.
-  const close = () => {
-    setError(null);
-    onClose();
-  };
+  // The sheet stays mounted, so an old name or error would greet the next person.
+  const askThenClose = useConfirmClose(
+    () => !!name.trim(),
+    () => {
+      setName('');
+      setError(null);
+      onClose();
+    }
+  );
 
   return (
     <ModalSheet
       dismissible={!saving}
       visible={visible}
-      onClose={close}
+      onClose={askThenClose}
       variant="center"
       title="New person"
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} style={styles.errorText} />
+          <FormError message={error} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : 'Add person'}

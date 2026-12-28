@@ -14,6 +14,7 @@ import { budgetMonthCopy, budgetMonthHeld, budgetMonthKey, MilestoneCopy } from 
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { themedStyles } from '@/theme/themedStyles';
 import { useSchemeVersion } from '@/theme/SchemeBoundary';
+import { useFontScale } from '@/hooks/useFontScale';
 import { withPressed } from '@/lib/pressed';
 
 interface Shown extends MilestoneCopy {
@@ -88,6 +89,8 @@ export function useMilestoneNote(): Show {
 function NoteView({ note, onDismiss }: { note: Shown; onDismiss: () => void }) {
   useSchemeVersion();
   const insets = useSafeAreaInsets();
+  // Enlarged text wraps to as many lines as it needs: the note is gone in seconds, so a cut line cannot be read.
+  const lines = useFontScale() > theme.accessibility.reflowFontScale ? undefined : 2;
   return (
     <ReanimatedAnimated.View
       entering={FadeIn.duration(DURATIONS.slideIn).easing(MOTION.ease).reduceMotion(ReduceMotion.System)}
@@ -107,10 +110,10 @@ function NoteView({ note, onDismiss }: { note: Shown; onDismiss: () => void }) {
       >
         <SuuIllustration size={40} pose="default" />
         <View style={styles.copy}>
-          <Text style={styles.title} numberOfLines={2}>
+          <Text style={styles.title} numberOfLines={lines}>
             {note.title}
           </Text>
-          <Text style={styles.body} numberOfLines={2}>
+          <Text style={styles.body} numberOfLines={lines}>
             {note.body}
           </Text>
         </View>

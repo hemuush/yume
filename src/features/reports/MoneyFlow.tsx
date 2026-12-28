@@ -513,7 +513,7 @@ const s = themedStyles(() =>
       width: 18,
       height: 18,
       borderRadius: 9,
-      backgroundColor: theme.colors.ink,
+      backgroundColor: theme.colors.action,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -541,13 +541,13 @@ const s = themedStyles(() =>
       marginBottom: 3,
     },
     name: {
-      fontFamily: theme.font.roundedBold,
+      fontFamily: theme.font.bodyBold,
       fontSize: 17,
       marginRight: 'auto',
       color: theme.colors.textPrimary,
       flexShrink: 1,
     },
     link: { marginTop: 5, flexDirection: 'row', alignItems: 'center', gap: 8 },
-    linkText: { color: theme.colors.link, fontFamily: theme.font.bodyMedium, fontSize: 15 },
+    linkText: { color: theme.colors.link, fontFamily: theme.font.bodyMedium, fontSize: 13 },
   })
 );

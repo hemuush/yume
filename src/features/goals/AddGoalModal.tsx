@@ -113,7 +113,7 @@ function AddGoalForm({ visible, accounts, onClose, onCreated }: AddGoalProps) {
       onClose={askThenClose}
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} style={styles.errorText} />
+          <FormError message={error} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : saved ? 'Goal saved' : 'Create goal'}
@@ -162,7 +162,7 @@ function AddGoalForm({ visible, accounts, onClose, onCreated }: AddGoalProps) {
         />
 
         <View style={styles.toggleRow}>
-          <Text style={styles.fieldLabel}>By a specific date</Text>
+          <Text style={styles.toggleLabel}>By a specific date</Text>
           <ToggleSwitch
             accessibilityLabel="By a specific date"
             value={hasTargetDate}

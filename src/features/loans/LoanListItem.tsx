@@ -11,7 +11,6 @@ export const LoanListItem = memo(function LoanListItem({
   onOpen,
   onPay,
   divider,
-  tile,
 }: {
   loan: Loan;
   hue: string;
@@ -19,12 +18,9 @@ export const LoanListItem = memo(function LoanListItem({
   onOpen: (loan: Loan) => void;
   onPay: (loan: Loan) => void;
   divider?: boolean;
-  /** Which of LoanTile's shapes it takes. */
-  tile: 'card' | 'row';
 }) {
   return (
     <LoanTile
-      variant={tile}
       divider={divider}
       loan={loan}
       hue={hue}

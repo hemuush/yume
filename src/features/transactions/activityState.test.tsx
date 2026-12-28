@@ -96,6 +96,11 @@ it('drops what a type cannot have, and clears', () => {
   expect([result.current.categoryIds, result.current.label]).toEqual([['pay'], undefined]);
   act(() => result.current.changeType('transfer', categories));
   expect([result.current.categoryIds, result.current.accountIds]).toEqual([[], ['bank']]);
+  act(() =>
+    result.current.apply({ type: 'all', categoryIds: ['food'], accountIds: [], expenseLabel: 'trip' })
+  );
+  act(() => result.current.changeType('invest', categories));
+  expect([result.current.categoryIds, result.current.label]).toEqual([[], undefined]);
   act(() => result.current.clear());
   expect(result.current.none).toBe(true);
 });
@@ -144,6 +149,20 @@ describe('the picked day', () => {
       periodKey: 'week:2026-12-06',
     });
     expect(result.current.selectedDay).toBeNull();
+  });
+
+  it('keeps a short first week to its own days', () => {
+    const { result } = renderHook(useDayPick, {
+      ...props,
+      // 1 December 2026 is a Tuesday: its first week is 1–5, and the 6th is the next bar's.
+      days: [{ date: '2026-12-06' }, { date: '2026-12-02' }],
+    });
+    act(() => {
+      expect(result.current.pickBar('2026-12-01')).toBe(true);
+    });
+    expect(result.current.selectedDay).toBe('2026-12-02');
+    expect(result.current.inSelectedBar('2026-12-05')).toBe(true);
+    expect(result.current.inSelectedBar('2026-12-06')).toBe(false);
   });
 
   it('lands this week’s bar on a day up to today, never on an entry dated ahead', () => {

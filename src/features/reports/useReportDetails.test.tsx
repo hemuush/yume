@@ -1,6 +1,7 @@
 /** What Reports reads on top of a period's main load: fetched once the period's data has landed, and again after a reload. */
 import { act } from 'react-test-renderer';
 import { renderHook } from '@/test-support/renderHook';
+import { toLocalIsoDate } from '@/lib/date';
 
 const mockLargest = jest.fn();
 const mockSplit = jest.fn();
@@ -56,7 +57,8 @@ it('reads the biggest spends of the period up to today, once, and keys them to w
   const [range, count, hide, cat] = mockLargest.mock.calls[0];
   expect(count).toBe(BIGGEST_COUNT);
   expect([hide, cat]).toEqual([false, undefined]);
-  expect(range.start).toMatch(/^\d{4}-\d{2}-01$/);
+  const today = toLocalIsoDate(new Date());
+  expect(range).toEqual({ start: `${today.slice(0, 7)}-01`, end: today });
   expect(hook.result.current.largest?.key).toBe(hook.result.current.largestKey);
 });
 
@@ -147,13 +149,24 @@ it('says which read failed, and reads again on retry', async () => {
   expect(hook.result.current.largest?.items).toEqual([{ id: 'big' }]);
 });
 
-it('forgets a failure when the period, filter or flow changes', async () => {
-  mockLargest.mockRejectedValueOnce(new Error('db locked'));
-  await mount();
-  expect(Object.keys(hook.result.current.errors)).toEqual(['largest']);
-  await show({ cursorKey: 'month:-1', cursor: { granularity: 'month', offset: -1 } });
-  expect(hook.result.current.errors).toEqual({});
-});
+it.each([
+  ['period', { cursorKey: 'month:-1', cursor: { granularity: 'month', offset: -1 } }, []],
+  ['privacy filter', { hideAmounts: true }, ['split']],
+  ['flow', { flow: 'income' }, ['largest']],
+  ['picked category', { selectedCat: 'rent' }, ['accounts', 'largest']],
+  ['grouping', { group: 'category' }, ['largest', 'split']],
+] as [string, Partial<Props>, string[]][])(
+  'forgets a failure when the %s it was read for changes, and keeps one nothing reads again',
+  async (_name, change, kept) => {
+    const open = { selectedCat: 'food', group: 'account' } as const;
+    for (const read of [mockLargest, mockSplit, mockAccounts])
+      read.mockRejectedValueOnce(new Error('db locked'));
+    await mount(open);
+    expect(Object.keys(hook.result.current.errors).sort()).toEqual(['accounts', 'largest', 'split']);
+    await show({ ...open, ...change });
+    expect(Object.keys(hook.result.current.errors).sort()).toEqual(kept);
+  }
+);
 
 it('forgets a failure once a fresh load of the same period succeeds', async () => {
   mockLargest.mockRejectedValueOnce(new Error('db locked'));

@@ -250,6 +250,7 @@ export async function closeExpectedRefund(transactionId: string): Promise<void> 
   await rebuildAttentionNotificationsAfterCommit('refundAlerts');
 }
 export async function undoRefundReceipt(receiptId: string): Promise<void> {
+  let deletedEntry = false;
   await (
     await getDb()
   ).withTransactionAsync(async (db) => {
@@ -260,11 +261,15 @@ export async function undoRefundReceipt(receiptId: string): Promise<void> {
     }>('SELECT * FROM refund_receipts WHERE id = ?', [receiptId]);
     if (!row) throw new Error('This receipt has already been removed.');
     await db.runAsync('DELETE FROM refund_receipts WHERE id = ?', [receiptId]);
-    if (row.created_transaction)
+    if (row.created_transaction) {
       await db.runAsync('DELETE FROM transactions WHERE id = ?', [row.transaction_id]);
+      deletedEntry = true;
+    }
     await db.runAsync('UPDATE refund_expectations SET closed = 0 WHERE id = ?', [row.expectation_id]);
   });
-  await rebuildAttentionNotificationsAfterCommit('refundAlerts');
+  // The mirror of receiveRefund: removing an entry can also bring back today's log nudge.
+  if (deletedEntry) await rebuildNotificationsAfterCommit();
+  else await rebuildAttentionNotificationsAfterCommit('refundAlerts');
 }
 export async function refundCandidates(transactionId: string) {
   return (await getDb()).getAllAsync<{ id: string; date: string; amount_minor: number }>(

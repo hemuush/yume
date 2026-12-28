@@ -64,15 +64,17 @@ it('shows nothing of another day while the new one is read', async () => {
 it('does not read the day again when the lists it filters by are rebuilt with the same content', async () => {
   await openDay();
   mockList.mockClear();
-  await openDay();
+  await openDay({ catById: new Map(catById), savingsIds: new Set(noSavings) });
   expect(mockList).not.toHaveBeenCalled();
 });
 
 it('leaves savings and investments out while amounts are hidden', async () => {
-  mockList.mockResolvedValue([tx('shop'), tx('shares', 'stocks')]);
-  await openDay();
-  expect(hook.result.current.txs?.map((t) => t.id)).toEqual(['shop', 'shares']);
-  hook.rerender(props({ hideAmounts: true }));
+  const deposit = { ...tx('deposit', null), type: 'transfer', toAccountId: 'pot' } as Transaction;
+  const savingsIds = new Set(['pot']);
+  mockList.mockResolvedValue([tx('shop'), tx('shares', 'stocks'), deposit]);
+  await openDay({ savingsIds });
+  expect(hook.result.current.txs?.map((t) => t.id)).toEqual(['shop', 'shares', 'deposit']);
+  hook.rerender(props({ savingsIds, hideAmounts: true }));
   expect(hook.result.current.txs?.map((t) => t.id)).toEqual(['shop']);
 });
 

@@ -6,7 +6,11 @@ jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMoc
 jest.mock('@/components/SuuIllustration', () => ({ SuuIllustration: () => null }));
 let mockHide = false;
 jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: mockHide }) }));
+const mockWarn = jest.fn();
+jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn(), warn: () => mockWarn() } }));
 
+import { GoalRing } from '@/components/GoalRing';
+import { theme } from '@/constants/theme';
 import { TodayRow } from './TodayRow';
 
 const texts = (t: ReactTestRenderer) =>
@@ -37,6 +41,7 @@ const press = (t: ReactTestRenderer, label: RegExp) =>
   );
 beforeEach(() => {
   mockHide = false;
+  mockWarn.mockClear();
 });
 
 it('says what is left of the goal, and the goal itself', () => {
@@ -45,8 +50,10 @@ it('says what is left of the goal, and the goal itself', () => {
 });
 
 it('turns to what is over once today passes the goal', () => {
-  const shown = texts(render({ spentMinor: 234000 }).tree);
-  expect(shown).toContain('₹340 over today');
+  const { tree } = render({ spentMinor: 234000 });
+  expect(texts(tree)).toContain('₹340 over today');
+  // The ring and the words turn the same red.
+  expect(tree.root.findByType(GoalRing).props.color).toBe(theme.colors.expenseText);
 });
 
 it('invites a goal when there is none, and the garden pill shows no count', () => {
@@ -71,5 +78,27 @@ it('opens the goal sheet from the left and the garden from the right', () => {
 it('masks the amounts while amounts are hidden', () => {
   mockHide = true;
   const shown = texts(render().tree).join(' ');
-  expect(shown).not.toContain('1,953');
+  expect(shown).toContain('•••• left today');
+  expect(shown).not.toMatch(/1,953|2,000/);
+});
+
+it('buzzes once when new spending takes today past the goal, and not for opening or a changed goal', () => {
+  const row = (spentMinor: number, goalMinor = 200000) => (
+    <TodayRow
+      goalMinor={goalMinor}
+      spentMinor={spentMinor}
+      streakDays={3}
+      onEditGoal={jest.fn()}
+      onOpenGarden={jest.fn()}
+    />
+  );
+  render({ spentMinor: 234000 });
+  const { tree } = render({ spentMinor: 190000 });
+  act(() => tree.update(row(190000, 100000)));
+  expect(mockWarn).not.toHaveBeenCalled();
+  act(() => tree.update(row(190000)));
+  act(() => tree.update(row(224000)));
+  expect(mockWarn).toHaveBeenCalledTimes(1);
+  act(() => tree.update(row(250000)));
+  expect(mockWarn).toHaveBeenCalledTimes(1);
 });

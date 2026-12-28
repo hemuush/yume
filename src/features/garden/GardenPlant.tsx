@@ -5,7 +5,7 @@ import { theme } from '@/constants/theme';
 import { onSettingsRestored } from '@/lib/dataEvents';
 import { DURATIONS, EASE_OUT } from '@/lib/motionTimings';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { stageLabel, type GrowthStage } from '@/lib/gardenGrowth';
+import type { GrowthStage } from '@/lib/gardenGrowth';
 
 const STAGES: GrowthStage[] = ['seed', 'sprout', 'sapling', 'bloom'];
 const STEM_HEIGHT = [0, 16, 21, 25];
@@ -19,37 +19,23 @@ onSettingsRestored(() => {
 
 /**
  * One pot's plant in a fixed 44x56 viewBox scaled by `size`: the app icon's sprout redrawn per stage.
+ * Always hidden from screen readers: the pot or day it stands in names its stage.
  * `seed` is near-nothing on purpose; with `animKey` a plant reaching a new stage grows once, never on a drop.
  */
 export function GardenPlant({
   stage,
   size = 44,
   animKey,
-  decorative = false,
 }: {
   stage: GrowthStage;
   size?: number;
   animKey?: string;
-  /** Hide it from screen readers when text beside it already names the stage (the legend). */
-  decorative?: boolean;
 }) {
-  const label = decorative ? undefined : `${stageLabel(stage)} plant`;
-  if (animKey)
-    return <GrowingPlant key={animKey} stage={stage} size={size} animKey={animKey} label={label} />;
-  return <PlantSvg pos={STAGES.indexOf(stage)} size={size} label={label} />;
+  if (animKey) return <GrowingPlant key={animKey} stage={stage} size={size} animKey={animKey} />;
+  return <PlantSvg pos={STAGES.indexOf(stage)} size={size} />;
 }
 
-function GrowingPlant({
-  stage,
-  size,
-  animKey,
-  label,
-}: {
-  stage: GrowthStage;
-  size: number;
-  animKey: string;
-  label?: string;
-}) {
+function GrowingPlant({ stage, size, animKey }: { stage: GrowthStage; size: number; animKey: string }) {
   const reduce = useReduceMotion();
   const idx = STAGES.indexOf(stage);
   const [scale] = useState(() => new Animated.Value(1));
@@ -76,16 +62,16 @@ function GrowingPlant({
 
   return (
     <Animated.View style={{ transformOrigin: 'bottom center', transform: [{ scale }] }}>
-      <PlantSvg pos={idx} size={size} label={label} />
+      <PlantSvg pos={idx} size={size} />
     </Animated.View>
   );
 }
 
-function PlantSvg({ pos, size, label }: { pos: number; size: number; label?: string }) {
+function PlantSvg({ pos, size }: { pos: number; size: number }) {
   const stemH = STEM_HEIGHT[pos];
   const leafScale = LEAF_SCALE[pos];
-  const bloom = pos >= STAGES.length - 1 - 0.001;
-  const seed = pos <= 0.001;
+  const bloom = pos === STAGES.length - 1;
+  const seed = pos === 0;
   const baseY = 56;
   const stemTopY = baseY - stemH;
 
@@ -94,10 +80,8 @@ function PlantSvg({ pos, size, label }: { pos: number; size: number; label?: str
       width={size}
       height={(size * 56) / 44}
       viewBox="0 0 44 56"
-      accessible={label != null}
-      accessibilityRole={label ? 'image' : undefined}
-      accessibilityLabel={label}
-      importantForAccessibility={label ? 'yes' : 'no-hide-descendants'}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
     >
       {seed ? (
         <Circle cx={22} cy={baseY - 3} r={2.6} fill={theme.colors.ink} opacity={0.45} />

@@ -7,7 +7,7 @@ import { listGoalActivity, type GoalActivity } from '@/db/goalHistory';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { theme } from '@/constants/theme';
 import { SECTION_TITLE } from '@/constants/textStyles';
-import { formatMoney } from '@/lib/money';
+import { formatMaskableMoney, formatMoney } from '@/lib/money';
 import { toLocalIsoDate } from '@/lib/date';
 import { dayMonthYear } from '@/lib/dateLabels';
 import { themedStyles } from '@/theme/themedStyles';
@@ -98,7 +98,7 @@ export function GoalHistory({ goalId, refreshToken }: { goalId: string; refreshT
           <View style={styles.amounts}>
             <Text style={styles.amount}>
               {hideAmounts
-                ? '••••'
+                ? formatMaskableMoney(0, { currency: row.currency, masked: true })
                 : `${row.amount_minor > 0 ? '+' : '−'}${formatMoney(Math.abs(row.amount_minor), row.currency)}`}
             </Text>
             <Text style={styles.hint}>

@@ -1,4 +1,4 @@
-import { memo, useCallback, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
@@ -11,6 +11,7 @@ import ReanimatedAnimated from 'react-native-reanimated';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
 import { haptics } from '@/lib/haptics';
+import { DURATIONS } from '@/lib/motionTimings';
 import { Collapsible } from '@/components/Collapsible';
 import { JustAddedGlow } from '@/components/JustAddedGlow';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -29,7 +30,7 @@ import { HeroLinks } from './HeroLinks';
 import { HeroSum } from './HeroSum';
 import { SpendBars } from './SpendBars';
 import { HeroActions } from './HeroActions';
-import { weekBars, monthBars } from './spendBarData';
+import { weekBars } from './spendBarData';
 import { withPressed } from '@/lib/pressed';
 
 // Neither changes when a figure is picked or the sum is opened, so neither is drawn again for it.
@@ -52,8 +53,7 @@ function FocusCaption({ text }: { text: string | null }) {
 /**
  * Home's compact month card: available money, an inline period footer and calculation disclosure,
  * with entry shortcuts below. Daily allowance and recent spending remain visible. Swipe it sideways
- * to step the period. `displayed` lags `periodKey` so the old figures slide out first; a `runId` guard stops
- * a stale slide overwriting a newer one.
+ * to step the period. `displayed` lags `periodKey` so the old figures slide out first (see useHeroTurn).
  */
 export function ThisMonthHero({
   periodKey,
@@ -78,6 +78,7 @@ export function ThisMonthHero({
   streakDays = null,
   onEditGoal,
   onOpenGarden,
+  onDialHold,
 }: Omit<HeroContent, 'dueMinor' | 'carryMinor'> & {
   onSeeInsights?: (periodKey: string) => void;
   savedExpenseIds?: string[];
@@ -88,6 +89,8 @@ export function ThisMonthHero({
   /** Opens the daily goal sheet; handed what the month allows a day, which the sheet mentions. */
   onEditGoal?: (paceMinor: number | null) => void;
   onOpenGarden?: () => void;
+  /** True while a finger is reading days off the dial, so the page can stop scrolling under it. */
+  onDialHold?: (held: boolean) => void;
   dueMinor?: number | null;
   carryMinor?: number;
   periodKey: string;
@@ -136,6 +139,10 @@ export function ThisMonthHero({
   const [dayPickerOpen, setDayPickerOpen] = useState(false);
   // It keeps the month it was picked in: past midnight on the 1st, "this month" is another one.
   const [selDay, setSelDay] = useState<{ month: string; day: number } | null>(null);
+  // A day read by holding the dial goes back to the balance shortly after the finger lifts.
+  const linger = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const stopLinger = () => clearTimeout(linger.current);
+  useEffect(() => () => clearTimeout(linger.current), []);
   const toggleWorking = () => {
     haptics.tap();
     setShowWorking((v) => !v);
@@ -187,21 +194,21 @@ export function ThisMonthHero({
   };
   const focus: SliceKey | null =
     picked && picked.period === displayed.periodKey && sliceShown[picked.key] ? picked.key : null;
-  const current = displayed.periodKey === 'month:0';
+  const isCurrentMonth = displayed.periodKey === 'month:0';
   const figureLabel = spentOnly
-    ? current || displayed.periodKey === 'year:0'
+    ? isCurrentMonth || displayed.periodKey === 'year:0'
       ? 'Spent so far'
       : 'Spent'
     : headLabel;
   const focused =
     focus === 'spent'
       ? {
-          label: current ? 'Spent this month' : 'Spent',
+          label: isCurrentMonth ? 'Spent this month' : 'Spent',
           caption: `${sharePct(slices.spent)} of what you had to spend`,
         }
       : focus === 'saved'
         ? {
-            label: current ? 'Saved this month' : 'Saved',
+            label: isCurrentMonth ? 'Saved this month' : 'Saved',
             caption: 'Transfers into savings and investments, minus withdrawals',
           }
         : focus === 'due'
@@ -218,16 +225,16 @@ export function ThisMonthHero({
 
   const shownToday = displayed.today;
   const weekMode = displayed.spendingTrend?.mode !== 'month';
-  const trendTotalMinor = displayed.spendingTrend
-    ? (weekMode ? weekBars : monthBars)(displayed.spendingTrend.daily, displayed.spendingTrend.today).reduce(
-        (sum, bar) => sum + bar.totalMinor,
-        0
-      )
-    : 0;
+  const weekTotalMinor =
+    displayed.spendingTrend && weekMode
+      ? weekBars(displayed.spendingTrend.daily, displayed.spendingTrend.today).reduce(
+          (sum, bar) => sum + bar.totalMinor,
+          0
+        )
+      : 0;
 
   // The current month also gets a day-of-month tick on its line and what can be spent a day from here on.
   const now = new Date();
-  const isCurrentMonth = displayed.periodKey === 'month:0';
   const daysLeft = daysLeftInMonth(now);
   const perDayMinor =
     isCurrentMonth && slices.hasIncome && !over ? dailyAllowance(freeMinor, daysLeft) : null;
@@ -334,7 +341,10 @@ export function ThisMonthHero({
       sumOpen={showWorking}
       onWarm={() => setWarmWorking(true)}
       onToggleSum={toggleWorking}
-      onClearDay={() => setSelDay(null)}
+      onClearDay={() => {
+        stopLinger();
+        setSelDay(null);
+      }}
       canStepForward={canStepForward}
       onStep={onStep}
     />
@@ -429,7 +439,23 @@ export function ThisMonthHero({
                         progressLabel={monthProgress}
                         balance={balanceInDial ? figure : undefined}
                         selectedDay={pickedDay}
+                        onScrubStart={(day) => {
+                          stopLinger();
+                          haptics.tap();
+                          setSelDay({ month: dialMonth, day });
+                          onDialHold?.(true);
+                        }}
+                        onScrub={(day) => {
+                          haptics.tap();
+                          setSelDay({ month: dialMonth, day });
+                        }}
+                        onScrubEnd={() => {
+                          onDialHold?.(false);
+                          stopLinger();
+                          linger.current = setTimeout(() => setSelDay(null), DURATIONS.holdLinger);
+                        }}
                         onSelectDay={(day) => {
+                          stopLinger();
                           haptics.tap();
                           setSelDay((prev) =>
                             prev && prev.month === dialMonth && prev.day === day
@@ -464,7 +490,7 @@ export function ThisMonthHero({
             >
               <ReanimatedAnimated.View style={rhythmSlideStyle} {...panHandlers}>
                 {weekMode && (
-                  <Text style={styles.weekTitle}>{formatMoney(trendTotalMinor)} spent in 7 days</Text>
+                  <Text style={styles.weekTitle}>{formatMoney(weekTotalMinor)} spent in 7 days</Text>
                 )}
                 <Bars
                   daily={displayed.spendingTrend.daily}
@@ -539,14 +565,26 @@ export function ThisMonthHero({
           items={[
             ...(pickedDay == null
               ? []
-              : [{ key: 'month', label: 'Month overview', onPress: () => setSelDay(null) }]),
+              : [
+                  {
+                    key: 'month',
+                    label: 'Month overview',
+                    onPress: () => {
+                      stopLinger();
+                      setSelDay(null);
+                    },
+                  },
+                ]),
             ...Array.from({ length: dayOf }, (_, index) => {
               const day = dayOf - index;
               return {
                 key: String(day),
                 label: dayLabel(day),
                 icon: pickedDay === day ? ('check' as const) : undefined,
-                onPress: () => setSelDay({ month: dialMonth, day }),
+                onPress: () => {
+                  stopLinger();
+                  setSelDay({ month: dialMonth, day });
+                },
               };
             }),
           ]}

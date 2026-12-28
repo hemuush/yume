@@ -55,3 +55,24 @@ it('gives compact section actions a full touch target and lets them wrap at larg
     dimensions.mockRestore();
   }
 });
+
+it('centres a 48 dp "See all" on the 22 dp title, not on the title and its line together', () => {
+  const dimensions = jest
+    .spyOn(require('react-native'), 'useWindowDimensions')
+    .mockReturnValue({ width: 412, height: 800, fontScale: 1, scale: 3 });
+  let tree!: ReactTestRenderer;
+  act(() => {
+    tree = create(
+      <Section title="Accounts" subtitle="₹12,300 in hand" onSeeAll={jest.fn()}>
+        <Text>Body</Text>
+      </Section>
+    );
+  });
+  const action = tree.root.find(
+    (node) => typeof node.props.onPress === 'function' && node.props.accessibilityLabel
+  );
+  // The app-wide tightening of margins must not reach it: at -11 the link sits 2 dp under the title.
+  expect(StyleSheet.flatten(action.props.style).marginTop).toBe(-13);
+  act(() => tree.unmount());
+  dimensions.mockRestore();
+});

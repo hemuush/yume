@@ -2,7 +2,6 @@
  * What the notification settings draw again for a switch: flipping one draws the page once (not once for the choice, once
  * for the saved answer and once for the delivery check), and only the row that changed.
  */
-import { Text } from 'react-native';
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 
 jest.setTimeout(90000);
@@ -23,7 +22,7 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 jest.mock('@/components/AppDialog', () => ({ showAlert: jest.fn() }));
 // Every settings row asks for its label once each time it is drawn.
-const mockDrawn = { rows: [] as string[], page: 0 };
+const mockDrawn = { rows: [] as string[], page: 0, slots: 0 };
 jest.mock('@/components/SettingsRow', () => {
   const actual = jest.requireActual('@/components/SettingsRow');
   return {
@@ -41,6 +40,17 @@ jest.mock('@/features/notifications/DayArc', () => ({
     return null;
   },
 }));
+// Each slot card words its range once each time it is drawn.
+jest.mock('@/lib/notificationTimes', () => {
+  const actual = jest.requireActual('@/lib/notificationTimes');
+  return {
+    ...actual,
+    slotRangeLabel: (kind: 'morning' | 'evening') => {
+      mockDrawn.slots++;
+      return actual.slotRangeLabel(kind);
+    },
+  };
+});
 const initialPrefs = () => ({
   morningEnabled: true,
   eveningEnabled: true,
@@ -97,7 +107,7 @@ const flip = (tree: ReactTestRenderer, label: string) =>
 
 beforeEach(() => {
   mockPrefs = initialPrefs();
-  Object.assign(mockDrawn, { rows: [], page: 0 });
+  Object.assign(mockDrawn, { rows: [], page: 0, slots: 0 });
 });
 afterEach(() => {
   if (mounted) act(() => mounted!.unmount());
@@ -117,7 +127,6 @@ it('shows each choice at once and keeps it once saved', async () => {
   await settle(50);
   expect(valueOf('Refund follow-ups')).toBe(true);
   expect(mockPrefs.refundAlerts).toBe(true);
-  expect(tree.root.findAllByType(Text).length).toBeGreaterThan(0);
 });
 
 it('draws the page once for a switch, however many answers come back', async () => {
@@ -134,10 +143,12 @@ it('draws the page once for a switch, however many answers come back', async () 
 it('draws only the row of the switch that changed', async () => {
   const tree = await render();
   await settle(100);
+  const slots = mockDrawn.slots;
   const drawn = mockDrawn.rows.length;
   await flip(tree, 'Refund follow-ups');
   await settle(50);
   await settle(50);
   await settle(50);
   expect(mockDrawn.rows.slice(drawn)).toEqual(['Refund follow-ups']);
+  expect(mockDrawn.slots - slots).toBe(0);
 });

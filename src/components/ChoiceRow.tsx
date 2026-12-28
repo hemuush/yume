@@ -30,6 +30,7 @@ export function ChoiceRow<T extends string>({
   style,
   intrinsic = false,
   wrap = false,
+  fill = false,
   disabled = false,
   describe,
 }: {
@@ -40,6 +41,8 @@ export function ChoiceRow<T extends string>({
   style?: StyleProp<ViewStyle>;
   intrinsic?: boolean;
   wrap?: boolean;
+  /** Intrinsic options share out any room left in the tray. */
+  fill?: boolean;
   disabled?: boolean;
   describe?: (label: string) => string;
 }) {
@@ -112,6 +115,7 @@ export function ChoiceRow<T extends string>({
             style={withPressed([
               s.option,
               intrinsic ? s.intrinsic : s.equal,
+              fill && s.fill,
               !target && active && s.selected,
             ])}
           >
@@ -140,6 +144,7 @@ const s = themedStyles(() =>
     },
     equal: { flex: 1, minWidth: 0, paddingHorizontal: 3 },
     intrinsic: { paddingHorizontal: 12 },
+    fill: { flexGrow: 1 },
     selected: { backgroundColor: theme.colors.pill, borderRadius: theme.radius.pill, ...theme.shadow.tray },
     text: {
       fontFamily: theme.font.bodyMedium,

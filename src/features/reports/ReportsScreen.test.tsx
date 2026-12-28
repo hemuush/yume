@@ -595,6 +595,27 @@ describe('Reports screen', () => {
     await act(async () => byLabel(tree, 'Return to this month').props.onPress());
     expect(byLabel(tree, 'Next period').props.disabled).toBe(true);
   });
+  it('says why the first load failed and builds the report on Retry', async () => {
+    jest.mocked(getRangeComparison).mockRejectedValueOnce(new Error('Could not read the ledger'));
+    const tree = await render();
+    expect(texts(tree)).toEqual(
+      expect.arrayContaining(['Couldn’t load your data', 'Could not read the ledger'])
+    );
+    // The period can still be changed from here.
+    expect(byLabel(tree, 'Choose period type')).toBeDefined();
+    await pressText(tree, 'Retry');
+    expect(texts(tree)).not.toContain('Couldn’t load your data');
+  });
+  it('opens the dates again when Custom is tapped on a custom range', async () => {
+    const { RangeSheet } = require('./RangeSheet');
+    const tree = await render();
+    const sheet = () => tree.root.findAllByType(RangeSheet)[0];
+    await pickPeriodType(tree, 'Custom');
+    await act(async () => sheet().props.onApply({ start: '2026-10-01', end: '2026-10-10' }));
+    await pickPeriodType(tree, 'Custom');
+    expect(sheet().props.visible).toBe(true);
+    expect(sheet().props.initial).toMatchObject({ start: '2026-10-01', end: '2026-10-10' });
+  });
   it('reports account-query failures and recovers through retry', async () => {
     const tree = await render();
     mockAccounts.mockRejectedValueOnce(new Error('Account read interrupted'));
@@ -729,7 +750,7 @@ describe('Reports screen', () => {
       );
       const tree = await render();
       expect(texts(tree)).toContain('Refunded purchase');
-      expect(texts(tree)).not.toContain('100%');
+      expect(texts(tree).join(' ')).not.toMatch(/of spending/);
     });
     it('previews three purchases and expands the remaining largest entries', async () => {
       const original = mockLargest.getMockImplementation()!;
@@ -742,6 +763,9 @@ describe('Reports screen', () => {
       try {
         tree = await render();
         expect(texts(tree)).toContain('Purchase 2');
+        // 1,470 of the 24,200 spent.
+        expect(texts(tree)).toContain('6%');
+        expect(texts(tree).join(' ')).toMatch(/of spending so far/);
         expect(texts(tree)).not.toContain('Purchase 4');
         await act(async () => byLabel(tree, 'See all 5 biggest spends').props.onPress());
         expect(texts(tree)).toContain('Purchase 4');

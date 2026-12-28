@@ -3,7 +3,9 @@
  * can't come back, and shows the empty state. Made-up figures.
  */
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
+import { Circle } from 'react-native-svg';
+import { theme } from '@/constants/theme';
 
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('react-native-safe-area-context', () => ({
@@ -113,6 +115,14 @@ describe('Recently deleted screen', () => {
     expect(shown).toContain('Leaving soon 1');
     expect(shown).toContain('Leaving this week · 1');
     expect(shown).toContain('Later · 2');
+    // The last week is one amber: the heading and the ring round each entry in it.
+    const heading = r.root
+      .findAllByType(Text)
+      .find((t) => [t.props.children].flat().join('') === 'Leaving this week · 1')!;
+    expect(StyleSheet.flatten(heading.props.style).color).toBe(theme.colors.warnInk);
+    const rings = r.root.findAll((n) => n.type === Circle).map((n) => n.props.stroke);
+    expect(rings).toContain(theme.colors.warnInk);
+    expect(rings).not.toContain(theme.colors.expense);
     // No summary card above the list.
     expect(shown).not.toContain('Waiting to be restored');
     act(() => r.unmount());

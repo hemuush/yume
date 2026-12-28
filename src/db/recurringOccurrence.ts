@@ -58,7 +58,8 @@ export async function changeNextOccurrence(
   const next = advanceDate(
     rule.scheduled_date ?? rule.next_run_date,
     rule.frequency,
-    rule.interval_count,
+    // At least 1, as everywhere else a rule is stepped: 0 would leave this occurrence due after recording it.
+    Math.max(1, rule.interval_count),
     rule.anchor_day ?? dayOfIsoDate(rule.scheduled_date ?? rule.next_run_date)
   );
   if (

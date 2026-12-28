@@ -1,4 +1,5 @@
 import { formatMoney } from './money';
+import { plural } from './plural';
 
 /**
  * Wording of every Yume notification. Each leads with the fact and its number (who, how much, how late) and says
@@ -40,8 +41,6 @@ export function keepGoingCopy(): NotificationText {
     extra: 'Open Yume to keep reminders going',
   };
 }
-
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** One or more EMIs due the same day, as one entry. */
 export function emiCopy(loans: { counterparty: string; emiMinor: number }[]): NotificationText {

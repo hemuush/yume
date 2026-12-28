@@ -45,7 +45,9 @@ describe('BudgetsHero', () => {
     expect(shown).toEqual(
       expect.arrayContaining([
         'Left this month',
+        '₹14,820',
         'Spent',
+        '₹24,180',
         'Budgeted',
         '₹39,000',
         '₹690',
@@ -62,6 +64,7 @@ describe('BudgetsHero', () => {
     );
     expect(card.props.accessibilityLabel).toContain('₹24,180 spent of ₹39,000');
     expect(card.props.accessibilityLabel).toContain('On track');
+    expect(card.props.accessibilityLabel).toContain('₹690 a day, 13 days left.');
   });
 
   it('names the month on pace, ahead of pace or over budget in one pill', () => {
@@ -80,7 +83,7 @@ describe('BudgetsHero', () => {
       tone: 'over',
     });
     const shown = texts(tree);
-    expect(shown).toContain('Over this month');
+    expect(shown).toEqual(expect.arrayContaining(['Over this month', '₹2,000']));
     // No allowance is left to spread over the days.
     expect(shown).toContain('—');
   });

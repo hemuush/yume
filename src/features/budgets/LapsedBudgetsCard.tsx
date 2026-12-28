@@ -1,5 +1,5 @@
+import { haptics } from '@/lib/haptics';
 import { useAccent } from '@/theme/AccentContext';
-import { themeInk } from '@/theme/interactionColors';
 import { useState } from 'react';
 import { View, Pressable, type StyleProp, type ViewStyle } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
@@ -33,11 +33,25 @@ export function LapsedBudgetsCard({
   style?: StyleProp<ViewStyle>;
 }) {
   const { accent } = useAccent();
-  const ink = themeInk(accent);
   const [open, setOpen] = useState(false);
   const [warm, setWarm] = useState(false);
   const many = items.length > 1;
   const busy = continuingAll || continuingId != null;
+
+  const continueButton = (
+    <Pressable
+      style={withPressed(styles.continueBtn)}
+      onPress={onContinueAll}
+      disabled={busy}
+      accessibilityRole="button"
+      accessibilityLabel={many ? 'Continue all budgets' : 'Continue budget'}
+      accessibilityState={{ disabled: busy, busy: continuingAll }}
+    >
+      <Text style={styles.continueBtnText}>
+        {continuingAll ? 'Continuing…' : many ? 'Continue all' : 'Continue'}
+      </Text>
+    </Pressable>
+  );
 
   return (
     <View style={[styles.lapsedCard, style]}>
@@ -50,22 +64,14 @@ export function LapsedBudgetsCard({
             {items.map((i) => categorySentence(i.categoryName, i.parentName)).join(' · ')}
           </Text>
         </View>
-        <Pressable
-          style={withPressed([styles.continueBtn, { backgroundColor: ink }])}
-          onPress={onContinueAll}
-          disabled={busy}
-          accessibilityRole="button"
-          accessibilityLabel={many ? 'Continue all budgets' : 'Continue budget'}
-          accessibilityState={{ disabled: busy, busy: continuingAll }}
-        >
-          <Text style={styles.continueBtnText}>
-            {continuingAll ? 'Continuing…' : many ? 'Continue all' : 'Continue'}
-          </Text>
-        </Pressable>
+        {!many && continueButton}
         {many && (
           <Pressable
             onPressIn={() => setWarm(true)}
-            onPress={() => setOpen((v) => !v)}
+            onPress={() => {
+              haptics.tap();
+              setOpen((v) => !v);
+            }}
             hitSlop={10}
             style={withPressedTint(accent, styles.lapsedChevron)}
             accessibilityRole="button"
@@ -80,7 +86,9 @@ export function LapsedBudgetsCard({
           </Pressable>
         )}
       </View>
-      <Collapsible open={open} warm={warm} estimate={items.length * 46}>
+      {/* With several, the pill has a line of its own: beside the names it pushed the arrow onto one by itself. */}
+      {many && <View style={styles.lapsedAll}>{continueButton}</View>}
+      <Collapsible open={open} warm={warm} estimate={items.length * 54}>
         {() =>
           items.map((item) => (
             <View key={item.categoryId} style={styles.lapsedRow}>
@@ -88,7 +96,7 @@ export function LapsedBudgetsCard({
               <Text style={styles.lapsedName}>{categorySentence(item.categoryName, item.parentName)}</Text>
               <Text style={styles.lapsedAmount}>{formatMoney(item.limitAmountMinor)} a month</Text>
               <Pressable
-                style={withPressed([styles.continueBtn, { backgroundColor: ink }])}
+                style={withPressed(styles.continueBtn)}
                 onPress={() => onContinue(item)}
                 disabled={busy}
                 accessibilityRole="button"

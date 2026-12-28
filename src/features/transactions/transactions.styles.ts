@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
-import { EYEBROW } from '@/constants/textStyles';
+import { EYEBROW, FIELD_LABEL } from '@/constants/textStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 /** Shared by the Activity screen, its header and lists, and its sheets. */
@@ -88,7 +88,7 @@ export const styles = themedStyles(() =>
     recentDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
     recentText: { flex: 1, fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textPrimary },
 
-    periodBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+    periodBar: { flexDirection: 'row', alignItems: 'stretch', justifyContent: 'space-between', gap: 8 },
     periodBarStacked: { flexDirection: 'column', alignItems: 'stretch' },
     periodPill: {
       flexShrink: 1,
@@ -106,7 +106,7 @@ export const styles = themedStyles(() =>
     periodInnerStacked: { flexGrow: 1, flexShrink: 0 },
     periodNav: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
     periodNavOff: { opacity: theme.opacity.limit },
-    // The period: its name (with "Week 1 of 5" under it when that is useful) and a chevron that says it opens the picker.
+    // The period: its name (with "Week 1 of 5" under it when that is useful). Tapping it opens the picker.
     periodTitleBtn: {
       flexShrink: 1,
       minHeight: 42,
@@ -147,7 +147,8 @@ export const styles = themedStyles(() =>
     dragHintText: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.onInk },
     // The one row of filters: it scrolls sideways, or wraps at large text.
     typeFilterRow: { flexDirection: 'row', alignItems: 'center', marginTop: 6, marginHorizontal: 16, gap: 6 },
-    typeScrollContent: { minHeight: 44, alignItems: 'center' },
+    typeScrollContent: { flexGrow: 1, minHeight: 44, alignItems: 'center' },
+    typeTray: { flexGrow: 1 },
     pillWrap: { flex: 1, flexWrap: 'wrap' },
     // 44 tall whatever it holds: the 40 dp pills and chips are drawn inside it with a touch area that reaches the edges, and
     // a row that grew when a chip arrived moved the pills and the whole list under them.
@@ -264,13 +265,7 @@ export const styles = themedStyles(() =>
       marginBottom: 8,
       lineHeight: 17,
     },
-    fieldLabel: {
-      fontSize: 12,
-      fontFamily: theme.font.bodyMedium,
-      color: theme.colors.home.secondaryText,
-      marginBottom: 6,
-      marginTop: 8,
-    },
+    fieldLabel: { ...FIELD_LABEL, marginBottom: 6, marginTop: 8 },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
     // The filter sheet's Clear sits small beside its wide Show button.
     filterClear: { flexGrow: 1, flexBasis: 140, paddingHorizontal: 18 },

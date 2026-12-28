@@ -72,6 +72,24 @@ describe('buildPlanData', () => {
     expect(data.today).toBe(TODAY);
   });
 
+  it('says where an investment comes from, starting like the other transfer lines', () => {
+    const data = buildPlanData(
+      input({
+        accounts: [
+          account({}),
+          account({
+            id: 'fund',
+            name: 'Groww',
+            investment: { kind: 'mutual_fund' },
+          } as unknown as Partial<Account>),
+        ],
+        rules: [rule({ type: 'transfer', toAccountId: 'fund', categoryId: null })],
+      })
+    );
+    const [item] = data.schedule.days.flatMap((day) => day.items);
+    expect(item.transfer).toMatchObject({ flow: 'out', sub: 'From Bank' });
+  });
+
   it('leaves a rule outside the window out of what is due', () => {
     const data = buildPlanData(input({ rules: [rule({ nextRunDate: '2026-12-20' })] }));
     expect(due(data)).toEqual([]);

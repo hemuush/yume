@@ -6,25 +6,11 @@ import { formatMoney } from '@/lib/money';
 import { withPressed } from '@/lib/pressed';
 import { haptics } from '@/lib/haptics';
 import { addDaysToIsoDate, parseLocalIsoDate } from '@/lib/date';
+import { longMonth, longWeekday } from '@/lib/dateLabels';
 import { homeInk } from '@/theme/ink';
 import { themedStyles } from '@/theme/themedStyles';
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-const LONG_DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const LONG_MONTH = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
 
 /** How dark a day's circle is: the share of the month's busiest day, eased so quiet days still show. */
 export function heatShare(minor: number, peak: number): number {
@@ -88,11 +74,11 @@ export function ActivityCalendar({
             const disabled = future || inert;
             const isSelected = !disabled && date === selected;
             const share = hideAmounts ? (future ? 0 : 0.3) : future ? 0 : heatShare(minor, peak);
-            const dt = parseLocalIsoDate(date);
-            const name = `${LONG_DAY[dt.getDay()]} ${dt.getDate()} ${LONG_MONTH[dt.getMonth()]}`;
+            const day = Number(date.slice(8));
             const hasBill = billDays?.has(date);
             const spoken = [
-              name,
+              `${longWeekday(date)} ${day} ${longMonth(date)}`,
+              date === today ? 'today' : null,
               !future && !hideAmounts ? formatMoney(minor) : null,
               hasBill ? 'bill due' : null,
             ]
@@ -133,7 +119,7 @@ export function ActivityCalendar({
                       !hideAmounts && minor > 0 && minor === peak && styles.dayPeak,
                     ]}
                   >
-                    {dt.getDate()}
+                    {day}
                   </Text>
                 </View>
                 {hasBill && <View style={styles.bill} />}
@@ -159,7 +145,14 @@ const styles = themedStyles(() =>
       color: homeInk.secondary,
     },
     cell: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-    circle: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+    // Grows with large text, so a two-digit date never breaks inside it.
+    circle: {
+      minWidth: 28,
+      minHeight: 28,
+      borderRadius: theme.radius.pill,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     // The picked day lifts a little, with a soft shadow under it.
     circleSelected: {
       backgroundColor: homeInk.text,

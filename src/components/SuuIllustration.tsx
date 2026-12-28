@@ -13,11 +13,12 @@ interface Props {
 // theme pack's colour (see `AccentContext`): centered at rest, shrunk/dimmed/drifted down for 'sleepy'.
 // It holds still: it always sits beside something to read.
 
-/** The sleeping z's are part of the drawing, not words to read out. */
+/** The sleeping z's are part of the drawing: not words to read out, and they keep its size at any text size. */
 const DECORATIVE = {
   accessible: false,
   accessibilityElementsHidden: true,
   importantForAccessibility: 'no-hide-descendants',
+  allowFontScaling: false,
 } as const;
 
 export function SuuIllustration({ size = 90, pose = 'default' }: Props) {

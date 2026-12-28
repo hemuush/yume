@@ -13,6 +13,7 @@ jest.mock('@/theme/PrivacyContext', () => ({
 
 import { createStackStore, type StackStore } from './stackStore';
 import { TimelineDay } from './TimelineDay';
+import { styles as timeline } from './TimelineDay.styles';
 import { Category, Transaction } from '@/types';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
@@ -311,6 +312,12 @@ describe('TimelineDay', () => {
       (n) => typeof n.type === 'string' && StyleSheet.flatten(n.props.style)?.overflow === 'hidden'
     );
     expect(panels.length).toBeGreaterThan(0);
+    const dayMargin = StyleSheet.flatten(timeline.day)!.marginTop;
+    expect(
+      open.root.findAll(
+        (n) => typeof n.type === 'string' && StyleSheet.flatten(n.props.style)?.marginTop === dayMargin
+      ).length
+    ).toBeGreaterThan(0);
     // Neither the panel's entries nor the day use an entering, exiting or layout animation: those leave the list's
     // cell to change height at once, so the rows below jumped. The panel's own height glides instead.
     expect(
@@ -321,7 +328,7 @@ describe('TimelineDay', () => {
         (n) =>
           typeof n.type === 'string' &&
           n.props.layout !== undefined &&
-          StyleSheet.flatten(n.props.style)?.marginTop === 14
+          StyleSheet.flatten(n.props.style)?.marginTop === dayMargin
       )
     ).toHaveLength(0);
     act(() => open.unmount());

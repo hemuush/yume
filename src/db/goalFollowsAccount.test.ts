@@ -1,6 +1,6 @@
 /**
  * A goal following its account (real SQLite): progress is the account balance (opening, entries, transfers),
- * hand-added money is kept aside and returns on unfollow, no "+ Add money", and What-if uses recent growth.
+ * money can't be added by hand meanwhile, and what was added before is kept aside and returns on unfollow.
  */
 import { createRealDataTestDb } from '@/test-support/realDataTestDb';
 

@@ -1,5 +1,5 @@
 /** Home's period control: its label, opening the picker, and what each pick means as an offset from today. */
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
@@ -18,28 +18,36 @@ beforeAll(() => {
 });
 afterAll(() => jest.useRealTimers());
 
-function mount(cursor: PeriodCursor = { granularity: 'month', offset: 0 }, compact = false) {
+function mount(cursor: PeriodCursor = { granularity: 'month', offset: 0 }, line?: string) {
   const onChange = jest.fn();
   let r!: ReactTestRenderer;
   act(() => {
-    r = create(<MonthPill cursor={cursor} onChange={onChange} compact={compact} />);
+    r = create(<MonthPill cursor={cursor} onChange={onChange} line={line} />);
   });
   const picker = () => r.root.findByType(PeriodPicker);
   return { r, onChange, picker };
 }
 
-it('shows the month, and the short form (no calendar icon) when compact', () => {
+it('shows the short month in the header, and the whole one with its line on the month card', () => {
   const dimensions = jest
     .spyOn(require('react-native'), 'useWindowDimensions')
     .mockReturnValue({ width: 390, height: 840, fontScale: 1, scale: 3 });
+  // The shared Text only shrinks a line at normal text sizes (above 130% it wraps instead).
+  const scale = jest.spyOn(require('@/hooks/useFontScale'), 'useFontScale').mockReturnValue(1);
   try {
-    const full = mount();
-    expect(full.r.root.findAllByType(Text).map((t) => t.props.children)).toContain('November');
+    const full = mount({ granularity: 'month', offset: -11 }, 'Whole month');
+    const [text] = full.r.root.findAllByType(Text);
+    expect(text.props.children).toBe('December 2025 · Whole month');
+    // 218 dp of text in the 208 a 360 dp phone has between the arrows: no side padding, and it may shrink.
+    expect(text.props.adjustsFontSizeToFit).toBe(true);
+    const button = full.r.root.findAll((n) => n.props.accessibilityRole === 'button')[0];
+    expect(StyleSheet.flatten(button.props.style).paddingHorizontal).toBe(0);
     act(() => full.r.unmount());
-    const small = mount({ granularity: 'month', offset: -1 }, true);
+    const small = mount({ granularity: 'month', offset: -1 });
     expect(small.r.root.findAllByType(Text).map((t) => String(t.props.children))).toEqual(['Oct']);
     act(() => small.r.unmount());
   } finally {
+    scale.mockRestore();
     dimensions.mockRestore();
   }
 });
@@ -89,12 +97,12 @@ it('reads a year cursor as that year', () => {
   act(() => r.unmount());
 });
 
-it('keeps a labelled calendar button when large text would squeeze the compact period', () => {
+it('keeps a labelled calendar button when large text would squeeze the header’s period', () => {
   const dimensions = jest
     .spyOn(require('react-native'), 'useWindowDimensions')
     .mockReturnValue({ width: 320, height: 640, fontScale: 2, scale: 2 });
   try {
-    const { r, picker } = mount({ granularity: 'month', offset: -1 }, true);
+    const { r, picker } = mount({ granularity: 'month', offset: -1 });
     expect(r.root.findAllByType(Text)).toHaveLength(0);
     const button = r.root.findAll((n) => n.props.accessibilityRole === 'button' && n.props.onPress)[0];
     expect(button.props.accessibilityLabel).toContain('October');

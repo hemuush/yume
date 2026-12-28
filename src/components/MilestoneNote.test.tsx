@@ -16,7 +16,7 @@ import { createAccount, createCategory, createTransaction } from '@/db/ledger';
 import { createBudget } from '@/db/budgets';
 import { getMilestonesSeen, resetSettingsCache } from '@/db/settings';
 import type { MilestoneCopy } from '@/lib/milestones';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, Dimensions } from 'react-native';
 import { act, render, screen } from '@testing-library/react-native';
 import { MilestoneNoteProvider, showClosedBudgetMonth, useMilestoneNote } from './MilestoneNote';
 
@@ -78,7 +78,7 @@ describe('checkClosedBudgetMonth', () => {
     expect(await checkClosedBudgetMonth(now, false)).toBeNull();
   });
 
-  it('stays quiet when a budget went over, and says nothing for being over later', async () => {
+  it('stays quiet when a budget went over, and leaves the month unseen', async () => {
     await createBudget({
       categoryId: food,
       limitAmountMinor: 200000,
@@ -99,6 +99,7 @@ describe('checkClosedBudgetMonth', () => {
     });
     expect(await checkClosedBudgetMonth(now, false)).toBeNull();
   });
+
   it('marks a month seen only after the note was actually shown', async () => {
     await createBudget({
       categoryId: food,
@@ -143,4 +144,29 @@ it('keeps the note up for as long as the phone is set to allow', async () => {
   expect(screen.queryByText('Halfway there')).toBeNull();
   longer.mockRestore();
   jest.useRealTimers();
+});
+
+it.each([
+  [1, 2],
+  [2, undefined],
+])('at text scale %s allows %s lines, so enlarged words are never cut', async (fontScale, lines) => {
+  const size = jest
+    .spyOn(Dimensions, 'get')
+    .mockReturnValue({ width: 360, height: 800, scale: 1, fontScale });
+  const timeout = jest.spyOn(AccessibilityInfo, 'getRecommendedTimeoutMillis').mockResolvedValue(4500);
+  let show!: (copy: MilestoneCopy) => void;
+  const Probe = () => {
+    show = useMilestoneNote();
+    return null;
+  };
+  const { unmount } = await render(
+    <MilestoneNoteProvider>
+      <Probe />
+    </MilestoneNoteProvider>
+  );
+  await act(async () => show({ title: 'Halfway there', body: '₹500 to go for Trip.', strong: false }));
+  expect(screen.getByText('₹500 to go for Trip.').props.numberOfLines).toBe(lines);
+  await unmount();
+  timeout.mockRestore();
+  size.mockRestore();
 });

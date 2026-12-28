@@ -11,7 +11,7 @@ const bar = (key: string, totalMinor: number, extra: Partial<SpendBar> = {}): Sp
   isCurrent: false,
   ...extra,
 });
-// Mon 8 … Sun 14 December 2026, today the Thursday.
+// Seven days from Tue 8 December 2026, today the Friday.
 const week = [
   bar('2026-12-08', 1000),
   bar('2026-12-09', 3000),
@@ -26,7 +26,9 @@ describe('stripDaysOf', () => {
   it('marks days after today and outside days as unpickable and today as today', () => {
     const days = stripDaysOf(week);
     expect(days.map((d) => d.future)).toEqual([false, false, false, false, true, true, true]);
-    expect(days[3].today).toBe(true);
+    expect(days.map((d) => d.today)).toEqual([false, false, false, true, false, false, false]);
+    const [outside, own] = stripDaysOf([bar('2026-11-30', 0, { state: 'outside' }), bar('2026-12-01', 500)]);
+    expect([outside.future, own.future]).toEqual([true, false]);
   });
 });
 
@@ -75,6 +77,7 @@ describe('ActivityWeekStrip', () => {
   it('says each day with its amount, and leaves the amount out when hidden', () => {
     const r = render();
     expect(days(r)[1].props.accessibilityLabel).toBe('Wed 9, ₹30');
+    expect(days(r).filter((d) => d.props.accessibilityLabel.includes(', today'))).toHaveLength(1);
     act(() => r.unmount());
     const hidden = render({ hideAmounts: true });
     expect(days(hidden)[1].props.accessibilityLabel).toBe('Wed 9');

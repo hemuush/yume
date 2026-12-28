@@ -358,6 +358,15 @@ describe('shared account reservations', () => {
     });
   });
 
+  it('ends on Done, not "Keep reserved", when the release went through but the refresh failed', async () => {
+    const { tree, onContributed } = await completed();
+    onContributed.mockRejectedValueOnce(new Error('refresh failed'));
+    await act(async () => press(tree, 'Release reservation'));
+    expect(titles(tree)).toContain('Done');
+    expect(titles(tree)).not.toContain('Keep reserved');
+    await act(async () => tree.unmount());
+  });
+
   it('says "Releasing…" only while the reservation is released, not while it is kept', async () => {
     const mark = jest.mocked(require('@/db/savingsGoals').markGoalLetterRevealed);
     let done!: () => void;

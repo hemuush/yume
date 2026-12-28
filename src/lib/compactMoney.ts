@@ -12,9 +12,10 @@ const short = (n: number) => n.toFixed(1).replace(/\.0$/, '');
  * to sit under a name or on a chart. `currency` defaults to the user's Settings choice, as in formatMoney.
  */
 export function compactMoney(minor: number, currency: string = getCachedCurrency()): string {
-  if (minor < 0) return `−${compactMoney(-minor, currency)}`;
+  const major = Math.round(Math.abs(minor) / 100);
+  // Less than half a unit below zero is "₹0", never "−₹0", as formatMoney has it.
+  if (minor < 0 && major > 0) return `−${compactMoney(-minor, currency)}`;
   const sym = getCurrencySymbol(currency);
-  const major = Math.round(minor / 100);
   if (major < 1000) return `${sym}${major}`;
   const lakhs = LAKH_CURRENCIES.has(currency);
   // Each step starts where the one before it would round up to it: 99,600 is a lakh, not "100k".

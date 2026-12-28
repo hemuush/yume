@@ -1,4 +1,5 @@
 /** The Loan setup sheet's rules, with no sheet: each check, in the order a person meets it, and the loan that is saved. */
+import { RATE_TOO_HIGH_MESSAGE, TENURE_OUT_OF_RANGE_MESSAGE } from '@/lib/loanLimits';
 import { buildLoanInput, emisDueBy, problemWithLoanBasics, type LoanSetupForm } from './loanSetup';
 
 const form = (over: Partial<LoanSetupForm> = {}): LoanSetupForm => ({
@@ -45,8 +46,8 @@ describe('problemWithLoanBasics', () => {
   });
 
   it('names a rate or tenure outside the limits', () => {
-    expect(problemWithLoanBasics(form({ rateBp: 99999 }))).toBeTruthy();
-    expect(problemWithLoanBasics(form({ tenureMonths: 5000 }))).toBeTruthy();
+    expect(problemWithLoanBasics(form({ rateBp: 99999 }))).toBe(RATE_TOO_HIGH_MESSAGE);
+    expect(problemWithLoanBasics(form({ tenureMonths: 5000 }))).toBe(TENURE_OUT_OF_RANGE_MESSAGE);
   });
 });
 

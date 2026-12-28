@@ -2,7 +2,7 @@ import { Pressable } from 'react-native';
 import { CountUpAmount } from '@/components/CountUpAmount';
 import { Text } from '@/components/Text';
 import { useStacked } from '@/hooks/useStacked';
-import { formatMoney } from '@/lib/money';
+import { formatMoneyDisplay } from '@/lib/money';
 import { withPressed } from '@/lib/pressed';
 import { styles } from './hero.styles';
 
@@ -57,7 +57,7 @@ export function HeroFigure({
   onStep: (dir: -1 | 1) => void;
 }) {
   const stacked = useStacked();
-  const amount = formatMoney(day ? day.spentMinor : (amountMinor ?? 0));
+  const amount = formatMoneyDisplay(day ? day.spentMinor : (amountMinor ?? 0));
   const ringText = inRing && [styles.dialAmount, { fontSize: ringFontSize(amount) }];
   const opensSum = hasSum && !day;
   return (
@@ -106,7 +106,7 @@ export function HeroFigure({
           minimumFontScale={0.75}
         />
       ) : (
-        <Text style={styles.headValue}>—</Text>
+        <Text style={[styles.headValue, inRing && styles.dialAmount]}>—</Text>
       )}
       {inRing && <Text style={styles.dialCaption}>{ringCaption}</Text>}
     </Pressable>

@@ -8,6 +8,7 @@ import { SegmentedControl } from '@/components/SegmentedControl';
 import { styles } from '@/features/add/add.styles';
 import { ADD_TYPES, EDIT_TYPES } from '@/features/add/addEntry';
 import { withPressedTint } from '@/lib/pressed';
+import { useFontScale } from '@/hooks/useFontScale';
 import { useAccent } from '@/theme/AccentContext';
 import type { AddEntryModel } from '@/features/add/types/addEntryModel';
 import type { ReactElement } from 'react';
@@ -32,6 +33,7 @@ export const HEADER_KEYS = [
 type Props = { model: Pick<AddEntryModel, (typeof HEADER_KEYS)[number]> };
 export function AddEntryHeader({ model }: Props): ReactElement {
   const { accent } = useAccent();
+  const large = useFontScale() > theme.accessibility.reflowFontScale;
   const {
     title,
     editingId,
@@ -78,9 +80,9 @@ export function AddEntryHeader({ model }: Props): ReactElement {
               hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel="Add by chat instead"
-              style={withPressedTint(accent, styles.repeatBtn)}
+              style={withPressedTint(accent, [styles.repeatBtn, large && styles.repeatBtnLarge])}
             >
-              <Feather name="message-circle" size={13} color={theme.colors.textPrimary} />
+              {!large && <Feather name="message-circle" size={13} color={theme.colors.textPrimary} />}
               <Text style={styles.repeatBtnText}>Chat</Text>
             </Pressable>
             <Pressable
@@ -90,9 +92,9 @@ export function AddEntryHeader({ model }: Props): ReactElement {
               hitSlop={8}
               accessibilityRole="button"
               accessibilityLabel="Repeat a recent entry"
-              style={withPressedTint(accent, styles.repeatBtn)}
+              style={withPressedTint(accent, [styles.repeatBtn, large && styles.repeatBtnLarge])}
             >
-              <Feather name="rotate-ccw" size={13} color={theme.colors.textPrimary} />
+              {!large && <Feather name="rotate-ccw" size={13} color={theme.colors.textPrimary} />}
               <Text style={styles.repeatBtnText}>Repeat</Text>
             </Pressable>
           </>

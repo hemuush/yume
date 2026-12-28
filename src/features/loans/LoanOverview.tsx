@@ -8,8 +8,9 @@ import { Text } from '@/components/Text';
 import { screenStyles as h } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import { dayMonthYear, weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
+import { haptics } from '@/lib/haptics';
 import { balanceLinePath, type loanPayoff } from '@/lib/loanPayoff';
-import { formatMoney } from '@/lib/money';
+import { formatMoney, formatMoneyDisplay } from '@/lib/money';
 import { roundedMinor } from '@/lib/round';
 import type { Loan, LoanPayment } from '@/types';
 import { LoanStatGrid } from './LoanStatGrid';
@@ -55,6 +56,7 @@ export function LoanOverview({
   const borrowed = loan.direction === 'borrowed';
   const [forecastOpen, setForecastOpen] = useState(false);
   const [forecastWarm, setForecastWarm] = useState(false);
+  const open = loan.status !== 'closed';
   const pending = state === 'loading' ? 'Loading…' : state === 'failed' ? 'Unavailable' : null;
   // Rounded as shown, and equity worked out from those figures, so it always equals the value minus the balance.
   const outstanding = roundedMinor(loan.outstandingPrincipalMinor);
@@ -75,6 +77,7 @@ export function LoanOverview({
                   ? 'Schedule unavailable'
                   : 'None left'),
             sub: next ? `${weekdayDayMonthMaybeYear(next.dueDate)}${overdue ? ' · overdue' : ''}` : undefined,
+            late: overdue,
           },
           {
             label: borrowed ? 'Borrowed' : 'Lent',
@@ -102,7 +105,10 @@ export function LoanOverview({
               sub={`To zero in ${endYear}`}
               expanded={forecastOpen}
               onPressIn={() => setForecastWarm(true)}
-              onPress={() => setForecastOpen((v) => !v)}
+              onPress={() => {
+                haptics.tap();
+                setForecastOpen((v) => !v);
+              }}
             />
             <Collapsible open={forecastOpen} warm={forecastWarm} estimate={80}>
               {() => (
@@ -136,7 +142,8 @@ export function LoanOverview({
           icon="bank"
           label={borrowed ? 'EMI account' : 'Receiving account'}
           sub={pending ?? accountName ?? 'Add an account first'}
-          onPress={onAccount}
+          // With no account to pick from, the picker would open empty.
+          onPress={pending ? undefined : accountName ? onAccount : onAddAccount}
         />
         {borrowed && (
           <SettingsRow
@@ -145,7 +152,7 @@ export function LoanOverview({
             label={loan.assetLabel || 'What it paid for'}
             sub={
               loan.assetValueMinor
-                ? `Worth ${formatMoney(assetValue)} · ${formatMoney(equity)} equity`
+                ? `Worth ${formatMoney(assetValue)} · ${formatMoneyDisplay(equity)} equity`
                 : loan.assetLabel
                   ? 'No value set yet'
                   : 'Track a home or car this loan financed'
@@ -156,18 +163,18 @@ export function LoanOverview({
           />
         )}
       </View>
-      {state === 'ready' && !accountName && loan.status !== 'closed' && (
+      {state === 'ready' && !accountName && open && (
         <>
           <Text style={styles.hintText}>Add an account first to record payments against this loan.</Text>
           <PrimaryButton title="Add an account" variant="secondary" compact onPress={onAddAccount} />
         </>
       )}
-      {state === 'ready' && !!accountName && !!missingCategory && (
+      {state === 'ready' && !!accountName && !!missingCategory && open && (
         <Text style={styles.hintText}>
           The built-in “{missingCategory}” category is missing. Payments need it to record against.
         </Text>
       )}
-      {linkedAccountMissing && !!accountName && (
+      {linkedAccountMissing && !!accountName && open && (
         <Text style={styles.hintText}>
           This loan’s original account is unavailable. Payments will go through {accountName} instead.
         </Text>

@@ -13,7 +13,7 @@ import {
 import { captureRow, restoreRow, RowSnapshot } from './undoSnapshot';
 import { RecurringRule, RecurrenceFrequency, TransactionType, PaymentMode } from '@/types';
 import { toLocalIsoDate, addMonthsToIsoDate, dayOfIsoDate, assertValidIsoDate } from '@/lib/date';
-import { advanceDate } from '@/lib/recurrence';
+import { advanceDate, keptSchedule } from '@/lib/recurrence';
 import { rebuildAttentionNotificationsAfterCommit } from './afterCommit';
 
 function rowToRule(row: RecurringRuleRow): RecurringRule {
@@ -186,10 +186,7 @@ export async function updateRecurringRule(id: string, input: RecurringRuleInput)
     current?.next_run_date === input.nextRunDate &&
     current.frequency === input.frequency &&
     current.interval_count === input.intervalCount;
-  const anchorDay =
-    keepsSchedule && current
-      ? (current.anchor_day ?? dayOfIsoDate(current.scheduled_date ?? current.next_run_date))
-      : dayOfIsoDate(input.nextRunDate);
+  const kept = keptSchedule(current ? rowToRule(current) : null, input);
   await db.withTransactionAsync(async (tx) => {
     const live = await tx.getFirstAsync<RecurringRuleRow>('SELECT * FROM recurring_rules WHERE id = ?', [id]);
     if (!live || JSON.stringify(live) !== JSON.stringify(current))
@@ -234,10 +231,10 @@ export async function updateRecurringRule(id: string, input: RecurringRuleInput)
         input.intervalCount,
         input.nextRunDate,
         input.endDate ?? null,
-        anchorDay,
+        kept.anchorDay,
         input.postingMode ?? current?.posting_mode ?? 'automatic',
         keepsSchedule ? (current.next_amount_minor ?? null) : null,
-        keepsSchedule ? (current.scheduled_date ?? null) : null,
+        kept.scheduledDate,
         id,
       ]
     );

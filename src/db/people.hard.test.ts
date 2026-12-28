@@ -18,6 +18,9 @@ import {
   undoPersonTransaction,
   deleteLedgerEntry,
   restoreLedgerEntry,
+  renamePerson,
+  removePerson,
+  restorePerson,
 } from './people';
 import { queueSpendAlerts } from './spendAlerts';
 import { toLocalIsoDate } from '@/lib/date';
@@ -58,7 +61,6 @@ describe('balance is the signed sum of entries', () => {
     const people = [await createPerson({ name: 'Asha' }), await createPerson({ name: 'Ravi' })];
     const expected = [0, 0];
     let expectedAccount = 100_000_000;
-    const txIds: { tx: string; p: number; amt: number }[] = [];
     for (let i = 0; i < 40; i++) {
       const pi = r() < 0.5 ? 0 : 1;
       const amt = 1 + Math.floor(r() * 250_000); // paise
@@ -95,7 +97,6 @@ describe('balance is the signed sum of entries', () => {
       expect(await sum(people[i].id)).toBe(expected[i]);
     }
     expect(await accountBalance()).toBe(expectedAccount);
-    void txIds;
   });
 
   it('settle-up with an equal and opposite entry zeroes the balance', async () => {
@@ -265,5 +266,44 @@ describe('alerts', () => {
     expect(queueSpendAlerts).not.toHaveBeenCalled(); // income never alerts
     await recordMoneyGivenToPerson({ ...base, date: today });
     expect(queueSpendAlerts).toHaveBeenCalledTimes(1);
+    expect(queueSpendAlerts).toHaveBeenCalledWith(categoryId);
+  });
+});
+
+describe('rename and remove', () => {
+  it('renames, but not onto another person', async () => {
+    const asha = await createPerson({ name: 'Asha' });
+    await createPerson({ name: 'Ravi' });
+    await expect(renamePerson(asha.id, ' ravi ')).rejects.toThrow('already');
+    await renamePerson(asha.id, ' Asha K ');
+    expect((await listPeople())[0].name).toBe('Asha K');
+  });
+
+  it('removes only someone who is all square, keeping their history', async () => {
+    const p = await createPerson({ name: 'Asha' });
+    await addLedgerEntry({ personId: p.id, amountMinor: 50, date: '2026-01-01' });
+    await expect(removePerson(p.id)).rejects.toThrow('Settle up');
+    await addLedgerEntry({ personId: p.id, amountMinor: -50, date: '2026-01-02' });
+    await removePerson(p.id);
+    expect(await listPeople()).toHaveLength(0);
+    expect(await getPersonLedger(p.id)).toHaveLength(2);
+    await restorePerson(p.id);
+    expect(await listPeople()).toHaveLength(1);
+  });
+
+  it('brings a removed person back, with their history, when the name is added again', async () => {
+    const p = await createPerson({ name: 'Asha' });
+    await removePerson(p.id);
+    expect((await createPerson({ name: 'asha' })).id).toBe(p.id);
+    expect(await listPeople()).toHaveLength(1);
+  });
+
+  it('brings a removed person back when undoing an entry leaves something owed', async () => {
+    const p = await createPerson({ name: 'Asha' });
+    await addLedgerEntry({ personId: p.id, amountMinor: 50, date: '2026-01-01' });
+    const repaid = await addLedgerEntry({ personId: p.id, amountMinor: -50, date: '2026-01-02' });
+    await removePerson(p.id);
+    await deleteLedgerEntry(repaid.id);
+    expect((await listPeople())[0]).toMatchObject({ name: 'Asha', balanceMinor: 50 });
   });
 });

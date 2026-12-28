@@ -5,6 +5,7 @@ import { Text } from '@/components/Text';
 import { Amount } from '@/components/Amount';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { weekdayDayMonth } from '@/lib/dateLabels';
+import { haptics } from '@/lib/haptics';
 import { inParent, joinSub, parentNameOf } from '@/lib/categoryLabel';
 import { formatMaskableMoney } from '@/lib/money';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -61,7 +62,11 @@ export function BiggestSpends({
             accessibilityLabel={
               expanded ? 'Show less, biggest spends' : `See all ${items.length} biggest spends`
             }
-            onPress={() => setExpanded((v) => !v)}
+            accessibilityState={{ expanded }}
+            onPress={() => {
+              haptics.tap();
+              setExpanded((v) => !v);
+            }}
             style={withPressed({ minHeight: 44, justifyContent: 'center', alignItems: 'flex-end' })}
           >
             <Text style={{ fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.link }}>
@@ -114,16 +119,13 @@ export function BiggestSpends({
               accessibilityRole="button"
               accessibilityLabel={`${note ?? catName}, ${day}. Show this day`}
               accessibilityValue={{
-                text: formatMaskableMoney(e.amountMinor, { masked: hideAmounts && !!cat?.isSensitive }),
+                text: formatMaskableMoney(e.amountMinor, {
+                  masked: hideAmounts && !!cat?.isSensitive,
+                  exact: true,
+                }),
               }}
             >
-              <CategoryIcon
-                name={cat?.icon ?? 'swap-horizontal'}
-                color={cat?.color}
-                size={15}
-                square={32}
-                round
-              />
+              <CategoryIcon name={cat?.icon ?? 'tag'} color={cat?.color} size={15} square={32} round />
               <View style={styles.dayMid}>
                 <Text style={styles.dayName} numberOfLines={2}>
                   {note ?? catName}
@@ -133,7 +135,7 @@ export function BiggestSpends({
                 </Text>
               </View>
               <Text style={styles.dayAmt}>
-                −<Amount minor={e.amountMinor} sensitive={cat?.isSensitive} />
+                −<Amount minor={e.amountMinor} sensitive={cat?.isSensitive} exact />
               </Text>
             </Pressable>
           );

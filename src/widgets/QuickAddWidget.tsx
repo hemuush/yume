@@ -5,7 +5,7 @@ import type { QuickAddWidgetData } from './data';
 
 /**
  * "Quick Add" widget: a dark theme-ink "Add expense" action, your four most-used expense categories
- * (each opens Add with it picked), then Income and Move. All are deep links into `add-transaction`.
+ * (each opens Add with it picked), then Income and Transfer. All are deep links into `add-transaction`.
  */
 export function QuickAddWidget({ primary, categories }: QuickAddWidgetData) {
   const ink = widgetInk(primary);

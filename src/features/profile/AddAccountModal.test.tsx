@@ -171,12 +171,14 @@ describe('Investment account type', () => {
     investment: {},
   };
 
-  it('replaces the track-its-value switch: Investment is a type and there is no switch', async () => {
+  it('is a type of its own, with no switch to track its value', async () => {
+    const { ToggleSwitch } = require('@/components/ToggleSwitch');
     const { tree } = await render();
-    expect(byProps(tree, { label: 'Investment' })).toBeDefined();
-    expect(
-      tree.root.findAll((n) => typeof n.type === 'function' && n.props.title === 'Track its value')
-    ).toHaveLength(0);
+    for (const label of ['Savings', 'Investment']) {
+      await act(async () => byProps(tree, { label }).props.onPress());
+      expect(byProps(tree, { label }).props.active).toBe(true);
+      expect(tree.root.findAllByType(ToggleSwitch)).toHaveLength(0);
+    }
   });
 
   it('shows kind and money-comes-from only for an investment, offering plain accounts in its currency', async () => {
@@ -313,15 +315,19 @@ describe('Credit card minimum due', () => {
     await fillCard(tree);
     await act(async () => byProps(tree, { label: 'Minimum due (%)' }).props.onChangeText('150'));
     await save(tree);
+    expect(texts(tree)).toContain('Minimum due is a share of the statement, from 0 to 100%');
     expect(mockCreateAccount).not.toHaveBeenCalled();
     act(() => tree.unmount());
   });
 
   it('is not offered for any other type', async () => {
     const { tree } = await render();
-    expect(
-      tree.root.findAll((n) => typeof n.type === 'function' && n.props.label === 'Minimum due (%)')
-    ).toHaveLength(0);
+    for (const label of ['Bank', 'Cash', 'Wallet', 'Savings', 'Investment']) {
+      await act(async () => byProps(tree, { label }).props.onPress());
+      expect(
+        tree.root.findAll((n) => typeof n.type === 'function' && n.props.label === 'Minimum due (%)')
+      ).toHaveLength(0);
+    }
     act(() => tree.unmount());
   });
 });
@@ -433,5 +439,20 @@ it('asks before closing only when something was entered', async () => {
   await close();
   expect(showAlert).toHaveBeenCalledTimes(1);
   expect(onClose).toHaveBeenCalledTimes(1);
+  act(() => tree.unmount());
+});
+
+it('drops the account picked to pay from when the currency changes, as it is no longer listed', async () => {
+  const bank = { id: 'bank-1', name: 'HDFC', type: 'bank', currency: 'INR', archived: false };
+  mockListAccounts.mockResolvedValue([bank]);
+  const { tree } = await render();
+  await act(async () => byProps(tree, { label: 'Name' }).props.onChangeText('US fund'));
+  await act(async () => byProps(tree, { label: 'Investment' }).props.onPress());
+  await act(async () => byProps(tree, { label: 'HDFC' }).props.onPress());
+  await act(async () => byProps(tree, { label: 'USD' }).props.onPress());
+  await save(tree);
+  expect(mockCreateAccount).toHaveBeenCalledWith(
+    expect.objectContaining({ currency: 'USD', fundingAccountId: null })
+  );
   act(() => tree.unmount());
 });

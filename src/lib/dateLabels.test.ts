@@ -1,4 +1,5 @@
 import {
+  dayLabel,
   dayMonth,
   dayMonthYear,
   dayMonthMaybeYear,
@@ -6,6 +7,18 @@ import {
   weekdayDayMonthYear,
   weekdayDayMonthMaybeYear,
 } from './dateLabels';
+
+describe('dayLabel', () => {
+  const today = new Date(2026, 0, 1, 9);
+  it('says Today and Yesterday, also over New Year', () => {
+    expect(dayLabel('2026-01-01', today)).toBe('Today');
+    expect(dayLabel('2025-12-31', today)).toBe('Yesterday');
+  });
+  it('gives the short date for any other day, with the year once it is not this one', () => {
+    expect(dayLabel('2026-01-04', today)).toBe(dayMonth('2026-01-04'));
+    expect(dayLabel('2025-03-03', today)).toBe(dayMonthYear('2025-03-03'));
+  });
+});
 
 describe('weekdayDayMonthMaybeYear', () => {
   const today = new Date(2026, 10, 12);

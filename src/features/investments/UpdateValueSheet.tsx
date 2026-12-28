@@ -85,8 +85,10 @@ export function UpdateValueSheet({
   const money = (minor: number) => formatMaskableMoney(minor, { currency: account.currency, masked });
   const typed = inputMinor(value);
   const growth = !valuation && date === today ? estimatedValue(account, today) : null;
-  const estimate =
+  const guess =
     !valuation && inv.valuedAt && date === today ? (growth?.valueMinor ?? account.currentBalanceMinor) : null;
+  // More taken out than the last update said it was worth: below zero is no value to offer.
+  const estimate = guess != null && guess >= 0 ? guess : null;
   // Funds and shares: units you hold times today's price. Deposits and provident funds have the estimate instead.
   const priced = inv.kind !== 'fixed_deposit' && inv.kind !== 'ppf_epf';
   // Only the latest value changes the units on the account (see db/valuations).
@@ -174,7 +176,7 @@ export function UpdateValueSheet({
       onClose={onClose}
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} style={styles.errorText} />
+          <FormError message={error} />
           <SheetFooter
             onDelete={valuation ? remove : undefined}
             deleteLabel="Delete this value"
@@ -193,7 +195,7 @@ export function UpdateValueSheet({
     >
       <DraftCard
         hue={accountHue(account.type, accent)}
-        icon={accountIcon(account.type, account.investment ?? true)}
+        icon={accountIcon(account.type, inv)}
         title={account.name}
         kicker="Investment"
         figure={money(account.currentBalanceMinor)}
@@ -235,7 +237,7 @@ export function UpdateValueSheet({
                 ? `Your last update plus the ${money(sinceMinor)} you’ve put in since.`
                 : sinceMinor < 0
                   ? `Your last update minus the ${money(-sinceMinor)} you’ve taken out since.`
-                  : 'Your last update, nothing has moved since.'}
+                  : 'Your last update. Nothing has moved since.'}
           </Text>
         </View>
       )}
@@ -298,12 +300,6 @@ export function UpdateValueSheet({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    errorText: {
-      fontFamily: theme.font.body,
-      color: theme.colors.expenseText,
-      fontSize: 13,
-      marginBottom: 12,
-    },
     estimateRow: { gap: 8, marginTop: -4, marginBottom: 14 },
     estimateChip: {
       alignSelf: 'flex-start',

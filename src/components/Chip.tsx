@@ -62,7 +62,7 @@ export function Chip({
         !ledgerStyle &&
           !inSheet &&
           active &&
-          !tinted && { backgroundColor: theme.colors.action, borderColor: theme.colors.ink },
+          !tinted && { backgroundColor: theme.colors.action, borderColor: theme.colors.action },
         !ledgerStyle &&
           tinted && { backgroundColor: softTint(activeBorderColor, 0.1), borderColor: activeBorderColor },
         fill && styles.fill,

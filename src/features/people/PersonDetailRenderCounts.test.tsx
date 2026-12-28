@@ -41,10 +41,11 @@ jest.mock('@/components/FormInput', () => ({
     require('react').createElement(require('react-native').View, { testID: 'note', ...props }),
 }));
 jest.mock('@/components/DateField', () => ({ DateField: () => null }));
-const mockMenu: { visible: boolean } = { visible: false };
+const mockMenu: { visible: boolean; close: () => void } = { visible: false, close: () => {} };
 jest.mock('@/components/ActionSheet', () => ({
-  ActionSheet: (props: { visible: boolean }) => {
+  ActionSheet: (props: { visible: boolean; onClose: () => void }) => {
     mockMenu.visible = props.visible;
+    mockMenu.close = props.onClose;
     return null;
   },
 }));
@@ -117,7 +118,7 @@ describe('the Settle page', () => {
     act(() => tree.root.findByProps({ testID: 'amount' }).props.onChangeText('50'));
     act(() => tree.root.findByProps({ testID: 'note' }).props.onChangeText('Dinner'));
     act(() => chip(tree, 'SBI').props.onPress());
-    act(() => chip(tree, 'Just adjust balance').props.onPress());
+    act(() => chip(tree, 'Balance only').props.onPress());
     expect(mockDrawn.card).toBe(card);
   });
 
@@ -129,7 +130,7 @@ describe('the Settle page', () => {
     expect(tree.root.findByProps({ testID: 'amount' }).props.value).toBe('50');
     expect(tree.root.findByProps({ testID: 'note' }).props.value).toBe('Dinner');
     expect(chip(tree, 'SBI').props.active).toBe(true);
-    expect(chip(tree, 'Just adjust balance').props.active).toBe(false);
+    expect(chip(tree, 'Balance only').props.active).toBe(false);
     act(() => chip(tree, 'Settle ₹1,000').props.onPress());
     expect(tree.root.findByProps({ testID: 'amount' }).props.value).toBe('1000');
     expect(chip(tree, 'Settle ₹1,000').props.active).toBe(true);
@@ -153,6 +154,9 @@ describe('the history page', () => {
     expect(mockDrawn.rows).toBe(3);
     act(() => menuButtons(tree)[0].props.onPress({ stopPropagation: () => {} }));
     expect(mockMenu.visible).toBe(true);
+    expect(mockDrawn.rows).toBe(3);
+    act(() => mockMenu.close());
+    expect(mockMenu.visible).toBe(false);
     expect(mockDrawn.rows).toBe(3);
   });
 

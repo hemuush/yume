@@ -57,7 +57,10 @@ export function DayCard({
               accessibilityRole="button"
               style={withPressed(styles.dayRow)}
             >
-              <CategoryIcon name={cat?.icon ?? 'swap-horizontal'} color={cat?.color} />
+              <CategoryIcon
+                name={cat?.icon ?? (tx.type === 'transfer' ? 'swap-horizontal' : 'tag')}
+                color={cat?.color}
+              />
               <View style={styles.dayMid}>
                 <Text style={styles.dayName} numberOfLines={2}>
                   {primary}
@@ -70,7 +73,7 @@ export function DayCard({
               </View>
               <Text style={[styles.dayAmt, tx.type === 'income' && { color: theme.colors.incomeText }]}>
                 {sign}
-                <Amount minor={tx.amountMinor} sensitive={cat?.isSensitive} />
+                <Amount minor={tx.amountMinor} sensitive={cat?.isSensitive} exact />
               </Text>
             </Pressable>
           );

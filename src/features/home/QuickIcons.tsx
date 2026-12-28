@@ -103,7 +103,15 @@ export const QuickIcons = memo(function QuickIcons({
                     </View>
                   )}
                 </View>
-                <Text style={[styles.label, inline && styles.inlineLabel]}>{s.label}</Text>
+                {/* A slightly larger phone font shrinks “Categories” a touch rather than breaking it mid-word. */}
+                <Text
+                  style={[styles.label, inline && styles.inlineLabel]}
+                  numberOfLines={inline ? undefined : 1}
+                  adjustsFontSizeToFit={!inline}
+                  minimumFontScale={0.8}
+                >
+                  {s.label}
+                </Text>
               </ScaleButton>
             );
           })}

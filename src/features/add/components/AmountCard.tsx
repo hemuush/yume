@@ -5,6 +5,7 @@ import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
 import { getCurrencySymbol } from '@/lib/money';
+import { spacedSum } from '@/lib/padMath';
 import { styles } from '@/features/add/add.styles';
 import { ADD_TYPES, EntryType, TYPE_WASH, typeWash } from '@/features/add/addEntry';
 import { softTint } from '@/components/softTint';
@@ -34,7 +35,7 @@ export function AmountCard({
     visible: boolean;
     linked: boolean;
     onOpen: () => void;
-    onToggle?: () => void;
+    onToggle: () => void;
   };
   /** "Money back" is on: the card turns the income green and says so. */
   refund?: boolean;
@@ -108,7 +109,7 @@ export function AmountCard({
             {padVisible && <View style={styles.caret} />}
           </ScaleButton>
         </View>
-        {onTogglePad && !pending && !isLinked ? (
+        {!pending && !isLinked ? (
           <ScaleButton
             onPress={onTogglePad}
             style={styles.padToggle}
@@ -121,7 +122,7 @@ export function AmountCard({
           !stacked && <View style={styles.amountSide} />
         )}
       </View>
-      {isSum && <Text style={styles.expression}>{expr.replace(/([+−×÷])/g, ' $1 ')}</Text>}
+      {isSum && <Text style={styles.expression}>{spacedSum(expr)}</Text>}
       {!!summary && (
         <View style={styles.summaryPill}>
           <Text style={styles.summaryText}>{summary}</Text>

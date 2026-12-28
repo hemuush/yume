@@ -9,6 +9,9 @@ it('picks an icon from what the name says, and a piggy bank when it says nothing
   // A word inside another is not the word.
   expect(goalIconFor('My goals')).toBe('piggy-bank');
   expect(goalIconFor('Spring cleaning')).toBe('piggy-bank');
+  expect(goalIconFor('Coffee machine')).toBe('piggy-bank');
+  expect(goalIconFor('School fees')).toBe('school');
+  expect(goalIconFor('New mobile')).toBe('cellphone');
 });
 
 it('keeps a stored look, and replaces a missing or damaged one', () => {

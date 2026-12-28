@@ -1,3 +1,4 @@
+import { haptics } from '@/lib/haptics';
 import { useAccent } from '@/theme/AccentContext';
 import { selectedFill } from '@/theme/interactionColors';
 import { useState } from 'react';
@@ -15,7 +16,12 @@ import { SwitchRow } from '@/components/SwitchRow';
 import { Collapsible } from '@/components/Collapsible';
 import { InsightDisclosure } from '@/components/InsightCard';
 import { FormError } from '@/components/FormError';
-import { CATEGORY_COLOR_PALETTE, modalFooterStyles as f, theme } from '@/constants/theme';
+import {
+  CATEGORY_COLOR_NAMES,
+  CATEGORY_COLOR_PALETTE,
+  modalFooterStyles as f,
+  theme,
+} from '@/constants/theme';
 import { CATEGORY_ICON_CHOICES } from '@/constants/categories';
 import { normalizeCategoryIcon } from '@/lib/categoryIcon';
 import { styles } from './categories.styles';
@@ -47,6 +53,7 @@ export function AddCategoryModal({
 }: {
   visible: boolean;
   category: Category | null;
+  /** Archived ones too: a category whose subcategories are all archived still can't go under another. */
   allCategories: Category[];
   onClose: () => void;
   /** Called after a save; a new category is handed over so the caller can pick it. */
@@ -110,7 +117,7 @@ export function AddCategoryModal({
   // (mirrors createCategory/updateCategory in src/db/ledger.ts).
   const thisHasChildren = !!category && allCategories.some((c) => c.parentId === category.id);
   const eligibleParents = allCategories.filter(
-    (c) => c.kind === kind && !c.parentId && c.id !== category?.id
+    (c) => c.kind === kind && !c.parentId && !c.archived && c.id !== category?.id
   );
   // Categories with children and built-ins have no available parent change, so omit the picker.
   const showParentPicker = !thisHasChildren && !category?.isSystem;
@@ -197,7 +204,7 @@ export function AddCategoryModal({
       onClose={askThenClose}
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} style={styles.errorText} />
+          <FormError message={error} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : category ? 'Save changes' : 'Create category'}
@@ -292,6 +299,7 @@ export function AddCategoryModal({
               onPress={() => setColor(c)}
               accessibilityRole="button"
               accessibilityLabel={`Colour ${i + 1} of ${CATEGORY_COLOR_PALETTE.length}`}
+              accessibilityValue={{ text: CATEGORY_COLOR_NAMES[i] }}
               accessibilityState={{ selected: color === c }}
               style={withPressed([styles.colorSwatch, color === c && styles.colorSwatchActive])}
             >
@@ -313,7 +321,10 @@ export function AddCategoryModal({
           )}
         </Collapsible>
         <Pressable
-          onPress={() => setShowAllIcons((v) => !v)}
+          onPress={() => {
+            haptics.tap();
+            setShowAllIcons((v) => !v);
+          }}
           accessibilityRole="button"
           accessibilityLabel={showAllIcons ? 'Show less, icons' : 'Browse all icons'}
           accessibilityState={{ expanded: showAllIcons }}

@@ -31,6 +31,7 @@ import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { ErrorBanner } from '@/components/ErrorBanner';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { ShowMoreButton } from '@/components/ShowMoreButton';
 import { CardRowsSkeleton, SummarySkeleton } from '@/components/ListSkeleton';
 import { useUndoToast } from '@/components/UndoToast';
 import { Section } from '@/components/Section';
@@ -48,6 +49,9 @@ import { homeInk } from '@/theme/ink';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
 import { themedStyles } from '@/theme/themedStyles';
 
+/** How many repeated entries are drawn before "Show more". */
+const PAGE = 30;
+
 /** "23 Sep 1:53 pm" from created_at (UTC, "YYYY-MM-DD HH:MM:SS"). */
 const savedLabel = (createdAt: string) => {
   const d = new Date(`${createdAt.replace(' ', 'T')}Z`);
@@ -58,6 +62,12 @@ const savedLabel = (createdAt: string) => {
       minute: '2-digit',
     }
   )}`;
+};
+
+/** "a and b", "a, b and c". */
+const savedTimes = (savedAt: string[]) => {
+  const times = savedAt.map(savedLabel);
+  return `${times.slice(0, -1).join(', ')} and ${times[times.length - 1]}`;
 };
 
 /** One of the checks Tidy up runs: ticked when it found nothing, flagged with what it found. */
@@ -97,6 +107,8 @@ export default function TidyUpScreen() {
   });
   const [report, setReport] = useState<TidyUpReport | null>(null);
   const [busy, setBusy] = useState(false);
+  // A page of repeats at a time: each is a card with two buttons, and hundreds drawn at once stall the screen.
+  const [shown, setShown] = useState(PAGE);
 
   const load = useCallback(async () => {
     setReport(await getTidyUpReport());
@@ -230,7 +242,7 @@ export default function TidyUpScreen() {
               {report.repeats.length > 0 && (
                 <Section compact title="Same entry twice?">
                   <ListCard>
-                    {report.repeats.map((g, i) => (
+                    {report.repeats.slice(0, shown).map((g, i) => (
                       <View key={g.key} style={[styles.item, i > 0 && h.divider]}>
                         <View style={styles.itemTop}>
                           <CategoryIcon
@@ -247,7 +259,7 @@ export default function TidyUpScreen() {
                             <Text style={h.sub}>
                               {dayMonthMaybeYear(g.date)} ·{' '}
                               {g.ids.length === 2 ? 'saved' : `${g.ids.length} times, saved`}{' '}
-                              {g.savedAt.map(savedLabel).join(' and ')}
+                              {savedTimes(g.savedAt)}
                             </Text>
                           </View>
                         </View>
@@ -269,6 +281,12 @@ export default function TidyUpScreen() {
                       </View>
                     ))}
                   </ListCard>
+                  {report.repeats.length > shown && (
+                    <ShowMoreButton
+                      count={Math.min(PAGE, report.repeats.length - shown)}
+                      onPress={() => setShown((n) => n + PAGE)}
+                    />
+                  )}
                 </Section>
               )}
 

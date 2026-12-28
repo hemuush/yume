@@ -64,6 +64,22 @@ describe('RecentTransactionRow', () => {
     expect(texts('Lunch')).toEqual(expect.arrayContaining(['Lunch', 'Food & Dining · SBI · Today']));
   });
 
+  it('shows the paise of an entry that has some, as Activity does', () => {
+    let r!: ReactTestRenderer;
+    act(() => {
+      r = create(
+        <RecentTransactionRow
+          tx={{ ...tx('Chai'), amountMinor: 1250 }}
+          category={food}
+          accountName="SBI"
+          toAccountName={undefined}
+          divider={false}
+        />
+      );
+    });
+    expect(JSON.stringify(r.toJSON())).toContain('₹12.50');
+  });
+
   it('says Yesterday for the day before', () => {
     expect(texts('', addDaysToIsoDate(today, -1))).toContain('SBI · Yesterday');
   });
@@ -119,6 +135,11 @@ describe('an investing transfer', () => {
     const shown = rendered('invest');
     expect(shown).toContain('Invested in Nifty 50');
     expect(shown.join(' ')).toContain('SIP · from HDFC');
+  });
+
+  it('ends with the day too, like every other row', () => {
+    expect(rendered('invest')).toContain('SIP · from HDFC · Today');
+    expect(rendered(null)).toContain('HDFC → Nifty 50 · Today');
   });
 
   it('reads as a plain transfer when it touches no investment', () => {

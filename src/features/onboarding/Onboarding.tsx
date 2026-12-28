@@ -12,7 +12,8 @@ import { createAccount } from '@/db/ledger';
 import { toMinor, formatMoneyDisplay } from '@/lib/money';
 import { saveStarterMonth, type StarterMonthDone } from './starterMonth';
 import { MonthCard, type MonthRowKey } from './MonthCard';
-import { BackupSnapshot } from '@/lib/backup';
+import { BackupSnapshot, RestoreResult } from '@/lib/backup';
+import { skippedNote } from '@/features/backup/restoreNotes';
 import { restoreKeepingSafetyCopy, SafetyCopyError } from '@/lib/safetyCopy';
 import { resyncAfterRestore } from '@/lib/restoreSync';
 import { FIRST_FILL } from '@/lib/color';
@@ -30,10 +31,11 @@ import { errorMessage } from '@/lib/errorMessage';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { themedStyles } from '@/theme/themedStyles';
 import { useSchemeVersion } from '@/theme/SchemeBoundary';
+import { asSentence } from '@/lib/sentence';
 
 /**
  * The starter accounts the last step offers: without one, a new user's first tap on + can't save (Add has
- * nothing to pick). Names are ordinary and editable later in Profile.
+ * nothing to pick). Names are ordinary and editable later on the You tab.
  */
 interface StarterAccount {
   key: string;
@@ -137,7 +139,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
         } catch (e) {
           setCreating(false);
           setMonthError(
-            `Couldn’t save that: ${errorMessage(e)} Try again, or skip and add it later in Scheduled.`
+            `Couldn’t save that: ${asSentence(errorMessage(e))} Try again, or skip and add it later in Scheduled.`
           );
           return;
         }
@@ -176,10 +178,10 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
       if (!pendingRestore) return;
       const { snapshot, preview } = pendingRestore;
       setRestoring(true);
-      let notice: string | undefined;
+      let result: RestoreResult;
       try {
         try {
-          notice = (await restoreKeepingSafetyCopy(snapshot))?.wishlistNotice;
+          result = await restoreKeepingSafetyCopy(snapshot);
         } catch (e) {
           // A first-run phone has nothing worth a safety copy, so if saving that empty copy fails, restoring
           // loses nothing. With data already here, stop; the Backup screen can do it knowingly.
@@ -190,7 +192,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
             preview.current.loans > 0
           )
             throw e;
-          notice = (await restoreKeepingSafetyCopy(snapshot, { withoutCopy: true }))?.wishlistNotice;
+          result = await restoreKeepingSafetyCopy(snapshot, { withoutCopy: true });
         }
       } catch (e) {
         setRestoring(false);
@@ -208,6 +210,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
         setPendingRestore(null);
       }
       await finish();
+      const notice = [result.wishlistNotice, skippedNote(result.skippedColumns)].filter(Boolean).join('\n\n');
       if (notice) showAlert('Restore complete', notice);
     });
 
@@ -216,7 +219,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
       ? 'Add your pay to see what is left each month.'
       : leftMinor < 0
         ? 'Rent is more than pay. You can fix either later.'
-        : `${formatMoneyDisplay(leftMinor)} left after rent · about ${formatMoneyDisplay(perDay)} a day`;
+        : `${formatMoneyDisplay(leftMinor)} ${rentMinor > 0 ? 'left after rent' : 'a month'} · about ${formatMoneyDisplay(perDay)} a day`;
 
   return (
     <View style={styles.root}>
@@ -298,13 +301,8 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                       >
                         <CategoryIcon name={starter.icon} color={starter.color} size={17} square={36} />
                         <Text style={styles.accountName}>{starter.name}</Text>
-                        <View
-                          style={[
-                            styles.check,
-                            on && [styles.checkOn, { backgroundColor: ink, borderColor: ink }],
-                          ]}
-                        >
-                          {on && <Feather name="check" size={13} color={theme.colors.surface} />}
+                        <View style={[styles.check, on && { backgroundColor: ink, borderColor: ink }]}>
+                          {on && <Feather name="check" size={13} color={theme.colors.onInk} />}
                         </View>
                       </Pressable>
                       {on && (
@@ -335,7 +333,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                 onDay={(key, day) => setMonthDays((prev) => ({ ...prev, [key]: day }))}
               />
               <Text
-                style={[styles.hint, leftMinor < 0 && payMinor > 0 && styles.error]}
+                style={[styles.hint, leftMinor < 0 && payMinor > 0 && styles.hintOver]}
                 accessibilityLiveRegion="polite"
               >
                 {resultLine}
@@ -468,7 +466,6 @@ const styles = themedStyles(() =>
       justifyContent: 'center',
       backgroundColor: FIRST_FILL,
     },
-    checkOn: { backgroundColor: theme.colors.action, borderColor: theme.colors.ink },
     balance: {
       width: 104,
       minHeight: 44,
@@ -490,18 +487,12 @@ const styles = themedStyles(() =>
       marginTop: 8,
       marginHorizontal: 8,
     },
-    error: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 12,
-      lineHeight: 17,
-      color: theme.colors.expenseText,
-      marginTop: 8,
-      marginHorizontal: 8,
-    },
+    hintOver: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
+    error: { marginTop: 8, marginHorizontal: 8 },
     footer: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 4 },
     cta: { borderRadius: theme.radius.pill, minHeight: 50, alignItems: 'center', justifyContent: 'center' },
     ctaBusy: { opacity: theme.opacity.pressed },
-    ctaText: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.surface },
+    ctaText: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.onInk },
     restoreLink: {
       minHeight: 44,
       flexDirection: 'row',

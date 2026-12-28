@@ -22,7 +22,7 @@ export function AccountFlowPanel({
   when: string;
   /** Formats an amount in the account's currency, masked when it has to be. */
   money: (minor: number) => string;
-  /** A card's bill sits above. */
+  /** Something of the card's (its bill, a button) sits above. */
   gapAbove: boolean;
 }) {
   const labelWidth = useFlowLabelWidth();

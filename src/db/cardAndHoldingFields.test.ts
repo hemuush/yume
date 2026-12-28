@@ -157,16 +157,23 @@ describe('holding units, rate and maturity', () => {
 describe('older databases and backups', () => {
   it('adds the new columns to a database made before them, and is safe to run twice', async () => {
     const db = createRealDataTestDb();
-    await db.execAsync(
-      `CREATE TABLE accounts (id TEXT PRIMARY KEY, name TEXT NOT NULL, type TEXT NOT NULL, currency TEXT NOT NULL DEFAULT 'INR',
-         opening_balance_minor INTEGER NOT NULL DEFAULT 0, credit_limit_minor INTEGER, statement_day INTEGER, due_day INTEGER,
-         interest_rate_annual_bp INTEGER, archived INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT (datetime('now')));
-       CREATE TABLE transactions (id TEXT PRIMARY KEY, type TEXT NOT NULL, account_id TEXT NOT NULL, amount_minor INTEGER NOT NULL, date TEXT NOT NULL);`
-    );
-    await runMigrations(db).catch(() => {});
-    await runMigrations(db).catch(() => {});
-    const cols = (await db.getAllAsync<{ name: string }>('PRAGMA table_info(accounts)')).map((c) => c.name);
-    expect(cols).toEqual(
+    await db.execAsync(CREATE_TABLES_SQL);
+    // Today's tables without the columns that came later: what an older install holds.
+    for (const [table, column] of [
+      ['accounts', 'min_due_bp'],
+      ['accounts', 'min_due_floor_minor'],
+      ['accounts', 'units'],
+      ['accounts', 'maturity_date'],
+      ['accounts', 'invested_since'],
+    ])
+      await db.execAsync(`ALTER TABLE ${table} DROP COLUMN ${column}`);
+    await db.runAsync("INSERT INTO accounts (id, name, type) VALUES ('old', 'Old bank', 'bank')");
+    const cols = async (table: string) =>
+      (await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${table})`)).map((c) => c.name);
+    expect(await cols('accounts')).not.toContain('units');
+    await runMigrations(db);
+    const once = [await cols('accounts'), await cols('transactions')];
+    expect(once[0]).toEqual(
       expect.arrayContaining([
         'min_due_bp',
         'min_due_floor_minor',
@@ -175,6 +182,11 @@ describe('older databases and backups', () => {
         'invested_since',
       ])
     );
+    // Without its stamp every step runs again, as on a restored older backup.
+    await db.runAsync("DELETE FROM settings WHERE key = 'repairs_version'");
+    await runMigrations(db);
+    expect([await cols('accounts'), await cols('transactions')]).toEqual(once);
+    expect(await db.getAllAsync('SELECT id, name FROM accounts')).toEqual([{ id: 'old', name: 'Old bank' }]);
   });
 
   it('round-trips them through a backup', async () => {

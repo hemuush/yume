@@ -4,7 +4,7 @@ import { ErrorBanner } from '@/components/ErrorBanner';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { LoadFade } from '@/components/LoadFade';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { router } from 'expo-router';
@@ -15,7 +15,7 @@ import { PACE_MIN_DAY } from '@/lib/pace';
 import { listAccounts } from '@/db/ledger';
 import { toLocalIsoDate } from '@/lib/date';
 import { valueReminderLine } from '@/lib/investment';
-import { getNotificationPrefs, getCachedHideSensitiveAmounts } from '@/db/settings';
+import { getNotificationPrefs, getCachedCurrency, getCachedHideSensitiveAmounts } from '@/db/settings';
 import { privateComparison } from '@/lib/privateSummary';
 import { formatPctChange } from '@/lib/format';
 import { formatMoney } from '@/lib/money';
@@ -78,7 +78,18 @@ export default function NeedsYouScreen() {
   const [incomplete, setIncomplete] = useState(false);
   const [suuLines, setSuuLines] = useState<string[]>([]);
 
+  // Only the newest load may land, and none after the page is gone: an older read that finishes late would bring back a
+  // row that was dismissed or paid meanwhile.
+  const request = useRef(0);
+  useEffect(
+    () => () => {
+      request.current += 1;
+    },
+    []
+  );
+
   const load = useCallback(async () => {
+    const id = ++request.current;
     const [needs, prefsResult, comparisonResult, accountsResult] = await Promise.allSettled([
       loadNeedsYou(),
       getNotificationPrefs(),
@@ -87,6 +98,7 @@ export default function NeedsYouScreen() {
       getMonthToDateComparison().then((c) => privateComparison(c, getCachedHideSensitiveAmounts())),
       listAccounts(),
     ]);
+    if (id !== request.current) return;
     if (needs.status === 'rejected') throw needs.reason;
     setShown(needs.value.shown);
     setDismissed(needs.value.dismissed);
@@ -204,8 +216,10 @@ export default function NeedsYouScreen() {
 
   // The most pressing item sits in the top card when it is urgent; the groups below hold the rest.
   const first = shown?.find((i) => i.tone === 'urgent');
+  // Only what is in the default currency can be added up; a card in another one keeps its own row.
   const toPay = (shown ?? [])
     .filter((i) => i.action === 'loans' || i.action === 'payCard')
+    .filter((i) => !i.currency || i.currency === getCachedCurrency())
     .reduce((sum, i) => sum + (i.amountMinor ?? 0), 0);
 
   const row = (item: NeedsYouItem, divider: boolean, featured?: boolean) => (
@@ -348,7 +362,10 @@ export default function NeedsYouScreen() {
             <>
               <ScaleButton
                 onPressIn={() => setWarm(true)}
-                onPress={() => setShowDismissed((v) => !v)}
+                onPress={() => {
+                  haptics.tap();
+                  setShowDismissed((v) => !v);
+                }}
                 style={styles.dismissedToggle}
                 accessibilityRole="button"
                 accessibilityState={{ expanded: showDismissed }}
@@ -386,7 +403,6 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
 
-    // Suu, then its lines in a bubble whose corner points back at it.
     top: { paddingVertical: 14, gap: 8 },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
     chip: {
@@ -400,6 +416,7 @@ const styles = themedStyles(() =>
     },
     chipDot: { width: 7, height: 7, borderRadius: 4 },
     chipText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.textPrimary },
+    // Suu, then its lines in a bubble whose corner points back at it.
     suu: {
       flexDirection: 'row',
       alignItems: 'flex-start',
@@ -417,7 +434,6 @@ const styles = themedStyles(() =>
       borderRadius: theme.radius.xl,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.borderSoft,
-      // The corner that points back at Suu.
       borderTopLeftRadius: 4,
     },
     suuText: {

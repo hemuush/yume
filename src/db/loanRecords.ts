@@ -69,7 +69,7 @@ export async function createLoan(input: CreateLoanInput): Promise<Loan> {
     !Number.isFinite(input.tenureMonths) ||
     input.tenureMonths <= 0
   ) {
-    throw new Error('Loan principal, interest rate, and tenure must be valid numbers');
+    throw new Error('Loan principal, interest rate and tenure must be valid numbers');
   }
   assertValidIsoDate(input.startDate);
   if (input.emiStartDate) assertValidIsoDate(input.emiStartDate);
@@ -78,7 +78,7 @@ export async function createLoan(input: CreateLoanInput): Promise<Loan> {
     input.alreadyPaidInstallments != null &&
     (!Number.isSafeInteger(input.alreadyPaidInstallments) || input.alreadyPaidInstallments < 0)
   )
-    throw new Error('Instalments paid must be a non-negative whole number');
+    throw new Error('EMIs already paid must be a whole number, zero or more');
   if (input.disbursement && (input.alreadyPaidInstallments ?? 0) > 0)
     throw new Error('An existing loan can’t also record a new disbursement');
   const limitProblem = rateProblem(input.interestRateAnnualBp) ?? tenureProblem(input.tenureMonths);
@@ -128,11 +128,6 @@ export async function createLoan(input: CreateLoanInput): Promise<Loan> {
       input.direction === 'borrowed' ? 'income' : 'expense',
       input.disbursement.accountId
     );
-    // The fee posts as its own 'expense' row on this account regardless of direction; check it separately,
-    // since a borrowed loan's disbursement is 'income' and wouldn't catch it.
-    if (feeAmountMinor > 0) {
-      await assertSpendableAccount('expense', input.disbursement.accountId);
-    }
   }
 
   let created: Loan | null = null;
@@ -184,7 +179,7 @@ export async function createLoan(input: CreateLoanInput): Promise<Loan> {
       if (feeAmountMinor > 0) {
         if (input.direction === 'borrowed' && !input.disbursement.feeCategoryId) {
           // The disbursement's own category is income when borrowing, so it cannot carry the fee expense.
-          throw new Error('Choose a category for the loan fee');
+          throw new Error('Pick a category for the processing fee');
         }
         // Always an expense, whatever the direction: real cash left via processing/documentation charges,
         // separate from principal.
@@ -265,12 +260,12 @@ export async function deleteLoan(loanId: string): Promise<RowSnapshot[]> {
     // Read one after another (a transaction handle can't take parallel reads); the order keeps
     // parent-before-children restore.
     const loanSnapshot = await captureRow(tx, 'loans', loanId);
+    if (!loanSnapshot) throw new Error('This loan is already deleted.');
     const payments = await captureRows(tx, 'loan_payments', 'loan_id = ?', [loanId]);
     const rateChanges = await captureRows(tx, 'loan_rate_changes', 'loan_id = ?', [loanId]);
     const linkedTransactions = await captureRows(tx, 'transactions', 'loan_id = ?', [loanId]);
-    const cascaded = [...payments, ...rateChanges, ...linkedTransactions];
     await tx.runAsync('DELETE FROM loans WHERE id = ?', [loanId]);
-    result = loanSnapshot ? [loanSnapshot, ...cascaded] : cascaded;
+    result = [loanSnapshot, ...payments, ...rateChanges, ...linkedTransactions];
   });
   await rebuildNotificationsAfterCommit();
   return result;
@@ -315,7 +310,5 @@ export async function updateLoanAsset(
 export async function updateLoanAccount(loanId: string, accountId: string): Promise<void> {
   const db = await getDb();
   await assertDefaultCurrencyAccount(db, accountId, 'Loans');
-  const account = await db.getFirstAsync<{ id: string }>('SELECT id FROM accounts WHERE id = ?', [accountId]);
-  if (!account) throw new Error('Account not found');
   await db.runAsync('UPDATE loans SET linked_account_id = ? WHERE id = ?', [accountId, loanId]);
 }

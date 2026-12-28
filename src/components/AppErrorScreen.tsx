@@ -1,4 +1,5 @@
 import { ScrollView, StyleSheet } from 'react-native';
+import { initialWindowMetrics } from 'react-native-safe-area-context';
 import { Text } from './Text';
 import { PrimaryButton } from './PrimaryButton';
 import { theme } from '@/constants/theme';
@@ -20,8 +21,19 @@ export function AppErrorScreen({
   onRetry: () => void;
 }) {
   useSchemeVersion();
+  // Not the hook: this can be drawn before there is a safe-area provider above it.
+  const insets = initialWindowMetrics?.insets;
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.container}>
+    <ScrollView
+      style={styles.page}
+      contentContainerStyle={[
+        styles.container,
+        {
+          paddingTop: (insets?.top ?? 0) + theme.space.xxl,
+          paddingBottom: (insets?.bottom ?? 0) + theme.space.xxl,
+        },
+      ]}
+    >
       <Text style={styles.title} accessibilityRole="header" accessibilityLiveRegion="assertive">
         {title}
       </Text>
@@ -38,7 +50,12 @@ export function AppErrorScreen({
 const styles = themedStyles(() =>
   StyleSheet.create({
     page: { flex: 1, backgroundColor: theme.colors.background },
-    container: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: theme.space.xxl },
+    container: {
+      flexGrow: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: theme.space.xxl,
+    },
     retry: { marginTop: 20, minWidth: 160 },
     title: {
       fontFamily: theme.font.roundedBold,

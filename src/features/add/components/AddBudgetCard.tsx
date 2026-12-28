@@ -112,7 +112,9 @@ export function AddBudgetCard({
           <Text style={styles.note}>
             {`Spent ${formatMoney(spent)}`}
             {entry > 0 && (
-              <Text style={styles.entry}>{` · ${refund ? 'back' : 'this'} ${formatMoneyExact(entry)}`}</Text>
+              <Text
+                style={[styles.entry, refund && styles.back]}
+              >{` · ${refund ? 'back' : 'this'} ${formatMoneyExact(entry)}`}</Text>
             )}
           </Text>
           <Text style={styles.note}>{`of ${formatMoney(limit)}`}</Text>
@@ -153,5 +155,6 @@ const styles = themedStyles(() =>
     added: { position: 'absolute', top: 0, height: 9, backgroundColor: theme.colors.coral },
     note: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.home.secondaryText },
     entry: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
+    back: { color: theme.colors.incomeText },
   })
 );

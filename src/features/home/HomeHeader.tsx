@@ -186,7 +186,7 @@ export function HomeHeader({
             accessibilityElementsHidden={!showCompactMonth}
             importantForAccessibility={showCompactMonth ? 'auto' : 'no-hide-descendants'}
           >
-            <MonthPill cursor={cursor} onChange={onChange} compact />
+            <MonthPill cursor={cursor} onChange={onChange} />
           </ReanimatedAnimated.View>
           <HeaderIconButton
             icon="bell"
@@ -206,15 +206,7 @@ export function HomeHeader({
           importantForAccessibility={hideGreeting ? 'no-hide-descendants' : 'auto'}
         >
           <View style={styles.greetRow}>
-            <Text style={styles.greet}>
-              Good {greeting}
-              {userName ? (
-                <>
-                  , <Text style={styles.greetName}>{userName}</Text>
-                </>
-              ) : null}
-              .
-            </Text>
+            <Text style={styles.greet}>{`Good ${greeting}${userName ? `, ${userName}` : ''}.`}</Text>
           </View>
         </ReanimatedAnimated.View>
       </View>
@@ -244,6 +236,5 @@ const styles = themedStyles(() =>
       letterSpacing: -0.2,
       color: theme.colors.ink,
     },
-    greetName: { fontFamily: theme.font.roundedBold },
   })
 );

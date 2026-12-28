@@ -297,11 +297,7 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
             >
               {canPay && (
                 <PrimaryButton
-                  title={
-                    busy
-                      ? 'Recording…'
-                      : `${liveLoan.direction === 'lent' ? 'Receive' : 'Record'} EMI ${nextInstallment.installmentNumber} · ${formatMoney(nextInstallment.emiAmountMinor)}${isPayingEarly ? ' · early' : ''}`
-                  }
+                  title={`${liveLoan.direction === 'lent' ? 'Receive' : 'Record'} EMI ${nextInstallment.installmentNumber} · ${formatMoney(nextInstallment.emiAmountMinor)}${isPayingEarly ? ' · early' : ''}`}
                   onPress={openPay}
                   disabled={busy || !defaultAccount || !emiCategory}
                   style={f.footerBtn}

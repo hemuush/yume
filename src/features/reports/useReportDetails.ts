@@ -72,9 +72,11 @@ export function useReportDetails({
     setErrors({});
     setRetries((n) => n + 1);
   }, []);
-  useEffect(() => {
-    setErrors({});
-  }, [cursorKey, hideAmounts, selectedCat, flow, group]);
+  // Each failure is forgotten only when its own read runs again or stops being needed: a failed list that nothing
+  // reads again keeps its message and its Retry.
+  useEffect(() => setError('largest', null), [cursorKey, hideAmounts, setError]);
+  useEffect(() => setError('split', null), [cursorKey, selectedCat, flow, setError]);
+  useEffect(() => setError('accounts', null), [cursorKey, hideAmounts, flow, group, setError]);
 
   // The picked category's subcategories.
   const [split, setSplit] = useState<{ key: string; id: string; items: CategoryBreakdownItem[] } | null>(

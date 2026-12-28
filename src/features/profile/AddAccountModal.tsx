@@ -201,7 +201,7 @@ export function AddAccountModal({
       onClose={askThenClose}
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} style={styles.errorText} />
+          <FormError message={error} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : 'Create account'}
@@ -248,6 +248,8 @@ export function AddAccountModal({
               onPress={() => {
                 currencyChosen.current = true;
                 setCurrency(c.code);
+                // The account picked to pay from is in the old currency, and no longer listed to be unpicked.
+                if (c.code !== currency) setFundingId(null);
               }}
             />
           </View>

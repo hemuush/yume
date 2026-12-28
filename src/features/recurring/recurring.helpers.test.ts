@@ -71,4 +71,34 @@ describe('previewRuns', () => {
       '2027-04-05',
     ]);
   });
+  it('previews what the save keeps when only the interval changes', () => {
+    const editing = rule({ nextRunDate: '2027-02-28', anchorDay: 31 });
+    expect(previewRuns({ ...base, editing, startDate: '2027-02-28', interval: 2 })).toEqual([
+      '2027-02-28',
+      '2027-04-30',
+      '2027-06-30',
+    ]);
+    expect(
+      previewRuns({ ...base, editing, startDate: '2027-02-28', interval: 1, frequency: 'weekly' })
+    ).toEqual(['2027-02-28', '2027-03-07', '2027-03-14']);
+    // 31 January moved to 5 February: every 2 months from January is March, not April.
+    const moved = rule({ nextRunDate: '2027-02-05', scheduledDate: '2027-01-31', anchorDay: 31 });
+    expect(previewRuns({ ...base, editing: moved, startDate: '2027-02-05', interval: 2 })).toEqual([
+      '2027-02-05',
+      '2027-03-31',
+      '2027-05-31',
+    ]);
+    // A yearly run moved by two months can't step back to a month before it.
+    const yearly = rule({
+      nextRunDate: '2027-03-05',
+      scheduledDate: '2027-01-10',
+      anchorDay: 10,
+      frequency: 'yearly',
+    });
+    expect(previewRuns({ ...base, editing: yearly, startDate: '2027-03-05' })).toEqual([
+      '2027-03-05',
+      '2027-04-10',
+      '2027-05-10',
+    ]);
+  });
 });

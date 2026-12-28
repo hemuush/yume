@@ -102,9 +102,14 @@ describe('computeReport', () => {
     expect(done.elapsedDays).toBe(30);
     expect(done.avgPerDayMinor).toBe(1000);
     const running = computeReport(
-      base([tx({ amountMinor: 30000 })], { kind: 'month', year: 2026, month: 10 }, '2026-10-10')
+      base(
+        [tx({ date: '2026-10-05', amountMinor: 30000 })],
+        { kind: 'month', year: 2026, month: 10 },
+        '2026-10-10'
+      )
     );
     expect(running.elapsedDays).toBe(10);
+    expect(running.avgPerDayMinor).toBe(3000);
   });
 
   it('sets a running period against the same days of the one before, and says so', () => {
@@ -122,6 +127,21 @@ describe('computeReport', () => {
       label: 'Sep 2026',
       spentMinor: 9700,
     });
+  });
+
+  it('counts a month’s entries as the report’s own count does: no transfers, no refunds', () => {
+    const r = computeReport(
+      base(
+        [
+          tx({ amountMinor: 1000 }),
+          tx({ type: 'transfer', categoryId: null, toAccountId: 'a2', amountMinor: 5000 }),
+          tx({ type: 'income', isRefund: true, amountMinor: 200 }),
+        ],
+        { kind: 'year', year: 2026 }
+      )
+    );
+    expect(r.months.map((m) => m.count)).toEqual([1]);
+    expect(r.entryCount).toBe(1);
   });
 
   it('counts no-spend days and finds the busiest day', () => {

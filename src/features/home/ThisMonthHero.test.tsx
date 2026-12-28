@@ -4,7 +4,7 @@
  */
 import { Text, StyleSheet, View } from 'react-native';
 import { Text as AppText } from '@/components/Text';
-import { create, act, ReactTestRenderer } from 'react-test-renderer';
+import { create, act, ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 // The allowance and the day tick read the date: fix it (22 October, 9 days left) so the figures are steady.
 beforeAll(() => {
   jest.useFakeTimers({
@@ -330,7 +330,7 @@ describe('month card with bills still to pay', () => {
     const all = texts(r);
     expect(all).toEqual(expect.arrayContaining(['Left to spend', '₹60,000']));
     expect(headline(r)).toContain('after spending and savings');
-    expect(all.some((t) => t.includes('still to pay'))).toBe(false);
+    expect(all.some((t) => /bills/i.test(t))).toBe(false);
   });
 
   it('hides the set-aside amount in the sum when savings are hidden', () => {
@@ -434,7 +434,7 @@ describe('month card with money carried over from earlier months', () => {
     carryMinor: 2_000_000,
   };
 
-  it('says what the figure is out of, income and what carried over together, without double counting it', () => {
+  it('leads with the free figure it is given, not adding what carried over to it again', () => {
     const r = render(base);
     expect(texts(r)).toEqual(expect.arrayContaining(['Left to spend', '₹80,000']));
     expect(headline(r)).toContain('after spending and savings');
@@ -464,8 +464,10 @@ describe('month card with money carried over from earlier months', () => {
   });
 
   it('says nothing about it when nothing carried over', () => {
-    const all = texts(render({ ...base, carryMinor: 0, surplusMinor: 6_000_000 }));
-    expect(all.join(' ')).not.toContain('carried over');
+    const r = render({ ...base, carryMinor: 0, surplusMinor: 6_000_000 });
+    act(() => disclosure(r).props.onPress());
+    expect(texts(r)).toContain('−₹30,000'); // the sum is open
+    expect(texts(r)).not.toContain('Carried over');
   });
 });
 
@@ -794,6 +796,35 @@ describe('the allocation breakdown', () => {
       act(() => r.unmount());
     }));
 
+  it('centres the dash that stands for no figure, under its centred label', () =>
+    withScreen({ width: 392, fontScale: 1 }, () => {
+      const r = render({ incomeMinor: 0, spentMinor: 0, savingsMinor: 0, surplusMinor: 0 });
+      const dash = r.root.findAllByType(Text).find((t) => t.props.children === '—');
+      expect(StyleSheet.flatten(dash?.props.style).textAlign).toBe('center');
+      act(() => r.unmount());
+    }));
+
+  it('drops the plus from “Add expense” when both would not fit on one line', () => {
+    const { HeroActions } = require('./HeroActions');
+    const Feather = require('@expo/vector-icons/Feather');
+    const icons = (width: number, fontScale: number) => {
+      let names: string[] = [];
+      withScreen({ width, fontScale }, () => {
+        const r = render({});
+        names = r.root
+          .findByType(HeroActions)
+          .findAllByType(Feather)
+          .map((n: ReactTestInstance) => n.props.name);
+        act(() => r.unmount());
+      });
+      return names;
+    };
+    expect(icons(360, 1)).toContain('plus');
+    expect(icons(360, 1.15)).not.toContain('plus');
+    // Stacked, each button has the whole width again.
+    expect(icons(360, 1.3)).toContain('plus');
+  });
+
   it('keeps every row of the legend (still tappable)', () =>
     withScreen({ width: 412, fontScale: 1 }, () => {
       const r = render({ dueMinor: 10_000 });
@@ -842,6 +873,32 @@ describe('the allocation breakdown', () => {
           .props.onPress()
       );
       expect(texts(r).some((t) => t.endsWith('tap to go back'))).toBe(false);
+      act(() => r.unmount());
+    }));
+
+  it('reads days while one is held, holds Home still, and goes back shortly after the finger lifts', () =>
+    withScreen({ width: 392, fontScale: 1 }, () => {
+      const onDialHold = jest.fn();
+      const r = render({ onDialHold });
+      const dial = r.root.findByType(MonthDial);
+      const day = dial.findAll((n) => n.props.importantForAccessibility === 'no-hide-descendants')[0];
+      const target = day.findAll((n) => n.props.onLongPress)[0];
+      const ring = dial.findAll((n) => n.props.onTouchEnd && n.props.onTouchCancel)[0];
+      const reading = () => texts(r).some((t) => t.endsWith('tap to go back'));
+      // A plain touch that ends without a hold changes nothing.
+      act(() => ring.props.onTouchEnd());
+      expect(onDialHold).not.toHaveBeenCalled();
+      act(() => target.props.onLongPress());
+      expect(onDialHold).toHaveBeenLastCalledWith(true);
+      expect(reading()).toBe(true);
+      const later = jest.spyOn(global, 'setTimeout');
+      act(() => ring.props.onTouchEnd());
+      expect(onDialHold).toHaveBeenLastCalledWith(false);
+      expect(reading()).toBe(true);
+      const [goBack] = later.mock.calls.find(([, ms]) => ms === 1600)!;
+      later.mockRestore();
+      act(() => (goBack as () => void)());
+      expect(reading()).toBe(false);
       act(() => r.unmount());
     }));
 
@@ -907,17 +964,29 @@ describe('month card: nothing jumps under the finger', () => {
   });
 
   it('offers calculation details and insights in a year', () => {
-    const r = render({ spendingTrend: null, onSeeInsights: jest.fn() });
+    const r = render({ periodKey: 'year:0', spendingTrend: null, onSeeInsights: jest.fn() });
     const how = indexOf(r, link);
     const insights = indexOf(r, (n) => n.props.accessibilityLabel === 'See spending insights');
     expect(how).toBeGreaterThan(-1);
     expect(insights).toBeGreaterThan(how);
   });
 
-  it('opens weekly spending from the overview', () => {
-    const r = render();
-    expect(byLabel(r, 'Last 7 days')).toBeTruthy();
-    expect(r.root.findAll((n) => n.props.accessibilityLabel === 'See spending insights')).toHaveLength(0);
+  it('opens weekly spending from the overview, in place of its links', () => {
+    const r = render({ onSeeInsights: jest.fn() });
+    // The week waits behind the overview, hidden from sight and from a screen reader until it is opened.
+    const shown = (label: string) =>
+      r.root
+        .findAll((n) => n.props.accessibilityLabel === label)
+        .some((n) => {
+          for (let at: ReactTestInstance | null = n; at; at = at.parent) {
+            if (at.props.accessibilityElementsHidden) return false;
+          }
+          return true;
+        });
+    expect(shown('Insights, last 7 days')).toBe(false);
+    act(() => byLabel(r, 'Last 7 days').props.onPress());
+    expect(shown('Insights, last 7 days')).toBe(true);
+    expect(shown('See spending insights')).toBe(false);
   });
 });
 

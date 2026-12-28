@@ -11,6 +11,7 @@ import { Text } from '@/components/Text';
 import { ToggleSwitch } from '@/components/ToggleSwitch';
 import type { Wish, WishDraft } from '@/db/wishlist';
 import { addDaysToIsoDate, addMonthsToIsoDate } from '@/lib/date';
+import { haptics } from '@/lib/haptics';
 import { formatMoneyExact as money } from '@/lib/money';
 import { AllocationPreview } from './AllocationPreview';
 import { goalPlan } from './goalPlan';
@@ -71,7 +72,7 @@ export function WishEditForm({
         onChangeText={(price) => onChange({ price })}
         placeholder="0"
       />
-      <Text style={s.title}>Set aside from</Text>
+      <Text style={s.fieldLabel}>Set aside from</Text>
       <View style={s.chips}>
         <Chip
           label="No account"
@@ -145,6 +146,7 @@ export function WishEditForm({
           accessibilityState={{ expanded: options }}
           onPressIn={() => setWarm(true)}
           onPress={() => {
+            haptics.tap();
             Keyboard.dismiss();
             setOptions(!options);
           }}
@@ -170,7 +172,12 @@ export function WishEditForm({
               />
             </View>
             {target && (
-              <DateField label="Buy by" value={target} onChange={(target) => onChange({ target })} />
+              <DateField
+                label="Buy by"
+                value={target}
+                minDate={today}
+                onChange={(target) => onChange({ target })}
+              />
             )}
             {!!planned.perMonthMinor && (
               <Text style={s.meta}>{money(planned.perMonthMinor)} a month to reach this price</Text>
@@ -178,7 +185,7 @@ export function WishEditForm({
             <View style={s.line}>
               <Text style={s.title}>Remind me to review</Text>
               <ToggleSwitch
-                accessibilityLabel="Wishlist reminder"
+                accessibilityLabel="Remind me to review"
                 value={!!reminder}
                 onChange={(on) =>
                   onChange({
@@ -209,7 +216,7 @@ export function WishEditForm({
             <WishCategoryField
               categories={data.categories}
               value={category}
-              placeholder="Choose category (optional)"
+              placeholder="Pick a category (optional)"
               optional
               onChange={(category) => onChange({ category })}
             />

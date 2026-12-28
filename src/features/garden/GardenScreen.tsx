@@ -27,7 +27,7 @@ import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { AmountField, AmountPadDock } from '@/components/AmountField';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { FormError } from '@/components/FormError';
-import { toMinor, formatMoney } from '@/lib/money';
+import { toMinor, formatMoney, formatMoneyDisplay } from '@/lib/money';
 import { styles } from './garden.styles';
 import { errorMessage } from '@/lib/errorMessage';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -219,7 +219,8 @@ export default function GardenScreen() {
                               : `${formatMoney(todaySpentMinor - dailyGoalMinor)} over today’s goal`}
                           </Text>
                           <Text style={styles.summaryGoal}>
-                            Spent {formatMoney(todaySpentMinor)} · goal {formatMoney(dailyGoalMinor)} a day
+                            Spent {formatMoneyDisplay(todaySpentMinor)} · goal {formatMoney(dailyGoalMinor)} a
+                            day
                           </Text>
                         </>
                       ) : (

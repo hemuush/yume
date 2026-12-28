@@ -21,13 +21,10 @@ jest.mock('@/hooks/useScreenLoad', () => ({
   },
 }));
 let mockHide = false;
-let mockRouteParams: Record<string, string> = {};
 jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: mockHide }) }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), setParams: jest.fn() },
-  useLocalSearchParams: () => mockRouteParams,
-  Redirect: ({ href }: { href: object }) =>
-    require('react').createElement(require('react-native').View, { testID: 'plan-redirect', href }),
+  useLocalSearchParams: () => ({}),
 }));
 jest.mock('@/db/ledger', () => ({
   listAccounts: jest.fn(async () => [

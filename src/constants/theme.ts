@@ -1,5 +1,5 @@
 // Yume's visual identity, single source of truth: screens read these tokens, never hardcoded values.
-// Calm register: cream surfaces, `borderSoft` hairlines, sky-blue `primary` + mint `secondary`, 74-83% pastels.
+// Calm register: pale blue-white surfaces, `borderSoft` hairlines, sky-blue `primary` + mint `secondary`, 74-83% pastels.
 
 import { StyleSheet } from 'react-native';
 import { getPalette, PALETTES, type Palette } from '@/theme/palette';
@@ -109,4 +109,26 @@ export const CATEGORY_COLOR_PALETTE = [
   '#8FE0F0',
   '#A8B8FF',
   '#FFEA9E',
+];
+
+/** What a screen reader calls each colour above, in the same order. */
+export const CATEGORY_COLOR_NAMES = [
+  'Pink',
+  'Sky blue',
+  'Mint',
+  'Yellow',
+  'Lavender',
+  'Peach',
+  'Green',
+  'Pale blue',
+  'Amber',
+  'Lilac',
+  'Rose',
+  'Aqua',
+  'Sage',
+  'Sand',
+  'Mauve',
+  'Cyan',
+  'Periwinkle',
+  'Butter',
 ];

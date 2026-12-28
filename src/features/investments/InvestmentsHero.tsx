@@ -10,6 +10,7 @@ import { summaryNote } from '@/components/SummaryCard';
 import { theme } from '@/constants/theme';
 import { formatMaskableMoney } from '@/lib/money';
 import { formatReturnPct } from '@/lib/investment';
+import { roundedMinor } from '@/lib/round';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { themedStyles } from '@/theme/themedStyles';
 import { useStacked } from '@/hooks/useStacked';
@@ -35,14 +36,16 @@ export const InvestmentsHero = memo(function InvestmentsHero({
   const { hideAmounts } = usePrivacy();
   const stacked = useStacked();
   const money = (minor: number) => formatMaskableMoney(minor, { currency, masked: hideAmounts });
-  const gain = portfolio.gainMinor;
+  // By the figure shown: a few paise read as ₹0, neither a gain nor a loss.
+  const gain = portfolio.gainMinor == null ? null : roundedMinor(portfolio.gainMinor);
   const returnTone = hideAmounts || gain == null || gain === 0 ? undefined : gain > 0 ? 'good' : 'bad';
   const gainText =
     gain == null
       ? null
       : hideAmounts
         ? '•••• gain'
-        : `${gain < 0 ? '−' : gain > 0 ? '+' : ''}${money(Math.abs(gain))} ${gain < 0 ? 'loss' : 'gain'}`;
+        : // "loss" already says it went down, so it takes no minus sign.
+          `${gain > 0 ? '+' : ''}${money(Math.abs(gain))} ${gain < 0 ? 'loss' : 'gain'}`;
   const after = [
     portfolio.takenOutMinor > 0 ? `${money(portfolio.takenOutMinor)} taken out` : null,
     rate ? `${hideAmounts ? '••%' : formatReturnPct(rate.rate * 100).replace('+', '')} a year` : null,

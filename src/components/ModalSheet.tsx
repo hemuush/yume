@@ -646,7 +646,6 @@ const styles = themedStyles(() =>
       height: 40,
       borderRadius: 20,
       backgroundColor: theme.colors.home.control,
-      borderWidth: 0,
       alignItems: 'center',
       justifyContent: 'center',
     },

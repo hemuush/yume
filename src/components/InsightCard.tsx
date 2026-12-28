@@ -25,7 +25,9 @@ export function InsightHeader({
         <Feather name={icon} size={18} color={theme.colors.textPrimary} />
       </View>
       <View style={insight.main}>
-        <Text style={insight.title}>{title}</Text>
+        <Text style={insight.title} accessibilityRole="header">
+          {title}
+        </Text>
         {subtitle && <Text style={insight.caption}>{subtitle}</Text>}
       </View>
     </View>
@@ -93,7 +95,7 @@ export function InsightDisclosure({
         accessibilityLabel={title}
         onPressIn={() => setWarm(true)}
         onPress={() => {
-          if (inSheet) haptics.tap();
+          haptics.tap();
           setOpen((v) => !v);
         }}
         style={withPressed([

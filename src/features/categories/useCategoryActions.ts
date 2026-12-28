@@ -11,7 +11,7 @@ import type { CategoriesSheets } from './categoriesSheetsStore';
 
 /**
  * What the Categories page does to a category outside its form: open its manage sheet (a built-in one only gets a notice),
- * archive, restore and delete with an undo. One runs at a time (a double tap never fires twice). The functions keep their
+ * archive, unarchive and delete with an undo. One runs at a time (a double tap never fires twice). The functions keep their
  * identity, so the tiles and sheets that hold them are not redrawn for them.
  */
 export function useCategoryActions({
@@ -56,7 +56,8 @@ export function useCategoryActions({
   });
 
   const onArchive = useStableCallback((cat: Category) => {
-    const childCount = allCategories.filter((c) => c.parentId === cat.id).length;
+    // One already archived is not hidden by this.
+    const childCount = allCategories.filter((c) => c.parentId === cat.id && !c.archived).length;
     showAlert(
       `Archive “${cat.name}”?`,
       childCount > 0

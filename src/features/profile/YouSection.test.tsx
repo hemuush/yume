@@ -1,8 +1,8 @@
 /**
- * Profile's "You" section: accounts first, tracked balance opening to a sum that adds up, tiles, accounts by
- * type with subtotals, archived folded away, a Plan row. Totals including savings are masked while hidden.
+ * Profile's "You" section: what is in the accounts, the tracked balance opening to a sum that adds up, the account
+ * tiles, archived accounts folded away, and the links on. Totals that include savings are masked while hidden.
  */
-import { create, act, ReactTestRenderer } from 'react-test-renderer';
+import { create, act, ReactTestRenderer, type ReactTestRendererJSON } from 'react-test-renderer';
 import { Text } from 'react-native';
 
 jest.setTimeout(30000);
@@ -239,10 +239,14 @@ describe('Profile · You section', () => {
     expect(shown).toContain('₹1,02,499'); // ₹99,999 + ₹2,500
   });
 
-  it('leaves the split bar and its legend out of the summary card', async () => {
-    const shown = texts(await render());
-    expect(shown).not.toContain('Bank ');
-    expect(shown).not.toContain('Savings ');
+  it('says how the money is split between the accounts, but not while amounts are hidden', async () => {
+    const split = (tree: ReactTestRenderer) =>
+      tree.root
+        .findAll((n) => typeof n.type === 'string' && /^Where it sits/.test(n.props.accessibilityLabel ?? ''))
+        .map((n) => n.props.accessibilityLabel);
+    expect(split(await render())).toEqual(['Where it sits: Salary account 84%, Rainy day 16%']);
+    mockHideAmounts = true;
+    expect(split(await render())).toEqual([]);
   });
 
   it.each([false, true])('masks every savings total (compact list: %s)', async (compact) => {
@@ -272,7 +276,7 @@ describe('Profile · You section', () => {
     for (const gone of [
       'Budgets',
       'Savings goals',
-      'Recurring',
+      'Scheduled',
       'What if?',
       'Suu’s garden — see what’s grown',
     ]) {
@@ -321,13 +325,8 @@ describe('AccountTiles columns', () => {
     act(() => {
       tree = create(<AccountTiles accounts={accounts} onPress={jest.fn()} />);
     });
-    const { StyleSheet, View } = require('react-native');
-    // A row is the flex-row view that holds the tiles (and the empty slots), with the 8 dp gap.
-    const count = tree.root.findAll((n) => {
-      if (n.type !== View) return false;
-      const flat = StyleSheet.flatten(n.props.style);
-      return flat?.flexDirection === 'row' && flat?.gap === 7;
-    }).length;
+    // The grid holds the rows, and each row its tiles.
+    const count = (tree.toJSON() as ReactTestRendererJSON).children!.length;
     act(() => tree.unmount());
     dims.mockRestore();
     return count;

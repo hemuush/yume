@@ -67,10 +67,6 @@ describe('GoalDraftHero', () => {
     expect(hero({ savedMinor: 3_999_900 }).kicker).toBe(`Savings goal · 99% of ${formatMoney(4_000_000)}`);
   });
 
-  it('says "After this" when the figures are what a payment would make them', () => {
-    expect(hero({ after: true }).kicker).toBe(`After this · 25% of ${formatMoney(4_000_000)}`);
-  });
-
   it('hides progress, the amount, what is left and the Reached state when amounts are hidden', () => {
     mockHide = true;
     const p = hero({ savedMinor: 4_000_000, targetDate: '2030-05-01' });

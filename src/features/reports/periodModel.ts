@@ -27,7 +27,6 @@ export function periodModel({
     periodName: windowLabel(cursor),
     custom,
     isYear,
-    daysInPeriod,
     // A long custom range reads like a year: by month, with no daily patterns.
     byMonth: isYear || (custom && daysInPeriod > RANGE_DAY_GRID_MAX_DAYS),
     // Spending dated after today is in the total but not in the days so far.

@@ -14,7 +14,7 @@ import {
 } from '@/db/ledger';
 import { listPeople } from '@/db/people';
 import { persistStaged } from '@/features/add/saveEntry';
-import { formToStaged } from '@/features/add/addEntry';
+import { formToStaged, repeatKey, savedAlready } from '@/features/add/addEntry';
 import { getSplitParts, saveSplit } from '@/db/splits';
 import {
   canAddPart,
@@ -207,7 +207,7 @@ export function useChatAdd() {
       if (field) {
         setStep(field);
         if (field === 'amount') setPadExpr(e.amountMinor ? exprFromMinor(e.amountMinor) : '');
-        say('suu', promptFor(e.type, field));
+        say('suu', promptFor(e.type, field, e.refund));
       } else {
         setStep('summary');
         say('suu', 'Here it is. Tap anything to change it, then save.');
@@ -312,10 +312,11 @@ export function useChatAdd() {
   );
 
   const answer = useCallback(
-    (field: Field, value: string | number) => {
+    // `ticked`: the picker the answer came from has already given its own light tick.
+    (field: Field, value: string | number, ticked = false) => {
       if (!entry) return;
       if (field === 'category' && refuseTaken(split && split.slice(1), String(value))) return;
-      haptics.tap();
+      if (!ticked) haptics.tap();
       let next = applyAnswer(entry, field, value);
       // Moving from another account can rule out the one it was going to (the same one, or another currency).
       if (
@@ -388,7 +389,7 @@ export function useChatAdd() {
       haptics.tap();
       setStep(field);
       if (field === 'amount') setPadExpr(entry.amountMinor ? exprFromMinor(entry.amountMinor) : '');
-      say('suu', promptFor(entry.type, field));
+      say('suu', promptFor(entry.type, field, entry.refund));
     },
     [entry, say]
   );
@@ -397,7 +398,6 @@ export function useChatAdd() {
   const changeType = useCallback(
     (type: EntryKind) => {
       if (!entry || type === entry.type) return;
-      haptics.tap();
       const next = switchType(entry, type, lookups);
       for (const f of ['category', 'person', 'direction'] as const) asked.current.delete(f);
       say('you', TYPE_LABEL[type]);
@@ -460,9 +460,9 @@ export function useChatAdd() {
   }, [entry, say]);
 
   const pickSplitCategory = useCallback(
-    (id: string) => {
+    (id: string, ticked = false) => {
       if (refuseTaken(split, id)) return;
-      haptics.tap();
+      if (!ticked) haptics.tap();
       setSplitCategory(id);
       setStep('splitAmount');
       setPadExpr('');
@@ -509,6 +509,16 @@ export function useChatAdd() {
     setStep('splitCategory');
     say('suu', 'Which category is the next part for?');
   }, [say, split]);
+
+  /** Out of the part being added, back to the review: the parts already made stay, and with none it is not split. */
+  const cancelSplitPart = useCallback(() => {
+    if (!split || (step !== 'splitCategory' && step !== 'splitAmount')) return;
+    haptics.tap();
+    if (split.length < 2) setSplit(null);
+    setSplitCategory(null);
+    setStep('summary');
+    say('suu', 'Here it is. Tap anything to change it, then save.');
+  }, [say, split, step]);
 
   const finishSplit = useCallback(() => {
     haptics.tap();
@@ -574,13 +584,13 @@ export function useChatAdd() {
       parts:
         split && amounts
           ? split.map((part, i) => ({
-              label: categories.find((c) => c.id === part.categoryId)?.name ?? 'Choose a category',
+              label: categories.find((c) => c.id === part.categoryId)?.name ?? 'Pick a category',
               value: formatMoneyExact(amounts[i], currencyOf(entry)),
             }))
           : null,
       rows: fieldsOf(entry.type).map((field) => ({
         field,
-        label: fieldLabel(entry.type, field),
+        label: fieldLabel(entry.type, field, entry.refund),
         value: fieldValue(entry, field, lookups),
         needed: need.includes(field),
       })),
@@ -642,18 +652,15 @@ export function useChatAdd() {
       return;
     }
     const row = res.row;
-    // Looks like one saved a moment ago: say so once; a second Save goes ahead (as the form does).
+    // Looks like one saved in the last half hour: say so once; a second Save goes ahead (as the form does).
     if (row.kind === 'transaction') {
-      const key = `${row.type}|${row.accountId}|${row.categoryId}|${row.amountMinor}|${row.date}`;
+      const key = repeatKey(row);
       if (repeatAcknowledged.current !== key) {
         const hit = await findRecentRepeat(row).catch(() => null);
         if (hit) {
           repeatAcknowledged.current = key;
           haptics.warn();
-          say(
-            'suu',
-            `You added ${formatMoneyExact(row.amountMinor, currencyOf(entry))} · ${row.label} a moment ago. Tap Save again to add it anyway.`
-          );
+          say('suu', `${savedAlready(row, hit.savedAt, accounts)} Tap Save again to add it anyway.`);
           return;
         }
       }
@@ -683,7 +690,6 @@ export function useChatAdd() {
   }, [
     accounts,
     categories,
-    currencyOf,
     defaults,
     entry,
     lookups.today,
@@ -744,6 +750,7 @@ export function useChatAdd() {
     pickSplitCategory,
     finishSplitAmount,
     addSplitPart,
+    cancelSplitPart,
     finishSplit,
     clearSplit,
     start,

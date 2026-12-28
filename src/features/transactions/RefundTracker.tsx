@@ -28,6 +28,7 @@ import {
 import { styles } from './transactions.styles';
 import { InsightHeader, InsightStat, InsightDisclosure, insight } from '@/components/InsightCard';
 import { FormError } from '@/components/FormError';
+import { asSentence } from '@/lib/sentence';
 
 export function RefundTracker({
   transaction,
@@ -94,7 +95,8 @@ export function RefundTracker({
     };
   }, [transaction.id, transaction.amountMinor]);
   useEffect(() => {
-    if (request?.mode === 'expect') setEditing(true);
+    // Asking to record money leaves an edit that was open: only one of the two forms shows at a time.
+    if (request) setEditing(request.mode === 'expect');
   }, [request]);
   const run = useSaveOnce(async (action: () => Promise<void>) => {
     setBusy(true);
@@ -122,7 +124,7 @@ export function RefundTracker({
       setAmount(null);
     } catch (e) {
       setError(
-        `Saved. Couldn’t refresh the refund details: ${errorMessage(e)}. Reopen this entry; don’t record it again.`
+        `Saved. Couldn’t refresh the refund details: ${asSentence(errorMessage(e))} Reopen this entry; don’t record it again.`
       );
     } finally {
       setBusy(false);
@@ -137,7 +139,7 @@ export function RefundTracker({
         subtitle={refund?.closed ? 'No longer tracked' : undefined}
         icon="corner-down-left"
       />
-      <FormError message={error} style={styles.errorText} />
+      <FormError message={error} />
       {!loaded ? (
         error && <Text style={styles.hintText}>Close this entry and open it again to retry.</Text>
       ) : (
@@ -260,8 +262,10 @@ export function RefundTracker({
                     onPress={() =>
                       void run(async () => {
                         if (!accountId) throw new Error('Choose the account the refund came into.');
+                        const amountMinor = toMinor(Number(received));
+                        if (!(amountMinor > 0)) throw new Error('Enter the amount that came back.');
                         await receiveRefund(transaction.id, {
-                          amountMinor: toMinor(Number(received)),
+                          amountMinor,
                           date,
                           accountId,
                         });
@@ -294,6 +298,13 @@ export function RefundTracker({
                     </>
                   )}
                 </InsightDisclosure>
+              )}
+              {request?.mode === 'receive' && refund.remainingMinor === 0 && (
+                <Text style={styles.hintText}>
+                  {refund.closed
+                    ? 'This refund is no longer tracked. Track it again to record money received.'
+                    : 'All of this refund has been received.'}
+                </Text>
               )}
               <InsightDisclosure title="Manage tracking">
                 <PrimaryButton

@@ -1,7 +1,7 @@
 /**
  * A screen that shows placeholders while it loads must fade its content in when the data arrives (LoadFade, a
  * SolidFade around it, or `entering={CONTENT_ENTER}`), instead of cutting from grey bars to cards. Garden is left out:
- * its own decorative flow has its own timings (docs/CALM_MOTION).
+ * its own decorative flow has its own timings (docs/reports/CALM_MOTION_2026_11_11.md).
  */
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { join } from 'path';

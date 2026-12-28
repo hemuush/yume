@@ -28,6 +28,7 @@ import { ActivityDragHint } from './ActivityDragHint';
 import { ActivityEmpty } from './ActivityEmpty';
 import { ActivityFilterChips, SearchStatus } from './ActivityFilterChips';
 import { ActivityHero } from './ActivityHero';
+import { ActivityListEnd } from './ActivityListEnd';
 import { ActivityPeriodBar } from './ActivityPeriodBar';
 import { ActivityPicture } from './ActivityPicture';
 import { ActivitySearchBar } from './ActivitySearchBar';
@@ -146,7 +147,7 @@ export default function TransactionsScreen() {
     setDetailTx,
   });
 
-  // A drag on the period pill or the Spent card moves it with the finger and steps the period like the
+  // A drag on the period pill or the spent figure moves it with the finger and steps the period like the
   // chevrons; `atCurrent` mirrors the forward button's guard, so swiping past the current week/month bounces back.
   const periodSwipeKey = `${viewScope}:${toLocalIsoDate(anchor)}:${searching}`;
   const periodSwipe = useSwipeDrag(
@@ -256,7 +257,7 @@ export default function TransactionsScreen() {
   );
 
   const searchGroupedDays = useMemo(() => groupByDate(search.results), [search.results]);
-  // The calendar (or the week's columns) picks one day, and the list shows it; "All of December" shows the whole period.
+  // The calendar (or the week's columns) picks one day, and the list shows it; "Show full month" shows the whole period.
   const dailyTotals = useMemo(
     () => dailySpendMap(narrowedTransactions, loadedPeriod.fromDate, loadedPeriod.toDate),
     [narrowedTransactions, loadedPeriod.fromDate, loadedPeriod.toDate]
@@ -464,9 +465,8 @@ export default function TransactionsScreen() {
         collapsedAccessory={
           searching ? undefined : (
             <PeriodButton
-              compact
               label={heading.title}
-              accessibilityLabel={`${heading.title}. Pick a month`}
+              accessibilityLabel={`${heading.title}. Pick a period`}
               onPress={() => setMonthPickerVisible(true)}
             />
           )
@@ -623,6 +623,20 @@ export default function TransactionsScreen() {
                       onGoToToday={jumpToToday}
                     />
                   </>
+                )
+              }
+              ListFooterComponent={
+                searching || selectedDay || displayedGroups.length === 0 ? undefined : (
+                  <ActivityListEnd
+                    count={filteredTransactions.length}
+                    scope={loadedPeriod.scope}
+                    current={periodIsCurrent}
+                    onBefore={() => {
+                      // The button has already ticked.
+                      stepBack(false);
+                      scrollRef.current?.scrollToOffset({ offset: 0, animated: false });
+                    }}
+                  />
                 )
               }
               renderItem={({ item: group }) => (

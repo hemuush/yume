@@ -1,4 +1,4 @@
-/** Home's Upcoming, Budgets and Goals rows: one shape, the right words, and goal amounts staying hidden. */
+/** Home's Upcoming row: the title, when, the amount, and what a bill that is due or late says. */
 import { Text } from 'react-native';
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 jest.mock('@/theme/AccentContext', () => ({
@@ -49,6 +49,12 @@ describe('Home upcoming row', () => {
     expect(t).toContain('Loan EMI');
     expect(t).toContain('Tomorrow');
     expect(t).toContain('−₹5,000');
+  });
+
+  it('shows what else the same rule owes this month, with or without its own when', () => {
+    const extra = '+2 more this month, ₹200';
+    expect(text(render(row({ extra })))).toContain(extra);
+    expect(text(render(row({ subtitle: '', extra })))).toContain(extra);
   });
 
   it('puts a status chip and a Pay button on a bill that is due now', () => {

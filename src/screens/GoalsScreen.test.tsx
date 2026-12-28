@@ -29,7 +29,7 @@ jest.mock('@/components/ModalSheet', () => ({
     title === 'Record purchase' ||
     title === 'New wish' ||
     title === 'Wish details' ||
-    title === 'Delete permanently' ? (
+    title === 'Delete for good' ? (
       <>
         {children}
         {footer}
@@ -127,6 +127,7 @@ import { changeWishState, listWishes, saveWish } from '@/db/wishlist';
 import { readWishlist } from '@/features/goals/wishlistData';
 import { WishSheet } from '@/features/goals/WishSheet';
 import { AddButton } from '@/components/AddButton';
+import { HeaderSummary } from '@/components/SkyHeader';
 import SavingsGoalsScreen from '@/features/goals/GoalsWorkspace';
 
 let mounted: ReactTestRenderer | null = null;
@@ -313,6 +314,8 @@ it('keeps wishes out of savings cards and opens the right sheet for each tab', a
   tap('Wishlist');
   await settle(80);
   expect(card(tree, 'New phone')).toBeUndefined();
+  // The newest first, until they are put in an order of one's own.
+  expect((await listWishes()).map((w) => w.name)).toEqual(['Lamp', 'Desk']);
   tap('Arrange wishlist');
   tap('Move Lamp down');
   act(() => {
@@ -371,9 +374,9 @@ it('requires confirmation before permanently deleting a removed wish', async () 
   tap('Removed');
   tap('Open Lamp,');
   await settle(60);
-  tap('Delete permanently');
+  tap('Delete for good');
   expect(await listWishes()).toHaveLength(1);
-  tap('Delete permanently');
+  tap('Delete for good');
   await settle(120);
   expect(await listWishes()).toHaveLength(0);
   expect(tree.root.findAllByType(WishSheet)).toHaveLength(0);
@@ -593,4 +596,18 @@ it('explains releasing money and distinguishes held funds from new availability'
   expect(JSON.stringify(tree.toJSON())).toContain('Account currently short by');
   expect(JSON.stringify(tree.toJSON())).toContain('You can keep up to');
   act(() => tree.unmount());
+});
+
+it('leaves the active goals’ total out of the header while the archived ones are shown', async () => {
+  const tree = await openGoals();
+  const summary = () => {
+    const header = tree.root.findAll((n) => n.props.title === 'Goals' && 'summary' in n.props)[0];
+    return header.props.summary;
+  };
+  expect(summary()?.type).toBe(HeaderSummary);
+  const toggle = tree.root.findAll(
+    (n) => n.props.label === 'Show archived goals' && typeof n.props.onPress === 'function'
+  )[0];
+  await act(async () => toggle.props.onPress());
+  expect(summary()).toBeUndefined();
 });

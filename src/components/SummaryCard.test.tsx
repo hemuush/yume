@@ -1,10 +1,11 @@
 /**
- * The flat summary card shared by Budgets, Recurring, Investments and Friends & family: its figure,
+ * The summary card shared by Budgets, Recurring, Investments and Friends & family: its figure,
  * facts and list card. Made-up figures.
  */
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { StyleSheet, Text } from 'react-native';
 import { theme } from '@/constants/theme';
+import { SCREEN } from './screenStyles';
 import { ListCard, SummaryFacts, summaryFigureBig } from './SummaryCard';
 
 const texts = (tree: ReactTestRenderer) =>
@@ -50,12 +51,17 @@ describe('SummaryCard pieces', () => {
     expect(render(<SummaryFacts facts={[]} />).toJSON()).toBeNull();
   });
 
-  it('holds list rows in a flat card', () => {
+  it('holds list rows in a card on the screen gutter', () => {
     const tree = render(
       <ListCard>
         <Text>Row</Text>
       </ListCard>
     );
     expect(texts(tree)).toEqual(['Row']);
+    const card = tree.root.findByType(ListCard).findAll((n) => typeof n.type === 'string')[0];
+    expect(StyleSheet.flatten(card.props.style)).toMatchObject({
+      marginHorizontal: SCREEN.gutter,
+      backgroundColor: theme.colors.surface,
+    });
   });
 });

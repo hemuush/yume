@@ -75,7 +75,12 @@ export const SpendingCalendar = memo(function SpendingCalendar({
       )}
       <View style={s.grid}>
         {weekdays.map((day, i) => (
-          <Text key={i} style={[s.label, s.weekday]}>
+          <Text
+            key={i}
+            style={[s.label, s.weekday]}
+            accessibilityElementsHidden
+            importantForAccessibility="no"
+          >
             {day}
           </Text>
         ))}

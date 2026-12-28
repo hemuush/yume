@@ -1,3 +1,4 @@
+import { haptics } from '@/lib/haptics';
 import { withPressedTint } from '@/lib/pressed';
 import { Collapsible } from '@/components/Collapsible';
 import { memo, useState } from 'react';
@@ -26,7 +27,10 @@ export const ClosedLoans = memo(function ClosedLoans({
     <>
       <Pressable
         onPressIn={() => setWarm(true)}
-        onPress={() => setOpen((v) => !v)}
+        onPress={() => {
+          haptics.tap();
+          setOpen((v) => !v);
+        }}
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         style={withPressedTint(theme.colors.link, styles.closedHeader)}

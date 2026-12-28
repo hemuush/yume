@@ -7,7 +7,7 @@ import { DateField } from '@/components/DateField';
 import { useToday } from '@/hooks/useToday';
 import { FormInput } from '@/components/FormInput';
 import { NOTE_MAX_LENGTH } from '@/lib/textLimits';
-import { inputMinor, formatMoney } from '@/lib/money';
+import { inputMinor, formatMoneyExact } from '@/lib/money';
 import type { Account } from '@/types';
 import { styles } from './people.styles';
 import { useSettleForm, type SettleForm as SettleFormStore } from './settleFormStore';
@@ -19,26 +19,26 @@ import { useSettleForm, type SettleForm as SettleFormStore } from './settleFormS
 export const SettleForm = memo(function SettleForm({
   form,
   accounts,
-  dispBalanceMinor,
+  balanceMinor,
 }: {
   form: SettleFormStore;
   /** The accounts cash can move through. */
   accounts: Account[];
-  /** The balance as shown (rounded), signed: positive when they owe you. */
-  dispBalanceMinor: number;
+  /** The balance to the paisa, signed: positive when they owe you. */
+  balanceMinor: number;
 }) {
   const { amount, note, dateIso, accountId } = useSettleForm(form);
   const today = useToday();
   return (
     <>
       <AmountField label="Amount" value={amount} onChangeText={form.setAmount} placeholder="0" />
-      {dispBalanceMinor !== 0 && (
+      {balanceMinor !== 0 && (
         // One tap fills the whole balance, the usual way a friend's tab gets settled.
         <View style={styles.settleRow}>
           <Chip
-            label={`Settle ${formatMoney(Math.abs(dispBalanceMinor))}`}
-            active={inputMinor(amount) === Math.abs(dispBalanceMinor)}
-            onPress={() => form.setAmount(String(Math.abs(dispBalanceMinor) / 100))}
+            label={`Settle ${formatMoneyExact(Math.abs(balanceMinor))}`}
+            active={inputMinor(amount) === Math.abs(balanceMinor)}
+            onPress={() => form.setAmount(String(Math.abs(balanceMinor) / 100))}
           />
         </View>
       )}
@@ -55,7 +55,7 @@ export const SettleForm = memo(function SettleForm({
 
       <Text style={styles.fieldLabel}>Did money move?</Text>
       <View style={styles.chipRow}>
-        <Chip label="Just adjust balance" active={accountId === null} onPress={() => form.setAccount(null)} />
+        <Chip label="Balance only" active={accountId === null} onPress={() => form.setAccount(null)} />
         {accounts.map((acc) => (
           <Chip
             key={acc.id}
@@ -67,7 +67,7 @@ export const SettleForm = memo(function SettleForm({
       </View>
       <Text style={styles.hintText}>
         {accountId
-          ? dispBalanceMinor < 0
+          ? balanceMinor < 0
             ? '“I owe more” adds money to the account; “I paid them back” takes it out.'
             : '“They owe more” takes money from the account; “They repaid” adds it.'
           : 'Changes only what’s owed. Choose an account if money moved.'}

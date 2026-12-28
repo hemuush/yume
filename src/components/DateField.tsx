@@ -60,7 +60,7 @@ export function DateField({
             accessibilityState={{ selected: value === q.iso }}
             accessibilityLabel={`${label}: ${q.label}`}
           >
-            <Text style={[styles.chipText, value === q.iso && styles.chipTextOn]}>{q.label}</Text>
+            <Text style={styles.chipText}>{q.label}</Text>
           </Pressable>
         ))}
         <Pressable
@@ -77,18 +77,12 @@ export function DateField({
           accessibilityRole="button"
           accessibilityLabel={`${label}: ${dayMonthYear(value)}. Change`}
         >
-          <Feather
-            name="calendar"
-            size={13}
-            color={!isQuick && pastFacing ? theme.colors.onInk : theme.colors.ink}
-          />
-          <Text style={[styles.chipText, !isQuick && pastFacing && styles.chipTextOn]}>
-            {pastFacing && isQuick ? 'Pick' : dayMonthYear(value)}
-          </Text>
+          <Feather name="calendar" size={13} color={theme.colors.ink} />
+          <Text style={styles.chipText}>{pastFacing && isQuick ? 'Pick' : dayMonthYear(value)}</Text>
           <Feather
             name="chevron-down"
             size={12}
-            color={!isQuick && pastFacing ? theme.colors.onInk : theme.colors.textMuted}
+            color={!isQuick && pastFacing ? theme.colors.ink : theme.colors.textMuted}
           />
         </Pressable>
       </View>
@@ -124,8 +118,8 @@ const styles = themedStyles(() =>
       borderColor: theme.colors.borderSoft,
       backgroundColor: theme.colors.surface,
     },
-    chipOn: { backgroundColor: theme.colors.action, borderColor: theme.colors.action },
+    // The picked day, in the same pale sky as the calendar's days and the other chips of a sheet.
+    chipOn: { backgroundColor: theme.colors.home.selected, borderColor: theme.colors.home.selected },
     chipText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
-    chipTextOn: { color: theme.colors.onInk },
   })
 );

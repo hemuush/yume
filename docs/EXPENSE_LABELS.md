@@ -32,4 +32,4 @@ Type checking, lint and formatting were checked separately. No phone installatio
 
 ### Reports presentation
 
-Reports → Breakdown → the “By category / By account” menu offers “Explore expense labels” for spending. Income retains category/account grouping. The label sheet keeps the selected period's net total visible while searching; it includes unlabelled entries and subtracts recorded refunds. Searching filters rows, not that period total. Category percentage comparisons retain their full previous-period basis; “What changed?” insights use matching days, as explained in the comparison disclosure.
+Reports → Breakdown → the “By category / By account” menu offers “Explore expense labels” for spending. Income retains category/account grouping. The label sheet keeps the selected period's net total visible while searching; it includes unlabelled entries and subtracts recorded refunds. Searching filters rows, not that period total. Category percentage comparisons retain their full previous-period basis, as explained in the comparison disclosure.

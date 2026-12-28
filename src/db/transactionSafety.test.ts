@@ -385,20 +385,19 @@ describe('transaction-wrapped writes against a real SQLite engine', () => {
       categoryId: expenseCategoryId,
       paidDate: '2026-02-01',
     });
-    const paidTx = (await listTransactions({ limit: 1000 })).find(
-      (t) => t.id === firstInstallment.id || t.note?.includes('AccountSwitch Bank')
-    );
-    expect(paidTx?.accountId).toBe(accountId);
+    // The disbursement and the EMI just paid.
+    const entryAccounts = async () =>
+      (await listTransactions({ limit: 1000 }))
+        .filter((t) => t.note.includes('AccountSwitch Bank'))
+        .map((t) => t.accountId);
+    expect(await entryAccounts()).toEqual([accountId, accountId]);
 
     await updateLoanAccount(loan.id, otherAccount.id);
     const fresh = await getLoanById(loan.id);
     expect(fresh!.linkedAccountId).toBe(otherAccount.id);
 
-    // The already-paid installment's own transaction is untouched by the switch.
-    const stillPaidTx = (await listTransactions({ limit: 1000 })).find((t) =>
-      t.note?.includes('AccountSwitch Bank')
-    );
-    expect(stillPaidTx?.accountId).toBe(accountId);
+    // What is already recorded is untouched by the switch.
+    expect(await entryAccounts()).toEqual([accountId, accountId]);
 
     await expect(updateLoanAccount(loan.id, 'not-a-real-account')).rejects.toThrow('Account not found');
   });
@@ -612,6 +611,7 @@ describe('transaction-wrapped writes against a real SQLite engine', () => {
     });
     await deleteLoan(misEntered.id);
     expect(await getLoanById(misEntered.id)).toBeNull();
+    await expect(deleteLoan(misEntered.id)).rejects.toThrow('already deleted');
 
     const realLoan = await createLoan({
       direction: 'borrowed',
@@ -802,9 +802,39 @@ describe('transaction-wrapped writes against a real SQLite engine', () => {
   });
 
   it('restoreFromSnapshot replaces every table as one transaction', async () => {
+    const byId = (rows: { id?: unknown }[]) =>
+      [...rows].sort((a, b) => String(a.id).localeCompare(String(b.id)));
+    const contents = async () => {
+      const { tables } = await buildBackupSnapshot();
+      return Object.fromEntries(Object.entries(tables).map(([name, rows]) => [name, byId(rows)]));
+    };
+    // A restore marks the built-in categories as such, so this one already is.
+    await mockTestDb.runAsync('UPDATE categories SET is_system = 1 WHERE id = ?', [expenseCategoryId]);
     const snapshot = await buildBackupSnapshot();
+    const original = await contents();
+    await createPerson({ name: 'Added after the backup' });
+    await createTransaction({
+      type: 'expense',
+      accountId,
+      categoryId: expenseCategoryId,
+      amountMinor: 1234,
+      date: '2026-03-12',
+    });
+    const changed = await contents();
+    expect(changed).not.toEqual(original);
+
+    // One row that can't be written: nothing of the backup is kept, nothing of the current data is lost.
+    await mockTestDb.execAsync(
+      "CREATE TRIGGER fail_restore BEFORE INSERT ON categories BEGIN SELECT RAISE(ABORT, 'restore stopped'); END;"
+    );
+    try {
+      await expect(restoreFromSnapshot(snapshot)).rejects.toThrow('restore stopped');
+    } finally {
+      await mockTestDb.execAsync('DROP TRIGGER fail_restore');
+    }
+    expect(await contents()).toEqual(changed);
+
     await restoreFromSnapshot(snapshot);
-    const txs = await listTransactions({ limit: 1000 });
-    expect(txs.length).toBe(snapshot.tables.transactions.length);
+    expect(await contents()).toEqual(original);
   });
 });

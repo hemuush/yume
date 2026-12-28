@@ -3,7 +3,7 @@
  * Pay can't work, and that a slow earlier load never overwrites a newer one. Names and figures are made up.
  */
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 jest.setTimeout(120000); // cold module loading is slow while the whole suite runs in parallel
 
@@ -47,10 +47,11 @@ jest.mock('./LoanHero', () => ({
     }),
 }));
 jest.mock('@/components/SettingsRow', () => ({
-  SettingsRow: (p: { label: string; sub?: string }) =>
+  SettingsRow: (p: { label: string; sub?: string; onPress?: () => void }) =>
     require('react').createElement(require('react-native').View, {
       testID: `row-${p.label}`,
       sub: p.sub,
+      onPress: p.onPress,
     }),
 }));
 jest.mock('@/components/SegmentedControl', () => ({ SegmentedControl: () => null }));
@@ -63,6 +64,7 @@ jest.mock('@/components/ActionSheet', () => ({
 }));
 jest.mock('./AssetModal', () => ({ AssetModal: () => null }));
 jest.mock('./AccountModal', () => ({ AccountModal: () => null }));
+jest.mock('@/features/profile/AddAccountModal', () => ({ AddAccountModal: () => null }));
 jest.mock('./RateChangeModal', () => ({ RateChangeModal: () => null }));
 jest.mock('./PrepayModal', () => ({ PrepayModal: () => null }));
 jest.mock('./PayInstallmentSheet', () => ({ PayInstallmentSheet: () => null }));
@@ -72,6 +74,11 @@ jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMoc
 
 import { ModalSheet } from '@/components/ModalSheet';
 import { PayInstallmentSheet } from './PayInstallmentSheet';
+import { AccountModal } from './AccountModal';
+import { AddAccountModal } from '@/features/profile/AddAccountModal';
+import { deleteLoan } from '@/db/loans';
+import { showAlert } from '@/components/AppDialog';
+import { theme } from '@/constants/theme';
 import { LoanDetailModal } from './LoanDetailModal';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { formatMoney } from '@/lib/money';
@@ -152,6 +159,10 @@ describe('next installment', () => {
     const tree = await render();
     const shown = texts(tree);
     expect(shown).toContain(`${weekdayDayMonthMaybeYear(due)} · overdue`);
+    const line = tree.root
+      .findAllByType(Text)
+      .find((t) => t.props.children === `${weekdayDayMonthMaybeYear(due)} · overdue`)!;
+    expect(StyleSheet.flatten(line.props.style).color).toBe(theme.colors.expenseText);
     expect(tree.root.findByProps({ testID: 'card' }).props.paid).toEqual({ figure: '1 of 3' });
     expect(payButton(tree).props.title).toBe(`Record EMI 2 · ${formatMoney(100_000)}`);
     expect(payButton(tree).props.disabled).toBe(false);
@@ -223,6 +234,45 @@ describe('when paying cannot work', () => {
     mockGetLoanById.mockImplementation(async () => makeLoan('l1', 'Test Lender', { status: 'closed' }));
     const tree = await render(makeLoan('l1', 'Test Lender', { status: 'closed' }));
     expect(tree.root.findAllByType(PrimaryButton).map((n) => n.props.title)).not.toContain('Add an account');
+  });
+
+  it('opens Add account from the EMI account row when there is none to pick, else the picker', async () => {
+    const tapRow = async (tree: ReactTestRenderer) =>
+      act(async () => tree.root.findByProps({ testID: 'row-EMI account' }).props.onPress());
+    setup([installment(1, todayIso)], { accounts: [] });
+    const none = await render();
+    await tapRow(none);
+    expect(none.root.findAllByType(AddAccountModal)).toHaveLength(1);
+    expect(none.root.findAllByType(AccountModal)).toHaveLength(0);
+    setup([installment(1, todayIso)]);
+    const some = await render();
+    await tapRow(some);
+    expect(some.root.findAllByType(AccountModal)).toHaveLength(1);
+  });
+
+  it('says nothing about future payments on a closed loan', async () => {
+    setup([installment(1, todayIso, 'paid')], { categories: [] });
+    const closed = makeLoan('l1', 'Test Lender', { status: 'closed', linkedAccountId: 'gone' });
+    mockGetLoanById.mockImplementation(async () => closed);
+    const shown = texts(await render(closed)).join(' ');
+    expect(shown).not.toContain('original account is unavailable');
+    expect(shown).not.toContain('category is missing');
+  });
+
+  it('keeps the Pay button’s own words, turned off, while the loan is being deleted', async () => {
+    setup([installment(1, todayIso)]);
+    (deleteLoan as jest.Mock).mockImplementationOnce(() => new Promise(() => {}));
+    const tree = await render();
+    const title = payButton(tree).props.title;
+    await act(async () => tree.root.findByProps({ testID: 'loan-footer' }).props.onMore());
+    const actions = tree.root.findByProps({ testID: 'loan-actions' }).props;
+    act(() => actions.items.find((i: { key: string }) => i.key === 'delete').onPress());
+    act(() => actions.onClose());
+    const buttons = (showAlert as jest.Mock).mock.calls.at(-1)![2];
+    await act(async () => {
+      buttons[1].onPress();
+    });
+    expect(payButton(tree).props).toMatchObject({ title, disabled: true });
   });
 
   it('warns when the loan account was deleted and names the fallback account', async () => {
@@ -402,7 +452,7 @@ it('identifies an outstanding loan with no schedule as incomplete', async () => 
 });
 
 it('allows recording an overdue EMI on a defaulted loan', async () => {
-  setup([installment(1, todayIso)]);
+  setup([installment(1, addDaysToIsoDate(todayIso, -5))]);
   const loan = makeLoan('l1', 'Test Lender', { status: 'defaulted' });
   mockGetLoanById.mockResolvedValueOnce(loan);
   const tree = await render(loan);

@@ -1,5 +1,4 @@
 import Svg, { Circle, Path } from 'react-native-svg';
-import { View } from 'react-native';
 import { theme } from '@/constants/theme';
 import { shade } from '@/lib/color';
 
@@ -14,20 +13,20 @@ function lunePath(cx: number, cy: number, r: number, k: number): string {
   return `M ${cx} ${cy - r} A ${r} ${r} 0 0 1 ${cx} ${cy + r} A ${a} ${r} 0 0 ${sweepEllipse} ${cx} ${cy - r} Z`;
 }
 
-/**
- * A disc split by illuminated fraction `litFraction` (0-1): the lit lune covers exactly that share of the
- * area, so it works as a proportion chart. Lit/dark are shades of the user's accent (`moonPhaseShades`).
- */
 function moonPhaseShades(accent: string): { lit: string; dark: string } {
   return { lit: shade(accent, 45, 6), dark: shade(accent, 78, -4) };
 }
 
+/**
+ * A disc split by illuminated fraction `litFraction` (0-1): the lit lune covers exactly that share of the
+ * area, so it works as a proportion chart. Lit/dark are shades of the user's accent (`moonPhaseShades`).
+ */
 export function MoonPhase({
-  size = 150,
+  size,
   litFraction,
   accent,
 }: {
-  size?: number;
+  size: number;
   litFraction: number;
   /** The colour to derive both the lit and dark shade from — pass the user's accent. */
   accent: string;
@@ -36,12 +35,10 @@ export function MoonPhase({
   const r = size / 2 - 2;
   const c = size / 2;
   return (
-    <View>
-      <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        <Circle cx={c} cy={c} r={r} fill={darkColor} />
-        <Path d={lunePath(c, c, r, litFraction)} fill={litColor} />
-        <Circle cx={c} cy={c} r={r} fill="none" stroke={theme.colors.ink} strokeWidth={1.5} opacity={0.25} />
-      </Svg>
-    </View>
+    <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+      <Circle cx={c} cy={c} r={r} fill={darkColor} />
+      <Path d={lunePath(c, c, r, litFraction)} fill={litColor} />
+      <Circle cx={c} cy={c} r={r} fill="none" stroke={theme.colors.ink} strokeWidth={1.5} opacity={0.25} />
+    </Svg>
   );
 }

@@ -5,10 +5,10 @@ import { Amount } from '@/components/Amount';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { GainPill } from '@/features/investments/GainPill';
 import { theme } from '@/constants/theme';
-import { cardUsage } from '@/lib/cardUsage';
-import { accountBadgeColor, accountIcon } from '@/lib/account';
+import { cardUsage, cardUsageColor } from '@/lib/cardUsage';
+import { accountHue, accountIcon } from '@/lib/account';
 import { INVESTMENT_KIND_LABEL, investmentLabel } from '@/lib/investment';
-import { formatMaskableMoney } from '@/lib/money';
+import { formatMoneyDisplay } from '@/lib/money';
 import { withPressedSurface } from '@/lib/pressed';
 import { roundedMinor } from '@/lib/round';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -110,15 +110,13 @@ const AccountTile = memo(function AccountTile({
       : 'Investment'
     : kindFull;
   const usage = cardUsage(account);
-  const balance = formatMaskableMoney(minor, {
-    currency: account.currency,
-    masked,
-  });
+  // The dots a hidden balance is drawn as say nothing out loud.
+  const balance = masked ? 'Balance hidden' : formatMoneyDisplay(minor, account.currency);
   return (
     <Pressable
       onPress={() => onPress(account)}
       accessibilityRole="button"
-      accessibilityLabel={`${account.name}, ${kindFull}${archived ? ', archived' : ''}, ${balance}`}
+      accessibilityLabel={`${account.name}, ${kindFull}${archived ? ', archived' : ''}, ${balance}${usage && !archived ? `, ${Math.round(usage.pct)}% of its limit used` : ''}`}
       accessibilityHint="Edit account"
       style={withPressedSurface(accent, theme.colors.surface, [
         styles.tile,
@@ -129,7 +127,7 @@ const AccountTile = memo(function AccountTile({
       <View style={[styles.head, inline && styles.inlineHead]}>
         <CategoryIcon
           name={accountIcon(account.type, account.investment)}
-          color={quiet ? theme.colors.textMuted : accountBadgeColor(account.type, accent)}
+          color={quiet ? theme.colors.textMuted : accountHue(account.type, accent)}
           square={compact ? 28 : 30}
           size={17}
         />
@@ -160,7 +158,11 @@ const AccountTile = memo(function AccountTile({
         {usage && !archived && <Text style={styles.usage}>{Math.round(usage.pct)}% used</Text>}
         {usage && !archived && !compact && (
           <View style={styles.usageTrack}>
-            <GrowFill animKey={`card-usage:${account.id}`} pct={usage.pct} style={styles.usageFill} />
+            <GrowFill
+              animKey={`card-usage:${account.id}`}
+              pct={usage.pct}
+              style={[styles.usageFill, { backgroundColor: cardUsageColor(usage) }]}
+            />
           </View>
         )}
       </View>
@@ -185,7 +187,7 @@ const styles = themedStyles(() =>
       borderColor: theme.colors.home.edge,
       ...theme.shadow.card,
     },
-    compact: { minHeight: 56, paddingVertical: 7, borderRadius: 16 },
+    compact: { minHeight: 56, paddingVertical: 7, borderRadius: theme.radius.lg },
     inline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
     inlineHead: { flex: 1, minWidth: 0, gap: 10 },
     caption: { flex: 1, minWidth: 0 },
@@ -221,7 +223,7 @@ const styles = themedStyles(() =>
       overflow: 'hidden',
       backgroundColor: theme.colors.surfaceAlt,
     },
-    usageFill: { height: 3, backgroundColor: theme.colors.coral },
+    usageFill: { height: 3 },
     quiet: { color: theme.colors.textMuted },
     usage: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textMuted },
   })

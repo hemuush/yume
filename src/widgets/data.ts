@@ -258,8 +258,6 @@ export async function getNextDueWidgetData(): Promise<NextDueWidgetData | null> 
   return item;
 }
 
-export { dateTileParts } from './dateTileParts';
-
 interface AccountWidgetRow {
   name: string;
   /** "Credit card", "Bank" — the account's type, spelled out. */

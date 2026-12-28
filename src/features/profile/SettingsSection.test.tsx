@@ -24,7 +24,6 @@ const mockSetWidgets = jest.fn<Promise<void>, [boolean]>(async () => {});
 jest.mock('@/widgets/notifyWidgets', () => ({ refreshAllWidgets: jest.fn() }));
 const mockBackupResult = jest.fn();
 const mockSetCurrency = jest.fn<Promise<void>, [string]>(async () => {});
-const mockSetDailyGoal = jest.fn<Promise<void>, [number | null]>(async () => {});
 jest.mock('@/db/settings', () => ({
   getAddStyle: async () => 'form',
   setAddStyle: async () => {},
@@ -36,8 +35,6 @@ jest.mock('@/db/settings', () => ({
   ],
   getDefaultCurrency: async () => 'INR',
   setDefaultCurrency: (code: string) => mockSetCurrency(code),
-  getDailySpendingGoal: async () => 50000,
-  setDailySpendingGoal: (minor: number | null) => mockSetDailyGoal(minor),
   getNotificationPrefs: async () => ({
     morningEnabled: true,
     eveningEnabled: false,
@@ -46,6 +43,12 @@ jest.mock('@/db/settings', () => ({
     suuCheckins: true,
   }),
   getLastLocalBackupResult: () => mockBackupResult(),
+  isDefaultCurrencyLocked: async () => mockCurrencyLocked,
+}));
+let mockCurrencyLocked = false;
+let mockPermitted = true;
+jest.mock('@/lib/notifications', () => ({
+  getNotificationDeliveryStatus: async () => ({ permitted: mockPermitted, channelBlocked: false }),
 }));
 const mockTidyReport = { repeats: [] as unknown[], startingBalances: [] as unknown[] };
 jest.mock('@/db/tidyUp', () => ({
@@ -110,6 +113,8 @@ async function press(tree: ReactTestRenderer, label: string) {
 beforeEach(() => {
   jest.clearAllMocks();
   mockLock.lockEnabled = true;
+  mockCurrencyLocked = false;
+  mockPermitted = true;
   mockBackupResult.mockResolvedValue({ at: daysAgo(1), ok: true, sizeBytes: 1000 });
 });
 
@@ -146,7 +151,8 @@ describe('Profile · Settings section', () => {
   it('stays quiet about backups when the last one worked', async () => {
     const shown = texts(await render());
     expect(shown).not.toContain('Backup failed');
-    expect(shown).not.toContain('No backup yet');
+    expect(shown).not.toContain('Back up soon');
+    expect(shown).not.toContain('Never backed up');
     expect(shown).toContain('Last backup yesterday');
   });
 
@@ -203,6 +209,24 @@ describe('Profile · Settings section', () => {
     jest.useFakeTimers();
     await press(tree, 'About Yume');
     finishClosing(tree, 'Works offline. No sign-up, no server.');
+  });
+
+  it('says notifications are off when the phone blocks them', async () => {
+    mockPermitted = false;
+    const shown = texts(await render());
+    expect(shown).toContain('Off on this phone');
+    expect(shown).not.toContain('3 of 7 on');
+  });
+
+  it('says why the currency can’t change, and opens no list', async () => {
+    mockCurrencyLocked = true;
+    const tree = await render();
+    expect(texts(tree)).toContain('Can’t change while loans, goals, budgets or Friends & family use it');
+    const currency = tree.root
+      .findAllByType(require('@/components/SettingsRow').SettingsRow)
+      .find((n) => n.props.label === 'Default currency')!;
+    expect(currency.props.onPress).toBeUndefined();
+    expect(texts(tree)).not.toContain('US Dollar');
   });
 
   it('keeps every setting row with its current value', async () => {
@@ -294,9 +318,8 @@ describe('Profile · Settings section', () => {
     mockDeviceSecured.mockResolvedValue(false);
     const alert = jest.mocked(showAlert);
     const tree = await render();
-    // The first switch is Require unlock; Hide amounts comes after it.
-    const [toggle] = tree.root.findAll(
-      (n) => n.props.value === false && typeof n.props.onChange === 'function'
+    const toggle = tree.root.find(
+      (n) => n.props.accessibilityLabel === 'App lock' && typeof n.props.onChange === 'function'
     );
     await act(async () => {
       await toggle.props.onChange(true);
@@ -310,8 +333,8 @@ describe('Profile · Settings section', () => {
     mockLock.lockEnabled = false;
     mockDeviceSecured.mockRejectedValue(new Error('Native check failed'));
     const tree = await render();
-    const [toggle] = tree.root.findAll(
-      (node) => node.props.value === false && typeof node.props.onChange === 'function'
+    const toggle = tree.root.find(
+      (node) => node.props.accessibilityLabel === 'App lock' && typeof node.props.onChange === 'function'
     );
     await act(async () => {
       await toggle.props.onChange(true);

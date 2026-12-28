@@ -4,7 +4,7 @@ import { SpendingCalendar } from './SpendingCalendar';
 import { memo, useMemo } from 'react';
 import { RunningSpend, type SpendSeries } from './RunningSpend';
 import { previousWindowRange } from '@/lib/period';
-import { ActivityIndicator } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { Skeleton } from '@/components/Skeleton';
 import { EmptyState } from '@/components/EmptyState';
 import { ModalSheet } from '@/components/ModalSheet';
@@ -20,7 +20,7 @@ import { DayCard } from './DayCard';
 import { ReportHero } from './ReportHero';
 import { MoneyFlow, type FlowDestination, type OverviewChart } from './MoneyFlow';
 import { ReportInsights } from './ReportInsights';
-import { CardRowsSkeleton } from '@/features/home/HomeSkeleton';
+import { CardRowsSkeleton } from '@/components/ListSkeleton';
 import {
   buildStoryCards,
   patternFacts,
@@ -47,7 +47,6 @@ export const OverviewTab = memo(function OverviewTab({
   custom,
   isYear,
   byMonth,
-  daysInPeriod,
   cursorKey,
   today,
   current,
@@ -84,7 +83,6 @@ export const OverviewTab = memo(function OverviewTab({
   isYear: boolean;
   /** A year or a long custom range: shown by month, with no daily patterns. */
   byMonth: boolean;
-  daysInPeriod: number;
   cursorKey: string;
   /** Today's date (ISO). */
   today: string;
@@ -142,7 +140,7 @@ export const OverviewTab = memo(function OverviewTab({
           }
         : null,
       comparisonLabel: isCustomWindow(cursor) ? 'the period before' : previousPeriodLabel(cursor),
-      patterns: byMonth ? [] : patternFacts(daily, daysInPeriod, range, today),
+      patterns: byMonth ? [] : patternFacts(daily, range, today),
       recurringMinor,
       discretionaryMinor,
       spendDays: facts.spendDays,
@@ -159,7 +157,6 @@ export const OverviewTab = memo(function OverviewTab({
     isYear,
     byMonth,
     daily,
-    daysInPeriod,
     range,
     today,
     facts,
@@ -252,7 +249,12 @@ export const OverviewTab = memo(function OverviewTab({
     return (
       <>
         {summary}
-        {!detailsFailed && <CardRowsSkeleton rows={2} subtitle />}
+        {!detailsFailed && (
+          // The card brings its own side margin; this page already has one.
+          <View style={{ marginHorizontal: -SCREEN.gutter }}>
+            <CardRowsSkeleton rows={2} subtitle />
+          </View>
+        )}
         {daySheet}
       </>
     );

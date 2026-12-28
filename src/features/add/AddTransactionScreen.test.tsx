@@ -1,6 +1,7 @@
 jest.mock('@/db/entryDraft', () => ({
   readEntryDraft: jest.fn(async () => null),
   writeEntryDraft: jest.fn(async () => {}),
+  writeEntryDraftOn: jest.fn(async () => {}),
 }));
 /**
  * The Add screen's save paths with the data layer mocked: save/edit, validation errors, staged batches,
@@ -143,6 +144,7 @@ import {
 } from '@/db/ledger';
 import { getAddDefaults, setAddDefaults } from '@/db/settings';
 import { saveSplit, deleteSplit, restoreSplit, getSplitParts } from '@/db/splits';
+import { AddBudgetCard } from './components/AddBudgetCard';
 import { TransferAccounts } from './components/TransferAccounts';
 import { openSplitSession, finishSplitSession, getSplitSession } from './splitSession';
 import { addLedgerEntry, listPeople } from '@/db/people';
@@ -527,7 +529,7 @@ describe('Add screen', () => {
     expect(tree.root.findAll((n) => n.props.accessibilityLabel === 'delete').length).toBeGreaterThan(0);
     // The card says the amount as what happened.
     expect(texts(tree)).toContain('You spent');
-    expect(texts(tree).some((t) => t.includes('Choose a category ·'))).toBe(false);
+    expect(texts(tree).some((t) => t.includes('Pick a category ·'))).toBe(false);
     await press(tree, 'Food');
     expect(tree.root.findAll((n) => n.props.accessibilityLabel === 'delete').length).toBeGreaterThan(0);
     expect(tree.root.find((n) => n.props.title === 'Save ₹250')).toBeTruthy();
@@ -628,6 +630,57 @@ describe('Add screen', () => {
     // Only the unsaved second entry is left to retry.
     expect(texts(tree)).toContain('Save 1 entry');
     alert.mockRestore();
+  });
+
+  it('says only what went wrong when a single entry could not be saved', async () => {
+    (createTransaction as jest.Mock).mockRejectedValueOnce(new Error('disk full'));
+    const tree = await render();
+    await press(tree, 'Food');
+    await typeAmount(tree, '100');
+    await save(tree);
+    expect(showAlert).toHaveBeenCalledWith('Entry not saved', 'disk full');
+    expect(router.back).not.toHaveBeenCalled();
+  });
+
+  it('drops a message about the old type when the type changes', async () => {
+    const tree = await render();
+    await press(tree, 'Split');
+    expect(texts(tree)).toContain('Enter the amount first');
+    await press(tree, 'Income');
+    expect(texts(tree)).not.toContain('Enter the amount first');
+  });
+
+  it('counts only queued entries in the budget’s currency, and shows no sign on a list that nets to zero', async () => {
+    jest
+      .mocked(listAccounts)
+      .mockResolvedValue([
+        account('bank', 'Bank'),
+        { ...account('usd', 'Dollars'), currency: 'USD' },
+      ] as never);
+    const tree = await render();
+    await press(tree, 'Food');
+    await typeAmount(tree, '100');
+    await press(tree, 'Add more');
+    const queued = () => tree.root.findByType(AddBudgetCard).props.queued as { accountId: string }[];
+    expect(queued().map((r) => r.accountId)).toEqual(['bank']);
+    await pressLabelled(tree, 'Account, Bank. Change');
+    await press(tree, 'Dollars');
+    expect(queued()).toHaveLength(0);
+
+    await pressLabelled(tree, 'Account, Dollars. Change');
+    await press(tree, 'Bank');
+    await press(tree, 'Income');
+    await press(tree, 'Salary');
+    await typeAmount(tree, '100');
+    await press(tree, 'Add more');
+    expect(texts(tree)).toContain('₹0');
+    expect(texts(tree)).not.toContain('+₹0');
+    jest
+      .mocked(listAccounts)
+      .mockImplementation(async () => [
+        account('bank', 'Bank') as never,
+        account('cash', 'Cash', 'cash') as never,
+      ]);
   });
 
   it('a friend entry with no account only adjusts their balance', async () => {
@@ -1068,6 +1121,14 @@ describe('Add screen — leaving with an unsaved entry', () => {
     expect(pressable(tree, 'Add an account')).toBeTruthy();
   });
 
+  it('asks only for a first account when a transfer has none to choose from', async () => {
+    mockParams.current = { type: 'transfer' };
+    jest.mocked(listAccounts).mockResolvedValueOnce([]);
+    const tree = await render();
+    expect(texts(tree)).toContain('Add your first account');
+    expect(tree.root.findAllByType(TransferAccounts)).toHaveLength(0);
+  });
+
   it('protects a changed refund flag', async () => {
     mockParams.current = { id: 't1' };
     jest.mocked(getTransactionById).mockResolvedValueOnce({
@@ -1317,7 +1378,7 @@ it('keeps invalid actions visibly disabled and preserves pad hide/show and valid
 });
 
 it('resumes an unfinished entry only after a tap and clears its draft after saving', async () => {
-  const { readEntryDraft, writeEntryDraft } = require('@/db/entryDraft');
+  const { readEntryDraft, writeEntryDraft, writeEntryDraftOn } = require('@/db/entryDraft');
   readEntryDraft.mockResolvedValueOnce({
     type: 'expense',
     expr: '270',
@@ -1350,7 +1411,11 @@ it('resumes an unfinished entry only after a tap and clears its draft after savi
         note: 'Recovered lunch',
       })
     );
-    expect(writeEntryDraft).toHaveBeenCalledWith(expect.objectContaining({ note: 'Recovered lunch' }));
+    expect(writeEntryDraft).toHaveBeenLastCalledWith(expect.objectContaining({ note: 'Recovered lunch' }));
+    // The draft goes in the same write as the entry, so it can't outlive it.
+    const tx = {} as never;
+    await jest.mocked(createTransaction).mock.calls[0][0].afterWrite!(tx);
+    expect(writeEntryDraftOn).toHaveBeenLastCalledWith(tx, null);
   } finally {
     act(() => tree.unmount());
   }

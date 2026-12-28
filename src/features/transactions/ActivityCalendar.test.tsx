@@ -58,6 +58,7 @@ describe('ActivityCalendar', () => {
     const label = (d: number) => days(r)[d - 1].props.accessibilityLabel;
     expect(label(13)).toBe('Sunday 13 December, ₹71');
     expect(label(20)).toBe('Sunday 20 December');
+    expect(label(14)).toMatch(/^Monday 14 December, today/);
     act(() => r.unmount());
   });
 
@@ -113,8 +114,7 @@ describe('round days on Android', () => {
   // circle owns a background from its first render (a day to come has a barely-there tint, not none).
   const circles = (r: ReactTestRenderer) =>
     r.root.findAll(
-      (n) =>
-        typeof n.type === 'string' && n.props.style && StyleSheet.flatten(n.props.style)?.borderRadius === 14
+      (n) => typeof n.type === 'string' && n.props.style && StyleSheet.flatten(n.props.style)?.minWidth === 28
     );
 
   it('gives every day circle a background, days to come included', () => {

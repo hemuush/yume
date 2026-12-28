@@ -1,6 +1,6 @@
 /**
- * What the Settings tab draws again for each thing done on it: opening the currency list, the daily goal field or About,
- * and typing in the goal, draw that part alone, not every row of the page.
+ * What the Settings tab draws again for each thing done on it: opening the currency list or About draws that part alone,
+ * not every row of the page.
  */
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 
@@ -15,10 +15,6 @@ jest.mock('expo-application', () => ({ nativeApplicationVersion: '1.4.0' }));
 jest.mock('@/components/YumeLogo', () => ({ YumeLogo: () => null }));
 jest.mock('@/components/ToggleSwitch', () => ({ ToggleSwitch: () => null }));
 jest.mock('@/widgets/notifyWidgets', () => ({ refreshAllWidgets: jest.fn() }));
-jest.mock('@/components/AmountField', () => ({
-  AmountField: (props: any) =>
-    require('react').createElement(require('react-native').View, { testID: 'goal-amount', ...props }),
-}));
 // Every settings row asks for its label once each time it is drawn.
 const mockDrawn = { rows: [] as string[] };
 jest.mock('@/components/SettingsRow', () => {
@@ -42,8 +38,6 @@ jest.mock('@/db/settings', () => ({
   ],
   getDefaultCurrency: async () => 'INR',
   setDefaultCurrency: async () => {},
-  getDailySpendingGoal: async () => 50000,
-  setDailySpendingGoal: async () => {},
   getNotificationPrefs: async () => ({
     morningEnabled: true,
     eveningEnabled: false,

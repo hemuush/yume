@@ -151,15 +151,13 @@ it('records only once when settlement is tapped twice before rendering', async (
   });
 });
 
-it('can open directly on history, with settlement available as an explicit next action', async () => {
+it('offers settlement from the history tab', async () => {
   let tree!: ReactTestRenderer;
   await act(async () => {
-    tree = create(
-      <PersonDetailModal person={person} initialTab="history" onClose={jest.fn()} onChanged={jest.fn()} />
-    );
+    tree = create(<PersonDetailModal person={person} onClose={jest.fn()} onChanged={jest.fn()} />);
   });
   trees.push(tree);
-  expect(tree.root.findByType(SheetTabs).props.value).toBe('history');
+  act(() => tree.root.findByType(SheetTabs).props.onChange('history'));
   expect(button(tree, 'They repaid')).toBeUndefined();
   act(() => button(tree, 'Settle up').props.onPress());
   expect(tree.root.findByType(SheetTabs).props.value).toBe('settle');
@@ -214,7 +212,7 @@ describe('recording money with an account', () => {
 
   it('only adjusts the balance, signed, when no cash moved', async () => {
     const { tree, chip } = await renderWithAccount();
-    act(() => chip('Just adjust balance').props.onPress());
+    act(() => chip('Balance only').props.onPress());
     await act(async () => {
       await button(tree, 'They owe more').props.onPress();
     });
@@ -271,7 +269,7 @@ it('says what is wrong beside the buttons, where it is in view, not at the end o
   });
   const said = (n: ReactTestInstance) => n.findAll((c) => c.props.children === 'Enter a valid amount').length;
   expect(said(tree.root)).toBeGreaterThan(0);
-  expect(said(tree.root.findAll((n) => n.props.dispBalanceMinor !== undefined)[0])).toBe(0);
+  expect(said(tree.root.findAll((n) => n.props.balanceMinor !== undefined)[0])).toBe(0);
 });
 
 it('shows only the pressed button as saving', async () => {
@@ -319,15 +317,14 @@ it('closes the sheet after a delete, so the Undo behind it can be seen', async (
   const onClose = jest.fn();
   let tree!: ReactTestRenderer;
   await act(async () => {
-    tree = create(
-      <PersonDetailModal person={person} initialTab="history" onClose={onClose} onChanged={jest.fn()} />
-    );
+    tree = create(<PersonDetailModal person={person} onClose={onClose} onChanged={jest.fn()} />);
   });
   trees.push(tree);
+  act(() => tree.root.findByType(SheetTabs).props.onChange('history'));
   const history = tree.root.findAll((n) => typeof n.props.onDelete === 'function')[0];
   await act(async () => history.props.onDelete(ledger[0]));
   expect(onClose).toHaveBeenCalled();
-  expect(mockShowUndo).toHaveBeenCalledWith('Deleted Dinner', expect.any(Function));
+  expect(mockShowUndo).toHaveBeenCalledWith('Deleted “Dinner”', expect.any(Function));
 });
 
 it('asks before closing on an amount that was not recorded', async () => {
@@ -347,4 +344,29 @@ it('asks before closing on an amount that was not recorded', async () => {
   act(() => sheet().onClose());
   expect(onClose).toHaveBeenCalledTimes(1);
   alert.mockRestore();
+});
+
+it('settles the paise too, so nothing is left owed that the screen rounds away', async () => {
+  const open = [{ ...ledger[0], amountMinor: -10040 }];
+  (getPersonLedger as jest.Mock).mockResolvedValue(open);
+  const tree = await render();
+  const chip = tree.root.findAllByType(Chip).find((n) => /^Settle/.test(n.props.label))!;
+  expect(chip.props.label).toContain('100.40');
+  act(() => chip.props.onPress());
+  await act(async () => button(tree, 'I paid them back').props.onPress());
+  expect(addLedgerEntry).toHaveBeenCalledWith(expect.objectContaining({ amountMinor: 10040 }));
+});
+
+it('words the buttons by a leftover of paise the balance shows as nothing', async () => {
+  (getPersonLedger as jest.Mock).mockResolvedValue([{ ...ledger[0], amountMinor: -40 }]);
+  const tree = await render();
+  expect(tree.root.findByProps({ testID: 'balance' }).props.kicker).toBe('All square');
+  expect(button(tree, 'I paid them back')).toBeDefined();
+});
+
+it('says which way an entry went, whatever its note', async () => {
+  const tree = await render();
+  act(() => tree.root.findByType(SheetTabs).props.onChange('history'));
+  const row = tree.root.findAll((n) => n.props.accessibilityHint === 'Opens entry actions')[0];
+  expect(row.props.accessibilityLabel).toMatch(/^Dinner, \+₹1,200, /);
 });

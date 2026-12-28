@@ -1,4 +1,5 @@
 import { buildWeekSpendBars, buildWeeklySpendBars, weekRangesInMonth } from './spendChart';
+import { addDaysToIsoDate } from '@/lib/date';
 import type { Transaction } from '@/types';
 
 const tx = (over: Partial<Transaction>): Transaction => ({
@@ -34,7 +35,7 @@ describe('weekRangesInMonth', () => {
     const ranges = weekRangesInMonth('2026-02-01', '2026-02-28');
     // Every range's end is one day before the next range's start.
     for (let i = 1; i < ranges.length; i++) {
-      expect(ranges[i].start > ranges[i - 1].end).toBe(true);
+      expect(ranges[i].start).toBe(addDaysToIsoDate(ranges[i - 1].end, 1));
     }
     expect(ranges[0].start).toBe('2026-02-01');
     expect(ranges[ranges.length - 1].end).toBe('2026-02-28');
@@ -74,6 +75,13 @@ describe('buildWeeklySpendBars', () => {
     expect(bars[0]).toMatchObject({ key: '2026-09-01', label: '1–5', totalMinor: 1000 });
     expect(bars[1]).toMatchObject({ key: '2026-09-06', label: '6–12', totalMinor: 2000, isCurrent: true });
     expect(bars[2].totalMinor).toBe(0);
+  });
+
+  it('leaves out the weeks still to come, so they do not lower the weekly average', () => {
+    const planned = tx({ amountMinor: 4000, date: '2026-09-21' });
+    const bars = buildWeeklySpendBars([planned], '2026-09-01', '2026-09-30', '2026-09-10');
+    expect(bars.map((b) => b.state)).toEqual([undefined, undefined, 'future', 'future', 'future']);
+    expect(bars[3].totalMinor).toBe(0);
   });
 
   it('labels a single-day bucket with just that day, not a range', () => {

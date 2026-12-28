@@ -20,16 +20,14 @@ import { homeInk } from '@/theme/ink';
 import { loanBarTone, loanGlyph, loanIcon, loanTint } from './loanIdentity';
 
 /**
- * One open loan on the Loans screen, in the two shapes the page uses. "card" is a loan that needs attention
- * (an EMI due within a week or late) or money you lent: icon, name, what is left, a thin bar, then the next EMI
- * with its Pay pill. "row" is a loan on schedule: one slim line with the bar under the name, no Pay pill (the
- * hero's strip and the detail sheet carry it), stacked with its neighbours in a single surface.
+ * One open loan on the Loans screen. Money you borrowed is a slim row with the bar under the name, stacked with its
+ * neighbours in one surface; it carries a Pay pill only when its EMI is late or due within a week. Money you lent is a
+ * card of its own: icon, name, what is left, a thin bar, then the next payment with its Received pill.
  */
 export function LoanTile({
   loan,
   hue,
   progress,
-  variant,
   divider,
   onPress,
   onPay,
@@ -37,7 +35,6 @@ export function LoanTile({
   loan: Loan;
   hue: string;
   progress: LoanProgress | undefined;
-  variant: 'card' | 'row';
   divider?: boolean;
   onPress: () => void;
   onPay: () => void;
@@ -62,14 +59,15 @@ export function LoanTile({
         : days === 1
           ? 'tomorrow'
           : weekdayDayMonthMaybeYear(dueDate);
-  const count = progress ? `${progress.paidCount}/${progress.totalCount}` : '';
   const foot = !dueDate
     ? ''
-    : `${late ? `${when} · ${formatMoney(emi)}` : `${borrowed ? 'EMI' : 'Next'} ${formatMoney(emi)} · ${when}`}${borrowed && count && !late ? ` · ${count}` : ''}`;
+    : `${late ? `${when} · ${formatMoney(emi)}` : `${borrowed ? 'EMI' : 'Next'} ${formatMoney(emi)} · ${when}`}${borrowed && progress && !late ? ` · ${progress.paidCount}/${progress.totalCount}` : ''}`;
+  // An EMI due today is as pressing as a late one, in the same red as on Home and Plan.
+  const pressing = late || days === 0;
   const footStyle = late ? styles.footLate : soon ? styles.footSoon : styles.foot;
   const label = `${loan.counterparty}, ${formatMoney(left)} ${borrowed ? 'left to repay' : 'owed to you'}${foot ? ', ' + foot : ''}`;
-  if (variant === 'row') {
-    const urgent = borrowed && (late || soon);
+  if (borrowed) {
+    const urgent = late || soon;
     return (
       <View style={divider && styles.divider}>
         <Pressable
@@ -95,8 +93,10 @@ export function LoanTile({
               <GrowFill animKey={`loan-repaid:${loan.id}`} pct={fraction * 100} style={styles.rowFill} />
             </View>
             <View style={styles.rowTop}>
-              <Text style={[styles.rowFoot, urgent && (late ? styles.rowLate : styles.rowSoon)]}>{foot}</Text>
-              <Text style={styles.rowPaid}>{repaid} paid</Text>
+              <Text style={[styles.rowFoot, urgent && (pressing ? styles.rowLate : styles.rowSoon)]}>
+                {foot}
+              </Text>
+              <Text style={styles.rowPaid}>{repaid} repaid</Text>
             </View>
           </View>
         </Pressable>
@@ -132,10 +132,7 @@ export function LoanTile({
           </View>
           <View style={styles.cardCopy}>
             <Text style={styles.name}>{loan.counterparty}</Text>
-            <Text style={styles.sub}>
-              {borrowed ? `${(loan.interestRateAnnualBp / 100).toFixed(1)}% · ` : 'Lent · '}
-              {repaid} repaid
-            </Text>
+            <Text style={styles.sub}>Lent · {repaid} repaid</Text>
           </View>
           <CountUpAmount minor={left} style={styles.amount} />
         </View>
@@ -157,12 +154,12 @@ export function LoanTile({
           <Pressable
             onPress={onPay}
             accessibilityRole="button"
-            accessibilityLabel={`${borrowed ? 'Pay' : 'Mark received'} next EMI for ${loan.counterparty}`}
+            accessibilityLabel={`Mark received next EMI for ${loan.counterparty}`}
             accessibilityHint={`${formatMoney(emi)}, ${when}`}
             style={({ pressed }) => [styles.payHit, pressed && styles.pressed]}
           >
             <View style={styles.pay}>
-              <Text style={styles.payText}>{borrowed ? 'Pay' : 'Received'}</Text>
+              <Text style={styles.payText}>Received</Text>
             </View>
           </Pressable>
         </View>

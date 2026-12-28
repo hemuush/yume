@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { View, Keyboard } from 'react-native';
 import { Text } from '@/components/Text';
 import { contributeToGoal, markGoalLetterRevealed, listSavingsGoals } from '@/db/savingsGoals';
-import { toMinor, inputMinor, formatMoneyExact, formatMoney, formatMaskableMoney } from '@/lib/money';
+import { toMinor, inputMinor, formatMaskableMoney } from '@/lib/money';
 import {
   getGoalReservationSummary,
   GoalReservationSummary,
@@ -245,7 +245,7 @@ function ContributionForm({
       footer={
         reveal ? (
           <View style={f.footerCol}>
-            <FormError message={error} style={styles.errorText} />
+            <FormError message={error} />
             {goal.reservesAccount && (
               <PrimaryButton
                 loading={releasing}
@@ -290,14 +290,14 @@ function ContributionForm({
               />
             )}
             <PrimaryButton
-              title={goal.reservesAccount ? 'Keep reserved' : 'Done'}
+              title={goal.reservesAccount && !reservationReleased ? 'Keep reserved' : 'Done'}
               onPress={() => void finish()}
               disabled={saving}
             />
           </View>
         ) : (
           <View style={f.footerCol}>
-            <FormError message={error} style={styles.errorText} />
+            <FormError message={error} />
             <PrimaryButton
               loading={saving}
               title={
@@ -355,12 +355,15 @@ function ContributionForm({
               <InsightRow
                 label="Available to reserve"
                 detail="Money stays in this account"
-                value={summary ? (hideAmounts ? '••••' : formatMoney(summary.availableMinor)) : undefined}
+                value={
+                  summary ? formatMaskableMoney(summary.availableMinor, { masked: hideAmounts }) : undefined
+                }
               />
               {summary?.follower && impact && (
                 <Text style={styles.modalHint}>
-                  {summary.follower.name} · {hideAmounts ? '••••' : formatMoneyExact(summary.availableMinor)}{' '}
-                  → {hideAmounts ? '••••' : formatMoneyExact(impact.after)}
+                  {summary.follower.name} ·{' '}
+                  {formatMaskableMoney(summary.availableMinor, { masked: hideAmounts, exact: true })} →{' '}
+                  {formatMaskableMoney(impact.after, { masked: hideAmounts, exact: true })}
                   {!hideAmounts && impact.dropsBelow ? ' · Below target' : ''}
                 </Text>
               )}
@@ -382,7 +385,7 @@ function ContributionForm({
               {summary && summary.shortfallMinor > 0 && (
                 <Text style={styles.errorText}>
                   Reservations exceed the balance by{' '}
-                  {hideAmounts ? '••••' : formatMoney(summary.shortfallMinor)}.
+                  {formatMaskableMoney(summary.shortfallMinor, { masked: hideAmounts })}.
                 </Text>
               )}
             </>

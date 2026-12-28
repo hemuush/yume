@@ -137,7 +137,8 @@ describe('GardenPlant', () => {
     timing.mockRestore();
   });
 
-  it('grows from sprout to bloom without throwing', () => {
+  it('grows once for each stage up to bloom, and never on a drop', () => {
+    const timing = jest.spyOn(Animated, 'timing');
     let r!: ReactTestRenderer;
     act(() => {
       r = create(<GardenPlant stage="sprout" animKey="garden:2026-09-27" />);
@@ -145,10 +146,13 @@ describe('GardenPlant', () => {
     act(() => r.update(<GardenPlant stage="sapling" animKey="garden:2026-09-27" />));
     act(() => jest.advanceTimersByTime(1000));
     act(() => r.update(<GardenPlant stage="bloom" animKey="garden:2026-09-27" />));
+    expect(timing).toHaveBeenCalledTimes(2);
     act(() => jest.advanceTimersByTime(1000));
     act(() => r.update(<GardenPlant stage="seed" animKey="garden:2026-09-27" />));
     act(() => jest.runOnlyPendingTimers());
+    expect(timing).toHaveBeenCalledTimes(2);
     act(() => r.unmount());
+    timing.mockRestore();
   });
 });
 

@@ -4,10 +4,11 @@ import { theme } from '@/constants/theme';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { toLocalIsoDate } from '@/lib/date';
 import { gainLabel, isValueStale, valueAgeDays, ageLabel } from '@/lib/investment';
+import { roundedMinor } from '@/lib/round';
 import type { Account } from '@/types';
 import { themedStyles } from '@/theme/themedStyles';
 
-/** A gain as a pill: green when up, red when down; hidden amounts mask the gain and the percentage together. */
+/** A gain as a pill: green when up, red when down, plain at zero; hidden amounts mask the gain and the percentage together. */
 export function GainBadge({
   gainMinor,
   investedMinor,
@@ -21,13 +22,15 @@ export function GainBadge({
 }) {
   const { hideAmounts } = usePrivacy();
   const label = gainLabel({ gainMinor, investedMinor }, { currency, masked: hideAmounts, moneyOnly });
+  // By the figure shown: a few paise read as ₹0, so they take no colour either.
+  const plain = hideAmounts || roundedMinor(gainMinor) === 0;
   const down = gainMinor < 0;
-  const backgroundColor = hideAmounts
+  const backgroundColor = plain
     ? theme.colors.inkWash
     : down
       ? theme.colors.expenseTint
       : theme.colors.incomeTint;
-  const color = hideAmounts
+  const color = plain
     ? theme.colors.textSecondary
     : down
       ? theme.colors.expenseText

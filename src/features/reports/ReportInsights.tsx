@@ -4,6 +4,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { softTint } from '@/components/softTint';
+import { haptics } from '@/lib/haptics';
 import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
 import { MoonPhase } from './MoonPhase';
@@ -18,20 +19,15 @@ const TONE_HEX = themedValue(() => ({
   coral: theme.colors.slice.free,
   sky: theme.colors.primary,
   lavender: theme.colors.collection.investments,
-  mint: theme.colors.slice.saved,
-  gold: theme.colors.slice.due,
 }));
 
+// "Already spoken for" leads with a moon instead.
 const ICON: Record<string, React.ComponentProps<typeof Feather>['name']> = {
   leader: 'pie-chart',
   mover: 'trending-up',
-  heaviest: 'calendar',
   busiestDay: 'calendar',
   weekends: 'sun',
   frontLoaded: 'fast-forward',
-  noSpend: 'moon',
-  quiet: 'moon',
-  fixed: 'repeat',
 };
 
 export function ReportInsights({
@@ -102,7 +98,10 @@ export function ReportInsights({
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ expanded }}
-          onPress={() => setExpanded((v) => !v)}
+          onPress={() => {
+            haptics.tap();
+            setExpanded((v) => !v);
+          }}
           style={withPressedTint(accent, s.more)}
         >
           <Text style={s.moreText}>

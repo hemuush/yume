@@ -1,6 +1,6 @@
 /**
  * Hard time-logic tests: month-end clamping, leap years, DST zones, periods, cadence, due labels, pace and
- * notification slots. Each zone block sets process.env.TZ and restores it afterwards so nothing leaks.
+ * notification slots. Each zone block switches the zone and restores it afterwards so nothing leaks.
  */
 import {
   addDaysToIsoDate,
@@ -17,6 +17,7 @@ import {
 import { periodRange, previousPeriodRange, financialYearRange, financialYearOf } from './period';
 import { advanceDate, advanceOccurrence, runsBetween } from './recurrence';
 import { dueDateLabel, isDueUrgent } from './dueDate';
+import { setTimeZone } from '@/test-support/timeZone';
 import { budgetPace, monthPace } from './pace';
 import { planNotifications, PLAN_DAYS, type PlanPrefs } from './notificationPlan';
 import { clampSlotMinutes } from './notificationTimes';
@@ -28,14 +29,11 @@ const dim = (y: number, m: number) =>
   [31, isLeap(y) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
 
 describe.each(ZONES)('time logic in %s', (zone) => {
-  const original = process.env.TZ;
+  let restoreZone = () => {};
   beforeAll(() => {
-    process.env.TZ = zone;
+    restoreZone = setTimeZone(zone);
   });
-  afterAll(() => {
-    if (original === undefined) delete process.env.TZ;
-    else process.env.TZ = original;
-  });
+  afterAll(() => restoreZone());
 
   it('clamps every day 28-31 across all months for leap and non-leap years', () => {
     for (const year of [2024, 2028, 2100, 2000, 2026]) {
@@ -306,11 +304,8 @@ describe('notification slot planning', () => {
     overspendAlerts: true,
     billAlerts: true,
   };
-  const original = process.env.TZ;
-  afterEach(() => {
-    if (original === undefined) delete process.env.TZ;
-    else process.env.TZ = original;
-  });
+  let restoreZone = () => {};
+  afterEach(() => restoreZone());
 
   it('clamps times to the 30-minute grid inside each slot range', () => {
     expect(clampSlotMinutes('morning', 0)).toBe(300);
@@ -321,7 +316,7 @@ describe('notification slot planning', () => {
   });
 
   it.each(ZONES)('skips slots already past, never duplicates ids, stays in order (%s)', (zone) => {
-    process.env.TZ = zone;
+    restoreZone = setTimeZone(zone);
     const starts = [
       new Date(2026, 2, 7, 10, 0),
       new Date(2026, 9, 24, 21, 0),
@@ -347,12 +342,12 @@ describe('notification slot planning', () => {
       expect(times).toEqual([...times].sort((a, b) => a - b));
       // The plan ends with the one reminder to open the app, the day after the planned days.
       const lastDay = addDaysToIsoDate(toLocalIsoDate(start), PLAN_DAYS);
-      expect(toLocalIsoDate(notifications[notifications.length - 1].at) <= lastDay).toBe(true);
+      expect(toLocalIsoDate(notifications[notifications.length - 1].at)).toBe(lastDay);
     }
   });
 
   it('after the evening time only later days are planned; before it, today evening is included', () => {
-    process.env.TZ = 'America/New_York';
+    restoreZone = setTimeZone('America/New_York');
     const base = { prefs, loans: [], alerts: [] };
     const late = planNotifications({ ...base, loggedToday: false, now: new Date(2026, 5, 10, 21, 0) });
     expect(late.notifications.every((n) => toLocalIsoDate(n.at) > '2026-06-10')).toBe(true);

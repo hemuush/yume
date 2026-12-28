@@ -46,7 +46,7 @@ export function WishBuyForm({
           {money(Math.abs(item.price - paid))} {paid < item.price ? 'below' : 'above'} your planned price
         </Text>
       )}
-      <Text style={s.title}>Paid from</Text>
+      <Text style={s.fieldLabel}>Paid from</Text>
       <View style={s.chips}>
         {payers.map((a) => (
           <Chip
@@ -66,7 +66,7 @@ export function WishBuyForm({
       <WishCategoryField
         categories={data.categories}
         value={category}
-        placeholder="Choose expense category"
+        placeholder="Pick a category"
         onChange={(category) => onChange({ category })}
       />
       <DateField label="Purchase date" value={date} onChange={(date) => onChange({ date })} maxDate={today} />

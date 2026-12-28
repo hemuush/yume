@@ -1,4 +1,4 @@
-import { getDb } from '../client';
+import { getDb, type AppDb } from '../client';
 import { DEFAULT_CURRENCY, getCachedCurrency, readCurrencyCache, setCurrencyCache } from '../currencyCache';
 
 const CURRENCY_KEY = 'default_currency';
@@ -14,6 +14,18 @@ export async function getDefaultCurrency(): Promise<string> {
   return getCachedCurrency();
 }
 
+/** Loans, goals, IOUs and budgets hold amounts in the default currency, so it stays while any exist. */
+async function currencyInUse(db: Pick<AppDb, 'getFirstAsync'>): Promise<boolean> {
+  const owned = await db.getFirstAsync<{ count: number }>(`SELECT
+        (SELECT COUNT(*) FROM loans) + (SELECT COUNT(*) FROM savings_goals) +
+        (SELECT COUNT(*) FROM person_ledger_entries) + (SELECT COUNT(*) FROM budgets) AS count`);
+  return !!owned && owned.count > 0;
+}
+
+export async function isDefaultCurrencyLocked(): Promise<boolean> {
+  return currencyInUse(await getDb());
+}
+
 export async function setDefaultCurrency(code: string): Promise<void> {
   const db = await getDb();
   await db.withTransactionAsync(async (tx) => {
@@ -21,12 +33,9 @@ export async function setDefaultCurrency(code: string): Promise<void> {
       CURRENCY_KEY,
     ]);
     if (code !== (current?.value ?? DEFAULT_CURRENCY)) {
-      const owned = await tx.getFirstAsync<{ count: number }>(`SELECT
-        (SELECT COUNT(*) FROM loans) + (SELECT COUNT(*) FROM savings_goals) +
-        (SELECT COUNT(*) FROM person_ledger_entries) + (SELECT COUNT(*) FROM budgets) AS count`);
-      if (owned && owned.count > 0)
+      if (await currencyInUse(tx))
         throw new Error(
-          'The default currency can’t change while loans, goals, IOUs or budgets use it. Their amounts can’t be converted automatically.'
+          'The default currency can’t change while loans, goals, budgets or Friends & family use it. Their amounts can’t be converted automatically.'
         );
     }
     await tx.runAsync(

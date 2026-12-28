@@ -16,7 +16,7 @@ describe('periodModel', () => {
       today: '2026-10-20',
       expenseMinor: 770000,
     });
-    expect(model).toMatchObject({ custom: false, isYear: false, daysInPeriod: 31, byMonth: false });
+    expect(model).toMatchObject({ custom: false, isYear: false, byMonth: false });
     // 5,000 dated after today is in the total but not in the days so far.
     expect(model.facts).toMatchObject({ countedDays: 20, spendDays: 2, laterMinor: 50000 });
     expect(model.facts.perDayMinor).toBe(Math.round(720000 / 20));
@@ -48,7 +48,7 @@ describe('periodModel', () => {
       today: '2026-10-20',
       expenseMinor: 0,
     });
-    expect(year).toMatchObject({ isYear: true, byMonth: true, daysInPeriod: 365 });
+    expect(year).toMatchObject({ isYear: true, byMonth: true });
     const long = periodModel({
       cursor: { granularity: 'custom', start: '2026-01-01', end: '2026-09-30' },
       range: { start: '2026-01-01', end: '2026-09-30' },
@@ -64,6 +64,6 @@ describe('periodModel', () => {
       today: '2026-10-20',
       expenseMinor: 0,
     });
-    expect(short).toMatchObject({ custom: true, byMonth: false, daysInPeriod: 10 });
+    expect(short).toMatchObject({ custom: true, byMonth: false });
   });
 });

@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import { Text } from '@/components/Text';
 import { Transaction } from '@/types';
-import { formatMoney } from '@/lib/money';
+import { formatMoneyExact } from '@/lib/money';
 import { theme } from '@/constants/theme';
 import { summariseDayTotal } from './reportsInsights';
 import { styles } from './reports.styles';
@@ -15,11 +15,12 @@ export function DayTotal({ txs }: { txs: Transaction[] }) {
       <Text
         style={[
           styles.dayTotalValue,
-          { color: sign === '+' ? theme.colors.incomeText : theme.colors.expenseText },
+          // No sign: nothing was spent (a transfer between accounts), so it is not red.
+          !!sign && { color: sign === '+' ? theme.colors.incomeText : theme.colors.expenseText },
         ]}
       >
         {sign}
-        {formatMoney(amountMinor)}
+        {formatMoneyExact(amountMinor)}
       </Text>
     </View>
   );

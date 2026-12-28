@@ -104,6 +104,37 @@ describe('investment kind and funding account', () => {
     expect(row?.investment_kind).toBeNull();
   });
 
+  it('drops the funding link when that account becomes a card, and one left by an older version on the next save', async () => {
+    const turned = await createAccount({ name: 'Turned', type: 'bank' });
+    const fund = await createAccount({
+      name: 'F',
+      type: 'savings',
+      tracked: true,
+      investmentKind: 'gold',
+      fundingAccountId: turned.id,
+    });
+    await updateAccount(turned.id, { name: 'Turned', type: 'credit_card', openingBalanceMinor: 0 });
+    expect((await find(fund.id)).investment?.fundingAccountId).toBeNull();
+
+    await mockTestDb.runAsync('UPDATE accounts SET funding_account_id = ? WHERE id = ?', [card, fund.id]);
+    await updateAccount(fund.id, {
+      name: 'F2',
+      type: 'savings',
+      openingBalanceMinor: 0,
+      fundingAccountId: card,
+    });
+    expect(await find(fund.id)).toMatchObject({
+      name: 'F2',
+      investment: { kind: 'gold', fundingAccountId: null },
+    });
+  });
+
+  it('refuses a maturity date that is not a real day', async () => {
+    await expect(
+      createAccount({ name: 'FD', type: 'savings', tracked: true, maturityDate: '2027-02-30' })
+    ).rejects.toThrow('valid date');
+  });
+
   it('clears the funding link when that account is deleted', async () => {
     const temp = await createAccount({ name: 'Temp', type: 'bank' });
     const fund = await createAccount({
@@ -149,28 +180,44 @@ describe('the rule marker', () => {
 describe('older installs and backups', () => {
   it('adds the new columns to a database made before them, and is safe to run twice', async () => {
     const db = createRealDataTestDb();
-    await db.execAsync(
-      `CREATE TABLE accounts (id TEXT PRIMARY KEY, name TEXT NOT NULL, type TEXT NOT NULL, currency TEXT NOT NULL DEFAULT 'INR',
-         opening_balance_minor INTEGER NOT NULL DEFAULT 0, credit_limit_minor INTEGER, statement_day INTEGER, due_day INTEGER,
-         interest_rate_annual_bp INTEGER, archived INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL DEFAULT (datetime('now')));
-       CREATE TABLE transactions (id TEXT PRIMARY KEY, type TEXT NOT NULL, account_id TEXT NOT NULL, amount_minor INTEGER NOT NULL, date TEXT NOT NULL);`
-    );
-    await runMigrations(db).catch(() => {});
-    const cols = async (t: string) =>
-      (await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${t})`)).map((c) => c.name);
-    expect(await cols('accounts')).toEqual(expect.arrayContaining(['investment_kind', 'funding_account_id']));
-    expect(await cols('transactions')).toContain('rule_id');
+    await db.execAsync(CREATE_TABLES_SQL);
+    // Today's tables without the columns that came later: what an older install holds.
+    for (const [table, column] of [
+      ['accounts', 'investment_kind'],
+      ['accounts', 'funding_account_id'],
+      ['transactions', 'rule_id'],
+    ])
+      await db.execAsync(`ALTER TABLE ${table} DROP COLUMN ${column}`);
+    await db.runAsync("INSERT INTO accounts (id, name, type) VALUES ('old', 'Old bank', 'bank')");
+    const cols = async (table: string) =>
+      (await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${table})`)).map((c) => c.name);
+    expect(await cols('transactions')).not.toContain('rule_id');
+    await runMigrations(db);
+    const once = [await cols('accounts'), await cols('transactions')];
+    expect(once[0]).toEqual(expect.arrayContaining(['investment_kind', 'funding_account_id']));
+    expect(once[1]).toContain('rule_id');
+    // Without its stamp every step runs again, as on a restored older backup.
+    await db.runAsync("DELETE FROM settings WHERE key = 'repairs_version'");
+    await runMigrations(db);
+    expect([await cols('accounts'), await cols('transactions')]).toEqual(once);
+    expect(await db.getAllAsync('SELECT id, name FROM accounts')).toEqual([{ id: 'old', name: 'Old bank' }]);
   });
 
   it('round-trips the links and the marker through the current backup format', async () => {
     expect(BACKUP_FORMAT_VERSION).toBe(7);
     const snapshot = await buildBackupSnapshot();
     expect(snapshot.formatVersion).toBe(7);
-    const withFund = snapshot.tables.accounts.find((a) => a.investment_kind === 'mutual_fund');
-    expect(withFund).toBeDefined();
+    const linked = async () => {
+      const fund = (await listAccounts(true)).find((a) => a.name === 'Nifty 50')!;
+      const posted = (await listTransactions({})).filter((t) => t.ruleId).map((t) => [t.id, t.ruleId]);
+      return { kind: fund.investment?.kind, from: fund.investment?.fundingAccountId, posted };
+    };
+    const before = await linked();
+    expect(before).toEqual({ kind: 'mutual_fund', from: bank, posted: [expect.any(Array)] });
+    await mockTestDb.runAsync('UPDATE accounts SET investment_kind = NULL, funding_account_id = NULL');
+    await mockTestDb.runAsync('UPDATE transactions SET rule_id = NULL');
     await restoreFromSnapshot(snapshot);
-    expect((await listAccounts(true)).find((a) => a.name === 'Gold')).toBeDefined();
-    expect((await listTransactions({})).some((t) => t.ruleId)).toBe(true);
+    expect(await linked()).toEqual(before);
   });
 
   it('restores an older backup that has none of the new fields', async () => {

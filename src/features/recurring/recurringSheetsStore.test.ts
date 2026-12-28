@@ -27,7 +27,8 @@ describe('the Recurring page sheets', () => {
   it('closes only the rule being edited when it is deleted', () => {
     const sheets = createRecurringSheets();
     sheets.openRule(rule);
+    sheets.fromSuggestion(suggestion);
     sheets.closeEditing();
-    expect(sheets.get().rule).toBeNull();
+    expect(sheets.get()).toEqual({ rule: null, suggestion });
   });
 });

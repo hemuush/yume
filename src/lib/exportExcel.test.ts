@@ -235,6 +235,13 @@ describe('buildExportWorkbook', () => {
     expect(foodRow!.slice(2)).toEqual(['expense', 600, 2, 1]);
   });
 
+  it('shows yen whole and every other currency with two decimals', () => {
+    const format = (currency: string) =>
+      buildExportWorkbook({ ...data, currency }).Sheets['Summary']['A5'].s.numFmt as string;
+    expect(format('JPY')).toContain('#,##0;');
+    expect(format('INR')).toContain('#,##0.00;');
+  });
+
   it('adds up only the default currency in the totals, while still listing every entry', () => {
     const wb = buildExportWorkbook({
       ...data,
@@ -389,12 +396,7 @@ describe('a period export', () => {
     // Local midnight of the entry's own day, so no time of day (or the day before) reaches the sheet.
     const day = ws['A2'].v as Date;
     expect([day.getHours(), day.getMinutes()]).toEqual([0, 0]);
-    expect(toLocalIsoDate(day)).toBe(
-      [...ledger.transactions]
-        .map((t) => t.date)
-        .sort()
-        .at(-1)
-    );
+    expect(toLocalIsoDate(day)).toBe('2026-09-30');
     const rows = XLSX.utils.sheet_to_json<any[]>(ws, { header: 1 });
     const pizza = rows.find((r) => r[9] === 'Pizza')!;
     expect(pizza[4]).toBe('Food & Dining');
@@ -409,6 +411,8 @@ describe('a period export', () => {
     };
     expect(swatch('#F0B')).toBe('FF00BB');
     expect(swatch('#C9B8FF')).toBe('C9B8FF');
+    // Not a colour at all (a hand-edited backup): grey, as a bad value makes Excel call the file damaged.
+    expect(swatch('red')).toMatch(/^[0-9A-F]{6}$/);
   });
 
   it('keeps refunds as negative money out so the column adds up to spending', () => {
@@ -434,6 +438,7 @@ describe('a period export', () => {
     const bytes = XLSX.write(wb, { bookType: 'xlsx', type: 'array', cellDates: true }) as ArrayBuffer;
     const back = XLSX.read(new Uint8Array(bytes), { type: 'array', cellDates: true });
     expect(back.Sheets['Entries']['A2'].t).toBe('d');
+    expect(toLocalIsoDate(back.Sheets['Entries']['A2'].v as Date)).toBe('2026-09-30');
   });
 });
 

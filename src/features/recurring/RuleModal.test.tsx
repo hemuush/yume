@@ -108,6 +108,16 @@ describe('recurring sheet', () => {
     expect(t.slice(i + 1)).not.toContain('DEC');
     act(() => tree.unmount());
   });
+  it('leaves out Coming up when the end is before the start', async () => {
+    const tree = await render({ ...rule, endDate: '2026-09-01' });
+    act(() =>
+      tree.root.find((n) => n.props.value === 'setup' && n.props.onChange).props.onChange('schedule')
+    );
+    expect(texts(tree)).toContain('Repeats');
+    expect(texts(tree)).not.toContain('Coming up');
+    act(() => tree.unmount());
+  });
+
   it('keeps rule context compact and the amount editable', async () => {
     // This year, so the date is shown without one.
     const nextRunDate = `${new Date().getFullYear()}-10-01`;
@@ -248,7 +258,7 @@ it.each([true, false])('confirms a status change from active=%s before writing',
   const disclosure = tree.root.find((n) => n.props.title === 'More options' && typeof n.type !== 'string');
   // Disclosure content mounts only when expanded.
   const button = disclosure.findAll((n) => n.props.accessibilityRole === 'button' && n.props.onPress)[0];
-  if (button) act(() => button.props.onPress());
+  act(() => button.props.onPress());
   const label = active ? 'Pause scheduled entry' : 'Resume scheduled entry';
   act(() => tree.root.find((n) => n.props.label === label && n.props.onPress).props.onPress());
   expect(setRecurringRuleActive).not.toHaveBeenCalled();

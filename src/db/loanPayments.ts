@@ -230,36 +230,19 @@ export async function applyRateChange(
  */
 export async function undoInstallmentPayment(loanPaymentId: string): Promise<void> {
   const db = await getDb();
-  const payment = await db.getFirstAsync<LoanPaymentRow>('SELECT * FROM loan_payments WHERE id = ?', [
-    loanPaymentId,
-  ]);
-  if (!payment) throw new Error('Loan payment not found');
-  if (payment.status !== 'paid') throw new Error('This EMI has not been paid');
-
-  const laterPaid = await db.getFirstAsync<{ id: string }>(
-    `SELECT id FROM loan_payments WHERE loan_id = ? AND status = 'paid' AND installment_number > ?`,
-    [payment.loan_id, payment.installment_number]
-  );
-  if (laterPaid) {
-    throw new Error('Undo the most recently paid EMI first. Earlier ones can’t be undone out of order.');
-  }
-
-  const loan = await db.getFirstAsync<{ id: string }>('SELECT id FROM loans WHERE id = ?', [payment.loan_id]);
-  if (!loan) throw new Error('Loan not found');
-
   await db.withTransactionAsync(async (tx) => {
-    // Same guards again on the transaction's own handle: a double-tap's second call, queued behind the
-    // first, must find the installment already pending and stop here, not restore the balance twice.
+    // Checked on the transaction's own handle: a double-tap's second call, queued behind the first, must find
+    // the installment already pending and stop here, not restore the balance twice.
     const current = await tx.getFirstAsync<LoanPaymentRow>('SELECT * FROM loan_payments WHERE id = ?', [
       loanPaymentId,
     ]);
     if (!current) throw new Error('Loan payment not found');
     if (current.status !== 'paid') throw new Error('This EMI has not been paid');
-    const stillLaterPaid = await tx.getFirstAsync<{ id: string }>(
+    const laterPaid = await tx.getFirstAsync<{ id: string }>(
       `SELECT id FROM loan_payments WHERE loan_id = ? AND status = 'paid' AND installment_number > ?`,
       [current.loan_id, current.installment_number]
     );
-    if (stillLaterPaid) {
+    if (laterPaid) {
       throw new Error('Undo the most recently paid EMI first. Earlier ones can’t be undone out of order.');
     }
     const loanNow = await tx.getFirstAsync<LoanRow>('SELECT * FROM loans WHERE id = ?', [current.loan_id]);

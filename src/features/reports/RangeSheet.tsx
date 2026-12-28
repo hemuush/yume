@@ -169,7 +169,7 @@ export function RangeSheet({
         </Pressable>
       </View>
 
-      <View style={styles.row}>
+      <View style={styles.row} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {WEEKDAYS.map((w, i) => (
           <Text key={i} style={[styles.slot, styles.weekday]}>
             {w}
@@ -199,9 +199,7 @@ export function RangeSheet({
                 accessibilityHint={end ? 'Sets the start of a new range' : 'Sets the end of the range'}
                 testID={`range-day-${iso}`}
               >
-                <View
-                  style={[styles.day, isEnd && { backgroundColor: accent, borderColor: theme.colors.ink }]}
-                >
+                <View style={[styles.day, isEnd && { backgroundColor: accent, borderColor: accent }]}>
                   <Text
                     style={[styles.dayText, future && styles.dayTextDisabled, isEnd && { color: onAccent }]}
                   >
@@ -236,11 +234,11 @@ const styles = themedStyles(() =>
       borderColor: theme.colors.borderSoft,
       backgroundColor: theme.colors.surface,
     },
-    pickText: { fontFamily: theme.font.roundedMedium, fontSize: 13, color: theme.colors.textPrimary },
-    pickTextOn: { fontFamily: theme.font.roundedBold },
+    pickText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
+    pickTextOn: { fontFamily: theme.font.bodyBold },
     header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
     navBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-    monthLabel: { fontFamily: theme.font.roundedBold, fontSize: 15, color: theme.colors.textPrimary },
+    monthLabel: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
     row: { flexDirection: 'row' },
     slot: { flex: 1, minWidth: 0 },
     weekday: {
@@ -255,7 +253,7 @@ const styles = themedStyles(() =>
       minWidth: 36,
       minHeight: 36,
       padding: 4,
-      borderRadius: theme.radius.lg,
+      borderRadius: theme.radius.pill,
       alignItems: 'center',
       justifyContent: 'center',
       borderWidth: StyleSheet.hairlineWidth,

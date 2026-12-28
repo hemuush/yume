@@ -7,6 +7,7 @@ import fs from 'fs';
 import path from 'path';
 import { theme } from '@/constants/theme';
 import { AVATAR_COLORS } from '@/lib/hueFor';
+import { accountHue } from '@/lib/account';
 import { TYPE_WASH, typeWash } from '@/features/add/addEntry';
 import { PALETTES } from '@/theme/palette';
 import { contrastRatio as contrast } from '@/lib/color';
@@ -36,13 +37,15 @@ describe('text contrast', () => {
     }
   }
 
-  it('keeps the Settings warning lines on the red text colour, not the pale coral', () => {
+  it('keeps the warning line of a settings row on a text colour, not the pale coral', () => {
     expect(contrast(c.idCoralDeep, c.surface)).toBeLessThan(4.5);
-    const src = fs.readFileSync(
-      path.join(__dirname, '..', 'features', 'profile', 'SettingsSection.tsx'),
-      'utf8'
-    );
-    expect(src).not.toMatch(/subColor=\{[^}]*idCoralDeep/);
+    const src = path.join(__dirname, '..');
+    const lines = fs
+      .readdirSync(src, { recursive: true, encoding: 'utf8' })
+      .filter((name) => name.endsWith('.tsx') && !name.endsWith('.test.tsx'))
+      .flatMap((name) => fs.readFileSync(path.join(src, name), 'utf8').match(/subColor=\{[^}]*\}/g) ?? []);
+    expect(lines.length).toBeGreaterThan(0);
+    expect(lines.filter((line) => line.includes('idCoralDeep'))).toEqual([]);
   });
 
   it.each(Object.entries(TYPE_WASH))(
@@ -74,7 +77,10 @@ describe('avatar initials', () => {
   // Add's avatars and account marks keep their colour in dark mode, so what is on them stays dark there too.
   it.each(['light', 'dark'] as const)('the marks on Add read on their discs in %s', (mode) => {
     const p = PALETTES[mode];
-    for (const disc of [...AVATAR_COLORS, p.primary, p.idCoralDeep])
+    for (const disc of [
+      ...AVATAR_COLORS,
+      ...(['bank', 'cash', 'wallet', 'credit_card', 'savings'] as const).map((t) => accountHue(t, p.primary)),
+    ])
       expect(contrast(p.onFlat, disc)).toBeGreaterThanOrEqual(4.5);
   });
 });

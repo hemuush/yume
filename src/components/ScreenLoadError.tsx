@@ -57,20 +57,26 @@ function FailedPage({
   showBack: boolean;
 }) {
   const bottom = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
-  const content = (
+  return (
+    <View style={styles.page}>
+      <HomeWallpaper />
+      <SkyHeader title={title} showBack={showBack} wallpaper />
+      <ScrollView contentContainerStyle={{ paddingBottom: bottom + 24 }}>
+        <LoadErrorCard message={message} onRetry={onRetry} />
+      </ScrollView>
+    </View>
+  );
+}
+
+/** Why nothing could be loaded, and Retry: for a screen that keeps a header of its own (Reports, with its period). */
+export function LoadErrorCard({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
     <View style={styles.card}>
       <Text style={styles.heading} accessibilityRole="header" accessibilityLiveRegion="polite">
         Couldn’t load your data
       </Text>
       <Text style={styles.message}>{message}</Text>
       <PrimaryButton title="Retry" variant="secondary" onPress={onRetry} />
-    </View>
-  );
-  return (
-    <View style={styles.page}>
-      <HomeWallpaper />
-      <SkyHeader title={title} showBack={showBack} wallpaper />
-      <ScrollView contentContainerStyle={{ paddingBottom: bottom + 24 }}>{content}</ScrollView>
     </View>
   );
 }

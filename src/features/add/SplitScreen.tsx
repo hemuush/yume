@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
+import { FormError } from '@/components/FormError';
 import { SkyHeader, HeaderSummary } from '@/components/SkyHeader';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
@@ -190,10 +191,7 @@ export function SplitScreen() {
         ref={scrollRef}
         onScroll={scrollHandler}
         scrollEventThrottle={16}
-        contentContainerStyle={[
-          styles.content,
-          { paddingTop: headerHeight + theme.layout.screenTopGap, paddingBottom: 24 },
-        ]}
+        contentContainerStyle={{ paddingTop: headerHeight + theme.layout.screenTopGap, paddingBottom: 24 }}
         keyboardShouldPersistTaps="handled"
       >
         <SummaryCard wash style={styles.top}>
@@ -225,7 +223,7 @@ export function SplitScreen() {
           </Text>
         </SummaryCard>
 
-        <ListCard style={styles.parts}>
+        <ListCard>
           {parts.map((p, i) => {
             const cat = catOf(p);
             const amount = amounts[i];
@@ -351,7 +349,7 @@ export function SplitScreen() {
         scrollable={false}
         swipeFromHeader
       >
-        {pickNote && <Text style={[styles.pickNote, styles.bad]}>{pickNote}</Text>}
+        <FormError message={pickNote} style={styles.pickNote} />
         <ScrollView
           style={{ maxHeight: screenHeight * 0.62 }}
           keyboardShouldPersistTaps="handled"
@@ -376,7 +374,6 @@ export function SplitScreen() {
 const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.home.background },
-    content: { paddingTop: theme.layout.screenTopGap },
     top: { marginTop: 0, marginBottom: 12, paddingVertical: 14 },
     topRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 12 },
     meta: { flexShrink: 1 },
@@ -389,7 +386,6 @@ const styles = themedStyles(() =>
       backgroundColor: theme.colors.surface,
     },
     stays: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
-    parts: { marginTop: 0 },
     partRow: { paddingVertical: 8, paddingRight: 6, gap: 4 },
     shareRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     dot: { width: 7, height: 7, borderRadius: 4 },
@@ -457,6 +453,6 @@ const styles = themedStyles(() =>
     typingName: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
     done: { flex: 1 },
     actionRow: { flexDirection: 'row' },
-    pickNote: { fontFamily: theme.font.bodyBold, fontSize: 12, marginBottom: 8 },
+    pickNote: { marginBottom: 8 },
   })
 );

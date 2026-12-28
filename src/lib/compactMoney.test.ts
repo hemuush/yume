@@ -22,6 +22,11 @@ it('counts other currencies in thousands and millions, never lakhs', () => {
   expect(compactMoney(1_200_000_00, 'EUR')).toBe('€1.2M');
 });
 
+it('never puts a minus on a figure that rounds to nothing', () => {
+  expect([-1, -49, 0].map((n) => compactMoney(n, 'INR'))).toEqual(['₹0', '₹0', '₹0']);
+  expect(compactMoney(-51, 'INR')).toBe('−₹1');
+});
+
 it('uses the default currency when none is given', () => {
   expect(compactMoney(12_000_000)).toBe('₹1.2L');
 });

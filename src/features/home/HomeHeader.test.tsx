@@ -56,10 +56,9 @@ describe('Home header', () => {
     expect(texts(r)).toContain('Yume');
   });
 
-  it('greets by name with the date, left-aligned', () => {
+  it('greets by name, left-aligned', () => {
     const r = render();
-    const all = texts(r).join(' ');
-    expect(all).toContain('hemu');
+    expect(texts(r).join(' ')).toMatch(/Good \w+, hemu\./);
     for (const t of r.root.findAllByType(Text)) {
       expect(StyleSheet.flatten(t.props.style)?.textAlign).not.toBe('center');
     }
@@ -85,7 +84,9 @@ describe('Home header', () => {
     dimensions.mockReturnValue({ width: 390, height: 800, scale: 3, fontScale: 1.5 });
     const tree = render({ userName: 'A longer profile name' });
     try {
-      const greeting = tree.root.findAllByType(Text).find((text) => text.props.children?.[0] === 'Good ');
+      const greeting = tree.root
+        .findAllByType(Text)
+        .find((text) => /^Good \w+, A longer profile name\.$/.test(String(text.props.children)));
       expect(greeting).toBeDefined();
       expect(greeting?.props.numberOfLines).toBeUndefined();
     } finally {

@@ -36,6 +36,9 @@ it('makes room by a row and its gap, and lands where the row is dropped', () => 
   const names = tree.root
     .findAll((n) => typeof n.type !== 'string' && /^Reorder /.test(n.props.accessibilityLabel ?? ''))
     .map((n) => n.props.accessibilityLabel.slice(8));
-  expect([...new Set(names)]).toEqual(['b', 'c', 'd', 'e', 'a', 'f']);
+  expect([...new Set(names)]).toEqual(
+    // Its priority and status are read out too: the label stands in for the row's text.
+    ['b', 'c', 'd', 'e', 'a', 'f'].map((name) => `${name}, Normal priority · Someday`)
+  );
   act(() => tree.unmount());
 });

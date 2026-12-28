@@ -4,7 +4,7 @@ import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { compactMoney } from '@/lib/compactMoney';
-import { formatMoney } from '@/lib/money';
+import { formatMoneyDisplay } from '@/lib/money';
 import { shortMonth } from '@/lib/dateLabels';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -40,7 +40,7 @@ export function MonthBars({
                 key={m.month}
                 style={styles.col}
                 accessible
-                accessibilityLabel={`${shortMonth(`${m.month}-01`)}: ${formatMoney(m.totalMinor)}`}
+                accessibilityLabel={`${shortMonth(`${m.month}-01`)}: ${formatMoneyDisplay(m.totalMinor)}`}
               >
                 <Text
                   numberOfLines={1}
@@ -69,7 +69,8 @@ export function MonthBars({
           <View pointerEvents="none" style={[styles.usual, { bottom: (usualMinor / peak) * TRACK }]} />
         )}
       </View>
-      <View style={styles.labels}>
+      {/* Each bar above already says its month. */}
+      <View style={styles.labels} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {months.map((m, i) => (
           <Text key={m.month} style={[styles.label, i === last && styles.lastText]}>
             {shortMonth(`${m.month}-01`)}

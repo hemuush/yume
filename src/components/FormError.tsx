@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { AccessibilityInfo, StyleSheet, type StyleProp, type TextStyle } from 'react-native';
 import { Text } from './Text';
 import { theme } from '@/constants/theme';
+import { asHint } from '@/lib/sentence';
 import { themedStyles } from '@/theme/themedStyles';
 
 /**
@@ -9,13 +10,14 @@ import { themedStyles } from '@/theme/themedStyles';
  * on Save, and a live region is not reliable for text that is only added to the screen when there is something to say.
  */
 export function FormError({
-  message,
+  message: raw,
   style,
 }: {
   message: string | null | undefined;
   /** Placement, or a form's own text style. */
   style?: StyleProp<TextStyle>;
 }) {
+  const message = raw && asHint(raw);
   useEffect(() => {
     if (message) void AccessibilityInfo.announceForAccessibility(message);
   }, [message]);

@@ -16,11 +16,14 @@ export function SheetTabs<T extends string>({
   options,
   value,
   onChange,
+  onReselect,
   underline = false,
 }: {
   options: { label: string; value: T }[];
   value: T;
   onChange: (value: T) => void;
+  /** The picked tab tapped again, where that has something to do (Reports' Custom: other dates). */
+  onReselect?: (value: T) => void;
   /** Reports' own page tabs: a line under the picked one in place of the raised pill. */
   underline?: boolean;
 }) {
@@ -60,9 +63,10 @@ export function SheetTabs<T extends string>({
         <Pressable
           key={option.value}
           onPress={() => {
-            if (option.value === value) return;
+            const next = option.value === value ? onReselect : onChange;
+            if (!next) return;
             haptics.tap();
-            onChange(option.value);
+            next(option.value);
           }}
           accessibilityRole="tab"
           accessibilityState={{ selected: option.value === value }}

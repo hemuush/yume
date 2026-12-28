@@ -4,7 +4,7 @@ import { Text } from '@/components/Text';
 import { payInstallment, undoInstallmentPayment } from '@/db/loans';
 import { LoanDirection, LoanPayment } from '@/types';
 import { DURATIONS } from '@/lib/motionTimings';
-import { formatMoney } from '@/lib/money';
+import { formatMoneyDisplay } from '@/lib/money';
 import { assertValidIsoDate, toLocalIsoDate } from '@/lib/date';
 import { emitTransactionsChanged } from '@/lib/dataEvents';
 import { ModalSheet } from '@/components/ModalSheet';
@@ -20,6 +20,7 @@ import { showAlert } from '@/components/AppDialog';
 import { FormError } from '@/components/FormError';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { noBreak } from '@/lib/keepTogether';
+import { asSentence } from '@/lib/sentence';
 
 /**
  * Confirms one outgoing EMI or incoming repayment. The actual movement date defaults to today; the due
@@ -78,7 +79,7 @@ export function PayInstallmentSheet({
     setError(null);
     try {
       assertValidIsoDate(paidDateIso);
-      if (paidDateIso > toLocalIsoDate(new Date())) throw new Error('Choose today or an earlier date.');
+      if (paidDateIso > toLocalIsoDate(new Date())) throw new Error('Pick today or an earlier date');
     } catch (e) {
       setError(errorMessage(e));
       return;
@@ -103,7 +104,10 @@ export function PayInstallmentSheet({
       await onPaid();
     } catch (e) {
       if (mounted.current)
-        showAlert('Payment saved, couldn’t refresh', `${errorMessage(e)} Reopen this screen to see it.`);
+        showAlert(
+          'Payment saved, couldn’t refresh',
+          `${asSentence(errorMessage(e))} Reopen this screen to see it.`
+        );
     }
     // Paying the last EMI closes the loan, and the refresh above can take this sheet with it: Undo is offered anyway.
     showUndo(
@@ -121,7 +125,10 @@ export function PayInstallmentSheet({
         try {
           await onPaid();
         } catch (e) {
-          showAlert('Payment undone, couldn’t refresh', `${errorMessage(e)} Reopen this screen to see it.`);
+          showAlert(
+            'Payment undone, couldn’t refresh',
+            `${asSentence(errorMessage(e))} Reopen this screen to see it.`
+          );
         }
       }
     );
@@ -149,7 +156,7 @@ export function PayInstallmentSheet({
       }
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} style={styles.errorText} />
+          <FormError message={error} />
           <PrimaryButton
             title={busy ? 'Recording…' : lent ? 'Record receipt' : early ? 'Pay early' : 'Confirm payment'}
             loading={busy && !done}
@@ -166,11 +173,11 @@ export function PayInstallmentSheet({
         icon="calendar-check"
         title={`${lent ? 'Into' : 'From'} ${account?.name ?? '—'}`}
         kicker={`EMI #${installment.installmentNumber} · ${noBreak(`due ${weekdayDayMonthMaybeYear(installment.dueDate)}`)}`}
-        figure={formatMoney(installment.emiAmountMinor)}
+        figure={formatMoneyDisplay(installment.emiAmountMinor)}
         per="this EMI"
         meta={
           account && balanceBefore != null
-            ? `${account.name} after ${lent ? 'receiving' : 'paying'}: ${formatMoney(balanceBefore + (lent ? 1 : -1) * installment.emiAmountMinor)}`
+            ? `${account.name} after ${lent ? 'receiving' : 'paying'}: ${formatMoneyDisplay(balanceBefore + (lent ? 1 : -1) * installment.emiAmountMinor)}`
             : undefined
         }
       />

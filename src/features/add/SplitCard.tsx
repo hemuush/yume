@@ -11,7 +11,6 @@ import { themedStyles } from '@/theme/themedStyles';
 
 /**
  * How a payment divides, as one bar: a segment per part, as wide as its share, in its category's colour.
- * Shared by the split page and Add's split card.
  */
 function SplitMeter({
   parts,
@@ -155,7 +154,12 @@ const styles = themedStyles(() =>
     line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     dot: { width: 10, height: 10, borderRadius: 3 },
     name: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
-    amount: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
+    amount: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 13,
+      color: theme.colors.textPrimary,
+      fontVariant: ['tabular-nums'],
+    },
     problem: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.expenseText },
     remove: {
       alignSelf: 'center',

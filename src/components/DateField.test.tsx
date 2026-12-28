@@ -18,7 +18,7 @@ import { CalendarSheet } from './CalendarSheet';
 import { DateField } from './DateField';
 import { theme } from '@/constants/theme';
 import { toLocalIsoDate, addDaysToIsoDate } from '@/lib/date';
-import { longDate } from '@/lib/dateLabels';
+import { dayMonthYear, longDate } from '@/lib/dateLabels';
 
 const textOf = (n: ReactTestInstance) => [].concat(n.props.children).join('');
 const byLabel = (tree: ReactTestRenderer, label: string) =>
@@ -133,6 +133,11 @@ describe('DateField', () => {
     await act(async () => {
       tree = create(<DateField label="Paid on" value="2026-01-10" onChange={onChange} pastFacing />);
     });
+    // The picked day is the same pale sky as the calendar's.
+    const picked = byLabel(tree, `Paid on: ${dayMonthYear('2026-01-10')}. Change`).props.style({
+      pressed: false,
+    });
+    expect(StyleSheet.flatten(picked).backgroundColor).toBe(theme.colors.home.selected);
     act(() => byLabel(tree, 'Paid on: Today').props.onPress());
     expect(onChange).toHaveBeenCalledWith(toLocalIsoDate(new Date()));
   });

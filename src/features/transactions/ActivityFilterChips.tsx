@@ -87,8 +87,9 @@ export function ActivityFilterChips({
       label="Entry type"
       describe={(name) => `Show ${name.toLowerCase()}`}
       intrinsic
+      fill
       wrap={wrapTabs}
-      style={wrapTabs && styles.pillWrap}
+      style={wrapTabs ? styles.pillWrap : styles.typeTray}
     />
   );
   // Filters and the one-tap types keep their row; what has been picked goes on a row of its own under it, so the types
@@ -128,7 +129,7 @@ export function ActivityFilterChips({
           hitSlop={CHIP_SLOP}
           style={withPressedTint(accent, styles.chip)}
           accessibilityRole="button"
-          accessibilityLabel="Remove expense label filter"
+          accessibilityLabel={`Remove the ${expenseLabel} label filter`}
         >
           <Text style={styles.chipText}>Label: {expenseLabel}</Text>
           <Feather name="x" size={13} color={theme.colors.link} />
@@ -150,7 +151,7 @@ export function ActivityFilterChips({
   const filterButton = onOpenFilters && (
     <HeaderIconButton
       icon="sliders"
-      size={44}
+      size={50}
       glass
       onPress={onOpenFilters}
       label={filterCount > 0 ? `Filters, ${filterCount} on` : 'Filters'}
@@ -285,24 +286,15 @@ export function SearchStatus({
   if (loading) {
     return (
       <View style={styles.searchLoading}>
-        <ActivityIndicator color={theme.colors.ink} />
+        <ActivityIndicator accessibilityLabel="Searching" color={theme.colors.ink} />
       </View>
     );
   }
   if (failed) {
     return (
-      <View style={styles.searchEmpty}>
-        <Text style={styles.searchEmptyTitle}>Couldn’t search</Text>
-        <Text style={styles.searchEmptySub}>Your entries are safe. Try again.</Text>
-        <Pressable
-          onPress={onRetry}
-          hitSlop={CHIP_SLOP}
-          accessibilityRole="button"
-          style={withPressed(styles.searchSuggestChip)}
-        >
-          <Text style={styles.searchSuggestText}>Retry</Text>
-        </Pressable>
-      </View>
+      <EmptyState scene="search" title="Couldn’t search" subtitle="Your entries are safe. Try again.">
+        <PrimaryButton title="Retry" variant="secondary" onPress={onRetry} />
+      </EmptyState>
     );
   }
   if (resultCount === 0) {

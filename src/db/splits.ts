@@ -66,10 +66,13 @@ export async function saveSplit(input: SaveSplitInput): Promise<string> {
   }));
   const db = await getDb();
   await db.withTransactionAsync(async (tx) => {
+    // A bill a repeating rule posted stays that rule's once split: it isn't everyday spending.
+    let ruleId: string | null = null;
     if (input.splitId && input.replacesEntryId) throw new Error('Choose one payment to replace');
     if (input.replacesEntryId) {
       const current = await assertEditableTransactionOn(tx, input.replacesEntryId);
       if (current.type !== 'expense' || current.is_refund) throw new Error('Only an expense can be split');
+      ruleId = current.rule_id ?? null;
       // The parts get new ids, so the wish would be left pointing at an entry that no longer exists.
       if (
         await tx.getFirstAsync('SELECT 1 FROM wishlist_items WHERE purchase_id = ?', [input.replacesEntryId])
@@ -77,10 +80,12 @@ export async function saveSplit(input: SaveSplitInput): Promise<string> {
         throw new Error('Unlink this expense from the wishlist before splitting it');
     }
     if (input.splitId) {
-      const current = await tx.getAllAsync<{ id: string }>('SELECT id FROM transactions WHERE split_id = ?', [
-        input.splitId,
-      ]);
+      const current = await tx.getAllAsync<{ id: string; rule_id: string | null }>(
+        'SELECT id, rule_id FROM transactions WHERE split_id = ?',
+        [input.splitId]
+      );
       if (!current.length) throw new Error('This split no longer exists');
+      ruleId = current[0].rule_id;
       for (const part of current) await assertEditableTransactionOn(tx, part.id, true);
     }
     for (const entry of entries) await assertValidTransactionInput(entry, tx);
@@ -88,7 +93,7 @@ export async function saveSplit(input: SaveSplitInput): Promise<string> {
     if (input.splitId) await tx.runAsync('DELETE FROM transactions WHERE split_id = ?', [input.splitId]);
     if (input.replacesEntryId)
       await tx.runAsync('DELETE FROM transactions WHERE id = ?', [input.replacesEntryId]);
-    for (const e of entries) await insertTransactionRow(tx, e);
+    for (const e of entries) await insertTransactionRow(tx, { ...e, ruleId });
     await input.afterWrite?.(tx);
   });
   // Check each category in order so parts under the same parent share the saved alert suppression.

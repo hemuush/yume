@@ -68,6 +68,11 @@ describe('GardenScene', () => {
       tree.root.findAll((n) => n.props.accessibilityLabel === 'Spent 60% of today’s goal').length
     ).toBeGreaterThan(0);
     act(() => tree.unmount());
+    const over = render({ spentMinor: 12000 });
+    expect(
+      over.root.findAll((n) => n.props.accessibilityLabel === 'Spent 150% of today’s goal').length
+    ).toBeGreaterThan(0);
+    act(() => over.unmount());
     const hidden = render({ showSun: false });
     expect(hidden.root.findAll((n) => String(n.props.accessibilityLabel).startsWith('Spent ')).length).toBe(
       0

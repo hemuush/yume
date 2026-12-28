@@ -104,7 +104,9 @@ describe('AddDetailRow', () => {
   it('says Today, Yesterday, or the date', () => {
     expect(texts(render().tree)).toContain('Today');
     expect(texts(render({ date: '2026-06-14' }).tree)).toContain('Yesterday');
-    expect(texts(render({ date: '2026-05-01' }).tree)).not.toContain('Today');
+    const dated = texts(render({ date: '2026-05-01' }).tree);
+    expect(dated).not.toContain('Today');
+    expect(dated.some((t) => /May/.test(t))).toBe(true);
   });
 
   it('drops Money back and Split for income, transfers and friend entries, and the account for the last two', () => {
@@ -126,8 +128,9 @@ describe('AddDetailRow', () => {
   });
 
   it('leaves the account chip out until there is an account', () => {
-    expect(labels(render({ accountName: undefined }).tree)).not.toContain('Account, undefined. Change');
-    expect(texts(render({ accountName: undefined }).tree)).not.toContain('undefined');
+    const { tree } = render({ accountName: undefined });
+    expect(labels(tree).filter((l) => l.startsWith('Account'))).toEqual([]);
+    expect(texts(tree)).not.toContain('undefined');
   });
 
   it('reports a tap on each chip', () => {

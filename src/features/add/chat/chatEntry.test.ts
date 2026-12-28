@@ -113,6 +113,9 @@ describe('the form order', () => {
     expect(fieldLabel('expense', 'account')).toBe('Pay from');
     expect(fieldLabel('income', 'account')).toBe('Received in');
     expect(fieldLabel('transfer', 'account')).toBe('From');
+    // Money back comes into the account.
+    expect(fieldLabel('expense', 'account', true)).toBe('Received in');
+    expect(promptFor('expense', 'account', true)).toBe('Which account did it come into?');
   });
 });
 
@@ -331,21 +334,19 @@ describe('how an entry reads', () => {
   );
   it('shows an expense, an income, a transfer, and money given and got', () => {
     expect(previewEntry(e, l)).toMatchObject({
-      kind: 'Expense',
       amount: '−₹850',
       title: 'Food & Dining',
       when: 'Yesterday',
     });
-    expect(previewEntry({ ...e, type: 'income' }, l)).toMatchObject({ kind: 'Income', amount: '+₹850' });
+    expect(previewEntry({ ...e, type: 'income' }, l)).toMatchObject({ amount: '+₹850' });
     expect(previewEntry({ ...e, type: 'transfer' }, l)).toMatchObject({
-      kind: 'Transfer',
       amount: '₹850',
       title: 'Transfer',
     });
+    expect(previewEntry({ ...e, refund: true }, l).amount).toBe('+₹850');
     const friend = entry('friend', { amountMinor: 50000, personId: 'ravi' }, l);
-    expect(previewEntry(friend, l)).toMatchObject({ kind: 'Gave to', amount: '−₹500', title: 'Ravi' });
+    expect(previewEntry(friend, l)).toMatchObject({ amount: '−₹500', title: 'Ravi' });
     expect(previewEntry({ ...friend, friendSign: -1 }, l)).toMatchObject({
-      kind: 'Got from',
       amount: '+₹500',
     });
   });

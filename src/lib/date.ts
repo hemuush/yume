@@ -87,14 +87,6 @@ export function daysUntilIsoDate(isoDate: string, reference = new Date()): numbe
   return Math.round((target.getTime() - today.getTime()) / 86400000);
 }
 
-/** "Today", "Yesterday", or a short date like "27 Sep" — a past day said the way a person would. */
-export function dayLabel(isoDate: string): string {
-  const days = daysUntilIsoDate(isoDate);
-  if (days === 0) return 'Today';
-  if (days === -1) return 'Yesterday';
-  return parseLocalIsoDate(isoDate).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-}
-
 /** Whether a route param (or any string) is a plain YYYY-MM-DD date. */
 export function isIsoDate(v: string | undefined): v is string {
   return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && toLocalIsoDate(parseLocalIsoDate(v)) === v;

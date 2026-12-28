@@ -1,7 +1,6 @@
 /**
  * Independent audit of the loan maths in `lib/loan.ts`: a from-scratch reference (closed form via
  * expm1/log1p, plain simulation) is compared with the production functions over a wide grid.
- * Passing tests document guarantees; `it.failing` marks a defect (see the comment above each).
  */
 import { calculateEmi, generateAmortizationSchedule, recalculateAfterPrepayment } from './loan';
 import { addMonthsToIsoDate } from './date';
@@ -176,7 +175,7 @@ describe('recalculateAfterPrepayment (fixed EMI, shrinking tenure)', () => {
     }
   }
 
-  it('prepaying more than what is owed yields an empty schedule (planPrepayment clamps to 0)', () => {
+  it('yields an empty schedule when nothing is owed any more', () => {
     expect(
       recalculateAfterPrepayment({
         loanId: 'L',

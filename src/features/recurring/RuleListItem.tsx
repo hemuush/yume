@@ -3,7 +3,7 @@ import { investRole } from '@/lib/investment';
 import type { Category, RecurringRule } from '@/types';
 import { RuleRow } from './RuleRow';
 
-/** One rule in the Running or Paused card. It compares its props by identity, so a reload redraws only the rules that changed. */
+/** One rule in the Later or Paused card. It compares its props by identity, so a reload redraws only the rules that changed. */
 export const RuleListItem = memo(function RuleListItem({
   rule,
   category,

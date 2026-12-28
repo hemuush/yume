@@ -1,5 +1,6 @@
 import { View, StyleSheet } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
+import { KEEP_DAYS } from '@/db/deletedRetention';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -7,18 +8,16 @@ const SIZE = 48;
 const STROKE = 3;
 const R = (SIZE - STROKE) / 2;
 const CIRC = 2 * Math.PI * R;
-/** How long Recently deleted keeps an entry. */
-const KEPT_DAYS = 30;
-/** In the last week the ring turns coral. */
+/** In the last week the ring turns amber, as the list's "Leaving this week" heading does. */
 const LAST_WEEK = 7;
 
 /**
- * A ring around a deleted entry's icon that empties as its 30 days run out, coral in the last week. Decoration:
+ * A ring around a deleted entry's icon that empties as its 30 days run out, amber in the last week. Decoration:
  * the row's sub-line says the days left in words.
  */
 export function DaysLeftRing({ daysLeft, children }: { daysLeft: number; children: React.ReactNode }) {
-  const f = Math.max(0, Math.min(1, daysLeft / KEPT_DAYS));
-  const color = daysLeft <= LAST_WEEK ? theme.colors.expense : theme.colors.primary;
+  const f = Math.max(0, Math.min(1, daysLeft / KEEP_DAYS));
+  const color = daysLeft <= LAST_WEEK ? theme.colors.warnInk : theme.colors.primary;
   return (
     <View style={styles.wrap}>
       <Svg

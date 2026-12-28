@@ -48,7 +48,7 @@ export function WidgetShell({
   );
 }
 
-/** A widget's heading, in Home's section-title face: "September", "Your accounts". */
+/** A widget's heading, in Home's section-title face: "Accounts". */
 export function WidgetTitle({ text }: { text: string }) {
   return (
     <TextWidget
@@ -60,7 +60,7 @@ export function WidgetTitle({ text }: { text: string }) {
   );
 }
 
-/** A small uppercase label — "18 DAYS LEFT", "SUU SAYS". */
+/** A small uppercase label — "SEPTEMBER", "SUU SAYS". */
 export function WidgetLabel({ text, color = widgetColor.textMuted }: { text: string; color?: ColorProp }) {
   return (
     <TextWidget

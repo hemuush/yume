@@ -11,7 +11,7 @@ import { theme } from '@/constants/theme';
 import type { BudgetProgress } from '@/db/budgets';
 import type { CategoryOverview } from '@/db/reports';
 import { inParent } from '@/lib/categoryLabel';
-import { formatMoney } from '@/lib/money';
+import { formatMoneyDisplay } from '@/lib/money';
 import { homeInk } from '@/theme/ink';
 import { themedStyles } from '@/theme/themedStyles';
 import type { Category } from '@/types';
@@ -19,8 +19,8 @@ import type { Category } from '@/types';
 /** What is left of the limit, or how far past it. */
 function budgetLine(budget: BudgetProgress): string {
   return budget.overBudget
-    ? `${formatMoney(Math.abs(budget.remainingMinor))} over`
-    : `${formatMoney(budget.remainingMinor)} left`;
+    ? `${formatMoneyDisplay(Math.abs(budget.remainingMinor))} over`
+    : `${formatMoneyDisplay(budget.remainingMinor)} left`;
 }
 
 /**
@@ -61,7 +61,7 @@ export function CategoryHero({
               {`${category.kind === 'income' ? 'Received' : 'Spent'} in ${periodName}`}
             </Text>
             <Text style={styles.figure} numberOfLines={1} adjustsFontSizeToFit>
-              {formatMoney(overview.totalMinor)}
+              {formatMoneyDisplay(overview.totalMinor)}
             </Text>
           </View>
         </View>
@@ -85,7 +85,8 @@ export function CategoryHero({
         {overview.refundMinor > 0 && (
           // What it cost is already net of refunds; this says how much came back.
           <Text style={styles.refund}>
-            {formatMoney(overview.spentMinor)} spent, {formatMoney(overview.refundMinor)} came back
+            {formatMoneyDisplay(overview.spentMinor)} spent, {formatMoneyDisplay(overview.refundMinor)} came
+            back
           </Text>
         )}
         {budget && (
@@ -93,7 +94,7 @@ export function CategoryHero({
             onPress={onOpenBudget}
             style={styles.budget}
             accessibilityRole="button"
-            accessibilityLabel={`${budgetLine(budget)} of ${formatMoney(budget.effectiveLimitMinor)} budget. Open Budgets`}
+            accessibilityLabel={`${budgetLine(budget)} of ${formatMoneyDisplay(budget.effectiveLimitMinor)} budget. Open Budgets`}
           >
             <LimitMeter
               pct={Math.min(100, budget.percentUsed)}
@@ -105,7 +106,7 @@ export function CategoryHero({
                 <Text style={[styles.budgetStrong, budget.overBudget && styles.budgetOver]}>
                   {budgetLine(budget)}
                 </Text>
-                {` of ${formatMoney(budget.effectiveLimitMinor)} budget`}
+                {` of ${formatMoneyDisplay(budget.effectiveLimitMinor)} budget`}
               </Text>
               <Feather name="chevron-right" size={14} color={homeInk.secondary} />
             </View>
@@ -117,9 +118,9 @@ export function CategoryHero({
           facts={[
             { label: overview.count === 1 ? 'Entry' : 'Entries', value: String(overview.count) },
             ...(overview.count > 1
-              ? [{ label: 'Each', value: formatMoney(overview.totalMinor / overview.count) }]
+              ? [{ label: 'Each', value: formatMoneyDisplay(overview.totalMinor / overview.count) }]
               : []),
-            ...(perDayMinor != null ? [{ label: 'A day', value: formatMoney(perDayMinor) }] : []),
+            ...(perDayMinor != null ? [{ label: 'A day', value: formatMoneyDisplay(perDayMinor) }] : []),
           ]}
         />
       </View>

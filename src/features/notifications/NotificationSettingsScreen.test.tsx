@@ -276,6 +276,11 @@ describe('Notification settings', () => {
 
   it('opens the delivery check on tap', async () => {
     const tree = await render();
+    // Closed, a screen reader still hears whether reminders will arrive.
+    const check = tree.root.find(
+      (n) => n.props.accessibilityLabel === 'Delivery check' && typeof n.props.onPress === 'function'
+    );
+    expect(check.props.accessibilityValue.text).toMatch(/scheduled/);
     await act(async () => {
       tree.root
         .find((n) => n.props.accessibilityLabel === 'Delivery check' && typeof n.props.onPress === 'function')

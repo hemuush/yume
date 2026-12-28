@@ -2,7 +2,7 @@ import { Pressable, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { McIconName } from '@/components/iconName';
 import { Amount } from '@/components/Amount';
-import { accountBadgeColor, accountIcon, accountTypeLabel } from '@/lib/account';
+import { accountHue, accountIcon, accountTypeLabel } from '@/lib/account';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
@@ -51,7 +51,7 @@ export function AccountPickList({
               }),
             }}
           >
-            <View style={[styles.transferIcon, { backgroundColor: accountBadgeColor(a.type, accent) }]}>
+            <View style={[styles.transferIcon, { backgroundColor: accountHue(a.type, accent) }]}>
               <MaterialCommunityIcons
                 name={accountIcon(a.type, a.investment) as McIconName}
                 size={18}

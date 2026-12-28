@@ -3,7 +3,7 @@ import type { PlanDetailKind } from './planSheetsStore';
 
 /** What the parts of the Plan page can do: one object that keeps its identity, so they are not redrawn for it. */
 export interface PlanActions {
-  /** Opens a full screen (Loans, Budgets, Recurring…). */
+  /** Opens another screen (a card bill's payment). */
   open: (route: PlanRoute) => void;
   /** Opens an item's detail, or a form to add one when `id` is empty. */
   openDetail: (kind: PlanDetailKind, id: string) => void;

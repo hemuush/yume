@@ -152,6 +152,8 @@ export function GranularityTray({
           if (g === 'custom') setRangeOpen(true);
           else onChange({ granularity: g, offset: 0 });
         }}
+        // On a custom range already: tapping Custom again picks other dates.
+        onReselect={(g) => g === 'custom' && setRangeOpen(true)}
       />
       <RangeSheet
         visible={rangeOpen}
@@ -205,7 +207,10 @@ export function PeriodStepper({
         accessibilityState={{ expanded }}
         accessibilityValue={{ text: windowLabel(cursor) }}
         style={withPressedTint(accent, styles.returnPeriod)}
-        onPress={onToggle}
+        onPress={() => {
+          haptics.tap();
+          onToggle();
+        }}
       >
         <Text
           style={styles.stepperLabel}

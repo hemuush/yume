@@ -31,7 +31,7 @@ import { SCREEN } from '@/components/screenStyles';
 import { showAlert } from '@/components/AppDialog';
 import { themedStyles } from '@/theme/themedStyles';
 
-// The hero compares its props by identity: it is drawn again only when the totals, shares or timeline change.
+// The hero compares its props by identity: it is drawn again only when the totals or the next payment change.
 const Hero = memo(LoansHero);
 
 const listTitle = themedStyles(() => ({
@@ -110,19 +110,18 @@ export default function LoansWorkspace() {
       ) : (
         <>
           {[
-            { title: 'Your loans', rows: borrowed, tile: 'row' as const },
-            { title: 'Owed to you', rows: owedToYou, tile: 'card' as const },
+            { title: 'Your loans', rows: borrowed, style: styles.listCard },
+            { title: 'Owed to you', rows: owedToYou, style: styles.tileStack },
           ].map(
-            ({ title, rows, tile }) =>
+            ({ title, rows, style }) =>
               rows.length > 0 && (
                 <View key={title}>
                   <Text accessibilityRole="header" style={listTitle}>
                     {title}
                   </Text>
-                  <View style={tile === 'row' ? styles.listCard : styles.tileStack}>
+                  <View style={style}>
                     {rows.map((loan, index) => (
                       <LoanListItem
-                        tile={tile}
                         divider={index > 0}
                         key={loan.id}
                         loan={loan}

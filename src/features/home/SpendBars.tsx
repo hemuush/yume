@@ -8,7 +8,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
-import { formatMoney } from '@/lib/money';
+import { formatMoneyDisplay } from '@/lib/money';
 import { compactMoney } from '@/lib/compactMoney';
 import { haptics } from '@/lib/haptics';
 import { timing } from '@/lib/animation';
@@ -30,6 +30,8 @@ type Range = 'week' | 'month';
 /** The tallest a capsule's fill gets, and the least a day with any spending shows. */
 const TRACK_H = 60;
 const FILL_MIN = 14;
+/** How thick the daily goal's dashed tick is. */
+const GOAL_TICK = 1.5;
 /** Seven names share the card's width: larger, "Today" would break in the middle. */
 const LABEL_FONT_SCALE = 1.15;
 /** The picked capsule stands a little taller than the rest. */
@@ -76,14 +78,18 @@ function Capsule({
     transform: [{ scaleY: height.value / TRACK_H }],
   }));
   const liftStyle = useAnimatedStyle(() => ({ transform: [{ scale: lift.value }] }));
-  const goalH = goalMinor != null && goalMinor > 0 ? fillHeight(goalMinor, maxMinor) : null;
+  // With no day past the goal the tick sits at the very top: kept inside the track, whose edge would clip it.
+  const goalH =
+    goalMinor != null && goalMinor > 0
+      ? Math.min(fillHeight(goalMinor, maxMinor), TRACK_H - GOAL_TICK)
+      : null;
   return (
     <Pressable
       style={withPressed(styles.col)}
       onPress={onSelect}
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      accessibilityLabel={`${dateLabel}, ${formatMoney(bar.totalMinor)}`}
+      accessibilityLabel={`${dateLabel}, ${formatMoneyDisplay(bar.totalMinor)}`}
     >
       <Animated.View
         style={[
@@ -116,13 +122,20 @@ function Capsule({
   );
 }
 
+/** The days a week of the month covers ("8–14"), up to `lastDay`; a leap February's 29th is a week of one day. */
+function weekDays(index: number, lastDay: number): string {
+  const from = index * 7 + 1;
+  const to = Math.min(from + 6, lastDay);
+  return from === to ? String(from) : `${from}–${to}`;
+}
+
 /** What the picked day was against the daily goal, in one short chip. */
 function dayChip(spent: number, goal: number | null): { text: string; tone: 'ok' | 'warn' | 'plain' } | null {
   if (spent <= 0) return { text: 'No spending', tone: 'ok' };
   if (goal == null || goal <= 0) return null;
   if (spent > goal * BIG_DAY_FACTOR) return { text: 'A big day', tone: 'warn' };
-  if (spent > goal) return { text: `${formatMoney(spent - goal)} over`, tone: 'warn' };
-  return { text: `${formatMoney(goal - spent)} left`, tone: 'plain' };
+  if (spent > goal) return { text: `${formatMoneyDisplay(spent - goal)} over`, tone: 'warn' };
+  return { text: `${formatMoneyDisplay(goal - spent)} left`, tone: 'plain' };
 }
 
 /**
@@ -179,14 +192,14 @@ export function SpendBars({
       ? isToday
         ? 'Today'
         : weekdayDayMonth(selectedKey)
-      : `Week ${selectedIndex + 1} · ${selectedIndex * 7 + 1}–${Math.min((selectedIndex + 1) * 7, Number(today.slice(8, 10)))} ${shortMonth(today)}`;
+      : `Week ${selectedIndex + 1} · ${weekDays(selectedIndex, Number(today.slice(8, 10)))} ${shortMonth(today)}`;
   const explains = goal != null && isToday;
-  const spokenDay = [title, formatMoney(selectedSpent), chip?.text].filter(Boolean).join(', ');
+  const spokenDay = [title, formatMoneyDisplay(selectedSpent), chip?.text].filter(Boolean).join(', ');
   const dayRow = (
     <View style={styles.dayRow}>
       <View style={styles.dayFigure}>
         <Text style={styles.dayTitle}>{title}</Text>
-        <Text style={styles.dayAmount}>{formatMoney(selectedSpent)}</Text>
+        <Text style={styles.dayAmount}>{formatMoneyDisplay(selectedSpent)}</Text>
       </View>
       {chip && (
         <View
@@ -212,7 +225,10 @@ export function SpendBars({
           <Pressable
             style={withPressed(styles.headMain)}
             onPressIn={() => setWarmWorking(true)}
-            onPress={() => setShowWorking((v) => !v)}
+            onPress={() => {
+              haptics.tap();
+              setShowWorking((v) => !v);
+            }}
             accessibilityRole="button"
             accessibilityLabel="How today’s allowance is calculated"
             accessibilityValue={{ text: spokenDay }}
@@ -231,8 +247,8 @@ export function SpendBars({
         {() =>
           goal != null && (
             <View style={hero.working}>
-              <WorkingRow label="Daily goal" value={formatMoney(goal)} />
-              <WorkingRow label="Expenses today" value={formatMoney(selectedSpent)} />
+              <WorkingRow label="Daily goal" value={formatMoneyDisplay(goal)} />
+              <WorkingRow label="Expenses today" value={formatMoneyDisplay(selectedSpent)} />
               <Text style={styles.note}>
                 Refunds and income don’t refill your daily goal. Transfers are excluded.
               </Text>
@@ -352,7 +368,7 @@ const styles = themedStyles(() =>
       left: 0,
       right: 0,
       height: 0,
-      borderTopWidth: 1.5,
+      borderTopWidth: GOAL_TICK,
       borderStyle: 'dashed',
       borderColor: theme.colors.inkOff,
     },
@@ -370,7 +386,7 @@ const styles = themedStyles(() =>
     goalSwatch: {
       width: 14,
       height: 0,
-      borderTopWidth: 1.5,
+      borderTopWidth: GOAL_TICK,
       borderStyle: 'dashed',
       borderColor: theme.colors.inkOff,
     },

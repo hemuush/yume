@@ -1,6 +1,6 @@
 /** The daily goal sheet on Home: what it offers, how it saves and clears, and that it rejects an empty amount. */
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
-import { Text } from 'react-native';
+import { Text, TextInput } from 'react-native';
 
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('@/components/ModalSheet', () => ({
@@ -71,9 +71,12 @@ it('mentions what the month allows a day, and offers quick amounts', () => {
 });
 
 it('rejects an empty amount without saving', async () => {
-  const tree = render(null);
+  const tree = render(50000);
+  await act(async () => tree.root.findByType(TextInput).props.onChangeText(''));
   await press(tree, 'Save goal');
-  expect(texts(tree)).toContain('Enter a valid daily amount');
+  // Pinned over Save, as in every other sheet, not under the form where the keyboard can cover it.
+  const shown = texts(tree);
+  expect(shown.indexOf('Enter a valid daily amount')).toBeGreaterThan(shown.indexOf('Remove the goal'));
   expect(mockSet).not.toHaveBeenCalled();
 });
 

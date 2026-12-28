@@ -433,7 +433,7 @@ export function RuleModal({
         onClose={askThenClose}
         footer={
           <View style={f.footerCol}>
-            <FormError message={error} style={styles.errorText} />
+            <FormError message={error} />
             <PrimaryButton
               title={saving ? 'Saving…' : editing ? 'Save changes' : 'Create'}
               onPress={submitOnce}
@@ -466,12 +466,7 @@ export function RuleModal({
             rule={editing}
             accounts={accounts}
             onNavigate={askThenClose}
-            sensitive={
-              !!(
-                categoriesById.get(editing.categoryId ?? '')?.isSensitive ||
-                categoriesById.get(categoriesById.get(editing.categoryId ?? '')?.parentId ?? '')?.isSensitive
-              )
-            }
+            sensitive={sensitiveSource}
           />
         )}
         <SheetTabs

@@ -5,7 +5,8 @@ jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMoc
 jest.mock('@expo/vector-icons/Feather', () => () => null);
 jest.mock('@expo/vector-icons/MaterialCommunityIcons', () => () => null);
 jest.mock('@/features/investments/GainPill', () => ({ GainPill: () => null }));
-jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: false }) }));
+let mockHide = false;
+jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: mockHide }) }));
 jest.mock('@/theme/AccentContext', () => ({ useAccent: () => ({ accent: '#8FCBFF' }) }));
 
 import { AccountTiles } from './AccountTiles';
@@ -36,5 +37,38 @@ describe('AccountTiles', () => {
     const tile = tree.root.find((n) => typeof n.props.onPress === 'function' && n.props.accessibilityLabel);
     expect(tile.props.accessibilityLabel).toBe('Index fund, Investment · Mutual fund, ₹17,200');
     act(() => tree.unmount());
+  });
+
+  const spoken = (account: Account) => {
+    let tree!: ReturnType<typeof create>;
+    act(() => {
+      tree = create(<AccountTiles accounts={[account]} onPress={jest.fn()} />);
+    });
+    const label = tree.root.find((n) => typeof n.props.onPress === 'function' && n.props.accessibilityLabel)
+      .props.accessibilityLabel;
+    act(() => tree.unmount());
+    return label;
+  };
+
+  it('says how much of a card’s limit is used, as the tile shows', () => {
+    const card = {
+      id: 'card',
+      name: 'Regalia',
+      type: 'credit_card',
+      currency: 'INR',
+      currentBalanceMinor: -2_500_000,
+      creditLimitMinor: 10_000_000,
+      archived: false,
+    } as unknown as Account;
+    expect(spoken(card)).toMatch(/^Regalia, Credit card, .*25,000, 25% of its limit used$/);
+  });
+
+  it('says a hidden balance is hidden, not a row of dots', () => {
+    mockHide = true;
+    try {
+      expect(spoken(fund)).toBe('Index fund, Investment · Mutual fund, Balance hidden');
+    } finally {
+      mockHide = false;
+    }
   });
 });

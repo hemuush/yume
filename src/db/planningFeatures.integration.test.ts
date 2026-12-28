@@ -179,7 +179,7 @@ it('records manual progress atomically, preserves history at zero and round-trip
   await restoreFromSnapshot(backup);
   expect(await listGoalActivity(goal.id)).toHaveLength(2);
 });
-it('retains legacy method metadata in net spending', async () => {
+it('keeps the payment method saved with an entry, and nets its refund off spending', async () => {
   await createTransaction({
     type: 'expense',
     accountId,
@@ -199,6 +199,8 @@ it('retains legacy method metadata in net spending', async () => {
   });
   const summary = await getPeriodSummary({ start: '2026-09-01', end: '2026-09-30' });
   expect(summary.expenseMinor).toBe(4000);
+  const stored = await listTransactions({ fromDate: '2026-09-01', toDate: '2026-09-30' });
+  expect(stored.map((t) => t.paymentMode)).toEqual(['upi', 'upi']);
 });
 
 it('paginates journal changes made in the same second without duplicates', async () => {

@@ -9,6 +9,8 @@ interface LoanStat {
   value: string;
   /** A line under the value: a date, a total. */
   sub?: string;
+  /** The line is about something late: red, as late is everywhere. */
+  late?: boolean;
 }
 
 /** Headline facts in one card, side by side; they stack on narrow screens or with larger text. */
@@ -27,7 +29,7 @@ export function LoanStatGrid({ stats }: { stats: LoanStat[] }) {
         >
           <Text style={styles.label}>{s.label}</Text>
           <Text style={styles.value}>{s.value}</Text>
-          {s.sub ? <Text style={styles.sub}>{s.sub}</Text> : null}
+          {s.sub ? <Text style={[styles.sub, s.late && styles.late]}>{s.sub}</Text> : null}
         </View>
       ))}
     </View>
@@ -58,6 +60,7 @@ const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
       marginTop: 2,
     },
+    late: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
     sub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary, marginTop: 1 },
   })
 );

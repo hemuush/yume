@@ -27,6 +27,7 @@ export const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
       marginTop: 2,
     },
+    lapsedAll: { alignSelf: 'flex-start', marginTop: 8 },
     lapsedChevron: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
     lapsedRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, paddingTop: 10 },
     lapsedName: {
@@ -51,7 +52,7 @@ export const styles = themedStyles(() =>
       borderRadius: theme.radius.pill,
       backgroundColor: theme.colors.action,
     },
-    continueBtnText: { fontSize: 13, fontFamily: theme.font.roundedBold, color: theme.colors.surface },
+    continueBtnText: { fontSize: 13, fontFamily: theme.font.bodyBold, color: theme.colors.onInk },
 
     toggleRow: {
       flexDirection: 'row',

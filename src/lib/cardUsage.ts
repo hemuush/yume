@@ -1,3 +1,4 @@
+import { theme } from '@/constants/theme';
 import type { Account } from '@/types';
 
 /** Past this share of the limit a card is flagged: a common guide for keeping a credit score healthy. */
@@ -29,4 +30,10 @@ export function cardUsage(
     pct,
     high: pct > HIGH_USE_PCT,
   };
+}
+
+/** The usage bar's colour, the same wherever a card is drawn: green, amber once the share is high, red over the limit. */
+export function cardUsageColor(usage: Pick<CardUsage, 'availableMinor' | 'high'>): string {
+  if (usage.availableMinor < 0) return theme.colors.expense;
+  return usage.high ? theme.colors.slice.due : theme.colors.slice.saved;
 }

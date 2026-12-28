@@ -58,9 +58,14 @@ const openAccounts = () => pushOnce('/profile');
 
 const openComingUp = () => router.navigate({ pathname: '/recurring', params: { tab: 'upcoming' } });
 
-const openSpendingReports = (key: string) => {
+/** The period behind a month card's key ("month:-1"). */
+const cursorOf = (key: string): PeriodCursor => {
   const [kind, offset] = key.split(':');
-  const shown: PeriodCursor = { granularity: kind === 'year' ? 'year' : 'month', offset: Number(offset) };
+  return { granularity: kind === 'year' ? 'year' : 'month', offset: Number(offset) };
+};
+
+const openSpendingReports = (key: string) => {
+  const shown = cursorOf(key);
   const range = periodRange(shown);
   router.navigate({
     pathname: '/reports',
@@ -76,10 +81,7 @@ export default function DashboardScreen() {
   // The period the header's chip shows: the month card turns its page on it, so a new month name never shows the old
   // month's numbers.
   const [displayedPeriodKey, setDisplayedPeriodKey] = useState('month:0');
-  const displayedCursor = useMemo<PeriodCursor>(() => {
-    const [kind, offset] = displayedPeriodKey.split(':');
-    return { granularity: kind === 'year' ? 'year' : 'month', offset: Number(offset) };
-  }, [displayedPeriodKey]);
+  const displayedCursor = useMemo(() => cursorOf(displayedPeriodKey), [displayedPeriodKey]);
   // Hero slide direction on month change: +1/-1 for a same-granularity step, else 0 (crossfade). State, not
   // a ref (ThisMonthHero reads it in render); set with `setCursor` so one re-render carries both.
   const [heroDirection, setHeroDirection] = useState<-1 | 0 | 1>(0);
@@ -190,20 +192,15 @@ export default function DashboardScreen() {
     [reduceMotion]
   );
   const renderPeriod = useCallback(
-    (key: string, line: string) => {
-      const [kind, offset] = key.split(':');
-      return (
-        <MonthPill
-          cursor={{ granularity: kind === 'year' ? 'year' : 'month', offset: Number(offset) }}
-          onChange={handleCursorChange}
-          line={line}
-        />
-      );
-    },
+    (key: string, line: string) => (
+      <MonthPill cursor={cursorOf(key)} onChange={handleCursorChange} line={line} />
+    ),
     [handleCursorChange]
   );
 
   const pull = usePullRefresh(reload, headerHeight);
+  // While a finger reads days off the month dial, neither scrolling nor pull-to-refresh may take it away.
+  const [dialHeld, setDialHeld] = useState(false);
 
   // What the sections below say of accounts, categories and savings: only names, currencies and which are savings or
   // investments. Balances move with every entry, and must not redraw sections that do not show them.
@@ -304,7 +301,7 @@ export default function DashboardScreen() {
     currency,
   ]);
 
-  // Mark bill dates beneath the spending strip.
+  // The days a bill falls due, marked around the month dial.
   const billDays = useMemo(
     () => (isThisMonth ? billDaysIn(upcoming, todayIso.slice(0, 7)) : []),
     [upcoming, isThisMonth, todayIso]
@@ -340,7 +337,8 @@ export default function DashboardScreen() {
           paddingTop: headerHeight,
           paddingBottom: tabScrollPad + insets.bottom,
         }}
-        refreshControl={<RefreshControl {...pull} />}
+        scrollEnabled={!dialHeld}
+        refreshControl={<RefreshControl {...pull} enabled={!dialHeld} />}
       >
         {loadError && <ScreenLoadError title="your data" message={loadError} onRetry={retryLoad} embedded />}
 
@@ -370,6 +368,7 @@ export default function DashboardScreen() {
                 streakDays={streakDays}
                 onEditGoal={openGoalSheet}
                 onOpenGarden={openGarden}
+                onDialHold={setDialHeld}
                 savedExpenseIds={isThisMonth ? savedExpenseIds : undefined}
               />
             </SolidFade>

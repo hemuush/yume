@@ -81,6 +81,8 @@ import { resetSettingsCache, setDefaultCurrency } from '@/db/settings';
 import { toLocalIsoDate, addDaysToIsoDate } from '@/lib/date';
 
 const today = toLocalIsoDate(new Date());
+/** The same day in another year; 29 February becomes the 28th. */
+const sameDayIn = (year: number) => `${year}-${today.slice(5).replace('02-29', '02-28')}`;
 let ids: { bank: string; cash: string; pot: string; food: string; salary: string; person: string };
 
 beforeEach(async () => {
@@ -228,6 +230,7 @@ describe('saving an entry', () => {
     await press(tree, 'Food');
     await typeAmount(tree, '0.004');
     await save(tree);
+    expect(texts(tree)).toContain('Enter a valid amount');
     expect(await saved()).toEqual([]);
     expect(mockBack).not.toHaveBeenCalled();
     act(() => tree.unmount());
@@ -408,15 +411,14 @@ describe('the date', () => {
     const tree = await render();
     await press(tree, 'Food');
     await typeAmount(tree, '40');
-    const lastYear = `${new Date().getFullYear() - 1}-${today.slice(5)}`;
-    await pickDate(lastYear);
+    await pickDate(sameDayIn(new Date().getFullYear() - 1));
     const chip = tree.root.find(
       (n) => String(n.props.accessibilityLabel).startsWith('Date,') && typeof n.props.onPress === 'function'
     );
     expect(chip.props.accessibilityLabel).toContain(String(new Date().getFullYear() - 1));
     expect(texts(tree).some((t) => t.includes(String(new Date().getFullYear() - 1)))).toBe(true);
-    // A date in this year stays short.
-    await pickDate(addDaysToIsoDate(today, -2));
+    // A date in this year stays short (looking ahead on the first two days of one).
+    await pickDate(addDaysToIsoDate(today, today.slice(5) < '01-03' ? 2 : -2));
     expect(
       tree.root.find((n) => String(n.props.accessibilityLabel).startsWith('Date,') && n.props.onPress).props
         .accessibilityLabel
@@ -428,8 +430,7 @@ describe('the date', () => {
     const tree = await render();
     await press(tree, 'Food');
     await typeAmount(tree, '40');
-    const next = `${new Date().getFullYear() + 1}-${today.slice(5)}`;
-    await pickDate(next);
+    await pickDate(sameDayIn(new Date().getFullYear() + 1));
     await save(tree);
     // Nothing is saved until it is confirmed.
     expect(await saved()).toEqual([]);
@@ -681,15 +682,12 @@ describe('deleting from the edit screen', () => {
       await settle();
     });
     // A bin asks once more before it deletes (the screen's own confirmation).
-    const confirm = mockAlert.mock.calls.at(-1)?.[2] as { text: string; onPress?: () => void }[] | undefined;
-    if (confirm) {
-      await act(async () => {
-        confirm.find((b) => /delete/i.test(b.text))!.onPress!();
-        await new Promise((resolve) => setTimeout(resolve, 400));
-      });
-    } else {
-      await act(async () => new Promise((resolve) => setTimeout(resolve, 400)));
-    }
+    expect(await saved()).toHaveLength(1);
+    const confirm = mockAlert.mock.calls.at(-1)![2] as { text: string; onPress?: () => void }[];
+    await act(async () => {
+      confirm.find((b) => /delete/i.test(b.text))!.onPress!();
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    });
     expect(await saved()).toEqual([]);
     expect(await getAccountBalance(ids.bank)).toBe(1_000_000);
     expect(mockShowUndo).toHaveBeenCalled();
@@ -782,7 +780,7 @@ describe('opened from a link with odd or stale parameters', () => {
     ['fractional', '1234.5'],
   ])('ignores an amount that is %s, rather than prefilling nonsense', async (_label, amount) => {
     const tree = await open({ type: 'expense', amount });
-    expect(amountShown(tree)).not.toMatch(/NaN|Infinity|undefined|-/);
+    expect(amountShown(tree)).toBe('Amount, empty');
     act(() => tree.unmount());
   });
 
@@ -815,11 +813,10 @@ describe('opened from a link with odd or stale parameters', () => {
     const tree = await open({ type: 'transfer', accountId: ids.bank, toAccountId: ids.bank });
     await typeAmount(tree, '10');
     await save(tree);
-    // It opens on a different destination (or saves nothing), never the same account twice.
-    for (const row of await saved()) {
-      expect(row.type).toBe('transfer');
-      expect(row.to_account_id).not.toBe(row.account_id);
-    }
+    // The account it was to go to is kept, and another one pays.
+    expect(await saved()).toEqual([
+      expect.objectContaining({ type: 'transfer', account_id: ids.cash, to_account_id: ids.bank }),
+    ]);
     act(() => tree.unmount());
   });
 
@@ -836,9 +833,11 @@ describe('opened from a link with odd or stale parameters', () => {
     const tree = await open({ id: 'no-such-entry' });
     expect(mockAlert).toHaveBeenCalledTimes(1);
     expect(mockAlert.mock.calls[0][0]).toBe('This entry no longer exists');
-    const ok = (mockAlert.mock.calls[0][2] as { text: string; onPress?: () => void }[]).find(
+    const ok = (mockAlert.mock.calls[0][2] as { text: string; style?: string; onPress?: () => void }[]).find(
       (b) => b.text === 'OK'
     )!;
+    // The dialog runs its cancel button when it is put away with Back, so that leaves the empty form too.
+    expect(ok.style).toBe('cancel');
     act(() => ok.onPress!());
     expect(mockBack).toHaveBeenCalled();
     // Nothing was created in the meantime.
@@ -921,7 +920,6 @@ describe('what the form says is missing', () => {
 });
 
 describe('a very long note or label', () => {
-  const long = 'x'.repeat(5000);
   it('is cut at the field, so a pasted message cannot make a screen-tall row in Activity', async () => {
     const tree = await render();
     await press(tree, 'Food');
@@ -944,7 +942,6 @@ describe('a very long note or label', () => {
     const note = income.root.find((n) => n.props.accessibilityLabel === 'Note' && n.props.onChangeText);
     expect(note.props.maxLength).toBeGreaterThan(0);
     expect(note.props.maxLength).toBeLessThanOrEqual(200);
-    expect(long.length).toBeGreaterThan(note.props.maxLength);
     act(() => income.unmount());
   });
 });

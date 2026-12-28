@@ -15,8 +15,12 @@ jest.mock('@/components/ModalSheet', () => ({
     require('react').createElement(require('react-native').Text, null, `link:${label}`),
 }));
 jest.mock('@/components/DraftCard', () => ({
-  DraftCard: (p: { icon: string }) =>
-    require('react').createElement(require('react-native').View, { testID: 'draft', icon: p.icon }),
+  DraftCard: (p: { icon: string; figure?: string }) =>
+    require('react').createElement(require('react-native').View, {
+      testID: 'draft',
+      icon: p.icon,
+      figure: p.figure,
+    }),
 }));
 jest.mock('@/components/FormInput', () => ({ FormInput: () => null }));
 jest.mock('@/components/Chip', () => ({ Chip: () => null }));
@@ -241,4 +245,10 @@ it('preserves stored paise when renaming an account', async () => {
     expect.objectContaining({ name: 'Renamed', openingBalanceMinor: 12345 })
   );
   act(() => tree.unmount());
+});
+
+it('writes what a card owes with the true minus sign, as its tile does', async () => {
+  mockCount.mockResolvedValue(0);
+  const tree = await render(account({ type: 'credit_card', currentBalanceMinor: -500_000 }));
+  expect(tree.root.findByProps({ testID: 'draft' }).props.figure).toBe('−₹5,000');
 });

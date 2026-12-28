@@ -1,6 +1,7 @@
 /**
  * Every route screen opened as a person meets it: a fresh install, then a lived-in phone, with amounts shown
- * and hidden. A screen that throws, shows the crash fallback or prints NaN/undefined/[object Object] fails.
+ * and hidden. A screen that throws, draws nothing, shows the crash fallback or a failed load, or prints
+ * NaN/undefined/[object Object] fails.
  */
 import { Text } from 'react-native';
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
@@ -97,7 +98,13 @@ import { archiveCategory } from '@/db/categories';
 import { MAX_AMOUNT_MINOR } from '@/lib/amountLimits';
 import { createLoan } from '@/db/loanRecords';
 import { createPerson, addLedgerEntry } from '@/db/people';
-import { resetSettingsCache, setDefaultCurrency, setUserName, setHasOnboarded } from '@/db/settings';
+import {
+  resetSettingsCache,
+  setDefaultCurrency,
+  setHideSensitiveAmounts,
+  setUserName,
+  setHasOnboarded,
+} from '@/db/settings';
 import { UndoToastProvider } from '@/components/UndoToast';
 import { toLocalIsoDate } from '@/lib/date';
 
@@ -426,9 +433,17 @@ function textOf(tree: ReactTestRenderer): string {
 
 const BAD = [/NaN/, /undefined/, /\[object Object\]/, /-?Infinity(?! Glow)/];
 
-function expectHealthy(name: string, tree: ReactTestRenderer) {
+/** The split page draws only what Add hands it, so opened on its own it is blank (SplitScreen.test.tsx has the rest). */
+const BLANK = ['split'];
+/** Only the category page reads an id; any other screen handed one would open on a record that is not there. */
+const paramsFor = (name: string): Record<string, string> =>
+  name === 'category detail' ? { id: seededCategoryId } : {};
+
+function expectHealthy(name: string, tree: ReactTestRenderer, blank = BLANK.includes(name)) {
   const text = textOf(tree);
   expect({ name, crashed: text.includes('Something went wrong') }).toEqual({ name, crashed: false });
+  expect({ name, failed: /Couldn’t (load|open|read)/.test(text) }).toEqual({ name, failed: false });
+  expect({ name, blank: !/\p{L}/u.test(text) }).toEqual({ name, blank });
   for (const bad of BAD) {
     const m = bad.exec(text);
     expect({
@@ -560,34 +575,64 @@ describe('every screen on a brand-new install', () => {
 
   it.each(SCREENS)('%s opens with nothing in it', async (name, load) => {
     const tree = await open(load);
-    expectHealthy(name, tree);
+    // The recurring list is a section of Scheduled: with no rules it leaves itself out.
+    expectHealthy(name, tree, [...BLANK, 'recurring'].includes(name));
     act(() => tree.unmount());
   });
 });
+
+/** Hides amounts for the screens and for what they read, as the eye button does. */
+async function setHidden(hidden: boolean) {
+  mockHide = hidden;
+  await setHideSensitiveAmounts(hidden);
+}
+
+/** One figure from the lived-in ledger each of these screens is about. */
+const FIGURES: Record<string, string> = {
+  home: '₹2,480',
+  activity: '−₹250',
+  plan: '₹25,000',
+  reports: '₹80,000',
+  profile: '₹15,000',
+  you: '₹15,000',
+  budgets: '₹6,000',
+  loans: '₹2,00,000',
+  notifications: '₹2,480',
+  people: '₹1,000',
+  recurring: '₹25,000',
+  'savings goals': '₹50,000',
+};
 
 describe('every screen on a lived-in phone', () => {
   beforeAll(async () => {
     await livedIn();
   });
-  beforeEach(() => {
-    mockHide = false;
-    mockParams = { id: seededCategoryId };
+  beforeEach(async () => {
+    await setHidden(false);
     jest.spyOn(console, 'error').mockImplementation(() => {});
   });
   afterEach(() => jest.restoreAllMocks());
 
-  it.each(SCREENS)('%s shows real figures', async (name, load) => {
+  it.each(SCREENS)('%s opens on its data', async (name, load) => {
+    mockParams = paramsFor(name);
     const tree = await open(load);
     expectHealthy(name, tree);
+    if (FIGURES[name]) expect(textOf(tree)).toContain(FIGURES[name]);
     act(() => tree.unmount());
   });
 
-  it.each(SCREENS)('%s with amounts hidden', async (name, load) => {
-    mockHide = true;
-    const tree = await open(load);
-    expectHealthy(name, tree);
-    act(() => tree.unmount());
-  });
+  it.each(SCREENS)(
+    '%s keeps savings and investments out of sight while amounts are hidden',
+    async (name, load) => {
+      await setHidden(true);
+      mockParams = paramsFor(name);
+      const tree = await open(load);
+      expectHealthy(name, tree);
+      // What the pot holds, and a month of the investment category.
+      expect(textOf(tree)).not.toMatch(/₹(15,000|3,000)(?!\d)/);
+      act(() => tree.unmount());
+    }
+  );
 });
 
 /**
@@ -623,7 +668,6 @@ describe('every button on every screen of a lived-in phone', () => {
   });
   beforeEach(() => {
     mockHide = false;
-    mockParams = { id: seededCategoryId };
     complaints.length = 0;
     jest.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
       const text = args.map(String).join(' ');
@@ -637,6 +681,7 @@ describe('every button on every screen of a lived-in phone', () => {
   it.each(SCREENS.filter(([name]) => !['split', 'notification settings'].includes(name)))(
     '%s',
     async (name, load) => {
+      mockParams = paramsFor(name);
       let tree = await open(load);
       const labels = [...buttons(tree).keys()].slice(0, 25);
       for (const label of labels) {
@@ -666,21 +711,22 @@ describe('every screen on a phone full of awkward data', () => {
   beforeAll(async () => {
     await awkward();
   });
-  beforeEach(() => {
-    mockHide = false;
-    mockParams = { id: seededCategoryId };
+  beforeEach(async () => {
+    await setHidden(false);
     jest.spyOn(console, 'error').mockImplementation(() => {});
   });
   afterEach(() => jest.restoreAllMocks());
 
   it.each(SCREENS)('%s copes', async (name, load) => {
+    mockParams = paramsFor(name);
     const tree = await open(load);
     expectHealthy(name, tree);
     act(() => tree.unmount());
   });
 
   it.each(SCREENS)('%s copes with amounts hidden', async (name, load) => {
-    mockHide = true;
+    await setHidden(true);
+    mockParams = paramsFor(name);
     const tree = await open(load);
     expectHealthy(name, tree);
     act(() => tree.unmount());
@@ -796,7 +842,7 @@ describe('Home, stepping between months on a lived-in phone', () => {
     act(() => tree.unmount());
   });
 
-  it('lands on the last month asked for when stepped quickly', async () => {
+  it('steps one month, not three, when three steps arrive before the page has redrawn', async () => {
     const tree = await open(SCREENS[0][1]);
     await act(async () => {
       for (let i = 0; i < 3; i++) {
@@ -818,7 +864,7 @@ describe('Home, stepping between months on a lived-in phone', () => {
     const tree = await open(SCREENS[0][1]);
     const { Section } = require('@/components/Section');
     const titles = tree.root.findAllByType(Section).map((n) => n.props.title);
-    expect(titles.indexOf('Your accounts')).toBeGreaterThanOrEqual(0);
+    expect(titles.indexOf('Upcoming')).toBeGreaterThanOrEqual(0);
     expect(titles.indexOf('Your accounts')).toBeGreaterThan(titles.indexOf('Upcoming'));
     expect(titles).not.toContain('Spending');
     expect(tree.root.findAllByProps({ testID: 'home-swipe-pages' })).toHaveLength(0);
@@ -1173,6 +1219,7 @@ it('renders Home financial content while secondary housekeeping is still pending
   try {
     const { HomeSkeleton } = require('@/features/home/HomeSkeleton');
     expect(tree.root.findAllByType(HomeSkeleton)).toHaveLength(0);
+    expect(textOf(tree)).toContain('Your accounts');
     expectHealthy('Home before housekeeping', tree);
   } finally {
     await act(async () => {

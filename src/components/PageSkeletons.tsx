@@ -161,6 +161,8 @@ const styles = themedStyles(() =>
       padding: 12,
       gap: 8,
       borderRadius: theme.radius.xl,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.borderSoft,
       backgroundColor: theme.colors.surface,
     },
     chips: { flexDirection: 'row', gap: 6 },

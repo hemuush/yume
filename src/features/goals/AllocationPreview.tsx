@@ -1,10 +1,12 @@
 import { Text } from '@/components/Text';
-import { formatMoneyExact as money } from '@/lib/money';
+import { formatMaskableMoney } from '@/lib/money';
 import { wishStyles as s } from './wish.styles';
 import { View, Keyboard } from 'react-native';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { allocationImpact, type Allocation } from './allocationImpact';
 import type { Wish } from '@/db/wishlist';
+
+const money = (minor: number) => formatMaskableMoney(minor, { exact: true });
 
 export function AllocationPreview({
   id,

@@ -1,5 +1,6 @@
 import { createBudget, type LapsedBudget, type BudgetInput } from '@/db/budgets';
 import { errorMessage } from '@/lib/errorMessage';
+import { asSentence } from '@/lib/sentence';
 
 /** Continue every eligible budget, retaining failures for an honest partial-success message. */
 export async function continueBudgets(
@@ -17,7 +18,7 @@ export async function continueBudgets(
         periodMonth,
       });
     } catch (e) {
-      failures.push(`${item.categoryName}: ${errorMessage(e)}`);
+      failures.push(`${item.categoryName}: ${asSentence(errorMessage(e))}`);
     }
   }
   return failures;

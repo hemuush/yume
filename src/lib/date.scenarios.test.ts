@@ -29,14 +29,15 @@ describe('date calculation matrix — every year × month × day combination', (
           }
         });
 
-        it(`${iso}: adding 12 months lands exactly one year later on the same month and day (or Feb 28/29 fallback)`, () => {
+        it(`${iso}: adding 12 months lands exactly one year later on the same month and day`, () => {
           const later = parseLocalIsoDate(addMonthsToIsoDate(iso, 12));
           const original = parseLocalIsoDate(iso);
           expect(later.getFullYear()).toBe(original.getFullYear() + 1);
           expect(later.getMonth()).toBe(original.getMonth());
+          expect(later.getDate()).toBe(day);
         });
 
-        it(`${iso}: monthsBetweenIsoDates is never negative when the reference date is not before it`, () => {
+        it(`${iso}: no months lie between it and itself`, () => {
           expect(monthsBetweenIsoDates(iso, iso)).toBe(0);
         });
       }

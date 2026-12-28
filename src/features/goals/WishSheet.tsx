@@ -48,7 +48,7 @@ const titles = {
   buy: 'Record purchase',
   link: 'Link an expense',
   remove: 'Remove wish',
-  delete: 'Delete permanently',
+  delete: 'Delete for good',
   restore: 'Restore wish',
   unlink: 'Unlink expense',
 };
@@ -82,8 +82,9 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
     setMatch(undefined);
     setError(null);
   }
-  const [openedWith] = useState(() => JSON.stringify(draft));
-  const askThenClose = useConfirmClose(() => !saved && JSON.stringify(draft) !== openedWith, close);
+  const entered = JSON.stringify([draft, purchase]);
+  const [openedWith] = useState(entered);
+  const askThenClose = useConfirmClose(() => !saved && entered !== openedWith, close);
   const submit = () => {
     Keyboard.dismiss();
     void run(
@@ -155,7 +156,7 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
       onClose={backLabel ? goBack : askThenClose}
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} style={s.error} />
+          <FormError message={error} />
           {similar && (
             <PrimaryButton
               compact

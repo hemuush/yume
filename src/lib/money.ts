@@ -60,7 +60,8 @@ export function getCurrencySymbol(currency?: string): string {
 
 /**
  * Amount as the "hide savings & investment amounts" toggle shows it: the real figure, or (when `masked`) a
- * placeholder that still reads as money. Shared by in-app `<Amount>` and the widgets so they can't disagree.
+ * placeholder that still reads as money. Shared by in-app `<Amount>` and the widgets so they can't disagree. Always for
+ * the screen, so a negative amount starts with the true minus sign, as in `formatMoneyDisplay`.
  */
 export function formatMaskableMoney(
   minor: number,
@@ -68,7 +69,7 @@ export function formatMaskableMoney(
 ): string {
   return opts.masked
     ? `${getCurrencySymbol(opts.currency)}••••`
-    : (opts.exact ? formatMoneyExact : formatMoney)(minor, opts.currency);
+    : (opts.exact ? formatMoneyExact : formatMoney)(minor, opts.currency).replace(/^-/, '−');
 }
 
 /**

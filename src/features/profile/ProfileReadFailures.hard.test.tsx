@@ -25,8 +25,6 @@ jest.mock('@/db/settings', () => ({
   SUPPORTED_CURRENCIES: [{ code: 'INR', label: 'Indian Rupee' }],
   getDefaultCurrency: () => Promise.reject(new Error('x')),
   setDefaultCurrency: async () => {},
-  getDailySpendingGoal: () => Promise.reject(new Error('x')),
-  setDailySpendingGoal: async () => {},
   getNotificationPrefs: () => Promise.reject(new Error('x')),
   getLastLocalBackupResult: () => Promise.reject(new Error('x')),
 }));
@@ -81,9 +79,10 @@ it('Settings renders with every read failing, says so, and invents no backup or 
   });
 });
 
-it('You renders with every read failing without throwing, and invents no balances', async () => {
+it('You renders with every read failing without throwing, and invents no balances and offers a retry', async () => {
   const tree = await mount(<YouSection />);
   expect(texts(tree).join(' ')).not.toMatch(/₹\d/);
+  expect(texts(tree)).toContain('Retry');
   await act(async () => {
     tree.unmount();
   });

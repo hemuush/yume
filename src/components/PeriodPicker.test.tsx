@@ -26,7 +26,8 @@ jest.mock('@/db/reports', () => ({
   })),
 }));
 
-import { PeriodPicker, compactMoney } from './PeriodPicker';
+import { compactMoney } from '@/lib/compactMoney';
+import { PeriodPicker } from './PeriodPicker';
 import { getSpendByMonth } from '@/db/reports';
 
 const today = new Date(2026, 9, 8);

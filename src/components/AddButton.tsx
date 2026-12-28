@@ -24,6 +24,8 @@ export function AddButton({ label = '+ Add', disabled, ...rest }: Props) {
       onPressOut={onPressOut}
       style={[styles.btn, animatedStyle, disabled && styles.disabled]}
       accessibilityRole="button"
+      // The plus is drawn as text: without this it is read out as "plus Add".
+      accessibilityLabel={label.replace(/^\+ /, '')}
       // The pill is 36dp tall; the slop lifts the touch target to 52dp without changing how it looks.
       hitSlop={HIT_SLOP}
       {...rest}

@@ -44,8 +44,7 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    // Same reasoning as AccentContext: falls back to the cached default
-    // already seeded above rather than leaving an unhandled rejection.
+    // A failed read keeps the cached value already seeded above.
     const read = () => {
       const call = ++generation.current;
       return getHideSensitiveAmounts()
@@ -87,7 +86,7 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
     } catch {
       // Keep the switch usable this session, but don't imply persisted preferences or queued alerts changed.
       showAlert(
-        'Privacy preference not saved',
+        'Couldn’t save “Hide amounts”',
         'The switch applies for this session. Saved preferences and scheduled reminders couldn’t be updated.'
       );
     }

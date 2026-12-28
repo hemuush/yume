@@ -38,10 +38,9 @@ const You = memo(YouSection);
 const Settings = memo(SettingsSection);
 
 /**
- * Personal card with inline name editing plus a "You"/"Settings" segment, the shared
- * shell for YouSection and SettingsSection; Settings has no route of its own (nothing else linked to it).
+ * The You page: the name card with its inline edit, then a You/Settings switch over YouSection and SettingsSection
+ * (Settings has no route of its own). Its own screen with a back button, or the You tab (`asTab`, none).
  */
-/** The Profile page, as its own screen (with a back button) or as the You tab (`asTab`, none). */
 export function ProfileScreenBody({ asTab = false }: { asTab?: boolean }) {
   const insets = useSafeAreaInsets();
   const tabScrollPad = useTabScrollPad();

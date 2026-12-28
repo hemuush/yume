@@ -3,18 +3,20 @@ import Svg, { Circle } from 'react-native-svg';
 import { Text } from '@/components/Text';
 import type { CategoryBreakdownItem } from '@/db/reports';
 import { chartColor } from '@/lib/categoryTone';
+import { sharePct } from '@/lib/format';
 import { theme } from '@/constants/theme';
 
+/** The ring's own units; `diameter` is what it is drawn at. */
 const size = 132;
 const radius = 54;
 const length = 2 * Math.PI * radius;
 export function ShareRing({
-  diameter = size,
+  diameter,
   rows,
   selected,
   onSelect,
 }: {
-  diameter?: number;
+  diameter: number;
   rows: CategoryBreakdownItem[];
   selected?: CategoryBreakdownItem;
   onSelect: (item: CategoryBreakdownItem) => void;
@@ -80,7 +82,7 @@ export function ShareRing({
             numberOfLines={1}
             style={{ fontSize: 15, fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary }}
           >
-            {Math.round((focus.totalMinor / total) * 1000) / 10}%
+            {sharePct(focus.totalMinor / total)}
           </Text>
         </View>
       </View>

@@ -154,7 +154,7 @@ describe('split page', () => {
     const tree = open();
     await addCategory(tree);
     await press(tree, 'pick Groceries');
-    expect(texts(tree)).toContain('That category is already in this split.');
+    expect(texts(tree)).toContain('That category is already in this split');
     expect(texts(tree).filter((t) => t === 'Groceries')).toHaveLength(1);
   });
 

@@ -1,11 +1,10 @@
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
-import { formatMoney } from '@/lib/money';
+import { formatMoneyDisplay } from '@/lib/money';
 import { compactMoney } from '@/lib/compactMoney';
-import { getScheme } from '@/theme/scheme';
-import { themedStyles, themedValue } from '@/theme/themedStyles';
-import { LinearGradient } from 'expo-linear-gradient';
+import { themedStyles } from '@/theme/themedStyles';
+import { useAccent } from '@/theme/AccentContext';
 import { withPressed } from '@/lib/pressed';
 import { haptics } from '@/lib/haptics';
 import { hexToRgba } from '@/lib/color';
@@ -14,18 +13,11 @@ import { homeInk } from '@/theme/ink';
 import type { SpendBar } from './spendChart';
 
 const SHORT_DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-/** The tallest column, and the room above it for its amount. */
-const BAR_MAX = 96;
-export const WEEK_AREA = BAR_MAX + 26;
-const AREA = WEEK_AREA;
-const BAR_MIN = 10;
-
-/** Columns above the daily average are deep, the rest pale; today is coral. */
-const BAR_INK = themedValue(() =>
-  getScheme() === 'dark'
-    ? { above: ['#93A5FF', '#5B6FE0'], below: ['#465178', '#343D5E'], today: ['#FF9A84', '#E0624C'] }
-    : { above: ['#5B6FE0', '#33409E'], below: ['#C3CCF6', '#A3AFEA'], today: ['#FF8266', '#D9452E'] }
-) as { above: [string, string]; below: [string, string]; today: [string, string] };
+/** A capsule's height, and the room above it for the tagged day's amount. */
+const BAR_MAX = 56;
+export const WEEK_AREA = BAR_MAX + 24;
+/** The least a day with any spending shows: a full round end. */
+const BAR_MIN = 14;
 
 interface StripDay {
   /** YYYY-MM-DD. */
@@ -48,9 +40,9 @@ export function stripDaysOf(bars: SpendBar[]): StripDay[] {
 }
 
 /**
- * The week as seven columns: what each day spent, on one baseline, with the daily average as a dashed line. Days above
- * the average are deep, the rest pale, today coral; the picked day (or today) wears its amount in a dark tag. Days to
- * come are a dot. With amounts hidden every column is the same, with no amounts or average. Tapping a day picks it.
+ * The week as seven capsules, drawn as Home draws its week: what each day spent fills its capsule, a dashed tick on
+ * each marks the daily average, and one day (the picked one, else today) turns deep and wears its amount. Days to
+ * come are faint. With amounts hidden every capsule fills alike, with no amounts or average. Tapping a day picks it.
  */
 export function ActivityWeekStrip({
   days,
@@ -66,6 +58,7 @@ export function ActivityWeekStrip({
   /** A page that is only there to slide in: dates and nothing to press. */
   inert?: boolean;
 }) {
+  const { accent } = useAccent();
   const elapsed = days.filter((d) => !d.future);
   const peak = Math.max(1, ...elapsed.map((d) => d.totalMinor));
   const average =
@@ -77,24 +70,16 @@ export function ActivityWeekStrip({
   return (
     <View pointerEvents={inert ? 'none' : 'auto'}>
       <View style={styles.row}>
-        {average > 0 && (
-          <View pointerEvents="none" style={[styles.average, { top: AREA - averageHeight }]}>
-            {Array.from({ length: 40 }, (_, i) => (
-              <View key={i} style={styles.dash} />
-            ))}
-          </View>
-        )}
         {days.map((day) => {
           const dt = parseLocalIsoDate(day.key);
           const isSelected = day.key === selected;
           const disabled = day.future || !!inert;
-          const spent = !day.future && (hideAmounts || day.totalMinor > 0);
-          const height = hideAmounts ? 28 : Math.max(BAR_MIN, (day.totalMinor / peak) * BAR_MAX);
-          const ink = day.today
-            ? BAR_INK.today
-            : !hideAmounts && day.totalMinor > average
-              ? BAR_INK.above
-              : BAR_INK.below;
+          const height = hideAmounts
+            ? 28
+            : day.totalMinor > 0
+              ? Math.max(BAR_MIN, (day.totalMinor / peak) * BAR_MAX)
+              : 0;
+          const isTagged = day.key === tagged;
           return (
             <Pressable
               key={day.key}
@@ -104,147 +89,138 @@ export function ActivityWeekStrip({
                 haptics.tap();
                 onSelect(day.key);
               }}
-              style={withPressed([styles.day, isSelected && !day.today && styles.daySelected])}
+              style={withPressed(styles.day)}
               accessibilityRole="button"
               accessibilityState={{ selected: isSelected, disabled }}
               accessibilityHint={isSelected ? 'Show the full week' : undefined}
-              accessibilityLabel={`${SHORT_DAY[dt.getDay()]} ${dt.getDate()}${
-                day.future || hideAmounts ? '' : `, ${formatMoney(day.totalMinor)}`
+              accessibilityLabel={`${SHORT_DAY[dt.getDay()]} ${dt.getDate()}${day.today ? ', today' : ''}${
+                day.future || hideAmounts ? '' : `, ${formatMoneyDisplay(day.totalMinor)}`
               }`}
             >
               <View style={styles.area}>
-                {!hideAmounts && !day.future && day.totalMinor > 0 && (
-                  <View style={[styles.tag, day.key === tagged && styles.tagOn]}>
-                    <Text
-                      style={[styles.amount, day.key === tagged && styles.amountOn]}
-                      numberOfLines={1}
-                      maxFontSizeMultiplier={1.15}
-                    >
-                      {compactMoney(day.totalMinor)}
-                    </Text>
+                <View
+                  style={[
+                    styles.track,
+                    { backgroundColor: hexToRgba(accent, 0.2) },
+                    isSelected && styles.trackOn,
+                    day.future && styles.trackFuture,
+                  ]}
+                />
+                {!day.future && height > 0 && (
+                  <View
+                    style={[
+                      styles.bar,
+                      {
+                        height,
+                        backgroundColor: isTagged ? theme.colors.link : hexToRgba(accent, 0.6),
+                      },
+                    ]}
+                  />
+                )}
+                {average > 0 && <View style={[styles.averageTick, { bottom: averageHeight }]} />}
+                {!hideAmounts && !day.future && isTagged && day.totalMinor > 0 && (
+                  <View style={[styles.tagWrap, { bottom: height + 4 }]}>
+                    <View style={styles.tag}>
+                      <Text style={styles.amount} numberOfLines={1} maxFontSizeMultiplier={1.15}>
+                        {compactMoney(day.totalMinor)}
+                      </Text>
+                    </View>
                   </View>
                 )}
-                {spent ? (
-                  <LinearGradient colors={ink} style={[styles.bar, { height }]} />
-                ) : (
-                  <View style={styles.dot} />
-                )}
               </View>
-              <Text style={[styles.name, day.future && styles.faint]}>{SHORT_DAY[dt.getDay()]}</Text>
-              <View
-                style={[
-                  styles.num,
-                  isSelected && styles.numSelected,
-                  isSelected && day.today && styles.numSelectedToday,
-                ]}
+              <Text
+                style={[styles.name, isTagged && styles.labelOn, day.future && styles.faint]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.85}
+                maxFontSizeMultiplier={1.15}
               >
-                <Text
-                  style={[
-                    styles.numText,
-                    day.today && styles.numTextToday,
-                    day.future && styles.faint,
-                    isSelected && styles.numTextSelected,
-                  ]}
-                >
-                  {dt.getDate()}
-                </Text>
-              </View>
+                {day.today ? 'Today' : SHORT_DAY[dt.getDay()]}
+              </Text>
+              <Text style={[styles.numText, day.future && styles.faint]}>{dt.getDate()}</Text>
             </Pressable>
           );
         })}
       </View>
-      {/* Always under the columns, and its line is held while there is nothing to average, so the card keeps one
+      {/* Always under the capsules, and its line is held while there is nothing to average, so the card keeps one
           height from week to week. */}
-      <Text style={[styles.averageText, styles.averageBelow]}>
-        {average > 0 ? `${formatMoney(average)} daily average` : ' '}
-      </Text>
+      <View style={styles.key}>
+        {average > 0 && <View style={styles.swatch} />}
+        <Text style={styles.averageText}>
+          {average > 0 ? `Daily average ${formatMoneyDisplay(average)}` : ' '}
+        </Text>
+      </View>
     </View>
   );
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    row: { flexDirection: 'row', gap: 2 },
-    day: {
-      flex: 1,
-      alignItems: 'center',
-      paddingBottom: 4,
-      borderRadius: theme.radius.md,
-      // Always a background (a 1 % tint): a rounded view that only gets its first background later shows square on Android.
-      backgroundColor: hexToRgba(homeInk.tick, 0.01),
+    row: { flexDirection: 'row', gap: 6 },
+    day: { flex: 1, minWidth: 0, alignItems: 'center', paddingBottom: 4 },
+    area: { alignSelf: 'stretch', height: WEEK_AREA, alignItems: 'center', justifyContent: 'flex-end' },
+    track: {
+      position: 'absolute',
+      bottom: 0,
+      width: '100%',
+      maxWidth: 28,
+      height: BAR_MAX,
+      borderRadius: 14,
+      borderWidth: 1.5,
+      borderColor: 'transparent',
     },
-    daySelected: { backgroundColor: homeInk.chip },
-    area: {
-      alignSelf: 'stretch',
-      height: AREA,
-      alignItems: 'center',
-      justifyContent: 'flex-end',
-      gap: 3,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: homeInk.divider,
+    trackOn: { borderColor: theme.colors.inkLine },
+    trackFuture: { opacity: 0.45 },
+    bar: { width: '100%', maxWidth: 28, borderRadius: 14 },
+    averageTick: {
+      position: 'absolute',
+      width: '70%',
+      maxWidth: 24,
+      height: 0,
+      borderTopWidth: 1.5,
+      borderStyle: 'dashed',
+      borderColor: theme.colors.inkOff,
     },
+    // Wider than its column, so a long amount stays on one line.
+    tagWrap: { position: 'absolute', left: -12, right: -12, alignItems: 'center' },
     tag: {
-      paddingHorizontal: 4,
+      paddingHorizontal: 6,
       paddingVertical: 2,
       borderRadius: 8,
-      backgroundColor: hexToRgba(homeInk.tick, 0.01),
+      backgroundColor: theme.colors.action,
     },
-    tagOn: { backgroundColor: homeInk.text },
     amount: {
       fontFamily: theme.font.bodyBold,
       fontSize: 11,
       lineHeight: 14,
       fontVariant: ['tabular-nums'],
-      color: homeInk.secondary,
+      color: theme.colors.onInk,
     },
-    amountOn: { color: homeInk.background },
-    bar: {
-      width: '62%',
-      maxWidth: 30,
-      borderTopLeftRadius: 10,
-      borderTopRightRadius: 10,
-      borderBottomLeftRadius: 4,
-      borderBottomRightRadius: 4,
-    },
-    dot: { width: 6, height: 6, borderRadius: 3, marginBottom: 2, backgroundColor: homeInk.rest },
-    average: {
-      position: 'absolute',
-      left: 0,
-      right: 0,
-      height: 1,
-      flexDirection: 'row',
-      overflow: 'hidden',
-      gap: 4,
-    },
-    dash: { width: 6, height: 1, backgroundColor: homeInk.rest },
-    averageText: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 11,
-      lineHeight: 13,
-      color: homeInk.secondary,
-    },
-    averageBelow: { textAlign: 'center', marginTop: 2 },
     name: {
+      alignSelf: 'stretch',
+      textAlign: 'center',
       marginTop: 6,
       fontFamily: theme.font.bodyMedium,
       fontSize: 11,
       lineHeight: 14,
       color: homeInk.secondary,
     },
+    labelOn: { fontFamily: theme.font.bodyBold, color: homeInk.text },
     faint: { color: homeInk.faint },
-    num: {
-      marginTop: 2,
-      minWidth: 26,
-      minHeight: 22,
-      borderRadius: 8,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: hexToRgba(homeInk.tick, 0.01),
+    numText: { fontFamily: theme.font.bodyBold, fontSize: 13, lineHeight: 18, color: homeInk.text },
+    key: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 2 },
+    swatch: {
+      width: 14,
+      height: 0,
+      borderTopWidth: 1.5,
+      borderStyle: 'dashed',
+      borderColor: theme.colors.inkOff,
     },
-    numSelected: { backgroundColor: homeInk.text },
-    numSelectedToday: { backgroundColor: homeInk.today },
-    numText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: homeInk.text },
-    numTextToday: { color: homeInk.today },
-    numTextSelected: { color: homeInk.background },
+    averageText: {
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 11,
+      lineHeight: 13,
+      color: homeInk.secondary,
+    },
   })
 );
