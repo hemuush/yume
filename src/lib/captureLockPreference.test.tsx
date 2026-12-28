@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Pressable } from 'react-native';
 import { Text } from '@/components/Text';
 import { useAppLock } from '@/lib/AppLockContext';
-import { setAppLockEnabled } from '@/db/settings';
+import { getAppLockEnabled, setAppLockEnabled } from '@/db/settings';
 import { preventScreenCaptureAsync } from 'expo-screen-capture';
 import { router } from 'expo-router';
 import RootLayout from '../../app/_layout';
@@ -51,7 +51,7 @@ jest.mock('@/db/client', () => ({ getDb: async () => ({}) }));
 jest.mock('@/db/settings', () => ({
   getHasOnboarded: async () => true,
   setHasOnboarded: jest.fn(),
-  getAppLockEnabled: async () => false,
+  getAppLockEnabled: jest.fn(async () => false),
   setAppLockEnabled: jest.fn(async () => {}),
   getHideSensitiveAmounts: async () => false,
   getAppearance: async () => 'system',
@@ -82,8 +82,14 @@ jest.mock('@/components/MilestoneNote', () => ({
   MilestoneNoteProvider: ({ children }: { children: ReactNode }) => children,
   BudgetMonthWatcher: () => null,
 }));
-jest.mock('@/components/LockScreen', () => ({ LockScreen: () => null }));
+jest.mock('@/components/LockScreen', () => ({
+  LockScreen: ({ onUnlocked }: { onUnlocked: () => void }) => <MockLockScreen onUnlocked={onUnlocked} />,
+}));
 jest.mock('@/features/onboarding/Onboarding', () => ({ Onboarding: () => null }));
+
+function MockLockScreen({ onUnlocked }: { onUnlocked: () => void }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel="Unlock" onPress={onUnlocked} />;
+}
 
 function MockSettings() {
   const { lockEnabled, setLockEnabled } = useAppLock();
@@ -160,8 +166,13 @@ it('takes you back to the screen you were on once protection is applied', async 
 });
 
 it('does not restore a screen when protection was already applied before anything was open', async () => {
+  jest.mocked(getAppLockEnabled).mockResolvedValueOnce(true).mockResolvedValueOnce(true);
+  jest.mocked(preventScreenCaptureAsync).mockReset().mockResolvedValue(undefined);
   jest.mocked(router.navigate).mockClear();
   await render(<RootLayout />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Unlock' }));
+  expect(preventScreenCaptureAsync).toHaveBeenCalled();
+  expect(screen.getByText('Lock enabled')).toBeOnTheScreen();
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
   });

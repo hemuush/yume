@@ -68,10 +68,9 @@ describe('Spent card', () => {
   });
 
   it('shows no comparison when there is nothing to compare, or no change', () => {
-    expect(texts(headline({ expenseChangeMinor: null })).some((t) => /more than|less than/.test(t))).toBe(
-      false
-    );
-    expect(texts(headline({ expenseChangeMinor: 0 })).some((t) => /more than|less than/.test(t))).toBe(false);
+    // The amount and its "than last week" are separate texts, so each is looked for on its own.
+    for (const expenseChangeMinor of [null, 0])
+      expect(texts(headline({ expenseChangeMinor })).filter((t) => /more|less|than/.test(t))).toEqual([]);
   });
 });
 
@@ -111,7 +110,13 @@ describe('Spent card chart', () => {
 });
 
 describe('Activity filter bar', () => {
-  function bar(categoryIds: string[], onOpenFilters?: () => void, filterCount = 0, onFilterType = jest.fn()) {
+  function bar(
+    categoryIds: string[],
+    onOpenFilters?: () => void,
+    filterCount = 0,
+    onFilterType = jest.fn(),
+    onRemoveCategory = jest.fn()
+  ) {
     let r!: ReactTestRenderer;
     act(() => {
       r = create(
@@ -124,7 +129,7 @@ describe('Activity filter bar', () => {
           accountIds={[]}
           categoryName={(id) => (id === 'groc' ? 'Groceries' : id)}
           accountName={(id) => id}
-          onRemoveCategory={jest.fn()}
+          onRemoveCategory={onRemoveCategory}
           onRemoveAccount={jest.fn()}
           onClearAll={jest.fn()}
         />
@@ -232,8 +237,16 @@ describe('Activity filter bar', () => {
     dimensions.mockRestore();
   });
 
-  it('adds a removable chip for a picked category', () => {
-    expect(texts(bar(['groc']))).toContain('Groceries');
+  it('adds a chip for a picked category, which takes the category off again when tapped', () => {
+    const remove = jest.fn();
+    const tree = bar(['groc'], undefined, 0, jest.fn(), remove);
+    expect(texts(tree)).toContain('Groceries');
+    const chip = tree.root.find(
+      (n) => n.props.accessibilityLabel === 'Remove the Groceries filter' && n.props.onPress
+    );
+    act(() => chip.props.onPress());
+    expect(remove).toHaveBeenCalledWith('groc');
+    act(() => tree.unmount());
   });
 });
 

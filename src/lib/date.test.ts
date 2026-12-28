@@ -7,6 +7,7 @@ import {
   wholeDaysBetween,
   isIsoDate,
 } from './date';
+import { setTimeZone } from '@/test-support/timeZone';
 
 describe('isIsoDate', () => {
   it.each(['2026-02-29', '2026-02-31', '2026-13-01', '2026-00-01', '2026-01-00', '2026-1-01', undefined])(
@@ -79,21 +80,26 @@ describe('addMonthsToIsoDate', () => {
     expect(addMonthsToIsoDate('2024-06-10', 0)).toBe('2024-06-10');
   });
 
-  it('never round-trips through UTC, so it is correct regardless of the device timezone offset', () => {
-    // A date-only string parsed via `new Date(str)` is UTC midnight; in a positive-offset
-    // timezone that reads back as the previous local day. addMonthsToIsoDate must not do that.
-    expect(addMonthsToIsoDate('2024-01-01', 0)).toBe('2024-01-01');
-  });
+  it.each(['Pacific/Kiritimati', 'Asia/Kolkata', 'UTC', 'America/New_York', 'Pacific/Pago_Pago'])(
+    'never round-trips through UTC, so it is correct in %s',
+    (zone) => {
+      const back = setTimeZone(zone);
+      try {
+        // A date-only string parsed via `new Date(str)` is UTC midnight, the day before west of Greenwich; written
+        // with `toISOString()`, a local midnight is the day before east of it.
+        expect(addMonthsToIsoDate('2024-01-01', 0)).toBe('2024-01-01');
+        expect(addMonthsToIsoDate('2024-01-31', 1)).toBe('2024-02-29');
+      } finally {
+        back();
+      }
+    }
+  );
 });
 
 describe('monthsBetweenIsoDates', () => {
   it('counts whole elapsed months, flooring a partial final month', () => {
     expect(monthsBetweenIsoDates('2025-09-05', '2026-09-04')).toBe(11); // one day short of 12 full months
     expect(monthsBetweenIsoDates('2025-09-05', '2026-09-05')).toBe(12);
-  });
-
-  it('matches the Hdfc loan scenario that motivated it: ~1 year elapsed is nowhere near 50 months', () => {
-    expect(monthsBetweenIsoDates('2025-09-05', '2026-09-05')).toBeLessThan(50);
   });
 
   it('never goes negative for a start date after the reference date', () => {
@@ -117,7 +123,12 @@ describe('daysUntilIsoDate', () => {
   });
 
   it('measures from local midnight, so the current time of day never changes the count', () => {
-    expect(daysUntilIsoDate(shift(1))).toBe(1);
+    for (const [hour, minute] of [
+      [0, 0],
+      [12, 0],
+      [23, 59],
+    ])
+      expect(daysUntilIsoDate('2026-03-05', new Date(2026, 2, 4, hour, minute))).toBe(1);
   });
 });
 
@@ -128,5 +139,14 @@ describe('wholeDaysBetween', () => {
     expect(wholeDaysBetween('2026-03-01', '2026-04-01')).toBe(31);
     expect(wholeDaysBetween('2026-10-01', '2026-11-30')).toBe(60);
     expect(wholeDaysBetween('', '2026-10-02')).toBeNaN();
+    const back = setTimeZone('America/New_York');
+    try {
+      // The clocks go forward on 8 March 2026 (a 23-hour day) and back on 1 November (25 hours).
+      expect(wholeDaysBetween('2026-03-08', '2026-03-09')).toBe(1);
+      expect(wholeDaysBetween('2026-11-01', '2026-11-02')).toBe(1);
+      expect(wholeDaysBetween('2026-11-02', '2026-11-01')).toBe(-1);
+    } finally {
+      back();
+    }
   });
 });

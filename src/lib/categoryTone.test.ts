@@ -3,7 +3,7 @@ import { getPalette } from '@/theme/palette';
 import { CATEGORY_COLOR_PALETTE } from '@/constants/theme';
 import { DEFAULT_CATEGORIES } from '@/constants/categories';
 import { applyScheme } from '@/theme/scheme';
-import { contrastRatio } from './color';
+import { contrastRatio, hexToHsl } from './color';
 import { categoryTone, chartColor } from './categoryTone';
 
 const colours = [...new Set([...CATEGORY_COLOR_PALETTE, ...DEFAULT_CATEGORIES.map((c) => c.color)])];
@@ -25,7 +25,9 @@ it('is a pale wash in light mode and a deep one in dark', () => {
   const light = categoryTone('#FF9E7D')!;
   applyScheme('dark');
   const dark = categoryTone('#FF9E7D')!;
-  expect(light.fill).not.toBe(dark.fill);
+  const lightness = (hex: string) => hexToHsl(hex)[2];
+  expect(lightness(light.fill)).toBeGreaterThan(80);
+  expect(lightness(dark.fill)).toBeLessThan(40);
 });
 
 it('leaves a colour that is not hex, or none, to the neutral tile', () => {

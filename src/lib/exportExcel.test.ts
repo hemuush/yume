@@ -396,12 +396,7 @@ describe('a period export', () => {
     // Local midnight of the entry's own day, so no time of day (or the day before) reaches the sheet.
     const day = ws['A2'].v as Date;
     expect([day.getHours(), day.getMinutes()]).toEqual([0, 0]);
-    expect(toLocalIsoDate(day)).toBe(
-      [...ledger.transactions]
-        .map((t) => t.date)
-        .sort()
-        .at(-1)
-    );
+    expect(toLocalIsoDate(day)).toBe('2026-09-30');
     const rows = XLSX.utils.sheet_to_json<any[]>(ws, { header: 1 });
     const pizza = rows.find((r) => r[9] === 'Pizza')!;
     expect(pizza[4]).toBe('Food & Dining');
@@ -443,6 +438,7 @@ describe('a period export', () => {
     const bytes = XLSX.write(wb, { bookType: 'xlsx', type: 'array', cellDates: true }) as ArrayBuffer;
     const back = XLSX.read(new Uint8Array(bytes), { type: 'array', cellDates: true });
     expect(back.Sheets['Entries']['A2'].t).toBe('d');
+    expect(toLocalIsoDate(back.Sheets['Entries']['A2'].v as Date)).toBe('2026-09-30');
   });
 });
 

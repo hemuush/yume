@@ -71,7 +71,7 @@ jest.mock('@/db/loans', () => ({ undoInstallmentPayment: jest.fn() }));
 jest.mock('@/db/people', () => ({ undoPersonTransaction: jest.fn() }));
 
 import { TransactionDetailModal } from './TransactionDetailModal';
-import { createTransaction } from '@/db/ledger';
+import { createTransaction, deleteTransaction } from '@/db/ledger';
 import { router } from 'expo-router';
 import { toLocalIsoDate } from '@/lib/date';
 
@@ -250,6 +250,7 @@ describe('entry detail', () => {
       const link = rows(tree, 'Open Food category')[0];
       (router.push as jest.Mock).mockClear();
       act(() => link.props.onPress());
+      expect(tree.root.findByType(TransactionDetailModal).props.onClose).toHaveBeenCalledTimes(1);
       expect(router.push).not.toHaveBeenCalled();
       expect(router.back).not.toHaveBeenCalled();
     } finally {
@@ -267,8 +268,7 @@ describe('entry detail', () => {
   it('offers none of this for an entry tied to a loan', async () => {
     mockLink.current = { kind: 'loan', loanPaymentId: 'p1' };
     const tree = await render();
-    // No "Do more" page at all, so nothing to switch to.
-    expect(tree.root.findAll((n) => n.props.value === 'details' && n.props.onChange)).toHaveLength(0);
+    expect(rows(tree, 'Refund options')).toHaveLength(0);
     expect(rows(tree, 'Log again today')).toHaveLength(0);
     expect(rows(tree, 'Schedule it')).toHaveLength(0);
   });
@@ -321,26 +321,28 @@ describe('the entry card', () => {
 
   it('describes each action for screen readers without showing a hint line', async () => {
     const tree = await render();
-    const log = rows(tree, 'Log again today')[0];
-    expect(log.props.accessibilityHint).toBe('Same amount, account and label');
+    expect(rows(tree, 'Log again today')[0].props.accessibilityHint).toBe('Same amount, account and label');
     const text = shownText(tree);
-    expect(text).not.toContain('Same entry');
-    expect(text).not.toContain('Set schedule');
-    expect(text).not.toContain('Track or receive');
+    for (const label of ['Log again today', 'Schedule it', 'Refund options']) {
+      const hint = rows(tree, label)[0].props.accessibilityHint;
+      expect(hint).toEqual(expect.any(String));
+      expect(text).not.toContain(hint);
+    }
   });
 });
 
 describe('deleting from the sheet', () => {
   it('asks once in place before it deletes', async () => {
+    jest.mocked(deleteTransaction).mockClear();
     const tree = await render();
-    const bin = () => rows(tree, 'Delete entry')[0] ?? rows(tree, 'Delete, tap again to confirm')[0];
-    act(() => bin().props.onPress());
-    expect(rows(tree, 'Delete, tap again to confirm').length).toBeGreaterThan(0);
+    act(() => rows(tree, 'Delete entry')[0].props.onPress());
+    expect(deleteTransaction).not.toHaveBeenCalled();
+    await act(async () => rows(tree, 'Delete, tap again to confirm')[0].props.onPress());
+    expect(deleteTransaction).toHaveBeenCalledWith('t1');
   });
 
-  it('puts the actions under the card, with no second page', async () => {
+  it('offers the actions on the sheet itself as it opens', async () => {
     const tree = await render();
-    expect(tree.root.findAll((n) => n.props.value === 'details' && n.props.onChange)).toHaveLength(0);
     expect(rows(tree, 'Log again today').length).toBeGreaterThan(0);
     expect(rows(tree, 'Refund options').length).toBeGreaterThan(0);
   });
@@ -365,10 +367,13 @@ it('offers one refund action with separate received and expected choices', async
   const alert = jest.spyOn(dialog, 'showAlert').mockImplementation(() => {});
   try {
     const tree = await render();
+    const named = tree.root.findAll(
+      (n) => /refund/i.test(n.props.accessibilityLabel ?? '') && typeof n.props.onPress === 'function'
+    );
+    expect([...new Set(named.map((n) => n.props.accessibilityLabel))]).toEqual(['Refund options']);
     act(() => rows(tree, 'Refund options')[0].props.onPress());
     const buttons = alert.mock.calls.at(-1)![2] as { text: string; onPress?: () => void }[];
     expect(buttons.map((b) => b.text)).toEqual(['Cancel', 'Received now', 'Expecting later']);
-    expect(tree.root.findAll((n) => n.props.title === 'Expect refund')).toHaveLength(0);
     act(() => buttons.find((b) => b.text === 'Received now')!.onPress!());
     expect(router.push).toHaveBeenLastCalledWith(expect.stringContaining('refund=1'));
     // The whole price is filled in, the usual refund.

@@ -698,8 +698,12 @@ describe('Activity page states', () => {
       },
     ] as Transaction[];
     const tree = await render();
-    const day = tree.root.findAll((n) => typeof n.props.date === 'string' && Array.isArray(n.props.items))[0];
-    expect(day.props.entering).toBeUndefined();
+    const { TimelineDay } = require('./TimelineDay');
+    const day = tree.root.findByType(TimelineDay);
+    // Neither the day, nor anything in it, nor anything the list wraps it in.
+    expect(day.findAll((n) => n.props.entering != null)).toHaveLength(0);
+    for (let node: typeof day | null = day; node; node = node.parent)
+      expect(node.props.entering).toBeUndefined();
   });
 
   it('counts at the end of the list what the list shows, not what the spent figure is made of', async () => {

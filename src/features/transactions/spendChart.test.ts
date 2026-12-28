@@ -1,4 +1,5 @@
 import { buildWeekSpendBars, buildWeeklySpendBars, weekRangesInMonth } from './spendChart';
+import { addDaysToIsoDate } from '@/lib/date';
 import type { Transaction } from '@/types';
 
 const tx = (over: Partial<Transaction>): Transaction => ({
@@ -34,7 +35,7 @@ describe('weekRangesInMonth', () => {
     const ranges = weekRangesInMonth('2026-02-01', '2026-02-28');
     // Every range's end is one day before the next range's start.
     for (let i = 1; i < ranges.length; i++) {
-      expect(ranges[i].start > ranges[i - 1].end).toBe(true);
+      expect(ranges[i].start).toBe(addDaysToIsoDate(ranges[i - 1].end, 1));
     }
     expect(ranges[0].start).toBe('2026-02-01');
     expect(ranges[ranges.length - 1].end).toBe('2026-02-28');
