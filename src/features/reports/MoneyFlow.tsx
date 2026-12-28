@@ -548,6 +548,6 @@ const s = themedStyles(() =>
       flexShrink: 1,
     },
     link: { marginTop: 5, flexDirection: 'row', alignItems: 'center', gap: 8 },
-    linkText: { color: theme.colors.link, fontFamily: theme.font.bodyMedium, fontSize: 15 },
+    linkText: { color: theme.colors.link, fontFamily: theme.font.bodyMedium, fontSize: 13 },
   })
 );

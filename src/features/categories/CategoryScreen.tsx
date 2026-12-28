@@ -437,7 +437,7 @@ const styles = themedStyles(() =>
     activityLinkText: {
       flexShrink: 1,
       fontFamily: theme.font.bodyMedium,
-      fontSize: 12,
+      fontSize: 13,
       color: theme.colors.link,
     },
     empty: {
