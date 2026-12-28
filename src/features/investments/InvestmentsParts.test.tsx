@@ -28,6 +28,7 @@ jest.mock('./UpdateValueSheet', () => ({
 
 import { PortfolioChart } from './PortfolioChart';
 import { UpdateValuesSheet } from './UpdateValuesSheet';
+import { InvestmentsHero } from './InvestmentsHero';
 import { InvestmentPanel } from './InvestmentPanel';
 import { buildPortfolio } from '@/lib/portfolio';
 import type { Account } from '@/types';
@@ -79,6 +80,21 @@ const texts = (tree: ReactTestRenderer) =>
 
 beforeEach(() => {
   mockHide = false;
+});
+
+describe('InvestmentsHero', () => {
+  it('says a loss once: the word, with no minus sign as well', () => {
+    const lost = inv('lost', 'Fund', 90_000_00, TODAY, -10_000_00);
+    const tree = render(
+      <InvestmentsHero
+        portfolio={buildPortfolio([lost], 'INR', TODAY)}
+        rate={null}
+        currency="INR"
+        trend={null}
+      />
+    );
+    expect(texts(tree)).toContain(`${inr(10_000_00)} loss`);
+  });
 });
 
 describe('PortfolioChart', () => {

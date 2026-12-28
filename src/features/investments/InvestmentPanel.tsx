@@ -151,6 +151,7 @@ export function InvestmentPanel({
       ) : (
         <View style={styles.card}>
           {valuations.slice(0, historyLimit).map((v, i) => {
+            const plain = masked || v.gainMinor === 0;
             const down = v.gainMinor < 0;
             const date = dayMonthMaybeYear(v.date);
             return (
@@ -168,7 +169,7 @@ export function InvestmentPanel({
                   style={[
                     styles.tile,
                     {
-                      backgroundColor: masked
+                      backgroundColor: plain
                         ? theme.colors.inkWash
                         : down
                           ? theme.colors.expenseTint
@@ -177,10 +178,10 @@ export function InvestmentPanel({
                   ]}
                 >
                   <Feather
-                    name={masked ? 'bar-chart-2' : down ? 'trending-down' : 'trending-up'}
+                    name={plain ? 'bar-chart-2' : down ? 'trending-down' : 'trending-up'}
                     size={16}
                     color={
-                      masked
+                      plain
                         ? theme.colors.textSecondary
                         : down
                           ? theme.colors.expenseText
@@ -245,7 +246,6 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     labelRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
     label: { ...EYEBROW, marginBottom: 0 },
-    // A white card with a green strip, like the hero cards on Plan's screens.
     trioCard: { ...flatSection(), marginHorizontal: -4, overflow: 'hidden' },
     trio: { flexDirection: 'row' },
     trioStacked: { flexDirection: 'column', paddingVertical: 4 },
