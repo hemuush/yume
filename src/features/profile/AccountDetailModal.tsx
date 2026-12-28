@@ -13,7 +13,7 @@ import {
   getAccountTransactionCount,
   getAccountRuleCounts,
 } from '@/db/ledger';
-import { toMinor, toMajor, formatMoney, formatMaskableMoney } from '@/lib/money';
+import { toMinor, toMajor, formatMoney, formatMoneyDisplay, formatMaskableMoney } from '@/lib/money';
 import { isCard, openingLabel, openingToField, openingToMinor } from '@/lib/cardOpening';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import type { Account, InvestmentKind } from '@/types';
@@ -336,10 +336,11 @@ export function AccountDetailModal({
         icon={accountIcon(type, tracked ? { kind } : false)}
         title={name.trim() || account.name}
         kicker={ACCOUNT_CHOICES.find((t) => t.value === choice)?.label ?? ''}
-        figure={formatMaskableMoney(account.currentBalanceMinor, {
-          currency: account.currency,
-          masked: hideSavings,
-        })}
+        figure={
+          hideSavings
+            ? formatMaskableMoney(0, { currency: account.currency, masked: true })
+            : formatMoneyDisplay(account.currentBalanceMinor, account.currency)
+        }
         per={account.investment ? 'value' : 'balance'}
         meta={
           hideSavings
@@ -422,7 +423,7 @@ export function AccountDetailModal({
         <SheetLink
           label={busy ? 'Working…' : 'Unarchive account'}
           onPress={onUnarchive}
-          disabled={busy}
+          disabled={busy || saving}
           danger={false}
         />
       ) : txCheckFailed ? (
@@ -430,7 +431,11 @@ export function AccountDetailModal({
           <Text style={styles.errorText}>
             Couldn’t check whether this account has entries. You can still archive it.
           </Text>
-          <SheetLink label={busy ? 'Working…' : 'Archive account'} onPress={confirmArchive} disabled={busy} />
+          <SheetLink
+            label={busy ? 'Working…' : 'Archive account'}
+            onPress={confirmArchive}
+            disabled={busy || saving}
+          />
         </>
       ) : txCount === null ? (
         <Text style={styles.hintText}>Checking usage…</Text>
@@ -438,10 +443,14 @@ export function AccountDetailModal({
         <SheetLink
           label={busy ? 'Working…' : `Archive account · ${txCount} ${txCount === 1 ? 'entry' : 'entries'}`}
           onPress={confirmArchive}
-          disabled={busy}
+          disabled={busy || saving}
         />
       ) : (
-        <SheetLink label={busy ? 'Working…' : 'Delete account'} onPress={confirmDelete} disabled={busy} />
+        <SheetLink
+          label={busy ? 'Working…' : 'Delete account'}
+          onPress={confirmDelete}
+          disabled={busy || saving}
+        />
       )}
     </ModalSheet>
   );
