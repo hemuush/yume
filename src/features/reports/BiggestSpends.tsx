@@ -114,7 +114,10 @@ export function BiggestSpends({
               accessibilityRole="button"
               accessibilityLabel={`${note ?? catName}, ${day}. Show this day`}
               accessibilityValue={{
-                text: formatMaskableMoney(e.amountMinor, { masked: hideAmounts && !!cat?.isSensitive }),
+                text: formatMaskableMoney(e.amountMinor, {
+                  masked: hideAmounts && !!cat?.isSensitive,
+                  exact: true,
+                }),
               }}
             >
               <CategoryIcon
@@ -133,7 +136,7 @@ export function BiggestSpends({
                 </Text>
               </View>
               <Text style={styles.dayAmt}>
-                −<Amount minor={e.amountMinor} sensitive={cat?.isSensitive} />
+                −<Amount minor={e.amountMinor} sensitive={cat?.isSensitive} exact />
               </Text>
             </Pressable>
           );

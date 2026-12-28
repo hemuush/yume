@@ -81,3 +81,8 @@ it('speaks an amount with its paise, as it is drawn', () => {
   expect(row.props.accessibilityLabel).toContain('spent ₹12.50, Bank');
   act(() => tree.unmount());
 });
+it('shows the paise of an entry that has them, on screen as it is read aloud', () => {
+  const tree = render({ ...tx, amountMinor: 1250 });
+  expect(texts(tree).some((t) => t.includes('.50'))).toBe(true);
+  act(() => tree.unmount());
+});
