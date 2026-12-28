@@ -141,6 +141,9 @@ it('draws a group with no colour of its own in visible steps of the category’s
 });
 
 it('gives the same share in the ring as in its row', () => {
+  const size = jest
+    .spyOn(require('react-native'), 'useWindowDimensions')
+    .mockReturnValue({ width: 390, height: 800, scale: 2, fontScale: 1 });
   const r = render(
     list({
       breakdown: [item('Shopping', 543_000), item('Tea', 457_000)],
@@ -151,4 +154,5 @@ it('gives the same share in the ring as in its row', () => {
   );
   expect(texts(r).filter((t) => t === '54%')).toHaveLength(2);
   act(() => r.unmount());
+  size.mockRestore();
 });
