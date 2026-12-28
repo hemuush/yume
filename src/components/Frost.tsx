@@ -1,7 +1,6 @@
 import { View, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
-import { GLASS } from '@/components/Glass';
 import { GrowFill } from '@/components/GrowFill';
 import { theme } from '@/constants/theme';
 import { shade } from '@/lib/color';
@@ -10,20 +9,14 @@ import { themedStyles } from '@/theme/themedStyles';
 
 type FeatherName = React.ComponentProps<typeof Feather>['name'];
 
-/** A card's topic: its icon on a small frosted disc, then the name. */
-export function Kicker({
-  icon,
-  children,
-}: {
-  icon: FeatherName | React.ReactElement;
-  children: React.ReactNode;
-}) {
+/** A card's topic: its icon on a small tinted disc, then the name. */
+export function Kicker({ icon, children }: { icon: FeatherName; children: React.ReactNode }) {
   const { accent } = useAccent();
   return (
     <View style={frost.kickerRow}>
       {/* Tinted with the theme: a white disc on a cream card is invisible. */}
-      <View style={[frost.kickerBadge, { backgroundColor: shade(accent, 88), borderWidth: 0 }]}>
-        {typeof icon === 'string' ? <Feather name={icon} size={14} color={theme.colors.ink} /> : icon}
+      <View style={[frost.kickerBadge, { backgroundColor: shade(accent, 88) }]}>
+        <Feather name={icon} size={14} color={theme.colors.ink} />
       </View>
       <Text style={frost.kicker} numberOfLines={2}>
         {children}
@@ -71,9 +64,6 @@ const frost = themedStyles(() =>
       borderRadius: theme.radius.md,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: GLASS.fillStrong,
-      borderWidth: 1,
-      borderColor: GLASS.edge,
     },
     kicker: {
       flexShrink: 1,

@@ -255,7 +255,7 @@ export function AmountPadDock({
   }, [padVisible]);
   return (
     <AmountPadHostProvider value={host}>
-      <View style={styles.dockContent}>{children(scrollProps, pad !== null)}</View>
+      <View style={styles.dockContent}>{children(scrollProps, padVisible)}</View>
       {pad && <View style={[styles.screenDock, { paddingBottom: 12 + insets.bottom }]}>{pad}</View>}
       {!pad && navShade && <NavBarShade />}
     </AmountPadHostProvider>
@@ -295,10 +295,10 @@ function NumberPad({ slot, onNext }: { slot: MutableRefObject<AmountSlot>; onNex
         <PrimaryButton
           title="Done"
           variant={onNext ? 'secondary' : 'primary'}
-          style={[styles.done, styles.doneBtn]}
+          style={styles.done}
           onPress={() => Keyboard.dismiss()}
         />
-        {onNext && <PrimaryButton title="Next" style={[styles.done, styles.doneBtn]} onPress={onNext} />}
+        {onNext && <PrimaryButton title="Next" style={styles.done} onPress={onNext} />}
       </View>
     </View>
   );
@@ -407,8 +407,7 @@ const styles = themedStyles(() =>
     pad: { gap: 8 },
     row: { flexDirection: 'row', gap: 8 },
     gap: { flex: 1 },
-    done: { paddingVertical: 12 },
-    doneBtn: { flex: 1 },
+    done: { flex: 1, paddingVertical: 12 },
     figure: { fontFamily: theme.font.bodyBold, fontVariant: ['tabular-nums'], fontSize: 15 },
   })
 );

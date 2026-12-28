@@ -16,8 +16,8 @@ import { useAppLock } from '@/lib/AppLockContext';
 import { themedStyles } from '@/theme/themedStyles';
 
 /**
- * Yume's app-level lock gate (never a password of its own, see `tryUnlock`). Reuses Home's "Dreamlight"
- * gradient with a top-aligned summary and one automatic device-authentication prompt per lock visit.
+ * Yume's app-level lock gate (never a password of its own, see `tryUnlock`). A top-aligned card
+ * over the hills, and one automatic device-authentication prompt per lock visit.
  */
 export function LockScreen({ onUnlocked }: { onUnlocked: () => void }) {
   useSchemeVersion();
