@@ -1,5 +1,5 @@
 // Yume's visual identity, single source of truth: screens read these tokens, never hardcoded values.
-// Calm register: cream surfaces, `borderSoft` hairlines, sky-blue `primary` + mint `secondary`, 74-83% pastels.
+// Calm register: pale blue-white surfaces, `borderSoft` hairlines, sky-blue `primary` + mint `secondary`, 74-83% pastels.
 
 import { StyleSheet } from 'react-native';
 import { getPalette, PALETTES, type Palette } from '@/theme/palette';

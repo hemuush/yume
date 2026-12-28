@@ -1,7 +1,6 @@
 import { INVESTMENT_KIND_LABEL } from './investment';
-import type { InvestmentKind } from '@/types';
 import { theme } from '@/constants/theme';
-import { Account } from '@/types';
+import type { Account, InvestmentKind } from '@/types';
 import { getCachedCurrency } from '@/db/settings';
 
 /** Account choices for workflows whose amounts are denominated in the default currency. */
@@ -17,6 +16,7 @@ export function accountBadgeColor(type: Account['type'], accent: string): string
   return type === 'savings' || type === 'credit_card' ? theme.colors.idCoralDeep : accent;
 }
 
+/** The icon for an account, by type: one mapping, so an account looks the same everywhere it appears. */
 const ACCOUNT_ICON: Record<Account['type'], string> = {
   bank: 'bank',
   cash: 'cash',
@@ -25,8 +25,7 @@ const ACCOUNT_ICON: Record<Account['type'], string> = {
   savings: 'piggy-bank',
 };
 
-/** The icon for an account, by type — one mapping, so an account looks the same everywhere it appears. */
-/** "bank", "credit card", "savings · tracked": what kind of account it is, in words. */
+/** "bank", "credit card", "investment · gold": what kind of account it is, in words. */
 export function accountTypeLabel(account: Pick<Account, 'type' | 'investment'>): string {
   if (!account.investment) return account.type.replace(/_/g, ' ');
   return account.investment.kind

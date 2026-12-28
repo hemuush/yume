@@ -1,4 +1,4 @@
-import { addDaysToIsoDate, parseLocalIsoDate, toLocalIsoDate } from './date';
+import { addDaysToIsoDate, parseLocalIsoDate, toLocalIsoDate, wholeDaysBetween } from './date';
 import { toMinor } from './money';
 
 /**
@@ -91,8 +91,6 @@ export function cycleDates(statementDay: number, dueDay: number, today: string) 
   };
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 export function buildCardCycle(input: CardCycleInput): CardCycle {
   const d = cycleDates(input.statementDay, input.dueDay, input.today);
   const statementMinor = Math.max(0, input.owedAtStatementMinor);
@@ -105,9 +103,7 @@ export function buildCardCycle(input: CardCycleInput): CardCycle {
     leftToPayMinor: Math.max(0, statementMinor - input.paidSinceMinor),
     minimumMinor,
     leftMinimumMinor: minimumMinor == null ? null : Math.max(0, minimumMinor - input.paidSinceMinor),
-    daysUntilDue: Math.round(
-      (parseLocalIsoDate(d.dueDate).getTime() - parseLocalIsoDate(input.today).getTime()) / DAY_MS
-    ),
+    daysUntilDue: wholeDaysBetween(input.today, d.dueDate),
   };
 }
 
