@@ -98,6 +98,14 @@ describe('RepeatEntrySheet', () => {
     act(() => tree.unmount());
   });
 
+  it('does not promise entries when every one of them is hidden', async () => {
+    mockHideAmounts = true;
+    (getRepeatEntries as jest.Mock).mockResolvedValueOnce([{ ...metro, isSensitive: true }]);
+    const tree = await render();
+    expect(tree.root.findAll((n) => n.props.subtitle === 'Saved for today')).toHaveLength(0);
+    act(() => tree.unmount());
+  });
+
   it('labels an entry with its note (or category) and amount in the account’s currency', () => {
     expect(repeatEntryLabel(metro as any)).toBe(`Metro · ${formatMoney(15000, 'INR')}`);
     expect(repeatEntryLabel({ ...metro, note: '  ' } as any)).toBe(
