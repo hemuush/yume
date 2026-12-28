@@ -79,8 +79,8 @@ export function GardenScene({
           accessibilityLabel={`Spent ${Math.round(used * 100)}% of today’s goal`}
         >
           <Svg width={50} height={50} viewBox="0 0 50 50" style={{ transform: [{ rotate: '-90deg' }] }}>
-            <Circle cx={25} cy={25} r={24} fill={theme.colors.idGold} opacity={0.35} />
-            <Circle cx={25} cy={25} r={18} fill={theme.colors.idGold} />
+            <Circle cx={25} cy={25} r={24} fill={theme.colors.gold} opacity={0.35} />
+            <Circle cx={25} cy={25} r={18} fill={theme.colors.gold} />
             <Circle cx={25} cy={25} r={RING_R} fill="none" stroke={homeInk.divider} strokeWidth={3} />
             <Circle
               cx={25}

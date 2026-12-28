@@ -27,6 +27,7 @@ export const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
       marginTop: 2,
     },
+    lapsedAll: { alignSelf: 'flex-start', marginTop: 8 },
     lapsedChevron: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
     lapsedRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, paddingTop: 10 },
     lapsedName: {

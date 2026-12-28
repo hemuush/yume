@@ -110,3 +110,25 @@ export const CATEGORY_COLOR_PALETTE = [
   '#A8B8FF',
   '#FFEA9E',
 ];
+
+/** What a screen reader calls each colour above, in the same order. */
+export const CATEGORY_COLOR_NAMES = [
+  'Pink',
+  'Sky blue',
+  'Mint',
+  'Yellow',
+  'Lavender',
+  'Peach',
+  'Green',
+  'Pale blue',
+  'Amber',
+  'Lilac',
+  'Rose',
+  'Aqua',
+  'Sage',
+  'Sand',
+  'Mauve',
+  'Cyan',
+  'Periwinkle',
+  'Butter',
+];

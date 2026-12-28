@@ -1,3 +1,4 @@
+import { Collapsible } from '@/components/Collapsible';
 import { useState } from 'react';
 import { Keyboard } from 'react-native';
 import { CategoryPicker } from '@/components/CategoryPicker';
@@ -38,7 +39,10 @@ export function WishCategoryField({
         }}
       />
       {optional && value && <Chip label="Clear category" active={false} onPress={() => pick(null)} />}
-      {open && <CategoryPicker categories={categories} searchable selectedId={value} onSelect={pick} />}
+      {/* Glides open and shut like the app's other panels, instead of jumping the sheet. */}
+      <Collapsible open={open}>
+        {() => <CategoryPicker categories={categories} searchable selectedId={value} onSelect={pick} />}
+      </Collapsible>
     </>
   );
 }

@@ -39,6 +39,21 @@ export function LapsedBudgetsCard({
   const many = items.length > 1;
   const busy = continuingAll || continuingId != null;
 
+  const continueButton = (
+    <Pressable
+      style={withPressed([styles.continueBtn, { backgroundColor: ink }])}
+      onPress={onContinueAll}
+      disabled={busy}
+      accessibilityRole="button"
+      accessibilityLabel={many ? 'Continue all budgets' : 'Continue budget'}
+      accessibilityState={{ disabled: busy, busy: continuingAll }}
+    >
+      <Text style={styles.continueBtnText}>
+        {continuingAll ? 'Continuing…' : many ? 'Continue all' : 'Continue'}
+      </Text>
+    </Pressable>
+  );
+
   return (
     <View style={[styles.lapsedCard, style]}>
       <View style={styles.lapsedHead}>
@@ -50,18 +65,7 @@ export function LapsedBudgetsCard({
             {items.map((i) => categorySentence(i.categoryName, i.parentName)).join(' · ')}
           </Text>
         </View>
-        <Pressable
-          style={withPressed([styles.continueBtn, { backgroundColor: ink }])}
-          onPress={onContinueAll}
-          disabled={busy}
-          accessibilityRole="button"
-          accessibilityLabel={many ? 'Continue all budgets' : 'Continue budget'}
-          accessibilityState={{ disabled: busy, busy: continuingAll }}
-        >
-          <Text style={styles.continueBtnText}>
-            {continuingAll ? 'Continuing…' : many ? 'Continue all' : 'Continue'}
-          </Text>
-        </Pressable>
+        {!many && continueButton}
         {many && (
           <Pressable
             onPressIn={() => setWarm(true)}
@@ -80,6 +84,8 @@ export function LapsedBudgetsCard({
           </Pressable>
         )}
       </View>
+      {/* With several, the pill has a line of its own: beside the names it pushed the arrow onto one by itself. */}
+      {many && <View style={styles.lapsedAll}>{continueButton}</View>}
       <Collapsible open={open} warm={warm} estimate={items.length * 46}>
         {() =>
           items.map((item) => (

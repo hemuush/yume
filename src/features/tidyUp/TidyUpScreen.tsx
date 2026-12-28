@@ -48,6 +48,9 @@ import { homeInk } from '@/theme/ink';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
 import { themedStyles } from '@/theme/themedStyles';
 
+/** How many repeated entries are drawn before "Show more". */
+const PAGE = 30;
+
 /** "23 Sep 1:53 pm" from created_at (UTC, "YYYY-MM-DD HH:MM:SS"). */
 const savedLabel = (createdAt: string) => {
   const d = new Date(`${createdAt.replace(' ', 'T')}Z`);
@@ -97,6 +100,8 @@ export default function TidyUpScreen() {
   });
   const [report, setReport] = useState<TidyUpReport | null>(null);
   const [busy, setBusy] = useState(false);
+  // A page of repeats at a time: each is a card with two buttons, and hundreds drawn at once stall the screen.
+  const [shown, setShown] = useState(PAGE);
 
   const load = useCallback(async () => {
     setReport(await getTidyUpReport());
@@ -230,7 +235,7 @@ export default function TidyUpScreen() {
               {report.repeats.length > 0 && (
                 <Section compact title="Same entry twice?">
                   <ListCard>
-                    {report.repeats.map((g, i) => (
+                    {report.repeats.slice(0, shown).map((g, i) => (
                       <View key={g.key} style={[styles.item, i > 0 && h.divider]}>
                         <View style={styles.itemTop}>
                           <CategoryIcon
@@ -269,6 +274,15 @@ export default function TidyUpScreen() {
                       </View>
                     ))}
                   </ListCard>
+                  {report.repeats.length > shown && (
+                    <PrimaryButton
+                      title={`Show ${Math.min(PAGE, report.repeats.length - shown)} more`}
+                      variant="secondary"
+                      compact
+                      onPress={() => setShown((n) => n + PAGE)}
+                      style={styles.more}
+                    />
+                  )}
                 </Section>
               )}
 
@@ -388,5 +402,6 @@ const styles = themedStyles(() =>
     itemTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
     actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8 },
     action: { flexShrink: 1 },
+    more: { alignSelf: 'center', marginTop: 10 },
   })
 );
