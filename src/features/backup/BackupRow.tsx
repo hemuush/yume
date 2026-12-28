@@ -55,11 +55,7 @@ export function BackupRow({
         )
       )}
       <View style={[styles.text, !!timeline && styles.textTimeline]}>
-        <View style={styles.when}>
-          <Text style={styles.title} numberOfLines={1}>
-            {title}
-          </Text>
-        </View>
+        <Text style={styles.title}>{title}</Text>
         {/* The chip sits under the date, so it never cuts the time off on a narrow phone. */}
         <View style={styles.meta}>
           <Text style={styles.sub}>{sub}</Text>
@@ -105,10 +101,8 @@ const styles = themedStyles(() =>
       backgroundColor: theme.colors.idGold,
     },
     text: { flex: 1, minWidth: 0 },
-    when: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6 },
     title: {
-      flexShrink: 1,
       fontFamily: theme.font.bodyMedium,
       fontSize: 15,
       color: theme.colors.textPrimary,

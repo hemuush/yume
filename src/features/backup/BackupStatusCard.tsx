@@ -52,7 +52,7 @@ export function BackupStatusCard({
             { value: String(figures.entries), label: figures.entries === 1 ? 'entry' : 'entries' },
             { value: figures.size, label: 'size' },
           ].map((figure, i) => (
-            <View key={figure.label} style={[styles.figure, i > 0 && styles.figureLine]}>
+            <View key={figure.label} accessible style={[styles.figure, i > 0 && styles.figureLine]}>
               <Text style={styles.figureValue}>{figure.value}</Text>
               <Text style={styles.line}>{figure.label}</Text>
             </View>

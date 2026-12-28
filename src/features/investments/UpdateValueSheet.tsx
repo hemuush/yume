@@ -85,8 +85,10 @@ export function UpdateValueSheet({
   const money = (minor: number) => formatMaskableMoney(minor, { currency: account.currency, masked });
   const typed = inputMinor(value);
   const growth = !valuation && date === today ? estimatedValue(account, today) : null;
-  const estimate =
+  const guess =
     !valuation && inv.valuedAt && date === today ? (growth?.valueMinor ?? account.currentBalanceMinor) : null;
+  // More taken out than the last update said it was worth: below zero is no value to offer.
+  const estimate = guess != null && guess >= 0 ? guess : null;
   // Funds and shares: units you hold times today's price. Deposits and provident funds have the estimate instead.
   const priced = inv.kind !== 'fixed_deposit' && inv.kind !== 'ppf_epf';
   // Only the latest value changes the units on the account (see db/valuations).
@@ -193,7 +195,7 @@ export function UpdateValueSheet({
     >
       <DraftCard
         hue={accountHue(account.type, accent)}
-        icon={accountIcon(account.type, account.investment ?? true)}
+        icon={accountIcon(account.type, inv)}
         title={account.name}
         kicker="Investment"
         figure={money(account.currentBalanceMinor)}

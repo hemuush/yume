@@ -66,7 +66,7 @@ export default function BackupScreen() {
       key={file.uri}
       divider={i === 0 && (!!safetyInfo || safetyUnavailable)}
       timeline={{ first: i === 0, last: i === shownFiles - 1 }}
-      latest={i === 0 && !!file.summary}
+      latest={file === latestFile}
       title={file.exportedAt ? formatWhen(file.exportedAt) : 'Backup file'}
       sub={
         file.summary

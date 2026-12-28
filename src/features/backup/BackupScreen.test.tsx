@@ -104,6 +104,7 @@ jest.mock('@/lib/safetyCopy', () => ({
   SafetyCopyError: class extends Error {},
 }));
 
+import { BackupRow } from '@/features/backup/BackupRow';
 import BackupScreen from '../../../app/backup';
 import { getSafetyCopyInfo } from '@/lib/safetyCopy';
 import { RestorePreviewSheet } from './RestorePreviewSheet';
@@ -222,6 +223,16 @@ describe('Backup & restore · restore points', () => {
     mockState.folder = 'content://folder';
     mockState.lastAt = new Date().toISOString();
     mockState.files = [5, 4, 3, 2, 1].map(file);
+  });
+
+  it('marks the newest backup it can read, the one the card above counts', async () => {
+    mockState.files = [{ ...file(5), summary: null as never }, file(4)];
+    const tree = await render();
+    const rows = tree.root.findAllByType(BackupRow);
+    expect(rows.map((r) => !!r.props.latest)).toEqual([false, true]);
+    // A date is never cut short to one line.
+    const title = rows[1].findAllByType(Text)[0];
+    expect(title.props.numberOfLines).toBeUndefined();
   });
 
   it('lists the three newest, marks the latest, and expands in place', async () => {

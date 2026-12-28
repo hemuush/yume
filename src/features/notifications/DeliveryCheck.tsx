@@ -96,6 +96,7 @@ export const DeliveryCheck = memo(function DeliveryCheck({
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         accessibilityLabel="Delivery check"
+        accessibilityValue={{ text: `${deliveryTitle}, ${deliverySub}` }}
       >
         <View
           style={[

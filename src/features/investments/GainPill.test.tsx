@@ -11,6 +11,7 @@ jest.mock('@/theme/PrivacyContext', () => ({
 }));
 
 import { GainPill, StalePill } from './GainPill';
+import { theme } from '@/constants/theme';
 import { toLocalIsoDate, addDaysToIsoDate } from '@/lib/date';
 import type { Account, AccountInvestment } from '@/types';
 
@@ -52,6 +53,15 @@ describe('GainPill', () => {
   });
   it('shows a loss', () => {
     expect(shown(<GainPill account={account({ gainMinor: -100_000 })} />)).toBe('−₹1,000 · −2.4%');
+  });
+  it('is neither green nor red when nothing was gained or lost', () => {
+    let tree!: ReturnType<typeof create>;
+    act(() => {
+      tree = create(<GainPill account={account({ gainMinor: 0 })} />);
+    });
+    const text = tree.root.findByType(Text);
+    expect(StyleSheet.flatten(text.props.style).color).toBe(theme.colors.textSecondary);
+    act(() => tree.unmount());
   });
   it('asks for a value before the first update', () => {
     expect(shown(<GainPill account={account({ gainMinor: null, valuedAt: null })} />)).toBe('Add value');

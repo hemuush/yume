@@ -121,6 +121,11 @@ describe('UpdateValueSheet', () => {
     expect(r.root.findAllByType(TextInput)[0].props.value).toBe('44560');
   });
 
+  it('offers no estimate when more was taken out than the last update said it was worth', () => {
+    const { r } = render({ account: { ...account, currentBalanceMinor: -40_000 } as Account });
+    expect(shown(r)).not.toContain('Use ');
+  });
+
   it('shows how the gain changes once a value is typed', () => {
     const { r } = render();
     type(r, '45000');

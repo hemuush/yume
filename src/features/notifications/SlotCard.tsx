@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
@@ -21,7 +22,7 @@ const NAMES: Record<TimeSlotKind, string> = { morning: 'Morning', evening: 'Even
  * One of the day's two notification times as a card: its name and switch, then its time with a button to move
  * it 30 minutes either way, and the range it can sit in. The time stays on screen (dimmed) while it is off.
  */
-export function SlotCard({
+export const SlotCard = memo(function SlotCard({
   kind,
   sub,
   on,
@@ -61,7 +62,8 @@ export function SlotCard({
         >
           <Feather name="minus" size={16} color={earlier ? theme.colors.textMuted : theme.colors.ink} />
         </Pressable>
-        <Text style={styles.clock} numberOfLines={1}>
+        {/* Read out as − or + moves it: the buttons themselves say only which way. */}
+        <Text style={styles.clock} numberOfLines={1} accessibilityLiveRegion="polite">
           {formatSlotTime(minutes)}
         </Text>
         <Pressable
@@ -78,7 +80,7 @@ export function SlotCard({
       <Text style={styles.range}>{slotRangeLabel(kind)}</Text>
     </View>
   );
-}
+});
 
 const styles = themedStyles(() =>
   StyleSheet.create({

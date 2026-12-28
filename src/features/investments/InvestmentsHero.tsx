@@ -42,7 +42,8 @@ export const InvestmentsHero = memo(function InvestmentsHero({
       ? null
       : hideAmounts
         ? '•••• gain'
-        : `${gain < 0 ? '−' : gain > 0 ? '+' : ''}${money(Math.abs(gain))} ${gain < 0 ? 'loss' : 'gain'}`;
+        : // "loss" already says it went down, so it takes no minus sign.
+          `${gain > 0 ? '+' : ''}${money(Math.abs(gain))} ${gain < 0 ? 'loss' : 'gain'}`;
   const after = [
     portfolio.takenOutMinor > 0 ? `${money(portfolio.takenOutMinor)} taken out` : null,
     rate ? `${hideAmounts ? '••%' : formatReturnPct(rate.rate * 100).replace('+', '')} a year` : null,
