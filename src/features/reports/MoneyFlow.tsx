@@ -513,7 +513,7 @@ const s = themedStyles(() =>
       width: 18,
       height: 18,
       borderRadius: 9,
-      backgroundColor: theme.colors.ink,
+      backgroundColor: theme.colors.action,
       alignItems: 'center',
       justifyContent: 'center',
     },

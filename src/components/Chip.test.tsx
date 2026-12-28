@@ -1,6 +1,7 @@
 /** The selectable pill: a button that reports whether it is selected, with a 48dp touch target, on any hex colour. */
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 import { StyleSheet } from 'react-native';
+import { applyScheme } from '@/theme/scheme';
 import { Chip } from './Chip';
 
 function render(props: Partial<React.ComponentProps<typeof Chip>> = {}) {
@@ -31,6 +32,16 @@ describe('Chip', () => {
   it('lifts its ~30dp pill to a 48dp touch target', () => {
     const { top, bottom } = pressable(render()).props.hitSlop;
     expect(30 + top + bottom).toBeGreaterThanOrEqual(48);
+  });
+
+  it('has an edge in its own fill when picked, also in dark mode', () => {
+    applyScheme('dark');
+    try {
+      const style = StyleSheet.flatten(pressable(render({ active: true })).props.style);
+      expect(style.borderColor).toBe(style.backgroundColor);
+    } finally {
+      applyScheme('light');
+    }
   });
 
   it.each([

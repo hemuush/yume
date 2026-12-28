@@ -301,7 +301,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                         <CategoryIcon name={starter.icon} color={starter.color} size={17} square={36} />
                         <Text style={styles.accountName}>{starter.name}</Text>
                         <View style={[styles.check, on && { backgroundColor: ink, borderColor: ink }]}>
-                          {on && <Feather name="check" size={13} color={theme.colors.surface} />}
+                          {on && <Feather name="check" size={13} color={theme.colors.onInk} />}
                         </View>
                       </Pressable>
                       {on && (
@@ -497,7 +497,7 @@ const styles = themedStyles(() =>
     footer: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 4 },
     cta: { borderRadius: theme.radius.pill, minHeight: 50, alignItems: 'center', justifyContent: 'center' },
     ctaBusy: { opacity: theme.opacity.pressed },
-    ctaText: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.surface },
+    ctaText: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.onInk },
     restoreLink: {
       minHeight: 44,
       flexDirection: 'row',

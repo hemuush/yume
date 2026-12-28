@@ -99,7 +99,7 @@ export const styles = themedStyles(() =>
       borderColor: theme.colors.borderSoft,
       marginTop: 1,
     },
-    followDotOn: { borderWidth: 5, borderColor: theme.colors.ink },
+    followDotOn: { borderWidth: 5, borderColor: theme.colors.action },
     followTitle: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
     followSub: {
       fontFamily: theme.font.body,
