@@ -1,6 +1,6 @@
 /** The read-only account peek on Home: tabs, in/out figures, a card's bill, latest entries, and load failures. */
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 jest.setTimeout(120000);
 
@@ -390,6 +390,17 @@ describe('AccountSummarySheet — credit card bill', () => {
     });
     act(() => button(tree, 'Add a card charge')!.props.onPress());
     expect(onAddCharge).toHaveBeenCalledWith(expect.objectContaining({ id: 'a1' }), 'fees');
+  });
+
+  it('keeps “Money in and out” clear of the card charge button when the card has no bill', async () => {
+    const gap = (t: ReactTestRenderer) =>
+      StyleSheet.flatten(
+        t.root.findAllByType(Text).find((n) => n.props.children === 'Money in and out')!.props.style
+      ).marginTop;
+    expect(gap(await render({ account: card, accounts: [card], onAddCharge: jest.fn() }))).toBeGreaterThan(
+      12
+    );
+    expect(gap(await render({ onAddCharge: jest.fn() }))).toBeUndefined();
   });
 
   it('offers no card charge on an ordinary account', async () => {

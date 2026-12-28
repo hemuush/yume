@@ -321,7 +321,13 @@ export function AccountSummarySheet({
         )}
 
         {tab === 'flow' && !loadError && (
-          <AccountFlowPanel flow={flow} when={when} money={money} gapAbove={cycle != null} />
+          <AccountFlowPanel
+            flow={flow}
+            when={when}
+            money={money}
+            // A card's bill, or only its "Add a card charge" button, sits above.
+            gapAbove={account.type === 'credit_card' && (cycle != null || cycleError || onAddCharge != null)}
+          />
         )}
 
         {tab === 'latest' && loadError && (
