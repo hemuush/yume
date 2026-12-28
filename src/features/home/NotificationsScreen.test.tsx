@@ -201,6 +201,35 @@ it('totals the loan EMI and card bills, and counts instead when there is nothing
   expect(counting).toEqual(expect.arrayContaining(['Needs you', '2', 'things need you']));
 });
 
+it('leaves a card bill in another currency out of the total', async () => {
+  mockData.loadNeedsYou.mockResolvedValue({
+    shown: [
+      item('e', { action: 'loans', amountMinor: 1840000 }),
+      item('c', { action: 'payCard', amountMinor: 5000, currency: 'USD' }),
+    ],
+    dismissed: [],
+  });
+  const shown = (await render()).root.findAllByType(Text).map((t) => [].concat(t.props.children).join(''));
+  expect(shown.some((t) => t.includes('18,400'))).toBe(true);
+  expect(shown.some((t) => t.includes('18,450'))).toBe(false);
+});
+
+it('keeps the newest list when an older read finishes after it', async () => {
+  let finishOld!: (value: unknown) => void;
+  mockData.loadNeedsYou.mockReturnValueOnce(new Promise((resolve) => (finishOld = resolve)));
+  const tree = await render();
+  mockData.loadNeedsYou.mockResolvedValue({ shown: [item('new')], dismissed: [] });
+  await act(async () => {
+    require('@/lib/dataEvents').emitTransactionsChanged();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+  expect(keys(tree)).toEqual(['new']);
+  await act(async () => {
+    finishOld({ shown: [item('old')], dismissed: [] });
+  });
+  expect(keys(tree)).toEqual(['new']);
+});
+
 it('when nothing needs you, says so and links to what Yume mentions', async () => {
   mockData.loadNeedsYou.mockResolvedValue({ shown: [], dismissed: [] });
   const { router } = require('expo-router');
