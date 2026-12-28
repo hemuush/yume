@@ -202,8 +202,12 @@ export function YouSection({
       >
         {accounts.length === 0 ? (
           <EmptyState
-            title="Add your first account"
-            subtitle="A bank account, cash or a wallet, with what it holds today."
+            title={archivedAccounts.length > 0 ? 'No accounts in use' : 'Add your first account'}
+            subtitle={
+              archivedAccounts.length > 0
+                ? 'Add one, or unarchive one below.'
+                : 'A bank account, cash or a wallet, with what it holds today.'
+            }
           >
             <PrimaryButton title="Add an account" onPress={sheets.openAdd} />
           </EmptyState>

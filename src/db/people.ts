@@ -69,16 +69,62 @@ export async function createPerson(input: { name: string; notes?: string }): Pro
       [input.name]
     );
     if (clash) throw new Error(`${input.name.trim()} is already in Friends & family.`);
-    const id = newId();
-    await tx.runAsync('INSERT INTO people (id, name, notes) VALUES (?, ?, ?)', [
-      id,
-      input.name.trim(),
-      input.notes ?? '',
-    ]);
+    // Adding a removed name again brings that person back with their history, not a second one.
+    const removed = await tx.getFirstAsync<{ id: string }>(
+      'SELECT id FROM people WHERE archived = 1 AND lower(trim(name)) = lower(trim(?)) LIMIT 1',
+      [input.name]
+    );
+    const id = removed?.id ?? newId();
+    if (removed) await tx.runAsync('UPDATE people SET archived = 0 WHERE id = ?', [id]);
+    else
+      await tx.runAsync('INSERT INTO people (id, name, notes) VALUES (?, ?, ?)', [
+        id,
+        input.name.trim(),
+        input.notes ?? '',
+      ]);
     const row = await tx.getFirstAsync<PersonRow>('SELECT * FROM people WHERE id = ?', [id]);
     created = rowToPerson(found(row, 'person'));
   });
   return found<Person>(created, 'person');
+}
+
+export async function renamePerson(personId: string, name: string): Promise<void> {
+  if (!name.trim()) throw new Error('Person name is required');
+  const db = await getDb();
+  await db.withTransactionAsync(async (tx) => {
+    const clash = await tx.getFirstAsync<{ id: string }>(
+      'SELECT id FROM people WHERE archived = 0 AND id <> ? AND lower(trim(name)) = lower(trim(?)) LIMIT 1',
+      [personId, name]
+    );
+    if (clash) throw new Error(`${name.trim()} is already in Friends & family.`);
+    await tx.runAsync('UPDATE people SET name = ? WHERE id = ?', [name.trim(), personId]);
+  });
+  await rebuildNotificationsAfterCommit();
+}
+
+/**
+ * Takes someone off Friends & family once nothing is owed in any currency. Only hides them: their entries,
+ * linked transactions and loans all stay.
+ */
+export async function removePerson(personId: string): Promise<void> {
+  const db = await getDb();
+  await db.withTransactionAsync(async (tx) => {
+    const open = await tx.getFirstAsync<{ currency: string }>(
+      `SELECT COALESCE(a.currency, (SELECT value FROM settings WHERE key = 'default_currency'), 'INR') AS currency
+       FROM person_ledger_entries e LEFT JOIN transactions t ON t.id = e.transaction_id
+       LEFT JOIN accounts a ON a.id = t.account_id
+       WHERE e.person_id = ? GROUP BY 1 HAVING SUM(e.amount_minor) <> 0 LIMIT 1`,
+      [personId]
+    );
+    if (open) throw new Error('Settle up before removing them.');
+    await tx.runAsync('UPDATE people SET archived = 1 WHERE id = ?', [personId]);
+  });
+}
+
+/** Undoes `removePerson`. */
+export async function restorePerson(personId: string): Promise<void> {
+  const db = await getDb();
+  await db.runAsync('UPDATE people SET archived = 0 WHERE id = ?', [personId]);
 }
 
 export async function getPersonLedger(personId: string): Promise<PersonLedgerEntry[]> {

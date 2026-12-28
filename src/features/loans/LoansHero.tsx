@@ -265,9 +265,9 @@ const styles = themedStyles(() =>
       paddingHorizontal: 18,
       paddingVertical: 7,
       borderRadius: 17,
-      backgroundColor: theme.colors.coral,
+      backgroundColor: theme.colors.action,
     },
-    stripPayText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.onCoral },
+    stripPayText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.onInk },
     note: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textSecondary },
     clear: { gap: 8, paddingBottom: 10 },
     clearSub: {

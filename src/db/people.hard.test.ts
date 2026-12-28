@@ -18,6 +18,9 @@ import {
   undoPersonTransaction,
   deleteLedgerEntry,
   restoreLedgerEntry,
+  renamePerson,
+  removePerson,
+  restorePerson,
 } from './people';
 import { queueSpendAlerts } from './spendAlerts';
 import { toLocalIsoDate } from '@/lib/date';
@@ -265,5 +268,34 @@ describe('alerts', () => {
     expect(queueSpendAlerts).not.toHaveBeenCalled(); // income never alerts
     await recordMoneyGivenToPerson({ ...base, date: today });
     expect(queueSpendAlerts).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('rename and remove', () => {
+  it('renames, but not onto another person', async () => {
+    const asha = await createPerson({ name: 'Asha' });
+    await createPerson({ name: 'Ravi' });
+    await expect(renamePerson(asha.id, ' ravi ')).rejects.toThrow('already');
+    await renamePerson(asha.id, ' Asha K ');
+    expect((await listPeople())[0].name).toBe('Asha K');
+  });
+
+  it('removes only someone who is all square, keeping their history', async () => {
+    const p = await createPerson({ name: 'Asha' });
+    await addLedgerEntry({ personId: p.id, amountMinor: 50, date: '2026-01-01' });
+    await expect(removePerson(p.id)).rejects.toThrow('Settle up');
+    await addLedgerEntry({ personId: p.id, amountMinor: -50, date: '2026-01-02' });
+    await removePerson(p.id);
+    expect(await listPeople()).toHaveLength(0);
+    expect(await getPersonLedger(p.id)).toHaveLength(2);
+    await restorePerson(p.id);
+    expect(await listPeople()).toHaveLength(1);
+  });
+
+  it('brings a removed person back, with their history, when the name is added again', async () => {
+    const p = await createPerson({ name: 'Asha' });
+    await removePerson(p.id);
+    expect((await createPerson({ name: 'asha' })).id).toBe(p.id);
+    expect(await listPeople()).toHaveLength(1);
   });
 });
