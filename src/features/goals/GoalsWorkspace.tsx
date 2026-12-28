@@ -288,7 +288,7 @@ export default function GoalsWorkspace() {
         collapse={collapse}
         listInset={headerHeight}
         summary={
-          !wishlist && !hideAmounts && activeGoals.length > 0 ? (
+          !wishlist && !showArchived && !hideAmounts && activeGoals.length > 0 ? (
             <HeaderSummary
               figure={formatMoney(totals.savedMinor)}
               rest="saved"

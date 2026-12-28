@@ -71,7 +71,7 @@ export function WishEditForm({
         onChangeText={(price) => onChange({ price })}
         placeholder="0"
       />
-      <Text style={s.title}>Set aside from</Text>
+      <Text style={s.fieldLabel}>Set aside from</Text>
       <View style={s.chips}>
         <Chip
           label="No account"
@@ -170,7 +170,12 @@ export function WishEditForm({
               />
             </View>
             {target && (
-              <DateField label="Buy by" value={target} onChange={(target) => onChange({ target })} />
+              <DateField
+                label="Buy by"
+                value={target}
+                minDate={today}
+                onChange={(target) => onChange({ target })}
+              />
             )}
             {!!planned.perMonthMinor && (
               <Text style={s.meta}>{money(planned.perMonthMinor)} a month to reach this price</Text>
@@ -178,7 +183,7 @@ export function WishEditForm({
             <View style={s.line}>
               <Text style={s.title}>Remind me to review</Text>
               <ToggleSwitch
-                accessibilityLabel="Wishlist reminder"
+                accessibilityLabel="Remind me to review"
                 value={!!reminder}
                 onChange={(on) =>
                   onChange({

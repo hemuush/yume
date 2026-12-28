@@ -8,13 +8,14 @@ const mockCreateLoan = jest.fn(async (..._a: unknown[]) => 'l1');
 
 jest.mock('@/db/loans', () => ({ createLoan: (...a: unknown[]) => mockCreateLoan(...a) }));
 jest.mock('@/db/ledger', () => ({
-  listAccounts: async () => [{ id: 'a1', name: 'Main', type: 'bank', currency: 'INR' }],
+  listAccounts: async () => mockAccounts,
   listCategories: async () => [
     { id: 'inc', name: 'Loan Repayment', kind: 'income' },
     { id: 'exp', name: 'Loan EMI', kind: 'expense' },
     { id: 'fee', name: 'Fees & Charges', kind: 'expense' },
   ],
 }));
+let mockAccounts = [{ id: 'a1', name: 'Main', type: 'bank', currency: 'INR' }];
 let mockPeople: { id: string; name: string }[] = [];
 jest.mock('@/db/people', () => ({ listPeople: async () => mockPeople }));
 jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => true }));
@@ -150,6 +151,29 @@ describe('add loan', () => {
       expect(start().props.value).toBe('2026-01-15');
     } finally {
       jest.useRealTimers();
+    }
+  });
+  it('drops an account that has gone since the draft was started', async () => {
+    const before = mockAccounts;
+    const { tree } = await render();
+    try {
+      await fillStepOne(tree);
+      const show = (visible: boolean) =>
+        act(async () =>
+          tree.update(<AddLoanModal visible={visible} onClose={jest.fn()} onCreated={jest.fn()} />)
+        );
+      await show(false);
+      mockAccounts = [{ id: 'a2', name: 'Other', type: 'bank', currency: 'INR' }];
+      await show(true);
+      await act(async () => footerButton(tree, 'Next').props.onPress());
+      expect(
+        tree.root
+          .findAllByType(Chip)
+          .filter((c) => c.props.active)
+          .map((c) => c.props.label)
+      ).toContain('Other');
+    } finally {
+      mockAccounts = before;
     }
   });
   it('hides the processing fee for a loan you lent and never sends one', async () => {

@@ -57,7 +57,7 @@ export function ExpensePicker({
             accessibilityRole="radio"
             accessibilityState={{ checked: selected?.id === row.id }}
             onPress={() => onPick(row)}
-            style={[s.match, selected?.id === row.id && s.panel]}
+            style={[s.match, selected?.id === row.id && s.matchOn]}
           >
             <Text style={s.title}>
               {row.label} · {money(row.amount)}

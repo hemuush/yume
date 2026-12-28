@@ -76,9 +76,13 @@ export function useLoanSetup(visible: boolean, onCreated: () => void) {
         setCategories(cats);
         setPeople(ppl);
         // Never a savings account: the disbursement and EMIs are income and spending, which it can't take.
-        const firstSpendable = spendableAccountsOf(eligible)[0]?.id ?? null;
-        setDisbAccountId((prev) => prev ?? firstSpendable);
-        setRepayAccountId((prev) => prev ?? firstSpendable);
+        // A draft kept from an earlier opening may point at an account or person that has gone since.
+        const spendable = spendableAccountsOf(eligible);
+        const stillOffered = (prev: string | null) =>
+          spendable.some((a) => a.id === prev) ? prev : (spendable[0]?.id ?? null);
+        setDisbAccountId(stillOffered);
+        setRepayAccountId(stillOffered);
+        setPersonId((prev) => (ppl.some((p) => p.id === prev) ? prev : null));
       } catch (e) {
         // Guarded: a failure here would leave accounts/categories empty, so submit() would reject with the
         // confusing "Pick an account and category" instead of the real error.
@@ -105,7 +109,7 @@ export function useLoanSetup(visible: boolean, onCreated: () => void) {
     if (loanTiming !== 'existing' || paidTouched.current) return;
     const gone = emisDueBy(startDate, toLocalIsoDate(new Date()));
     setAlreadyPaid(String(tenureMonths > 0 ? Math.min(gone, tenureMonths) : gone));
-  }, [loanTiming, startDate, tenure]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [loanTiming, startDate, tenureMonths]);
 
   const disbursementCategories = useMemo(
     () => categories.filter((c) => c.kind === (direction === 'borrowed' ? 'income' : 'expense')),

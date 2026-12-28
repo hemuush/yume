@@ -101,6 +101,32 @@ describe('prepay guard', () => {
       jest.useRealTimers();
     }
   });
+  it('previews nothing for more than is owed, and reads the crossed-out date as what it was', async () => {
+    jest.useFakeTimers();
+    try {
+      mockPreview.mockResolvedValue({
+        interestSavedMinor: 10000,
+        monthsShaved: 1,
+        oldRemainingCount: 10,
+        newRemainingCount: 9,
+        oldPayoffDate: '2027-01-01',
+        newPayoffDate: '2026-12-01',
+        neverPaysOff: false,
+      });
+      const tree = await submit(100000, '');
+      act(() => tree.root.findByProps({ testID: 'Amount' }).props.onChangeText('1001'));
+      await act(async () => jest.advanceTimersByTime(250));
+      expect(mockPreview).not.toHaveBeenCalled();
+      act(() => tree.root.findByProps({ testID: 'Amount' }).props.onChangeText('1000'));
+      await act(async () => jest.advanceTimersByTime(250));
+      expect(
+        tree.root.findAll((n) => /^Loan ends: .*2026, was .*2027$/.test(n.props.accessibilityLabel ?? ''))
+      ).not.toHaveLength(0);
+    } finally {
+      mockPreview.mockImplementation(async () => null);
+      jest.useRealTimers();
+    }
+  });
   it('accepts the balance as displayed when it rounds down', async () => {
     await submit(100_040, '1000'); // owes 1,000.40, shown as 1,000
     expect(mockApply).toHaveBeenCalledWith('l1', expect.objectContaining({ amountMinor: 100_000 }));

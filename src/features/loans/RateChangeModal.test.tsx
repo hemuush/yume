@@ -126,6 +126,13 @@ describe('rate change', () => {
     expect(texts(tree).some((t) => t.includes(`New EMI would be ${expected}`))).toBe(true);
   });
 
+  it('works out no new EMI for a blank rate, which is not 0%', async () => {
+    const { tree } = await render(10);
+    await act(async () => byId(tree, 'rate').props.onChangeText(''));
+    await act(async () => byId(tree, 'mode').props.onChange('keepTenure'));
+    expect(texts(tree).some((t) => t.includes('New EMI would be'))).toBe(false);
+  });
+
   it('shows the failure and stays open when the database rejects', async () => {
     mockApplyRateChange.mockRejectedValueOnce(new Error('Loan is closed'));
     const { tree, onDone } = await render();

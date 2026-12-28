@@ -26,12 +26,14 @@ export function WishCategoryField({
     onChange(id);
     setOpen(false);
   };
+  const picked = categories.find((c) => c.id === value)?.name;
   return (
     <>
       <PrimaryButton
         compact
         variant="secondary"
-        title={categories.find((c) => c.id === value)?.name ?? placeholder}
+        title={picked ?? placeholder}
+        accessibilityLabel={picked ? `Category: ${picked}` : placeholder}
         accessibilityState={{ expanded: open }}
         onPress={() => {
           Keyboard.dismiss();

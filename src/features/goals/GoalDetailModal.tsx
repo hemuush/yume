@@ -26,6 +26,7 @@ import { ContributeModal } from './ContributeModal';
 import { GoalAccountField } from './GoalAccountField';
 import { useUndoToast } from '@/components/UndoToast';
 import { haptics } from '@/lib/haptics';
+import { usePrivacy } from '@/theme/PrivacyContext';
 import { styles } from './goals.styles';
 import { showAlert } from '@/components/AppDialog';
 import { FormError } from '@/components/FormError';
@@ -56,6 +57,7 @@ function GoalDetailForm({
   backLabel,
 }: Omit<GoalDetailProps, 'goal'> & { goal: SavingsGoal }) {
   const { show: showUndo } = useUndoToast();
+  const { hideAmounts } = usePrivacy();
   const { run, pending: saving, saved, error, setError } = useSheetMutation();
   const busy = saving || saved;
   const [manageReservation, setManageReservation] = useState(false);
@@ -174,7 +176,7 @@ function GoalDetailForm({
         onClose={askThenClose}
         footer={
           <View style={f.footerCol}>
-            <FormError message={error} style={styles.errorText} />
+            <FormError message={error} />
             <PrimaryButton
               loading={saving}
               title={saving ? 'Saving…' : saved ? 'Goal saved' : 'Save changes'}
@@ -215,7 +217,7 @@ function GoalDetailForm({
           />
 
           <View style={styles.toggleRow}>
-            <Text style={styles.fieldLabel}>By a specific date</Text>
+            <Text style={styles.toggleLabel}>By a specific date</Text>
             <ToggleSwitch
               accessibilityLabel="By a specific date"
               value={hasTargetDate}
@@ -223,7 +225,12 @@ function GoalDetailForm({
             />
           </View>
           {hasTargetDate && (
-            <DateField label="Target date" value={targetDateValue} onChange={setTargetDateValue} />
+            <DateField
+              label="Target date"
+              value={targetDateValue}
+              onChange={setTargetDateValue}
+              minDate={toLocalIsoDate(new Date())}
+            />
           )}
 
           <GoalAccountField
@@ -255,7 +262,7 @@ function GoalDetailForm({
               />
             </>
           )}
-          {goal.letterRevealed && goal.noteToSelf && (
+          {!hideAmounts && goal.letterRevealed && goal.noteToSelf && (
             <>
               <Text style={styles.fieldLabel}>Why you started this</Text>
               <Text style={styles.letterNote}>&ldquo;{goal.noteToSelf}&rdquo;</Text>
