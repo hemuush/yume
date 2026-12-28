@@ -9,6 +9,7 @@ import { usePressScale } from '@/hooks/usePressScale';
 import { screenStyles as h, SCREEN } from '@/components/screenStyles';
 import type { NeedsYouItem } from './needsYou';
 import { NEEDS_TONE } from './needsTone';
+import { useStacked } from '@/hooks/useStacked';
 import { withPressedTint } from '@/lib/pressed';
 import { softTint } from '@/components/softTint';
 import { useAccent } from '@/theme/AccentContext';
@@ -64,6 +65,7 @@ export function NeedsYouRow({
 }) {
   const { accent } = useAccent();
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.98);
+  const stacked = useStacked();
   const [menu, setMenu] = useState(false);
   const [warm, setWarm] = useState(false);
   const money = item.action === 'shortfall' ? formatMoneyExact : formatMoney;
@@ -80,11 +82,16 @@ export function NeedsYouRow({
           accessibilityRole="button"
           accessibilityLabel={`${item.title}, ${item.detail}${item.amountMinor != null ? `, ${money(item.amountMinor, item.currency)}` : ''}`}
           accessibilityHint={restoring ? undefined : ACTION_VERB[item.action]}
-          style={[styles.row, featured && styles.featuredRow, animatedStyle]}
+          style={[
+            styles.row,
+            featured && styles.featuredRow,
+            featured && stacked && styles.featuredStacked,
+            animatedStyle,
+          ]}
         >
           {featured ? (
             <>
-              <View style={styles.mid}>
+              <View style={[styles.mid, stacked && styles.featuredMidStacked]}>
                 <Text style={styles.doFirst}>{`Do first · ${item.detail}`}</Text>
                 <Text style={styles.title}>{item.title}</Text>
                 {item.amountMinor != null && (
@@ -100,7 +107,7 @@ export function NeedsYouRow({
               <View style={[styles.iconWrap, { backgroundColor: softTint(tone.color, 0.16) }]}>
                 <Feather name={icon} size={SCREEN.iconGlyph} color={tone.color} />
               </View>
-              <View style={styles.mid}>
+              <View style={[styles.mid, stacked && styles.midStacked]}>
                 <Text style={styles.title}>{item.title}</Text>
                 <Text style={[styles.sub, item.tone === 'urgent' && styles.subUrgent]}>{item.detail}</Text>
               </View>
@@ -178,11 +185,14 @@ export function NeedsYouRow({
 const styles = themedStyles(() =>
   StyleSheet.create({
     rowShell: { flexDirection: 'row', alignItems: 'center', paddingRight: 6 },
-    row: { ...h.row, flex: 1, minWidth: 0, paddingRight: 0, flexWrap: 'wrap', gap: 8 },
-    trailing: { alignItems: 'flex-end', maxWidth: '45%', gap: 2 },
+    // Padding said again: `h.row` is already the compact one, and this sheet would tighten it a second time.
+    row: { ...h.row, flex: 1, minWidth: 0, paddingVertical: 8, paddingRight: 0, flexWrap: 'wrap', gap: 8 },
+    trailing: { marginLeft: 'auto', alignItems: 'flex-end', maxWidth: '45%', gap: 2 },
     divider: h.divider,
     iconWrap: { ...h.iconTile, borderRadius: SCREEN.iconTile / 2 },
     mid: h.mid,
+    // Large text: the name keeps a readable width, and the amount and button go under it when they no longer fit beside.
+    midStacked: { minWidth: 140 },
     title: h.title,
     sub: h.sub,
     subUrgent: h.subUrgent,
@@ -200,6 +210,9 @@ const styles = themedStyles(() =>
     ctaTextUrgent: { color: theme.colors.onCoral },
     featured: { borderRadius: theme.radius.xl, backgroundColor: theme.colors.surface },
     featuredRow: { flexWrap: 'nowrap', paddingLeft: 12, gap: 10 },
+    // Large text: the button goes under the words instead of squeezing them.
+    featuredStacked: { flexDirection: 'column', alignItems: 'flex-start' },
+    featuredMidStacked: { flex: 0 },
     featuredMenu: { paddingLeft: 12 },
     doFirst: {
       fontFamily: theme.font.bodyBold,

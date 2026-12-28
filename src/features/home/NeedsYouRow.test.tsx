@@ -8,7 +8,7 @@ import { create, act, ReactTestRenderer } from 'react-test-renderer';
 // Generous, not slow.
 jest.setTimeout(30000);
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { NeedsYouRow } from './NeedsYouRow';
 import { NeedsYouItem } from './needsYou';
@@ -34,7 +34,7 @@ const noBackup: NeedsYouItem = {
 // settles inside act, rather than warning after the test has moved on.
 async function render(
   item: NeedsYouItem,
-  opts: { onPress?: jest.Mock; onSnooze?: jest.Mock; onDismiss?: jest.Mock } = {}
+  opts: { onPress?: jest.Mock; onSnooze?: jest.Mock; onDismiss?: jest.Mock; featured?: boolean } = {}
 ) {
   let tree!: ReactTestRenderer;
   await act(async () => {
@@ -45,6 +45,7 @@ async function render(
         onPress={opts.onPress ?? jest.fn()}
         onSnooze={opts.onSnooze ?? jest.fn()}
         onDismiss={opts.onDismiss}
+        featured={opts.featured}
       />
     );
   });
@@ -72,6 +73,27 @@ describe('NeedsYouRow', () => {
   });
   it('shows the title and detail', async () => {
     expect(texts(await render(emi))).toEqual(expect.arrayContaining(['Home loan EMI', 'Due today']));
+  });
+
+  it('gives the words room at large text: the first item’s button goes under them, the others’ may wrap', async () => {
+    const dimensions = jest.spyOn(require('react-native'), 'useWindowDimensions');
+    const row = (tree: ReactTestRenderer) =>
+      tree.root.findAll((n) => n.props.accessibilityHint === 'Pay' && n.props.onPress)[0];
+    const name = (tree: ReactTestRenderer) =>
+      tree.root.findAllByType(Text).find((t) => t.props.children === 'Home loan EMI')!;
+    try {
+      dimensions.mockReturnValue({ width: 360, height: 800, scale: 3, fontScale: 1 });
+      const normal = await render(emi, { featured: true });
+      expect(StyleSheet.flatten(row(normal).props.style).flexDirection).toBe('row');
+      dimensions.mockReturnValue({ width: 360, height: 800, scale: 3, fontScale: 1.5 });
+      const large = await render(emi, { featured: true });
+      expect(StyleSheet.flatten(row(large).props.style).flexDirection).toBe('column');
+      const plain = await render(emi);
+      expect(StyleSheet.flatten(row(plain).props.style).flexWrap).toBe('wrap');
+      expect(StyleSheet.flatten(name(plain).parent!.parent!.props.style).minWidth).toBe(140);
+    } finally {
+      dimensions.mockRestore();
+    }
   });
 
   it('opens the item when its row is tapped', async () => {
