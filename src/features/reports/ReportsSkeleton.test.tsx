@@ -31,7 +31,7 @@ it('draws a short summary card then a category preview, as wide as the loaded ca
     paddingHorizontal: 16,
     paddingTop: Math.round(theme.layout.screenTopGap * 0.85 * 2) / 2,
   });
-  act(() => tree.update(<ReportsSkeleton inline tab="trends" />));
+  act(() => tree.update(<ReportsSkeleton inline />));
   const inline = StyleSheet.flatten(
     tree.root.findByProps({ accessibilityLabel: 'Loading report' }).props.style
   );
