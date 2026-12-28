@@ -135,10 +135,17 @@ describe('parseMinDue', () => {
     expect(parseMinDue('5', '200')).toEqual({ minDueBp: 500, minDueFloorMinor: 20_000 });
     // Rounds as toMinor does: 1.005 is 101 paise, not 100.
     expect(parseMinDue('', '1.005')).toEqual({ minDueBp: null, minDueFloorMinor: 101 });
-    expect(parseMinDue('', '')).toEqual({ minDueBp: null, minDueFloorMinor: null });
+    expect(parseMinDue('3.5', '')).toEqual({ minDueBp: 350, minDueFloorMinor: null });
+    expect(parseMinDue('', ' ')).toEqual({ minDueBp: null, minDueFloorMinor: null });
     // Above the amount cap a backup could not restore it, so it is refused here, not saved.
     expect(parseMinDue('', '1000000000000')).toEqual({ error: 'Enter the least the minimum due can be' });
-    expect(parseMinDue('101', '')).toHaveProperty('error');
-    expect(parseMinDue('', '-5')).toHaveProperty('error');
+    for (const [share, floor] of [
+      ['101', ''],
+      ['-1', ''],
+      ['abc', ''],
+      ['', '-5'],
+      ['', 'abc'],
+    ])
+      expect(parseMinDue(share, floor)).toHaveProperty('error');
   });
 });

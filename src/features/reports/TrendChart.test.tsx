@@ -113,7 +113,8 @@ describe('TrendChart sentence', () => {
     expect(chartTouch(r).props.accessibilityLabel).toContain('Sep');
     act(() => touch.props.onAccessibilityAction({ nativeEvent: { actionName: 'decrement' } }));
     expect(chartTouch(r).props.accessibilityLabel).toContain('Sep');
-    expect(texts(r).join(' ')).not.toContain('999999');
+    // The two recorded months together, which no month's line may read.
+    expect(texts(r).join(' ')).not.toContain('₹350');
   });
   it('reads a finished month against the average', () => {
     expect(texts(chart(false))).toContain('Oct: ₹13784 · 59% below your usual');

@@ -1,6 +1,6 @@
 /**
- * The Activity chart's week: the tapped day's amount shows in a bubble over its bar, today's label is an ink
- * pill, and days of the neighbouring month are named once above their dots. All figures are made up.
+ * The Activity chart: the tapped day's amount shows in a bubble over its bar, days of the neighbouring month are
+ * placeholders without a caption, and the average is named on its line. All figures are made up.
  */
 import { Text, StyleSheet } from 'react-native';
 import { create, act, ReactTestRenderer } from 'react-test-renderer';

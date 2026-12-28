@@ -750,7 +750,7 @@ describe('Reports screen', () => {
       );
       const tree = await render();
       expect(texts(tree)).toContain('Refunded purchase');
-      expect(texts(tree)).not.toContain('100%');
+      expect(texts(tree).join(' ')).not.toMatch(/of spending/);
     });
     it('previews three purchases and expands the remaining largest entries', async () => {
       const original = mockLargest.getMockImplementation()!;
@@ -763,6 +763,9 @@ describe('Reports screen', () => {
       try {
         tree = await render();
         expect(texts(tree)).toContain('Purchase 2');
+        // 1,470 of the 24,200 spent.
+        expect(texts(tree)).toContain('6%');
+        expect(texts(tree).join(' ')).toMatch(/of spending so far/);
         expect(texts(tree)).not.toContain('Purchase 4');
         await act(async () => byLabel(tree, 'See all 5 biggest spends').props.onPress());
         expect(texts(tree)).toContain('Purchase 4');

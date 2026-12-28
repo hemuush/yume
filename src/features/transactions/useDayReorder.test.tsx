@@ -105,6 +105,7 @@ describe('useDayReorder at the edges', () => {
   it('puts the old order back when saving fails', async () => {
     const day = setup(['a', 'b'], { onReorder: jest.fn().mockRejectedValue(new Error('disk full')) });
     await day.drag(0, 500);
+    expect(day.args.onReorder).toHaveBeenCalledWith(DATE, ['b', 'a']);
     expect(day.order()).toEqual(['a', 'b']);
     day.unmount();
   });
