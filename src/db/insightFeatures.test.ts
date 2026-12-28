@@ -301,6 +301,24 @@ it('creates and links annual reservations without moving money, preserving uniqu
   await unlinkAnnualBill(rule.id);
   expect((await listSavingsGoals()).find((g) => g.id === goalId)!.currentAmountMinor).toBe(120000);
 });
+it('makes the preparation goal for the next payment, one-off amount included, with a look of its own', async () => {
+  const first = await prepareAnnualBill((await yearly()).id, { accountId: bank });
+  const rule = await yearly();
+  await mockDb.runAsync('UPDATE recurring_rules SET next_amount_minor = 300000 WHERE id = ?', [rule.id]);
+  const second = await prepareAnnualBill(rule.id, { accountId: bank });
+  const goals = await mockDb.getAllAsync<{
+    id: string;
+    target_amount_minor: number;
+    icon: string;
+    color: string;
+  }>('SELECT id, target_amount_minor, icon, color FROM savings_goals');
+  const one = goals.find((g) => g.id === first)!;
+  const two = goals.find((g) => g.id === second)!;
+  expect([one.target_amount_minor, two.target_amount_minor]).toEqual([240000, 300000]);
+  expect(one.icon).toBeTruthy();
+  expect(one.color).toMatch(/^#/);
+  expect(two.color).not.toBe(one.color);
+});
 it('rejects an annual bill currency change atomically and keeps its backup restorable', async () => {
   const rule = await yearly();
   const goalId = await prepareAnnualBill(rule.id, { accountId: bank });
