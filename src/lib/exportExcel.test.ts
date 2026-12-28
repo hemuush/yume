@@ -235,6 +235,13 @@ describe('buildExportWorkbook', () => {
     expect(foodRow!.slice(2)).toEqual(['expense', 600, 2, 1]);
   });
 
+  it('shows yen whole and every other currency with two decimals', () => {
+    const format = (currency: string) =>
+      buildExportWorkbook({ ...data, currency }).Sheets['Summary']['A5'].s.numFmt as string;
+    expect(format('JPY')).toContain('#,##0;');
+    expect(format('INR')).toContain('#,##0.00;');
+  });
+
   it('adds up only the default currency in the totals, while still listing every entry', () => {
     const wb = buildExportWorkbook({
       ...data,
@@ -409,6 +416,8 @@ describe('a period export', () => {
     };
     expect(swatch('#F0B')).toBe('FF00BB');
     expect(swatch('#C9B8FF')).toBe('C9B8FF');
+    // Not a colour at all (a hand-edited backup): grey, as a bad value makes Excel call the file damaged.
+    expect(swatch('red')).toMatch(/^[0-9A-F]{6}$/);
   });
 
   it('keeps refunds as negative money out so the column adds up to spending', () => {

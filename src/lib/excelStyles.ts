@@ -1,14 +1,15 @@
 import * as XLSX from 'xlsx-js-style';
+import { getCurrencySymbol } from './money';
 
 /**
- * Yume's palette as plain 6-digit RGB hex (xlsx-js-style takes "RRGGBB", no alpha), mirroring
- * src/constants/theme.ts so the workbook reads as the same app.
+ * The workbook's own paper palette as plain 6-digit RGB hex (xlsx-js-style takes "RRGGBB", no alpha): the warm cream the
+ * PDF report uses too, not the colours of a screen.
  */
 export const C = {
   ink: '12130F',
   surface: 'FFFDF6',
   surfaceAlt: 'F3ECE0',
-  sky: '8FCBFF', // theme.colors.primary
+  sky: '8FCBFF',
   gold: 'F0E1A8',
   income: '1C9A5B',
   incomeTint: 'DDF2E5',
@@ -16,12 +17,16 @@ export const C = {
   expenseTint: 'FBE1E4',
   white: 'FFFFFF',
   textMuted: '948E7C',
-  borderSoft: 'E6DFC9', // theme.colors.borderSoft — the app’s own hairline colour, used for the grid below
+  borderSoft: 'E6DFC9', // the hairline of the grid
 };
 
-/** A stored category colour ('#RGB' or '#RRGGBB') as the six digits a workbook needs. */
+/**
+ * A stored category colour ('#RGB' or '#RRGGBB') as the six digits a workbook needs. Anything else (a hand-edited
+ * backup can hold any text) becomes the muted grey: a bad value there makes Excel call the whole file damaged.
+ */
 export function excelRgb(color: string): string {
   const hex = color.replace('#', '');
+  if (!/^(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(hex)) return C.textMuted;
   return hex.length === 3 ? hex.replace(/./g, (c) => c + c) : hex;
 }
 
@@ -50,10 +55,10 @@ export const subtitleStyle: CellStyle = {
   alignment: { vertical: 'center', horizontal: 'left' },
 };
 
-export function headerStyle(fill: string = C.ink, fontColor: string = C.white): CellStyle {
+export function headerStyle(): CellStyle {
   return {
-    font: { name: FONT_NAME, bold: true, sz: 11, color: { rgb: fontColor } },
-    fill: { fgColor: { rgb: fill }, patternType: 'solid' },
+    font: { name: FONT_NAME, bold: true, sz: 11, color: { rgb: C.white } },
+    fill: { fgColor: { rgb: C.ink }, patternType: 'solid' },
     alignment: { vertical: 'center', horizontal: 'left' },
     // A full border, not just the bottom edge, so the header reads as the first row of the same table
     // rather than a lid on a borderless body.
@@ -99,7 +104,7 @@ export function tileLabelStyle(fill: string): CellStyle {
   };
 }
 
-export function tileValueStyle(fill: string, numFmt: string, color: string = C.ink): CellStyle {
+export function tileValueStyle(fill: string, numFmt: string, color: string): CellStyle {
   return {
     ...tileStyle(fill),
     font: { name: FONT_NAME, bold: true, sz: 13, color: { rgb: color } },
@@ -107,28 +112,18 @@ export function tileValueStyle(fill: string, numFmt: string, color: string = C.i
   };
 }
 
-export function moneyFmt(symbol: string): string {
+export function moneyFmt(currency: string): string {
+  const symbol = getCurrencySymbol(currency);
+  // The yen has no minor unit: whole, as formatMoney prints it.
+  const digits = currency === 'JPY' ? '#,##0' : '#,##0.00';
   // Escaped so Excel treats the symbol as a literal, not a format directive; negatives render red with a
   // leading minus, matching how the app colours expenses.
-  return `"${symbol}"#,##0.00;[Red]-"${symbol}"#,##0.00`;
+  return `"${symbol}"${digits};[Red]-"${symbol}"${digits}`;
 }
 
-/** What a cell can hold: a number, text, or a date. */
-export type CellValue = string | number | Date;
-
-export function setCell(
-  ws: XLSX.WorkSheet,
-  ref: string,
-  value: CellValue,
-  style?: CellStyle,
-  type?: 'n' | 's' | 'd'
-) {
-  const cell: XLSX.CellObject & { s?: CellStyle } = { t: 's', v: value };
-  if (type) cell.t = type;
-  else if (typeof value === 'number') cell.t = 'n';
-  else cell.t = 's';
-  if (style) cell.s = style;
-  ws[ref] = cell;
+/** Writes one styled cell of text or a number. */
+export function setCell(ws: XLSX.WorkSheet, ref: string, value: string | number, style: CellStyle) {
+  ws[ref] = { t: typeof value === 'number' ? 'n' : 's', v: value, s: style };
 }
 
 export function setFormula(
@@ -136,7 +131,7 @@ export function setFormula(
   ref: string,
   formula: string,
   cached: number,
-  style?: CellStyle
+  style: CellStyle
 ) {
   ws[ref] = { t: 'n', f: formula, v: cached, s: style };
 }

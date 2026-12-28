@@ -12,14 +12,13 @@ import {
   tileLabelStyle,
   tileValueStyle,
   moneyFmt,
-  CellValue,
   setCell,
   setFormula,
   excelRgb,
   extendRef,
 } from './excelStyles';
 import type { PersonWithBalance } from '@/db/people';
-import { getCurrencySymbol, toMajor } from './money';
+import { toMajor } from './money';
 import { Account, Category, Loan, Transaction } from '@/types';
 import { ReportPeriod, inPeriod, periodLabel } from './report/period';
 import { computeReport } from './report/reportData';
@@ -43,8 +42,7 @@ export function buildExportWorkbook(data: ExportData, period: ReportPeriod = { k
   const { currency, accounts, categories, loans, people } = data;
   // Only the chosen month, year or everything; accounts, loans and people are as they stand today.
   const transactions = data.transactions.filter((t) => inPeriod(t.date, period));
-  const symbol = getCurrencySymbol(currency);
-  const moneyStyle = moneyFmt(symbol);
+  const moneyStyle = moneyFmt(currency);
 
   const accountName = new Map(accounts.map((a) => [a.id, a.name]));
   const categoryById = new Map(categories.map((c) => [c.id, c]));
@@ -89,8 +87,8 @@ export function buildExportWorkbook(data: ExportData, period: ReportPeriod = { k
   // ---------------------------------------------------------------- Summary
   // A 3-across grid of KPI tiles (like the app's stat tiles on Profile -> You): six numbers at a glance.
   const summary = XLSX.utils.aoa_to_sheet([['', '']]);
-  const put = (ref: string, v: CellValue, style?: CellStyle, type?: 'n' | 's') => {
-    setCell(summary, ref, v, style, type);
+  const put = (ref: string, v: string | number, style: CellStyle) => {
+    setCell(summary, ref, v, style);
     extendRef(summary, ref);
   };
   const SUMMARY_COLS = 6; // 3 tiles across, 2 columns wide each
@@ -108,17 +106,15 @@ export function buildExportWorkbook(data: ExportData, period: ReportPeriod = { k
   const TILE_BASE_ROW = 3; // one blank row after the banner
   interface Tile {
     label: string;
-    value: number | string;
+    /** Minor units. */
+    value: number;
     fill: string;
-    color?: string;
-    numFmt?: string;
+    color: string;
   }
   const putTile = (index: number, tile: Tile) => {
     const colStart = (index % 3) * 2;
     const labelRow = TILE_BASE_ROW + Math.floor(index / 3) * 2;
     const valueRow = labelRow + 1;
-    const numFmt = tile.numFmt ?? moneyStyle;
-    const value = typeof tile.value === 'number' ? toMajor(tile.value) : tile.value;
     for (const col of [colStart, colStart + 1]) {
       put(
         XLSX.utils.encode_cell({ r: labelRow, c: col }),
@@ -127,13 +123,10 @@ export function buildExportWorkbook(data: ExportData, period: ReportPeriod = { k
       );
       put(
         XLSX.utils.encode_cell({ r: valueRow, c: col }),
-        col === colStart ? value : '',
+        col === colStart ? toMajor(tile.value) : '',
         col === colStart
-          ? tileValueStyle(tile.fill, typeof tile.value === 'number' ? numFmt : '@', tile.color)
-          : {
-              ...tileValueStyle(tile.fill, '@', tile.color),
-              alignment: { horizontal: 'left', vertical: 'center' },
-            }
+          ? tileValueStyle(tile.fill, moneyStyle, tile.color)
+          : tileValueStyle(tile.fill, '@', tile.color)
       );
     }
     summary['!merges']!.push(
@@ -203,7 +196,7 @@ export function buildExportWorkbook(data: ExportData, period: ReportPeriod = { k
   const MOVE = 8;
   const transactionCurrencies = new Set(sorted.map((t) => currencyOf.get(t.accountId) ?? currency));
   const mixedCurrencies = transactionCurrencies.size > 1;
-  const transactionMoneyStyle = moneyFmt(getCurrencySymbol([...transactionCurrencies][0] ?? currency));
+  const transactionMoneyStyle = moneyFmt([...transactionCurrencies][0] ?? currency);
   // Local midnight: the sheet writer reads a date's local fields, so a UTC one gained a time or fell a day back.
   const toDate = (iso: string) => {
     const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
@@ -251,7 +244,7 @@ export function buildExportWorkbook(data: ExportData, period: ReportPeriod = { k
         }
         const color = c === IN ? C.income : c === OUT ? C.expense : C.ink;
         txSheet[ref].s = bodyStyle(shaded, {
-          numFmt: moneyFmt(getCurrencySymbol(currencyOf.get(sorted[i].accountId) ?? currency)),
+          numFmt: moneyFmt(currencyOf.get(sorted[i].accountId) ?? currency),
           font: { color: { rgb: color }, bold: true },
           alignment: { horizontal: 'right' },
         });
@@ -347,7 +340,7 @@ export function buildExportWorkbook(data: ExportData, period: ReportPeriod = { k
       accSheet[ref].s =
         c === 2 || c === 4 || c === 5
           ? bodyStyle(shaded, {
-              numFmt: moneyFmt(getCurrencySymbol(accounts[i].currency)),
+              numFmt: moneyFmt(accounts[i].currency),
               font: { color: { rgb: c === 2 && negative ? C.expense : C.ink }, bold: c === 2 },
               alignment: { horizontal: 'right' },
             })
