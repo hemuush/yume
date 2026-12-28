@@ -2,7 +2,7 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { Text } from 'react-native';
 import { GoalHistory } from './GoalHistory';
 import { listGoalActivity } from '@/db/goalHistory';
-import { formatMoney } from '@/lib/money';
+import { formatMaskableMoney, formatMoney } from '@/lib/money';
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('@/db/goalHistory', () => ({ listGoalActivity: jest.fn() }));
 let mockHidden = false;
@@ -39,6 +39,8 @@ it('masks loaded journal amounts immediately when privacy is enabled', async () 
   await act(async () => tree.update(<GoalHistory goalId="goal" />));
   expect(text()).not.toContain(formatMoney(12300, 'INR'));
   expect(text()).toContain('Balance hidden');
+  // Masked, it still reads as money.
+  expect(text()).toContain(formatMaskableMoney(0, { currency: 'INR', masked: true }));
 });
 it('refreshes unchanged-balance goal data and ignores the obsolete history response', async () => {
   let resolve!: (rows: unknown[]) => void;

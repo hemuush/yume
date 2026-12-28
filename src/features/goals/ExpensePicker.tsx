@@ -1,4 +1,5 @@
 import { Text } from '@/components/Text';
+import { FormError } from '@/components/FormError';
 import { LoadingRows } from '@/components/ListSkeleton';
 import { formatMoneyExact as money } from '@/lib/money';
 import { wishStyles as s } from './wish.styles';
@@ -71,8 +72,8 @@ export function ExpensePicker({
         <LoadingRows label="Loading expenses" />
       ) : error ? (
         <>
-          <Text style={s.error}>{error}</Text>
-          <PrimaryButton compact title="Retry" onPress={() => setRetry((n) => n + 1)} />
+          <FormError message={error} />
+          <PrimaryButton compact variant="secondary" title="Retry" onPress={() => setRetry((n) => n + 1)} />
         </>
       ) : !rows.length ? (
         <Text style={s.meta}>No expenses to link.</Text>

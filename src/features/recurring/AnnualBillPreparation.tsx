@@ -97,7 +97,7 @@ export function AnnualBillPreparation({
         subtitle={`Due ${dayMonthYear(rule.nextRunDate)}`}
         icon="calendar"
       />
-      <FormError message={error} style={styles.errorText} />
+      <FormError message={error} />
       {error && !busy ? (
         <PrimaryButton compact variant="secondary" title="Retry" onPress={() => setRevision((v) => v + 1)} />
       ) : !loaded ? (

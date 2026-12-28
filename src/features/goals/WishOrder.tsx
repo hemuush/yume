@@ -128,7 +128,7 @@ export function WishOrder({ items, onDrag, cancel, saved }: Props) {
           </DraggableLine>
         );
       })}
-      <FormError message={error} style={s.error} />
+      <FormError message={error} />
       <PrimaryButton
         title="Save order"
         loading={pending}

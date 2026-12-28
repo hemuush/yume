@@ -292,18 +292,9 @@ export function SearchStatus({
   }
   if (failed) {
     return (
-      <View style={styles.searchEmpty}>
-        <Text style={styles.searchEmptyTitle}>Couldn’t search</Text>
-        <Text style={styles.searchEmptySub}>Your entries are safe. Try again.</Text>
-        <Pressable
-          onPress={onRetry}
-          hitSlop={CHIP_SLOP}
-          accessibilityRole="button"
-          style={withPressed(styles.searchSuggestChip)}
-        >
-          <Text style={styles.searchSuggestText}>Retry</Text>
-        </Pressable>
-      </View>
+      <EmptyState scene="search" title="Couldn’t search" subtitle="Your entries are safe. Try again.">
+        <PrimaryButton title="Retry" variant="secondary" onPress={onRetry} />
+      </EmptyState>
     );
   }
   if (resultCount === 0) {

@@ -6,7 +6,7 @@ import { ModalSheet, SheetLink } from '@/components/ModalSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Text } from '@/components/Text';
 import { FormError } from '@/components/FormError';
-import { theme } from '@/constants/theme';
+import { theme, modalFooterStyles as f } from '@/constants/theme';
 import { setDailySpendingGoal } from '@/db/settings';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { errorMessage } from '@/lib/errorMessage';
@@ -80,11 +80,14 @@ export function DailyGoalSheet({
       dismissible={!saving}
       title="Daily goal"
       footer={
-        <PrimaryButton
-          title={saving ? 'Saving…' : 'Save goal'}
-          loading={saving}
-          onPress={() => void save()}
-        />
+        <View style={f.footerCol}>
+          <FormError message={error} />
+          <PrimaryButton
+            title={saving ? 'Saving…' : 'Save goal'}
+            loading={saving}
+            onPress={() => void save()}
+          />
+        </View>
       }
     >
       <AmountField label="A day" value={input} onChangeText={setInput} placeholder="e.g. 2000" />
@@ -103,7 +106,6 @@ export function DailyGoalSheet({
           This month’s money allows about {formatMoney(paceMinor, currency)} a day from here.
         </Text>
       )}
-      <FormError message={error} style={styles.error} />
       {goalMinor != null && <SheetLink label="Remove the goal" onPress={() => void run(null)} />}
     </ModalSheet>
   );
@@ -119,6 +121,5 @@ const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
       marginTop: 10,
     },
-    error: { marginTop: 8 },
   })
 );

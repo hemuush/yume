@@ -433,7 +433,7 @@ export function RuleModal({
         onClose={askThenClose}
         footer={
           <View style={f.footerCol}>
-            <FormError message={error} style={styles.errorText} />
+            <FormError message={error} />
             <PrimaryButton
               title={saving ? 'Saving…' : editing ? 'Save changes' : 'Create'}
               onPress={submitOnce}

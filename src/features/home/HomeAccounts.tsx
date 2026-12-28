@@ -13,7 +13,7 @@ import { Amount } from '@/components/Amount';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { CategoryGlyph } from '@/components/CategoryGlyph';
 import { theme } from '@/constants/theme';
-import { formatMoney, formatMoneyDisplay } from '@/lib/money';
+import { formatMoneyDisplay } from '@/lib/money';
 import { accountTypeLabel, accountIcon, accountHue } from '@/lib/account';
 import { categoryTone } from '@/lib/categoryTone';
 import { withPressed, withPressedSurface } from '@/lib/pressed';
@@ -224,7 +224,7 @@ const AccountTile = memo(function AccountTile({
   const sensitive = a.type === 'savings';
   const masked = hideAmounts && sensitive;
   const isOwed = a.currentBalanceMinor <= -50 && !masked;
-  const balanceLabel = masked ? 'Balance hidden' : formatMoney(a.currentBalanceMinor, a.currency);
+  const balanceLabel = masked ? 'Balance hidden' : formatMoneyDisplay(a.currentBalanceMinor, a.currency);
 
   return (
     <Pressable

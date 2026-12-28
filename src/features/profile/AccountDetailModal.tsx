@@ -321,7 +321,7 @@ export function AccountDetailModal({
       onClose={askThenClose}
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} style={styles.errorText} />
+          <FormError message={error} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : 'Save changes'}

@@ -2,7 +2,7 @@
  * Sweep of money conversion across magnitudes (zero, one paisa, typical, crores) and every offered currency,
  * checking round-trip and formatting invariants, since every screen renders through formatMoney().
  */
-import { toMinor, toMajor, formatMoney, formatMoneyDisplay } from './money';
+import { toMinor, toMajor, formatMaskableMoney, formatMoney, formatMoneyDisplay } from './money';
 
 const MAJOR_AMOUNTS = [
   0, 0.01, 0.5, 1, 9.99, 10, 99.5, 100, 999.99, 1000, 12345.67, 100000, 9999999.99, 10000000,
@@ -71,5 +71,14 @@ describe('formatMoneyDisplay — the text a screen shows', () => {
     expect(formatMoneyDisplay(12_345_00, 'INR')).toBe(formatMoney(12_345_00, 'INR'));
     // Less than half a unit prints as zero, never "−₹0".
     expect(formatMoneyDisplay(-20, 'INR')).toBe(formatMoney(0, 'INR'));
+  });
+});
+
+describe('formatMaskableMoney', () => {
+  it('writes a negative amount with the true minus sign, whole or with paise', () => {
+    expect(formatMaskableMoney(-500_00, { currency: 'INR' })).toBe(formatMoneyDisplay(-500_00, 'INR'));
+    const exact = formatMaskableMoney(-12_50, { currency: 'INR', exact: true });
+    expect(exact.startsWith('−')).toBe(true);
+    expect(exact).toContain('12.50');
   });
 });

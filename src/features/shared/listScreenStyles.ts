@@ -4,12 +4,6 @@ import { theme } from '@/constants/theme';
 /** Styles Budgets and Categories (screens, rows, and their add/edit sheets) have in common. */
 export const listScreenStyles = () => ({
   container: { flex: 1, backgroundColor: theme.colors.background },
-  errorText: {
-    fontFamily: theme.font.body,
-    color: theme.colors.expenseText,
-    fontSize: 13,
-    marginBottom: 12,
-  },
   fieldLabel: { ...FIELD_LABEL, marginBottom: 6 },
   modalHint: {
     fontFamily: theme.font.body,

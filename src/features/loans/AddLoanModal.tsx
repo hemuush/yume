@@ -63,7 +63,7 @@ export function AddLoanModal({
       onClose={onClose}
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} style={styles.errorText} />
+          <FormError message={error} />
           <View style={f.footerRow}>
             {step === 1 ? (
               <PrimaryButton title="Next" onPress={setup.next} style={f.footerBtn} />

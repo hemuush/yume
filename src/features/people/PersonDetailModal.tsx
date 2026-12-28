@@ -368,7 +368,7 @@ export function PersonDetailModal({
           />
         ) : (
           <View style={f.footerCol}>
-            <FormError message={error} style={styles.errorText} />
+            <FormError message={error} />
             <View style={[f.footerRow, stacked && styles.footerStack]}>
               {actions.map(({ sign, title }, i) => (
                 <PrimaryButton
@@ -474,7 +474,7 @@ export function PersonDetailModal({
             autoCapitalize="words"
             autoFocus
           />
-          <FormError message={nameError} style={styles.errorText} />
+          <FormError message={nameError} style={styles.nameError} />
           <PrimaryButton
             title="Save name"
             variant="secondary"

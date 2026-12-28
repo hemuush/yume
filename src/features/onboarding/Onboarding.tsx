@@ -332,7 +332,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                 onDay={(key, day) => setMonthDays((prev) => ({ ...prev, [key]: day }))}
               />
               <Text
-                style={[styles.hint, leftMinor < 0 && payMinor > 0 && styles.error]}
+                style={[styles.hint, leftMinor < 0 && payMinor > 0 && styles.hintOver]}
                 accessibilityLiveRegion="polite"
               >
                 {resultLine}
@@ -486,14 +486,8 @@ const styles = themedStyles(() =>
       marginTop: 8,
       marginHorizontal: 8,
     },
-    error: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 12,
-      lineHeight: 17,
-      color: theme.colors.expenseText,
-      marginTop: 8,
-      marginHorizontal: 8,
-    },
+    hintOver: { fontFamily: theme.font.bodyBold, color: theme.colors.expenseText },
+    error: { marginTop: 8, marginHorizontal: 8 },
     footer: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 4 },
     cta: { borderRadius: theme.radius.pill, minHeight: 50, alignItems: 'center', justifyContent: 'center' },
     ctaBusy: { opacity: theme.opacity.pressed },

@@ -6,7 +6,6 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { ModalSheet } from '@/components/ModalSheet';
 import { FormError } from '@/components/FormError';
 import { modalFooterStyles as f } from '@/constants/theme';
-import { styles } from './people.styles';
 import { errorMessage } from '@/lib/errorMessage';
 import type { Person } from '@/types';
 import { useConfirmClose } from '@/hooks/useConfirmClose';
@@ -63,7 +62,7 @@ export function AddPersonModal({
       title="New person"
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} style={styles.errorText} />
+          <FormError message={error} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : 'Add person'}

@@ -453,6 +453,6 @@ const styles = themedStyles(() =>
     typingName: { fontFamily: theme.font.bodyBold, color: theme.colors.textPrimary },
     done: { flex: 1 },
     actionRow: { flexDirection: 'row' },
-    pickNote: { fontFamily: theme.font.bodyBold, fontSize: 12, marginBottom: 8 },
+    pickNote: { marginBottom: 8 },
   })
 );

@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
-import { EYEBROW } from '@/constants/textStyles';
+import { EYEBROW, FIELD_LABEL } from '@/constants/textStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 /** Shared by the Activity screen, its header and lists, and its sheets. */
@@ -265,13 +265,7 @@ export const styles = themedStyles(() =>
       marginBottom: 8,
       lineHeight: 17,
     },
-    fieldLabel: {
-      fontSize: 12,
-      fontFamily: theme.font.bodyMedium,
-      color: theme.colors.home.secondaryText,
-      marginBottom: 6,
-      marginTop: 8,
-    },
+    fieldLabel: { ...FIELD_LABEL, marginBottom: 6, marginTop: 8 },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
     // The filter sheet's Clear sits small beside its wide Show button.
     filterClear: { flexGrow: 1, flexBasis: 140, paddingHorizontal: 18 },

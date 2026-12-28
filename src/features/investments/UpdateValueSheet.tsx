@@ -176,7 +176,7 @@ export function UpdateValueSheet({
       onClose={onClose}
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} style={styles.errorText} />
+          <FormError message={error} />
           <SheetFooter
             onDelete={valuation ? remove : undefined}
             deleteLabel="Delete this value"
@@ -300,12 +300,6 @@ export function UpdateValueSheet({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    errorText: {
-      fontFamily: theme.font.body,
-      color: theme.colors.expenseText,
-      fontSize: 13,
-      marginBottom: 12,
-    },
     estimateRow: { gap: 8, marginTop: -4, marginBottom: 14 },
     estimateChip: {
       alignSelf: 'flex-start',

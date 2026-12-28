@@ -23,9 +23,7 @@ const PAISE = /^(.*[0-9])([.,][0-9]{2})([^0-9]*)$/;
 export function Amount({ minor, sensitive, currency, exact, style, ...rest }: Props) {
   const { hideAmounts } = usePrivacy();
   const masked = hideAmounts && sensitive;
-  // On screen a negative amount takes the true minus sign ("−₹6,820"), as Home's other figures do; exports keep
-  // formatMoney's plain hyphen, which spreadsheets read as a number.
-  const text = formatMaskableMoney(minor, { currency, masked, exact }).replace(/^-/, '−');
+  const text = formatMaskableMoney(minor, { currency, masked, exact });
   // Paise sit smaller than the rupees, like a printed figure: "₹12" big, ".50" small.
   const paise = exact && !masked ? PAISE.exec(text) : null;
   const size = StyleSheet.flatten(style)?.fontSize;

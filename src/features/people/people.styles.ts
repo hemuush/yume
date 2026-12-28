@@ -112,6 +112,8 @@ export const styles = themedStyles(() =>
       lineHeight: 17,
     },
     errorText: { fontFamily: theme.font.body, color: theme.colors.expenseText, fontSize: 13 },
+    // Between the name field and its Save button.
+    nameError: { marginBottom: 8 },
     loadError: { gap: 8, marginBottom: 12 },
     historyIcon: {
       width: 30,

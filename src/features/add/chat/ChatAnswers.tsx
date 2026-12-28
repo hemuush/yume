@@ -81,7 +81,12 @@ function LoadingStep({ chat, busy }: { chat: Chat; busy: boolean }) {
   return (
     <View style={s.loading}>
       {chat.loadFailed ? (
-        <PrimaryButton title="Retry loading accounts" compact onPress={() => void chat.refreshLists()} />
+        <PrimaryButton
+          title="Retry loading accounts"
+          compact
+          variant="secondary"
+          onPress={() => void chat.refreshLists()}
+        />
       ) : (
         <>
           <ActivityIndicator size="small" color={theme.colors.link} />
