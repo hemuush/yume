@@ -44,6 +44,7 @@ it('rapid period turns render the latest bars and bind taps to that same period 
       incomeMinor={0}
       expenseChangeMinor={null}
       viewScope="week"
+      compareLabel="last week"
       bars={[bar(key, 10000)]}
       selectedKey={null}
       onPressDay={press}

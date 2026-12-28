@@ -5,6 +5,7 @@ import { themedStyles } from '@/theme/themedStyles';
 import { theme } from '@/constants/theme';
 import { WEEK_AREA } from './ActivityWeekStrip';
 import { MARK, ROW_H, styles as timeline } from './TimelineDay.styles';
+import { styles as activity } from './transactions.styles';
 import { useStacked } from '@/hooks/useStacked';
 
 const WEEK_DAYS = [0, 1, 2, 3, 4, 5, 6];
@@ -55,14 +56,15 @@ export function TransactionsSkeleton({ scope = 'week' }: { scope?: 'week' | 'mon
       </View>
 
       <View style={styles.filters}>
-        <Skeleton width={40} height={40} radius={20} />
+        <Skeleton width={50} height={50} radius={25} />
         {[44, 62, 64, 84].map((w) => (
           <Skeleton key={w} width={w} height={40} radius={20} />
         ))}
       </View>
+      <View style={activity.filterGap} />
 
       {DAYS.map((rows, d) => (
-        <View key={d} style={[styles.day, d === 0 && styles.firstDay]}>
+        <View key={d} style={timeline.day}>
           <View style={timeline.lane}>
             <View style={styles.head}>
               <Skeleton width={56} height={11} radius={4} />
@@ -121,19 +123,15 @@ const styles = themedStyles(() =>
     average: { alignSelf: 'center', marginTop: 4, marginBottom: 2 },
     column: { height: WEEK_AREA, justifyContent: 'flex-end' },
     month: { marginTop: 4, minHeight: 44, justifyContent: 'center' },
-    // The filter row: the Filters button, then the type choices, in the real row's 44 dp.
+    // The filter row: the Filters button, then the type choices, in the real row's 50 dp.
     filters: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,
       marginTop: 6,
-      minHeight: 44,
+      height: 50,
       paddingHorizontal: 16,
     },
-    // A day: Home's list card, the day named inside it (its heading line), then its rows.
-    day: { marginTop: 5 },
-    // The filter row's own 4 dp gap sits above the first day.
-    firstDay: { marginTop: 9 },
     // Home's day heading: 10 dp above and 2 below a line of small capitals.
     head: {
       flexDirection: 'row',

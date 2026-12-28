@@ -431,7 +431,7 @@ describe('an entry that moves money into or out of an investment', () => {
     note: '',
     ...over,
   });
-  async function kickerOf(entry: object) {
+  async function heroOf(entry: object) {
     let tree!: ReactTestRenderer;
     await act(async () => {
       tree = create(
@@ -446,8 +446,9 @@ describe('an entry that moves money into or out of an investment', () => {
       );
     });
     mounted.push(tree);
-    return tree.root.find((n) => typeof n.props.kicker === 'string').props.kicker;
+    return tree.root.find((n) => typeof n.props.kicker === 'string').props;
   }
+  const kickerOf = async (tx: Parameters<typeof heroOf>[0]) => (await heroOf(tx)).kicker;
 
   it('is called Invested, or SIP when a recurring rule posted it', async () => {
     expect(await kickerOf(transfer({ accountId: 'bank', toAccountId: 'fund' }))).toBe('Invested');
@@ -455,6 +456,10 @@ describe('an entry that moves money into or out of an investment', () => {
   });
   it('is called Withdrawn when it leaves the investment', async () => {
     expect(await kickerOf(transfer({ accountId: 'fund', toAccountId: 'bank' }))).toBe('Withdrawn');
+  });
+  it('has the same icon as its row in the list', async () => {
+    expect((await heroOf(transfer({ accountId: 'bank', toAccountId: 'fund' }))).icon).toBe('trending-up');
+    expect((await heroOf(transfer({ accountId: 'fund', toAccountId: 'bank' }))).icon).toBe('trending-down');
   });
   it('stays a Transfer between ordinary accounts', async () => {
     expect(await kickerOf(transfer({ accountId: 'bank', toAccountId: 'cash' }))).toBe('Transfer');

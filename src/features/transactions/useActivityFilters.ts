@@ -24,8 +24,10 @@ export function useActivityFilters() {
   const changeType = (value: ActivityType, categoriesById: ReadonlyMap<string, Category>) => {
     if (value === type) return;
     setType(value);
-    if (value === 'income' || value === 'transfer') setLabel(undefined);
-    if (value === 'transfer') setCategoryIds([]);
+    // Money moved or invested has neither a label nor a category (as in the filter sheet).
+    const categoryless = value === 'transfer' || value === 'invest';
+    if (value === 'income' || categoryless) setLabel(undefined);
+    if (categoryless) setCategoryIds([]);
     else if (value !== 'all') {
       setCategoryIds((ids) => ids.filter((id) => categoriesById.get(id)?.kind === value));
     }

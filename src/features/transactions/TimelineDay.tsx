@@ -325,10 +325,7 @@ function TimelineDayView({
                             />
                           </View>
                           <View style={[styles.mid, stacked && styles.wideMid]}>
-                            <View style={styles.entryHead}>
-                              <Text style={[styles.name, styles.stackName]}>{label}</Text>
-                              {tx.splitId && <StatusBadge label="Split" />}
-                            </View>
+                            <Text style={styles.name}>{label}</Text>
                             {!!note && <Text style={styles.sub}>{accountName(tx.accountId)}</Text>}
                           </View>
                           <Amount

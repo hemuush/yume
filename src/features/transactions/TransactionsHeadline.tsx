@@ -23,7 +23,7 @@ export function TransactionsHeadline({
   incomeMinor,
   expenseChangeMinor,
   viewScope,
-  compareLabel = `last ${viewScope}`,
+  compareLabel,
   bars,
   onPressDay,
   selectedKey,
@@ -38,7 +38,7 @@ export function TransactionsHeadline({
   expenseChangeMinor: number | null;
   viewScope: 'week' | 'month';
   /** What the change pill compares with. */
-  compareLabel?: string;
+  compareLabel: string;
   bars: SpendBar[];
   onPressDay: (key: string) => void;
   /** The tapped bar, if any (see SpendBarChart's `selectedKey`). */

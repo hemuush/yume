@@ -94,7 +94,8 @@ export function RefundTracker({
     };
   }, [transaction.id, transaction.amountMinor]);
   useEffect(() => {
-    if (request?.mode === 'expect') setEditing(true);
+    // Asking to record money leaves an edit that was open: only one of the two forms shows at a time.
+    if (request) setEditing(request.mode === 'expect');
   }, [request]);
   const run = useSaveOnce(async (action: () => Promise<void>) => {
     setBusy(true);
@@ -260,8 +261,10 @@ export function RefundTracker({
                     onPress={() =>
                       void run(async () => {
                         if (!accountId) throw new Error('Choose the account the refund came into.');
+                        const amountMinor = toMinor(Number(received));
+                        if (!(amountMinor > 0)) throw new Error('Enter the amount that came back.');
                         await receiveRefund(transaction.id, {
-                          amountMinor: toMinor(Number(received)),
+                          amountMinor,
                           date,
                           accountId,
                         });
@@ -294,6 +297,13 @@ export function RefundTracker({
                     </>
                   )}
                 </InsightDisclosure>
+              )}
+              {request?.mode === 'receive' && refund.remainingMinor === 0 && (
+                <Text style={styles.hintText}>
+                  {refund.closed
+                    ? 'This refund is no longer tracked. Track it again to record money received.'
+                    : 'All of this refund has been received.'}
+                </Text>
               )}
               <InsightDisclosure title="Manage tracking">
                 <PrimaryButton

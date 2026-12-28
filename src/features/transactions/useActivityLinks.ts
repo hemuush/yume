@@ -99,6 +99,7 @@ export function useActivityLinks({
           setFilterCategoryIds([]);
           setFilterAccountIds([]);
           setFilterLabel(undefined);
+          setDirection(0);
           setViewScope('month');
           setAnchor(new Date(year, month - 1, 1));
           setDetailTx(tx);
@@ -122,6 +123,7 @@ export function useActivityLinks({
     setFilterCategoryIds,
     setFilterAccountIds,
     setFilterLabel,
+    setDirection,
     setViewScope,
     setAnchor,
     setDetailTx,

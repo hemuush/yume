@@ -258,3 +258,52 @@ it('starts the receipt on all that is still expected', async () => {
   expect(receiveRefund).toHaveBeenCalledWith('purchase', expect.objectContaining({ amountMinor: 74950 }));
   await act(async () => tree.unmount());
 });
+
+it('leaves an open edit for the receipt form when money received is asked for', async () => {
+  mockRefund.value = {
+    id: 'e1',
+    expectedMinor: 100000,
+    receivedMinor: 0,
+    remainingMinor: 100000,
+    dueDate: null,
+    closed: false,
+    receipts: [],
+  };
+  const { tree, changed } = await render({ sequence: 1, mode: 'expect' });
+  expect(tree.root.findAllByProps({ testID: 'Refund received' })).toHaveLength(0);
+  await act(async () =>
+    tree.update(
+      <RefundTracker
+        transaction={transaction}
+        accounts={accounts}
+        onChanged={changed}
+        request={{ sequence: 2, mode: 'receive' }}
+      />
+    )
+  );
+  expect(tree.root.findAllByProps({ testID: 'Expected refund amount' })).toHaveLength(0);
+  // A blank amount asks for one; it is not told to receive less.
+  act(() => tree.root.findByProps({ testID: 'Refund received' }).props.onChangeText(''));
+  await act(async () => press(tree, 'Record refund').props.onPress());
+  expect(receiveRefund).not.toHaveBeenCalled();
+  expect(JSON.stringify(tree.toJSON())).toContain('Enter the amount that came back.');
+  await act(async () => tree.unmount());
+});
+
+it.each([
+  [true, 'no longer tracked'],
+  [false, 'has been received'],
+])('says why there is nothing to record when asked to (closed: %s)', async (closed, words) => {
+  mockRefund.value = {
+    id: 'e1',
+    expectedMinor: 100000,
+    receivedMinor: 100000,
+    remainingMinor: 0,
+    dueDate: null,
+    closed,
+    receipts: [],
+  };
+  const { tree } = await render({ sequence: 1, mode: 'receive' });
+  expect(JSON.stringify(tree.toJSON())).toContain(words);
+  await act(async () => tree.unmount());
+});

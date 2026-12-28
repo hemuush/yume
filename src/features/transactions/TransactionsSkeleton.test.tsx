@@ -11,6 +11,7 @@ jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => true }));
 jest.mock('expo-linear-gradient', () => ({ LinearGradient: () => null }));
 
 import { TransactionsSkeleton } from './TransactionsSkeleton';
+import { styles as timeline } from './TimelineDay.styles';
 
 function render(scope: 'week' | 'month' = 'week') {
   let tree!: ReactTestRenderer;
@@ -51,9 +52,16 @@ it('reserves the seven date cells on first opening and a single picker in month 
 it('has the filter row (the Filters button and four choices) and two days as Home’s card, each with its entries', () => {
   const tree = render();
   const styles = flat(tree);
-  // 40 dp round shapes: the Filters circle and the four type choices.
+  // The Filters circle, 50 dp like the real one, and the four type choices.
   const round = styles.filter((s) => s.height === 40 && typeof s.width === 'number' && s.borderRadius === 20);
-  expect(round).toHaveLength(5);
+  expect(round).toHaveLength(4);
+  expect(styles.filter((s) => s.width === 50 && s.height === 50 && s.borderRadius === 25)).toHaveLength(1);
+  // The days sit where the real ones do: the same style as theirs, under the filter row's gap.
+  const day = StyleSheet.flatten(timeline.day)!;
+  expect(
+    styles.filter((s) => Object.keys(s).join() === 'marginTop' && s.marginTop === day.marginTop)
+  ).toHaveLength(2);
+  expect(styles.filter((s) => Object.keys(s).join() === 'height' && s.height === 4)).toHaveLength(1);
   // No marker rail beside a day: the card (Home's, 12 dp inset) holds its heading and rows.
   expect(
     styles.filter((s) => s.width === 32 && s.alignItems === 'center' && s.height === undefined)

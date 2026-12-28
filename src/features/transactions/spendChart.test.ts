@@ -76,6 +76,13 @@ describe('buildWeeklySpendBars', () => {
     expect(bars[2].totalMinor).toBe(0);
   });
 
+  it('leaves out the weeks still to come, so they do not lower the weekly average', () => {
+    const planned = tx({ amountMinor: 4000, date: '2026-09-21' });
+    const bars = buildWeeklySpendBars([planned], '2026-09-01', '2026-09-30', '2026-09-10');
+    expect(bars.map((b) => b.state)).toEqual([undefined, undefined, 'future', 'future', 'future']);
+    expect(bars[3].totalMinor).toBe(0);
+  });
+
   it('labels a single-day bucket with just that day, not a range', () => {
     const bars = buildWeeklySpendBars([], '2026-09-27', '2026-09-27', '2026-09-27');
     expect(bars).toEqual([{ key: '2026-09-27', label: '27', totalMinor: 0, isCurrent: true }]);

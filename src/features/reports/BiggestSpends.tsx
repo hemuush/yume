@@ -120,13 +120,7 @@ export function BiggestSpends({
                 }),
               }}
             >
-              <CategoryIcon
-                name={cat?.icon ?? 'swap-horizontal'}
-                color={cat?.color}
-                size={15}
-                square={32}
-                round
-              />
+              <CategoryIcon name={cat?.icon ?? 'tag'} color={cat?.color} size={15} square={32} round />
               <View style={styles.dayMid}>
                 <Text style={styles.dayName} numberOfLines={2}>
                   {note ?? catName}
