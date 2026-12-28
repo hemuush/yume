@@ -183,6 +183,15 @@ describe('hostile backup files never half-restore', () => {
   it('rejects invalid dates', async () => {
     for (const d of ['2026-13-01', '2026-02-30', 'not a date', '', 20260101, '2026-1-1'])
       await expectRejectedUnchanged((s) => (s.tables.transactions[0].date = d));
+    await expectRejectedUnchanged((s) => (s.tables.accounts[0].maturity_date = '2026-02-31'));
+  });
+
+  it('says which part of the file holds a bad date', async () => {
+    const snapshot = await buildBackupSnapshotOn(mockTestDb);
+    snapshot.tables.transactions[0].date = '2026-02-30';
+    await expect(restoreFromSnapshotOn(mockTestDb, snapshot)).rejects.toThrow(
+      'This backup file is damaged (a date in “transactions” isn’t a valid date). Nothing was changed.'
+    );
   });
 
   it('rejects dangling foreign keys', async () => {

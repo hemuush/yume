@@ -4,7 +4,7 @@ import { ENTRY_DRAFT_KEY } from './entryDraft';
 import { MAX_AMOUNT_MINOR } from '@/lib/amountLimits';
 import { getDb, type AppDb } from '@/db/client';
 import { resetSettingsCache } from '@/db/settings';
-import { assertValidIsoDate } from './date';
+import { isIsoDate } from './date';
 import { normalizeCategoryIcon } from './categoryIcon';
 import { BACKFILL_LOAN_TX_KIND_SQL } from '@/db/loanTxKind';
 import { repairTrackedRefundLabels } from '@/db/refundLabels';
@@ -189,10 +189,15 @@ function validateRows(snapshot: BackupSnapshot) {
       'scheduled_date',
       'end_date',
       'invested_since',
+      'maturity_date',
     ];
     for (const row of rows) {
       for (const column of dateColumns) {
-        if (row[column] != null) assertValidIsoDate(row[column] as string);
+        if (row[column] != null && !isIsoDate(row[column] as string)) {
+          throw new Error(
+            `This backup file is damaged (a date in “${table}” isn’t a valid date). Nothing was changed.`
+          );
+        }
       }
     }
     const badAmount = rows.some((r) =>
