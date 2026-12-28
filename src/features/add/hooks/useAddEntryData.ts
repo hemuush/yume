@@ -103,6 +103,8 @@ export function useAddEntryData(input: Input) {
         showAlert('This entry no longer exists', 'It may have been deleted.', [
           {
             text: 'OK',
+            // Put away with Back, it leaves too: the form behind it was never filled in.
+            style: 'cancel',
             onPress: () => {
               if (mountedRef.current) router.back();
             },
