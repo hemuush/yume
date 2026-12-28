@@ -171,7 +171,7 @@ export function PersonDetailModal({
         const category = friendCategory(categories, sign);
         if (!category) {
           throw new Error(
-            `The “Friends & Family” ${sign === 1 ? 'expense' : 'income'} category is missing. Choose “Just adjust balance” instead, or add that category.`
+            `The “Friends & Family” ${sign === 1 ? 'expense' : 'income'} category is missing. Choose “Balance only” instead, or add that category.`
           );
         }
         if (sign === 1) {

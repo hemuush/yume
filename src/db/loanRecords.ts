@@ -69,7 +69,7 @@ export async function createLoan(input: CreateLoanInput): Promise<Loan> {
     !Number.isFinite(input.tenureMonths) ||
     input.tenureMonths <= 0
   ) {
-    throw new Error('Loan principal, interest rate, and tenure must be valid numbers');
+    throw new Error('Loan principal, interest rate and tenure must be valid numbers');
   }
   assertValidIsoDate(input.startDate);
   if (input.emiStartDate) assertValidIsoDate(input.emiStartDate);

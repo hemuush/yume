@@ -77,9 +77,6 @@ export function ComparisonNote({ label, partial }: { label: string; partial: boo
         <Text style={s.explanation}>
           Green is less spent or more earned; red is the other way round. Changes under 10% aren’t marked.
         </Text>
-        <Text style={s.explanation}>
-          “What changed?” inside a category compares matching days instead, so its figure can differ.
-        </Text>
       </ModalSheet>
     </>
   );

@@ -46,7 +46,7 @@ export const CurrencySetting = memo(function CurrencySetting({
         label="Default currency"
         sub={
           locked
-            ? 'Can’t change while loans, goals, IOUs or budgets use it'
+            ? 'Can’t change while loans, goals, budgets or Friends & family use it'
             : 'New accounts and displayed amounts'
         }
         value={loaded ? currency : unavailable ? 'Unavailable' : undefined}

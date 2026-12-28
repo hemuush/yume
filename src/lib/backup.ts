@@ -353,7 +353,8 @@ function validateLinks(
         !payment.category_id ||
         (accountsById.get(payment.account_id)?.currency ?? 'INR') !== currency)
     ) {
-      if (!recoverPurchases) throw new Error('Invalid wishlist purchase. Nothing was changed.');
+      if (!recoverPurchases)
+        throw new Error('This backup contains an invalid wishlist purchase. Nothing was changed.');
       detached.add(item);
     }
     if (
@@ -386,7 +387,7 @@ function validateLinks(
       Number(price.revision) > Number(wish.revision) ||
       Number(price.price_minor) <= 0
     )
-      throw new Error('Invalid wishlist price history. Nothing was changed.');
+      throw new Error('This backup contains invalid wishlist price history. Nothing was changed.');
   }
   for (const pref of snapshot.tables.wish_preferences ?? []) {
     const wish = wishes.get(pref.goal_id);
@@ -395,7 +396,7 @@ function validateLinks(
       (pref.position != null && (!Number.isSafeInteger(pref.position) || Number(pref.position) < 0)) ||
       (pref.reminder_date && (wish.purchase_id || goalsById.get(pref.goal_id)?.archived))
     )
-      throw new Error('Invalid wishlist preferences. Nothing was changed.');
+      throw new Error('This backup contains invalid wishlist preferences. Nothing was changed.');
   }
   for (const link of snapshot.tables.annual_bill_goals ?? []) {
     const rule = rulesById.get(link.rule_id),
