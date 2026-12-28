@@ -102,3 +102,23 @@ it('wraps inside a narrow card and returns to one row after resizing', () => {
   expect(list().children.length).toBeGreaterThanOrEqual(4);
   act(() => tree.unmount());
 });
+
+it('keeps the same gap below it when the choices wrap', () => {
+  let tree!: ReturnType<typeof create>;
+  const gapAt = (width: number, onBand = false) => {
+    act(() => {
+      tree = create(
+        <SegmentedControl options={OPTIONS} value="money" onChange={jest.fn()} onBand={onBand} />
+      );
+    });
+    const list = () =>
+      tree.root.find((n) => typeof n.type === 'string' && n.props.accessibilityRole === 'tablist');
+    act(() => list().props.onLayout({ nativeEvent: { layout: { width } } }));
+    const { marginBottom } = StyleSheet.flatten(list().props.style);
+    act(() => tree.unmount());
+    return marginBottom;
+  };
+  expect(gapAt(156)).toBeGreaterThan(0);
+  expect(gapAt(156)).toBe(gapAt(900));
+  expect(gapAt(156, true)).toBe(0);
+});
