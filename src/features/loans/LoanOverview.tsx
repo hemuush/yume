@@ -10,7 +10,7 @@ import { theme } from '@/constants/theme';
 import { dayMonthYear, weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
 import { haptics } from '@/lib/haptics';
 import { balanceLinePath, type loanPayoff } from '@/lib/loanPayoff';
-import { formatMoney } from '@/lib/money';
+import { formatMoney, formatMoneyDisplay } from '@/lib/money';
 import { roundedMinor } from '@/lib/round';
 import type { Loan, LoanPayment } from '@/types';
 import { LoanStatGrid } from './LoanStatGrid';
@@ -152,7 +152,7 @@ export function LoanOverview({
             label={loan.assetLabel || 'What it paid for'}
             sub={
               loan.assetValueMinor
-                ? `Worth ${formatMoney(assetValue)} · ${formatMoney(equity)} equity`
+                ? `Worth ${formatMoney(assetValue)} · ${formatMoneyDisplay(equity)} equity`
                 : loan.assetLabel
                   ? 'No value set yet'
                   : 'Track a home or car this loan financed'
