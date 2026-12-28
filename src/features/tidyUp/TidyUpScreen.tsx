@@ -64,6 +64,12 @@ const savedLabel = (createdAt: string) => {
   )}`;
 };
 
+/** "a and b", "a, b and c". */
+const savedTimes = (savedAt: string[]) => {
+  const times = savedAt.map(savedLabel);
+  return `${times.slice(0, -1).join(', ')} and ${times[times.length - 1]}`;
+};
+
 /** One of the checks Tidy up runs: ticked when it found nothing, flagged with what it found. */
 function Check({ label, found }: { label: string; found: string | null }) {
   return (
@@ -253,7 +259,7 @@ export default function TidyUpScreen() {
                             <Text style={h.sub}>
                               {dayMonthMaybeYear(g.date)} ·{' '}
                               {g.ids.length === 2 ? 'saved' : `${g.ids.length} times, saved`}{' '}
-                              {g.savedAt.map(savedLabel).join(' and ')}
+                              {savedTimes(g.savedAt)}
                             </Text>
                           </View>
                         </View>

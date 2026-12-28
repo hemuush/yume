@@ -44,7 +44,7 @@ const PAGE = 100;
 const LAST_WEEK = 7;
 
 /**
- * Entries deleted in the last 30 days, newest first, each with a Restore button that puts it back exactly
+ * Entries deleted in the last 30 days, soonest to go first, each with a Restore button that puts it back exactly
  * as it was. Reached from Profile › Settings › Alerts & backup.
  */
 export default function RecentlyDeletedScreen() {
@@ -193,7 +193,7 @@ export default function RecentlyDeletedScreen() {
         <LoadFade loaded={loaded}>
           {loadError && (
             <ScreenLoadError
-              title="Recently deleted"
+              title="your deleted entries"
               message={loadError}
               onRetry={() => void reload()}
               embedded

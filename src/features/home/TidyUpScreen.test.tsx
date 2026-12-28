@@ -119,6 +119,16 @@ describe('Tidy up screen', () => {
     expect(range.replace(/\u00A0/g, '').includes(' ')).toBe(false);
   });
 
+  it('lists three saved times as "a, b and c"', async () => {
+    const saved = mockReport.current;
+    const savedAt = ['2026-09-23 08:23:27', '2026-09-24 03:38:40', '2026-09-25 03:38:40'];
+    mockReport.current = { repeats: [{ ...pair, ids: ['t1', 't2', 't3'], savedAt }], startingBalances: [] };
+    const shown = texts(await render());
+    mockReport.current = saved;
+    const line = shown.find((t) => t.includes('3 times, saved'));
+    expect(line).toMatch(/saved [^,]+, [^,]+ and [^,]+$/);
+  });
+
   it('deletes one of a pair with an undo, or keeps both', async () => {
     const tree = await render();
     await tap(tree, 'Delete one');
