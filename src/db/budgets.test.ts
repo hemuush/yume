@@ -478,6 +478,15 @@ describe('budgets', () => {
     expect(restored.budget.limitAmountMinor).toBe(250000);
   });
 
+  it('says why an undo can’t bring a budget back once the category has a new one', async () => {
+    const input = { categoryId: groceriesId, rollover: false, periodMonth: '2031-05' };
+    const old = await createBudget({ ...input, limitAmountMinor: 250000 });
+    const snapshot = await deleteBudget(old.id);
+    const replacement = await createBudget({ ...input, limitAmountMinor: 90000 });
+    await expect(restoreBudget(snapshot)).rejects.toThrow('another budget for this month');
+    expect((await listBudgetsForMonth('2031-05')).map((b) => b.budget.id)).toEqual([replacement.id]);
+  });
+
   it('deleteBudget on an already-deleted id throws instead of returning a bogus snapshot', async () => {
     const budget = await createBudget({
       categoryId: diningId,
