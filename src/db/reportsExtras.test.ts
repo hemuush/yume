@@ -81,8 +81,8 @@ describe('Reports extras', () => {
     });
 
     it('stays inside the range', async () => {
-      const top = await getLargestExpenses({ start: '2026-09-04', end: '2026-09-30' }, 5);
-      expect(top.map((t) => t.date)).not.toContain('2026-09-01');
+      const top = await getLargestExpenses({ start: '2026-09-03', end: '2026-09-05' }, 5);
+      expect(top.map((t) => t.amountMinor)).toEqual([500_000, 20_000, 15_000]);
     });
   });
 

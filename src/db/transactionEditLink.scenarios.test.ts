@@ -40,6 +40,23 @@ describe('transaction edit/delete/link — every linkage kind and every type con
     incomeCategoryId = (await createCategory({ name: 'EditIncome', kind: 'income' })).id;
   });
 
+  /** Neither an edit nor a delete on its own may break the pair a linked entry belongs to. */
+  const expectLocked = async (id: string) => {
+    const edit = {
+      type: 'expense' as const,
+      accountId,
+      categoryId: expenseCategoryId,
+      amountMinor: 1,
+      date: '2026-01-01',
+    };
+    const read = () => mockTestDb.getFirstAsync('SELECT * FROM transactions WHERE id = ?', [id]);
+    const before = await read();
+    await expect(updateTransaction(id, edit)).rejects.toThrow('undo it from there');
+    await expect(deleteTransaction(id)).rejects.toThrow('undo it from there');
+    expect(before).not.toBeNull();
+    expect(await read()).toEqual(before);
+  };
+
   it('getTransactionLink returns null for a plain transaction, and it is freely editable and deletable', async () => {
     const tx = await createTransaction({
       type: 'expense',
@@ -127,7 +144,7 @@ describe('transaction edit/delete/link — every linkage kind and every type con
         amountMinor: 1000,
         date: '2026-01-06',
       })
-    ).rejects.toThrow();
+    ).rejects.toThrow('destination account');
   });
 
   it('updateTransaction rejects a transfer to the same account', async () => {
@@ -146,7 +163,7 @@ describe('transaction edit/delete/link — every linkage kind and every type con
         amountMinor: 1000,
         date: '2026-01-06',
       })
-    ).rejects.toThrow();
+    ).rejects.toThrow('same account');
   });
 
   it('updateTransaction rejects a non-positive amount', async () => {
@@ -165,7 +182,7 @@ describe('transaction edit/delete/link — every linkage kind and every type con
         amountMinor: 0,
         date: '2026-01-06',
       })
-    ).rejects.toThrow();
+    ).rejects.toThrow('positive');
   });
 
   it('a loan EMI payment is linked as kind "loan" and blocked from raw edit/delete', async () => {
@@ -192,7 +209,7 @@ describe('transaction edit/delete/link — every linkage kind and every type con
     const txId = txs[0].id;
     const link = await getTransactionLink(txId);
     expect(link).toEqual({ kind: 'loan', loanPaymentId: schedule[0].id });
-    await expect(deleteTransaction(txId)).rejects.toThrow('undo it from there');
+    await expectLocked(txId);
   });
 
   it('a Friends & Family entry is linked as kind "person" and blocked from raw edit/delete', async () => {
@@ -207,7 +224,7 @@ describe('transaction edit/delete/link — every linkage kind and every type con
     const ledger = await getPersonLedger(person.id);
     const link = await getTransactionLink(ledger[0].transactionId!);
     expect(link).toEqual({ kind: 'person' });
-    await expect(deleteTransaction(ledger[0].transactionId!)).rejects.toThrow('undo it from there');
+    await expectLocked(ledger[0].transactionId!);
   });
 
   it('a loan disbursement is linked as kind "loan-unlinked" (recognized via transactions.loan_id) and blocked from raw edit/delete', async () => {
@@ -227,6 +244,6 @@ describe('transaction edit/delete/link — every linkage kind and every type con
     expect(disb).not.toBeNull();
     const link = await getTransactionLink(disb!.id);
     expect(link).toEqual({ kind: 'loan-unlinked' });
-    await expect(deleteTransaction(disb!.id)).rejects.toThrow('undo it from there');
+    await expectLocked(disb!.id);
   });
 });

@@ -197,6 +197,7 @@ it('clears stale private payloads even when attention topics have since been dis
     recurringAlerts: false,
     refundAlerts: false,
   });
+  expect(scheduledText()).toContain('Private purchase'); // turning a topic off does not clear what is queued
   expect(await saveHideSensitiveAmounts(true)).toBe(true);
   expect(scheduledText()).not.toContain('Private bill');
   expect(scheduledText()).not.toContain('Private purchase');

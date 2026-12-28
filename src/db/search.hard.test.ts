@@ -100,7 +100,9 @@ beforeAll(async () => {
     let to: string | null = null;
     if (type === 'transfer') to = pick(Object.keys(ACC).filter((k) => k !== account));
     const cat =
-      type === 'transfer' ? null : pick(type === 'income' ? ['c6'] : ['c1', 'c2', 'c3', 'c4', 'c5']);
+      type === 'transfer'
+        ? null
+        : pick(type === 'income' ? ['c6', 'c6', 'c1', 'c2'] : ['c1', 'c2', 'c3', 'c4', 'c5']);
     const amount =
       pick([50, 99, 100, 18350, 18449, 18450, 18451, 18400, 5000, 180700]) +
       (r() < 0.3 ? Math.floor(r() * 300) : 0);
@@ -335,6 +337,7 @@ describe('listTransactions filter combinations vs brute force', () => {
   it('random filter combinations', async () => {
     const r = rng(99);
     const sorted = (a: string[]) => [...a].sort();
+    let spendingWithRefunds = 0;
     for (let i = 0; i < 120; i++) {
       const f: F = {};
       if (r() < 0.5) f.accountId = ['a1', 'a2', 'a3'][Math.floor(r() * 3)];
@@ -345,8 +348,10 @@ describe('listTransactions filter combinations vs brute force', () => {
       if (r() < 0.4) f.spendingOnly = true;
       const got = await listTransactions(f);
       expect({ f, ids: sorted(ids(got)) }).toEqual({ f, ids: sorted(ref(f)) });
+      if (f.spendingOnly && !f.categoryId) spendingWithRefunds += got.filter((t) => t.isRefund).length;
       for (let k = 1; k < got.length; k++) expect(got[k - 1].date >= got[k].date).toBe(true);
     }
+    expect(spendingWithRefunds).toBeGreaterThan(0);
   });
   it('limit applies after the filter', async () => {
     const all = await listTransactions({ spendingOnly: true });

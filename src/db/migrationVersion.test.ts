@@ -149,7 +149,11 @@ describe('built-in category icons', () => {
     expect(await iconOf(db, 'card')).toBe('credit-card-check');
     expect(await iconOf(db, 'changed')).toBe('netflix');
     expect(await iconOf(db, 'mine')).toBe('credit-card');
-    await runMigrations(db); // and nothing moves twice
+    // Repaired again (a restored older backup carries no stamp), nothing moves twice.
+    await db.runAsync("DELETE FROM settings WHERE key = 'repairs_version'");
+    await runMigrations(db);
     expect(await iconOf(db, 'emi')).toBe('bank-transfer');
+    expect(await iconOf(db, 'card')).toBe('credit-card-check');
+    expect(await iconOf(db, 'mine')).toBe('credit-card');
   });
 });

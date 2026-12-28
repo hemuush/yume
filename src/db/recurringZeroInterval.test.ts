@@ -25,7 +25,7 @@ it('posts a zero-interval rule once for its date, not once per loop', async () =
   );
   await runDueRecurringRules('2026-12-03');
   const posted = (await listTransactions({ limit: 1000 })).filter((t) => t.note === 'Zero');
-  expect(posted.length).toBeLessThanOrEqual(1);
+  expect(posted.map((t) => t.date)).toEqual(['2026-12-01']);
 });
 
 it('skipping a zero-interval occurrence still moves on', async () => {

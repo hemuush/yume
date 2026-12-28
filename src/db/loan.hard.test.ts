@@ -231,17 +231,8 @@ it('refuses to undo an EMI when a later rate rise means the EMI would not cover 
   // takes the simple path. Move the balance with a prepayment so it must rebuild against the restored balance.
   await applyPrepayment(loan.id, { amountMinor: 100, accountId: 'a', categoryId: 'c', date: '2030-01-02' });
   const snap = JSON.stringify([await loanRow(loan.id), await rowsOf(loan.id)]);
-  try {
-    await undoInstallmentPayment(lastPaid.id);
-  } catch (e) {
-    expect(String((e as Error).message)).toMatch(/can’t be undone/);
-    expect(JSON.stringify([await loanRow(loan.id), await rowsOf(loan.id)])).toBe(snap);
-    return;
-  }
-  const rows = await rowsOf(loan.id);
-  const pending = rows.filter((x) => x.status !== 'paid');
-  expect(pending.length).toBeGreaterThan(0);
-  expect(pending[pending.length - 1].outstanding_after_minor).toBe(0);
+  await expect(undoInstallmentPayment(lastPaid.id)).rejects.toThrow(/can’t be undone/);
+  expect(JSON.stringify([await loanRow(loan.id), await rowsOf(loan.id)])).toBe(snap);
 });
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -312,7 +303,6 @@ async function legacyLoan(seed: number): Promise<Legacy> {
   let loanOut = principal;
   let loanEmi = emi;
   let loanRate = rateBp;
-  const rows = first.slice();
   const paidTx: Legacy['paidTx'] = [];
   const startDate = '2026-01-31';
   await run(
@@ -377,7 +367,6 @@ async function legacyLoan(seed: number): Promise<Legacy> {
     await run("UPDATE loans SET status = 'closed' WHERE id = ?", [id]);
     loanOut = pendingRows[0]?.out ?? 0;
   }
-  void rows;
   for (let i = 0; i < pendingRows.length; i++) {
     const row = pendingRows[i];
     const num = k + i + 1;
@@ -446,6 +435,7 @@ describe('legacy paise conversion', () => {
   });
 
   it('keeps totals within a rupee and leaves a consistent whole-rupee schedule', async () => {
+    let converted = 0;
     for (const l of legacy) {
       const loan = (await loanRow(l.id))!;
       const rows = await rowsOf(l.id);
@@ -468,6 +458,7 @@ describe('legacy paise conversion', () => {
         // Skipped for a legitimate reason only: nothing pending, or the EMI could not clear the balance.
         continue;
       }
+      converted++;
       expect(loan.outstanding_principal_minor % 100).toBe(0);
       expect(Math.abs(loan.outstanding_principal_minor - l.outstanding)).toBeLessThanOrEqual(50);
       expect(loan.emi_amount_minor % 100).toBe(0);
@@ -482,6 +473,7 @@ describe('legacy paise conversion', () => {
       expect(pending.length).toBeLessThanOrEqual(l.pendingCount + 1);
       expect(loan.status).toBe('active');
     }
+    expect(converted).toBe(changed);
   });
 
   it('undo of the last paid EMI still works after conversion, and paying it again restores the balance', async () => {

@@ -61,7 +61,6 @@ describe('balance is the signed sum of entries', () => {
     const people = [await createPerson({ name: 'Asha' }), await createPerson({ name: 'Ravi' })];
     const expected = [0, 0];
     let expectedAccount = 100_000_000;
-    const txIds: { tx: string; p: number; amt: number }[] = [];
     for (let i = 0; i < 40; i++) {
       const pi = r() < 0.5 ? 0 : 1;
       const amt = 1 + Math.floor(r() * 250_000); // paise
@@ -98,7 +97,6 @@ describe('balance is the signed sum of entries', () => {
       expect(await sum(people[i].id)).toBe(expected[i]);
     }
     expect(await accountBalance()).toBe(expectedAccount);
-    void txIds;
   });
 
   it('settle-up with an equal and opposite entry zeroes the balance', async () => {
@@ -268,6 +266,7 @@ describe('alerts', () => {
     expect(queueSpendAlerts).not.toHaveBeenCalled(); // income never alerts
     await recordMoneyGivenToPerson({ ...base, date: today });
     expect(queueSpendAlerts).toHaveBeenCalledTimes(1);
+    expect(queueSpendAlerts).toHaveBeenCalledWith(categoryId);
   });
 });
 
