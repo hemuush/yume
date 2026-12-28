@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { ModalSheet } from '@/components/ModalSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { theme } from '@/constants/theme';
+import { useStacked } from '@/hooks/useStacked';
 import { asSentence } from '@/lib/sentence';
 import { themedStyles } from '@/theme/themedStyles';
 import { useSchemeVersion } from '@/theme/SchemeBoundary';
@@ -59,7 +60,7 @@ export function showAlert(title: string, message?: string, buttons?: DialogButto
 
 export function AppDialogHost() {
   useSchemeVersion();
-  const { width, fontScale } = useWindowDimensions();
+  const narrow = useStacked('late');
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const current = useRef<Dialog | null>(null);
   useEffect(() => {
@@ -85,7 +86,7 @@ export function AppDialogHost() {
   }, []);
   if (!dialog) return null;
 
-  const stacked = dialog.buttons.length > 2 || fontScale > 1.3 || width < 340;
+  const stacked = dialog.buttons.length > 2 || narrow;
   const deletes = dialog.buttons.some((b) => b.style === 'destructive' && DELETES.test(b.text));
   // Cancel first, so the risky button sits on the right, under the thumb.
   const buttons = [...dialog.buttons].sort(
