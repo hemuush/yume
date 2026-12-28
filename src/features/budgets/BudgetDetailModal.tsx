@@ -17,7 +17,7 @@ import { isSavingsEntry } from '@/lib/privateSummary';
 import { savingsAccountIdsOf } from '@/lib/account';
 import { categorySentence, parentNameOf } from '@/lib/categoryLabel';
 import { formatMoney } from '@/lib/money';
-import { toLocalIsoDate } from '@/lib/date';
+import { useToday } from '@/hooks/useToday';
 import { shortMonthYear } from '@/lib/dateLabels';
 import { budgetPace, BUDGET_PACE_LABEL } from '@/lib/pace';
 import { errorMessage } from '@/lib/errorMessage';
@@ -110,7 +110,7 @@ export function BudgetDetailModal({
   );
   // The list stops at its limit; the month's own count does not.
   const entryCount = Math.max(visibleEntries.length, capped ? (progress.entryCount ?? 0) : 0);
-  const today = toLocalIsoDate(new Date());
+  const today = useToday();
   const pace = periodMonth === today.slice(0, 7) ? budgetPace(progress.percentUsed / 100, today) : null;
   return (
     <SheetFlow>

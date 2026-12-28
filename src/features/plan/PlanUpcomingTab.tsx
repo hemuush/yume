@@ -3,6 +3,7 @@ import RecurringWorkspace from '@/features/recurring/RecurringWorkspace';
 import { ComingUpSection } from './ComingUpSection';
 import type { PlanActions } from './planActions';
 import type { PlanData } from './planData';
+import { isMoneyIn } from './runway';
 import { UpcomingDates, type UpcomingSelection } from './UpcomingDates';
 
 /** Shows the dated schedule, followed by rules and suggestions that have no row in it. */
@@ -38,11 +39,7 @@ export const PlanUpcomingTab = memo(function PlanUpcomingTab({
         groups={days.map((day) => ({
           date: day.date,
           outMinor: mode === 'income' ? day.inMinor : day.outMinor,
-          items: day.items.filter((item) =>
-            mode === 'income'
-              ? item.kind === 'income' || item.transfer?.flow === 'in'
-              : item.kind === 'emi' || item.kind === 'bill' || item.transfer?.flow === 'out'
-          ),
+          items: day.items.filter((item) => isMoneyIn(item) === (mode === 'income')),
         }))}
         today={today}
         onOpen={open}

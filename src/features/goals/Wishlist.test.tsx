@@ -51,5 +51,9 @@ it('keeps the wishes on screen when a refresh fails, and only replaces the page 
   expect(words(tree)).toContain('Couldn’t load your wishlist');
   await act(async () => load());
   expect(words(tree)).toContain('Desk');
+  // Nothing set aside, dated or urgent: the label ends at the price.
+  expect(tree.root.findAll((n) => n.props.accessibilityLabel === 'Open Desk, ₹500').length).toBeGreaterThan(
+    0
+  );
   expect(words(tree)).toContain('Couldn’t refresh your wishlist: disk busy');
 });

@@ -61,7 +61,8 @@ export function BudgetsHero({
         ? '1 category over'
         : `${h.overCount} categories over`
       : PILL[h.tone];
-  const spoken = `${over ? 'Over' : 'Left'} this month, ${formatMoney(over ? h.overMinor : h.leftMinor)}. ${formatMoney(h.spentMinor)} spent of ${formatMoney(h.limitMinor)}. An even month would be at ${formatMoney(evenPaceMinor)} by today. ${status}.`;
+  const allowance = h.perDayMinor != null ? ` ${formatMoney(h.perDayMinor)} a day, ${daysLeft}.` : '';
+  const spoken = `${over ? 'Over' : 'Left'} this month, ${formatMoney(over ? h.overMinor : h.leftMinor)}. ${formatMoney(h.spentMinor)} spent of ${formatMoney(h.limitMinor)}. An even month would be at ${formatMoney(evenPaceMinor)} by today.${allowance} ${status}.`;
   const shown = segments.filter((segment) => segment.spentMinor > 0);
   const biggest = [...shown].sort((a, b) => b.spentMinor - a.spentMinor).slice(0, KEY_SIZE);
   // The bar spans the limit, or all the spending once that passes it.

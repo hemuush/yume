@@ -52,7 +52,7 @@ export const styles = themedStyles(() =>
       borderRadius: theme.radius.pill,
       backgroundColor: theme.colors.action,
     },
-    continueBtnText: { fontSize: 13, fontFamily: theme.font.roundedBold, color: theme.colors.surface },
+    continueBtnText: { fontSize: 13, fontFamily: theme.font.bodyBold, color: theme.colors.onInk },
 
     toggleRow: {
       flexDirection: 'row',

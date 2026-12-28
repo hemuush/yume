@@ -209,7 +209,9 @@ export function Wishlist({
                     <ScaleButton
                       key={w.id}
                       accessibilityRole="button"
-                      accessibilityLabel={'Open ' + w.name + ', ' + money(w.actual ?? w.price) + ', ' + info}
+                      accessibilityLabel={['Open ' + w.name, money(w.actual ?? w.price), info]
+                        .filter(Boolean)
+                        .join(', ')}
                       style={[s.row, i > 0 && s.divider]}
                       onPress={() => setSelected(w)}
                     >

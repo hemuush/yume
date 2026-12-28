@@ -18,7 +18,7 @@ import { formatMoney } from '@/lib/money';
 import { withPressedTint } from '@/lib/pressed';
 import { useStacked } from '@/hooks/useStacked';
 import { useAccent } from '@/theme/AccentContext';
-import type { Runway, RunwayDay } from './runway';
+import { isMoneyIn, type Runway, type RunwayDay } from './runway';
 import { PLAN_DAYS } from './planOverview';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -69,10 +69,7 @@ export function UpcomingDates({
     onSelectionChange({ ...selection, dates: { ...selection.dates, [mode]: date } });
   const reference = parseLocalIsoDate(today);
   // Keep the chart on the full window. Scope the amount and overdue count to the visible entries.
-  const matchesDirection = (item: RunwayDay['items'][number]) =>
-    mode === 'income'
-      ? item.kind === 'income' || item.transfer?.flow === 'in'
-      : item.kind === 'bill' || item.kind === 'emi' || item.transfer?.flow === 'out';
+  const matchesDirection = (item: RunwayDay['items'][number]) => isMoneyIn(item) === (mode === 'income');
   const visibleItems = shownDays.flatMap((day) => day.items.filter(matchesDirection));
   const visibleTotal = shownDays.reduce((sum, day) => sum + amount(day), 0);
   const visibleCount = visibleItems.length;
