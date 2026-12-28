@@ -702,6 +702,30 @@ describe('Activity page states', () => {
     expect(day.props.entering).toBeUndefined();
   });
 
+  it('counts at the end of the list what the list shows, not what the spent figure is made of', async () => {
+    const { ActivityListEnd } = require('./ActivityListEnd');
+    const { ActivityFilterChips } = require('./ActivityFilterChips');
+    mockComparison.fail = false;
+    const date = require('@/lib/date').toLocalIsoDate(new Date());
+    const entry = (id: string, type: string) => ({
+      id,
+      type,
+      accountId: 'bank',
+      amountMinor: 1000,
+      date,
+      note: '',
+    });
+    mockLedger.transactions = [
+      entry('a', 'expense'),
+      entry('b', 'expense'),
+      entry('c', 'income'),
+    ] as unknown as Transaction[];
+    const tree = await render();
+    expect(tree.root.findByType(ActivityListEnd).props.count).toBe(3);
+    act(() => tree.root.findByType(ActivityFilterChips).props.onFilterType('income'));
+    expect(tree.root.findByType(ActivityListEnd).props.count).toBe(1);
+  });
+
   it('shows an expense label as a chip in the filter row, removable like the others', async () => {
     const { FilterModal } = require('./FilterModal');
     const { ActivityFilterChips } = require('./ActivityFilterChips');
@@ -722,7 +746,7 @@ describe('Activity page states', () => {
     expect(
       tree.root.findAll((n) => n.props.accessibilityLabel === 'Clear all Activity filters')
     ).not.toHaveLength(0);
-    act(() => press('Remove expense label filter'));
+    act(() => press('Remove the Lunch label filter'));
     expect(tree.root.findByType(ActivityFilterChips).props.expenseLabel).toBeUndefined();
     expect(texts(tree).some((t) => t.startsWith('Label:'))).toBe(false);
   });

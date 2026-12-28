@@ -3,6 +3,7 @@ import { SolidFade } from '@/components/SolidFade';
 import Feather from '@expo/vector-icons/Feather';
 import { Text, TextInput } from '@/components/Text';
 import { theme } from '@/constants/theme';
+import { initialOf } from '@/lib/initial';
 import { withPressed } from '@/lib/pressed';
 import { SCREEN } from '@/components/screenStyles';
 import { useAccent } from '@/theme/AccentContext';
@@ -50,9 +51,7 @@ export function ProfileIdentity({
             accessibilityRole="image"
             accessibilityLabel={name?.trim() ? `${name.trim()}’s avatar` : 'Your avatar'}
           >
-            <Text style={[local.avatarInitial, { color: onAccent }]}>
-              {(name?.trim().charAt(0) || 'Y').toUpperCase()}
-            </Text>
+            <Text style={[local.avatarInitial, { color: onAccent }]}>{initialOf(name) || 'Y'}</Text>
           </View>
         </View>
         <View style={[local.text, stacked && local.textStacked]}>

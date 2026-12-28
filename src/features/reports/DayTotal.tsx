@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import { Text } from '@/components/Text';
 import { Transaction } from '@/types';
-import { formatMoney } from '@/lib/money';
+import { formatMoneyExact } from '@/lib/money';
 import { theme } from '@/constants/theme';
 import { summariseDayTotal } from './reportsInsights';
 import { styles } from './reports.styles';
@@ -19,7 +19,7 @@ export function DayTotal({ txs }: { txs: Transaction[] }) {
         ]}
       >
         {sign}
-        {formatMoney(amountMinor)}
+        {formatMoneyExact(amountMinor)}
       </Text>
     </View>
   );

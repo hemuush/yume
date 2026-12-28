@@ -70,7 +70,7 @@ export function DayCard({
               </View>
               <Text style={[styles.dayAmt, tx.type === 'income' && { color: theme.colors.incomeText }]}>
                 {sign}
-                <Amount minor={tx.amountMinor} sensitive={cat?.isSensitive} />
+                <Amount minor={tx.amountMinor} sensitive={cat?.isSensitive} exact />
               </Text>
             </Pressable>
           );

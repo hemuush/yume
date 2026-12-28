@@ -836,9 +836,11 @@ describe('opened from a link with odd or stale parameters', () => {
     const tree = await open({ id: 'no-such-entry' });
     expect(mockAlert).toHaveBeenCalledTimes(1);
     expect(mockAlert.mock.calls[0][0]).toBe('This entry no longer exists');
-    const ok = (mockAlert.mock.calls[0][2] as { text: string; onPress?: () => void }[]).find(
+    const ok = (mockAlert.mock.calls[0][2] as { text: string; style?: string; onPress?: () => void }[]).find(
       (b) => b.text === 'OK'
     )!;
+    // The dialog runs its cancel button when it is put away with Back, so that leaves the empty form too.
+    expect(ok.style).toBe('cancel');
     act(() => ok.onPress!());
     expect(mockBack).toHaveBeenCalled();
     // Nothing was created in the meantime.

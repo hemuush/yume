@@ -29,7 +29,9 @@ export function useAddEntryDerived(input: Input) {
   // accounts, transfers all. createTransaction (src/db/ledger.ts) enforces it too.
   const spendableAccounts = useMemo(() => spendableAccountsOf(accounts), [accounts]);
 
-  const friendAccounts = defaultCurrencyAccountsOf(spendableAccounts);
+  // Kept the same between renders: in Friend mode these are the pickable accounts, and the fields below would redraw on
+  // every keypress.
+  const friendAccounts = useMemo(() => defaultCurrencyAccountsOf(spendableAccounts), [spendableAccounts]);
 
   const pickableAccounts =
     type === 'transfer' ? accounts : type === 'friend' ? friendAccounts : spendableAccounts;

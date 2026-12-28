@@ -257,7 +257,7 @@ export default function TransactionsScreen() {
   );
 
   const searchGroupedDays = useMemo(() => groupByDate(search.results), [search.results]);
-  // The calendar (or the week's columns) picks one day, and the list shows it; "All of December" shows the whole period.
+  // The calendar (or the week's columns) picks one day, and the list shows it; "Show full month" shows the whole period.
   const dailyTotals = useMemo(
     () => dailySpendMap(narrowedTransactions, loadedPeriod.fromDate, loadedPeriod.toDate),
     [narrowedTransactions, loadedPeriod.fromDate, loadedPeriod.toDate]
@@ -466,7 +466,7 @@ export default function TransactionsScreen() {
           searching ? undefined : (
             <PeriodButton
               label={heading.title}
-              accessibilityLabel={`${heading.title}. Pick a month`}
+              accessibilityLabel={`${heading.title}. Pick a period`}
               onPress={() => setMonthPickerVisible(true)}
             />
           )
@@ -628,11 +628,12 @@ export default function TransactionsScreen() {
               ListFooterComponent={
                 searching || selectedDay || displayedGroups.length === 0 ? undefined : (
                   <ActivityListEnd
-                    count={narrowedTransactions.length}
+                    count={filteredTransactions.length}
                     scope={loadedPeriod.scope}
                     current={periodIsCurrent}
                     onBefore={() => {
-                      stepBack();
+                      // The button has already ticked.
+                      stepBack(false);
                       scrollRef.current?.scrollToOffset({ offset: 0, animated: false });
                     }}
                   />

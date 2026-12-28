@@ -113,7 +113,7 @@ export function TransactionRow({
         style={[h.amount, { maxWidth: '100%', flexShrink: 1 }, tx.type === 'income' && h.income]}
       >
         {tx.type === 'expense' ? '−' : tx.type === 'income' ? '+' : ''}
-        <Amount minor={tx.amountMinor} currency={currency} sensitive={cat?.isSensitive} />
+        <Amount minor={tx.amountMinor} currency={currency} sensitive={cat?.isSensitive} exact />
       </Text>
     </AnimatedRowPressable>
   );

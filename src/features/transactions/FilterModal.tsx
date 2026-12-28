@@ -58,8 +58,10 @@ export function FilterModal({
   const [draftType, setDraftType] = useState(type);
   const [draftCategoryIds, setDraftCategoryIds] = useState<string[]>(categoryIds);
   const [draftAccountIds, setDraftAccountIds] = useState<string[]>(accountIds);
+  // All and Spent share the labels, so stepping between them does not read (and blink) them again.
+  const wantsLabels = draftType === 'all' || draftType === 'expense';
   useEffect(() => {
-    if (!visible || draftType === 'income' || categoryless(draftType)) return;
+    if (!visible || !wantsLabels) return;
     let live = true;
     setLabels(null);
     void listExpenseLabels('', hideAmounts).then(
@@ -71,7 +73,7 @@ export function FilterModal({
     return () => {
       live = false;
     };
-  }, [visible, hideAmounts, draftType]);
+  }, [visible, hideAmounts, wantsLabels]);
   const matchingLabels = labels.filter((label) =>
     label.toLowerCase().includes(draftLabel.trim().toLowerCase())
   );
@@ -94,7 +96,7 @@ export function FilterModal({
   }, [visible, type, categoryIds, accountIds, filter.expenseLabel]);
 
   // A specific type narrows the categories shown (an income one checked under "Expense" could never match);
-  // "All"/"Transfer" show every category, as transfers have none of their own to filter by.
+  // "All" shows every category. Transfers and Invest have none, and the section is left out for them.
   const visibleCategories = useMemo(() => {
     const scoped =
       draftType === 'income' || draftType === 'expense'
@@ -264,7 +266,7 @@ export function FilterModal({
           )}
         </>
       )}
-      {(draftType === 'all' || draftType === 'expense') && (
+      {wantsLabels && (
         <>
           <Text style={styles.fieldLabel}>Expense label</Text>
           <View style={{ marginBottom: 12 }}>

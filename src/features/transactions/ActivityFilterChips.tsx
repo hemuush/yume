@@ -129,7 +129,7 @@ export function ActivityFilterChips({
           hitSlop={CHIP_SLOP}
           style={withPressedTint(accent, styles.chip)}
           accessibilityRole="button"
-          accessibilityLabel="Remove expense label filter"
+          accessibilityLabel={`Remove the ${expenseLabel} label filter`}
         >
           <Text style={styles.chipText}>Label: {expenseLabel}</Text>
           <Feather name="x" size={13} color={theme.colors.link} />
@@ -286,7 +286,7 @@ export function SearchStatus({
   if (loading) {
     return (
       <View style={styles.searchLoading}>
-        <ActivityIndicator color={theme.colors.ink} />
+        <ActivityIndicator accessibilityLabel="Searching" color={theme.colors.ink} />
       </View>
     );
   }

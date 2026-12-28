@@ -152,7 +152,7 @@ const styles = themedStyles(() =>
       justifyContent: 'center',
       backgroundColor: theme.colors.home.surface,
     },
-    stepOff: { opacity: theme.opacity.disabled },
+    stepOff: { opacity: theme.opacity.limit },
     label: { ...SECTION_TITLE },
     empty: { fontFamily: theme.font.body, fontSize: 13, color: homeInk.secondary },
     total: {

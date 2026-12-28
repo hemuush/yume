@@ -102,7 +102,7 @@ describe.each(LAYOUTS)('filter row, %s', (_name, width, fontScale) => {
       ...TYPES,
       'Remove the Food filter',
       'Remove the SBI filter',
-      'Remove expense label filter',
+      'Remove the Lunch label filter',
       'Clear all Activity filters',
     ]);
   });

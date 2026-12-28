@@ -90,6 +90,13 @@ describe('FilterModal', () => {
     expect(labels(tree)).not.toContain('Travel');
     expect(listExpenseLabels).toHaveBeenCalledTimes(1);
   });
+  it('keeps the labels when stepping between All and Spent, instead of reading them again', async () => {
+    (listExpenseLabels as jest.Mock).mockClear().mockResolvedValueOnce(['Lunch']);
+    const { tree } = await render();
+    await act(async () => typeControl(tree).props.onChange('expense'));
+    expect(labels(tree)).toContain('Lunch');
+    expect(listExpenseLabels).toHaveBeenCalledTimes(1);
+  });
   it('opens on the filter already applied', async () => {
     const { tree } = await render({ type: 'expense', categoryIds: ['fuel'], accountIds: ['a2'] });
     expect(typeControl(tree).props.value).toBe('expense');

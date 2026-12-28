@@ -75,6 +75,7 @@ describe('ActivityWeekStrip', () => {
   it('says each day with its amount, and leaves the amount out when hidden', () => {
     const r = render();
     expect(days(r)[1].props.accessibilityLabel).toBe('Wed 9, ₹30');
+    expect(days(r).filter((d) => d.props.accessibilityLabel.includes(', today'))).toHaveLength(1);
     act(() => r.unmount());
     const hidden = render({ hideAmounts: true });
     expect(days(hidden)[1].props.accessibilityLabel).toBe('Wed 9');
