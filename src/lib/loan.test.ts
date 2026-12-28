@@ -190,7 +190,7 @@ describe('recalculateAfterPrepayment', () => {
       oldRateSchedule[0].interestComponentMinor
     );
     // ...and correspondingly less to principal, so the loan takes longer to close at the higher rate.
-    expect(newRateSchedule.length).toBeGreaterThanOrEqual(oldRateSchedule.length);
+    expect(newRateSchedule.length).toBeGreaterThan(oldRateSchedule.length);
   });
 
   it('stops without looping forever when the EMI does not even cover interest', () => {

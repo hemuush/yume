@@ -342,7 +342,7 @@ describe('notification slot planning', () => {
       expect(times).toEqual([...times].sort((a, b) => a - b));
       // The plan ends with the one reminder to open the app, the day after the planned days.
       const lastDay = addDaysToIsoDate(toLocalIsoDate(start), PLAN_DAYS);
-      expect(toLocalIsoDate(notifications[notifications.length - 1].at) <= lastDay).toBe(true);
+      expect(toLocalIsoDate(notifications[notifications.length - 1].at)).toBe(lastDay);
     }
   });
 

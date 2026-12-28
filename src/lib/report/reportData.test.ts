@@ -102,9 +102,14 @@ describe('computeReport', () => {
     expect(done.elapsedDays).toBe(30);
     expect(done.avgPerDayMinor).toBe(1000);
     const running = computeReport(
-      base([tx({ amountMinor: 30000 })], { kind: 'month', year: 2026, month: 10 }, '2026-10-10')
+      base(
+        [tx({ date: '2026-10-05', amountMinor: 30000 })],
+        { kind: 'month', year: 2026, month: 10 },
+        '2026-10-10'
+      )
     );
     expect(running.elapsedDays).toBe(10);
+    expect(running.avgPerDayMinor).toBe(3000);
   });
 
   it('sets a running period against the same days of the one before, and says so', () => {

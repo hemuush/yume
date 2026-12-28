@@ -314,6 +314,8 @@ it('keeps wishes out of savings cards and opens the right sheet for each tab', a
   tap('Wishlist');
   await settle(80);
   expect(card(tree, 'New phone')).toBeUndefined();
+  // The newest first, until they are put in an order of one's own.
+  expect((await listWishes()).map((w) => w.name)).toEqual(['Lamp', 'Desk']);
   tap('Arrange wishlist');
   tap('Move Lamp down');
   act(() => {

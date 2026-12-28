@@ -123,7 +123,7 @@ jest.mock('@/db/loans', () => {
 });
 
 import { CREATE_TABLES_SQL } from '@/db/schema';
-import { getLoanProgress } from '@/db/loans';
+import { createLoan, getLoanProgress } from '@/db/loans';
 import { createAccount, createCategory, createTransaction } from '@/db/ledger';
 import { resetSettingsCache, setDefaultCurrency, setUserName, setHasOnboarded } from '@/db/settings';
 import { emitTransactionsChanged } from '@/lib/dataEvents';
@@ -407,12 +407,26 @@ it('says what went wrong when the first load fails, and loads on Retry', async (
   expect(texts(tree).join(' ')).toContain('Your accounts');
 });
 
-it('leaves out an archived account, and a closed loan, from what it shows', async () => {
+it('leaves out an archived account and a closed loan', async () => {
   const { archiveAccount } = require('@/db/accounts');
   const spare = (
     await createAccount({ name: 'Spare', type: 'cash', currency: 'INR', openingBalanceMinor: 100 })
   ).id;
   await archiveAccount(spare);
+  for (const [counterparty, status] of [
+    ['Open lender', 'active'],
+    ['Closed lender', 'closed'],
+  ]) {
+    const loan = await createLoan({
+      direction: 'borrowed',
+      counterparty,
+      principalMinor: 600_000,
+      interestRateAnnualBp: 1000,
+      tenureMonths: 6,
+      startDate: today,
+    });
+    await mockDb.runAsync('UPDATE loans SET status = ? WHERE id = ?', [status, loan.id]);
+  }
   clearReadCache();
   const tree = await openHome();
   const labels = tree.root
@@ -420,6 +434,9 @@ it('leaves out an archived account, and a closed loan, from what it shows', asyn
     .map((n) => String(n.props.accessibilityLabel));
   expect(labels.some((l) => l.startsWith('Bank, Bank'))).toBe(true);
   expect(labels.some((l) => l.startsWith('Spare'))).toBe(false);
+  const shown = [...labels, ...texts(tree)].join(' ');
+  expect(shown).toContain('Open lender');
+  expect(shown).not.toContain('Closed lender');
 });
 
 // Last in the file: once the write counter is tracked it stays tracked, and these tests' own writes never move it.

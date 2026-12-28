@@ -8,6 +8,7 @@ import {
   periodRange,
   previousPeriodRange,
   periodLabel,
+  periodShortLabel,
   canStepForward,
   stepPeriod,
 } from './period';
@@ -28,6 +29,20 @@ const REFERENCES = [
   '2027-11-30',
 ].map(parseLocalIsoDate);
 
+const MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
 const OFFSETS = [0, -1, -2, -3, -6, -11, -12, -13, -18, -24, -36];
 
 describe('periodRange (month) — a full calendar month, start ≤ end, for every reference × offset', () => {
@@ -119,14 +134,19 @@ describe('canStepForward / stepPeriod', () => {
   });
 });
 
-describe('periodLabel — always a non-empty string for every reference × offset × granularity', () => {
+describe('periodLabel — names the month or year on screen, with the year only when it is not this one', () => {
   for (const ref of REFERENCES) {
     for (const offset of OFFSETS) {
       for (const granularity of ['month', 'year'] as const) {
         it(`${granularity} ${toLocalIsoDate(ref)} @ ${offset}`, () => {
           const label = periodLabel({ granularity, offset }, ref);
-          expect(typeof label).toBe('string');
-          expect(label.trim().length).toBeGreaterThan(0);
+          const start = periodRange({ granularity, offset }, ref).start;
+          const year = start.slice(0, 4);
+          if (granularity === 'year') expect(label).toBe(year);
+          else {
+            const month = MONTHS[Number(start.slice(5, 7)) - 1];
+            expect(label).toBe(year === String(ref.getFullYear()) ? month : `${month} ${year}`);
+          }
         });
       }
     }
@@ -136,13 +156,8 @@ describe('periodLabel — always a non-empty string for every reference × offse
 describe('periodShortLabel', () => {
   const ref = new Date(2026, 9, 5);
   it('shortens the month for the collapsed Home header, adding the year only when it differs', () => {
-    const { periodShortLabel } = jest.requireActual('./period') as typeof import('./period');
-    expect(periodShortLabel({ granularity: 'month', offset: 0 }, ref)).toBe(
-      ref.toLocaleDateString(undefined, { month: 'short' })
-    );
-    expect(periodShortLabel({ granularity: 'month', offset: -12 }, ref)).toBe(
-      new Date(2025, 9, 1).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })
-    );
+    expect(periodShortLabel({ granularity: 'month', offset: 0 }, ref)).toBe('Oct');
+    expect(periodShortLabel({ granularity: 'month', offset: -12 }, ref)).toBe('Oct 2025');
     expect(periodShortLabel({ granularity: 'year', offset: 0 }, ref)).toBe('2026');
   });
 });

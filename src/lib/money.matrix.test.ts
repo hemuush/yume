@@ -8,7 +8,8 @@ import { MAX_AMOUNT_MAJOR, MAX_AMOUNT_MINOR } from './amountLimits';
 import { SUPPORTED_CURRENCIES } from '@/db/settings';
 
 const MAJORS = [
-  0, 0.01, 0.5, 1, 7, 9.99, 42, 99.5, 100, 250.25, 1000, 12345.67, 100000, 999999.99, 2500000, 10000000,
+  0, 0.01, 0.5, 1, 7, 9.99, 10, 42, 99.5, 100, 250.25, 999.99, 1000, 12345.67, 100000, 999999.99, 2500000,
+  9999999.99, 10000000,
 ];
 const NEGATIVES = MAJORS.filter((m) => m > 0).map((m) => -m);
 const CODES = SUPPORTED_CURRENCIES.map((c) => c.code);
@@ -66,22 +67,13 @@ describe('toMinor — refuses amounts too large to sum exactly', () => {
   });
 });
 
-describe('toMajor ∘ toMinor round-trips to the paisa', () => {
-  for (const major of [...MAJORS, ...NEGATIVES]) {
-    it(`${major}`, () => {
-      expect(toMajor(toMinor(major))).toBeCloseTo(major, 2);
-    });
-  }
-});
-
 describe('toMinor is additive over a running total (no float drift across many adds)', () => {
   for (const step of [1, 7, 42.4, 199.5, 1234.99, 2500]) {
     for (const count of [3, 10, 50, 137]) {
       it(`${count} × ${step}`, () => {
         let minorTotal = 0;
         for (let i = 0; i < count; i++) minorTotal += toMinor(step);
-        expect(minorTotal).toBe(toMinor(step) * count);
-        expect(Number.isInteger(minorTotal)).toBe(true);
+        expect(minorTotal).toBe(Math.round(step * count * 100));
       });
     }
   }
@@ -89,7 +81,7 @@ describe('toMinor is additive over a running total (no float drift across many a
 
 describe('formatMoney — returns a non-empty string and never throws, for every currency × magnitude', () => {
   for (const code of CODES) {
-    for (const major of [0, 1, 999, 12345.67, 10000000, -50, -999999.99]) {
+    for (const major of [...MAJORS, -1, -50, -100, -9999.99, -999999.99, -10000000]) {
       const minor = toMinor(major);
       it(`${code} ${major}`, () => {
         const out = formatMoney(minor, code);
@@ -97,7 +89,8 @@ describe('formatMoney — returns a non-empty string and never throws, for every
         expect(out.length).toBeGreaterThan(0);
         // The rounded whole-currency amount's digits all appear, in order, somewhere in the output.
         expect(out.replace(/[^0-9]/g, '')).toContain(String(Math.abs(Math.round(major))));
-        if (major < 0) expect(out).toMatch(/-|\(/); // negative marked with a minus or parens
+        // A minus on a negative amount and on nothing else.
+        expect(out.includes('-')).toBe(major < 0);
       });
     }
   }

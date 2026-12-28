@@ -134,11 +134,12 @@ describe('nextLocalBackupLabel', () => {
 
   it('names the date for weekly and monthly, matching the window isLocalBackupDue uses', () => {
     const last = at(20, 9);
-    const due = new Date(last.getTime() + 6.5 * 24 * 60 * 60 * 1000);
-    const day = due.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-    expect(nextLocalBackupLabel(last.toISOString(), 'weekly', at(22, 9))).toBe(
-      `Backs up when you open Yume on or after ${day}`
+    // Six and a half days after 9 AM on 20 September.
+    const due = at(26, 21);
+    expect(nextLocalBackupLabel(last.toISOString(), 'weekly', at(22, 9))).toMatch(
+      /^Backs up when you open Yume on or after 26 Sept?$/
     );
+    expect(isLocalBackupDue(last.toISOString(), 'weekly', at(26, 20))).toBe(false);
     expect(isLocalBackupDue(last.toISOString(), 'weekly', due)).toBe(true);
   });
 });
@@ -335,7 +336,23 @@ describe('listLocalBackups', () => {
     expect(second[0].exportedAt).toBe('2026-09-25T11:00:00Z');
   });
 
-  it('forgets files that have left the folder, and retries ones it could not read', async () => {
+  it('forgets the summary of a file that has left the folder', async () => {
+    const uri = file('2026-10-06');
+    const read = jest.mocked(StorageAccessFramework.readAsStringAsync);
+    const listFolder = jest.mocked(StorageAccessFramework.readDirectoryAsync);
+    read.mockResolvedValue(readableBackup);
+    mockFileInfo.mockReturnValue({ exists: true, size: readableBackup.length, modificationTime: 100 });
+    const options = { reuseSummaries: true };
+    listFolder.mockResolvedValue([uri]);
+    await listLocalBackups(folder, undefined, options);
+    listFolder.mockResolvedValue([]);
+    await listLocalBackups(folder, undefined, options);
+    listFolder.mockResolvedValue([uri]);
+    await listLocalBackups(folder, undefined, options);
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads a file again when it could not be read as a backup last time', async () => {
     (StorageAccessFramework.readDirectoryAsync as jest.Mock).mockResolvedValue([file('2026-09-25')]);
     (StorageAccessFramework.readAsStringAsync as jest.Mock).mockResolvedValue('not json');
     await listLocalBackups(folder);

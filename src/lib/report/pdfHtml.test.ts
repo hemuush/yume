@@ -21,7 +21,9 @@ describe('report PDF html', () => {
     expect(esc(`<img src=x onerror="a">&'`)).toBe('&lt;img src=x onerror=&quot;a&quot;&gt;&amp;&#39;');
     const r = report({ kind: 'month', year: 2026, month: 9 });
     r.entries[0] = { ...r.entries[0], title: '<script>alert(1)</script>' };
-    expect(buildReportHtml(r, style).html).not.toContain('<script>alert');
+    const { html } = buildReportHtml(r, style);
+    expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+    expect(html).not.toContain('<script>alert');
   });
 
   it('numbers every page truthfully', () => {
@@ -57,17 +59,18 @@ describe('report PDF html', () => {
     }
   });
 
-  it('writes a preview when asked', () => {
-    const out = process.env.REPORT_PREVIEW_DIR;
-    if (!out) return;
+  // Not a check: REPORT_PREVIEW_DIR=<folder> writes the pages there to be looked at in a browser.
+  const out = process.env.REPORT_PREVIEW_DIR;
+  const writePreviews = () => {
     const sets: [string, Parameters<typeof report>[0]][] = [
       ['month', { kind: 'month', year: 2026, month: 9 }],
       ['year', { kind: 'year', year: 2026 }],
       ['empty', { kind: 'month', year: 1999, month: 1 }],
     ];
     for (const [name, p] of sets)
-      fs.writeFileSync(path.join(out, `${name}.html`), buildReportHtml(report(p), style).html);
-  });
+      fs.writeFileSync(path.join(out!, `${name}.html`), buildReportHtml(report(p), style).html);
+  };
+  if (out) it('writes a preview', writePreviews);
 });
 
 it('includes excess refunds in the monthly total and explains the credit', () => {

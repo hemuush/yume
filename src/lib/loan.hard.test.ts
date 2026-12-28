@@ -78,7 +78,8 @@ describe('amortization schedule invariants', () => {
         fromInstallmentNumber: 5,
         fromDate: '2026-05-10',
       });
-      if (!s.length) continue; // EMI below interest: documented non-amortizing case
+      // The EMI covers the interest on the whole principal, so on any smaller balance it always amortizes.
+      expect(s.length).toBeGreaterThan(0);
       expect(s[s.length - 1].outstandingAfterMinor).toBe(0);
       expect(s.reduce((a, p) => a + p.principalComponentMinor, 0)).toBe(outstanding);
       expect(s.every((p) => p.emiAmountMinor % 100 === 0 && p.outstandingAfterMinor >= 0)).toBe(true);

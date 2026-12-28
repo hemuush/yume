@@ -21,7 +21,7 @@ import { ThisMonthWidget } from './ThisMonthWidget';
 import { heroSlices } from '@/features/home/heroSlices';
 import { createRecurringRule } from '@/db/recurring';
 
-// The first two tests use months far ahead, so their entries never land in the real months used further down.
+// Tests that name a month use ones far ahead, so their entries never land in the real months used further down.
 it('refreshes widget totals after a write when the clock moved backwards', async () => {
   await mockTestDb.execAsync(CREATE_TABLES_SQL);
   await setHideSensitiveAmounts(false);
@@ -262,12 +262,12 @@ describe('the This Month widget with savings hidden', () => {
     const salary = await createCategory({ name: 'Suu salary', kind: 'income' });
     const add = (type: 'expense' | 'income', categoryId: string, amountMinor: number, date: string) =>
       createTransaction({ type, accountId: bank.id, categoryId, amountMinor, date });
-    await add('income', salary.id, 1000000, '2031-05-01');
-    await add('expense', food.id, 20000, '2031-05-03');
+    await add('income', salary.id, 1000000, '2089-05-01');
+    await add('expense', food.id, 20000, '2089-05-03');
     // Twice as much by the 10th as last month, though the whole of last month was far more.
-    await add('expense', food.id, 10000, '2031-04-03');
-    await add('expense', food.id, 500000, '2031-04-25');
-    const { line } = await getSuuWidgetData(new Date(2031, 4, 10));
+    await add('expense', food.id, 10000, '2089-04-03');
+    await add('expense', food.id, 500000, '2089-04-25');
+    const { line } = await getSuuWidgetData(new Date(2089, 4, 10));
     expect(line).toContain('mostly Suu food');
   });
 });

@@ -64,7 +64,7 @@ describe('balanceLinePath', () => {
 
 describe('payoffMonth', () => {
   it('names the month and year', () => {
-    expect(payoffMonth('2045-01-05')).toMatch(/2045/);
+    expect(payoffMonth('2045-01-05')).toMatch(/Jan\w* 2045/);
   });
 });
 
