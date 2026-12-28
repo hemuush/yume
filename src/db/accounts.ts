@@ -7,7 +7,7 @@ import { captureRow, restoreRow, RowSnapshot } from './undoSnapshot';
 import { getDefaultCurrency } from './settings';
 import { Account, InvestmentKind } from '@/types';
 import { isCycleDay } from '@/lib/cardCycle';
-import { assertValidIsoDate, isIsoDate } from '@/lib/date';
+import { assertValidIsoDate } from '@/lib/date';
 import { MAX_AMOUNT_MINOR } from '@/lib/amountLimits';
 import { ledgerFlowSql, valuationAdjSql, latestValuedAtSql, latestValueSql } from './valuationSql';
 import { rebuildNotificationsAfterCommit } from './afterCommit';
@@ -198,7 +198,7 @@ function assertHolding(
   if (units != null && (!Number.isFinite(units) || units < 0)) throw new Error('Units must be zero or more');
   if (rateBp != null && (!Number.isSafeInteger(rateBp) || rateBp < 0 || rateBp > 10000))
     throw new Error('Yearly rate must be between 0% and 100%');
-  if (maturityDate != null && !isIsoDate(maturityDate)) throw new Error('Maturity date must be a date');
+  if (maturityDate != null) assertValidIsoDate(maturityDate);
   if (investedSince != null) assertValidIsoDate(investedSince);
 }
 
