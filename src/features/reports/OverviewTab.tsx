@@ -4,7 +4,7 @@ import { SpendingCalendar } from './SpendingCalendar';
 import { memo, useMemo } from 'react';
 import { RunningSpend, type SpendSeries } from './RunningSpend';
 import { previousWindowRange } from '@/lib/period';
-import { ActivityIndicator } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { Skeleton } from '@/components/Skeleton';
 import { EmptyState } from '@/components/EmptyState';
 import { ModalSheet } from '@/components/ModalSheet';
@@ -20,7 +20,7 @@ import { DayCard } from './DayCard';
 import { ReportHero } from './ReportHero';
 import { MoneyFlow, type FlowDestination, type OverviewChart } from './MoneyFlow';
 import { ReportInsights } from './ReportInsights';
-import { CardRowsSkeleton } from '@/features/home/HomeSkeleton';
+import { CardRowsSkeleton } from '@/components/ListSkeleton';
 import {
   buildStoryCards,
   patternFacts,
@@ -252,7 +252,12 @@ export const OverviewTab = memo(function OverviewTab({
     return (
       <>
         {summary}
-        {!detailsFailed && <CardRowsSkeleton rows={2} subtitle />}
+        {!detailsFailed && (
+          // The card brings its own side margin; this page already has one.
+          <View style={{ marginHorizontal: -SCREEN.gutter }}>
+            <CardRowsSkeleton rows={2} subtitle />
+          </View>
+        )}
         {daySheet}
       </>
     );

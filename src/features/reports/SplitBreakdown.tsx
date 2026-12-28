@@ -1,4 +1,5 @@
 import { chartColor } from '@/lib/categoryTone';
+import { hexToRgba } from '@/lib/color';
 import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
@@ -20,8 +21,10 @@ interface SplitItem {
 }
 
 // Alpha steps of the category colour, strongest first, so the segments read as one family.
-const TONES = ['FF', 'B3', '80', '59', '40'];
-const tone = (color: string, i: number) => `${color}${TONES[Math.min(i, TONES.length - 1)]}`;
+const TONES = [1, 0.7, 0.5, 0.35, 0.25];
+const tone = (color: string, i: number) => hexToRgba(chartColor(color), TONES[Math.min(i, TONES.length - 1)]);
+const colorOf = (item: SplitItem, color: string, i: number) =>
+  item.color ? chartColor(item.color) : tone(color, i);
 
 /** One stacked bar for the whole category and a legend row per place: share, then amount. */
 export function SplitBreakdown({
@@ -42,10 +45,7 @@ export function SplitBreakdown({
     <View>
       <View style={styles.stack}>
         {items.map((s, i) => (
-          <View
-            key={s.key}
-            style={{ flex: Math.max(s.minor, 1), backgroundColor: chartColor(s.color ?? tone(color, i)) }}
-          />
+          <View key={s.key} style={{ flex: Math.max(s.minor, 1), backgroundColor: colorOf(s, color, i) }} />
         ))}
       </View>
       <View style={styles.legend}>
@@ -53,7 +53,7 @@ export function SplitBreakdown({
           const visits = s.visits ?? (s.count && s.count > 1 ? visitsLine(s.count, s.minor) : undefined);
           return (
             <View key={s.key} style={styles.row}>
-              <View style={[styles.dot, { backgroundColor: chartColor(s.color ?? tone(color, i)) }]} />
+              <View style={[styles.dot, { backgroundColor: colorOf(s, color, i) }]} />
               <View style={styles.names}>
                 <Text style={styles.name} numberOfLines={2}>
                   {s.name}
@@ -83,6 +83,7 @@ const styles = themedStyles(() =>
     amount: {
       fontFamily: theme.font.bodyBold,
       fontSize: 12,
+      fontVariant: ['tabular-nums'],
       color: theme.colors.textPrimary,
       minWidth: 62,
       textAlign: 'right',

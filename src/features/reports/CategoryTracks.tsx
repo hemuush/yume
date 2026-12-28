@@ -172,6 +172,7 @@ export function CategoryTracks({
             onPress={() => setExpanded((v) => !v)}
             style={withPressedTint(accent, styles.trackFoot)}
             accessibilityRole="button"
+            accessibilityState={{ expanded }}
           >
             <Text style={styles.trackFootText}>
               {expanded

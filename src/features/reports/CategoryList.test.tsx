@@ -115,3 +115,44 @@ it('never calls a small part of a category 0%', () => {
   expect(texts(page)).toContain('<1%');
   act(() => page.unmount());
 });
+
+it('draws a group with no colour of its own in visible steps of the category’s, even for a short hex', () => {
+  const page = render(
+    <SplitBreakdown
+      color="#fd4"
+      totalMinor={10_000}
+      items={[
+        { key: 'a', name: 'Clothes', minor: 9_000, color: '#245797' },
+        { key: 'rest', name: 'Buttons', minor: 1_000 },
+      ]}
+    />
+  );
+  const fills = page.root
+    .findAll((n) => typeof n.type === 'string')
+    .map((n) => [n.props.style].flat(Infinity).reduce((c, x) => x?.backgroundColor ?? c, undefined))
+    .filter(Boolean);
+  expect(fills).toContain('#245797');
+  const steps = fills.filter((c) => String(c).startsWith('rgba('));
+  expect(steps).toHaveLength(2);
+  expect(steps[0]).toMatch(/^rgba\(\d+, \d+, \d+, 0\.7\)$/);
+  // Darkened like every other mark on the white card, not the pale yellow itself.
+  expect(steps[0]).not.toContain('255, 221, 68');
+  act(() => page.unmount());
+});
+
+it('gives the same share in the ring as in its row', () => {
+  const size = jest
+    .spyOn(require('react-native'), 'useWindowDimensions')
+    .mockReturnValue({ width: 390, height: 800, scale: 2, fontScale: 1 });
+  const r = render(
+    list({
+      breakdown: [item('Shopping', 543_000), item('Tea', 457_000)],
+      spentMinor: 1_000_000,
+      selectedId: null,
+      split: null,
+    })
+  );
+  expect(texts(r).filter((t) => t === '54%')).toHaveLength(2);
+  act(() => r.unmount());
+  size.mockRestore();
+});

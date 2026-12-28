@@ -541,7 +541,7 @@ const s = themedStyles(() =>
       marginBottom: 3,
     },
     name: {
-      fontFamily: theme.font.roundedBold,
+      fontFamily: theme.font.bodyBold,
       fontSize: 17,
       marginRight: 'auto',
       color: theme.colors.textPrimary,

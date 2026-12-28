@@ -19,15 +19,11 @@ import { accountRows, categoryDeltas } from './reportsInsights';
 import type { CategoryGroup } from './useReportDetails';
 import { styles } from './reports.styles';
 
-// The list compares its props by identity; the tab hands it values that keep theirs until what is in them changes.
-const List = memo(CategoryList);
-
 const NO_DELTAS = new Map<string, number | null>();
 
 /**
  * Reports' "Breakdown": where the period's spending (or income) went, by category or by account, as one bar and a list
- * whose rows open to their subcategories. It compares its props by identity, so picking a row or the subcategories
- * arriving redraws the list, not the page.
+ * whose rows open to their subcategories. It compares its props by identity, so a change elsewhere on the page leaves it.
  */
 export const BreakdownTab = memo(function BreakdownTab({
   cursor,
@@ -193,11 +189,15 @@ export const BreakdownTab = memo(function BreakdownTab({
       <ExpenseLabelsReport visible={labelsOpen} range={range} onClose={onCloseLabels} />
       {byAccount ? (
         accountsError ? null : accountItems === null ? (
-          <ActivityIndicator color={theme.colors.ink} style={styles.daySpinner} />
+          <ActivityIndicator
+            accessibilityLabel="Loading accounts"
+            color={theme.colors.ink}
+            style={styles.daySpinner}
+          />
         ) : accountBreakdown.length === 0 ? (
           <Text style={styles.empty}>{emptyLabel}</Text>
         ) : (
-          <List
+          <CategoryList
             heading={heading}
             breakdown={accountBreakdown}
             spentMinor={accountTotal}
@@ -215,7 +215,7 @@ export const BreakdownTab = memo(function BreakdownTab({
       ) : shownBreakdown.length === 0 ? (
         <Text style={styles.empty}>{emptyLabel}</Text>
       ) : (
-        <List
+        <CategoryList
           heading={heading}
           breakdown={shownBreakdown}
           spentMinor={shownTotal}

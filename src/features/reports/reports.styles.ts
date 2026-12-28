@@ -14,26 +14,16 @@ const CARD = themedValue(() => ({
   ...theme.shadow.card,
 }));
 
-/** The even gap between Reports' blocks (heatmap card, day card, story cards, "Where it went"). */
+/** The even gap between Reports' blocks. */
 const BLOCK_GAP = SCREEN.sectionGap;
 
-// Shared by the Reports screen and its pieces (PeriodRow, HeatmapCard, DayCard, ReportInsights, CategoryBar, CategoryList, TrendChart, DayTotal).
+// Shared by the Reports screen and its pieces (PeriodRow, DayCard, CategoryList, TrendChart and the rest).
 export const styles = themedStyles(() =>
   StyleSheet.create({
     // Report cards have no outer margin. The page owns their shared gutter.
     pageTabs: { paddingHorizontal: SCREEN.gutter, paddingVertical: 6 },
     scrollContent: { paddingTop: theme.layout.screenTopGap, paddingHorizontal: SCREEN.gutter },
     container: { flex: 1, backgroundColor: theme.colors.background },
-    center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-    errTitle: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.expenseText },
-    errDetail: {
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      color: theme.colors.textSecondary,
-      marginTop: 4,
-      textAlign: 'center',
-    },
-    errRetry: { marginTop: 16, alignSelf: 'stretch' },
     empty: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted, marginVertical: 16 },
 
     periodRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -187,7 +177,8 @@ export const styles = themedStyles(() =>
     flowLegendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
     flowLegendDot: { width: 10, height: 10, borderRadius: 3 },
     flowLegendText: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
-    flowChart: { flexDirection: 'row', alignItems: 'flex-end', gap: 2, paddingTop: 6 },
+    // Few months share the card's whole width; many keep their own and scroll.
+    flowChart: { flexGrow: 1, flexDirection: 'row', alignItems: 'flex-end', gap: 2, paddingTop: 6 },
     flowCol: { flex: 1, alignItems: 'center', gap: 6, paddingTop: 6, paddingBottom: 6, borderRadius: 12 },
     flowBars: { height: 100, flexDirection: 'row', alignItems: 'flex-end', gap: 2 },
     flowBar: { width: 10, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
@@ -253,7 +244,6 @@ export const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'space-between',
       minHeight: 48,
-      paddingHorizontal: 16,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.colors.divider,
     },

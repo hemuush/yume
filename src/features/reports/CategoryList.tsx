@@ -21,7 +21,8 @@ import { softTint } from '@/components/softTint';
 import { withPressed, withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
 
-const COLLAPSED_COUNT = 5;
+/** Rows shown before "See all". */
+export const COLLAPSED_COUNT = 5;
 const DELTA_MIN_PCT = 10;
 
 /** Aligned category/account rows; details open in one sheet without dimming the report. */

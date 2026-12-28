@@ -49,10 +49,9 @@ function plot(series: SpendSeries, range: DateRange, prior: DateRange, today: st
   const now = running(series.current, range, today);
   const past = series.previous?.length ? running(series.previous, prior, today) : [];
   const values = [...now, ...past].map((r) => r.total);
-  const min = Math.min(0, ...values),
-    span = Math.max(1, Math.max(0, ...values) - min);
+  const peak = Math.max(1, ...values);
   const x = (i: number) => 6 + (288 * i) / Math.max(1, Math.max(now.length, past.length) - 1);
-  const y = (n: number) => 106 - (98 * (n - min)) / span;
+  const y = (n: number) => 106 - (98 * n) / peak;
   const line = (rows: typeof now) => rows.map((r, i) => (i ? 'L' : 'M') + x(i) + ' ' + y(r.total)).join(' ');
   return { daily: rangeDays(range) <= MAX_POINTS, now, past, x, y, current: line(now), previous: line(past) };
 }

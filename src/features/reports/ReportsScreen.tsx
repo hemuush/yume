@@ -7,7 +7,6 @@ import { SolidFade } from '@/components/SolidFade';
 import { router, useLocalSearchParams } from 'expo-router';
 import { pushOnce } from '@/lib/pushOnce';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { PrimaryButton } from '@/components/PrimaryButton';
 import { Text } from '@/components/Text';
 import { showAlert } from '@/components/AppDialog';
 import { isIsoDate } from '@/lib/date';
@@ -17,6 +16,7 @@ import { theme } from '@/constants/theme';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
 import { SheetTabs } from '@/components/SheetTabs';
 import { BreakdownTab } from './BreakdownTab';
+import { COLLAPSED_COUNT } from './CategoryList';
 import type { HistoryMetric } from './ReportTrends';
 import type { FlowDestination, OverviewChart } from './MoneyFlow';
 import { OverviewTab } from './OverviewTab';
@@ -26,6 +26,7 @@ import { listAccounts } from '@/db/ledger';
 import type { Account, Transaction } from '@/types';
 
 import { ErrorBanner } from '@/components/ErrorBanner';
+import { LoadErrorCard } from '@/components/ScreenLoadError';
 import { ReportsHeader } from './ReportsHeader';
 import { ReportsSkeleton } from './ReportsSkeleton';
 import { TrendsTab } from './TrendsTab';
@@ -40,9 +41,6 @@ const pages = [
   { label: 'Breakdown', value: 'cats' },
   { label: 'History', value: 'trends' },
 ] satisfies { label: string; value: 'summary' | 'cats' | 'trends' }[];
-
-/** Rows shown before "N more" in Categories (CategoryList's own limit). */
-const CATEGORIES_COLLAPSED = 5;
 
 /** The period a report link asks for, or null when it names none or a bad one. */
 function linkedWindow(month?: string, from?: string, to?: string): ReportWindow | null {
@@ -192,7 +190,7 @@ export default function ReportsScreen() {
   }, []);
   const pickCategory = useCallback((id: string) => {
     setSelectedCat(id);
-    if ((breakdownRef.current ?? []).findIndex((c) => c.categoryId === id) >= CATEGORIES_COLLAPSED) {
+    if ((breakdownRef.current ?? []).findIndex((c) => c.categoryId === id) >= COLLAPSED_COUNT) {
       setCatExpanded(true);
     }
   }, []);
@@ -284,16 +282,9 @@ export default function ReportsScreen() {
       <View style={styles.container}>
         <HomeWallpaper />
         {header}
-        <View style={styles.center}>
-          <Text style={styles.errTitle}>Couldn’t build your report</Text>
-          <Text style={styles.errDetail}>{errorText}</Text>
-          <PrimaryButton
-            title="Retry"
-            variant="secondary"
-            onPress={() => void load(cursor)}
-            style={styles.errRetry}
-          />
-        </View>
+        <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
+          <LoadErrorCard message={errorText ?? ''} onRetry={() => void load(cursor)} />
+        </ScrollView>
       </View>
     );
   }
@@ -302,10 +293,7 @@ export default function ReportsScreen() {
       <View style={styles.container}>
         <HomeWallpaper />
         {header}
-        {/* The loading header is in normal flow and already reserves its height. */}
-        <View>
-          <ReportsSkeleton tab={page === 'summary' ? 'days' : page} />
-        </View>
+        <ReportsSkeleton />
       </View>
     );
   }
@@ -463,7 +451,7 @@ export default function ReportsScreen() {
                   onOpenCategory={openCategory}
                 />
               ) : trendsError ? null : (
-                <ReportsSkeleton tab="trends" inline />
+                <ReportsSkeleton inline />
               )}
             </View>
           )}
