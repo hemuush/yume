@@ -120,7 +120,14 @@ export function AppDialogHost() {
             <PrimaryButton
               key={i}
               title={b.text}
-              variant={b.style === 'destructive' ? 'danger' : b.style === 'cancel' ? 'secondary' : 'primary'}
+              // Quiet beside another button; the only one ("OK") is the main one, however it is closed.
+              variant={
+                b.style === 'destructive'
+                  ? 'danger'
+                  : b.style === 'cancel' && buttons.length > 1
+                    ? 'secondary'
+                    : 'primary'
+              }
               onPress={() => press(b)}
               style={stacked ? undefined : styles.button}
             />

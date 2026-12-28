@@ -236,6 +236,13 @@ describe('showAlert', () => {
     expect(buttons(tree)).toHaveLength(0);
   });
 
+  it('draws the only button as the main one, even when Back runs it too', async () => {
+    const tree = await render();
+    act(() => showAlert('This entry no longer exists', undefined, [{ text: 'OK', style: 'cancel' }]));
+    expect(buttons(tree)[0].props.variant).toBe('primary');
+    act(() => tree.unmount());
+  });
+
   it('ends its message as a sentence', async () => {
     const tree = await render();
     act(() => showAlert('Couldn’t save', 'Loan not found'));
