@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { formatMaskableMoney } from '@/lib/money';
+import { haptics } from '@/lib/haptics';
 import { withPressed } from '@/lib/pressed';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { themedStyles } from '@/theme/themedStyles';
@@ -52,6 +53,13 @@ export const TodayRow = memo(function TodayRow({
       : `${money(goalMinor - spentMinor)} left today`;
   const sub = hasGoal ? `of ${money(goalMinor)} daily goal` : 'A plant for each day under it';
   const streak = streakDays ?? 0;
+  // A double buzz when new spending takes today past the goal. Not on opening, and not for a changed goal.
+  const before = useRef({ over, spentMinor, hasGoal });
+  useEffect(() => {
+    const was = before.current;
+    before.current = { over, spentMinor, hasGoal };
+    if (over && was.hasGoal && !was.over && spentMinor > was.spentMinor) haptics.warn();
+  }, [over, spentMinor, hasGoal]);
   const counted = hasGoal && streakDays != null;
   const gardenLabel = counted ? `${streak} ${streak === 1 ? 'day' : 'days'}` : 'Garden';
   return (

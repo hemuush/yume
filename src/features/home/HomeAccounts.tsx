@@ -1,5 +1,12 @@
 import { memo } from 'react';
-import { View, Pressable, ScrollView, StyleSheet } from 'react-native';
+import Animated, {
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated';
+import { View, Pressable, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { Amount } from '@/components/Amount';
@@ -17,9 +24,13 @@ import { Section } from '@/components/Section';
 import type { Account } from '@/types';
 import { themedStyles } from '@/theme/themedStyles';
 import { useAccountTileWidth, TILE_GAP, TILE_HEIGHT } from './useAccountTileWidth';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { DURATIONS } from '@/lib/motionTimings';
 
 /** Accounts shown in the row; the rest are one tap away under "See all". */
 const PREVIEW_ACCOUNTS = 8;
+/** How much the leading tile grows while the row is moving. */
+const TILE_GROWTH = 0.035;
 const IN_HAND_TYPES = new Set<Account['type']>(['bank', 'cash', 'wallet']);
 
 /**
@@ -43,6 +54,27 @@ export function HomeAccounts({
   const { accent } = useAccent();
   const { hideAmounts } = usePrivacy();
   const width = useAccountTileWidth();
+  const reduceMotion = useReduceMotion();
+  // The tile at the front stands a little larger only while the row moves; at rest all tiles are alike.
+  const scrollX = useSharedValue(0);
+  const moving = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler({
+    onScroll: (e) => {
+      scrollX.value = e.contentOffset.x;
+    },
+    onBeginDrag: () => {
+      moving.value = withTiming(1, { duration: DURATIONS.quick });
+    },
+    onEndDrag: () => {
+      moving.value = withTiming(0, { duration: DURATIONS.quick });
+    },
+    onMomentumBegin: () => {
+      moving.value = withTiming(1, { duration: DURATIONS.quick });
+    },
+    onMomentumEnd: () => {
+      moving.value = withTiming(0, { duration: DURATIONS.quick });
+    },
+  });
   if (accounts.length === 0) {
     return (
       <Pressable
@@ -103,7 +135,9 @@ export function HomeAccounts({
       onSeeAll={onOpenAccounts}
       actionLabel="See all"
     >
-      <ScrollView
+      <Animated.ScrollView
+        onScroll={reduceMotion ? undefined : onScroll}
+        scrollEventThrottle={16}
         horizontal
         style={styles.strip}
         nestedScrollEnabled
@@ -114,8 +148,16 @@ export function HomeAccounts({
         decelerationRate="fast"
         contentContainerStyle={styles.row}
       >
-        {preview.map((a) => (
-          <AccountTile key={a.id} account={a} width={width} accent={accent} onOpen={onOpenAccount} />
+        {preview.map((a, i) => (
+          <GrowingTile
+            key={a.id}
+            at={i * (width + TILE_GAP)}
+            step={width + TILE_GAP}
+            x={scrollX}
+            moving={moving}
+          >
+            <AccountTile account={a} width={width} accent={accent} onOpen={onOpenAccount} />
+          </GrowingTile>
         ))}
         <Pressable
           onPress={() => {
@@ -135,9 +177,29 @@ export function HomeAccounts({
           </View>
           <Text style={styles.addText}>Add account</Text>
         </Pressable>
-      </ScrollView>
+      </Animated.ScrollView>
     </Section>
   );
+}
+
+function GrowingTile({
+  at,
+  step,
+  x,
+  moving,
+  children,
+}: {
+  /** The scroll offset at which this tile is at the front. */
+  at: number;
+  step: number;
+  x: SharedValue<number>;
+  moving: SharedValue<number>;
+  children: React.ReactNode;
+}) {
+  const grow = useAnimatedStyle(() => ({
+    transform: [{ scale: 1 + TILE_GROWTH * moving.get() * Math.max(0, 1 - Math.abs(at - x.get()) / step) }],
+  }));
+  return <Animated.View style={grow}>{children}</Animated.View>;
 }
 
 /** One tile, memoised so scrolling the row re-renders none of them. */
@@ -174,7 +236,7 @@ const AccountTile = memo(function AccountTile({
       accessibilityLabel={`${a.name}, ${typeLabel}, ${balanceLabel}. Open summary`}
       style={withPressedSurface(accent, theme.colors.home.surface, [
         styles.tile,
-        { width, minHeight: TILE_HEIGHT },
+        { width, minHeight: TILE_HEIGHT, flexGrow: 1 },
       ])}
     >
       <View style={styles.identity}>

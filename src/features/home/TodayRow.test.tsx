@@ -6,6 +6,8 @@ jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMoc
 jest.mock('@/components/SuuIllustration', () => ({ SuuIllustration: () => null }));
 let mockHide = false;
 jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: mockHide }) }));
+const mockWarn = jest.fn();
+jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn(), warn: () => mockWarn() } }));
 
 import { TodayRow } from './TodayRow';
 
@@ -37,6 +39,7 @@ const press = (t: ReactTestRenderer, label: RegExp) =>
   );
 beforeEach(() => {
   mockHide = false;
+  mockWarn.mockClear();
 });
 
 it('says what is left of the goal, and the goal itself', () => {
@@ -72,4 +75,25 @@ it('masks the amounts while amounts are hidden', () => {
   mockHide = true;
   const shown = texts(render().tree).join(' ');
   expect(shown).not.toContain('1,953');
+});
+
+it('buzzes once when new spending takes today past the goal, and not for opening or a changed goal', () => {
+  const row = (spentMinor: number, goalMinor = 200000) => (
+    <TodayRow
+      goalMinor={goalMinor}
+      spentMinor={spentMinor}
+      streakDays={3}
+      onEditGoal={jest.fn()}
+      onOpenGarden={jest.fn()}
+    />
+  );
+  render({ spentMinor: 234000 });
+  const { tree } = render({ spentMinor: 190000 });
+  act(() => tree.update(row(190000, 100000)));
+  expect(mockWarn).not.toHaveBeenCalled();
+  act(() => tree.update(row(190000)));
+  act(() => tree.update(row(224000)));
+  expect(mockWarn).toHaveBeenCalledTimes(1);
+  act(() => tree.update(row(250000)));
+  expect(mockWarn).toHaveBeenCalledTimes(1);
 });
