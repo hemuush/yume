@@ -147,9 +147,7 @@ export function ActivityWeekStrip({
           height from week to week. */}
       <View style={styles.key}>
         {average > 0 && <View style={styles.swatch} />}
-        <Text style={styles.averageText}>
-          {average > 0 ? `Daily average ${formatMoney(average)}` : ' '}
-        </Text>
+        <Text style={styles.averageText}>{average > 0 ? `Daily average ${formatMoney(average)}` : ' '}</Text>
       </View>
     </View>
   );
