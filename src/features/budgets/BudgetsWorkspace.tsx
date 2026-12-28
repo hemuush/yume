@@ -202,7 +202,9 @@ export default function BudgetsWorkspace() {
         title="Budgets"
         showBack
         wallpaper
-        actions={<AddButton disabled={busy} onPress={openForm} label="+ Add" />}
+        actions={
+          <AddButton disabled={busy} onPress={openForm} label="+ Add" accessibilityLabel="Add a budget" />
+        }
       />
       <SolidFade style={{ flex: 1 }}>
         <ReanimatedAnimated.ScrollView

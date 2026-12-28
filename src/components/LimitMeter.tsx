@@ -3,6 +3,9 @@ import { theme } from '@/constants/theme';
 import { GrowFill } from './GrowFill';
 import { themedStyles, themedValue } from '@/theme/themedStyles';
 
+/** The pace dot's size; it sits centred on the bar whatever the bar's height. */
+const MARKER = 11;
+
 export type LimitMeterTone = 'ok' | 'near' | 'over';
 
 // One ink for every bar, red only once the limit is passed: how close it is shows in the words beside it, and the pace
@@ -47,7 +50,14 @@ export function LimitMeter({
         <View style={[fillStyle, { width: `${clamped}%` }]} />
       )}
       {/* Where the fill would be today if the limit were spent evenly (budget pace): the coral dot. */}
-      {marker != null && <View style={[styles.marker, { left: `${Math.min(100, Math.max(0, marker))}%` }]} />}
+      {marker != null && (
+        <View
+          style={[
+            styles.marker,
+            { top: (height - MARKER) / 2, left: `${Math.min(100, Math.max(0, marker))}%` },
+          ]}
+        />
+      )}
     </View>
   );
 }
@@ -57,18 +67,15 @@ const styles = themedStyles(() =>
     // A soft filled track with a rounded fill — no outline, which on a cream
     // card read as an empty box with a square-ended bar inside it.
     track: {
-      height: 5,
       borderRadius: theme.radius.pill,
-      backgroundColor: theme.colors.surfaceAlt,
     },
     fill: { height: '100%', borderRadius: theme.radius.pill, overflow: 'hidden' },
     marker: {
       position: 'absolute',
-      top: -3,
-      width: 11,
-      height: 11,
-      marginLeft: -5.5,
-      borderRadius: 5.5,
+      width: MARKER,
+      height: MARKER,
+      marginLeft: -MARKER / 2,
+      borderRadius: MARKER / 2,
       backgroundColor: theme.colors.coral,
     },
   })

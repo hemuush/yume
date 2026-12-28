@@ -137,6 +137,17 @@ describe('category grid', () => {
     expect(body('Food').opacity).toBeUndefined();
   });
 
+  it('reads the New tile as what it makes', () => {
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = create(
+        <CategoryPicker categories={cats} selectedId={null} onSelect={jest.fn()} onAddCategory={jest.fn()} />
+      );
+    });
+    expect(tileOf(tree, 'New').props.accessibilityLabel).toBe('New category');
+    act(() => tree.unmount());
+  });
+
   it('in quick mode shows a short row with an All tile, keeps the picked category in the row, and opens the rest in a sheet', () => {
     const onSelect = jest.fn();
     let tree!: ReactTestRenderer;
