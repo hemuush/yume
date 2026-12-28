@@ -12,6 +12,9 @@ import {
   recordMoneyReceivedFromPerson,
   deleteLedgerEntry,
   restoreLedgerEntry,
+  renamePerson,
+  removePerson,
+  restorePerson,
   PersonWithBalance,
 } from '@/db/people';
 import { listAccounts, listCategories } from '@/db/ledger';
@@ -22,6 +25,8 @@ import { roundedMinor, allocateRoundedMinor } from '@/lib/round';
 import { Account, Category, Loan, PersonLedgerEntry } from '@/types';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ModalSheet } from '@/components/ModalSheet';
+import { SheetLink } from '@/components/SheetActions';
+import { FormInput } from '@/components/FormInput';
 import { DraftCard } from '@/components/DraftCard';
 import { SheetTabs } from '@/components/SheetTabs';
 import { dayMonthYear } from '@/lib/dateLabels';
@@ -78,6 +83,10 @@ export function PersonDetailModal({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadedPersonId, setLoadedPersonId] = useState<string | null>(null);
   const running = useRef(false);
+  // The name as saved (the `person` prop is a snapshot), and what is typed while renaming.
+  const [name, setName] = useState(person.name);
+  const [draftName, setDraftName] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
   const detailsLoaded = loadedPersonId === person.id;
 
   // Latest load wins, and closing the sheet voids any in flight, so a slow earlier fetch can't overwrite
@@ -257,8 +266,68 @@ export function PersonDetailModal({
 
   const askThenClose = useConfirmClose(() => {
     const { amount, note } = form.get();
-    return !!amount.trim() || !!note.trim();
+    return !!amount.trim() || !!note.trim() || (draftName !== null && draftName.trim() !== name);
   }, onClose);
+
+  // Nothing owed in any currency, which is what removing someone needs.
+  const allSquare = useMemo(() => {
+    const totals = new Map<string, number>();
+    for (const e of ledger) {
+      const code = e.currency ?? currency;
+      totals.set(code, (totals.get(code) ?? 0) + e.amountMinor);
+    }
+    return [...totals.values()].every((total) => total === 0);
+  }, [ledger, currency]);
+
+  const saveName = async () => {
+    if (running.current || draftName === null) return;
+    running.current = true;
+    setSaving(true);
+    setNameError(null);
+    try {
+      await renamePerson(person.id, draftName);
+      setName(draftName.trim());
+      setDraftName(null);
+      haptics.confirm();
+      await onChanged();
+    } catch (e) {
+      setNameError(errorMessage(e));
+    } finally {
+      setSaving(false);
+      running.current = false;
+    }
+  };
+
+  const runRemove = async () => {
+    if (running.current) return;
+    running.current = true;
+    setSaving(true);
+    try {
+      await removePerson(person.id);
+      haptics.warn();
+      try {
+        await onChanged();
+      } catch {
+        // The parent refreshes again on focus.
+      }
+      onClose();
+      showUndo(`Removed ${name}`, async () => {
+        await restorePerson(person.id);
+        await onChanged();
+      });
+    } catch (e) {
+      showAlert('Couldn’t remove them', errorMessage(e));
+    } finally {
+      setSaving(false);
+      running.current = false;
+    }
+  };
+
+  const confirmRemove = () =>
+    showAlert(`Remove ${name}?`, 'They leave Friends & family. Past entries and linked loans stay.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Remove', style: 'destructive', onPress: runRemove },
+    ]);
 
   // Worded from where the balance stands, the likelier one last: when you owe them, paying back is the main action.
   const actions: { sign: 1 | -1; title: string }[] =
@@ -323,7 +392,7 @@ export function PersonDetailModal({
         figure={formatMoney(Math.abs(dispBalanceMinor))}
         figureColor={dispBalanceMinor < 0 ? theme.colors.expenseText : undefined}
         per="balance"
-        title={person.name}
+        title={name}
         meta={
           !detailsLoaded
             ? loadError
@@ -384,6 +453,40 @@ export function PersonDetailModal({
           saving={saving}
           onDelete={onDelete}
         />
+      )}
+
+      {draftName !== null ? (
+        <View>
+          <FormInput
+            label="Name"
+            value={draftName}
+            onChangeText={setDraftName}
+            maxLength={80}
+            autoCapitalize="words"
+            autoFocus
+          />
+          <FormError message={nameError} style={styles.errorText} />
+          <PrimaryButton
+            title="Save name"
+            variant="secondary"
+            compact
+            onPress={saveName}
+            disabled={saving || !draftName.trim()}
+          />
+        </View>
+      ) : (
+        <SheetLink
+          label="Rename"
+          danger={false}
+          disabled={saving || !detailsLoaded}
+          onPress={() => {
+            setNameError(null);
+            setDraftName(name);
+          }}
+        />
+      )}
+      {detailsLoaded && !loadError && allSquare && draftName === null && (
+        <SheetLink label={`Remove ${name}`} disabled={saving} onPress={confirmRemove} />
       )}
     </ModalSheet>
   );

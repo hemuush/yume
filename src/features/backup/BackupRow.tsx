@@ -59,13 +59,16 @@ export function BackupRow({
           <Text style={styles.title} numberOfLines={1}>
             {title}
           </Text>
+        </View>
+        {/* The chip sits under the date, so it never cuts the time off on a narrow phone. */}
+        <View style={styles.meta}>
+          <Text style={styles.sub}>{sub}</Text>
           {latest && (
             <View style={styles.latest}>
               <Text style={styles.latestText}>Latest</Text>
             </View>
           )}
         </View>
-        <Text style={styles.sub}>{sub}</Text>
         {note ? <Text style={styles.sub}>{note}</Text> : null}
       </View>
       {onPress && (
@@ -103,6 +106,7 @@ const styles = themedStyles(() =>
     },
     text: { flex: 1, minWidth: 0 },
     when: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6 },
     title: {
       flexShrink: 1,
       fontFamily: theme.font.bodyMedium,

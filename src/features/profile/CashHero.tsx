@@ -18,7 +18,14 @@ interface MoneyShare {
 }
 
 /** The colours the bar's parts take in turn: the logo's blues and dot, then a quiet one for the rest. */
-const SHARE_COLORS = () => [theme.colors.link, theme.colors.primary, theme.colors.coral, theme.colors.inkOff];
+const SHARE_COLORS = () => {
+  const { link, primary, secondary, coral, inkOff } = theme.colors;
+  // In dark mode the two blues are one, so the second part turns mint.
+  return [link, primary === link ? secondary : primary, coral, inkOff];
+};
+
+/** A part too small to round to 1% still holds money. */
+const percentLabel = (percent: number) => (percent === 0 ? '<1%' : `${percent}%`);
 
 /** The three biggest accounts and "Other", as one bar with each part named under it. */
 export function shareParts(shares: MoneyShare[]): (MoneyShare & { percent: number })[] {
@@ -31,7 +38,9 @@ export function shareParts(shares: MoneyShare[]): (MoneyShare & { percent: numbe
         ]
       : held;
   const total = shown.reduce((n, s) => n + s.minor, 0);
-  return shown.map((s) => ({ ...s, percent: Math.round((s.minor / total) * 100) }));
+  // Never 100% while another part is beside it.
+  const top = shown.length > 1 ? 99 : 100;
+  return shown.map((s) => ({ ...s, percent: Math.min(top, Math.round((s.minor / total) * 100)) }));
 }
 
 function ShareBar({ shares }: { shares: MoneyShare[] }) {
@@ -42,7 +51,7 @@ function ShareBar({ shares }: { shares: MoneyShare[] }) {
     <View
       style={styles.shares}
       accessible
-      accessibilityLabel={`Where it sits: ${parts.map((p) => `${p.name} ${p.percent}%`).join(', ')}`}
+      accessibilityLabel={`Where it sits: ${parts.map((p) => `${p.name} ${percentLabel(p.percent)}`).join(', ')}`}
     >
       <View style={styles.bar}>
         {parts.map((p, i) => (
@@ -60,7 +69,7 @@ function ShareBar({ shares }: { shares: MoneyShare[] }) {
             <Text style={styles.legendName} numberOfLines={1}>
               {p.name}
             </Text>
-            <Text style={styles.legendPercent}>{p.percent}%</Text>
+            <Text style={styles.legendPercent}>{percentLabel(p.percent)}</Text>
           </View>
         ))}
       </View>
@@ -84,6 +93,8 @@ export function CashHero({
   shares?: MoneyShare[];
   children?: React.ReactNode;
 }) {
+  // A count with notes after it is too long for the label's row, so it takes its own line under the figure.
+  const long = sub.includes('·');
   return (
     <LinearGradient colors={[theme.colors.home.selected, theme.colors.primaryTint]} style={styles.card}>
       <View style={styles.top}>
@@ -96,13 +107,14 @@ export function CashHero({
               color={homeInk.link}
             />
             <Text style={styles.label}>{label}</Text>
-            <Text style={styles.sub}>{sub}</Text>
+            {!long && <Text style={styles.sub}>{sub}</Text>}
           </View>
           {masked ? (
             <Text style={styles.figure}>{formatMaskableMoney(0, { masked: true })}</Text>
           ) : (
             <CountUpAmount minor={minor} style={styles.figure} numberOfLines={1} adjustsFontSizeToFit />
           )}
+          {long && <Text style={styles.sub}>{sub}</Text>}
         </View>
         {!masked && shares.length > 1 && <ShareBar shares={shares} />}
       </View>
