@@ -14,28 +14,8 @@ import { CREATE_TABLES_SQL } from '@/db/schema';
 import { createAccount, createCategory, createTransaction, listAccounts } from '@/db/ledger';
 import { createLoan, listLoans, getLoanSchedule, payInstallment } from '@/db/loans';
 import { createPerson, addLedgerEntry, listPeople } from '@/db/people';
-import { getPeriodSummary, getRangeComparison } from '@/db/reports';
+import { computeTrackedBalance, getPeriodSummary, getRangeComparison } from '@/db/reports';
 import { setDefaultCurrency } from '@/db/settings';
-
-/** The exact formula every screen (Home, Profile) uses for its headline "tracked balance" figure. */
-function computeTrackedBalance(
-  accounts: { currency: string; currentBalanceMinor: number }[],
-  defaultCurrency: string,
-  loans: { status: string; direction: 'borrowed' | 'lent'; outstandingPrincipalMinor: number }[],
-  people: { balanceMinor: number }[]
-): number {
-  const accountsTotal = accounts
-    .filter((a) => a.currency === defaultCurrency)
-    .reduce((sum, a) => sum + a.currentBalanceMinor, 0);
-  const loansNet = loans
-    .filter((l) => l.status === 'active')
-    .reduce(
-      (sum, l) => sum + (l.direction === 'lent' ? l.outstandingPrincipalMinor : -l.outstandingPrincipalMinor),
-      0
-    );
-  const peopleNet = people.reduce((sum, p) => sum + p.balanceMinor, 0);
-  return accountsTotal + loansNet + peopleNet;
-}
 
 describe('calculation scenario matrix', () => {
   beforeAll(async () => {
@@ -58,7 +38,7 @@ describe('calculation scenario matrix', () => {
     });
 
     const accounts = await listAccounts();
-    const balance = computeTrackedBalance(accounts, 'INR', [], []);
+    const balance = computeTrackedBalance({ accounts, loans: [], people: [], defaultCurrency: 'INR' });
     // Only the INR account's opening balance counts — the USD account's
     // face value must never be added as if 1 USD == 1 INR.
     expect(balance).toBe(100000);
@@ -120,7 +100,12 @@ describe('calculation scenario matrix', () => {
     // Tests share one in-memory db and accumulate accounts, and tracked balance sums a whole currency,
     // so recompute from only the accounts this test created.
     const thisTestAccounts = accounts.filter((a) => a.id === account.id);
-    const balance = computeTrackedBalance(thisTestAccounts, 'INR', loans, []);
+    const balance = computeTrackedBalance({
+      accounts: thisTestAccounts,
+      loans,
+      people: [],
+      defaultCurrency: 'INR',
+    });
     const expectedLoansNet =
       50000 /* lent, receivable */ - 80000 /* borrowed, owed */ + 0; /* closed loan excluded */
     const disbursementCashEffect =
@@ -137,7 +122,7 @@ describe('calculation scenario matrix', () => {
       name: 'PeopleTest',
       type: 'bank',
       currency: 'INR',
-      openingBalanceMinor: 0,
+      openingBalanceMinor: 40000,
     });
     const owesYou = await createPerson({ name: 'Owes You' });
     const youOwe = await createPerson({ name: 'You Owe' });
@@ -145,15 +130,13 @@ describe('calculation scenario matrix', () => {
     await addLedgerEntry({ personId: youOwe.id, amountMinor: -12000, date: '2026-01-01' });
 
     const people = await listPeople();
-    const balance = computeTrackedBalance(await listAccounts(), 'INR', [], people);
-    // Earlier tests leave accounts/loans (but no people) in the shared db, so filter to this test's own two
-    // people for the net-of-people check below.
-    const netOfThesePeople = people
-      .filter((p) => p.id === owesYou.id || p.id === youOwe.id)
-      .reduce((sum, p) => sum + p.balanceMinor, 0);
-    expect(netOfThesePeople).toBe(30000 - 12000);
-    void account;
-    void balance;
+    expect(people.find((p) => p.id === owesYou.id)?.balanceMinor).toBe(30000);
+    expect(people.find((p) => p.id === youOwe.id)?.balanceMinor).toBe(-12000);
+    // Earlier tests leave accounts and loans (but no people) in the shared db, so count only this test's account.
+    const accounts = (await listAccounts()).filter((a) => a.id === account.id);
+    expect(computeTrackedBalance({ accounts, loans: [], people, defaultCurrency: 'INR' })).toBe(
+      40000 + 30000 - 12000
+    );
   });
 
   it('a transfer into a savings account moves the savings-contribution figure without touching income or expense totals, and reduces net (money already parked in savings is no longer "surplus")', async () => {

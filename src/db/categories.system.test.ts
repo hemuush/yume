@@ -6,11 +6,15 @@ import { createRealDataTestDb } from '@/test-support/realDataTestDb';
 
 const mockTestDb = createRealDataTestDb();
 jest.mock('@/db/client', () => ({
+  ...jest.requireActual('@/db/client'),
   getDb: async () => mockTestDb,
 }));
+jest.mock('expo-sqlite', () => ({}));
+jest.mock('expo-file-system', () => ({}));
 jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => {} }));
 
 import { CREATE_TABLES_SQL } from '@/db/schema';
+import { runMigrations } from '@/db/client';
 import { DEFAULT_CATEGORIES } from '@/constants/categories';
 import { listCategories, createCategory, updateCategory, archiveCategory, deleteCategory } from '@/db/ledger';
 
@@ -148,18 +152,22 @@ describe('is_system enforcement', () => {
     const parent = await createCategory({ name: 'Car', kind: 'expense' });
     const impostor = await createCategory({ name: 'Loan EMI', kind: 'expense', parentId: parent.id });
     expect(impostor.isSystem).toBe(false);
-    // Delete returns a snapshot (for Undo); this guards that it resolves to an array. `Array.isArray`, not
-    // `toBeInstanceOf(Array)`: with Jest + better-sqlite3 the array may come from another realm (flaky).
-    const result = await deleteCategory(impostor.id);
-    expect(Array.isArray(result)).toBe(true);
+    // Delete returns a snapshot (for Undo).
+    const snapshots = await deleteCategory(impostor.id);
+    expect(snapshots.map((s) => s.row.id)).toEqual([impostor.id]);
+    expect((await listCategories(true)).some((c) => c.id === impostor.id)).toBe(false);
   });
 
-  it('still deletes and archives a normal built-in category', async () => {
-    await expect(archiveCategory(normalId)).resolves.toBeUndefined();
+  it('still archives and deletes a normal built-in category', async () => {
+    const normal = async () => (await listCategories(true)).find((c) => c.id === normalId);
+    await archiveCategory(normalId);
+    expect((await normal())?.archived).toBe(true);
+    await deleteCategory(normalId);
+    expect(await normal()).toBeUndefined();
   });
 });
 
-describe('migration backfill SQL flags the built-ins on an upgrading install', () => {
+describe('the start-up migration flags the built-ins on an upgrading install', () => {
   it('sets is_system by name+kind for top-level rows only', async () => {
     const db = createRealDataTestDb();
     await db.execAsync(CREATE_TABLES_SQL);
@@ -177,14 +185,7 @@ describe('migration backfill SQL flags the built-ins on an upgrading install', (
        VALUES ('sub1', 'Loan EMI', 'expense', 'u-Food & Dining-expense', 'tag', '#000', 99, 0, 0)`
     );
 
-    await db.runAsync(
-      `UPDATE categories SET is_system = 1 WHERE is_system = 0 AND parent_id IS NULL AND (
-         (name = 'Loan EMI' AND kind = 'expense') OR
-         (name = 'Loan Repayment' AND kind = 'income') OR
-         (name = 'Fees & Charges' AND kind = 'expense') OR
-         (name = 'Friends & Family')
-       )`
-    );
+    await runMigrations(db);
 
     const flagged = await db.getAllAsync<{ name: string; kind: string }>(
       `SELECT name, kind FROM categories WHERE is_system = 1 ORDER BY kind, name`
