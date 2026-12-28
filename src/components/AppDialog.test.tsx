@@ -154,6 +154,25 @@ describe('showAlert', () => {
     act(() => tree.unmount());
   });
 
+  it.each([
+    ['Delete', 1],
+    ['Discard', 1],
+    ['Archive', 0],
+    ['Put back', 0],
+  ])('draws the bin only where something is thrown away: %s', async (text, bins) => {
+    const tree = await render();
+    act(() =>
+      showAlert('Sure?', undefined, [
+        { text: 'Cancel', style: 'cancel' },
+        { text, style: 'destructive' },
+      ])
+    );
+    expect(tree.root.findAll((n) => n.props.name === 'trash-2' && n.props.size === 18).length > 0).toBe(
+      bins > 0
+    );
+    act(() => tree.unmount());
+  });
+
   it('holds a dialog asked while no host is mounted, cancelling the one it replaces', async () => {
     const cancel = jest.fn();
     showAlert('First', undefined, [{ text: 'Cancel', style: 'cancel', onPress: cancel }]);

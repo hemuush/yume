@@ -316,7 +316,7 @@ export default function GoalsWorkspace() {
                 label={showArchived ? 'Hide archived goals' : 'Show archived goals'}
                 badge={!showArchived && archivedGoals.length > 0}
               />
-              <AddButton onPress={() => setAddVisible(true)} label="+ Add" />
+              <AddButton onPress={() => setAddVisible(true)} label="+ Add" accessibilityLabel="Add a goal" />
             </>
           )
         }

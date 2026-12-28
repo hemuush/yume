@@ -23,7 +23,7 @@ function RowSkeleton({
       <View style={styles.rowMid}>
         <Skeleton width={subtitle ? 130 : 110} height={11} radius={4} />
         {subtitle && <Skeleton width={70} height={8} radius={3} style={{ marginTop: 4 }} />}
-        {meter && <Skeleton width={200} height={5} radius={3} style={{ marginTop: 6 }} />}
+        {meter && <Skeleton width={200} height={5} radius={3} style={styles.meter} />}
       </View>
       <Skeleton width={48} height={11} radius={4} />
     </View>
@@ -44,7 +44,7 @@ export function CardRowsSkeleton({
   meter?: boolean;
 }) {
   return (
-    <View style={styles.card}>
+    <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading" style={styles.card}>
       {Array.from({ length: rows }, (_, i) => (
         <RowSkeleton key={i} subtitle={subtitle} meter={meter} divider={i > 0} />
       ))}
@@ -111,6 +111,8 @@ const styles = themedStyles(() =>
     },
     rowDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
     rowMid: { flex: 1 },
+    // Never past its column: 200 is wider than a 360dp phone leaves beside the mark and the amount.
+    meter: { marginTop: 6, maxWidth: '100%' },
     // Seen on a sheet's grey page as well as on a white card.
     plainMark: { backgroundColor: theme.colors.inkHairline },
     plain: { alignSelf: 'stretch' },

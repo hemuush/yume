@@ -307,6 +307,7 @@ export function CategoryPicker({
             width={tileWidth}
             active={false}
             name="New"
+            hintLabel="New category"
             icon="plus-circle"
             color={theme.colors.textMuted}
             onPress={onAddCategory}
@@ -372,10 +373,9 @@ function CategoryTile({
             <CategoryIcon name={icon} color={color} size={17} square={34} ledgerStyle />
           </View>
         )}
-        {/* A single long word shrinks a little rather than splitting mid-word (larger text sizes, narrow phones). */}
         <Text
           style={[styles.name, active && styles.nameActive]}
-          // A single long word is shortened rather than broken in the middle or run into the next tile.
+          // A long name shrinks a little first; a single word is then shortened, never broken in the middle.
           numberOfLines={quick && !name.includes(' ') ? 1 : 2}
           // The quick row shares one line between four tiles, so its names stop growing before they collide.
           {...(quick ? { maxFontSizeMultiplier: 1.1 } : null)}

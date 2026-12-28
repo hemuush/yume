@@ -14,7 +14,7 @@ export function modalShortfall(screenHeight: number, measuredHeight: number, bar
  * content area has been laid out at the screen height less the status and navigation bars (a sheet then stands that
  * far above the bottom, with the page showing under it, as seen on a Samsung phone with three-button navigation).
  * When the first layout is short by exactly the two bars, the provider is given the screen's height instead.
- * shortfall: the one signature is matched, so a window that really is smaller (split screen) is left alone; remove
+ * shortcut: the one signature is matched, so a window that really is smaller (split screen) is left alone; remove
  * this once a device shows sheets reaching the bottom without it.
  */
 export function ModalSafeArea({ children }: { children: ReactNode }) {

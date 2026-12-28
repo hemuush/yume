@@ -13,13 +13,13 @@ interface Props extends TextProps {
   exact?: boolean;
 }
 
+// "₹12.50" or "12,50 €": what comes before the paise, the paise with their separator, and a currency sign after them.
+const PAISE = /^(.*[0-9])([.,][0-9]{2})([^0-9]*)$/;
+
 /**
  * Drop-in for `<Text>{formatMoney(x)}</Text>` where an amount may be sensitive. Masks it (keeping the
  * currency symbol) only when "hide savings & investment amounts" is on AND the amount is tagged sensitive.
  */
-// "₹12.50" or "12,50 €": what comes before the paise, the paise with their separator, and a currency sign after them.
-const PAISE = /^(.*[0-9])([.,][0-9]{2})([^0-9]*)$/;
-
 export function Amount({ minor, sensitive, currency, exact, style, ...rest }: Props) {
   const { hideAmounts } = usePrivacy();
   const masked = hideAmounts && sensitive;

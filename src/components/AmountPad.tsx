@@ -106,7 +106,6 @@ export function PadButton({
     <AnimatedPressable
       style={[
         styles.key,
-        compact && styles.keyCompact,
         {
           minHeight: Math.max(
             theme.accessibility.minTouchTarget,
@@ -157,11 +156,9 @@ const styles = themedStyles(() =>
     // Plain digits on the page: no key boxes. The sum keys are the same, in the quieter ink.
     key: {
       flex: 1,
-      minHeight: 46,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    keyCompact: { minHeight: 44 },
     ledgerKey: { borderRadius: theme.radius.md },
     ledgerOperator: { flex: 0.78, backgroundColor: theme.colors.home.control },
     skyOperator: { backgroundColor: theme.colors.primaryTint },
