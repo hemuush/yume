@@ -616,7 +616,7 @@ describe('days as a heading above a card', () => {
       act(() => tree.unmount());
     }));
 
-  it('draws a 36 dp disc in its own slot, a 52 dp least height and 12 dp of side padding', () =>
+  it('draws a 36 dp disc in its own slot, a 48 dp least height and 12 dp of side padding', () =>
     withWidth(() => {
       const tree = day();
       const styles = tree.root
@@ -626,7 +626,7 @@ describe('days as a heading above a card', () => {
         true
       );
       expect(styles.some((s) => s.width === 36 && s.height === 36)).toBe(true);
-      expect(styles.some((s) => s.minHeight === 52 && s.paddingHorizontal === 12)).toBe(true);
+      expect(styles.some((s) => s.minHeight === 48 && s.paddingHorizontal === 12)).toBe(true);
       act(() => tree.unmount());
     }));
 

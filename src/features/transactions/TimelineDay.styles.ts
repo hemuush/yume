@@ -16,7 +16,7 @@ const INSET = 12;
 /** Between the disc and the text. */
 const GAP = 12;
 /** A row’s least height. */
-export const ROW_H = 52;
+export const ROW_H = 48;
 
 export const styles = themedStyles(() =>
   StyleSheet.create({
