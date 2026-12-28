@@ -124,11 +124,7 @@ export function ActivityWeekStrip({
               <Text style={[styles.name, day.future && styles.faint]}>{SHORT_DAY[dt.getDay()]}</Text>
               <View style={[styles.num, isSelected && styles.numSelected]}>
                 <Text
-                  style={[
-                    styles.numText,
-                    day.future && styles.faint,
-                    isSelected && styles.numTextSelected,
-                  ]}
+                  style={[styles.numText, day.future && styles.faint, isSelected && styles.numTextSelected]}
                 >
                   {dt.getDate()}
                 </Text>

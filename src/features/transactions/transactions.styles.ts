@@ -146,7 +146,11 @@ export const styles = themedStyles(() =>
     },
     dragHintText: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.onInk },
     // The one row of filters: it scrolls sideways, or wraps at large text.
-    typeFilterBar: { marginTop: 4, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: theme.colors.home.edge },
+    typeFilterBar: {
+      marginTop: 4,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.home.edge,
+    },
     // The tabs' words start 16 in (10 + their own 6), and the filter icon ends 16 from the right.
     typeFilterRow: { flexDirection: 'row', alignItems: 'center', marginLeft: 10, marginRight: 4, gap: 6 },
     typeScrollContent: { flexGrow: 1, minHeight: 44, alignItems: 'center' },

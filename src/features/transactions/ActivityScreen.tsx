@@ -387,7 +387,6 @@ export default function TransactionsScreen() {
       narrowedTransactions.length,
       expenseChangeMinor,
       compareLabel,
-      periodIsCurrent,
       narrowedTo,
       calendarOpen,
       toggleDay,

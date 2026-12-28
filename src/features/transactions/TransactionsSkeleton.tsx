@@ -12,8 +12,7 @@ const DAYS = [3, 2];
 
 /**
  * Stands in for the page while the first `listTransactions` batch is loading. It is drawn from the same
- * measures as the real page (the figure, the
- * week, the filter row, then each day with its heading), so
+ * measures as the real page (the figure, the week, the filter row, then each day with its heading), so
  * when the data lands the page fills in rather than reflowing.
  */
 export function TransactionsSkeleton({ scope = 'week' }: { scope?: 'week' | 'month' }) {

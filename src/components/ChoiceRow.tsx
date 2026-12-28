@@ -56,13 +56,7 @@ export function ChoiceRow<T extends string>({
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={label}
-      style={[
-        s.track,
-        wrap && s.wrap,
-        underline && s.tabTrack,
-        style,
-        disabled && s.disabled,
-      ]}
+      style={[s.track, wrap && s.wrap, underline && s.tabTrack, style, disabled && s.disabled]}
     >
       {target && (
         <Animated.View
