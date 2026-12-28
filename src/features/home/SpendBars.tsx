@@ -30,6 +30,8 @@ type Range = 'week' | 'month';
 /** The tallest a capsule's fill gets, and the least a day with any spending shows. */
 const TRACK_H = 60;
 const FILL_MIN = 14;
+/** How thick the daily goal's dashed tick is. */
+const GOAL_TICK = 1.5;
 /** Seven names share the card's width: larger, "Today" would break in the middle. */
 const LABEL_FONT_SCALE = 1.15;
 /** The picked capsule stands a little taller than the rest. */
@@ -76,7 +78,11 @@ function Capsule({
     transform: [{ scaleY: height.value / TRACK_H }],
   }));
   const liftStyle = useAnimatedStyle(() => ({ transform: [{ scale: lift.value }] }));
-  const goalH = goalMinor != null && goalMinor > 0 ? fillHeight(goalMinor, maxMinor) : null;
+  // With no day past the goal the tick sits at the very top: kept inside the track, whose edge would clip it.
+  const goalH =
+    goalMinor != null && goalMinor > 0
+      ? Math.min(fillHeight(goalMinor, maxMinor), TRACK_H - GOAL_TICK)
+      : null;
   return (
     <Pressable
       style={withPressed(styles.col)}
@@ -114,6 +120,13 @@ function Capsule({
       </Text>
     </Pressable>
   );
+}
+
+/** The days a week of the month covers ("8–14"), up to `lastDay`; a leap February's 29th is a week of one day. */
+function weekDays(index: number, lastDay: number): string {
+  const from = index * 7 + 1;
+  const to = Math.min(from + 6, lastDay);
+  return from === to ? String(from) : `${from}–${to}`;
 }
 
 /** What the picked day was against the daily goal, in one short chip. */
@@ -179,7 +192,7 @@ export function SpendBars({
       ? isToday
         ? 'Today'
         : weekdayDayMonth(selectedKey)
-      : `Week ${selectedIndex + 1} · ${selectedIndex * 7 + 1}–${Math.min((selectedIndex + 1) * 7, Number(today.slice(8, 10)))} ${shortMonth(today)}`;
+      : `Week ${selectedIndex + 1} · ${weekDays(selectedIndex, Number(today.slice(8, 10)))} ${shortMonth(today)}`;
   const explains = goal != null && isToday;
   const spokenDay = [title, formatMoney(selectedSpent), chip?.text].filter(Boolean).join(', ');
   const dayRow = (
@@ -212,7 +225,10 @@ export function SpendBars({
           <Pressable
             style={withPressed(styles.headMain)}
             onPressIn={() => setWarmWorking(true)}
-            onPress={() => setShowWorking((v) => !v)}
+            onPress={() => {
+              haptics.tap();
+              setShowWorking((v) => !v);
+            }}
             accessibilityRole="button"
             accessibilityLabel="How today’s allowance is calculated"
             accessibilityValue={{ text: spokenDay }}
@@ -352,7 +368,7 @@ const styles = themedStyles(() =>
       left: 0,
       right: 0,
       height: 0,
-      borderTopWidth: 1.5,
+      borderTopWidth: GOAL_TICK,
       borderStyle: 'dashed',
       borderColor: theme.colors.inkOff,
     },
@@ -370,7 +386,7 @@ const styles = themedStyles(() =>
     goalSwatch: {
       width: 14,
       height: 0,
-      borderTopWidth: 1.5,
+      borderTopWidth: GOAL_TICK,
       borderStyle: 'dashed',
       borderColor: theme.colors.inkOff,
     },
