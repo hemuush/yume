@@ -207,7 +207,10 @@ export function PeriodStepper({
         accessibilityState={{ expanded }}
         accessibilityValue={{ text: windowLabel(cursor) }}
         style={withPressedTint(accent, styles.returnPeriod)}
-        onPress={onToggle}
+        onPress={() => {
+          haptics.tap();
+          onToggle();
+        }}
       >
         <Text
           style={styles.stepperLabel}

@@ -7,6 +7,7 @@ import { SettingsRow } from '@/components/SettingsRow';
 import { screenStyles as h } from '@/components/screenStyles';
 import { SUPPORTED_CURRENCIES } from '@/db/settings';
 import { theme } from '@/constants/theme';
+import { haptics } from '@/lib/haptics';
 import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
 import { styles } from './profile.styles';
@@ -50,7 +51,14 @@ export const CurrencySetting = memo(function CurrencySetting({
         }
         value={loaded ? currency : unavailable ? 'Unavailable' : undefined}
         onPressIn={() => setWarm(true)}
-        onPress={locked ? undefined : () => setOpen((v) => !v)}
+        onPress={
+          locked
+            ? undefined
+            : () => {
+                haptics.tap();
+                setOpen((v) => !v);
+              }
+        }
         expanded={locked ? undefined : open}
       />
       <Collapsible open={open && !locked} warm={warm} estimate={240}>
