@@ -2,7 +2,6 @@
 // checksum copy button. The page reads fine without any of it.
 (function () {
   const root = document.documentElement;
-  root.classList.add('js');
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = (id) => document.getElementById(id);
 
@@ -127,8 +126,8 @@
         });
       }
     }
-    if ($('tour-title')) $('tour-title').innerHTML = t.title;
-    if ($('tour-p')) $('tour-p').textContent = t.text;
+    $('tour-title').innerHTML = t.title;
+    $('tour-p').textContent = t.text;
     document.querySelectorAll('.phone .screen').forEach(function (el) {
       el.classList.toggle('on', el.id === t.s);
       el.setAttribute('aria-hidden', String(el.id !== t.s));
@@ -221,6 +220,8 @@
 
   sizePhone();
   setScene(0);
+  // the phone's own light or dark setting can change while the page is open
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => setScene(current));
 
   // ---------- reveal on scroll ----------
   const reveals = document.querySelectorAll('.reveal');

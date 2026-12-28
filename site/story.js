@@ -159,7 +159,6 @@
   said.addEventListener('animationend', () => said.classList.remove('swap'));
   function say(i) {
     said.textContent = lines[i][1];
-
     said.classList.add('swap');
     Array.from(chips.children).forEach(function (c, j) {
       c.setAttribute('aria-pressed', j === i ? 'true' : 'false');
@@ -186,9 +185,14 @@
     d.className = 'msg ' + cls;
     d.textContent = text;
     chat.appendChild(d);
-    return d;
   };
-  function options(list, onPick, extraClass) {
+  // Each answer removes the button that was pressed, so keyboard focus moves on to the next step's first button.
+  function advance(button, next) {
+    const focused = document.activeElement === button;
+    next();
+    if (focused) chat.querySelector('button').focus({ preventScroll: true });
+  }
+  function options(list, onPick) {
     const row = document.createElement('div');
     row.className = 'opts';
     list.forEach(function (o) {
@@ -197,15 +201,15 @@
       b.textContent = o.label;
       if (o.usual) b.className = 'usual';
       b.addEventListener('click', function () {
-        row.remove();
-        add('you', o.label);
-        onPick(o);
+        advance(b, function () {
+          row.remove();
+          add('you', o.label);
+          onPick(o);
+        });
       });
       row.appendChild(b);
     });
-    if (extraClass) row.classList.add(extraClass);
     chat.appendChild(row);
-    return row;
   }
   function ask(question, list, onPick) {
     add('bot', question);
@@ -223,14 +227,16 @@
     save.className = 'btn main';
     save.textContent = 'Save sample';
     save.addEventListener('click', function () {
-      card.remove();
-      add('bot', 'Demo only · ' + money(entry.amt) + ' on ' + entry.cat + ', from ' + entry.acct + '.');
-      const again = document.createElement('button');
-      again.type = 'button';
-      again.className = 'restart';
-      again.textContent = 'Add another';
-      again.addEventListener('click', start);
-      chat.appendChild(again);
+      advance(save, function () {
+        card.remove();
+        add('bot', 'Demo only · ' + money(entry.amt) + ' on ' + entry.cat + ', from ' + entry.acct + '.');
+        const again = document.createElement('button');
+        again.type = 'button';
+        again.className = 'restart';
+        again.textContent = 'Add another';
+        again.addEventListener('click', () => advance(again, start));
+        chat.appendChild(again);
+      });
     });
     card.appendChild(save);
     chat.appendChild(card);

@@ -1,30 +1,12 @@
 /* The sample phone. Its colours and shapes are copied from the app (theme/palette.ts, the Home hero, the pill tab bar),
-   in the app's own light and dark modes, independent of the site's mode. */
-.stage {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-}
+   in the app's own light and dark modes. It follows the site's mode, except on the tour's last step, which shows the other. */
 .phone {
   --p-bg: #f1f4fb;
   --p-surface: #ffffff;
-  --p-edge: #dce3f2;
   --p-soft-edge: #e0e6f3;
-  --p-control: #e9eefa;
   --p-selected: #d9e4fa;
   --p-ink: #0c1230;
   --p-text: #46506f;
-  --p-muted: #6b7592;
-  --p-link: #2d5db0;
-  --p-sky-a: #c4dcfd;
-  --p-sky-b: #a6cbfc;
-  --p-sky-c: #8ebbf8;
-  --p-sky-text: #0b1533;
-  --p-sky-sec: #26355f;
-  --p-in: #1b7a4f;
-  --p-out: #b3261e;
-  --p-track: #d9e1f3;
   --p-shadow: 0 1px 2px rgba(60, 50, 20, 0.04), 0 10px 28px rgba(60, 50, 20, 0.08);
   position: relative;
   width: 300px;
@@ -44,22 +26,10 @@
 .phone[data-mode='dark'] {
   --p-bg: #0a0e17;
   --p-surface: #192133;
-  --p-edge: #32405f;
   --p-soft-edge: #2b3650;
-  --p-control: #2a3652;
   --p-selected: #2b4770;
   --p-ink: #f1f4fa;
   --p-text: #b8c0d2;
-  --p-muted: #9aa5bc;
-  --p-link: #9ec5fc;
-  --p-sky-a: #244a78;
-  --p-sky-b: #1b3558;
-  --p-sky-c: #142744;
-  --p-sky-text: #f3f7ff;
-  --p-sky-sec: #bccde8;
-  --p-in: #6fd6a5;
-  --p-out: #ff8f8a;
-  --p-track: #2a3652;
   --p-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 28px rgba(0, 0, 0, 0.35);
 }
 .phone::before {
@@ -186,40 +156,8 @@
   color: var(--p-ink);
 }
 
-/* controls under the phone */
-.picker {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  justify-content: center;
-}
-.picker button,
-.mode button {
-  border: 1px solid var(--edge);
-  background: var(--surface);
-  color: var(--ink);
-  border-radius: 999px;
-  padding: 7px 14px;
-  font: 600 13px var(--body);
-  cursor: pointer;
-}
-.picker button[aria-selected='true'],
-.mode button[aria-pressed='true'] {
-  background: var(--action);
-  color: var(--on-action);
-  border-color: var(--action);
-}
-.mode {
-  display: flex;
-  gap: 6px;
-}
 .note {
   font-size: 12px;
   color: var(--soft);
   margin: 0;
-}
-@media (prefers-reduced-motion: reduce) {
-  .screen {
-    transition: none;
-  }
 }
