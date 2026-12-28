@@ -1,4 +1,4 @@
-import { memo, useCallback, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
@@ -11,6 +11,7 @@ import ReanimatedAnimated from 'react-native-reanimated';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
 import { haptics } from '@/lib/haptics';
+import { DURATIONS } from '@/lib/motionTimings';
 import { Collapsible } from '@/components/Collapsible';
 import { JustAddedGlow } from '@/components/JustAddedGlow';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -78,6 +79,7 @@ export function ThisMonthHero({
   streakDays = null,
   onEditGoal,
   onOpenGarden,
+  onDialHold,
 }: Omit<HeroContent, 'dueMinor' | 'carryMinor'> & {
   onSeeInsights?: (periodKey: string) => void;
   savedExpenseIds?: string[];
@@ -88,6 +90,8 @@ export function ThisMonthHero({
   /** Opens the daily goal sheet; handed what the month allows a day, which the sheet mentions. */
   onEditGoal?: (paceMinor: number | null) => void;
   onOpenGarden?: () => void;
+  /** True while a finger is reading days off the dial, so the page can stop scrolling under it. */
+  onDialHold?: (held: boolean) => void;
   dueMinor?: number | null;
   carryMinor?: number;
   periodKey: string;
@@ -136,6 +140,10 @@ export function ThisMonthHero({
   const [dayPickerOpen, setDayPickerOpen] = useState(false);
   // It keeps the month it was picked in: past midnight on the 1st, "this month" is another one.
   const [selDay, setSelDay] = useState<{ month: string; day: number } | null>(null);
+  // A day read by holding the dial goes back to the balance shortly after the finger lifts.
+  const linger = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const stopLinger = () => clearTimeout(linger.current);
+  useEffect(() => () => clearTimeout(linger.current), []);
   const toggleWorking = () => {
     haptics.tap();
     setShowWorking((v) => !v);
@@ -334,7 +342,10 @@ export function ThisMonthHero({
       sumOpen={showWorking}
       onWarm={() => setWarmWorking(true)}
       onToggleSum={toggleWorking}
-      onClearDay={() => setSelDay(null)}
+      onClearDay={() => {
+        stopLinger();
+        setSelDay(null);
+      }}
       canStepForward={canStepForward}
       onStep={onStep}
     />
@@ -429,7 +440,23 @@ export function ThisMonthHero({
                         progressLabel={monthProgress}
                         balance={balanceInDial ? figure : undefined}
                         selectedDay={pickedDay}
+                        onScrubStart={(day) => {
+                          stopLinger();
+                          haptics.tap();
+                          setSelDay({ month: dialMonth, day });
+                          onDialHold?.(true);
+                        }}
+                        onScrub={(day) => {
+                          haptics.tap();
+                          setSelDay({ month: dialMonth, day });
+                        }}
+                        onScrubEnd={() => {
+                          onDialHold?.(false);
+                          stopLinger();
+                          linger.current = setTimeout(() => setSelDay(null), DURATIONS.holdLinger);
+                        }}
                         onSelectDay={(day) => {
+                          stopLinger();
                           haptics.tap();
                           setSelDay((prev) =>
                             prev && prev.month === dialMonth && prev.day === day
@@ -539,14 +566,26 @@ export function ThisMonthHero({
           items={[
             ...(pickedDay == null
               ? []
-              : [{ key: 'month', label: 'Month overview', onPress: () => setSelDay(null) }]),
+              : [
+                  {
+                    key: 'month',
+                    label: 'Month overview',
+                    onPress: () => {
+                      stopLinger();
+                      setSelDay(null);
+                    },
+                  },
+                ]),
             ...Array.from({ length: dayOf }, (_, index) => {
               const day = dayOf - index;
               return {
                 key: String(day),
                 label: dayLabel(day),
                 icon: pickedDay === day ? ('check' as const) : undefined,
-                onPress: () => setSelDay({ month: dialMonth, day }),
+                onPress: () => {
+                  stopLinger();
+                  setSelDay({ month: dialMonth, day });
+                },
               };
             }),
           ]}

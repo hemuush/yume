@@ -845,6 +845,32 @@ describe('the allocation breakdown', () => {
       act(() => r.unmount());
     }));
 
+  it('reads days while one is held, holds Home still, and goes back shortly after the finger lifts', () =>
+    withScreen({ width: 392, fontScale: 1 }, () => {
+      const onDialHold = jest.fn();
+      const r = render({ onDialHold });
+      const dial = r.root.findByType(MonthDial);
+      const day = dial.findAll((n) => n.props.importantForAccessibility === 'no-hide-descendants')[0];
+      const target = day.findAll((n) => n.props.onLongPress)[0];
+      const ring = dial.findAll((n) => n.props.onTouchEnd && n.props.onTouchCancel)[0];
+      const reading = () => texts(r).some((t) => t.endsWith('tap to go back'));
+      // A plain touch that ends without a hold changes nothing.
+      act(() => ring.props.onTouchEnd());
+      expect(onDialHold).not.toHaveBeenCalled();
+      act(() => target.props.onLongPress());
+      expect(onDialHold).toHaveBeenLastCalledWith(true);
+      expect(reading()).toBe(true);
+      const later = jest.spyOn(global, 'setTimeout');
+      act(() => ring.props.onTouchEnd());
+      expect(onDialHold).toHaveBeenLastCalledWith(false);
+      expect(reading()).toBe(true);
+      const [goBack] = later.mock.calls.find(([, ms]) => ms === 1600)!;
+      later.mockRestore();
+      act(() => (goBack as () => void)());
+      expect(reading()).toBe(false);
+      act(() => r.unmount());
+    }));
+
   it('keeps the entry shortcuts visible at large text sizes', () =>
     withScreen({ width: 360, fontScale: 2 }, () => {
       const r = render({});
