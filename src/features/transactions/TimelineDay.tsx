@@ -412,7 +412,6 @@ function TimelineDayView({
           {shown.map((line, i) => (
             <DraggableLine
               key={laneKey(line)}
-              surface={theme.colors.home.background}
               lifted={liftedIndex === i}
               shift={shiftOf(i)}
               onHeight={(h) => rememberHeight(line, h)}

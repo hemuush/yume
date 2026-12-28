@@ -533,9 +533,9 @@ it('recovers from an empty filter result in one action without changing the peri
   expect(texts(tree)).toContain('This week');
 });
 
-it('opens the chart and totals in an Insights sheet from the header', async () => {
+it('opens the chart and totals in an Insights sheet from the Spent hero', async () => {
   const { ModalSheet } = require('@/components/ModalSheet');
-  const { HeaderIconButton } = require('@/components/AppHeader');
+  const { ActivityHero } = require('./ActivityHero');
   const dimensions = jest
     .spyOn(require('react-native'), 'useWindowDimensions')
     .mockReturnValue({ width: 390, height: 800, fontScale: 1, scale: 3 });
@@ -547,8 +547,7 @@ it('opens the chart and totals in an Insights sheet from the header', async () =
   expect(insights().props.visible).toBe(false);
   // Short and with nothing to type into, so it sits flush at the bottom instead of using the scrolling layout.
   expect(insights().props.scrollable).toBe(false);
-  const open = tree.root.findAllByType(HeaderIconButton).find((n) => n.props.label === 'Open insights')!;
-  act(() => open.props.onPress());
+  act(() => tree.root.findByType(ActivityHero).props.onInsights());
   expect(insights().props.visible).toBe(true);
   act(() => insights().props.onClose());
   expect(insights().props.visible).toBe(false);

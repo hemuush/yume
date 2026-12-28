@@ -88,35 +88,35 @@ export const styles = themedStyles(() =>
     recentDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
     recentText: { flex: 1, fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textPrimary },
 
-    periodBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+    periodBar: { flexDirection: 'row', alignItems: 'stretch', justifyContent: 'space-between', gap: 8 },
     periodBarStacked: { flexDirection: 'column', alignItems: 'stretch' },
     periodPill: {
       flexShrink: 1,
-      minHeight: 44,
+      minHeight: 50,
       justifyContent: 'center',
       overflow: 'hidden',
+      borderRadius: theme.radius.pill,
+      backgroundColor: theme.colors.home.surface,
+      borderWidth: 1,
+      borderColor: theme.colors.home.edge,
     },
     periodPillStacked: { alignSelf: 'stretch' },
     periodInner: { flexShrink: 1, flexDirection: 'row', alignItems: 'center' },
     // Stacked above the switch, the pill is the full width: the arrows go to its ends and the name between them.
     periodInnerStacked: { flexGrow: 1, flexShrink: 0 },
-    periodNav: { width: 32, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-    // The back arrow starts on the page's left edge, in line with the figure under it.
-    periodNavBack: { alignItems: 'flex-start' },
+    periodNav: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
     periodNavOff: { opacity: theme.opacity.limit },
     // The period: its name (with "Week 1 of 5" under it when that is useful) and a chevron that says it opens the picker.
     periodTitleBtn: {
       flexShrink: 1,
-      minWidth: 88,
       minHeight: 42,
       flexDirection: 'row',
-      justifyContent: 'center',
       alignItems: 'center',
       gap: 6,
       paddingHorizontal: 2,
     },
     periodTitleBtnStacked: { flexGrow: 1, justifyContent: 'center' },
-    periodTitleCol: { flexShrink: 1, minWidth: 0, alignItems: 'center' },
+    periodTitleCol: { flexShrink: 1, minWidth: 0 },
     periodTitle: {
       fontFamily: theme.font.bodyBold,
       fontSize: 15,
@@ -146,19 +146,13 @@ export const styles = themedStyles(() =>
     },
     dragHintText: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.onInk },
     // The one row of filters: it scrolls sideways, or wraps at large text.
-    typeFilterBar: {
-      marginTop: 4,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-    },
-    // The tabs' words start 16 in (10 + their own 6), and the filter icon ends 16 from the right.
-    typeFilterRow: { flexDirection: 'row', alignItems: 'center', marginLeft: 10, marginRight: 4, gap: 6 },
+    typeFilterRow: { flexDirection: 'row', alignItems: 'center', marginTop: 6, marginHorizontal: 16, gap: 6 },
     typeScrollContent: { flexGrow: 1, minHeight: 44, alignItems: 'center' },
-    typeTabs: { flexGrow: 1 },
+    typeTray: { flexGrow: 1 },
     pillWrap: { flex: 1, flexWrap: 'wrap' },
     // 44 tall whatever it holds: the 40 dp pills and chips are drawn inside it with a touch area that reaches the edges, and
     // a row that grew when a chip arrived moved the pills and the whole list under them.
-    appliedFilters: { marginTop: 8, marginHorizontal: 16, flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+    appliedFilters: { marginTop: 6, marginHorizontal: 16, flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
     filterGap: { height: 4 },
     chip: {
       flexDirection: 'row',
