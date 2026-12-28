@@ -48,7 +48,7 @@ const titles = {
   buy: 'Record purchase',
   link: 'Link an expense',
   remove: 'Remove wish',
-  delete: 'Delete permanently',
+  delete: 'Delete for good',
   restore: 'Restore wish',
   unlink: 'Unlink expense',
 };

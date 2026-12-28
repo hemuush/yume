@@ -72,7 +72,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
     } catch (e) {
       // The pick still applies for this session; it just won't be remembered, so say so.
       console.warn('Saving the appearance failed:', e);
-      showAlert('Colour mode not saved', 'It applies until you close Yume. Pick it again to save it.');
+      showAlert('Couldn’t save colour mode', 'It applies until you close Yume. Pick it again to save it.');
     }
   }, []);
 

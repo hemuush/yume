@@ -770,7 +770,7 @@ it('opens the form with the entry filled in, and can be started over at any step
   await press(tree, 'Food & Dining');
   await pad(tree, '850');
   await press(tree, 'SBI');
-  await press(tree, 'Edit in the form');
+  await press(tree, 'Edit in form');
   expect(router.push).toHaveBeenCalledWith({
     pathname: '/add-transaction',
     params: expect.objectContaining({
@@ -819,7 +819,7 @@ it('hands completed category splits to the form', async () => {
   await press(tree, 'Rent');
   await pad(tree, '300');
   await press(tree, 'Done splitting');
-  await press(tree, 'Edit in the form');
+  await press(tree, 'Edit in form');
   const { params } = jest.mocked(router.push).mock.calls[0][0] as { params: Record<string, string> };
   expect(takeChatHandoff(params.chatId)?.parts).toMatchObject([
     { categoryId: 'food' },
@@ -827,14 +827,14 @@ it('hands completed category splits to the form', async () => {
   ]);
 });
 
-it('keeps the splits when "Edit in the form" is tapped twice', async () => {
+it('keeps the splits when "Edit in form" is tapped twice', async () => {
   const tree = await open();
   await summaryOf1000(tree);
   await press(tree, 'Split between categories');
   await press(tree, 'Rent');
   await pad(tree, '300');
   await press(tree, 'Done splitting');
-  const { onPress } = control(tree, 'Edit in the form').props;
+  const { onPress } = control(tree, 'Edit in form').props;
   await act(async () => {
     onPress();
     onPress();

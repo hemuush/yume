@@ -66,7 +66,7 @@ export function WishBuyForm({
       <WishCategoryField
         categories={data.categories}
         value={category}
-        placeholder="Choose expense category"
+        placeholder="Pick a category"
         onChange={(category) => onChange({ category })}
       />
       <DateField label="Purchase date" value={date} onChange={(date) => onChange({ date })} maxDate={today} />

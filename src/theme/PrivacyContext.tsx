@@ -86,7 +86,7 @@ export function PrivacyProvider({ children }: { children: ReactNode }) {
     } catch {
       // Keep the switch usable this session, but don't imply persisted preferences or queued alerts changed.
       showAlert(
-        'Privacy preference not saved',
+        'Couldn’t save “Hide amounts”',
         'The switch applies for this session. Saved preferences and scheduled reminders couldn’t be updated.'
       );
     }

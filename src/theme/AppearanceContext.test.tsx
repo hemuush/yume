@@ -152,7 +152,7 @@ describe('AppearanceProvider', () => {
     });
     expect(getScheme()).toBe('dark');
     expect(warn).toHaveBeenCalled();
-    expect(mockShowAlert).toHaveBeenCalledWith('Colour mode not saved', expect.any(String));
+    expect(mockShowAlert).toHaveBeenCalledWith('Couldn’t save colour mode', expect.any(String));
   });
 
   it('reads the preference again after a restored backup', async () => {

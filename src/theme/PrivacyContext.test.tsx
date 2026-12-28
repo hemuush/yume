@@ -137,5 +137,5 @@ it('keeps the session switch and warns when its preference cannot be saved', asy
     await value.toggleHideAmounts();
   });
   expect(value.hideAmounts).toBe(true);
-  expect(showAlert).toHaveBeenCalledWith('Privacy preference not saved', expect.any(String));
+  expect(showAlert).toHaveBeenCalledWith('Couldn’t save “Hide amounts”', expect.any(String));
 });

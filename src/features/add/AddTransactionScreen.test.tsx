@@ -528,7 +528,7 @@ describe('Add screen', () => {
     expect(tree.root.findAll((n) => n.props.accessibilityLabel === 'delete').length).toBeGreaterThan(0);
     // The card says the amount as what happened.
     expect(texts(tree)).toContain('You spent');
-    expect(texts(tree).some((t) => t.includes('Choose a category ·'))).toBe(false);
+    expect(texts(tree).some((t) => t.includes('Pick a category ·'))).toBe(false);
     await press(tree, 'Food');
     expect(tree.root.findAll((n) => n.props.accessibilityLabel === 'delete').length).toBeGreaterThan(0);
     expect(tree.root.find((n) => n.props.title === 'Save ₹250')).toBeTruthy();

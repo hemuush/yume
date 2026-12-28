@@ -78,7 +78,7 @@ export async function createLoan(input: CreateLoanInput): Promise<Loan> {
     input.alreadyPaidInstallments != null &&
     (!Number.isSafeInteger(input.alreadyPaidInstallments) || input.alreadyPaidInstallments < 0)
   )
-    throw new Error('Instalments paid must be a non-negative whole number');
+    throw new Error('EMIs already paid must be a whole number, zero or more');
   if (input.disbursement && (input.alreadyPaidInstallments ?? 0) > 0)
     throw new Error('An existing loan can’t also record a new disbursement');
   const limitProblem = rateProblem(input.interestRateAnnualBp) ?? tenureProblem(input.tenureMonths);
@@ -184,7 +184,7 @@ export async function createLoan(input: CreateLoanInput): Promise<Loan> {
       if (feeAmountMinor > 0) {
         if (input.direction === 'borrowed' && !input.disbursement.feeCategoryId) {
           // The disbursement's own category is income when borrowing, so it cannot carry the fee expense.
-          throw new Error('Choose a category for the loan fee');
+          throw new Error('Pick a category for the processing fee');
         }
         // Always an expense, whatever the direction: real cash left via processing/documentation charges,
         // separate from principal.
