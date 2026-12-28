@@ -74,14 +74,16 @@ export function backupFileDate(uri: string): string | null {
   return timestamp ? toLocalIsoDate(new Date(Number(timestamp))) : null;
 }
 
-/** Our backup files among `uris`, oldest first: by the day in the name, then by name so a " (1)" copy follows its original. */
+/** The " (1)" Android adds when a name is taken, as a number; 0 for the first file of that name. */
+const copyNumber = (uri: string): number =>
+  Number(/ \((\d+)\)(?:\.json)?$/.exec(backupBaseName(uri) ?? '')?.[1] ?? 0);
+
+/** Our backup files among `uris`, oldest first: by the day in the name, then a " (1)" copy after its original. */
 function backupFilesOldestFirst(uris: string[]): string[] {
-  // backupFileDate is null for a URI that doesn't decode, so those drop out before the name is ever decoded.
   return uris
     .map((uri) => ({ uri, date: backupFileDate(uri) }))
     .filter((f): f is { uri: string; date: string } => f.date !== null)
-    .map((f) => ({ ...f, name: decodeURIComponent(f.uri) }))
-    .sort((a, b) => (a.date === b.date ? (a.name < b.name ? -1 : 1) : a.date < b.date ? -1 : 1))
+    .sort((a, b) => (a.date === b.date ? copyNumber(a.uri) - copyNumber(b.uri) : a.date < b.date ? -1 : 1))
     .map((f) => f.uri);
 }
 
@@ -201,6 +203,8 @@ export function isLocalBackupDue(
 ): boolean {
   if (!lastBackupIso) return true;
   const last = new Date(lastBackupIso);
+  // A damaged record can't say when the last one was; without this a weekly or monthly backup would never run again.
+  if (Number.isNaN(last.getTime())) return true;
   if (frequency === 'daily') return toLocalIsoDate(last) !== toLocalIsoDate(now);
   const elapsed = now.getTime() - last.getTime();
   return elapsed < 0 || elapsed >= BACKUP_FREQUENCY_MS[frequency];

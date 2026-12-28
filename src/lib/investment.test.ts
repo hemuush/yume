@@ -47,6 +47,10 @@ describe('gainLabel', () => {
   it('shows a loss with a minus, and money only when asked', () => {
     expect(gainLabel(inv({ gainMinor: -150_000 }), { currency: 'INR', moneyOnly: true })).toBe('−₹1,500');
   });
+  it('shows a few paise as plain zero, with no sign', () => {
+    expect(gainLabel(inv({ gainMinor: -30 }), { currency: 'INR' })).toBe('₹0 · 0.0%');
+    expect(gainLabel(inv({ gainMinor: 30 }), { currency: 'INR', moneyOnly: true })).toBe('₹0');
+  });
   it('is null until the first update', () => {
     expect(gainLabel(inv({ gainMinor: null }))).toBeNull();
   });

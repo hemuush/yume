@@ -4,6 +4,7 @@ import { theme } from '@/constants/theme';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { toLocalIsoDate } from '@/lib/date';
 import { gainLabel, isValueStale, valueAgeDays, ageLabel } from '@/lib/investment';
+import { roundedMinor } from '@/lib/round';
 import type { Account } from '@/types';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -21,7 +22,8 @@ export function GainBadge({
 }) {
   const { hideAmounts } = usePrivacy();
   const label = gainLabel({ gainMinor, investedMinor }, { currency, masked: hideAmounts, moneyOnly });
-  const plain = hideAmounts || gainMinor === 0;
+  // By the figure shown: a few paise read as ₹0, so they take no colour either.
+  const plain = hideAmounts || roundedMinor(gainMinor) === 0;
   const down = gainMinor < 0;
   const backgroundColor = plain
     ? theme.colors.inkWash

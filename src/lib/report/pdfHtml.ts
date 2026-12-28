@@ -1,4 +1,7 @@
-import { formatMoney, formatMoneyExact } from '@/lib/money';
+import { formatPctChange, sharePct } from '@/lib/format';
+import { formatMoney, formatMoneyDisplay, formatMoneyExact } from '@/lib/money';
+import { plural } from '@/lib/plural';
+import { roundedMinor } from '@/lib/round';
 import type { Report, ReportEntry, CategoryRow } from './reportData';
 import { MONTH_SHORT, WEEKDAY_SHORT, periodLabel } from './period';
 
@@ -75,7 +78,11 @@ const isRows = (b: Block): b is RowsBlock => 'rows' in b;
 
 // ---- formatting
 const money = (minor: number, cur: string) => formatMoney(minor, cur);
-const signed = (minor: number, cur: string) => (minor < 0 ? `−${money(-minor, cur)}` : money(minor, cur));
+const signed = (minor: number, cur: string) => formatMoneyDisplay(minor, cur);
+/** Net from the two figures as printed beside it, as Reports works it out, so the sum on the page always adds up. */
+const netShown = (incomeMinor: number, spentMinor: number) =>
+  roundedMinor(incomeMinor) - roundedMinor(spentMinor);
+const entries = (n: number) => plural(n, 'entry', 'entries');
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 function dayLabel(iso: string): string {
   const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
@@ -92,7 +99,7 @@ const compare = (now: number, before: number, label: string, higherIsGood: boole
   if (Math.abs(change) < 0.005) return `same as ${label}`;
   const good = higherIsGood ? change > 0 : change < 0;
   const word = change > 0 ? 'more' : 'less';
-  return `<span style="color:${good ? C.income : C.expense}">${pct(Math.abs(change))} ${word}</span> than ${esc(label)}`;
+  return `<span style="color:${good ? C.income : C.expense}">${esc(formatPctChange(change * 100))} ${word}</span> than ${esc(label)}`;
 };
 
 // ---- building blocks
@@ -127,7 +134,7 @@ function kpis(r: Report): Fixed {
     ),
     card(
       'Net',
-      `<span style="color:${r.netMinor >= 0 ? C.income : C.expense}">${esc(signed(r.netMinor, cur))}</span>`,
+      `<span style="color:${r.netMinor >= 0 ? C.income : C.expense}">${esc(signed(netShown(r.incomeMinor, r.spentMinor), cur))}</span>`,
       r.savedShare == null
         ? 'no money in'
         : r.netMinor >= 0
@@ -141,16 +148,10 @@ function kpis(r: Report): Fixed {
       : card(
           'Entries',
           String(r.entryCount),
-          r.transferCount
-            ? `${r.transferCount} transfer${r.transferCount === 1 ? '' : 's'} besides`
-            : 'in all'
+          r.transferCount ? `${plural(r.transferCount, 'transfer')} besides` : 'in all'
         );
   const row2 = [
-    card(
-      'Daily average',
-      esc(money(r.avgPerDayMinor, cur)),
-      `spent, over ${r.elapsedDays} day${r.elapsedDays === 1 ? '' : 's'}`
-    ),
+    card('Daily average', esc(money(r.avgPerDayMinor, cur)), `spent, over ${plural(r.elapsedDays, 'day')}`),
     card(
       'Busiest day',
       r.biggestDay ? esc(money(r.biggestDay.spentMinor, cur)) : '—',
@@ -182,8 +183,8 @@ function whereItWent(r: Report): Fixed {
     row(
       safeColor(c.color, C.other),
       c.name,
-      `${c.count} entr${c.count === 1 ? 'y' : 'ies'}`,
-      pct(c.share),
+      entries(c.count),
+      sharePct(c.share),
       money(c.totalMinor, r.currency)
     )
   );
@@ -191,9 +192,9 @@ function whereItWent(r: Report): Fixed {
     rows.push(
       row(
         C.other,
-        `${rest.length} more categor${rest.length === 1 ? 'y' : 'ies'}`,
+        plural(rest.length, 'more category', 'more categories'),
         '',
-        pct(restTotal / total),
+        sharePct(restTotal / total),
         money(restTotal, r.currency)
       )
     );
@@ -303,7 +304,7 @@ function accountsCard(r: Report): Fixed {
     )
   );
   const more = r.accountActivity.length - shown.length;
-  const extra = more > 0 ? `<div class="cap">and ${more} more account${more === 1 ? '' : 's'}</div>` : '';
+  const extra = more > 0 ? `<div class="cap">and ${plural(more, 'more account')}</div>` : '';
   const body = rows.length ? stack(rows) + extra : emptyNote('No accounts.').html;
   return {
     h: 8 + (rows.length ? rows.length * 8.4 + (extra ? 5 : 0) : 9),
@@ -316,7 +317,7 @@ function incomeSources(r: Report): Fixed | null {
   if (!cats.length) return null;
   const rows = cats.map(
     (c) =>
-      `<div class="crow"><i class="dot" style="background:${safeColor(c.color, C.other)}"></i><span class="nm">${esc(c.name)}</span><span class="ct">${c.count} entr${c.count === 1 ? 'y' : 'ies'}</span><span class="sh2">${pct(c.share)}</span><b>${esc(money(c.totalMinor, r.currency))}</b></div>`
+      `<div class="crow"><i class="dot" style="background:${safeColor(c.color, C.other)}"></i><span class="nm">${esc(c.name)}</span><span class="ct">${entries(c.count)}</span><span class="sh2">${esc(sharePct(c.share))}</span><b>${esc(money(c.totalMinor, r.currency))}</b></div>`
   );
   return {
     h: 8 + rows.length * 6 + 1,
@@ -338,13 +339,13 @@ function monthsTable(r: Report): RowsBlock | null {
   });
   const rows: Fixed[] = r.months.map((m) => ({
     h: 6.2,
-    html: `<div class="trow"><span class="c1">${esc(m.label)}</span><span>${esc(money(m.incomeMinor, cur))}</span><span>${esc(money(m.spentMinor, cur))}</span><span style="color:${m.netMinor >= 0 ? C.income : C.expense}">${esc(signed(m.netMinor, cur))}</span><span class="c5">${m.count}</span></div>`,
+    html: `<div class="trow"><span class="c1">${esc(m.label)}</span><span>${esc(money(m.incomeMinor, cur))}</span><span>${esc(signed(m.spentMinor, cur))}</span><span style="color:${m.netMinor >= 0 ? C.income : C.expense}">${esc(signed(netShown(m.incomeMinor, m.spentMinor), cur))}</span><span class="c5">${m.count}</span></div>`,
   }));
   const tin = r.months.reduce((s, m) => s + m.incomeMinor, 0);
   const tsp = r.months.reduce((s, m) => s + m.spentMinor, 0);
   rows.push({
     h: 6.6,
-    html: `<div class="trow tt"><span class="c1">Total</span><span>${esc(money(tin, cur))}</span><span>${esc(signed(tsp, cur))}</span><span>${esc(signed(tin - tsp, cur))}</span><span class="c5">${r.months.reduce((s, m) => s + m.count, 0)}</span></div>`,
+    html: `<div class="trow tt"><span class="c1">Total</span><span>${esc(money(tin, cur))}</span><span>${esc(signed(tsp, cur))}</span><span>${esc(signed(netShown(tin, tsp), cur))}</span><span class="c5">${r.months.reduce((s, m) => s + m.count, 0)}</span></div>`,
   });
   if (tsp < 0)
     rows.push({
@@ -434,7 +435,7 @@ function entriesBlock(r: Report): RowsBlock | null {
     rows.push({
       h: 7,
       keepNext: true,
-      html: `<div class="dhead"><b>${esc(dayLabel(day))}</b><span style="color:${net < 0 ? C.expense : net > 0 ? C.income : C.faint}">${net === 0 ? '' : esc(signed(net, r.currency))}</span></div>`,
+      html: `<div class="dhead"><b>${esc(dayLabel(day))}</b><span style="color:${net < 0 ? C.expense : net > 0 ? C.income : C.faint}">${net === 0 ? '' : esc(formatMoneyExact(net, r.currency).replace(/^-/, '−'))}</span></div>`,
     });
     for (const e of group) {
       const t = e.tx;
@@ -463,7 +464,7 @@ export function paginate(blocks: Block[]): string[][] {
     pages.push(page);
   };
   const put = (b: Fixed) => {
-    page.html.push(`<div class="blk" style="height:${mm(b.h)};margin-bottom:${mm(0)}">${b.html}</div>`);
+    page.html.push(`<div class="blk" style="height:${mm(b.h)}">${b.html}</div>`);
     page.y += b.h;
   };
   const gap = () => {
@@ -523,7 +524,7 @@ b,strong{font-weight:600}
 .tile i{position:absolute;inset:14%;-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
 .content{position:absolute;left:${SIDE}mm;width:${CONTENT_W}mm}
 .blk{overflow:hidden;width:${CONTENT_W}mm}
-.sh{height:8mm;display:flex;align-items:center;gap:2mm;border-bottom:.25mm solid ${C.line};margin-bottom:0}
+.sh{height:8mm;display:flex;align-items:center;gap:2mm;border-bottom:.25mm solid ${C.line}}
 .sh .pill{width:1.6mm;height:4mm;border-radius:1mm;background:${s.primary};flex:none}
 .sh b{font-family:YF,YA,sans-serif;font-weight:600;font-size:11pt}
 .sh span{margin-left:auto;font-size:7pt;color:${C.muted}}
@@ -544,7 +545,7 @@ b,strong{font-weight:600}
 .crow b{width:26mm;text-align:right;flex:none}
 .drow.top{height:6.6mm;font-weight:600;border-bottom:.2mm solid ${C.line}}.drow.top b{width:26mm;text-align:right;flex:none}
 .drow.sub{height:5.2mm;padding-left:5mm;color:${C.muted};font-size:7.4pt;border-bottom:.15mm dotted ${C.line}}.drow.sub span:last-child{width:26mm;text-align:right;flex:none}.drow.sub .ct{width:30mm}.faint{color:${C.faint}}
-.chart{display:flex;align-items:flex-end;gap:.7mm;border-bottom:.3mm solid ${C.ink};margin-top:2mm;padding-bottom:0}
+.chart{display:flex;align-items:flex-end;gap:.7mm;border-bottom:.3mm solid ${C.ink};margin-top:2mm}
 .chart .c{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:.4mm;height:100%}.chart .c i{display:block;width:100%;border-radius:.6mm .6mm 0 0}
 .axis{display:flex;gap:.7mm;font-size:6.4pt;color:${C.muted};margin-top:.8mm;height:4mm}.axis span{flex:1;text-align:center;overflow:visible;white-space:nowrap}
 .wbars{display:flex;align-items:flex-end;gap:2mm;border-bottom:.3mm solid ${C.ink};margin-top:2mm}.wc{flex:1;display:flex;align-items:flex-end;height:100%}.wc i{display:block;width:100%;border-radius:.8mm .8mm 0 0}
@@ -566,10 +567,10 @@ b,strong{font-weight:600}
 .foot{position:absolute;left:${SIDE}mm;right:${SIDE}mm;bottom:7mm;height:5mm;border-top:.25mm solid ${C.line};padding-top:1.6mm;display:flex;justify-content:space-between;font-size:6.6pt;color:${C.faint}}
 `;
 
-function mark(s: ReportStyle, cls = ''): string {
+function mark(s: ReportStyle): string {
   const layer = (data: string, color: string) =>
     `<i style="background:${color};--m:url(data:image/png;base64,${data})"></i>`;
-  return `<div class="tile ${cls}">${layer(s.assets.markCrescent, s.primary === s.secondary ? C.ink : darker(s.primary))}${layer(s.assets.markDot, safeColor(s.dot, s.secondary))}</div>`;
+  return `<div class="tile">${layer(s.assets.markCrescent, s.primary === s.secondary ? C.ink : darker(s.primary))}${layer(s.assets.markDot, safeColor(s.dot, s.secondary))}</div>`;
 }
 
 /** The pack's pastel primary darkened a little so the mark reads on the paper-white tile. */
@@ -597,7 +598,7 @@ export function buildReportHtml(r: Report, s: ReportStyle): { html: string; page
   if (r.otherCurrencyCount > 0) {
     blocks.push({
       h: 11,
-      html: `<div class="cap" style="height:auto;white-space:normal;margin-top:2mm">Totals count ${esc(r.currency)} only. ${r.otherCurrencyCount} entr${r.otherCurrencyCount === 1 ? 'y' : 'ies'} in other currencies ${r.otherCurrencyCount === 1 ? 'is' : 'are'} listed under Every entry in ${r.otherCurrencyCount === 1 ? 'its' : 'their'} own currency, never added in.</div>`,
+      html: `<div class="cap" style="height:auto;white-space:normal;margin-top:2mm">Totals count ${esc(r.currency)} only. ${entries(r.otherCurrencyCount)} in other currencies ${r.otherCurrencyCount === 1 ? 'is' : 'are'} listed under Every entry in ${r.otherCurrencyCount === 1 ? 'its' : 'their'} own currency, never added in.</div>`,
     });
   }
   const pages = paginate(blocks);
@@ -616,7 +617,7 @@ export function buildReportHtml(r: Report, s: ReportStyle): { html: string; page
       const top = i === 0 ? FIRST_TOP : NEXT_TOP;
       const header =
         i === 0
-          ? `<div class="band"><div class="kick">Money report</div><h1>${esc(label)}</h1><p>${esc(span)} · ${r.entries.length} entr${r.entries.length === 1 ? 'y' : 'ies'} · made ${esc(dayMonthYear(s.today))}</p>${mark(s)}</div>`
+          ? `<div class="band"><div class="kick">Money report</div><h1>${esc(label)}</h1><p>${esc(span)} · ${entries(r.entries.length)} · made ${esc(dayMonthYear(s.today))}</p>${mark(s)}</div>`
           : `<div class="run"><div style="display:flex;align-items:center;gap:2.5mm">${mark(s)}Yume · ${esc(label)}</div><span>Money report</span></div>`;
       return `<section class="page">${header}<div class="content" style="top:${mm(top)}">${blocksHtml.join('')}</div>${footer(i + 1)}</section>`;
     })
