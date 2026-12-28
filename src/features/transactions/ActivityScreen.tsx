@@ -465,7 +465,6 @@ export default function TransactionsScreen() {
         collapsedAccessory={
           searching ? undefined : (
             <PeriodButton
-              compact
               label={heading.title}
               accessibilityLabel={`${heading.title}. Pick a month`}
               onPress={() => setMonthPickerVisible(true)}

@@ -85,7 +85,9 @@ describe('Home header', () => {
     dimensions.mockReturnValue({ width: 390, height: 800, scale: 3, fontScale: 1.5 });
     const tree = render({ userName: 'A longer profile name' });
     try {
-      const greeting = tree.root.findAllByType(Text).find((text) => text.props.children?.[0] === 'Good ');
+      const greeting = tree.root
+        .findAllByType(Text)
+        .find((text) => /^Good \w+, A longer profile name\.$/.test(String(text.props.children)));
       expect(greeting).toBeDefined();
       expect(greeting?.props.numberOfLines).toBeUndefined();
     } finally {
