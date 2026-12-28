@@ -14,6 +14,7 @@ import { SkyHeader, HeaderSummary } from '@/components/SkyHeader';
 import ReanimatedAnimated, { LayoutAnimationConfig } from 'react-native-reanimated';
 import { SolidFade } from '@/components/SolidFade';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
+import { useStableCallback } from '@/hooks/useStableCallback';
 import { AddButton } from '@/components/AddButton';
 import { styles } from './categories.styles';
 import { CategorySection, MemoCategoryTile, CategoryRows, usesOf } from './CategorySection';
@@ -79,6 +80,12 @@ export default function CategoriesScreen() {
   );
   // A found parent counts its subcategories' entries, as its card does.
   const groups = useMemo(() => groupChildren(categories), [categories]);
+  // One function for every row, so typing in the search draws again only the rows that changed.
+  const openRow = useStableCallback((category: Category) => {
+    Keyboard.dismiss();
+    if (showArchived) onManageArchived(category);
+    else sheets.edit(category);
+  });
   const switchCollection = () => {
     Keyboard.dismiss();
     setQuery('');
@@ -224,11 +231,7 @@ export default function CategoriesScreen() {
                       category={cat}
                       context={contextOf(cat, byId)}
                       uses={usesOf(useCounts, cat, groups.get(cat.id) ?? [])}
-                      onPress={(category) => {
-                        Keyboard.dismiss();
-                        if (showArchived) onManageArchived(category);
-                        else sheets.edit(category);
-                      }}
+                      onPress={openRow}
                       onLongPress={showArchived ? onManageArchived : onManage}
                     />
                   )}
@@ -268,7 +271,7 @@ export default function CategoriesScreen() {
 
       <CategoriesSheets
         sheets={sheets}
-        categories={categories}
+        allCategories={allCategories}
         kind={kind}
         onManage={onManage}
         onArchive={onArchive}

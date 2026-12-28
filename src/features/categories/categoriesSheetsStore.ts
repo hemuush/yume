@@ -11,7 +11,7 @@ interface CategoriesSheetsState {
   editing: Category | null;
   /**
    * The category the "manage" sheet is open for, and whether from the active or the archived section, which only changes
-   * the two actions offered (Archive and Delete, or Restore and Delete).
+   * the two actions offered (Archive and Delete, or Unarchive and Delete).
    */
   manage: { cat: Category; archived: boolean } | null;
 }

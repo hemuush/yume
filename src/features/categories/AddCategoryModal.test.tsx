@@ -300,6 +300,22 @@ describe('AddCategoryModal — editing', () => {
     expect(parentChoices(tree)).toEqual([]);
   });
 
+  it('counts archived subcategories too, and never offers an archived category as a parent', async () => {
+    const travel = cat({ id: 'travel', name: 'Test Travel' });
+    const oldTrips = cat({ id: 'trips', name: 'Test Trips', parentId: 'travel', archived: true });
+    const oldTop = cat({ id: 'oldtop', name: 'Test Old', archived: true });
+    const allCategories = [...all, travel, oldTrips, oldTop];
+    // Saving one with an archived subcategory under another would only fail.
+    expect(parentChoices((await render(travel, { allCategories })).tree)).toEqual([]);
+    const { tree } = await render(eatOut, { allCategories });
+    act(() => pressable(tree, 'Move to another category').props.onPress());
+    expect(parentChoices(tree)).toEqual([
+      'Top level, no parent category',
+      'Inside Test Food',
+      'Inside Test Travel',
+    ]);
+  });
+
   it('locks the name of a built-in category and hides Archive or delete for it', async () => {
     const builtIn = cat({ id: 'loans', name: 'Test Loans', isSystem: true });
     const { tree } = await render(builtIn, { onManage: jest.fn() });

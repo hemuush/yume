@@ -52,6 +52,7 @@ export function AddCategoryModal({
 }: {
   visible: boolean;
   category: Category | null;
+  /** Archived ones too: a category whose subcategories are all archived still can't go under another. */
   allCategories: Category[];
   onClose: () => void;
   /** Called after a save; a new category is handed over so the caller can pick it. */
@@ -115,7 +116,7 @@ export function AddCategoryModal({
   // (mirrors createCategory/updateCategory in src/db/ledger.ts).
   const thisHasChildren = !!category && allCategories.some((c) => c.parentId === category.id);
   const eligibleParents = allCategories.filter(
-    (c) => c.kind === kind && !c.parentId && c.id !== category?.id
+    (c) => c.kind === kind && !c.parentId && !c.archived && c.id !== category?.id
   );
   // Categories with children and built-ins have no available parent change, so omit the picker.
   const showParentPicker = !thisHasChildren && !category?.isSystem;

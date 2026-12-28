@@ -53,7 +53,7 @@ const monthLong = (key: string) => longMonthYear(`${key}-01`);
 
 /**
  * One category's whole story: period total, budget and pace, where the money went, six months of totals,
- * latest entries, links to What-if and Activity. Follows the incoming period (`g` month/year, `o` offset).
+ * latest entries, a link to Activity. Follows the incoming period (`g` month/year, `o` offset).
  */
 export default function CategoryScreen() {
   const insets = useSafeAreaInsets();

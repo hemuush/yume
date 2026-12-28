@@ -5,6 +5,9 @@ import { useScreenLoad } from '@/hooks/useScreenLoad';
 import type { Category } from '@/types';
 
 const NONE: Category[] = [];
+
+const sameCounts = (a: ReadonlyMap<string, number>, b: ReadonlyMap<string, number>) =>
+  a.size === b.size && [...a].every(([id, n]) => b.get(id) === n);
 const NO_COUNTS: ReadonlyMap<string, number> = new Map();
 
 /**
@@ -19,6 +22,7 @@ export function useCategoriesData() {
   const held = useRef(NONE);
   // Entries per category: a nicety, so a failed read just leaves the rows without it.
   const [useCounts, setUseCounts] = useState(NO_COUNTS);
+  const heldCounts = useRef(NO_COUNTS);
   // Only the newest load may land, and none after the page is gone.
   const request = useRef(0);
   useEffect(
@@ -34,7 +38,10 @@ export function useCategoriesData() {
       .then(() => getCategoryUseCounts())
       .catch(() => null);
     if (id !== request.current) return;
-    if (counts) setUseCounts(counts);
+    if (counts && !sameCounts(heldCounts.current, counts)) {
+      heldCounts.current = counts;
+      setUseCounts(counts);
+    }
     const next =
       list.length === 0 && held.current.length === 0 ? held.current : reuseUnchanged(held.current, list);
     if (next === held.current) return;

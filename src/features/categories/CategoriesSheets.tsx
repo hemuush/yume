@@ -10,7 +10,7 @@ import { useCategoriesSheets, type CategoriesSheets as CategoriesSheetsStore } f
  */
 export const CategoriesSheets = memo(function CategoriesSheets({
   sheets,
-  categories,
+  allCategories,
   kind,
   onManage,
   onArchive,
@@ -19,8 +19,8 @@ export const CategoriesSheets = memo(function CategoriesSheets({
   reload,
 }: {
   sheets: CategoriesSheetsStore;
-  /** The active categories (the parents a new one can go under). */
-  categories: Category[];
+  /** Every category, archived ones too: the form offers the active ones as parents. */
+  allCategories: Category[];
   /** The type the new-category form starts on: the page's selected tab. */
   kind: CategoryKind;
   onManage: (cat: Category) => void;
@@ -77,7 +77,7 @@ export const CategoriesSheets = memo(function CategoriesSheets({
         category={null}
         initialKind={addParent?.kind ?? kind}
         initialParentId={addParent?.id ?? null}
-        allCategories={categories}
+        allCategories={allCategories}
         onClose={sheets.closeAdd}
         onSaved={async () => {
           sheets.closeAdd();
@@ -87,7 +87,7 @@ export const CategoriesSheets = memo(function CategoriesSheets({
       <AddCategoryModal
         visible={!!editing}
         category={editing}
-        allCategories={categories}
+        allCategories={allCategories}
         onManage={() => {
           const cat = editing;
           sheets.edit(null);
