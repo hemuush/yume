@@ -104,6 +104,37 @@ describe('investment kind and funding account', () => {
     expect(row?.investment_kind).toBeNull();
   });
 
+  it('drops the funding link when that account becomes a card, and one left by an older version on the next save', async () => {
+    const turned = await createAccount({ name: 'Turned', type: 'bank' });
+    const fund = await createAccount({
+      name: 'F',
+      type: 'savings',
+      tracked: true,
+      investmentKind: 'gold',
+      fundingAccountId: turned.id,
+    });
+    await updateAccount(turned.id, { name: 'Turned', type: 'credit_card', openingBalanceMinor: 0 });
+    expect((await find(fund.id)).investment?.fundingAccountId).toBeNull();
+
+    await mockTestDb.runAsync('UPDATE accounts SET funding_account_id = ? WHERE id = ?', [card, fund.id]);
+    await updateAccount(fund.id, {
+      name: 'F2',
+      type: 'savings',
+      openingBalanceMinor: 0,
+      fundingAccountId: card,
+    });
+    expect(await find(fund.id)).toMatchObject({
+      name: 'F2',
+      investment: { kind: 'gold', fundingAccountId: null },
+    });
+  });
+
+  it('refuses a maturity date that is not a real day', async () => {
+    await expect(
+      createAccount({ name: 'FD', type: 'savings', tracked: true, maturityDate: '2027-02-30' })
+    ).rejects.toThrow('valid date');
+  });
+
   it('clears the funding link when that account is deleted', async () => {
     const temp = await createAccount({ name: 'Temp', type: 'bank' });
     const fund = await createAccount({

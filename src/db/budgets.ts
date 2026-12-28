@@ -105,7 +105,17 @@ export async function deleteBudget(id: string): Promise<RowSnapshot> {
 /** Undoes `deleteBudget` — re-inserts the exact row, never a fresh one, and puts back its alerts still to be shown. */
 export async function restoreBudget(snapshot: RowSnapshot): Promise<void> {
   const db = await getDb();
-  await restoreRow(db, snapshot);
+  await db.withTransactionAsync(async (tx) => {
+    const replacement = await tx.getFirstAsync(
+      'SELECT id FROM budgets WHERE category_id = ? AND period_month = ?',
+      [snapshot.row.category_id, snapshot.row.period_month]
+    );
+    if (replacement)
+      throw new Error(
+        'This category has another budget for this month now, so the deleted one wasn’t put back.'
+      );
+    await restoreRow(tx, snapshot);
+  });
   const alerts = alertsToRestore.get(snapshot);
   if (!alerts) return;
   try {

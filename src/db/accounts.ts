@@ -137,7 +137,9 @@ const INVESTMENT_KINDS: readonly InvestmentKind[] = [
 /**
  * What an investment's kind and funding account are allowed to be. Neither means anything on an account that is
  * not an investment, so both clear there. Funding must be a plain spendable account of the same currency (a
- * transfer cannot cross currencies), never the investment itself, a card or another investment.
+ * transfer cannot cross currencies), never the investment itself, a card or another investment. A link saved earlier
+ * (`savedFundingId`) whose account has since become a card or an investment is dropped: the form no longer shows it, so
+ * refusing the save would leave nothing to correct.
  */
 async function resolveInvestmentLinks(
   db: AppDb,
@@ -145,7 +147,8 @@ async function resolveInvestmentLinks(
   currency: string,
   isInvestment: boolean,
   kind: InvestmentKind | null | undefined,
-  fundingAccountId: string | null | undefined
+  fundingAccountId: string | null | undefined,
+  savedFundingId: string | null = null
 ): Promise<{ kind: InvestmentKind | null; fundingAccountId: string | null }> {
   if (!isInvestment) return { kind: null, fundingAccountId: null };
   if (kind != null && !INVESTMENT_KINDS.includes(kind)) throw new Error('Choose a valid kind of investment.');
@@ -156,8 +159,10 @@ async function resolveInvestmentLinks(
     [fundingAccountId]
   );
   if (!funding) throw new Error('That funding account no longer exists.');
-  if (funding.type === 'credit_card' || funding.tracked)
+  if (funding.type === 'credit_card' || funding.tracked) {
+    if (fundingAccountId === savedFundingId) return { kind: kind ?? null, fundingAccountId: null };
     throw new Error('Choose a bank, cash or wallet account to pay from.');
+  }
   if (funding.currency !== currency)
     throw new Error(`Money can only come from an account in ${currency}, the same as this investment.`);
   return { kind: kind ?? null, fundingAccountId };
@@ -320,38 +325,34 @@ export async function updateAccount(id: string, input: UpdateAccountInput): Prom
   }
   const db = await getDb();
   const isCard = input.type === 'credit_card';
-  const current = await db.getFirstAsync<{
-    tracked: number;
-    currency: string;
-    investment_kind: string | null;
-    funding_account_id: string | null;
-    units: number | null;
-    maturity_date: string | null;
-    invested_since: string | null;
-    interest_rate_annual_bp: number | null;
-  }>(
-    'SELECT tracked, currency, investment_kind, funding_account_id, units, maturity_date, invested_since, interest_rate_annual_bp FROM accounts WHERE id = ?',
-    [id]
-  );
-  const tracked =
-    input.type !== 'savings'
-      ? 0
-      : input.tracked === undefined
-        ? (current?.tracked ?? 0)
-        : input.tracked
-          ? 1
-          : 0;
-  const links = await resolveInvestmentLinks(
-    db,
-    id,
-    current?.currency ?? (await getDefaultCurrency()),
-    !!tracked,
-    input.investmentKind === undefined
-      ? ((current?.investment_kind as InvestmentKind | null) ?? null)
-      : input.investmentKind,
-    input.fundingAccountId === undefined ? (current?.funding_account_id ?? null) : input.fundingAccountId
-  );
   await db.withTransactionAsync(async (tx) => {
+    const current = await tx.getFirstAsync<{
+      tracked: number;
+      currency: string;
+      investment_kind: string | null;
+      funding_account_id: string | null;
+      units: number | null;
+      maturity_date: string | null;
+      invested_since: string | null;
+      interest_rate_annual_bp: number | null;
+    }>(
+      'SELECT tracked, currency, investment_kind, funding_account_id, units, maturity_date, invested_since, interest_rate_annual_bp FROM accounts WHERE id = ?',
+      [id]
+    );
+    if (!current) throw new Error('Account not found');
+    const tracked =
+      input.type !== 'savings' ? 0 : input.tracked === undefined ? current.tracked : input.tracked ? 1 : 0;
+    const links = await resolveInvestmentLinks(
+      tx,
+      id,
+      current.currency,
+      !!tracked,
+      input.investmentKind === undefined
+        ? (current.investment_kind as InvestmentKind | null)
+        : input.investmentKind,
+      input.fundingAccountId === undefined ? current.funding_account_id : input.fundingAccountId,
+      current.funding_account_id
+    );
     if (input.type === 'savings') {
       // A savings account only takes transfers (assertSpendableAccount). Turning one with spending or income on
       // it into savings would leave entries that can't be edited where they are: Add has no savings account
@@ -389,6 +390,8 @@ export async function updateAccount(id: string, input: UpdateAccountInput): Prom
         throw new Error(
           'Switch reservation goals to manual tracking before making this account a credit card or tracked investment.'
         );
+      // Investments can't be paid from a card or another investment, so theirs from this account go, as on a delete.
+      await tx.runAsync('UPDATE accounts SET funding_account_id = NULL WHERE funding_account_id = ?', [id]);
     }
     await tx.runAsync(
       `UPDATE accounts SET name = ?, type = ?, opening_balance_minor = ?, credit_limit_minor = ?, statement_day = ?, due_day = ?, tracked = ?, investment_kind = ?, funding_account_id = ?, min_due_bp = ?, min_due_floor_minor = ?, units = ?, maturity_date = ?, invested_since = ?, interest_rate_annual_bp = ? WHERE id = ?`,
@@ -404,23 +407,15 @@ export async function updateAccount(id: string, input: UpdateAccountInput): Prom
         links.fundingAccountId,
         isCard ? (input.minDueBp ?? null) : null,
         isCard ? (input.minDueFloorMinor ?? null) : null,
-        tracked ? (input.units === undefined ? (current?.units ?? null) : input.units) : null,
-        tracked
-          ? input.maturityDate === undefined
-            ? (current?.maturity_date ?? null)
-            : input.maturityDate
-          : null,
-        tracked
-          ? input.investedSince === undefined
-            ? (current?.invested_since ?? null)
-            : input.investedSince
-          : null,
+        tracked ? (input.units === undefined ? current.units : input.units) : null,
+        tracked ? (input.maturityDate === undefined ? current.maturity_date : input.maturityDate) : null,
+        tracked ? (input.investedSince === undefined ? current.invested_since : input.investedSince) : null,
         // A card keeps the rate it was created with; a holding's rate is edited here.
         tracked
           ? input.rateBp === undefined
-            ? (current?.interest_rate_annual_bp ?? null)
+            ? current.interest_rate_annual_bp
             : input.rateBp
-          : (current?.interest_rate_annual_bp ?? null),
+          : current.interest_rate_annual_bp,
         id,
       ]
     );

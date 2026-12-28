@@ -1,6 +1,8 @@
 import { getDb } from './client';
 import { newId } from '@/lib/id';
 import { assertReservableAccount } from './goalReservations';
+import { nextGoalColor } from './goalSeat';
+import { goalIconFor } from '@/lib/goalLook';
 import { assertValidIsoDate, parseLocalIsoDate } from '@/lib/date';
 export function annualPreparation(
   amountMinor: number,
@@ -53,6 +55,7 @@ export async function prepareAnnualBill(
       frequency: string;
       active: number;
       amount_minor: number;
+      next_amount_minor: number | null;
       next_run_date: string;
       end_date: string | null;
       note: string;
@@ -91,14 +94,18 @@ export async function prepareAnnualBill(
     } else {
       await assertReservableAccount(db, choice.accountId);
       goalId = newId();
+      const name = `Prepare: ${rule.note || rule.category_name || 'Annual bill'}`;
       await db.runAsync(
-        `INSERT INTO savings_goals (id, name, target_amount_minor, target_date, linked_account_id, reserve_account) VALUES (?, ?, ?, ?, ?, 1)`,
+        `INSERT INTO savings_goals (id, name, target_amount_minor, target_date, linked_account_id, reserve_account, icon, color) VALUES (?, ?, ?, ?, ?, 1, ?, ?)`,
         [
           goalId,
-          `Prepare: ${rule.note || rule.category_name || 'Annual bill'}`,
-          rule.amount_minor,
+          name,
+          // The payment being prepared for: a one-off amount set for it counts, as the bill's own card shows.
+          rule.next_amount_minor ?? rule.amount_minor,
           rule.next_run_date,
           choice.accountId,
+          goalIconFor(name),
+          await nextGoalColor(db),
         ]
       );
     }

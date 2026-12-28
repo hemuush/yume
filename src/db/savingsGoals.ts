@@ -7,7 +7,8 @@ import { newId } from '@/lib/id';
 import { captureRow, restoreRow, RowSnapshot } from './undoSnapshot';
 import { SavingsGoal } from '@/types';
 import { assertValidIsoDate } from '@/lib/date';
-import { goalColorAt, goalLook } from '@/lib/goalLook';
+import { goalLook } from '@/lib/goalLook';
+import { nextGoalColor } from './goalSeat';
 import { ledgerFlowSql, valuationAdjSql } from './valuationSql';
 import {
   assertSingleFollower,
@@ -119,11 +120,7 @@ export async function createSavingsGoal(input: SavingsGoalInput): Promise<Saving
       await assertReservableAccount(tx, input.linkedAccountId);
     if (input.tracksAccount && input.linkedAccountId)
       await assertSingleFollower(tx, input.linkedAccountId, id);
-    const others = await tx.getFirstAsync<{ n: number }>(
-      `SELECT COUNT(*) n FROM savings_goals g
-       WHERE NOT EXISTS (SELECT 1 FROM wishlist_items w WHERE w.goal_id = g.id)`
-    );
-    const look = goalLook({ ...input, color: input.color ?? goalColorAt(others?.n ?? 0) });
+    const look = goalLook({ ...input, color: input.color ?? (await nextGoalColor(tx)) });
     await tx.runAsync(
       `INSERT INTO savings_goals (id, name, target_amount_minor, current_amount_minor, target_date, linked_account_id, note_to_self, letter_revealed, archived, track_account, reserve_account, icon, color)
      VALUES (?, ?, ?, 0, ?, ?, ?, 0, 0, ?, ?, ?, ?)`,

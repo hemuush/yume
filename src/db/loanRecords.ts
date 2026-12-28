@@ -265,12 +265,12 @@ export async function deleteLoan(loanId: string): Promise<RowSnapshot[]> {
     // Read one after another (a transaction handle can't take parallel reads); the order keeps
     // parent-before-children restore.
     const loanSnapshot = await captureRow(tx, 'loans', loanId);
+    if (!loanSnapshot) throw new Error('This loan is already deleted.');
     const payments = await captureRows(tx, 'loan_payments', 'loan_id = ?', [loanId]);
     const rateChanges = await captureRows(tx, 'loan_rate_changes', 'loan_id = ?', [loanId]);
     const linkedTransactions = await captureRows(tx, 'transactions', 'loan_id = ?', [loanId]);
-    const cascaded = [...payments, ...rateChanges, ...linkedTransactions];
     await tx.runAsync('DELETE FROM loans WHERE id = ?', [loanId]);
-    result = loanSnapshot ? [loanSnapshot, ...cascaded] : cascaded;
+    result = [loanSnapshot, ...payments, ...rateChanges, ...linkedTransactions];
   });
   await rebuildNotificationsAfterCommit();
   return result;
@@ -315,7 +315,5 @@ export async function updateLoanAsset(
 export async function updateLoanAccount(loanId: string, accountId: string): Promise<void> {
   const db = await getDb();
   await assertDefaultCurrencyAccount(db, accountId, 'Loans');
-  const account = await db.getFirstAsync<{ id: string }>('SELECT id FROM accounts WHERE id = ?', [accountId]);
-  if (!account) throw new Error('Account not found');
   await db.runAsync('UPDATE loans SET linked_account_id = ? WHERE id = ?', [accountId, loanId]);
 }

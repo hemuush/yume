@@ -112,9 +112,9 @@ function serializeDb(raw: SQLite.SQLiteDatabase): AppDb {
 
 /**
  * CREATE TABLE IF NOT EXISTS skips existing tables, so a newly added column never reaches upgraded installs;
- * this adds the column if missing.
+ * this adds the column if missing. Returns true only when it was just added (never on a fresh install, which has it from
+ * CREATE_TABLES_SQL), so callers can run a one-time backfill exactly once.
  */
-/** Returns true only when the column was actually just added (fresh installs already have it via CREATE_TABLES_SQL and never hit this branch), so callers can run a one-time backfill exactly once. */
 async function ensureColumn(db: AppDb, table: string, column: string, ddl: string): Promise<boolean> {
   const cols = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${table})`);
   if (cols.some((c) => c.name === column)) return false;
