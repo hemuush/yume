@@ -158,7 +158,7 @@ export function AddChatScreen() {
               {field && entry ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={'Change ' + fieldLabel(entry.type, field) + ': ' + m.text}
+                  accessibilityLabel={'Change ' + fieldLabel(entry.type, field, entry.refund) + ': ' + m.text}
                   style={withPressed([s.bubble, s.bubbleYou, s.editReply])}
                   onPress={() => chat.goTo(field)}
                 >
@@ -183,6 +183,12 @@ export function AddChatScreen() {
           onAddAccount={() => setAddAccount(true)}
           onPickDate={() => setCalendar(true)}
         />
+
+        {(step === 'splitCategory' || step === 'splitAmount') && (
+          <View style={s.noteRow}>
+            <PrimaryButton title="Cancel" variant="secondary" compact onPress={chat.cancelSplitPart} />
+          </View>
+        )}
 
         {typing && (
           <View style={s.noteRow}>
@@ -269,7 +275,7 @@ export function AddChatScreen() {
           onClose={() => setCalendar(false)}
           onPick={(iso) => {
             setCalendar(false);
-            chat.answer('date', iso);
+            chat.answer('date', iso, true);
           }}
         />
       )}

@@ -1,4 +1,12 @@
-import { applyPadKey, evaluateAmount, exprFromMinor, hasOperator, PadKey, ungroupAmount } from './padMath';
+import {
+  applyPadKey,
+  evaluateAmount,
+  exprFromMinor,
+  hasOperator,
+  PadKey,
+  spacedSum,
+  ungroupAmount,
+} from './padMath';
 
 /** Presses each key in turn, starting from an empty pad. */
 const type = (keys: PadKey[] | string, start = '') =>
@@ -80,6 +88,12 @@ describe('hasOperator / exprFromMinor', () => {
   it('tells a sum from a single number', () => {
     expect(hasOperator('120+45')).toBe(true);
     expect(hasOperator('120.5')).toBe(false);
+  });
+
+  it('spaces a sum out to be read', () => {
+    expect(spacedSum('120+45×2')).toBe('120 + 45 × 2');
+    expect(spacedSum('120+')).toBe('120 +');
+    expect(spacedSum('120')).toBe('120');
   });
 
   it('turns a stored amount back into pad text', () => {

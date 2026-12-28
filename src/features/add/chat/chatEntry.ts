@@ -235,8 +235,6 @@ export function toForm(e: ChatEntry): AddForm {
 }
 
 interface EntryPreview {
-  /** "Expense", "Income", "Transfer", "Gave to", "Got from", "Refund". */
-  kind: string;
   /** Signed as the entry reads: "−₹850", "+₹50,000", "₹5,000". */
   amount: string;
   /** What it is for: the category, "Transfer", or the person. */
@@ -254,39 +252,32 @@ export function previewEntry(e: ChatEntry, l: ChatLookups): EntryPreview {
   const money = e.amountMinor === null ? '—' : formatMoneyExact(e.amountMinor, currency);
   const byId = new Map(l.categories.map((c) => [c.id, c]));
   const category = e.categoryId ? byId.get(e.categoryId) : undefined;
-  let kind = 'Expense';
   let amount = `−${money}`;
   let title = category ? categoryPath(category.name, parentNameOf(category.id, byId)) : 'Pick a category';
-  if (e.type === 'income') {
-    kind = 'Income';
-    amount = `+${money}`;
-  } else if (e.refund) {
-    kind = 'Refund';
+  if (e.type === 'income' || e.refund) {
     amount = `+${money}`;
   } else if (e.type === 'transfer') {
-    kind = 'Transfer';
     amount = money;
     title = 'Transfer';
   } else if (e.type === 'friend') {
-    kind = e.friendSign === -1 ? 'Got from' : 'Gave to';
     amount = e.friendSign === -1 ? `+${money}` : `−${money}`;
     title = l.people.find((p) => p.id === e.personId)?.name ?? 'Pick a person';
   }
-  return { kind, amount, title, when: dayLabel(e.date, l.today) };
+  return { amount, title, when: dayLabel(e.date, l.today) };
 }
 
-/** The row's label, as the form words it ("Pay from" on an expense, "Received in" on income). */
-export function fieldLabel(type: EntryKind, field: Field): string {
+/** The row's label, as the form words it ("Pay from" on an expense, "Received in" on income and on money back). */
+export function fieldLabel(type: EntryKind, field: Field, refund = false): string {
   switch (field) {
     case 'amount':
       return 'Amount';
     case 'category':
       return 'Category';
     case 'account':
-      return type === 'expense'
-        ? 'Pay from'
-        : type === 'income'
-          ? 'Received in'
+      return type === 'income' || refund
+        ? 'Received in'
+        : type === 'expense'
+          ? 'Pay from'
           : type === 'transfer'
             ? 'From'
             : 'Account';
@@ -328,14 +319,14 @@ export function fieldValue(e: ChatEntry, field: Field, l: ChatLookups): string {
 }
 
 /** What Suu says to ask for a field. */
-export function promptFor(type: EntryKind, field: Field): string {
+export function promptFor(type: EntryKind, field: Field, refund = false): string {
   switch (field) {
     case 'amount':
       return 'How much?';
     case 'category':
       return type === 'income' ? 'What kind of income is it?' : 'Which category?';
     case 'account':
-      return type === 'income'
+      return type === 'income' || refund
         ? 'Which account did it come into?'
         : type === 'transfer'
           ? 'Move it from which account?'

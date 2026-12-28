@@ -11,11 +11,13 @@ import { theme } from '@/constants/theme';
 import { typeWash } from '@/features/add/addEntry';
 import { AccountPickList } from '@/features/add/components/AccountPickList';
 import { useSlow } from '@/features/add/hooks/useSlow';
+import { useFontScale } from '@/hooks/useFontScale';
+import { useStacked } from '@/hooks/useStacked';
 import { childrenOf } from '@/lib/categoryTree';
 import { addDaysToIsoDate } from '@/lib/date';
-import { dayMonth } from '@/lib/dateLabels';
+import { dayMonth, dayMonthMaybeYear } from '@/lib/dateLabels';
 import { formatMaskableMoney, formatMoneyExact } from '@/lib/money';
-import { hasOperator } from '@/lib/padMath';
+import { hasOperator, spacedSum } from '@/lib/padMath';
 import { withPressed } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -94,6 +96,8 @@ function LoadingStep({ chat, busy }: { chat: Chat; busy: boolean }) {
 
 function TypeStep({ chat }: { chat: Chat }) {
   const { accent } = useAccent();
+  // Side by side, enlarged names would break in the middle of a word.
+  const stacked = useFontScale() > theme.accessibility.reflowFontScale;
   return (
     <View style={s.typeGrid}>
       {TYPES.map((t) => {
@@ -104,7 +108,7 @@ function TypeStep({ chat }: { chat: Chat }) {
             accessibilityRole="button"
             accessibilityLabel={`Add ${t.label}`}
             onPress={() => void chat.start(t.value)}
-            style={withPressed([s.typeCard, { backgroundColor: wash.bg }])}
+            style={withPressed([s.typeCard, stacked && s.fullWidth, { backgroundColor: wash.bg }])}
           >
             <View style={s.typeTitle}>
               <Feather name={t.icon} size={18} color={wash.accent} />
@@ -119,6 +123,7 @@ function TypeStep({ chat }: { chat: Chat }) {
 }
 
 function UsualStep({ chat }: StepProps) {
+  const stacked = useStacked();
   const { hideAmounts } = usePrivacy();
   const { lookups } = chat;
   /** A usual entry's amount, hidden for a sensitive category while savings amounts are hidden (as the form's chips). */
@@ -147,10 +152,10 @@ function UsualStep({ chat }: StepProps) {
         >
           <CategoryIcon name={u.categoryIcon} color={u.categoryColor} />
           <View style={s.usualMid}>
-            <Text style={s.usualName} numberOfLines={1}>
+            <Text style={s.usualName} numberOfLines={stacked ? undefined : 1}>
               {u.parentName ? `${u.parentName} › ${u.categoryName}` : u.categoryName}
             </Text>
-            <Text style={s.typeHint} numberOfLines={1}>
+            <Text style={s.typeHint} numberOfLines={stacked ? undefined : 1}>
               {lookups.accounts.find((a) => a.id === u.accountId)?.name ?? ''}
               {u.note ? ` · ${u.note}` : ''}
             </Text>
@@ -176,9 +181,9 @@ function CategoryStep({ chat, entry }: StepProps) {
   const categories =
     entry.type === 'income' || entry.type === 'expense' ? usableCategories(chat.lookups, entry.type) : [];
   /** A category picked for the entry, or for the next part of a split. */
-  const chooseCategory = (id: string) => {
-    if (step === 'splitCategory') chat.pickSplitCategory(id);
-    else chat.answer('category', id);
+  const chooseCategory = (id: string, ticked = false) => {
+    if (step === 'splitCategory') chat.pickSplitCategory(id, ticked);
+    else chat.answer('category', id, ticked);
   };
   return (
     <View style={s.pickCard}>
@@ -188,7 +193,7 @@ function CategoryStep({ chat, entry }: StepProps) {
         onSelect={(id) => {
           // A category with subcategories shows them first: tap one, or use the parent as it is.
           if (childrenOf(categories, id).length > 0) setPickedParent(id);
-          else chooseCategory(id);
+          else chooseCategory(id, true);
         }}
         searchable
       />
@@ -216,7 +221,7 @@ function AmountStep({ chat, entry, keyboardOpen }: StepProps & { keyboardOpen: b
         <Text numberOfLines={1} adjustsFontSizeToFit style={s.displayAmount}>
           {formatMoneyExact(chat.padMinor ?? 0, currency)}
         </Text>
-        {hasOperator(chat.padExpr) && <Text style={s.typeHint}>{chat.padExpr}</Text>}
+        {hasOperator(chat.padExpr) && <Text style={s.typeHint}>{spacedSum(chat.padExpr)}</Text>}
       </View>
       {step === 'amount' && chat.amountChips.length > 0 && (
         <ScrollView
@@ -271,7 +276,7 @@ function AccountStep({ chat, entry, onAdd }: StepProps & { onAdd: () => void }) 
       <AccountPickList
         accounts={accounts}
         activeId={field === 'toAccount' ? entry.toAccountId : entry.accountId}
-        onPick={(id) => chat.answer(field, id)}
+        onPick={(id) => chat.answer(field, id, true)}
       />
       <Pressable
         accessibilityRole="button"
@@ -344,6 +349,8 @@ function DirectionStep({ chat, entry }: StepProps) {
 
 function DateStep({ chat, entry, onPickDate }: StepProps & { onPickDate: () => void }) {
   const { today } = chat.lookups;
+  // Three across is too narrow for enlarged text: "Yesterday" would break in the middle.
+  const card = [s.bigCard, useStacked() && s.fullWidth];
   const yesterday = addDaysToIsoDate(today, -1);
   /** The entry is on a day that is neither today nor yesterday. */
   const otherDay = entry.date !== today && entry.date !== yesterday;
@@ -354,7 +361,7 @@ function DateStep({ chat, entry, onPickDate }: StepProps & { onPickDate: () => v
         accessibilityLabel="Today"
         accessibilityState={{ selected: entry.date === today }}
         onPress={() => chat.answer('date', today)}
-        style={withPressed([s.bigCard, entry.date === today && s.bigCardOn])}
+        style={withPressed([card, entry.date === today && s.bigCardOn])}
       >
         <Text style={s.bigLabel}>Today</Text>
         <Text style={s.typeHint}>{dayMonth(today)}</Text>
@@ -364,20 +371,20 @@ function DateStep({ chat, entry, onPickDate }: StepProps & { onPickDate: () => v
         accessibilityLabel="Yesterday"
         accessibilityState={{ selected: entry.date === yesterday }}
         onPress={() => chat.answer('date', yesterday)}
-        style={withPressed([s.bigCard, entry.date === yesterday && s.bigCardOn])}
+        style={withPressed([card, entry.date === yesterday && s.bigCardOn])}
       >
         <Text style={s.bigLabel}>Yesterday</Text>
         <Text style={s.typeHint}>{dayMonth(yesterday)}</Text>
       </Pressable>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={otherDay ? `${dayMonth(entry.date)}. Pick another date` : 'Pick a date'}
+        accessibilityLabel={otherDay ? `${dayMonthMaybeYear(entry.date)}. Pick another date` : 'Pick a date'}
         accessibilityState={{ selected: otherDay }}
         onPress={onPickDate}
-        style={withPressed([s.bigCard, otherDay && s.bigCardOn])}
+        style={withPressed([card, otherDay && s.bigCardOn])}
       >
         <Feather name="calendar" size={18} color={theme.colors.textPrimary} />
-        <Text style={s.bigLabel}>{otherDay ? dayMonth(entry.date) : 'Pick a date'}</Text>
+        <Text style={s.bigLabel}>{otherDay ? dayMonthMaybeYear(entry.date) : 'Pick a date'}</Text>
       </Pressable>
     </View>
   );
