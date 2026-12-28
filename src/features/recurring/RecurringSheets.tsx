@@ -5,7 +5,7 @@ import { RuleModal } from './RuleModal';
 import { useRecurringSheets, type RecurringSheets as RecurringSheetsStore } from './recurringSheetsStore';
 
 /**
- * The sheet the Recurring page opens: the rule form, to edit or for "Make recurring" on a suggestion. What it is open for
+ * The sheet the Recurring page opens: the rule form, to edit or for "Schedule it" on a suggestion. What it is open for
  * lives in `sheets`, so the page behind does not redraw when it opens or closes.
  */
 export const RecurringSheets = memo(function RecurringSheets({
