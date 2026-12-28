@@ -134,6 +134,7 @@ export default function CategoriesScreen() {
                 sheets.openAdd();
               }}
               label="+ Add"
+              accessibilityLabel="Add a category"
             />
           ) : undefined
         }

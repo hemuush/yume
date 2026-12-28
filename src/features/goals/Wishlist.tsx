@@ -74,7 +74,7 @@ export function Wishlist({
   if (loadError && !data)
     return (
       <EmptyState title="Couldn’t load your wishlist" subtitle={loadError}>
-        <PrimaryButton compact title="Retry" onPress={() => void reload()} />
+        <PrimaryButton compact variant="secondary" title="Retry" onPress={() => void reload()} />
       </EmptyState>
     );
   if (!data)
