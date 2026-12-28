@@ -26,7 +26,6 @@ export function ActivityHero({
   entryCount,
   compareLabel,
   viewScope,
-  current,
   narrowedTo,
   calendarOpen = false,
   onToggleCalendar,
@@ -43,8 +42,6 @@ export function ActivityHero({
   /** What the change compares with: "last week", "October"… */
   compareLabel: string;
   viewScope: 'week' | 'month';
-  /** The period shown is this week or month. */
-  current: boolean;
   /** The category the list is narrowed to; the figure then counts only that, and the comparison steps aside. */
   narrowedTo: string | null;
   calendarOpen?: boolean;

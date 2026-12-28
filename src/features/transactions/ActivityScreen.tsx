@@ -355,7 +355,6 @@ export default function TransactionsScreen() {
           expenseChangeMinor={expenseChangeMinor}
           compareLabel={compareLabel}
           viewScope={loadedPeriod.scope}
-          current={periodIsCurrent}
           narrowedTo={narrowedTo}
           calendarOpen={calendarOpen}
           selectedDateLabel={selectedDay ? weekdayDayMonth(selectedDay) : undefined}

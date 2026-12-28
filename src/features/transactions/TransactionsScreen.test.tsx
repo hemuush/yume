@@ -549,7 +549,7 @@ it('opens the chart and totals in an Insights sheet from the header', async () =
   expect(insights().props.scrollable).toBe(false);
   const open = tree.root
     .findAllByType(HeaderIconButton)
-    .find((n: { props: { label: string } }) => n.props.label === 'Open insights')!;
+    .find((n) => n.props.label === 'Open insights')!;
   act(() => open.props.onPress());
   expect(insights().props.visible).toBe(true);
   act(() => insights().props.onClose());
