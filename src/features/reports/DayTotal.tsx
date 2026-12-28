@@ -15,7 +15,8 @@ export function DayTotal({ txs }: { txs: Transaction[] }) {
       <Text
         style={[
           styles.dayTotalValue,
-          { color: sign === '+' ? theme.colors.incomeText : theme.colors.expenseText },
+          // No sign: nothing was spent (a transfer between accounts), so it is not red.
+          !!sign && { color: sign === '+' ? theme.colors.incomeText : theme.colors.expenseText },
         ]}
       >
         {sign}
