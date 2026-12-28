@@ -62,7 +62,7 @@ export function AccountModal({
       title={direction === 'lent' ? 'Receiving account' : 'EMI account'}
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} style={styles.errorText} />
+          <FormError message={error} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : 'Save'}

@@ -203,7 +203,7 @@ export function AddCategoryModal({
       onClose={askThenClose}
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} style={styles.errorText} />
+          <FormError message={error} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : category ? 'Save changes' : 'Create category'}

@@ -41,11 +41,6 @@ export const styles = themedStyles(() =>
       marginTop: 4,
     },
 
-    goalError: {
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      color: theme.colors.expenseText,
-      marginBottom: 8,
-    },
+    goalError: { marginBottom: 8 },
   })
 );

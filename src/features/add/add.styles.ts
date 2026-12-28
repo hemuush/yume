@@ -383,13 +383,7 @@ export const styles = themedStyles(() =>
     },
     detailChipDisabled: { opacity: theme.opacity.disabled },
     detailChipTextMuted: { color: theme.colors.home.secondaryText },
-    error: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 12,
-      color: theme.colors.expenseText,
-      textAlign: 'center',
-      marginBottom: 8,
-    },
+    error: { marginBottom: 8 },
     income: { color: theme.colors.incomeText },
   })
 );

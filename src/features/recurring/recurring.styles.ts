@@ -100,10 +100,5 @@ export const styles = themedStyles(() =>
       justifyContent: 'space-between',
       marginBottom: 14,
     },
-    errorText: {
-      fontFamily: theme.font.body,
-      color: theme.colors.expenseText,
-      fontSize: 13,
-    },
   })
 );

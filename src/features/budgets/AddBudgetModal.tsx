@@ -108,7 +108,7 @@ function BudgetForm({
       onClose={askThenClose}
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} style={styles.errorText} />
+          <FormError message={error} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : saved ? 'Budget saved' : editing ? 'Save changes' : 'Create budget'}

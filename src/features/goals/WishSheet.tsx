@@ -156,7 +156,7 @@ export function WishSheet({ item, data, close, onChanged, shared }: Props) {
       onClose={backLabel ? goBack : askThenClose}
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} style={s.error} />
+          <FormError message={error} />
           {similar && (
             <PrimaryButton
               compact

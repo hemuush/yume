@@ -138,7 +138,7 @@ export function RefundTracker({
         subtitle={refund?.closed ? 'No longer tracked' : undefined}
         icon="corner-down-left"
       />
-      <FormError message={error} style={styles.errorText} />
+      <FormError message={error} />
       {!loaded ? (
         error && <Text style={styles.hintText}>Close this entry and open it again to retry.</Text>
       ) : (
