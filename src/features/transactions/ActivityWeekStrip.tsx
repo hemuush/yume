@@ -16,7 +16,6 @@ const SHORT_DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 /** A capsule's height, and the room above it for the tagged day's amount. */
 const BAR_MAX = 56;
 export const WEEK_AREA = BAR_MAX + 24;
-const AREA = WEEK_AREA;
 /** The least a day with any spending shows: a full round end. */
 const BAR_MIN = 14;
 
@@ -94,7 +93,7 @@ export function ActivityWeekStrip({
               accessibilityRole="button"
               accessibilityState={{ selected: isSelected, disabled }}
               accessibilityHint={isSelected ? 'Show the full week' : undefined}
-              accessibilityLabel={`${SHORT_DAY[dt.getDay()]} ${dt.getDate()}${
+              accessibilityLabel={`${SHORT_DAY[dt.getDay()]} ${dt.getDate()}${day.today ? ', today' : ''}${
                 day.future || hideAmounts ? '' : `, ${formatMoney(day.totalMinor)}`
               }`}
             >
@@ -157,7 +156,7 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     row: { flexDirection: 'row', gap: 6 },
     day: { flex: 1, minWidth: 0, alignItems: 'center', paddingBottom: 4 },
-    area: { alignSelf: 'stretch', height: AREA, alignItems: 'center', justifyContent: 'flex-end' },
+    area: { alignSelf: 'stretch', height: WEEK_AREA, alignItems: 'center', justifyContent: 'flex-end' },
     track: {
       position: 'absolute',
       bottom: 0,
