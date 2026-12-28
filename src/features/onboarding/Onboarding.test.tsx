@@ -219,6 +219,32 @@ describe('Onboarding account step', () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
+  it('without rent, says what a month leaves and not “after rent”', async () => {
+    const tree = await render();
+    await act(async () => {
+      byLabel(tree, 'Take-home pay a month').props.onChangeText('60000');
+    });
+    expect(shownText(tree)).toContain('₹60,000 a month · about ₹2,000 a day');
+  });
+
+  it('gives the pay and rent amounts a line of their own at large text sizes', async () => {
+    const { StyleSheet } = require('react-native');
+    const size = jest.spyOn(require('react-native'), 'useWindowDimensions');
+    const width = async (fontScale: number) => {
+      size.mockReturnValue({ width: 393, height: 852, scale: 3, fontScale });
+      const tree = await render();
+      const found = StyleSheet.flatten(byLabel(tree, 'Take-home pay a month').props.style).width;
+      act(() => tree.unmount());
+      return found;
+    };
+    try {
+      expect(await width(1)).toBe(104);
+      expect(await width(2)).toBe('auto');
+    } finally {
+      size.mockRestore();
+    }
+  });
+
   it('before any pay is typed, the result card asks for it', async () => {
     const tree = await render();
     expect(shownText(tree)).toContain('Add your pay to see what is left each month.');
@@ -380,6 +406,18 @@ describe('Onboarding restore from a backup', () => {
     expect(setHasOnboarded).toHaveBeenCalledWith(true);
     expect(onDone).toHaveBeenCalledTimes(1);
     expect(createAccountMock).not.toHaveBeenCalled();
+  });
+
+  it('says when part of the backup could not come over', async () => {
+    jest.mocked(restoreKeepingSafetyCopy).mockResolvedValueOnce({
+      skippedColumns: ['transactions.mood'],
+      emptiedTables: [],
+      undoAvailable: true,
+    });
+    const tree = await render();
+    await press(byLabel(tree, 'I have a Yume backup'));
+    await press(titled(tree, 'Restore this backup'));
+    expect(showAlert).toHaveBeenCalledWith('Restore complete', expect.stringContaining('transactions.mood'));
   });
 
   it('still finishes onboarding when the post-restore resync throws', async () => {

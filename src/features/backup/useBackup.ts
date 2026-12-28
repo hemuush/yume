@@ -40,6 +40,7 @@ import { authenticate } from '@/lib/appLock';
 import { errorMessage } from '@/lib/errorMessage';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { showAlert } from '@/components/AppDialog';
+import { skippedNote } from './restoreNotes';
 import { backupStatus, formatWhen } from './backupStatus';
 import { useAppLock } from '@/lib/AppLockContext';
 
@@ -211,13 +212,7 @@ export function useBackup() {
     void resyncAfterRestore();
     const note =
       (wishlistNotice ? '\n\n' + wishlistNotice : '') +
-      (skippedColumns.length > 0
-        ? `\n\n${skippedColumns.length} field${
-            skippedColumns.length === 1 ? '' : 's'
-          } in this backup aren’t part of this version of Yume and were skipped (${skippedColumns.join(
-            ', '
-          )}). Everything else was restored.`
-        : '');
+      (skippedColumns.length > 0 ? '\n\n' + skippedNote(skippedColumns) : '');
     // An older backup has no section for something added since: what was here is gone, so say what.
     const emptiedNote =
       emptiedTables.length > 0

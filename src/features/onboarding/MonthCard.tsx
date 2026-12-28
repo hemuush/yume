@@ -6,6 +6,8 @@ import { CategoryIcon } from '@/components/CategoryIcon';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 import { withPressed } from '@/lib/pressed';
+import { useStacked } from '@/hooks/useStacked';
+import { formatMoney } from '@/lib/money';
 import { ordinalDay } from './starterMonth';
 
 /** The two rows of the month card: an amount and the day of the month it lands. */
@@ -33,6 +35,7 @@ export function MonthCard({
   onAmount: (key: MonthRowKey, text: string) => void;
   onDay: (key: MonthRowKey, day: number) => void;
 }) {
+  const stacked = useStacked();
   return (
     <View style={styles.card}>
       {MONTH_ROWS.map((row, i) => (
@@ -44,11 +47,11 @@ export function MonthCard({
             square={36}
           />
           <View style={styles.mid}>
-            <View style={styles.line}>
-              <Text style={styles.label}>{row.label}</Text>
+            <View style={[styles.line, stacked && styles.lineStacked]}>
+              <Text style={[styles.label, stacked && styles.labelStacked]}>{row.label}</Text>
               <AmountField
-                style={styles.amount}
-                placeholder="₹0"
+                style={[styles.amount, stacked && styles.amountStacked]}
+                placeholder={formatMoney(0)}
                 placeholderTextColor={theme.colors.textMuted}
                 value={amounts[row.key]}
                 onChangeText={(v) => onAmount(row.key, v)}
@@ -105,6 +108,10 @@ const styles = themedStyles(() =>
     divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
     mid: { flex: 1, minWidth: 0 },
     line: { flexDirection: 'row', alignItems: 'center' },
+    // Large text: the amount goes under its name, where all of it fits.
+    lineStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 4 },
+    labelStacked: { flex: 0 },
+    amountStacked: { width: 'auto', marginRight: 6 },
     label: { flex: 1, fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
     sub: { flex: 1, fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     step: { width: 44, height: 36, alignItems: 'center', justifyContent: 'center' },
