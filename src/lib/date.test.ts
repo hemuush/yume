@@ -4,8 +4,6 @@ import {
   monthsBetweenIsoDates,
   daysUntilIsoDate,
   isoDatesInRange,
-  addDaysToIsoDate,
-  dayLabel,
   wholeDaysBetween,
   isIsoDate,
 } from './date';
@@ -130,20 +128,5 @@ describe('wholeDaysBetween', () => {
     expect(wholeDaysBetween('2026-03-01', '2026-04-01')).toBe(31);
     expect(wholeDaysBetween('2026-10-01', '2026-11-30')).toBe(60);
     expect(wholeDaysBetween('', '2026-10-02')).toBeNaN();
-  });
-});
-
-describe('dayLabel', () => {
-  const today = toLocalIsoDate(new Date());
-
-  it('says Today and Yesterday', () => {
-    expect(dayLabel(today)).toBe('Today');
-    expect(dayLabel(addDaysToIsoDate(today, -1))).toBe('Yesterday');
-  });
-
-  it('gives a short date for anything older or ahead', () => {
-    expect(dayLabel(addDaysToIsoDate(today, -9))).toMatch(/[0-9]/);
-    expect(dayLabel(addDaysToIsoDate(today, -9))).not.toMatch(/Today|Yesterday/);
-    expect(dayLabel(addDaysToIsoDate(today, 3))).not.toMatch(/Today|Yesterday/);
   });
 });

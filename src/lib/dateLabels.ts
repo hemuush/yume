@@ -1,4 +1,4 @@
-import { parseLocalIsoDate } from './date';
+import { daysUntilIsoDate, parseLocalIsoDate } from './date';
 
 /**
  * The app's date labels, in the phone's locale ("5 Oct" in India, "Oct 5" in the US).
@@ -41,6 +41,14 @@ export const longDate = label({ day: 'numeric', month: 'long', year: 'numeric' }
  */
 export const dayMonthMaybeYear = (iso: string, today: Date = new Date()) =>
   iso.slice(0, 4) === String(today.getFullYear()) ? dayMonth(iso) : dayMonthYear(iso);
+
+/** "Today", "Yesterday", or the short date ("27 Sep", with its year once that is not this one): a day as a person says it. */
+export function dayLabel(iso: string, today: Date = new Date()): string {
+  const days = daysUntilIsoDate(iso, today);
+  if (days === 0) return 'Today';
+  if (days === -1) return 'Yesterday';
+  return dayMonthMaybeYear(iso, today);
+}
 
 /** "Thu 1 Oct" */
 export const weekdayDayMonth = label({ weekday: 'short', day: 'numeric', month: 'short' });

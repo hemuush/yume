@@ -6,7 +6,7 @@ import { Category, Transaction } from '@/types';
 import { JustAddedGlow } from '@/components/JustAddedGlow';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { Amount } from '@/components/Amount';
-import { dayLabel } from '@/lib/date';
+import { dayLabel } from '@/lib/dateLabels';
 import { categoryPath, joinSub } from '@/lib/categoryLabel';
 import { screenStyles as h, SCREEN } from '@/components/screenStyles';
 import { useAccent } from '@/theme/AccentContext';
