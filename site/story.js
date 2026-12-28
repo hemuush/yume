@@ -272,7 +272,7 @@
           }),
           function (a) {
             entry.amt = a.n;
-            ask('From which account?', [{ label: 'Cash' }, { label: 'HDFC Bank' }], function (c) {
+            ask('Which account did you pay from?', [{ label: 'Cash' }, { label: 'HDFC Bank' }], function (c) {
               entry.acct = c.label;
               when();
             });

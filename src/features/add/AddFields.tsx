@@ -187,7 +187,7 @@ export function FriendFields({
         />
       </View>
       <View style={styles.section}>
-        <Text style={styles.label}>Cash moved?</Text>
+        <Text style={styles.label}>Did money move?</Text>
         <View style={styles.chipRow}>
           <Chip
             ledgerStyle

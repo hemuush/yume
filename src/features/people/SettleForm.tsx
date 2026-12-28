@@ -55,7 +55,7 @@ export const SettleForm = memo(function SettleForm({
 
       <Text style={styles.fieldLabel}>Did money move?</Text>
       <View style={styles.chipRow}>
-        <Chip label="Just adjust balance" active={accountId === null} onPress={() => form.setAccount(null)} />
+        <Chip label="Balance only" active={accountId === null} onPress={() => form.setAccount(null)} />
         {accounts.map((acc) => (
           <Chip
             key={acc.id}

@@ -212,7 +212,7 @@ describe('recording money with an account', () => {
 
   it('only adjusts the balance, signed, when no cash moved', async () => {
     const { tree, chip } = await renderWithAccount();
-    act(() => chip('Just adjust balance').props.onPress());
+    act(() => chip('Balance only').props.onPress());
     await act(async () => {
       await button(tree, 'They owe more').props.onPress();
     });

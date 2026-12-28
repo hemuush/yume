@@ -99,7 +99,7 @@ export async function saveWish(d: WishDraft, previous?: Wish) {
   const db = await getDb();
   await db.withTransactionAsync(async (tx) => {
     const old = previous ? await current(tx, previous) : null;
-    if (old?.purchase || old?.archived) throw new Error('Reopen this item before editing.');
+    if (old?.purchase || old?.archived) throw new Error('Reopen this wish before editing.');
     if (d.category) await checkCategory(tx, d.category);
     if (old && old.account !== d.account) await release(tx, old);
     if (d.account) await assertReservableAccount(tx, d.account);

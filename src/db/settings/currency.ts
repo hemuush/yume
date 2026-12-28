@@ -35,7 +35,7 @@ export async function setDefaultCurrency(code: string): Promise<void> {
     if (code !== (current?.value ?? DEFAULT_CURRENCY)) {
       if (await currencyInUse(tx))
         throw new Error(
-          'The default currency can’t change while loans, goals, IOUs or budgets use it. Their amounts can’t be converted automatically.'
+          'The default currency can’t change while loans, goals, budgets or Friends & family use it. Their amounts can’t be converted automatically.'
         );
     }
     await tx.runAsync(

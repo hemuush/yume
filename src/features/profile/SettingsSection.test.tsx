@@ -221,7 +221,7 @@ describe('Profile · Settings section', () => {
   it('says why the currency can’t change, and opens no list', async () => {
     mockCurrencyLocked = true;
     const tree = await render();
-    expect(texts(tree)).toContain('Can’t change while loans, goals, IOUs or budgets use it');
+    expect(texts(tree)).toContain('Can’t change while loans, goals, budgets or Friends & family use it');
     const currency = tree.root
       .findAllByType(require('@/components/SettingsRow').SettingsRow)
       .find((n) => n.props.label === 'Default currency')!;

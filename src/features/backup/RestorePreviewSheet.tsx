@@ -89,7 +89,7 @@ export function RestorePreviewSheet({
           {preview.lostCount > 0
             ? `${preview.lostCount} ${preview.lostCount === 1 ? 'entry' : 'entries'} on this phone will be removed because the backup doesn’t include ${preview.lostCount === 1 ? 'it' : 'them'}. `
             : 'The backup includes all current entries. Later edits may be replaced. '}
-          {!made ? 'The backup date couldn’t be verified. ' : null}Yume will try to save a recovery copy
+          {!made ? 'The backup date couldn’t be verified. ' : null}Yume will try to save a recovery snapshot
           before restoring.
         </Text>
       </View>

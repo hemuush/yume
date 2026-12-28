@@ -182,7 +182,7 @@ export function buildExportWorkbook(data: ExportData, period: ReportPeriod = { k
     'Date',
     'Type',
     'Account',
-    'To Account',
+    'To account',
     'Category',
     'Subcategory',
     'Money in',

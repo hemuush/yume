@@ -237,7 +237,7 @@ export function UpdateValueSheet({
                 ? `Your last update plus the ${money(sinceMinor)} you’ve put in since.`
                 : sinceMinor < 0
                   ? `Your last update minus the ${money(-sinceMinor)} you’ve taken out since.`
-                  : 'Your last update, nothing has moved since.'}
+                  : 'Your last update. Nothing has moved since.'}
           </Text>
         </View>
       )}

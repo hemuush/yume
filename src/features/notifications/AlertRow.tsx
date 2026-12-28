@@ -26,7 +26,7 @@ const ROWS: Record<AlertKey, { icon: string; label: string; sub: string }> = {
     label: 'Refund follow-ups',
     sub: 'Expected date, then 3 days later',
   },
-  suuCheckins: { icon: 'sprout', label: 'Suu’s check-ins', sub: 'Two lines on the bell screen' },
+  suuCheckins: { icon: 'sprout', label: 'Suu’s check-ins', sub: 'Two lines in Alerts' },
 };
 
 /**
