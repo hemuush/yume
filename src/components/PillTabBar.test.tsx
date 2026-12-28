@@ -57,7 +57,12 @@ const pressOf = (tree: ReactTestRenderer, label: string) =>
 
 it('has three tabs and no Add button: adding an entry starts from Home', () => {
   const { tree, emitter, navigateToTab } = render(0);
-  expect(tree.root.findAll((n) => n.props.accessibilityLabel === 'Add a transaction')).toHaveLength(0);
+  const tabs = tree.root.findAll((n) => typeof n.type === 'string' && n.props.accessibilityRole === 'tab');
+  expect(tabs.map((n) => n.props.accessibilityLabel)).toEqual(['Home', 'Activity', 'You']);
+  const buttons = tree.root.findAll(
+    (n) => typeof n.type === 'string' && n.props.accessibilityRole === 'button'
+  );
+  expect(buttons).toHaveLength(0);
   act(() => pressOf(tree, 'You').props.onPress());
   expect(emitter.emit).toHaveBeenCalledWith({ type: 'tabPress', target: 'you', canPreventDefault: true });
   expect(navigateToTab).toHaveBeenCalledWith('you');
@@ -92,9 +97,10 @@ it('starts the highlight before navigation and follows subsequent route changes'
 
 it('forwards a long press on any tab to the navigator', () => {
   const { tree, emitter } = render(0);
-  const you = tree.root.findAll((n) => n.props.accessibilityLabel === 'You' && n.props.onLongPress)[0];
-  act(() => you.props.onLongPress());
-  expect(emitter.emit).toHaveBeenCalledWith({ type: 'tabLongPress', target: 'you' });
+  for (const label of ['Home', 'Activity', 'You']) act(() => pressOf(tree, label).props.onLongPress());
+  expect(emitter.emit.mock.calls).toEqual(
+    ['index', 'transactions', 'you'].map((target) => [{ type: 'tabLongPress', target }])
+  );
   act(() => tree.unmount());
 });
 

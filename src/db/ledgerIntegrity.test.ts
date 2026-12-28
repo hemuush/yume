@@ -344,10 +344,10 @@ describe('ledger integrity', () => {
 
     it('a valid snapshot still round-trips completely', async () => {
       const snapshot = await buildBackupSnapshot();
-      const before = await countRows();
+      expect(snapshot.tables.transactions.length).toBeGreaterThan(0);
       const { skippedColumns } = await restoreFromSnapshot(snapshot);
       expect(skippedColumns).toEqual([]);
-      expect(await countRows()).toBe(before);
+      expect((await buildBackupSnapshot()).tables).toEqual(snapshot.tables);
     });
   });
 });

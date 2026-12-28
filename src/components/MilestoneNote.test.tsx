@@ -78,7 +78,7 @@ describe('checkClosedBudgetMonth', () => {
     expect(await checkClosedBudgetMonth(now, false)).toBeNull();
   });
 
-  it('stays quiet when a budget went over, and says nothing for being over later', async () => {
+  it('stays quiet when a budget went over, and leaves the month unseen', async () => {
     await createBudget({
       categoryId: food,
       limitAmountMinor: 200000,
@@ -99,6 +99,7 @@ describe('checkClosedBudgetMonth', () => {
     });
     expect(await checkClosedBudgetMonth(now, false)).toBeNull();
   });
+
   it('marks a month seen only after the note was actually shown', async () => {
     await createBudget({
       categoryId: food,

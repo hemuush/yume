@@ -89,7 +89,7 @@ describe('getCarryInMinor', () => {
       amountMinor: 500000,
       date: '2026-10-05',
     });
-    expect(await getCarryInMinor('2026-11-01')).toBeLessThan(0);
+    expect(await getCarryInMinor('2026-11-01')).toBe(60000 + 50000 - 10000 - 7000 - 5000 - 500000);
   });
 
   it('counts a refund as money back on spending, not as income', async () => {

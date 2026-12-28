@@ -47,7 +47,9 @@ describe('Add Transaction helpers', () => {
     await log('Food', '2026-09-05');
     await log('Food', '2026-09-22');
     await log('Groceries', '2026-09-21');
-    await log('Rent', '2026-01-01'); // outside the 90-day window
+    // Twice, so only the 90-day window keeps it out.
+    await log('Rent', '2026-01-01');
+    await log('Rent', '2026-02-01');
     await log('Loan EMI', '2026-09-05'); // system category
     await log('Loan EMI', '2026-09-15');
     await log('Loan EMI', '2026-09-25');
@@ -58,7 +60,7 @@ describe('Add Transaction helpers', () => {
   });
 
   it('counts every transaction', async () => {
-    expect(await countTransactions()).toBe(13);
+    expect(await countTransactions()).toBe(14);
   });
 
   it('remembers Add defaults per type, and treats anything unreadable as "none"', async () => {
@@ -77,7 +79,7 @@ describe('Add Transaction helpers', () => {
     }
   });
 
-  it('offers entries logged at least twice, most repeated first, excluding system, archived and one-offs', async () => {
+  it('offers entries logged at least twice, most repeated first, excluding system, archived, old and one-off ones', async () => {
     const entries = await getRepeatEntries(3, '2026-09-25');
     expect(entries.map((e) => [e.categoryName, e.timesLogged, e.amountMinor])).toEqual([
       ['Transport', 3, 1000],

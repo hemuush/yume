@@ -37,13 +37,15 @@ describe('text contrast', () => {
     }
   }
 
-  it('keeps the Settings warning lines on the red text colour, not the pale coral', () => {
+  it('keeps the warning line of a settings row on a text colour, not the pale coral', () => {
     expect(contrast(c.idCoralDeep, c.surface)).toBeLessThan(4.5);
-    const src = fs.readFileSync(
-      path.join(__dirname, '..', 'features', 'profile', 'SettingsSection.tsx'),
-      'utf8'
-    );
-    expect(src).not.toMatch(/subColor=\{[^}]*idCoralDeep/);
+    const src = path.join(__dirname, '..');
+    const lines = fs
+      .readdirSync(src, { recursive: true, encoding: 'utf8' })
+      .filter((name) => name.endsWith('.tsx') && !name.endsWith('.test.tsx'))
+      .flatMap((name) => fs.readFileSync(path.join(src, name), 'utf8').match(/subColor=\{[^}]*\}/g) ?? []);
+    expect(lines.length).toBeGreaterThan(0);
+    expect(lines.filter((line) => line.includes('idCoralDeep'))).toEqual([]);
   });
 
   it.each(Object.entries(TYPE_WASH))(

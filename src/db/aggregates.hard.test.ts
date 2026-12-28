@@ -1,6 +1,6 @@
 /**
- * Seeded random ledgers compared with brute-force JS sums: period summaries, carry-in, monthly trends and
- * cash flow, budgets (spend, rollover), subscription totals and period ranges, on real SQLite.
+ * Seeded random ledgers compared with brute-force JS sums: period summaries, carry-in, monthly cash
+ * flow, budgets (spend, rollover) and period ranges, on real SQLite.
  */
 import { createRealDataTestDb } from '@/test-support/realDataTestDb';
 
@@ -211,7 +211,7 @@ describe('getPeriodSummary vs brute force', () => {
     }
   });
 
-  it('first and last second of a month land in that month only', async () => {
+  it('two months next to each other add up to the two read together, so no boundary day counts twice', async () => {
     const [feb, mar] = [
       await getPeriodSummary({ start: '2024-02-01', end: '2024-02-29' }),
       await getPeriodSummary({ start: '2024-03-01', end: '2024-03-31' }),
@@ -254,7 +254,7 @@ describe('getPeriodSummary vs brute force', () => {
   });
 });
 
-describe('monthly trend and cash flow', () => {
+describe('monthly cash flow', () => {
   it('match per-month brute force across the year boundary', async () => {
     const ref = new Date(2025, 2, 15);
     const flow = await getMonthlyCashFlow(18, ref);
@@ -324,7 +324,7 @@ describe('budgets', () => {
   });
 });
 
-describe('subscriptions and period ranges', () => {
+describe('period ranges', () => {
   it('month ranges cover leap Feb and the year boundary; previous abuts current', () => {
     for (const [y, m] of MONTHS) {
       const { current, previous } = getPeriodRanges('month', new Date(y, m - 1, 17));

@@ -225,7 +225,6 @@ async function expectNoRefundOverReceived(where: string) {
   expect({ where, over }).toEqual({ where, over: [] });
 }
 
-/** Everything that must hold after any sequence of operations. */
 /** Every category's icon is a built-in name or one emoji, whatever happened to it (edits, undo, restore). */
 async function expectIconsAreIcons(where: string) {
   const rows = await mockDb.getAllAsync<{ name: string; icon: string }>('SELECT name, icon FROM categories');
@@ -238,6 +237,7 @@ async function expectIconsAreIcons(where: string) {
     });
 }
 
+/** Everything that must hold after any sequence of operations. */
 async function expectEverythingHolds(world: World, where: string) {
   await expectIconsAreIcons(where);
   await expectBooksBalance(world, where);
@@ -403,7 +403,6 @@ async function operateExtra(
   memory: {
     splits: string[];
     goals: string[];
-    goneSplits: Awaited<ReturnType<typeof deleteSplit>>[];
     goneGoals: RowSnapshot[];
   }
 ) {
@@ -555,7 +554,6 @@ async function runWorkload(seed: number, steps: number, world: World, checkpoint
   const memory = {
     splits: [] as string[],
     goals: [] as string[],
-    goneSplits: [],
     goneGoals: [] as RowSnapshot[],
   };
   for (let step = 1; step <= steps; step++) {

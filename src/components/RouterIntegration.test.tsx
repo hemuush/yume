@@ -3,6 +3,7 @@
  * a custom tabBar is driven (emitter + navigateToTab instead of navigation) and how a blocked removal is
  * continued, so these checks stand in for tapping through the same paths on a phone.
  */
+import { useEffect } from 'react';
 import { Pressable, Text as RNText, View } from 'react-native';
 import { Stack, Tabs, router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
@@ -31,8 +32,13 @@ Object.assign(
 );
 const { PillTabBar } = require('./PillTabBar') as typeof import('./PillTabBar');
 
+/** How many times each page was made, so a tab that is rebuilt on every visit shows. */
+const mounts: Record<string, number> = {};
 const page = (name: string) =>
   function Page() {
+    useEffect(() => {
+      mounts[name] = (mounts[name] ?? 0) + 1;
+    }, []);
     return <RNText testID={`page-${name}`}>{name}</RNText>;
   };
 
@@ -58,7 +64,8 @@ describe('tab bar on the real router', () => {
     reports: page('reports'),
   };
 
-  it('switches tabs when a tab is pressed, once, without remounting the others', async () => {
+  it('switches tabs when a tab is pressed, without remounting the ones already visited', async () => {
+    for (const name of Object.keys(mounts)) delete mounts[name];
     const view = await renderRouter(tabs, { initialUrl: '/' });
     expect(view.getPathname()).toBe('/');
     await act(async () => {
@@ -69,6 +76,11 @@ describe('tab bar on the real router', () => {
       fireEvent.press(screen.getByLabelText('Activity'));
     });
     expect(view.getPathname()).toBe('/transactions');
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Home'));
+    });
+    expect(view.getPathname()).toBe('/');
+    expect(mounts).toEqual({ home: 1, you: 1, activity: 1 });
   });
 
   it('keeps the current tab when its own tab is pressed again', async () => {
