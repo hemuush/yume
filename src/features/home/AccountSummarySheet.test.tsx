@@ -37,6 +37,7 @@ jest.mock('@/features/transactions/TransactionDetailModal', () => ({
 jest.mock('@/features/investments/InvestmentPanel', () => ({ InvestmentPanel: mockStub('panel') }));
 jest.mock('@/features/investments/UpdateValueSheet', () => ({ UpdateValueSheet: mockStub('value-sheet') }));
 
+import { theme } from '@/constants/theme';
 import { AccountSummarySheet } from './AccountSummarySheet';
 import { ModalSheet } from '@/components/ModalSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -441,6 +442,23 @@ describe('AccountSummarySheet — credit card bill', () => {
     const tree = await render({ account: card, accounts: [card] });
     expect(texts(tree).some((s) => s.startsWith('Left to pay · was due '))).toBe(true);
   });
+
+  it.each([
+    [1, theme.colors.textPrimary],
+    [0, theme.colors.expenseText],
+  ])(
+    'draws what is left to pay %i days before it is due in the right colour',
+    async (daysUntilDue, color) => {
+      const bill = cycle({ daysUntilDue });
+      mockCycle.mockResolvedValue(bill);
+      const tree = await render({ account: card, accounts: [card] });
+      const values = tree.root
+        .findAllByType(Text)
+        .filter((t) => [t.props.children].flat().join('') === formatMoney(bill.leftToPayMinor))
+        .map((t) => StyleSheet.flatten(t.props.style).color);
+      expect(values.at(-1)).toBe(color);
+    }
+  );
 
   it('shows a failure when the bill cannot be read, without hiding the flow', async () => {
     mockCycle.mockRejectedValue(new Error('disk'));

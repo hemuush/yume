@@ -131,8 +131,9 @@ export function CardBill({
               }
               value={money(cycle.leftToPayMinor)}
               strong
+              // Red from the due day itself, as on Home's rows and Plan.
               valueColor={
-                cycle.daysUntilDue < 0 && cycle.leftToPayMinor > 0 ? theme.colors.expenseText : undefined
+                cycle.daysUntilDue <= 0 && cycle.leftToPayMinor > 0 ? theme.colors.expenseText : undefined
               }
             />
           </View>
