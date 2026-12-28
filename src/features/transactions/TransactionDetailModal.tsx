@@ -295,7 +295,15 @@ export function TransactionDetailModal({
       >
         <EntryHero
           hue={transfer ? secondary : (cat?.color ?? theme.colors.textMuted)}
-          icon={role === 'invest' ? 'trending-up' : transfer ? 'swap-horizontal' : (cat?.icon ?? 'tag')}
+          icon={
+            role === 'invest'
+              ? 'trending-up'
+              : role === 'withdraw'
+                ? 'trending-down'
+                : transfer
+                  ? 'swap-horizontal'
+                  : (cat?.icon ?? 'tag')
+          }
           kicker={transfer || !parentName ? kind : `${kind} · ${parentName}`}
           amount={
             <>
