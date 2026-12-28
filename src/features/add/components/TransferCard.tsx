@@ -2,7 +2,7 @@ import { Pressable, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { McIconName } from '@/components/iconName';
 import { Amount } from '@/components/Amount';
-import { accountBadgeColor, accountIcon } from '@/lib/account';
+import { accountHue, accountIcon } from '@/lib/account';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
@@ -44,7 +44,7 @@ export function TransferCard({
       <View
         style={[
           styles.transferIcon,
-          { backgroundColor: account ? accountBadgeColor(account.type, accent) : theme.colors.surfaceAlt },
+          { backgroundColor: account ? accountHue(account.type, accent) : theme.colors.surfaceAlt },
         ]}
       >
         <MaterialCommunityIcons

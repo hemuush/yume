@@ -7,6 +7,7 @@ import fs from 'fs';
 import path from 'path';
 import { theme } from '@/constants/theme';
 import { AVATAR_COLORS } from '@/lib/hueFor';
+import { accountHue } from '@/lib/account';
 import { TYPE_WASH, typeWash } from '@/features/add/addEntry';
 import { PALETTES } from '@/theme/palette';
 import { contrastRatio as contrast } from '@/lib/color';
@@ -74,7 +75,10 @@ describe('avatar initials', () => {
   // Add's avatars and account marks keep their colour in dark mode, so what is on them stays dark there too.
   it.each(['light', 'dark'] as const)('the marks on Add read on their discs in %s', (mode) => {
     const p = PALETTES[mode];
-    for (const disc of [...AVATAR_COLORS, p.primary, p.idCoralDeep])
+    for (const disc of [
+      ...AVATAR_COLORS,
+      ...(['bank', 'cash', 'wallet', 'credit_card', 'savings'] as const).map((t) => accountHue(t, p.primary)),
+    ])
       expect(contrast(p.onFlat, disc)).toBeGreaterThanOrEqual(4.5);
   });
 });
