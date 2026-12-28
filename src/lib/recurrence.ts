@@ -1,5 +1,5 @@
 import type { RecurrenceFrequency } from '@/types';
-import { addDaysToIsoDate, addMonthsToIsoDate } from './date';
+import { addDaysToIsoDate, addMonthsToIsoDate, dayOfIsoDate } from './date';
 
 /**
  * One step of a repeating rule's cadence (every 2 weeks = 14 days). `anchorDay` is the rule's real day-of-month:
@@ -68,4 +68,35 @@ export function advanceOccurrence(
     Math.max(1, rule.intervalCount),
     rule.anchorDay ?? Number(base.slice(8))
   );
+}
+
+/**
+ * The real day, and the date its next run was moved from, that a rule keeps through an edit; the form's preview and the
+ * save both ask here. Both stay while its date and cadence do. On the same date a monthly or yearly rule also keeps its
+ * day through another interval, or a switch between the two; the moved-from date stays only while the run after it still
+ * lands past the next one (yearly to monthly could step back before it). Anything else starts from the new date.
+ */
+export function keptSchedule(
+  current: {
+    nextRunDate: string;
+    frequency: RecurrenceFrequency;
+    intervalCount: number;
+    anchorDay?: number | null;
+    scheduledDate?: string | null;
+  } | null,
+  next: { nextRunDate: string; frequency: RecurrenceFrequency; intervalCount: number }
+): { anchorDay: number; scheduledDate: string | null } {
+  const byMonth = (frequency: RecurrenceFrequency) => frequency === 'monthly' || frequency === 'yearly';
+  const sameCadence = current?.frequency === next.frequency && current.intervalCount === next.intervalCount;
+  if (
+    current?.nextRunDate !== next.nextRunDate ||
+    !(sameCadence || (byMonth(current.frequency) && byMonth(next.frequency)))
+  )
+    return { anchorDay: dayOfIsoDate(next.nextRunDate), scheduledDate: null };
+  const movedFrom = current.scheduledDate ?? null;
+  const anchorDay = current.anchorDay ?? dayOfIsoDate(movedFrom ?? current.nextRunDate);
+  const keepsMove =
+    movedFrom !== null &&
+    (sameCadence || advanceDate(movedFrom, next.frequency, next.intervalCount, anchorDay) > next.nextRunDate);
+  return { anchorDay, scheduledDate: keepsMove ? movedFrom : null };
 }

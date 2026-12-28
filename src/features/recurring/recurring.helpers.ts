@@ -1,6 +1,6 @@
 import { RecurringRule, RecurrenceFrequency } from '@/types';
 import { monthlyCostMinor } from '@/db/subscriptions';
-import { advanceDate } from '@/lib/recurrence';
+import { advanceDate, keptSchedule } from '@/lib/recurrence';
 
 export function frequencyNoun(freq: RecurrenceFrequency, count: number): string {
   const plural = count === 1 ? '' : 's';
@@ -52,8 +52,8 @@ export function typedInterval(text: string, frequency: RecurrenceFrequency): num
 }
 
 /**
- * The next dates an entry will run on as the form stands, up to `count` and never past its end. An edited rule whose
- * dates are untouched keeps its real day: a 31st rule now sitting on the 30th still previews the 31st.
+ * The next dates an entry will run on as the form stands, up to `count` and never past its end. An edited rule on
+ * the same date keeps its real day, as the save does: a 31st rule now sitting on the 30th still previews the 31st.
  */
 export function previewRuns(
   {
@@ -75,15 +75,11 @@ export function previewRuns(
   count = 3
 ): string[] {
   if (endDate !== null && startDate > endDate) return [];
-  const untouched =
-    editing !== null &&
-    startDate === editing.nextRunDate &&
-    frequency === editing.frequency &&
-    interval === editing.intervalCount;
-  const anchor = (untouched && editing.anchorDay) || (anchorDay ?? Number(startDate.slice(8)));
-  const runs = [startDate];
   // The next date can have been moved for this once; the ones after it follow the date it was moved from.
-  let date = untouched ? (editing.scheduledDate ?? startDate) : startDate;
+  const kept = keptSchedule(editing, { nextRunDate: startDate, frequency, intervalCount: interval });
+  const anchor = anchorDay ?? kept.anchorDay;
+  const runs = [startDate];
+  let date = kept.scheduledDate ?? startDate;
   while (runs.length < count) {
     date = advanceDate(date, frequency, interval, anchor);
     if (endDate !== null && date > endDate) break;

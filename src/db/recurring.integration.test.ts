@@ -273,6 +273,34 @@ describe('recurring rules', () => {
     await deleteRecurringRule(rule.id);
   });
 
+  it('a changed interval still steps from the date a postponed run was moved from', async () => {
+    const input = {
+      type: 'expense' as const,
+      accountId,
+      categoryId: expenseCategoryId,
+      amountMinor: 5000,
+      note: 'Postponed over the month end',
+      frequency: 'monthly' as const,
+      intervalCount: 1,
+      nextRunDate: '2027-02-05',
+    };
+    const rule = await createRecurringRule(input);
+    await mockTestDb.runAsync(
+      "UPDATE recurring_rules SET scheduled_date = '2027-01-31', anchor_day = 31 WHERE id = ?",
+      [rule.id]
+    );
+    expect(await updateRecurringRule(rule.id, { ...input, intervalCount: 2 })).toMatchObject({
+      scheduledDate: '2027-01-31',
+      anchorDay: 31,
+    });
+    // Picking another date is a new start.
+    expect(await updateRecurringRule(rule.id, { ...input, nextRunDate: '2027-02-06' })).toMatchObject({
+      scheduledDate: null,
+      anchorDay: 6,
+    });
+    await deleteRecurringRule(rule.id);
+  });
+
   it('isolates a single rule failure so it does not abort the rest of the batch', async () => {
     // A rule whose category was removed via raw SQL: ON DELETE SET NULL leaves categoryId null, which
     // createTransaction rejects; one failing rule must not abort the whole batch.
