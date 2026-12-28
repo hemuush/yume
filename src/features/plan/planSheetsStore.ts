@@ -1,7 +1,7 @@
-import { useSyncExternalStore } from 'react';
 import { showAlert } from '@/components/AppDialog';
 import { getLoanPaymentContext, type LoanPaymentContext } from '@/db/loans';
 import { errorMessage } from '@/lib/errorMessage';
+import { createValueStore, useStoreValue } from '@/lib/valueStore';
 
 export type PlanDetailKind = 'loan' | 'rule' | 'new-rule' | 'record';
 
@@ -24,12 +24,8 @@ const CLOSED: PlanSheetsState = {
  * still in flight never covers a detail opened after it.
  */
 export function createPlanSheets() {
-  let state = CLOSED;
-  const listeners = new Set<() => void>();
-  const set = (next: Partial<PlanSheetsState>) => {
-    state = { ...state, ...next };
-    listeners.forEach((listener) => listener());
-  };
+  const store = createValueStore(CLOSED);
+  const set = (next: Partial<PlanSheetsState>) => store.set((prev) => ({ ...prev, ...next }));
   let ticket = 0;
   let paymentBusy = false;
   const cancelPayment = () => {
@@ -41,13 +37,8 @@ export function createPlanSheets() {
     set({ paying: null, detail: { kind, id } });
   };
   return {
-    get: () => state,
-    subscribe: (listener: () => void) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    get: store.get,
+    subscribe: store.subscribe,
     openDetail,
     closeDetail: () => set({ detail: null }),
     /** Opens the payment sheet for a loan's due installment, once the account and category it goes on are known. */
@@ -76,5 +67,5 @@ export function createPlanSheets() {
 export type PlanSheets = ReturnType<typeof createPlanSheets>;
 
 export function usePlanSheets(sheets: PlanSheets): PlanSheetsState {
-  return useSyncExternalStore(sheets.subscribe, sheets.get);
+  return useStoreValue(sheets);
 }

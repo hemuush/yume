@@ -104,6 +104,10 @@ it.each([
     />
   );
   expect(texts(tree).some((t) => t.includes(label))).toBe(true);
+  // The icon is the only sign on screen that it is an EMI, so the row says it.
+  expect(
+    tree.root.findAll((n) => String(n.props.accessibilityLabel).startsWith(`Home loan, EMI, ${label}, `))
+  ).not.toHaveLength(0);
   // The Pay pill ends the row; the row is the one tap target and opens the pay sheet.
   act(() =>
     tree.root

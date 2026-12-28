@@ -113,7 +113,7 @@ describe('scheduled transfers in the runway and Upcoming', () => {
     nextRunDate: '2026-11-01',
     amountMinor: 500000,
     label: 'SIP · Groww',
-    transfer: { flow: 'out' as const, sub: 'from SBI', invest: true },
+    transfer: { flow: 'out' as const, sub: 'From SBI', invest: true },
   };
   const sweep = {
     ...sip,

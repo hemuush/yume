@@ -54,7 +54,8 @@ export interface Runway {
 const moves = (it: PlanDueItem) =>
   it.kind === 'emi' || it.kind === 'bill' || it.kind === 'income' || it.transfer !== undefined;
 /** Money coming in: income, or a transfer back into spending accounts. */
-const isIn = (it: PlanDueItem) => it.kind === 'income' || it.transfer?.flow === 'in';
+export const isMoneyIn = (it: Pick<PlanDueItem, 'kind' | 'transfer'>) =>
+  it.kind === 'income' || it.transfer?.flow === 'in';
 
 /** The next `count` days from `today`, each with what is due on it and what that adds up to each way. */
 export function buildRunway(items: PlanDueItem[], today: string, count: number): Runway {
@@ -65,8 +66,8 @@ export function buildRunway(items: PlanDueItem[], today: string, count: number):
     return {
       date,
       items: dayItems,
-      outMinor: total(dayItems.filter((it) => !isIn(it))),
-      inMinor: total(dayItems.filter(isIn)),
+      outMinor: total(dayItems.filter((it) => !isMoneyIn(it))),
+      inMinor: total(dayItems.filter(isMoneyIn)),
     };
   });
   return { days };
