@@ -1,22 +1,12 @@
 import { addMonthsToIsoDate, createdLocalDate } from './date';
 import type { Account, InvestmentKind, RecurringRule } from '@/types';
 import type { InvestmentFlow, InvestmentValuation } from '@/db/investmentHistory';
-import {
-  daysBetween,
-  estimatedValue,
-  investmentIdsOf,
-  isValueStale,
-  valueAgeDays,
-  returnPct,
-  type GrowthEstimate,
-} from './investment';
+import { daysBetween, investmentIdsOf, isValueStale, valueAgeDays } from './investment';
 
 /**
  * The investments as one portfolio: totals, chart, SIPs and a yearly rate. Every figure is built from
  * the same per-account numbers each account sheet shows (invested = opening + transfers in; gain = value +
- * taken out − invested), so the page can never disagree with a sheet. With `estimates`, a
- * deposit or provident fund counts at what it has grown to since its last update instead, and says so. Pure: nothing
- * here reads the database.
+ * taken out − invested), so the page can never disagree with a sheet. Pure: nothing here reads the database.
  */
 
 export interface Holding {
@@ -28,15 +18,9 @@ export interface Holding {
   investedMinor: number;
   takenOutMinor: number;
   gainMinor: number | null;
-  returnPct: number | null;
-  valuedAt: string | null;
+  /** Days since its latest value update; null before the first. */
   ageDays: number | null;
   stale: boolean;
-  /** What it has grown to since its last update, when the portfolio counts estimates; the figures above include it. */
-  estimate: GrowthEstimate | null;
-  /** Its value needs typing in: never entered, or old with nothing to estimate it from. */
-  due: boolean;
-  fundingAccountId: string | null;
 }
 
 export interface Portfolio {
@@ -50,49 +34,30 @@ export interface Portfolio {
   takenOutMinor: number;
   /** Gain of the holdings that have a value update; null when none has. */
   gainMinor: number | null;
-  returnPct: number | null;
   /** Holdings still waiting for their first value update. */
   unvaluedCount: number;
-  /** At least one holding counts at an estimate, so the worth is about right rather than exact. */
-  estimated: boolean;
 }
 
-export function buildPortfolio(
-  accounts: Account[],
-  currency: string,
-  today: string,
-  { estimates = false }: { estimates?: boolean } = {}
-): Portfolio {
+export function buildPortfolio(accounts: Account[], currency: string, today: string): Portfolio {
   const all: Holding[] = accounts
     .filter((a) => a.investment && !a.archived)
     .map((a) => {
       const inv = a.investment!;
-      const estimate = estimates ? estimatedValue(a, today) : null;
-      const grown = estimate ? estimate.valueMinor - a.currentBalanceMinor : 0;
-      const gainMinor = inv.gainMinor == null ? null : inv.gainMinor + grown;
-      const stale = isValueStale(inv, today);
       return {
         account: a,
         id: a.id,
         name: a.name,
         kind: inv.kind ?? null,
-        valueMinor: a.currentBalanceMinor + grown,
+        valueMinor: a.currentBalanceMinor,
         investedMinor: inv.investedMinor,
         takenOutMinor: inv.takenOutMinor,
-        gainMinor,
-        returnPct: returnPct({ gainMinor, investedMinor: inv.investedMinor }),
-        valuedAt: inv.valuedAt,
+        gainMinor: inv.gainMinor,
         ageDays: valueAgeDays(inv, today),
-        stale,
-        estimate,
-        due: !estimate && (inv.valuedAt == null || stale),
-        fundingAccountId: inv.fundingAccountId ?? null,
+        stale: isValueStale(inv, today),
       };
     });
   const holdings = all.filter((h) => h.account.currency === currency);
   const valued = holdings.filter((h) => h.gainMinor != null);
-  const gainMinor = valued.length ? valued.reduce((s, h) => s + h.gainMinor!, 0) : null;
-  const base = valued.reduce((s, h) => s + h.investedMinor, 0);
   return {
     currency,
     holdings,
@@ -100,10 +65,8 @@ export function buildPortfolio(
     valueMinor: holdings.reduce((s, h) => s + h.valueMinor, 0),
     investedMinor: holdings.reduce((s, h) => s + h.investedMinor, 0),
     takenOutMinor: holdings.reduce((s, h) => s + h.takenOutMinor, 0),
-    gainMinor,
-    returnPct: gainMinor != null && base > 0 ? (gainMinor / base) * 100 : null,
+    gainMinor: valued.length ? valued.reduce((s, h) => s + h.gainMinor!, 0) : null,
     unvaluedCount: holdings.length - valued.length,
-    estimated: holdings.some((h) => h.estimate),
   };
 }
 
@@ -190,8 +153,7 @@ export interface SeriesPoint {
 
 /**
  * Worth against money put in, at each date a value was entered and at today. A holding counts from the day it
- * was opened; with no update yet it is worth what was put in, and after one it is that value plus what moved
- * since. A holding that counts at an estimate grows between its last update and today in the same way.
+ * was opened; with no update yet it is worth what was put in, and after one it is that value plus what moved since.
  */
 export function buildSeries(
   portfolio: Portfolio,
@@ -232,18 +194,11 @@ export function buildSeries(
       const balance = balances.get(h.id)!;
       if (opened > date && !balance.hasFlow) continue;
       putIn += h.account.openingBalanceMinor + balance.moved;
-      value += balance.moved + balance.adjustment + (h.estimate ? grownBy(h.account, date) : 0);
+      value += balance.moved + balance.adjustment;
     }
     return { date, valueMinor: value, putInMinor: putIn };
   };
   return dates.map(at);
-}
-
-/** What a deposit or provident fund has earned since its last update, as of `date` (0 before it). */
-function grownBy(account: Account, date: string): number {
-  if (!account.investment?.valuedAt || account.investment.valuedAt >= date) return 0;
-  const estimate = estimatedValue(account, date);
-  return estimate ? estimate.valueMinor - account.currentBalanceMinor : 0;
 }
 
 /** The slice of the series within the last `months` months (all of it when null). */
