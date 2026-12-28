@@ -14,8 +14,9 @@ afterEach(() => {
 jest.mock('@/components/ModalSheet', () => ({ ModalSheet: () => null }));
 jest.mock('@/lib/money', () => ({
   ...jest.requireActual('@/lib/money'),
-  formatMoney: (minor: number) => `₹${minor / 100}`,
-  formatMoneyDisplay: (minor: number) => `₹${minor / 100}`.replace(/^-/, '−'),
+  // The sign goes ahead of the symbol, as the real ones write it.
+  formatMoney: (minor: number) => `${minor < 0 ? '-' : ''}₹${Math.abs(minor) / 100}`,
+  formatMoneyDisplay: (minor: number) => `${minor < 0 ? '−' : ''}₹${Math.abs(minor) / 100}`,
 }));
 
 import { TrendChart } from './TrendChart';
@@ -68,6 +69,25 @@ describe('TrendChart sentence', () => {
     mounted.push(r);
     expect(texts(r)).toContain('Oct: ₹250 net worth');
   });
+  it('writes a net worth below zero with a true minus', () => {
+    let r!: ReactTestRenderer;
+    act(() => {
+      r = create(
+        <TrendChart
+          fixedKind="netWorth"
+          trend={[]}
+          baseline={null}
+          netWorthTrend={[
+            { label: 'Aug', netWorthMinor: -60000 },
+            { label: 'Sep', netWorthMinor: -50000 },
+            { label: 'Oct', netWorthMinor: -25000 },
+          ]}
+        />
+      );
+    });
+    mounted.push(r);
+    expect(texts(r).join(' | ')).toContain('now −₹250.');
+  });
   it('reads the selected monthly amount rather than a whole-year total and disables missing slots', () => {
     let r!: ReactTestRenderer;
     act(() => {
@@ -100,9 +120,7 @@ describe('TrendChart sentence', () => {
   });
 
   it('reads a month still going as "so far"', () => {
-    expect(texts(chart(true))).toContain(
-      'Oct: ₹13784 · 59% below your usual · so far versus full recorded months'
-    );
+    expect(texts(chart(true))).toContain('Oct: ₹13784 · 59% below your usual · so far');
   });
 });
 
@@ -198,7 +216,7 @@ describe('TrendChart touch', () => {
     expect(texts(r).some((t) => t.startsWith('Open '))).toBe(false);
     at(14);
     act(() => {
-      pressable(r, 'Open May in Reports ›').props.onPress();
+      pressable(r, 'Open May ›').props.onPress();
     });
     expect(open).toHaveBeenCalledTimes(1);
     at(286);

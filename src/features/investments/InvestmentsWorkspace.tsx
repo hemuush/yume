@@ -7,6 +7,7 @@ import ReanimatedAnimated from 'react-native-reanimated';
 import { Text } from '@/components/Text';
 import { ListCard } from '@/components/SummaryCard';
 import { AddButton } from '@/components/AddButton';
+import { EmptyState } from '@/components/EmptyState';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { SettingsRow } from '@/components/SettingsRow';
 import { CardRowsSkeleton } from '@/components/ListSkeleton';
@@ -17,7 +18,7 @@ import { SCREEN } from '@/components/screenStyles';
 import { SkyHeader } from '@/components/SkyHeader';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
 import { HoldingRow } from '@/features/investments/HoldingRow';
-import { InvestmentsHero, StartTracking } from '@/features/investments/InvestmentsHero';
+import { InvestmentsHero } from '@/features/investments/InvestmentsHero';
 import { PortfolioCard } from '@/features/investments/PortfolioCard';
 import { InvestmentsSheets } from '@/features/investments/InvestmentsSheets';
 import { createInvestmentsSheets } from '@/features/investments/investmentsSheetsStore';
@@ -133,18 +134,25 @@ export default function InvestmentsWorkspace() {
               message={loadError}
               onRetry={() => void reload()}
               embedded
+              placement="section"
             />
           )}
           {!loaded && !loadError ? (
             // The same placeholders every other screen shows while it loads, instead of an empty screen.
             <>
               <InvestmentsHeroSkeleton />
-              <View style={{ marginTop: 16 }}>
+              <View style={styles.skeletonRows}>
                 <CardRowsSkeleton rows={3} subtitle />
               </View>
             </>
           ) : none ? (
-            <StartTracking onAdd={sheets.openAdd} />
+            <EmptyState
+              scene="chart"
+              title="No investments yet"
+              subtitle="Add one, then update its value now and then to see the gain."
+            >
+              <PrimaryButton title="Add an investment" onPress={sheets.openAdd} />
+            </EmptyState>
           ) : (
             loaded && (
               <>
@@ -218,10 +226,7 @@ export default function InvestmentsWorkspace() {
                 )}
 
                 {(hasLocalHoldings || sips.length > 0) && (
-                  <Section
-                    compact
-                    title={sipMonthly > 0 ? `Monthly SIPs · ${money(sipMonthly)} a month` : 'Monthly SIPs'}
-                  >
+                  <Section compact title={sipMonthly > 0 ? `SIPs · ${money(sipMonthly)} a month` : 'SIPs'}>
                     <ListCard>
                       {sips.map((sip, i) => (
                         <SipRow
@@ -237,7 +242,7 @@ export default function InvestmentsWorkspace() {
                           icon="plus"
                           round
                           label="Add a SIP"
-                          sub="The same amount into an investment every month"
+                          sub={sips.length === 0 ? 'The same amount every month' : undefined}
                           onPress={() => choose('sip')}
                           divider={sips.length > 0}
                         />
@@ -260,6 +265,7 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
     hint: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textMuted },
+    skeletonRows: { marginTop: SCREEN.sectionGap },
     hintPad: { marginHorizontal: SCREEN.gutter, marginTop: 6 },
     mainActions: {
       flexDirection: 'row',

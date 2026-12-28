@@ -103,7 +103,7 @@ export const CategoriesSheets = memo(function CategoriesSheets({
       <ActionSheet
         visible={!!manage}
         onClose={sheets.closeManage}
-        title={manage?.archived ? 'Manage archived category' : 'Manage category'}
+        title={manage?.cat.name}
         items={manageItems}
       />
     </>

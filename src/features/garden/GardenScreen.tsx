@@ -1,7 +1,6 @@
 import { ScaleButton } from '@/components/ScaleButton';
 import Animated from 'react-native-reanimated';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
-import { Appear } from '@/components/Appear';
 import { useCallback, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/Text';
@@ -18,13 +17,16 @@ import { Skeleton } from '@/components/Skeleton';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
 import { GardenMonthCard } from './GardenMonthCard';
 import { buildGardenMonth } from './gardenMonth';
+import { gardenFrame, useSceneHeight } from './gardenFrame';
 import { GardenScene } from './GardenScene';
 import { FlickCard } from './FlickCard';
 import { GardenMonthBack } from './GardenMonthBack';
 import { theme } from '@/constants/theme';
+import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { AmountField, AmountPadDock } from '@/components/AmountField';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { FormError } from '@/components/FormError';
 import { toMinor, formatMoney } from '@/lib/money';
 import { styles } from './garden.styles';
 import { errorMessage } from '@/lib/errorMessage';
@@ -33,10 +35,9 @@ import { usePrivacy } from '@/theme/PrivacyContext';
 const POT_COUNT = 5;
 
 function noteFor(stage: GrowthStage, streak: number): string {
-  // `stage === 'seed'` only happens at streak exactly 0 (stageForStreak's threshold); today's logged spend
-  // resolves the streak at once, so there is no separate in-between state to word differently.
+  // A seed means a streak of exactly 0 today, and a day with nothing spent counts as kept: today has gone over.
   const days = `${streak} day${streak === 1 ? '' : 's'} running`;
-  if (stage === 'seed') return 'No streak right now. Spend under today’s goal to plant a seed.';
+  if (stage === 'seed') return 'Over today’s goal. A new streak can start tomorrow.';
   if (stage === 'sprout') return `${days}. ${3 - streak} more and it’s a sapling.`;
   if (stage === 'sapling') return `${days}. ${7 - streak} more and it blooms.`;
   return `${days}, in full bloom. A day over the goal starts it again from a seed.`;
@@ -45,6 +46,7 @@ function noteFor(stage: GrowthStage, streak: number): string {
 /** Daily spending-goal progress and streak history, with provisional results for today. */
 export default function GardenScreen() {
   const insets = useSafeAreaInsets();
+  const sceneHeight = useSceneHeight();
   // The header sits over the page and shrinks as it scrolls; the amount pad's scroll tracking feeds it.
   const { collapse, headerHeight, scrollHandler } = useCollapsingHeader('garden');
   const [dailyGoalMinor, setDailyGoalMinor] = useState<number | null>(null);
@@ -102,6 +104,8 @@ export default function GardenScreen() {
     }
   };
 
+  const startGoalOnce = useSaveOnce(startGoal);
+
   const today = toLocalIsoDate(new Date());
   const streakToday = series.length > 0 ? series[series.length - 1].streakDays : 0;
   // The bed shows the last five days; the calendar the whole month so far.
@@ -117,15 +121,13 @@ export default function GardenScreen() {
       <View style={styles.container}>
         <HomeWallpaper />
         <SkyHeader title="Suu’s garden" showBack wallpaper />
-        <View style={{ paddingTop: 20 }}>
-          <View style={styles.sceneSkeleton}>
-            {Array.from({ length: POT_COUNT }, (_, i) => (
-              <View key={i} style={styles.skeletonPot}>
-                <Skeleton width={30} height={40} radius={8} />
-                <Skeleton width={36} height={11} radius={6} />
-              </View>
-            ))}
-          </View>
+        <View style={[gardenFrame.card, styles.sceneSkeleton, { height: sceneHeight }]}>
+          {Array.from({ length: POT_COUNT }, (_, i) => (
+            <View key={i} style={styles.skeletonPot}>
+              <Skeleton width={30} height={40} radius={8} />
+              <Skeleton width={36} height={11} radius={6} />
+            </View>
+          ))}
         </View>
       </View>
     );
@@ -163,18 +165,19 @@ export default function GardenScreen() {
               }}
             >
               {loadError && (
-                <Appear style={styles.errorBanner}>
-                  <Text style={styles.errorTitle}>Couldn’t load your garden</Text>
-                  <Text style={styles.errorDetail}>{loadError}</Text>
-                  <PrimaryButton title="Retry" compact variant="secondary" onPress={() => void reload()} />
-                </Appear>
+                <ScreenLoadError
+                  title="your garden"
+                  message={loadError}
+                  onRetry={() => void reload()}
+                  embedded
+                />
               )}
 
               {dailyGoalMinor == null ? (
                 <EmptyState
                   scene="grow"
                   title="Set a daily goal to start"
-                  subtitle="Every day you keep under it plants something here. You can change it any time from Today on Home."
+                  subtitle="Each day you stay under it grows a plant."
                 >
                   <AmountField
                     label="Amount per day"
@@ -182,11 +185,11 @@ export default function GardenScreen() {
                     onChangeText={setGoalInput}
                     placeholder="e.g. 800"
                   />
-                  {goalError && <Text style={styles.goalError}>{goalError}</Text>}
+                  <FormError message={goalError} style={styles.goalError} />
                   <PrimaryButton
-                    title={goalSaving ? 'Saving…' : 'Start growing'}
-                    onPress={startGoal}
-                    disabled={goalSaving}
+                    title={goalSaving ? 'Saving…' : 'Save goal'}
+                    onPress={() => void startGoalOnce()}
+                    loading={goalSaving}
                   />
                 </EmptyState>
               ) : (
@@ -196,7 +199,8 @@ export default function GardenScreen() {
                       <GardenScene
                         days={potDays}
                         today={today}
-                        note={noteFor(stageToday, streakToday)}
+                        // Empty only while the days are read again after amounts are hidden or shown.
+                        note={series.length > 0 ? noteFor(stageToday, streakToday) : 'Adding up your days…'}
                         spentMinor={todaySpentMinor}
                         goalMinor={dailyGoalMinor}
                         showSun={todaySpend?.private === hideAmounts && !hideAmounts}
@@ -233,10 +237,9 @@ export default function GardenScreen() {
                       <Text style={styles.editGoalText}>Edit goal</Text>
                     </ScaleButton>
                   </View>
-                  <Text style={styles.introHint}>
-                    {hideAmounts ? 'Sensitive spending excluded from the amount above. ' : ''}Today’s result
-                    can change until the day ends.
-                  </Text>
+                  {hideAmounts && (
+                    <Text style={styles.introHint}>Sensitive spending isn’t counted here.</Text>
+                  )}
 
                   <GardenMonthCard month={month} today={today} />
                 </>

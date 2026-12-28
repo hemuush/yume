@@ -50,7 +50,17 @@ export function MilestoneNoteProvider({ children }: { children: React.ReactNode 
       else haptics.tap();
       void AccessibilityInfo.announceForAccessibility(`${copy.title}. ${copy.body}`);
       setShown({ ...copy, key: keyRef.current });
+      const key = keyRef.current;
       timer.current = setTimeout(dismiss, SHOW_MS);
+      // Someone who set their phone to give more time to read gets it, as with the undo toast.
+      void AccessibilityInfo.getRecommendedTimeoutMillis(SHOW_MS).then(
+        (ms) => {
+          if (ms <= SHOW_MS || key !== keyRef.current || !timer.current) return;
+          clearTimeout(timer.current);
+          timer.current = setTimeout(dismiss, ms);
+        },
+        () => {}
+      );
     },
     [dismiss]
   );
@@ -58,6 +68,7 @@ export function MilestoneNoteProvider({ children }: { children: React.ReactNode 
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current);
+      timer.current = null;
     },
     []
   );

@@ -1,3 +1,4 @@
+import { useConfirmClose } from '@/hooks/useConfirmClose';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/Text';
@@ -16,6 +17,7 @@ import { NOTE_MAX_LENGTH } from '@/lib/textLimits';
 import { AmountField } from '@/components/AmountField';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ToggleSwitch } from '@/components/ToggleSwitch';
+import { FormError } from '@/components/FormError';
 import { GoalAccountField } from './GoalAccountField';
 import { styles } from './goals.styles';
 import { useSheetMutation } from '@/hooks/useSheetMutation';
@@ -51,6 +53,11 @@ function AddGoalForm({ visible, accounts, onClose, onCreated }: AddGoalProps) {
     setReservesAccount(false);
     setTracksAccount(accounts.find((a) => a.id === id)?.type === 'savings');
   };
+
+  const askThenClose = useConfirmClose(
+    () => !saved && [name, target, noteToSelf].some((text) => text.trim()),
+    onClose
+  );
 
   const targetMinor = inputMinor(target);
   // The same monthly figure the goal screens show, worked out as if nothing were saved yet.
@@ -101,12 +108,12 @@ function AddGoalForm({ visible, accounts, onClose, onCreated }: AddGoalProps) {
   return (
     <ModalSheet
       dismissible={!saving}
-      title="Savings goal"
+      title="New goal"
       visible={visible}
-      onClose={onClose}
+      onClose={askThenClose}
       footer={
         <View style={f.footerCol}>
-          {error && <Text style={styles.errorText}>{error}</Text>}
+          <FormError message={error} style={styles.errorText} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : saved ? 'Goal saved' : 'Create goal'}
@@ -192,7 +199,7 @@ function AddGoalForm({ visible, accounts, onClose, onCreated }: AddGoalProps) {
           numberOfLines={3}
           style={styles.noteInput}
         />
-        <Text style={styles.modalHint}>Sealed until you finish saving. Suu hands it back to you then.</Text>
+        <Text style={styles.modalHint}>Shown again when you reach the goal.</Text>
       </View>
     </ModalSheet>
   );

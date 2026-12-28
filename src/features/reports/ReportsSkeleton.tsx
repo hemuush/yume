@@ -16,8 +16,8 @@ export function ReportsSkeleton({
   const width = Math.max(0, useContentWidth() - 2 * SCREEN.gutter);
   return (
     <View style={[styles.wrap, !inline && styles.inset]} accessibilityLabel="Loading report">
-      <Skeleton width={width} height={tab === 'trends' ? 216 : SUMMARY_H} radius={20} />
-      <Skeleton width={width} height={CATEGORIES_H} radius={20} />
+      <Skeleton width={width} height={tab === 'trends' ? 216 : SUMMARY_H} radius={theme.radius.xl} />
+      <Skeleton width={width} height={CATEGORIES_H} radius={theme.radius.xl} />
     </View>
   );
 }

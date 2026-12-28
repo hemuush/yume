@@ -2,7 +2,7 @@ import { toLocalIsoDate } from '@/lib/date';
 import { createValueStore, useStoreValue } from '@/lib/valueStore';
 
 /** What is typed and picked on a person's Settle page. */
-export interface SettleFormState {
+interface SettleFormState {
   amount: string;
   note: string;
   /** Defaults to today but stays editable, so catching up on a friend's expense from last week isn't misdated. */

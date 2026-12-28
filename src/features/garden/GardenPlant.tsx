@@ -1,18 +1,15 @@
 import { useLayoutEffect, useState } from 'react';
-import { Animated, Easing } from 'react-native';
+import { Animated } from 'react-native';
 import Svg, { Circle, Ellipse, Rect, G } from 'react-native-svg';
 import { theme } from '@/constants/theme';
 import { onSettingsRestored } from '@/lib/dataEvents';
-import { DURATIONS } from '@/lib/motionTimings';
+import { DURATIONS, EASE_OUT } from '@/lib/motionTimings';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { stageLabel, type GrowthStage } from '@/lib/gardenGrowth';
 
 const STAGES: GrowthStage[] = ['seed', 'sprout', 'sapling', 'bloom'];
 const STEM_HEIGHT = [0, 16, 21, 25];
 const LEAF_SCALE = [0, 0.55, 0.8, 1];
-
-/** Time to settle after growth. */
-const SETTLE_MS = 160;
 
 /** The stage each animated pot last showed while the app was open. */
 let lastPlant: { key: string; stage: number } | undefined;
@@ -22,7 +19,7 @@ onSettingsRestored(() => {
 
 /**
  * One pot's plant in a fixed 44x56 viewBox scaled by `size`: the app icon's sprout redrawn per stage.
- * `seed` is near-nothing on purpose; with `animKey` a plant reaching a new stage pops once, never on a drop.
+ * `seed` is near-nothing on purpose; with `animKey` a plant reaching a new stage grows once, never on a drop.
  */
 export function GardenPlant({
   stage,
@@ -63,15 +60,13 @@ function GrowingPlant({
 
     // Keep the roots planted. The native driver scales one finished drawing.
     scale.setValue(Math.max(0.25, STEM_HEIGHT[from] / STEM_HEIGHT[idx]));
-    const step = (toValue: number, duration: number) =>
-      Animated.timing(scale, {
-        toValue,
-        duration,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-        isInteraction: false,
-      });
-    const animation = Animated.sequence([step(1.08, DURATIONS.standard), step(1, SETTLE_MS)]);
+    const animation = Animated.timing(scale, {
+      toValue: 1,
+      duration: DURATIONS.grow,
+      easing: EASE_OUT,
+      useNativeDriver: true,
+      isInteraction: false,
+    });
     animation.start();
     return () => {
       animation.stop();

@@ -23,6 +23,7 @@ import {
   applyPrepayment,
   getLoanById,
   deleteLoan,
+  restoreLoan,
   updateLoanAsset,
   updateLoanAccount,
 } from '@/db/loans';
@@ -200,6 +201,107 @@ describe('transaction-wrapped writes against a real SQLite engine', () => {
     expect(fresh!.interestRateAnnualBp).toBe(700);
     // Every installment in the regenerated schedule uses the new, lower EMI.
     expect(schedule.every((p) => p.emiAmountMinor <= originalEmi)).toBe(true);
+  });
+
+  // The whole-rupee EMI is rounded down, so its last instalment carries a few rupees more. A rebuilt schedule must
+  // carry them the same way, not in an extra instalment of its own.
+  it.each([
+    [
+      'a tiny rate cut',
+      async (id: string) => applyRateChange(id, { newAnnualRateBp: 899, effectiveDate: '2026-01-15' }),
+    ],
+    [
+      'a tiny prepayment',
+      async (id: string) => {
+        const summary = await applyPrepayment(id, {
+          amountMinor: 100,
+          accountId,
+          categoryId: expenseCategoryId,
+          date: '2026-01-15',
+        });
+        expect(summary.newRemainingCount).toBeLessThanOrEqual(summary.oldRemainingCount);
+      },
+    ],
+  ])('%s never adds an instalment to the schedule', async (_name, change) => {
+    for (const principalMinor of [10007_00, 12345_00, 20011_00, 100000_00, 123457_00, 250001_00, 499999_00]) {
+      const loan = await createLoan({
+        direction: 'borrowed',
+        counterparty: 'Rounding Bank',
+        principalMinor,
+        interestRateAnnualBp: 900,
+        tenureMonths: 12,
+        startDate: '2026-01-01',
+        rateType: 'floating',
+        disbursement: { accountId, categoryId: incomeCategoryId },
+      });
+      await change(loan.id);
+      const schedule = await getLoanSchedule(loan.id);
+      const last = schedule[schedule.length - 1];
+      expect(schedule.length).toBeLessThanOrEqual(12);
+      expect(last.outstandingAfterMinor).toBe(0);
+      expect(last.emiAmountMinor).toBeLessThan(loan.emiAmountMinor + 12_00);
+    }
+  });
+
+  it('undoing an EMI paid before a prepayment does not add an instalment either', async () => {
+    const loan = await createLoan({
+      direction: 'borrowed',
+      counterparty: 'Undo Bank',
+      principalMinor: 123457_00,
+      interestRateAnnualBp: 900,
+      tenureMonths: 12,
+      startDate: '2026-01-01',
+      rateType: 'floating',
+      disbursement: { accountId, categoryId: incomeCategoryId },
+    });
+    const [first] = await getLoanSchedule(loan.id);
+    await payInstallment(first.id, { accountId, categoryId: expenseCategoryId, paidDate: '2026-02-01' });
+    await applyPrepayment(loan.id, {
+      amountMinor: 100,
+      accountId,
+      categoryId: expenseCategoryId,
+      date: '2026-02-02',
+    });
+    await undoInstallmentPayment(first.id);
+    const schedule = await getLoanSchedule(loan.id);
+    expect(schedule).toHaveLength(12);
+    expect(schedule[11].outstandingAfterMinor).toBe(0);
+  });
+
+  // A schedule cut short (damaged or old data) is rebuilt in full, not squeezed into the rows it still has.
+  it.each([
+    [
+      'a rate cut',
+      (id: string) => applyRateChange(id, { newAnnualRateBp: 850, effectiveDate: '2026-01-15' }),
+    ],
+    [
+      'a prepayment',
+      (id: string) =>
+        applyPrepayment(id, {
+          amountMinor: 1000_00,
+          accountId,
+          categoryId: expenseCategoryId,
+          date: '2026-01-15',
+        }),
+    ],
+  ])('%s on a loan whose schedule stops early does not ask for the rest at once', async (_name, change) => {
+    const loan = await createLoan({
+      direction: 'borrowed',
+      counterparty: 'Short Schedule Bank',
+      principalMinor: 120000_00,
+      interestRateAnnualBp: 900,
+      tenureMonths: 12,
+      startDate: '2026-01-01',
+      rateType: 'floating',
+      disbursement: { accountId, categoryId: incomeCategoryId },
+    });
+    await mockTestDb.runAsync('DELETE FROM loan_payments WHERE loan_id = ? AND installment_number > 3', [
+      loan.id,
+    ]);
+    await change(loan.id);
+    const schedule = await getLoanSchedule(loan.id);
+    expect(schedule[schedule.length - 1].outstandingAfterMinor).toBe(0);
+    expect(Math.max(...schedule.map((p) => p.emiAmountMinor))).toBeLessThan(loan.emiAmountMinor + 12_00);
   });
 
   it('applyRateChange records a rate history entry with the given effective date, and rejects a date before the loan started', async () => {
@@ -552,6 +654,45 @@ describe('transaction-wrapped writes against a real SQLite engine', () => {
     const afterDelete = await listTransactions({ limit: 1000 });
     expect(afterDelete.some((t) => t.note === 'Loan disbursement — Cascade Test Loan')).toBe(false);
     expect(afterDelete.some((t) => t.note === 'Loan processing fee — Cascade Test Loan')).toBe(false);
+  });
+
+  it('undoing a loan delete puts back the loan, its schedule, rate changes and entries exactly', async () => {
+    const loan = await createLoan({
+      direction: 'borrowed',
+      counterparty: 'Undo Test Loan',
+      principalMinor: 200000,
+      interestRateAnnualBp: 900,
+      tenureMonths: 12,
+      startDate: '2026-01-01',
+      rateType: 'floating',
+      disbursement: {
+        accountId,
+        categoryId: incomeCategoryId,
+        feeAmountMinor: 1500,
+        feeCategoryId: expenseCategoryId,
+      },
+    });
+    await applyRateChange(loan.id, { newAnnualRateBp: 1100, effectiveDate: '2026-01-15' });
+    const { tables: before } = await buildBackupSnapshot();
+    expect(before.loan_rate_changes.some((r) => r.loan_id === loan.id)).toBe(true);
+
+    const deleted = await deleteLoan(loan.id);
+    const { tables: without } = await buildBackupSnapshot();
+    for (const table of ['loan_payments', 'loan_rate_changes', 'transactions'])
+      expect(without[table].some((r) => r.loan_id === loan.id)).toBe(false);
+
+    await restoreLoan(deleted);
+    const { tables: after } = await buildBackupSnapshot();
+    const byId = (rows: { id?: unknown }[]) =>
+      [...rows].sort((a, b) => String(a.id).localeCompare(String(b.id)));
+    for (const table of Object.keys(before)) expect(byId(after[table])).toEqual(byId(before[table]));
+    expect(await mockTestDb.getAllAsync('PRAGMA foreign_key_check')).toEqual([]);
+
+    // A second Undo of the same delete fails whole, leaving the restored loan as it is.
+    await expect(restoreLoan(deleted)).rejects.toThrow();
+    expect(await getLoanSchedule(loan.id)).toHaveLength(
+      before.loan_payments.filter((r) => r.loan_id === loan.id).length
+    );
   });
 
   it('deleteLoan is blocked while a prepayment exists, since prepayments have no undo path yet', async () => {

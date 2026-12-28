@@ -23,6 +23,7 @@ jest.mock('@/features/garden/GardenPlant', () => ({ GardenPlant: () => null }));
 let mockHidden = false;
 let mockGoal: number | null = 50000;
 let mockSpent = 11500;
+let mockStreak = 1;
 jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: mockHidden }) }));
 jest.mock('@/db/settings', () => ({
   ...jest.requireActual('@/db/settings'),
@@ -31,7 +32,7 @@ jest.mock('@/db/settings', () => ({
 }));
 jest.mock('@/db/reports', () => ({
   getDailyGoalStreakSeries: async () => [
-    { date: require('@/lib/date').toLocalIsoDate(new Date()), streakDays: 1, tracked: true },
+    { date: require('@/lib/date').toLocalIsoDate(new Date()), streakDays: mockStreak, tracked: true },
   ],
   getTodaySpend: jest.fn(async () => mockSpent),
 }));
@@ -50,6 +51,7 @@ beforeEach(() => {
   mockHidden = false;
   mockGoal = 50000;
   mockSpent = 11500;
+  mockStreak = 1;
   jest.clearAllMocks();
 });
 beforeAll(async () => {
@@ -64,10 +66,19 @@ it.each([
   mockSpent = spent as number;
   const tree = await render();
   expect(texts(tree)).toContain(label);
-  expect(texts(tree)).toContain('Today’s result can change until the day ends.');
+  expect(texts(tree)).not.toContain('Sensitive spending isn’t counted here.');
   expect(
     tree.root.findAll((n) => n.props.accessibilityLabel === 'Change daily goal' && n.props.onPress).length
   ).toBeGreaterThan(0);
+  act(() => tree.unmount());
+});
+it('says a day over the goal ends the streak, not that today can still be saved', async () => {
+  mockSpent = 60000;
+  mockStreak = 0;
+  const tree = await render();
+  expect(texts(tree).some((t) => t.includes('Over today’s goal. A new streak can start tomorrow.'))).toBe(
+    true
+  );
   act(() => tree.unmount());
 });
 it('opens the goal sheet from Edit goal instead of leaving for Settings', async () => {
@@ -82,6 +93,7 @@ it('shows the allowance with sensitive spending excluded', async () => {
   mockHidden = true;
   const tree = await render();
   expect(texts(tree)).toContain('₹385 left today');
+  expect(texts(tree)).toContain('Sensitive spending isn’t counted here.');
   expect(getTodaySpend).toHaveBeenCalledWith(expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), true);
   act(() => tree.unmount());
 });

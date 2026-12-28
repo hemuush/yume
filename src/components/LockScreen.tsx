@@ -5,8 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SuuIllustration } from './SuuIllustration';
 import { YumeLogo } from './YumeLogo';
+import { FormError } from './FormError';
 import { PrimaryButton } from './PrimaryButton';
-import Feather from '@expo/vector-icons/Feather';
 import { HeaderHills } from './HeaderHills';
 import { theme } from '@/constants/theme';
 import { useAccent } from '@/theme/AccentContext';
@@ -123,34 +123,29 @@ export function LockScreen({ onUnlocked }: { onUnlocked: () => void }) {
         <View style={styles.card}>
           <View style={styles.cardBody}>
             <View style={styles.identityRow}>
-              <View style={styles.kickerRow}>
-                <Feather name="lock" size={16} color={theme.colors.textSecondary} />
-                <Text style={styles.kicker}>Your private space</Text>
+              <View style={styles.identityCopy}>
+                <Text style={styles.title} accessibilityRole="header">
+                  Yume is locked
+                </Text>
+                <Text style={styles.subtitle}>Use your fingerprint, face or screen lock.</Text>
               </View>
-              <SuuIllustration size={48} pose="sleepy" animate={false} />
+              <SuuIllustration size={48} pose="sleepy" />
             </View>
-            <Text style={styles.title}>Yume is locked</Text>
-            <Text style={styles.subtitle}>
-              Use your phone’s fingerprint, face or screen lock to continue.
-            </Text>
-            {failed && !deviceUnsecured && (
-              <Text style={styles.failedText} accessibilityLiveRegion="polite">
-                Yume is still locked. Tap Unlock to try again.
-              </Text>
-            )}
-            {deviceUnsecured && (
-              <Text style={styles.failedText} accessibilityLiveRegion="polite">
-                Your device no longer has a screen lock set up, so Yume can’t verify you this way. Set one up
-                again in your phone’s settings, or turn off the app lock below.
-              </Text>
-            )}
+            <FormError
+              message={
+                deviceUnsecured
+                  ? 'Your phone no longer has a screen lock. Set one up in its settings, or turn off the app lock.'
+                  : failed
+                    ? 'That didn’t work. Try again.'
+                    : null
+              }
+              style={styles.failedText}
+            />
             <PrimaryButton
-              title={busy ? 'Unlocking…' : 'Unlock'}
+              title="Unlock"
               icon="unlock"
-              variant="primary"
+              loading={busy}
               onPress={tryUnlock}
-              disabled={busy}
-              accessibilityState={{ busy }}
               style={styles.unlockBtn}
             />
             {deviceUnsecured && (
@@ -180,42 +175,23 @@ const styles = themedStyles(() =>
     identityRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
     card: {
       alignSelf: 'stretch',
-      borderRadius: 22,
+      borderRadius: theme.radius.xl,
       backgroundColor: theme.colors.surface,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.borderSoft,
     },
     cardBody: { padding: 20 },
-    kickerRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
-    kicker: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 12,
-      color: theme.colors.textSecondary,
-      flexShrink: 1,
-    },
-    title: {
-      fontFamily: theme.font.roundedBold,
-      fontSize: 22,
-      color: theme.colors.textPrimary,
-      marginTop: 8,
-    },
+    identityCopy: { flex: 1, minWidth: 0 },
+    title: { fontFamily: theme.font.roundedBold, fontSize: 22, color: theme.colors.textPrimary },
     subtitle: {
       fontFamily: theme.font.body,
       fontSize: 13,
       lineHeight: 19,
       color: theme.colors.textSecondary,
-      marginTop: 6,
+      marginTop: 4,
     },
-    // The same expense red every error/destructive bit of text in the app
-    // uses — not a separate colour invented just for this screen.
-    failedText: {
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      color: theme.colors.expenseText,
-      marginTop: 12,
-      lineHeight: 17,
-    },
+    failedText: { lineHeight: 19, marginTop: 12 },
     unlockBtn: { marginTop: 18, width: '100%' },
-    turnOffBtn: { marginTop: 12, opacity: 1 },
+    turnOffBtn: { marginTop: 12 },
   })
 );

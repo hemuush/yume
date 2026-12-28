@@ -5,6 +5,7 @@ import { theme } from '@/constants/theme';
 import { Text } from '@/components/Text';
 import { PersonWithBalance } from '@/db/people';
 import { Account } from '@/types';
+import { Chip } from '@/components/Chip';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { useAccent } from '@/theme/AccentContext';
 import { haptics } from '@/lib/haptics';
@@ -14,23 +15,6 @@ import { withPressedTint } from '@/lib/pressed';
 import { useStacked } from '@/hooks/useStacked';
 import { formatMoney } from '@/lib/money';
 import { hueFor } from '@/lib/hueFor';
-
-function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
-  const { accent } = useAccent();
-  return (
-    <Pressable
-      onPress={() => {
-        haptics.tap();
-        onPress();
-      }}
-      style={withPressedTint(accent, [styles.chip, active && styles.selectedControl])}
-      accessibilityRole="button"
-      accessibilityState={{ selected: active }}
-    >
-      <Text style={styles.chipText}>{label}</Text>
-    </Pressable>
-  );
-}
 
 /** The number of controls per row depends on the viewport and text size. */
 export function DetailBar({ children }: { children: React.ReactNode }) {
@@ -125,9 +109,7 @@ export function FriendFields({
     return (
       <View style={styles.section}>
         <Text style={styles.label}>Person</Text>
-        <Text style={[styles.hint, { marginTop: 0, marginBottom: 8 }]}>
-          Nobody here yet. Add the friend or family member this is with.
-        </Text>
+        <Text style={[styles.hint, styles.hintFirst]}>Nobody here yet.</Text>
         <PrimaryButton title="Add a person" variant="secondary" onPress={onAddPerson} />
       </View>
     );
@@ -155,6 +137,7 @@ export function FriendFields({
                 }}
                 style={withPressedTint(accent, styles.person)}
                 accessibilityRole="button"
+                accessibilityLabel={p.name}
                 accessibilityState={{ selected: on }}
               >
                 <View style={[styles.avatarRing, on && { borderColor: accent }]}>
@@ -179,7 +162,7 @@ export function FriendFields({
                 <Feather name="plus" size={20} color={theme.colors.textMuted} />
               </View>
             </View>
-            <Text style={styles.personName}>+ Person</Text>
+            <Text style={styles.personName}>Add</Text>
           </Pressable>
         </ScrollView>
         {picked && (
@@ -206,12 +189,14 @@ export function FriendFields({
         <Text style={styles.label}>Cash moved?</Text>
         <View style={styles.chipRow}>
           <Chip
+            ledgerStyle
             label="Balance only"
             active={friendAccountId === null}
             onPress={() => setFriendAccountId(null)}
           />
           {accounts.map((acc) => (
             <Chip
+              ledgerStyle
               key={acc.id}
               label={acc.name}
               active={friendAccountId === acc.id}

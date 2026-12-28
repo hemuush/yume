@@ -2,7 +2,7 @@ import type { Category } from '@/types';
 import { createValueStore, useStoreValue } from '@/lib/valueStore';
 
 /** Which of the Categories page's sheets are open, and for what. */
-export interface CategoriesSheetsState {
+interface CategoriesSheetsState {
   /** The new-category form. */
   adding: boolean;
   /** The category a new one is being added under (a subcategory), or null for a top-level one. */

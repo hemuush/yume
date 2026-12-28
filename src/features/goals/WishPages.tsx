@@ -1,6 +1,7 @@
 import { Linking, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { SheetLink } from '@/components/SheetActions';
 import type { Wish } from '@/db/wishlist';
 import { dayMonthYear } from '@/lib/dateLabels';
 import { formatMoneyExact as money } from '@/lib/money';
@@ -35,7 +36,7 @@ export function WishSummary({
               dayMonthYear(item.bought) +
               ' · planned ' +
               money(item.price)
-            : 'Linked expense unavailable. Restore it in Activity or unlink this wish.'
+            : 'Its expense was deleted. Restore it from Recently deleted, or unlink it.'
           : item.archived
             ? 'Removed · no funds held'
             : item.account
@@ -85,14 +86,7 @@ export function WishDetails({
           }}
         />
       )}
-      {item.archived && (
-        <PrimaryButton
-          compact
-          variant="secondary"
-          title="Delete permanently"
-          onPress={() => onPage('delete')}
-        />
-      )}
+      {item.archived && <SheetLink label="Delete permanently" onPress={() => onPage('delete')} />}
       {!item.archived && (
         <>
           {!item.purchase && (
@@ -105,12 +99,12 @@ export function WishDetails({
               <PrimaryButton
                 compact
                 variant="secondary"
-                title="Already bought? Link an expense"
+                title="Link an expense"
                 onPress={() => onPage('link')}
               />
             </>
           )}
-          <PrimaryButton compact variant="secondary" title="Remove wish" onPress={() => onPage('remove')} />
+          <SheetLink label="Remove wish" onPress={() => onPage('remove')} />
         </>
       )}
     </>
@@ -118,12 +112,10 @@ export function WishDetails({
 }
 
 const CONFIRM_NOTES: Partial<Record<WishPage, string>> = {
-  delete:
-    'Delete this wish and its price history? This can’t be undone. Expenses and transfers stay in Activity.',
-  remove: 'Release reserved money and move this item to Removed. Any recorded expense stays in Activity.',
-  restore: 'Restore the wish without reserving money or changing your accounts.',
-  unlink:
-    'Return this wish to Active. The original expense and any transfer stay in Activity. No money is reserved automatically.',
+  delete: 'Deletes the wish and its price history for good. Expenses stay in Activity.',
+  remove: 'Releases what’s set aside and moves the wish to Removed. Expenses stay in Activity.',
+  restore: 'Brings the wish back with nothing set aside.',
+  unlink: 'Moves the wish back to Active. The expense stays in Activity.',
 };
 
 /** What a removal, restore, unlink or delete does, said before its button. */

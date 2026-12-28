@@ -58,7 +58,7 @@ import {
   type Field,
 } from './chatEntry';
 
-export interface ChatMessage {
+interface ChatMessage {
   id: number;
   from: 'you' | 'suu';
   field?: Field;
@@ -69,7 +69,7 @@ export interface ChatMessage {
 export type Step = 'type' | 'usual' | Field | 'splitCategory' | 'splitAmount' | 'splitMore' | 'summary';
 
 /** One line of the summary card: a field of the form, what it holds, and whether a save still needs it. */
-export interface SummaryRow {
+interface SummaryRow {
   field: Field;
   label: string;
   value: string;
@@ -268,6 +268,7 @@ export function useChatAdd() {
       const shown = formatMaskableMoney(u.amountMinor, {
         currency: u.accountCurrency,
         masked: hideAmounts && !!u.isSensitive,
+        exact: true,
       });
       say('you', `${u.categoryName} · ${shown}`);
       setEntry(next);
@@ -348,6 +349,37 @@ export function useChatAdd() {
     },
     [advance, entry, labelOf, lookups, refuseTaken, say, split]
   );
+
+  // A person or account made from the chat's own sheet is the answer it was made for, as in the form.
+  const awaited = useRef<{ field: 'person' | 'account' | 'toAccount'; known: ReadonlySet<string> } | null>(
+    null
+  );
+  /** Reads the lists again after one was added while answering `field`, and picks what is new. */
+  const pickAdded = useCallback(
+    (field: 'person' | 'account' | 'toAccount') => {
+      awaited.current = { field, known: new Set((field === 'person' ? people : accounts).map((x) => x.id)) };
+      void refreshLists();
+    },
+    [accounts, people, refreshLists]
+  );
+  useEffect(() => {
+    const wanted = awaited.current;
+    if (!wanted || !entry) return;
+    if (step !== wanted.field) {
+      awaited.current = null;
+      return;
+    }
+    const offered =
+      wanted.field === 'person'
+        ? people
+        : wanted.field === 'account'
+          ? usableAccounts(lookups, entry.type)
+          : destinationAccounts(lookups, entry.accountId);
+    const added = offered.find((x) => !wanted.known.has(x.id));
+    if (!added) return;
+    awaited.current = null;
+    answer(wanted.field, added.id);
+  }, [answer, entry, lookups, people, step]);
 
   /** Opens one field again, from the summary. */
   const goTo = useCallback(
@@ -589,7 +621,7 @@ export function useChatAdd() {
       }
       haptics.confirm();
       if (mounted.current) {
-        reset(`Saved ✓ ${dayLabel(entry.date, lookups.today)}. Add another?`);
+        reset(`Saved · ${dayLabel(entry.date, lookups.today)}. Add another?`);
       }
     } catch (e) {
       if (mounted.current) say('suu', errorMessage(e));
@@ -641,7 +673,7 @@ export function useChatAdd() {
         setAddDefaults(next).catch(() => {});
       }
       if (mounted.current) {
-        reset(`Saved ✓ ${dayLabel(entry.date, lookups.today)}. Add another?`);
+        reset(`Saved · ${dayLabel(entry.date, lookups.today)}. Add another?`);
       }
     } catch (e) {
       if (mounted.current) say('suu', errorMessage(e));
@@ -730,5 +762,6 @@ export function useChatAdd() {
     reset,
     editInForm,
     refreshLists,
+    pickAdded,
   };
 }

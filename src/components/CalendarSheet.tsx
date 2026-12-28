@@ -8,29 +8,19 @@ import { FIRST_FILL } from '@/lib/color';
 import { usePressScale } from '@/hooks/usePressScale';
 import { haptics } from '@/lib/haptics';
 import { gridRows } from '@/lib/gridRows';
-import { parseLocalIsoDate, toLocalIsoDate, addMonthsToIsoDate, addDaysToIsoDate } from '@/lib/date';
+import { toLocalIsoDate, addMonthsToIsoDate, addDaysToIsoDate } from '@/lib/date';
+import { longDate, longMonthYear, shortMonth } from '@/lib/dateLabels';
 import { withPressed } from '@/lib/pressed';
 import { themedStyles } from '@/theme/themedStyles';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
+/** The month picker's cells, 1 to 12. */
+const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
 /** One year chip's width plus the gap after it. */
 const YEAR_CHIP_STEP = 64;
+const YEAR_CHIP_GAP = 6;
 /** How far the year list reaches either side of today, unless a min/max date limits it. */
 const YEAR_SPAN = 15;
 
@@ -47,7 +37,6 @@ export function CalendarSheet({
   title = 'Pick a date',
   onClose,
   onPick,
-  monthOnly = false,
 }: {
   visible: boolean;
   value: string;
@@ -57,8 +46,6 @@ export function CalendarSheet({
   title?: string;
   onClose: () => void;
   onPick: (isoDate: string) => void;
-  /** A month choice returns its first local calendar day. */
-  monthOnly?: boolean;
 }) {
   const ink = theme.colors.home.selected;
   const onAccent = theme.colors.textPrimary;
@@ -67,7 +54,6 @@ export function CalendarSheet({
   // The month currently on screen — starts on the selected date's month.
   const [viewMonth, setViewMonth] = useState(() => value.slice(0, 7));
   const [pickingMonth, setPickingMonth] = useState(false);
-  const showMonths = monthOnly || pickingMonth;
   const yearStripRef = useRef<ScrollViewInstance>(null);
 
   // Re-seed the view when the sheet is reopened for a different value.
@@ -81,6 +67,7 @@ export function CalendarSheet({
   }
 
   const [y, m] = viewMonth.split('-').map(Number);
+  const viewTitle = longMonthYear(`${viewMonth}-01`);
   const firstWeekday = new Date(y, m - 1, 1).getDay();
   const daysInMonth = new Date(y, m, 0).getDate();
   const today = toLocalIsoDate(new Date());
@@ -102,8 +89,6 @@ export function CalendarSheet({
     const key = `${y}-${String(month).padStart(2, '0')}`;
     return (minDate ? `${key}-31` < minDate : false) || (maxDate ? `${key}-01` > maxDate : false);
   };
-  const monthSelected = (month: number) =>
-    monthOnly ? value.slice(0, 7) === `${y}-${String(month).padStart(2, '0')}` : month === m;
 
   const pick = (iso: string) => {
     haptics.tap();
@@ -111,13 +96,13 @@ export function CalendarSheet({
     onClose();
   };
   const stepMonth = (by: number) => setViewMonth(addMonthsToIsoDate(`${viewMonth}-01`, by).slice(0, 7));
-  const cannotGoBack = showMonths ? y <= firstYear : minDate != null && viewMonth <= minDate.slice(0, 7);
-  const cannotGoForward = showMonths ? y >= lastYear : maxDate != null && viewMonth >= maxDate.slice(0, 7);
+  const cannotGoBack = pickingMonth ? y <= firstYear : minDate != null && viewMonth <= minDate.slice(0, 7);
+  const cannotGoForward = pickingMonth ? y >= lastYear : maxDate != null && viewMonth >= maxDate.slice(0, 7);
 
   return (
     <ModalSheet visible={visible} onClose={onClose} variant="center" title={title}>
       <View style={styles.calendar}>
-        {quickPicks && !monthOnly && (
+        {quickPicks && (
           <View style={styles.quickRow}>
             {[
               { iso: today, label: 'Today' },
@@ -143,56 +128,46 @@ export function CalendarSheet({
 
         <View style={styles.header}>
           <AnimatedPressable
-            onPress={() => (showMonths ? setViewMonth(`${y - 1}-${viewMonth.slice(5)}`) : stepMonth(-1))}
+            onPress={() => (pickingMonth ? setViewMonth(`${y - 1}-${viewMonth.slice(5)}`) : stepMonth(-1))}
             disabled={cannotGoBack}
             onPressIn={prevBtn.onPressIn}
             onPressOut={prevBtn.onPressOut}
             hitSlop={10}
-            style={[styles.navBtn, prevBtn.animatedStyle]}
+            style={[styles.navBtn, cannotGoBack && styles.atLimit, prevBtn.animatedStyle]}
             accessibilityRole="button"
-            accessibilityLabel={showMonths ? 'Previous year' : 'Previous month'}
+            accessibilityLabel={pickingMonth ? 'Previous year' : 'Previous month'}
             accessibilityState={{ disabled: cannotGoBack }}
           >
             <Feather name="chevron-left" size={20} color={theme.colors.ink} />
           </AnimatedPressable>
-          {monthOnly ? (
-            <Text style={styles.monthLabel}>{y}</Text>
-          ) : (
-            <Pressable
-              onPress={() => {
-                haptics.tap();
-                setPickingMonth((v) => !v);
-              }}
-              style={withPressed(styles.titleBtn)}
-              accessibilityRole="button"
-              accessibilityLabel={
-                pickingMonth ? 'Back to the days' : `${MONTHS[m - 1]} ${y}. Pick a month and year`
-              }
-            >
-              <Text style={styles.monthLabel}>{pickingMonth ? String(y) : `${MONTHS[m - 1]} ${y}`}</Text>
-              <Feather
-                name={pickingMonth ? 'chevron-up' : 'chevron-down'}
-                size={15}
-                color={theme.colors.ink}
-              />
-            </Pressable>
-          )}
+          <Pressable
+            onPress={() => {
+              haptics.tap();
+              setPickingMonth((v) => !v);
+            }}
+            style={withPressed(styles.titleBtn)}
+            accessibilityRole="button"
+            accessibilityLabel={pickingMonth ? 'Back to the days' : `${viewTitle}. Pick a month and year`}
+          >
+            <Text style={styles.monthLabel}>{pickingMonth ? String(y) : viewTitle}</Text>
+            <Feather name={pickingMonth ? 'chevron-up' : 'chevron-down'} size={15} color={theme.colors.ink} />
+          </Pressable>
           <AnimatedPressable
-            onPress={() => (showMonths ? setViewMonth(`${y + 1}-${viewMonth.slice(5)}`) : stepMonth(1))}
+            onPress={() => (pickingMonth ? setViewMonth(`${y + 1}-${viewMonth.slice(5)}`) : stepMonth(1))}
             disabled={cannotGoForward}
             onPressIn={nextBtn.onPressIn}
             onPressOut={nextBtn.onPressOut}
             hitSlop={10}
-            style={[styles.navBtn, nextBtn.animatedStyle]}
+            style={[styles.navBtn, cannotGoForward && styles.atLimit, nextBtn.animatedStyle]}
             accessibilityRole="button"
-            accessibilityLabel={showMonths ? 'Next year' : 'Next month'}
+            accessibilityLabel={pickingMonth ? 'Next year' : 'Next month'}
             accessibilityState={{ disabled: cannotGoForward }}
           >
             <Feather name="chevron-right" size={20} color={theme.colors.ink} />
           </AnimatedPressable>
         </View>
 
-        {showMonths ? (
+        {pickingMonth ? (
           <>
             <ScrollView
               ref={yearStripRef}
@@ -223,36 +198,25 @@ export function CalendarSheet({
                 </Pressable>
               ))}
             </ScrollView>
-            {gridRows(
-              MONTHS.map((_, i) => i + 1),
-              0,
-              3
-            ).map((row, r) => (
+            {gridRows(MONTHS, 0, 3).map((row, r) => (
               <View key={r} style={styles.row}>
-                {row.map((month) =>
-                  month === null ? null : (
+                {row.map((month) => {
+                  if (month === null) return null;
+                  const first = `${y}-${String(month).padStart(2, '0')}-01`;
+                  return (
                     <Pressable
                       key={month}
                       disabled={monthOutOfRange(month)}
                       onPress={() => {
-                        const selectedMonth = `${y}-${String(month).padStart(2, '0')}`;
-                        if (monthOnly) {
-                          const first = `${selectedMonth}-01`;
-                          pick(minDate && minDate > first ? minDate : first);
-                          return;
-                        }
                         haptics.tap();
-                        setViewMonth(selectedMonth);
+                        setViewMonth(first.slice(0, 7));
                         setPickingMonth(false);
                       }}
-                      style={withPressed([
-                        styles.monthCell,
-                        monthSelected(month) && { backgroundColor: ink },
-                      ])}
+                      style={withPressed([styles.monthCell, month === m && { backgroundColor: ink }])}
                       accessibilityRole="button"
-                      accessibilityLabel={`${MONTHS[month - 1]} ${y}`}
+                      accessibilityLabel={longMonthYear(first)}
                       accessibilityState={{
-                        selected: monthSelected(month),
+                        selected: month === m,
                         disabled: monthOutOfRange(month),
                       }}
                     >
@@ -260,14 +224,14 @@ export function CalendarSheet({
                         style={[
                           styles.monthCellText,
                           monthOutOfRange(month) && styles.dayTextDisabled,
-                          monthSelected(month) && { color: onAccent },
+                          month === m && { color: onAccent },
                         ]}
                       >
-                        {MONTHS[month - 1].slice(0, 3)}
+                        {shortMonth(first)}
                       </Text>
                     </Pressable>
-                  )
-                )}
+                  );
+                })}
               </View>
             ))}
           </>
@@ -327,7 +291,6 @@ function DayCell({
   // Squashes just the inner circle, not the whole slot — squashing the slot
   // itself would visibly nudge its neighbours in the row.
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.88);
-  const date = parseLocalIsoDate(iso);
   return (
     <Pressable
       style={[styles.slot, styles.cell]}
@@ -337,22 +300,20 @@ function DayCell({
       onPressOut={onPressOut}
       accessibilityRole="button"
       accessibilityState={{ selected, disabled }}
-      accessibilityLabel={date.toLocaleDateString(undefined, {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      })}
+      accessibilityLabel={isToday ? `${longDate(iso)}, today` : longDate(iso)}
     >
       <Animated.View
-        style={[
-          styles.day,
-          isToday && styles.dayToday,
-          selected && { backgroundColor: accent, borderColor: accent },
-          animatedStyle,
-        ]}
+        style={[styles.day, selected && { backgroundColor: accent, borderColor: accent }, animatedStyle]}
       >
-        <Text style={[styles.dayText, disabled && styles.dayTextDisabled, selected && { color: onAccent }]}>
-          {date.getDate()}
+        <Text
+          style={[
+            styles.dayText,
+            isToday && styles.dayTextToday,
+            disabled && styles.dayTextDisabled,
+            selected && { color: onAccent },
+          ]}
+        >
+          {Number(iso.slice(8))}
         </Text>
       </Animated.View>
     </Pressable>
@@ -371,16 +332,17 @@ const styles = themedStyles(() =>
       paddingVertical: 8,
       borderRadius: theme.radius.pill,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
-      backgroundColor: theme.colors.surface,
+      borderColor: theme.colors.home.edge,
+      backgroundColor: theme.colors.home.surface,
     },
-    quickText: { fontFamily: theme.font.roundedMedium, fontSize: 13, color: theme.colors.textPrimary },
+    quickText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
     header: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       marginBottom: 8,
     },
+    atLimit: { opacity: theme.opacity.limit },
     navBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
     titleBtn: {
       flexDirection: 'row',
@@ -392,11 +354,11 @@ const styles = themedStyles(() =>
       flexShrink: 1,
       borderRadius: theme.radius.pill,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
+      borderColor: theme.colors.home.edge,
     },
     monthLabel: {
       flexShrink: 1,
-      fontFamily: theme.font.roundedBold,
+      fontFamily: theme.font.bodyBold,
       fontSize: 15,
       color: theme.colors.textPrimary,
     },
@@ -415,30 +377,39 @@ const styles = themedStyles(() =>
       minWidth: 36,
       minHeight: 36,
       padding: 4,
-      borderRadius: 17,
+      borderRadius: theme.radius.pill,
       alignItems: 'center',
       justifyContent: 'center',
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: 'transparent',
       backgroundColor: FIRST_FILL,
     },
-    dayToday: { borderColor: theme.colors.borderSoft },
     dayText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
+    dayTextToday: { fontFamily: theme.font.bodyBold, color: theme.colors.link },
     dayTextDisabled: { color: theme.colors.textMuted, opacity: theme.opacity.disabled },
-    yearStrip: { gap: 6, paddingBottom: 12 },
+    yearStrip: { columnGap: YEAR_CHIP_GAP, paddingBottom: 12 },
     yearChip: {
-      width: 58,
+      minWidth: YEAR_CHIP_STEP - YEAR_CHIP_GAP,
+      paddingHorizontal: 8,
       alignItems: 'center',
       minHeight: 44,
       justifyContent: 'center',
       paddingVertical: 8,
-      borderRadius: 12,
+      borderRadius: theme.radius.pill,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
-      backgroundColor: theme.colors.surface,
+      borderColor: theme.colors.home.edge,
+      backgroundColor: theme.colors.home.surface,
     },
-    yearText: { fontFamily: theme.font.monoBold, fontSize: 12, color: theme.colors.textPrimary },
-    monthCell: { flex: 1, alignItems: 'center', paddingVertical: 12, margin: 3, borderRadius: 12 },
-    monthCellText: { fontFamily: theme.font.roundedMedium, fontSize: 13, color: theme.colors.textPrimary },
+    yearText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
+    monthCell: {
+      flex: 1,
+      minHeight: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: 8,
+      margin: 3,
+      borderRadius: theme.radius.md,
+    },
+    monthCellText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
   })
 );

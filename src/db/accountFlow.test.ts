@@ -95,6 +95,12 @@ describe('getAccountFlow', () => {
     });
   });
 
+  it('without a start, adds up everything to the end date', async () => {
+    const whole = await getAccountFlow(bankId, { end: '2026-09-30' });
+    expect(whole).toEqual(await getAccountFlow(bankId, { start: '0000-01-01', end: '2026-09-30' }));
+    expect(whole.expenseMinor).toBe(20000 + 99900);
+  });
+
   it('ignores the opening balance and anything outside the range', async () => {
     expect(await getAccountFlow(bankId, { start: '2026-07-01', end: '2026-07-31' })).toEqual({
       inMinor: 0,

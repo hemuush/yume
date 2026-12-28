@@ -1,7 +1,7 @@
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 import { Text } from 'react-native';
 import { GardenMonthCard } from './GardenMonthCard';
-import { buildGardenMonth } from './gardenMonth';
+import { buildGardenMonth, gardenWeeks } from './gardenMonth';
 import { GardenPlant } from './GardenPlant';
 
 const point = (date: string, streakDays: number, tracked = true) => ({ date, streakDays, tracked });
@@ -34,6 +34,19 @@ describe('GardenMonthCard', () => {
     act(() => tree.unmount());
   });
 
+  it('starts its weeks on Sunday, with each day under its own weekday', () => {
+    // 4 October 2026 is a Sunday.
+    const month = buildGardenMonth([], '2026-10-04');
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = create(<GardenMonthCard month={month} today="2026-10-04" />);
+    });
+    const shown = tree.root.findAllByType(Text).map((t) => [].concat(t.props.children).join(''));
+    expect(shown.join(' ')).toContain('S M T W T F S 1 2 3 4');
+    expect(gardenWeeks(month)[1][0]?.day).toBe(4);
+    act(() => tree.unmount());
+  });
+
   it('fits the seven columns in the card instead of scrolling, and says nothing about today twice', () => {
     const month = buildGardenMonth([point('2026-10-02', 1), point('2026-10-03', 0)], '2026-10-04');
     let tree!: ReactTestRenderer;
@@ -43,9 +56,7 @@ describe('GardenMonthCard', () => {
     expect(tree.root.findAll((n) => n.props.horizontal === true)).toHaveLength(0);
     const shown = tree.root.findAllByType(Text).map((t) => [].concat(t.props.children).join(''));
     expect(shown.filter((t) => t.includes('can change until the day ends'))).toHaveLength(0);
-    expect(shown).toContain(
-      'Each day grows from the streak it ended on. A day over the goal starts again from a seed.'
-    );
+    expect(shown).toContain('A day over the goal starts again from a seed.');
     expect(shown).not.toContain('✓');
     act(() => tree.unmount());
   });

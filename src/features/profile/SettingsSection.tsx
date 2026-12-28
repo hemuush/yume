@@ -1,6 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
-import { Appear } from '@/components/Appear';
-import { Text } from '@/components/Text';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { pushOnce } from '@/lib/pushOnce';
 import {
@@ -19,7 +17,7 @@ import { usePrivacy } from '@/theme/PrivacyContext';
 import { ToggleSwitch } from '@/components/ToggleSwitch';
 import { SettingsRow } from '@/components/SettingsRow';
 import { MovingRow } from '@/components/MovingRow';
-import { PrimaryButton } from '@/components/PrimaryButton';
+import { ErrorBanner } from '@/components/ErrorBanner';
 import { useAppearance } from '@/theme/AppearanceContext';
 import { Section } from '@/components/Section';
 import { ListCard } from '@/components/SummaryCard';
@@ -29,7 +27,7 @@ import { AboutYume } from './AboutYume';
 import { AddStyleSetting } from './AddStyleSetting';
 import { ColourModeSetting } from './ColourModeSetting';
 import { CurrencySetting } from './CurrencySetting';
-import { ManageTiles } from './ManageTiles';
+import { ManageTiles, type ManageTile } from './ManageTiles';
 import { SettingsSafety } from './SettingsSafety';
 import { WidgetPrivacyRow } from './WidgetPrivacyRow';
 import { useStableCallback } from '@/hooks/useStableCallback';
@@ -82,8 +80,7 @@ export function SettingsSection() {
 
   const [notifPrefs, setNotifPrefs] = useState<NotificationPrefs | null>(null);
   const [lastBackupAt, setLastBackupAt] = useState<string | null>(null);
-  // A failed last attempt used to fall through to "Never backed up" — wrong
-  // either way (there may well be older backups), and it hid the failure.
+  // A failed last attempt is said as one, never as "Never backed up": there may well be older backups.
   const [lastBackupFailed, setLastBackupFailed] = useState(false);
   // A backup a week old or more is worth a nudge: losing the phone then loses a week of entries. Worked out when it is read,
   // not on every render.
@@ -153,7 +150,7 @@ export function SettingsSection() {
         if (!secured) {
           showAlert(
             'No screen lock found',
-            'Set up a fingerprint, face unlock, or PIN/pattern in your phone’s own settings first. Yume locks using whatever your phone is already secured with.'
+            'Yume locks with your phone’s own fingerprint, face or PIN. Set one up in the phone’s settings first.'
           );
           return;
         }
@@ -172,11 +169,52 @@ export function SettingsSection() {
   };
 
   const alertsOn = notifPrefs ? ALERT_KEYS.filter((k) => notifPrefs[k]).length : null;
+  const tiles = useMemo<ManageTile[]>(
+    () => [
+      {
+        label: 'Notifications',
+        sub: alertsOn == null ? 'Morning and evening' : `${alertsOn} of ${ALERT_KEYS.length} on`,
+        icon: 'bell-outline',
+        tone: 'lavender',
+        onPress: () => pushOnce('/notification-settings'),
+      },
+      {
+        label: 'Backup & restore',
+        sub: 'Save or bring back',
+        icon: 'folder-outline',
+        tone: 'mint',
+        onPress: () => pushOnce('/backup'),
+      },
+      {
+        label: 'Recently deleted',
+        sub: !deletedCount
+          ? 'Kept for 30 days'
+          : `${deletedCount} ${deletedCount === 1 ? 'entry' : 'entries'}`,
+        icon: 'delete-restore',
+        tone: 'coral',
+        onPress: () => pushOnce('/recently-deleted'),
+      },
+      {
+        label: 'Tidy up',
+        sub:
+          tidyCount == null
+            ? 'Repeats and old balances'
+            : tidyCount === 0
+              ? 'All tidy'
+              : `${tidyCount} thing${tidyCount === 1 ? '' : 's'} to check`,
+        alert: !!tidyCount,
+        icon: 'broom',
+        tone: 'gold',
+        onPress: () => pushOnce('/tidy-up'),
+      },
+    ],
+    [alertsOn, deletedCount, tidyCount]
+  );
   const backupOk = !!lastBackupAt && !lastBackupFailed && !backupStale;
   const backupSub = !backupLoaded
     ? readFailed
       ? 'Backup status unavailable'
-      : 'Checking backup status…'
+      : 'Checking…'
     : lastBackupFailed
       ? 'Last backup failed · tap to check'
       : lastBackupAt
@@ -186,13 +224,12 @@ export function SettingsSection() {
   return (
     <>
       {readFailed && (
-        <Appear style={styles.errorBanner}>
-          <Text style={styles.errorTitle}>Some settings couldn’t be read</Text>
-          <Text style={styles.errorDetail}>
-            Previously loaded values are kept. Retry to check the latest settings.
-          </Text>
-          <PrimaryButton title="Retry" variant="secondary" compact onPress={() => void load()} />
-        </Appear>
+        <ErrorBanner
+          title="Some settings couldn’t be read"
+          detail="They show the last values Yume read."
+          onRetry={() => void load()}
+          placement="section"
+        />
       )}
       <SettingsSafety
         backupLoaded={backupLoaded}
@@ -230,46 +267,7 @@ export function SettingsSection() {
       </Section>
 
       <Section compact title="Manage">
-        <ManageTiles
-          tiles={[
-            {
-              label: 'Notifications',
-              sub: alertsOn == null ? 'Morning and evening' : `${alertsOn} of ${ALERT_KEYS.length} on`,
-              icon: 'bell-outline',
-              tone: 'lavender',
-              onPress: () => pushOnce('/notification-settings'),
-            },
-            {
-              label: 'Backup & restore',
-              sub: 'Save or bring back',
-              icon: 'folder-outline',
-              tone: 'mint',
-              onPress: () => pushOnce('/backup'),
-            },
-            {
-              label: 'Recently deleted',
-              sub: !deletedCount
-                ? 'Kept for 30 days'
-                : `${deletedCount} ${deletedCount === 1 ? 'entry' : 'entries'}`,
-              icon: 'delete-restore',
-              tone: 'coral',
-              onPress: () => pushOnce('/recently-deleted'),
-            },
-            {
-              label: 'Tidy up',
-              sub:
-                tidyCount == null
-                  ? 'Repeats and old balances'
-                  : tidyCount === 0
-                    ? 'All tidy'
-                    : `${tidyCount} thing${tidyCount === 1 ? '' : 's'} to check`,
-              alert: !!tidyCount,
-              icon: 'broom',
-              tone: 'gold',
-              onPress: () => pushOnce('/tidy-up'),
-            },
-          ]}
-        />
+        <ManageTiles tiles={tiles} />
       </Section>
 
       <Section compact title="Look and feel">
@@ -280,7 +278,12 @@ export function SettingsSection() {
               void setColourMode(next);
             }}
           />
-          <CurrencySetting currency={currency} loaded={currencyLoaded} onSelect={onSelectCurrency} />
+          <CurrencySetting
+            currency={currency}
+            loaded={currencyLoaded}
+            unavailable={!currencyLoaded && readFailed}
+            onSelect={onSelectCurrency}
+          />
           <MovingRow>
             <AddStyleSetting />
           </MovingRow>

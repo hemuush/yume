@@ -21,8 +21,9 @@ export const PeopleSheets = memo(function PeopleSheets({
       <AddPersonModal
         visible={adding}
         onClose={sheets.closeAdd}
-        onCreated={async () => {
-          sheets.closeAdd();
+        onCreated={async (added) => {
+          // Straight on to their sheet: someone is added to write down what is owed.
+          sheets.openAdded({ ...added, balanceMinor: 0, lastActivityDate: null });
           await reload();
         }}
       />

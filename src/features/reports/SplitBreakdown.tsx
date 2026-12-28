@@ -3,6 +3,7 @@ import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
+import { sharePct } from '@/lib/format';
 import { visitsLine } from './visits';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -54,14 +55,12 @@ export function SplitBreakdown({
             <View key={s.key} style={styles.row}>
               <View style={[styles.dot, { backgroundColor: chartColor(s.color ?? tone(color, i)) }]} />
               <View style={styles.names}>
-                <Text style={styles.name} numberOfLines={1}>
+                <Text style={styles.name} numberOfLines={2}>
                   {s.name}
                 </Text>
                 {!!visits && <Text style={styles.visits}>{visits}</Text>}
               </View>
-              <Text style={styles.share}>
-                {shareOf > 0 ? `${Math.round((s.minor / shareOf) * 100)}%` : ''}
-              </Text>
+              <Text style={styles.share}>{shareOf > 0 ? sharePct(s.minor / shareOf) : ''}</Text>
               <Text style={styles.amount}>{formatMoney(s.minor)}</Text>
             </View>
           );

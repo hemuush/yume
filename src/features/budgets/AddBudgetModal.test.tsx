@@ -117,6 +117,37 @@ describe('AddBudgetModal', () => {
     expect(field(r).props.decimal).toBe(false);
   });
 
+  it.each([
+    ['opens on the category it was opened from', 'bus', 'bus'],
+    ['starts on the first free category when that one cannot have a budget', 'gone', 'food'],
+  ])('%s', (_name, from, starts) => {
+    let r!: ReactTestRenderer;
+    act(() => {
+      r = create(
+        <AddBudgetModal
+          visible
+          editing={null}
+          initialCategoryId={from}
+          categories={categories}
+          onClose={jest.fn()}
+          onSaved={jest.fn()}
+        />
+      );
+    });
+    expect(picker(r).props.selectedId).toBe(starts);
+  });
+
+  it('says at once that a picked category already has a budget, and does not offer to create it', () => {
+    let r!: ReactTestRenderer;
+    act(() => {
+      r = create(element(true, new Set(['food'])));
+    });
+    expect(r.root.findByType(PrimaryButton).props.disabled).toBe(false);
+    act(() => picker(r).props.onSelect('food'));
+    expect(JSON.stringify(r.toJSON())).toContain('already has a budget this month');
+    expect(r.root.findByType(PrimaryButton).props.disabled).toBe(true);
+  });
+
   it('starts fresh when it is opened again', () => {
     let r!: ReactTestRenderer;
     act(() => {

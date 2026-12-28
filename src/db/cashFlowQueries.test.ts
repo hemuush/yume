@@ -78,7 +78,7 @@ describe('monthly cash flow and category tracks', () => {
     });
     const recordedZero = (await getMonthlyCashFlow(4, reference))[0];
     expect(recordedZero).toMatchObject({ month: '2026-07', recorded: true, incomeMinor: 0, expenseMinor: 0 });
-    const future = await getMonthlyCashFlow(12, new Date(2027, 9, 1));
+    const future = await getMonthlyCashFlow(12, new Date(2099, 9, 1));
     expect(future.at(-1)?.recorded).toBe(false);
   });
 

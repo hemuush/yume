@@ -1,5 +1,5 @@
 /**
- * Home moon split of income into spent/savings/free (+ a bills slice); sums to 1, or all 0 with no income.
+ * How the month card splits income into spent/savings/free (+ a bills slice); sums to 1, or all 0 with no income.
  * Overspent: all spent. Savings caps at what's left (free 0). Money out of savings counts 0, falls into free.
  */
 export interface HeroSlices {
@@ -37,12 +37,6 @@ export function heroSlices(
   };
 }
 
-/** "54%", or "<1%" for a real but tiny share rather than a misleading "0%". */
-export function heroPct(fraction: number): string {
-  const v = fraction * 100;
-  return v > 0 && v < 1 ? '<1%' : `${Math.round(v)}%`;
-}
-
 /** The balance uses signed carry and withdrawals, while the allocation bar compares spending with income. */
 export function monthBalance(surplusMinor: number, billsMinor: number, slices: HeroSlices) {
   const over = slices.overMinor > 0 && surplusMinor < 0;
@@ -63,10 +57,7 @@ export function monthBalance(surplusMinor: number, billsMinor: number, slices: H
   return { over, hasDue, freeMinor, label };
 }
 
-/**
- * Same split with the savings arc dropped for hide-savings: the ring draws spent and free only,
- * savings share stays empty track, and free keeps its real share.
- */
+/** The same split with the savings share left out, for when amounts are hidden; the others keep their real shares. */
 export function withoutSavings(s: HeroSlices): HeroSlices {
   return { ...s, saved: 0 };
 }

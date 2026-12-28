@@ -1,29 +1,37 @@
+import { haptics } from '@/lib/haptics';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/Text';
 import { ModalSheet } from '@/components/ModalSheet';
 import { SheetTabs } from '@/components/SheetTabs';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { AmountField } from '@/components/AmountField';
+import { PrivateAmountField } from '@/components/PrivateAmountField';
 import { DateField } from '@/components/DateField';
+import { FormError } from '@/components/FormError';
 import { changeNextOccurrence } from '@/db/recurringOccurrence';
 import type { RecurringRule } from '@/types';
-import { toLocalIsoDate } from '@/lib/date';
+import { modalFooterStyles as f } from '@/constants/theme';
+import { addDaysToIsoDate, dayOfIsoDate, toLocalIsoDate } from '@/lib/date';
+import { advanceDate } from '@/lib/recurrence';
 import { inputMinor } from '@/lib/money';
 import { errorMessage } from '@/lib/errorMessage';
 import { styles } from './recurring.styles';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 
+/** Changes, records or skips the next run of a scheduled entry, leaving the ones after it alone. */
 export function NextOccurrenceSheet({
   rule,
   onClose,
   onSaved,
+  sensitive = false,
   initialAction = 'change',
   backLabel = 'Back to scheduled entry',
 }: {
   rule: RecurringRule;
   onClose: () => void;
   onSaved: () => void;
+  /** Its amount is one "Hide amounts" hides. */
+  sensitive?: boolean;
   /** The tab it opens on: a due row's Record opens straight on recording. */
   initialAction?: 'change' | 'confirm' | 'skip';
   backLabel?: string;
@@ -52,6 +60,7 @@ export function NextOccurrenceSheet({
                   : inputMinor(amount),
             }
       );
+      haptics.confirm();
       onSaved();
     } catch (e) {
       setError(errorMessage(e));
@@ -59,28 +68,39 @@ export function NextOccurrenceSheet({
       setBusy(false);
     }
   });
+  // It can wait only until the run after it, or the entry's end.
+  const scheduled = rule.scheduledDate ?? rule.nextRunDate;
+  const following = advanceDate(
+    scheduled,
+    rule.frequency,
+    rule.intervalCount,
+    rule.anchorDay ?? dayOfIsoDate(scheduled)
+  );
+  const beforeFollowing = addDaysToIsoDate(following, -1);
+  const latest = rule.endDate && rule.endDate < beforeFollowing ? rule.endDate : beforeFollowing;
   return (
     <ModalSheet
       visible
-      title="This occurrence only"
+      title="Next one only"
       backLabel={backLabel}
       onClose={onClose}
       dismissible={!busy}
       footer={
-        <View style={{ gap: 8 }}>
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
+        <View style={f.footerCol}>
+          <FormError message={error} style={styles.errorText} />
           <PrimaryButton
+            loading={busy}
             disabled={busy}
             title={
               busy
                 ? 'Saving…'
                 : action === 'skip'
-                  ? 'Confirm skip'
+                  ? 'Skip it'
                   : action === 'confirm'
                     ? rule.type === 'income'
                       ? 'Record income'
                       : 'Record payment'
-                    : 'Save this occurrence'
+                    : 'Save changes'
             }
             onPress={save}
           />
@@ -94,24 +114,32 @@ export function NextOccurrenceSheet({
           { label: 'Skip', value: 'skip' },
         ]}
         value={action}
-        onChange={setAction}
+        onChange={(next) => {
+          setError('');
+          setAction(next);
+        }}
       />
-      <Text style={styles.hint}>
+      <Text style={[styles.hint, styles.hintUnderTabs]}>
         {action === 'skip'
-          ? 'Skip the next occurrence without recording anything. The regular schedule continues.'
+          ? 'Nothing is recorded. The schedule carries on after it.'
           : action === 'confirm'
-            ? 'Record the actual amount and date once. The schedule moves on, so it isn’t recorded again automatically.'
-            : 'Change this amount or postpone within this cycle. Later occurrences keep the regular amount and cadence.'}
+            ? 'Recorded once, then the schedule moves on.'
+            : 'Later ones keep the usual amount and dates.'}
       </Text>
       {action !== 'skip' && (
         <>
-          <AmountField label="Actual amount" value={amount} onChangeText={setAmount} />
+          <PrivateAmountField
+            sensitive={sensitive}
+            label={action === 'confirm' ? 'Actual amount' : 'Amount'}
+            value={amount}
+            onChangeText={setAmount}
+          />
           <DateField
-            label={action === 'confirm' ? 'Recorded date' : 'Due date'}
+            label={action === 'confirm' ? (rule.type === 'income' ? 'Received on' : 'Paid on') : 'Due on'}
             value={action === 'confirm' ? paid : due}
             onChange={action === 'confirm' ? setPaid : setDue}
             minDate={action === 'change' ? rule.nextRunDate : undefined}
-            maxDate={action === 'confirm' ? toLocalIsoDate(new Date()) : (rule.endDate ?? undefined)}
+            maxDate={action === 'confirm' ? toLocalIsoDate(new Date()) : latest}
           />
         </>
       )}

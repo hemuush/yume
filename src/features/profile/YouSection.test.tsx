@@ -148,13 +148,7 @@ describe('Profile · You section', () => {
     const shown = texts(await render());
     // ₹99,999 − ₹5,00,000 + ₹2,500 = −₹3,97,501, built from the lines as shown.
     expect(shown).toEqual(
-      expect.arrayContaining([
-        'In your accounts',
-        '₹99,999',
-        'across 2 accounts',
-        'Tracked balance',
-        '−₹3,97,501',
-      ])
+      expect.arrayContaining(['In your accounts', '₹99,999', '2 accounts', 'Tracked balance', '−₹3,97,501'])
     );
     expect(shown).not.toContain('Loans');
   });
@@ -231,9 +225,7 @@ describe('Profile · You section', () => {
     const tree = await render();
     openTracked(tree);
     const shown = texts(tree);
-    expect(shown).toContain(
-      'Loans with a tracked asset value count their real equity here, not just the debt.'
-    );
+    expect(shown).toContain('A loan with an asset value counts that value, less what you owe.');
     expect(shown.some((t) => t.startsWith('Loans count only as money owed'))).toBe(false);
     expect(shown).toEqual(expect.arrayContaining(['+₹3,00,000', '₹4,02,499'])); // ₹8,00,000 home − ₹5,00,000 owed
   });
@@ -261,7 +253,7 @@ describe('Profile · You section', () => {
     const shown = texts(tree);
     // Savings row, Savings subtotal, hero, tracked balance and the accounts line are all masked…
     expect(shown.filter((t) => t === '₹••••').length).toBeGreaterThanOrEqual(5);
-    expect(shown).toContain('across 2 accounts · savings hidden');
+    expect(shown).toContain('2 accounts · savings hidden');
     for (const leak of ['₹99,999', '+₹99,999', '₹15,799', '−₹3,97,501']) expect(shown).not.toContain(leak);
     // …while the bank account, the loan and the friend are not.
     expect(shown).toEqual(expect.arrayContaining(['₹84,200', '−₹5,00,000', '+₹2,500']));

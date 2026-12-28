@@ -29,7 +29,7 @@ function KeyItem({ color, name }: { color: string; name: string }) {
 const PILL: Record<BudgetsTone, string> = { ok: 'On track', ahead: 'Ahead of pace', over: 'Over budget' };
 
 /** One budget's share of the month's spending, drawn as a segment of the card's bar in its category colour. */
-export interface HeroSegment {
+interface HeroSegment {
   id: string;
   name: string;
   spentMinor: number;
@@ -128,9 +128,7 @@ export function BudgetsHero({
           divider={!stacked}
         />
       </View>
-      {!!h.nestedCount && (
-        <Text style={styles.note}>Subcategory limits are included in their parent budget totals.</Text>
-      )}
+      {!!h.nestedCount && <Text style={styles.note}>Subcategory limits count inside their parent’s.</Text>}
     </LinearGradient>
   );
 }
@@ -166,7 +164,13 @@ const styles = themedStyles(() =>
     keyText: { flexShrink: 1, fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
     segment: { flexBasis: 0, flexShrink: 1, borderRadius: 4 },
     rest: { backgroundColor: homeInk.rest },
-    pill: { flexShrink: 1, marginTop: 2, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14 },
+    pill: {
+      flexShrink: 1,
+      marginTop: 2,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: theme.radius.pill,
+    },
     pill_ok: { backgroundColor: theme.colors.incomeTint },
     pill_ahead: { backgroundColor: theme.colors.dueRow },
     pill_over: { backgroundColor: theme.colors.expenseTint },

@@ -1,3 +1,4 @@
+import { FormError } from '@/components/FormError';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Pressable } from 'react-native';
 import { Text } from '@/components/Text';
@@ -31,6 +32,7 @@ import { PersonHistory } from './PersonHistory';
 import { friendCategory } from './people.helpers';
 import { SettleForm } from './SettleForm';
 import { createSettleForm } from './settleFormStore';
+import { useConfirmClose } from '@/hooks/useConfirmClose';
 import { useStableCallback } from '@/hooks/useStableCallback';
 import { styles } from './people.styles';
 import { errorMessage } from '@/lib/errorMessage';
@@ -39,13 +41,13 @@ import { showAlert } from '@/components/AppDialog';
 import { useAccent } from '@/theme/AccentContext';
 import { useStacked } from '@/hooks/useStacked';
 
-/** One person: their live balance, linked loans, a form to record money either way, and history. */
 const LOAN_STATUS: Record<Loan['status'], string> = {
   active: 'Active',
   closed: 'Closed',
   defaulted: 'Defaulted',
 };
 
+/** One person: their live balance, linked loans, a form to record money either way, and history. */
 export function PersonDetailModal({
   person,
   onClose,
@@ -68,6 +70,8 @@ export function PersonDetailModal({
   // What is typed on the Settle page lives outside the sheet's state: a digit redraws that page, not the sheet.
   const [form] = useState(createSettleForm);
   const [saving, setSaving] = useState(false);
+  // Which of the two buttons was pressed, so only that one shows it is working.
+  const [savingSign, setSavingSign] = useState<1 | -1>(1);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<'settle' | 'history'>(initialTab);
 
@@ -146,6 +150,7 @@ export function PersonDetailModal({
       return;
     }
     running.current = true;
+    setSavingSign(sign);
     setSaving(true);
     try {
       if (accountId) {
@@ -179,6 +184,7 @@ export function PersonDetailModal({
       } else {
         await addLedgerEntry({ personId: person.id, amountMinor: amountMinor * sign, date, note });
       }
+      haptics.confirm();
       form.clear();
     } catch (e) {
       setError(errorMessage(e));
@@ -208,15 +214,15 @@ export function PersonDetailModal({
       const snapshot = await deleteLedgerEntry(entry.id);
       haptics.warn();
       // The entry is gone, so a failed refresh must not hide the Undo or read as a failed delete.
-      await load();
       try {
         await onChanged();
       } catch {
         // The parent refreshes again on focus.
       }
+      // The Undo is drawn on the screen behind this sheet, so the sheet has to close for it to be seen and pressed.
+      onClose();
       showUndo(entry.note ? `Deleted ${entry.note}` : 'Entry deleted', async () => {
         await restoreLedgerEntry(snapshot);
-        await load();
         await onChanged();
       });
     } catch (e) {
@@ -227,13 +233,13 @@ export function PersonDetailModal({
     }
   };
 
-  // A "just adjust balance" entry is one row, deleted instantly; one with a linked transaction cascades (that
-  // transaction goes, balances update), so it gets an extra confirm. A linked loan lives on the Loans screen.
-  const openLoans = () => {
+  const openLoan = (loan: Loan) => {
     onClose();
-    pushOnce('/loans');
+    pushOnce(`/loans?loan=${loan.id}`);
   };
 
+  // A "just adjust balance" entry is one row, deleted instantly; one with a linked transaction cascades (that
+  // transaction goes, balances update), so it gets an extra confirm.
   const onDeleteEntry = (entry: PersonLedgerEntry) => {
     if (!entry.transactionId) {
       void runDeleteEntry(entry);
@@ -241,13 +247,30 @@ export function PersonDetailModal({
     }
     showAlert(
       'Delete this entry?',
-      'The entry it made in Activity will be removed too, and account balances will update immediately. You can undo right after, if needed.',
+      'Its entry in Activity goes too, and the account balance with it. You can undo this right after.',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Delete', style: 'destructive', onPress: () => runDeleteEntry(entry) },
       ]
     );
   };
+
+  const askThenClose = useConfirmClose(() => {
+    const { amount, note } = form.get();
+    return !!amount.trim() || !!note.trim();
+  }, onClose);
+
+  // Worded from where the balance stands, the likelier one last: when you owe them, paying back is the main action.
+  const actions: { sign: 1 | -1; title: string }[] =
+    dispBalanceMinor < 0
+      ? [
+          { sign: -1, title: 'I owe more' },
+          { sign: 1, title: 'I paid them back' },
+        ]
+      : [
+          { sign: 1, title: 'They owe more' },
+          { sign: -1, title: 'They repaid' },
+        ];
 
   // One function for the history's rows and menu, so they are not drawn again for each render of the sheet.
   const onDelete = useStableCallback(onDeleteEntry);
@@ -257,7 +280,7 @@ export function PersonDetailModal({
       dismissible={!saving}
       visible
       title="Friends & family"
-      onClose={saving ? () => {} : onClose}
+      onClose={askThenClose}
       footer={
         tab === 'history' ? (
           <PrimaryButton
@@ -266,52 +289,27 @@ export function PersonDetailModal({
             disabled={saving || !detailsLoaded || !!loadError}
           />
         ) : (
-          // Worded from where the balance stands: when you owe them, paying back is the main action.
-          <View style={[f.footerRow, stacked && styles.footerStack]}>
-            {dispBalanceMinor < 0 ? (
-              <>
+          <View style={f.footerCol}>
+            <FormError message={error} style={styles.errorText} />
+            <View style={[f.footerRow, stacked && styles.footerStack]}>
+              {actions.map(({ sign, title }, i) => (
                 <PrimaryButton
-                  loading={saving}
-                  title={saving ? 'Saving…' : 'I owe more'}
-                  variant="secondary"
-                  onPress={() => record(-1)}
+                  key={title}
+                  loading={saving && savingSign === sign}
+                  title={saving && savingSign === sign ? 'Saving…' : title}
+                  variant={i === 0 ? 'secondary' : 'primary'}
+                  onPress={() => record(sign)}
                   disabled={saving || !detailsLoaded || !!loadError}
                   style={[f.footerBtn, stacked && styles.footerStackButton]}
                 />
-                <PrimaryButton
-                  loading={saving}
-                  title={saving ? 'Saving…' : 'I paid them back'}
-                  onPress={() => record(1)}
-                  disabled={saving || !detailsLoaded || !!loadError}
-                  style={[f.footerBtn, stacked && styles.footerStackButton]}
-                />
-              </>
-            ) : (
-              <>
-                <PrimaryButton
-                  loading={saving}
-                  title={saving ? 'Saving…' : 'They owe more'}
-                  variant="secondary"
-                  onPress={() => record(1)}
-                  disabled={saving || !detailsLoaded || !!loadError}
-                  style={[f.footerBtn, stacked && styles.footerStackButton]}
-                />
-                <PrimaryButton
-                  loading={saving}
-                  title={saving ? 'Saving…' : 'They repaid'}
-                  onPress={() => record(-1)}
-                  disabled={saving || !detailsLoaded || !!loadError}
-                  style={[f.footerBtn, stacked && styles.footerStackButton]}
-                />
-              </>
-            )}
+              ))}
+            </View>
           </View>
         )
       }
     >
-      {/* The calm-sheets sign-off (Direction C): the balance as a card —
-          mint when they owe you, coral when you owe them — then two pages:
-          record money either way, and the history. */}
+      {/* The balance as a card, mint when they owe you and coral when you owe them, then two pages: record money
+          either way, and the history. */}
       <DraftCard
         hue={
           dispBalanceMinor > 0
@@ -337,10 +335,10 @@ export function PersonDetailModal({
         }
       />
       {loadError && (
-        <>
+        <View style={styles.loadError}>
           <Text style={styles.errorText}>Couldn’t load the latest details: {loadError}</Text>
           <PrimaryButton title="Retry" variant="secondary" compact onPress={load} />
-        </>
+        </View>
       )}
       <SheetTabs
         options={[
@@ -358,7 +356,7 @@ export function PersonDetailModal({
             <Pressable
               key={loan.id}
               style={withPressed(styles.row)}
-              onPress={openLoans}
+              onPress={() => openLoan(loan)}
               accessibilityRole="button"
             >
               <View style={styles.detailCopy}>
@@ -371,15 +369,11 @@ export function PersonDetailModal({
               <Text style={styles.rowValue}>{formatMoney(roundedMinor(loan.outstandingPrincipalMinor))}</Text>
             </Pressable>
           ))}
-          <Text style={styles.hintText}>
-            Tracked separately as a loan, not in the balance above. Tap one to open Loans.
-          </Text>
+          <Text style={styles.hintText}>Loans are not part of the balance above.</Text>
         </>
       )}
 
-      {tab === 'settle' && (
-        <SettleForm form={form} accounts={accounts} dispBalanceMinor={dispBalanceMinor} error={error} />
-      )}
+      {tab === 'settle' && <SettleForm form={form} accounts={accounts} dispBalanceMinor={dispBalanceMinor} />}
 
       {tab === 'history' && (
         <PersonHistory

@@ -1,3 +1,4 @@
+import { useConfirmClose } from '@/hooks/useConfirmClose';
 import { useSheetMutation } from '@/hooks/useSheetMutation';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -13,6 +14,7 @@ import { AmountField } from '@/components/AmountField';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ToggleSwitch } from '@/components/ToggleSwitch';
 import { CategoryPicker } from '@/components/CategoryPicker';
+import { FormError } from '@/components/FormError';
 import { topLevelOnly } from '@/lib/categoryTree';
 import { styles } from './budgets.styles';
 import { categorySentence } from '@/lib/categoryLabel';
@@ -41,6 +43,8 @@ export function AddBudgetModal(props: AddBudgetProps) {
 interface AddBudgetProps {
   visible: boolean;
   editing: BudgetProgress | null;
+  /** The category a new budget starts on, when the person came from one; else the first without a budget. */
+  initialCategoryId?: string;
   categories: Category[];
   budgetedCategoryIds?: ReadonlySet<string>;
   onClose: () => void;
@@ -51,6 +55,7 @@ interface AddBudgetProps {
 function BudgetForm({
   visible,
   editing,
+  initialCategoryId,
   categories,
   budgetedCategoryIds,
   onClose,
@@ -59,11 +64,17 @@ function BudgetForm({
 }: AddBudgetProps) {
   const { accent } = useAccent();
   const [categoryId, setCategoryId] = useState<string | null>(
-    () => editing?.budget.categoryId ?? defaultBudgetCategoryId(categories, budgetedCategoryIds)
+    () =>
+      editing?.budget.categoryId ??
+      categories.find((c) => c.id === initialCategoryId)?.id ??
+      defaultBudgetCategoryId(categories, budgetedCategoryIds)
   );
   const [limit, setLimit] = useState(() => (editing ? String(editing.budget.limitAmountMinor / 100) : ''));
   const [rollover, setRollover] = useState(editing?.budget.rollover ?? false);
   const { run, pending: saving, saved, error } = useSheetMutation();
+  const entered = JSON.stringify([categoryId, limit, rollover]);
+  const [openedWith] = useState(entered);
+  const askThenClose = useConfirmClose(() => !saved && entered !== openedWith, onClose);
 
   const submit = () =>
     run(async () => {
@@ -84,24 +95,25 @@ function BudgetForm({
       }
     }, onSaved);
 
-  // The calm-sheets sign-off (Direction C): a live card of the budget in
-  // its category's colour, then the form.
+  // A live card of the budget in its category's colour, then the form.
   const cat = categories.find((c) => c.id === categoryId);
+  // Said as soon as it is picked, not after Save.
+  const taken = !editing && !saved && !!cat && !!budgetedCategoryIds?.has(cat.id);
   return (
     <ModalSheet
       dismissible={!saving}
       visible={visible}
       backLabel={backLabel}
       title={editing ? 'Edit budget' : 'New budget'}
-      onClose={onClose}
+      onClose={askThenClose}
       footer={
         <View style={f.footerCol}>
-          {error && <Text style={styles.errorText}>{error}</Text>}
+          <FormError message={error} style={styles.errorText} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : saved ? 'Budget saved' : editing ? 'Save changes' : 'Create budget'}
             onPress={submit}
-            disabled={saving || saved}
+            disabled={saving || saved || taken}
           />
         </View>
       }
@@ -122,23 +134,19 @@ function BudgetForm({
               ? categorySentence(editing.categoryName, editing.parentName)
               : (cat?.name ?? 'Pick a category')
           }
-          meta={
-            editing
-              ? `${longMonthYear(`${editing.budget.periodMonth}-01`)} · category and month are fixed`
-              : undefined
-          }
+          meta={editing ? longMonthYear(`${editing.budget.periodMonth}-01`) : undefined}
         />
         {!editing &&
           (categories.length === 0 ? (
             <Text style={styles.modalHint}>Add an expense category before setting a budget.</Text>
           ) : (
             <View style={styles.pickerGap}>
-              <CategoryPicker
-                categories={categories}
-                selectedId={categoryId}
-                onSelect={setCategoryId}
-                variant="medal"
-              />
+              <CategoryPicker categories={categories} selectedId={categoryId} onSelect={setCategoryId} />
+              {taken && (
+                <Text accessibilityLiveRegion="polite" style={styles.modalHint}>
+                  {cat.name} already has a budget this month.
+                </Text>
+              )}
             </View>
           ))}
 
@@ -154,7 +162,7 @@ function BudgetForm({
         <View style={styles.toggleRow}>
           <View style={styles.rolloverCopy}>
             <Text style={styles.fieldLabel}>Roll over unspent</Text>
-            <Text style={styles.modalHint}>Add this month’s remaining amount to next month’s limit.</Text>
+            <Text style={styles.modalHint}>Adds what’s left to next month’s limit.</Text>
           </View>
           <ToggleSwitch value={rollover} onChange={setRollover} accessibilityLabel="Roll over unspent" />
         </View>

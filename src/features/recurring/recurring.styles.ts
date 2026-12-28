@@ -1,15 +1,16 @@
 import { homeInk } from '@/theme/ink';
 import { StyleSheet } from 'react-native';
+import { FIELD_LABEL } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 
-// Shared by the Recurring screen, the rows and RuleModal.
+// Shared by the lists of scheduled entries, their rows and the sheet.
 export const styles = themedStyles(() =>
   StyleSheet.create({
     modalHint: {
       fontFamily: theme.font.body,
       fontSize: 12,
-      lineHeight: 18,
+      lineHeight: 17,
       color: theme.colors.textSecondary,
     },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -61,7 +62,7 @@ export const styles = themedStyles(() =>
       justifyContent: 'center',
       paddingHorizontal: 10,
       paddingVertical: 6,
-      borderRadius: 999,
+      borderRadius: theme.radius.pill,
       backgroundColor: homeInk.chip,
     },
     makeText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: homeInk.link },
@@ -70,26 +71,25 @@ export const styles = themedStyles(() =>
       fontSize: 12,
       color: theme.colors.textMuted,
       marginTop: 6,
-      lineHeight: 16,
+      lineHeight: 17,
     },
     income: { color: theme.colors.incomeText },
-    fieldLabel: {
-      fontSize: 12,
-      fontFamily: theme.font.roundedMedium,
-      letterSpacing: 0,
-      color: theme.colors.textMuted,
-      marginBottom: 6,
-      marginTop: 4,
+    fieldLabel: { ...FIELD_LABEL, marginBottom: 6 },
+    /** A line about the choice in the tabs just above it. */
+    hintUnderTabs: { marginTop: -4, marginBottom: 14 },
+    endDateLabel: {
+      flexShrink: 1,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 15,
+      color: theme.colors.textPrimary,
     },
-    // The recurring sheet (Direction C): its tabs, a row's picker opened in
-    // place, and the row of next dates.
+    // The sheet: a row's picker opened in place, and the row of next dates.
     rowPanel: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: 8,
     },
     rowPanelGrid: { paddingHorizontal: 8, paddingBottom: 12 },
-    upcomingLabel: { marginTop: 6 },
     upcoming: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
     endDateRow: {
       flexDirection: 'row',
@@ -98,15 +98,12 @@ export const styles = themedStyles(() =>
       alignItems: 'center',
       minHeight: 44,
       justifyContent: 'space-between',
-      marginTop: 8,
-      marginBottom: 8,
+      marginBottom: 14,
     },
     errorText: {
       fontFamily: theme.font.body,
       color: theme.colors.expenseText,
       fontSize: 13,
-      marginTop: 4,
-      marginBottom: 12,
     },
   })
 );

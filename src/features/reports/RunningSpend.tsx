@@ -8,7 +8,8 @@ import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 import { formatMoneyDisplay } from '@/lib/money';
-import { addDaysToIsoDate, parseLocalIsoDate } from '@/lib/date';
+import { addDaysToIsoDate } from '@/lib/date';
+import { dayMonth } from '@/lib/dateLabels';
 import { rangeDays } from '@/lib/period';
 import type { DailyExpensePoint } from '@/db/reports';
 import type { DateRange } from '@/types';
@@ -37,7 +38,7 @@ export function running(points: DailyExpensePoint[], range: DateRange, today: st
     rows.push({
       date,
       total: Math.max(0, sum),
-      label: parseLocalIsoDate(date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }),
+      label: dayMonth(date),
     });
     if (date >= today && index === sorted.length) break;
   }
@@ -90,7 +91,7 @@ export const RunningSpend = memo(function RunningSpend({
   const ticks = Array.from(new Set([0, Math.floor(end / 2), end]));
   return (
     <>
-      <View style={[s.head, { minHeight: 44 }]}>
+      <View style={[s.head, s.lead]}>
         <View style={{ flexShrink: 1 }}>
           <Text style={s.label}>Running total</Text>
           <Text style={s.amount}>{formatMoneyDisplay(row.total)}</Text>
@@ -98,7 +99,7 @@ export const RunningSpend = memo(function RunningSpend({
         {canOpen ? (
           <ScaleButton
             accessibilityRole="button"
-            accessibilityLabel={'Open entries for ' + row.date}
+            accessibilityLabel={'Open entries for ' + row.label}
             onPress={() => onOpenDay?.(row.date)}
             style={s.date}
           >
@@ -202,10 +203,11 @@ const s = themedStyles(() =>
       gap: 5,
       marginVertical: 4,
     },
+    lead: { minHeight: 44 },
     label: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     amount: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 21,
+      fontSize: 22,
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },

@@ -32,7 +32,7 @@ const texts = (r: ReactTestRenderer) =>
 function chart(selectedKey: string | null, onPressDay = jest.fn()) {
   let r!: ReactTestRenderer;
   act(() => {
-    r = create(<SpendBarChart bars={bars} onPressDay={onPressDay} selectedKey={selectedKey} inset={0} />);
+    r = create(<SpendBarChart bars={bars} onPressDay={onPressDay} selectedKey={selectedKey} />);
   });
   return { r, onPressDay };
 }
@@ -83,7 +83,9 @@ describe('large text', () => {
     act(() => {
       tree = create(<SpendBarChart bars={bars} onPressDay={jest.fn()} />);
     });
-    const row = tree.root.findAll((n) => n.props.style && flat(n)?.paddingHorizontal != null)[0];
+    const row = tree.root.findAll(
+      (n) => n.props.style && flat(n)?.justifyContent != null && flat(n).height > 0
+    )[0];
     const label = tree.root.findAllByType(Text).find((t) => t.props.style && flat(t).minHeight != null)!;
     const out = { row: flat(row).height, line: flat(label).lineHeight };
     spy.mockRestore();
@@ -111,7 +113,6 @@ describe('SpendBarChart calm chart', () => {
           bars={bars}
           onPressDay={jest.fn()}
           selectedKey={selectedKey}
-          inset={0}
           dates
           averageMinor={averageMinor}
         />
@@ -133,10 +134,28 @@ describe('SpendBarChart calm chart', () => {
     expect(texts(render(null, null)).some((t) => t.startsWith('avg'))).toBe(false);
   });
 
+  it('names its bars by day or by week when read aloud, never by their keys', () => {
+    const labels = (dates: boolean) => {
+      let r!: ReactTestRenderer;
+      act(() => {
+        r = create(
+          <SpendBarChart
+            bars={[{ key: '2026-10-04', label: dates ? 'S' : '4–10', totalMinor: 50_000, isCurrent: false }]}
+            onPressDay={jest.fn()}
+            dates={dates}
+          />
+        );
+      });
+      return r.root.findAll((n) => n.props.accessibilityRole === 'button')[0].props.accessibilityLabel;
+    };
+    expect(labels(true)).toMatch(/^Sun,? 4 Oct, spent ₹500$/);
+    expect(labels(false)).toBe('4–10 October, spent ₹500');
+  });
+
   it('says a week, not a day, when the bars are weeks', () => {
     let r!: ReactTestRenderer;
     act(() => {
-      r = create(<SpendBarChart bars={bars} onPressDay={jest.fn()} inset={0} averageMinor={5000} />);
+      r = create(<SpendBarChart bars={bars} onPressDay={jest.fn()} averageMinor={5000} />);
     });
     expect(texts(r)).toContain('avg ₹50 a week');
   });
@@ -183,13 +202,7 @@ describe('SpendBarChart calm chart', () => {
       let r!: ReactTestRenderer;
       act(() => {
         r = create(
-          <SpendBarChart
-            bars={days}
-            onPressDay={jest.fn()}
-            selectedKey={key}
-            inset={0}
-            averageMinor={100_000}
-          />
+          <SpendBarChart bars={days} onPressDay={jest.fn()} selectedKey={key} averageMinor={100_000} />
         );
       });
       return texts(r).some((t) => t.startsWith('avg'));

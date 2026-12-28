@@ -163,7 +163,7 @@ it('defers milestone letters while hidden and marks them read only after acknowl
   await act(async () => {
     await tree.root
       .findAllByType(PrimaryButton)
-      .find((n) => n.props.title === 'Nice, thanks Suu')!
+      .find((n) => n.props.title === 'Done')!
       .props.onPress();
   });
   expect(markGoalLetterRevealed).toHaveBeenCalledWith('g1');
@@ -182,7 +182,7 @@ it('lets a failed letter acknowledgement close without immediately reopening it'
   await act(async () => {
     await tree.root
       .findAllByType(PrimaryButton)
-      .find((n) => n.props.title === 'Nice, thanks Suu')!
+      .find((n) => n.props.title === 'Done')!
       .props.onPress();
   });
   expect(drawnText(tree)).toContain('Sealed letter');

@@ -21,7 +21,7 @@ const BAR_MAX = 100;
 /** From this system font scale the summary strip stacks, so each figure keeps a full row. */
 const STACK_STRIP_AT = 1.3;
 
-/** Bars draw together once after app open and glide only when their figures change. */
+/** Shown at its height at once; glides only when its figure changes. */
 function FlowBar({
   animKey,
   heightPx,
@@ -101,7 +101,9 @@ export function CashFlowCard({
     <View style={styles.trendBlock}>
       <View style={styles.trendCard}>
         <View style={styles.trendHead}>
-          <Text style={styles.trendTitle}>Money in and out</Text>
+          <Text style={styles.trendTitle} accessibilityRole="header">
+            Money in and out
+          </Text>
           <View style={styles.flowLegend}>
             <View style={styles.flowLegendItem}>
               <View style={[styles.flowLegendDot, { backgroundColor: theme.colors.incomeText }]} />
@@ -134,7 +136,10 @@ export function CashFlowCard({
                 onPress={() => pick(i)}
                 style={withPressedTint(accent, [
                   styles.flowCol,
-                  { minWidth: 44, opacity: p.recorded === false ? 0.35 : 1 },
+                  {
+                    minWidth: Math.max(44, Math.ceil(26 * fontScale)),
+                    opacity: p.recorded === false ? 0.35 : 1,
+                  },
                   on && { backgroundColor: softTint(accent, 0.16) },
                 ])}
                 accessibilityRole="button"
@@ -168,7 +173,7 @@ export function CashFlowCard({
             );
           })}
         </ScrollView>
-        <View style={[styles.stripCard, stacked && styles.stripCardStack]}>
+        <View style={[styles.stripInCard, stacked && styles.stripCardStack]}>
           {[
             { label: 'Income', value: points[selI].incomeMinor },
             { label: 'Spent', value: points[selI].expenseMinor },
@@ -196,8 +201,7 @@ export function CashFlowCard({
         <Text style={styles.trendRead}>
           {cashFlowReadLine(
             points[selI],
-            points[selI].month ? points[selI].month === currentMonth : inProgress && selI === lastI,
-            null
+            points[selI].month ? points[selI].month === currentMonth : inProgress && selI === lastI
           )}
         </Text>
         {link && (
@@ -207,7 +211,7 @@ export function CashFlowCard({
             style={withPressed(styles.trendLink)}
             accessibilityRole="link"
           >
-            <Text style={styles.trendLinkText}>Open {link.name} in Reports ›</Text>
+            <Text style={styles.trendLinkText}>Open {link.name} ›</Text>
           </Pressable>
         )}
       </View>

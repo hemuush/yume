@@ -160,7 +160,7 @@ afterEach(() => {
 
 it('lists the running rules, the biggest first', async () => {
   const tree = await openRecurring();
-  expect(texts(tree)).toContain('Outside this schedule');
+  expect(texts(tree)).toContain('Later');
   expect(rows(tree).map((r) => r.props.rule.id)).toEqual([ids.Rent, ids.Gym, ids.Netflix]);
 });
 
@@ -197,7 +197,7 @@ it('draws nothing again for a reload that found the same rules', async () => {
   expect(mockDrawn.rows.length).toBe(drawn);
 });
 
-it('moves a paused rule under "Paused entries", writes it, and leaves the other rules’ rows alone', async () => {
+it('moves a paused rule under "Paused", writes it, and leaves the other rules’ rows alone', async () => {
   const tree = await openRecurring();
   await settle(200);
   const drawn = mockDrawn.rows.length;
@@ -205,7 +205,7 @@ it('moves a paused rule under "Paused entries", writes it, and leaves the other 
   await act(async () => netflix.props.onTogglePause());
   await settle(100);
   await settle(100);
-  expect(texts(tree)).toContain('Paused entries');
+  expect(texts(tree)).toContain('Paused');
   const saved = await mockDb.getFirstAsync<{ active: number }>(
     'SELECT active FROM recurring_rules WHERE id = ?',
     [ids.Netflix]

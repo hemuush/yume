@@ -85,7 +85,7 @@ describe('Friends & Family screen', () => {
     expect(shown.indexOf('Meera')).toBeLessThan(shown.indexOf('Riya'));
     // Tapping a tile opens the sheet; there is no second Settle up button on it.
     expect(shown.filter((t) => t === 'Settle up')).toHaveLength(0);
-    expect(shown).toContain('Settled · No activity');
+    expect(shown).toContain('No entries yet');
     expect(shown).toContain('Overall, you get back');
   });
 
@@ -118,7 +118,7 @@ describe('Friends & Family screen', () => {
 
   it('invites the first person when no one is added', async () => {
     mockPeople.current = [];
-    expect(texts(await render())).toContain('Keep track of money between people');
+    expect(texts(await render())).toContain('No one here yet');
   });
 });
 
@@ -134,6 +134,17 @@ it('opens first-person setup directly from the empty state', async () => {
       .props.onPress()
   );
   expect(tree.root.findByType(AddPersonModal).props.visible).toBe(true);
+  act(() => tree.unmount());
+});
+
+it('goes from adding a person to their sheet, ready to record what is owed', async () => {
+  mockPeople.current = [];
+  const tree = await render();
+  const { AddPersonModal } = require('./AddPersonModal');
+  const { PersonDetailModal } = require('./PersonDetailModal');
+  await act(async () => tree.root.findByType(AddPersonModal).props.onCreated({ id: 'p9', name: 'Zoya' }));
+  expect(tree.root.findByType(AddPersonModal).props.visible).toBe(false);
+  expect(tree.root.findByType(PersonDetailModal).props.person).toMatchObject({ id: 'p9', balanceMinor: 0 });
   act(() => tree.unmount());
 });
 

@@ -8,9 +8,15 @@ import { Chip } from '@/components/Chip';
 import { listExpenseLabels } from '@/db/expenseLabels';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { theme } from '@/constants/theme';
+import { FIELD_LABEL } from '@/constants/textStyles';
 import { NOTE_MAX_LENGTH } from '@/lib/textLimits';
 import { themedStyles } from '@/theme/themedStyles';
 
+/** How many recent labels show before "Show more", and after it. */
+const FIRST_LABELS = 8;
+const MOST_LABELS = 50;
+
+/** The label of an expense: type a new one, or tap one used before. */
 export function ExpenseLabelSheet({
   visible,
   value,
@@ -23,10 +29,9 @@ export function ExpenseLabelSheet({
   onPick: (value: string) => void;
 }) {
   const [draft, setDraft] = useState(value);
-  const [snapshot, setLabels] = useState<{ hideAmounts: boolean; labels: string[] } | null>(null);
-  const [error, setError] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [retry, setRetry] = useState(0);
+  const [snapshot, setSnapshot] = useState<{ hideAmounts: boolean; labels: string[] } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [expanded, setExpanded] = useState(false);
   const { hideAmounts } = usePrivacy();
   useEffect(() => {
@@ -38,30 +43,24 @@ export function ExpenseLabelSheet({
   useEffect(() => {
     if (!visible) return;
     let active = true;
-    setLabels(null);
-    setError(false);
-    setLoading(true);
+    setSnapshot(null);
+    setFailed(false);
     void listExpenseLabels('', hideAmounts).then(
-      (rows) => {
-        if (active) {
-          setLabels({ hideAmounts, labels: rows });
-          setLoading(false);
-        }
+      (labels) => {
+        if (active) setSnapshot({ hideAmounts, labels });
       },
       () => {
-        if (active) {
-          setError(true);
-          setLoading(false);
-        }
+        if (active) setFailed(true);
       }
     );
     return () => {
       active = false;
     };
-  }, [visible, hideAmounts, retry]);
-  const matching = (snapshot?.hideAmounts === hideAmounts ? snapshot.labels : []).filter((label) =>
-    label.toLowerCase().includes(draft.trim().toLowerCase())
-  );
+  }, [visible, hideAmounts, attempt]);
+  const typed = draft.trim();
+  // Never the labels read under the other privacy setting: they can name what is hidden.
+  const loaded = snapshot?.hideAmounts === hideAmounts ? snapshot.labels : null;
+  const matching = (loaded ?? []).filter((label) => label.toLowerCase().includes(typed.toLowerCase()));
   const close = () => {
     Keyboard.dismiss();
     onClose();
@@ -78,8 +77,8 @@ export function ExpenseLabelSheet({
       size="compact"
       footer={
         <PrimaryButton
-          title={draft.trim() ? 'Use label' : value.trim() ? 'Remove label' : 'Done'}
-          onPress={() => pick(draft.trim())}
+          title={typed ? 'Use label' : value.trim() ? 'Remove label' : 'Done'}
+          onPress={() => pick(typed)}
         />
       }
     >
@@ -87,74 +86,77 @@ export function ExpenseLabelSheet({
         value={draft}
         onChangeText={setDraft}
         placeholder="Find or create a label"
+        placeholderTextColor={theme.colors.textMuted}
         accessibilityLabel="Expense label"
         maxLength={NOTE_MAX_LENGTH}
         // A new label is a name (a shop, a person): the keyboard may capitalise it, but must not "correct" it.
         autoCorrect={false}
         returnKeyType="done"
-        onSubmitEditing={() => pick(draft.trim())}
-        style={{
-          minHeight: 52,
-          padding: 14,
-          fontFamily: theme.font.body,
-          fontSize: 15,
-          borderRadius: theme.radius.lg,
-          borderWidth: 1,
-          borderColor: theme.colors.borderSoft,
-          backgroundColor: theme.colors.surface,
-          color: theme.colors.textPrimary,
-        }}
+        onSubmitEditing={() => pick(typed)}
+        style={s.input}
       />
-      <Text style={{ marginVertical: 12, color: theme.colors.textSecondary }}>
-        {draft.trim() ? 'Matching recent labels' : 'Recent labels'}
-      </Text>
-      {loading && (
-        <Text accessibilityLiveRegion="polite" style={s.hint}>
-          Loading recent labels…
-        </Text>
+      {failed && (
+        <>
+          <Text style={s.error}>Couldn’t load your recent labels. You can still type one.</Text>
+          <Pressable
+            onPress={() => setAttempt((n) => n + 1)}
+            accessibilityRole="button"
+            style={withPressed(s.action)}
+          >
+            <Text style={s.link}>Retry</Text>
+          </Pressable>
+        </>
       )}
-      {error && (
-        <Text style={{ color: theme.colors.expenseText }}>
-          Previous labels couldn’t load. You can still enter a label.
-        </Text>
+      {matching.length > 0 && (
+        <>
+          <Text style={s.heading}>{typed ? 'Matching' : 'Recent'}</Text>
+          <View style={s.labels}>
+            {matching.slice(0, expanded ? MOST_LABELS : FIRST_LABELS).map((label) => (
+              <Chip
+                ledgerStyle
+                key={label}
+                label={label}
+                active={typed === label}
+                onPress={() => pick(label)}
+              />
+            ))}
+          </View>
+        </>
       )}
-      {error && (
-        <Pressable
-          onPress={() => setRetry((n) => n + 1)}
-          accessibilityRole="button"
-          style={withPressed(s.action)}
-        >
-          <Text style={s.link}>Retry recent labels</Text>
-        </Pressable>
-      )}
-      {!loading && !error && matching.length === 0 && (
-        <Text style={s.hint}>
-          {draft.trim() ? 'Use this as a new label.' : 'Enter a label to organise this expense.'}
-        </Text>
-      )}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {matching.slice(0, expanded ? 50 : 8).map((label) => (
-          <Chip
-            ledgerStyle
-            key={label}
-            label={label}
-            active={draft.trim() === label}
-            onPress={() => pick(label)}
-          />
-        ))}
-      </View>
-      {!expanded && matching.length > 8 && (
+      {!!loaded && !!typed && matching.length === 0 && <Text style={s.heading}>New label</Text>}
+      {!expanded && matching.length > FIRST_LABELS && (
         <Pressable onPress={() => setExpanded(true)} accessibilityRole="button" style={withPressed(s.action)}>
-          <Text style={s.link}>Show more labels</Text>
+          <Text style={s.link}>Show more</Text>
         </Pressable>
       )}
     </ModalSheet>
   );
 }
+
 const s = themedStyles(() =>
   StyleSheet.create({
-    hint: { fontFamily: theme.font.body, color: theme.colors.textMuted, fontSize: 13, marginBottom: 12 },
-    action: { minHeight: 44, justifyContent: 'center' },
-    link: { fontFamily: theme.font.body, color: theme.colors.link, fontSize: 13 },
+    input: {
+      minHeight: 48,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+      fontFamily: theme.font.body,
+      fontSize: 15,
+      borderRadius: theme.radius.lg,
+      borderWidth: 1,
+      borderColor: theme.colors.home.edge,
+      backgroundColor: theme.colors.home.surface,
+      color: theme.colors.textPrimary,
+    },
+    heading: { ...FIELD_LABEL, marginTop: 12, marginBottom: 8 },
+    labels: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    error: {
+      marginTop: 12,
+      fontFamily: theme.font.body,
+      fontSize: 13,
+      lineHeight: 19,
+      color: theme.colors.expenseText,
+    },
+    action: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
+    link: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
   })
 );

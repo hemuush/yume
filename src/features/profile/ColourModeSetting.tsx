@@ -76,13 +76,13 @@ export const ColourModeSetting = memo(function ColourModeSetting({
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    row: { flexDirection: 'row', gap: 10, paddingHorizontal: 14, paddingTop: 8, paddingBottom: 8 },
+    row: { flexDirection: 'row', gap: 10, paddingHorizontal: 14, paddingTop: 6, paddingBottom: 6 },
     title: {
       fontFamily: theme.font.bodyMedium,
       fontSize: 13,
       color: theme.colors.textPrimary,
       paddingHorizontal: 14,
-      paddingTop: 10,
+      paddingTop: 8,
     },
     option: { flex: 1, minWidth: 0, alignItems: 'center', gap: 4 },
     frame: {
@@ -93,10 +93,10 @@ const styles = themedStyles(() =>
       overflow: 'hidden',
     },
     frameSelected: { borderColor: theme.colors.link },
-    page: { height: 44, padding: 8, gap: 4 },
-    heading: { width: '60%', height: 5, borderRadius: 3 },
-    line: { width: '85%', height: 5, borderRadius: 3, opacity: 0.45 },
-    action: { width: 22, height: 5, borderRadius: 3 },
+    page: { height: 34, paddingVertical: 6, paddingHorizontal: 8, gap: 3 },
+    heading: { width: '60%', height: 4, borderRadius: 2 },
+    line: { width: '85%', height: 4, borderRadius: 2, opacity: 0.45 },
+    action: { width: 22, height: 4, borderRadius: 2 },
     label: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textPrimary },
     labelSelected: { fontFamily: theme.font.bodyBold },
   })

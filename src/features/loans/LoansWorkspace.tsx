@@ -1,5 +1,4 @@
 import { ScreenLoadError } from '@/components/ScreenLoadError';
-import { Appear } from '@/components/Appear';
 import { LoadFade } from '@/components/LoadFade';
 import { memo, useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -14,7 +13,7 @@ import ReanimatedAnimated from 'react-native-reanimated';
 import { formatMoney } from '@/lib/money';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { Skeleton } from '@/components/Skeleton';
+import { CardRowsSkeleton } from '@/components/ListSkeleton';
 import { theme } from '@/constants/theme';
 import { SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
 import { parseLocalIsoDate } from '@/lib/date';
@@ -43,7 +42,7 @@ const listTitle = themedStyles(() => ({
 }));
 
 /**
- * Formal loans with a schedule (informal IOUs live in /people). Reached from the Plan Loans tile, Home EMI
+ * Formal loans with a schedule (informal IOUs live in /people). Reached from Home's shortcuts and EMI
  * rows, loan-due notifications and the Next Due widget; /loans?pay=<loan id> opens that EMI's pay sheet.
  */
 export default function LoansWorkspace() {
@@ -63,8 +62,7 @@ export default function LoansWorkspace() {
     router.setParams({ pay: undefined, loan: undefined });
     const selected = loans.find((loan) => loan.id === requested);
     sheets.show(selected ?? null, !!payLoanId && selected?.status !== 'closed');
-    if (!selected)
-      showAlert('Loan unavailable', 'This loan may have been deleted. Review your current loans below.');
+    if (!selected) showAlert('Loan unavailable', 'It may have been deleted.');
   }, [loaded, loadError, payLoanId, detailLoanId, loans, sheets]);
 
   const { activeLoans, closedLoans, hues, totals, shares, next, timeline } = useMemo(
@@ -84,71 +82,65 @@ export default function LoansWorkspace() {
     return <ScreenLoadError title="Loans" message={loadError} onRetry={() => void load()} />;
 
   const content = (
-    <>
-      <LoadFade loaded={!loading}>
-        {loadError && (
-          <Appear style={styles.errorBanner}>
-            <Text style={styles.errorTitle}>Couldn’t load your loans</Text>
-            <Text style={styles.errorDetail}>{loadError}</Text>
-            <PrimaryButton title="Retry" compact variant="secondary" onPress={() => void load()} />
-          </Appear>
-        )}
-        {(loading || loans.length > 0) && (
-          <Hero totals={totals} next={next} onPay={sheets.payLoan} loading={loading} />
-        )}
-        {loading ? (
-          [0, 1].map((i) => (
-            <View key={i} style={[styles.card, { marginHorizontal: SCREEN.gutter }]}>
-              <Skeleton width={140} height={14} radius={4} />
-              <Skeleton width={100} height={10} radius={4} style={{ marginTop: 8 }} />
-              <Skeleton width={220} height={6} radius={3} style={{ marginTop: 12 }} />
-            </View>
-          ))
-        ) : loans.length === 0 ? (
-          <EmptyState
-            scene="calendar"
-            title="No loans yet"
-            subtitle="Add one and Yume works out the EMI schedule for you."
-          >
-            <PrimaryButton title="Add a loan" onPress={sheets.openAdd} />
-          </EmptyState>
-        ) : (
-          <>
-            {[
-              { title: 'Your loans', rows: borrowed, tile: 'row' as const },
-              { title: 'Owed to you', rows: owedToYou, tile: 'card' as const },
-            ].map(
-              ({ title, rows, tile }) =>
-                rows.length > 0 && (
-                  <View key={title}>
-                    <Text accessibilityRole="header" style={listTitle}>
-                      {title}
-                    </Text>
-                    <View style={tile === 'row' ? styles.listCard : styles.tileStack}>
-                      {rows.map((loan, index) => (
-                        <LoanListItem
-                          tile={tile}
-                          divider={index > 0}
-                          key={loan.id}
-                          loan={loan}
-                          hue={hues[loan.id]}
-                          progress={progress[loan.id]}
-                          onOpen={sheets.openLoan}
-                          onPay={sheets.payLoan}
-                        />
-                      ))}
-                    </View>
+    <LoadFade loaded={!loading}>
+      {loadError && (
+        <ScreenLoadError
+          title="your loans"
+          message={loadError}
+          onRetry={() => void load()}
+          embedded
+          placement="section"
+        />
+      )}
+      {(loading || loans.length > 0) && (
+        <Hero totals={totals} next={next} onPay={sheets.payLoan} loading={loading} />
+      )}
+      {loading ? (
+        <View style={{ marginTop: SCREEN.sectionGap }}>
+          <CardRowsSkeleton rows={2} subtitle meter />
+        </View>
+      ) : loans.length === 0 ? (
+        <EmptyState
+          scene="calendar"
+          title="No loans yet"
+          subtitle="Add one to see its EMIs and when it ends."
+        >
+          <PrimaryButton title="Add a loan" onPress={sheets.openAdd} />
+        </EmptyState>
+      ) : (
+        <>
+          {[
+            { title: 'Your loans', rows: borrowed, tile: 'row' as const },
+            { title: 'Owed to you', rows: owedToYou, tile: 'card' as const },
+          ].map(
+            ({ title, rows, tile }) =>
+              rows.length > 0 && (
+                <View key={title}>
+                  <Text accessibilityRole="header" style={listTitle}>
+                    {title}
+                  </Text>
+                  <View style={tile === 'row' ? styles.listCard : styles.tileStack}>
+                    {rows.map((loan, index) => (
+                      <LoanListItem
+                        tile={tile}
+                        divider={index > 0}
+                        key={loan.id}
+                        loan={loan}
+                        hue={hues[loan.id]}
+                        progress={progress[loan.id]}
+                        onOpen={sheets.openLoan}
+                        onPay={sheets.payLoan}
+                      />
+                    ))}
                   </View>
-                )
-            )}
-            {totals.youOweMinor > 0 && <LoanPayoffTools timeline={timeline} shares={shares} />}
-            {closedLoans.length > 0 && (
-              <ClosedLoans loans={closedLoans} hues={hues} onOpen={sheets.openLoan} />
-            )}
-          </>
-        )}
-      </LoadFade>
-    </>
+                </View>
+              )
+          )}
+          {totals.youOweMinor > 0 && <LoanPayoffTools timeline={timeline} shares={shares} />}
+          {closedLoans.length > 0 && <ClosedLoans loans={closedLoans} hues={hues} onOpen={sheets.openLoan} />}
+        </>
+      )}
+    </LoadFade>
   );
   const workspaceSheets = <LoansSheets sheets={sheets} hues={hues} reload={load} />;
   return (

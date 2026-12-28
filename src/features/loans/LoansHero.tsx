@@ -226,8 +226,8 @@ const styles = themedStyles(() =>
     ringCentre: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
     ringText: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 19,
-      lineHeight: 21,
+      fontSize: 17,
+      lineHeight: 20,
       textAlign: 'center',
       color: theme.colors.textPrimary,
     },
@@ -276,6 +276,6 @@ const styles = themedStyles(() =>
       lineHeight: 19,
       color: theme.colors.textSecondary,
     },
-    title: { fontFamily: theme.font.roundedBold, fontSize: 15, color: theme.colors.textPrimary },
+    title: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },
   })
 );

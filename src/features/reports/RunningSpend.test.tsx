@@ -62,7 +62,9 @@ it.each(['light', 'dark'] as const)(
       expect(chart().props.accessibilityValue.now).toBe(2);
       act(() => chart().props.onAccessibilityAction({ nativeEvent: { actionName: 'decrement' } }));
       expect(chart().props.accessibilityValue.now).toBe(1);
-      act(() => tree.root.findByProps({ accessibilityLabel: 'Open entries for 2024-02-02' }).props.onPress());
+      // Said as a date, not as "2024-02-02".
+      const day = new Date(2024, 1, 2).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+      act(() => tree.root.findByProps({ accessibilityLabel: `Open entries for ${day}` }).props.onPress());
       expect(onOpenDay).toHaveBeenCalledWith('2024-02-02');
       const gesture = gestures.mock.calls[0][0];
       const event = { nativeEvent: { locationX: 6 } } as import('react-native').GestureResponderEvent;

@@ -1,6 +1,6 @@
 import { useAccent } from '@/theme/AccentContext';
 import { selectedFill } from '@/theme/interactionColors';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { View, Pressable } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { CategoryGlyph } from '@/components/CategoryGlyph';
@@ -14,13 +14,16 @@ import { ModalSheet, SheetLink } from '@/components/ModalSheet';
 import { SwitchRow } from '@/components/SwitchRow';
 import { Collapsible } from '@/components/Collapsible';
 import { InsightDisclosure } from '@/components/InsightCard';
+import { FormError } from '@/components/FormError';
 import { CATEGORY_COLOR_PALETTE, modalFooterStyles as f, theme } from '@/constants/theme';
 import { CATEGORY_ICON_CHOICES } from '@/constants/categories';
 import { normalizeCategoryIcon } from '@/lib/categoryIcon';
 import { styles } from './categories.styles';
 import { errorMessage } from '@/lib/errorMessage';
 import { withPressed } from '@/lib/pressed';
+import { useConfirmClose } from '@/hooks/useConfirmClose';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
+import { useUnlockToReveal } from '@/hooks/useUnlockToReveal';
 import { showPrivacyReminderWarning } from '@/lib/privacyReminderFeedback';
 import { categoryTone } from '@/lib/categoryTone';
 
@@ -55,9 +58,7 @@ export function AddCategoryModal({
   initialParentId?: string | null;
 }) {
   const { accent } = useAccent();
-  const [gridWidth, setGridWidth] = useState(0);
-  // Fixed, compact cells: the choices fill the row and wrap, instead of stretching to a big tile each.
-  const cellSize = useMemo(() => ({ width: 44, height: 44 }), []);
+  const { reveal } = useUnlockToReveal();
   const [name, setName] = useState('');
   const [kind, setKind] = useState<CategoryKind>('expense');
   const [parentId, setParentId] = useState<string | null>(null);
@@ -76,20 +77,34 @@ export function AddCategoryModal({
       : `new:${initialKind}:${initialParentId}`
     : null;
   const [syncedKey, setSyncedKey] = useState<string | null>(null);
+  const [openedWith, setOpenedWith] = useState('');
   if (openKey !== syncedKey) {
     setSyncedKey(openKey);
     if (openKey) {
-      setName(category?.name ?? '');
-      setKind(category?.kind ?? initialKind);
-      setParentId(category ? category.parentId : initialParentId);
-      setColor(category?.color ?? CATEGORY_COLOR_PALETTE[0]);
-      setIcon(category ? normalizeCategoryIcon(category.icon) : CATEGORY_ICON_CHOICES[0]);
+      const opened = {
+        name: category?.name ?? '',
+        kind: category?.kind ?? initialKind,
+        parentId: category ? category.parentId : initialParentId,
+        color: category?.color ?? CATEGORY_COLOR_PALETTE[0],
+        icon: category ? normalizeCategoryIcon(category.icon) : CATEGORY_ICON_CHOICES[0],
+        // Its own flag: one inherited from a hidden parent shows below, but isn't this category's to switch.
+        isSensitive: category?.ownIsSensitive ?? category?.isSensitive ?? false,
+      };
+      setOpenedWith(JSON.stringify(opened));
+      setName(opened.name);
+      setKind(opened.kind);
+      setParentId(opened.parentId);
+      setColor(opened.color);
+      setIcon(opened.icon);
+      setIsSensitive(opened.isSensitive);
       setShowAllIcons(false);
-      // Its own flag: one inherited from a hidden parent shows below, but isn't this category's to switch.
-      setIsSensitive(category?.ownIsSensitive ?? category?.isSensitive ?? false);
       setError(null);
     }
   }
+  const askThenClose = useConfirmClose(
+    () => JSON.stringify({ name, kind, parentId, color, icon, isSensitive }) !== openedWith,
+    onClose
+  );
 
   // Parents must be top-level: only one nesting level. A category with children can't become a subcategory
   // (mirrors createCategory/updateCategory in src/db/ledger.ts).
@@ -111,6 +126,9 @@ export function AddCategoryModal({
       setError('Enter a name');
       return;
     }
+    // Switched off, or moved out from under a sensitive parent: its hidden amounts would show.
+    const staysHidden = isSensitive || !!allCategories.find((c) => c.id === parentId)?.isSensitive;
+    if (category?.isSensitive && !staysHidden && !(await reveal())) return;
     setSaving(true);
     try {
       if (category) {
@@ -141,8 +159,6 @@ export function AddCategoryModal({
 
   const isSystem = !!category?.isSystem;
 
-  // Calm-sheets layout: a card that takes on the picked colour and icon, then the form.
-  // Archive/delete is a quiet link at the end, not a third footer button.
   const tone = categoryTone(color);
   const parent = allCategories.find((c) => c.id === parentId);
   const parentName = parent?.name;
@@ -160,7 +176,6 @@ export function AddCategoryModal({
       accessibilityState={{ selected: icon === iconName }}
       style={withPressed([
         styles.iconChoice,
-        cellSize,
         icon === iconName && [
           styles.iconChoiceActive,
           { backgroundColor: tone?.fill ?? theme.colors.surfaceAlt },
@@ -179,10 +194,10 @@ export function AddCategoryModal({
       dismissible={!saving}
       title={category ? 'Edit category' : 'New category'}
       visible={visible}
-      onClose={onClose}
+      onClose={askThenClose}
       footer={
         <View style={f.footerCol}>
-          {error && <Text style={styles.errorText}>{error}</Text>}
+          <FormError message={error} style={styles.errorText} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : category ? 'Save changes' : 'Create category'}
@@ -213,12 +228,11 @@ export function AddCategoryModal({
       </View>
       {isSystem ? (
         <Text style={styles.modalHint}>
-          Built-in category. Its name, type and parent are fixed because Yume files loan and Friends & family
-          entries under it. Colour, icon and sensitivity can still be changed.
+          Built-in category. Yume files entries under it, so its name, type and parent are fixed.
         </Text>
       ) : category ? (
         <Text style={styles.modalHint}>
-          Type ({kind}) can’t be changed once a category exists. Archive and recreate it instead.
+          {kind === 'income' ? 'Income' : 'Expense'} category. The type can’t be changed.
         </Text>
       ) : (
         <SheetTabs options={KINDS} value={kind} onChange={onKindChange} />
@@ -264,40 +278,37 @@ export function AddCategoryModal({
           {parentId && (
             <Text style={styles.modalHint}>
               {category?.parentId && parentId !== category.parentId ? 'Will move to' : 'A subcategory of'}{' '}
-              {allCategories.find((c) => c.id === parentId)?.name}. Its spend rolls up into that category’s
-              total in Reports.
+              {parentName}. Counted in its total.
             </Text>
           )}
         </InsightDisclosure>
       )}
       <View style={styles.appearance}>
         <Text style={styles.pickerLabel}>Colour</Text>
-        <View style={styles.colorRow} onLayout={(e) => setGridWidth(Math.round(e.nativeEvent.layout.width))}>
-          {gridWidth > 0 &&
-            CATEGORY_COLOR_PALETTE.map((c, i) => (
-              <Pressable
-                key={c}
-                onPress={() => setColor(c)}
-                accessibilityRole="button"
-                accessibilityLabel={`Colour ${i + 1} of ${CATEGORY_COLOR_PALETTE.length}`}
-                accessibilityState={{ selected: color === c }}
-                style={withPressed([styles.colorSwatch, color === c && styles.colorSwatchActive])}
-              >
-                <View style={[styles.colorSwatchFill, { backgroundColor: c }]}>
-                  {color === c && <Feather name="check" size={17} color={theme.colors.onFlat} />}
-                </View>
-              </Pressable>
-            ))}
+        <View style={styles.colorRow}>
+          {CATEGORY_COLOR_PALETTE.map((c, i) => (
+            <Pressable
+              key={c}
+              onPress={() => setColor(c)}
+              accessibilityRole="button"
+              accessibilityLabel={`Colour ${i + 1} of ${CATEGORY_COLOR_PALETTE.length}`}
+              accessibilityState={{ selected: color === c }}
+              style={withPressed([styles.colorSwatch, color === c && styles.colorSwatchActive])}
+            >
+              <View style={[styles.colorSwatchFill, { backgroundColor: c }]}>
+                {color === c && <Feather name="check" size={17} color={theme.colors.onFlat} />}
+              </View>
+            </Pressable>
+          ))}
         </View>
         <Text style={styles.pickerLabel}>Icon</Text>
         <View style={styles.iconGrid}>
-          {gridWidth > 0 &&
-            (showAllIcons ? CATEGORY_ICON_CHOICES.slice(0, PREVIEW_ICON_COUNT) : previewIcons).map(iconCell)}
+          {(showAllIcons ? CATEGORY_ICON_CHOICES.slice(0, PREVIEW_ICON_COUNT) : previewIcons).map(iconCell)}
         </View>
         <Collapsible open={showAllIcons}>
           {() => (
             <View style={[styles.iconGrid, styles.iconGridMore]}>
-              {gridWidth > 0 && CATEGORY_ICON_CHOICES.slice(PREVIEW_ICON_COUNT).map(iconCell)}
+              {CATEGORY_ICON_CHOICES.slice(PREVIEW_ICON_COUNT).map(iconCell)}
             </View>
           )}
         </Collapsible>
@@ -321,7 +332,7 @@ export function AddCategoryModal({
         hint={
           hiddenWithParent
             ? `Hidden along with ${parentName}, which is marked sensitive. Change it there.`
-            : 'Amounts show masked while “Hide amounts” is on (Settings, or the eye icon).'
+            : 'Masks its amounts while “Hide amounts” is on.'
         }
         value={isSensitive || hiddenWithParent}
         onChange={setIsSensitive}

@@ -16,7 +16,7 @@ jest.mock('@/theme/PrivacyContext', () => ({
   usePrivacy: () => ({ hideAmounts: false, toggleHideAmounts: jest.fn() }),
 }));
 
-import { TransferAccounts } from './AddSections';
+import { TransferAccounts } from './components/TransferAccounts';
 import type { Account } from '@/types';
 
 const acc = (id: string): Account =>
@@ -72,9 +72,11 @@ describe('transfer account cards', () => {
   });
 
   it('changes From from its own sheet', () => {
-    const { r, onPickFrom } = render('SBI', 'HDFC');
+    const { r, onPickFrom, onPickTo } = render('SBI', 'HDFC');
     press(r, 'From, SBI. Change');
     press(r, 'HDFC, bank');
     expect(onPickFrom).toHaveBeenCalledWith('HDFC');
+    // It was the destination, so the transfer turns round instead of going nowhere.
+    expect(onPickTo).toHaveBeenCalledWith('SBI');
   });
 });

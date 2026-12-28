@@ -1,11 +1,10 @@
 import { ScaleButton } from '@/components/ScaleButton';
 import { ChoiceRow } from '@/components/ChoiceRow';
+import { DeletedEntryRow } from './DeletedEntryRow';
+import { useStableCallback } from '@/hooks/useStableCallback';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
-import { gluePiece } from '@/lib/keepTogether';
-import { Appear } from '@/components/Appear';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { LoadFade } from '@/components/LoadFade';
-import { PrimaryButton } from '@/components/PrimaryButton';
 import { useCallback, useMemo, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,12 +14,9 @@ import ReanimatedAnimated from 'react-native-reanimated';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { EmptyState } from '@/components/EmptyState';
 import { CardRowsSkeleton } from '@/components/ListSkeleton';
-import { CategoryIcon } from '@/components/CategoryIcon';
-import { Amount } from '@/components/Amount';
 import { theme } from '@/constants/theme';
-import { errorBannerStyles, screenStyles as h, SCREEN } from '@/components/screenStyles';
+import { SCREEN } from '@/components/screenStyles';
 import { listCategories } from '@/db/categories';
-import { inParent } from '@/lib/categoryLabel';
 import { listAccounts } from '@/db/accounts';
 import {
   listDeletedEntries,
@@ -32,17 +28,13 @@ import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { emitTransactionsChanged } from '@/lib/dataEvents';
 import { errorMessage } from '@/lib/errorMessage';
 import { haptics } from '@/lib/haptics';
-import { dayMonthMaybeYear } from '@/lib/dateLabels';
 import { Category, Account } from '@/types';
 import { showAlert } from '@/components/AppDialog';
 import { isSavingsEntry } from '@/lib/privateSummary';
 import { savingsAccountIdsOf } from '@/lib/account';
-import { useAccent } from '@/theme/AccentContext';
 import { ListCard } from '@/components/SummaryCard';
 import Feather from '@expo/vector-icons/Feather';
-import { homeInk } from '@/theme/ink';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
-import { DaysLeftRing } from '@/features/profile/DaysLeftRing';
 import { themedStyles } from '@/theme/themedStyles';
 
 /** Rows drawn at a time; "Show more" adds another page. The count and Delete all still cover every entry. */
@@ -56,7 +48,6 @@ const LAST_WEEK = 7;
  */
 export default function RecentlyDeletedScreen() {
   const insets = useSafeAreaInsets();
-  const { secondary } = useAccent();
   // The header sits over the page and shrinks as it scrolls.
   const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('recently-deleted');
   const runAction = useSaveOnce(async (action: () => Promise<void>) => {
@@ -106,20 +97,22 @@ export default function RecentlyDeletedScreen() {
     };
   }, [entries, shown, filter]);
 
-  const restore = (entry: DeletedEntry) =>
-    runAction(async () => {
-      setBusyId(entry.id);
-      try {
-        await restoreDeletedEntry(entry.id);
-        haptics.confirm();
-        emitTransactionsChanged();
-        await reload();
-      } catch (e) {
-        showAlert('Couldn’t restore it', errorMessage(e));
-      } finally {
-        setBusyId(null);
-      }
-    });
+  const restore = useStableCallback(
+    (entry: DeletedEntry) =>
+      void runAction(async () => {
+        setBusyId(entry.id);
+        try {
+          await restoreDeletedEntry(entry.id);
+          haptics.confirm();
+          await reload();
+          emitTransactionsChanged();
+        } catch (e) {
+          showAlert('Couldn’t restore it', errorMessage(e));
+        } finally {
+          setBusyId(null);
+        }
+      })
+  );
 
   const emptyAll = () => {
     showAlert(
@@ -164,8 +157,6 @@ export default function RecentlyDeletedScreen() {
       categoriesById,
       savingsIds
     );
-  const parentOf = (cat: Category | undefined) =>
-    cat?.parentId ? categoriesById.get(cat.parentId)?.name : undefined;
 
   if (!hasData && loadError)
     return <ScreenLoadError title="Recently deleted" message={loadError} onRetry={() => void reload()} />;
@@ -177,7 +168,7 @@ export default function RecentlyDeletedScreen() {
         collapse={collapse}
         listInset={headerHeight}
         summary={
-          entries && entries.length > 0 ? (
+          entries.length > 0 ? (
             <HeaderSummary
               figure={String(entries.length)}
               rest={entries.length === 1 ? 'entry to restore' : 'entries to restore'}
@@ -200,11 +191,12 @@ export default function RecentlyDeletedScreen() {
       >
         <LoadFade loaded={loaded}>
           {loadError && (
-            <Appear style={styles.errorBanner}>
-              <Text style={styles.errorTitle}>Couldn&rsquo;t load Recently deleted</Text>
-              <Text style={styles.errorDetail}>{loadError}</Text>
-              <PrimaryButton title="Retry" compact variant="secondary" onPress={() => void reload()} />
-            </Appear>
+            <ScreenLoadError
+              title="Recently deleted"
+              message={loadError}
+              onRetry={() => void reload()}
+              embedded
+            />
           )}
           {!loaded ? (
             <View style={{ marginTop: theme.layout.screenTopGap }}>
@@ -214,15 +206,13 @@ export default function RecentlyDeletedScreen() {
             <EmptyState
               scene="clear"
               title="Nothing here"
-              subtitle="Entries you delete wait here for 30 days, then they’re gone for good."
+              subtitle="Deleted entries are kept here for 30 days."
             />
           ) : (
             <>
               <View style={styles.info}>
                 <Feather name="clock" size={17} color={theme.colors.textMuted} />
-                <Text style={styles.infoText}>
-                  Kept for 30 days, then gone for good. Restored entries go back where they were.
-                </Text>
+                <Text style={styles.infoText}>Kept for 30 days, then gone for good.</Text>
                 {filter === 'all' && (
                   <ScaleButton
                     onPress={emptyAll}
@@ -256,81 +246,31 @@ export default function RecentlyDeletedScreen() {
                 <View key={g.title}>
                   <View style={styles.groupHead}>
                     <View style={[styles.groupDot, g.soon && styles.groupDotSoon]} />
-                    <Text style={[styles.groupTitle, g.soon && styles.groupTitleSoon]}>
+                    <Text
+                      accessibilityRole="header"
+                      style={[styles.groupTitle, g.soon && styles.groupTitleSoon]}
+                    >
                       {g.title} · {g.count}
                     </Text>
                   </View>
                   <ListCard>
                     {g.items.map((entry, i) => {
-                      const cat = categoryOf(entry.categoryId);
-                      const isTransfer = entry.type === 'transfer';
-                      const title = isTransfer ? 'Transfer' : (cat?.name ?? 'Uncategorised');
-                      const where = entry.note.trim() || accountsById.get(entry.accountId)?.name || '';
-                      // Two lines, so a long note can be cut without taking the date and the time left with it:
-                      // what it was, then when and how long it stays (each piece whole, never split by a wrap).
-                      const what = entry.blockedReason
-                        ? entry.blockedReason
-                        : [isTransfer ? undefined : inParent(parentOf(cat)), where]
-                            .filter(Boolean)
-                            .join(' · ');
-                      const when = entry.blockedReason
-                        ? null
-                        : [
-                            dayMonthMaybeYear(entry.date),
-                            `${entry.daysLeft} day${entry.daysLeft === 1 ? '' : 's'} left`,
-                          ]
-                            .map(gluePiece)
-                            .join(' · ');
+                      const category = categoryOf(entry.categoryId);
+                      const account = accountsById.get(entry.accountId);
                       return (
-                        <View key={entry.id} style={[h.row, i > 0 && h.divider]}>
-                          <DaysLeftRing daysLeft={entry.daysLeft}>
-                            <CategoryIcon
-                              name={isTransfer ? 'swap-horizontal' : (cat?.icon ?? 'tag')}
-                              color={isTransfer ? secondary : (cat?.color ?? theme.colors.textMuted)}
-                              square={38}
-                              round
-                            />
-                          </DaysLeftRing>
-                          <View style={h.mid}>
-                            <Text style={h.title} numberOfLines={2}>
-                              {title}
-                            </Text>
-                            {!!what && (
-                              <Text style={h.sub} numberOfLines={when ? 1 : 2}>
-                                {what}
-                              </Text>
-                            )}
-                            {!!when && <Text style={[h.sub, what ? styles.subNext : null]}>{when}</Text>}
-                          </View>
-                          <Text
-                            style={[
-                              h.amount,
-                              entry.type === 'expense' && h.expense,
-                              entry.type === 'income' && h.income,
-                            ]}
-                          >
-                            {entry.type === 'expense' ? '−' : entry.type === 'income' ? '+' : ''}
-                            <Amount
-                              minor={entry.amountMinor}
-                              currency={accountsById.get(entry.accountId)?.currency}
-                              sensitive={isSavings(entry)}
-                            />
-                          </Text>
-                          {!entry.blockedReason && (
-                            <ScaleButton
-                              onPress={() => void restore(entry)}
-                              disabled={busyId != null}
-                              hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
-                              accessibilityRole="button"
-                              accessibilityLabel={`Restore ${title}${entry.note ? `, ${entry.note}` : ''}`}
-                              style={styles.restore}
-                            >
-                              <Text style={styles.restoreText}>
-                                {busyId === entry.id ? 'Restoring…' : 'Restore'}
-                              </Text>
-                            </ScaleButton>
-                          )}
-                        </View>
+                        <DeletedEntryRow
+                          key={entry.id}
+                          entry={entry}
+                          category={category}
+                          parentName={category?.parentId ? categoryOf(category.parentId)?.name : undefined}
+                          accountName={account?.name}
+                          currency={account?.currency}
+                          sensitive={isSavings(entry)}
+                          divider={i > 0}
+                          disabled={busyId != null}
+                          restoring={busyId === entry.id}
+                          onRestore={restore}
+                        />
                       );
                     })}
                   </ListCard>
@@ -391,19 +331,8 @@ const styles = themedStyles(() =>
     },
     groupDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: theme.colors.link },
     groupDotSoon: { backgroundColor: theme.colors.warnInk },
-    groupTitle: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.textSecondary },
+    groupTitle: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textSecondary },
     groupTitleSoon: { color: theme.colors.warnInk },
-    restore: {
-      minHeight: 44,
-      justifyContent: 'center',
-      paddingHorizontal: 12,
-      paddingVertical: 6,
-      borderRadius: theme.radius.pill,
-      backgroundColor: homeInk.chip,
-    },
-    /** The second line under an entry's title sits right under the first. */
-    subNext: { marginTop: 0 },
-    restoreText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.link },
     more: {
       borderRadius: theme.radius.pill,
       backgroundColor: theme.colors.primaryTint,
@@ -415,6 +344,5 @@ const styles = themedStyles(() =>
       paddingHorizontal: 16,
     },
     moreText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
-    ...errorBannerStyles(),
   })
 );

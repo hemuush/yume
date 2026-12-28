@@ -121,8 +121,8 @@ export function TrackedCard({
               >
                 <MaterialCommunityIcons name="home-outline" size={16} color={theme.colors.ink} />
                 <Text style={styles.hintText}>
-                  Loans count only as money owed, so this can run negative. If one paid for something you own,
-                  like a home, add its value on the loan.
+                  Loans count only as money owed. If one paid for something you own, like a home, add its
+                  value on the loan.
                 </Text>
                 <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
               </Pressable>
@@ -135,7 +135,7 @@ export function TrackedCard({
                     color={theme.colors.textMuted}
                   />
                   <Text style={styles.hintText}>
-                    Loans with a tracked asset value count their real equity here, not just the debt.
+                    A loan with an asset value counts that value, less what you owe.
                   </Text>
                 </View>
               )
@@ -160,17 +160,14 @@ const styles = themedStyles(() =>
       gap: 8,
       paddingHorizontal: 14,
       flexWrap: 'wrap',
-      paddingVertical: 6,
-      minHeight: 48,
+      paddingVertical: 4,
+      minHeight: 44,
     },
     headText: {
       flexGrow: 1,
       flexShrink: 1,
       flexBasis: 116,
       minWidth: 0,
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      columnGap: 6,
     },
     label: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
     headSub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
@@ -184,7 +181,7 @@ const styles = themedStyles(() =>
     // The sum, on a brighter pane: each part, then a rule and the total.
     sumLines: {
       backgroundColor: theme.colors.surfaceAlt,
-      borderRadius: 14,
+      borderRadius: theme.radius.md,
       paddingHorizontal: 10,
       paddingVertical: 10,
       gap: 8,

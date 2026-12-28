@@ -91,11 +91,8 @@ export function ActivityFilterChips({
       style={wrapTabs && styles.pillWrap}
     />
   );
-  // One row, the stable controls first and what has been picked after them: Filters (with its count), the
-  // one-tap types, then a removable chip for each thing picked, and Clear all at the end. Whatever is picked
-  // (a type, or any number of categories, accounts and a label) only ever adds to the end of the row, so the
-  // types stay where the thumb found them and are never pushed off screen by a long list of chips. At large
-  // text it wraps instead of scrolling.
+  // Filters and the one-tap types keep their row; what has been picked goes on a row of its own under it, so the types
+  // stay where the thumb found them. At large text the types wrap instead of scrolling.
   const pickedChips = hasDetailFilters && (
     <>
       {categoryIds.map((id) => (
@@ -233,15 +230,14 @@ export function SearchStatus({
       <View style={styles.searchEmpty}>
         <EmptyScene scene="search" />
         <Text style={styles.searchEmptyTitle}>Search everything</Text>
-        <Text style={styles.searchEmptySub}>
-          Labels, notes, categories, accounts, amounts and days, across your whole history.
-        </Text>
+        <Text style={styles.searchEmptySub}>Labels, notes, categories, accounts, amounts and days.</Text>
         {suggestions.length > 0 && (
           <View style={styles.searchSuggest}>
             {suggestions.map((s) => (
               <Pressable
                 key={s}
                 onPress={() => onPick?.(s)}
+                hitSlop={CHIP_SLOP}
                 style={withPressed(styles.searchSuggestChip)}
                 accessibilityRole="button"
                 accessibilityLabel={`Search for ${s}`}
@@ -297,9 +293,14 @@ export function SearchStatus({
     return (
       <View style={styles.searchEmpty}>
         <Text style={styles.searchEmptyTitle}>Couldn’t search</Text>
-        <Text style={styles.searchEmptySub}>Your entries haven’t changed. Please try again.</Text>
-        <Pressable onPress={onRetry} accessibilityRole="button" style={withPressed(styles.searchSuggestChip)}>
-          <Text style={styles.searchSuggestText}>Retry search</Text>
+        <Text style={styles.searchEmptySub}>Your entries are safe. Try again.</Text>
+        <Pressable
+          onPress={onRetry}
+          hitSlop={CHIP_SLOP}
+          accessibilityRole="button"
+          style={withPressed(styles.searchSuggestChip)}
+        >
+          <Text style={styles.searchSuggestText}>Retry</Text>
         </Pressable>
       </View>
     );

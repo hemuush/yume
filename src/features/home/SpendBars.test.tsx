@@ -251,6 +251,8 @@ describe('against a daily goal', () => {
         typeof n.props.onPress === 'function'
     );
     expect(action.props.accessibilityState.expanded).toBe(false);
+    // The label names the action, so the figures it covers are its value.
+    expect(action.props.accessibilityValue.text).toBe('Today, ₹270, ₹230 left');
     act(() => action.props.onPress());
     expect(text(r)).toContain('Daily goal');
     expect(text(r)).toContain('Expenses today');
@@ -284,6 +286,23 @@ it('leaves the amounts off the capsules at a large font size, keeping the picked
     const r = render([{ date: '2026-10-16', totalMinor: 92_700 }], '2026-10-17');
     expect(text(r)).not.toContain('₹927 |');
     expect(text(r)).toContain('Today | ₹0');
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+it('caps the day names under the capsules, so “Today” never breaks in its narrow column', () => {
+  const rn = require('react-native');
+  const spy = jest
+    .spyOn(rn, 'useWindowDimensions')
+    .mockReturnValue({ width: 360, height: 800, scale: 3, fontScale: 2 });
+  try {
+    const r = render([{ date: '2026-10-16', totalMinor: 92_700 }], '2026-10-17');
+    const names = r.root.findAll(
+      (n) => n.props.numberOfLines === 1 && n.props.children === 'Today' && n.props.maxFontSizeMultiplier
+    );
+    expect(names.length).toBeGreaterThan(0);
+    expect(names[0].props.maxFontSizeMultiplier).toBeLessThanOrEqual(1.3);
   } finally {
     spy.mockRestore();
   }

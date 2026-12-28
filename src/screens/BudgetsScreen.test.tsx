@@ -30,9 +30,11 @@ jest.mock('@/hooks/useToday', () => {
 // Every focus effect the page has registered; "showing the screen again" runs them and keeps what they return to undo.
 const mockFocus = new Set<() => void | (() => void)>();
 const mockUndo: (() => void)[] = [];
+const NO_PARAMS: Record<string, string> = {};
+const mockParams = { current: NO_PARAMS };
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), navigate: jest.fn(), setParams: jest.fn(), back: jest.fn() },
-  useLocalSearchParams: () => ({}),
+  useLocalSearchParams: () => mockParams.current,
   useFocusEffect: (cb: () => void | (() => void)) => {
     mockFocus.add(cb);
     require('react').useEffect(cb, [cb]);
@@ -50,7 +52,7 @@ const mockDrawn: { rows: string[]; hero: number } = { rows: [], hero: 0 };
 const mockSheet: {
   detail: string | null;
   closeDetail: (() => void) | null;
-  form: { visible: boolean; editing: string | null };
+  form: { visible: boolean; editing: string | null; categoryId?: string };
   menu: { visible: boolean; items: { key: string; onPress: () => void }[] };
 } = {
   detail: null,
@@ -85,8 +87,16 @@ jest.mock('@/features/budgets/BudgetDetailModal', () => ({
   },
 }));
 jest.mock('@/features/budgets/AddBudgetModal', () => ({
-  AddBudgetModal: (props: { visible: boolean; editing: { budget: { id: string } } | null }) => {
-    mockSheet.form = { visible: props.visible, editing: props.editing?.budget.id ?? null };
+  AddBudgetModal: (props: {
+    visible: boolean;
+    editing: { budget: { id: string } } | null;
+    initialCategoryId?: string;
+  }) => {
+    mockSheet.form = {
+      visible: props.visible,
+      editing: props.editing?.budget.id ?? null,
+      categoryId: props.initialCategoryId,
+    };
     return null;
   },
 }));
@@ -98,6 +108,7 @@ jest.mock('@/components/ActionSheet', () => ({
 }));
 
 import { Text } from 'react-native';
+import { router } from 'expo-router';
 import { CREATE_TABLES_SQL } from '@/db/schema';
 import { createBudget } from '@/db/budgets';
 import { createAccount, createCategory } from '@/db/ledger';
@@ -159,6 +170,7 @@ const addButton = (tree: ReactTestRenderer) =>
 
 beforeEach(async () => {
   mockFocus.clear();
+  mockParams.current = NO_PARAMS;
   Object.assign(mockDrawn, { rows: [], hero: 0 });
   Object.assign(mockSheet, {
     detail: null,
@@ -180,6 +192,13 @@ it('lists each budget as a tile, with the New budget row at the end', async () =
   expect(texts(tree)).toContain('New budget');
   expect(rows(tree)).toHaveLength(2);
   expect(mockDrawn.hero).toBeGreaterThan(0);
+});
+
+it('opens the new-budget form on the category the link names, once', async () => {
+  mockParams.current = { add: '1', category: 'rent' };
+  await openBudgets();
+  expect(mockSheet.form).toEqual({ visible: true, editing: null, categoryId: 'rent' });
+  expect(router.setParams).toHaveBeenCalledWith({ budget: undefined, add: undefined, category: undefined });
 });
 
 it('opens a budget’s detail from its row', async () => {

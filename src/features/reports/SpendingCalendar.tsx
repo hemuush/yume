@@ -8,6 +8,7 @@ import { softTint } from '@/components/softTint';
 import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 import { parseLocalIsoDate } from '@/lib/date';
+import { weekdayDayMonth, longWeekdayDayMonth } from '@/lib/dateLabels';
 import { formatMoneyDisplay as money } from '@/lib/money';
 import type { DailyExpensePoint } from '@/db/reports';
 import type { DateRange } from '@/types';
@@ -31,13 +32,12 @@ export const SpendingCalendar = memo(function SpendingCalendar({
   const { days, peak, refunds } = useMemo(() => {
     const start = parseLocalIsoDate(range.start).getDay();
     const count = Number(range.end.slice(-2));
-    const formatter = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
     const totals = new Map(points?.map((p) => [p.date, p.totalMinor]));
     const days = Array.from({ length: Math.ceil((start + count) / 7) * 7 }, (_, i) => {
       const day = i - start + 1;
       if (day < 1 || day > count) return null;
       const iso = range.start.slice(0, 8) + String(day).padStart(2, '0');
-      return { iso, day, label: formatter.format(parseLocalIsoDate(iso)), amount: totals.get(iso) ?? 0 };
+      return { iso, day, label: longWeekdayDayMonth(iso), amount: totals.get(iso) ?? 0 };
     });
     const elapsed = days.filter((d) => d != null && d.iso <= today);
     const peak = elapsed.reduce<(typeof days)[number]>(
@@ -62,13 +62,7 @@ export const SpendingCalendar = memo(function SpendingCalendar({
           <View style={{ flex: 1 }}>
             <Text style={s.label}>Highest spending day</Text>
             <View style={s.peakFigures}>
-              <Text style={s.title}>
-                {parseLocalIsoDate(peak.iso).toLocaleDateString(undefined, {
-                  weekday: 'short',
-                  day: 'numeric',
-                  month: 'short',
-                })}
-              </Text>
+              <Text style={s.title}>{weekdayDayMonth(peak.iso)}</Text>
               <Text style={[s.title, { flexShrink: 1, color: c.expenseText }]}>{money(peak.amount)}</Text>
             </View>
           </View>
@@ -158,7 +152,6 @@ export const SpendingCalendar = memo(function SpendingCalendar({
         <View style={s.caption}>
           <Feather name="bar-chart-2" size={14} color={c.link} />
           <Text style={s.label}>Daily spending</Text>
-
           <Feather name="corner-up-left" size={13} color={c.incomeText} />
           <Text style={s.label}>Net refund</Text>
         </View>
@@ -171,8 +164,11 @@ const s = themedStyles(() =>
     card: {
       backgroundColor: theme.colors.home.surface,
       borderRadius: theme.radius.xl,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.home.edge,
+      ...theme.shadow.card,
       padding: 10,
-      marginVertical: 6,
+      marginBottom: 12,
     },
     top: {
       flexDirection: 'row',
@@ -181,7 +177,7 @@ const s = themedStyles(() =>
       minHeight: 48,
       paddingHorizontal: 10,
       paddingVertical: 8,
-      borderRadius: 15,
+      borderRadius: theme.radius.md,
       marginBottom: 8,
     },
     peakFigures: {
@@ -206,7 +202,7 @@ const s = themedStyles(() =>
     slot: { width: '14.2857%', minHeight: 44, padding: 2 },
     tile: {
       flex: 1,
-      borderRadius: 12,
+      borderRadius: theme.radius.md,
       borderWidth: 1,
       borderColor: 'transparent',
       justifyContent: 'center',

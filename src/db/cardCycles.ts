@@ -29,7 +29,7 @@ export async function getCardCycle(
   if (!tracksCardCycle(account)) return null;
   const { statementDate, cycleStart } = cycleDates(account.statementDay, account.dueDay, today);
   const [upToStatement, since] = await Promise.all([
-    getAccountFlow(account.id, { start: '0000-01-01', end: statementDate }),
+    getAccountFlow(account.id, { end: statementDate }),
     getAccountFlow(account.id, { start: cycleStart, end: today }),
   ]);
   // A card's balance is what's in it: negative while money is owed.

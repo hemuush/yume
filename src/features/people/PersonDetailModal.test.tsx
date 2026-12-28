@@ -1,4 +1,4 @@
-import { act, create, ReactTestRenderer } from 'react-test-renderer';
+import { act, create, ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('expo-router', () => ({
@@ -23,7 +23,8 @@ jest.mock('@/components/AmountField', () => ({
 }));
 jest.mock('@/components/DateField', () => ({ DateField: () => null }));
 jest.mock('@/components/ActionSheet', () => ({ ActionSheet: () => null }));
-jest.mock('@/components/UndoToast', () => ({ useUndoToast: () => ({ show: jest.fn() }) }));
+const mockShowUndo = jest.fn();
+jest.mock('@/components/UndoToast', () => ({ useUndoToast: () => ({ show: mockShowUndo }) }));
 jest.mock('@/theme/AccentContext', () => ({ useAccent: () => ({ accent: '#A6B4F2' }) }));
 jest.mock('@/db/settings', () => ({ getCachedCurrency: () => 'INR' }));
 jest.mock('@/db/people', () => ({
@@ -42,15 +43,19 @@ jest.mock('@/db/loans', () => ({ listLoansForPerson: jest.fn(async () => []) }))
 
 import { PersonDetailModal } from './PersonDetailModal';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { ModalSheet } from '@/components/ModalSheet';
 import { SheetTabs } from '@/components/SheetTabs';
 import {
   getPersonLedger,
   addLedgerEntry,
   recordMoneyGivenToPerson,
   recordMoneyReceivedFromPerson,
+  deleteLedgerEntry,
 } from '@/db/people';
 import { Chip } from '@/components/Chip';
 import { listAccounts, listCategories } from '@/db/ledger';
+import { listLoansForPerson } from '@/db/loans';
+import { router } from 'expo-router';
 
 const ledger = [
   {
@@ -257,4 +262,89 @@ describe('recording money with an account', () => {
     }
     expect(addLedgerEntry).not.toHaveBeenCalled();
   });
+});
+
+it('says what is wrong beside the buttons, where it is in view, not at the end of the form', async () => {
+  const tree = await render();
+  await act(async () => {
+    await button(tree, 'They repaid').props.onPress();
+  });
+  const said = (n: ReactTestInstance) => n.findAll((c) => c.props.children === 'Enter a valid amount').length;
+  expect(said(tree.root)).toBeGreaterThan(0);
+  expect(said(tree.root.findAll((n) => n.props.dispBalanceMinor !== undefined)[0])).toBe(0);
+});
+
+it('shows only the pressed button as saving', async () => {
+  let finish!: () => void;
+  (addLedgerEntry as jest.Mock).mockImplementation(() => new Promise<void>((done) => (finish = done)));
+  const tree = await render();
+  act(() => tree.root.findByProps({ testID: 'amount' }).props.onChangeText('100'));
+  let saving!: Promise<void>;
+  act(() => {
+    saving = button(tree, 'They repaid').props.onPress();
+  });
+  expect(button(tree, 'Saving…').props.loading).toBe(true);
+  expect(button(tree, 'They owe more').props).toMatchObject({ loading: false, disabled: true });
+  await act(async () => {
+    finish();
+    await saving;
+  });
+});
+
+it('opens the very loan that was tapped', async () => {
+  (listLoansForPerson as jest.Mock).mockResolvedValueOnce([
+    {
+      id: 'l1',
+      direction: 'lent',
+      interestRateAnnualBp: 0,
+      status: 'active',
+      outstandingPrincipalMinor: 500000,
+    },
+  ]);
+  const tree = await render();
+  act(() => tree.root.findByType(SheetTabs).props.onChange('history'));
+  const row = tree.root.findAll(
+    (n) =>
+      n.props.accessibilityRole === 'button' &&
+      typeof n.props.onPress === 'function' &&
+      !n.props.disabled &&
+      n.findAll((c) => c.props.children === 'Active').length > 0
+  )[0];
+  act(() => row.props.onPress());
+  expect(router.push).toHaveBeenCalledWith('/loans?loan=l1');
+});
+
+it('closes the sheet after a delete, so the Undo behind it can be seen', async () => {
+  (deleteLedgerEntry as jest.Mock).mockResolvedValue({});
+  const onClose = jest.fn();
+  let tree!: ReactTestRenderer;
+  await act(async () => {
+    tree = create(
+      <PersonDetailModal person={person} initialTab="history" onClose={onClose} onChanged={jest.fn()} />
+    );
+  });
+  trees.push(tree);
+  const history = tree.root.findAll((n) => typeof n.props.onDelete === 'function')[0];
+  await act(async () => history.props.onDelete(ledger[0]));
+  expect(onClose).toHaveBeenCalled();
+  expect(mockShowUndo).toHaveBeenCalledWith('Deleted Dinner', expect.any(Function));
+});
+
+it('asks before closing on an amount that was not recorded', async () => {
+  const alert = jest.spyOn(require('@/components/AppDialog'), 'showAlert').mockImplementation(() => {});
+  const onClose = jest.fn();
+  let tree!: ReactTestRenderer;
+  await act(async () => {
+    tree = create(<PersonDetailModal person={person} onClose={onClose} onChanged={jest.fn()} />);
+  });
+  trees.push(tree);
+  const sheet = () => tree.root.findByType(ModalSheet).props;
+  act(() => tree.root.findByProps({ testID: 'amount' }).props.onChangeText('500'));
+  act(() => sheet().onClose());
+  expect(onClose).not.toHaveBeenCalled();
+  expect(alert).toHaveBeenCalledTimes(1);
+  act(() => tree.root.findByProps({ testID: 'amount' }).props.onChangeText(''));
+  act(() => sheet().onClose());
+  expect(onClose).toHaveBeenCalledTimes(1);
+  alert.mockRestore();
 });

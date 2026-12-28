@@ -2,6 +2,7 @@ import { chartColor } from '@/lib/categoryTone';
 import { View, Pressable, ActivityIndicator } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { CategoryIcon } from '@/components/CategoryIcon';
+import { ErrorBanner } from '@/components/ErrorBanner';
 import { ShareRing } from './ShareRing';
 import { useStacked } from '@/hooks/useStacked';
 import { CategoryBar } from './CategoryBar';
@@ -9,7 +10,9 @@ import { Text } from '@/components/Text';
 import { Amount } from '@/components/Amount';
 import { ModalSheet } from '@/components/ModalSheet';
 import type { CategoryBreakdownItem } from '@/db/reports';
-import { formatPctChange } from '@/lib/format';
+import { formatPctChange, sharePct } from '@/lib/format';
+import { formatMaskableMoney } from '@/lib/money';
+import { usePrivacy } from '@/theme/PrivacyContext';
 import { allocateRoundedMinor, roundedMinor } from '@/lib/round';
 import { theme } from '@/constants/theme';
 import { GrowFill } from '@/components/GrowFill';
@@ -57,6 +60,7 @@ export function CategoryList({
 }) {
   const { accent } = useAccent();
   const stacked = useStacked();
+  const { hideAmounts } = usePrivacy();
   const shown = expanded ? breakdown : breakdown.slice(0, COLLAPSED_COUNT);
   const rounded = allocateRoundedMinor(
     breakdown.map((row) => row.totalMinor),
@@ -87,6 +91,7 @@ export function CategoryList({
         {shown.map((row, i) => {
           const color = chartColor(row.color);
           const delta = deltas.get(row.categoryId);
+          const shownDelta = delta != null && Math.abs(delta) >= DELTA_MIN_PCT ? delta : null;
           const share = spentMinor > 0 ? Math.max(0, Math.min(100, (row.totalMinor / spentMinor) * 100)) : 0;
 
           return (
@@ -99,6 +104,16 @@ export function CategoryList({
               ])}
               accessibilityRole="button"
               accessibilityLabel={`${row.name}. Open breakdown`}
+              // The label stands in for the row's text, so the figures are read out here.
+              accessibilityValue={{
+                text: [
+                  formatMaskableMoney(rounded[i], { masked: hideAmounts && row.isSensitive }),
+                  sharePct(share / 100),
+                  shownDelta != null && `${shownDelta > 0 ? 'up' : 'down'} ${formatPctChange(shownDelta)}`,
+                ]
+                  .filter(Boolean)
+                  .join(', '),
+              }}
               accessibilityState={{ selected: selectedId === row.categoryId }}
             >
               <CategoryIcon
@@ -130,21 +145,21 @@ export function CategoryList({
                       style={{ height: '100%', borderRadius: 4, backgroundColor: color }}
                     />
                   </View>
-                  <Text style={styles.stripSub}>{share > 0 && share < 1 ? '<1' : Math.round(share)}%</Text>
-                  {delta != null && Math.abs(delta) >= DELTA_MIN_PCT && (
+                  <Text style={styles.stripSub}>{sharePct(share / 100)}</Text>
+                  {shownDelta != null && (
                     <Text
                       style={[
                         styles.catDelta,
                         {
                           color:
-                            delta > 0 === (kind === 'expense')
+                            shownDelta > 0 === (kind === 'expense')
                               ? theme.colors.expenseText
                               : theme.colors.incomeText,
                         },
                       ]}
                     >
-                      {delta > 0 ? '↑' : '↓'}
-                      {formatPctChange(delta)}
+                      {shownDelta > 0 ? '↑' : '↓'}
+                      {formatPctChange(shownDelta)}
                     </Text>
                   )}
                 </View>
@@ -194,17 +209,12 @@ export function CategoryList({
               </View>
             </View>
             {splitError ? (
-              <View style={styles.tidyNudge}>
-                <Text style={styles.errTitle}>Couldn’t load this breakdown</Text>
-                <Text style={styles.errDetail}>{splitError}</Text>
-                <Pressable
-                  onPress={onRetrySplit}
-                  accessibilityRole="button"
-                  style={withPressed(styles.catLink)}
-                >
-                  <Text style={styles.catLinkText}>Retry breakdown</Text>
-                </Pressable>
-              </View>
+              <ErrorBanner
+                placement="flush"
+                title="Couldn’t load this breakdown"
+                detail={splitError}
+                onRetry={onRetrySplit}
+              />
             ) : (
               selected.hasSubcategories &&
               (split === null ? (
@@ -215,13 +225,15 @@ export function CategoryList({
                 />
               ) : (
                 <View>
-                  <Text style={styles.breakdownHeading}>{splitCaption ?? 'By subcategory'}</Text>
+                  <Text style={styles.breakdownHeading} accessibilityRole="header">
+                    {splitCaption ?? 'By subcategory'}
+                  </Text>
                   {split.map((row) => (
                     <View key={row.categoryId} style={styles.catSplitRow}>
                       <View style={[styles.catDot, { backgroundColor: chartColor(row.color) }]} />
                       <Text style={styles.catSplitName}>{row.name}</Text>
                       <Text style={styles.catPct}>
-                        {splitTotal > 0 ? Math.round((row.totalMinor / splitTotal) * 100) : 0}%
+                        {sharePct(splitTotal > 0 ? row.totalMinor / splitTotal : 0)}
                       </Text>
                       <Amount
                         minor={roundedMinor(row.totalMinor)}
@@ -233,20 +245,18 @@ export function CategoryList({
                 </View>
               ))
             )}
-            <View style={styles.catLinks}>
-              {onOpen && (
-                <Pressable
-                  onPress={() => {
-                    close();
-                    onOpen(selected);
-                  }}
-                  accessibilityRole="link"
-                  style={withPressed(styles.catLink)}
-                >
-                  <Text style={styles.catLinkText}>Open {selected.name} ›</Text>
-                </Pressable>
-              )}
-            </View>
+            {onOpen && (
+              <Pressable
+                onPress={() => {
+                  close();
+                  onOpen(selected);
+                }}
+                accessibilityRole="link"
+                style={withPressed(styles.catLink)}
+              >
+                <Text style={styles.catLinkText}>Open {selected.name} ›</Text>
+              </Pressable>
+            )}
           </>
         )}
       </ModalSheet>

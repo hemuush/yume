@@ -1,4 +1,4 @@
-import { Fragment, useLayoutEffect } from 'react';
+import { Fragment, memo, useLayoutEffect } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import Animated, {
   Easing,
@@ -20,7 +20,7 @@ const VIEW = 290;
 const CENTER = VIEW / 2;
 const RADIUS = 122;
 export const MONTH_DIAL_SIZE = 132;
-export const BALANCE_DIAL_SIZE = 220;
+const BALANCE_DIAL_SIZE = 220;
 const MAX_BALANCE_DIAL_SIZE = 236;
 /** The page and card margins, the gap, and the narrowest column of figures beside the ring. */
 const BESIDE_DIAL = 160;
@@ -81,39 +81,29 @@ function Tick({
   );
 }
 
-/**
- * The month as a ring of ticks (tap a day to read it), one per day starting at the top and running clockwise. A tick's length is what was
- * spent that day, today's is coral, days still to come are short and faint, and a small ring outside marks each day a
- * bill falls due. At larger text sizes the balance moves out of the ring.
- */
-export function MonthDial({
+/** Where a day sits on the ring: the 1st at the top, then clockwise. */
+function dayAngle(day: number, total: number): number {
+  return -Math.PI / 2 + ((day - 1) / total) * 2 * Math.PI;
+}
+
+/** The drawing alone. Memoised: a tap elsewhere on the month card must not draw sixty lines again. */
+const DialRing = memo(function DialRing({
   daily,
   today,
-  billDays = [],
+  billDays,
   currentMonth,
   progressLabel,
-  balance,
-  selectedDay = null,
-  onSelectDay,
-  dayLabel,
+  selectedDay,
+  size,
 }: {
   daily: { date: string; totalMinor: number }[];
-  /** The day the ring counts up to: today, or the month's last day for a past month. */
   today: string;
-  /** Day numbers (1–31) with a bill due this month. */
   billDays?: number[];
   currentMonth: boolean;
   progressLabel: string;
-  balance?: React.ReactNode;
-  /** The day picked on the ring; its tick is drawn dark and the figure in the middle speaks for it. */
-  selectedDay?: number | null;
-  /** Tapping a day (a day already spent, not one to come) picks it, tapping it again clears it. */
-  onSelectDay?: (day: number) => void;
-  /** What a screen reader says for a day ("Wed 9 Dec, ₹1,200 spent"). */
-  dayLabel?: (day: number) => string;
+  selectedDay: number | null;
+  size: number;
 }) {
-  const balanceSize = useBalanceDialSize();
-  const size = balance ? balanceSize : MONTH_DIAL_SIZE;
   const reduceMotion = useReduceMotion();
   const month = today.slice(0, 7);
   // The ring draws in clockwise, a day at a time, when it opens and when the month changes. Set before the first
@@ -129,95 +119,125 @@ export function MonthDial({
   }, [month, reduceMotion, shown]);
   const ink = homeInk;
   const ticks = dialTicks(daily, today);
-  const total = daysInMonthOf(today);
+  const total = ticks.length;
   const bills = new Set(billDays);
   return (
+    <Svg
+      width={size}
+      height={size}
+      viewBox={`0 0 ${VIEW} ${VIEW}`}
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={`${progressLabel}. Longer ticks show higher daily spending.${bills.size ? ' Dots mark bills due.' : ''}`}
+    >
+      <Defs>
+        <RadialGradient id="dialGlow" cx="50%" cy="50%" r="50%">
+          <Stop offset="0" stopColor={ink.glow} stopOpacity={ink.glowOpacity} />
+          <Stop offset="1" stopColor={ink.glow} stopOpacity={0} />
+        </RadialGradient>
+      </Defs>
+      <Circle cx={CENTER} cy={CENTER} r={CENTER} fill="url(#dialGlow)" />
+      {ticks.map((t) => {
+        const isToday = currentMonth && t.state === 'today';
+        const picked = t.day === selectedDay;
+        const line = {
+          angle: dayAngle(t.day, total),
+          outer: picked ? RADIUS + LIFT : RADIUS,
+          length: picked ? t.length + LIFT : t.length,
+          width: isToday || picked ? 5 : 3.4,
+          day: t.day,
+          total,
+          shown,
+        };
+        return (
+          <Fragment key={t.day}>
+            {t.state !== 'future' && (
+              <Tick {...line} drop={picked ? SHADE_DROP * 2 : SHADE_DROP} color={ink.shade} />
+            )}
+            <Tick
+              {...line}
+              color={picked ? ink.text : isToday ? ink.today : t.state === 'future' ? ink.rest : ink.tick}
+            />
+          </Fragment>
+        );
+      })}
+      {ticks
+        .filter((t) => bills.has(t.day))
+        .map((t) => {
+          const angle = dayAngle(t.day, total);
+          return (
+            <Circle
+              key={`b${t.day}`}
+              cx={CENTER + Math.cos(angle) * (RADIUS + 9)}
+              cy={CENTER + Math.sin(angle) * (RADIUS + 9)}
+              r={3.5}
+              fill={theme.colors.dueInk}
+            />
+          );
+        })}
+    </Svg>
+  );
+});
+
+/**
+ * The month as a ring of ticks (tap a day to read it), one per day starting at the top and running clockwise. A tick's
+ * length is what was spent that day, today's is coral, days still to come are short and faint, and a small ring outside
+ * marks each day a bill falls due. At larger text sizes the balance moves out of the ring.
+ */
+export function MonthDial({
+  daily,
+  today,
+  billDays,
+  currentMonth,
+  progressLabel,
+  balance,
+  selectedDay = null,
+  onSelectDay,
+}: {
+  daily: { date: string; totalMinor: number }[];
+  /** The day the ring counts up to: today, or the month's last day for a past month. */
+  today: string;
+  /** Day numbers (1–31) with a bill due this month. */
+  billDays?: number[];
+  currentMonth: boolean;
+  progressLabel: string;
+  balance?: React.ReactNode;
+  /** The day picked on the ring; its tick is drawn dark and the figure in the middle speaks for it. */
+  selectedDay?: number | null;
+  /** Tapping a day (a day already spent, not one to come) picks it, tapping it again clears it. */
+  onSelectDay?: (day: number) => void;
+}) {
+  const balanceSize = useBalanceDialSize();
+  const size = balance ? balanceSize : MONTH_DIAL_SIZE;
+  const total = daysInMonthOf(today);
+  const daysSoFar = Number(today.slice(8, 10));
+  return (
     <View style={[styles.dial, { width: size, height: size }]}>
-      <View>
-        <Svg
-          width={size}
-          height={size}
-          viewBox={`0 0 ${VIEW} ${VIEW}`}
-          accessible
-          accessibilityRole="image"
-          accessibilityLabel={`${progressLabel}. Longer ticks show higher daily spending.${bills.size ? ' Dots mark bills due.' : ''}`}
-        >
-          <Defs>
-            <RadialGradient id="dialGlow" cx="50%" cy="50%" r="50%">
-              <Stop offset="0" stopColor={ink.glow} stopOpacity={ink.glowOpacity} />
-              <Stop offset="1" stopColor={ink.glow} stopOpacity={0} />
-            </RadialGradient>
-          </Defs>
-          <Circle cx={CENTER} cy={CENTER} r={CENTER} fill="url(#dialGlow)" />
-          {ticks.map((t) => {
-            const isToday = currentMonth && t.state === 'today';
-            const picked = t.day === selectedDay;
-            const line = {
-              angle: -Math.PI / 2 + ((t.day - 1) / total) * 2 * Math.PI,
-              outer: picked ? RADIUS + LIFT : RADIUS,
-              length: picked ? t.length + LIFT : t.length,
-              width: isToday || picked ? 5 : 3.4,
-            };
-            return (
-              <Fragment key={t.day}>
-                {t.state !== 'future' && (
-                  <Tick
-                    {...line}
-                    drop={picked ? SHADE_DROP * 2 : SHADE_DROP}
-                    color={ink.shade}
-                    day={t.day}
-                    total={total}
-                    shown={shown}
-                  />
-                )}
-                <Tick
-                  {...line}
-                  color={picked ? ink.text : isToday ? ink.today : t.state === 'future' ? ink.rest : ink.tick}
-                  day={t.day}
-                  total={total}
-                  shown={shown}
-                />
-              </Fragment>
-            );
-          })}
-          {ticks
-            .filter((t) => bills.has(t.day))
-            .map((t) => {
-              const angle = -Math.PI / 2 + ((t.day - 1) / total) * 2 * Math.PI;
-              return (
-                <Circle
-                  key={`b${t.day}`}
-                  cx={CENTER + Math.cos(angle) * (RADIUS + 9)}
-                  cy={CENTER + Math.sin(angle) * (RADIUS + 9)}
-                  r={3.5}
-                  fill={theme.colors.dueInk}
-                />
-              );
-            })}
-        </Svg>
-      </View>
+      <DialRing
+        daily={daily}
+        today={today}
+        billDays={billDays}
+        currentMonth={currentMonth}
+        progressLabel={progressLabel}
+        selectedDay={selectedDay}
+        size={size}
+      />
       {onSelectDay &&
-        ticks
-          .filter((t) => t.state !== 'future')
-          .map((t) => (
-            <View
-              key={`p${t.day}`}
-              pointerEvents="box-none"
-              style={[
-                StyleSheet.absoluteFill,
-                { transform: [{ rotate: `${((t.day - 1) / total) * 360}deg` }], alignItems: 'center' },
-              ]}
-            >
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ selected: t.day === selectedDay }}
-                accessibilityLabel={dayLabel ? dayLabel(t.day) : `Day ${t.day}`}
-                hitSlop={{ left: 4, right: 4 }}
-                onPress={() => onSelectDay(t.day)}
-                style={styles.hit}
-              />
-            </View>
-          ))}
+        Array.from({ length: daysSoFar }, (_, i) => i + 1).map((day) => (
+          <View
+            key={day}
+            pointerEvents="box-none"
+            // Up to 31 thin targets: a screen reader picks a day from the card's "Choose day" list instead.
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={[
+              StyleSheet.absoluteFill,
+              { transform: [{ rotate: `${((day - 1) / total) * 360}deg` }], alignItems: 'center' },
+            ]}
+          >
+            <Pressable hitSlop={{ left: 4, right: 4 }} onPress={() => onSelectDay(day)} style={styles.hit} />
+          </View>
+        ))}
       {balance && (
         <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, styles.center]}>
           {balance}

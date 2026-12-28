@@ -214,7 +214,7 @@ export async function runMigrations(
 /**
  * Bump whenever applyIdempotentMigrations changes. A database stamped with this number skips those ~40 steps, which
  * otherwise ran at every launch (tens of ms on a phone) before any screen could read. The stamp lives in the
- * file's settings, so a restored backup brings its own and an older one is repaired again on the next launch.
+ * file's settings; backups leave it out and a restore clears it, so restored data is repaired on the next launch.
  */
 export const REPAIRS_VERSION = 5;
 

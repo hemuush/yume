@@ -1,4 +1,5 @@
 import { getDb } from './client';
+import { cachedRows } from './readCache';
 import { CategoryRow } from './rows';
 import { Category } from '@/types';
 
@@ -32,11 +33,15 @@ export function rowToCategory(row: CategoryRow & { parent_is_sensitive?: number 
  * Not `sort_order`: it's only the seed order, and new categories all get 0.
  */
 export async function listCategories(includeArchived = false): Promise<Category[]> {
-  const db = await getDb();
-  const rows = await db.getAllAsync<CategoryRow & { parent_is_sensitive: number }>(
-    `${CATEGORY_SELECT} ${includeArchived ? '' : 'WHERE c.archived = 0'} ORDER BY c.name COLLATE NOCASE ASC, c.id ASC`
-  );
-  return rows.map(rowToCategory);
+  // One shared read serves both lists: nearly every screen asks for one of them.
+  const all = await cachedRows('categories', async () => {
+    const db = await getDb();
+    const rows = await db.getAllAsync<CategoryRow & { parent_is_sensitive: number }>(
+      `${CATEGORY_SELECT} ORDER BY c.name COLLATE NOCASE ASC, c.id ASC`
+    );
+    return rows.map(rowToCategory);
+  });
+  return includeArchived ? all : all.filter((category) => !category.archived);
 }
 
 /**

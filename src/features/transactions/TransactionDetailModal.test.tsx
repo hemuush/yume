@@ -47,6 +47,7 @@ const mockRule = {
   current: null as null | {
     visible: boolean;
     onClose: () => void;
+    onSaved: (saved?: { nextRunDate: string }) => void;
     prefill?: { nextRunDate: string; amountMinor: number };
   },
 };
@@ -370,6 +371,8 @@ it('offers one refund action with separate received and expected choices', async
     expect(tree.root.findAll((n) => n.props.title === 'Expect refund')).toHaveLength(0);
     act(() => buttons.find((b) => b.text === 'Received now')!.onPress!());
     expect(router.push).toHaveBeenLastCalledWith(expect.stringContaining('refund=1'));
+    // The whole price is filled in, the usual refund.
+    expect(router.push).toHaveBeenLastCalledWith(expect.stringContaining(`&amount=${lunch.amountMinor}`));
   } finally {
     alert.mockRestore();
   }
@@ -389,6 +392,24 @@ it('routes an expected refund to its receipt tracker instead of an unlinked refu
     expect(tracker.props.request).toEqual(expect.objectContaining({ mode: 'receive' }));
   } finally {
     alert.mockRestore();
+  }
+});
+
+it('says the ledger changed once an entry is scheduled, so Home’s Upcoming shows it without leaving', async () => {
+  const changed = jest.fn();
+  const stop = require('@/lib/dataEvents').onTransactionsChanged(changed);
+  try {
+    const tree = await render();
+    act(() => rows(tree, 'Schedule it')[0].props.onPress());
+    expect(changed).not.toHaveBeenCalled();
+    act(() => mockRule.current!.onSaved());
+    expect(changed).toHaveBeenCalledTimes(1);
+    expect(mockRule.current!.visible).toBe(false);
+    // The sheet says it happened, and doesn't offer to schedule the same entry twice.
+    expect(tree.root.findAll((n) => n.props.children === 'Scheduled.').length).toBeGreaterThan(0);
+    expect(rows(tree, 'Schedule it')).toHaveLength(0);
+  } finally {
+    stop();
   }
 });
 

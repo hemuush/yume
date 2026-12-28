@@ -376,7 +376,8 @@ export async function getTodayEverydaySpend(
 /**
  * Home's forecast inputs (lib/pace.ts): everyday spend 1st→`today` (excl. Loan EMI, fees, Friends & Family and
  * anything a repeating rule posted, so rent isn't carried over every day left)
- * plus still-due this month: unpaid non-closed borrowed-loan EMIs and active recurring expenses. Default currency only.
+ * plus still-due this month: unpaid non-closed borrowed-loan EMIs (late ones too, until marked paid) and active
+ * recurring expenses. Default currency only.
  */
 export async function getMonthPaceInputs(
   today: string = toIso(new Date()),
@@ -400,39 +401,45 @@ export async function getMonthPaceInputs(
     `SELECT SUM(p.emi_amount_minor) AS total FROM loan_payments p
      JOIN loans l ON l.id = p.loan_id
      WHERE p.status IN ('pending', 'overdue') AND l.status != 'closed' AND l.direction = 'borrowed'
-       AND p.due_date > ? AND p.due_date <= ?`,
-    [today, monthEnd]
+       AND p.due_date <= ?`,
+    [monthEnd]
   );
   return {
     everydaySpentMinor: Math.max(0, everyday?.total ?? 0),
-    dueRestOfMonthMinor: (emis?.total ?? 0) + (await recurringExpensesDue(today, monthEnd, excludeSensitive)),
+    dueRestOfMonthMinor: (emis?.total ?? 0) + (await recurringExpensesDue(monthEnd, excludeSensitive)),
   };
 }
 
 /**
- * What active repeating expenses (default currency) will still post after `today` through `monthEnd`, every
- * run counted: a weekly bill due four more times this month counts four times. A confirm-first rule also owes every
- * earlier occurrence not recorded yet.
+ * What active repeating expenses (default currency) still owe through `monthEnd`, every run counted: a weekly bill
+ * due four more times this month counts four times. A rule's next run moves on as each one is recorded, so one dated
+ * today or earlier is not in the ledger yet: a confirm-first rule waits for its tap, and an automatic one posts only
+ * when the app opens, which the widget can be drawn before.
  */
-async function recurringExpensesDue(
-  today: string,
+async function recurringExpensesDue(monthEnd: string, excludeSensitive = false): Promise<number> {
+  const rules = await recurringDueByRule(monthEnd, excludeSensitive);
+  return rules.reduce((sum, r) => sum + r.totalMinor, 0);
+}
+
+/** `recurringExpensesDue`, rule by rule: how many runs are owed and what they come to. */
+async function recurringDueByRule(
   monthEnd: string,
   excludeSensitive = false
-): Promise<number> {
+): Promise<{ id: string; count: number; totalMinor: number }[]> {
   const db = await getDb();
   const currency = await getDefaultCurrency();
   const rules = await db.getAllAsync<{
+    id: string;
     amount_minor: number;
     next_amount_minor: number | null;
     scheduled_date: string | null;
-    posting_mode: string;
     next_run_date: string;
     frequency: RecurrenceFrequency;
     interval_count: number;
     anchor_day: number | null;
     end_date: string | null;
   }>(
-    `SELECT r.amount_minor, r.next_amount_minor, r.scheduled_date, r.posting_mode, r.next_run_date, r.frequency, r.interval_count, r.anchor_day, r.end_date
+    `SELECT r.id, r.amount_minor, r.next_amount_minor, r.scheduled_date, r.next_run_date, r.frequency, r.interval_count, r.anchor_day, r.end_date
      FROM recurring_rules r
      JOIN accounts a ON a.id = r.account_id
      WHERE r.active = 1 AND r.type = 'expense' AND a.currency = ? AND r.next_run_date <= ?${
@@ -441,10 +448,7 @@ async function recurringExpensesDue(
      }`,
     [currency, monthEnd]
   );
-  return rules.reduce((sum, r) => {
-    // An automatic rule has posted everything up to today; a confirm-first one posts nothing by itself, so each
-    // occurrence it has passed is still owed.
-    const after = r.posting_mode === 'confirm' ? '' : today;
+  return rules.map((r) => {
     const runs = runsBetween(
       {
         nextRunDate: r.next_run_date,
@@ -454,36 +458,64 @@ async function recurringExpensesDue(
         anchorDay: r.anchor_day ?? dayOfIsoDate(r.scheduled_date ?? r.next_run_date),
         endDate: r.end_date,
       },
-      after,
+      '',
       monthEnd
     );
     // A one-off amount belongs to the next occurrence alone, when that one is counted.
-    const nextCounts = r.next_run_date > after && (!r.end_date || r.next_run_date <= r.end_date);
+    const nextCounts = !r.end_date || r.next_run_date <= r.end_date;
     const oneOff = nextCounts ? (r.next_amount_minor ?? r.amount_minor) - r.amount_minor : 0;
-    return sum + r.amount_minor * runs + oneOff;
-  }, 0);
+    return { id: r.id, count: runs, totalMinor: r.amount_minor * runs + oneOff };
+  });
 }
 
 /**
- * Still owed through this month: unpaid EMIs through month end, including older arrears, and active recurring
- * expenses after `today`. Earlier automatic occurrences have already posted; confirm-first ones not recorded yet count.
- * Default currency.
+ * Still owed through this month: unpaid EMIs through month end, including older arrears, and every run of an active
+ * recurring expense that is not recorded yet. Default currency.
  */
 export async function getStillToPayThisMonth(
   today: string = toIso(new Date()),
   excludeSensitive = false
 ): Promise<number> {
+  const parts = await getStillToPayParts(today, excludeSensitive);
+  return [...parts.values()].reduce((sum, part) => sum + part.totalMinor, 0);
+}
+
+/**
+ * `getStillToPayThisMonth` split by what Home lists: `loan-<id>` for a loan and the rule's id for a repeating
+ * payment, each with how many payments are owed and their sum.
+ */
+export function getStillToPayParts(
+  today: string = toIso(new Date()),
+  excludeSensitive = false
+): Promise<ReadonlyMap<string, { count: number; totalMinor: number }>> {
+  // Home reads the total first and the parts just after it.
+  return cachedRead(`stillToPay:${today}:${excludeSensitive}`, () =>
+    readStillToPayParts(today, excludeSensitive)
+  );
+}
+
+async function readStillToPayParts(
+  today: string,
+  excludeSensitive: boolean
+): Promise<ReadonlyMap<string, { count: number; totalMinor: number }>> {
   const db = await getDb();
   const [y, m] = today.split('-').map(Number);
   const monthEnd = `${today.slice(0, 7)}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`;
-  const emis = await db.getFirstAsync<{ total: number | null }>(
-    `SELECT SUM(p.emi_amount_minor) AS total FROM loan_payments p
+  const emis = await db.getAllAsync<{ loan_id: string; count: number; total: number }>(
+    `SELECT p.loan_id, COUNT(*) AS count, SUM(p.emi_amount_minor) AS total FROM loan_payments p
      JOIN loans l ON l.id = p.loan_id
      WHERE p.status IN ('pending', 'overdue') AND l.status != 'closed' AND l.direction = 'borrowed'
-       AND p.due_date <= ?`,
+       AND p.due_date <= ?
+     GROUP BY p.loan_id`,
     [monthEnd]
   );
-  return (emis?.total ?? 0) + (await recurringExpensesDue(today, monthEnd, excludeSensitive));
+  const rules = await recurringDueByRule(monthEnd, excludeSensitive);
+  return new Map([
+    ...emis.map((r) => [`loan-${r.loan_id}`, { count: r.count, totalMinor: r.total }] as const),
+    ...rules
+      .filter((r) => r.count > 0)
+      .map((r) => [r.id, { count: r.count, totalMinor: r.totalMinor }] as const),
+  ]);
 }
 
 export interface DailyGoalStreakPoint {
@@ -505,7 +537,7 @@ export async function getDailyGoalStreakSeries(
 ): Promise<DailyGoalStreakPoint[]> {
   const db = await getDb();
   const currency = await getDefaultCurrency();
-  // Floor the lookback at the first expense/default-currency transaction (as getDailyExpenseTotals below);
+  // Floor the lookback at the first expense in the default currency (as getDailyExpenseTotals below);
   // otherwise empty pre-install days read as "under goal" and a new user sees a decades-long streak.
   const earliestRow = await db.getFirstAsync<{ earliest: string | null }>(
     `SELECT MIN(t.date) as earliest FROM transactions t
@@ -515,18 +547,25 @@ export async function getDailyGoalStreakSeries(
   );
   const start = earliestRow?.earliest ?? today;
   const visibleStart = addDaysToIsoDate(today, -(days - 1));
-  const totals = await getDailyExpenseTotals({ start, end: today }, excludeSensitive, 'outgoing');
-  const overGoal = new Set<string>();
-  let runStart = start;
-  // Seed the visible window from the last earlier break, without allocating a row for each empty day.
-  for (const { date, totalMinor } of totals) {
-    if (totalMinor <= goalMinor) continue;
-    if (date >= visibleStart) overGoal.add(date);
-    else {
-      const next = addDaysToIsoDate(date, 1);
-      if (next > runStart) runStart = next;
-    }
-  }
+  // Seed the visible window from the last break before it: found walking the days backwards from the window, so it
+  // stops at that break instead of adding up every day since the first expense.
+  const lastBreak = await db.getFirstAsync<{ date: string }>(
+    `SELECT t.date AS date FROM transactions t
+     JOIN accounts a ON a.id = t.account_id
+     WHERE t.type = 'expense' AND a.currency = ? AND t.date < ?${excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : ''}
+     GROUP BY t.date
+     HAVING SUM(t.amount_minor) > ?
+     ORDER BY t.date DESC
+     LIMIT 1`,
+    [currency, visibleStart, goalMinor]
+  );
+  const visible = await getDailyExpenseTotals(
+    { start: visibleStart, end: today },
+    excludeSensitive,
+    'outgoing'
+  );
+  const overGoal = new Set(visible.filter((day) => day.totalMinor > goalMinor).map((day) => day.date));
+  const runStart = lastBreak ? addDaysToIsoDate(lastBreak.date, 1) : start;
   let streak = runStart < visibleStart ? rangeDays({ start: runStart, end: visibleStart }) - 1 : 0;
   return isoDatesInRange(visibleStart, today).map((date) => {
     const tracked = date >= start;

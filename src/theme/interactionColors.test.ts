@@ -1,4 +1,4 @@
-import { interactionColors, selectedFill, themeInk } from './interactionColors';
+import { selectedFill, themeInk } from './interactionColors';
 import { PALETTES } from './palette';
 import { applyScheme } from './scheme';
 import { theme } from '@/constants/theme';
@@ -18,9 +18,8 @@ describe.each(['light', 'dark'] as const)('in %s', (mode) => {
   beforeEach(() => applyScheme(mode));
 
   it('keeps small selected labels readable on the sky of the logo', () => {
-    const colors = interactionColors(PALETTES[mode].primary);
-    expect(contrast(colors.ink, theme.colors.surface)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(colors.ink, colors.tint)).toBeGreaterThanOrEqual(4.5);
+    const fill = selectedFill(PALETTES[mode].primary);
+    expect(contrast(theme.colors.ink, fill)).toBeGreaterThanOrEqual(4.5);
   });
 
   it.each(['#000000', '#ffffff', '#ff0000', '#00ff00', '#0000ff'])(

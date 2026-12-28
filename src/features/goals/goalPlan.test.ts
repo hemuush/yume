@@ -1,5 +1,6 @@
 /** What a goal needs to finish on time, and whether it is ahead of that. All figures are made up. */
-import { goalPlan, summarizeGoals, createdLocalDate, orderGoalsForGrid } from './goalPlan';
+import { createdLocalDate } from '@/lib/date';
+import { goalPlan, summarizeGoals, orderGoalsForGrid } from './goalPlan';
 
 const TODAY = '2026-10-02';
 

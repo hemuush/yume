@@ -4,6 +4,7 @@ import Feather from '@expo/vector-icons/Feather';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { SuuIllustration } from '@/components/SuuIllustration';
 import { GoalRing } from '@/components/GoalRing';
+import { Skeleton } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { formatMaskableMoney } from '@/lib/money';
@@ -65,7 +66,7 @@ export const TodayRow = memo(function TodayRow({
           <GoalRing percent={hasGoal ? Math.min(100, share * 100) : 0} color={ringColor} size={36} />
           <View style={styles.suu} pointerEvents="none">
             {hasGoal && streak > 0 ? (
-              <SuuIllustration size={21} animate={false} />
+              <SuuIllustration size={21} />
             ) : (
               <Feather name="sun" size={14} color={homeInk.link} />
             )}
@@ -100,6 +101,25 @@ export const TodayRow = memo(function TodayRow({
   );
 });
 
+/** The same card while Home loads, as tall as the real one so nothing under it moves. */
+export function TodayRowSkeleton() {
+  const stacked = useStacked();
+  return (
+    <View style={[styles.row, stacked && styles.stacked]}>
+      <View style={[styles.main, stacked && styles.mainStacked]}>
+        <Skeleton width={36} height={36} circle />
+        <View style={styles.skeletonCopy}>
+          <Skeleton width={110} height={14} radius={4} />
+          <Skeleton width={80} height={11} radius={4} />
+        </View>
+      </View>
+      <View style={[styles.garden, stacked && styles.gardenStacked]}>
+        <Skeleton width={56} height={14} radius={4} />
+      </View>
+    </View>
+  );
+}
+
 const styles = themedStyles(() =>
   StyleSheet.create({
     row: {
@@ -121,6 +141,7 @@ const styles = themedStyles(() =>
     ring: { width: 36, height: 36 },
     suu: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
     copy: { flex: 1, minWidth: 0 },
+    skeletonCopy: { gap: 6 },
     title: {
       fontFamily: theme.font.bodyBold,
       fontSize: 15,

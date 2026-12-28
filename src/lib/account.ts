@@ -67,6 +67,17 @@ export function spendableAccountsOf(accounts: Account[]): Account[] {
   return accounts.filter((a) => a.type !== 'savings');
 }
 
+/** The account a transfer out of `fromId` must go to when only one other shares its currency; else null, to be picked. */
+export function onlyDestinationOf(
+  accounts: Pick<Account, 'id' | 'currency' | 'archived'>[],
+  fromId: string | null
+): string | null {
+  const from = accounts.find((a) => a.id === fromId);
+  if (!from) return null;
+  const others = accounts.filter((a) => a.id !== fromId && !a.archived && a.currency === from.currency);
+  return others.length === 1 ? others[0].id : null;
+}
+
 /** The colour family an account is tinted in, by type — its Home card and its summary sheet alike. */
 export function accountHue(type: Account['type'], accent: string): string {
   switch (type) {

@@ -113,8 +113,8 @@ export function useAddDraftWorkflow(input: Input) {
     if (!d) return;
     if (!draftReferencesAvailable(d, { accounts, categories, people })) {
       showAlert(
-        'Draft references unavailable data',
-        'An account, category or person in this draft is no longer available. Restore that item first, or discard this draft and start a new entry.'
+        'This draft can’t be resumed',
+        'An account, category or person in it is gone. Restore that first, or discard the draft.'
       );
       return;
     }
@@ -122,7 +122,7 @@ export function useAddDraftWorkflow(input: Input) {
     if (typed) {
       showAlert('Replace this entry?', 'The draft takes the place of what you’ve entered here.', [
         { text: 'Keep editing', style: 'cancel' },
-        { text: 'Resume draft', onPress: applyDraft },
+        { text: 'Use the draft', onPress: applyDraft },
       ]);
       return;
     }

@@ -25,6 +25,7 @@ import {
   updateRecurringRule,
   setRecurringRuleActive,
   deleteRecurringRule,
+  restoreRecurringRule,
   runDueRecurringRules,
 } from '@/db/recurring';
 
@@ -213,6 +214,40 @@ describe('recurring rules', () => {
     await deleteRecurringRule(rule.id);
     const remaining = (await listRecurringRules()).filter((r) => r.id === rule.id);
     expect(remaining).toHaveLength(0);
+  });
+
+  it('undoing a delete puts the exact rule back, still due, without touching what it posted', async () => {
+    const rule = await createRecurringRule({
+      type: 'expense',
+      accountId,
+      categoryId: expenseCategoryId,
+      amountMinor: 64900,
+      note: 'Undo test rule',
+      frequency: 'monthly',
+      intervalCount: 1,
+      nextRunDate: '2026-01-31',
+      endDate: '2027-01-31',
+    });
+    await runDueRecurringRules('2026-02-01');
+    const read = () => mockTestDb.getFirstAsync('SELECT * FROM recurring_rules WHERE id = ?', [rule.id]);
+    const posted = async () =>
+      (await listTransactions({ limit: 1000 })).filter((t) => t.note === 'Undo test rule');
+    const before = await read();
+    expect(before).toMatchObject({ next_run_date: '2026-02-28', anchor_day: 31 });
+    expect(await posted()).toHaveLength(1);
+
+    const deleted = await deleteRecurringRule(rule.id);
+    expect(await read()).toBeNull();
+    expect(await runDueRecurringRules('2026-03-01')).toBe(0);
+    expect(await posted()).toHaveLength(1);
+
+    await restoreRecurringRule(deleted);
+    expect(await read()).toEqual(before);
+    // The run missed while it was deleted posts once, and the 31st is still its real day.
+    await runDueRecurringRules('2026-03-01');
+    expect(await posted()).toHaveLength(2);
+    expect(await read()).toMatchObject({ next_run_date: '2026-03-31' });
+    await deleteRecurringRule(rule.id);
   });
 
   it('isolates a single rule failure so it does not abort the rest of the batch', async () => {

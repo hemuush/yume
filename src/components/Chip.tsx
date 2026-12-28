@@ -27,6 +27,8 @@ interface Props {
   /** Expansion state for a chip that opens a group. */
   expanded?: boolean;
   ledgerStyle?: boolean;
+  /** Fills the cell it sits in, with its label centred: the chips of an even grid. */
+  fill?: boolean;
 }
 
 // The selectable pill used for account/category/type pickers across every
@@ -41,6 +43,7 @@ export function Chip({
   more,
   expanded,
   ledgerStyle = false,
+  fill = false,
 }: Props) {
   const tinted = active && activeBorderColor;
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.94);
@@ -62,12 +65,15 @@ export function Chip({
           !tinted && { backgroundColor: theme.colors.action, borderColor: theme.colors.ink },
         !ledgerStyle &&
           tinted && { backgroundColor: softTint(activeBorderColor, 0.1), borderColor: activeBorderColor },
+        fill && styles.fill,
         animatedStyle,
       ]}
       onPress={onPress}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
       accessibilityRole="button"
+      // The arrow after the label is drawn as text; `expanded` already says what it means.
+      accessibilityLabel={label}
       accessibilityState={expanded === undefined ? { selected: active } : { selected: active, expanded }}
       // The pill is ~30dp tall; the slop lifts the touch target to 48dp without changing how it looks.
       hitSlop={HIT_SLOP}
@@ -112,6 +118,7 @@ const styles = themedStyles(() =>
       borderColor: theme.colors.borderSoft,
       backgroundColor: theme.colors.surface,
     },
+    fill: { justifyContent: 'center', paddingHorizontal: 4 },
     sheetChip: {
       minHeight: 38,
       paddingHorizontal: 14,

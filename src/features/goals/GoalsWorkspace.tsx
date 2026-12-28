@@ -3,7 +3,6 @@ import { getSharedPayloads, clearSharedPayloads } from 'expo-sharing';
 import { Wishlist } from './Wishlist';
 import { ChoiceRow } from '@/components/ChoiceRow';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
-import { Appear } from '@/components/Appear';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { pushOnce } from '@/lib/pushOnce';
@@ -13,7 +12,7 @@ import { Text } from '@/components/Text';
 import { withPressed } from '@/lib/pressed';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { listAccounts } from '@/db/ledger';
-import { listSavingsGoals, markGoalLetterRevealed } from '@/db/savingsGoals';
+import { listSavingsGoals } from '@/db/savingsGoals';
 import { Account, SavingsGoal } from '@/types';
 import { theme } from '@/constants/theme';
 import { HeaderIconButton } from '@/components/AppHeader';
@@ -26,21 +25,20 @@ import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { AddButton } from '@/components/AddButton';
 import { EmptyState } from '@/components/EmptyState';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
+import { SummarySkeleton } from '@/components/ListSkeleton';
 import { Skeleton } from '@/components/Skeleton';
 import { GoalTile } from '@/features/goals/GoalTile';
 import Feather from '@expo/vector-icons/Feather';
-import { homeInk } from '@/theme/ink';
 import { reuseUnchanged } from '@/lib/stableData';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
 import { orderGoalsForGrid, summarizeGoals } from '@/features/goals/goalPlan';
 import { GoalsHero } from '@/features/goals/GoalsHero';
 import { useToday } from '@/hooks/useToday';
-import { errorMessage } from '@/lib/errorMessage';
 import { AddGoalModal } from '@/features/goals/AddGoalModal';
 import { GoalOverviewModal } from '@/features/goals/GoalOverviewModal';
+import { GoalLetterSheet } from '@/features/goals/GoalLetterSheet';
+import { useGoalLetter } from '@/features/goals/useGoalLetter';
 import { ContributeModal } from '@/features/goals/ContributeModal';
-import { GoalLetterReveal } from '@/features/goals/GoalLetterReveal';
-import { ModalSheet } from '@/components/ModalSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { styles } from '@/features/goals/goals.styles';
 import { showAlert } from '@/components/AppDialog';
@@ -70,13 +68,6 @@ export default function GoalsWorkspace() {
   const [editingGoal, setEditingGoal] = useState<SavingsGoal | null>(null);
   const [contributingGoal, setContributingGoal] = useState<SavingsGoal | null>(null);
 
-  // A goal following its account can hit its target with no tap here (transfer in, salary), so its sealed
-  // letter opens the next time this screen loads — once, like a hand-filled goal.
-  const [letterGoal, setLetterGoal] = useState<SavingsGoal | null>(null);
-  const [deferLetters, setDeferLetters] = useState(false);
-  const [letterError, setLetterError] = useState<string | null>(null);
-  const [letterSaving, setLetterSaving] = useState(false);
-  const letterLock = useRef(false);
   const request = useRef(0);
   const active = useRef(true);
   useEffect(() => {
@@ -153,63 +144,15 @@ export default function GoalsWorkspace() {
     router.setParams({ goal: undefined, add: undefined });
   }, [loaded, loadError, goalId, add, allGoals]);
 
-  useEffect(() => {
-    if (
-      wishlist ||
-      deferLetters ||
-      hideAmounts ||
-      addVisible ||
-      editingGoal ||
-      contributingGoal ||
-      letterGoal ||
-      goalId ||
-      add === '1'
-    )
-      return;
-    const reached = allGoals.find(
-      (g) => !g.archived && !!g.noteToSelf && !g.letterRevealed && g.currentAmountMinor >= g.targetAmountMinor
-    );
-    if (reached) {
-      setLetterError(null);
-      setLetterGoal(reached);
-    }
-  }, [
-    allGoals,
-    wishlist,
-    hideAmounts,
-    addVisible,
-    editingGoal,
-    contributingGoal,
-    letterGoal,
-    goalId,
-    add,
-    deferLetters,
-  ]);
-
-  const acknowledgeLetter = async (dismissOnFailure = false) => {
-    if (!letterGoal || letterLock.current) return;
-    letterLock.current = true;
-    setLetterSaving(true);
-    try {
-      await markGoalLetterRevealed(letterGoal.id);
-      if (!active.current) return;
-      heldGoals.current = heldGoals.current.map((g) =>
-        g.id === letterGoal.id ? { ...g, letterRevealed: true } : g
-      );
+  const letter = useGoalLetter({
+    goals: allGoals,
+    paused:
+      wishlist || hideAmounts || addVisible || !!editingGoal || !!contributingGoal || !!goalId || add === '1',
+    onRevealed: useCallback((id: string) => {
+      heldGoals.current = heldGoals.current.map((g) => (g.id === id ? { ...g, letterRevealed: true } : g));
       setAllGoals(heldGoals.current);
-      setLetterGoal(null);
-    } catch (e) {
-      if (active.current) {
-        if (dismissOnFailure) {
-          setDeferLetters(true);
-          setLetterGoal(null);
-        } else setLetterError(errorMessage(e));
-      }
-    } finally {
-      letterLock.current = false;
-      if (active.current) setLetterSaving(false);
-    }
-  };
+    }, []),
+  });
 
   const activeGoals = useMemo(() => allGoals.filter((g) => !g.archived), [allGoals]);
   const archivedGoals = useMemo(() => allGoals.filter((g) => g.archived), [allGoals]);
@@ -234,13 +177,16 @@ export default function GoalsWorkspace() {
       <View style={styles.container}>
         <HomeWallpaper />
         <SkyHeader title="Goals" showBack wallpaper />
-        <View style={{ paddingTop: 24 }}>
-          <View style={styles.list}>
+        {/* Shaped like the page: the two tabs, the totals card, the first goals. */}
+        <View accessible accessibilityRole="progressbar" accessibilityLabel="Loading goals">
+          <View style={styles.tabsSpace} />
+          <SummarySkeleton />
+          <View style={styles.grid}>
             {[0, 1].map((i) => (
-              <View key={i} style={[styles.skeletonRow, i > 0 && styles.skeletonDivider]}>
-                <Skeleton width={140} height={13} radius={4} />
-                <Skeleton width={280} height={6} radius={3} />
-                <Skeleton width={180} height={10} radius={4} />
+              <View key={i} style={[styles.tileSkeleton, stacked && styles.tileSkeletonWide]}>
+                <Skeleton width={90} height={13} radius={4} />
+                <Skeleton width={110} height={6} radius={3} />
+                <Skeleton width={70} height={10} radius={4} />
               </View>
             ))}
           </View>
@@ -252,11 +198,7 @@ export default function GoalsWorkspace() {
   const content = (
     <>
       {loadError && (
-        <Appear style={styles.errorBanner}>
-          <Text style={styles.errorTitle}>Couldn’t load your goals</Text>
-          <Text style={styles.errorDetail}>{loadError}</Text>
-          <PrimaryButton title="Retry" compact variant="secondary" onPress={() => void load()} />
-        </Appear>
+        <ScreenLoadError title="your goals" message={loadError} onRetry={() => void load()} embedded />
       )}
 
       <View style={{ height: theme.layout.screenTopGap }} />
@@ -265,13 +207,9 @@ export default function GoalsWorkspace() {
         <EmptyState
           scene="grow"
           title={showArchived ? 'No archived goals' : 'No savings goals yet'}
-          subtitle={
-            showArchived
-              ? undefined
-              : 'Set something you’re saving toward: a trip, an emergency fund, a big purchase.'
-          }
+          subtitle={showArchived ? undefined : 'A trip, an emergency fund, a big purchase.'}
         >
-          {!showArchived && <PrimaryButton title="Create a goal" onPress={() => setAddVisible(true)} />}
+          {!showArchived && <PrimaryButton title="Add a goal" onPress={() => setAddVisible(true)} />}
         </EmptyState>
       ) : (
         <>
@@ -290,13 +228,11 @@ export default function GoalsWorkspace() {
             {!showArchived && (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Create a goal"
+                accessibilityLabel="Add a goal"
                 onPress={() => setAddVisible(true)}
                 style={withPressed(styles.newTile)}
               >
-                <View style={styles.newDisc}>
-                  <Feather name="plus" size={18} color={homeInk.link} />
-                </View>
+                <Feather name="plus" size={18} color={theme.colors.action} />
                 <Text style={styles.newText}>New goal</Text>
               </Pressable>
             )}
@@ -331,29 +267,8 @@ export default function GoalsWorkspace() {
         />
       )}
 
-      {letterGoal && !hideAmounts && !addVisible && !editingGoal && !contributingGoal && (
-        <ModalSheet
-          visible
-          title="Your goal milestone"
-          dismissible={!letterSaving}
-          onClose={() => void acknowledgeLetter(true)}
-          footer={
-            <View>
-              {letterError && <Text style={styles.errorText}>{letterError}</Text>}
-              <PrimaryButton
-                loading={letterSaving}
-                title="Nice, thanks Suu"
-                onPress={() => void acknowledgeLetter()}
-              />
-            </View>
-          }
-        >
-          <GoalLetterReveal
-            goalName={letterGoal.name}
-            note={letterGoal.noteToSelf ?? ''}
-            targetAmountMinor={letterGoal.targetAmountMinor}
-          />
-        </ModalSheet>
+      {letter.goal && !hideAmounts && !addVisible && !editingGoal && !contributingGoal && (
+        <GoalLetterSheet letter={letter} goal={letter.goal} />
       )}
 
       <ContributeModal

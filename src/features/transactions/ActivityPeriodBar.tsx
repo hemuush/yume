@@ -12,7 +12,7 @@ import { styles } from './transactions.styles';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-export type ViewScope = 'week' | 'month';
+type ViewScope = 'week' | 'month';
 
 const VIEW_SCOPES: { label: string; value: ViewScope }[] = [
   { label: 'Week', value: 'week' },

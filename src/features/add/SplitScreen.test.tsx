@@ -205,3 +205,20 @@ describe('reached without a split to show', () => {
     expect(texts(tree)).toEqual(expect.arrayContaining(['Add a category']));
   });
 });
+
+it('gives each category a row of its own at large text, so its name is not squeezed by the amount', () => {
+  const rn = require('react-native');
+  const width = (scale: number) => {
+    const spy = jest
+      .spyOn(rn, 'useWindowDimensions')
+      .mockReturnValue({ width: 392, height: 800, scale: 3, fontScale: scale });
+    const tree = open();
+    const area = byLabel(tree, 'Groceries. Change category');
+    const basis = rn.StyleSheet.flatten(area.props.style).flexBasis;
+    act(() => tree.unmount());
+    spy.mockRestore();
+    return basis;
+  };
+  expect(width(2)).toBe('100%');
+  expect(width(1)).toBeUndefined();
+});

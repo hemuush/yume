@@ -142,7 +142,7 @@ it('draws the expanded parent without redrawing other categories', async () => {
   const tree = await render();
   await settle(100);
   const drawn = mockDrawn.tiles;
-  tapTile(tree, 'Food, 1 subcategory');
+  tapTile(tree, 'Food, 1 subcategory, Unused');
   // The parent is drawn again (its chevron turns); its subcategory has no icon, so it is not counted here.
   expect(mockDrawn.tiles - drawn).toBe(1);
 });

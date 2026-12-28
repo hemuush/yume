@@ -3,6 +3,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { usePressScale } from '@/hooks/usePressScale';
+import { withPressed } from '@/lib/pressed';
 import { themedStyles } from '@/theme/themedStyles';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -58,7 +59,7 @@ export function SheetLink({
     <Pressable
       onPress={onPress}
       disabled={disabled}
-      style={({ pressed }) => [styles.link, (pressed || disabled) && styles.disabled]}
+      style={withPressed([styles.link, disabled && styles.disabled])}
       hitSlop={{ top: 6, bottom: 6 }}
       accessibilityRole="button"
     >
@@ -119,7 +120,7 @@ const styles = themedStyles(() =>
       paddingVertical: 10,
       paddingHorizontal: 16,
     },
-    linkText: { fontFamily: theme.font.roundedBold, fontSize: 13, color: theme.colors.textPrimary },
+    linkText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
     linkDanger: { color: theme.colors.expenseText },
   })
 );

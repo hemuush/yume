@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react';
  * A value held outside React state. Reading it with `useStoreValue` redraws only the component that reads it, so what a
  * screen keeps here (which sheet is open, and for what) can change without redrawing the page behind the sheet.
  */
-export interface ValueStore<T> {
+interface ValueStore<T> {
   get: () => T;
   set: (next: T | ((prev: T) => T)) => void;
   subscribe: (listener: () => void) => () => void;

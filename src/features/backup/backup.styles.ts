@@ -1,12 +1,11 @@
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { SECTION_TITLE, SECTION_GAP } from '@/constants/textStyles';
-import { SCREEN, errorBannerStyles } from '@/components/screenStyles';
+import { SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 export const styles = themedStyles(() =>
   StyleSheet.create({
-    ...errorBannerStyles(),
     container: { flex: 1, backgroundColor: theme.colors.background },
     sectionTitle: {
       ...SECTION_TITLE,
@@ -27,7 +26,7 @@ export const styles = themedStyles(() =>
     fileIcon: {
       width: 34,
       height: 34,
-      borderRadius: 11,
+      borderRadius: theme.radius.md,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: theme.colors.home.selected,
@@ -40,12 +39,10 @@ export const styles = themedStyles(() =>
       flexWrap: 'wrap',
       alignItems: 'center',
       justifyContent: 'space-between',
-      paddingRight: 20,
+      paddingRight: SCREEN.gutter,
     },
     seeAll: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.link },
     timeline: { overflow: 'hidden' },
-    emptyCard: { padding: 16, alignItems: 'center' },
-    emptyAfter: { marginTop: 12 },
     linkAction: { minHeight: 48, justifyContent: 'center' },
   })
 );

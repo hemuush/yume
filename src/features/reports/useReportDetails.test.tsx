@@ -18,6 +18,7 @@ import { useReportDetails, BIGGEST_COUNT } from './useReportDetails';
 
 type Props = Parameters<typeof useReportDetails>[0];
 const month = { granularity: 'month', offset: 0 } as const;
+const cats: Props['categories'] = [];
 const props = (over: Partial<Props> = {}): Props => ({
   cursor: month,
   cursorKey: 'month:0',
@@ -27,6 +28,7 @@ const props = (over: Partial<Props> = {}): Props => ({
   flow: 'expense',
   group: 'category',
   selectedCat: null,
+  categories: cats,
   ...over,
 });
 let hook: ReturnType<typeof renderHook<ReturnType<typeof useReportDetails>, Props>>;
@@ -71,6 +73,52 @@ it('reads again after a fresh load of the same period, and not for a re-render',
   expect(mockLargest).toHaveBeenCalledTimes(1);
   await show({ version: 2 });
   expect(mockLargest).toHaveBeenCalledTimes(2);
+});
+
+it('keeps the rows on screen until a fresh load of the same period lands', async () => {
+  await mount({ selectedCat: 'food', group: 'account' });
+  let finish!: (rows: unknown[]) => void;
+  mockLargest.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+  await show({ selectedCat: 'food', group: 'account', version: 2 });
+  expect(hook.result.current.largest?.items).toEqual([{ id: 'big' }]);
+  expect(hook.result.current.split?.items).toEqual([{ categoryId: 'sub' }]);
+  expect(hook.result.current.accounts?.items).toEqual([{ accountId: 'bank' }]);
+  await act(async () => finish([{ id: 'bigger' }]));
+  expect(hook.result.current.largest?.items).toEqual([{ id: 'bigger' }]);
+});
+
+it('drops rows read before a category was made private while amounts are hidden', async () => {
+  await mount({ hideAmounts: true, group: 'account' });
+  expect(hook.result.current.largest?.items).toEqual([{ id: 'big' }]);
+  mockLargest.mockImplementationOnce(() => new Promise(() => {}));
+  mockAccounts.mockRejectedValueOnce(new Error('db locked'));
+  await show({
+    hideAmounts: true,
+    group: 'account',
+    version: 2,
+    categories: [{ id: 'x' }] as Props['categories'],
+  });
+  expect(hook.result.current.largest).toBeNull();
+  expect(hook.result.current.accounts).toBeNull();
+});
+
+it('shows the rows again when a category is made private and back before they were read', async () => {
+  const list = () => [{ id: 'x' }] as Props['categories'];
+  const over = { hideAmounts: true, group: 'account' } as const;
+  await mount({ ...over, categories: list() });
+  mockLargest.mockImplementationOnce(() => new Promise(() => {}));
+  mockAccounts.mockImplementationOnce(() => new Promise(() => {}));
+  await show({ ...over, version: 2, categories: [{ id: 'x', isSensitive: true }] as Props['categories'] });
+  await show({ ...over, version: 3, categories: list() });
+  expect(hook.result.current.largest?.items).toEqual([{ id: 'big' }]);
+  expect(hook.result.current.accounts?.items).toEqual([{ accountId: 'bank' }]);
+});
+
+it('never shows one period’s subcategories under another', async () => {
+  await mount({ selectedCat: 'food' });
+  mockSplit.mockImplementationOnce(() => new Promise(() => {}));
+  await show({ selectedCat: 'food', cursorKey: 'month:-1', cursor: { granularity: 'month', offset: -1 } });
+  expect(hook.result.current.split).toBeNull();
 });
 
 it('reads a picked category’s subcategories only while one is picked', async () => {

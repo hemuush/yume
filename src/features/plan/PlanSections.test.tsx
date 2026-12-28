@@ -148,7 +148,7 @@ describe('Runway card', () => {
         route: '/recurring' as const,
       },
     ];
-    const runway = buildRunway(10000, items, '2026-10-09', 30);
+    const runway = buildRunway(items, '2026-10-09', 30);
     const tree = render(<Dates runway={runway} today="2026-10-09" initialDate="2026-11-07" />);
     const step = (direction: string) =>
       tree.root.findByProps({ accessibilityLabel: direction + ' scheduled date' });
@@ -163,11 +163,7 @@ describe('Runway card', () => {
     expect(texts(tree)).toContain('Show all');
     act(() =>
       tree.update(
-        <Dates
-          runway={buildRunway(999999, items, '2026-10-09', 30)}
-          today="2026-10-09"
-          initialDate="2026-11-07"
-        />
+        <Dates runway={buildRunway(items, '2026-10-09', 30)} today="2026-10-09" initialDate="2026-11-07" />
       )
     );
     expect(tree.root.findAllByProps({ testID: 'outgoing-day-all' }).length).toBeGreaterThan(0);
@@ -184,7 +180,7 @@ describe('Runway card', () => {
     expect(bar().props.accessibilityState).toEqual({ selected: true });
     act(() => tree.root.findByProps({ testID: 'outgoing-day-all' }).props.onPress());
     act(() =>
-      tree.update(<Dates runway={buildRunway(0, items.slice(0, 2), '2026-10-09', 30)} today="2026-10-09" />)
+      tree.update(<Dates runway={buildRunway(items.slice(0, 2), '2026-10-09', 30)} today="2026-10-09" />)
     );
     expect(texts(tree)).toContain('Bill');
     expect(texts(tree)).not.toContain('Salary');
@@ -201,7 +197,6 @@ describe('Runway card', () => {
       route: '/recurring' as const,
     });
     const runway = buildRunway(
-      0,
       [item('small', '2026-10-09', 10000), item('big', '2026-11-07', 90000)],
       '2026-10-09',
       30
@@ -234,7 +229,6 @@ describe('Runway card', () => {
       route: '/recurring' as const,
     });
     const runway = buildRunway(
-      0,
       [item('a', 'Rent', '2026-10-09'), item('b', 'Gym', '2026-10-20'), item('c', 'Streaming', '2026-10-21')],
       '2026-10-09',
       30
@@ -298,7 +292,6 @@ describe('Runway card', () => {
 
   it('does not net income against outgoing on the same day', () => {
     const runway = buildRunway(
-      0,
       [
         {
           key: 'in',
@@ -345,7 +338,6 @@ describe('Runway card', () => {
 
   it('shows a useful empty state for income-only or empty forecasts', () => {
     const runway = buildRunway(
-      900000,
       [
         {
           key: 'in',
@@ -360,10 +352,10 @@ describe('Runway card', () => {
       1
     );
     const tree = render(<Dates runway={runway} today="2026-10-09" />);
-    expect(texts(tree)).toContain('No upcoming outgoing payments');
+    expect(texts(tree)).toContain('No scheduled payments');
     expect(texts(tree)).not.toContain('Salary');
     act(() => tree.update(<Dates runway={{ ...runway, days: [] }} today="2026-10-09" />));
-    expect(texts(tree)).toContain('No upcoming outgoing payments');
+    expect(texts(tree)).toContain('No scheduled payments');
     act(() => tree.unmount());
   });
 });
@@ -413,7 +405,7 @@ it('keeps shortfalls compact and opens only a transfer draft on request', () => 
       dueMinor: 300025,
     };
     const tree = render(
-      <Dates today="2026-10-09" runway={buildRunway(0, [], '2026-10-09', 30)} shortfalls={[gap]} />
+      <Dates today="2026-10-09" runway={buildRunway([], '2026-10-09', 30)} shortfalls={[gap]} />
     );
     expect(texts(tree).join(' ')).toMatch(/HDFC may be .*0\.25 short/);
     act(() =>

@@ -9,7 +9,9 @@ import { pushOnce } from '@/lib/pushOnce';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Text } from '@/components/Text';
+import { showAlert } from '@/components/AppDialog';
 import { isIsoDate } from '@/lib/date';
+import { errorMessage } from '@/lib/errorMessage';
 import { CURRENT_PERIOD, isCustomWindow, type ReportWindow } from '@/lib/period';
 import { theme } from '@/constants/theme';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
@@ -23,6 +25,7 @@ import { TransactionDetailModal } from '@/features/transactions/TransactionDetai
 import { listAccounts } from '@/db/ledger';
 import type { Account, Transaction } from '@/types';
 
+import { ErrorBanner } from '@/components/ErrorBanner';
 import { ReportsHeader } from './ReportsHeader';
 import { ReportsSkeleton } from './ReportsSkeleton';
 import { TrendsTab } from './TrendsTab';
@@ -149,6 +152,7 @@ export default function ReportsScreen() {
     flow,
     group,
     selectedCat,
+    categories,
   });
   const { retry: retryDetails } = details;
   useLayoutEffect(() => {
@@ -174,10 +178,13 @@ export default function ReportsScreen() {
   // A day's entry opens its detail, as in Activity. The day's sheet closes first, so only one sheet is up.
   const [detail, setDetail] = useState<{ tx: Transaction; accounts: Account[] } | null>(null);
   const openEntry = useCallback((tx: Transaction) => {
-    void listAccounts(true).then((accounts) => {
-      setSheetOpen(false);
-      setDetail({ tx, accounts });
-    });
+    listAccounts(true).then(
+      (accounts) => {
+        setSheetOpen(false);
+        setDetail({ tx, accounts });
+      },
+      (e) => showAlert('Couldn’t open this entry', errorMessage(e))
+    );
   }, []);
   const showBiggestDay = useCallback((iso: string) => {
     setSelectedDay(iso);
@@ -278,7 +285,7 @@ export default function ReportsScreen() {
         <HomeWallpaper />
         {header}
         <View style={styles.center}>
-          <Text style={styles.errTitle}>Couldn&rsquo;t build your report</Text>
+          <Text style={styles.errTitle}>Couldn’t build your report</Text>
           <Text style={styles.errDetail}>{errorText}</Text>
           <PrimaryButton
             title="Retry"
@@ -303,6 +310,10 @@ export default function ReportsScreen() {
     );
   }
   const { current, previous } = comparison;
+  // One failure can stop several reads: each reason is said once, under one Retry.
+  const detailErrors = [
+    ...new Set([...Object.values(details.errors), ...(sectionError ? [sectionError] : [])]),
+  ];
   return (
     <View style={styles.container}>
       <HomeWallpaper />
@@ -329,32 +340,29 @@ export default function ReportsScreen() {
           </ScaleButton>
         )}
         {status === 'error' && (
-          <View style={styles.tidyNudge}>
-            <Text style={styles.errTitle}>Couldn’t refresh your report</Text>
-            <Text style={styles.errDetail}>{errorText}</Text>
-            <PrimaryButton title="Retry" variant="secondary" onPress={() => void load(cursor)} />
-          </View>
+          <ErrorBanner
+            placement="flush"
+            title="Couldn’t refresh your report"
+            detail={errorText}
+            onRetry={() => void load(cursor)}
+          />
         )}
-        {page !== 'trends' && Object.keys(details.errors).length > 0 && (
-          <View style={styles.tidyNudge}>
-            <Text style={styles.errTitle}>Some report details couldn’t load</Text>
-            <Text style={styles.errDetail}>{Object.values(details.errors).join('\n')}</Text>
-            <PrimaryButton title="Retry details" variant="secondary" onPress={retryDetails} />
-          </View>
-        )}
-        {page !== 'trends' && sectionError && (
-          <View style={styles.tidyNudge}>
-            <Text style={styles.errTitle}>Some report details couldn’t load</Text>
-            <Text style={styles.errDetail}>{sectionError}</Text>
-            <PrimaryButton title="Retry details" variant="secondary" onPress={retrySection} />
-          </View>
+        {page !== 'trends' && detailErrors.length > 0 && (
+          <ErrorBanner
+            placement="flush"
+            title="Some report details couldn’t load"
+            detail={detailErrors.join('\n')}
+            onRetry={() => {
+              retryDetails();
+              if (sectionError) retrySection();
+            }}
+          />
         )}
         <SolidFade key={page}>
           {page === 'summary' ? (
             <OverviewTab
               onOpen={openCategory}
               onJump={jumpToReport}
-
               series={data.series}
               chart={chart}
               onChart={setChart}
@@ -426,13 +434,12 @@ export default function ReportsScreen() {
           ) : (
             <View testID="reports-trends">
               {trendsError && (
-                <View style={styles.tidyNudge}>
-                  <Text style={styles.errTitle}>
-                    {trendsReady ? 'Couldn’t refresh trends' : 'Couldn’t load trends'}
-                  </Text>
-                  <Text style={styles.errDetail}>{trendsError}</Text>
-                  <PrimaryButton title="Retry trends" variant="secondary" onPress={retryTrends} />
-                </View>
+                <ErrorBanner
+                  placement="flush"
+                  title={trendsReady ? 'Couldn’t refresh your history' : 'Couldn’t load your history'}
+                  detail={trendsError}
+                  onRetry={retryTrends}
+                />
               )}
               {trendsReady ? (
                 <TrendsTab

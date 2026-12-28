@@ -3,7 +3,7 @@ import type { PersonWithBalance } from '@/db/people';
 import { createValueStore, useStoreValue } from '@/lib/valueStore';
 
 /** Which of the Friends & family page's sheets are open. */
-export interface PeopleSheetsState {
+interface PeopleSheetsState {
   /** The new-person form. */
   adding: boolean;
   /** The person whose sheet is open. */
@@ -32,6 +32,8 @@ export function createPeopleSheets() {
       set({ adding: true });
     },
     closeAdd: () => set({ adding: false }),
+    /** The new-person form gives way to the sheet of the person it added. */
+    openAdded: (person: PersonWithBalance) => set({ adding: false, person }),
   };
 }
 

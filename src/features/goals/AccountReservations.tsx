@@ -12,7 +12,14 @@ import { InsightHeader, InsightStat, InsightRow, insight } from '@/components/In
 import { themedStyles } from '@/theme/themedStyles';
 
 /** Account-level earmarks; totals include archived and completed goals. */
-export function AccountReservations({ account, onNavigate }: { account: Account; onNavigate: () => void }) {
+export function AccountReservations({
+  account,
+  onNavigate,
+}: {
+  account: Account;
+  /** Closes the sheet this is on, then goes there. */
+  onNavigate: (go: () => void) => void;
+}) {
   const [summary, setSummary] = useState<GoalReservationSummary | null>(null);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -56,14 +63,11 @@ export function AccountReservations({ account, onNavigate }: { account: Account;
       </View>
       {summary.follower && (
         <Text style={styles.hint}>
-          {summary.follower.name} tracks the available amount. New reservations reduce its progress.
+          {summary.follower.name} follows what’s available, so a new reservation lowers it.
         </Text>
       )}
       {summary.shortfallMinor > 0 && (
-        <Text style={styles.warning}>
-          Balance is {money(summary.shortfallMinor)} below reservations. Release or reassign money to review
-          your plan.
-        </Text>
+        <Text style={styles.warning}>Balance is {money(summary.shortfallMinor)} below reservations.</Text>
       )}
       {summary.goals.map((goal) => (
         <InsightRow
@@ -83,10 +87,7 @@ export function AccountReservations({ account, onNavigate }: { account: Account;
         compact
         variant="secondary"
         title="Manage goals"
-        onPress={() => {
-          onNavigate();
-          pushOnce('/savings-goals');
-        }}
+        onPress={() => onNavigate(() => pushOnce('/savings-goals'))}
       />
     </View>
   );

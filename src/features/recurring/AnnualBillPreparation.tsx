@@ -1,3 +1,4 @@
+import { FormError } from '@/components/FormError';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { pushOnce } from '@/lib/pushOnce';
@@ -13,8 +14,11 @@ import { dayMonthYear } from '@/lib/dateLabels';
 import { formatMaskableMoney } from '@/lib/money';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { errorMessage } from '@/lib/errorMessage';
+import { plural } from '@/lib/plural';
 import { styles } from './recurring.styles';
 import { InsightHeader, InsightStat, InsightRow, InsightDisclosure, insight } from '@/components/InsightCard';
+
+/** A yearly bill's own card: what to put aside for it each month, and the goal that holds it. */
 export function AnnualBillPreparation({
   rule,
   accounts,
@@ -23,17 +27,19 @@ export function AnnualBillPreparation({
 }: {
   rule: RecurringRule;
   accounts: Account[];
-  onNavigate: () => void;
+  /** Closes the sheet this is on, then goes there. */
+  onNavigate: (go: () => void) => void;
   sensitive?: boolean;
 }) {
   const [goal, setGoal] = useState<Awaited<ReturnType<typeof getAnnualBillGoal>>>(null);
-  const [reserving, setGoals] = useState<SavingsGoal[]>([]),
-    [revision, setRevision] = useState(0);
-  const [accountId, setAccountId] = useState<string | null>(null),
-    [goalId, setGoalId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null),
-    [busy, setBusy] = useState(false),
-    [loaded, setLoaded] = useState(false);
+  const [reserving, setReserving] = useState<SavingsGoal[]>([]);
+  // Raised to read it all again.
+  const [revision, setRevision] = useState(0);
+  const [accountId, setAccountId] = useState<string | null>(null);
+  const [goalId, setGoalId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const { hideAmounts } = usePrivacy();
   // The bill and what is set aside are in the rule's own account currency, which may not be the default.
   const currency = accounts.find((a) => a.id === rule.accountId)?.currency;
@@ -49,18 +55,16 @@ export function AnnualBillPreparation({
     setLoaded(false);
     setError(null);
     Promise.all([getAnnualBillGoal(rule.id), listSavingsGoals()])
-      .then(([g, gs]) => {
-        if (live) {
-          setGoal(g);
-          setGoals(gs.filter((g) => g.reservesAccount));
-          setLoaded(true);
-        }
+      .then(([linked, all]) => {
+        if (!live) return;
+        setGoal(linked);
+        setReserving(all.filter((g) => g.reservesAccount));
+        setLoaded(true);
       })
       .catch((e) => {
-        if (live) {
-          setError(errorMessage(e));
-          setLoaded(true);
-        }
+        if (!live) return;
+        setError(errorMessage(e));
+        setLoaded(true);
       });
     return () => {
       live = false;
@@ -89,20 +93,15 @@ export function AnnualBillPreparation({
   return (
     <View style={insight.card}>
       <InsightHeader
-        title="Prepare for renewal"
-        subtitle={`Next bill · ${dayMonthYear(rule.nextRunDate)}`}
+        title="Prepare for this bill"
+        subtitle={`Due ${dayMonthYear(rule.nextRunDate)}`}
         icon="calendar"
       />
-      {error && <Text style={styles.errorText}>{error}</Text>}
+      <FormError message={error} style={styles.errorText} />
       {error && !busy ? (
-        <PrimaryButton
-          compact
-          variant="secondary"
-          title="Retry preparation"
-          onPress={() => setRevision((v) => v + 1)}
-        />
+        <PrimaryButton compact variant="secondary" title="Retry" onPress={() => setRevision((v) => v + 1)} />
       ) : !loaded ? (
-        <Text style={styles.modalHint}>Checking preparation goal…</Text>
+        <Text style={styles.modalHint}>Loading…</Text>
       ) : goal ? (
         <>
           <InsightRow
@@ -120,31 +119,26 @@ export function AnnualBillPreparation({
             {!rule.active
               ? 'This bill is paused.'
               : plan.overdue
-                ? 'Payment is overdue. Review the amount needed now.'
+                ? 'This bill is overdue.'
                 : !hidePreparation && plan.remainingMinor === 0
-                  ? 'No additional reservation needed for this bill amount.'
-                  : `${money(plan.perMonthMinor)} a month across ${plan.months} month${plan.months === 1 ? '' : 's'} to prepare.`}
+                  ? 'Fully set aside.'
+                  : `${money(plan.perMonthMinor)} a month for ${plural(plan.months, 'month')}.`}
           </Text>
           <InsightRow
             label={goal.name}
-            detail={goal.archived ? 'Archived · reservation retained' : 'Open preparation goal'}
-            value={money(goal.reserved_amount_minor)}
-            onPress={() => {
-              onNavigate();
-              pushOnce(`/savings-goals?goal=${goal.id}`);
-            }}
+            detail={goal.archived ? 'Goal · archived' : 'Goal'}
+            onPress={() => onNavigate(() => pushOnce(`/savings-goals?goal=${goal.id}`))}
           />
-          <InsightDisclosure title="Manage preparation">
+          <InsightDisclosure title="Unlink the goal">
             <PrimaryButton
               compact
               variant="secondary"
-              title="Unlink preparation goal"
-              disabled={busy}
+              title="Unlink"
+              loading={busy}
               onPress={() => void run(() => unlinkAnnualBill(rule.id))}
             />
             <Text style={styles.modalHint}>
-              Unlinking leaves the goal and its reservation intact. After paying the bill, release or adjust
-              its reservation before preparing again. Bill edits don’t silently change goal targets.
+              The goal keeps its money and its target. Release the money from the goal once the bill is paid.
             </Text>
           </InsightDisclosure>
         </>
@@ -157,46 +151,53 @@ export function AnnualBillPreparation({
             />
             <InsightStat label="Annual bill" value={money(rule.nextAmountMinor ?? rule.amountMinor)} />
           </View>
-          <Text style={insight.caption}>Choose where to prepare. Money stays in your account.</Text>
+          <Text style={insight.caption}>The money stays in your account, set aside by a goal.</Text>
           {!eligible.length && !goals.length && (
-            <Text style={styles.modalHint}>
-              Add an eligible funding account on the You tab to prepare for this bill.
-            </Text>
+            <Text style={styles.modalHint}>Add a bank or savings account in this bill’s currency first.</Text>
           )}
           {!rule.active ? (
-            <Text style={insight.caption}>Resume this scheduled entry before setting up preparation.</Text>
+            <Text style={insight.caption}>Resume this entry to set money aside for it.</Text>
           ) : (
-            <InsightDisclosure title="Set up preparation">
-              {goals.length > 0 && <Text style={styles.fieldLabel}>Use an existing goal</Text>}
-              <View style={styles.chipRow}>
-                {goals.map((g) => (
-                  <Chip
-                    key={g.id}
-                    label={g.name}
-                    active={goalId === g.id}
-                    onPress={() => {
-                      setGoalId(g.id);
-                      setAccountId(null);
-                    }}
-                  />
-                ))}
-              </View>
-              <Text style={styles.fieldLabel}>Or create a goal in</Text>
-              <View style={styles.chipRow}>
-                {eligible.map((a) => (
-                  <Chip
-                    key={a.id}
-                    label={a.name}
-                    active={accountId === a.id}
-                    onPress={() => {
-                      setAccountId(a.id);
-                      setGoalId(null);
-                    }}
-                  />
-                ))}
-              </View>
+            <InsightDisclosure title="Set money aside">
+              {goals.length > 0 && (
+                <>
+                  <Text style={styles.fieldLabel}>In a goal you have</Text>
+                  <View style={styles.chipRow}>
+                    {goals.map((g) => (
+                      <Chip
+                        key={g.id}
+                        label={g.name}
+                        active={goalId === g.id}
+                        onPress={() => {
+                          setGoalId(g.id);
+                          setAccountId(null);
+                        }}
+                      />
+                    ))}
+                  </View>
+                </>
+              )}
+              {eligible.length > 0 && (
+                <>
+                  <Text style={styles.fieldLabel}>In a new goal, held in</Text>
+                  <View style={styles.chipRow}>
+                    {eligible.map((a) => (
+                      <Chip
+                        key={a.id}
+                        label={a.name}
+                        active={accountId === a.id}
+                        onPress={() => {
+                          setAccountId(a.id);
+                          setGoalId(null);
+                        }}
+                      />
+                    ))}
+                  </View>
+                </>
+              )}
               <PrimaryButton
-                title={goalId ? 'Link reservation goal' : 'Create preparation goal'}
+                title={goalId ? 'Use this goal' : 'Create goal'}
+                loading={busy}
                 disabled={busy || (!goalId && !accountId)}
                 onPress={() =>
                   void run(() => prepareAnnualBill(rule.id, goalId ? { goalId } : { accountId: accountId! }))

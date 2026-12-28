@@ -49,7 +49,7 @@ export function ReportTrends({ cashFlow, metric, onMetric, inProgress, ...props 
       <EmptyState
         scene="chart"
         title="Not enough history yet"
-        subtitle="Charts appear when enough recorded history is available."
+        subtitle="Charts need a few months of entries."
       />
     );
   return (
@@ -63,7 +63,6 @@ export function ReportTrends({ cashFlow, metric, onMetric, inProgress, ...props 
               setPicked(true);
               onMetric(m);
             }}
-            ledgerStyle
           />
         </View>
       )}

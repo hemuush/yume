@@ -18,7 +18,7 @@ import { DURATIONS } from '@/lib/motionTimings';
 import { useAccent } from '@/theme/AccentContext';
 import { hexToRgba } from '@/lib/color';
 import { withPressed } from '@/lib/pressed';
-import { parseLocalIsoDate } from '@/lib/date';
+import { weekdayDayMonth, shortMonth, longWeekdayDayMonth, longMonth } from '@/lib/dateLabels';
 import { defaultBar, monthBars, weekBars, SpendBar } from './spendBarData';
 import { WorkingRow } from './WorkingRow';
 import { styles as hero } from './hero.styles';
@@ -30,6 +30,8 @@ type Range = 'week' | 'month';
 /** The tallest a capsule's fill gets, and the least a day with any spending shows. */
 const TRACK_H = 60;
 const FILL_MIN = 14;
+/** Seven names share the card's width: larger, "Today" would break in the middle. */
+const LABEL_FONT_SCALE = 1.15;
 /** The picked capsule stands a little taller than the rest. */
 const LIFT = 1.08;
 /** A day this many times the daily goal is a one-off, not a slip: said calmly. */
@@ -106,6 +108,7 @@ function Capsule({
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.85}
+        maxFontSizeMultiplier={LABEL_FONT_SCALE}
       >
         {bar.label}
       </Text>
@@ -175,13 +178,10 @@ export function SpendBars({
     range === 'week'
       ? isToday
         ? 'Today'
-        : parseLocalIsoDate(selectedKey).toLocaleDateString(undefined, {
-            weekday: 'short',
-            day: 'numeric',
-            month: 'short',
-          })
-      : `Week ${selectedIndex + 1} · ${selectedIndex * 7 + 1}–${Math.min((selectedIndex + 1) * 7, Number(today.slice(8, 10)))} ${parseLocalIsoDate(today).toLocaleDateString(undefined, { month: 'short' })}`;
+        : weekdayDayMonth(selectedKey)
+      : `Week ${selectedIndex + 1} · ${selectedIndex * 7 + 1}–${Math.min((selectedIndex + 1) * 7, Number(today.slice(8, 10)))} ${shortMonth(today)}`;
   const explains = goal != null && isToday;
+  const spokenDay = [title, formatMoney(selectedSpent), chip?.text].filter(Boolean).join(', ');
   const dayRow = (
     <View style={styles.dayRow}>
       <View style={styles.dayFigure}>
@@ -215,16 +215,13 @@ export function SpendBars({
             onPress={() => setShowWorking((v) => !v)}
             accessibilityRole="button"
             accessibilityLabel="How today’s allowance is calculated"
+            accessibilityValue={{ text: spokenDay }}
             accessibilityState={{ expanded: showWorking }}
           >
             {dayRow}
           </Pressable>
         ) : (
-          <View
-            style={styles.headMain}
-            accessible
-            accessibilityLabel={`${title}, ${formatMoney(selectedSpent)}`}
-          >
+          <View style={styles.headMain} accessible accessibilityLabel={spokenDay}>
             {dayRow}
           </View>
         )}
@@ -253,7 +250,9 @@ export function SpendBars({
           />
         </View>
       )}
-      <View style={[styles.bars, { height: 90 + 28 * Math.max(0, fontScale - 1) }]}>
+      <View
+        style={[styles.bars, { height: 90 + 28 * (Math.min(LABEL_FONT_SCALE, Math.max(1, fontScale)) - 1) }]}
+      >
         {bars.map((b, i) => (
           <Capsule
             key={`${range}:${b.key}`}
@@ -266,15 +265,7 @@ export function SpendBars({
             }}
             maxMinor={maxMinor}
             goalMinor={goal}
-            dateLabel={
-              range === 'week'
-                ? parseLocalIsoDate(b.key).toLocaleDateString(undefined, {
-                    weekday: 'long',
-                    day: 'numeric',
-                    month: 'long',
-                  })
-                : `Week ${i + 1} of ${parseLocalIsoDate(today).toLocaleDateString(undefined, { month: 'long' })}`
-            }
+            dateLabel={range === 'week' ? longWeekdayDayMonth(b.key) : `Week ${i + 1} of ${longMonth(today)}`}
           />
         ))}
       </View>

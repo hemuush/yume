@@ -1,0 +1,124 @@
+import { memo } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { Amount } from '@/components/Amount';
+import { CategoryIcon } from '@/components/CategoryIcon';
+import { ScaleButton } from '@/components/ScaleButton';
+import { Text } from '@/components/Text';
+import { screenStyles as h } from '@/components/screenStyles';
+import { theme } from '@/constants/theme';
+import type { DeletedEntry } from '@/db/recentlyDeleted';
+import { DaysLeftRing } from '@/features/profile/DaysLeftRing';
+import { useStacked } from '@/hooks/useStacked';
+import { inParent } from '@/lib/categoryLabel';
+import { dayMonthMaybeYear } from '@/lib/dateLabels';
+import { gluePiece } from '@/lib/keepTogether';
+import { useAccent } from '@/theme/AccentContext';
+import { homeInk } from '@/theme/ink';
+import { themedStyles } from '@/theme/themedStyles';
+import type { Category } from '@/types';
+
+/**
+ * One deleted entry: what it was and how long it stays, its amount, and Restore (left out, with the reason in place of
+ * the note, when it can no longer go back). On a narrow phone or with large text the amount and Restore go below.
+ */
+export const DeletedEntryRow = memo(function DeletedEntryRow({
+  entry,
+  category,
+  parentName,
+  accountName,
+  currency,
+  sensitive,
+  divider,
+  disabled,
+  restoring,
+  onRestore,
+}: {
+  entry: DeletedEntry;
+  category?: Category;
+  parentName?: string;
+  accountName?: string;
+  currency?: string;
+  sensitive: boolean;
+  divider: boolean;
+  /** Something is being restored or emptied: no second one until it is done. */
+  disabled: boolean;
+  restoring: boolean;
+  onRestore: (entry: DeletedEntry) => void;
+}) {
+  const { secondary } = useAccent();
+  const stacked = useStacked();
+  const isTransfer = entry.type === 'transfer';
+  const title = isTransfer ? 'Transfer' : (category?.name ?? 'Uncategorised');
+  const where = entry.note.trim() || accountName || '';
+  // Two lines, so a long note can be cut without taking the date and the time left with it: what it was, then when and
+  // how long it stays (each piece whole, never split by a wrap).
+  const what =
+    entry.blockedReason ?? [isTransfer ? undefined : inParent(parentName), where].filter(Boolean).join(' · ');
+  const when = entry.blockedReason
+    ? null
+    : [dayMonthMaybeYear(entry.date), `${entry.daysLeft} day${entry.daysLeft === 1 ? '' : 's'} left`]
+        .map(gluePiece)
+        .join(' · ');
+  const sign = entry.type === 'expense' ? '−' : entry.type === 'income' ? '+' : '';
+  return (
+    <View style={[h.row, stacked && styles.stacked, divider && h.divider]}>
+      <DaysLeftRing daysLeft={entry.daysLeft}>
+        <CategoryIcon
+          name={isTransfer ? 'swap-horizontal' : (category?.icon ?? 'tag')}
+          color={isTransfer ? secondary : (category?.color ?? theme.colors.textMuted)}
+          square={38}
+          round
+        />
+      </DaysLeftRing>
+      <View style={[h.mid, stacked && styles.midStacked]}>
+        <Text style={h.title} numberOfLines={2}>
+          {title}
+        </Text>
+        {!!what && (
+          <Text style={h.sub} numberOfLines={when ? 1 : 2}>
+            {what}
+          </Text>
+        )}
+        {!!when && <Text style={[h.sub, !!what && styles.subNext]}>{when}</Text>}
+      </View>
+      <View style={[styles.end, stacked && styles.endStacked]}>
+        <Text style={[h.amount, entry.type === 'income' && h.income]}>
+          {sign}
+          <Amount minor={entry.amountMinor} currency={currency} sensitive={sensitive} />
+        </Text>
+        {!entry.blockedReason && (
+          <ScaleButton
+            onPress={() => onRestore(entry)}
+            disabled={disabled}
+            hitSlop={{ left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel={`Restore ${title}${entry.note ? `, ${entry.note}` : ''}`}
+            accessibilityState={{ disabled, busy: restoring }}
+            style={styles.restore}
+          >
+            <Text style={styles.restoreText}>{restoring ? 'Restoring…' : 'Restore'}</Text>
+          </ScaleButton>
+        )}
+      </View>
+    </View>
+  );
+});
+
+const styles = themedStyles(() =>
+  StyleSheet.create({
+    stacked: { flexWrap: 'wrap' },
+    midStacked: { flexBasis: '60%' },
+    end: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    endStacked: { width: '100%', justifyContent: 'flex-end', flexWrap: 'wrap' },
+    // The second line under an entry's title sits right under the first.
+    subNext: { marginTop: 0 },
+    restore: {
+      minHeight: 44,
+      justifyContent: 'center',
+      paddingHorizontal: 12,
+      borderRadius: theme.radius.pill,
+      backgroundColor: homeInk.chip,
+    },
+    restoreText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.link },
+  })
+);

@@ -124,6 +124,19 @@ describe('SegmentedControl', () => {
 });
 
 describe('GardenPlant', () => {
+  it('grows once to its new size, without overshooting it', () => {
+    const timing = jest.spyOn(Animated, 'timing');
+    let r!: ReactTestRenderer;
+    act(() => {
+      r = create(<GardenPlant stage="sprout" animKey="garden:grow" />);
+    });
+    expect(timing).not.toHaveBeenCalled();
+    act(() => r.update(<GardenPlant stage="sapling" animKey="garden:grow" />));
+    expect(timing.mock.calls.map(([, config]) => config.toValue)).toEqual([1]);
+    act(() => r.unmount());
+    timing.mockRestore();
+  });
+
   it('grows from sprout to bloom without throwing', () => {
     let r!: ReactTestRenderer;
     act(() => {

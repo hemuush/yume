@@ -24,10 +24,7 @@ export function createAddEntrySaveCompletion(input: Input) {
     if (!editingId)
       void recovery.clear().catch(() => {
         if (mountedRef.current)
-          showAlert(
-            'Entry saved',
-            'The entry was saved, but its recovery draft couldn’t be removed. Discard that draft if it appears again.'
-          );
+          showAlert('Entry saved', 'Its draft couldn’t be removed. If it’s offered again, discard it.');
       });
     if (!mountedRef.current) return;
     setSaveDone(true);

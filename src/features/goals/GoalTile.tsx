@@ -93,7 +93,7 @@ export const GoalTile = memo(function GoalTile({
         <Text style={[styles.name, (showAction || reached) && styles.nameClear]} numberOfLines={2}>
           {goal.name}
         </Text>
-        <View style={styles.lower}>
+        <View>
           <View style={styles.shareRow}>
             {!hideAmounts && (
               <Text style={[styles.share, { color: reached || behind ? tone : theme.colors.textPrimary }]}>
@@ -164,7 +164,7 @@ const styles = themedStyles(() =>
       flexBasis: '47%',
       minWidth: 140,
       minHeight: 128,
-      borderRadius: 22,
+      borderRadius: theme.radius.xl,
       backgroundColor: theme.colors.home.surface,
       ...theme.shadow.card,
     },
@@ -174,11 +174,10 @@ const styles = themedStyles(() =>
     name: { fontFamily: theme.font.bodyBold, fontSize: 15, lineHeight: 19, color: theme.colors.textPrimary },
     // Room for the corner button, which is 30 dp wide at 14 dp from the edge.
     nameClear: { paddingRight: 34 },
-    lower: { gap: 0 },
     shareRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 6 },
     share: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 19,
+      fontSize: 17,
       letterSpacing: -0.4,
       fontVariant: ['tabular-nums'],
     },

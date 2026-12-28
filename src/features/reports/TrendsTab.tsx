@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import type { CashFlowPoint, CategoryTrack, NetWorthPoint, TrendPoint } from '@/db/reports';
 import type { ReportWindow } from '@/lib/period';
 import { isCustomWindow } from '@/lib/period';
@@ -81,7 +81,6 @@ export const TrendsTab = memo(function TrendsTab({
     [custom, cursor, range.end, onStepCursor]
   );
   const paceMinor = monthInProgress && paceInputs ? monthPace({ spentMinor, ...paceInputs, today }) : null;
-  const openCategory = useCallback((id: string) => onOpenCategory(id), [onOpenCategory]);
 
   return (
     <>
@@ -102,7 +101,7 @@ export const TrendsTab = memo(function TrendsTab({
         rows={rows}
         catById={catById}
         inProgress={historyInProgress}
-        onOpen={openCategory}
+        onOpen={onOpenCategory}
       />
     </>
   );

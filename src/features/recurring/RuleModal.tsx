@@ -1,16 +1,16 @@
 import { NextOccurrenceSheet } from './NextOccurrenceSheet';
 import { SheetFlow } from '@/components/SheetFlow';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '@/components/Text';
 import {
-  advanceDate,
   setRecurringRuleActive,
   createRecurringRule,
   updateRecurringRule,
   deleteRecurringRule,
   restoreRecurringRule,
   RecurringRuleInput,
+  runDueRecurringRules,
 } from '@/db/recurring';
 import { useUndoToast } from '@/components/UndoToast';
 import { haptics } from '@/lib/haptics';
@@ -22,31 +22,34 @@ import { SettingsRow } from '@/components/SettingsRow';
 import { theme, modalFooterStyles as f } from '@/constants/theme';
 import { screenStyles as h } from '@/components/screenStyles';
 import { useAccent } from '@/theme/AccentContext';
-import { hexToRgba, shade } from '@/lib/color';
-import { weekdayDayMonth, dayMonth } from '@/lib/dateLabels';
-import { DateTile } from '@/components/DateTile';
+import { hexToRgba } from '@/lib/color';
+import { weekdayDayMonthMaybeYear, dayMonth } from '@/lib/dateLabels';
 import { FormInput } from '@/components/FormInput';
 import { NOTE_MAX_LENGTH } from '@/lib/textLimits';
-import { SearchBox } from '@/components/SearchBox';
-import { AmountField } from '@/components/AmountField';
+import { PrivateAmountField } from '@/components/PrivateAmountField';
 import { SheetTabs } from '@/components/SheetTabs';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { Chip } from '@/components/Chip';
-import { ToggleSwitch } from '@/components/ToggleSwitch';
 import { toMinor } from '@/lib/money';
 import { toLocalIsoDate, addMonthsToIsoDate } from '@/lib/date';
 import { runsBetween } from '@/lib/recurrence';
-import { DateField } from '@/components/DateField';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import { styles } from './recurring.styles';
-import { cadenceLabel, frequencyNoun } from './recurring.helpers';
+import { cadenceLabel, MAX_INTERVAL, typedInterval } from './recurring.helpers';
+import { AccountChoices } from './AccountChoices';
+import { RuleSchedule } from './RuleSchedule';
 import { errorMessage } from '@/lib/errorMessage';
 import { showAlert } from '@/components/AppDialog';
+import { FormError } from '@/components/FormError';
 import { categorySentence, parentNameOf, joinSub } from '@/lib/categoryLabel';
 import { gluePiece } from '@/lib/keepTogether';
-import { spendableAccountsOf } from '@/lib/account';
+import { onlyDestinationOf, savingsAccountIdsOf, spendableAccountsOf } from '@/lib/account';
+import { isSavingsEntry } from '@/lib/privateSummary';
 import { AnnualBillPreparation } from './AnnualBillPreparation';
+import { useConfirmClose } from '@/hooks/useConfirmClose';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
+import { useStableValue } from '@/lib/stableData';
+import { emitTransactionsChanged } from '@/lib/dataEvents';
+import { rebuildNotificationsAfterCommit } from '@/db/afterCommit';
 
 const TX_TYPES: { label: string; value: TransactionType }[] = [
   { label: 'Expense', value: 'expense' },
@@ -54,76 +57,36 @@ const TX_TYPES: { label: string; value: TransactionType }[] = [
   { label: 'Transfer', value: 'transfer' },
 ];
 
-const FREQUENCIES: { label: string; value: RecurrenceFrequency }[] = [
-  { label: 'Daily', value: 'daily' },
-  { label: 'Weekly', value: 'weekly' },
-  { label: 'Monthly', value: 'monthly' },
-  { label: 'Yearly', value: 'yearly' },
-];
-
-/** The most "every N …" a rule may skip: far enough for any real bill, short of dates in the next century. */
-const MAX_INTERVAL: Record<RecurrenceFrequency, number> = {
-  daily: 365,
-  weekly: 104,
-  monthly: 120,
-  yearly: 10,
-};
-
-function AccountChoices({
-  accounts,
-  selectedId,
-  onPick,
-}: {
-  accounts: Account[];
-  selectedId: string | null;
-  onPick: (id: string) => void;
-}) {
-  const [query, setQuery] = useState('');
-  const searchable = accounts.length > 8;
-  const term = searchable ? query.trim().toLocaleLowerCase() : '';
-  const matches = term
-    ? accounts.filter((account) => account.name.toLocaleLowerCase().includes(term))
-    : accounts;
-  return (
-    <View style={styles.rowPanelGrid}>
-      {searchable && (
-        <SearchBox
-          label="Find an account"
-          placeholder="Find an account"
-          value={query}
-          onChangeText={setQuery}
-        />
-      )}
-      {matches.length === 0 ? (
-        <Text style={styles.hint}>{term ? 'No matching accounts' : 'No eligible accounts'}</Text>
-      ) : (
-        <View style={styles.rowPanel}>
-          {matches.map((account) => (
-            <Chip
-              key={account.id}
-              label={account.name}
-              active={selectedId === account.id}
-              onPress={() => {
-                Keyboard.dismiss();
-                onPick(account.id);
-              }}
-            />
-          ))}
-        </View>
-      )}
-    </View>
-  );
+/** Everything the form holds, as typed and picked. */
+interface EnteredRule {
+  type: TransactionType;
+  accountId: string | null;
+  toAccountId: string | null;
+  categoryId: string | null;
+  amount: string;
+  note: string;
+  postingMode: 'automatic' | 'confirm';
+  frequency: RecurrenceFrequency;
+  intervalCount: string;
+  startDate: string;
+  hasEndDate: boolean;
+  endDate: string;
 }
 
+/** What a form would save, to tell whether anything changed: an end date counts only while there is one. */
+const ruleKey = (rule: EnteredRule) =>
+  JSON.stringify({ ...rule, endDate: rule.hasEndDate ? rule.endDate : '' });
+
+/** A scheduled entry's sheet: a new one, or one being edited, paused or deleted. */
 export function RuleModal({
   visible,
-  editing,
+  editing: editingRead,
   accounts,
   categories,
   onClose,
   onSaved,
   onDeleted,
-  prefill,
+  prefill: prefillRead,
   backLabel,
 }: {
   visible: boolean;
@@ -131,7 +94,8 @@ export function RuleModal({
   accounts: Account[];
   categories: Category[];
   onClose: () => void;
-  onSaved: () => void;
+  /** The saved entry, when the save came from this form itself. */
+  onSaved: (saved?: RecurringRule) => void;
   onDeleted: () => void;
   backLabel?: string;
   /** A new rule's starting values — "Make it recurring" on an entry fills the form from it. */
@@ -147,6 +111,9 @@ export function RuleModal({
     anchorDay?: number;
   };
 }) {
+  // The page behind may read the same entry again while this is open: only a real change refills the form.
+  const editing = useStableValue(editingRead);
+  const prefill = useStableValue(prefillRead);
   const { show: showUndo } = useUndoToast();
   const { accent, secondary } = useAccent();
   const [type, setType] = useState<TransactionType>('expense');
@@ -169,6 +136,8 @@ export function RuleModal({
   });
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<'setup' | 'schedule'>('setup');
+  // The entered fields as the sheet opened, so closing with something changed asks first.
+  const [openedWith, setOpenedWith] = useState('');
   // Which row's picker is open in place — one at a time.
   const [open, setOpen] = useState<'account' | 'to' | 'category' | null>(null);
 
@@ -184,32 +153,35 @@ export function RuleModal({
     // Taken when it opens, not frozen at mount: the screen stays alive past midnight.
     const today = toLocalIsoDate(new Date());
     setOccurrenceVisible(false);
-    setPostingMode(editing?.postingMode ?? 'automatic');
-    if (editing) {
-      setType(editing.type);
-      setAccountId(editing.accountId);
-      setToAccountId(editing.toAccountId);
-      setCategoryId(editing.categoryId);
-      setAmount((editing.amountMinor / 100).toString());
-      setNote(editing.note);
-      setFrequency(editing.frequency);
-      setIntervalCount(String(editing.intervalCount));
-      setStartDate(editing.nextRunDate);
-      setHasEndDate(!!editing.endDate);
-      setEndDate(editing.endDate ?? addMonthsToIsoDate(editing.nextRunDate, 12));
-    } else {
-      setType(prefill?.type ?? 'expense');
-      setAccountId(prefill?.accountId ?? accountsRef.current[0]?.id ?? null);
-      setToAccountId(prefill?.toAccountId ?? null);
-      setCategoryId(prefill?.categoryId ?? null);
-      setAmount(prefill && prefill.amountMinor > 0 ? (prefill.amountMinor / 100).toString() : '');
-      setNote(prefill?.note ?? '');
-      setFrequency('monthly');
-      setIntervalCount('1');
-      setStartDate(prefill?.nextRunDate ?? today);
-      setHasEndDate(false);
-      setEndDate(addMonthsToIsoDate(today, 12));
-    }
+    const start = editing?.nextRunDate ?? prefill?.nextRunDate ?? today;
+    const source = editing ?? prefill;
+    const opened: EnteredRule = {
+      type: source?.type ?? 'expense',
+      accountId: source?.accountId ?? accountsRef.current[0]?.id ?? null,
+      toAccountId: source?.toAccountId ?? null,
+      categoryId: source?.categoryId ?? null,
+      amount: source && source.amountMinor > 0 ? (source.amountMinor / 100).toString() : '',
+      note: source?.note ?? '',
+      postingMode: editing?.postingMode ?? 'automatic',
+      frequency: editing?.frequency ?? 'monthly',
+      intervalCount: String(editing?.intervalCount ?? 1),
+      startDate: start,
+      hasEndDate: !!editing?.endDate,
+      endDate: editing?.endDate ?? addMonthsToIsoDate(editing ? start : today, 12),
+    };
+    setType(opened.type);
+    setAccountId(opened.accountId);
+    setToAccountId(opened.toAccountId);
+    setCategoryId(opened.categoryId);
+    setAmount(opened.amount);
+    setNote(opened.note);
+    setPostingMode(opened.postingMode);
+    setFrequency(opened.frequency);
+    setIntervalCount(opened.intervalCount);
+    setStartDate(opened.startDate);
+    setHasEndDate(opened.hasEndDate);
+    setEndDate(opened.endDate);
+    setOpenedWith(ruleKey(opened));
     setError(null);
     setTab('setup');
     // A new rule opens on the category grid; an existing one on its summary.
@@ -236,12 +208,39 @@ export function RuleModal({
   const effectiveAccountId =
     accountId && pickableAccounts.some((a) => a.id === accountId)
       ? accountId
-      : (pickableAccounts[0]?.id ?? null);
+      : // Never the account a transfer already goes to (a SIP opens with only that one known).
+        ((pickableAccounts.find((a) => type !== 'transfer' || a.id !== toAccountId) ?? pickableAccounts[0])
+          ?.id ?? null);
+  // With one other account to move money to, the transfer goes there until another is picked.
+  const effectiveToAccountId =
+    toAccountId ?? (type === 'transfer' ? onlyDestinationOf(offeredAccounts, effectiveAccountId) : null);
+
+  const entered: EnteredRule = {
+    type,
+    accountId,
+    toAccountId,
+    categoryId,
+    amount,
+    note,
+    postingMode,
+    frequency,
+    intervalCount,
+    startDate,
+    hasEndDate,
+    endDate,
+  };
+  const askThenClose = useConfirmClose(() => ruleKey(entered) !== openedWith, onClose);
 
   const onTypeChange = (next: TransactionType) => {
     setType(next);
     setCategoryId(null);
-    setOpen(next === 'transfer' ? null : 'category');
+    setOpen(
+      next !== 'transfer'
+        ? 'category'
+        : toAccountId || onlyDestinationOf(offeredAccounts, effectiveAccountId)
+          ? null
+          : 'to'
+    );
   };
 
   // A new rule keeps its prefilled day of the month until its start date is changed.
@@ -250,16 +249,20 @@ export function RuleModal({
   const submit = async () => {
     setError(null);
     const amountMinor = toMinor(parseFloat(amount || '0'));
-    if (!effectiveAccountId || !Number.isFinite(amountMinor) || amountMinor <= 0) {
-      setError('Enter a valid amount and account');
+    if (!Number.isFinite(amountMinor) || amountMinor <= 0) {
+      setError('Enter a valid amount');
+      return;
+    }
+    if (!effectiveAccountId) {
+      setError('Add an account first');
       return;
     }
     if (type !== 'transfer' && !categoryId) {
       setError('Pick a category');
       return;
     }
-    if (type === 'transfer' && (!toAccountId || toAccountId === effectiveAccountId)) {
-      setError('Pick a different destination account');
+    if (type === 'transfer' && (!effectiveToAccountId || effectiveToAccountId === effectiveAccountId)) {
+      setError('Pick the account it goes to');
       return;
     }
     if (hasEndDate && endDate < startDate) {
@@ -275,7 +278,7 @@ export function RuleModal({
     const input: RecurringRuleInput = {
       type,
       accountId: effectiveAccountId,
-      toAccountId: type === 'transfer' ? toAccountId : null,
+      toAccountId: type === 'transfer' ? effectiveToAccountId : null,
       categoryId: type === 'transfer' ? null : categoryId,
       amountMinor,
       note,
@@ -327,12 +330,11 @@ export function RuleModal({
     runMutation(async () => {
       setSaving(true);
       try {
-        if (editing) {
-          await updateRecurringRule(editing.id, input);
-        } else {
-          await createRecurringRule(input);
-        }
-        onSaved();
+        const saved = editing
+          ? await updateRecurringRule(editing.id, input)
+          : await createRecurringRule(input);
+        await postRunsAlreadyDue(input);
+        onSaved(saved);
       } catch (e) {
         setError(errorMessage(e));
       } finally {
@@ -340,6 +342,20 @@ export function RuleModal({
       }
     });
   const submitOnce = useSaveOnce(submit);
+
+  // A run due today or earlier is recorded now, not the next time the app opens. The entry is already saved, so a
+  // failure here must not read as a failed save (a retry would add it twice); the next app open tries again.
+  const postRunsAlreadyDue = async (input: RecurringRuleInput) => {
+    if (input.postingMode !== 'automatic' || input.nextRunDate > toLocalIsoDate(new Date())) return;
+    try {
+      if ((await runDueRecurringRules()) > 0) {
+        emitTransactionsChanged();
+        await rebuildNotificationsAfterCommit();
+      }
+    } catch (e) {
+      console.error('Recurring catch-up failed:', e);
+    }
+  };
 
   const deleteNow = () =>
     runMutation(async () => {
@@ -389,7 +405,7 @@ export function RuleModal({
     if (!editing || saving) return;
     showAlert(
       editing.active ? 'Pause this scheduled entry?' : 'Resume this scheduled entry?',
-      'This changes its running status. Unsaved edits in this sheet won’t be saved.',
+      'Changes you haven’t saved here will be lost.',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: editing.active ? 'Pause' : 'Resume', onPress: () => void toggleActive() },
@@ -397,34 +413,13 @@ export function RuleModal({
     );
   };
 
-  // The calm-sheets sign-off (Direction C): a live card of the rule as it
-  // will be logged, then two pages — what gets logged, and when.
+  // A live card of the entry as it will be logged, then two pages: what gets logged, and when.
   const categoriesById = new Map(categories.map((c) => [c.id, c]));
   const cat = categoriesById.get(categoryId ?? '');
+  // Judged on what the form opened with: picking another category must not uncover the saved amount.
+  const source = editing ?? prefill;
+  const sensitiveSource = !!source && isSavingsEntry(source, categoriesById, savingsAccountIdsOf(accounts));
   const accountName = (id: string | null) => accounts.find((a) => a.id === id)?.name;
-  const interval = Math.min(MAX_INTERVAL[frequency], Math.max(1, parseInt(intervalCount || '1', 10) || 1));
-  // An unchanged start keeps the rule's real day: a 31st rule now sitting on the 30th still previews the 31st.
-  const previewAnchor =
-    editing &&
-    startDate === editing.nextRunDate &&
-    frequency === editing.frequency &&
-    interval === editing.intervalCount &&
-    editing.anchorDay
-      ? editing.anchorDay
-      : (newAnchor ?? Number(startDate.slice(8)));
-  const upcoming = !hasEndDate || startDate <= endDate ? [startDate] : [];
-  let previewDate =
-    editing &&
-    startDate === editing.nextRunDate &&
-    frequency === editing.frequency &&
-    interval === editing.intervalCount
-      ? (editing.scheduledDate ?? startDate)
-      : startDate;
-  while (upcoming.length < 3) {
-    previewDate = advanceDate(previewDate, frequency, interval, previewAnchor);
-    if (hasEndDate && previewDate > endDate) break;
-    upcoming.push(previewDate);
-  }
   const toggle = (which: 'account' | 'to' | 'category') => setOpen((o) => (o === which ? null : which));
 
   return (
@@ -435,10 +430,10 @@ export function RuleModal({
         dismissible={!saving}
         visible={visible && !occurrenceVisible}
         title={editing ? 'Edit scheduled entry' : 'New scheduled entry'}
-        onClose={onClose}
+        onClose={askThenClose}
         footer={
           <View style={f.footerCol}>
-            {error && <Text style={styles.errorText}>{error}</Text>}
+            <FormError message={error} style={styles.errorText} />
             <PrimaryButton
               title={saving ? 'Saving…' : editing ? 'Save changes' : 'Create'}
               onPress={submitOnce}
@@ -452,13 +447,13 @@ export function RuleModal({
           hue={type === 'transfer' ? secondary : (cat?.color ?? accent)}
           icon={type === 'transfer' ? 'swap-horizontal' : (cat?.icon ?? 'repeat')}
           kicker={joinSub([
-            cadenceLabel(frequency, interval),
-            gluePiece(`next ${weekdayDayMonth(startDate)}`),
+            cadenceLabel(frequency, typedInterval(intervalCount, frequency)),
+            gluePiece(`next ${weekdayDayMonthMaybeYear(startDate)}`),
           ])}
           title={
             note ||
             (type === 'transfer'
-              ? `${accountName(effectiveAccountId) ?? '—'} → ${accountName(toAccountId) ?? '…'}`
+              ? `${accountName(effectiveAccountId) ?? '—'} → ${accountName(effectiveToAccountId) ?? '…'}`
               : cat
                 ? categorySentence(cat.name, parentNameOf(cat.id, categoriesById))
                 : editing
@@ -470,7 +465,7 @@ export function RuleModal({
           <AnnualBillPreparation
             rule={editing}
             accounts={accounts}
-            onNavigate={onClose}
+            onNavigate={askThenClose}
             sensitive={
               !!(
                 categoriesById.get(editing.categoryId ?? '')?.isSensitive ||
@@ -491,7 +486,14 @@ export function RuleModal({
         {tab === 'setup' ? (
           <>
             {!editing && <SheetTabs options={TX_TYPES} value={type} onChange={onTypeChange} />}
-            <AmountField label="Amount" value={amount} onChangeText={setAmount} placeholder="0.00" />
+            <PrivateAmountField
+              key={editing?.id ?? 'new'}
+              sensitive={sensitiveSource}
+              label="Amount"
+              value={amount}
+              onChangeText={setAmount}
+              placeholder="0.00"
+            />
             <View style={[h.card, h.cardInSheet]}>
               <SettingsRow
                 compact
@@ -507,6 +509,9 @@ export function RuleModal({
                   accounts={pickableAccounts}
                   selectedId={effectiveAccountId}
                   onPick={(id) => {
+                    // Moving it out of the account it was going to turns the transfer round.
+                    if (type === 'transfer' && id === effectiveToAccountId)
+                      setToAccountId(effectiveAccountId);
                     setAccountId(id);
                     setOpen(null);
                   }}
@@ -519,7 +524,7 @@ export function RuleModal({
                     round
                     icon="swap-horizontal"
                     label="To"
-                    value={accountName(toAccountId) ?? 'Pick one'}
+                    value={accountName(effectiveToAccountId) ?? 'Pick one'}
                     onPress={() => toggle('to')}
                     expanded={open === 'to'}
                     divider
@@ -527,7 +532,7 @@ export function RuleModal({
                   {open === 'to' && (
                     <AccountChoices
                       accounts={offeredAccounts.filter((a) => a.id !== effectiveAccountId)}
-                      selectedId={toAccountId}
+                      selectedId={effectiveToAccountId}
                       onPick={(id) => {
                         setToAccountId(id);
                         setOpen(null);
@@ -559,8 +564,6 @@ export function RuleModal({
                           setCategoryId(id);
                           setOpen(null);
                         }}
-                        variant="medal"
-                        compact
                         searchable
                       />
                     </View>
@@ -580,6 +583,7 @@ export function RuleModal({
                 <Text style={styles.fieldLabel}>Entry type</Text>
                 <SheetTabs options={TX_TYPES} value={type} onChange={onTypeChange} />
                 <SheetLink
+                  danger={false}
                   label={editing.active ? 'Pause scheduled entry' : 'Resume scheduled entry'}
                   onPress={confirmActive}
                   disabled={saving}
@@ -589,67 +593,31 @@ export function RuleModal({
             )}
           </>
         ) : (
-          <>
-            {editing?.active && (
-              <SettingsRow
-                icon="calendar"
-                label="Manage next occurrence"
-                value="Change or skip"
-                onPress={() => {
-                  if (!saving) setOccurrenceVisible(true);
-                }}
-              />
-            )}
-            <Text style={styles.fieldLabel}>Recording</Text>
-            <SheetTabs
-              options={[
-                { label: 'Automatic', value: 'automatic' },
-                { label: 'Confirm first', value: 'confirm' },
-              ]}
-              value={postingMode}
-              onChange={setPostingMode}
-            />
-            <Text style={styles.hint}>
-              {postingMode === 'confirm'
-                ? 'Due entries stay planned until you record them. No automatic account movement.'
-                : 'Due entries are recorded when Yume runs its catch-up.'}
-            </Text>
-            <SheetTabs options={FREQUENCIES} value={frequency} onChange={setFrequency} />
-            <AmountField
-              decimal={false}
-              label={`Every how many ${frequencyNoun(frequency, 2)}`}
-              value={intervalCount}
-              onChangeText={setIntervalCount}
-              placeholder="1"
-            />
-            <DateField
-              label={editing ? 'Next entry on' : 'Starts on'}
-              value={startDate}
-              onChange={setStartDate}
-            />
-            <View style={styles.endDateRow}>
-              <Text style={styles.fieldLabel}>Ends on a specific date</Text>
-              <ToggleSwitch
-                value={hasEndDate}
-                onChange={setHasEndDate}
-                accessibilityLabel="Ends on a specific date"
-              />
-            </View>
-            {hasEndDate && (
-              <DateField label="Ends on" value={endDate} onChange={setEndDate} minDate={startDate} />
-            )}
-            <Text style={[styles.fieldLabel, styles.upcomingLabel]}>Coming up</Text>
-            <View style={styles.upcoming}>
-              {upcoming.map((d, i) => (
-                <DateTile key={d} iso={d} background={i === 0 ? shade(accent, 95) : undefined} />
-              ))}
-            </View>
-          </>
+          <RuleSchedule
+            editing={editing}
+            postingMode={postingMode}
+            onPostingMode={setPostingMode}
+            frequency={frequency}
+            onFrequency={setFrequency}
+            interval={intervalCount}
+            onInterval={setIntervalCount}
+            startDate={startDate}
+            onStartDate={setStartDate}
+            endDate={hasEndDate ? endDate : null}
+            suggestedEndDate={endDate}
+            onEnds={setHasEndDate}
+            onEndDate={setEndDate}
+            anchorDay={newAnchor}
+            onNextOccurrence={() => {
+              if (!saving) setOccurrenceVisible(true);
+            }}
+          />
         )}
       </ModalSheet>
       {visible && occurrenceVisible && editing && (
         <NextOccurrenceSheet
           rule={editing}
+          sensitive={sensitiveSource}
           onClose={() => setOccurrenceVisible(false)}
           onSaved={() => {
             setOccurrenceVisible(false);

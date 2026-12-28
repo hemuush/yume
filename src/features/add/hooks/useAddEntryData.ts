@@ -74,6 +74,8 @@ export function useAddEntryData(input: Input) {
       if (t === 'transfer') {
         const td = d.transfer;
         if (td && accs.some((a) => a.id === td.accountId)) setAccountId(td.accountId);
+        // The account it came from is gone: the one picked for another type must not end up on both sides.
+        else if (td) setAccountId((from) => (from === td.toAccountId ? null : from));
         if (td?.toAccountId && accs.some((a) => a.id === td.toAccountId)) setToAccountId(td.toAccountId);
         return;
       }
@@ -188,6 +190,8 @@ export function useAddEntryData(input: Input) {
         const asked = initialAccountId ? accs.find((a) => a.id === initialAccountId) : undefined;
         if (asked && (startType === 'transfer' || asked.type !== 'savings')) {
           setAccountId(asked.id);
+          // The remembered destination can be the very account this one was opened to move money out of.
+          setToAccountId((to) => (to === asked.id ? null : to));
           accountPickedByHandRef.current = true;
         }
         const askedTo = initialToAccountId ? accs.find((a) => a.id === initialToAccountId) : undefined;
@@ -197,7 +201,7 @@ export function useAddEntryData(input: Input) {
           setAccountId((from) =>
             from && from !== askedTo.id
               ? from
-              : (accs.find((a) => a.id !== askedTo.id && !a.archived && a.type !== 'savings')?.id ?? from)
+              : (accs.find((a) => a.id !== askedTo.id && !a.archived && a.type !== 'savings')?.id ?? null)
           );
         }
       }
@@ -205,6 +209,8 @@ export function useAddEntryData(input: Input) {
       setAccounts(accs);
       setCategories(cats);
       setPeople(ppl);
+      // One person to choose from: they are the one it is with.
+      if (!editingId && !chatId && ppl.length === 1) setPersonId((picked) => picked ?? ppl[0].id);
       seededRef.current = true;
       setError(null);
       setFormReady(true);

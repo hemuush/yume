@@ -16,7 +16,9 @@ import { showAlert } from '@/components/AppDialog';
 import { styles } from './loans.styles';
 import { shortMonthYear } from '@/lib/dateLabels';
 import { errorMessage } from '@/lib/errorMessage';
+import { plural } from '@/lib/plural';
 import { CompletionCard } from '@/components/CompletionCard';
+import { FormError } from '@/components/FormError';
 import { themedStyles } from '@/theme/themedStyles';
 
 /**
@@ -38,7 +40,7 @@ function PrepaymentPreview({
 }) {
   if (preview.neverPaysOff) {
     return (
-      <Text style={styles.errorText}>
+      <Text style={[styles.errorText, previewStyles.warning]}>
         At this amount the current EMI wouldn&rsquo;t cover the interest on what&rsquo;s left. Try a larger
         prepayment.
       </Text>
@@ -46,7 +48,7 @@ function PrepaymentPreview({
   }
   const closes = preview.newRemainingCount === 0;
   return (
-    <View style={previewStyles.card} accessibilityLabel="Prepayment preview">
+    <View style={previewStyles.card}>
       <Text style={previewStyles.head}>
         {lent ? 'If they prepay this today' : 'If you prepay this today'}
       </Text>
@@ -60,7 +62,7 @@ function PrepaymentPreview({
         value={closes ? 'Closed today' : shortMonthYear(preview.newPayoffDate)}
         was={closes || preview.monthsShaved > 0 ? shortMonthYear(preview.oldPayoffDate) : undefined}
       />
-      <PreviewRow label="EMIs saved" value={String(preview.monthsShaved)} />
+      <PreviewRow label="Fewer EMIs" value={String(preview.monthsShaved)} />
     </View>
   );
 }
@@ -97,12 +99,18 @@ const previewStyles = themedStyles(() =>
       borderRadius: theme.radius.lg,
       backgroundColor: theme.colors.incomeTint,
     },
+    warning: { marginBottom: 12 },
     head: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.textSecondary },
     row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 },
     label: { fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textPrimary },
-    value: { fontFamily: theme.font.monoBold, fontSize: 13, color: theme.colors.textPrimary },
+    value: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 13,
+      fontVariant: ['tabular-nums'],
+      color: theme.colors.textPrimary,
+    },
     valueStrong: { color: theme.colors.incomeText },
-    was: { fontFamily: theme.font.mono, color: theme.colors.textMuted, textDecorationLine: 'line-through' },
+    was: { fontFamily: theme.font.body, color: theme.colors.textMuted, textDecorationLine: 'line-through' },
   })
 );
 
@@ -110,11 +118,11 @@ function PrepaymentReveal({ summary, lent }: { summary: PrepaymentSummary; lent:
   const closed = summary.newRemainingCount === 0;
   const detail = closed
     ? lent
-      ? 'Fully repaid. No instalments remain.'
-      : 'Fully paid off. No instalments remain.'
+      ? 'Fully repaid.'
+      : 'Fully paid off.'
     : summary.monthsShaved > 0
-      ? `${summary.monthsShaved} fewer instalment${summary.monthsShaved === 1 ? '' : 's'}. Your new payoff date is ${shortMonthYear(summary.newPayoffDate)}.`
-      : 'Your balance is lower. The payoff date stays the same.';
+      ? `${plural(summary.monthsShaved, 'EMI')} fewer. It now ends in ${shortMonthYear(summary.newPayoffDate)}.`
+      : 'The balance is lower. It still ends when it did.';
   return (
     <CompletionCard title={closed ? 'Loan closed' : 'Prepayment saved'} detail={detail}>
       {summary.interestSavedMinor > 0 && (
@@ -124,16 +132,21 @@ function PrepaymentReveal({ summary, lent }: { summary: PrepaymentSummary; lent:
         </View>
       )}
       {!closed && summary.monthsShaved > 0 && (
-        <Text style={revealStyles.previous}>Previously ending {shortMonthYear(summary.oldPayoffDate)}</Text>
+        <Text style={revealStyles.previous}>Was {shortMonthYear(summary.oldPayoffDate)}</Text>
       )}
     </CompletionCard>
   );
 }
 const revealStyles = themedStyles(() =>
   StyleSheet.create({
-    result: { backgroundColor: theme.colors.incomeTint, borderRadius: 14, padding: 14, gap: 6 },
+    result: { backgroundColor: theme.colors.incomeTint, borderRadius: theme.radius.lg, padding: 14, gap: 6 },
     label: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textSecondary },
-    value: { fontFamily: theme.font.monoBold, fontSize: 22, color: theme.colors.incomeText },
+    value: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 22,
+      fontVariant: ['tabular-nums'],
+      color: theme.colors.incomeText,
+    },
     previous: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
   })
 );
@@ -193,10 +206,7 @@ export function PrepayModal({
   const [preview, setPreview] = useState<(PrepaymentSummary & { neverPaysOff: boolean }) | null>(null);
   useEffect(() => {
     setPreview(null);
-    if (!Number.isFinite(amountMinor) || amountMinor <= 0) {
-      setPreview(null);
-      return;
-    }
+    if (!Number.isFinite(amountMinor) || amountMinor <= 0) return;
     let cancelled = false;
     const timer = setTimeout(() => {
       previewPrepayment(loan.id, payMinor, toLocalIsoDate(new Date()))
@@ -231,7 +241,7 @@ export function PrepayModal({
           (value) => !value.trim() || (Number.isFinite(Number(value)) && Number(value) >= 0)
         )
       ) {
-        setError('Enter a valid non-negative charge and tax percentage');
+        setError('Enter the charge as a percentage, or leave it blank');
         return;
       }
       showAlert(
@@ -288,7 +298,7 @@ export function PrepayModal({
       title={lent ? 'Record a prepayment' : 'Make a prepayment'}
       footer={
         <View style={f.footerCol}>
-          {error && <Text style={styles.errorText}>{error}</Text>}
+          <FormError message={error} style={styles.errorText} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : lent ? 'Record prepayment' : 'Apply prepayment'}
@@ -305,8 +315,8 @@ export function PrepayModal({
         placeholder="0"
       />
       <Text style={styles.hintText}>
-        Outstanding {formatMoney(roundedMinor(loan.outstandingPrincipalMinor))} · EMI stays the same; the
-        remaining tenure shortens.
+        {formatMoney(roundedMinor(loan.outstandingPrincipalMinor))} outstanding. The EMI stays the same and
+        the loan ends sooner.
       </Text>
       {preview && <PrepaymentPreview preview={preview} lent={lent} />}
 
@@ -317,9 +327,7 @@ export function PrepayModal({
         placeholder="0"
       />
       <Text style={styles.hintText}>
-        {lent
-          ? 'Only if your agreement with them asks for one. Leave at 0% if none applies.'
-          : 'Check your loan agreement for a prepayment charge. Leave at 0% if none applies.'}
+        {lent ? 'Only if your agreement asks for one.' : 'Your loan agreement says if there is one.'}
       </Text>
       {!lent && parseFloat(chargePercent || '0') > 0 && (
         <>
@@ -343,9 +351,8 @@ export function PrepayModal({
       {chargeMinor > 0 && (
         <Text style={styles.hintText}>
           {lent
-            ? `Charge ${formatMoney(chargeMinor)} is recorded as income. Total received in ${account.name}: `
-            : `Charge ${formatMoney(chargeMinor)} is recorded as its own expense. Total debited from ${account.name}: `}
-          {formatMoney(amountMinor + chargeMinor)}.
+            ? `The ${formatMoney(chargeMinor)} charge is recorded as income. ${account.name} receives ${formatMoney(payMinor + chargeMinor)} in all.`
+            : `The ${formatMoney(chargeMinor)} charge is recorded as its own expense. ${formatMoney(payMinor + chargeMinor)} leaves ${account.name} in all.`}
         </Text>
       )}
     </ModalSheet>

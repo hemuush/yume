@@ -110,10 +110,22 @@ jest.mock('@/components/Chip', () => ({
 }));
 let mockCalendarPick = '2026-10-05';
 jest.mock('@/components/CalendarSheet', () => ({
-  CalendarSheet: ({ visible, onPick }: { visible: boolean; onPick: (iso: string) => void }) => {
+  CalendarSheet: ({
+    visible,
+    maxDate,
+    onPick,
+  }: {
+    visible: boolean;
+    maxDate?: string;
+    onPick: (iso: string) => void;
+  }) => {
     const { Pressable: P } = require('react-native');
     return visible ? (
-      <P accessibilityLabel="calendar: pick" onPress={() => onPick(mockCalendarPick)} />
+      <P
+        accessibilityLabel="calendar: pick"
+        accessibilityHint={maxDate}
+        onPress={() => onPick(mockCalendarPick)}
+      />
     ) : null;
   },
 }));
@@ -147,7 +159,13 @@ jest.mock('@/features/people/AddPersonModal', () => ({
     return null;
   },
 }));
-jest.mock('@/features/profile/AddAccountModal', () => ({ AddAccountModal: () => null }));
+let mockAccountCreated: { onCreated: () => void } | null = null;
+jest.mock('@/features/profile/AddAccountModal', () => ({
+  AddAccountModal: (props: { visible: boolean; onCreated: () => void }) => {
+    if (props.visible) mockAccountCreated = props;
+    return null;
+  },
+}));
 
 const mockAccounts = [
   { id: 'sbi', name: 'SBI', type: 'bank', currency: 'INR', archived: false },
@@ -312,7 +330,7 @@ it('walks an expense with taps only: category, amount on the pad, account, day, 
     accountId: 'sbi',
     note: '',
   });
-  expect(texts(tree).some((t) => t.startsWith('Saved ✓'))).toBe(true);
+  expect(texts(tree).some((t) => t.startsWith('Saved ·'))).toBe(true);
   expect(setAddDefaults).toHaveBeenCalledWith({ expense: { accountId: 'sbi', categoryId: 'food' } });
   expect(control(tree, 'Add Expense')).toBeTruthy(); // ready for the next one
 });
@@ -382,7 +400,7 @@ it('offers your usual entries first: one tap fills the category, amount and acco
   const tree = await open();
   await press(tree, 'Add Expense');
   expect(texts(tree)).toContain('One of your usual, or something else?');
-  await press(tree, 'Food & Dining, ₹340');
+  await press(tree, 'Food & Dining, ₹340, Cash, lunch');
   // Straight to the summary, with all of it filled in.
   expect(texts(tree)).toContain('Here it is. Tap anything to change it, then save.');
   expect(texts(tree)).toEqual(expect.arrayContaining(['−₹340', 'Food & Dining', 'Cash', 'lunch']));
@@ -578,7 +596,28 @@ it('adds a person on the spot when there is no one under People yet', async () =
   mockPeople = [{ id: 'asha', name: 'Asha' }];
   await act(async () => mockCreated?.onCreated());
   await act(async () => {});
-  expect(control(tree, 'Asha')).toBeTruthy();
+  // The person just added is the answer: no second tap on their name.
+  expect(texts(tree)).toEqual(expect.arrayContaining(['Asha', 'Which way did the money go?']));
+});
+
+it('picks an account added on the spot, unless this entry cannot use it', async () => {
+  const ledger = jest.requireMock('@/db/ledger');
+  const tree = await open();
+  await press(tree, 'Add Expense');
+  await press(tree, 'Rent');
+  await pad(tree, '100');
+  const add = async (row: object) => {
+    await press(tree, 'Add an account');
+    ledger.listAccounts.mockResolvedValueOnce([...mockAccounts, row]);
+    await act(async () => mockAccountCreated?.onCreated());
+    await act(async () => {});
+  };
+  const row = { id: 'axis', name: 'Axis', type: 'savings', currency: 'INR', archived: false };
+  await add(row);
+  expect(texts(tree)).toContain('Which account did you pay from?');
+  expect(texts(tree)).not.toContain('When was it?');
+  await add({ ...row, id: 'kotak', type: 'bank' });
+  expect(texts(tree)).toContain('When was it?');
 });
 
 it('takes a date from the calendar', async () => {
@@ -806,7 +845,7 @@ describe('splitting between categories', () => {
       })
     );
     expect(persistStaged).not.toHaveBeenCalled(); // a split is saved as one, not as a plain entry
-    expect(texts(tree).some((t) => t.startsWith('Saved ✓'))).toBe(true);
+    expect(texts(tree).some((t) => t.startsWith('Saved ·'))).toBe(true);
   });
 
   it('refuses a part that leaves nothing for the first one, and asks again', async () => {
@@ -907,8 +946,8 @@ describe('privacy: "Hide savings & investment amounts"', () => {
     await press(tree, 'Add Expense');
     expect(texts(tree).some((t) => t.includes('5,000'))).toBe(false);
     expect(texts(tree)).toContain('₹••••');
-    expect(control(tree, 'Investments, ₹••••')).toBeTruthy();
-    await press(tree, 'Investments, ₹••••');
+    expect(control(tree, 'Investments, ₹••••, SBI')).toBeTruthy();
+    await press(tree, 'Investments, ₹••••, SBI');
     // The line that goes into the conversation is masked too.
     expect(texts(tree)).toContain('Investments · ₹••••');
   });
@@ -917,13 +956,13 @@ describe('privacy: "Hide savings & investment amounts"', () => {
     mockUsual = [usualEntry()];
     let tree = await open();
     await press(tree, 'Add Expense');
-    expect(control(tree, 'Food & Dining, ₹5,000')).toBeTruthy();
+    expect(control(tree, 'Food & Dining, ₹5,000, SBI')).toBeTruthy();
 
     mockHideAmounts = false;
     mockUsual = [usualEntry({ isSensitive: true })];
     tree = await open();
     await press(tree, 'Add Expense');
-    expect(control(tree, 'Food & Dining, ₹5,000')).toBeTruthy();
+    expect(control(tree, 'Food & Dining, ₹5,000, SBI')).toBeTruthy();
   });
 });
 
@@ -977,6 +1016,27 @@ describe('amounts keep their paise, as in the form', () => {
       })
     );
   });
+});
+
+it('keeps the paise of a usual entry, on its card and in the conversation', async () => {
+  mockUsual = [usualEntry({ amountMinor: 1250 })];
+  const tree = await open();
+  await press(tree, 'Add Expense');
+  await press(tree, 'Food & Dining, ₹12.50, SBI');
+  expect(texts(tree)).toContain('Food & Dining · ₹12.50');
+});
+
+it('says which direction is picked, and offers a friend entry no day to come', async () => {
+  const tree = await open();
+  await press(tree, 'Add Friend');
+  await press(tree, 'Ravi');
+  expect(control(tree, 'I gave')?.props.accessibilityState).toEqual({ selected: true });
+  expect(control(tree, 'I got')?.props.accessibilityHint).toBe('I owe them');
+  await press(tree, 'I got');
+  await pad(tree, '500');
+  expect(control(tree, 'Today')?.props.accessibilityState).toEqual({ selected: true });
+  await press(tree, 'Pick a date');
+  expect(control(tree, 'calendar: pick')?.props.accessibilityHint).toBe(toLocalIsoDate(new Date()));
 });
 
 describe('a date far ahead is confirmed, as in the form', () => {

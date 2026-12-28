@@ -1,4 +1,4 @@
-import { cachedRead, clearReadCache } from './readCache';
+import { cachedRead, cachedRows, clearReadCache } from './readCache';
 import { bumpDataVersion, trackDataVersion } from './dataVersion';
 
 beforeEach(() => {
@@ -31,4 +31,12 @@ it('does not reuse a failed read', async () => {
   await expect(cachedRead('totals', read)).rejects.toThrow('busy');
   await expect(cachedRead('totals', read)).resolves.toBe(7);
   expect(read).toHaveBeenCalledTimes(2);
+});
+
+it('reads shared rows once but hands each caller a list of its own', async () => {
+  const read = jest.fn(async () => [1, 2, 3]);
+  const first = await cachedRows('list', read);
+  first.reverse().push(4);
+  expect(await cachedRows('list', read)).toEqual([1, 2, 3]);
+  expect(read).toHaveBeenCalledTimes(1);
 });

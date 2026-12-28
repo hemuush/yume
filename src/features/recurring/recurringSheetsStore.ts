@@ -3,7 +3,7 @@ import { createValueStore, useStoreValue } from '@/lib/valueStore';
 import type { RecurringRule } from '@/types';
 
 /** Which of the Recurring page's sheets are open, and for what. */
-export interface RecurringSheetsState {
+interface RecurringSheetsState {
   /** The rule being edited. */
   rule: RecurringRule | null;
   /** "Make recurring" on a suggestion: the form, filled in from it. */

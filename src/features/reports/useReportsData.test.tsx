@@ -72,6 +72,29 @@ it('publishes totals while the daily breakdown is still loading', async () => {
   expect(hook.result.current.sectionReady).toBe(true);
 });
 
+it('keeps the charts on screen while a fresh load of the same period reads them again', async () => {
+  await load();
+  const before = hook.result.current;
+  expect(before.sectionReady).toBe(true);
+  let finish!: (rows: { date: string; totalMinor: number }[]) => void;
+  mockDaily.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+  await load();
+  expect(hook.result.current.sectionReady).toBe(true);
+  expect(hook.result.current.series).toBe(before.series);
+  await act(async () => finish([{ date: '2026-10-02', totalMinor: 9 }]));
+  expect(hook.result.current.series?.current).toEqual([{ date: '2026-10-02', totalMinor: 9 }]);
+});
+
+it('keeps the charts and still says so when a fresh load of them fails', async () => {
+  await load();
+  mockDaily.mockRejectedValueOnce(new Error('daily read failed'));
+  await load();
+  expect(hook.result.current.sectionReady).toBe(true);
+  expect(hook.result.current.sectionError).toBe('daily read failed');
+  await act(async () => hook.result.current.retrySection());
+  expect(hook.result.current.sectionError).toBeNull();
+});
+
 it('keeps the summary available when a detail read fails and lets the detail retry', async () => {
   mockDaily.mockRejectedValueOnce(new Error('daily read failed'));
   await load();

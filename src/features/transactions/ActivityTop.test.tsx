@@ -2,8 +2,7 @@
  * Top of Activity: the Spent card (the figure, its change on one line, Money in / Left) and the type
  * filter as one row of chips, picked categories under it only while any. Figures are made up.
  */
-import { Text, StyleSheet } from 'react-native';
-import { styles } from './transactions.styles';
+import { Text, StyleSheet, View } from 'react-native';
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
@@ -238,26 +237,25 @@ describe('Activity filter bar', () => {
 });
 
 it.each([
-  { width: 390, fontScale: 1 },
-  { width: 320, fontScale: 1 },
-  { width: 390, fontScale: 1.5 },
+  { width: 390, fontScale: 1, direction: 'row' },
+  { width: 320, fontScale: 1, direction: 'column' },
+  { width: 390, fontScale: 1.5, direction: 'column' },
 ])(
-  'keeps the figure and its comparison together and cashflow as one wrapping line at $width / $fontScale',
-  (size) => {
+  'puts money in and what is left side by side, or one under the other, at $width / $fontScale',
+  ({ direction, ...size }) => {
     const dimensions = jest
       .spyOn(require('react-native'), 'useWindowDimensions')
       .mockReturnValue({ ...size, height: 800, scale: 3 });
     try {
       const tree = headline();
-      const lead = tree.root.find((n) => n.props.style === styles.sumLead);
-      const labels = lead.findAllByType(Text).map((n) => [n.props.children].flat().join(''));
-      expect(labels.some((t) => t === '₹2,310 less')).toBe(true);
-      expect(labels).not.toContain('Money in');
-      const cashflow = tree.root.find((n) => n.props.style === styles.sumCashflow);
-      const cash = cashflow.findAllByType(Text).map((n) => [n.props.children].flat().join(''));
-      expect(cash).toContain('Money in');
-      expect(cash).toContain('Left');
-      expect(StyleSheet.flatten(cashflow.props.style).flexWrap).toBe('wrap');
+      const cash = tree.root
+        .findAllByType(View)
+        .filter((n) => {
+          const labels = n.findAllByType(Text).map((t) => t.props.children);
+          return labels.includes('Money in') && labels.includes('Left') && !labels.includes('Spent');
+        })
+        .at(-1)!;
+      expect(StyleSheet.flatten(cash.props.style).flexDirection).toBe(direction);
       act(() => tree.unmount());
     } finally {
       dimensions.mockRestore();

@@ -40,7 +40,8 @@ const entry = (over: Record<string, unknown>) => ({
   id: 't1',
   type: 'expense',
   amountMinor: 18_000,
-  date: '2026-09-26',
+  // This year, so the row leaves the year off.
+  date: `${new Date().getFullYear()}-09-26`,
   note: 'Lunch',
   categoryId: 'food',
   accountId: 'bank',
@@ -107,9 +108,7 @@ describe('Recently deleted screen', () => {
     ];
     const r = await render();
     const shown = texts(r);
-    expect(shown).toContain(
-      'Kept for 30 days, then gone for good. Restored entries go back where they were.'
-    );
+    expect(shown).toContain('Kept for 30 days, then gone for good.');
     expect(shown).toContain('All 3');
     expect(shown).toContain('Leaving soon 1');
     expect(shown).toContain('Leaving this week · 1');

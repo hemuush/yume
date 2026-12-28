@@ -3,6 +3,7 @@
  * share, today and bills still to pay, the Add buttons, and stepping the period. All figures are made up.
  */
 import { Text, StyleSheet, View } from 'react-native';
+import { Text as AppText } from '@/components/Text';
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 // The allowance and the day tick read the date: fix it (22 October, 9 days left) so the figures are steady.
 beforeAll(() => {
@@ -285,6 +286,16 @@ describe('month card with bills still to pay', () => {
     expect(texts(r).some((t) => t.startsWith('Saved this month'))).toBe(true);
     expect(haptics.tap).toHaveBeenCalledTimes(3);
     expect(byLabel(r, 'Saved, ₹99,500').props.accessibilityState.selected).toBe(true);
+    act(() => r.unmount());
+  });
+
+  it('folds the picked figure’s line away when it is tapped again', async () => {
+    const r = render();
+    act(() => byLabel(r, 'Spent, ₹').props.onPress());
+    expect(texts(r).some((t) => t.endsWith('of what you had to spend'))).toBe(true);
+    act(() => byLabel(r, 'Spent, ₹').props.onPress());
+    await folded();
+    expect(texts(r).some((t) => t.endsWith('of what you had to spend'))).toBe(false);
     act(() => r.unmount());
   });
 
@@ -813,12 +824,18 @@ describe('the allocation breakdown', () => {
     withScreen({ width: 392, fontScale: 1 }, () => {
       const r = render({});
       const dial = r.root.findByType(MonthDial);
-      const days = dial.findAll(
-        (n) => n.props.accessibilityRole === 'button' && /spent$/.test(n.props.accessibilityLabel ?? '')
-      );
+      const days = dial.findAll((n) => n.props.importantForAccessibility === 'no-hide-descendants');
       expect(days.length).toBeGreaterThan(0);
-      act(() => days[0].props.onPress());
+      // Hidden from a screen reader, which has “Choose day”; still there for a finger.
+      expect(days[0].props.accessibilityElementsHidden).toBe(true);
+      act(() => days[0].findAll((n) => n.props.onPress)[0].props.onPress());
       expect(texts(r).some((t) => t.endsWith('tap to go back'))).toBe(true);
+      // The picked day's figure shrinks to the ring like the balance does, instead of breaking over two lines.
+      const picked = r.root.find(
+        (n) => /Tap to go back$/.test(n.props.accessibilityLabel ?? '') && n.props.onPress
+      );
+      const figure = picked.findAllByType(AppText)[1];
+      expect(figure.props).toMatchObject({ numberOfLines: 1, adjustsFontSizeToFit: true });
       act(() =>
         r.root
           .find((n) => /Tap to go back$/.test(n.props.accessibilityLabel ?? '') && n.props.onPress)

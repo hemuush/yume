@@ -37,11 +37,9 @@ const COLLAPSED_TITLE_SIZE = 18;
 /** Shared title/actions header. Optional collapse pins the title and reveals the summary/accessory. */
 export function SkyHeader({
   title,
-  subtitle,
   actions,
   children,
   showBack,
-  onBack,
   collapse,
   listInset,
   summary,
@@ -53,12 +51,9 @@ export function SkyHeader({
   closeIcon = false,
 }: {
   title: string;
-  subtitle?: string;
   actions?: React.ReactNode;
   children?: React.ReactNode;
   showBack?: boolean;
-  /** What Back does first, instead of leaving the screen. */
-  onBack?: () => void;
   collapse?: CollapsingHeader;
   /** Cancel the list's matching top inset in native layout, leaving the real header height in flow. */
   listInset?: number;
@@ -89,7 +84,7 @@ export function SkyHeader({
   const titleWidth = useSharedValue(0);
   // Stop invalidating every header style once scrolling passes the collapse range.
   const shift = useDerivedValue(() => Math.min(Math.max(0, distance.value), Math.max(0, scrollY.value)));
-  const hasExpanded = Boolean(subtitle || children);
+  const hasExpanded = Boolean(children);
   const hasCompact = summary != null || collapsedAccessory != null;
   // A single row only sheds 2 dp of padding. Keep the backdrop pinned to that
   // distance, but give the title and summary a full row of scroll to transition.
@@ -185,7 +180,7 @@ export function SkyHeader({
         >
           {showBack && (
             <Pressable
-              onPress={onBack ?? (() => router.back())}
+              onPress={() => router.back()}
               hitSlop={12}
               style={withPressed(styles.backBtn)}
               accessibilityRole="button"
@@ -245,7 +240,7 @@ export function SkyHeader({
           )}
           {actions != null && <View style={styles.actions}>{actions}</View>}
         </ReanimatedAnimated.View>
-        {(subtitle || children) && (
+        {hasExpanded && (
           // Stays under the title row and cuts off there, so nothing scrolling away is drawn through the title.
           <ReanimatedAnimated.View style={[styles.belowClip, rowStyle]} pointerEvents="box-none">
             <ReanimatedAnimated.View
@@ -254,11 +249,6 @@ export function SkyHeader({
               accessibilityElementsHidden={!expandedInteractive}
               importantForAccessibility={expandedInteractive ? 'auto' : 'no-hide-descendants'}
             >
-              {subtitle ? (
-                <Text style={styles.subtitle} numberOfLines={1}>
-                  {subtitle}
-                </Text>
-              ) : null}
               {children}
             </ReanimatedAnimated.View>
           </ReanimatedAnimated.View>
@@ -315,26 +305,27 @@ const styles = themedStyles(() =>
       borderWidth: 1,
       borderColor: GLASS.edge,
     },
-    subtitle: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
-      color: theme.colors.textSecondary,
-    },
   })
 );
 
 /**
- * The line a collapsed SkyHeader shows beside its title: a dot in the screen's colour, the figure in bold
- * mono, then a few words ("₹23,249 due in 14 days"). With no figure, just the words ("Backed up today").
+ * The line a collapsed SkyHeader shows beside its title: a dot in the screen's colour, the figure in
+ * bold, then a few words ("₹23,249 due in 14 days"). With no figure, just the words ("Backed up today").
  */
 export function HeaderSummary({ figure, rest, dot }: { figure?: string; rest: string; dot: string }) {
   return (
     <View style={summaryStyles.row}>
       <View style={[summaryStyles.dot, { backgroundColor: dot }]} />
-      <Text style={summaryStyles.text} numberOfLines={1}>
+      {/* Not the app’s Text, which lets a one-line label wrap at large text: this line is laid out while it is still
+          invisible, so wrapped it would make the open header taller for nothing. */}
+      <ReanimatedAnimated.Text
+        maxFontSizeMultiplier={MAX_FONT_SCALE}
+        style={summaryStyles.text}
+        numberOfLines={1}
+      >
         {figure ? <Text style={summaryStyles.figure}>{figure} </Text> : null}
         {rest}
-      </Text>
+      </ReanimatedAnimated.Text>
     </View>
   );
 }
@@ -349,6 +340,11 @@ const summaryStyles = themedStyles(() =>
       fontSize: 12,
       color: theme.colors.textSecondary,
     },
-    figure: { fontFamily: theme.font.monoBold, fontSize: 12, color: theme.colors.textPrimary },
+    figure: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 12,
+      fontVariant: ['tabular-nums'],
+      color: theme.colors.textPrimary,
+    },
   })
 );

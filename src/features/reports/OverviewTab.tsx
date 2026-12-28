@@ -11,7 +11,7 @@ import { ModalSheet } from '@/components/ModalSheet';
 import { theme } from '@/constants/theme';
 import type { DailyExpensePoint, LargestExpense, PeriodComparison } from '@/db/reports';
 import { findTopGrowingCategory } from '@/db/reports';
-import { parseLocalIsoDate } from '@/lib/date';
+import { weekdayDayLongMonth } from '@/lib/dateLabels';
 import { roundedMinor } from '@/lib/round';
 import { isCustomWindow, previousPeriodLabel, type ReportWindow } from '@/lib/period';
 import type { Category, DateRange, Transaction } from '@/types';
@@ -31,6 +31,7 @@ import {
 import { styles } from './reports.styles';
 
 import type { periodModel } from './periodModel';
+
 type DaySpendFacts = ReturnType<typeof periodModel>['facts'];
 
 // Each section compares its props by identity; the tab hands them values that keep theirs until what is in them changes.
@@ -123,8 +124,6 @@ export const OverviewTab = memo(function OverviewTab({
   const hasData = hasSpend || current.incomeMinor > 0;
   const inProgress = range.end >= today;
 
-  // With a category chosen from the breakdown nothing narrows the day lists any more: they show the whole period.
-  const shownDayTx = dayTx;
   // The period "in short" as expandable insights (see buildStoryCards). The daily
   // pattern reads describe a month's shape, so a year view gets none.
   const stories = useMemo(() => {
@@ -188,7 +187,7 @@ export const OverviewTab = memo(function OverviewTab({
       preferredChart={chart}
       onChart={onChart}
       calendar={
-        cursor.granularity === 'month' && !detailsFailed ? (
+        cursor.granularity === 'month' && (series || !detailsFailed) ? (
           <SpendingCalendar
             range={range}
             today={today}
@@ -225,28 +224,17 @@ export const OverviewTab = memo(function OverviewTab({
     <ModalSheet
       visible
       onClose={onCloseSheet}
-      title={parseLocalIsoDate(inspectIso).toLocaleDateString(undefined, {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'long',
-      })}
+      title={weekdayDayLongMonth(inspectIso)}
       subtitle={
-        shownDayTx && shownDayTx.length > 0
-          ? `${shownDayTx.length} ${shownDayTx.length === 1 ? 'entry' : 'entries'}`
-          : undefined
+        dayTx && dayTx.length > 0 ? `${dayTx.length} ${dayTx.length === 1 ? 'entry' : 'entries'}` : undefined
       }
     >
-      <DayCard
-        txs={shownDayTx}
-        catById={catById}
-        error={dayError}
-        onRetry={onRetryDay}
-        onOpen={onOpenEntry}
-      />
+      <DayCard txs={dayTx} catById={catById} error={dayError} onRetry={onRetryDay} onOpen={onOpenEntry} />
     </ModalSheet>
   );
   if (!hasSpend) {
-    const showCalendar = cursor.granularity === 'month' && chart === 'Calendar' && !detailsFailed;
+    const showCalendar =
+      cursor.granularity === 'month' && chart === 'Calendar' && (!!series || !detailsFailed);
     const hasActivity =
       hasData ||
       current.categoryBreakdown.length > 0 ||
@@ -256,13 +244,7 @@ export const OverviewTab = memo(function OverviewTab({
       <>
         {(showCalendar || hasActivity) && summary}
         {daySheet}
-        {!showCalendar && !hasActivity && (
-          <EmptyState
-            scene="chart"
-            title="Nothing spent in this period"
-            subtitle="Use the arrows to look back at an earlier period."
-          />
-        )}
+        {!showCalendar && !hasActivity && <EmptyState scene="chart" title="Nothing spent in this period" />}
       </>
     );
   }

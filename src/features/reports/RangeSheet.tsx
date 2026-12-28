@@ -9,10 +9,10 @@ import { theme } from '@/constants/theme';
 import { useAccent } from '@/theme/AccentContext';
 import { haptics } from '@/lib/haptics';
 import { gridRows } from '@/lib/gridRows';
-import { parseLocalIsoDate, toLocalIsoDate, addMonthsToIsoDate, addDaysToIsoDate } from '@/lib/date';
+import { toLocalIsoDate, addMonthsToIsoDate, addDaysToIsoDate } from '@/lib/date';
 import { customRangeLabel, financialYearOf, financialYearRange } from '@/lib/period';
 import type { DateRange } from '@/types';
-import { dayMonthYear } from '@/lib/dateLabels';
+import { dayMonthYear, longMonthYear } from '@/lib/dateLabels';
 import { withPressed } from '@/lib/pressed';
 import { FIRST_FILL, shade } from '@/lib/color';
 import { themedStyles } from '@/theme/themedStyles';
@@ -94,10 +94,7 @@ export function RangeSheet({
   const weeks = gridRows(days, new Date(y, m - 1, 1).getDay(), 7);
   const canNext = viewMonth < today.slice(0, 7);
   const stepMonth = (by: number) => setViewMonth(addMonthsToIsoDate(`${viewMonth}-01`, by).slice(0, 7));
-  const monthTitle = parseLocalIsoDate(`${viewMonth}-01`).toLocaleDateString(undefined, {
-    month: 'long',
-    year: 'numeric',
-  });
+  const monthTitle = longMonthYear(`${viewMonth}-01`);
 
   const range = end ? { start, end } : null;
   return (
@@ -156,7 +153,9 @@ export function RangeSheet({
         >
           <Feather name="chevron-left" size={20} color={theme.colors.ink} />
         </Pressable>
-        <Text style={styles.monthLabel}>{monthTitle}</Text>
+        <Text style={styles.monthLabel} accessibilityLiveRegion="polite">
+          {monthTitle}
+        </Text>
         <Pressable
           onPress={() => canNext && stepMonth(1)}
           disabled={!canNext}
@@ -214,12 +213,6 @@ export function RangeSheet({
           })}
         </View>
       ))}
-
-      <Text style={styles.summary}>
-        {end
-          ? `From ${dayMonthYear(start)} to ${dayMonthYear(end)}`
-          : `From ${dayMonthYear(start)}. Now tap the last day`}
-      </Text>
     </ModalSheet>
   );
 }
@@ -271,12 +264,5 @@ const styles = themedStyles(() =>
     },
     dayText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
     dayTextDisabled: { color: theme.colors.textMuted, opacity: theme.opacity.disabled },
-    summary: {
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      color: theme.colors.textSecondary,
-      textAlign: 'center',
-      marginTop: 8,
-    },
   })
 );

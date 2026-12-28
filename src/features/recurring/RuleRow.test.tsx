@@ -131,7 +131,7 @@ describe('the lines under the title of a rule', () => {
 
   it('are two: when it runs, then where it comes from, so a separator never ends the first', () => {
     const { when, where } = subLines(
-      { nextRunDate: '2026-12-01', note: 'Diya' },
+      { nextRunDate: `${new Date().getFullYear()}-12-01`, note: 'Diya' },
       { accountName: () => 'Google Play' }
     );
     expect(plain(when)).toMatch(/^Every month · Next \w+, 1 Dec$/);
@@ -140,7 +140,7 @@ describe('the lines under the title of a rule', () => {
 
   it('wrap between their pieces, never inside one, so a date or an account is not split across lines', () => {
     const { when, where } = subLines(
-      { nextRunDate: '2026-12-01', note: 'Diya' },
+      { nextRunDate: `${new Date().getFullYear()}-12-01`, note: 'Diya' },
       { accountName: () => 'Google Play' }
     );
     for (const line of [when, where]) {

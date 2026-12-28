@@ -1,8 +1,5 @@
-import { ScaleButton } from '@/components/ScaleButton';
-import { Collapsible } from '@/components/Collapsible';
 import { useCallback, useRef, useState } from 'react';
 import { View, StyleSheet, Linking } from 'react-native';
-import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,7 +13,6 @@ import { AlertRow, type AlertKey } from './AlertRow';
 import { SlotCard } from './SlotCard';
 import { CardRowsSkeleton } from '@/components/ListSkeleton';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
-import type { NotificationPrefs } from '@/db/settings';
 import { useNotificationPreferences } from './useNotificationPreferences';
 import { useLocalDayRefresh } from '@/hooks/useLocalDayRefresh';
 import { useStableCallback } from '@/hooks/useStableCallback';
@@ -34,16 +30,15 @@ import { theme } from '@/constants/theme';
 import { errorMessage } from '@/lib/errorMessage';
 import { showAlert } from '@/components/AppDialog';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { SettingsRow } from '@/components/SettingsRow';
 import { ListCard } from '@/components/SummaryCard';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
 import { DayArc } from './DayArc';
+import { DeliveryCheck, type DeliveryAction } from './DeliveryCheck';
 import { themedStyles } from '@/theme/themedStyles';
 
 type SwitchKey =
   'morningEnabled' | 'eveningEnabled' | 'billAlerts' | 'overspendAlerts' | 'recurringAlerts' | 'refundAlerts';
 
-const noTimesEarly = (p: NotificationPrefs) => !p.morningEnabled && !p.eveningEnabled;
 const MENTION_KEYS = ['billAlerts', 'overspendAlerts', 'recurringAlerts', 'refundAlerts'] as const;
 
 export default function NotificationSettingsScreen() {
@@ -55,8 +50,6 @@ export default function NotificationSettingsScreen() {
   const [deliveryBusy, setDeliveryBusy] = useState(false);
   // Starts from the last rebuild, so one that failed at app start still shows here.
   const [scheduleFailed, setScheduleFailed] = useState(rebuildFailed);
-  const [troubleOpen, setTroubleOpen] = useState(false);
-  const [warm, setWarm] = useState(false);
   const deliveryRunning = useRef(false);
   const deliveryRequest = useRef(0);
   const focused = useRef(false);
@@ -81,7 +74,7 @@ export default function NotificationSettingsScreen() {
     [refreshDelivery]
   );
   const { prefs, loadError, load, save } = useNotificationPreferences(onScheduled);
-  const checkDelivery = async (action: 'now' | 'scheduled' | 'rebuild') => {
+  const checkDelivery = async (action: DeliveryAction) => {
     if (deliveryRunning.current) return;
     deliveryRunning.current = true;
     setDeliveryBusy(true);
@@ -142,15 +135,6 @@ export default function NotificationSettingsScreen() {
     return granted;
   };
 
-  /** The phone's battery optimisation list, else Yume's own settings page. */
-  const openBatterySettings = async () => {
-    try {
-      await Linking.sendIntent('android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS');
-    } catch {
-      await Linking.openSettings().catch((e) => showAlert('Phone settings', errorMessage(e)));
-    }
-  };
-
   const toggle = async (key: SwitchKey, enabled: boolean) => {
     if (!prefs) return;
     const request = Symbol(key);
@@ -182,12 +166,16 @@ export default function NotificationSettingsScreen() {
     else void toggle(key, enabled);
   });
 
+  const runCheck = useStableCallback((action: DeliveryAction) => void checkDelivery(action));
+  const checkAgain = useStableCallback(() => void refreshDelivery());
+
   const settingsError = loadError ? (
     <ScreenLoadError
       title="your notification settings"
       message={loadError}
       onRetry={() => void load()}
       embedded
+      placement="section"
     />
   ) : null;
 
@@ -207,41 +195,6 @@ export default function NotificationSettingsScreen() {
 
   const morningMinutes = prefs.morningHour * 60 + prefs.morningMinute;
   const eveningMinutes = prefs.eveningHour * 60 + prefs.eveningMinute;
-  // Morning alone has nothing to send on a day nothing is due, so zero scheduled is then the right answer.
-  const idleMorning =
-    !!delivery && delivery.scheduledCount === 0 && prefs.morningEnabled && !prefs.eveningEnabled;
-  const deliveryOk =
-    !deliveryError &&
-    !scheduleFailed &&
-    !!delivery &&
-    delivery.permitted &&
-    !delivery.channelBlocked &&
-    !noTimesEarly(prefs) &&
-    (delivery.scheduledCount > 0 || idleMorning);
-  const deliveryTitle = deliveryError
-    ? 'Couldn’t check notifications'
-    : !delivery
-      ? 'Checking…'
-      : !delivery.permitted
-        ? 'Phone permission is off'
-        : delivery.channelBlocked
-          ? 'Yume reminders category is off'
-          : noTimesEarly(prefs)
-            ? 'Reminder times are off'
-            : scheduleFailed
-              ? 'Reminders need rebuilding'
-              : delivery.scheduledCount === 0
-                ? idleMorning
-                  ? 'Nothing due right now'
-                  : 'Nothing scheduled'
-                : 'Ready to notify';
-  const deliverySub = deliveryError
-    ? 'Try checking again'
-    : !delivery
-      ? 'Tap for details'
-      : delivery.permitted && !delivery.channelBlocked
-        ? `${delivery.scheduledCount} ${delivery.scheduledCount === 1 ? 'reminder' : 'reminders'} scheduled`
-        : 'Tap to see how to fix it';
   const noTimes = !prefs.morningEnabled && !prefs.eveningEnabled;
   const onCount = MENTION_KEYS.filter((k) => prefs[k] === true).length;
 
@@ -286,7 +239,7 @@ export default function NotificationSettingsScreen() {
               />
               <SlotCard
                 kind="evening"
-                sub="Logging reminder only if you haven’t logged today"
+                sub="Log reminder, unless you’ve logged"
                 on={prefs.eveningEnabled}
                 minutes={eveningMinutes}
                 onToggle={toggleEvening}
@@ -299,9 +252,9 @@ export default function NotificationSettingsScreen() {
             evening={{ on: prefs.eveningEnabled, minutes: eveningMinutes }}
           />
           {noTimes ? (
-            <Text style={styles.warn}>Topics arrive at your morning and evening times. Turn one on.</Text>
+            <Text style={styles.warn}>Both times are off, so reminders won’t arrive.</Text>
           ) : (
-            <Text style={styles.footNote}>At most one notification per time. Nothing leaves your phone.</Text>
+            <Text style={styles.footNote}>At most one notification at each time.</Text>
           )}
 
           <Section
@@ -345,106 +298,15 @@ export default function NotificationSettingsScreen() {
             </ListCard>
           </Section>
 
-          <ListCard style={styles.statusCard}>
-            <ScaleButton
-              onPressIn={() => setWarm(true)}
-              onPress={() => setTroubleOpen((v) => !v)}
-              style={styles.troubleRow}
-              accessibilityRole="button"
-              accessibilityState={{ expanded: troubleOpen }}
-              accessibilityLabel="Delivery check"
-            >
-              <View
-                style={[
-                  styles.live,
-                  {
-                    backgroundColor: deliveryOk
-                      ? theme.colors.income
-                      : !delivery && !deliveryError
-                        ? theme.colors.textMuted
-                        : theme.colors.expense,
-                  },
-                ]}
-              />
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={styles.troubleLabel}>{deliveryTitle}</Text>
-                <Text style={styles.deliveryHint}>{deliverySub}</Text>
-              </View>
-              <Feather
-                name={troubleOpen ? 'chevron-up' : 'chevron-down'}
-                size={16}
-                color={theme.colors.textSecondary}
-              />
-            </ScaleButton>
-            <Collapsible open={troubleOpen} warm={warm} estimate={200}>
-              {() => (
-                <View>
-                  <Text style={[styles.deliveryHint, styles.deliveryNote]}>
-                    {deliveryError ??
-                      'Morning only sends when something is due: an EMI, a bill, a refund or an alert. Evening skips the log reminder if you’ve logged that day. Reminders are planned 14 days ahead and renewed when you open Yume; Android may delay delivery.'}
-                  </Text>
-                  {delivery?.permitted &&
-                    !delivery.channelBlocked &&
-                    typeof delivery.morningCount === 'number' &&
-                    typeof delivery.eveningCount === 'number' && (
-                      <Text style={[styles.deliveryHint, styles.deliveryNote]}>
-                        Morning: {prefs.morningEnabled ? `${delivery.morningCount} scheduled` : 'Off'} ·
-                        Evening: {prefs.eveningEnabled ? `${delivery.eveningCount} scheduled` : 'Off'}
-                      </Text>
-                    )}
-                  {deliveryError && (
-                    <SettingsRow
-                      compact
-                      icon="refresh"
-                      tone="sky"
-                      label="Check again"
-                      divider
-                      onPress={() => void refreshDelivery()}
-                    />
-                  )}
-                  <SettingsRow
-                    compact
-                    icon="bell-ring-outline"
-                    tone="sky"
-                    label="Test notification"
-                    sub="Sends one now"
-                    divider
-                    dimmed={deliveryBusy}
-                    onPress={() => void checkDelivery('now')}
-                  />
-                  <SettingsRow
-                    compact
-                    icon="timer-outline"
-                    tone="sky"
-                    label="Test scheduled delivery"
-                    sub="Schedules a test for one minute from now"
-                    divider
-                    dimmed={deliveryBusy}
-                    onPress={() => void checkDelivery('scheduled')}
-                  />
-                  <SettingsRow
-                    compact
-                    icon="calendar-refresh-outline"
-                    tone="sky"
-                    label="Rebuild reminders"
-                    sub="Plans the next 14 days again"
-                    divider
-                    dimmed={deliveryBusy}
-                    onPress={() => void checkDelivery('rebuild')}
-                  />
-                  <SettingsRow
-                    compact
-                    icon="battery-heart-variant"
-                    tone="sky"
-                    label="Battery settings"
-                    sub="Xiaomi, Oppo, Vivo, Samsung: set Yume to unrestricted"
-                    divider
-                    onPress={() => void openBatterySettings()}
-                  />
-                </View>
-              )}
-            </Collapsible>
-          </ListCard>
+          <DeliveryCheck
+            prefs={prefs}
+            delivery={delivery}
+            error={deliveryError}
+            scheduleFailed={scheduleFailed}
+            busy={deliveryBusy}
+            onCheckAgain={checkAgain}
+            onAction={runCheck}
+          />
 
           <View style={{ height: theme.layout.screenScrollPad + insets.bottom }} />
         </ReanimatedAnimated.ScrollView>
@@ -460,7 +322,7 @@ const styles = themedStyles(() =>
       marginHorizontal: SCREEN.gutter,
       marginTop: 8,
       padding: 14,
-      borderRadius: theme.radius.xl2,
+      borderRadius: theme.radius.xl,
       backgroundColor: theme.colors.expenseTint,
       flexDirection: 'row',
       alignItems: 'center',
@@ -477,29 +339,6 @@ const styles = themedStyles(() =>
       marginHorizontal: SCREEN.gutter,
     },
     count: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.textMuted },
-    statusCard: { marginHorizontal: SCREEN.gutter, marginTop: 8 },
-    deliveryNote: { paddingHorizontal: 14, paddingBottom: 8 },
-    live: { width: 10, height: 10, borderRadius: 5, marginRight: 2 },
-    troubleRow: {
-      minHeight: 48,
-      paddingHorizontal: 14,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 8,
-    },
-    troubleLabel: {
-      flexShrink: 1,
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 13,
-      color: theme.colors.textPrimary,
-    },
-    deliveryHint: {
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      lineHeight: 18,
-      color: theme.colors.textSecondary,
-      marginTop: 6,
-    },
     warn: {
       fontFamily: theme.font.body,
       fontSize: 12,

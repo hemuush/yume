@@ -4,8 +4,10 @@ import { View, Pressable, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { Amount } from '@/components/Amount';
 import { CategoryIcon } from '@/components/CategoryIcon';
-import { parseLocalIsoDate } from '@/lib/date';
+import { weekdayDayMonth } from '@/lib/dateLabels';
 import { inParent, joinSub, parentNameOf } from '@/lib/categoryLabel';
+import { formatMaskableMoney } from '@/lib/money';
+import { usePrivacy } from '@/theme/PrivacyContext';
 import { theme } from '@/constants/theme';
 import { withPressed, withPressedTint } from '@/lib/pressed';
 import { softTint } from '@/components/softTint';
@@ -19,7 +21,7 @@ import { themedStyles } from '@/theme/themedStyles';
 const BIGGEST_MIN_ENTRIES = 3;
 
 /**
- * The period's largest single expenses, in the day card's row; tapping one opens its day on the heatmap.
+ * The period's largest single expenses, in the day card's row; tapping one opens its day.
  * `shareOfMinor` is what the list's total is measured against ("Together 46% of what you've spent so far").
  */
 export function BiggestSpends({
@@ -33,14 +35,14 @@ export function BiggestSpends({
   items: LargestExpense[];
   catById: Map<string, Category>;
   shareOfMinor: number;
-  /** The heatmap day currently open, marked in the list. */
+  /** The day currently open, marked in the list. */
   openIso: string | null;
   onOpenDay: (iso: string) => void;
   /** The period isn't over: "so far". */
   inProgress: boolean;
-  /** The category the heatmap is narrowed to, when it is. */
 }) {
   const { accent } = useAccent();
+  const { hideAmounts } = usePrivacy();
   const [expanded, setExpanded] = useState(false);
   const shown = expanded ? items : items.slice(0, 3);
   if (items.length < BIGGEST_MIN_ENTRIES) return null;
@@ -50,7 +52,9 @@ export function BiggestSpends({
   return (
     <View style={styles.bigBlock}>
       <View style={styles.storyHead}>
-        <Text style={styles.blockTitle}>Biggest spends</Text>
+        <Text style={styles.blockTitle} accessibilityRole="header">
+          Biggest spends
+        </Text>
         {items.length > 3 ? (
           <Pressable
             accessibilityRole="button"
@@ -95,11 +99,7 @@ export function BiggestSpends({
           const cat = e.categoryId ? catById.get(e.categoryId) : undefined;
           const catName = cat?.name ?? 'Expense';
           const note = e.note && e.note !== catName ? e.note : null;
-          const day = parseLocalIsoDate(e.date).toLocaleDateString(undefined, {
-            weekday: 'short',
-            day: 'numeric',
-            month: 'short',
-          });
+          const day = weekdayDayMonth(e.date);
           const sub = joinSub([day, note ? catName : inParent(parentNameOf(e.categoryId, catById))]);
           return (
             <Pressable
@@ -113,6 +113,9 @@ export function BiggestSpends({
               ])}
               accessibilityRole="button"
               accessibilityLabel={`${note ?? catName}, ${day}. Show this day`}
+              accessibilityValue={{
+                text: formatMaskableMoney(e.amountMinor, { masked: hideAmounts && !!cat?.isSensitive }),
+              }}
             >
               <CategoryIcon
                 name={cat?.icon ?? 'swap-horizontal'}
@@ -125,7 +128,7 @@ export function BiggestSpends({
                 <Text style={styles.dayName} numberOfLines={2}>
                   {note ?? catName}
                 </Text>
-                <Text style={[styles.daySub, compact.sub]} numberOfLines={1}>
+                <Text style={[styles.daySub, compact.sub]} numberOfLines={2}>
                   {sub}
                 </Text>
               </View>

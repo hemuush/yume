@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { addDaysToIsoDate, toLocalIsoDate } from '@/lib/date';
-import { defaultCurrencyAccountsOf, spendableAccountsOf } from '@/lib/account';
+import { defaultCurrencyAccountsOf, onlyDestinationOf, spendableAccountsOf } from '@/lib/account';
 import type { useAddEntryState } from '@/features/add/hooks/useAddEntryState';
 
 type Input = {
@@ -37,7 +37,13 @@ export function useAddEntryDerived(input: Input) {
   const effectiveAccountId =
     accountId && pickableAccounts.some((a) => a.id === accountId)
       ? accountId
-      : (pickableAccounts[0]?.id ?? null);
+      : // Never the account a transfer already goes to.
+        ((pickableAccounts.find((a) => type !== 'transfer' || a.id !== toAccountId) ?? pickableAccounts[0])
+          ?.id ?? null);
+
+  // With one other account to move money to, the transfer goes there until another is picked.
+  const effectiveToAccountId =
+    toAccountId ?? (type === 'transfer' ? onlyDestinationOf(accounts, effectiveAccountId) : null);
 
   const effectiveAccount = accounts.find((a) => a.id === effectiveAccountId);
 
@@ -54,13 +60,14 @@ export function useAddEntryDerived(input: Input) {
   // Any change to what's being entered clears a repeat warning about the old entry.
   useEffect(() => {
     setRepeatWarning(null);
-  }, [expr, type, effectiveAccountId, toAccountId, categoryId, date, setRepeatWarning]);
+  }, [expr, type, effectiveAccountId, effectiveToAccountId, categoryId, date, setRepeatWarning]);
 
   return {
     filteredCategories,
     friendAccounts,
     pickableAccounts,
     effectiveAccountId,
+    effectiveToAccountId,
     effectiveAccount,
     today,
     yesterday,

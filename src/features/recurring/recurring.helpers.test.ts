@@ -1,5 +1,5 @@
 import { RecurringRule } from '@/types';
-import { sortRunning } from './recurring.helpers';
+import { previewRuns, sortRunning, typedInterval } from './recurring.helpers';
 
 const rule = (over: Partial<RecurringRule>): RecurringRule =>
   ({
@@ -29,5 +29,46 @@ describe('sortRunning', () => {
       rule({ id: 'yearly', amountMinor: 120000, frequency: 'yearly' }),
     ]);
     expect(sorted.map((r) => r.id)).toEqual(['big', 'small', 'yearly', 'income', 'transfer']);
+  });
+});
+
+describe('typedInterval', () => {
+  it('keeps what is typed inside what a rule may have', () => {
+    expect(typedInterval('', 'monthly')).toBe(1);
+    expect(typedInterval('0', 'monthly')).toBe(1);
+    expect(typedInterval('3', 'monthly')).toBe(3);
+    expect(typedInterval('999', 'yearly')).toBe(10);
+  });
+});
+
+describe('previewRuns', () => {
+  const base = {
+    editing: null,
+    startDate: '2027-01-31',
+    frequency: 'monthly' as const,
+    interval: 1,
+    anchorDay: undefined,
+    endDate: null,
+  };
+  it('steps from the first date, keeping its day through short months', () => {
+    expect(previewRuns(base)).toEqual(['2027-01-31', '2027-02-28', '2027-03-31']);
+  });
+  it('stops at the end date, and shows nothing when the end comes first', () => {
+    expect(previewRuns({ ...base, endDate: '2027-02-28' })).toEqual(['2027-01-31', '2027-02-28']);
+    expect(previewRuns({ ...base, endDate: '2027-01-30' })).toEqual([]);
+  });
+  it('keeps an edited rule’s real day, and the date a postponed run was moved from', () => {
+    const editing = rule({ nextRunDate: '2027-02-28', anchorDay: 31 });
+    expect(previewRuns({ ...base, editing, startDate: '2027-02-28' })).toEqual([
+      '2027-02-28',
+      '2027-03-31',
+      '2027-04-30',
+    ]);
+    const moved = rule({ nextRunDate: '2027-02-10', scheduledDate: '2027-02-05', anchorDay: 5 });
+    expect(previewRuns({ ...base, editing: moved, startDate: '2027-02-10' })).toEqual([
+      '2027-02-10',
+      '2027-03-05',
+      '2027-04-05',
+    ]);
   });
 });

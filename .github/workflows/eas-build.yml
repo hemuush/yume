@@ -31,8 +31,6 @@ jobs:
       github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
     steps:
       # Actions are pinned to a commit so a moved tag can't change what runs.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -43,12 +41,18 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # Both installs run packages' own scripts, so they happen before any step that can see EXPO_TOKEN.
       - run: npm ci
+      - run: npm install --global eas-cli@28.5.0
       - name: Check EXPO_TOKEN
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: test -n "$EXPO_TOKEN" || { echo "::error::Add an EXPO_TOKEN repository secret"; exit 1; }
       - name: Verify Expo project access
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
-          if ! npx eas-cli project:info; then
+          if ! eas project:info; then
             echo "::error::EXPO_TOKEN must have access to the owner and EAS project configured in app.json. Update the repository secret for the current Expo account."
             exit 1
           fi
@@ -56,8 +60,10 @@ jobs:
       # not spent waiting; the build page link is in the log.
       - name: Start Android build
         if: github.event_name != 'workflow_dispatch' || !inputs.verify_only
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
-          npx eas-cli build --platform android --profile preview --non-interactive --no-wait
+          eas build --platform android --profile preview --non-interactive --no-wait
           {
             echo "Started the **preview** Android build."
             echo "Open expo.dev, then the Yume project, then Builds, and install the APK when it finishes."

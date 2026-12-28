@@ -125,7 +125,7 @@ export function patternFacts(
       key: 'heaviest',
       kicker: 'Heaviest day',
       big: day,
-      detail: `${formatMoney(heaviest.totalMinor)} went out — ${pct}% of ${span}${live ? ' so far' : ''} in one day.`,
+      detail: `${formatMoney(heaviest.totalMinor)} went out, ${pct}% of ${span}${live ? ' so far' : ''} in one day.`,
     });
   }
 
@@ -230,8 +230,6 @@ export interface StoryCard {
   cta?: string;
   /** For the "already spoken for" card: the fixed share, drawn as a moon. */
   moonFraction?: number;
-  /** A slim one-line card (the "too early" note) rather than a full-height one. */
-  compact?: boolean;
 }
 
 export interface StoryInput {
@@ -272,25 +270,12 @@ export function buildStoryCards(input: StoryInput): StoryCard[] {
       key: 'leader',
       kicker: 'Top spending category',
       big: leader.name + ' · ' + formatMoney(leader.totalMinor),
-      detail: Math.round((leader.totalMinor / total) * 100) + '% of spending across categories.',
+      detail: Math.round((leader.totalMinor / total) * 100) + '% of spending',
       tone: 'sky',
       action: { type: 'category', id: leader.categoryId },
       cta: 'See category',
     });
   }
-  if (early && !leader)
-    return [
-      {
-        key: 'early',
-        kicker: 'Spending so far',
-        big: 'View entries',
-        detail: 'Review the entries behind this total.',
-        tone: 'mint',
-        compact: true,
-        action: { type: 'categories' },
-        cta: 'See categories',
-      },
-    ];
   if (!early && input.mover) {
     cards.push({
       key: 'mover',
@@ -397,8 +382,6 @@ interface KeptSummary {
   best: { label: string; keptMinor: number; ratePct: number | null };
   /** Finished months that kept something. */
   inBlack: number;
-  /** Kept as a share of income over those months; null when none had income. */
-  usualRatePct: number | null;
 }
 
 /** What was left after spending (income minus spending), which can be negative. */
@@ -425,7 +408,6 @@ export function keptSummary(points: CashFlowPoint[], inProgress: boolean): KeptS
   );
   if (done.length < KEPT_MIN_MONTHS) return null;
   const kept = done.map(keptOf);
-  const income = done.reduce((s, p) => s + p.incomeMinor, 0);
   let bestAt = 0;
   kept.forEach((v, i) => {
     if (v > kept[bestAt]) bestAt = i;
@@ -435,24 +417,15 @@ export function keptSummary(points: CashFlowPoint[], inProgress: boolean): KeptS
     avgKeptMinor: Math.round(kept.reduce((a, b) => a + b, 0) / done.length),
     best: { label: done[bestAt].label, keptMinor: kept[bestAt], ratePct: keptRatePct(done[bestAt]) },
     inBlack: kept.filter((v) => v > 0).length,
-    usualRatePct: income > 0 ? Math.round((kept.reduce((a, b) => a + b, 0) / income) * 100) : null,
   };
 }
 
-/** The sentence under the in-and-out bars for one month; `live` is a month still going. */
-export function cashFlowReadLine(p: CashFlowPoint, live: boolean, usualRatePct: number | null): string {
+/** The line under the picked month's income, spent and kept: which month, and the share of its income kept. */
+export function cashFlowReadLine(p: CashFlowPoint, live: boolean): string {
   const lead = live ? `${p.label} so far` : p.label;
-  const spent = formatMoney(roundedMinor(p.expenseMinor));
-  if (p.incomeMinor <= 0) return `${lead}: no income recorded, ${spent} out.`;
-  const kept = displayedKept(p);
   const rate = keptRatePct(p);
-  const flow = `${lead}: ${formatMoney(roundedMinor(p.incomeMinor))} in, ${spent} out.`;
-  if (kept < 0) return `${flow} ${formatMoney(roundedMinor(-kept))} more went out than came in.`;
-  const share = `${rate}%`;
-  if (live && usualRatePct != null)
-    return `${flow} You have kept ${share} of it, your usual is ${usualRatePct}%.`;
-  // The last words stay together: "48% of it." never leaves "of it." alone on a line.
-  return `${flow} Kept ${formatMoney(roundedMinor(kept))}, ${share}\u00A0of\u00A0it.`;
+  if (rate === null) return `${lead} · no income recorded`;
+  return displayedKept(p) < 0 ? `${lead} · more out than in` : `${lead} · ${rate}% of income kept`;
 }
 
 export interface CategoryAgainstUsual {

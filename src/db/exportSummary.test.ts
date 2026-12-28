@@ -44,6 +44,20 @@ it('preserves a refund-only month when building a multi-month preview', async ()
   expect(previewFor(months, { kind: 'year', year: 2024 }).spentMinor).toBe(5000);
 });
 
+it('leaves hidden savings spending out of the total, and still counts every entry', async () => {
+  const bank = (await createAccount({ name: 'Bank', type: 'bank', currency: 'INR' })).id;
+  const food = (await createCategory({ name: 'Food', kind: 'expense' })).id;
+  const invest = (await createCategory({ name: 'Investments', kind: 'expense', isSensitive: true })).id;
+  const sip = (await createCategory({ name: 'My SIP', kind: 'expense', parentId: invest })).id;
+  const spend = (categoryId: string, amountMinor: number) =>
+    createTransaction({ type: 'expense', accountId: bank, categoryId, amountMinor, date: '2026-09-03' });
+  await spend(food, 5000);
+  await spend(invest, 20000);
+  await spend(sip, 30000);
+  expect(await listEntryMonths('INR')).toEqual([{ month: '2026-09', count: 3, spentMinor: 55000 }]);
+  expect(await listEntryMonths('INR', true)).toEqual([{ month: '2026-09', count: 3, spentMinor: 5000 }]);
+});
+
 it('lists months with entries, newest first, with spending in the default currency only', async () => {
   const inr = (await createAccount({ name: 'Bank', type: 'bank', currency: 'INR', openingBalanceMinor: 0 }))
     .id;

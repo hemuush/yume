@@ -2,7 +2,7 @@ import type { McIconName } from '@/components/iconName';
 import { loanIcon } from './loanIdentity';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { SheetFlow } from '@/components/SheetFlow';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/Text';
 import { LoadingRows } from '@/components/ListSkeleton';
@@ -23,33 +23,26 @@ import { haptics } from '@/lib/haptics';
 import { Loan, LoanPayment, Account, Category } from '@/types';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ModalSheet, SheetFooter } from '@/components/ModalSheet';
-import { InsightDisclosure } from '@/components/InsightCard';
-import { SettingsRow } from '@/components/SettingsRow';
 import { SheetTabs } from '@/components/SheetTabs';
 import { ActionList, ActionSheetItem } from '@/components/ActionSheet';
 import { theme, modalFooterStyles as f } from '@/constants/theme';
-import { screenStyles as h } from '@/components/screenStyles';
 import { toLocalIsoDate } from '@/lib/date';
-import { dayMonthYear, weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
 import { styles } from './loans.styles';
 import { AssetModal } from './AssetModal';
 import { AccountModal } from './AccountModal';
+import { AddAccountModal } from '@/features/profile/AddAccountModal';
 import { RateChangeModal } from './RateChangeModal';
 import { PrepayModal } from './PrepayModal';
 import { spendableAccountsOf, defaultCurrencyAccountsOf } from '@/lib/account';
 import { PayInstallmentSheet } from './PayInstallmentSheet';
 import { LoanSchedule } from './LoanSchedule';
-import { LoanStatGrid } from './LoanStatGrid';
+import { LoanOverview } from './LoanOverview';
+import { RateHistory } from './RateHistory';
 import { LoanHero } from './LoanHero';
 import { isOverdueInstallment, isUnpaidInstallment, nextUnpaidInstallment } from './installmentStatus';
-import Svg, { Path } from 'react-native-svg';
-import { loanPayoff, payoffMonth, balanceLinePath } from '@/lib/loanPayoff';
+import { loanPayoff, payoffMonth } from '@/lib/loanPayoff';
 import { errorMessage } from '@/lib/errorMessage';
 import { showAlert } from '@/components/AppDialog';
-
-/** The payoff line's drawing box (it stretches to the card's width). */
-const PAYOFF_LINE_WIDTH = 300;
-const PAYOFF_LINE_HEIGHT = 40;
 
 type LoanDetailProps = {
   loan: Loan;
@@ -92,10 +85,10 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
   const [rateChangeVisible, setRateChangeVisible] = useState(false);
   const [assetModalVisible, setAssetModalVisible] = useState(false);
   const [accountModalVisible, setAccountModalVisible] = useState(false);
+  const [addAccountVisible, setAddAccountVisible] = useState(false);
   const [busy, setBusy] = useState(false);
   const [moreActionsVisible, setMoreActionsVisible] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [forecastOpen, setForecastOpen] = useState(false);
   const [tab, setTab] = useState<'overview' | 'schedule'>('overview');
 
   // Re-fetches the loan row, not just derived props: payments/prepayments change outstandingPrincipalMinor
@@ -149,7 +142,10 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
   const nextInstallment = nextUnpaidInstallment(schedule);
   // When it's paid off and what it still costs — from the schedule, so a prepayment or rate change shows at
   // once.
-  const payoff = loanPayoff(schedule, liveLoan.outstandingPrincipalMinor);
+  const payoff = useMemo(
+    () => loanPayoff(schedule, liveLoan.outstandingPrincipalMinor),
+    [schedule, liveLoan.outstandingPrincipalMinor]
+  );
   // Tells an on-time/late payment from paying an EMI before its due date: otherwise "Pay" accepted both,
   // silently marking an installment paid weeks early; "Prepay" is for extra principal, not an early EMI.
   const todayIso = toLocalIsoDate(new Date());
@@ -246,7 +242,7 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
   const confirmDelete = () => {
     showAlert(
       `Delete “${liveLoan.counterparty}”?`,
-      'This also removes its payment schedule and any entries it recorded. You can undo right after, if needed.',
+      'This also removes its payment schedule and any entries it recorded. You can undo this right after.',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Delete', style: 'destructive', onPress: () => runDelete() },
@@ -256,12 +252,6 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
 
   const pendingInstallments = schedule.filter(isUnpaidInstallment);
   const paidCount = schedule.filter((p) => p.status === 'paid').length;
-
-  // Round outstanding and asset value as displayed, then derive equity from those rounded figures so equity
-  // always equals the displayed asset value minus the displayed outstanding.
-  const dispOutstanding = roundedMinor(liveLoan.outstandingPrincipalMinor);
-  const dispAssetValue = roundedMinor(liveLoan.assetValueMinor ?? 0);
-  const dispEquity = dispAssetValue - dispOutstanding;
 
   // The loan as a card (coral for money you owe, mint for money lent), then two pages: where it stands, and
   // its schedule. Pay is the footer's one button; Prepay, Update rate and Delete stay behind ⋯.
@@ -286,7 +276,8 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
             (prepayVisible && defaultAccount && emiCategory) ||
             rateChangeVisible ||
             assetModalVisible ||
-            accountModalVisible
+            accountModalVisible ||
+            addAccountVisible
           )
         }
         title={moreActionsVisible ? 'Loan actions' : 'Loan details'}
@@ -325,7 +316,7 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
         ) : (
           <>
             {loadError && (
-              <View>
+              <View style={styles.loadError}>
                 <Text style={styles.errorText}>Couldn’t load the latest details: {loadError}</Text>
                 <PrimaryButton title="Retry" compact variant="secondary" onPress={() => void load()} />
               </View>
@@ -345,7 +336,7 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
                   ? ` · EMI ${formatMoney(liveLoan.emiAmountMinor)} a month`
                   : ''
               }`}
-              outstanding={formatMoney(dispOutstanding)}
+              outstanding={formatMoney(roundedMinor(liveLoan.outstandingPrincipalMinor))}
               fraction={schedule.length ? paidCount / schedule.length : 0}
               paid={
                 !detailsLoaded
@@ -370,158 +361,23 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
             />
 
             {tab === 'overview' ? (
-              <>
-                <LoanStatGrid
-                  stats={[
-                    {
-                      label: 'Next EMI',
-                      value: !detailsLoaded
-                        ? loadError
-                          ? 'Unavailable'
-                          : 'Loading…'
-                        : nextInstallment
-                          ? formatMoney(nextInstallment.emiAmountMinor)
-                          : incompleteSchedule
-                            ? 'Schedule unavailable'
-                            : 'None left',
-                      sub: nextInstallment
-                        ? `${weekdayDayMonthMaybeYear(nextInstallment.dueDate)}${nextOverdue ? ' · overdue' : ''}`
-                        : undefined,
-                    },
-                    {
-                      label: liveLoan.direction === 'borrowed' ? 'Borrowed' : 'Lent',
-                      value: formatMoney(liveLoan.principalMinor),
-                      sub: `Since ${dayMonthYear(liveLoan.startDate)}`,
-                    },
-                    {
-                      label: liveLoan.direction === 'borrowed' ? 'Interest to pay' : 'Interest to come',
-                      value: !detailsLoaded
-                        ? loadError
-                          ? 'Unavailable'
-                          : 'Loading…'
-                        : incompleteSchedule
-                          ? 'Unavailable'
-                          : formatMoney(payoff.interestLeftMinor),
-                    },
-                  ]}
-                />
-                {incompleteSchedule && (
-                  <Text style={styles.hintText}>
-                    The remaining schedule doesn’t show a complete payoff. The outstanding balance is still
-                    owed; review the loan data before relying on a payoff date.
-                  </Text>
-                )}
-                <View style={[h.card, h.cardInSheet]}>
-                  {payoff.lastDueDate && (
-                    <>
-                      <SettingsRow
-                        round
-                        icon="chart-line-variant"
-                        label="Balance forecast"
-                        sub={`Now ${formatMoney(dispOutstanding)} · ${payoff.lastDueDate.slice(0, 4)}`}
-                        expanded={forecastOpen}
-                        onPress={() => setForecastOpen((v) => !v)}
-                      />
-                      {forecastOpen && (
-                        <View style={styles.forecast}>
-                          <Svg
-                            width="100%"
-                            height={PAYOFF_LINE_HEIGHT}
-                            viewBox={`0 0 ${PAYOFF_LINE_WIDTH} ${PAYOFF_LINE_HEIGHT}`}
-                            preserveAspectRatio="none"
-                          >
-                            <Path
-                              d={balanceLinePath(payoff.balances, PAYOFF_LINE_WIDTH, PAYOFF_LINE_HEIGHT - 4)}
-                              stroke={theme.colors.income}
-                              strokeWidth={2.5}
-                              fill="none"
-                              strokeLinecap="round"
-                            />
-                          </Svg>
-                          <View style={styles.payoffAxis}>
-                            <Text style={styles.rowSub}>Now · {formatMoney(dispOutstanding)} left</Text>
-                            <Text style={styles.rowSub}>{payoff.lastDueDate.slice(0, 4)}</Text>
-                          </View>
-                        </View>
-                      )}
-                    </>
-                  )}
-                  <SettingsRow
-                    round
-                    divider={!!payoff.lastDueDate}
-                    icon="bank"
-                    label={liveLoan.direction === 'lent' ? 'Receiving account' : 'EMI account'}
-                    sub={
-                      !detailsLoaded
-                        ? 'Loading account…'
-                        : defaultAccount
-                          ? defaultAccount.name
-                          : 'Add an account first'
-                    }
-                    onPress={() => setAccountModalVisible(true)}
-                  />
-                  {liveLoan.direction === 'borrowed' && (
-                    <SettingsRow
-                      round
-                      icon="home-outline"
-                      label={liveLoan.assetLabel || 'What it paid for'}
-                      sub={
-                        liveLoan.assetValueMinor
-                          ? `Worth ${formatMoney(dispAssetValue)} · ${formatMoney(dispEquity)} equity`
-                          : liveLoan.assetLabel
-                            ? 'No value set yet'
-                            : 'Track a home or car this loan financed'
-                      }
-                      subColor={
-                        liveLoan.assetValueMinor && dispEquity < 0 ? theme.colors.expenseText : undefined
-                      }
-                      onPress={() => setAssetModalVisible(true)}
-                      divider
-                    />
-                  )}
-                </View>
-
-                {detailsLoaded && !defaultAccount && (
-                  <Text style={styles.hintText}>
-                    Add an account first to record payments against this loan.
-                  </Text>
-                )}
-                {detailsLoaded && !!defaultAccount && !emiCategory && (
-                  <Text style={styles.hintText}>
-                    The built-in “{emiCategoryName}” category is missing. Payments need it to record against.
-                  </Text>
-                )}
-                {linkedAccountMissing && defaultAccount && (
-                  <Text style={styles.hintText}>
-                    This loan’s original account is unavailable. Payments will go through{' '}
-                    {defaultAccount.name} instead.
-                  </Text>
-                )}
-              </>
+              <LoanOverview
+                loan={liveLoan}
+                next={nextInstallment}
+                overdue={nextOverdue}
+                payoff={payoff}
+                incompleteSchedule={incompleteSchedule}
+                state={detailsLoaded ? 'ready' : loadError ? 'failed' : 'loading'}
+                accountName={defaultAccount?.name}
+                missingCategory={emiCategory ? null : emiCategoryName}
+                linkedAccountMissing={linkedAccountMissing}
+                onAccount={() => setAccountModalVisible(true)}
+                onAddAccount={() => setAddAccountVisible(true)}
+                onAsset={() => setAssetModalVisible(true)}
+              />
             ) : (
               <>
-                {rateHistory.length > 0 && (
-                  <InsightDisclosure title="Rate history">
-                    {rateHistory.map((r) => (
-                      <View key={r.id} style={[styles.scheduleRow, { flexWrap: 'wrap', gap: 8 }]}>
-                        <View style={{ flexGrow: 1, flexBasis: 180, minWidth: 0 }}>
-                          <Text style={styles.rowLabel}>
-                            {(r.oldRateAnnualBp / 100).toFixed(2)}% → {(r.newRateAnnualBp / 100).toFixed(2)}%
-                          </Text>
-                          <Text style={styles.rowSub}>
-                            From {dayMonthYear(r.effectiveDate)} ·{' '}
-                            {r.mode === 'keepTenure' ? 'EMI changed' : 'tenure changed'}
-                          </Text>
-                        </View>
-                        {r.mode === 'keepTenure' && (
-                          <Text style={[styles.rowValue, { flexShrink: 1 }]}>
-                            {formatMoney(r.oldEmiAmountMinor)} → {formatMoney(r.newEmiAmountMinor)}
-                          </Text>
-                        )}
-                      </View>
-                    ))}
-                  </InsightDisclosure>
-                )}
+                <RateHistory changes={rateHistory} />
                 {detailsLoaded ? (
                   <LoanSchedule schedule={schedule} direction={liveLoan.direction} />
                 ) : loadError ? (
@@ -589,6 +445,17 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
             setAssetModalVisible(false);
             await load();
             await onChanged();
+          }}
+        />
+      )}
+
+      {addAccountVisible && (
+        <AddAccountModal
+          visible
+          onClose={() => setAddAccountVisible(false)}
+          onCreated={() => {
+            setAddAccountVisible(false);
+            void load();
           }}
         />
       )}

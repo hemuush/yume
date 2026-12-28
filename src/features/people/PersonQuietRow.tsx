@@ -3,7 +3,7 @@ import { memo } from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/Text';
 import { PersonWithBalance } from '@/db/people';
-import { lastActivityShort, personHue, personInitials } from './people.helpers';
+import { lastEntryLine, personHue, personInitials } from './people.helpers';
 import { styles } from './people.styles';
 
 /** A person with nothing owed either way: a plain row in the "Settled" card, not a tile of their own. */
@@ -21,16 +21,16 @@ export const PersonQuietRow = memo(function PersonQuietRow({
   return (
     <ScaleButton
       onPress={() => onOpen(person)}
-      style={[styles.quietRow, divider && styles.quietDivider]}
+      style={[styles.personRow, divider && styles.rowDivider]}
       accessibilityRole="button"
       accessibilityLabel={`${person.name}, settled`}
     >
-      <View style={[styles.quietAvatar, { backgroundColor: personHue(person.id) }]}>
+      <View style={[styles.tileAvatar, { backgroundColor: personHue(person.id) }]}>
         <Text style={styles.tileInitial}>{personInitials(person.name)}</Text>
       </View>
-      <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-        <Text style={styles.quietName}>{person.name}</Text>
-        <Text style={styles.quietSub}>Settled · {lastActivityShort(person.lastActivityDate)}</Text>
+      <View style={styles.personCopy}>
+        <Text style={styles.tileName}>{person.name}</Text>
+        <Text style={styles.tileMeta}>{lastEntryLine(person.lastActivityDate)}</Text>
       </View>
     </ScaleButton>
   );

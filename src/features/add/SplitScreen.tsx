@@ -1,5 +1,6 @@
+import { useStacked } from '@/hooks/useStacked';
 import { ScaleButton } from '@/components/ScaleButton';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { View, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,8 +19,6 @@ import { childrenOf } from '@/lib/categoryTree';
 import { categorySentence, categorySpoken, inParent, parentNameOf } from '@/lib/categoryLabel';
 import { formatMoneyExact } from '@/lib/money';
 import { haptics } from '@/lib/haptics';
-import { shade } from '@/lib/color';
-import { useAccent } from '@/theme/AccentContext';
 import { AmountPad } from '@/components/AmountPad';
 import { applyPadKey, PadKey } from '@/lib/padMath';
 import { ListCard, SummaryCard, summaryFigureBig, summaryNote } from '@/components/SummaryCard';
@@ -45,10 +44,10 @@ type Picking = { mode: 'add' } | { mode: 'change'; key: string };
  */
 export function SplitScreen() {
   const insets = useSafeAreaInsets();
+  const stacked = useStacked();
   // The header sits over the page and shrinks as it scrolls.
   const { collapse, headerHeight, scrollHandler, scrollRef } = useCollapsingHeader('split');
   const { height: screenHeight } = useWindowDimensions();
-  const { secondary } = useAccent();
   const [session] = useState(getSplitSession);
   const [categoriesById] = useState(() => new Map(session?.categories.map((c) => [c.id, c])));
   const [parts, setParts] = useState<DraftPart[]>(() => session?.parts ?? []);
@@ -63,6 +62,18 @@ export function SplitScreen() {
     },
     [session]
   );
+
+  /** Rewrites the amount being typed, from its latest text, so two quick presses never start from the same stale value. */
+  const typeAmount = useCallback(
+    (next: (text: string) => string) =>
+      setParts((prev) =>
+        prev.map((p, i) => (i > 0 && p.key === target ? { ...p, amountText: next(p.amountText) } : p))
+      ),
+    [target]
+  );
+  // Kept the same while one part is typed into, so a digit does not draw the whole pad again.
+  const onPadKey = useCallback((key: PadKey) => typeAmount((text) => applyPadKey(text, key)), [typeAmount]);
+  const onPadClear = useCallback(() => typeAmount(() => ''), [typeAmount]);
 
   // Reached without Add opening a split (a stale deep link): nothing to show.
   useEffect(() => {
@@ -90,15 +101,6 @@ export function SplitScreen() {
 
   const update = (key: string, patch: Partial<DraftPart>) =>
     setParts((prev) => prev.map((p) => (p.key === key ? { ...p, ...patch } : p)));
-
-  const onPadKey = (key: PadKey) => {
-    if (!targetPart) return;
-    const targetKey = targetPart.key;
-    // From the latest text, so two quick presses never start from the same stale value.
-    setParts((prev) =>
-      prev.map((p) => (p.key === targetKey ? { ...p, amountText: applyPadKey(p.amountText, key) } : p))
-    );
-  };
 
   const removePart = (key: string) => {
     if (!canRemovePart(parts, key)) return;
@@ -157,7 +159,7 @@ export function SplitScreen() {
     ? { text: overLine, bad: true }
     : parts.length < 2
       ? {
-          text: 'The first category holds whatever the others don’t, so the split adds up on its own.',
+          text: 'The first category keeps what the others leave.',
           bad: false,
         }
       : null;
@@ -188,7 +190,6 @@ export function SplitScreen() {
         ref={scrollRef}
         onScroll={scrollHandler}
         scrollEventThrottle={16}
-
         contentContainerStyle={[
           styles.content,
           { paddingTop: headerHeight + theme.layout.screenTopGap, paddingBottom: 24 },
@@ -233,10 +234,13 @@ export function SplitScreen() {
             const pct = amount > 0 && totalMinor > 0 ? (amount / totalMinor) * 100 : 0;
             const share = pct > 0 ? `${pct < 1 ? '<1' : Math.round(pct)}%` : null;
             return (
-              <View key={p.key} style={[h.row, styles.partRow, i > 0 && h.divider]}>
+              <View
+                key={p.key}
+                style={[h.row, styles.partRow, stacked && styles.partRowStacked, i > 0 && h.divider]}
+              >
                 <ScaleButton
                   onPress={() => openPicker({ mode: 'change', key: p.key })}
-                  style={styles.pickArea}
+                  style={[styles.pickArea, stacked && styles.pickAreaStacked]}
                   accessibilityRole="button"
                   accessibilityLabel={`${cat ? categorySpoken(cat.name, parentOf(p)) : 'No category yet'}. Change category`}
                 >
@@ -264,19 +268,15 @@ export function SplitScreen() {
                   <View
                     style={[
                       styles.box,
+                      stacked && styles.boxStacked,
                       styles.restBox,
-                      { backgroundColor: shade(secondary, 94) },
-                      rest <= 0 && parts.length > 1 && styles.restBoxBad,
+                      nothingLeft && styles.restBoxBad,
                     ]}
                     accessible
                     accessibilityLabel={`${nameOf(p.key)} holds the rest, ${money(Math.max(0, rest))}`}
                   >
-                    <Text style={[styles.restLabel, rest <= 0 && parts.length > 1 && styles.bad]}>
-                      The rest
-                    </Text>
-                    <Text
-                      style={[styles.boxText, styles.restText, rest <= 0 && parts.length > 1 && styles.bad]}
-                    >
+                    <Text style={[styles.restLabel, nothingLeft && styles.bad]}>The rest</Text>
+                    <Text style={[styles.boxText, nothingLeft && styles.bad]}>
                       {money(Math.max(0, rest))}
                     </Text>
                   </View>
@@ -286,7 +286,7 @@ export function SplitScreen() {
                       haptics.tap();
                       setTarget(p.key);
                     }}
-                    style={[styles.box, live && styles.boxLive]}
+                    style={[styles.box, stacked && styles.boxStacked, live && styles.boxLive]}
                     accessibilityRole="button"
                     accessibilityState={{ selected: live }}
                     accessibilityLabel={`${nameOf(p.key)} amount, ${money(amount)}. Type it`}
@@ -326,14 +326,14 @@ export function SplitScreen() {
         </ListCard>
       </ReanimatedAnimated.ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+      <View style={[styles.footer, { paddingBottom: insets.bottom + 8 }]}>
         {status && <Text style={[styles.status, status.bad && styles.bad]}>{status.text}</Text>}
         {targetPart ? (
           <>
             <Text style={styles.typing} numberOfLines={2}>
               Typing into <Text style={styles.typingName}>{nameOf(targetPart.key)}</Text>
             </Text>
-            <AmountPad onKey={onPadKey} onClear={() => update(targetPart.key, { amountText: '' })}>
+            <AmountPad sky onKey={onPadKey} onClear={onPadClear}>
               {doneButton}
             </AmountPad>
           </>
@@ -361,7 +361,6 @@ export function SplitScreen() {
             categories={categories}
             selectedId={pickingKey ? (parts.find((p) => p.key === pickingKey)?.categoryId ?? null) : null}
             onSelect={onPickCategory}
-            variant="medal"
             searchable
             // Already in this split: faded, so it's clear which ones are taken.
             dimmedIds={parts
@@ -396,22 +395,28 @@ const styles = themedStyles(() =>
     dot: { width: 7, height: 7, borderRadius: 4 },
     share: { flexShrink: 1 },
     pickArea: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 },
+    // Large text: the category on a row of its own, its amount under it, so neither breaks mid-word.
+    partRowStacked: { flexWrap: 'wrap' },
+    pickAreaStacked: { flexBasis: '100%' },
+    boxStacked: { flexGrow: 1 },
     placeholder: { color: theme.colors.textMuted, fontFamily: theme.font.body },
     box: {
       minWidth: 96,
+      minHeight: theme.accessibility.minTouchTarget,
       alignItems: 'flex-end',
+      justifyContent: 'center',
       paddingHorizontal: 10,
-      paddingVertical: 8,
+      paddingVertical: 6,
       borderRadius: theme.radius.md,
       backgroundColor: theme.colors.surface,
       borderWidth: 1,
       borderColor: theme.colors.borderSoft,
     },
-    boxLive: { borderColor: theme.colors.textSecondary, backgroundColor: theme.colors.surface },
+    boxLive: { borderColor: theme.colors.textSecondary },
     boxRow: { flexDirection: 'row', alignItems: 'center' },
     boxText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
     caret: { width: 1.5, height: 15, backgroundColor: theme.colors.action, marginLeft: 2 },
-    restBox: { paddingVertical: 6, backgroundColor: theme.colors.incomeTint },
+    restBox: { backgroundColor: theme.colors.incomeTint },
     restBoxBad: { backgroundColor: theme.colors.expenseTint },
     restLabel: {
       fontFamily: theme.font.bodyMedium,
@@ -419,7 +424,6 @@ const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
       marginBottom: 1,
     },
-    restText: { color: theme.colors.textPrimary },
     bad: { color: theme.colors.expenseText },
     // Narrow to look at, 44 wide to touch with the hit slop. The first row keeps the same space empty.
     remove: { width: 32, height: 44, alignItems: 'center', justifyContent: 'center' },
@@ -433,15 +437,13 @@ const styles = themedStyles(() =>
       textAlign: 'center',
       marginBottom: 8,
     },
-    // A glass dock over the wallpaper.
+    // The same dock as Add's.
     footer: {
       borderTopLeftRadius: theme.radius.xl2,
       borderTopRightRadius: theme.radius.xl2,
-      borderWidth: 1,
-      borderBottomWidth: 0,
-      borderColor: theme.colors.borderSoft,
-      backgroundColor: theme.colors.surface,
-      boxShadow: '0px -8px 24px rgba(18,19,15,0.06)',
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: theme.colors.home.edge,
+      backgroundColor: theme.colors.home.surface,
       paddingHorizontal: 16,
       paddingTop: 8,
     },

@@ -1,4 +1,4 @@
-import { openPeriod, previewFor, stepPeriod } from './exportChoice';
+import { monthSpan, openPeriod, previewFor, stepPeriod } from './exportChoice';
 
 const months = [
   { month: '2026-09', count: 312, spentMinor: 4826000 },
@@ -38,5 +38,11 @@ describe('export picker choices', () => {
     expect(openPeriod(months, 'month', '2026-10-23')).toEqual({ kind: 'month', year: 2026, month: 9 });
     expect(openPeriod(months, 'year', '2026-10-23')).toEqual({ kind: 'year', year: 2026 });
     expect(openPeriod([], 'month', '2026-10-23')).toEqual({ kind: 'month', year: 2026, month: 10 });
+  });
+
+  it('names the span All time covers', () => {
+    expect(monthSpan(months)).toBe('Dec 2025 – Sep 2026');
+    expect(monthSpan(months.slice(0, 1))).toBe('Sep 2026');
+    expect(monthSpan([])).toBe('All time');
   });
 });

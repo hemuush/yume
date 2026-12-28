@@ -11,6 +11,7 @@ import { themedStyles } from '@/theme/themedStyles';
 import { formatMoneyExact } from '@/lib/money';
 import { dayMonth } from '@/lib/dateLabels';
 import { useToday } from '@/hooks/useToday';
+import { PLAN_DAYS } from './planOverview';
 import type { AccountShortfall } from './accountShortfalls';
 
 function summary(gap: AccountShortfall, today: string) {
@@ -50,10 +51,6 @@ export function ShortfallNotice({ gaps, today }: { gaps: AccountShortfall[]; tod
       {open && (
         <ModalSheet visible title="Projected shortfalls" onClose={() => setOpen(false)}>
           <View style={s.body}>
-            <Text style={s.detail}>
-              First shortfall per account in the next 30 days. Based on scheduled payments and expected income
-              by day’s end. Payment times can vary.
-            </Text>
             {gaps.map((gap) => (
               <View key={gap.accountId} style={s.group}>
                 <Text style={s.heading}>{summary(gap, today)}</Text>
@@ -75,8 +72,7 @@ export function ShortfallNotice({ gaps, today }: { gaps: AccountShortfall[]; tod
               </View>
             ))}
             <Text style={s.detail}>
-              Only payments linked to an account are included. Check your bank before recording a transfer in
-              Yume.
+              Next {PLAN_DAYS} days, from scheduled income and payments linked to an account.
             </Text>
           </View>
         </ModalSheet>
@@ -113,7 +109,7 @@ const s = themedStyles(() =>
       gap: 8,
       paddingVertical: 8,
       paddingHorizontal: 12,
-      borderRadius: 12,
+      borderRadius: theme.radius.md,
       backgroundColor: theme.colors.expenseTint,
     },
     label: { flex: 1, fontFamily: theme.font.bodyBold, color: theme.colors.expenseText, fontSize: 13 },

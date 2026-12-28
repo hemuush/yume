@@ -111,7 +111,7 @@ export function ActivityHero({
           </Text>
         ) : entryCount != null ? (
           <Text style={styles.changeText}>
-            {entryCount} {entryCount === 1 ? 'entry' : 'entries'} in this {viewScope}
+            {entryCount} {entryCount === 1 ? 'entry' : 'entries'}
           </Text>
         ) : null}
       </View>
@@ -191,8 +191,8 @@ const styles = themedStyles(() =>
     kicker: { fontFamily: theme.font.bodyMedium, fontSize: 13, lineHeight: 17, color: homeInk.secondary },
     figure: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 30,
-      lineHeight: 35,
+      fontSize: 28,
+      lineHeight: 34,
       letterSpacing: -0.9,
       fontVariant: ['tabular-nums'],
       color: homeInk.text,

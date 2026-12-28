@@ -162,7 +162,7 @@ The EAS profiles are defined in [eas.json](eas.json). Building through EAS requi
 using the installed app does not.
 
 ```bash
-npm install -g eas-cli
+npm install -g eas-cli@28.5.0 # the version CI builds with
 eas login
 eas build --platform android --profile preview
 ```

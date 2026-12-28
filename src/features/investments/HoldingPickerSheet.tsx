@@ -1,10 +1,7 @@
 import { ModalSheet } from '@/components/ModalSheet';
 import { SettingsRow } from '@/components/SettingsRow';
-import { Text } from '@/components/Text';
-import { cardSurface } from '@/components/CardSurface';
 import { screenStyles as h } from '@/components/screenStyles';
 import { View } from 'react-native';
-import { theme } from '@/constants/theme';
 import { formatMaskableMoney } from '@/lib/money';
 import { INVESTMENT_KIND_LABEL } from '@/lib/investment';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -27,7 +24,7 @@ export function HoldingPickerSheet({
   const { hideAmounts } = usePrivacy();
   return (
     <ModalSheet visible={visible} title={title} onClose={onClose}>
-      <View style={[h.card, h.cardInSheet, cardSurface.neutral]}>
+      <View style={[h.card, h.cardInSheet]}>
         {holdings.map((holding, i) => (
           <SettingsRow
             key={holding.id}
@@ -48,11 +45,6 @@ export function HoldingPickerSheet({
           />
         ))}
       </View>
-      {holdings.length === 0 && (
-        <Text style={{ fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textMuted }}>
-          Add an investment first.
-        </Text>
-      )}
     </ModalSheet>
   );
 }

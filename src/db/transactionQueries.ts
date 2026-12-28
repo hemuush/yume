@@ -247,6 +247,8 @@ export async function getRepeatEntries(
   const since = addDaysToIsoDate(today, -90);
   // `t.note` is a bare column next to the single MAX(): SQLite takes it from
   // that same row, i.e. the most recent occurrence's note.
+  // The pluses keep SQLite off the indexes on split and loan: nearly every entry has neither, so it would read the whole
+  // ledger through them instead of the 90 days wanted, each time Add opens.
   const rows = await db.getAllAsync<{
     type: 'expense' | 'income';
     account_id: string;
@@ -270,8 +272,8 @@ export async function getRepeatEntries(
      JOIN categories c ON c.id = t.category_id
      LEFT JOIN categories pc ON pc.id = c.parent_id
      JOIN accounts a ON a.id = t.account_id
-     WHERE t.type IN ('expense', 'income') AND (? IS NULL OR t.type = ?) AND t.loan_id IS NULL AND t.is_refund = 0
-       AND t.split_id IS NULL
+     WHERE t.type IN ('expense', 'income') AND (? IS NULL OR t.type = ?) AND +t.loan_id IS NULL AND t.is_refund = 0
+       AND +t.split_id IS NULL
        AND c.archived = 0 AND c.is_system = 0 AND a.archived = 0 AND a.type != 'savings'
        AND t.date >= ? AND t.date <= ?
        AND NOT EXISTS (SELECT 1 FROM loan_payments lp WHERE lp.transaction_id = t.id)

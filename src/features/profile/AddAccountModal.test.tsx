@@ -17,6 +17,7 @@ jest.mock('@/components/ModalSheet', () => ({
       footer
     ),
 }));
+jest.mock('@/components/AppDialog', () => ({ showAlert: jest.fn() }));
 jest.mock('@/components/DraftCard', () => ({
   DraftCard: (p: { icon: string }) =>
     require('react').createElement(require('react-native').View, { testID: 'draft', icon: p.icon }),
@@ -26,10 +27,6 @@ jest.mock('@/components/Chip', () => ({ Chip: () => null }));
 jest.mock('@/components/PrimaryButton', () => ({ PrimaryButton: () => null }));
 jest.mock('@/components/ToggleSwitch', () => ({ ToggleSwitch: () => null }));
 jest.mock('@/components/AmountField', () => ({ AmountField: () => null }));
-jest.mock('./CardCycleFields', () => ({
-  ...jest.requireActual('./CardCycleFields'),
-  CardCycleFields: () => null,
-}));
 jest.mock('@/theme/AccentContext', () => ({ useAccent: () => ({ accent: '#8FCBFF' }) }));
 
 const mockCreateAccount = jest.fn();
@@ -51,6 +48,7 @@ jest.mock('@/db/settings', () => ({
 }));
 
 import { toLocalIsoDate } from '@/lib/date';
+import { showAlert } from '@/components/AppDialog';
 import { AddAccountModal } from './AddAccountModal';
 
 // The form widgets are mocked to null; their props are still readable from the element tree.
@@ -74,7 +72,7 @@ async function render(onCreated = jest.fn(), onClose = jest.fn()) {
 async function fillTrackedSavings(tree: ReactTestRenderer) {
   await act(async () => byProps(tree, { label: 'Name' }).props.onChangeText('Gold pot'));
   await act(async () => byProps(tree, { label: 'Investment' }).props.onPress());
-  await act(async () => byProps(tree, { label: 'Worth today (optional)' }).props.onChangeText('12000'));
+  await act(async () => byProps(tree, { label: 'Worth now (optional)' }).props.onChangeText('12000'));
 }
 
 const save = (tree: ReactTestRenderer) =>
@@ -250,7 +248,7 @@ describe('Money put in before Yume', () => {
   const fill = async (tree: ReactTestRenderer, opening: string, worth: string) => {
     await fillTrackedSavings(tree);
     await act(async () => byProps(tree, { label: 'Invested before Yume' }).props.onChangeText(opening));
-    await act(async () => byProps(tree, { label: 'Worth today (optional)' }).props.onChangeText(worth));
+    await act(async () => byProps(tree, { label: 'Worth now (optional)' }).props.onChangeText(worth));
   };
   const saved = async (tree: ReactTestRenderer) => {
     await save(tree);
@@ -397,5 +395,43 @@ it('clears minimum payment terms between consecutive credit cards', async () => 
   expect(mockCreateAccount).toHaveBeenLastCalledWith(
     expect.objectContaining({ name: 'Card B', minDueBp: null, minDueFloorMinor: null })
   );
+  act(() => tree.unmount());
+});
+
+it('starts clean after any close, so typed card debt cannot come back as bank money', async () => {
+  const { tree, onClose, onCreated } = await render();
+  await act(async () => byProps(tree, { label: 'Name' }).props.onChangeText('My card'));
+  await act(async () => tree.root.findByProps({ testID: 'sheet' }).props.onClose());
+  // What was typed is not dropped without asking.
+  expect(onClose).not.toHaveBeenCalled();
+  await act(async () =>
+    jest.mocked(showAlert).mock.lastCall![2]!.find((b) => b.text === 'Discard')!.onPress!()
+  );
+  expect(onClose).toHaveBeenCalledTimes(1);
+  act(() => tree.update(<AddAccountModal visible={false} onClose={onClose} onCreated={onCreated} />));
+  await act(async () => tree.update(<AddAccountModal visible onClose={onClose} onCreated={onCreated} />));
+  expect(byProps(tree, { label: 'Name' }).props.value).toBe('');
+  expect(onCreated).not.toHaveBeenCalled();
+  act(() => tree.unmount());
+});
+
+it('asks before closing only when something was entered', async () => {
+  const { tree, onClose } = await render();
+  const close = () => act(async () => tree.root.findByProps({ testID: 'sheet' }).props.onClose());
+  const opening = () => tree.root.findAll((n) => n.props.value === '0' && n.props.onChangeText)[0];
+  jest.mocked(showAlert).mockClear();
+  // Emptying the 0 the balance opens on enters nothing.
+  act(() => opening().props.onChangeText(''));
+  await close();
+  expect(showAlert).not.toHaveBeenCalled();
+  expect(onClose).toHaveBeenCalledTimes(1);
+
+  // Dates that were set are entered too.
+  for (const label of ['Investment', 'Fixed deposit'])
+    await act(async () => byProps(tree, { label }).props.onPress());
+  await act(async () => byProps(tree, { label: 'Set a maturity date' }).props.onPress());
+  await close();
+  expect(showAlert).toHaveBeenCalledTimes(1);
+  expect(onClose).toHaveBeenCalledTimes(1);
   act(() => tree.unmount());
 });

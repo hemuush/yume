@@ -9,8 +9,10 @@ import { theme } from '@/constants/theme';
 import { haptics } from '@/lib/haptics';
 import { Account } from '@/types';
 import { styles } from '@/features/add/add.styles';
+import { formatMaskableMoney } from '@/lib/money';
 import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
+import { usePrivacy } from '@/theme/PrivacyContext';
 import { useStacked } from '@/hooks/useStacked';
 
 /** Accounts as rows with their kind and balance, the picked one outlined: Add's account sheets. */
@@ -24,6 +26,7 @@ export function AccountPickList({
   onPick: (id: string) => void;
 }) {
   const { accent } = useAccent();
+  const { hideAmounts } = usePrivacy();
   const stacked = useStacked();
   return (
     <View style={styles.pickList}>
@@ -41,12 +44,18 @@ export function AccountPickList({
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
             accessibilityLabel={`${a.name}, ${typeLabel.replaceAll(' · ', ', ')}`}
+            accessibilityValue={{
+              text: formatMaskableMoney(a.currentBalanceMinor, {
+                currency: a.currency,
+                masked: hideAmounts && a.type === 'savings',
+              }),
+            }}
           >
             <View style={[styles.transferIcon, { backgroundColor: accountBadgeColor(a.type, accent) }]}>
               <MaterialCommunityIcons
                 name={accountIcon(a.type, a.investment) as McIconName}
                 size={18}
-                color={theme.colors.ink}
+                color={theme.colors.onFlat}
               />
             </View>
             <View style={styles.transferMid}>

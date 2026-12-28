@@ -1,3 +1,4 @@
+import { useConfirmClose } from '@/hooks/useConfirmClose';
 import { useSheetMutation } from '@/hooks/useSheetMutation';
 import { SheetFlow } from '@/components/SheetFlow';
 import { useState } from 'react';
@@ -15,11 +16,10 @@ import { toLocalIsoDate, addMonthsToIsoDate } from '@/lib/date';
 import { DateField } from '@/components/DateField';
 import { Account, SavingsGoal } from '@/types';
 import { ModalSheet, SheetLink } from '@/components/ModalSheet';
-import { InsightDisclosure } from '@/components/InsightCard';
 import { modalFooterStyles as f } from '@/constants/theme';
 import { GoalDraftHero } from './GoalDraftHero';
 import { FormInput } from '@/components/FormInput';
-import { AmountField } from '@/components/AmountField';
+import { PrivateAmountField } from '@/components/PrivateAmountField';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ToggleSwitch } from '@/components/ToggleSwitch';
 import { ContributeModal } from './ContributeModal';
@@ -28,6 +28,7 @@ import { useUndoToast } from '@/components/UndoToast';
 import { haptics } from '@/lib/haptics';
 import { styles } from './goals.styles';
 import { showAlert } from '@/components/AppDialog';
+import { FormError } from '@/components/FormError';
 
 /**
  * Edit/archive/delete a goal (from a GoalTile). Hand-added progress (`currentAmountMinor > 0`) means Archive
@@ -71,6 +72,17 @@ function GoalDetailForm({
   const [tracksAccount, setTracksAccount] = useState(goal.tracksAccount);
   const [reservesAccount, setReservesAccount] = useState(!!goal.reservesAccount);
 
+  const entered = JSON.stringify([
+    name,
+    target,
+    hasTargetDate && targetDateValue,
+    linkedAccountId,
+    tracksAccount,
+    reservesAccount,
+  ]);
+  const [openedWith] = useState(entered);
+  const askThenClose = useConfirmClose(() => !saved && entered !== openedWith, onClose);
+
   // Same rule as AddGoalModal: picking a savings account starts on Follow, any other starts by hand.
   const pickAccount = (id: string | null) => {
     setFollowProgress(id === goal.linkedAccountId && goal.tracksAccount ? goal.currentAmountMinor : null);
@@ -102,14 +114,14 @@ function GoalDetailForm({
 
   const confirmArchive = (release = false) => {
     showAlert(
-      'Archive this goal?',
+      `Archive “${goal.name}”?`,
       goal.reservesAccount
         ? release
-          ? 'Release its reserved money and archive this goal. The account balance stays unchanged.'
-          : 'Archive this goal and keep its money reserved. It stays unavailable to other goals until released.'
+          ? 'Its reserved money is released. The account balance stays the same.'
+          : 'Its money stays reserved, so other goals can’t use it until you release it.'
         : goal.tracksAccount
-          ? 'Automatic tracking stops. Archived progress shows zero. Your account balance stays unchanged. Unarchiving resumes tracking the available balance.'
-          : 'It disappears from the active list, but its saved amount stays exactly as it is. You can unarchive it later.',
+          ? 'Tracking stops and its progress shows zero. The account balance stays the same. Unarchive it to track again.'
+          : 'Hides it from the active list. Its saved amount stays. You can unarchive it later.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -150,26 +162,24 @@ function GoalDetailForm({
       : (goal.manualAmountMinor ??
         (!goal.tracksAccount && !goal.reservesAccount ? goal.currentAmountMinor : 0));
 
-  // Calm-sheets layout: a live card of the goal as typed, then the form. Archive/delete is a quiet link at
-  // the end.
-
+  // A live card of the goal as typed, then the form. Archive and delete are quiet links at the end.
   return (
     <SheetFlow>
       <ModalSheet
         flowPage
         dismissible={!saving}
-        title={backLabel ? 'Edit goal' : 'Goal details'}
+        title="Edit goal"
         backLabel={backLabel}
         visible={!manageReservation}
-        onClose={onClose}
+        onClose={askThenClose}
         footer={
           <View style={f.footerCol}>
-            {error && <Text style={styles.errorText}>{error}</Text>}
+            <FormError message={error} style={styles.errorText} />
             <PrimaryButton
               loading={saving}
               title={saving ? 'Saving…' : saved ? 'Goal saved' : 'Save changes'}
               onPress={submit}
-              disabled={saving || busy}
+              disabled={busy}
             />
           </View>
         }
@@ -195,7 +205,8 @@ function GoalDetailForm({
             maxLength={80}
             placeholder="e.g. Goa trip"
           />
-          <AmountField
+          <PrivateAmountField
+            sensitive
             label="Target amount"
             editable={!busy}
             value={target}
@@ -234,14 +245,13 @@ function GoalDetailForm({
           {goal.reservesAccount && (
             <>
               <Text style={styles.modalHint}>
-                Release this reservation before changing the account or tracking mode. Earlier manual progress
-                is kept separately.
+                Release the reservation to change the account or how it’s tracked.
               </Text>
               <PrimaryButton
                 variant="secondary"
                 title="Manage reservation"
                 onPress={() => setManageReservation(true)}
-                disabled={busy || saving}
+                disabled={busy}
               />
             </>
           )}
@@ -252,36 +262,34 @@ function GoalDetailForm({
             </>
           )}
 
-          <InsightDisclosure title="More options">
-            {goal.archived ? (
+          {goal.archived ? (
+            <SheetLink
+              label={busy ? 'Working…' : 'Unarchive goal'}
+              onPress={onUnarchive}
+              disabled={busy}
+              danger={false}
+            />
+          ) : goal.hasHistory ||
+            (!goal.tracksAccount && (goal.currentAmountMinor > 0 || goal.reservesAccount)) ? (
+            <View>
               <SheetLink
-                label={busy ? 'Working…' : 'Unarchive goal'}
-                onPress={onUnarchive}
+                label={
+                  busy ? 'Working…' : goal.reservesAccount ? 'Archive and keep reserved' : 'Archive goal'
+                }
+                onPress={() => confirmArchive()}
                 disabled={busy}
-                danger={false}
               />
-            ) : goal.hasHistory ||
-              (!goal.tracksAccount && (goal.currentAmountMinor > 0 || goal.reservesAccount)) ? (
-              <View>
+              {goal.reservesAccount && (
                 <SheetLink
-                  label={
-                    busy ? 'Working…' : goal.reservesAccount ? 'Archive and keep reserved' : 'Archive goal'
-                  }
-                  onPress={() => confirmArchive()}
+                  label="Release reservation and archive"
+                  onPress={() => confirmArchive(true)}
                   disabled={busy}
                 />
-                {goal.reservesAccount && (
-                  <SheetLink
-                    label="Release reservation and archive"
-                    onPress={() => confirmArchive(true)}
-                    disabled={busy}
-                  />
-                )}
-              </View>
-            ) : (
-              <SheetLink label={busy ? 'Working…' : 'Delete goal'} onPress={confirmDelete} disabled={busy} />
-            )}
-          </InsightDisclosure>
+              )}
+            </View>
+          ) : (
+            <SheetLink label={busy ? 'Working…' : 'Delete goal'} onPress={confirmDelete} disabled={busy} />
+          )}
         </View>
       </ModalSheet>
       <ContributeModal

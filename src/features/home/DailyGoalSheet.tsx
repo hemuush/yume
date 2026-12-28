@@ -5,8 +5,10 @@ import { Chip } from '@/components/Chip';
 import { ModalSheet, SheetLink } from '@/components/ModalSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Text } from '@/components/Text';
+import { FormError } from '@/components/FormError';
 import { theme } from '@/constants/theme';
 import { setDailySpendingGoal } from '@/db/settings';
+import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { errorMessage } from '@/lib/errorMessage';
 import { formatMoney, toMajor, toMinor } from '@/lib/money';
 import { themedStyles } from '@/theme/themedStyles';
@@ -49,7 +51,7 @@ export function DailyGoalSheet({
     }
   }, [visible, goalMinor]);
 
-  const run = async (value: number | null) => {
+  const run = useSaveOnce(async (value: number | null) => {
     setSaving(true);
     setError(null);
     try {
@@ -61,14 +63,14 @@ export function DailyGoalSheet({
     } finally {
       setSaving(false);
     }
-  };
+  });
   const save = () => {
     const minor = toMinor(parseFloat(input || '0'));
     if (!Number.isFinite(minor) || minor <= 0) {
       setError('Enter a valid daily amount');
       return;
     }
-    void run(minor);
+    return run(minor);
   };
   const typed = toMinor(parseFloat(input || '0'));
   return (
@@ -77,8 +79,13 @@ export function DailyGoalSheet({
       onClose={onClose}
       dismissible={!saving}
       title="Daily goal"
-      subtitle="Home shows what is left of it each day, and Suu’s garden counts the days under it"
-      footer={<PrimaryButton title={saving ? 'Saving…' : 'Save goal'} loading={saving} onPress={save} />}
+      footer={
+        <PrimaryButton
+          title={saving ? 'Saving…' : 'Save goal'}
+          loading={saving}
+          onPress={() => void save()}
+        />
+      }
     >
       <AmountField label="A day" value={input} onChangeText={setInput} placeholder="e.g. 2000" />
       <View style={styles.picks}>
@@ -96,7 +103,7 @@ export function DailyGoalSheet({
           This month’s money allows about {formatMoney(paceMinor, currency)} a day from here.
         </Text>
       )}
-      {error && <Text style={styles.error}>{error}</Text>}
+      <FormError message={error} style={styles.error} />
       {goalMinor != null && <SheetLink label="Remove the goal" onPress={() => void run(null)} />}
     </ModalSheet>
   );

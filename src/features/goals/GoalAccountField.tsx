@@ -93,13 +93,13 @@ export function GoalAccountField({
 
       {account && (
         <>
-          <View style={styles.followGroup}>
+          <View style={styles.followGroup} accessibilityRole="radiogroup">
             {showReserve && (
               <FollowOption
                 first
                 on={reserves}
                 title={`Reserve from ${account.name}`}
-                sub="Set aside a share for this goal. Reserve money after saving."
+                sub="Set part of it aside for this goal."
                 onPress={() => {
                   onChangeTracks(false);
                   onChangeReserves(true);
@@ -110,7 +110,7 @@ export function GoalAccountField({
               first={!showReserve}
               on={tracks && !reserves}
               title={`Follow ${account.name}`}
-              sub="Automatically track what’s left after wishlist and goal reservations."
+              sub="Counts what’s left after goal and wishlist reservations."
               onPress={() => {
                 onChangeReserves?.(false);
                 onChangeTracks(true);
@@ -119,7 +119,7 @@ export function GoalAccountField({
             <FollowOption
               on={!tracks && !reserves}
               title="I’ll add money myself"
-              sub="Tap + Add money as you save. The account is just a label."
+              sub="The account is only a label."
               onPress={() => {
                 onChangeReserves?.(false);
                 onChangeTracks(false);
@@ -141,6 +141,7 @@ export function GoalAccountField({
             <Pressable
               accessibilityRole="button"
               onPress={() => setRetry((n) => n + 1)}
+              hitSlop={6}
               style={withPressed()}
             >
               <Text style={styles.followWarn}>Couldn’t refresh progress. Tap to retry.</Text>
@@ -185,6 +186,7 @@ function FollowOption({
       accessibilityRole="radio"
       accessibilityState={{ checked: on }}
       accessibilityLabel={title}
+      accessibilityHint={sub}
     >
       <View style={[styles.followDot, on && styles.followDotOn]} />
       <View style={{ flex: 1 }}>

@@ -1,6 +1,5 @@
 import { SolidFade } from '@/components/SolidFade';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
-import { Appear } from '@/components/Appear';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useMemo, useState } from 'react';
 import { View, Pressable } from 'react-native';
@@ -87,7 +86,7 @@ export function YouSection({
   const countedAccounts = accounts.filter((a) => a.currency === defaultCurrency).length;
   const otherCurrencyAccounts = accounts.length - countedAccounts;
   const heroSub = [
-    `across ${countedAccounts} ${countedAccounts === 1 ? 'account' : 'accounts'}`,
+    `${countedAccounts} ${countedAccounts === 1 ? 'account' : 'accounts'}`,
     otherCurrencyAccounts > 0 ? `${otherCurrencyAccounts} in another currency` : null,
     masked ? 'savings hidden' : null,
   ]
@@ -114,7 +113,15 @@ export function YouSection({
   );
 
   if (!hasData && loadError)
-    return <ScreenLoadError title="your accounts" message={loadError} onRetry={() => void load()} embedded />;
+    return (
+      <ScreenLoadError
+        title="your accounts"
+        message={loadError}
+        onRetry={() => void load()}
+        embedded
+        placement="section"
+      />
+    );
 
   if (!loaded && !loadError) {
     // Not a full-screen gate: the shell's header, identity and tabs are already visible; this only fills
@@ -133,13 +140,15 @@ export function YouSection({
   }
 
   return (
-    <>
+    <SolidFade>
       {loadError && (
-        <Appear style={styles.errorBanner}>
-          <Text style={styles.errorTitle}>Couldn’t load your data</Text>
-          <Text style={styles.errorDetail}>{loadError}</Text>
-          <PrimaryButton title="Retry" compact variant="secondary" onPress={() => void load()} />
-        </Appear>
+        <ScreenLoadError
+          title="your data"
+          message={loadError}
+          onRetry={() => void load()}
+          embedded
+          placement="section"
+        />
       )}
 
       {accounts.length > 0 && (
@@ -171,13 +180,15 @@ export function YouSection({
                   }}
                   accessibilityRole="button"
                   accessibilityLabel={list ? 'Show account tiles' : 'Show compact account list'}
+                  hitSlop={4}
                   style={withPressedTint(accent, styles.layoutButton)}
                 >
-                  <Feather name={list ? 'grid' : 'list'} size={18} color={theme.colors.link} />
+                  <Feather name={list ? 'grid' : 'list'} size={16} color={theme.colors.link} />
                 </Pressable>
               )}
               <Pressable
                 onPress={sheets.openAdd}
+                hitSlop={4}
                 accessibilityRole="button"
                 accessibilityLabel="Add an account"
                 style={withPressedTint(accent, styles.addLink)}
@@ -192,7 +203,7 @@ export function YouSection({
         {accounts.length === 0 ? (
           <EmptyState
             title="Add your first account"
-            subtitle="Track a bank account, cash or wallet. Use its current balance as your starting balance."
+            subtitle="A bank account, cash or a wallet, with what it holds today."
           >
             <PrimaryButton title="Add an account" onPress={sheets.openAdd} />
           </EmptyState>
@@ -211,7 +222,7 @@ export function YouSection({
 
       {accounts.length === 0 && showTracked && <ListCard style={styles.settingsCard}>{trackedCard}</ListCard>}
 
-      <View style={{ marginTop: 12 }}>
+      <View style={{ marginTop: 8 }}>
         <LinkTiles
           entries={txCount}
           loans={activeLoanCount}
@@ -223,6 +234,6 @@ export function YouSection({
       </View>
 
       <YouSheets sheets={sheets} reload={load} />
-    </>
+    </SolidFade>
   );
 }

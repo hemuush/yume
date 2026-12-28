@@ -12,6 +12,12 @@ import { repairTrackedRefundLabels } from '@/db/refundLabels';
 export const RESTORE_RECOVERY_KEY = 'restore_recovery_id';
 
 /**
+ * The start-up repairs stamp (db/client.ts) says what this phone's own tables have been through, never the backup's.
+ * A newer phone's stamp on an older build would make the next update skip the columns it still has to add.
+ */
+const REPAIRS_KEY = 'repairs_version';
+
+/**
  * Phone-owned settings: always the current phone's values, never the backup's. The folder URI is a storage
  * grant valid only on the install that made it, and the last-backup status describes this phone's backups.
  */
@@ -128,6 +134,7 @@ export async function buildBackupSnapshotOn(db: AppDb): Promise<BackupSnapshot> 
               (row) =>
                 row.key !== ENTRY_DRAFT_KEY &&
                 row.key !== 'notification_scheduled_topics' &&
+                row.key !== REPAIRS_KEY &&
                 row.key !== RESTORE_RECOVERY_KEY
             )
             .map(withoutNotificationAcceptance);
@@ -486,7 +493,11 @@ export async function restoreFromSnapshotOn(
             : table === 'wishlist_items' && detached.has(sourceRow)
               ? { ...sourceRow, purchase_id: null }
               : sourceRow;
-        if (table === 'settings' && (row.key === ENTRY_DRAFT_KEY || row.key === RESTORE_RECOVERY_KEY))
+        // Without a stamp the repairs run at the next launch, which data from an older backup needs anyway.
+        if (
+          table === 'settings' &&
+          (row.key === ENTRY_DRAFT_KEY || row.key === RESTORE_RECOVERY_KEY || row.key === REPAIRS_KEY)
+        )
           continue;
         const columns: string[] = [];
         for (const key of Object.keys(row)) {

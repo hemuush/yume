@@ -5,7 +5,7 @@ import { newId } from '@/lib/id';
 import { normalizeCategoryIcon } from '@/lib/categoryIcon';
 import { captureRows, restoreRows, RowSnapshot } from './undoSnapshot';
 import { Category } from '@/types';
-import { refreshPrivacyNotificationsAfterCommit } from './afterCommit';
+import { rebuildNotificationsAfterCommit, refreshPrivacyNotificationsAfterCommit } from './afterCommit';
 import { CATEGORY_SELECT, rowToCategory, listCategories, getCategoryUseCounts } from './categoryList';
 
 export { listCategories, getCategoryUseCounts };
@@ -23,13 +23,14 @@ async function refreshCategoryPrivacy(onReminderRefreshFailed?: () => void): Pro
  */
 export async function listMostUsedExpenseCategories(limit: number, sinceIso: string): Promise<Category[]> {
   const db = await getDb();
+  // The pluses have SQLite find the recent entries by date, not walk every entry category by category.
   const rows = await db.getAllAsync<CategoryRow>(
     `SELECT c.*, COALESCE(p.is_sensitive, 0) AS parent_is_sensitive FROM categories c
      LEFT JOIN categories p ON p.id = c.parent_id
      LEFT JOIN (
        SELECT category_id, COUNT(*) AS uses FROM transactions
-       WHERE type = 'expense' AND date >= ? AND category_id IS NOT NULL
-       GROUP BY category_id
+       WHERE type = 'expense' AND date >= ? AND +category_id IS NOT NULL
+       GROUP BY +category_id
      ) u ON u.category_id = c.id
      WHERE c.kind = 'expense' AND c.archived = 0 AND c.is_system = 0
      ORDER BY COALESCE(u.uses, 0) DESC, c.parent_id IS NOT NULL, c.name COLLATE NOCASE ASC, c.id ASC
@@ -221,6 +222,7 @@ export async function updateCategory(
   if (!name) throw new Error('Give the category a name');
   const db = await getDb();
   let affectsPrivacy = false;
+  let renamed = false;
   await db.withTransactionAsync(async (tx) => {
     const current = await tx.getFirstAsync<CategoryRow>('SELECT * FROM categories WHERE id = ?', [id]);
     if (!current) throw new Error('Category not found');
@@ -237,6 +239,7 @@ export async function updateCategory(
     }
     const nextIsSensitive = input.isSensitive !== undefined ? input.isSensitive : !!current.is_sensitive;
     affectsPrivacy = nextParentId !== current.parent_id || nextIsSensitive !== !!current.is_sensitive;
+    renamed = name !== current.name;
     if (nextParentId) {
       const hasChildren = await tx.getFirstAsync<{ id: string }>(
         'SELECT id FROM categories WHERE parent_id = ? LIMIT 1',
@@ -255,7 +258,10 @@ export async function updateCategory(
       [name, normalizeCategoryIcon(input.icon), input.color, nextParentId, nextIsSensitive ? 1 : 0, id]
     );
   });
-  return !affectsPrivacy || refreshPrivacyNotificationsAfterCommit();
+  if (affectsPrivacy) return refreshPrivacyNotificationsAfterCommit();
+  // Queued bill, refund and budget reminders carry the category's name.
+  if (renamed) void rebuildNotificationsAfterCommit();
+  return true;
 }
 
 /**

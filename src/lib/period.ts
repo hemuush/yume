@@ -1,11 +1,6 @@
 import type { DateRange } from '@/types';
-import {
-  toLocalIsoDate,
-  addDaysToIsoDate,
-  addMonthsToIsoDate,
-  parseLocalIsoDate,
-  wholeDaysBetween,
-} from './date';
+import { toLocalIsoDate, addDaysToIsoDate, addMonthsToIsoDate, wholeDaysBetween } from './date';
+import { dayMonth, dayMonthYear, longMonth, longMonthYear, shortMonth, shortMonthYear } from './dateLabels';
 
 type PeriodGranularity = 'month' | 'year';
 
@@ -50,22 +45,16 @@ export function previousPeriodRange(cursor: PeriodCursor, reference: Date = new 
 export function periodLabel(cursor: PeriodCursor, reference: Date = new Date()): string {
   const anchor = anchorDate(cursor, reference);
   if (cursor.granularity === 'year') return String(anchor.getFullYear());
-  const thisYear = anchor.getFullYear() === reference.getFullYear();
-  return anchor.toLocaleDateString(
-    undefined,
-    thisYear ? { month: 'long' } : { month: 'long', year: 'numeric' }
-  );
+  const month = toLocalIsoDate(anchor);
+  return anchor.getFullYear() === reference.getFullYear() ? longMonth(month) : longMonthYear(month);
 }
 
 /** "Sept", "Sept 2025", "2026": the collapsed Home header's small month pill, which shares its row with the header's buttons. */
 export function periodShortLabel(cursor: PeriodCursor, reference: Date = new Date()): string {
   const anchor = anchorDate(cursor, reference);
   if (cursor.granularity === 'year') return String(anchor.getFullYear());
-  const thisYear = anchor.getFullYear() === reference.getFullYear();
-  return anchor.toLocaleDateString(
-    undefined,
-    thisYear ? { month: 'short' } : { month: 'short', year: 'numeric' }
-  );
+  const month = toLocalIsoDate(anchor);
+  return anchor.getFullYear() === reference.getFullYear() ? shortMonth(month) : shortMonthYear(month);
 }
 
 /** Short label for the period one step back, used in "vs …" comparison text. */
@@ -167,12 +156,6 @@ export function financialYearRange(startYear: number): CustomRange {
   return { granularity: 'custom', start: `${startYear}-04-01`, end: `${startYear + 1}-03-31` };
 }
 
-const dayMonth = (iso: string, withYear: boolean) =>
-  parseLocalIsoDate(iso).toLocaleDateString(
-    undefined,
-    withYear ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' }
-  );
-
 /** "FY 2026–27", "Sep 2026", "1 Apr – 26 Sep 2026", or "20 Dec 2025 – 4 Jan 2026". */
 export function customRangeLabel(range: DateRange): string {
   const months = wholeMonths(range.start, range.end);
@@ -181,11 +164,11 @@ export function customRangeLabel(range: DateRange): string {
     return `FY ${startYear}–${String((startYear + 1) % 100).padStart(2, '0')}`;
   }
   if (months === 1) {
-    return parseLocalIsoDate(range.start).toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+    return shortMonthYear(range.start);
   }
-  if (range.start === range.end) return dayMonth(range.start, true);
+  if (range.start === range.end) return dayMonthYear(range.start);
   const sameYear = range.start.slice(0, 4) === range.end.slice(0, 4);
-  return `${dayMonth(range.start, !sameYear)} – ${dayMonth(range.end, true)}`;
+  return `${sameYear ? dayMonth(range.start) : dayMonthYear(range.start)} – ${dayMonthYear(range.end)}`;
 }
 
 export function windowLabel(w: ReportWindow, reference: Date = new Date()): string {

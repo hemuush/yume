@@ -13,13 +13,15 @@ import { ModalSheet } from '@/components/ModalSheet';
 import { modalFooterStyles as f } from '@/constants/theme';
 import { toLocalIsoDate } from '@/lib/date';
 import { DateField } from '@/components/DateField';
+import { FormError } from '@/components/FormError';
 import { styles } from './loans.styles';
 import { errorMessage } from '@/lib/errorMessage';
 import { rateProblem } from '@/lib/loanLimits';
+import { plural } from '@/lib/plural';
 
 const RATE_CHANGE_MODES: { label: string; value: 'keepEmi' | 'keepTenure' }[] = [
-  { label: 'Keep EMI, change tenure', value: 'keepEmi' },
-  { label: 'Keep tenure, change EMI', value: 'keepTenure' },
+  { label: 'Keep EMI', value: 'keepEmi' },
+  { label: 'Keep tenure', value: 'keepTenure' },
 ];
 
 export function RateChangeModal({
@@ -70,6 +72,10 @@ export function RateChangeModal({
         setError(tooHigh);
         return;
       }
+      if (rateBp === loan.interestRateAnnualBp) {
+        setError('That is the rate it has now');
+        return;
+      }
       setSaving(true);
       try {
         await applyRateChange(loan.id, { newAnnualRateBp: rateBp, effectiveDate, mode });
@@ -91,7 +97,7 @@ export function RateChangeModal({
       title="Update interest rate"
       footer={
         <View style={f.footerCol}>
-          {error && <Text style={styles.errorText}>{error}</Text>}
+          <FormError message={error} style={styles.errorText} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : 'Update rate'}
@@ -103,7 +109,7 @@ export function RateChangeModal({
     >
       <Text style={styles.cardSub}>Current rate: {(loan.interestRateAnnualBp / 100).toFixed(2)}%</Text>
       <AmountField
-        label="New annual interest rate (%)"
+        label="New rate (% a year)"
         value={newRate}
         onChangeText={setNewRate}
         placeholder="e.g. 9.75"
@@ -116,22 +122,16 @@ export function RateChangeModal({
         maxDate={toLocalIsoDate(new Date())}
         pastFacing
       />
-      <Text style={styles.hintText}>
-        Change it if your bank applied the change earlier. Add a coming change once it starts. Paid
-        instalments aren’t rewritten.
-      </Text>
-      <Text style={styles.fieldLabel}>What should change?</Text>
       <SheetTabs options={RATE_CHANGE_MODES} value={mode} onChange={setMode} />
       {mode === 'keepEmi' ? (
         <Text style={styles.hintText}>
-          EMI stays {formatMoney(loan.emiAmountMinor)}; the tenure gets shorter or longer from your next
-          unpaid instalment.
+          EMI stays {formatMoney(loan.emiAmountMinor)}. The loan ends sooner or later instead, from the next
+          unpaid EMI.
         </Text>
       ) : (
         <Text style={styles.hintText}>
-          Tenure stays at {remainingMonths} more instalment{remainingMonths === 1 ? '' : 's'}; the EMI
-          recalculates
-          {previewNewEmi != null ? `. New EMI would be ${formatMoney(previewNewEmi)}` : ''}.
+          {plural(remainingMonths, 'EMI')} left, as now.
+          {previewNewEmi != null ? ` New EMI would be ${formatMoney(previewNewEmi)}.` : ''}
         </Text>
       )}
     </ModalSheet>

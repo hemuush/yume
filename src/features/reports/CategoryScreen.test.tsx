@@ -7,7 +7,10 @@ import { Text } from 'react-native';
 
 jest.setTimeout(30000);
 let mockHidden = false;
-jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: mockHidden }) }));
+const mockToggle = jest.fn();
+jest.mock('@/theme/PrivacyContext', () => ({
+  usePrivacy: () => ({ hideAmounts: mockHidden, toggleHideAmounts: mockToggle }),
+}));
 afterEach(() => {
   mockHidden = false;
 });
@@ -54,6 +57,7 @@ jest.mock('@/db/ledger', () => ({
     category('bistro', 'Bistro', 'food'),
     { ...category('loans', 'Loan EMI'), isSystem: true },
     category('rent', 'Rent'),
+    { ...category('old', 'Old gym'), archived: true },
     category('private-parent', 'Private family'),
     { ...category('private-child', 'Hidden child', 'private-parent'), isSensitive: true },
     category('public-child', 'Visible sibling', 'private-parent'),
@@ -268,6 +272,51 @@ describe('Category page', () => {
   });
 });
 
+it('opens the budget itself, or the new-budget form when there is none', async () => {
+  const below = mockStack.routes.shift()!;
+  try {
+    let tree = await render();
+    const strip = tree.root.findAll(
+      (n) => typeof n.props.onPress === 'function' && /Open Budgets$/.test(n.props.accessibilityLabel ?? '')
+    )[0];
+    act(() => strip.props.onPress());
+    expect(router.push).toHaveBeenLastCalledWith('/budgets?budget=b1');
+    act(() => tree.unmount());
+    mockParams.current = { id: 'rent' };
+    tree = await render();
+    press(tree, 'Set a monthly limit');
+    expect(router.push).toHaveBeenLastCalledWith('/budgets?add=1&category=rent');
+    act(() => tree.unmount());
+  } finally {
+    mockStack.routes.unshift(below);
+    mockParams.current = { id: 'food' };
+  }
+});
+
+it('opens the new-budget form on this category when Budgets is the page below', async () => {
+  mockParams.current = { id: 'rent' };
+  try {
+    const tree = await render();
+    press(tree, 'Set a monthly limit');
+    expect(router.dismissTo).toHaveBeenLastCalledWith('/budgets?add=1&category=rent');
+    act(() => tree.unmount());
+  } finally {
+    mockParams.current = { id: 'food' };
+  }
+});
+
+it('offers no monthly limit on an archived category, which cannot have a budget', async () => {
+  mockParams.current = { id: 'old' };
+  try {
+    const tree = await render();
+    expect(texts(tree)).toContain('Old gym');
+    expect(texts(tree)).not.toContain('Set a monthly limit');
+    act(() => tree.unmount());
+  } finally {
+    mockParams.current = { id: 'food' };
+  }
+});
+
 it('offers Loans for the protected EMI category', async () => {
   mockParams.current = { id: 'loans' };
   try {
@@ -287,9 +336,11 @@ it.each(['private-parent', 'public-child'])('keeps private category-family total
   mockParams.current = { id };
   try {
     const tree = await render();
-    expect(texts(tree)).toContain('Hidden for now');
-    act(() => tree.root.findByProps({ title: 'Open the You tab' }).props.onPress());
-    expect(require('expo-router').router.push).toHaveBeenCalledWith('/profile');
+    expect(texts(tree)).toContain('Amounts are hidden');
+    // Neither is marked itself: the page must not say it is.
+    expect(texts(tree)).toContain('A category in this group is marked sensitive.');
+    act(() => tree.root.findByProps({ title: 'Show amounts' }).props.onPress());
+    expect(mockToggle).toHaveBeenCalled();
     expect(texts(tree)).not.toContain('₹650');
     act(() => tree.unmount());
   } finally {

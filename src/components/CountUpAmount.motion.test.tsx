@@ -19,6 +19,9 @@ it('shows each amount at once and never starts an animation, so figures cannot m
     expect(tree.root.findByType(Text).props.accessibilityLabel).toBe(formatMoney(10000, 'USD'));
     act(() => tree.update(<CountUpAmount minor={30000} currency="USD" />));
     expect(text()).toBe(formatMoney(30000, 'USD'));
+    // On screen a negative figure takes the true minus sign, like every other amount.
+    act(() => tree.update(<CountUpAmount minor={-30000} currency="USD" />));
+    expect(text()).toBe('−$300');
     expect(timing).not.toHaveBeenCalled();
     expect(listener).not.toHaveBeenCalled();
   } finally {

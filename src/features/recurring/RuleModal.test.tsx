@@ -32,13 +32,19 @@ jest.mock('@/components/UndoToast', () => ({ useUndoToast: () => ({ show: mockSh
 jest.mock('@/db/recurring', () => ({
   ...jest.requireActual('@/db/recurring'),
   createRecurringRule: jest.fn(async () => {}),
+  runDueRecurringRules: jest.fn(async () => 0),
   deleteRecurringRule: jest.fn(async () => ({ snapshot: true })),
   updateRecurringRule: jest.fn(async () => {}),
   setRecurringRuleActive: jest.fn(async () => {}),
 }));
 
 import { RuleModal } from './RuleModal';
-import { createRecurringRule, deleteRecurringRule, updateRecurringRule } from '@/db/recurring';
+import {
+  createRecurringRule,
+  deleteRecurringRule,
+  runDueRecurringRules,
+  updateRecurringRule,
+} from '@/db/recurring';
 import { weekdayDayMonth } from '@/lib/dateLabels';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { AmountField } from '@/components/AmountField';
@@ -103,11 +109,13 @@ describe('recurring sheet', () => {
     act(() => tree.unmount());
   });
   it('keeps rule context compact and the amount editable', async () => {
-    const tree = await render(rule);
+    // This year, so the date is shown without one.
+    const nextRunDate = `${new Date().getFullYear()}-10-01`;
+    const tree = await render({ ...rule, nextRunDate });
     expect(texts(tree)).toContain('YouTube Premium');
     expect(tree.root.findByType(AmountField).props.value).toBe('299');
     expect(texts(tree)).toContain(
-      `Every month · next\u00A0${weekdayDayMonth('2026-10-01').replace(/ /g, '\u00A0')}`
+      `Every month · next\u00A0${weekdayDayMonth(nextRunDate).replace(/ /g, '\u00A0')}`
     );
     expect(texts(tree)).not.toContain('each time');
   });
@@ -138,8 +146,8 @@ describe('recurring sheet', () => {
 
   it('opens a new rule on the category grid', async () => {
     const tree = await render(null);
-    const picker = tree.root.find((n) => n.props.variant === 'medal' && n.props.onSelect);
-    expect(picker.props).toMatchObject({ compact: true, searchable: true });
+    const picker = tree.root.find((n) => Array.isArray(n.props.categories) && n.props.onSelect);
+    expect(picker.props).toMatchObject({ searchable: true });
   });
 
   it('shows the next three dates on the Schedule page', async () => {
@@ -245,7 +253,7 @@ it.each([true, false])('confirms a status change from active=%s before writing',
   act(() => tree.root.find((n) => n.props.label === label && n.props.onPress).props.onPress());
   expect(setRecurringRuleActive).not.toHaveBeenCalled();
   const args = alert.mock.calls.at(-1) as any[];
-  expect(args[1]).toContain('Unsaved edits');
+  expect(args[1]).toContain('haven’t saved');
   await act(async () => {
     await args[2][1].onPress();
   });
@@ -333,7 +341,7 @@ it('opens one-off controls from Schedule and returns without losing the recurrin
   expect(tree.root.findAllByType(NextOccurrenceSheet)).toHaveLength(0);
   act(() => tree.root.find((n) => n.props.value === 'setup' && n.props.onChange).props.onChange('schedule'));
   const action = tree.root.findAll(
-    (n) => n.props.label === 'Manage next occurrence' && typeof n.props.onPress === 'function'
+    (n) => n.props.label === 'Next one only' && typeof n.props.onPress === 'function'
   )[0];
   act(() => action.props.onPress());
   expect(tree.root.findByType(NextOccurrenceSheet).props.rule.id).toBe(rule.id);
@@ -396,4 +404,85 @@ it('does not offer to log past entries for a paused rule', async () => {
     expect(updateRecurringRule).toHaveBeenCalledTimes(active ? 0 : 1);
     act(() => tree.unmount());
   }
+});
+
+it.each([
+  ['2026-01-01', 1],
+  ['2999-01-01', 0],
+])('records what is already due as soon as a rule starting %s is saved', async (nextRunDate, runs) => {
+  jest.mocked(runDueRecurringRules).mockClear();
+  const tree = await render({ ...rule, nextRunDate });
+  const save = tree.root.findAllByType(PrimaryButton).at(-1)!;
+  await act(async () => save.props.onPress());
+  expect(runDueRecurringRules).toHaveBeenCalledTimes(runs);
+  act(() => tree.unmount());
+});
+
+it('starts a scheduled transfer to the only other account, and turns it round when From is that account', async () => {
+  const inr = { type: 'bank', currency: 'INR', archived: false };
+  const two = [
+    { ...inr, id: 'sbi', name: 'SBI' },
+    { ...inr, id: 'cash', name: 'Cash' },
+  ] as any[];
+  jest.mocked(createRecurringRule).mockClear();
+  const tree = await render(null, two);
+  act(() =>
+    tree.root.find((n) => n.props.value === 'expense' && n.props.onChange).props.onChange('transfer')
+  );
+  act(() => tree.root.findAllByType(AmountField)[0].props.onChangeText('500'));
+  act(() => tree.root.find((n) => n.props.label === 'From' && n.props.onPress).props.onPress());
+  act(() => tree.root.find((n) => n.props.selectedId === 'sbi' && n.props.onPick).props.onPick('cash'));
+  await act(async () => tree.root.findAllByType(PrimaryButton).at(-1)!.props.onPress());
+  expect(createRecurringRule).toHaveBeenCalledWith(
+    expect.objectContaining({ type: 'transfer', accountId: 'cash', toAccountId: 'sbi' })
+  );
+  act(() => tree.unmount());
+});
+
+it('asks before closing on a change, not on an end date switched on and off again', async () => {
+  const tree = await render(rule);
+  const close = () =>
+    act(() =>
+      tree.root.find((n) => n.props.title === 'Edit scheduled entry' && n.props.onClose).props.onClose()
+    );
+  const toggle = (on: boolean) =>
+    act(() => tree.root.find((n) => n.props.accessibilityLabel === 'Ends on a date').props.onChange(on));
+  const showAlert = jest.spyOn(require('@/components/AppDialog'), 'showAlert').mockImplementation(() => {});
+  showAlert.mockClear();
+  act(() => tree.root.find((n) => n.props.value === 'setup' && n.props.onChange).props.onChange('schedule'));
+  toggle(true);
+  act(() =>
+    tree.root.find((n) => n.props.label === 'Ends on' && n.props.onChange).props.onChange('2031-01-01')
+  );
+  close();
+  expect(showAlert).toHaveBeenCalledTimes(1);
+  toggle(false);
+  close();
+  expect(showAlert).toHaveBeenCalledTimes(1);
+  showAlert.mockRestore();
+  act(() => tree.unmount());
+});
+
+it('keeps what was typed when the page behind reads the same entry again', async () => {
+  const sheet = (editing: typeof rule) => (
+    <RuleModal
+      visible
+      editing={editing}
+      accounts={accounts}
+      categories={categories}
+      onClose={jest.fn()}
+      onSaved={jest.fn()}
+      onDeleted={jest.fn()}
+    />
+  );
+  let tree!: ReactTestRenderer;
+  await act(async () => {
+    tree = create(sheet(rule));
+  });
+  act(() => tree.root.findByType(AmountField).props.onChangeText('450'));
+  await act(async () => tree.update(sheet({ ...rule })));
+  expect(tree.root.findByType(AmountField).props.value).toBe('450');
+  await act(async () => tree.update(sheet({ ...rule, amountMinor: 50000 })));
+  expect(tree.root.findByType(AmountField).props.value).toBe('500');
+  act(() => tree.unmount());
 });

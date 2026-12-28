@@ -4,7 +4,7 @@ import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { BudgetProgress, listBudgetsForMonth } from '@/db/budgets';
 import { getCachedCurrency } from '@/db/settings';
-import { formatMoney } from '@/lib/money';
+import { formatMoney, formatMoneyExact } from '@/lib/money';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { themedStyles } from '@/theme/themedStyles';
 import type { Category } from '@/types';
@@ -112,7 +112,7 @@ export function AddBudgetCard({
           <Text style={styles.note}>
             {`Spent ${formatMoney(spent)}`}
             {entry > 0 && (
-              <Text style={styles.entry}>{` · ${refund ? 'back' : 'this'} ${formatMoney(entry)}`}</Text>
+              <Text style={styles.entry}>{` · ${refund ? 'back' : 'this'} ${formatMoneyExact(entry)}`}</Text>
             )}
           </Text>
           <Text style={styles.note}>{`of ${formatMoney(limit)}`}</Text>

@@ -1,3 +1,4 @@
+import { useStacked } from '@/hooks/useStacked';
 import { pickSnapshot, previewSnapshot } from '@/lib/backupImport';
 import { themeInk } from '@/theme/interactionColors';
 import { useRef, useState } from 'react';
@@ -9,7 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { setHasOnboarded, setUserName } from '@/db/settings';
 import { createAccount } from '@/db/ledger';
 import { toMinor, formatMoneyDisplay } from '@/lib/money';
-import { ordinalDay, saveStarterMonth, type StarterMonthDone } from './starterMonth';
+import { saveStarterMonth, type StarterMonthDone } from './starterMonth';
 import { MonthCard, type MonthRowKey } from './MonthCard';
 import { BackupSnapshot } from '@/lib/backup';
 import { restoreKeepingSafetyCopy, SafetyCopyError } from '@/lib/safetyCopy';
@@ -24,6 +25,7 @@ import { useAccent } from '@/theme/AccentContext';
 import { YumeLogo } from '@/components/YumeLogo';
 import { withPressed } from '@/lib/pressed';
 import { showAlert } from '@/components/AppDialog';
+import { FormError } from '@/components/FormError';
 import { errorMessage } from '@/lib/errorMessage';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { themedStyles } from '@/theme/themedStyles';
@@ -58,6 +60,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
   const { accent } = useAccent();
   const ink = themeInk(accent);
   const insets = useSafeAreaInsets();
+  const stacked = useStacked();
   const [name, setName] = useState('');
   const [nameFocused, setNameFocused] = useState(false);
   const [picked, setPicked] = useState<Record<string, boolean>>({ bank: true, cash: true, upi: false });
@@ -111,6 +114,12 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
     runAction(async () => {
       setAccountsError(null);
       setMonthError(null);
+      const hasMonth = payMinor > 0 || rentMinor > 0;
+      // Pay and rent need an account to sit in: say so rather than finishing without them.
+      if (hasMonth && createdKeys.current.size === 0 && !Object.values(picked).some(Boolean)) {
+        setMonthError('Tick an account above for this to go into, or clear the amounts.');
+        return;
+      }
       setCreating(true);
       const ok = await createPickedAccounts();
       if (!ok) {
@@ -118,8 +127,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
         setAccountsError('Couldn’t add every account. Try again, or skip and add them later on the You tab.');
         return;
       }
-      // With no account there is nowhere for pay to land, so the month is left out.
-      if (createdKeys.current.size > 0 && (payMinor > 0 || rentMinor > 0)) {
+      if (hasMonth) {
         try {
           await saveStarterMonth(
             { payMinor, payDay: monthDays.pay, rentMinor, rentDay: monthDays.rent },
@@ -205,7 +213,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
 
   const resultLine =
     payMinor <= 0
-      ? 'Add your pay to see what is yours to spend each month.'
+      ? 'Add your pay to see what is left each month.'
       : leftMinor < 0
         ? 'Rent is more than pay. You can fix either later.'
         : `${formatMoneyDisplay(leftMinor)} left after rent · about ${formatMoneyDisplay(perDay)} a day`;
@@ -246,13 +254,15 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                 Welcome to Yume
               </Text>
               <Text style={styles.subtitle}>
-                Your money, on your phone only. Everything here is optional and can change later.
+                Everything stays on your phone. Fill in what you like; it can all change later.
               </Text>
 
-              <Text style={styles.label}>What should we call you?</Text>
+              <Text style={styles.label} accessibilityRole="header">
+                Your name
+              </Text>
               <TextInput
                 style={[styles.nameInput, nameFocused && styles.nameInputFocused]}
-                placeholder="Your name"
+                placeholder="What should Yume call you?"
                 accessibilityLabel="Your name"
                 placeholderTextColor={theme.colors.textMuted}
                 value={name}
@@ -264,15 +274,24 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                 returnKeyType="done"
               />
 
-              <Text style={styles.label}>Where does your money live?</Text>
+              <Text style={styles.label} accessibilityRole="header">
+                Your accounts
+              </Text>
               <View style={styles.card}>
                 {starterAccounts().map((starter, i) => {
                   const on = !!picked[starter.key];
                   return (
-                    <View key={starter.key} style={[styles.accountRow, i > 0 && styles.divider]}>
+                    <View
+                      key={starter.key}
+                      style={[
+                        styles.accountRow,
+                        stacked && styles.accountRowStacked,
+                        i > 0 && styles.divider,
+                      ]}
+                    >
                       <Pressable
                         onPress={() => setPicked((prev) => ({ ...prev, [starter.key]: !prev[starter.key] }))}
-                        style={withPressed(styles.accountHead)}
+                        style={withPressed([styles.accountHead, stacked && styles.accountHeadStacked])}
                         accessibilityRole="checkbox"
                         accessibilityState={{ checked: on }}
                         accessibilityLabel={starter.name}
@@ -290,7 +309,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                       </Pressable>
                       {on && (
                         <AmountField
-                          style={styles.balance}
+                          style={[styles.balance, stacked && styles.balanceStacked]}
                           placeholder="Balance"
                           placeholderTextColor={theme.colors.textMuted}
                           value={openings[starter.key] ?? ''}
@@ -303,10 +322,12 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                   );
                 })}
               </View>
-              <Text style={styles.hint}>Tick what you use; add a balance if you like.</Text>
-              {accountsError && <Text style={styles.error}>{accountsError}</Text>}
+              <Text style={styles.hint}>Tick the ones you use. Balances are optional.</Text>
+              <FormError message={accountsError} style={styles.error} />
 
-              <Text style={styles.label}>Your month</Text>
+              <Text style={styles.label} accessibilityRole="header">
+                Your month
+              </Text>
               <MonthCard
                 amounts={monthAmounts}
                 days={monthDays}
@@ -321,10 +342,10 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
               </Text>
               {payMinor > 0 && leftMinor >= 0 && (
                 <Text style={styles.hint}>
-                  {`Pay on the ${ordinalDay(monthDays.pay)}${rentMinor > 0 ? `, rent on the ${ordinalDay(monthDays.rent)}` : ''}. Both ask before they’re saved each month.`}
+                  {`Yume asks before saving ${rentMinor > 0 ? 'these' : 'this'} each month.`}
                 </Text>
               )}
-              {monthError && <Text style={styles.error}>{monthError}</Text>}
+              <FormError message={monthError} style={styles.error} />
             </ScrollView>
 
             <View style={styles.footer}>
@@ -333,6 +354,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
                 onPress={getStarted}
                 disabled={creating}
                 accessibilityRole="button"
+                accessibilityState={{ busy: creating, disabled: creating }}
                 testID="onboarding-cta"
               >
                 <Text style={styles.ctaText}>{creating ? 'Setting up…' : 'Get started'}</Text>
@@ -422,6 +444,14 @@ const styles = themedStyles(() =>
     divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
     accountRow: { flexDirection: 'row', alignItems: 'center', paddingLeft: 14, paddingRight: 8, gap: 10 },
     accountHead: { flex: 1, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, minWidth: 0 },
+    // Large text: the balance goes under the name, where a whole amount fits.
+    accountRowStacked: {
+      flexDirection: 'column',
+      alignItems: 'stretch',
+      gap: 0,
+      paddingLeft: 14,
+      paddingRight: 14,
+    },
     accountName: {
       flex: 1,
       fontFamily: theme.font.bodyBold,
@@ -440,16 +470,18 @@ const styles = themedStyles(() =>
     },
     checkOn: { backgroundColor: theme.colors.action, borderColor: theme.colors.ink },
     balance: {
-      width: 112,
+      width: 104,
       minHeight: 44,
       paddingHorizontal: 10,
       borderRadius: theme.radius.md,
       backgroundColor: theme.colors.surfaceAlt,
       fontFamily: theme.font.bodyBold,
-      fontSize: 13,
+      fontSize: 15,
       color: theme.colors.textPrimary,
       textAlign: 'right',
     },
+    accountHeadStacked: { flex: 0 },
+    balanceStacked: { width: '100%', marginBottom: 8 },
     hint: {
       fontFamily: theme.font.body,
       fontSize: 12,

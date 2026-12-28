@@ -49,6 +49,7 @@ export const s = themedStyles(() =>
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.borderSoft,
     },
+    pickPlain: { marginHorizontal: 16, marginTop: 12, gap: 4 },
     usualRow: {
       minHeight: 54,
       flexDirection: 'row',
@@ -59,6 +60,7 @@ export const s = themedStyles(() =>
       borderBottomColor: theme.colors.home.edge,
     },
     usualMid: { flex: 1, minWidth: 0 },
+    usualName: { fontFamily: theme.font.bodyMedium, fontSize: 15, color: theme.colors.textPrimary },
     useParent: { marginTop: 8, marginHorizontal: 6 },
     display: { alignItems: 'center', paddingVertical: 10, gap: 2 },
     displayAmount: {
@@ -117,7 +119,7 @@ export const s = themedStyles(() =>
       flexShrink: 1,
       textAlign: 'right',
       fontFamily: theme.font.bodyBold,
-      fontSize: 24,
+      fontSize: 22,
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
@@ -157,7 +159,7 @@ export const s = themedStyles(() =>
     formLink: {
       minHeight: 44,
       paddingHorizontal: 12,
-      borderRadius: 22,
+      borderRadius: theme.radius.pill,
       backgroundColor: theme.colors.home.control,
       flexDirection: 'row',
       alignItems: 'center',

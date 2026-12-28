@@ -46,6 +46,11 @@ describe('Reanimated layout props', () => {
     expect(offenders).toEqual([]);
   });
 
+  it('take their length from the shared list, never a number typed in place', () => {
+    const typed = /\bduration: ?\d|\.duration\(\d|\btiming\(\d/;
+    expect(files.filter((f) => typed.test(fs.readFileSync(f, 'utf8'))).map(rel)).toEqual([]);
+  });
+
   it('the check itself recognises a core Animated import', () => {
     expect(coreAnimatedNames("import { View, Animated } from 'react-native';")).toEqual(['Animated']);
     expect(coreAnimatedNames("import Animated from 'react-native-reanimated';")).toEqual([]);

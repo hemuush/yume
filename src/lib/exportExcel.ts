@@ -49,8 +49,8 @@ export function buildExportWorkbook(data: ExportData, period: ReportPeriod = { k
   const accountName = new Map(accounts.map((a) => [a.id, a.name]));
   const categoryById = new Map(categories.map((c) => [c.id, c]));
   // Category and Subcategory as two columns, so a filter on either works.
-  const categoryParts = (id: string | null): [string, string] => {
-    if (!id) return ['Transfer', ''];
+  const categoryParts = ({ type, categoryId: id }: Transaction): [string, string] => {
+    if (!id) return [type === 'transfer' ? 'Transfer' : '', ''];
     const cat = categoryById.get(id);
     if (!cat) return ['Deleted category', ''];
     if (!cat.parentId) return [cat.name, ''];
@@ -77,10 +77,10 @@ export function buildExportWorkbook(data: ExportData, period: ReportPeriod = { k
     .filter((a) => a.currency === currency && !a.archived)
     .reduce((s, a) => s + a.currentBalanceMinor, 0);
   const totalDebt = loans
-    .filter((l) => l.direction === 'borrowed' && l.status === 'active')
+    .filter((l) => l.direction === 'borrowed' && l.status !== 'closed')
     .reduce((s, l) => s + l.outstandingPrincipalMinor, 0);
   const totalReceivable = loans
-    .filter((l) => l.direction === 'lent' && l.status === 'active')
+    .filter((l) => l.direction === 'lent' && l.status !== 'closed')
     .reduce((s, l) => s + l.outstandingPrincipalMinor, 0);
   const dateRange = sorted.length ? { from: sorted[sorted.length - 1].date, to: sorted[0].date } : null;
 
@@ -210,7 +210,7 @@ export function buildExportWorkbook(data: ExportData, period: ReportPeriod = { k
     return new Date(y, m - 1, d);
   };
   const txRows: (string | number | Date)[][] = sorted.map((t) => {
-    const [cat, sub] = categoryParts(t.categoryId);
+    const [cat, sub] = categoryParts(t);
     const major = toMajor(t.amountMinor);
     return [
       toDate(t.date),
@@ -324,7 +324,8 @@ export function buildExportWorkbook(data: ExportData, period: ReportPeriod = { k
   ];
   const accRows = accounts.map((a) => [
     a.name,
-    a.investment ? 'investment' : a.type.replace('_', ' '),
+    // Marked, as the Combined balance on the Summary leaves archived accounts out.
+    (a.investment ? 'investment' : a.type.replace('_', ' ')) + (a.archived ? ' (archived)' : ''),
     toMajor(a.currentBalanceMinor),
     a.currency,
     ...(hasTracked
@@ -539,7 +540,7 @@ export function buildExportWorkbook(data: ExportData, period: ReportPeriod = { k
       ...people.map((p) => [
         p.name,
         toMajor(Math.abs(p.balanceMinor)),
-        p.balanceMinor >= 0 ? 'Owes you' : 'You owe',
+        p.balanceMinor > 0 ? 'Owes you' : p.balanceMinor < 0 ? 'You owe' : 'Settled',
       ]),
     ]);
     for (let c = 0; c < peopleHeaders.length; c++)

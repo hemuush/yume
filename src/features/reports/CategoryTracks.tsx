@@ -151,7 +151,9 @@ export function CategoryTracks({
   return (
     <View style={styles.tracksBlock}>
       <View style={styles.storyHead}>
-        <Text style={styles.blockTitle}>Against your usual</Text>
+        <Text style={styles.blockTitle} accessibilityRole="header">
+          Against your usual
+        </Text>
         <Text style={styles.storyPos}>Last {months} months</Text>
       </View>
       <View style={styles.tracksCard}>

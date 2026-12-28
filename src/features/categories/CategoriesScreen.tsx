@@ -1,5 +1,4 @@
 import { ScaleButton } from '@/components/ScaleButton';
-import { Appear } from '@/components/Appear';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { memo, useMemo, useState } from 'react';
@@ -111,8 +110,8 @@ export default function CategoriesScreen() {
         summary={
           !showArchived && categories.length > 0 ? (
             <HeaderSummary
-              figure={String(topLevelOnly(expenseCats).length + topLevelOnly(incomeCats).length)}
-              rest="in use"
+              figure={String(expenseCount + incomeCount)}
+              rest="active"
               dot={theme.colors.slice.free}
             />
           ) : undefined
@@ -145,11 +144,12 @@ export default function CategoriesScreen() {
           }}
         >
           {loadError && (
-            <Appear style={styles.errorBanner}>
-              <Text style={styles.errorTitle}>Couldn’t load your categories</Text>
-              <Text style={styles.errorDetail}>{loadError}</Text>
-              <PrimaryButton title="Retry" compact variant="secondary" onPress={() => void load()} />
-            </Appear>
+            <ScreenLoadError
+              title="your categories"
+              message={loadError}
+              onRetry={() => void load()}
+              embedded
+            />
           )}
           <View style={styles.screenIntro}>
             {showArchived ? (
@@ -187,7 +187,7 @@ export default function CategoriesScreen() {
                 <View style={styles.categorySearch}>
                   <SearchBox
                     label="Find a category"
-                    placeholder={showArchived ? 'Search archive' : 'Search expenses and income'}
+                    placeholder={showArchived ? 'Find an archived category' : 'Find a category'}
                     value={query}
                     onChangeText={setQuery}
                   />
@@ -238,7 +238,7 @@ export default function CategoriesScreen() {
                   <EmptyState
                     scene={searching ? 'search' : 'clear'}
                     title={searching ? `No matches for “${query.trim()}”` : 'No archived categories'}
-                    subtitle={searching ? 'Try part of a category’s name.' : undefined}
+                    subtitle={searching ? 'Try part of a name.' : undefined}
                   />
                 </View>
               )
@@ -253,7 +253,7 @@ export default function CategoriesScreen() {
             ) : (
               <EmptyState title={`No ${kind} categories yet`}>
                 <PrimaryButton
-                  title="Add category"
+                  title="Add a category"
                   compact
                   onPress={() => {
                     Keyboard.dismiss();

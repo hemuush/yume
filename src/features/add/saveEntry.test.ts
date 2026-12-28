@@ -146,6 +146,8 @@ describe('saveButtonTitle', () => {
 
   it('offers Save anyway after a repeat warning, ahead of the count', () => {
     expect(saveButtonTitle({ ...base, repeatWarning: true, rowCount: 3 })).toBe('Save anyway');
+    // A refund that looks like a repeat has been warned about too, so its button must answer the warning.
+    expect(saveButtonTitle({ ...base, repeatWarning: true, refund: true })).toBe('Save anyway');
   });
 
   it('counts the list, singular for one, and falls back to Save', () => {

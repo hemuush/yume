@@ -117,7 +117,7 @@ describe('planNotifications', () => {
     expect(notifications[0]).toMatchObject({
       id: 'yume-2026-10-03-evening',
       title: 'Anything from today missing?', // Saturday
-      body: 'A quick add now saves guessing at the end of the month.',
+      body: 'Add it now, not from memory at month end.',
       route: '/add-transaction',
     });
     // Not the same words every night.

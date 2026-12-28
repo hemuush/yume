@@ -39,8 +39,8 @@ export function useCategoryActions({
 
   const onUnarchive = useStableCallback((cat: Category) => {
     showAlert(
-      'Unarchive category?',
-      `Bring “${cat.name}” back into pickers? Paused scheduled entries stay paused until you resume them in Scheduled.`,
+      `Unarchive “${cat.name}”?`,
+      `It comes back into pickers. Paused scheduled entries stay paused until you resume them in Scheduled.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -94,8 +94,8 @@ export function useCategoryActions({
     showAlert(
       `Delete “${cat.name}”?`,
       childCount === 0
-        ? 'You can undo right after, if needed.'
-        : `This also deletes its ${childCount} subcategor${childCount === 1 ? 'y' : 'ies'}. You can undo right after, if needed.`,
+        ? 'You can undo this right after.'
+        : `This also deletes its ${childCount} subcategor${childCount === 1 ? 'y' : 'ies'}. You can undo this right after.`,
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Delete', style: 'destructive', onPress: () => runDelete(cat) },
@@ -108,7 +108,7 @@ export function useCategoryActions({
     if (cat.isSystem) {
       showAlert(
         'Built-in category',
-        `“${cat.name}” is used by Yume to auto-categorise loan EMIs, fees and Friends & family entries, so it can’t be archived, deleted, or renamed. You can still change its icon and colour.`
+        `Yume files entries under “${cat.name}”, so it can’t be renamed, archived or deleted. Its icon and colour can be changed.`
       );
       return;
     }

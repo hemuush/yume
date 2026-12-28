@@ -184,13 +184,19 @@ export async function cancelLegacyScheduledNotifications(): Promise<void> {
   }
 }
 
+/** Where a tap leads: a screen on the fixed list, or one loan's payment. */
+type NotificationTarget = NotificationRoute | `/loans?pay=${string}`;
+
 /** The screen a tapped notification asks for, or null if it carries none this app knows. */
 export function notificationRoute(
   response: Notifications.NotificationResponse | null
-): NotificationRoute | null {
-  const request = response?.notification.request;
-  const url = request?.content.data?.url;
+): NotificationTarget | null {
+  const data = response?.notification.request.content.data;
+  const url = data?.url;
   if (typeof url !== 'string' || !(NOTIFICATION_ROUTES as readonly string[]).includes(url)) return null;
+  // An EMI reminder about one loan opens its payment, like its row in Notifications. The Loans page says so if it's gone.
+  if (url === '/loans' && typeof data?.loanId === 'string' && data.loanId)
+    return `/loans?pay=${encodeURIComponent(data.loanId)}`;
   return url as NotificationRoute;
 }
 
@@ -337,7 +343,12 @@ async function doRebuild(): Promise<boolean> {
         }
         await Notifications.scheduleNotificationAsync({
           identifier: n.id,
-          content: { title: n.title, body: n.body, sound: 'default', data: { url: n.route } },
+          content: {
+            title: n.title,
+            body: n.body,
+            sound: 'default',
+            data: { url: n.route, ...(n.payLoanId && { loanId: n.payLoanId }) },
+          },
           trigger: {
             type: Notifications.SchedulableTriggerInputTypes.DATE,
             date: n.at,
@@ -424,7 +435,7 @@ async function doRebuild(): Promise<boolean> {
  * Calls `onRoute` whenever the user taps a Yume notification, including the tap that cold-started the app.
  * That launch response is cleared once read (else re-delivered every launch). Returns the unsubscribe function.
  */
-export function subscribeToNotificationTaps(onRoute: (route: NotificationRoute) => void): () => void {
+export function subscribeToNotificationTaps(onRoute: (route: NotificationTarget) => void): () => void {
   let active = true;
   const take = (response: Notifications.NotificationResponse | null) => {
     if (!response) return;

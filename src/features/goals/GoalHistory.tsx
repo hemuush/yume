@@ -6,6 +6,7 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { listGoalActivity, type GoalActivity } from '@/db/goalHistory';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { theme } from '@/constants/theme';
+import { SECTION_TITLE } from '@/constants/textStyles';
 import { formatMoney } from '@/lib/money';
 import { toLocalIsoDate } from '@/lib/date';
 import { dayMonthYear } from '@/lib/dateLabels';
@@ -69,12 +70,11 @@ export function GoalHistory({ goalId, refreshToken }: { goalId: string; refreshT
   };
   return (
     <View style={styles.wrap}>
-      <View style={styles.head}>
-        <Text style={styles.title}>Progress history</Text>
-        {rows.length > 0 && <Text style={styles.hint}>Recorded changes</Text>}
-      </View>
-      {rows.map((row) => (
-        <View key={row.id} style={styles.row}>
+      <Text accessibilityRole="header" style={styles.title}>
+        Progress history
+      </Text>
+      {rows.map((row, index) => (
+        <View key={row.id} style={[styles.row, index > 0 && styles.divider]}>
           <View style={styles.copy}>
             <Text style={styles.label}>
               {row.kind === 'reservation'
@@ -96,7 +96,7 @@ export function GoalHistory({ goalId, refreshToken }: { goalId: string; refreshT
             </Text>
           </View>
           <View style={styles.amounts}>
-            <Text style={styles.label}>
+            <Text style={styles.amount}>
               {hideAmounts
                 ? '••••'
                 : `${row.amount_minor > 0 ? '+' : '−'}${formatMoney(Math.abs(row.amount_minor), row.currency)}`}
@@ -107,12 +107,7 @@ export function GoalHistory({ goalId, refreshToken }: { goalId: string; refreshT
           </View>
         </View>
       ))}
-      {rows.length > 0 && (
-        <Text style={styles.hint}>Earlier progress and automatic account changes aren’t reconstructed.</Text>
-      )}
-      {!busy && !error && rows.length === 0 && (
-        <Text style={styles.hint}>No changes recorded yet. Your next change will appear here.</Text>
-      )}
+      {!busy && !error && rows.length === 0 && <Text style={styles.hint}>No changes yet.</Text>}
       {busy && <LoadingRows label="Loading history" rows={rows.length > 0 ? 1 : 3} />}
       {(error || (more && rows.length > 0)) && (
         <PrimaryButton
@@ -129,18 +124,22 @@ export function GoalHistory({ goalId, refreshToken }: { goalId: string; refreshT
 const styles = themedStyles(() =>
   StyleSheet.create({
     wrap: { gap: 4, paddingTop: 2 },
-    head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
-    title: { fontFamily: theme.font.roundedBold, fontSize: 15, color: theme.colors.textPrimary },
+    title: SECTION_TITLE,
     hint: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textSecondary },
     label: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.textPrimary },
     row: {
       flexDirection: 'row',
       gap: 12,
       paddingVertical: 8,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: theme.colors.divider,
     },
+    divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.divider },
     copy: { flex: 1, minWidth: 0, gap: 3 },
     amounts: { alignItems: 'flex-end', gap: 3, flexShrink: 1 },
+    amount: {
+      fontFamily: theme.font.bodyBold,
+      fontSize: 13,
+      color: theme.colors.textPrimary,
+      fontVariant: ['tabular-nums'],
+    },
   })
 );

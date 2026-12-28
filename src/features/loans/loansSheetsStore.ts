@@ -2,7 +2,7 @@ import type { Loan } from '@/types';
 import { createValueStore, useStoreValue } from '@/lib/valueStore';
 
 /** Which of the Loans page's sheets are open. */
-export interface LoansSheetsState {
+interface LoansSheetsState {
   /** The new-loan form. */
   adding: boolean;
   /** The loan whose detail is open. */

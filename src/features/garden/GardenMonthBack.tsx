@@ -2,22 +2,30 @@ import { StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Path } from 'react-native-svg';
 import { Text } from '@/components/Text';
-import { SCREEN } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import { homeInk } from '@/theme/ink';
 import { longMonth } from '@/lib/dateLabels';
 import { themedStyles } from '@/theme/themedStyles';
-import type { GardenMonth } from './gardenMonth';
+import { gardenFrame, SCENE_HEIGHT, useSceneHeight } from './gardenFrame';
+import { gardenWeeks, type GardenMonth } from './gardenMonth';
 
 /** The back of the garden card: the month so far, as a count and one dot a day. */
 export function GardenMonthBack({ month, today }: { month: GardenMonth; today: string }) {
   const best = month.days.reduce((most, d) => Math.max(most, d.streakDays), 0);
-  const cells: (GardenMonth['days'][number] | null)[] = [...Array(month.lead).fill(null), ...month.days];
-  while (cells.length % 7) cells.push(null);
-  const weeks = Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + 7));
+  const height = useSceneHeight();
+  const weeks = gardenWeeks(month);
   return (
-    <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={styles.back}>
-      <Svg width="100%" height="100%" viewBox="0 0 372 296" preserveAspectRatio="none" style={styles.hill}>
+    <LinearGradient
+      colors={[homeInk.panelTop, homeInk.panelBottom]}
+      style={[gardenFrame.card, styles.back, { height }]}
+    >
+      <Svg
+        width="100%"
+        height="100%"
+        viewBox={`0 0 372 ${SCENE_HEIGHT}`}
+        preserveAspectRatio="none"
+        style={styles.hill}
+      >
         <Path d="M0 262C80 244 150 252 220 264C290 278 336 256 372 250V296H0z" fill={theme.colors.idSage} />
       </Svg>
       <Text style={styles.label}>{longMonth(today)} so far</Text>
@@ -59,19 +67,7 @@ export function GardenMonthBack({ month, today }: { month: GardenMonth; today: s
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    // The same frame as GardenScene, so the two faces line up.
-    back: {
-      height: 296,
-      marginHorizontal: SCREEN.gutter,
-      marginTop: 2,
-      borderRadius: 30,
-      overflow: 'hidden',
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 4,
-    },
+    back: { alignItems: 'center', justifyContent: 'center', gap: 4 },
     hill: { position: 'absolute', left: 0, top: 0 },
     label: { fontFamily: theme.font.bodyMedium, fontSize: 12, color: homeInk.secondary },
     figure: {

@@ -5,29 +5,43 @@ import { theme } from '@/constants/theme';
 import { themedStyles } from '@/theme/themedStyles';
 
 /**
- * A credit card's statement day and bill due day, side by side (Add/Edit account), taken from its statement.
- * Left empty, the card has no bill tracking.
+ * A credit card's own fields (new and edit account): its limit, then the statement and due days, then the minimum due,
+ * a share of the bill and the least it can be. Everything here can stay empty: no days means no bill tracking, and
+ * neither minimum means the card shows none.
  */
-export function CardCycleFields({
+export function CreditCardFields({
+  limit,
+  onLimit,
   statementDay,
+  onStatementDay,
   dueDay,
-  onChangeStatementDay,
-  onChangeDueDay,
+  onDueDay,
+  minDuePct,
+  onMinDuePct,
+  minDueFloor,
+  onMinDueFloor,
 }: {
+  limit: string;
+  onLimit: (v: string) => void;
   statementDay: string;
+  onStatementDay: (v: string) => void;
   dueDay: string;
-  onChangeStatementDay: (v: string) => void;
-  onChangeDueDay: (v: string) => void;
+  onDueDay: (v: string) => void;
+  minDuePct: string;
+  onMinDuePct: (v: string) => void;
+  minDueFloor: string;
+  onMinDueFloor: (v: string) => void;
 }) {
   return (
-    <View>
+    <>
+      <AmountField label="Credit limit" value={limit} onChangeText={onLimit} placeholder="e.g. 100000" />
       <View style={styles.row}>
         <View style={styles.half}>
           <AmountField
             decimal={false}
             label="Statement day"
             value={statementDay}
-            onChangeText={onChangeStatementDay}
+            onChangeText={onStatementDay}
             placeholder="e.g. 5"
             maxLength={2}
           />
@@ -37,53 +51,34 @@ export function CardCycleFields({
             decimal={false}
             label="Bill due day"
             value={dueDay}
-            onChangeText={onChangeDueDay}
+            onChangeText={onDueDay}
             placeholder="e.g. 25"
             maxLength={2}
           />
         </View>
       </View>
       <Text style={styles.hint}>Both are on your card statement. Leave empty to skip bill tracking.</Text>
-    </View>
-  );
-}
-
-/**
- * A card's minimum due as its statement states it: a share of the bill and the least it can be. Optional; with
- * neither, the card shows no minimum.
- */
-export function MinDueFields({
-  pct,
-  floor,
-  onChangePct,
-  onChangeFloor,
-}: {
-  pct: string;
-  floor: string;
-  onChangePct: (v: string) => void;
-  onChangeFloor: (v: string) => void;
-}) {
-  return (
-    <View>
       <View style={styles.row}>
         <View style={styles.half}>
           <AmountField
             label="Minimum due (%)"
-            value={pct}
-            onChangeText={onChangePct}
+            value={minDuePct}
+            onChangeText={onMinDuePct}
             placeholder="e.g. 5"
             maxLength={5}
           />
         </View>
         <View style={styles.half}>
-          <AmountField label="At least" value={floor} onChangeText={onChangeFloor} placeholder="e.g. 200" />
+          <AmountField
+            label="At least"
+            value={minDueFloor}
+            onChangeText={onMinDueFloor}
+            placeholder="e.g. 200"
+          />
         </View>
       </View>
-      <Text style={styles.hint}>
-        An estimate from your card’s terms (often about 5%). Your statement shows the exact minimum. Leave
-        empty to skip.
-      </Text>
-    </View>
+      <Text style={styles.hint}>From your card’s terms, often about 5%. Leave empty to skip.</Text>
+    </>
   );
 }
 

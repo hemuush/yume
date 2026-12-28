@@ -1,5 +1,4 @@
 import { undatedHoldings, type Portfolio } from '@/lib/portfolio';
-import { EmptyState } from '@/components/EmptyState';
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -7,8 +6,7 @@ import { balanceStyles as balance } from '@/components/BalanceSummary';
 import { homeInk } from '@/theme/ink';
 import { Text } from '@/components/Text';
 import { CountUpAmount } from '@/components/CountUpAmount';
-import { PrimaryButton } from '@/components/PrimaryButton';
-import { SummaryCard, summaryNote } from '@/components/SummaryCard';
+import { summaryNote } from '@/components/SummaryCard';
 import { theme } from '@/constants/theme';
 import { formatMaskableMoney } from '@/lib/money';
 import { formatReturnPct } from '@/lib/investment';
@@ -52,7 +50,7 @@ export const InvestmentsHero = memo(function InvestmentsHero({
     .filter(Boolean)
     .map((part) => ` · ${part}`)
     .join('');
-  const incomplete = gain == null || portfolio.unvaluedCount > 0 || (!rate && !hideAmounts);
+  const missing = missingLine(portfolio, rate, hideAmounts);
   return (
     <View style={styles.card}>
       <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={styles.lead}>
@@ -87,54 +85,36 @@ export const InvestmentsHero = memo(function InvestmentsHero({
       </LinearGradient>
       <View style={styles.trend}>
         {trend}
-        {incomplete &&
-          hintsWithoutRate(gain, rate, hideAmounts, portfolio.unvaluedCount, withoutRate(portfolio))}
+        {!!missing && <Text style={styles.hint}>{missing}</Text>}
       </View>
     </View>
   );
 });
 
-/** Why there is no yearly rate yet: money from before Yume needs its date, else the history is too short. */
-function withoutRate(portfolio: Portfolio) {
-  return undatedHoldings(portfolio).length > 0
-    ? 'For a yearly rate, set “Investing since” on your older investment accounts.'
-    : 'A yearly rate needs three months of history.';
-}
-
-/** What is still missing for the gain and the yearly rate, in the washed card's own small print. */
-function hintsWithoutRate(
-  gain: number | null,
+/** What is still missing for the gain and the yearly rate; nothing when both are complete. */
+function missingLine(
+  portfolio: Portfolio,
   rate: { rate: number; days: number } | null,
-  hideAmounts: boolean,
-  unvalued: number,
-  why: string
-) {
-  const first = gain == null ? 'Update a value to see the gain.' : !rate && !hideAmounts ? why : '';
-  const second =
-    unvalued > 0 && gain != null
-      ? `${unvalued} ${unvalued === 1 ? 'holding has' : 'holdings have'} no value yet.`
-      : '';
-  return <Text style={styles.hint}>{[first, second].filter(Boolean).join(' ')}</Text>;
-}
-
-/** What a first-time visitor sees: three steps and one button. */
-export function StartTracking({ onAdd }: { onAdd: () => void }) {
-  return (
-    <SummaryCard wash>
-      <EmptyState
-        scene="chart"
-        title="Start tracking in 3 steps"
-        subtitle="Add a holding, record what you invested, then update its value to see your gain or loss."
-      >
-        <PrimaryButton title="Add your first investment" onPress={onAdd} />
-      </EmptyState>
-    </SummaryCard>
-  );
+  hideAmounts: boolean
+): string {
+  const unvalued = portfolio.unvaluedCount;
+  if (portfolio.gainMinor == null) return 'Update a value to see the gain.';
+  // Money from before Yume needs its date; otherwise the history is too short.
+  const why =
+    rate || hideAmounts
+      ? ''
+      : undatedHoldings(portfolio).length > 0
+        ? 'For a yearly rate, set “Investing since” on your older investment accounts.'
+        : 'A yearly rate needs three months of history.';
+  const without =
+    unvalued > 0 ? `${unvalued} ${unvalued === 1 ? 'holding has' : 'holdings have'} no value yet.` : '';
+  return [why, without].filter(Boolean).join(' ');
 }
 
 const styles = themedStyles(() =>
   StyleSheet.create({
-    hint: { ...summaryNote },
+    // Lines up with the chart's own inset.
+    hint: { ...summaryNote, paddingHorizontal: 8, marginTop: 4 },
     card: {
       marginHorizontal: SCREEN.gutter,
       marginTop: theme.layout.screenTopGap,
@@ -145,11 +125,11 @@ const styles = themedStyles(() =>
       overflow: 'hidden',
       ...theme.shadow.card,
     },
-    lead: { paddingHorizontal: 16, paddingVertical: 12 },
+    lead: { paddingHorizontal: SCREEN.rowInset, paddingVertical: 12 },
     figure: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 30,
-      lineHeight: 36,
+      fontSize: 28,
+      lineHeight: 34,
       letterSpacing: -0.8,
       color: homeInk.text,
       fontVariant: ['tabular-nums'],

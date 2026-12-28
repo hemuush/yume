@@ -43,7 +43,8 @@ function resolveDate(day: number, month: number, today: string): string | null {
 
 /**
  * Activity search query: a day ("24 sep", "sep 24", "24/9") becomes a date filter, other words match as text,
- * and numbers match amounts too: a whole one matches what shows as it (₹183.50-₹184.49); paise are exact.
+ * and numbers match amounts too: a whole one matches what rounds to it or starts with it (₹183.50-₹184.99), as entries show
+ * their paise and totals don't; paise are exact.
  */
 export function parseSearchQuery(query: string, today: string = toLocalIsoDate(new Date())): ParsedSearch {
   let rest = ` ${query.trim()} `;
@@ -75,7 +76,7 @@ export function parseSearchQuery(query: string, today: string = toLocalIsoDate(n
         const exact = Math.round((whole + Number(m[2])) * 100);
         return { text, amountMinor: { min: exact, max: exact } };
       }
-      return { text, amountMinor: { min: Math.max(1, whole * 100 - 50), max: whole * 100 + 49 } };
+      return { text, amountMinor: { min: Math.max(1, whole * 100 - 50), max: whole * 100 + 99 } };
     });
 
   return { date, words };

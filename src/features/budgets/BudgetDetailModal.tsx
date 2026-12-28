@@ -3,6 +3,7 @@ import { View, StyleSheet } from 'react-native';
 import { Text } from '@/components/Text';
 import { ModalSheet } from '@/components/ModalSheet';
 import { SheetLink } from '@/components/SheetActions';
+import { LoadingRows } from '@/components/ListSkeleton';
 import { SheetFlow } from '@/components/SheetFlow';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { RecentTransactionRow } from '@/features/home/RecentTransactionRow';
@@ -21,6 +22,7 @@ import { shortMonthYear } from '@/lib/dateLabels';
 import { budgetPace, BUDGET_PACE_LABEL } from '@/lib/pace';
 import { errorMessage } from '@/lib/errorMessage';
 import { theme } from '@/constants/theme';
+import { SECTION_TITLE } from '@/constants/textStyles';
 import { noBreak } from '@/lib/keepTogether';
 import { themedStyles } from '@/theme/themedStyles';
 
@@ -55,6 +57,7 @@ export function BudgetDetailModal({
   const [retry, setRetry] = useState(0);
   const categoriesById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   const savingsIds = useMemo(() => savingsAccountIdsOf(accounts), [accounts]);
+  const accountNames = useMemo(() => new Map(accounts.map((a) => [a.id, a.name])), [accounts]);
   const { periodMonth, categoryId } = progress.budget;
   const scope = `${categoryId}:${periodMonth}:${currency}:${hideAmounts}`;
   useEffect(() => {
@@ -122,13 +125,7 @@ export function BudgetDetailModal({
           hue={progress.categoryColor}
           icon={progress.categoryIcon}
           title={categorySentence(progress.categoryName, progress.parentName)}
-          kicker={`${
-            progress.overBudget
-              ? 'Over budget'
-              : periodMonth === today.slice(0, 7)
-                ? 'Remaining this month'
-                : 'Remaining for this month'
-          } · ${noBreak(shortMonthYear(`${periodMonth}-01`))}`}
+          kicker={`${progress.overBudget ? 'Over budget' : 'Left'} · ${noBreak(shortMonthYear(`${periodMonth}-01`))}`}
           remaining={formatMoney(Math.abs(progress.remainingMinor), currency)}
           over={progress.overBudget}
           pct={Math.min(100, Math.max(0, progress.percentUsed))}
@@ -137,13 +134,19 @@ export function BudgetDetailModal({
           animKey={`budget-detail:${progress.budget.id}`}
           spent={formatMoney(progress.spentMinor, currency)}
           limit={formatMoney(progress.effectiveLimitMinor, currency)}
-          status={`${progress.overBudget ? 'Over budget' : pace ? BUDGET_PACE_LABEL[pace.state] : 'Monthly budget'}${
-            progress.budget.rollover ? ' · Rolls over' : ''
-          }`}
+          // Going over already leads the card, so the line below it does not say it again.
+          status={[
+            !progress.overBudget && pace && BUDGET_PACE_LABEL[pace.state],
+            progress.budget.rollover && 'Rolls over',
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         />
         {onMore && <SheetLink label="More options" danger={false} onPress={onMore} />}
         <View style={styles.headingRow}>
-          <Text style={styles.heading}>Recent entries</Text>
+          <Text style={styles.heading} accessibilityRole="header">
+            Recent entries
+          </Text>
           {loaded && loadedScope === scope && visibleEntries.length > 0 && (
             <Text style={styles.count}>{entryCount} this month</Text>
           )}
@@ -154,9 +157,9 @@ export function BudgetDetailModal({
             <PrimaryButton title="Retry" compact variant="secondary" onPress={() => setRetry((v) => v + 1)} />
           </View>
         ) : !loaded || loadedScope !== scope ? (
-          <Text style={styles.caption}>Loading entries…</Text>
+          <LoadingRows label="Loading entries" />
         ) : visibleEntries.length === 0 ? (
-          <Text style={styles.caption}>No visible spending entries this month.</Text>
+          <Text style={styles.caption}>No entries to show.</Text>
         ) : (
           <View style={styles.entries}>
             {visibleEntries.map((tx, index) => (
@@ -165,7 +168,7 @@ export function BudgetDetailModal({
                 tx={tx}
                 category={tx.categoryId ? categoriesById.get(tx.categoryId) : undefined}
                 parentName={parentNameOf(tx.categoryId, categoriesById)}
-                accountName={accounts.find((a) => a.id === tx.accountId)?.name}
+                accountName={accountNames.get(tx.accountId)}
                 toAccountName={undefined}
                 divider={index > 0}
                 omitCategory
@@ -206,7 +209,7 @@ const styles = themedStyles(() =>
       marginBottom: 8,
       marginHorizontal: 2,
     },
-    heading: { fontFamily: theme.font.roundedBold, fontSize: 15, color: theme.colors.textPrimary },
+    heading: SECTION_TITLE,
     count: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     entries: { borderRadius: theme.radius.xl, backgroundColor: theme.colors.surface, overflow: 'hidden' },
   })

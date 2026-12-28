@@ -13,7 +13,13 @@ jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => {} }
 import { CREATE_TABLES_SQL } from '@/db/schema';
 import { createAccount, createCategory, createTransaction } from '@/db/ledger';
 import { createBudget, listBudgetsForMonth, listLapsedBudgets } from '@/db/budgets';
-import { getDailyExpenseTotals, getTodaySpend, getRangeComparison } from '@/db/reports';
+import {
+  getAccountBreakdown,
+  getDailyExpenseTotals,
+  getRangeComparison,
+  getSubcategoryBreakdown,
+  getTodaySpend,
+} from '@/db/reports';
 import { privateComparison } from '@/lib/privateSummary';
 
 describe('excluding sensitive categories', () => {
@@ -60,6 +66,32 @@ describe('excluding sensitive categories', () => {
     const lapsedHidden = await listLapsedBudgets('2026-04', true);
     expect(lapsedAll.map((b) => b.categoryName).sort()).toEqual(['Food', 'SIP']);
     expect(lapsedHidden.map((b) => b.categoryName)).toEqual(['Food']);
+  });
+
+  it('leaves a whole category out of Reports when only one subcategory is private, so its split never opens', async () => {
+    const parentId = (await createCategory({ name: 'Family', kind: 'expense' })).id;
+    const openId = (await createCategory({ name: 'School', kind: 'expense', parentId })).id;
+    const privateId = (await createCategory({ name: 'Gold', kind: 'expense', parentId, isSensitive: true }))
+      .id;
+    for (const [categoryId, amountMinor] of [
+      [openId, 40000],
+      [privateId, 60000],
+    ] as const)
+      await createTransaction({ type: 'expense', accountId, categoryId, amountMinor, date: '2026-05-10' });
+    const may = { start: '2026-05-01', end: '2026-05-31' };
+    const cmp = await getRangeComparison(may, { start: '2026-04-01', end: '2026-04-30' });
+    expect(cmp.current.categoryBreakdown.map((c) => c.name)).toEqual(['Family']);
+    const priv = privateComparison(cmp, true);
+    expect(priv.current.categoryBreakdown).toEqual([]);
+    expect(priv.current.expenseMinor).toBe(0);
+    const split = await getSubcategoryBreakdown(parentId, may);
+    expect(split.map((c) => [c.name, c.isSensitive])).toEqual([
+      ['Gold', true],
+      ['School', false],
+    ]);
+    const [bank] = await getAccountBreakdown(may);
+    expect(bank.topCategories[0].isSensitive).toBe(true);
+    expect(await getAccountBreakdown(may, 'expense', true)).toEqual([]);
   });
 
   it('privateComparison on real data removes the investment from spend and its rows', async () => {

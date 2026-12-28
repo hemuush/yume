@@ -180,9 +180,11 @@ export async function changeWishState(item: Wish, action: 'remove' | 'restore' |
   if (item.reminder) await rebuildNotificationsAfterCommit();
 }
 
+// The pluses let SQLite walk the entries newest first and stop at a page; through the split or loan index it would read
+// the whole ledger, since nearly every entry has neither.
 const eligible = ` FROM transactions t JOIN accounts a ON a.id=t.account_id
  JOIN categories c ON c.id=t.category_id
- WHERE t.type='expense' AND t.split_id IS NULL AND t.loan_id IS NULL AND t.loan_payment_id IS NULL
+ WHERE t.type='expense' AND +t.split_id IS NULL AND +t.loan_id IS NULL AND t.loan_payment_id IS NULL
  AND NOT EXISTS(SELECT 1 FROM loan_payments p WHERE p.transaction_id=t.id)
  AND NOT EXISTS(SELECT 1 FROM person_ledger_entries p WHERE p.transaction_id=t.id)
  AND NOT EXISTS(SELECT 1 FROM wishlist_items w WHERE w.purchase_id=t.id)

@@ -1,5 +1,5 @@
 import { StyleSheet, Text } from 'react-native';
-import { act, create, ReactTestRenderer } from 'react-test-renderer';
+import { act, create, ReactTestRenderer, type ReactTestRendererJSON } from 'react-test-renderer';
 import { ActivityCalendar, heatShare } from './ActivityCalendar';
 
 jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn() } }));
@@ -43,9 +43,13 @@ describe('ActivityCalendar', () => {
   it('has one button per day of the month, in the right weekday column', () => {
     const r = render();
     expect(days(r)).toHaveLength(31);
-    // 1 Dec 2026 is a Tuesday: a Monday blank comes first in the first row.
     const first = days(r)[0];
     expect(first.props.accessibilityLabel).toBe('Tuesday 1 December, ₹0');
+    // Sunday comes first, so its row is the week the Week view shows: two blanks, then the 1st to the 5th.
+    const [heads, firstWeek] = (r.toJSON() as ReactTestRendererJSON).children as ReactTestRendererJSON[];
+    expect(heads.children!.map((h) => (h as ReactTestRendererJSON).children![0]).join('')).toBe('SMTWTFS');
+    const names = firstWeek.children!.map((c) => (c as ReactTestRendererJSON).props.accessibilityLabel);
+    expect(names.slice(0, 3)).toEqual([undefined, undefined, 'Tuesday 1 December, ₹0']);
     act(() => r.unmount());
   });
 

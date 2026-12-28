@@ -79,15 +79,20 @@ export function useReportsData(cursor: ReportWindow) {
   const [trendsScope, setTrendsScope] = useState<{ key: string; categories: Category[] } | null>(null);
   const trendsReady =
     ready && trendsScope?.key === trendsKey && (!hideAmounts || trendsScope.categories === categories);
-  // The daily totals, the month's budget and the starting-balance names: everything but Trends.
-  const [sectionVersion, setSectionVersion] = useState<number | null>(null);
+  // The daily totals, the month's budget and the starting-balance names: everything but Trends. They are read again with
+  // every load, and what is on screen stays until the new ones land.
+  const [section, setSection] = useState<{ key: string; version: number; categories: Category[] } | null>(
+    null
+  );
   const [failedSection, setFailedSection] = useState<{ key: string; message: string } | null>(null);
   const [failedTrends, setFailedTrends] = useState<{ key: string; message: string } | null>(null);
   const [trendsRetryCount, setTrendsRetryCount] = useState(0);
   const [retryCount, setRetryCount] = useState(0);
   const sectionKey = `${version}:section`;
   const trendsFailKey = `${version}:trends`;
-  const sectionReady = ready && sectionVersion === version;
+  const sectionCurrent = ready && section?.version === version;
+  const sectionReady =
+    ready && section?.key === requestKey && (!hideAmounts || section.categories === categories);
   const dailyRead = useRef<{ version: number; promise: Promise<DailyExpensePoint[]> } | null>(null);
 
   // Only the most recent load may write state — stepping periods quickly
@@ -139,7 +144,7 @@ export function useReportsData(cursor: ReportWindow) {
     [version, hideAmounts]
   );
   useEffect(() => {
-    if (!ready || sectionReady) return;
+    if (!ready || sectionCurrent) return;
     let active = true;
     const range = windowRange(cursor);
     void (async () => {
@@ -163,14 +168,25 @@ export function useReportsData(cursor: ReportWindow) {
       );
       setBudget((prev) => keepIfEqual(prev, bud));
       setStartingBalanceNames((prev) => keepIfEqual(prev, tidy?.map((g) => g.categoryName) ?? NO_NAMES));
-      setSectionVersion(version);
+      setSection({ key: requestKey, version, categories });
     })().catch((e) => {
       if (active) setFailedSection({ key: sectionKey, message: errorMessage(e) });
     });
     return () => {
       active = false;
     };
-  }, [ready, sectionReady, cursor, hideAmounts, version, retryCount, sectionKey, readDaily]);
+  }, [
+    ready,
+    sectionCurrent,
+    cursor,
+    hideAmounts,
+    version,
+    retryCount,
+    sectionKey,
+    readDaily,
+    requestKey,
+    categories,
+  ]);
   // Trends are the slowest reads, so they load apart: the rest of the page is ready without them, and a failed
   // read here is retried on its own. They are read again with every load (`version`), and the charts already on
   // screen stay until the new ones land. Nothing here depends on a flag this effect sets, so it never restarts itself.
@@ -294,7 +310,8 @@ export function useReportsData(cursor: ReportWindow) {
     /** The data belongs to the period being asked for, and there is a comparison to show. */
     ready,
     sectionReady,
-    sectionError: ready && !sectionReady && failedSection?.key === sectionKey ? failedSection.message : null,
+    sectionError:
+      ready && !sectionCurrent && failedSection?.key === sectionKey ? failedSection.message : null,
     trendsError: ready && failedTrends?.key === trendsFailKey ? failedTrends.message : null,
     retryTrends,
     retrySection,

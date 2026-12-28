@@ -3,6 +3,7 @@ import { NextOccurrenceSheet } from './NextOccurrenceSheet';
 import { SheetTabs } from '@/components/SheetTabs';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { AmountField } from '@/components/AmountField';
+import { DateField } from '@/components/DateField';
 import { changeNextOccurrence } from '@/db/recurringOccurrence';
 import type { RecurringRule } from '@/types';
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
@@ -17,7 +18,14 @@ jest.mock('@/components/ModalSheet', () => ({
 jest.mock('@/components/DateField', () => ({ DateField: () => null }));
 jest.mock('@/db/recurringOccurrence', () => ({ changeNextOccurrence: jest.fn() }));
 jest.mock('@/theme/AccentContext', () => ({ useAccent: () => ({ accent: '#8FCBFF' }) }));
-const rule = { id: 'r', amountMinor: 12345, nextRunDate: '2026-10-20' } as RecurringRule;
+const rule = {
+  id: 'r',
+  amountMinor: 12345,
+  nextRunDate: '2026-10-20',
+  frequency: 'monthly',
+  intervalCount: 1,
+  endDate: null,
+} as RecurringRule;
 let tree: ReactTestRenderer;
 afterEach(() => {
   act(() => tree?.unmount());
@@ -34,6 +42,17 @@ it('preserves stored paise when the occurrence amount is untouched', async () =>
     date: rule.nextRunDate,
     amountMinor: 12345,
   });
+});
+it.each([
+  ['the run after it', null, '2026-11-19'],
+  ['the end of the entry', '2026-10-31', '2026-10-31'],
+])('can be put off no further than %s', async (_until, endDate, latest) => {
+  await act(async () => {
+    tree = create(
+      <NextOccurrenceSheet rule={{ ...rule, endDate }} onClose={jest.fn()} onSaved={jest.fn()} />
+    );
+  });
+  expect(tree.root.findByType(DateField).props).toMatchObject({ minDate: '2026-10-20', maxDate: latest });
 });
 it('quantizes a new amount and prevents a second submission while saving', async () => {
   let resolve!: () => void;
@@ -62,4 +81,14 @@ it('quantizes a new amount and prevents a second submission while saving', async
     resolve();
     await pending;
   });
+});
+it('drops an old error when another tab is opened', async () => {
+  (changeNextOccurrence as jest.Mock).mockRejectedValue(new Error('Enter a valid amount.'));
+  await act(async () => {
+    tree = create(<NextOccurrenceSheet rule={rule} onClose={jest.fn()} onSaved={jest.fn()} />);
+  });
+  await act(async () => tree.root.findByType(PrimaryButton).props.onPress());
+  expect(JSON.stringify(tree.toJSON())).toContain('Enter a valid amount.');
+  act(() => tree.root.findByType(SheetTabs).props.onChange('skip'));
+  expect(JSON.stringify(tree.toJSON())).not.toContain('Enter a valid amount.');
 });

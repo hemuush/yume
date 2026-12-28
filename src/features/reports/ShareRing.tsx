@@ -69,7 +69,10 @@ export function ShareRing({
             { justifyContent: 'center', alignItems: 'center', paddingHorizontal: diameter * 0.17 },
           ]}
         >
-          <Text numberOfLines={1} style={{ color: theme.colors.textSecondary, fontSize: 12 }}>
+          <Text
+            numberOfLines={1}
+            style={{ fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary }}
+          >
             {focus.name}
           </Text>
           <Text

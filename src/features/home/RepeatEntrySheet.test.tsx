@@ -105,6 +105,10 @@ describe('RepeatEntrySheet', () => {
     );
   });
 
+  it('names an amount with paise exactly, as it will be logged', () => {
+    expect(repeatEntryLabel({ ...metro, amountMinor: 1250 } as any)).toBe('Metro · ₹12.50');
+  });
+
   it('one tap logs it for today, refreshes screens, and offers an Undo that deletes exactly it', async () => {
     const tree = await render();
     await act(async () => {
@@ -140,6 +144,17 @@ describe('RepeatEntrySheet', () => {
       await settle();
     });
     expect(createTransaction).toHaveBeenCalledTimes(1);
+  });
+
+  it('says nothing about an empty list until the entries have been read', async () => {
+    let answer!: (list: unknown[]) => void;
+    (getRepeatEntries as jest.Mock).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const tree = await render();
+    const says = (text: string) => tree.root.findAll((n) => n.props.subtitle === text).length > 0;
+    expect(says('Entries you log often will show up here')).toBe(false);
+    await act(async () => answer([]));
+    expect(says('Entries you log often will show up here')).toBe(true);
+    await act(async () => tree.unmount());
   });
 
   it('always offers a way into the full Add screen', async () => {

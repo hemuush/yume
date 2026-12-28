@@ -22,7 +22,7 @@ export function repeatEntryLabel(entry: RepeatEntry, hideAmounts = false): strin
   const what = note
     ? categorySentence(note, entry.parentName)
     : categoryPath(entry.categoryName, entry.parentName);
-  return `${what} · ${formatMaskableMoney(entry.amountMinor, { currency: entry.accountCurrency, masked: hideAmounts && entry.isSensitive })}`;
+  return `${what} · ${formatMaskableMoney(entry.amountMinor, { currency: entry.accountCurrency, masked: hideAmounts && entry.isSensitive, exact: true })}`;
 }
 
 /**
@@ -42,7 +42,7 @@ export function RepeatEntrySheet({
 }) {
   const { show: showUndo } = useUndoToast();
   const { hideAmounts } = usePrivacy();
-  const [entries, setEntries] = useState<RepeatEntry[]>([]);
+  const [entries, setEntries] = useState<RepeatEntry[] | null>(null);
   // A second tap before the sheet finishes closing must not log it twice.
   const saving = useRef(false);
 
@@ -92,7 +92,7 @@ export function RepeatEntrySheet({
   };
 
   const items: ActionSheetItem[] = [
-    ...entries
+    ...(entries ?? [])
       .filter((entry) => !hideAmounts || !entry.isSensitive)
       .map((entry) => ({
         key: `${entry.type}:${entry.accountId}:${entry.categoryId}:${entry.amountMinor}`,
@@ -118,9 +118,12 @@ export function RepeatEntrySheet({
       onClose={onClose}
       title="Log again"
       subtitle={
-        entries.length > 0
-          ? 'Saved for today with one tap. You can undo it straight after.'
-          : 'Entries you log often will show up here.'
+        // Nothing is said until the list has been read, so "none yet" never flashes over a list that has some.
+        entries == null
+          ? undefined
+          : entries.length > 0
+            ? 'Saved for today'
+            : 'Entries you log often will show up here'
       }
       items={items}
     />

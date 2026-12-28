@@ -62,6 +62,12 @@ describe('notificationRoute', () => {
     for (const route of NOTIFICATION_ROUTES) expect(notificationRoute(response({ url: route }))).toBe(route);
   });
 
+  it('opens the payment of the one loan an EMI reminder is about', () => {
+    expect(notificationRoute(response({ url: '/loans', loanId: 'l1' }))).toBe('/loans?pay=l1');
+    // A loan id means nothing on another screen.
+    expect(notificationRoute(response({ url: '/backup', loanId: 'l1' }))).toBeNull();
+  });
+
   it('ignores anything not on the fixed list', () => {
     expect(notificationRoute(response({ url: '/backup' }))).toBeNull();
     expect(notificationRoute(response({ url: 'https://example.com' }))).toBeNull();

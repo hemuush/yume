@@ -1,5 +1,4 @@
 import { View, Pressable, Animated, StyleSheet } from 'react-native';
-import Feather from '@expo/vector-icons/Feather';
 import { keepTogether } from '@/lib/keepTogether';
 import { Text } from '@/components/Text';
 import { Category, Transaction } from '@/types';
@@ -26,10 +25,8 @@ export function TransactionRow({
   categoryName,
   divider,
   onPress,
-  savingsTransfer = false,
   contextCategoryId,
   currency,
-  expanded,
 }: {
   tx: Transaction;
   cat: Category | undefined;
@@ -37,13 +34,9 @@ export function TransactionRow({
   categoryName: (id: string | null) => string;
   divider: boolean;
   onPress: () => void;
-  /** A transfer into or out of a savings account — masked with "hide savings & investment amounts". */
-  savingsTransfer?: boolean;
   /** Category details already name the parent: use a date badge and note-first title. */
   contextCategoryId?: string;
   currency?: string;
-  /** The row opens in place under itself: draws which way it goes. Left out, the row opens a sheet. */
-  expanded?: boolean;
 }) {
   const { hideAmounts } = usePrivacy();
   const stacked = useStacked();
@@ -53,8 +46,9 @@ export function TransactionRow({
   const isTransfer = tx.type === 'transfer';
   // Read aloud as one line, with the amount masked exactly as it is on screen.
   const spokenAmount = formatMaskableMoney(tx.amountMinor, {
-    masked: hideAmounts && !!(cat?.isSensitive || savingsTransfer),
+    masked: hideAmounts && !!cat?.isSensitive,
     currency,
+    exact: true,
   });
   const spoken = [
     isTransfer
@@ -77,7 +71,6 @@ export function TransactionRow({
       style={[h.row, stacked && local.stacked, divider && h.divider, animatedStyle]}
       accessibilityRole="button"
       accessibilityLabel={spoken}
-      accessibilityState={expanded == null ? undefined : { expanded }}
       onPress={onPress}
       onPressIn={onPressIn}
       onPressOut={onPressOut}
@@ -110,7 +103,7 @@ export function TransactionRow({
             : ''}
           {isTransfer ? 'Own accounts' : accountName(tx.accountId)}
           {tx.splitTotalMinor
-            ? ` · Part of a ${formatMaskableMoney(tx.splitTotalMinor, { currency, masked: hideAmounts && !!cat?.isSensitive })} split`
+            ? ` · Part of a ${formatMaskableMoney(tx.splitTotalMinor, { currency, masked: hideAmounts && !!cat?.isSensitive, exact: true })} split`
             : ''}
         </Text>
       </View>
@@ -120,11 +113,8 @@ export function TransactionRow({
         style={[h.amount, { maxWidth: '100%', flexShrink: 1 }, tx.type === 'income' && h.income]}
       >
         {tx.type === 'expense' ? '−' : tx.type === 'income' ? '+' : ''}
-        <Amount minor={tx.amountMinor} currency={currency} sensitive={cat?.isSensitive || savingsTransfer} />
+        <Amount minor={tx.amountMinor} currency={currency} sensitive={cat?.isSensitive} />
       </Text>
-      {expanded != null && (
-        <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={theme.colors.textMuted} />
-      )}
     </AnimatedRowPressable>
   );
 }
@@ -137,7 +127,7 @@ const local = themedStyles(() =>
       minWidth: 40,
       minHeight: 44,
       padding: 4,
-      borderRadius: 12,
+      borderRadius: theme.radius.md,
       backgroundColor: theme.colors.surfaceAlt,
       alignItems: 'center',
       justifyContent: 'center',

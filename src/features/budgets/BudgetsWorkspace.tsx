@@ -1,11 +1,9 @@
 import { ScreenLoadError } from '@/components/ScreenLoadError';
-import { Appear } from '@/components/Appear';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { usePullRefresh } from '@/hooks/usePullRefresh';
 import { View, RefreshControl } from 'react-native';
-import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { BudgetProgress } from '@/db/budgets';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -66,15 +64,20 @@ export default function BudgetsWorkspace() {
     }
   );
 
-  const { budget: budgetId, add } = useLocalSearchParams<{
+  const {
+    budget: budgetId,
+    add,
+    category: addCategoryId,
+  } = useLocalSearchParams<{
     budget?: string;
     add?: string;
+    category?: string;
   }>();
   useEffect(() => {
     if (!loaded || loadError || (!budgetId && add !== '1')) return;
     const selected = budgets.find((item) => item.budget.id === budgetId);
     if (add === '1' || selected) {
-      if (add === '1') sheets.openForm(null);
+      if (add === '1') sheets.openNew(addCategoryId);
       else if (selected) sheets.openDetail(selected.budget.id);
     } else if (budgetId) {
       showAlert(
@@ -82,8 +85,8 @@ export default function BudgetsWorkspace() {
         'This budget is no longer available in the current month or privacy view.'
       );
     }
-    router.setParams({ budget: undefined, add: undefined });
-  }, [loaded, loadError, budgetId, add, budgets, sheets]);
+    router.setParams({ budget: undefined, add: undefined, category: undefined });
+  }, [loaded, loadError, budgetId, add, addCategoryId, budgets, sheets]);
 
   const hero = useMemo(() => budgetsOverview(budgets, today), [budgets, today]);
   // The hero bar: each budget's spending in its own colour, never counting a parent and its subcategory twice.
@@ -132,11 +135,7 @@ export default function BudgetsWorkspace() {
   const content = (
     <>
       {loadError && (
-        <Appear style={styles.errorBanner}>
-          <Text style={styles.errorTitle}>Couldn’t load your budgets</Text>
-          <Text style={styles.errorDetail}>{loadError}</Text>
-          <PrimaryButton title="Retry" compact variant="secondary" onPress={() => void load()} />
-        </Appear>
+        <ScreenLoadError title="your budgets" message={loadError} onRetry={() => void load()} embedded />
       )}
 
       {budgets.length > 0 && <Hero figures={hero} segments={segments} />}
@@ -156,9 +155,9 @@ export default function BudgetsWorkspace() {
         <EmptyState
           scene="plan"
           title="No budgets yet"
-          subtitle="Set a monthly category limit and see how much you have left as you spend."
+          subtitle="Set a monthly limit for a category to see what’s left."
         >
-          <PrimaryButton title="Create a budget" onPress={openForm} />
+          <PrimaryButton title="Add a budget" onPress={openForm} />
         </EmptyState>
       ) : (
         budgets.length > 0 && (

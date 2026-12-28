@@ -132,6 +132,7 @@ jest.mock('@/db/people', () => ({
 import AddTransactionScreen from '../../../app/add-transaction';
 import { router } from 'expo-router';
 import {
+  listAccounts,
   createTransaction,
   updateTransaction,
   deleteTransaction,
@@ -142,7 +143,7 @@ import {
 } from '@/db/ledger';
 import { getAddDefaults, setAddDefaults } from '@/db/settings';
 import { saveSplit, deleteSplit, restoreSplit, getSplitParts } from '@/db/splits';
-import { TransferAccounts } from './AddSections';
+import { TransferAccounts } from './components/TransferAccounts';
 import { openSplitSession, finishSplitSession, getSplitSession } from './splitSession';
 import { addLedgerEntry, listPeople } from '@/db/people';
 import { showAlert } from '@/components/AppDialog';
@@ -632,7 +633,7 @@ describe('Add screen', () => {
   it('a friend entry with no account only adjusts their balance', async () => {
     const tree = await render();
     await press(tree, 'Friend');
-    await press(tree, 'Aarav');
+    // The only person there is starts picked.
     await typeAmount(tree, '300');
     await save(tree);
 
@@ -999,6 +1000,74 @@ describe('Add screen — leaving with an unsaved entry', () => {
     expect(mockGuard.prevent).toBe(false);
   });
 
+  it('sends a transfer to the only other account until another is picked', async () => {
+    mockParams.current = { type: 'transfer' };
+    const tree = await render();
+    expect(tree.root.findByType(TransferAccounts).props).toMatchObject({ fromId: 'bank', toId: 'cash' });
+    await typeAmount(tree, '500');
+    await press(tree, 'Save ₹500');
+    expect(createTransaction).toHaveBeenLastCalledWith(
+      expect.objectContaining({ type: 'transfer', accountId: 'bank', toAccountId: 'cash' })
+    );
+  });
+
+  it('does not send money back to the account it was opened to take it from', async () => {
+    mockParams.current = { type: 'transfer', accountId: 'cash' };
+    jest
+      .mocked(getAddDefaults)
+      .mockResolvedValueOnce({ transfer: { accountId: 'bank', toAccountId: 'cash' } } as never);
+    const tree = await render();
+    expect(tree.root.findByType(TransferAccounts).props).toMatchObject({ fromId: 'cash', toId: 'bank' });
+  });
+
+  it('takes a remembered transfer from another account when the one it came from is gone', async () => {
+    mockParams.current = { type: 'transfer' };
+    jest
+      .mocked(getAddDefaults)
+      .mockResolvedValueOnce({ transfer: { accountId: 'archived', toAccountId: 'bank' } } as never);
+    const tree = await render();
+    expect(tree.root.findByType(TransferAccounts).props).toMatchObject({ fromId: 'cash', toId: 'bank' });
+  });
+
+  it('keeps money coming in when only a savings account is left to take it from', async () => {
+    mockParams.current = { type: 'transfer', toAccountId: 'bank' };
+    jest
+      .mocked(listAccounts)
+      .mockResolvedValue([account('bank', 'Bank'), account('pot', 'Pot', 'savings')] as never);
+    try {
+      const tree = await render();
+      expect(tree.root.findByType(TransferAccounts).props).toMatchObject({ fromId: 'pot', toId: 'bank' });
+    } finally {
+      jest
+        .mocked(listAccounts)
+        .mockResolvedValue([account('bank', 'Bank'), account('cash', 'Cash', 'cash')] as never);
+    }
+  });
+
+  it('does not put the last expense account on both sides when switching to a transfer', async () => {
+    mockParams.current = {};
+    jest.mocked(getAddDefaults).mockResolvedValueOnce({
+      expense: { accountId: 'bank', categoryId: null },
+      transfer: { accountId: 'archived', toAccountId: 'bank' },
+    } as never);
+    const tree = await render();
+    act(() =>
+      tree.root
+        .findAll((n) => n.props.value === 'expense' && typeof n.props.onChange === 'function')[0]
+        .props.onChange('transfer')
+    );
+    expect(tree.root.findByType(TransferAccounts).props).toMatchObject({ fromId: 'cash', toId: 'bank' });
+  });
+
+  it('offers to add a second account when there is nowhere to transfer to', async () => {
+    mockParams.current = { type: 'transfer' };
+    jest.mocked(listAccounts).mockResolvedValueOnce([account('bank', 'Bank')] as never);
+    const tree = await render();
+    expect(texts(tree)).toContain('Add a second account');
+    expect(tree.root.findAllByType(TransferAccounts)).toHaveLength(0);
+    expect(pressable(tree, 'Add an account')).toBeTruthy();
+  });
+
   it('protects a changed refund flag', async () => {
     mockParams.current = { id: 't1' };
     jest.mocked(getTransactionById).mockResolvedValueOnce({
@@ -1267,9 +1336,9 @@ it('resumes an unfinished entry only after a tap and clears its draft after savi
   });
   const tree = await render();
   try {
-    expect(texts(tree)).toContain('Continue your unfinished entry?');
+    expect(texts(tree)).toContain('You have an unfinished entry');
     expect(createTransaction).not.toHaveBeenCalled();
-    await press(tree, 'Resume draft');
+    await press(tree, 'Resume');
     await save(tree);
     expect(createTransaction).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -1310,12 +1379,12 @@ it('asks before a resumed draft takes the place of what was typed since', async 
     await press(tree, 'Food');
     await typeAmount(tree, '120');
     jest.mocked(showAlert).mockClear();
-    await press(tree, 'Resume draft');
+    await press(tree, 'Resume');
     expect(showAlert).toHaveBeenCalledWith('Replace this entry?', expect.any(String), expect.any(Array));
     // Still unanswered: both the typed entry and the draft are there.
-    expect(texts(tree)).toContain('Continue your unfinished entry?');
+    expect(texts(tree)).toContain('You have an unfinished entry');
     const buttons = jest.mocked(showAlert).mock.calls[0][2]!;
-    await act(async () => buttons.find((b) => b.text === 'Resume draft')!.onPress!());
+    await act(async () => buttons.find((b) => b.text === 'Use the draft')!.onPress!());
     await save(tree);
     expect(createTransaction).toHaveBeenCalledTimes(1);
     expect(createTransaction).toHaveBeenCalledWith(

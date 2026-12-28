@@ -68,9 +68,14 @@ export function buildLoanInput(
   const basics = problemWithLoanBasics(f);
   if (basics) return { error: basics };
   if (f.loanTiming === 'new' && (!f.disbAccountId || !f.disbCategoryId))
-    return { error: 'Pick an account and category for the disbursement, or switch to “Already in progress”' };
+    return { error: 'Pick an account for the money, or choose “Already running”' };
   if (f.loanTiming === 'existing' && !f.repayAccountId)
-    return { error: 'Pick which account future EMIs should come out of' };
+    return {
+      error:
+        f.direction === 'lent'
+          ? 'Pick the account repayments arrive in'
+          : 'Pick the account EMIs come out of',
+    };
   // Both branches share one date picker: a real disbursement date is often earlier than the day you enter
   // it into Yume (or than a sanction letter's print date), so "new" can't only mean "today".
   if (f.loanTiming === 'new' && f.emiStartDate < f.startDate)
@@ -87,7 +92,7 @@ export function buildLoanInput(
     const elapsedMonths = emisDueBy(f.startDate, today);
     if (f.alreadyPaidCount > elapsedMonths)
       return {
-        error: `You said ${plural(f.alreadyPaidCount, 'instalment')} ${f.alreadyPaidCount === 1 ? 'is' : 'are'} already paid, but only about ${plural(elapsedMonths, 'month')} ${elapsedMonths === 1 ? 'has' : 'have'} passed since ${dayMonthYear(f.startDate)}. Double-check the start date or the paid count.`,
+        error: `You said ${plural(f.alreadyPaidCount, 'EMI')} ${f.alreadyPaidCount === 1 ? 'is' : 'are'} already paid, but only about ${plural(elapsedMonths, 'month')} ${elapsedMonths === 1 ? 'has' : 'have'} passed since ${dayMonthYear(f.startDate)}. Check the start date or the paid count.`,
       };
   }
   // A processing fee is only asked for on a borrowed loan, so a stale value from before switching to

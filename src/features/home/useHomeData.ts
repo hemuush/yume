@@ -11,6 +11,7 @@ import {
   getTodayEverydaySpend,
   getMonthPaceInputs,
   getStillToPayThisMonth,
+  getStillToPayParts,
   getCarryInMinor,
   getDailyExpenseTotals,
   getDailyGoalStreakSeries,
@@ -80,6 +81,9 @@ export function useHomeData(cursor: PeriodCursor) {
   const scopedExtras = extras?.hideAmounts === hideAmounts ? extras : null;
   // Unpaid EMIs and bills left this month, for the card's "Left after bills".
   const [stillToPayMinor, setStillToPayMinor] = useState(0);
+  const [stillToPayParts, setStillToPayParts] = useState<Awaited<
+    ReturnType<typeof getStillToPayParts>
+  > | null>(null);
   // How many things need you (see needsYou.ts): the bell shows the count and opens the list. Only the count is held,
   // so a refresh that found the same number redraws nothing.
   const [shortfalls, setShortfalls] = useState<AccountShortfall[]>([]);
@@ -233,6 +237,7 @@ export function useHomeData(cursor: PeriodCursor) {
           listRecurringRules().catch(() => null),
           listCardCycles().catch(() => null),
           listExpectedRefunds().catch(() => null),
+          getStillToPayParts(undefined, hideAmounts).catch(() => null),
         ]);
         const supplemental = Promise.all([
           getMonthPaceInputs(undefined, hideAmounts).catch(() => null),
@@ -246,7 +251,7 @@ export function useHomeData(cursor: PeriodCursor) {
             setExtras((prev) => keepFieldsIfEqual(prev, { hideAmounts, paceInputs, streak }));
           }
         });
-        const [loanData, rules, cycles, refundRows] = await upcoming;
+        const [loanData, rules, cycles, refundRows, dueParts] = await upcoming;
         if (fSeq !== fullSeq.current) return false;
         const samePrivacy = lastComingUpPrivacy.current === hideAmounts;
         lastComingUpPrivacy.current = hideAmounts;
@@ -282,6 +287,10 @@ export function useHomeData(cursor: PeriodCursor) {
           refundRows === null ? (samePrivacy ? prev : []) : keepIfEqual(prev, refundRows)
         );
         setRefundError(refundRows === null);
+        // The same parts keep the same map, so a reload that found nothing new draws nothing again.
+        setStillToPayParts((prev) =>
+          prev && dueParts && JSON.stringify([...prev]) === JSON.stringify([...dueParts]) ? prev : dueParts
+        );
         setComingUpPrivacy(hideAmounts);
         // Housekeeping scans do not gate the first useful financial content or the tab transition.
         runWhenIdle(() => {
@@ -315,14 +324,19 @@ export function useHomeData(cursor: PeriodCursor) {
     },
     [hideAmounts, fetchPeriod, landPeriod]
   );
-  // For what reloads Home in place for whatever period is showing now.
-  const reload = useCallback(() => load(cursorRef.current), [load]);
-
   // Coming back to Home with nothing changed (no write, same day, same settings) shows what's already here
   // instead of re-running every query.
   const freshness = useFreshness();
+  // Reloads Home in place for whatever period is showing now. Every full load is remembered, so one made while Home
+  // was open (a pull, a save in a sheet) is not run again the next time it is shown.
+  const reload = useCallback(async () => {
+    const started = freshness.start([load]);
+    const ok = await load(cursorRef.current);
+    if (ok) freshness.commit(started);
+    return ok;
+  }, [load, freshness]);
   useLocalDayRefresh(() => {
-    void load(cursorRef.current);
+    void reload();
   }, true);
   // Whether Home is on screen: a save made elsewhere is picked up when Home is next focused (the write marks
   // it stale), so the change event only reloads in place while Home is showing.
@@ -337,20 +351,16 @@ export function useHomeData(cursor: PeriodCursor) {
   );
   useFocusEffect(
     useCallback(() => {
-      if (freshness.isFresh([load])) return;
-      const started = freshness.start([load]);
-      void load(cursorRef.current).then((ok) => {
-        if (ok) freshness.commit(started);
-      });
-    }, [load, freshness])
+      if (!freshness.isFresh([load])) void reload();
+    }, [load, reload, freshness])
   );
   // A save that doesn't leave Home (the + long-press sheet) — reload in place.
   useEffect(
     () =>
       onTransactionsChanged(() => {
-        if (focused.current) void load(cursorRef.current);
+        if (focused.current) void reload();
       }),
-    [load]
+    [reload]
   );
   // A new month or year: just that period's figures.
   useEffect(() => {
@@ -378,6 +388,7 @@ export function useHomeData(cursor: PeriodCursor) {
     streakDays: scopedExtras?.streak ?? null,
     paceInputs: scopedExtras?.paceInputs ?? null,
     stillToPayMinor,
+    stillToPayParts,
     shortfalls: hideAmounts ? undefined : shortfalls,
     needsYouCount,
     userName,
@@ -387,7 +398,6 @@ export function useHomeData(cursor: PeriodCursor) {
     comingUpError,
     comingUpReady: comingUpPrivacy === hideAmounts,
     hideAmounts,
-    load,
     reload,
   };
 }

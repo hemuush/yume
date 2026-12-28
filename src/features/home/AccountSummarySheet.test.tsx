@@ -31,6 +31,9 @@ function mockStub(testID: string) {
 jest.mock('@/components/DraftCard', () => ({ DraftCard: mockStub('card') }));
 jest.mock('@/components/SheetTabs', () => ({ SheetTabs: mockStub('tabs') }));
 jest.mock('./RecentTransactionRow', () => ({ RecentTransactionRow: mockStub('row') }));
+jest.mock('@/features/transactions/TransactionDetailModal', () => ({
+  TransactionDetailModal: mockStub('entry'),
+}));
 jest.mock('@/features/investments/InvestmentPanel', () => ({ InvestmentPanel: mockStub('panel') }));
 jest.mock('@/features/investments/UpdateValueSheet', () => ({ UpdateValueSheet: mockStub('value-sheet') }));
 
@@ -168,7 +171,9 @@ describe('AccountSummarySheet', () => {
     expect(t).toContain(`Income ${formatMoney(300_000)} · from your accounts ${formatMoney(100_000)}`);
     // A plain "Spent" would only repeat the amount beside the bar.
     expect(t.some((x) => x.startsWith('Spent'))).toBe(false);
-    expect(t).toContain('more came in than went out');
+    // The signed net says which way the money went; no line repeats it in words.
+    expect(t.some((x) => x.includes('than went out'))).toBe(false);
+    expect(t).toContain('Net');
   });
 
   it.each([
@@ -244,9 +249,18 @@ describe('AccountSummarySheet', () => {
   it('shows a failure instead of an empty month when the figures cannot be read', async () => {
     mockFlow.mockRejectedValue(new Error('disk'));
     const tree = await render();
-    expect(texts(tree)).toContain('Couldn’t load this account’s figures.');
+    expect(texts(tree)).toContain('Couldn’t load this account’s figures');
     await pickTab(tree, 'latest');
-    expect(texts(tree)).toContain('Couldn’t load this account’s entries.');
+    expect(texts(tree)).toContain('Couldn’t load this account’s entries');
+  });
+
+  it('reads the figures again on Retry', async () => {
+    mockFlow.mockRejectedValueOnce(new Error('disk'));
+    const tree = await render();
+    const retry = tree.root.findAllByType(PrimaryButton).find((b) => b.props.title === 'Retry')!;
+    await act(async () => retry.props.onPress());
+    expect(texts(tree)).not.toContain('Couldn’t load this account’s figures');
+    expect(texts(tree)).toContain(`+${formatMoney(400_000)}`);
   });
 
   it('lists the latest entries and opens Activity for the account', async () => {
@@ -267,7 +281,7 @@ describe('AccountSummarySheet', () => {
   it('says so when nothing is recorded, and offers no See all', async () => {
     const tree = await render();
     await pickTab(tree, 'latest');
-    expect(texts(tree)).toContain('Nothing recorded against this account yet.');
+    expect(texts(tree)).toContain('No entries yet.');
     expect(texts(tree)).not.toContain('See all in Activity');
   });
 
@@ -389,7 +403,7 @@ describe('AccountSummarySheet — credit card bill', () => {
     const t = texts(await render({ account: limited, accounts: [limited] }));
     expect(t).toContain('35%');
     expect(t.some((s) => s.includes('available') && s.includes(formatMoney(780_000)))).toBe(true);
-    expect(t.some((s) => s.includes('common guide for a healthy credit score'))).toBe(true);
+    expect(t.some((s) => s.includes('usual guide for a healthy credit score'))).toBe(true);
   });
 
   it('shows no warning at a low use, and says so when over the limit', async () => {
@@ -617,4 +631,14 @@ it('names an archived savings account in Latest, and still treats the entry as s
   mounted.push(tree);
   await act(async () => pickTab(tree, 'latest'));
   expect(byId(tree, 'row').props).toMatchObject({ toAccountName: 'Old pot', savingsTransfer: true });
+});
+
+it('opens a Latest entry, and comes back to the sheet when it is closed', async () => {
+  mockList.mockResolvedValue([tx('t1')]);
+  const tree = await render();
+  await pickTab(tree, 'latest');
+  act(() => byId(tree, 'row').props.onPress());
+  expect(byId(tree, 'entry').props.tx).toEqual(tx('t1'));
+  act(() => byId(tree, 'entry').props.onClose());
+  expect(has(tree, 'entry')).toBe(false);
 });

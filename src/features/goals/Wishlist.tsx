@@ -1,6 +1,7 @@
 import type { Wish } from '@/db/wishlist';
 import { readWishlist, type WishData } from './wishlistData';
 import { WishOrder } from './WishOrder';
+import { useHasChanged } from '@/hooks/useHasChanged';
 import { useToday } from '@/hooks/useToday';
 import { useCallback, useRef, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
@@ -15,6 +16,9 @@ import { Text } from '@/components/Text';
 import { LoadingRows } from '@/components/ListSkeleton';
 import { SolidFade } from '@/components/SolidFade';
 import { theme } from '@/constants/theme';
+import { SECTION_TITLE } from '@/constants/textStyles';
+import { groupedSurface, SCREEN } from '@/components/screenStyles';
+import { plural } from '@/lib/plural';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { dayMonthYear } from '@/lib/dateLabels';
 import { formatMoneyExact as money } from '@/lib/money';
@@ -52,6 +56,7 @@ export function Wishlist({
   const today = useToday();
   const [ordering, setOrdering] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
+  const filtered = useHasChanged(filter);
   const [selected, setSelected] = useState<Wish | null>(null);
   const request = useRef(0);
   const load = useCallback(async () => {
@@ -62,14 +67,11 @@ export function Wishlist({
   const { reload, loadError } = useScreenLoad(load);
   if (hideAmounts)
     return (
-      <EmptyState
-        title="Wishlist amounts are hidden"
-        subtitle="Show savings and investment amounts to view and manage purchases."
-      >
+      <EmptyState title="Wishlist amounts are hidden">
         <PrimaryButton compact title="Show amounts" onPress={() => void toggleHideAmounts()} />
       </EmptyState>
     );
-  if (loadError)
+  if (loadError && !data)
     return (
       <EmptyState title="Couldn’t load your wishlist" subtitle={loadError}>
         <PrimaryButton compact title="Retry" onPress={() => void reload()} />
@@ -101,6 +103,12 @@ export function Wishlist({
   };
   return (
     <View style={s.page}>
+      {loadError && (
+        <View style={s.stale}>
+          <Text style={s.staleText}>Couldn’t refresh your wishlist: {loadError}</Text>
+          <PrimaryButton compact variant="secondary" title="Retry" onPress={() => void reload()} />
+        </View>
+      )}
       {active.length > 0 && filter !== 'purchased' && filter !== 'removed' && (
         <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={s.hero}>
           <View style={s.line}>
@@ -123,7 +131,7 @@ export function Wishlist({
             {money(total)}
           </Text>
           <Text style={s.caption}>
-            {active.length} {active.length === 1 ? 'item' : 'items'} · {money(saved)} set aside
+            {plural(active.length, 'wish', 'wishes')} · {money(saved)} set aside
           </Text>
           {data.underfunded.size > 0 && (
             <Text style={s.caption}>
@@ -151,19 +159,16 @@ export function Wishlist({
           onChange={setFilter}
         />
       )}
-      <SolidFade key={filter}>
+      <SolidFade key={filter} play={filtered}>
         {rows.length === 0 && (
           <EmptyState
             scene="wish"
-            title={filter === 'all' ? 'What would you love to buy?' : 'No items here yet'}
+            title={filter === 'all' ? 'No wishes yet' : 'No wishes here yet'}
             subtitle={
-              filter === 'all'
-                ? 'Save an idea now. Set money aside only when you’re ready.'
-                : 'Your other wishes are under Active.'
+              filter === 'all' ? 'Save something to buy later.' : 'Your other wishes are under Active.'
             }
           >
             <PrimaryButton
-              compact
               title={filter === 'all' ? 'Add a wish' : 'View active wishes'}
               onPress={filter === 'all' ? onAdd : () => setFilter('all')}
             />
@@ -175,7 +180,9 @@ export function Wishlist({
           if (!group.length) return null;
           return (
             <View key={kind} style={s.section}>
-              <Text style={s.heading}>{title}</Text>
+              <Text accessibilityRole="header" style={s.heading}>
+                {title}
+              </Text>
               <View style={s.list}>
                 {group.map((w, i) => {
                   const hasAccount = !!w.account && data.allocations.has(w.account);
@@ -264,20 +271,32 @@ export function Wishlist({
 const s = themedStyles(() =>
   StyleSheet.create({
     sort: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 },
-    page: { marginHorizontal: 16, gap: 12 },
+    page: { marginHorizontal: SCREEN.gutter, gap: 12 },
     loading: { margin: 20 },
-    hero: { borderRadius: theme.radius.xl, padding: 18, gap: 7, ...theme.shadow.card },
+    stale: { gap: 8 },
+    staleText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.expenseText },
+    hero: {
+      borderRadius: theme.radius.xl,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.home.edge,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      gap: 6,
+      ...theme.shadow.card,
+    },
     caption: { fontFamily: theme.font.body, fontSize: 13, color: homeInk.secondary },
     total: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 30,
+      fontSize: 28,
+      lineHeight: 34,
+      letterSpacing: -0.8,
       color: homeInk.text,
       fontVariant: ['tabular-nums'],
     },
     section: { gap: 8, marginBottom: 16 },
-    heading: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textSecondary },
-    list: { borderRadius: theme.radius.lg, backgroundColor: theme.colors.surface, paddingHorizontal: 12 },
-    row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 14, minHeight: 64 },
+    heading: SECTION_TITLE,
+    list: { ...groupedSurface.frame, paddingHorizontal: SCREEN.rowInset },
+    row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, minHeight: 56 },
     divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
     badge: {
       height: 36,

@@ -5,6 +5,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { PlanMoneyRow, planRowText } from '@/features/plan/PlanMoneyRow';
 import { theme } from '@/constants/theme';
 import { formatMaskableMoney } from '@/lib/money';
+import { sharePct } from '@/lib/format';
 import { dayMonthYear } from '@/lib/dateLabels';
 import { ageLabel, estimatedValue, INVESTMENT_KIND_LABEL } from '@/lib/investment';
 import type { Holding } from '@/lib/portfolio';
@@ -51,7 +52,7 @@ export const HoldingRow = memo(function HoldingRow({
   const sub = [
     // The share says more than the kind, which the icon already shows.
     share
-      ? `${Math.round(share.fraction * 100)}% of total`
+      ? `${sharePct(share.fraction)} of total`
       : holding.kind
         ? INVESTMENT_KIND_LABEL[holding.kind]
         : null,

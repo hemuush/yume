@@ -5,7 +5,7 @@ import { CalendarSheet } from '@/components/CalendarSheet';
 import { AddAccountModal } from '@/features/profile/AddAccountModal';
 import { AddPersonModal } from '@/features/people/AddPersonModal';
 import { RepeatEntrySheet } from '@/features/home/RepeatEntrySheet';
-import { AccountPickList } from './AddSections';
+import { AccountPickList } from './components/AccountPickList';
 
 /** The sheets Add opens over itself: pick an account, add an account or person, pick a date, repeat an entry. */
 export function AddSheets({

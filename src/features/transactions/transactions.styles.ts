@@ -1,16 +1,12 @@
-import { errorBannerStyles } from '@/components/screenStyles';
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { EYEBROW } from '@/constants/textStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
-// Shared by the Transactions screen and its modals/rows (FilterModal, TransactionRow,
-// TransactionDetailModal).
-/** A 44dp target, 2dp padding per side and the control's border. */
+/** Shared by the Activity screen, its header and lists, and its sheets. */
 export const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.home.background },
-    ...errorBannerStyles('inline'),
     errorText: {
       fontFamily: theme.font.body,
       fontSize: 13,
@@ -60,11 +56,12 @@ export const styles = themedStyles(() =>
       color: theme.colors.textMuted,
       maxWidth: 280,
     },
-    searchSuggest: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
+    searchSuggest: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
     searchSuggestChip: {
-      minHeight: 48,
+      // Drawn 40 tall like the filter chips; the touch area stays 48 (hitSlop).
+      minHeight: 40,
       paddingHorizontal: 12,
-      borderRadius: 16,
+      borderRadius: theme.radius.pill,
       justifyContent: 'center',
       backgroundColor: theme.colors.surface,
       borderWidth: StyleSheet.hairlineWidth,
@@ -81,7 +78,7 @@ export const styles = themedStyles(() =>
     recentLabel: { ...EYEBROW, color: theme.colors.textMuted },
     recentClear: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.link },
     recentCard: {
-      borderRadius: 22,
+      borderRadius: theme.radius.xl,
       paddingHorizontal: 14,
       backgroundColor: theme.colors.surface,
       borderWidth: StyleSheet.hairlineWidth,
@@ -91,87 +88,6 @@ export const styles = themedStyles(() =>
     recentDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.borderSoft },
     recentText: { flex: 1, fontFamily: theme.font.body, fontSize: 13, color: theme.colors.textPrimary },
 
-    // The Spent card shares Home's compact financial typography.
-    // The selected chart amount can extend past its first/last column.
-    // Compact: Spent, Money in and Left side by side as label-over-value figures, none of them a hero.
-    sumCard: {
-      marginHorizontal: 2,
-      marginTop: 12,
-      paddingHorizontal: 14,
-      paddingTop: 14,
-      paddingBottom: 14,
-      overflow: 'visible',
-    },
-    // The same content inside Insights: the sheet is the surface, so no card of its own.
-    sumBare: { paddingBottom: 6 },
-    // The sheet's own look: a centred 40 dp figure, a pill for the change, the bars in a raised card, and Money in
-    // and Left as two cells.
-    sumLeadBare: { alignItems: 'center' },
-    headlineAmtBare: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 40,
-      lineHeight: 46,
-      letterSpacing: -1,
-      textAlign: 'center',
-    },
-    sumChangeBare: {
-      alignSelf: 'center',
-      justifyContent: 'center',
-      marginTop: 4,
-      paddingHorizontal: 10,
-      minHeight: 26,
-      borderRadius: 13,
-      backgroundColor: theme.colors.home.control,
-    },
-    sumChangeGood: { backgroundColor: theme.colors.incomeTint },
-    sumChartBare: {
-      marginTop: 14,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
-      borderRadius: 26,
-      backgroundColor: theme.colors.home.surface,
-      ...theme.shadow.card,
-    },
-    sumCashBare: {
-      flexWrap: 'nowrap',
-      columnGap: 0,
-      marginTop: 10,
-      borderRadius: 22,
-      backgroundColor: theme.colors.home.surface,
-      ...theme.shadow.card,
-    },
-    sumMetricAmountBare: { fontFamily: theme.font.bodyBold, fontSize: 17 },
-    sumMetricBare: { flex: 1, flexDirection: 'column', alignItems: 'center', gap: 0, paddingVertical: 10 },
-    sumKicker: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
-    headlineAmt: {
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 20,
-      lineHeight: 24,
-      letterSpacing: -0.2,
-      fontVariant: ['tabular-nums'],
-      color: theme.colors.textPrimary,
-    },
-    // The change against the period before, one line under the figure (green when spending is down).
-    // The comparison, right-aligned: the figure in colour, what it is against in a quiet line under it.
-    sumChangeRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 4, marginTop: 1 },
-    sumChangeText: {
-      flexShrink: 1,
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      color: theme.colors.textMuted,
-    },
-    sumChangeValue: { fontFamily: theme.font.bodyBold, fontSize: 12, fontVariant: ['tabular-nums'] },
-    sumChart: { marginTop: 8 },
-    sumLead: { flexShrink: 1, minWidth: 0 },
-    // Money in and Left: one quiet line under the categories.
-    sumCashflow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 2, marginTop: 8 },
-    sumMetric: { flexDirection: 'row', alignItems: 'baseline', gap: 5 },
-    sumMetricAmount: {
-      fontFamily: theme.font.bodyMedium,
-      fontVariant: ['tabular-nums'],
-      fontSize: 12,
-      color: theme.colors.textPrimary,
-    },
     periodBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
     periodBarStacked: { flexDirection: 'column', alignItems: 'stretch' },
     periodPill: {
@@ -256,8 +172,6 @@ export const styles = themedStyles(() =>
       color: theme.colors.link,
     },
 
-    income: { color: theme.colors.incomeText },
-    expense: { color: theme.colors.expenseText },
     rowRefund: { fontFamily: theme.font.bodyBold, color: theme.colors.incomeText },
     // A transaction's actions, as three compact buttons under its card (the hint text is the accessibility hint).
     quickRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },

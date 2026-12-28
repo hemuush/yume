@@ -22,7 +22,7 @@ export interface StagedTx {
   isRefund?: boolean;
   paymentMode?: PaymentMode | null;
 }
-export interface StagedFriend {
+interface StagedFriend {
   id: string;
   kind: 'friend';
   personId: string;

@@ -18,6 +18,7 @@ const DAYS = [3, 2];
  */
 export function TransactionsSkeleton({ scope = 'week' }: { scope?: 'week' | 'month' }) {
   const stacked = useStacked();
+  const week = scope === 'week';
   return (
     <View>
       <View style={styles.strip}>
@@ -33,14 +34,14 @@ export function TransactionsSkeleton({ scope = 'week' }: { scope?: 'week' | 'mon
         <View style={styles.comparison}>
           <Skeleton width={154} height={12} radius={4} />
         </View>
-        {scope === 'week' ? (
+        {week ? (
           <View style={styles.week}>
             {WEEK_DAYS.map((day) => (
               <View key={day} style={styles.date}>
                 <View style={styles.column}>
                   <Skeleton width={26} height={32 + ((day * 23) % 60)} radius={8} />
                 </View>
-                <Skeleton width={18} height={10} radius={4} />
+                <Skeleton width={18} height={10} radius={4} style={styles.weekday} />
                 <Skeleton width={24} height={24} radius={12} />
               </View>
             ))}
@@ -50,6 +51,7 @@ export function TransactionsSkeleton({ scope = 'week' }: { scope?: 'week' | 'mon
             <Skeleton width={112} height={14} radius={5} />
           </View>
         )}
+        {week && <Skeleton width={104} height={9} radius={4} style={styles.average} />}
       </View>
 
       <View style={styles.filters}>
@@ -108,12 +110,15 @@ const styles = themedStyles(() =>
     comparison: { minHeight: 18, justifyContent: 'center' },
     week: {
       flexDirection: 'row',
-      marginTop: 4,
-      paddingTop: 4,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: theme.colors.home.edge,
+      gap: 2,
+      marginTop: 6,
+      paddingTop: 8,
     },
-    date: { flex: 1, alignItems: 'center', gap: 5, paddingBottom: 4 },
+    date: { flex: 1, alignItems: 'center', paddingBottom: 4 },
+    // The weekday's 14 dp line and the 6 dp above it.
+    weekday: { marginTop: 8, marginBottom: 2 },
+    // The daily average's line under the columns.
+    average: { alignSelf: 'center', marginTop: 4, marginBottom: 2 },
     column: { height: WEEK_AREA, justifyContent: 'flex-end' },
     month: { marginTop: 4, minHeight: 44, justifyContent: 'center' },
     // The filter row: the Filters button, then the type choices, in the real row's 44 dp.
@@ -126,21 +131,21 @@ const styles = themedStyles(() =>
       paddingHorizontal: 16,
     },
     // A day: Home's list card, the day named inside it (its heading line), then its rows.
-    day: { marginTop: 12 },
-    // The filter row's own 10 dp gap sits above the first day.
-    firstDay: { marginTop: 22 },
-    // Home's day heading: 12 dp above and 2 below a line of small capitals.
+    day: { marginTop: 5 },
+    // The filter row's own 4 dp gap sits above the first day.
+    firstDay: { marginTop: 9 },
+    // Home's day heading: 10 dp above and 2 below a line of small capitals.
     head: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      minHeight: 29,
+      minHeight: 28,
       paddingHorizontal: 12,
-      paddingTop: 12,
+      paddingTop: 10,
       paddingBottom: 2,
     },
     // The real row: Home’s compact one, 12 dp of side padding and the 32 dp disc in its own slot.
-    row: { ...screenStyles.row, minHeight: ROW_H, paddingVertical: 8, paddingHorizontal: 12, gap: 8 },
+    row: { ...screenStyles.row, minHeight: ROW_H, paddingVertical: 6, paddingHorizontal: 12, gap: 8 },
     slot: { width: MARK, alignItems: 'center', justifyContent: 'center' },
     rowMid: { flex: 1 },
   })

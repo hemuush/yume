@@ -83,6 +83,7 @@ export const BudgetsSheets = memo(function BudgetsSheets({
       <AddBudgetModal
         visible={form !== null}
         editing={form?.editing ?? null}
+        initialCategoryId={form?.categoryId}
         categories={expenseCategories}
         budgetedCategoryIds={budgetedIds}
         onClose={sheets.closeForm}

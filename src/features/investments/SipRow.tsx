@@ -2,7 +2,7 @@ import { memo } from 'react';
 import { SettingsRow } from '@/components/SettingsRow';
 import { theme } from '@/constants/theme';
 import { joinSub } from '@/lib/categoryLabel';
-import { weekdayDayMonth } from '@/lib/dateLabels';
+import { weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
 import { gluePiece } from '@/lib/keepTogether';
 import type { Sip } from '@/lib/portfolio';
 import type { RecurringRule } from '@/types';
@@ -32,7 +32,7 @@ export const SipRow = memo(function SipRow({
         [
           ruleCadenceLabel(sip.rule),
           `from ${sip.fromName}`,
-          sip.active ? `next ${weekdayDayMonth(sip.rule.nextRunDate)}` : 'paused',
+          sip.active ? `next ${weekdayDayMonthMaybeYear(sip.rule.nextRunDate)}` : 'paused',
         ].map(gluePiece)
       )}
       subColor={sip.active ? undefined : theme.colors.warnInk}

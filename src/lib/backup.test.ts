@@ -179,6 +179,20 @@ it('excludes unfinished drafts from export and discards imported drafts during r
   ).toBeNull();
 });
 
+it('never carries a phone’s start-up repairs stamp to another phone, in a backup or a restore', async () => {
+  await mockTestDb.runAsync(
+    "INSERT OR REPLACE INTO settings (key, value) VALUES ('repairs_version', 'this-phone')"
+  );
+  const snapshot = await buildBackupSnapshot();
+  expect(snapshot.tables.settings.some((row) => row.key === 'repairs_version')).toBe(false);
+  // Backups made before the stamp was left out still carry a newer phone's.
+  snapshot.tables.settings.push({ key: 'repairs_version', value: '999' });
+  await restoreFromSnapshot(snapshot);
+  expect(
+    await mockTestDb.getFirstAsync("SELECT value FROM settings WHERE key = 'repairs_version'")
+  ).toBeNull();
+});
+
 it('exports retryable alerts and ignores scheduling acceptance from another phone on restore', async () => {
   const alert = {
     id: 'alert',

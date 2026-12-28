@@ -4,8 +4,6 @@ import { SheetFlow } from '@/components/SheetFlow';
 import { ModalSheet } from '@/components/ModalSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { SettingsRow } from '@/components/SettingsRow';
-import { Text } from '@/components/Text';
-import { cardSurface } from '@/components/CardSurface';
 import { screenStyles as h } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import { formatMaskableMoney } from '@/lib/money';
@@ -49,12 +47,7 @@ export function UpdateValuesSheet({
         onClose={close}
         footer={<PrimaryButton title="Done" onPress={close} />}
       >
-        <Text
-          style={{ fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textMuted }}
-        >
-          The longest ago first. Update the ones that have changed and leave the rest.
-        </Text>
-        <View style={[h.card, h.cardInSheet, cardSurface.neutral]}>
+        <View style={[h.card, h.cardInSheet]}>
           {ordered.map((holding, i) => {
             const updated = done.has(holding.id);
             return (

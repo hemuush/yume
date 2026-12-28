@@ -27,7 +27,7 @@ const BAR_INK = themedValue(() =>
     : { above: ['#5B6FE0', '#33409E'], below: ['#C3CCF6', '#A3AFEA'], today: ['#FF8266', '#D9452E'] }
 ) as { above: [string, string]; below: [string, string]; today: [string, string] };
 
-export interface StripDay {
+interface StripDay {
   /** YYYY-MM-DD. */
   key: string;
   totalMinor: number;
@@ -169,7 +169,7 @@ const styles = themedStyles(() =>
       flex: 1,
       alignItems: 'center',
       paddingBottom: 4,
-      borderRadius: 12,
+      borderRadius: theme.radius.md,
       // Always a background (a 1 % tint): a rounded view that only gets its first background later shows square on Android.
       backgroundColor: hexToRgba(homeInk.tick, 0.01),
     },

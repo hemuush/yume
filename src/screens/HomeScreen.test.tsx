@@ -27,11 +27,21 @@ jest.mock('react-native-keyboard-controller', () => ({
 }));
 jest.mock('expo-router/react-navigation', () => ({ usePreventRemove: () => {} }));
 const mockRouter = { push: jest.fn(), navigate: jest.fn(), back: jest.fn(), setParams: jest.fn() };
+/** What runs when Home is shown, kept so a test can show it again. */
+const mockFocusEffects = new Set<() => void | (() => void)>();
 jest.mock('expo-router', () => ({
   router: mockRouter,
   useRouter: () => mockRouter,
   useLocalSearchParams: () => ({}),
-  useFocusEffect: (cb: () => void | (() => void)) => require('react').useEffect(cb, [cb]),
+  useFocusEffect: (cb: () => void | (() => void)) =>
+    require('react').useEffect(() => {
+      mockFocusEffects.add(cb);
+      const stop = cb();
+      return () => {
+        mockFocusEffects.delete(cb);
+        stop?.();
+      };
+    }, [cb]),
   useNavigation: () => ({ setOptions: jest.fn(), addListener: () => jest.fn(), goBack: jest.fn() }),
 }));
 jest.mock('react-native-safe-area-context', () => {
@@ -119,6 +129,7 @@ import { resetSettingsCache, setDefaultCurrency, setUserName, setHasOnboarded } 
 import { emitTransactionsChanged } from '@/lib/dataEvents';
 import { toLocalIsoDate } from '@/lib/date';
 import { clearReadCache } from '@/db/readCache';
+import { bumpDataVersion, trackDataVersion } from '@/db/dataVersion';
 import { UndoToastProvider } from '@/components/UndoToast';
 import { SHORTCUTS } from '@/features/home/QuickIcons';
 import HomeScreen from '../../app/(tabs)/index';
@@ -279,14 +290,14 @@ it('withholds the previous financial snapshot when privacy changes', async () =>
 
 it('opens an account’s summary from its tile', async () => {
   const tree = await openHome();
-  act(() => press(tree, 'Bank, bank').props.onPress());
+  act(() => press(tree, 'Bank, Bank').props.onPress());
   expect(mockSeen.summary).toBe('Bank');
 });
 
 it('does not redraw the page behind a sheet when one opens', async () => {
   const tree = await openHome();
   const before = { ...mockDrawn };
-  act(() => press(tree, 'Bank, bank').props.onPress());
+  act(() => press(tree, 'Bank, Bank').props.onPress());
   expect(mockSeen.summary).toBe('Bank');
   expect(mockDrawn).toEqual(before);
 });
@@ -407,6 +418,32 @@ it('leaves out an archived account, and a closed loan, from what it shows', asyn
   const labels = tree.root
     .findAll((n) => typeof n.props.accessibilityLabel === 'string')
     .map((n) => String(n.props.accessibilityLabel));
-  expect(labels.some((l) => l.startsWith('Bank, bank'))).toBe(true);
+  expect(labels.some((l) => l.startsWith('Bank, Bank'))).toBe(true);
   expect(labels.some((l) => l.startsWith('Spare'))).toBe(false);
+});
+
+// Last in the file: once the write counter is tracked it stays tracked, and these tests' own writes never move it.
+it('does not read again on coming back when a save on Home has just reloaded it', async () => {
+  trackDataVersion();
+  await openHome();
+  await settle(1000);
+  const reads = jest.mocked(getLoanProgress);
+  const showAgain = async () => {
+    let stops: (void | (() => void))[] = [];
+    await act(async () => {
+      stops = [...mockFocusEffects].map((run) => run());
+    });
+    await settle(200);
+    act(() => stops.forEach((stop) => stop?.()));
+  };
+  bumpDataVersion();
+  reads.mockClear();
+  await act(async () => emitTransactionsChanged());
+  await settle(200);
+  expect(reads).toHaveBeenCalledTimes(1);
+  await showAgain();
+  expect(reads).toHaveBeenCalledTimes(1);
+  bumpDataVersion();
+  await showAgain();
+  expect(reads).toHaveBeenCalledTimes(2);
 });

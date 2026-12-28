@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
-import { errorBannerStyles, SCREEN } from '@/components/screenStyles';
+import { SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
 // Shared by Profile (shell, YouSection, SettingsSection) and the account modals. Cards, rows and headings
@@ -12,7 +12,6 @@ export const styles = themedStyles(() =>
     pairCell: { flexGrow: 1, flexBasis: 150, minWidth: 0 },
 
     container: { flex: 1, backgroundColor: theme.colors.background },
-    ...errorBannerStyles('section'),
 
     // ---- the loading stand-in for the identity card ----
     skeletonIdentity: {
@@ -20,7 +19,6 @@ export const styles = themedStyles(() =>
       alignItems: 'center',
       gap: 10,
       marginHorizontal: SCREEN.gutter,
-      marginVertical: 4,
     },
     skeletonText: { flex: 1, minWidth: 0, gap: 6 },
     balancePlaceholder: {
@@ -34,9 +32,9 @@ export const styles = themedStyles(() =>
     accountActions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     layoutButton: {
       backgroundColor: theme.colors.home.surface,
-      width: 44,
-      height: 44,
-      borderRadius: 22,
+      width: 36,
+      height: 36,
+      borderRadius: 18,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -44,7 +42,7 @@ export const styles = themedStyles(() =>
       minHeight: 48,
       paddingVertical: 12,
       paddingHorizontal: 14,
-      borderRadius: 14,
+      borderRadius: theme.radius.lg,
       borderWidth: 1,
       borderColor: theme.colors.borderSoft,
       backgroundColor: theme.colors.surface,
@@ -55,12 +53,12 @@ export const styles = themedStyles(() =>
 
     // ---- You: accounts, grouped by type ----
     addLink: {
-      minHeight: 44,
+      minHeight: 36,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 4,
       paddingHorizontal: 10,
-      borderRadius: 22,
+      borderRadius: theme.radius.pill,
       backgroundColor: theme.colors.primaryTint,
     },
     addLinkText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.link },
@@ -104,7 +102,7 @@ export const styles = themedStyles(() =>
     codeBubble: {
       width: 44,
       minHeight: 30,
-      borderRadius: 9,
+      borderRadius: theme.radius.md,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.borderSoft,
       backgroundColor: theme.colors.surface,
@@ -114,18 +112,23 @@ export const styles = themedStyles(() =>
     codeText: { fontFamily: theme.font.bodyBold, fontSize: 11, color: theme.colors.ink },
 
     // ---- Settings: About footer ----
-    footer: { alignItems: 'center', gap: 2, paddingTop: 26, paddingBottom: 4 },
+    footer: { alignItems: 'center', paddingTop: 14, paddingBottom: 4 },
+    footerLine: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      justifyContent: 'center',
+      columnGap: 7,
+      marginHorizontal: SCREEN.gutter,
+    },
     footerName: {
       fontFamily: theme.font.roundedBold,
       fontSize: 13,
       color: theme.colors.textPrimary,
-      marginTop: 6,
     },
-    footerSub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
-    footerLink: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 2, paddingVertical: 4 },
+    footerLink: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 2, paddingVertical: 4 },
     footerLinkText: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.textSecondary },
     aboutCard: { padding: 12, gap: 8, marginTop: 8 },
-    aboutTagline: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
     aboutFacts: { gap: 8 },
     aboutFactRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
     aboutFactText: {
@@ -144,6 +147,10 @@ export const styles = themedStyles(() =>
       marginBottom: 6,
     },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 },
+    // Choices in even cells: three to a row, or all of them in one.
+    chipGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
+    chipThird: { flexBasis: '30%', flexGrow: 1 },
+    chipEven: { flexBasis: 0, flexGrow: 1 },
     hintText: {
       fontFamily: theme.font.body,
       fontSize: 12,

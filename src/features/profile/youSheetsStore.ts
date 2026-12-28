@@ -2,7 +2,7 @@ import type { Account } from '@/types';
 import { createValueStore, useStoreValue } from '@/lib/valueStore';
 
 /** Which of the You page's sheets are open. */
-export interface YouSheetsState {
+interface YouSheetsState {
   /** The new-account form. */
   adding: boolean;
   /** The account whose details are open. */

@@ -1,5 +1,5 @@
 /**
- * Output parity (run with PERF=1 and PARITY_OUT=<file>): builds the standard heavy test ledger and writes
+ * Output parity (PARITY_OUT=<file> npm run test:perf): it compares nothing itself, only builds the standard heavy test ledger and writes
  * every figure the screens read to a JSON file, so two versions of the code can be compared line by line
  * (e.g. before and after a performance change). Uses only long-standing functions, so it runs on older
  * code too. Skipped in normal test runs.

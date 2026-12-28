@@ -59,7 +59,7 @@ export function ProfileIdentity({
           <Text style={local.name} numberOfLines={stacked ? undefined : 2}>
             {name || 'Add your name'}
           </Text>
-          <Text style={local.sub}>{memberSince ? `Member since ${memberSince}` : 'On this device'}</Text>
+          {memberSince !== null && <Text style={local.sub}>Member since {memberSince}</Text>}
         </View>
         {!editing && (
           <Pressable
@@ -118,24 +118,24 @@ const local = themedStyles(() =>
     // Keep the name on the page so the account balance is the first card.
     card: {
       marginHorizontal: SCREEN.gutter,
-      marginVertical: 4,
+      marginVertical: 0,
     },
     row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     rowStacked: { flexWrap: 'wrap', rowGap: 10 },
     ring: { padding: 2, borderRadius: 28, borderWidth: 2 },
     avatar: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
+      width: 40,
+      height: 40,
+      borderRadius: 20,
       alignItems: 'center',
       justifyContent: 'center',
       // A circular View's background can render clipped to a stale layout on Android.
       overflow: 'hidden',
     },
-    avatarInitial: { fontFamily: theme.font.roundedBold, fontSize: 20 },
+    avatarInitial: { fontFamily: theme.font.roundedBold, fontSize: 17 },
     text: { flex: 1, minWidth: 0, justifyContent: 'center', gap: 2 },
     textStacked: { flexBasis: '65%' },
-    name: { fontFamily: theme.font.roundedBold, fontSize: 20, color: theme.colors.textPrimary },
+    name: { fontFamily: theme.font.roundedBold, fontSize: 17, color: theme.colors.textPrimary },
     sub: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textMuted },
     editPill: {
       minHeight: theme.accessibility.minTouchTarget,

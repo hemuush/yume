@@ -16,10 +16,12 @@ import { Text } from '@/components/Text';
 import { ScaleButton } from '@/components/ScaleButton';
 import { SolidFade } from '@/components/SolidFade';
 
+import { DURATIONS } from '@/lib/motionTimings';
+import { timing } from '@/lib/animation';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import type { PeriodComparison } from '@/db/reports';
 import { formatMoneyDisplay as money } from '@/lib/money';
-import { moneyFlow, ribbons } from './flowModel';
+import { coveredPct, moneyFlow, ribbons } from './flowModel';
 import { roundedMinor } from '@/lib/round';
 
 const Ribbon = Animated.createAnimatedComponent(Path);
@@ -39,10 +41,19 @@ const Band = memo(function Band({
   const reduce = useReduceMotion();
   const animatedProps = useAnimatedProps(() => {
     const opacity = selected ? 1 : 0.68;
-    return { opacity: reduce ? opacity : withTiming(opacity, { duration: 165 }) };
+    return {
+      opacity: reduce ? opacity : withTiming(opacity, timing(DURATIONS.quick)),
+    };
   });
   return <Ribbon onPress={() => select(branchKey)} d={path} fill={paint} animatedProps={animatedProps} />;
 });
+
+/** The diagram's labels stop growing here: a node's height is its share of the flow. The card below has the full size. */
+const NODE_FONT_SCALE = 1.3;
+/** Two lines of name and one of amount at that size. */
+const NODE_REFLOW_HEIGHT = 74;
+/** The headline figure is large already; grown further it would break in the middle of the number. */
+const HEADLINE_FONT_SCALE = 1.2;
 
 const charts = ['Pace', 'Calendar', 'Money flow'] as const;
 export type OverviewChart = (typeof charts)[number];
@@ -81,10 +92,12 @@ export const MoneyFlow = memo(function MoneyFlow({
   const [changedChart, setChangedChart] = useState(false);
   const [compare, setCompare] = useState(false);
   const { fontScale } = useWindowDimensions();
-  const layout = useMemo(
-    () => ribbons(branches, total, Math.ceil(46 * Math.max(1, fontScale))),
-    [branches, total, fontScale]
-  );
+  // Past the reflow size a name takes two lines (Text lets one-line labels wrap), so each node needs the room for them.
+  const nodeHeight =
+    fontScale > theme.accessibility.reflowFontScale
+      ? Math.max(NODE_REFLOW_HEIGHT, Math.ceil(46 * fontScale))
+      : Math.ceil(46 * Math.max(1, fontScale));
+  const layout = useMemo(() => ribbons(branches, total, nodeHeight), [branches, total, nodeHeight]);
   const active =
     branches.find((b) => b.key === picked) ??
     (!inProgress ? driver : null) ??
@@ -189,13 +202,14 @@ export const MoneyFlow = memo(function MoneyFlow({
         <Amount
           minor={gap || kept}
           style={[s.amount, { color: outcomeColor }]}
+          maxFontSizeMultiplier={HEADLINE_FONT_SCALE}
           adjustsFontSizeToFit
           numberOfLines={1}
         />
         {income > 0 && (
           <Text style={s.sub}>
             {gap
-              ? 'Income covered ' + Math.round((100 * income) / spent) + '% of spending'
+              ? 'Income covered ' + coveredPct(income, spent) + '% of spending'
               : 100 - Math.round((spent / income) * 100) + '% of income kept, including savings'}
           </Text>
         )}
@@ -369,10 +383,19 @@ export const MoneyFlow = memo(function MoneyFlow({
                       ]}
                     >
                       <View style={{ flex: 1 }}>
-                        <Text numberOfLines={1} style={s.sub}>
+                        <Text
+                          numberOfLines={fontScale > theme.accessibility.reflowFontScale ? 2 : 1}
+                          maxFontSizeMultiplier={NODE_FONT_SCALE}
+                          style={s.sub}
+                        >
                           {b.name}
                         </Text>
-                        <Text numberOfLines={1} adjustsFontSizeToFit style={s.value}>
+                        <Text
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                          maxFontSizeMultiplier={NODE_FONT_SCALE}
+                          style={s.value}
+                        >
                           {money(b.amount)}
                         </Text>
                       </View>
@@ -435,19 +458,19 @@ const s = themedStyles(() =>
     eyebrow: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textSecondary },
     compare: { flexDirection: 'row', minHeight: 44, alignItems: 'center', gap: 6, paddingHorizontal: 5 },
     amount: {
-      fontSize: 38,
+      fontSize: 40,
       letterSpacing: -1.4,
       fontFamily: theme.font.bodyBold,
       fontVariant: ['tabular-nums'],
     },
     metrics: { flexDirection: 'row', gap: 10, marginTop: 12 },
-    metric: { padding: 11, borderRadius: 16, gap: 5 },
+    metric: { padding: 11, borderRadius: theme.radius.lg, gap: 5 },
     line: { flexDirection: 'row', gap: 4, alignItems: 'center' },
     caption: { fontSize: 13, fontFamily: theme.font.bodyMedium, flex: 1 },
     before: { fontFamily: theme.font.body, fontSize: 11, color: theme.colors.textSecondary },
     metricAmount: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 18,
+      fontSize: 17,
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
@@ -503,7 +526,7 @@ const s = themedStyles(() =>
       fontVariant: ['tabular-nums'],
     },
     card: {
-      borderRadius: 17,
+      borderRadius: theme.radius.xl,
       backgroundColor: theme.colors.home.surface,
       paddingHorizontal: 16,
       paddingTop: 11,

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
-
 import { theme } from '@/constants/theme';
 import { softTint } from '@/components/softTint';
 import { withPressedTint } from '@/lib/pressed';
@@ -33,7 +32,6 @@ const ICON: Record<string, React.ComponentProps<typeof Feather>['name']> = {
   noSpend: 'moon',
   quiet: 'moon',
   fixed: 'repeat',
-  early: 'clock',
 };
 
 export function ReportInsights({
@@ -54,13 +52,12 @@ export function ReportInsights({
   if (!cards.length) return null;
   return (
     <View style={s.block}>
-      <Text style={shared.blockTitle}>{title}</Text>
+      <Text style={shared.blockTitle} accessibilityRole="header">
+        {title}
+      </Text>
       <View style={s.grid}>
         {shown.map((card, index) => {
-          const headline = card.compact ? card.detail : card.big;
-          const label = [card.kicker, headline, !card.compact && card.detail, card.foot, card.cta]
-            .filter(Boolean)
-            .join('. ');
+          const label = [card.kicker, card.big, card.detail, card.foot, card.cta].filter(Boolean).join('. ');
           const body = (
             <>
               <View style={[s.mark, { backgroundColor: softTint(TONE_HEX[card.tone], 0.3) }]}>
@@ -74,11 +71,10 @@ export function ReportInsights({
                   />
                 )}
               </View>
-
               <View style={s.content}>
                 <Text style={s.kicker}>{card.kicker}</Text>
-                <Text style={s.big}>{headline}</Text>
-                {!card.compact && !!card.detail && <Text style={s.detail}>{card.detail}</Text>}
+                <Text style={s.big}>{card.big}</Text>
+                {!!card.detail && <Text style={s.detail}>{card.detail}</Text>}
                 {!!card.foot && <Text style={s.foot}>{card.foot}</Text>}
               </View>
               {card.action && <Feather name="chevron-right" size={17} color={theme.colors.link} />}

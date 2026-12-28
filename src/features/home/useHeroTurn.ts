@@ -84,10 +84,14 @@ export function useHeroTurn({
   const tx = useSharedValue(0);
   const dragX = useSharedValue(0);
   const opacity = useSharedValue(1);
+  // Read when a turn starts, not watched: the direction changes as soon as the period is stepped, before its figures
+  // load, and restarting on that would cut short the turn still running.
+  const directionRef = useRef(direction);
   const displayedCallback = useRef(onPeriodDisplayed);
   useLayoutEffect(() => {
+    directionRef.current = direction;
     displayedCallback.current = onPeriodDisplayed;
-  }, [onPeriodDisplayed]);
+  }, [direction, onPeriodDisplayed]);
   const todaySpent = today?.spentMinor;
   const todayGoal = today?.goalMinor;
   const paceProjected = pace?.projectedMinor;
@@ -145,6 +149,8 @@ export function useHeroTurn({
   const [displayed, setDisplayed] = useState(content);
   const shownPeriodKey = useRef(periodKey);
   const latestContent = useRef(content);
+  // The old figures are on their way out and the new ones have not taken their place yet.
+  const leaving = useRef(false);
   useLayoutEffect(() => {
     if (latestContent.current === content) return;
     latestContent.current = content;
@@ -153,18 +159,27 @@ export function useHeroTurn({
 
   useLayoutEffect(() => {
     let active = true;
+    // Built on the JS thread: the completion callback runs on the UI thread, where calling a JS helper like
+    // `timing()` crashes the app. A config object can be captured into the worklet; a function call can't.
+    const outCfg = timing(MOTION.slideOut);
+    const inCfg = timing(MOTION.slideIn);
     if (shownPeriodKey.current === periodKey || reduce) {
-      tx.value = 0;
-      opacity.value = 1;
+      // Stepped back before the old figures had left: they return from where they got to.
+      const back = leaving.current && !reduce;
+      leaving.current = false;
+      tx.value = back ? withTiming(0, inCfg) : 0;
+      opacity.value = back ? withTiming(1, inCfg) : 1;
       shownPeriodKey.current = periodKey;
       setDisplayed(latestContent.current);
       displayedCallback.current?.(periodKey);
       return;
     }
+    const direction = directionRef.current;
     const outX = direction > 0 ? -18 : direction < 0 ? 18 : 0;
     const inX = direction > 0 ? 18 : direction < 0 ? -18 : 0;
     const commit = () => {
       if (!active) return;
+      leaving.current = false;
       shownPeriodKey.current = periodKey;
       setDisplayed(latestContent.current);
       displayedCallback.current?.(periodKey);
@@ -172,10 +187,7 @@ export function useHeroTurn({
       tx.value = withTiming(0, inCfg);
       opacity.value = withTiming(1, inCfg);
     };
-    // Built on the JS thread: the completion callback runs on the UI thread, where calling a JS helper like
-    // `timing()` crashes the app. A config object can be captured into the worklet; a function call can't.
-    const outCfg = timing(MOTION.slideOut);
-    const inCfg = timing(MOTION.slideIn);
+    leaving.current = true;
     opacity.value = withTiming(0, outCfg);
     tx.value = withTiming(outX, outCfg, (finished) => {
       if (!finished) return;
@@ -186,7 +198,7 @@ export function useHeroTurn({
       cancelAnimation(tx);
       cancelAnimation(opacity);
     };
-  }, [periodKey, direction, reduce, opacity, tx]);
+  }, [periodKey, reduce, opacity, tx]);
   useEffect(() => {
     cancelAnimation(dragX);
     if (reduce) dragX.value = 0;

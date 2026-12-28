@@ -6,6 +6,8 @@ import type { Account } from '@/types';
 jest.mock('@/theme/AccentContext', () => ({
   useAccent: () => ({ accent: '#8FCBFF', secondary: '#C9B8FF' }),
 }));
+let mockHideAmounts = false;
+jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: mockHideAmounts }) }));
 jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn() } }));
 jest.mock('@/components/Amount', () => ({ Amount: () => null }));
 jest.mock('@/hooks/useStacked', () => ({ useStacked: () => true }));
@@ -60,5 +62,19 @@ describe('AccountPickList', () => {
       tree.root.findAllByType(Text).find((text) => text.props.children === name)?.props.numberOfLines
     ).toBeUndefined();
     act(() => tree.unmount());
+  });
+
+  it('speaks the balance it shows, masked when it is', () => {
+    const balance = () => {
+      const tree = render([account({ name: 'HDFC Savings' })]);
+      const row = tree.root.findAll((n) => n.props.accessibilityRole === 'button')[0];
+      const { text } = row.props.accessibilityValue;
+      act(() => tree.unmount());
+      return text;
+    };
+    expect(balance()).toBe('₹45,639');
+    mockHideAmounts = true;
+    expect(balance()).toBe('₹••••');
+    mockHideAmounts = false;
   });
 });

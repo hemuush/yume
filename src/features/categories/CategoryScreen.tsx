@@ -1,6 +1,5 @@
 import { ScaleButton } from '@/components/ScaleButton';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
-import { Appear } from '@/components/Appear';
 import { LoadFade } from '@/components/LoadFade';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -21,12 +20,8 @@ import { ReportWindow, windowRange, windowLabel } from '@/lib/period';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { theme } from '@/constants/theme';
 import { SkyHeader, HeaderSummary } from '@/components/SkyHeader';
-import { ListCard, SummaryFacts } from '@/components/SummaryCard';
-import { LinearGradient } from 'expo-linear-gradient';
-import { CategoryIcon } from '@/components/CategoryIcon';
-import { LimitMeter } from '@/components/LimitMeter';
-import { homeInk } from '@/theme/ink';
-import { errorBannerStyles, SCREEN, flatSection } from '@/components/screenStyles';
+import { ListCard } from '@/components/SummaryCard';
+import { SCREEN, flatSection } from '@/components/screenStyles';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
 import ReanimatedAnimated from 'react-native-reanimated';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
@@ -43,8 +38,8 @@ import { MonthBars } from '@/features/reports/MonthBars';
 import { compactMoney } from '@/lib/compactMoney';
 import { SplitBreakdown } from '@/features/reports/SplitBreakdown';
 import { usePrivacy } from '@/theme/PrivacyContext';
-import { inParent } from '@/lib/categoryLabel';
 import { themedStyles } from '@/theme/themedStyles';
+import { CategoryHero } from './CategoryHero';
 import { CategoryHeroSkeleton } from '@/components/PageSkeletons';
 
 const isThisMonth = (w: ReportWindow) => w.granularity === 'month' && w.offset === 0;
@@ -67,7 +62,6 @@ export default function CategoryScreen() {
   // Budgets and this page link to each other: go back to Budgets when it's
   // already open below, rather than stacking another copy.
   const returnOrPush = useReturnOrPush();
-  const openBudgets = () => returnOrPush({ name: 'budgets' }, '/budgets');
   const params = useLocalSearchParams<{ id: string; g?: string; o?: string; from?: string; to?: string }>();
   const [cursor, setCursor] = useState<ReportWindow>(() =>
     params.g === 'custom' && isIsoDate(params.from) && isIsoDate(params.to) && params.from <= params.to
@@ -77,7 +71,7 @@ export default function CategoryScreen() {
           offset: Math.min(0, Math.trunc(Number(params.o) || 0)),
         }
   );
-  const { hideAmounts } = usePrivacy();
+  const { hideAmounts, toggleHideAmounts } = usePrivacy();
   const [category, setCategory] = useState<Category | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -210,15 +204,14 @@ export default function CategoryScreen() {
         <HomeWallpaper />
         <SkyHeader title={category.name} showBack wallpaper />
         <EmptyState
-          title="Hidden for now"
-          subtitle="Savings and investment amounts are hidden. Use the eye button on the You tab to show them."
+          title="Amounts are hidden"
+          subtitle={
+            category.isSensitive
+              ? 'This category is marked sensitive.'
+              : 'A category in this group is marked sensitive.'
+          }
         >
-          <PrimaryButton
-            title="Open the You tab"
-            compact
-            variant="secondary"
-            onPress={() => pushOnce('/profile')}
-          />
+          <PrimaryButton title="Show amounts" compact onPress={() => void toggleHideAmounts()} />
         </EmptyState>
       </View>
     );
@@ -257,11 +250,12 @@ export default function CategoryScreen() {
       >
         <LoadFade loaded={!loadingScope && !!overview && !!category}>
           {loadError && (
-            <Appear style={styles.errorBanner}>
-              <Text style={styles.errorTitle}>Couldn’t load this category</Text>
-              <Text style={styles.errorDetail}>{loadError}</Text>
-              <PrimaryButton title="Retry" compact variant="secondary" onPress={() => void reload()} />
-            </Appear>
+            <ScreenLoadError
+              title="this category"
+              message={loadError}
+              onRetry={() => void reload()}
+              embedded
+            />
           )}
 
           {loadingScope || !overview || !category ? (
@@ -273,82 +267,24 @@ export default function CategoryScreen() {
             </>
           ) : (
             <>
-              <View style={styles.hero}>
-                <LinearGradient colors={[homeInk.panelTop, homeInk.panelBottom]} style={styles.heroTop}>
-                  <View style={styles.heroLead}>
-                    <CategoryIcon name={category.icon} color={category.color} square={48} size={22} round />
-                    <View style={styles.heroCopy}>
-                      <Text
-                        style={styles.heroLabel}
-                      >{`${spend ? 'Spent' : 'Received'} in ${periodName}`}</Text>
-                      <Text style={styles.heroFigure} numberOfLines={1} adjustsFontSizeToFit>
-                        {formatMoney(overview.totalMinor)}
-                      </Text>
-                    </View>
-                  </View>
-                  {parent && (
-                    <ScaleButton
-                      onPress={openParent}
-                      hitSlop={8}
-                      style={styles.parentPill}
-                      accessibilityRole="link"
-                      accessibilityLabel={`In ${parent.name}. Open ${parent.name}`}
-                    >
-                      <Text style={styles.parentPillText} numberOfLines={1}>
-                        {inParent(parent.name)}
-                      </Text>
-                      <Feather name="chevron-right" size={13} color={theme.colors.textMuted} />
-                    </ScaleButton>
-                  )}
-                  {compared && (
-                    <Text style={[styles.compared, compared.good && styles.comparedGood]}>
-                      {compared.text}
-                    </Text>
-                  )}
-                  {overview.refundMinor > 0 && (
-                    // What it cost is already net of refunds; this says how much came back.
-                    <Text style={styles.heroRefund}>
-                      {formatMoney(overview.spentMinor)} spent, {formatMoney(overview.refundMinor)} came back
-                    </Text>
-                  )}
-                  {budget && showBudget && (
-                    <ScaleButton
-                      onPress={openBudgets}
-                      style={styles.budget}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${budgetLine(budget)} of ${formatMoney(budget.effectiveLimitMinor)} budget. Open Budgets`}
-                    >
-                      <LimitMeter
-                        pct={Math.min(100, budget.percentUsed)}
-                        tone={budget.overBudget ? 'over' : 'ok'}
-                        animKey={`budget:${budget.budget.id}`}
-                      />
-                      <View style={styles.budgetFoot}>
-                        <Text style={styles.budgetText}>
-                          <Text style={[styles.budgetStrong, budget.overBudget && styles.budgetOver]}>
-                            {budgetLine(budget)}
-                          </Text>
-                          {` of ${formatMoney(budget.effectiveLimitMinor)} budget`}
-                        </Text>
-                        <Text style={styles.budgetEdit}>Edit ›</Text>
-                      </View>
-                    </ScaleButton>
-                  )}
-                </LinearGradient>
-                <View style={styles.heroFacts}>
-                  <SummaryFacts
-                    facts={[
-                      { label: overview.count === 1 ? 'Entry' : 'Entries', value: String(overview.count) },
-                      ...(overview.count > 1
-                        ? [{ label: 'Each', value: formatMoney(overview.totalMinor / overview.count) }]
-                        : []),
-                      ...(overview.totalMinor > 0 && !loanRepayments
-                        ? [{ label: 'A day', value: formatMoney(overview.totalMinor / daysSoFar) }]
-                        : []),
-                    ]}
-                  />
-                </View>
-              </View>
+              <CategoryHero
+                category={category}
+                parent={parent}
+                overview={overview}
+                periodName={periodName}
+                compared={compared}
+                perDayMinor={
+                  overview.totalMinor > 0 && !loanRepayments ? overview.totalMinor / daysSoFar : null
+                }
+                budget={showBudget ? budget : null}
+                onOpenParent={openParent}
+                onOpenBudget={() =>
+                  returnOrPush(
+                    { name: 'budgets' },
+                    budget ? `/budgets?budget=${budget.budget.id}` : '/budgets'
+                  )
+                }
+              />
 
               <Section
                 title="Last 6 months"
@@ -395,9 +331,17 @@ export default function CategoryScreen() {
                 </View>
               )}
 
-              {showBudget && !budget && !loanRepayments && (
+              {showBudget && !budget && !loanRepayments && !category.archived && (
                 <Section title="Budget">
-                  <ScaleButton style={styles.noLimit} onPress={openBudgets} accessibilityRole="button">
+                  <ScaleButton
+                    style={styles.noLimit}
+                    onPress={() =>
+                      returnOrPush({ name: 'budgets' }, `/budgets?add=1&category=${params.id}`, {
+                        deliver: true,
+                      })
+                    }
+                    accessibilityRole="button"
+                  >
                     <Feather name="pie-chart" size={16} color={theme.colors.textSecondary} />
                     <Text style={styles.noLimitText}>Set a monthly limit</Text>
                     <Feather name="chevron-right" size={16} color={theme.colors.textMuted} />
@@ -468,52 +412,10 @@ export default function CategoryScreen() {
   );
 }
 
-/** What is left of the limit, or how far past it. */
-function budgetLine(budget: BudgetProgress): string {
-  return budget.overBudget
-    ? `${formatMoney(Math.abs(budget.remainingMinor))} over`
-    : `${formatMoney(budget.remainingMinor)} left`;
-}
-
 const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
-    hero: {
-      marginHorizontal: SCREEN.gutter,
-      marginTop: theme.layout.screenTopGap,
-      borderRadius: theme.radius.xl,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.home.edge,
-      backgroundColor: theme.colors.home.surface,
-      overflow: 'hidden',
-      ...theme.shadow.card,
-    },
-    heroTop: { paddingHorizontal: 16, paddingVertical: 14, gap: 6 },
-    heroLead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-    heroCopy: { flex: 1, minWidth: 0 },
-    heroLabel: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.secondary },
-    heroFigure: {
-      fontFamily: theme.font.bodyBold,
-      fontSize: 30,
-      lineHeight: 36,
-      color: homeInk.text,
-      fontVariant: ['tabular-nums'],
-    },
-    heroFacts: { paddingHorizontal: 12, paddingBottom: 8 },
-    compared: { fontFamily: theme.font.bodyBold, fontSize: 13, color: homeInk.secondary },
-    comparedGood: { color: theme.colors.incomeText },
-    budget: { minHeight: 44, justifyContent: 'center', gap: 4 },
-    budgetFoot: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 6 },
-    budgetText: { fontFamily: theme.font.body, fontSize: 12, color: homeInk.secondary },
-    budgetStrong: { fontFamily: theme.font.bodyBold, color: homeInk.text },
-    budgetOver: { color: theme.colors.expenseText },
-    budgetEdit: { fontFamily: theme.font.bodyBold, fontSize: 12, color: homeInk.link },
     chartCard: { paddingHorizontal: 14, paddingVertical: 10 },
-    heroRefund: {
-      fontFamily: theme.font.body,
-      fontSize: 12,
-      color: theme.colors.incomeText,
-    },
     heroAction: { marginHorizontal: SCREEN.gutter, marginTop: 8 },
     noLimit: {
       ...flatSection(),
@@ -538,31 +440,11 @@ const styles = themedStyles(() =>
       fontSize: 12,
       color: theme.colors.link,
     },
-    parentPill: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 2,
-      minHeight: 44,
-      paddingLeft: 12,
-      paddingRight: 8,
-      borderRadius: theme.radius.pill,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.borderSoft,
-      backgroundColor: theme.colors.surface,
-      maxWidth: '100%',
-    },
-    parentPillText: {
-      flexShrink: 1,
-      fontFamily: theme.font.bodyMedium,
-      fontSize: 12,
-      color: theme.colors.textSecondary,
-    },
     empty: {
       fontFamily: theme.font.body,
       fontSize: 13,
       color: theme.colors.textMuted,
       marginHorizontal: SCREEN.gutter,
     },
-    ...errorBannerStyles('compact'),
   })
 );

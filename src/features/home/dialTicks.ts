@@ -3,7 +3,7 @@ const MIN_LENGTH = 9;
 const MAX_LENGTH = 35;
 const FUTURE_LENGTH = 6;
 
-export interface DialTick {
+interface DialTick {
   day: number;
   state: 'past' | 'today' | 'future';
   length: number;

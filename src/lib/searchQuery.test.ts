@@ -16,20 +16,20 @@ describe('parseSearchQuery', () => {
     expect(parse('sept 24').date).toBe('2026-09-24');
   });
 
-  it('reads a whole number as an amount shown in whole rupees', () => {
-    expect(parse('184').words).toEqual([{ text: '184', amountMinor: { min: 18350, max: 18449 } }]);
+  it('reads a whole number as an amount that rounds to it, or shows it before its paise', () => {
+    expect(parse('184').words).toEqual([{ text: '184', amountMinor: { min: 18350, max: 18499 } }]);
   });
 
   it('reads ₹ signs, commas and paise', () => {
-    expect(parse('₹1,807').words[0].amountMinor).toEqual({ min: 180650, max: 180749 });
-    expect(parse('1,05,500').words[0].amountMinor).toEqual({ min: 10549950, max: 10550049 });
+    expect(parse('₹1,807').words[0].amountMinor).toEqual({ min: 180650, max: 180799 });
+    expect(parse('1,05,500').words[0].amountMinor).toEqual({ min: 10549950, max: 10550099 });
     expect(parse('45.50').words[0].amountMinor).toEqual({ min: 4550, max: 4550 });
   });
 
   it('reads other currency signs the same way', () => {
-    expect(parse('$1,807').words[0].amountMinor).toEqual({ min: 180650, max: 180749 });
+    expect(parse('$1,807').words[0].amountMinor).toEqual({ min: 180650, max: 180799 });
     expect(parse('€45.50').words[0].amountMinor).toEqual({ min: 4550, max: 4550 });
-    expect(parse('£184').words[0].amountMinor).toEqual({ min: 18350, max: 18449 });
+    expect(parse('£184').words[0].amountMinor).toEqual({ min: 18350, max: 18499 });
   });
 
   it('does not treat other number-like words as amounts', () => {
@@ -60,7 +60,7 @@ describe('parseSearchQuery', () => {
   it('mixes a date, an amount and a word', () => {
     expect(parse('zomato 250 24 sep')).toEqual({
       date: '2026-09-24',
-      words: [{ text: 'zomato' }, { text: '250', amountMinor: { min: 24950, max: 25049 } }],
+      words: [{ text: 'zomato' }, { text: '250', amountMinor: { min: 24950, max: 25099 } }],
     });
   });
 });

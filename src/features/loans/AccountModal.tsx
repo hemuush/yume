@@ -7,6 +7,7 @@ import { Account } from '@/types';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Chip } from '@/components/Chip';
 import { ModalSheet } from '@/components/ModalSheet';
+import { FormError } from '@/components/FormError';
 import { modalFooterStyles as f } from '@/constants/theme';
 import { styles } from './loans.styles';
 import { errorMessage } from '@/lib/errorMessage';
@@ -61,7 +62,7 @@ export function AccountModal({
       title={direction === 'lent' ? 'Receiving account' : 'EMI account'}
       footer={
         <View style={f.footerCol}>
-          {error && <Text style={styles.errorText}>{error}</Text>}
+          <FormError message={error} style={styles.errorText} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : 'Save'}
@@ -72,10 +73,7 @@ export function AccountModal({
       }
     >
       <Text style={styles.hintText}>
-        {direction === 'lent'
-          ? 'Choose the account future repayments arrive in.'
-          : 'Choose the account future EMIs come out of.'}{' '}
-        Recorded entries stay unchanged.
+        {direction === 'lent' ? 'For repayments' : 'For EMIs'} from now on. Recorded entries stay as they are.
       </Text>
       <View style={styles.chipRow}>
         {defaultCurrencyAccountsOf(spendableAccountsOf(accounts)).map((acc) => (

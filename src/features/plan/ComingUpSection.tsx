@@ -33,9 +33,8 @@ function kindIcon(item: PlanDueItem): FeatherName {
 }
 
 /**
- * Plan's upcoming payments as one flat card: a heading per day (its date, with what leaves or arrives that day
- * and "incl. overdue" when late items are counted in it) and a compact row under it (icon, title, kind and,
- * when it is late or close, when; amount). A due or close EMI ends in a Pay pill and its row opens the pay
+ * Scheduled's payments, a card per day under its heading (the date, with what leaves or arrives that day), each a
+ * compact row: icon, title, when it is late or close, and the amount. A due or close EMI ends in a Pay pill and its row opens the pay
  * sheet; any other EMI opens its loan. A recurring row opens the form where the rule can be edited or paused,
  * and a due "Confirm first" one also carries a Record pill.
  */
@@ -97,10 +96,11 @@ export function ComingUpSection({
                 const incoming = item.kind === 'income' || item.transfer?.flow === 'in';
                 const recordable = !!item.confirm && !!item.ruleId && !!onRecord && item.dueDate <= today;
                 // Money coming in or moving has no red or amber tone, so say in words that it is late.
-                const daysLate = !tone && item.ruleId ? daysBetween(item.dueDate, today) : 0;
-                const late = daysLate > 0 ? `${daysLate} day${daysLate === 1 ? '' : 's'} late` : '';
+                const overdueDays = !tone && item.ruleId ? daysBetween(item.dueDate, today) : 0;
+                const lateLabel =
+                  overdueDays > 0 ? `${overdueDays} day${overdueDays === 1 ? '' : 's'} late` : '';
                 // What the icon already says ("Bill", "EMI", "Income") is spoken but not written out.
-                const written = [item.transfer?.sub ?? (tone ? dueDateLabel(item.dueDate) : ''), late]
+                const written = [item.transfer?.sub ?? (tone ? dueDateLabel(item.dueDate) : ''), lateLabel]
                   .filter(Boolean)
                   .join(' · ');
                 const spoken = written || KIND_LABEL[item.kind];
@@ -159,7 +159,7 @@ export function ComingUpSection({
                           <Text
                             style={[
                               s.sub,
-                              (tone === 'urgent' || !!late) && s.subUrgent,
+                              (tone === 'urgent' || !!lateLabel) && s.subUrgent,
                               tone === 'soon' && s.subSoon,
                             ]}
                             numberOfLines={stacked ? undefined : 2}

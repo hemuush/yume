@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { Account, Transaction } from '@/types';
 
 /** Which of Home's sheets are open, and for what. */
-export interface HomeSheetsState {
+interface HomeSheetsState {
   /** The account whose summary is open. */
   account: Account | null;
   /** The account being edited (its summary hands over to the edit form). */

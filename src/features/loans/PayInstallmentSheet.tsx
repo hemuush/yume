@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { Text } from '@/components/Text';
 import { payInstallment, undoInstallmentPayment } from '@/db/loans';
 import { LoanDirection, LoanPayment } from '@/types';
+import { DURATIONS } from '@/lib/motionTimings';
 import { formatMoney } from '@/lib/money';
 import { assertValidIsoDate, toLocalIsoDate } from '@/lib/date';
 import { emitTransactionsChanged } from '@/lib/dataEvents';
@@ -10,12 +11,13 @@ import { ModalSheet } from '@/components/ModalSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { DateField } from '@/components/DateField';
 import { useUndoToast } from '@/components/UndoToast';
-import { theme } from '@/constants/theme';
+import { modalFooterStyles as f, theme } from '@/constants/theme';
 import { DraftCard } from '@/components/DraftCard';
 import { dayMonthYear, weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
 import { styles } from './loans.styles';
 import { errorMessage } from '@/lib/errorMessage';
 import { showAlert } from '@/components/AppDialog';
+import { FormError } from '@/components/FormError';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { noBreak } from '@/lib/keepTogether';
 
@@ -126,7 +128,7 @@ export function PayInstallmentSheet({
     if (!mounted.current) return;
     // A brief "done" tick before the sheet closes — the payment is already
     // saved; this is only the felt confirmation.
-    closeTimer.current = setTimeout(onClose, reduceMotion ? 0 : 380);
+    closeTimer.current = setTimeout(onClose, reduceMotion ? 0 : DURATIONS.done);
   };
 
   return (
@@ -146,12 +148,8 @@ export function PayInstallmentSheet({
             : 'Confirm payment'
       }
       footer={
-        <View>
-          {error && (
-            <Text style={styles.errorText} accessibilityLiveRegion="polite">
-              {error}
-            </Text>
-          )}
+        <View style={f.footerCol}>
+          <FormError message={error} style={styles.errorText} />
           <PrimaryButton
             title={busy ? 'Recording…' : lent ? 'Record receipt' : early ? 'Pay early' : 'Confirm payment'}
             loading={busy && !done}
@@ -187,8 +185,7 @@ export function PayInstallmentSheet({
       )}
       {early && (
         <Text style={styles.hintText}>
-          Paying ahead of schedule completes this instalment early. For an extra principal payment, use Make a
-          prepayment on the loan.
+          This pays the EMI itself early. To pay extra off the balance, make a prepayment from the loan.
         </Text>
       )}
       {busy ? (
@@ -197,14 +194,13 @@ export function PayInstallmentSheet({
         </Text>
       ) : (
         <DateField
-          label={lent ? 'Actually received on' : 'Actually paid on'}
+          label={lent ? 'Received on' : 'Paid on'}
           value={paidDateIso}
           onChange={setPaidDateIso}
           maxDate={todayIso}
           pastFacing
         />
       )}
-      <Text style={styles.hintText}>The due date stays unchanged.</Text>
     </ModalSheet>
   );
 }

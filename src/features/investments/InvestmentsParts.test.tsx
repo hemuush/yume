@@ -86,17 +86,36 @@ describe('PortfolioChart', () => {
     { date: '2026-04-01', valueMinor: 100_000_00, putInMinor: 90_000_00 },
     { date: '2026-10-01', valueMinor: 120_000_00, putInMinor: 100_000_00 },
   ];
-  it('says what it needs when there is only one point', () => {
+  const chips = <Text>1M</Text>;
+  it('says when a range has nothing in it, and keeps the range chips', () => {
     const tree = render(
-      <PortfolioChart points={points.slice(0, 1)} currency="INR" masked={false} color="#000" />
+      <PortfolioChart
+        points={points.slice(0, 1)}
+        currency="INR"
+        masked={false}
+        color="#000"
+        controls={chips}
+      />
     );
-    expect(texts(tree).join(' ')).toContain('two different days');
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Nothing changed in this range.', '1M']));
+  });
+  it('leaves the range chips outside the picture, so a screen reader can reach them', () => {
+    const tree = render(
+      <PortfolioChart points={points} currency="INR" masked={false} color="#000" controls={chips} />
+    );
+    const picture = tree.root.findAll((n) => n.props.accessibilityRole === 'image')[0];
+    expect(picture.findAll((n) => n.props.children === '1M')).toHaveLength(0);
+    expect(texts(tree)).toContain('1M');
   });
   it('describes itself in words, and hides the figures when masked', () => {
-    const open = render(<PortfolioChart points={points} currency="INR" masked={false} color="#000" />);
+    const open = render(
+      <PortfolioChart points={points} currency="INR" masked={false} color="#000" controls={chips} />
+    );
     const label = open.root.find((n) => n.props.accessibilityRole === 'image').props.accessibilityLabel;
     expect(label).toContain(inr(120_000_00));
-    const hidden = render(<PortfolioChart points={points} currency="INR" masked color="#000" />);
+    const hidden = render(
+      <PortfolioChart points={points} currency="INR" masked color="#000" controls={chips} />
+    );
     expect(
       hidden.root.find((n) => n.props.accessibilityRole === 'image').props.accessibilityLabel
     ).not.toContain(inr(120_000_00));
@@ -201,6 +220,7 @@ describe('InvestmentPanel actions', () => {
         (n) => n.props.accessibilityLabel?.startsWith('Edit the value from') && n.props.onPress
       );
     expect(history()).toHaveLength(8);
+    expect(history()[0].props.accessibilityValue.text).toBe('₹10, +₹1');
     const ordered = tree.root.findAll(
       (n) => (n.props.title === 'Update value' || n === history()[0]) && n.props.onPress
     );

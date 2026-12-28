@@ -4,11 +4,13 @@ import { SECTION_GAP, SECTION_TITLE } from '@/constants/textStyles';
 import { SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
 
-/** A heading above a card on Recurring. */
+/** A heading above a card on Scheduled. */
 export function SectionHead({ title }: { title: string }) {
   return (
     <View style={styles.head}>
-      <Text style={styles.title}>{title}</Text>
+      <Text style={styles.title} accessibilityRole="header">
+        {title}
+      </Text>
     </View>
   );
 }

@@ -125,7 +125,7 @@ const styles = themedStyles(() =>
     },
     label: {
       fontFamily: theme.font.body,
-      fontSize: 12,
+      fontSize: 13,
       color: theme.colors.home.secondaryText,
       textAlign: 'center',
     },

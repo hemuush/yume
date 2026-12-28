@@ -1,6 +1,7 @@
 import { getDb } from './client';
 import type { AppDb } from './dbTypes';
 import { toLocalIsoDate } from '@/lib/date';
+import { cachedRead } from './readCache';
 import { getDefaultCurrency } from './settings';
 import type { DateRange } from '@/types';
 import {
@@ -111,7 +112,12 @@ export interface PeriodSummary {
  * Every aggregate here joins `accounts` and filters to the default currency: transactions carry no currency,
  * so summing across currencies would add face values; other-currency accounts work individually, just not here.
  */
-export async function getPeriodSummary(range: DateRange): Promise<PeriodSummary> {
+export function getPeriodSummary(range: DateRange): Promise<PeriodSummary> {
+  // Home reads the month alone, then its Needs you list, Activity and Reports read it against the month before.
+  return cachedRead(`periodSummary:${range.start}:${range.end}`, () => loadPeriodSummary(range));
+}
+
+async function loadPeriodSummary(range: DateRange): Promise<PeriodSummary> {
   const db = await getDb();
   const currency = await getDefaultCurrency();
   // The amounts and the category breakdown used for privacy must describe the same ledger state.
@@ -221,18 +227,26 @@ async function readPeriodSummary(db: AppDb, range: DateRange, currency: string):
 export async function getCarryInMinor(before: string, excludeSensitive = false): Promise<number> {
   const db = await getDb();
   const currency = await getDefaultCurrency();
-  const clean = excludeSensitive ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : '';
-  const row = await db.getFirstAsync<{ income: number | null; expense: number | null; saved: number | null }>(
-    `SELECT
-       (SELECT SUM(t.amount_minor) FROM transactions t JOIN accounts a ON a.id = t.account_id
-         WHERE ${INCOME_ROWS} AND a.currency = ? AND t.date < ?${clean}) AS income,
-       (SELECT SUM(${SPEND_AMOUNT}) FROM transactions t JOIN accounts a ON a.id = t.account_id
-         WHERE ${SPEND_ROWS} AND a.currency = ? AND t.date < ?${clean}) AS expense,
-       (SELECT COALESCE(SUM(t.amount_minor), 0) FROM transactions t JOIN accounts a ON a.id = t.to_account_id
-         WHERE t.type = 'transfer' AND a.type = 'savings' AND a.currency = ? AND t.date < ?)
-       - (SELECT COALESCE(SUM(t.amount_minor), 0) FROM transactions t JOIN accounts a ON a.id = t.account_id
-         WHERE t.type = 'transfer' AND a.type = 'savings' AND a.currency = ? AND t.date < ?) AS saved`,
-    [currency, before, currency, before, currency, before, currency, before]
+  // Every step to another month on Home waits for this sum over the whole ledger, so it goes account by account through
+  // the covering index on account and type (the plus keeps SQLite off the date index, which would look up every row).
+  // Income less spending is income and refunds in, expenses out. Leaving private families out needs each entry's
+  // category, which only the index by date holds.
+  const flow = `SUM(CASE WHEN t.type = 'expense' THEN -t.amount_minor ELSE t.amount_minor END)`;
+  const kept = excludeSensitive
+    ? `SELECT ${flow} FROM transactions t JOIN accounts a ON a.id = t.account_id
+       WHERE t.type IN ('income', 'expense') AND a.currency = ? AND t.date < ? AND ${PUBLIC_CATEGORY_FAMILY}`
+    : `SELECT SUM((SELECT ${flow} FROM transactions t
+         WHERE t.account_id = a.id AND t.type IN ('income', 'expense') AND +t.date < ?))
+       FROM accounts a WHERE a.currency = ?`;
+  const row = await db.getFirstAsync<{ kept: number | null; saved: number | null }>(
+    `SELECT (${kept}) AS kept,
+       (SELECT SUM(
+          COALESCE((SELECT SUM(t.amount_minor) FROM transactions t
+            WHERE t.to_account_id = a.id AND t.type = 'transfer' AND +t.date < ?), 0)
+          - COALESCE((SELECT SUM(t.amount_minor) FROM transactions t
+            WHERE t.account_id = a.id AND t.type = 'transfer' AND +t.date < ?), 0))
+        FROM accounts a WHERE a.type = 'savings' AND a.currency = ?) AS saved`,
+    [...(excludeSensitive ? [currency, before] : [before, currency]), before, before, currency]
   );
-  return (row?.income ?? 0) - (row?.expense ?? 0) - (row?.saved ?? 0);
+  return (row?.kept ?? 0) - (row?.saved ?? 0);
 }

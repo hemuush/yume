@@ -1,8 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { View, Pressable, Animated, StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
-import { useAccent } from '@/theme/AccentContext';
-import { themeInk } from '@/theme/interactionColors';
 import { haptics } from '@/lib/haptics';
 import { DURATIONS, EASE_OUT } from '@/lib/motionTimings';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
@@ -19,8 +17,7 @@ interface Props {
 }
 
 export function ToggleSwitch({ value, onChange, disabled, small, accessibilityLabel }: Props) {
-  const { accent } = useAccent();
-  const ink = themeInk(accent);
+  const ink = theme.colors.action;
   const [anim] = useState(() => new Animated.Value(value ? 1 : 0));
   const previous = useRef(value);
   const reduce = useReduceMotion();

@@ -28,7 +28,6 @@ it('reveals income-only dates and passes only the selected mode to its detail re
   const { UpcomingDates, upcomingSelection } = require('./UpcomingDates');
   const { buildDueItems, buildLoansSummary } = require('./planOverview');
   const schedule = buildRunway(
-    0,
     buildDueItems(
       buildLoansSummary([], []).rows,
       [
@@ -67,7 +66,7 @@ it('reveals income-only dates and passes only the selected mode to its detail re
     );
   };
   const tree = render(<Dates />);
-  expect(texts(tree)).toContain('No upcoming outgoing payments');
+  expect(texts(tree)).toContain('No scheduled payments');
   const income = tree.root.findAll((n) => n.props.accessibilityRole === 'radio' && n.props.onPress)[1];
   act(() => income.props.onPress());
   expect(detail.mock.calls.at(-1)?.[1]).toBe('income');

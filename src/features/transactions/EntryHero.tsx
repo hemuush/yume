@@ -122,7 +122,7 @@ const styles = themedStyles(() =>
     icon: {
       width: 34,
       height: 34,
-      borderRadius: 12,
+      borderRadius: theme.radius.md,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: theme.colors.home.control,
@@ -138,8 +138,8 @@ const styles = themedStyles(() =>
     kicker: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textSecondary },
     amount: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 24,
-      lineHeight: 30,
+      fontSize: 22,
+      lineHeight: 28,
       fontVariant: ['tabular-nums'],
     },
     meta: {

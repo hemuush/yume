@@ -7,6 +7,7 @@ import { addDaysToIsoDate, toLocalIsoDate } from '@/lib/date';
 import { earnsKnownRate } from '@/lib/investment';
 import type { Account, InvestmentKind } from '@/types';
 import { styles } from './profile.styles';
+import { useStacked } from '@/hooks/useStacked';
 import { INVESTMENT_KIND_CHOICES } from './profile.constants';
 
 /** The accounts an investment's money can come from: plain bank or wallet accounts in its currency. */
@@ -53,6 +54,7 @@ export function InvestmentFields({
   since: string | null;
   onSince: (v: string) => void;
 }) {
+  const stacked = useStacked();
   const today = toLocalIsoDate(new Date());
   return (
     <View>
@@ -69,19 +71,21 @@ export function InvestmentFields({
             </>
           )}
           <Text style={styles.hintText}>
-            About when the money you put in before Yume went in. The yearly return is worked out from it.
+            Roughly when the earlier money went in. Your yearly return is worked out from it.
           </Text>
         </>
       )}
       <Text style={styles.fieldLabel}>Kind</Text>
-      <View style={styles.chipRow}>
+      <View style={stacked ? styles.chipRow : styles.chipGrid}>
         {INVESTMENT_KIND_CHOICES.map((k) => (
-          <Chip
-            key={k.value}
-            label={k.label}
-            active={kind === k.value}
-            onPress={() => onKind(kind === k.value ? null : k.value)}
-          />
+          <View key={k.value} style={!stacked && styles.chipThird}>
+            <Chip
+              fill={!stacked}
+              label={k.label}
+              active={kind === k.value}
+              onPress={() => onKind(kind === k.value ? null : k.value)}
+            />
+          </View>
         ))}
       </View>
       {earnsKnownRate(kind) && (
@@ -93,10 +97,7 @@ export function InvestmentFields({
             placeholder="e.g. 7.1"
             maxLength={5}
           />
-          <Text style={styles.hintText}>
-            With a rate, Yume estimates today’s value between your updates. Your bank’s figure is always the
-            one to enter.
-          </Text>
+          <Text style={styles.hintText}>Used to estimate the value between your updates.</Text>
           {kind === 'fixed_deposit' &&
             (maturity ? (
               <>
@@ -134,9 +135,7 @@ export function InvestmentFields({
               />
             ))}
           </View>
-          <Text style={styles.hintText}>
-            Invest and SIPs start from this account. You can change it any time.
-          </Text>
+          <Text style={styles.hintText}>Invest and SIPs start from this account.</Text>
         </>
       )}
     </View>

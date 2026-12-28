@@ -6,7 +6,7 @@ import { errorMessage } from '@/lib/errorMessage';
 export type PlanDetailKind = 'loan' | 'rule' | 'new-rule' | 'record';
 
 /** Which of Plan's sheets are open, and for what. */
-export interface PlanSheetsState {
+interface PlanSheetsState {
   /** A loan's or a rule's detail, the form to add a rule, or a rule's due run being recorded. */
   detail: { kind: PlanDetailKind; id: string } | null;
   /** The EMI being paid from Coming up, with the account and category it goes on. */
@@ -60,7 +60,7 @@ export function createPlanSheets() {
         const context = await getLoanPaymentContext(loanId);
         if (mine !== ticket) return;
         if (context) set({ paying: context });
-        else showAlert('Nothing to pay', 'This loan has no instalment due right now.');
+        else showAlert('Nothing to pay', 'This loan has no EMI due right now.');
       } catch (e) {
         if (mine === ticket) showAlert('Couldn’t open the payment', errorMessage(e));
       } finally {

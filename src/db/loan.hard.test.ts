@@ -115,7 +115,7 @@ async function checkLoan(id: string, everPrepaid: boolean) {
   expect(emiTx?.n).toBe(paid.length);
 }
 
-const OK_ERROR = /never pay off|doesn’t even cover|no remaining|doesn’t cover/;
+const OK_ERROR = /never pay off|no EMIs left|doesn’t cover/;
 async function tolerant(fn: () => Promise<unknown>, before: () => Promise<string>) {
   const snap = await before();
   try {

@@ -1,8 +1,8 @@
-import { useFadeIn } from '@/hooks/useFadeIn';
+import { Appear } from '@/components/Appear';
 import { getCachedCurrency } from '@/db/settings';
 import { stagedTotals } from '@/features/add/saveEntry';
 import type { Account, Category } from '@/types';
-import { Animated, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
@@ -30,7 +30,6 @@ export function StagedList({
   categories: Category[];
   onRemove: (id: string) => void;
 }) {
-  const fadeStyle = useFadeIn();
   const { accent, secondary } = useAccent();
   const { hideAmounts } = usePrivacy();
   const byCategory = new Map(categories.map((category) => [category.id, category]));
@@ -51,7 +50,7 @@ export function StagedList({
     else groups.set(currency, [row]);
   }
   return (
-    <Animated.View style={[styles.staged, fadeStyle]}>
+    <Appear style={styles.staged}>
       <View style={styles.stagedHeadRow}>
         <Text style={styles.stagedHead}>{rows.length} ready to save</Text>
         <View style={{ alignItems: 'flex-end', gap: 2 }}>
@@ -92,7 +91,7 @@ export function StagedList({
                 {r.kind === 'friend' ? ` · ${r.accountName ?? 'balance only'}` : ''}
               </Text>
             </View>
-            <Text style={[styles.stagedValue, incomeLike && styles.income, expenseLike && styles.expense]}>
+            <Text style={[styles.stagedValue, incomeLike && styles.income]}>
               {incomeLike ? '+' : expenseLike ? '−' : ''}
               {formatMaskableMoney(r.amountMinor, {
                 currency: currencyOf(r),
@@ -105,13 +104,13 @@ export function StagedList({
               hitSlop={4}
               style={withPressedTint(accent, styles.removeBtn)}
               accessibilityRole="button"
-              accessibilityLabel="Remove this entry from the list"
+              accessibilityLabel={`Remove ${r.kind === 'transaction' ? r.label : r.personName} from the list`}
             >
               <Feather name="x" size={14} color={theme.colors.textMuted} />
             </Pressable>
           </MovingRow>
         );
       })}
-    </Animated.View>
+    </Appear>
   );
 }

@@ -1,3 +1,4 @@
+import { useConfirmClose } from '@/hooks/useConfirmClose';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
@@ -16,15 +17,17 @@ import { FormInput } from '@/components/FormInput';
 import { AmountField } from '@/components/AmountField';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Chip } from '@/components/Chip';
+import { FormError } from '@/components/FormError';
 import { addValuation } from '@/db/valuations';
 import { toLocalIsoDate } from '@/lib/date';
 import { styles } from './profile.styles';
+import { useStacked } from '@/hooks/useStacked';
 import { ACCOUNT_CHOICES, typeOfChoice, type AccountChoice } from './profile.constants';
 import { InvestmentFields, fundingChoices } from './InvestmentFields';
 import { errorMessage } from '@/lib/errorMessage';
-import { earnsKnownRate, parseYearlyRate } from '@/lib/investment';
-import { CardCycleFields, MinDueFields } from './CardCycleFields';
-import { parseCycleDays, parseMinDue } from '@/lib/cardCycle';
+import { CreditCardFields } from './CreditCardFields';
+import { AccountTypeChips } from './AccountTypeChips';
+import { readAccountForm } from './accountForm';
 
 export function AddAccountModal({
   visible,
@@ -38,6 +41,7 @@ export function AddAccountModal({
   /** The type the form opens on (the Investments page opens it on Investment). */
   initialChoice?: AccountChoice;
 }) {
+  const stacked = useStacked();
   const { accent } = useAccent();
   const runAction = useSaveOnce(async (action: () => Promise<void>) => {
     await action();
@@ -110,56 +114,51 @@ export function AddAccountModal({
     setCurrency(getCachedCurrency());
   };
 
-  // Closing after the account was created but its valuation failed: the account exists, so refresh the list
-  // and start clean instead of leaving a half-done form that would create a duplicate on reopen.
+  // Every close starts clean: reopening puts the type back to its default, so anything left typed (a card debt)
+  // would be saved as that type instead. If the account was created but its valuation failed, the account
+  // exists, so the list is refreshed too.
   const close = () => {
     const partial = createdId.current !== null;
-    if (partial) {
-      reset();
-      onCreated();
-    }
+    reset();
+    if (partial) onCreated();
     onClose();
   };
+
+  // An account already created has nothing left to lose: closing only leaves out its first value.
+  const askThenClose = useConfirmClose(
+    () =>
+      createdId.current === null &&
+      // It opens on 0: emptying that, or typing it again, enters nothing.
+      (Number(opening) !== 0 ||
+        [name, worth, creditLimit, statementDay, dueDay, minDuePct, minDueFloor, rate, maturity, since].some(
+          (text) => text.trim()
+        )),
+    close
+  );
 
   const submit = () =>
     runAction(async () => {
       setError(null);
-      if (!name.trim()) {
-        setError('Enter a name');
+      const read = readAccountForm({
+        name,
+        type,
+        tracked,
+        kind,
+        openingBalanceMinor: openingToMinor(type, opening),
+        creditLimitMinor: creditLimit ? toMinor(parseFloat(creditLimit)) : null,
+        statementDay,
+        dueDay,
+        minDuePct,
+        minDueFloor,
+        rate,
+        maturity,
+      });
+      if (!read.values) {
+        setError(read.error);
         return;
       }
-      const openingBalanceMinor = openingToMinor(type, opening);
-      const creditLimitMinor =
-        type === 'credit_card' && creditLimit ? toMinor(parseFloat(creditLimit)) : null;
-      if (
-        !Number.isFinite(openingBalanceMinor) ||
-        (creditLimitMinor !== null && !Number.isFinite(creditLimitMinor))
-      ) {
-        setError('Enter a valid opening balance and credit limit');
-        return;
-      }
-      const days =
-        type === 'credit_card' ? parseCycleDays(statementDay, dueDay) : { statementDay: null, dueDay: null };
-      if ('error' in days) {
-        setError(days.error);
-        return;
-      }
-      const minDue =
-        type === 'credit_card'
-          ? parseMinDue(minDuePct, minDueFloor)
-          : { minDueBp: null, minDueFloorMinor: null };
-      if ('error' in minDue) {
-        setError(minDue.error);
-        return;
-      }
-      const tracking = tracked;
-      const knownRate = tracking && earnsKnownRate(kind);
-      const parsedRate = knownRate ? parseYearlyRate(rate) : { rateBp: null };
-      if ('error' in parsedRate) {
-        setError(parsedRate.error);
-        return;
-      }
-      const worthMinor = tracking && worth.trim() ? toMinor(parseFloat(worth)) : null;
+      const { openingBalanceMinor } = read.values;
+      const worthMinor = tracked && worth.trim() ? toMinor(parseFloat(worth)) : null;
       if (worthMinor !== null && (!Number.isFinite(worthMinor) || worthMinor < 0)) {
         setError('Enter what it is worth today');
         return;
@@ -172,21 +171,10 @@ export function AddAccountModal({
       try {
         if (createdId.current === null) {
           const created = await createAccount({
-            name: name.trim(),
-            type,
+            ...read.values,
             currency,
-            openingBalanceMinor,
-            creditLimitMinor,
-            statementDay: days.statementDay,
-            dueDay: days.dueDay,
-            minDueBp: minDue.minDueBp,
-            minDueFloorMinor: minDue.minDueFloorMinor,
-            rateBp: parsedRate.rateBp,
-            maturityDate: knownRate && kind === 'fixed_deposit' && maturity ? maturity : null,
-            investedSince: tracking && openingBalanceMinor > 0 ? investedSince : null,
-            tracked: tracking,
-            investmentKind: tracking ? kind : null,
-            fundingAccountId: tracking ? fundingId : null,
+            investedSince: tracked && openingBalanceMinor > 0 ? investedSince : null,
+            fundingAccountId: tracked ? fundingId : null,
           });
           createdId.current = created.id;
         }
@@ -202,20 +190,18 @@ export function AddAccountModal({
       }
     });
 
-  const trackingNow = tracked;
   const fundingOptions = fundingChoices(existing, currency);
 
-  // The calm-sheets sign-off (Direction C): the new account's card, tinted
-  // by the type you pick, with its opening balance.
+  // The new account's card, tinted by the type you pick, then the form.
   return (
     <ModalSheet
       dismissible={!saving}
-      title="Account setup"
+      title="New account"
       visible={visible}
-      onClose={close}
+      onClose={askThenClose}
       footer={
         <View style={f.footerCol}>
-          {error && <Text style={styles.errorText}>{error}</Text>}
+          <FormError message={error} style={styles.errorText} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : 'Create account'}
@@ -231,20 +217,13 @@ export function AddAccountModal({
         title={name.trim() || 'New account'}
         kicker={ACCOUNT_CHOICES.find((t) => t.value === choice)?.label ?? ''}
       />
-      <Text style={styles.fieldLabel}>Type</Text>
-      <View style={styles.chipRow}>
-        {ACCOUNT_CHOICES.map((t) => (
-          <Chip
-            key={t.value}
-            label={t.label}
-            active={choice === t.value}
-            onPress={() => {
-              setChoice(t.value);
-              if (t.value !== 'investment') setFundingId(null);
-            }}
-          />
-        ))}
-      </View>
+      <AccountTypeChips
+        value={choice}
+        onChange={(next) => {
+          setChoice(next);
+          if (next !== 'investment') setFundingId(null);
+        }}
+      />
       <FormInput
         label="Name"
         value={name}
@@ -252,45 +231,42 @@ export function AddAccountModal({
         maxLength={80}
         placeholder="e.g. HDFC Savings"
       />
-      {choice === 'savings' && (
-        <Text style={styles.hintText}>
-          Move money in with a transfer; a withdrawal is a transfer back out.
-        </Text>
-      )}
+      {choice === 'savings' && <Text style={styles.hintText}>Move money in and out with transfers.</Text>}
       {choice === 'investment' && (
         <Text style={styles.hintText}>
-          For an index fund, stocks, gold or a deposit: money moves in with a transfer or a SIP, and you tell
-          Yume what it is worth.
+          Money moves in with a transfer or a SIP. You update what it is worth.
         </Text>
       )}
       <Text style={styles.fieldLabel}>Currency</Text>
-      <View style={styles.chipRow}>
+      <View style={stacked ? styles.chipRow : styles.chipGrid}>
         {SUPPORTED_CURRENCIES.map((c) => (
-          <Chip
-            key={c.code}
-            label={c.code}
-            active={currency === c.code}
-            onPress={() => {
-              currencyChosen.current = true;
-              setCurrency(c.code);
-            }}
-          />
+          <View key={c.code} style={!stacked && styles.chipEven}>
+            <Chip
+              fill={!stacked}
+              label={c.code}
+              active={currency === c.code}
+              onPress={() => {
+                currencyChosen.current = true;
+                setCurrency(c.code);
+              }}
+            />
+          </View>
         ))}
       </View>
       <Text style={styles.hintText}>Fixed once the account has entries.</Text>
       <View style={styles.pairRow}>
         <View style={styles.pairCell}>
           <AmountField
-            label={openingLabel(type, trackingNow)}
+            label={openingLabel(type, tracked)}
             value={opening}
             onChangeText={setOpening}
             placeholder="0"
           />
         </View>
-        {trackingNow && (
+        {tracked && (
           <View style={styles.pairCell}>
             <AmountField
-              label="Worth today (optional)"
+              label="Worth now (optional)"
               value={worth}
               onChangeText={setWorth}
               placeholder="Add it later"
@@ -314,26 +290,18 @@ export function AddAccountModal({
         />
       )}
       {type === 'credit_card' && (
-        <>
-          <AmountField
-            label="Credit limit"
-            value={creditLimit}
-            onChangeText={setCreditLimit}
-            placeholder="e.g. 100000"
-          />
-          <CardCycleFields
-            statementDay={statementDay}
-            dueDay={dueDay}
-            onChangeStatementDay={setStatementDay}
-            onChangeDueDay={setDueDay}
-          />
-          <MinDueFields
-            pct={minDuePct}
-            floor={minDueFloor}
-            onChangePct={setMinDuePct}
-            onChangeFloor={setMinDueFloor}
-          />
-        </>
+        <CreditCardFields
+          limit={creditLimit}
+          onLimit={setCreditLimit}
+          statementDay={statementDay}
+          onStatementDay={setStatementDay}
+          dueDay={dueDay}
+          onDueDay={setDueDay}
+          minDuePct={minDuePct}
+          onMinDuePct={setMinDuePct}
+          minDueFloor={minDueFloor}
+          onMinDueFloor={setMinDueFloor}
+        />
       )}
     </ModalSheet>
   );

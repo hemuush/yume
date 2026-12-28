@@ -15,10 +15,15 @@ interface NavRoute {
 /**
  * Goes to a screen without stacking a second copy of one already open (stops Budgets ⇄ category loops).
  * Already there → nothing (returns 'here'); right below → back; further down → back to it; else push.
+ * A plain back leaves the screen as it was: pass `deliver` when the link asks it to do something (`?add=1`).
  */
-export function useReturnOrPush(): (target: RouteMatch, href: Href) => 'here' | 'back' | 'push' {
+export function useReturnOrPush(): (
+  target: RouteMatch,
+  href: Href,
+  opts?: { deliver?: boolean }
+) => 'here' | 'back' | 'push' {
   const navigation = useNavigation();
-  return (target, href) => {
+  return (target, href, { deliver = false } = {}) => {
     const state = navigation.getState() as { routes: NavRoute[]; index: number } | undefined;
     const routes = state?.routes ?? [];
     const index = state?.index ?? routes.length - 1;
@@ -28,7 +33,7 @@ export function useReturnOrPush(): (target: RouteMatch, href: Href) => 'here' | 
       return Object.entries(target.params ?? {}).every(([k, v]) => params[k] === v);
     };
     if (matches(routes[index])) return 'here';
-    if (index > 0 && matches(routes[index - 1])) {
+    if (!deliver && index > 0 && matches(routes[index - 1])) {
       router.back();
       return 'back';
     }

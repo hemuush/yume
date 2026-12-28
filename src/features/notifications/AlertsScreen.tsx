@@ -1,7 +1,8 @@
 import { ScaleButton } from '@/components/ScaleButton';
 import { Collapsible } from '@/components/Collapsible';
+import { ErrorBanner } from '@/components/ErrorBanner';
+import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { Appear } from '@/components/Appear';
 import { LoadFade } from '@/components/LoadFade';
 import { useCallback, useRef, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
@@ -29,7 +30,7 @@ import { CardRowsSkeleton } from '@/components/ListSkeleton';
 import { useUndoToast } from '@/components/UndoToast';
 import { theme } from '@/constants/theme';
 import { Section } from '@/components/Section';
-import { errorBannerStyles, SCREEN } from '@/components/screenStyles';
+import { SCREEN } from '@/components/screenStyles';
 import { NeedsYouRow } from '@/features/home/NeedsYouRow';
 import { NEEDS_TONE } from '@/features/home/needsTone';
 import { HeaderIconButton } from '@/components/AppHeader';
@@ -107,8 +108,8 @@ export default function NeedsYouScreen() {
         Math.abs(pct) < 0.5
           ? 'Your spending is about the same as at this point last month.'
           : pct < 0
-            ? `You’re spending ${formatPctChange(pct)} less than at this point last month. Nice pace.`
-            : `You’re spending ${formatPctChange(pct)} more than at this point last month. A lighter week would even it out.`
+            ? `You’re spending ${formatPctChange(pct)} less than at this point last month.`
+            : `You’re spending ${formatPctChange(pct)} more than at this point last month.`
       );
     }
     const reminder =
@@ -121,8 +122,11 @@ export default function NeedsYouScreen() {
   const { loadError, reload } = useScreenLoad(load);
 
   const open = (item: NeedsYouItem) => {
-    if (item.action === 'loans') pushOnce('/loans');
-    else if (item.action === 'budgets') pushOnce('/budgets');
+    if (item.action === 'loans')
+      // Its button says Pay, so it opens that EMI's payment, not the list of loans.
+      pushOnce(item.loanId ? `/loans?pay=${item.loanId}` : '/loans');
+    else if (item.action === 'budgets')
+      pushOnce(item.budgetId ? `/budgets?budget=${item.budgetId}` : '/budgets');
     else if (item.action === 'reports') router.navigate('/reports');
     else if (item.action === 'tidy') pushOnce('/tidy-up');
     else if (item.action === 'recurring' || item.action === 'shortfall') pushOnce('/recurring');
@@ -254,18 +258,16 @@ export default function NeedsYouScreen() {
       >
         <LoadFade loaded={shown !== null}>
           {loadError && (
-            <Appear style={styles.errorBanner}>
-              <Text style={styles.errorTitle}>Couldn’t load what needs you</Text>
-              <Text style={styles.errorDetail}>{loadError}</Text>
-              <PrimaryButton title="Retry" compact variant="secondary" onPress={() => void reload()} />
-            </Appear>
+            <ScreenLoadError
+              title="what needs you"
+              message={loadError}
+              onRetry={() => void reload()}
+              embedded
+            />
           )}
 
           {!loadError && incomplete && (
-            <Appear style={styles.errorBanner}>
-              <Text style={styles.errorTitle}>Some updates couldn’t load</Text>
-              <PrimaryButton title="Retry" compact variant="secondary" onPress={() => void reload()} />
-            </Appear>
+            <ErrorBanner title="Some updates couldn’t load" onRetry={() => void reload()} />
           )}
 
           {shown === null ? (
@@ -280,13 +282,9 @@ export default function NeedsYouScreen() {
             )
           ) : shown.length === 0 ? (
             incomplete || loadError ? null : (
-              <EmptyState
-                scene="clear"
-                title="All caught up"
-                subtitle="Nothing needs you right now. Suu will say when something does."
-              >
+              <EmptyState scene="clear" title="All caught up" subtitle="Nothing needs you right now.">
                 <PrimaryButton
-                  title="Choose what Yume mentions"
+                  title="Notification settings"
                   variant="secondary"
                   compact
                   onPress={() => pushOnce('/notification-settings')}
@@ -388,7 +386,6 @@ const styles = themedStyles(() =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: theme.colors.background },
 
-    ...errorBannerStyles(),
     // Suu, then its lines in a bubble whose corner points back at it.
     top: { paddingVertical: 14, gap: 8 },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
