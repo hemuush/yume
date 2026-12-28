@@ -124,6 +124,21 @@ describe('computeReport', () => {
     });
   });
 
+  it('counts a month’s entries as the report’s own count does: no transfers, no refunds', () => {
+    const r = computeReport(
+      base(
+        [
+          tx({ amountMinor: 1000 }),
+          tx({ type: 'transfer', categoryId: null, toAccountId: 'a2', amountMinor: 5000 }),
+          tx({ type: 'income', isRefund: true, amountMinor: 200 }),
+        ],
+        { kind: 'year', year: 2026 }
+      )
+    );
+    expect(r.months.map((m) => m.count)).toEqual([1]);
+    expect(r.entryCount).toBe(1);
+  });
+
   it('counts no-spend days and finds the busiest day', () => {
     const r = computeReport(
       base([tx({ date: '2026-09-01', amountMinor: 100 }), tx({ date: '2026-09-02', amountMinor: 900 })], sep)

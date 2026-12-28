@@ -94,3 +94,42 @@ it('says one transfer, not one transfers', () => {
   const r = { ...report({ kind: 'all' }), transferCount: 1 };
   expect(buildReportHtml(r, style).html).toContain('1 transfer besides');
 });
+
+describe('figures on the page', () => {
+  const sep = { kind: 'month', year: 2026, month: 9 } as const;
+  const rupees = (html: string) => html.replace(/&nbsp;|\u00a0/g, ' ');
+
+  it('prints a net that is the money in less the spending shown beside it', () => {
+    // 100.40 shows as 100 and 50.60 as 51, so the net beside them is 49, not the 50 its exact value rounds to.
+    const r = { ...report(sep), currency: 'INR', incomeMinor: 10040, spentMinor: 5060, netMinor: 4980 };
+    expect(rupees(buildReportHtml(r, style).html)).toMatch(/<small>Net<\/small><strong><span[^>]*>₹49</);
+  });
+
+  it('never prints a minus in front of zero', () => {
+    const r = { ...report(sep), currency: 'INR', incomeMinor: 0, spentMinor: 30, netMinor: -30 };
+    expect(buildReportHtml(r, style).html).not.toMatch(/−₹0[<.]/);
+  });
+
+  it('shows a tiny share as <1% and caps a huge change, as the app does', () => {
+    const r = report(sep);
+    r.spendByCategory = [{ ...r.spendByCategory[0], share: 0.002 }];
+    r.previous = {
+      label: 'Aug 2026',
+      spentMinor: 100,
+      incomeMinor: 0,
+      current: { spentMinor: 500000, incomeMinor: 0 },
+    };
+    const { html } = buildReportHtml(r, style);
+    expect(html).toContain('&lt;1%');
+    expect(html).toContain('&gt;999% more');
+  });
+
+  it('gives a day’s total to the paise, like the entries under it', () => {
+    const r = report(sep);
+    const entry = r.entries.find((e) => e.tx.type === 'expense')!;
+    r.currency = 'INR';
+    r.entries = [{ ...entry, currency: 'INR', tx: { ...entry.tx, amountMinor: 1250 } }];
+    const { html } = buildReportHtml(r, style);
+    expect(html).toMatch(/class="dhead"><b>[^<]*<\/b><span[^>]*>−₹12\.50</);
+  });
+});
