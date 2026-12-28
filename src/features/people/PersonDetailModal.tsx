@@ -132,7 +132,8 @@ export function PersonDetailModal({
   const currency = getCachedCurrency();
   // Show each history entry rounded so the running list adds up to the
   // rounded balance shown at the top of the sheet.
-  const { dispEntryAmounts, dispBalanceMinor } = useMemo(() => {
+  const knownMinor = person.balanceMinor;
+  const { dispEntryAmounts, dispBalanceMinor, balanceMinor } = useMemo(() => {
     const amounts = new Array<number>(ledger.length);
     for (const code of new Set(ledger.map((e) => e.currency ?? currency))) {
       const indexes = ledger.flatMap((e, i) => ((e.currency ?? currency) === code ? [i] : []));
@@ -143,9 +144,13 @@ export function PersonDetailModal({
     }
     const balance = detailsLoaded
       ? amounts.reduce((sum, v, i) => ((ledger[i].currency ?? currency) === currency ? sum + v : sum), 0)
-      : roundedMinor(person.balanceMinor);
-    return { dispEntryAmounts: amounts, dispBalanceMinor: balance };
-  }, [ledger, currency, detailsLoaded, person.balanceMinor]);
+      : roundedMinor(knownMinor);
+    // To the paisa: what settling up has to clear, or a few paise would stay owed and keep them from being removed.
+    const exact = detailsLoaded
+      ? ledger.reduce((sum, e) => ((e.currency ?? currency) === currency ? sum + e.amountMinor : sum), 0)
+      : knownMinor;
+    return { dispEntryAmounts: amounts, dispBalanceMinor: balance, balanceMinor: exact };
+  }, [ledger, currency, detailsLoaded, knownMinor]);
 
   // "They owe more" (sign 1) with an account means cash left it: recorded as a real expense transaction plus
   // the ledger entry, not a bookkeeping-only IOU. Likewise "They repaid" (sign -1) is real income into it.
@@ -230,7 +235,7 @@ export function PersonDetailModal({
       }
       // The Undo is drawn on the screen behind this sheet, so the sheet has to close for it to be seen and pressed.
       onClose();
-      showUndo(entry.note ? `Deleted ${entry.note}` : 'Entry deleted', async () => {
+      showUndo(entry.note ? `Deleted “${entry.note}”` : 'Deleted entry', async () => {
         await restoreLedgerEntry(snapshot);
         await onChanged();
       });
@@ -311,7 +316,7 @@ export function PersonDetailModal({
         // The parent refreshes again on focus.
       }
       onClose();
-      showUndo(`Removed ${name}`, async () => {
+      showUndo(`Removed “${name}”`, async () => {
         await restorePerson(person.id);
         await onChanged();
       });
@@ -335,7 +340,7 @@ export function PersonDetailModal({
 
   // Worded from where the balance stands, the likelier one last: when you owe them, paying back is the main action.
   const actions: { sign: 1 | -1; title: string }[] =
-    dispBalanceMinor < 0
+    balanceMinor < 0
       ? [
           { sign: -1, title: 'I owe more' },
           { sign: 1, title: 'I paid them back' },
@@ -446,7 +451,7 @@ export function PersonDetailModal({
         </>
       )}
 
-      {tab === 'settle' && <SettleForm form={form} accounts={accounts} dispBalanceMinor={dispBalanceMinor} />}
+      {tab === 'settle' && <SettleForm form={form} accounts={accounts} balanceMinor={balanceMinor} />}
 
       {tab === 'history' && (
         <PersonHistory

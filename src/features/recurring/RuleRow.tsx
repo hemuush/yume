@@ -17,7 +17,7 @@ import { gluePiece, noBreak } from '@/lib/keepTogether';
 import { useStacked } from '@/hooks/useStacked';
 
 /**
- * One rule in the Running or Paused card: category icon, what and when, amount, and a pause switch. Tapping
+ * One rule in the Later or Paused card: category icon, what and when, amount, and a pause switch. Tapping
  * the rest opens the edit sheet. Rows appear immediately; others slide into place on pause or delete.
  */
 export function RuleRow({
@@ -57,8 +57,8 @@ export function RuleRow({
   const name = investRole
     ? investRuleTitle(
         investRole,
-        accountName(rule.accountId) ?? '—',
-        rule.toAccountId ? (accountName(rule.toAccountId) ?? '—') : '—'
+        accountName(rule.accountId),
+        rule.toAccountId ? accountName(rule.toAccountId) : '—'
       )
     : transfer
       ? `${accountName(rule.accountId)} → ${rule.toAccountId ? accountName(rule.toAccountId) : '—'}`

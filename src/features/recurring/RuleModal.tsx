@@ -466,12 +466,7 @@ export function RuleModal({
             rule={editing}
             accounts={accounts}
             onNavigate={askThenClose}
-            sensitive={
-              !!(
-                categoriesById.get(editing.categoryId ?? '')?.isSensitive ||
-                categoriesById.get(categoriesById.get(editing.categoryId ?? '')?.parentId ?? '')?.isSensitive
-              )
-            }
+            sensitive={sensitiveSource}
           />
         )}
         <SheetTabs

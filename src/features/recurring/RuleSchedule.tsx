@@ -2,6 +2,7 @@ import { View } from 'react-native';
 import { AmountField } from '@/components/AmountField';
 import { DateField } from '@/components/DateField';
 import { DateTile } from '@/components/DateTile';
+import { screenStyles as h } from '@/components/screenStyles';
 import { SettingsRow } from '@/components/SettingsRow';
 import { SheetTabs } from '@/components/SheetTabs';
 import { Text } from '@/components/Text';
@@ -74,12 +75,15 @@ export function RuleSchedule({
   return (
     <>
       {editing?.active && (
-        <SettingsRow
-          icon="calendar"
-          label="Next one only"
-          value="Change or skip"
-          onPress={onNextOccurrence}
-        />
+        <View style={[h.card, h.cardInSheet]}>
+          <SettingsRow
+            compact
+            icon="calendar"
+            label="Next one only"
+            value="Change or skip"
+            onPress={onNextOccurrence}
+          />
+        </View>
       )}
       <Text style={styles.fieldLabel}>Recording</Text>
       <SheetTabs options={POSTING_MODES} value={postingMode} onChange={onPostingMode} />
@@ -105,12 +109,17 @@ export function RuleSchedule({
       {endDate !== null && (
         <DateField label="Ends on" value={suggestedEndDate} onChange={onEndDate} minDate={startDate} />
       )}
-      <Text style={styles.fieldLabel}>Coming up</Text>
-      <View style={styles.upcoming}>
-        {upcoming.map((d, i) => (
-          <DateTile key={d} iso={d} background={i === 0 ? shade(accent, 95) : undefined} />
-        ))}
-      </View>
+      {/* None while the end is before the start: Save says so. */}
+      {upcoming.length > 0 && (
+        <>
+          <Text style={styles.fieldLabel}>Coming up</Text>
+          <View style={styles.upcoming}>
+            {upcoming.map((d, i) => (
+              <DateTile key={d} iso={d} background={i === 0 ? shade(accent, 95) : undefined} />
+            ))}
+          </View>
+        </>
+      )}
     </>
   );
 }
