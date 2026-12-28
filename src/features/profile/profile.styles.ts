@@ -1,4 +1,5 @@
 import { StyleSheet } from 'react-native';
+import { FIELD_LABEL } from '@/constants/textStyles';
 import { theme } from '@/constants/theme';
 import { SCREEN } from '@/components/screenStyles';
 import { themedStyles } from '@/theme/themedStyles';
@@ -140,12 +141,7 @@ export const styles = themedStyles(() =>
     },
 
     // ---- account modals ----
-    fieldLabel: {
-      fontSize: 12,
-      fontFamily: theme.font.bodyMedium,
-      color: theme.colors.textMuted,
-      marginBottom: 6,
-    },
+    fieldLabel: { ...FIELD_LABEL, marginBottom: 6 },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 },
     // Choices in even cells: three to a row, or all of them in one.
     chipGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
