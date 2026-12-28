@@ -627,7 +627,7 @@ export default function TransactionsScreen() {
                 )
               }
               ListFooterComponent={
-                searching || selectedDay || displayedGroups.length === 0 ? null : (
+                searching || selectedDay || displayedGroups.length === 0 ? undefined : (
                   <ActivityListEnd
                     count={narrowedTransactions.length}
                     scope={loadedPeriod.scope}
