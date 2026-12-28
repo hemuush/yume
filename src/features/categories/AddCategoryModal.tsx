@@ -1,3 +1,4 @@
+import { haptics } from '@/lib/haptics';
 import { useAccent } from '@/theme/AccentContext';
 import { selectedFill } from '@/theme/interactionColors';
 import { useState } from 'react';
@@ -320,7 +321,10 @@ export function AddCategoryModal({
           )}
         </Collapsible>
         <Pressable
-          onPress={() => setShowAllIcons((v) => !v)}
+          onPress={() => {
+            haptics.tap();
+            setShowAllIcons((v) => !v);
+          }}
           accessibilityRole="button"
           accessibilityLabel={showAllIcons ? 'Show less, icons' : 'Browse all icons'}
           accessibilityState={{ expanded: showAllIcons }}

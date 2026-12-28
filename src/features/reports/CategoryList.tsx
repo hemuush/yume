@@ -11,6 +11,7 @@ import { Amount } from '@/components/Amount';
 import { ModalSheet } from '@/components/ModalSheet';
 import type { CategoryBreakdownItem } from '@/db/reports';
 import { formatPctChange, sharePct } from '@/lib/format';
+import { haptics } from '@/lib/haptics';
 import { formatMaskableMoney } from '@/lib/money';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { allocateRoundedMinor, roundedMinor } from '@/lib/round';
@@ -171,7 +172,10 @@ export function CategoryList({
         })}
         {breakdown.length > COLLAPSED_COUNT && (
           <Pressable
-            onPress={onToggleExpanded}
+            onPress={() => {
+              haptics.tap();
+              onToggleExpanded();
+            }}
             accessibilityState={{ expanded }}
             style={withPressedTint(accent, styles.catMore)}
             accessibilityRole="button"

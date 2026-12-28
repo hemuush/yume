@@ -11,6 +11,7 @@ import { Text } from '@/components/Text';
 import { ToggleSwitch } from '@/components/ToggleSwitch';
 import type { Wish, WishDraft } from '@/db/wishlist';
 import { addDaysToIsoDate, addMonthsToIsoDate } from '@/lib/date';
+import { haptics } from '@/lib/haptics';
 import { formatMoneyExact as money } from '@/lib/money';
 import { AllocationPreview } from './AllocationPreview';
 import { goalPlan } from './goalPlan';
@@ -145,6 +146,7 @@ export function WishEditForm({
           accessibilityState={{ expanded: options }}
           onPressIn={() => setWarm(true)}
           onPress={() => {
+            haptics.tap();
             Keyboard.dismiss();
             setOptions(!options);
           }}
@@ -214,7 +216,7 @@ export function WishEditForm({
             <WishCategoryField
               categories={data.categories}
               value={category}
-              placeholder="Choose category (optional)"
+              placeholder="Pick a category (optional)"
               optional
               onChange={(category) => onChange({ category })}
             />

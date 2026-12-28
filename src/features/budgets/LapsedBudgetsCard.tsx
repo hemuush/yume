@@ -1,3 +1,4 @@
+import { haptics } from '@/lib/haptics';
 import { useAccent } from '@/theme/AccentContext';
 import { useState } from 'react';
 import { View, Pressable, type StyleProp, type ViewStyle } from 'react-native';
@@ -67,7 +68,10 @@ export function LapsedBudgetsCard({
         {many && (
           <Pressable
             onPressIn={() => setWarm(true)}
-            onPress={() => setOpen((v) => !v)}
+            onPress={() => {
+              haptics.tap();
+              setOpen((v) => !v);
+            }}
             hitSlop={10}
             style={withPressedTint(accent, styles.lapsedChevron)}
             accessibilityRole="button"

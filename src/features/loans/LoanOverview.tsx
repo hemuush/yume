@@ -8,6 +8,7 @@ import { Text } from '@/components/Text';
 import { screenStyles as h } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
 import { dayMonthYear, weekdayDayMonthMaybeYear } from '@/lib/dateLabels';
+import { haptics } from '@/lib/haptics';
 import { balanceLinePath, type loanPayoff } from '@/lib/loanPayoff';
 import { formatMoney } from '@/lib/money';
 import { roundedMinor } from '@/lib/round';
@@ -103,7 +104,10 @@ export function LoanOverview({
               sub={`To zero in ${endYear}`}
               expanded={forecastOpen}
               onPressIn={() => setForecastWarm(true)}
-              onPress={() => setForecastOpen((v) => !v)}
+              onPress={() => {
+                haptics.tap();
+                setForecastOpen((v) => !v);
+              }}
             />
             <Collapsible open={forecastOpen} warm={forecastWarm} estimate={80}>
               {() => (

@@ -362,7 +362,10 @@ export default function NeedsYouScreen() {
             <>
               <ScaleButton
                 onPressIn={() => setWarm(true)}
-                onPress={() => setShowDismissed((v) => !v)}
+                onPress={() => {
+                  haptics.tap();
+                  setShowDismissed((v) => !v);
+                }}
                 style={styles.dismissedToggle}
                 accessibilityRole="button"
                 accessibilityState={{ expanded: showDismissed }}

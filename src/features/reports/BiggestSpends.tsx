@@ -5,6 +5,7 @@ import { Text } from '@/components/Text';
 import { Amount } from '@/components/Amount';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { weekdayDayMonth } from '@/lib/dateLabels';
+import { haptics } from '@/lib/haptics';
 import { inParent, joinSub, parentNameOf } from '@/lib/categoryLabel';
 import { formatMaskableMoney } from '@/lib/money';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -61,7 +62,11 @@ export function BiggestSpends({
             accessibilityLabel={
               expanded ? 'Show less, biggest spends' : `See all ${items.length} biggest spends`
             }
-            onPress={() => setExpanded((v) => !v)}
+            accessibilityState={{ expanded }}
+            onPress={() => {
+              haptics.tap();
+              setExpanded((v) => !v);
+            }}
             style={withPressed({ minHeight: 44, justifyContent: 'center', alignItems: 'flex-end' })}
           >
             <Text style={{ fontFamily: theme.font.bodyMedium, fontSize: 12, color: theme.colors.link }}>
