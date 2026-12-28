@@ -59,6 +59,8 @@ jest.mock('./GoalAccountField', () => ({
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 
 jest.mock('./ContributeModal', () => ({ ContributeModal: () => null }));
+let mockHide = false;
+jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: mockHide }) }));
 import { ModalSheet } from '@/components/ModalSheet';
 import { ContributeModal } from './ContributeModal';
 import { GoalDetailModal } from './GoalDetailModal';
@@ -353,4 +355,16 @@ it('returns to unsaved edits after a reservation change and refreshes without cl
   expect(byId(tree, 'Goal name').props.value).toBe('Keep this draft');
   expect(refresh).toHaveBeenCalledTimes(1);
   expect(onChanged).not.toHaveBeenCalled();
+});
+
+it('keeps the note of a reached goal back while amounts are hidden, as the overview does', async () => {
+  const reached = makeGoal({ letterRevealed: true, noteToSelf: 'For the hills' });
+  const shown = async () => texts((await render(reached)).tree).join(' ');
+  expect(await shown()).toContain('For the hills');
+  mockHide = true;
+  try {
+    expect(await shown()).not.toContain('For the hills');
+  } finally {
+    mockHide = false;
+  }
 });

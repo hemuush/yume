@@ -5,7 +5,7 @@ import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
 import { formatMoney, formatMaskableMoney } from '@/lib/money';
-import { goalProgress } from '@/lib/savingsGoalProgress';
+import { goalProgress, percentText } from '@/lib/savingsGoalProgress';
 import { dayMonthYear } from '@/lib/dateLabels';
 import { useToday } from '@/hooks/useToday';
 import { GrowFill } from '@/components/GrowFill';
@@ -42,7 +42,8 @@ export const GoalTile = memo(function GoalTile({
   const today = useToday();
   const plan = goalPlan(goal, today);
   const reached = done && !hideAmounts;
-  const behind = !hideAmounts && !reached && plan.pace === 'behind';
+  // An archived goal is not being saved for, so it is never called behind.
+  const behind = !hideAmounts && !goal.archived && !reached && plan.pace === 'behind';
   const status = reached
     ? 'Reached'
     : behind
@@ -73,13 +74,11 @@ export const GoalTile = memo(function GoalTile({
             : null;
   const spoken = guidance ? `${status}, ${guidance}` : status;
   const tone = reached ? theme.colors.incomeText : behind ? theme.colors.warnInk : theme.colors.slice.saved;
-  const action = following ? 'Move money' : goal.reservesAccount ? 'Manage' : 'Add money';
   const label = `${following ? 'Move money to' : goal.reservesAccount ? 'Manage reservation for' : 'Add money to'} ${goal.name}`;
   const saved = hideAmounts
     ? formatMaskableMoney(goal.currentAmountMinor, { masked: true })
     : formatMoney(goal.currentAmountMinor);
   const target = hideAmounts ? '' : ` of ${formatMoney(goal.targetAmountMinor)}`;
-  const displayPercent = done ? 100 : Math.min(99, Math.round(percent));
   const showAction = !goal.archived && !reached;
   return (
     <View style={[styles.tile, fullWidth && styles.fullWidth, reached && styles.tileDone]}>
@@ -97,7 +96,7 @@ export const GoalTile = memo(function GoalTile({
           <View style={styles.shareRow}>
             {!hideAmounts && (
               <Text style={[styles.share, { color: reached || behind ? tone : theme.colors.textPrimary }]}>
-                {`${displayPercent}%`}
+                {percentText(goal.currentAmountMinor, goal.targetAmountMinor)}
               </Text>
             )}
             <Text style={[styles.status, behind && styles.statusBehind, reached && styles.statusDone]}>
@@ -136,7 +135,6 @@ export const GoalTile = memo(function GoalTile({
           accessibilityState={{ disabled: blocked }}
           accessibilityRole="button"
           accessibilityLabel={label}
-          accessibilityHint={action}
           onPress={() => {
             if (blocked) return;
             if (following) pushOnce(`/add-transaction?type=transfer&toAccountId=${goal.linkedAccountId}`);
@@ -172,7 +170,7 @@ const styles = themedStyles(() =>
     fullWidth: { flexBasis: '100%' },
     details: { flexGrow: 1, justifyContent: 'space-between', gap: 7, padding: 12 },
     name: { fontFamily: theme.font.bodyBold, fontSize: 15, lineHeight: 19, color: theme.colors.textPrimary },
-    // Room for the corner button, which is 30 dp wide at 14 dp from the edge.
+    // Room for the corner button, which is 30 dp wide at 11 dp from the edge.
     nameClear: { paddingRight: 34 },
     shareRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 6 },
     share: {
@@ -210,8 +208,8 @@ const styles = themedStyles(() =>
     },
     tick: {
       position: 'absolute',
-      top: 12,
-      right: 12,
+      top: 11,
+      right: 11,
       width: 30,
       height: 30,
       borderRadius: 15,

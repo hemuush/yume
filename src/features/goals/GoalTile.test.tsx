@@ -116,6 +116,12 @@ describe('GoalTile', () => {
     expect(t).toContain('left');
   });
 
+  it('never calls an archived goal behind', () => {
+    const t = texts(render(rainyDay({ targetDate: '2026-01-31', archived: true }))).join(' | ');
+    expect(t).toContain('By 31 Jan 2026');
+    expect(t).not.toContain('Past target date');
+  });
+
   it('fills the progress bar to the saved share', () => {
     expect(render(rainyDay()).root.findByType(GrowFill).props.pct).toBeCloseTo(81);
   });

@@ -147,3 +147,10 @@ it('asks a goal that is behind to catch up, not to stay on track', async () => {
   );
   expect(text).toContain('a month to catch up');
 });
+it('gives an archived goal no pace and no monthly amount', async () => {
+  const late = { ...goal, createdAt: '2020-01-01 00:00:00', archived: true };
+  const text = words(await render({ ...late, targetDate: `${new Date().getFullYear() + 1}-12-31` }));
+  expect(text).not.toContain('Behind');
+  expect(text).not.toContain('a month');
+  expect(words(await render({ ...late, targetDate: '2020-01-31' }))).not.toContain('Past target date');
+});

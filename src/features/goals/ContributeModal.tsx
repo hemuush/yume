@@ -245,7 +245,7 @@ function ContributionForm({
       footer={
         reveal ? (
           <View style={f.footerCol}>
-            <FormError message={error} style={styles.errorText} />
+            <FormError message={error} />
             {goal.reservesAccount && (
               <PrimaryButton
                 loading={releasing}
@@ -290,14 +290,14 @@ function ContributionForm({
               />
             )}
             <PrimaryButton
-              title={goal.reservesAccount ? 'Keep reserved' : 'Done'}
+              title={goal.reservesAccount && !reservationReleased ? 'Keep reserved' : 'Done'}
               onPress={() => void finish()}
               disabled={saving}
             />
           </View>
         ) : (
           <View style={f.footerCol}>
-            <FormError message={error} style={styles.errorText} />
+            <FormError message={error} />
             <PrimaryButton
               loading={saving}
               title={

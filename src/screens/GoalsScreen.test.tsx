@@ -127,6 +127,7 @@ import { changeWishState, listWishes, saveWish } from '@/db/wishlist';
 import { readWishlist } from '@/features/goals/wishlistData';
 import { WishSheet } from '@/features/goals/WishSheet';
 import { AddButton } from '@/components/AddButton';
+import { HeaderSummary } from '@/components/SkyHeader';
 import SavingsGoalsScreen from '@/features/goals/GoalsWorkspace';
 
 let mounted: ReactTestRenderer | null = null;
@@ -593,4 +594,18 @@ it('explains releasing money and distinguishes held funds from new availability'
   expect(JSON.stringify(tree.toJSON())).toContain('Account currently short by');
   expect(JSON.stringify(tree.toJSON())).toContain('You can keep up to');
   act(() => tree.unmount());
+});
+
+it('leaves the active goals’ total out of the header while the archived ones are shown', async () => {
+  const tree = await openGoals();
+  const summary = () => {
+    const header = tree.root.findAll((n) => n.props.title === 'Goals' && 'summary' in n.props)[0];
+    return header.props.summary;
+  };
+  expect(summary()?.type).toBe(HeaderSummary);
+  const toggle = tree.root.findAll(
+    (n) => n.props.label === 'Show archived goals' && typeof n.props.onPress === 'function'
+  )[0];
+  await act(async () => toggle.props.onPress());
+  expect(summary()).toBeUndefined();
 });

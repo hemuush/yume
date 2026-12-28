@@ -6,6 +6,7 @@ import { CountUpAmount } from '@/components/CountUpAmount';
 import { BalanceFact, BalanceLabel, balanceStyles as balance } from '@/components/BalanceSummary';
 import { theme } from '@/constants/theme';
 import { formatMoney, formatMaskableMoney } from '@/lib/money';
+import { plural } from '@/lib/plural';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { useStacked } from '@/hooks/useStacked';
 import { homeInk } from '@/theme/ink';
@@ -21,7 +22,7 @@ import { themedStyles } from '@/theme/themedStyles';
 export function GoalsHero({ totals }: { totals: GoalsTotals }) {
   const { hideAmounts } = usePrivacy();
   const stacked = useStacked();
-  const goals = `${totals.goalCount} ${totals.goalCount === 1 ? 'goal' : 'goals'}`;
+  const goals = plural(totals.goalCount, 'goal');
   const percent = Math.max(0, Math.min(100, totals.percent));
   const left = Math.max(0, totals.targetMinor - totals.savedMinor);
   return (
