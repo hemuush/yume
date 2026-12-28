@@ -91,15 +91,14 @@ export function RepeatEntrySheet({
     }
   };
 
+  const shown = (entries ?? []).filter((entry) => !hideAmounts || !entry.isSensitive);
   const items: ActionSheetItem[] = [
-    ...(entries ?? [])
-      .filter((entry) => !hideAmounts || !entry.isSensitive)
-      .map((entry) => ({
-        key: `${entry.type}:${entry.accountId}:${entry.categoryId}:${entry.amountMinor}`,
-        label: repeatEntryLabel(entry),
-        icon: (entry.type === 'income' ? 'arrow-down-right' : 'arrow-up-right') as ActionSheetItem['icon'],
-        onPress: () => void logAgain(entry),
-      })),
+    ...shown.map((entry) => ({
+      key: `${entry.type}:${entry.accountId}:${entry.categoryId}:${entry.amountMinor}`,
+      label: repeatEntryLabel(entry),
+      icon: (entry.type === 'income' ? 'arrow-down-left' : 'arrow-up-right') as ActionSheetItem['icon'],
+      onPress: () => void logAgain(entry),
+    })),
     ...(fromAdd
       ? []
       : [
@@ -121,7 +120,7 @@ export function RepeatEntrySheet({
         // Nothing is said until the list has been read, so "none yet" never flashes over a list that has some.
         entries == null
           ? undefined
-          : entries.length > 0
+          : shown.length > 0
             ? 'Saved for today'
             : 'Entries you log often will show up here'
       }

@@ -167,6 +167,15 @@ it('shows every completed-month week including the last partial week', () => {
   act(() => r.unmount());
 });
 
+it('names a week of one day by that day alone', () => {
+  let r!: ReactTestRenderer;
+  act(() => {
+    r = create(<SpendBars daily={[]} today="2028-02-29" periodMode="month" />);
+  });
+  expect(text(r)).toContain('Week 5 · 29 Feb');
+  act(() => r.unmount());
+});
+
 it('draws proportional zero-baseline heights, a small day keeping its square-root share', () => {
   const r = render(
     [
@@ -242,6 +251,22 @@ describe('against a daily goal', () => {
   it('marks the goal on the capsules and names it', () => {
     const r = goalBars(27000);
     expect(text(r)).toContain('Daily goal ₹500');
+  });
+  it('keeps the goal’s tick inside the capsule when no day went past it', () => {
+    const ticks = goalBars(27000).root.findAll((n) => {
+      const style = StyleSheet.flatten(n.props.style);
+      return (
+        String(n.type) === 'View' &&
+        style?.position === 'absolute' &&
+        style?.bottom != null &&
+        !!style.borderTopWidth
+      );
+    });
+    expect(ticks).toHaveLength(7);
+    for (const tick of ticks) {
+      const style = StyleSheet.flatten(tick.props.style);
+      expect(style.bottom + style.borderTopWidth).toBeLessThanOrEqual(FULL);
+    }
   });
   it('opens how the allowance works from today’s row, without refilling it from refunds', () => {
     const r = goalBars(27000);

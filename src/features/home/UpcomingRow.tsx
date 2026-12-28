@@ -84,8 +84,11 @@ export function UpcomingRow({
       subtitle={
         inline ? (
           inlineLine
-        ) : subtitle ? (
-          <Text style={[planRowText.subtitle, tone]}>{subtitle}</Text>
+        ) : subtitle || extra ? (
+          <Text style={planRowText.subtitle}>
+            {subtitle ? <Text style={tone}>{subtitle}</Text> : null}
+            {extra ? `${subtitle ? '\n' : ''}${extra}` : null}
+          </Text>
         ) : undefined
       }
       value={

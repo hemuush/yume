@@ -15,6 +15,7 @@ import { withPressedTint } from '@/lib/pressed';
 import { useStacked } from '@/hooks/useStacked';
 import { formatMoney } from '@/lib/money';
 import { hueFor } from '@/lib/hueFor';
+import { personInitials } from '@/features/people/people.helpers';
 
 /** The number of controls per row depends on the viewport and text size. */
 export function DetailBar({ children }: { children: React.ReactNode }) {
@@ -142,7 +143,7 @@ export function FriendFields({
               >
                 <View style={[styles.avatarRing, on && { borderColor: accent }]}>
                   <View style={[styles.avatar, { backgroundColor: hueFor(p.id) }]}>
-                    <Text style={styles.avatarText}>{p.name.trim().charAt(0).toUpperCase()}</Text>
+                    <Text style={styles.avatarText}>{personInitials(p.name)}</Text>
                   </View>
                 </View>
                 <Text style={[styles.personName, on && styles.personNameOn]} numberOfLines={1}>

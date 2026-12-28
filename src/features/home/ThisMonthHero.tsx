@@ -30,7 +30,7 @@ import { HeroLinks } from './HeroLinks';
 import { HeroSum } from './HeroSum';
 import { SpendBars } from './SpendBars';
 import { HeroActions } from './HeroActions';
-import { weekBars, monthBars } from './spendBarData';
+import { weekBars } from './spendBarData';
 import { withPressed } from '@/lib/pressed';
 
 // Neither changes when a figure is picked or the sum is opened, so neither is drawn again for it.
@@ -53,8 +53,7 @@ function FocusCaption({ text }: { text: string | null }) {
 /**
  * Home's compact month card: available money, an inline period footer and calculation disclosure,
  * with entry shortcuts below. Daily allowance and recent spending remain visible. Swipe it sideways
- * to step the period. `displayed` lags `periodKey` so the old figures slide out first; a `runId` guard stops
- * a stale slide overwriting a newer one.
+ * to step the period. `displayed` lags `periodKey` so the old figures slide out first (see useHeroTurn).
  */
 export function ThisMonthHero({
   periodKey,
@@ -195,21 +194,21 @@ export function ThisMonthHero({
   };
   const focus: SliceKey | null =
     picked && picked.period === displayed.periodKey && sliceShown[picked.key] ? picked.key : null;
-  const current = displayed.periodKey === 'month:0';
+  const isCurrentMonth = displayed.periodKey === 'month:0';
   const figureLabel = spentOnly
-    ? current || displayed.periodKey === 'year:0'
+    ? isCurrentMonth || displayed.periodKey === 'year:0'
       ? 'Spent so far'
       : 'Spent'
     : headLabel;
   const focused =
     focus === 'spent'
       ? {
-          label: current ? 'Spent this month' : 'Spent',
+          label: isCurrentMonth ? 'Spent this month' : 'Spent',
           caption: `${sharePct(slices.spent)} of what you had to spend`,
         }
       : focus === 'saved'
         ? {
-            label: current ? 'Saved this month' : 'Saved',
+            label: isCurrentMonth ? 'Saved this month' : 'Saved',
             caption: 'Transfers into savings and investments, minus withdrawals',
           }
         : focus === 'due'
@@ -226,16 +225,16 @@ export function ThisMonthHero({
 
   const shownToday = displayed.today;
   const weekMode = displayed.spendingTrend?.mode !== 'month';
-  const trendTotalMinor = displayed.spendingTrend
-    ? (weekMode ? weekBars : monthBars)(displayed.spendingTrend.daily, displayed.spendingTrend.today).reduce(
-        (sum, bar) => sum + bar.totalMinor,
-        0
-      )
-    : 0;
+  const weekTotalMinor =
+    displayed.spendingTrend && weekMode
+      ? weekBars(displayed.spendingTrend.daily, displayed.spendingTrend.today).reduce(
+          (sum, bar) => sum + bar.totalMinor,
+          0
+        )
+      : 0;
 
   // The current month also gets a day-of-month tick on its line and what can be spent a day from here on.
   const now = new Date();
-  const isCurrentMonth = displayed.periodKey === 'month:0';
   const daysLeft = daysLeftInMonth(now);
   const perDayMinor =
     isCurrentMonth && slices.hasIncome && !over ? dailyAllowance(freeMinor, daysLeft) : null;
@@ -491,7 +490,7 @@ export function ThisMonthHero({
             >
               <ReanimatedAnimated.View style={rhythmSlideStyle} {...panHandlers}>
                 {weekMode && (
-                  <Text style={styles.weekTitle}>{formatMoney(trendTotalMinor)} spent in 7 days</Text>
+                  <Text style={styles.weekTitle}>{formatMoney(weekTotalMinor)} spent in 7 days</Text>
                 )}
                 <Bars
                   daily={displayed.spendingTrend.daily}

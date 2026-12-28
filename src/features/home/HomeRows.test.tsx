@@ -51,6 +51,12 @@ describe('Home upcoming row', () => {
     expect(t).toContain('−₹5,000');
   });
 
+  it('shows what else the same rule owes this month, with or without its own when', () => {
+    const extra = '+2 more this month, ₹200';
+    expect(text(render(row({ extra })))).toContain(extra);
+    expect(text(render(row({ subtitle: '', extra })))).toContain(extra);
+  });
+
   it('puts a status chip and a Pay button on a bill that is due now', () => {
     const r = render(row({ date: '2026-10-17', subtitle: 'Today', urgent: true, actionLabel: 'Pay' }));
     expect(text(r)).toContain('Due now');

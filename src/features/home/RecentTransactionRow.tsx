@@ -64,9 +64,9 @@ export function RecentTransactionRow({
   // The category goes under a note ("Lunch" / "Food & Dining › Zomato · SBI");
   // A subcategory without a label shows its parent alongside the account.
   const sub = invest
-    ? invest.sub
+    ? joinSub([invest.sub, dayLabel(tx.date)])
     : isTransfer
-      ? `${accountName ?? '—'} → ${toAccountName ?? '—'}`
+      ? joinSub([`${accountName ?? '—'} → ${toAccountName ?? '—'}`, dayLabel(tx.date)])
       : joinSub([
           !omitCategory && (note ? category && categoryPath(category.name, parentName) : parentName),
           accountName,
@@ -113,6 +113,7 @@ export function RecentTransactionRow({
           minor={tx.amountMinor}
           sensitive={category?.isSensitive || savingsTransfer}
           currency={currency}
+          exact
         />
       </Text>
     </>
