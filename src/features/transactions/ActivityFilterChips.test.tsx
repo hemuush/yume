@@ -81,11 +81,11 @@ describe.each(LAYOUTS)('filter row, %s', (_name, width, fontScale) => {
   const TYPES = ['Show all', 'Show spent', 'Show income', 'Show transfers'];
 
   it('has no Clear all while nothing is picked', () => {
-    expect(row()).toEqual(['Filters', ...TYPES]);
+    expect(row()).toEqual([...TYPES, 'Filters']);
   });
 
   it('keeps a type-only selection on one row with All as its reset', () => {
-    expect(row({ filterType: 'expense' })).toEqual(['Filters', ...TYPES]);
+    expect(row({ filterType: 'expense' })).toEqual([...TYPES, 'Filters']);
   });
 
   it('leaves every type exactly where it was when a type is picked', () => {
@@ -98,8 +98,8 @@ describe.each(LAYOUTS)('filter row, %s', (_name, width, fontScale) => {
     expect(
       row({ filterType: 'income', categoryIds: ['food'], accountIds: ['SBI'], expenseLabel: 'Lunch' })
     ).toEqual([
-      'Filters',
       ...TYPES,
+      'Filters',
       'Remove the Food filter',
       'Remove the SBI filter',
       'Remove expense label filter',
@@ -116,7 +116,7 @@ describe.each(LAYOUTS)('filter row, %s', (_name, width, fontScale) => {
     });
     TYPES.forEach((label) => expect(many.indexOf(label)).toBe(none.indexOf(label)));
     // Everything picked comes after the last type.
-    const lastType = many.indexOf('Show transfers');
+    const lastType = many.indexOf('Filters');
     expect(many.slice(lastType + 1)).toHaveLength(9 + 1);
     expect(many.slice(lastType + 1).every((l) => /^(Remove|Clear)/.test(l))).toBe(true);
   });

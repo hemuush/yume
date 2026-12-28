@@ -355,15 +355,10 @@ export default function TransactionsScreen() {
           expenseChangeMinor={expenseChangeMinor}
           compareLabel={compareLabel}
           viewScope={loadedPeriod.scope}
-          current={periodIsCurrent}
           narrowedTo={narrowedTo}
           calendarOpen={calendarOpen}
           selectedDateLabel={selectedDay ? weekdayDayMonth(selectedDay) : undefined}
           onToggleCalendar={() => setCalendarOpen((open) => !open)}
-          onInsights={() => {
-            haptics.tap();
-            setInsightsVisible(true);
-          }}
         >
           <ActivityPicture
             scope={loadedPeriod.scope}
@@ -392,7 +387,6 @@ export default function TransactionsScreen() {
       narrowedTransactions.length,
       expenseChangeMinor,
       compareLabel,
-      periodIsCurrent,
       narrowedTo,
       calendarOpen,
       toggleDay,
@@ -472,12 +466,25 @@ export default function TransactionsScreen() {
           )
         }
         actions={
-          <HeaderIconButton
-            icon={searching ? 'x' : 'search'}
-            glass
-            onPress={searching ? closeSearch : search.open}
-            label={searching ? 'Close search' : 'Search entries'}
-          />
+          <>
+            {!searching && !firstLoad && (
+              <HeaderIconButton
+                icon="bar-chart-2"
+                glass
+                onPress={() => {
+                  haptics.tap();
+                  setInsightsVisible(true);
+                }}
+                label="Open insights"
+              />
+            )}
+            <HeaderIconButton
+              icon={searching ? 'x' : 'search'}
+              glass
+              onPress={searching ? closeSearch : search.open}
+              label={searching ? 'Close search' : 'Search entries'}
+            />
+          </>
         }
       >
         {searching ? (

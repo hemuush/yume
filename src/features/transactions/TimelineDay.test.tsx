@@ -577,7 +577,7 @@ describe('days as a heading above a card', () => {
     }
   };
 
-  it('names the day inside the card, over its entries, with its total, and says them as one heading', () =>
+  it('names the day over its entries, with its total, and says them as one heading', () =>
     withWidth(() => {
       const tree = day();
       const shown = texts(tree);
@@ -604,43 +604,33 @@ describe('days as a heading above a card', () => {
       act(() => tree.unmount());
     }));
 
-  it('draws the date and its entries in one card that leaves room for a lifted row', () =>
-    withWidth(() => {
-      const tree = day();
-      const lane = tree.root.find(
-        (n) =>
-          typeof n.type === 'string' &&
-          StyleSheet.flatten(n.props.style)?.marginHorizontal === 16 &&
-          StyleSheet.flatten(n.props.style)?.borderWidth === StyleSheet.hairlineWidth
-      );
-      // Home’s list card (its Coming up and Recent activity): the same surface, edge and corner. It does not clip, so
-      // a lifted line’s shadow is not cut off.
-      expect(StyleSheet.flatten(lane.props.style)).toMatchObject({
-        marginHorizontal: 16,
-        backgroundColor: theme.colors.home.surface,
-        borderColor: theme.colors.home.edge,
-        overflow: 'visible',
-      });
-      expect(StyleSheet.flatten(lane.props.style).borderRadius).toBe(theme.radius.xl);
-      expect(lane.findAll((n) => n.props.accessibilityRole === 'header').length).toBeGreaterThan(0);
-      act(() => tree.unmount());
-    }));
-
-  it('uses Home’s compact row: a 32 dp disc in its own slot, a 48 dp least height, 12 dp of side padding', () =>
+  it('draws the date and its entries straight on the page, with no card around them', () =>
     withWidth(() => {
       const tree = day();
       const styles = tree.root
         .findAll((n) => typeof n.type === 'string')
         .map((n) => StyleSheet.flatten(n.props.style) ?? {});
-      expect(styles.some((s) => s.width === 32 && s.alignItems === 'center' && s.height === undefined)).toBe(
+      // The lane only insets: its rows' own 12 dp lands their content on the page's 16 dp edges.
+      expect(styles.some((s) => s.marginHorizontal === 4)).toBe(true);
+      expect(styles.some((s) => s.borderRadius === theme.radius.xl)).toBe(false);
+      act(() => tree.unmount());
+    }));
+
+  it('draws a 36 dp disc in its own slot, a 48 dp least height and 12 dp of side padding', () =>
+    withWidth(() => {
+      const tree = day();
+      const styles = tree.root
+        .findAll((n) => typeof n.type === 'string')
+        .map((n) => StyleSheet.flatten(n.props.style) ?? {});
+      expect(styles.some((s) => s.width === 36 && s.alignItems === 'center' && s.height === undefined)).toBe(
         true
       );
-      expect(styles.some((s) => s.width === 32 && s.height === 32)).toBe(true);
+      expect(styles.some((s) => s.width === 36 && s.height === 36)).toBe(true);
       expect(styles.some((s) => s.minHeight === 48 && s.paddingHorizontal === 12)).toBe(true);
       act(() => tree.unmount());
     }));
 
-  it('has no marker line beside the day: the card runs the full width', () =>
+  it('has no marker line beside the day', () =>
     withWidth(() => {
       const tree = day();
       const rail = tree.root.findAll((n) => {
