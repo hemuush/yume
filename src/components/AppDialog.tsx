@@ -5,6 +5,7 @@ import { Text } from '@/components/Text';
 import { ModalSheet } from '@/components/ModalSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { theme } from '@/constants/theme';
+import { asSentence } from '@/lib/sentence';
 import { themedStyles } from '@/theme/themedStyles';
 import { useSchemeVersion } from '@/theme/SchemeBoundary';
 
@@ -47,7 +48,11 @@ function clearPending() {
  * notice comes back after the unlock and an unanswered question counts as cancelled.
  */
 export function showAlert(title: string, message?: string, buttons?: DialogButton[]): void {
-  const next: Dialog = { title, message, buttons: buttons?.length ? buttons : [{ text: 'OK' }] };
+  const next: Dialog = {
+    title,
+    message: message && asSentence(message),
+    buttons: buttons?.length ? buttons : [{ text: 'OK' }],
+  };
   if (show) show(next);
   else replacePending(next);
 }

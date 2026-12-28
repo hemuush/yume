@@ -235,4 +235,10 @@ describe('showAlert', () => {
     expect(onDelete).toHaveBeenCalledTimes(1);
     expect(buttons(tree)).toHaveLength(0);
   });
+
+  it('ends its message as a sentence', async () => {
+    const tree = await render();
+    act(() => showAlert('Couldn’t save', 'Loan not found'));
+    expect(texts(tree)).toContain('Loan not found.');
+  });
 });

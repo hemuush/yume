@@ -88,7 +88,7 @@ it('drops an old error when another tab is opened', async () => {
     tree = create(<NextOccurrenceSheet rule={rule} onClose={jest.fn()} onSaved={jest.fn()} />);
   });
   await act(async () => tree.root.findByType(PrimaryButton).props.onPress());
-  expect(JSON.stringify(tree.toJSON())).toContain('Enter a valid amount.');
+  expect(JSON.stringify(tree.toJSON())).toContain('Enter a valid amount');
   act(() => tree.root.findByType(SheetTabs).props.onChange('skip'));
-  expect(JSON.stringify(tree.toJSON())).not.toContain('Enter a valid amount.');
+  expect(JSON.stringify(tree.toJSON())).not.toContain('Enter a valid amount');
 });

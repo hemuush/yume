@@ -28,6 +28,7 @@ import {
 import { styles } from './transactions.styles';
 import { InsightHeader, InsightStat, InsightDisclosure, insight } from '@/components/InsightCard';
 import { FormError } from '@/components/FormError';
+import { asSentence } from '@/lib/sentence';
 
 export function RefundTracker({
   transaction,
@@ -123,7 +124,7 @@ export function RefundTracker({
       setAmount(null);
     } catch (e) {
       setError(
-        `Saved. Couldn’t refresh the refund details: ${errorMessage(e)}. Reopen this entry; don’t record it again.`
+        `Saved. Couldn’t refresh the refund details: ${asSentence(errorMessage(e))} Reopen this entry; don’t record it again.`
       );
     } finally {
       setBusy(false);

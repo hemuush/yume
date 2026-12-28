@@ -286,7 +286,7 @@ it('leaves an open edit for the receipt form when money received is asked for', 
   act(() => tree.root.findByProps({ testID: 'Refund received' }).props.onChangeText(''));
   await act(async () => press(tree, 'Record refund').props.onPress());
   expect(receiveRefund).not.toHaveBeenCalled();
-  expect(JSON.stringify(tree.toJSON())).toContain('Enter the amount that came back.');
+  expect(JSON.stringify(tree.toJSON())).toContain('Enter the amount that came back');
   await act(async () => tree.unmount());
 });
 

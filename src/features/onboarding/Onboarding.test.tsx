@@ -180,7 +180,7 @@ describe('Onboarding account step', () => {
     await press(cta(tree));
     expect(onDone).not.toHaveBeenCalled();
     expect(saveMonthMock).not.toHaveBeenCalled();
-    expect(shownText(tree)).toContain('Tick an account above for this to go into, or clear the amounts.');
+    expect(shownText(tree)).toContain('Tick an account above for this to go into, or clear the amounts');
     await press(byLabel(tree, 'Bank account'));
     await press(cta(tree));
     expect(saveMonthMock).toHaveBeenCalledTimes(1);

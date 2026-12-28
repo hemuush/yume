@@ -20,6 +20,7 @@ import { showAlert } from '@/components/AppDialog';
 import { FormError } from '@/components/FormError';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { noBreak } from '@/lib/keepTogether';
+import { asSentence } from '@/lib/sentence';
 
 /**
  * Confirms one outgoing EMI or incoming repayment. The actual movement date defaults to today; the due
@@ -78,7 +79,7 @@ export function PayInstallmentSheet({
     setError(null);
     try {
       assertValidIsoDate(paidDateIso);
-      if (paidDateIso > toLocalIsoDate(new Date())) throw new Error('Choose today or an earlier date.');
+      if (paidDateIso > toLocalIsoDate(new Date())) throw new Error('Pick today or an earlier date');
     } catch (e) {
       setError(errorMessage(e));
       return;
@@ -103,7 +104,10 @@ export function PayInstallmentSheet({
       await onPaid();
     } catch (e) {
       if (mounted.current)
-        showAlert('Payment saved, couldn’t refresh', `${errorMessage(e)} Reopen this screen to see it.`);
+        showAlert(
+          'Payment saved, couldn’t refresh',
+          `${asSentence(errorMessage(e))} Reopen this screen to see it.`
+        );
     }
     // Paying the last EMI closes the loan, and the refresh above can take this sheet with it: Undo is offered anyway.
     showUndo(
@@ -121,7 +125,10 @@ export function PayInstallmentSheet({
         try {
           await onPaid();
         } catch (e) {
-          showAlert('Payment undone, couldn’t refresh', `${errorMessage(e)} Reopen this screen to see it.`);
+          showAlert(
+            'Payment undone, couldn’t refresh',
+            `${asSentence(errorMessage(e))} Reopen this screen to see it.`
+          );
         }
       }
     );
