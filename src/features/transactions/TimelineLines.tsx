@@ -93,7 +93,8 @@ export function ValueNoteLine({
   const { accent } = useAccent();
   const stacked = useStacked();
   const value = formatMaskableMoney(note.valueMinor, { masked, currency });
-  const change = note.previousMinor == null ? null : note.valueMinor - note.previousMinor;
+  const change = note.previousMinor == null || masked ? null : note.valueMinor - note.previousMinor;
+  const since = note.previousDate ? ` since ${dayMonth(note.previousDate)}` : '';
   return (
     <Pressable
       onPress={onPress ? () => onPress(note) : undefined}
@@ -101,7 +102,7 @@ export function ValueNoteLine({
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityHint={onPress ? 'Opens your investments' : undefined}
       style={withPressedTint(accent, [styles.line, stacked && styles.wrapLine])}
-      accessibilityLabel={`${name} value updated to ${value}`}
+      accessibilityLabel={`${name} value updated to ${value}${change ? `, ${change < 0 ? 'down' : 'up'} ${formatMoney(Math.abs(change), currency)}${since}` : ''}`}
     >
       <View style={styles.lead}>
         <CategoryIcon name="pencil" color={theme.colors.idGold} square={MARK} size={14} round />
@@ -112,9 +113,7 @@ export function ValueNoteLine({
         </Text>
         <Text style={styles.sub}>
           Value update
-          {change != null && !masked
-            ? ` · ${change < 0 ? '−' : '+'}${formatMoney(Math.abs(change), currency)} since ${dayMonth(note.previousDate!)}`
-            : ''}
+          {change ? ` · ${change < 0 ? '−' : '+'}${formatMoney(Math.abs(change), currency)}${since}` : ''}
         </Text>
       </View>
     </Pressable>

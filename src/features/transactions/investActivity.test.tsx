@@ -178,6 +178,13 @@ describe('a day with investing on it', () => {
     expect(
       shown.some((t) => t.startsWith('Value update · +') && t.includes(`since ${dayMonth('2026-09-12')}`))
     ).toBe(true);
+    // Read out too, not only drawn.
+    const spoken = render({ items: [], notes: [note] }).root.find(
+      (n) => typeof n.type === 'string' && /value updated to/.test(n.props.accessibilityLabel ?? '')
+    ).props.accessibilityLabel;
+    expect(spoken).toContain(`up ${formatMoney(4_400_00, 'INR')} since ${dayMonth('2026-09-12')}`);
+    const same = texts(render({ items: [], notes: [{ ...note, previousMinor: note.valueMinor }] }));
+    expect(same).toContain('Value update');
   });
 
   it('hides a value update’s figures while savings are hidden', () => {
