@@ -28,6 +28,7 @@ import { ActivityDragHint } from './ActivityDragHint';
 import { ActivityEmpty } from './ActivityEmpty';
 import { ActivityFilterChips, SearchStatus } from './ActivityFilterChips';
 import { ActivityHero } from './ActivityHero';
+import { ActivityListEnd } from './ActivityListEnd';
 import { ActivityPeriodBar } from './ActivityPeriodBar';
 import { ActivityPicture } from './ActivityPicture';
 import { ActivitySearchBar } from './ActivitySearchBar';
@@ -355,10 +356,15 @@ export default function TransactionsScreen() {
           expenseChangeMinor={expenseChangeMinor}
           compareLabel={compareLabel}
           viewScope={loadedPeriod.scope}
+          current={periodIsCurrent}
           narrowedTo={narrowedTo}
           calendarOpen={calendarOpen}
           selectedDateLabel={selectedDay ? weekdayDayMonth(selectedDay) : undefined}
           onToggleCalendar={() => setCalendarOpen((open) => !open)}
+          onInsights={() => {
+            haptics.tap();
+            setInsightsVisible(true);
+          }}
         >
           <ActivityPicture
             scope={loadedPeriod.scope}
@@ -387,6 +393,7 @@ export default function TransactionsScreen() {
       narrowedTransactions.length,
       expenseChangeMinor,
       compareLabel,
+      periodIsCurrent,
       narrowedTo,
       calendarOpen,
       toggleDay,
@@ -466,25 +473,12 @@ export default function TransactionsScreen() {
           )
         }
         actions={
-          <>
-            {!searching && !firstLoad && (
-              <HeaderIconButton
-                icon="bar-chart-2"
-                glass
-                onPress={() => {
-                  haptics.tap();
-                  setInsightsVisible(true);
-                }}
-                label="Open insights"
-              />
-            )}
-            <HeaderIconButton
-              icon={searching ? 'x' : 'search'}
-              glass
-              onPress={searching ? closeSearch : search.open}
-              label={searching ? 'Close search' : 'Search entries'}
-            />
-          </>
+          <HeaderIconButton
+            icon={searching ? 'x' : 'search'}
+            glass
+            onPress={searching ? closeSearch : search.open}
+            label={searching ? 'Close search' : 'Search entries'}
+          />
         }
       >
         {searching ? (
@@ -630,6 +624,19 @@ export default function TransactionsScreen() {
                       onGoToToday={jumpToToday}
                     />
                   </>
+                )
+              }
+              ListFooterComponent={
+                searching || selectedDay || displayedGroups.length === 0 ? undefined : (
+                  <ActivityListEnd
+                    count={narrowedTransactions.length}
+                    scope={loadedPeriod.scope}
+                    current={periodIsCurrent}
+                    onBefore={() => {
+                      stepBack();
+                      scrollRef.current?.scrollToOffset({ offset: 0, animated: false });
+                    }}
+                  />
                 )
               }
               renderItem={({ item: group }) => (

@@ -137,7 +137,7 @@ it('opens the real Activity tab on the current week after app startup', async ()
   expect(view.getPathname()).toBe('/transactions');
   const text = visibleText(screen.toJSON());
   expect(text).toContain('This week');
-  expect(text).toContain('spent');
+  expect(text).toContain('Spent this week');
   expect(text).toContain('Morning tea');
   expect(text).not.toContain('Updating…');
   expect(text).not.toContain('Something went wrong');

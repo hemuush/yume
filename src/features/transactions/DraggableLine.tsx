@@ -27,7 +27,6 @@ export function DraggableLine({
   onMove,
   onEnd,
   onCancel,
-  surface,
   children,
 }: {
   lifted: boolean;
@@ -37,8 +36,6 @@ export function DraggableLine({
   onMove: (dy: number) => void;
   onEnd: () => void;
   onCancel: () => void;
-  /** The colour behind a line at rest, where it is not on a card. */
-  surface?: string;
   children: ReactNode;
 }) {
   const reduce = useReduceMotion();
@@ -105,7 +102,6 @@ export function DraggableLine({
       onLayout={(e) => onHeight(e.nativeEvent.layout.height)}
       style={[
         styles.tile,
-        surface != null && !lifted && { backgroundColor: surface },
         lifted && styles.lifted,
         { transform: [{ translateY: offset }, { scale: lifted && !reduce ? 1.02 : 1 }] },
       ]}
