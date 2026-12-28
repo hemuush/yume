@@ -612,6 +612,7 @@ describe('transaction-wrapped writes against a real SQLite engine', () => {
     });
     await deleteLoan(misEntered.id);
     expect(await getLoanById(misEntered.id)).toBeNull();
+    await expect(deleteLoan(misEntered.id)).rejects.toThrow('already deleted');
 
     const realLoan = await createLoan({
       direction: 'borrowed',
