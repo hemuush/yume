@@ -7,10 +7,12 @@ import {
   setDefaultCurrency,
   getNotificationPrefs,
   getLastLocalBackupResult,
+  isDefaultCurrencyLocked,
   NotificationPrefs,
 } from '@/db/settings';
 import { getTidyUpReport, tidyUpCount } from '@/db/tidyUp';
 import { countDeletedEntries } from '@/db/recentlyDeleted';
+import { getNotificationDeliveryStatus } from '@/lib/notifications';
 import { authenticate, isDeviceSecured } from '@/lib/appLock';
 import { useAppLock } from '@/lib/AppLockContext';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -79,6 +81,9 @@ export function SettingsSection() {
   const [deletedCount, setDeletedCount] = useState<number | null>(null);
 
   const [notifPrefs, setNotifPrefs] = useState<NotificationPrefs | null>(null);
+  // The phone itself is blocking notifications, whatever Yume's switches say.
+  const [notifBlocked, setNotifBlocked] = useState(false);
+  const [currencyLocked, setCurrencyLocked] = useState(false);
   const [lastBackupAt, setLastBackupAt] = useState<string | null>(null);
   // A failed last attempt is said as one, never as "Never backed up": there may well be older backups.
   const [lastBackupFailed, setLastBackupFailed] = useState(false);
@@ -103,7 +108,14 @@ export function SettingsSection() {
       orUnavailable(() => getLastLocalBackupResult()),
       orUnavailable(() => getHideWidgetValues()),
     ]);
+    // Extras for two rows: a failed check leaves them as before and raises no banner.
+    const [delivery, locked] = await Promise.all([
+      orUnavailable(() => getNotificationDeliveryStatus()),
+      orUnavailable(() => isDefaultCurrencyLocked()),
+    ]);
     if (id !== request.current) return;
+    if (delivery !== undefined) setNotifBlocked(!delivery.permitted || delivery.channelBlocked);
+    if (locked !== undefined) setCurrencyLocked(locked);
     setReadFailed([cur, tidy, deleted, prefs, lastBackup, widgets].some((value) => value === undefined));
     if (widgets !== undefined) setHideWidgets(widgets);
     if (cur !== undefined) {
@@ -173,7 +185,12 @@ export function SettingsSection() {
     () => [
       {
         label: 'Notifications',
-        sub: alertsOn == null ? 'Morning and evening' : `${alertsOn} of ${ALERT_KEYS.length} on`,
+        sub: notifBlocked
+          ? 'Off on this phone'
+          : alertsOn == null
+            ? 'Morning and evening'
+            : `${alertsOn} of ${ALERT_KEYS.length} on`,
+        alert: notifBlocked,
         icon: 'bell-outline',
         tone: 'lavender',
         onPress: () => pushOnce('/notification-settings'),
@@ -208,7 +225,7 @@ export function SettingsSection() {
         onPress: () => pushOnce('/tidy-up'),
       },
     ],
-    [alertsOn, deletedCount, tidyCount]
+    [alertsOn, notifBlocked, deletedCount, tidyCount]
   );
   const backupOk = !!lastBackupAt && !lastBackupFailed && !backupStale;
   const backupSub = !backupLoaded
@@ -282,6 +299,7 @@ export function SettingsSection() {
             currency={currency}
             loaded={currencyLoaded}
             unavailable={!currencyLoaded && readFailed}
+            locked={currencyLocked}
             onSelect={onSelectCurrency}
           />
           <MovingRow>

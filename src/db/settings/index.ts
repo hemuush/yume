@@ -2,7 +2,12 @@
 export { getCachedCurrency, primeCurrencyCache } from '../currencyCache';
 export * from '../notificationPrefs';
 export * from '../backupSettings';
-export { getDefaultCurrency, setDefaultCurrency, SUPPORTED_CURRENCIES } from './currency';
+export {
+  getDefaultCurrency,
+  setDefaultCurrency,
+  isDefaultCurrencyLocked,
+  SUPPORTED_CURRENCIES,
+} from './currency';
 export { getDailySpendingGoal, setDailySpendingGoal } from './dailyGoal';
 export {
   getHasOnboarded,

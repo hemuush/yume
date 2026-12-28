@@ -226,7 +226,7 @@ export function YouSection({
 
       {accounts.length === 0 && showTracked && <ListCard style={styles.settingsCard}>{trackedCard}</ListCard>}
 
-      <View style={{ marginTop: 8 }}>
+      <View style={{ marginTop: 12 }}>
         <LinkTiles
           entries={txCount}
           loans={activeLoanCount}
