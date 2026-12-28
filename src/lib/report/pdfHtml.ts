@@ -391,7 +391,7 @@ function loansBlock(r: Report): RowsBlock | null {
   if (!r.loans.length) return null;
   const head = (cont: boolean): Fixed => ({
     h: 8,
-    html: heading(cont ? 'Loans, continued' : 'Loans', 'active').html,
+    html: heading(cont ? 'Loans, continued' : 'Loans', 'still open').html,
   });
   const rows = r.loans.map((l) => ({
     h: 8.4,

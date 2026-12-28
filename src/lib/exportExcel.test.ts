@@ -315,6 +315,45 @@ it('exports account-based transactions without a payment-method column', () => {
   expect(rows[0]).not.toContain('Payment Mode');
 });
 
+describe('what is still owed, settled and archived', () => {
+  const rows = (wb: XLSX.WorkBook, sheet: string) =>
+    XLSX.utils.sheet_to_json<string[]>(wb.Sheets[sheet], { header: 1 });
+  const wb = buildExportWorkbook({
+    currency: 'INR',
+    accounts: [account({ archived: true })],
+    categories: [],
+    transactions: [transaction({ type: 'income', categoryId: null })],
+    loans: [
+      {
+        id: 'l1',
+        direction: 'borrowed',
+        counterparty: 'Bank',
+        principalMinor: 100000,
+        outstandingPrincipalMinor: 70000,
+        emiAmountMinor: 10000,
+        interestRateAnnualBp: 0,
+        status: 'defaulted',
+      } as Loan,
+    ],
+    people: [{ id: 'p', name: 'Ria', balanceMinor: 0 } as PersonWithBalance],
+  });
+
+  it('counts a defaulted loan as debt, as the app does', () => {
+    const summary = rows(wb, 'Summary');
+    const labels = summary.findIndex((r) => r.includes('Outstanding debt'));
+    expect(summary[labels + 1][summary[labels].indexOf('Outstanding debt')]).toBe(700);
+  });
+
+  it('calls a zero balance settled and marks an archived account', () => {
+    expect(rows(wb, 'Friends & family')[1]).toEqual(['Ria', 0, 'Settled']);
+    expect(rows(wb, 'Accounts')[1][1]).toBe('bank (archived)');
+  });
+
+  it('does not call an entry without a category a transfer', () => {
+    expect(rows(wb, 'Entries')[1][4]).toBe('');
+  });
+});
+
 describe('a period export', () => {
   const ledger: ExportData = {
     currency: 'INR',

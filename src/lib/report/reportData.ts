@@ -437,7 +437,8 @@ export function computeReport(input: ReportInput): Report {
     accountActivity,
     months,
     entries,
-    loans: loans.filter((l) => l.status === 'active'),
+    // A defaulted loan is still owed, so it is listed with the active ones, as on the Loans page.
+    loans: loans.filter((l) => l.status !== 'closed'),
     people: people.filter((p) => p.balanceMinor !== 0),
   };
 }
