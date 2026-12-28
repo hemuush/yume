@@ -5,21 +5,21 @@ import { fixedShade, hexToRgba } from '@/lib/color';
  * depending on what RemoteViews can't render (font objects, StyleSheet.create()). Hex values synced by hand.
  */
 export const widgetColor = {
-  // The app's cool paper-and-navy palette (palette.ts), not the older warm cream.
-  ink: '#0C1230',
-  inkSoft: '#46506F',
-  textMuted: '#5E6784',
+  // The light palette's text, edge and tray colours (palette.ts); widgetTheme.test.ts keeps the two the same.
+  ink: '#182236',
+  inkSoft: '#475268',
+  textMuted: '#565F73',
   cream: '#FFFFFF',
   white: '#FFFFFF',
-  borderSoft: '#DCE3F2',
-  incomeText: '#1B7A4F',
-  expenseText: '#B3261E',
-  tray: '#F1F4FB',
+  borderSoft: '#D7DAE0',
+  incomeText: '#15664A',
+  expenseText: '#A72D2F',
+  tray: '#E9EBEF',
   slice: { spent: '#F6A88E', saved: '#4FD09F', due: '#EDB02F', free: '#7DB9F2' },
   // Account hues, the same as Home's account cards (see accountHue in lib/account).
   flatLime: '#E0F0A8',
   idGoldDeep: '#E0AC3F',
-  idCoralDeep: '#F0876A',
+  idCoralDeep: '#FC7B5E',
 } as const;
 
 /**

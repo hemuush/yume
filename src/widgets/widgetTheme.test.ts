@@ -1,6 +1,7 @@
 /** Widgets keep one light palette, so their derived shades must not follow the app into dark mode. */
 import { contrastRatio } from '@/lib/color';
 import { BRAND } from '@/theme/brand';
+import { PALETTES } from '@/theme/palette';
 import { applyScheme } from '@/theme/scheme';
 import { AccountsWidget } from './AccountsWidget';
 import { WidgetIcon } from './WidgetShell';
@@ -17,6 +18,13 @@ it('draws the same shades in dark mode as in light', () => {
   expect(shades()).toEqual(light);
   expect(contrastRatio(widgetColor.ink, widgetTint(BRAND.primary, 90))).toBeGreaterThanOrEqual(4.5);
   expect(contrastRatio(widgetInk(BRAND.primary), widgetColor.white)).toBeGreaterThanOrEqual(4.5);
+});
+
+it('writes in the same colours as the app’s light mode', () => {
+  const { light } = PALETTES;
+  const shared = ['ink', 'inkSoft', 'textMuted', 'borderSoft', 'incomeText', 'expenseText', 'tray'] as const;
+  const hues = ['flatLime', 'idGoldDeep', 'idCoralDeep'] as const;
+  for (const key of [...shared, ...hues]) expect([key, widgetColor[key]]).toEqual([key, light[key]]);
 });
 
 it('keeps an account icon dark on its pale tile in dark mode', () => {
