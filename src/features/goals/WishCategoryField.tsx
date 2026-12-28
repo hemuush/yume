@@ -39,7 +39,7 @@ export function WishCategoryField({
         }}
       />
       {optional && value && <Chip label="Clear category" active={false} onPress={() => pick(null)} />}
-      {/* Glides open and shut like the app's other panels, instead of jumping the sheet. */}
+      {/* Glides open and shut like every other panel, instead of jumping the sheet. */}
       <Collapsible open={open}>
         {() => <CategoryPicker categories={categories} searchable selectedId={value} onSelect={pick} />}
       </Collapsible>
