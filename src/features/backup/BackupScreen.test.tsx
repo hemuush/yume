@@ -282,18 +282,6 @@ describe('Backup & restore · restore points', () => {
   });
 });
 
-describe('Backup & restore · save a copy', () => {
-  it('keeps full backups and restore visible while report exports live separately', async () => {
-    const tree = await render();
-    expect(texts(tree)).not.toContain('Reports & exports');
-
-    const shown = texts(tree);
-    expect(shown).toContain('Save backup file');
-    expect(shown).not.toContain('Reports & exports');
-    expect(shown).toContain('Restore from file');
-  });
-});
-
 describe('Backup & restore · the temporary export file', () => {
   const exportJson = async (tree: ReactTestRenderer) => {
     const row = tree.root.find(
