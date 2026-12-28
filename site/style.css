@@ -18,6 +18,7 @@
 }
 /* The app's own colours. Light is paper and ink; dark is the app's graphite with the logo's sky as the action colour. */
 :root {
+  color-scheme: light;
   --bg: #f1f4fb;
   --surface: #ffffff;
   --alt: #e8edf8;
@@ -32,12 +33,9 @@
   --action: #0c1230;
   --on-action: #f1f4fb;
   --link: #2d5db0;
-  --coral-text: #b8431f;
   --income: #1b7a4f;
-  --expense: #b3261e;
   /* colour fields */
   --lav-bg: #c9b8ff;
-  --mint-bg: #8fe8c8;
   --gold-bg: #f0e1a8;
   --sky-bg: #a6cbfc;
   --sky-tint: transparent;
@@ -45,12 +43,12 @@
   --on-band-soft: #26355f;
   --band-line: rgba(12, 18, 48, 0.18);
   --foot-bg: #0c1230;
-  --ring-opacity: 0.3;
   --head: 'Fredoka', system-ui, sans-serif;
   --body: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
+    color-scheme: dark;
     --bg: #0a0e17;
     --surface: #192133;
     --alt: #212b3f;
@@ -60,11 +58,8 @@
     --action: #9ec5fc;
     --on-action: #0b1533;
     --link: #9ec5fc;
-    --coral-text: #fc7b5e;
     --income: #6fd6a5;
-    --expense: #ff8f8a;
     --lav-bg: #2f2c49;
-    --mint-bg: #223d3a;
     --gold-bg: #3b3224;
     --sky-bg: #244a78;
     --sky-tint: #03163873;
@@ -72,10 +67,10 @@
     --on-band-soft: #bccde8;
     --band-line: rgba(255, 255, 255, 0.16);
     --foot-bg: #05070d;
-    --ring-opacity: 0.22;
   }
 }
 :root[data-theme='dark'] {
+  color-scheme: dark;
   --bg: #0a0e17;
   --surface: #192133;
   --alt: #212b3f;
@@ -85,11 +80,8 @@
   --action: #9ec5fc;
   --on-action: #0b1533;
   --link: #9ec5fc;
-  --coral-text: #fc7b5e;
   --income: #6fd6a5;
-  --expense: #ff8f8a;
   --lav-bg: #2f2c49;
-  --mint-bg: #223d3a;
   --gold-bg: #3b3224;
   --sky-bg: #244a78;
   --sky-tint: #03163873;
@@ -97,7 +89,6 @@
   --on-band-soft: #bccde8;
   --band-line: rgba(255, 255, 255, 0.16);
   --foot-bg: #05070d;
-  --ring-opacity: 0.22;
 }
 * {
   box-sizing: border-box;
@@ -125,9 +116,14 @@ h3 {
   margin: 0;
 }
 :focus-visible {
-  outline: 3px solid var(--sky);
+  outline: 3px solid var(--link);
   outline-offset: 2px;
   border-radius: 8px;
+}
+/* these two stay dark in light mode */
+.receipt :focus-visible,
+footer :focus-visible {
+  outline-color: var(--sky);
 }
 .wrap {
   max-width: 1140px;
@@ -211,8 +207,8 @@ header.nav {
   #menu {
     display: grid;
     place-items: center;
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     border: none;
     background: transparent;
     color: var(--ink);
@@ -248,10 +244,6 @@ header.nav {
   }
 }
 @media (max-width: 355px) {
-  .nav .wrap {
-    padding-inline: 10px;
-    gap: 5px;
-  }
   .brand {
     font-size: 19px;
     gap: 4px;
@@ -300,8 +292,7 @@ section {
   max-width: 700px;
   margin: 0 0 clamp(18px, 2.6vw, 28px);
 }
-.head h2,
-.big {
+.head h2 {
   font-size: clamp(26px, 3.6vw, 42px);
   line-height: 1.1;
   letter-spacing: -0.02em;
@@ -338,11 +329,6 @@ section {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   margin-bottom: 18px;
-}
-.note {
-  font-size: 13px;
-  color: var(--soft);
-  margin: 0;
 }
 /* ---------- hero: the copy, a tour of the app and one phone ---------- */
 .hero {
@@ -487,15 +473,12 @@ section {
   border-radius: clamp(24px, 4vw, 48px);
 }
 #top .kicker {
-  padding: 0;
-  border: 0;
   color: var(--link);
   font-size: 12px;
   letter-spacing: 0.12em;
   margin-bottom: 12px;
 }
 #top .eyebrow {
-  padding: 0;
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -731,10 +714,16 @@ section {
 .receipt progress::-webkit-progress-value {
   background: var(--mint);
 }
+.receipt progress::-moz-progress-bar {
+  background: var(--mint);
+}
 .receipt .over {
   color: #ffb39f;
 }
 .over + progress::-webkit-progress-value {
+  background: var(--coral);
+}
+.receipt .over + progress::-moz-progress-bar {
   background: var(--coral);
 }
 .receipt p {
@@ -935,9 +924,6 @@ section {
 .dl .main {
   margin-bottom: 20px;
 }
-.dl details:last-child {
-  padding-bottom: 0;
-}
 .dl ol {
   padding-left: 20px;
   margin-bottom: 0;
@@ -959,10 +945,8 @@ section {
 }
 .hash {
   margin-top: 12px;
-  flex-wrap: wrap;
-}
-.hash {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
 }
@@ -1128,6 +1112,8 @@ main p a {
   }
 }
 .no-js #menu,
+.no-js .theme,
+.no-js .finder,
 .no-js [href='#india'],
 .no-js #india,
 .no-js .widget-tabs,
@@ -1534,7 +1520,6 @@ a {
 }
 #download .kicker {
   color: var(--on-band);
-  border-color: var(--band-line);
 }
 #dl-btn {
   width: 100%;
@@ -1623,24 +1608,6 @@ a {
   }
   .step:active {
     scale: 0.91;
-  }
-  .ring-bg path {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: glint 6s ease-in-out infinite;
-  }
-  .ring-bg path:nth-of-type(2) {
-    animation-delay: -3s;
-  }
-  @keyframes glint {
-    0%,
-    75%,
-    100% {
-      transform: scale(1);
-    }
-    87% {
-      transform: scale(0.78) rotate(18deg);
-    }
   }
 }
 .purchases button {

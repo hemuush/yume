@@ -383,21 +383,6 @@
   margin: 6px 0 0;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .suu img,
-  .suu-dot {
-    animation: none;
-  }
-  .pane.on,
-  .msg,
-  .opts,
-  .sumcard,
-  .bubble b.swap,
-  .pot svg g.grown {
-    animation: none;
-  }
-}
-
 @media (max-width: 640px) {
   .suu {
     width: 120px;
