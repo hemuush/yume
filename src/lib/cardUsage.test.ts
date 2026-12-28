@@ -1,4 +1,5 @@
-import { cardUsage } from './cardUsage';
+import { theme } from '@/constants/theme';
+import { cardUsage, cardUsageColor } from './cardUsage';
 import { buildCardCycle, minimumDue, parseMinDue } from './cardCycle';
 
 const card = (balance: number, limit: number | null) => ({
@@ -29,6 +30,15 @@ describe('cardUsage', () => {
     expect(cardUsage(card(-1000, null))).toBeNull();
     expect(cardUsage(card(-1000, 0))).toBeNull();
     expect(cardUsage({ ...card(-1000, 5000), type: 'bank' as never })).toBeNull();
+  });
+});
+
+describe('cardUsageColor', () => {
+  it('is green, amber past the healthy share and red over the limit', () => {
+    const color = (balance: number) => cardUsageColor(cardUsage(card(balance, 100_000_00))!);
+    expect(color(-10_000_00)).toBe(theme.colors.slice.saved);
+    expect(color(-31_000_00)).toBe(theme.colors.slice.due);
+    expect(color(-110_000_00)).toBe(theme.colors.expense);
   });
 });
 
