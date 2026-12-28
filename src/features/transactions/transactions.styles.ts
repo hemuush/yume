@@ -104,7 +104,7 @@ export const styles = themedStyles(() =>
     // The back arrow starts on the page's left edge, in line with the figure under it.
     periodNavBack: { alignItems: 'flex-start' },
     periodNavOff: { opacity: theme.opacity.limit },
-    // The period: its name (with "Week 1 of 5" under it when that is useful) and a chevron that says it opens the picker.
+    // The period: its name (with "Week 1 of 5" under it when that is useful). Tapping it opens the picker.
     periodTitleBtn: {
       flexShrink: 1,
       minWidth: 88,

@@ -37,7 +37,7 @@ export interface LoadedPeriod {
  * What Activity shows of the ledger for one period: its entries, the accounts and categories they refer to, and the
  * totals against the period before. `load` fetches them; only the newest load may write, since paging week or month
  * quickly starts overlapping loads and an earlier one can finish last. First loads and refreshes land in one update,
- * so the Spent card never shows one period's figure under the next one's bars.
+ * so the spent figure never shows one period's figure under the next one's bars.
  */
 export function useActivityLedger() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -49,7 +49,7 @@ export function useActivityLedger() {
   const [comparisonPending, setComparisonPending] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   // The period the rows and totals on screen belong to: the pill moves at once, this catches up when the
-  // period's data lands, and the Spent card and its bars follow it (never the pill).
+  // period's data lands, and the spent figure and its bars follow it (never the pill).
   const [loadedPeriod, setLoadedPeriod] = useState<LoadedPeriod>(() => ({
     fromDate: '',
     toDate: '',

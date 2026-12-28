@@ -6,7 +6,7 @@ import type { Transaction } from '@/types';
 import { netActivitySpend, weekCompareLabel, weekContaining } from './transactions.helpers';
 import type { LoadedPeriod } from './useActivityLedger';
 
-/** What the Spent card and the Insights sheet both say about the period shown. */
+/** What the spent figure and the Insights sheet both say about the period shown. */
 export function useActivityFigures({
   comparison,
   comparisonPending,

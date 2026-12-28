@@ -121,6 +121,21 @@ export async function removePerson(personId: string): Promise<void> {
   });
 }
 
+/**
+ * A removed person whose history changes so that something is owed again (an entry undone from Activity, say)
+ * comes back to Friends & family: a hidden balance would be counted nowhere the user can see it.
+ */
+async function bringBackIfOwed(tx: AppDb, personId: string): Promise<void> {
+  await tx.runAsync(
+    `UPDATE people SET archived = 0 WHERE id = ? AND archived = 1 AND EXISTS (
+       SELECT 1 FROM person_ledger_entries e LEFT JOIN transactions t ON t.id = e.transaction_id
+       LEFT JOIN accounts a ON a.id = t.account_id WHERE e.person_id = people.id
+       GROUP BY COALESCE(a.currency, (SELECT value FROM settings WHERE key = 'default_currency'), 'INR')
+       HAVING SUM(e.amount_minor) <> 0)`,
+    [personId]
+  );
+}
+
 /** Undoes `removePerson`. */
 export async function restorePerson(personId: string): Promise<void> {
   const db = await getDb();
@@ -281,14 +296,15 @@ export async function undoPersonTransaction(transactionId: string): Promise<void
   await db.withTransactionAsync(async (tx) => {
     // Looked up inside the transaction that deletes it, so a concurrent undo can't leave this one deleting a
     // transaction whose ledger entry it never saw.
-    const entry = await tx.getFirstAsync<{ id: string }>(
-      'SELECT id FROM person_ledger_entries WHERE transaction_id = ?',
+    const entry = await tx.getFirstAsync<{ id: string; person_id: string }>(
+      'SELECT id, person_id FROM person_ledger_entries WHERE transaction_id = ?',
       [transactionId]
     );
     // Any other transaction has its own undo or delete path, which this must not bypass.
     if (!entry) throw new Error('That isn’t a Friends & family entry');
     await tx.runAsync('DELETE FROM person_ledger_entries WHERE id = ?', [entry.id]);
     await tx.runAsync('DELETE FROM transactions WHERE id = ?', [transactionId]);
+    await bringBackIfOwed(tx, entry.person_id);
   });
   await rebuildNotificationsAfterCommit();
 }
@@ -310,6 +326,7 @@ export async function deleteLedgerEntry(entryId: string): Promise<RowSnapshot[]>
     if (linkedTxId) {
       await tx.runAsync('DELETE FROM transactions WHERE id = ?', [linkedTxId]);
     }
+    await bringBackIfOwed(tx, String(entrySnapshot.row.person_id));
     // Transaction first (if any) — the entry's own `transaction_id` foreign
     // key needs it to already exist.
     snapshots = txSnapshot ? [txSnapshot, entrySnapshot] : [entrySnapshot];
@@ -324,6 +341,8 @@ export async function restoreLedgerEntry(snapshots: RowSnapshot[]): Promise<void
   // One transaction: a failure on any row puts nothing back, not a ledger entry without its transaction.
   await db.withTransactionAsync(async (tx) => {
     await restoreRows(tx, snapshots);
+    const entry = snapshots.find((s) => s.table === 'person_ledger_entries');
+    if (entry) await bringBackIfOwed(tx, String(entry.row.person_id));
   });
   if (snapshots.some((s) => s.table === 'transactions')) await rebuildNotificationsAfterCommit();
 }

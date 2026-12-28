@@ -1,6 +1,6 @@
 /**
  * The loading placeholder is drawn from the same parts as the page it stands in for, so the page fills in when the
- * data lands instead of reflowing: the Spent card, the filter row, then days with a heading above a card of entries.
+ * data lands instead of reflowing: the figure, the week, the filter row, then days with their entries.
  */
 import { StyleSheet } from 'react-native';
 import { create, act, ReactTestRenderer } from 'react-test-renderer';

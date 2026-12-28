@@ -62,6 +62,8 @@ Distinct from `loans` on purpose: this is for informal, interest-free IOUs — "
 
 `recordMoneyGivenToPerson` / `recordMoneyReceivedFromPerson` create both the real account transaction (money actually moved) and the ledger entry in one step, for the common case of paying cash for a friend. `addLedgerEntry` on its own supports pure IOU bookkeeping with no account impact — e.g. logging a debt that was settled entirely in cash outside the app.
 
+A person can be renamed. Removing one needs every currency to be square and only sets `people.archived`: their entries, linked transactions and loans stay. Adding the same name again brings them back, and so does any undone or restored entry that leaves something owed, so a hidden person never holds a balance.
+
 ## Reports (`src/db/reports.ts`)
 
 Period comparisons (day/week/month/year vs. the immediately preceding equivalent period) are computed directly from the transaction and account tables — there's no separate aggregation table to keep in sync. `getPeriodSummary` returns income, expenses, net, net savings-account contribution, and per-category expense and income breakdowns for any date range; `getPeriodComparison` runs it twice (current + previous period) and computes percentage change. Every aggregate query joins to `accounts` and filters to the default currency, so totals are never summed across currencies. The category breakdown rolls subcategory spend up into the parent row, with `getSubcategoryBreakdown` for the drill-down. `getNetWorthTrend` reconstructs net worth as of the end of each of the last N months from the same tables filtered to a cutoff date.

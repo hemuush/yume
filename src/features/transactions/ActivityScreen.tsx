@@ -146,7 +146,7 @@ export default function TransactionsScreen() {
     setDetailTx,
   });
 
-  // A drag on the period pill or the Spent card moves it with the finger and steps the period like the
+  // A drag on the period pill or the spent figure moves it with the finger and steps the period like the
   // chevrons; `atCurrent` mirrors the forward button's guard, so swiping past the current week/month bounces back.
   const periodSwipeKey = `${viewScope}:${toLocalIsoDate(anchor)}:${searching}`;
   const periodSwipe = useSwipeDrag(

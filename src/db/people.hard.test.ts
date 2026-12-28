@@ -298,4 +298,13 @@ describe('rename and remove', () => {
     expect((await createPerson({ name: 'asha' })).id).toBe(p.id);
     expect(await listPeople()).toHaveLength(1);
   });
+
+  it('brings a removed person back when undoing an entry leaves something owed', async () => {
+    const p = await createPerson({ name: 'Asha' });
+    await addLedgerEntry({ personId: p.id, amountMinor: 50, date: '2026-01-01' });
+    const repaid = await addLedgerEntry({ personId: p.id, amountMinor: -50, date: '2026-01-02' });
+    await removePerson(p.id);
+    await deleteLedgerEntry(repaid.id);
+    expect((await listPeople())[0]).toMatchObject({ name: 'Asha', balanceMinor: 50 });
+  });
 });
