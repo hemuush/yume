@@ -330,7 +330,7 @@ describe('month card with bills still to pay', () => {
     const all = texts(r);
     expect(all).toEqual(expect.arrayContaining(['Left to spend', '₹60,000']));
     expect(headline(r)).toContain('after spending and savings');
-    expect(all.some((t) => t.includes('still to pay'))).toBe(false);
+    expect(all.some((t) => /bills/i.test(t))).toBe(false);
   });
 
   it('hides the set-aside amount in the sum when savings are hidden', () => {
@@ -434,7 +434,7 @@ describe('month card with money carried over from earlier months', () => {
     carryMinor: 2_000_000,
   };
 
-  it('says what the figure is out of, income and what carried over together, without double counting it', () => {
+  it('leads with the free figure it is given, not adding what carried over to it again', () => {
     const r = render(base);
     expect(texts(r)).toEqual(expect.arrayContaining(['Left to spend', '₹80,000']));
     expect(headline(r)).toContain('after spending and savings');
@@ -464,8 +464,10 @@ describe('month card with money carried over from earlier months', () => {
   });
 
   it('says nothing about it when nothing carried over', () => {
-    const all = texts(render({ ...base, carryMinor: 0, surplusMinor: 6_000_000 }));
-    expect(all.join(' ')).not.toContain('carried over');
+    const r = render({ ...base, carryMinor: 0, surplusMinor: 6_000_000 });
+    act(() => disclosure(r).props.onPress());
+    expect(texts(r)).toContain('−₹30,000'); // the sum is open
+    expect(texts(r)).not.toContain('Carried over');
   });
 });
 
@@ -962,17 +964,29 @@ describe('month card: nothing jumps under the finger', () => {
   });
 
   it('offers calculation details and insights in a year', () => {
-    const r = render({ spendingTrend: null, onSeeInsights: jest.fn() });
+    const r = render({ periodKey: 'year:0', spendingTrend: null, onSeeInsights: jest.fn() });
     const how = indexOf(r, link);
     const insights = indexOf(r, (n) => n.props.accessibilityLabel === 'See spending insights');
     expect(how).toBeGreaterThan(-1);
     expect(insights).toBeGreaterThan(how);
   });
 
-  it('opens weekly spending from the overview', () => {
-    const r = render();
-    expect(byLabel(r, 'Last 7 days')).toBeTruthy();
-    expect(r.root.findAll((n) => n.props.accessibilityLabel === 'See spending insights')).toHaveLength(0);
+  it('opens weekly spending from the overview, in place of its links', () => {
+    const r = render({ onSeeInsights: jest.fn() });
+    // The week waits behind the overview, hidden from sight and from a screen reader until it is opened.
+    const shown = (label: string) =>
+      r.root
+        .findAll((n) => n.props.accessibilityLabel === label)
+        .some((n) => {
+          for (let at: ReactTestInstance | null = n; at; at = at.parent) {
+            if (at.props.accessibilityElementsHidden) return false;
+          }
+          return true;
+        });
+    expect(shown('Insights, last 7 days')).toBe(false);
+    act(() => byLabel(r, 'Last 7 days').props.onPress());
+    expect(shown('Insights, last 7 days')).toBe(true);
+    expect(shown('See spending insights')).toBe(false);
   });
 });
 

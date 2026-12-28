@@ -136,8 +136,6 @@ it('closes the opened refunds smoothly, then drops them', () => {
 });
 const comingUpProps = {
   upcoming: { items: [], next: null },
-  budgets: [],
-  goals: [],
   today: '2026-10-19',
   onSeeAll: jest.fn(),
 };

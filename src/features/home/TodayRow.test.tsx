@@ -78,7 +78,8 @@ it('opens the goal sheet from the left and the garden from the right', () => {
 it('masks the amounts while amounts are hidden', () => {
   mockHide = true;
   const shown = texts(render().tree).join(' ');
-  expect(shown).not.toContain('1,953');
+  expect(shown).toContain('•••• left today');
+  expect(shown).not.toMatch(/1,953|2,000/);
 });
 
 it('buzzes once when new spending takes today past the goal, and not for opening or a changed goal', () => {

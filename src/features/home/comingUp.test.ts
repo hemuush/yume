@@ -30,8 +30,8 @@ describe('buildComingUp', () => {
   });
 
   it('keeps a source’s own order within the same rank', () => {
-    const items = buildComingUp({ upcoming: upcoming([payment('a', 4), payment('b', 5)]), today });
-    expect(keys(items)).toEqual(['a', 'b']);
+    const items = buildComingUp({ upcoming: upcoming([payment('b', 4), payment('a', 4)]), today });
+    expect(keys(items)).toEqual(['b', 'a']);
   });
 
   it('leaves out income, free items and anything due after 10 days, and keeps overdue ones', () => {

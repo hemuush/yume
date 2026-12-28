@@ -668,6 +668,8 @@ it('opens a Latest entry, and comes back to the sheet when it is closed', async 
   await pickTab(tree, 'latest');
   act(() => byId(tree, 'row').props.onPress());
   expect(byId(tree, 'entry').props.tx).toEqual(tx('t1'));
+  expect(tree.root.findByType(ModalSheet).props.visible).toBe(false);
   act(() => byId(tree, 'entry').props.onClose());
   expect(has(tree, 'entry')).toBe(false);
+  expect(tree.root.findByType(ModalSheet).props.visible).toBe(true);
 });

@@ -87,18 +87,23 @@ it('ignores a late older page after returning to newer expenses', async () => {
   expect(rows()).toHaveLength(EXPENSE_PAGE_SIZE);
 });
 
-it('discards a result after closing the picker', async () => {
-  let resolve!: (data: typeof entries) => void;
-  lookup.mockImplementationOnce(
-    () =>
-      new Promise((done) => {
-        resolve = done;
-      })
-  );
+it('ignores an older page that fails after returning to newer expenses', async () => {
+  let reject!: (error: Error) => void;
+  lookup
+    .mockResolvedValueOnce(entries)
+    .mockImplementationOnce(
+      () =>
+        new Promise((_done, fail) => {
+          reject = fail;
+        })
+    )
+    .mockResolvedValueOnce(entries);
   await open();
-  act(() => tree.unmount());
+  await tap('Older expenses');
+  await tap('Newer expenses');
   await act(async () => {
-    resolve(entries);
+    reject(new Error('Read failed'));
   });
-  expect(tree.toJSON()).toBeNull();
+  expect(rows()).toHaveLength(EXPENSE_PAGE_SIZE);
+  expect(JSON.stringify(tree.toJSON())).not.toContain('Read failed');
 });

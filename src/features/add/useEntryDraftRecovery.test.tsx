@@ -60,10 +60,15 @@ it('debounces saves and flushes the current entry when backgrounded', async () =
     jest.advanceTimersByTime(650);
   });
   expect(writeEntryDraft).toHaveBeenLastCalledWith(draft);
+  // Typed since, and the phone goes to the background before the debounce would save it.
+  const edited = { ...draft, expr: '2700' };
+  await act(async () => update(edited));
+  expect(writeEntryDraft).toHaveBeenCalledTimes(1);
   await act(async () => {
     state('background');
   });
-  expect(writeEntryDraft).toHaveBeenLastCalledWith(draft);
+  expect(writeEntryDraft).toHaveBeenCalledTimes(2);
+  expect(writeEntryDraft).toHaveBeenLastCalledWith(edited);
 });
 it('never resurrects a draft on background or unmount after successful Save/Discard', async () => {
   await setup();
@@ -182,9 +187,14 @@ it('suspends draft persistence during a save and recovers only the remaining for
   await setup();
   await act(async () => {
     await current.prepareSave();
-    state('background');
-    jest.advanceTimersByTime(1000);
   });
+  // While the save runs, neither an edit, the debounce nor the background writes over what it kept.
+  await act(async () => update({ ...draft, expr: '80' }));
+  await act(async () => {
+    jest.advanceTimersByTime(1000);
+    state('background');
+  });
+  expect(writeEntryDraft).toHaveBeenCalledTimes(1);
   expect(writeEntryDraft).toHaveBeenLastCalledWith(draft);
   await act(async () => {
     update({ ...draft, expr: '90' });

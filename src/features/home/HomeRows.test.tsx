@@ -1,4 +1,4 @@
-/** Home's Upcoming, Budgets and Goals rows: one shape, the right words, and goal amounts staying hidden. */
+/** Home's Upcoming row: the title, when, the amount, and what a bill that is due or late says. */
 import { Text } from 'react-native';
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 jest.mock('@/theme/AccentContext', () => ({
