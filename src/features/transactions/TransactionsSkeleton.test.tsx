@@ -50,13 +50,15 @@ it('has the filter row (four type tabs and Filters) and two days straight on the
   const tree = render();
   const styles = flat(tree);
   // Four tab words, then the Filters icon.
-  expect(styles.filter((s) => s.height === 12 && [18, 40, 48, 60].includes(s.width as number))).toHaveLength(4);
+  expect(styles.filter((s) => s.height === 12 && [18, 40, 48, 60].includes(s.width as number))).toHaveLength(
+    4
+  );
   expect(styles.filter((s) => s.width === 20 && s.height === 20)).toHaveLength(1);
   // No card around the top or a day.
   expect(styles.filter((s) => s.borderRadius === theme.radius.xl)).toHaveLength(0);
-  expect(styles.filter((s) => s.width === 36 && s.alignItems === 'center' && s.height === undefined)).toHaveLength(
-    5
-  );
+  expect(
+    styles.filter((s) => s.width === 36 && s.alignItems === 'center' && s.height === undefined)
+  ).toHaveLength(5);
   expect(styles.filter((s) => s.minHeight === 34)).toHaveLength(2);
   // 3 + 2 entries, each with its category disc.
   expect(styles.filter((s) => s.width === 36 && s.height === 36 && s.borderRadius === 18)).toHaveLength(5);
