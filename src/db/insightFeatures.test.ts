@@ -1,9 +1,11 @@
 import { createRealDataTestDb } from '@/test-support/realDataTestDb';
 let mockDb = createRealDataTestDb();
 jest.mock('@/db/client', () => ({ getDb: async () => mockDb }));
-jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => {} }));
+jest.mock('@/lib/notifications', () => ({ rebuildNotifications: jest.fn(async () => true) }));
+import { rebuildNotifications } from '@/lib/notifications';
 import { CREATE_TABLES_SQL } from './schema';
 import { createAccount, getAccountBalance } from './accounts';
+import { updateNotificationPrefs } from './settings';
 import { createTransaction, updateTransaction, deleteTransaction, getTransactionLink } from './transactions';
 import { createRecurringRule, deleteRecurringRule, updateRecurringRule } from './recurring';
 import {
@@ -140,6 +142,15 @@ it('links a previously logged refund without double-counting and unlinks it with
   await undoRefundReceipt(receipt.id);
   expect(await getAccountBalance(bank)).toBe(balance);
   expect((await getExpectedRefund(purchase))!.receivedMinor).toBe(0);
+});
+
+it('undoing a receipt that removes its entry refreshes every reminder, as recording it did', async () => {
+  await updateNotificationPrefs({ refundAlerts: false });
+  await expectRefund(purchase, 20000, null);
+  await receiveRefund(purchase, { accountId: bank, amountMinor: 20000, date: today });
+  jest.mocked(rebuildNotifications).mockClear();
+  await undoRefundReceipt((await getExpectedRefund(purchase))!.receipts[0].id);
+  expect(rebuildNotifications).toHaveBeenCalledTimes(1);
 });
 
 it.each(['Shoes', '', 'Refund: user label'])(
