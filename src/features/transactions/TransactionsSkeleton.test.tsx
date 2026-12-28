@@ -38,39 +38,27 @@ const flat = (tree: ReactTestRenderer) =>
 
 it('reserves the seven date cells on first opening and a single picker in month view', () => {
   const week = render();
-  expect(flat(week).filter((s) => s.width === 24 && s.height === 24 && s.borderRadius === 12)).toHaveLength(
-    7
-  );
+  expect(flat(week).filter((s) => s.width === 20 && s.height === 16)).toHaveLength(7);
   act(() => week.unmount());
   const month = render('month');
-  expect(flat(month).filter((s) => s.width === 24 && s.height === 24)).toHaveLength(0);
+  expect(flat(month).filter((s) => s.width === 20 && s.height === 16)).toHaveLength(0);
   expect(flat(month).some((s) => s.width === 112 && s.height === 14)).toBe(true);
   act(() => month.unmount());
 });
 
-it('has the filter row (the Filters button and four choices) and two days as Home’s card, each with its entries', () => {
+it('has the filter row (four type tabs and Filters) and two days straight on the page, each with its entries', () => {
   const tree = render();
   const styles = flat(tree);
-  // 40 dp round shapes: the Filters circle and the four type choices.
-  const round = styles.filter((s) => s.height === 40 && typeof s.width === 'number' && s.borderRadius === 20);
-  expect(round).toHaveLength(5);
-  // No marker rail beside a day: the card (Home's, 12 dp inset) holds its heading and rows.
-  expect(
-    styles.filter((s) => s.width === 32 && s.alignItems === 'center' && s.height === undefined)
-  ).toHaveLength(5);
-  expect(
-    styles.filter(
-      (s) =>
-        s.marginHorizontal === 16 &&
-        s.borderWidth === StyleSheet.hairlineWidth &&
-        s.borderRadius === theme.radius.xl &&
-        s.paddingTop !== 8 &&
-        // The Spent card above the days has the same corners.
-        s.paddingHorizontal === undefined
-    )
-  ).toHaveLength(2);
-  expect(styles.filter((s) => s.minHeight === 28)).toHaveLength(2);
-  // 3 + 2 entries, each with a 40 dp category disc like Home's.
-  expect(styles.filter((s) => s.width === 32 && s.height === 32 && s.borderRadius === 16)).toHaveLength(5);
+  // Four tab words, then the Filters icon.
+  expect(styles.filter((s) => s.height === 12 && [18, 40, 48, 60].includes(s.width as number))).toHaveLength(4);
+  expect(styles.filter((s) => s.width === 20 && s.height === 20)).toHaveLength(1);
+  // No card around the top or a day.
+  expect(styles.filter((s) => s.borderRadius === theme.radius.xl)).toHaveLength(0);
+  expect(styles.filter((s) => s.width === 36 && s.alignItems === 'center' && s.height === undefined)).toHaveLength(
+    5
+  );
+  expect(styles.filter((s) => s.minHeight === 34)).toHaveLength(2);
+  // 3 + 2 entries, each with its category disc.
+  expect(styles.filter((s) => s.width === 36 && s.height === 36 && s.borderRadius === 18)).toHaveLength(5);
   act(() => tree.unmount());
 });

@@ -129,7 +129,7 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       gap: 8,
     },
-    toggleText: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 14, color: homeInk.link },
+    toggleText: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.link },
     metrics: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 },
     kicker: {
       flexShrink: 1,
