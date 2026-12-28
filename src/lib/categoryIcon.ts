@@ -105,6 +105,13 @@ function isAscii(text: string): boolean {
   return true;
 }
 
+/** The emoji `text` starts with, whole, or null when it starts with anything else. */
+export function leadingEmoji(text: string): string | null {
+  const cps = codePointsOf(text);
+  const end = emojiEnd(cps);
+  return end === null ? null : String.fromCodePoint(...cps.slice(0, end));
+}
+
 /** Whether `value` is exactly one emoji and nothing else (no spaces, no second emoji, no letters). */
 export function isEmojiIcon(value: string): boolean {
   // Every built-in name is plain ASCII, so the common case costs one scan and no allocation.

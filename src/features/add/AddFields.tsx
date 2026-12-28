@@ -9,6 +9,7 @@ import { Chip } from '@/components/Chip';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { useAccent } from '@/theme/AccentContext';
 import { haptics } from '@/lib/haptics';
+import { initialOf } from '@/lib/initial';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { styles } from './add.styles';
 import { withPressedTint } from '@/lib/pressed';
@@ -142,7 +143,7 @@ export function FriendFields({
               >
                 <View style={[styles.avatarRing, on && { borderColor: accent }]}>
                   <View style={[styles.avatar, { backgroundColor: hueFor(p.id) }]}>
-                    <Text style={styles.avatarText}>{p.name.trim().charAt(0).toUpperCase()}</Text>
+                    <Text style={styles.avatarText}>{initialOf(p.name)}</Text>
                   </View>
                 </View>
                 <Text style={[styles.personName, on && styles.personNameOn]} numberOfLines={1}>
