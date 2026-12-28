@@ -9,6 +9,8 @@ jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: m
 const mockWarn = jest.fn();
 jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn(), warn: () => mockWarn() } }));
 
+import { GoalRing } from '@/components/GoalRing';
+import { theme } from '@/constants/theme';
 import { TodayRow } from './TodayRow';
 
 const texts = (t: ReactTestRenderer) =>
@@ -48,8 +50,10 @@ it('says what is left of the goal, and the goal itself', () => {
 });
 
 it('turns to what is over once today passes the goal', () => {
-  const shown = texts(render({ spentMinor: 234000 }).tree);
-  expect(shown).toContain('₹340 over today');
+  const { tree } = render({ spentMinor: 234000 });
+  expect(texts(tree)).toContain('₹340 over today');
+  // The ring and the words turn the same red.
+  expect(tree.root.findByType(GoalRing).props.color).toBe(theme.colors.expenseText);
 });
 
 it('invites a goal when there is none, and the garden pill shows no count', () => {

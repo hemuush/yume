@@ -45,7 +45,7 @@ export const TodayRow = memo(function TodayRow({
   const hasGoal = goalMinor != null && goalMinor > 0;
   const share = hasGoal ? spentMinor / goalMinor : 0;
   const over = hasGoal && spentMinor > goalMinor;
-  const ringColor = over ? homeInk.today : share >= NEAR ? theme.colors.warnInk : homeInk.tick;
+  const ringColor = over ? homeInk.negative : share >= NEAR ? theme.colors.warnInk : homeInk.tick;
   const title = !hasGoal
     ? 'Set a daily goal'
     : over
