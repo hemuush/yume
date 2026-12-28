@@ -53,6 +53,7 @@ export function RateChangeModal({
   const rateBp = Math.round(parseFloat(newRate || '0') * 100);
   const previewNewEmi =
     mode === 'keepTenure' &&
+    newRate.trim() && // a blank rate is not 0%
     Number.isFinite(rateBp) &&
     rateBp >= 0 &&
     !rateProblem(rateBp) &&
@@ -97,7 +98,7 @@ export function RateChangeModal({
       title="Update interest rate"
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} style={styles.errorText} />
+          <FormError message={error} />
           <PrimaryButton
             loading={saving}
             title={saving ? 'Saving…' : 'Update rate'}

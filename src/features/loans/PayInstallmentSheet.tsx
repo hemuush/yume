@@ -149,7 +149,7 @@ export function PayInstallmentSheet({
       }
       footer={
         <View style={f.footerCol}>
-          <FormError message={error} style={styles.errorText} />
+          <FormError message={error} />
           <PrimaryButton
             title={busy ? 'Recording…' : lent ? 'Record receipt' : early ? 'Pay early' : 'Confirm payment'}
             loading={busy && !done}
