@@ -40,7 +40,9 @@ export function GardenScene({
   suuPose: 'default' | 'sleepy';
 }) {
   const height = useSceneHeight();
-  const used = goalMinor > 0 ? Math.min(1, spentMinor / goalMinor) : 0;
+  const share = goalMinor > 0 ? Math.max(0, spentMinor / goalMinor) : 0;
+  // The ring stops at full; the label says how far past the goal the day is.
+  const used = Math.min(1, share);
   const over = spentMinor > goalMinor;
   return (
     <LinearGradient
@@ -76,7 +78,7 @@ export function GardenScene({
           style={styles.sun}
           accessible
           accessibilityRole="image"
-          accessibilityLabel={`Spent ${Math.round(used * 100)}% of today’s goal`}
+          accessibilityLabel={`Spent ${Math.round(share * 100)}% of today’s goal`}
         >
           <Svg width={50} height={50} viewBox="0 0 50 50" style={{ transform: [{ rotate: '-90deg' }] }}>
             <Circle cx={25} cy={25} r={24} fill={theme.colors.gold} opacity={0.35} />
@@ -121,7 +123,6 @@ export function GardenScene({
                 stage={stage}
                 size={isToday ? 78 : 58}
                 animKey={isToday ? `garden:${point.date}` : undefined}
-                decorative
               />
               <View style={[styles.soil, isToday && styles.soilToday]} />
               <Text
