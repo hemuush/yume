@@ -15,7 +15,12 @@ import { SwitchRow } from '@/components/SwitchRow';
 import { Collapsible } from '@/components/Collapsible';
 import { InsightDisclosure } from '@/components/InsightCard';
 import { FormError } from '@/components/FormError';
-import { CATEGORY_COLOR_PALETTE, modalFooterStyles as f, theme } from '@/constants/theme';
+import {
+  CATEGORY_COLOR_NAMES,
+  CATEGORY_COLOR_PALETTE,
+  modalFooterStyles as f,
+  theme,
+} from '@/constants/theme';
 import { CATEGORY_ICON_CHOICES } from '@/constants/categories';
 import { normalizeCategoryIcon } from '@/lib/categoryIcon';
 import { styles } from './categories.styles';
@@ -292,6 +297,7 @@ export function AddCategoryModal({
               onPress={() => setColor(c)}
               accessibilityRole="button"
               accessibilityLabel={`Colour ${i + 1} of ${CATEGORY_COLOR_PALETTE.length}`}
+              accessibilityValue={{ text: CATEGORY_COLOR_NAMES[i] }}
               accessibilityState={{ selected: color === c }}
               style={withPressed([styles.colorSwatch, color === c && styles.colorSwatchActive])}
             >
