@@ -38,10 +38,11 @@ const { ThisMonthWidget } = require('../src/widgets/ThisMonthWidget');
 const { AccountsWidget } = require('../src/widgets/AccountsWidget');
 const { QuickAddWidget } = require('../src/widgets/QuickAddWidget');
 const { SuuWidget } = require('../src/widgets/SuuWidget');
+const { suuLine } = require('../src/widgets/suuLine');
 const { NextDueWidget } = require('../src/widgets/NextDueWidget');
-const { QUICK_ADD_LAYOUT } = require('../src/widgets/widgetTheme');
-const primary = '#8FCBFF',
-  secondary = '#8FE8C8';
+const { QUICK_ADD_LAYOUT, widgetColor } = require('../src/widgets/widgetTheme');
+const { BRAND } = require('../src/theme/brand');
+const { primary, secondary, dot } = BRAND;
 const month = {
   monthLabel: 'October',
   daysLeft: 9,
@@ -75,7 +76,7 @@ const fixtures = [
           name: 'Amex Card',
           typeLabel: 'Credit card',
           icon: 'credit-card',
-          hue: '#E0AC3F',
+          hue: widgetColor.idGoldDeep,
           balanceText: '−₹8,250',
           negative: true,
         },
@@ -83,7 +84,7 @@ const fixtures = [
           name: 'Cash',
           typeLabel: 'Cash',
           icon: 'cash',
-          hue: '#E0F0A8',
+          hue: widgetColor.flatLime,
           balanceText: '₹3,600',
           negative: false,
         },
@@ -110,8 +111,8 @@ const fixtures = [
     172,
     172,
     SuuWidget({
-      line: { text: 'Kept 24% of what came in this month. A steady start — keep it up.' },
-      dot: '#F0876A',
+      line: suuLine(24, -3),
+      dot,
       primary,
     }),
   ],
@@ -122,7 +123,7 @@ const fixtures = [
     NextDueWidget({
       data: {
         title: 'Home loan EMI',
-        subtitle: 'In 3 days',
+        subtitle: 'Due in 3 days',
         amountMinor: 1800000,
         sign: '-',
         route: '/loans',
@@ -173,7 +174,6 @@ function render(node) {
       css += `background:linear-gradient(to bottom right,${value.from},${value.to});`;
       continue;
     }
-    if (value === undefined) continue;
     if (key === 'flex') {
       css += `flex:${value} 1 0px;`;
       continue;

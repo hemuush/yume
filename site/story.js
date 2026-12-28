@@ -149,7 +149,7 @@
   const lines = [
     ['A fresh start', 'Log a few days and I’ll spot trends.'],
     ['Over income', 'Spending passed income this month.'],
-    ['Spent more', 'Spending up 12%'],
+    ['Spent more', 'Spending up 12%.'],
     ['On track', '24% of income unspent.'],
     ['Steady', 'Spending is within income.'],
     ['Hidden', 'Spending is below income.'],
