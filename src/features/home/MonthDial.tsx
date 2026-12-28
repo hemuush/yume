@@ -196,7 +196,7 @@ const DialRing = memo(function DialRing({
 
 /**
  * The month as a ring of ticks (tap a day to read it), one per day starting at the top and running clockwise. A tick's
- * length is what was spent that day, today's is coral, days still to come are short and faint, and a small ring outside
+ * length is what was spent that day, today's is coral, days still to come are short and faint, and a small dot outside
  * marks each day a bill falls due. At larger text sizes the balance moves out of the ring.
  */
 export function MonthDial({

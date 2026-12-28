@@ -119,6 +119,6 @@ const styles = themedStyles(() =>
       color: theme.colors.textSecondary,
       marginTop: 10,
     },
-    error: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.expenseText, marginTop: 8 },
+    error: { marginTop: 8 },
   })
 );

@@ -173,7 +173,6 @@ const styles = themedStyles(() =>
     icon: {
       width: SCREEN.mark,
       height: 36,
-      borderRadius: theme.radius.lg,
       alignItems: 'center',
       justifyContent: 'center',
     },

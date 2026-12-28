@@ -58,9 +58,14 @@ const openAccounts = () => pushOnce('/profile');
 
 const openComingUp = () => router.navigate({ pathname: '/recurring', params: { tab: 'upcoming' } });
 
-const openSpendingReports = (key: string) => {
+/** The period behind a month card's key ("month:-1"). */
+const cursorOf = (key: string): PeriodCursor => {
   const [kind, offset] = key.split(':');
-  const shown: PeriodCursor = { granularity: kind === 'year' ? 'year' : 'month', offset: Number(offset) };
+  return { granularity: kind === 'year' ? 'year' : 'month', offset: Number(offset) };
+};
+
+const openSpendingReports = (key: string) => {
+  const shown = cursorOf(key);
   const range = periodRange(shown);
   router.navigate({
     pathname: '/reports',
@@ -76,10 +81,7 @@ export default function DashboardScreen() {
   // The period the header's chip shows: the month card turns its page on it, so a new month name never shows the old
   // month's numbers.
   const [displayedPeriodKey, setDisplayedPeriodKey] = useState('month:0');
-  const displayedCursor = useMemo<PeriodCursor>(() => {
-    const [kind, offset] = displayedPeriodKey.split(':');
-    return { granularity: kind === 'year' ? 'year' : 'month', offset: Number(offset) };
-  }, [displayedPeriodKey]);
+  const displayedCursor = useMemo(() => cursorOf(displayedPeriodKey), [displayedPeriodKey]);
   // Hero slide direction on month change: +1/-1 for a same-granularity step, else 0 (crossfade). State, not
   // a ref (ThisMonthHero reads it in render); set with `setCursor` so one re-render carries both.
   const [heroDirection, setHeroDirection] = useState<-1 | 0 | 1>(0);
@@ -190,16 +192,9 @@ export default function DashboardScreen() {
     [reduceMotion]
   );
   const renderPeriod = useCallback(
-    (key: string, line: string) => {
-      const [kind, offset] = key.split(':');
-      return (
-        <MonthPill
-          cursor={{ granularity: kind === 'year' ? 'year' : 'month', offset: Number(offset) }}
-          onChange={handleCursorChange}
-          line={line}
-        />
-      );
-    },
+    (key: string, line: string) => (
+      <MonthPill cursor={cursorOf(key)} onChange={handleCursorChange} line={line} />
+    ),
     [handleCursorChange]
   );
 
@@ -306,7 +301,7 @@ export default function DashboardScreen() {
     currency,
   ]);
 
-  // Mark bill dates beneath the spending strip.
+  // The days a bill falls due, marked around the month dial.
   const billDays = useMemo(
     () => (isThisMonth ? billDaysIn(upcoming, todayIso.slice(0, 7)) : []),
     [upcoming, isThisMonth, todayIso]
