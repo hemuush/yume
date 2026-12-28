@@ -4,7 +4,7 @@
  */
 import { Text, StyleSheet, View } from 'react-native';
 import { Text as AppText } from '@/components/Text';
-import { create, act, ReactTestRenderer } from 'react-test-renderer';
+import { create, act, ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 // The allowance and the day tick read the date: fix it (22 October, 9 days left) so the figures are steady.
 beforeAll(() => {
   jest.useFakeTimers({
@@ -793,6 +793,35 @@ describe('the allocation breakdown', () => {
       expect(labels).toHaveLength(3);
       act(() => r.unmount());
     }));
+
+  it('centres the dash that stands for no figure, under its centred label', () =>
+    withScreen({ width: 392, fontScale: 1 }, () => {
+      const r = render({ incomeMinor: 0, spentMinor: 0, savingsMinor: 0, surplusMinor: 0 });
+      const dash = r.root.findAllByType(Text).find((t) => t.props.children === '—');
+      expect(StyleSheet.flatten(dash?.props.style).textAlign).toBe('center');
+      act(() => r.unmount());
+    }));
+
+  it('drops the plus from “Add expense” when both would not fit on one line', () => {
+    const { HeroActions } = require('./HeroActions');
+    const Feather = require('@expo/vector-icons/Feather');
+    const icons = (width: number, fontScale: number) => {
+      let names: string[] = [];
+      withScreen({ width, fontScale }, () => {
+        const r = render({});
+        names = r.root
+          .findByType(HeroActions)
+          .findAllByType(Feather)
+          .map((n: ReactTestInstance) => n.props.name);
+        act(() => r.unmount());
+      });
+      return names;
+    };
+    expect(icons(360, 1)).toContain('plus');
+    expect(icons(360, 1.15)).not.toContain('plus');
+    // Stacked, each button has the whole width again.
+    expect(icons(360, 1.3)).toContain('plus');
+  });
 
   it('keeps every row of the legend (still tappable)', () =>
     withScreen({ width: 412, fontScale: 1 }, () => {

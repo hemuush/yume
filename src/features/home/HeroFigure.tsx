@@ -106,7 +106,7 @@ export function HeroFigure({
           minimumFontScale={0.75}
         />
       ) : (
-        <Text style={styles.headValue}>—</Text>
+        <Text style={[styles.headValue, inRing && styles.dialAmount]}>—</Text>
       )}
       {inRing && <Text style={styles.dialCaption}>{ringCaption}</Text>}
     </Pressable>

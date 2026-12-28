@@ -19,23 +19,26 @@ const ACTIONS: {
   { type: 'transfer', label: 'Transfer', icon: 'repeat' },
 ];
 
-/**
- * Quick entry shortcuts. Each opens Add with its entry type selected.
- */
 function useActionLayout() {
   const stacked = useStacked();
   const { width, fontScale } = useWindowDimensions();
-  // Preserve the label when the two narrower buttons have no room for a glyph.
-  const secondaryWidth = (width - 2 * SCREEN.gutter - 16) / 3.5;
-  return { stacked, showIcons: stacked || secondaryWidth >= 34 + 55 * Math.max(1, fontScale) };
+  const part = (width - 2 * SCREEN.gutter - 16) / 3.5;
+  const text = Math.max(1, fontScale);
+  // Each label keeps its one line: where a button has no room for both, its glyph goes ("Add expense" is 93 dp wide).
+  return {
+    stacked,
+    showMainIcon: stacked || part * 1.5 >= 36 + 95 * text,
+    showIcons: stacked || part >= 34 + 55 * text,
+  };
 }
+
 function Action({
   type,
   label,
   icon,
   stacked,
-  showIcons,
-}: (typeof ACTIONS)[number] & ReturnType<typeof useActionLayout>) {
+  showIcon,
+}: (typeof ACTIONS)[number] & { stacked: boolean; showIcon: boolean }) {
   const tone =
     type === 'expense'
       ? theme.colors.onCoral
@@ -58,28 +61,32 @@ function Action({
       accessibilityLabel={type === 'expense' ? 'Add expense' : `Add ${label.toLowerCase()}`}
     >
       <View style={styles.action}>
-        {(type === 'expense' || showIcons) && (
-          <Feather name={icon} size={type === 'expense' ? 19 : 16} color={tone} />
-        )}
+        {showIcon && <Feather name={icon} size={type === 'expense' ? 19 : 16} color={tone} />}
         <Text style={[styles.label, type === 'expense' && styles.labelMain, { color: tone }]}>{label}</Text>
       </View>
     </ScaleButton>
   );
 }
 
+/** Quick entry shortcuts. Each opens Add with its entry type selected. */
 export function HeroActions() {
-  const { stacked, showIcons } = useActionLayout();
+  const { stacked, showMainIcon, showIcons } = useActionLayout();
   return (
     <View style={[styles.row, stacked && styles.stacked]}>
       {ACTIONS.map((a) => (
-        <Action key={a.type} {...a} stacked={stacked} showIcons={showIcons} />
+        <Action
+          key={a.type}
+          {...a}
+          stacked={stacked}
+          showIcon={a.type === 'expense' ? showMainIcon : showIcons}
+        />
       ))}
     </View>
   );
 }
 
 export function HeroActionsSkeleton() {
-  const { stacked, showIcons } = useActionLayout();
+  const { stacked, showMainIcon, showIcons } = useActionLayout();
   return (
     <View
       style={[styles.row, stacked && styles.stacked]}
@@ -92,7 +99,7 @@ export function HeroActionsSkeleton() {
           style={[styles.wrap, !stacked && (type === 'expense' ? styles.expenseWide : styles.equalWidth)]}
         >
           <View style={styles.action}>
-            {(type === 'expense' || showIcons) && <View style={styles.chip} />}
+            {(type === 'expense' ? showMainIcon : showIcons) && <View style={styles.chip} />}
             <View style={styles.placeholderLabel} />
           </View>
         </View>
@@ -120,8 +127,6 @@ const styles = themedStyles(() =>
       width: 16,
       height: 16,
       borderRadius: theme.radius.md,
-      alignItems: 'center',
-      justifyContent: 'center',
       backgroundColor: theme.colors.home.control,
     },
     placeholderLabel: {
