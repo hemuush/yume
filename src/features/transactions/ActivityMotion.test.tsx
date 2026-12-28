@@ -119,7 +119,6 @@ it('glides the Spent hero when the period steps, and holds still on first show, 
       viewScope="week"
       current
       narrowedTo={null}
-      onInsights={jest.fn()}
     />
   );
   act(() => {

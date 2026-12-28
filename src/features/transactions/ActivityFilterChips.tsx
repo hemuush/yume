@@ -87,8 +87,9 @@ export function ActivityFilterChips({
       label="Entry type"
       describe={(name) => `Show ${name.toLowerCase()}`}
       intrinsic
+      underline
       wrap={wrapTabs}
-      style={wrapTabs && styles.pillWrap}
+      style={wrapTabs ? styles.pillWrap : styles.typeTabs}
     />
   );
   // Filters and the one-tap types keep their row; what has been picked goes on a row of its own under it, so the types
@@ -151,7 +152,6 @@ export function ActivityFilterChips({
     <HeaderIconButton
       icon="sliders"
       size={44}
-      glass
       onPress={onOpenFilters}
       label={filterCount > 0 ? `Filters, ${filterCount} on` : 'Filters'}
       count={filterCount}
@@ -159,28 +159,30 @@ export function ActivityFilterChips({
   );
   return (
     <>
-      <View style={styles.typeFilterRow}>
-        {filterButton}
-        {wrapTabs ? (
-          pills
-        ) : (
-          <ScrollView
-            ref={scroller}
-            horizontal
-            onLayout={(event) => {
-              viewportWidth.current = event.nativeEvent.layout.width;
-            }}
-            onContentSizeChange={(contentWidth) => {
-              if (contentWidth <= (viewportWidth.current || width))
-                scroller.current?.scrollTo({ x: 0, animated: false });
-            }}
-            contentContainerStyle={styles.typeScrollContent}
-            showsHorizontalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-          >
-            {pills}
-          </ScrollView>
-        )}
+      <View style={styles.typeFilterBar}>
+        <View style={styles.typeFilterRow}>
+          {wrapTabs ? (
+            pills
+          ) : (
+            <ScrollView
+              ref={scroller}
+              horizontal
+              onLayout={(event) => {
+                viewportWidth.current = event.nativeEvent.layout.width;
+              }}
+              onContentSizeChange={(contentWidth) => {
+                if (contentWidth <= (viewportWidth.current || width))
+                  scroller.current?.scrollTo({ x: 0, animated: false });
+              }}
+              contentContainerStyle={styles.typeScrollContent}
+              showsHorizontalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+            >
+              {pills}
+            </ScrollView>
+          )}
+          {filterButton}
+        </View>
       </View>
       {hasDetailFilters && (
         <View style={styles.appliedFilters}>

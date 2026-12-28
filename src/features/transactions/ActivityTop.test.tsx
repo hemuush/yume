@@ -211,7 +211,7 @@ describe('Activity filter bar', () => {
     dimensions.mockRestore();
   });
 
-  it('gives the picked type a raised pill', () => {
+  it('underlines the picked type', () => {
     const { theme } = require('@/constants/theme');
     const dimensions = jest
       .spyOn(require('react-native'), 'useWindowDimensions')
@@ -224,9 +224,9 @@ describe('Activity filter bar', () => {
       return StyleSheet.flatten(typeof raw === 'function' ? raw({ pressed: false }) : raw);
     };
     expect(style('Show all')).toMatchObject({
-      backgroundColor: theme.colors.pill,
+      borderBottomColor: theme.colors.link,
     });
-    expect(style('Show spent').backgroundColor).not.toBe(style('Show all').backgroundColor);
+    expect(style('Show spent').borderBottomColor).not.toBe(style('Show all').borderBottomColor);
     act(() => tree.unmount());
     dimensions.mockRestore();
   });

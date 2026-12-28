@@ -1,12 +1,10 @@
 import { useState } from 'react';
 import { Collapsible } from '@/components/Collapsible';
 import { View, Pressable, StyleSheet } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import ReanimatedAnimated from 'react-native-reanimated';
 import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { CountUpAmount } from '@/components/CountUpAmount';
-import { useStacked } from '@/hooks/useStacked';
 import { theme } from '@/constants/theme';
 import { formatMoney } from '@/lib/money';
 import { withPressed } from '@/lib/pressed';
@@ -16,8 +14,9 @@ import { themedStyles } from '@/theme/themedStyles';
 import { usePeriodSlide } from './usePeriodSlide';
 
 /**
- * Activity's top, in Home's colours: what was spent in the period as one figure, how it compares with the period before,
- * a link to Insights, and (children) the calendar or the week's columns. Only the figures glide in. The calendar already follows the finger.
+ * Activity's top, straight on the page: what was spent in the period as one figure, how it compares with the period
+ * before, and (children) the calendar or the week's columns. Only the figures glide in. The calendar already follows the
+ * finger. Insights is in the header.
  */
 export function ActivityHero({
   periodKey,
@@ -32,7 +31,6 @@ export function ActivityHero({
   calendarOpen = false,
   onToggleCalendar,
   selectedDateLabel,
-  onInsights,
   children,
 }: {
   periodKey: string;
@@ -52,7 +50,6 @@ export function ActivityHero({
   calendarOpen?: boolean;
   onToggleCalendar?: () => void;
   selectedDateLabel?: string;
-  onInsights: () => void;
   children?: React.ReactNode;
 }) {
   const slideStyle = usePeriodSlide(periodKey, direction);
@@ -60,48 +57,27 @@ export function ActivityHero({
   const [warm, setWarm] = useState(false);
   // The day bar below the card names the picked day, so this does not say it a second time.
   const calendarAction = calendarOpen ? 'Hide calendar' : selectedDateLabel ? 'Change day' : 'Choose a day';
-  const stacked = useStacked();
-  const kicker = narrowedTo
-    ? `${narrowedTo === 'matching entries' ? 'Spent in' : 'Spent on'} ${narrowedTo}${current ? ` this ${viewScope}` : ''}`
-    : current
-      ? `Spent this ${viewScope}`
-      : 'Spent';
+  // The period bar right above already says "This week", so the figure's word only says what is counted.
+  const word = narrowedTo
+    ? narrowedTo === 'matching entries'
+      ? 'spent in matching entries'
+      : `spent on ${narrowedTo}`
+    : 'spent';
   const change = narrowedTo ? null : expenseChangeMinor;
   const more = change != null && change > 0;
   return (
     <View style={styles.hero}>
-      {/* The same sky wash as Home’s month card, kept inside the card’s own corners. */}
-      <LinearGradient
-        pointerEvents="none"
-        colors={[homeInk.panelTop, homeInk.panelBottom]}
-        start={{ x: 0.2, y: 0 }}
-        end={{ x: 0.5, y: 1 }}
-        style={styles.heroWash}
-      />
       <View>
-        <View style={[styles.summary, stacked && styles.summaryStacked]}>
-          <ReanimatedAnimated.View style={[styles.metrics, slideStyle]}>
-            <Text style={styles.kicker}>{kicker}</Text>
-            <CountUpAmount
-              minor={spentMinor}
-              style={styles.figure}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.75}
-            />
-          </ReanimatedAnimated.View>
-          <Pressable
-            onPress={onInsights}
-            style={withPressed(styles.insights)}
-            accessibilityRole="button"
-            accessibilityLabel={`${kicker}, ${formatMoney(spentMinor)}. Open insights`}
-          >
-            <View style={styles.insightsPill}>
-              <Feather name="bar-chart-2" size={16} color={homeInk.link} />
-              <Text style={styles.insightsText}>Insights</Text>
-            </View>
-          </Pressable>
-        </View>
+        <ReanimatedAnimated.View style={[styles.metrics, slideStyle]}>
+          <CountUpAmount
+            minor={spentMinor}
+            style={styles.figure}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.75}
+          />
+          <Text style={styles.kicker}>{word}</Text>
+        </ReanimatedAnimated.View>
         {change != null && change !== 0 ? (
           <Text style={styles.changeText}>
             <Text style={[styles.changeAmount, { color: more ? homeInk.negative : homeInk.positive }]}>
@@ -146,54 +122,30 @@ const styles = themedStyles(() =>
     hero: {
       marginHorizontal: SCREEN.gutter,
       marginTop: theme.layout.screenTopGap,
-      // The list rows' own side inset, so the figures and the entries below start on one line.
-      paddingHorizontal: 12,
-      paddingTop: 12,
-      paddingBottom: 4,
-      borderRadius: theme.radius.xl,
-      backgroundColor: theme.colors.home.surface,
-      borderColor: theme.colors.home.edge,
-      borderWidth: StyleSheet.hairlineWidth,
-      ...theme.shadow.card,
     },
-    heroWash: { ...StyleSheet.absoluteFill, borderRadius: theme.radius.xl },
-    // The week's columns stand on the plain surface, under the card's tinted top.
-    weekChart: {
-      marginTop: 6,
-      marginHorizontal: -12,
-      marginBottom: -4,
-      paddingHorizontal: 12,
-      paddingTop: 8,
-      paddingBottom: 4,
-      backgroundColor: theme.colors.home.surface,
-      borderBottomLeftRadius: theme.radius.xl,
-      borderBottomRightRadius: theme.radius.xl,
-    },
-    calendar: {
-      marginTop: 4,
-      paddingTop: 2,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: homeInk.divider,
-    },
+    weekChart: { marginTop: 12 },
+    calendar: { marginTop: 4 },
     calendarToggle: {
-      marginTop: 4,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: homeInk.divider,
+      marginTop: 8,
       minHeight: 44,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
     },
-    toggleText: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 15, color: homeInk.link },
-    summary: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    summaryStacked: { flexDirection: 'column', alignItems: 'stretch', gap: 0 },
-    metrics: { flexGrow: 1, flexShrink: 1, minWidth: 0 },
-    kicker: { fontFamily: theme.font.bodyMedium, fontSize: 13, lineHeight: 17, color: homeInk.secondary },
+    toggleText: { flex: 1, fontFamily: theme.font.bodyMedium, fontSize: 14, color: homeInk.link },
+    metrics: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 },
+    kicker: {
+      flexShrink: 1,
+      fontFamily: theme.font.bodyMedium,
+      fontSize: 13,
+      lineHeight: 17,
+      color: homeInk.secondary,
+    },
     figure: {
       fontFamily: theme.font.bodyBold,
-      fontSize: 28,
-      lineHeight: 34,
-      letterSpacing: -0.9,
+      fontSize: 34,
+      lineHeight: 40,
+      letterSpacing: -1.2,
       fontVariant: ['tabular-nums'],
       color: homeInk.text,
     },
@@ -207,20 +159,5 @@ const styles = themedStyles(() =>
       fontFamily: theme.font.bodyBold,
       fontVariant: ['tabular-nums'],
     },
-    insights: {
-      minHeight: 44,
-      justifyContent: 'center',
-    },
-    insightsPill: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      alignSelf: 'flex-start',
-      gap: 5,
-      paddingHorizontal: 10,
-      paddingVertical: 6,
-      borderRadius: 18,
-      backgroundColor: theme.colors.home.surface,
-    },
-    insightsText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: homeInk.link },
   })
 );

@@ -20,9 +20,8 @@ const VIEW_SCOPES: { label: string; value: ViewScope }[] = [
 ];
 
 /**
- * Under Activity's title: one pill, ‹ This week ▾ ›, and the Week | Month switch beside it, drawn the same way as the
- * filter chips below (the picked one in the theme's ink). Dragging the pill (or the Spent card below, which shares the
- * same `swipe`) steps the period, same as the chevrons.
+ * Under Activity's title: ‹ This week ›, and the Week | Month switch beside it. Tapping the name picks a period;
+ * dragging it (or the chart below, which shares the same `swipe`) steps the period, same as the chevrons.
  */
 export function ActivityPeriodBar({
   heading,
@@ -52,7 +51,7 @@ export function ActivityPeriodBar({
   const stepForwardPress = usePressScale();
   return (
     <View style={[styles.periodBar, stackPeriod && styles.periodBarStacked]}>
-      {/* The pill clips what slides inside it: a drag moves the arrows and the name together and never draws over the
+      {/* This box clips what slides inside it: a drag moves the arrows and the name together and never draws over the
           Week | Month switch beside it. */}
       <View style={[styles.periodPill, stackPeriod && styles.periodPillStacked]} {...swipe.panHandlers}>
         <ReanimatedAnimated.View
@@ -62,8 +61,8 @@ export function ActivityPeriodBar({
             onPress={onStepBack}
             onPressIn={stepBackPress.onPressIn}
             onPressOut={stepBackPress.onPressOut}
-            hitSlop={2}
-            style={[styles.periodNav, stepBackPress.animatedStyle]}
+            hitSlop={8}
+            style={[styles.periodNav, styles.periodNavBack, stepBackPress.animatedStyle]}
             accessibilityRole="button"
             accessibilityLabel={scope === 'month' ? 'Previous month' : 'Previous week'}
           >
@@ -87,13 +86,12 @@ export function ActivityPeriodBar({
                 </Text>
               )}
             </View>
-            <Feather name="chevron-down" size={14} color={theme.colors.textSecondary} />
           </Pressable>
           <AnimatedPressable
             onPress={onStepForward}
             onPressIn={stepForwardPress.onPressIn}
             onPressOut={stepForwardPress.onPressOut}
-            hitSlop={2}
+            hitSlop={8}
             disabled={atCurrent}
             style={[styles.periodNav, stepForwardPress.animatedStyle, atCurrent && styles.periodNavOff]}
             accessibilityRole="button"
