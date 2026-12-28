@@ -210,8 +210,8 @@ export function trackedBalanceParts(input: TrackedBalanceInput): TrackedBalanceP
 
 /**
  * Net worth at each of the last `months` month-ends (latest = `reference`), cut off at that date. Transfers
- * between two counted accounts net to zero, so accounts need only income/expense; a transfer to or from an
- * archived or other-currency account is an approximation (its counted side isn't offset). A paid installment
+ * between two counted accounts net to zero; one with an archived account moves only its counted side, so the
+ * latest point is what the accounts add up to (money moved out of an account before closing it). A paid installment
  * with no `paid_date` is dated by its `due_date`.
  */
 export async function getNetWorthTrend(months = 6, reference: Date = new Date()): Promise<NetWorthPoint[]> {
@@ -227,12 +227,24 @@ export async function getNetWorthTrend(months = 6, reference: Date = new Date())
   // listAccounts()'s default, else they'd count toward Net Worth after vanishing from the Accounts tab's total.
   // Account by account, each from its covering index (see ledgerFlowSql on the plus).
   const monthlyNet = await db.getAllAsync<{ ym: string; net: number }>(
-    `SELECT substr(t.date, 1, 7) AS ym,
-       SUM(CASE t.type WHEN 'income' THEN t.amount_minor ELSE -t.amount_minor END) AS net
-     FROM accounts a CROSS JOIN transactions t ON t.account_id = a.id
-     WHERE a.currency = ? AND a.archived = 0 AND t.type IN ('income', 'expense') AND +t.date <= ?
-     GROUP BY ym`,
-    [currency, toIso(reference)]
+    `SELECT ym, SUM(net) AS net FROM (
+       SELECT substr(t.date, 1, 7) AS ym,
+         SUM(CASE t.type WHEN 'income' THEN t.amount_minor ELSE -t.amount_minor END) AS net
+       FROM accounts a CROSS JOIN transactions t ON t.account_id = a.id
+       WHERE a.currency = ? AND a.archived = 0 AND t.type IN ('income', 'expense') AND +t.date <= ?
+       GROUP BY ym
+       UNION ALL
+       SELECT substr(t.date, 1, 7), t.amount_minor
+       FROM accounts gone CROSS JOIN transactions t ON t.account_id = gone.id
+       JOIN accounts a ON a.id = t.to_account_id
+       WHERE gone.archived = 1 AND a.currency = ? AND a.archived = 0 AND t.type = 'transfer' AND +t.date <= ?
+       UNION ALL
+       SELECT substr(t.date, 1, 7), -t.amount_minor
+       FROM accounts gone CROSS JOIN transactions t ON t.to_account_id = gone.id
+       JOIN accounts a ON a.id = t.account_id
+       WHERE gone.archived = 1 AND a.currency = ? AND a.archived = 0 AND t.type = 'transfer' AND +t.date <= ?
+     ) GROUP BY ym`,
+    [currency, toIso(reference), currency, toIso(reference), currency, toIso(reference)]
   );
   const openingRow = await db.getFirstAsync<{ total: number | null }>(
     'SELECT COALESCE(SUM(opening_balance_minor), 0) AS total FROM accounts WHERE currency = ? AND archived = 0',

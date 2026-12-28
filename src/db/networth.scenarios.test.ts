@@ -11,7 +11,7 @@ jest.mock('@/db/client', () => ({
 jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => {} }));
 
 import { CREATE_TABLES_SQL } from '@/db/schema';
-import { createAccount, createCategory, createTransaction } from '@/db/ledger';
+import { archiveAccount, createAccount, createCategory, createTransaction, listAccounts } from '@/db/ledger';
 import { createLoan, listLoans, getLoanSchedule, payInstallment } from '@/db/loans';
 import { getNetWorthTrend } from '@/db/reports';
 import { setDefaultCurrency } from '@/db/settings';
@@ -150,6 +150,34 @@ describe('getNetWorthTrend historical cutoff correctness', () => {
     // March's ₹5,000 income must land exactly on top of February's
     // snapshot — not more (double-counted), not less (leaked away).
     expect(points[2].netWorthMinor).toBe(points[1].netWorthMinor + 500000);
+  });
+});
+
+describe('getNetWorthTrend and closed accounts', () => {
+  it('counts money moved out of, or into, an account that was archived afterwards', async () => {
+    const make = (name: string, openingBalanceMinor: number) =>
+      createAccount({ name, type: 'bank', currency: 'INR', openingBalanceMinor });
+    const closing = await make('ClosingAccount', 700_000);
+    const kept = await make('KeptAccount', 0);
+    const accountsTotal = async () =>
+      (await listAccounts()).reduce((sum, a) => sum + a.currentBalanceMinor, 0);
+    const reference = new Date(2032, 4, 31);
+    const gapBefore = (await getNetWorthTrend(1, reference))[0].netWorthMinor - (await accountsTotal());
+
+    const move = (from: string, to: string, amountMinor: number) =>
+      createTransaction({
+        type: 'transfer',
+        accountId: from,
+        toAccountId: to,
+        amountMinor,
+        date: '2032-05-10',
+      });
+    await move(kept.id, closing.id, 50_000);
+    await move(closing.id, kept.id, 750_000);
+    await archiveAccount(closing.id);
+
+    // Loans and people are unchanged, so the gap between the trend and the accounts' own total must be too.
+    expect((await getNetWorthTrend(1, reference))[0].netWorthMinor - (await accountsTotal())).toBe(gapBefore);
   });
 });
 
