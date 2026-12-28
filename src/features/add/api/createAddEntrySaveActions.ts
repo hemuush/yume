@@ -174,8 +174,10 @@ export function createAddEntrySaveActions(input: Input) {
       setRows(rows.slice(saved));
       setSaving(false);
       showAlert(
-        saved > 0 ? 'Only some entries saved' : 'No entries saved',
-        `${saved} of ${pending.length} saved before this went wrong: ${errorMessage(e)}`
+        saved > 0 ? 'Only some entries saved' : pending.length === 1 ? 'Entry not saved' : 'No entries saved',
+        saved > 0
+          ? `${saved} of ${pending.length} saved before this went wrong: ${errorMessage(e)}`
+          : errorMessage(e)
       );
     }
   };

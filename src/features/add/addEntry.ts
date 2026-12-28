@@ -4,6 +4,7 @@ import { shade } from '@/lib/color';
 import { toLocalIsoDate } from '@/lib/date';
 import { dayMonthMaybeYear } from '@/lib/dateLabels';
 import { parentNameOf } from '@/lib/categoryLabel';
+import { formatMoneyExact } from '@/lib/money';
 import { themeInk } from '@/theme/interactionColors';
 
 import { themedValue } from '@/theme/themedStyles';
@@ -42,6 +43,14 @@ export function typeWash(type: EntryType, accent?: string): { bg: string; accent
  */
 export function repeatKey(r: StagedTx): string {
   return [r.type, r.accountId, r.toAccountId ?? '', r.categoryId ?? '', r.amountMinor, r.date].join('|');
+}
+
+/** "You added ₹850 · Food from SBI at 10:42 am.": what the repeat check found, in the form and in Add by chat. */
+export function savedAlready(row: StagedTx, savedAt: string, accounts: Account[]): string {
+  const from = accounts.find((a) => a.id === row.accountId);
+  const at = new Date(savedAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  const what = `${formatMoneyExact(row.amountMinor, from?.currency)} · ${row.label}`;
+  return `You added ${what}${from ? ` ${row.type === 'income' ? 'to' : 'from'} ${from.name}` : ''} at ${at}.`;
 }
 
 export function isTxType(v: string | undefined): v is TransactionType {

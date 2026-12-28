@@ -91,6 +91,11 @@ export function hasOperator(expr: string): boolean {
   return /[+−×÷]/.test(expr);
 }
 
+/** A sum with room around its signs, to read rather than to type: "120+45" → "120 + 45". */
+export function spacedSum(expr: string): string {
+  return expr.replace(/([+−×÷])/g, ' $1 ').trim();
+}
+
 /** The pad text for an existing amount (editing an entry): 45000 minor → "450", 12345 → "123.45". */
 export function exprFromMinor(minor: number): string {
   if (!Number.isFinite(minor) || minor <= 0) return '';

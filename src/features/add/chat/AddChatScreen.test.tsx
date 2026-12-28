@@ -4,7 +4,7 @@
  * and Save goes through the form's own check and save (persistStaged) with exactly the entry the summary shows. The
  * pickers have their own tests: here they are stood in by plain buttons.
  */
-import { AppState, Keyboard, Text, TextInput } from 'react-native';
+import { AppState, Keyboard, StyleSheet, Text, TextInput } from 'react-native';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
@@ -53,6 +53,8 @@ jest.mock('@/hooks/useCollapsingHeader', () => ({
 jest.mock('@/components/AppDialog', () => ({ showAlert: jest.fn() }));
 jest.mock('@/lib/justAdded', () => ({ markJustAdded: jest.fn() }));
 let mockHideAmounts = false;
+let mockStacked = false;
+jest.mock('@/hooks/useStacked', () => ({ useStacked: () => mockStacked }));
 jest.mock('@/theme/PrivacyContext', () => ({
   ...jest.requireActual('@/theme/PrivacyContext'),
   usePrivacy: () => ({ hideAmounts: mockHideAmounts }),
@@ -269,6 +271,7 @@ beforeEach(() => {
   mockLastAccount = null;
   mockCreated = null;
   mockHideAmounts = false;
+  mockStacked = false;
   mockCalendarPick = '2026-10-05';
 });
 
@@ -698,7 +701,7 @@ it('types a note only if you ask to', async () => {
 });
 
 it('warns once about an entry just like one saved a moment ago, then goes ahead', async () => {
-  jest.mocked(findRecentRepeat).mockResolvedValueOnce({ savedAt: new Date().toISOString() });
+  jest.mocked(findRecentRepeat).mockResolvedValueOnce({ savedAt: '2026-09-26T08:22:00Z' });
   const tree = await open();
   await press(tree, 'Add Expense');
   await press(tree, 'Food & Dining');
@@ -707,9 +710,58 @@ it('warns once about an entry just like one saved a moment ago, then goes ahead'
   await press(tree, 'Today');
   await press(tree, 'Save');
   expect(persistStaged).not.toHaveBeenCalled();
-  expect(texts(tree).some((t) => t.includes('a moment ago'))).toBe(true);
+  // The time it was added, as the form says it.
+  expect(texts(tree).some((t) => t.startsWith('You added ₹850 · Food & Dining from SBI at '))).toBe(true);
   await press(tree, 'Save');
   expect(persistStaged).toHaveBeenCalledTimes(1);
+});
+
+it('checks for a repeat again when a transfer’s destination changed after the warning', async () => {
+  mockDefaults = { transfer: { accountId: 'sbi', toAccountId: 'cash' } };
+  const tree = await open();
+  await press(tree, 'Add Transfer');
+  await pad(tree, '500');
+  await press(tree, 'Today');
+  jest.mocked(findRecentRepeat).mockResolvedValueOnce({ savedAt: '2026-09-26T08:22:00Z' });
+  await press(tree, 'Save');
+  await press(tree, 'To: Cash. Change');
+  await press(tree, 'Emergency fund');
+  jest.mocked(findRecentRepeat).mockResolvedValueOnce({ savedAt: '2026-09-26T08:22:00Z' });
+  await press(tree, 'Save');
+  expect(persistStaged).not.toHaveBeenCalled();
+  await press(tree, 'Save');
+  expect(persistStaged).toHaveBeenCalledTimes(1);
+});
+
+it('gives each day card the full width at a large text size, so no name breaks in the middle', async () => {
+  const width = async (stacked: boolean) => {
+    mockStacked = stacked;
+    const tree = await open();
+    await press(tree, 'Add Expense');
+    await press(tree, 'Food & Dining');
+    await pad(tree, '100');
+    await press(tree, 'SBI');
+    const style = control(tree, 'Yesterday').props.style;
+    return StyleSheet.flatten(typeof style === 'function' ? style({ pressed: false }) : style).flexBasis;
+  };
+  expect(await width(false)).toBe('30%');
+  expect(await width(true)).toBe('100%');
+});
+
+it('names the year of a day that is not in this one', async () => {
+  mockCalendarPick = `${new Date().getFullYear() - 1}-03-05`;
+  const tree = await open();
+  await press(tree, 'Add Expense');
+  await press(tree, 'Food & Dining');
+  await pad(tree, '100');
+  await press(tree, 'SBI');
+  await press(tree, 'Pick a date');
+  await press(tree, 'calendar: pick');
+  const row = tree.root.findAll((n) => String(n.props.accessibilityLabel).startsWith('Date: '))[0];
+  await press(tree, row.props.accessibilityLabel);
+  expect(texts(tree).some((t) => /^(5 Mar|Mar 5)/.test(t) && t.includes(mockCalendarPick.slice(0, 4)))).toBe(
+    true
+  );
 });
 
 it('opens the form with the entry filled in, and can be started over at any step', async () => {
@@ -892,6 +944,23 @@ describe('splitting between categories', () => {
     expect(texts(tree)).toContain('$300');
     expect(texts(tree).some((t) => t.includes('keeps $700'))).toBe(true);
     expect(texts(tree).some((t) => t.includes('₹'))).toBe(false);
+  });
+
+  it('can be backed out of before a part is made, and keeps the parts already made', async () => {
+    const tree = await open();
+    await summaryOf1000(tree);
+    await press(tree, 'Split between categories');
+    await press(tree, 'Cancel');
+    expect(control(tree, 'Split between categories')).toBeTruthy();
+    await press(tree, 'Split between categories');
+    await press(tree, 'Rent');
+    await pad(tree, '300');
+    await press(tree, 'Add another part');
+    await press(tree, 'Groceries');
+    await press(tree, 'Use Groceries');
+    await press(tree, 'Cancel');
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Split into 2 parts', '₹700', '₹300']));
+    expect(control(tree, 'Cancel')).toBeUndefined();
   });
 
   it('can be taken off again, and is not offered for money back', async () => {

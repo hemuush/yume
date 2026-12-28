@@ -143,6 +143,7 @@ import {
 } from '@/db/ledger';
 import { getAddDefaults, setAddDefaults } from '@/db/settings';
 import { saveSplit, deleteSplit, restoreSplit, getSplitParts } from '@/db/splits';
+import { AddBudgetCard } from './components/AddBudgetCard';
 import { TransferAccounts } from './components/TransferAccounts';
 import { openSplitSession, finishSplitSession, getSplitSession } from './splitSession';
 import { addLedgerEntry, listPeople } from '@/db/people';
@@ -630,6 +631,57 @@ describe('Add screen', () => {
     alert.mockRestore();
   });
 
+  it('says only what went wrong when a single entry could not be saved', async () => {
+    (createTransaction as jest.Mock).mockRejectedValueOnce(new Error('disk full'));
+    const tree = await render();
+    await press(tree, 'Food');
+    await typeAmount(tree, '100');
+    await save(tree);
+    expect(showAlert).toHaveBeenCalledWith('Entry not saved', 'disk full');
+    expect(router.back).not.toHaveBeenCalled();
+  });
+
+  it('drops a message about the old type when the type changes', async () => {
+    const tree = await render();
+    await press(tree, 'Split');
+    expect(texts(tree)).toContain('Enter the amount first');
+    await press(tree, 'Income');
+    expect(texts(tree)).not.toContain('Enter the amount first');
+  });
+
+  it('counts only queued entries in the budget’s currency, and shows no sign on a list that nets to zero', async () => {
+    jest
+      .mocked(listAccounts)
+      .mockResolvedValue([
+        account('bank', 'Bank'),
+        { ...account('usd', 'Dollars'), currency: 'USD' },
+      ] as never);
+    const tree = await render();
+    await press(tree, 'Food');
+    await typeAmount(tree, '100');
+    await press(tree, 'Add more');
+    const queued = () => tree.root.findByType(AddBudgetCard).props.queued as { accountId: string }[];
+    expect(queued().map((r) => r.accountId)).toEqual(['bank']);
+    await pressLabelled(tree, 'Account, Bank. Change');
+    await press(tree, 'Dollars');
+    expect(queued()).toHaveLength(0);
+
+    await pressLabelled(tree, 'Account, Dollars. Change');
+    await press(tree, 'Bank');
+    await press(tree, 'Income');
+    await press(tree, 'Salary');
+    await typeAmount(tree, '100');
+    await press(tree, 'Add more');
+    expect(texts(tree)).toContain('₹0');
+    expect(texts(tree)).not.toContain('+₹0');
+    jest
+      .mocked(listAccounts)
+      .mockImplementation(async () => [
+        account('bank', 'Bank') as never,
+        account('cash', 'Cash', 'cash') as never,
+      ]);
+  });
+
   it('a friend entry with no account only adjusts their balance', async () => {
     const tree = await render();
     await press(tree, 'Friend');
@@ -1066,6 +1118,14 @@ describe('Add screen — leaving with an unsaved entry', () => {
     expect(texts(tree)).toContain('Add a second account');
     expect(tree.root.findAllByType(TransferAccounts)).toHaveLength(0);
     expect(pressable(tree, 'Add an account')).toBeTruthy();
+  });
+
+  it('asks only for a first account when a transfer has none to choose from', async () => {
+    mockParams.current = { type: 'transfer' };
+    jest.mocked(listAccounts).mockResolvedValueOnce([]);
+    const tree = await render();
+    expect(texts(tree)).toContain('Add your first account');
+    expect(tree.root.findAllByType(TransferAccounts)).toHaveLength(0);
   });
 
   it('protects a changed refund flag', async () => {

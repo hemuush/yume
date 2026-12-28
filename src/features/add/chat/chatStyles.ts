@@ -37,6 +37,8 @@ export const s = themedStyles(() =>
       gap: 4,
       justifyContent: 'center',
     },
+    /** A card that takes the row to itself: enlarged text needs the width. */
+    fullWidth: { width: '100%', flexBasis: '100%' },
     typeLabel: { flexShrink: 1, fontFamily: theme.font.bodyBold, fontSize: 17 },
     typeHint: { fontFamily: theme.font.body, fontSize: 12, color: theme.colors.textSecondary },
     pickCard: {
@@ -52,6 +54,7 @@ export const s = themedStyles(() =>
     pickPlain: { marginHorizontal: 16, marginTop: 12, gap: 4 },
     usualRow: {
       minHeight: 54,
+      paddingVertical: 4,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 12,
@@ -126,6 +129,7 @@ export const s = themedStyles(() =>
     row: {
       minHeight: 48,
       paddingHorizontal: 8,
+      paddingVertical: 4,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
@@ -151,6 +155,8 @@ export const s = themedStyles(() =>
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: theme.colors.home.edge,
     },
+    partName: { textAlign: 'left' },
+    partAmount: { flexShrink: 0 },
     partRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
     save: { marginTop: 12, marginHorizontal: 6 },
     foot: { flexDirection: 'row', justifyContent: 'flex-end', gap: 4, marginHorizontal: 16, marginTop: 6 },

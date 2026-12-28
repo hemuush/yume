@@ -4,6 +4,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
+import { useStacked } from '@/hooks/useStacked';
 import { withPressed } from '@/lib/pressed';
 import type { ChatEntry, EntryKind } from './chatEntry';
 import { s } from './chatStyles';
@@ -28,6 +29,7 @@ export const TYPES: {
  */
 export function ChatSummary({ chat, entry }: { chat: ReturnType<typeof useChatAdd>; entry: ChatEntry }) {
   const summary = chat.summary;
+  const stacked = useStacked();
   if (!summary) return null;
   return (
     <View
@@ -54,7 +56,7 @@ export function ChatSummary({ chat, entry }: { chat: ReturnType<typeof useChatAd
           <View style={s.rowValue}>
             <Text
               style={[row.field === 'amount' ? s.amount : s.value, row.needed && s.needed]}
-              numberOfLines={1}
+              numberOfLines={row.field === 'amount' || !stacked ? 1 : undefined}
               // A very large amount shrinks to fit rather than being cut off.
               adjustsFontSizeToFit={row.field === 'amount'}
               minimumFontScale={0.6}
@@ -70,10 +72,10 @@ export function ChatSummary({ chat, entry }: { chat: ReturnType<typeof useChatAd
           <Text style={s.fieldLabel}>Split into {summary.parts.length} parts</Text>
           {summary.parts.map((part, i) => (
             <View key={i} style={s.partRow}>
-              <Text style={s.value} numberOfLines={1}>
+              <Text style={[s.value, s.partName]} numberOfLines={stacked ? undefined : 1}>
                 {part.label}
               </Text>
-              <Text style={s.value}>{part.value}</Text>
+              <Text style={[s.value, s.partAmount]}>{part.value}</Text>
             </View>
           ))}
           <Pressable
