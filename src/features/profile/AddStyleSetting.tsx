@@ -28,7 +28,7 @@ export function AddStyleSetting() {
     <SettingsRow
       compact
       icon="message-text-outline"
-      tone="coral"
+      tone="sky"
       label="Add by chat"
       divider
       onPress={failed ? () => setFailed(false) : undefined}

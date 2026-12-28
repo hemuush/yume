@@ -46,6 +46,12 @@ jest.mock('@/db/settings', () => ({
     suuCheckins: true,
   }),
   getLastLocalBackupResult: () => mockBackupResult(),
+  isDefaultCurrencyLocked: async () => mockCurrencyLocked,
+}));
+let mockCurrencyLocked = false;
+let mockPermitted = true;
+jest.mock('@/lib/notifications', () => ({
+  getNotificationDeliveryStatus: async () => ({ permitted: mockPermitted, channelBlocked: false }),
 }));
 const mockTidyReport = { repeats: [] as unknown[], startingBalances: [] as unknown[] };
 jest.mock('@/db/tidyUp', () => ({
@@ -110,6 +116,8 @@ async function press(tree: ReactTestRenderer, label: string) {
 beforeEach(() => {
   jest.clearAllMocks();
   mockLock.lockEnabled = true;
+  mockCurrencyLocked = false;
+  mockPermitted = true;
   mockBackupResult.mockResolvedValue({ at: daysAgo(1), ok: true, sizeBytes: 1000 });
 });
 
@@ -203,6 +211,20 @@ describe('Profile · Settings section', () => {
     jest.useFakeTimers();
     await press(tree, 'About Yume');
     finishClosing(tree, 'Works offline. No sign-up, no server.');
+  });
+
+  it('says notifications are off when the phone blocks them', async () => {
+    mockPermitted = false;
+    const shown = texts(await render());
+    expect(shown).toContain('Off on this phone');
+    expect(shown).not.toContain('3 of 7 on');
+  });
+
+  it('says why the currency can’t change, and opens no list', async () => {
+    mockCurrencyLocked = true;
+    const shown = texts(await render());
+    expect(shown).toContain('Can’t change while loans, goals, IOUs or budgets use it');
+    expect(shown).not.toContain('US Dollar');
   });
 
   it('keeps every setting row with its current value', async () => {

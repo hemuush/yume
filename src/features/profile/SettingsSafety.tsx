@@ -97,7 +97,7 @@ const styles = themedStyles(() =>
       borderRadius: theme.radius.pill,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: theme.colors.ink,
+      backgroundColor: theme.colors.action,
     },
     buttonDue: { backgroundColor: theme.colors.coral },
     buttonText: { fontFamily: theme.font.bodyBold, fontSize: 13, color: theme.colors.onInk },
