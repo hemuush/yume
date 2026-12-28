@@ -52,7 +52,7 @@ export const AboutYume = memo(function AboutYume() {
         >
           <Text style={styles.footerLinkText}>{aboutOpen ? 'Hide' : 'About Yume'}</Text>
           <Feather
-            name={aboutOpen ? 'chevron-up' : 'chevron-right'}
+            name={aboutOpen ? 'chevron-up' : 'chevron-down'}
             size={14}
             color={theme.colors.textSecondary}
           />
