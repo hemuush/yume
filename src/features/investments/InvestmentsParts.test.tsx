@@ -95,6 +95,18 @@ describe('InvestmentsHero', () => {
     );
     expect(texts(tree)).toContain(`${inr(10_000_00)} loss`);
   });
+
+  it.each([30, -30])('reads a gain of %i paise as plain zero, not as up or down', (gain) => {
+    const tree = render(
+      <InvestmentsHero
+        portfolio={buildPortfolio([inv('flat', 'Fund', 100_000_00, TODAY, gain)], 'INR', TODAY)}
+        rate={null}
+        currency="INR"
+        trend={null}
+      />
+    );
+    expect(texts(tree)).toContain(`${inr(0)} gain`);
+  });
 });
 
 describe('PortfolioChart', () => {
@@ -251,5 +263,33 @@ describe('InvestmentPanel actions', () => {
     act(() => history()[9].props.onPress());
     expect(onEdit).toHaveBeenCalledWith(valuations[9]);
     expect(buttons(tree).some((b) => b.props.title === 'Show older updates')).toBe(false);
+  });
+});
+
+describe('InvestmentPanel figures', () => {
+  it.each([30, -30])('draws a gain of %i paise as zero, with no sign or trend arrow', (gain) => {
+    const account = inv('flat', 'Fund', 100_000_00, TODAY, gain);
+    const tree = render(
+      <InvestmentPanel
+        account={account}
+        valuations={[
+          {
+            id: 'v',
+            date: TODAY,
+            valueMinor: 100_000_00,
+            investedMinor: 100_000_00,
+            gainMinor: gain,
+          } as never,
+        ]}
+        nextSip={null}
+        masked={false}
+        onUpdate={() => {}}
+        onEdit={() => {}}
+      />
+    );
+    expect(texts(tree)).toContain(inr(0));
+    expect(texts(tree).filter((t) => /^[+−]/.test(t))).toEqual([]);
+    const names = tree.root.findAll((n) => typeof n.props.name === 'string').map((n) => n.props.name);
+    expect(names).toContain('bar-chart-2');
   });
 });

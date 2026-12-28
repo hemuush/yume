@@ -10,6 +10,7 @@ import { withPressed } from '@/lib/pressed';
 import { formatMaskableMoney } from '@/lib/money';
 import { dayMonthMaybeYear } from '@/lib/dateLabels';
 import { formatReturnPct, gainLabel, returnPct } from '@/lib/investment';
+import { roundedMinor } from '@/lib/round';
 import { useStacked } from '@/hooks/useStacked';
 import type { Valuation } from '@/db/valuations';
 import type { Account } from '@/types';
@@ -58,7 +59,8 @@ export function InvestmentPanel({
   if (!inv) return null;
   const money = (minor: number) => formatMaskableMoney(minor, { currency: account.currency, masked });
   const pct = returnPct(inv);
-  const gain = inv.gainMinor;
+  // By the figure shown: a few paise read as ₹0, so they take no sign or colour.
+  const gain = inv.gainMinor == null ? null : roundedMinor(inv.gainMinor);
   const gainColor =
     gain == null || gain === 0
       ? theme.colors.textPrimary
@@ -151,7 +153,7 @@ export function InvestmentPanel({
       ) : (
         <View style={styles.card}>
           {valuations.slice(0, historyLimit).map((v, i) => {
-            const plain = masked || v.gainMinor === 0;
+            const plain = masked || roundedMinor(v.gainMinor) === 0;
             const down = v.gainMinor < 0;
             const date = dayMonthMaybeYear(v.date);
             return (
