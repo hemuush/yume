@@ -67,7 +67,7 @@ export const styles = themedStyles(() =>
       fontSize: 12,
       color: summaryInk.secondary,
     },
-    activeDay: { backgroundColor: theme.colors.primaryTint, borderRadius: 16 },
+    activeDay: { backgroundColor: theme.colors.primaryTint, borderRadius: theme.radius.lg },
     linkChip: {
       minHeight: 44,
       flexGrow: 1,
@@ -109,13 +109,11 @@ export const styles = themedStyles(() =>
       justifyContent: 'space-between',
       gap: 8,
       minHeight: 44,
-      marginBottom: 0,
     },
     body: { gap: 2 },
     figure: {
       minWidth: 0,
       gap: 8,
-      paddingTop: 0,
       paddingBottom: 4,
     },
 
