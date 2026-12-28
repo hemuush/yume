@@ -32,7 +32,7 @@ export function OptionCards<T extends string>({
   const { accent } = useAccent();
   const stacked = useFontScale() > theme.accessibility.reflowFontScale;
   return (
-    <View style={[styles.row, stacked && styles.rowStacked]}>
+    <View accessibilityRole="radiogroup" style={[styles.row, stacked && styles.rowStacked]}>
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -40,7 +40,7 @@ export function OptionCards<T extends string>({
             key={o.value}
             onPress={() => onChange(o.value)}
             accessibilityRole="radio"
-            accessibilityState={{ selected: active }}
+            accessibilityState={{ selected: active, checked: active }}
             style={({ pressed }) => [
               styles.card,
               !stacked && styles.cardShared,

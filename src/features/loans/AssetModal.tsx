@@ -60,6 +60,7 @@ export function AssetModal({
 
   const stopTracking = () =>
     runAction(async () => {
+      setError(null);
       setSaving(true);
       try {
         await updateLoanAsset(loan.id, { assetLabel: null, assetValueMinor: null });

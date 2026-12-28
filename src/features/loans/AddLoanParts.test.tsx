@@ -110,7 +110,7 @@ describe('OptionCards', () => {
       );
     });
     const radios = r.root.findAll((n) => n.props.accessibilityRole === 'radio' && n.props.onPress);
-    expect(radios.map((n) => n.props.accessibilityState.selected)).toEqual([true, false]);
+    expect(radios.map((n) => n.props.accessibilityState.checked)).toEqual([true, false]);
     act(() => radios[1].props.onPress());
     expect(onChange).toHaveBeenCalledWith('lent');
     act(() => r.unmount());
