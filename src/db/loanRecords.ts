@@ -128,11 +128,6 @@ export async function createLoan(input: CreateLoanInput): Promise<Loan> {
       input.direction === 'borrowed' ? 'income' : 'expense',
       input.disbursement.accountId
     );
-    // The fee posts as its own 'expense' row on this account regardless of direction; check it separately,
-    // since a borrowed loan's disbursement is 'income' and wouldn't catch it.
-    if (feeAmountMinor > 0) {
-      await assertSpendableAccount('expense', input.disbursement.accountId);
-    }
   }
 
   let created: Loan | null = null;
