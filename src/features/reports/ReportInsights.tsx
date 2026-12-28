@@ -22,16 +22,13 @@ const TONE_HEX = themedValue(() => ({
   gold: theme.colors.slice.due,
 }));
 
+// "Already spoken for" leads with a moon instead.
 const ICON: Record<string, React.ComponentProps<typeof Feather>['name']> = {
   leader: 'pie-chart',
   mover: 'trending-up',
-  heaviest: 'calendar',
   busiestDay: 'calendar',
   weekends: 'sun',
   frontLoaded: 'fast-forward',
-  noSpend: 'moon',
-  quiet: 'moon',
-  fixed: 'repeat',
 };
 
 export function ReportInsights({

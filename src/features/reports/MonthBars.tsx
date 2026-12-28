@@ -69,7 +69,8 @@ export function MonthBars({
           <View pointerEvents="none" style={[styles.usual, { bottom: (usualMinor / peak) * TRACK }]} />
         )}
       </View>
-      <View style={styles.labels}>
+      {/* Each bar above already says its month. */}
+      <View style={styles.labels} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         {months.map((m, i) => (
           <Text key={m.month} style={[styles.label, i === last && styles.lastText]}>
             {shortMonth(`${m.month}-01`)}
