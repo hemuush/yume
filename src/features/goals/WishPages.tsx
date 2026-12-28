@@ -87,7 +87,7 @@ export function WishDetails({
           }}
         />
       )}
-      {item.archived && <SheetLink label="Delete permanently" onPress={() => onPage('delete')} />}
+      {item.archived && <SheetLink label="Delete for good" onPress={() => onPage('delete')} />}
       {!item.archived && (
         <>
           {!item.purchase && (

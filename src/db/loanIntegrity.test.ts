@@ -268,7 +268,7 @@ describe('loan integrity', () => {
       borrowed('No Fee Category Bank', {
         disbursement: { accountId, categoryId: salaryCategoryId, feeAmountMinor: 2000 },
       })
-    ).rejects.toThrow('category for the loan fee');
+    ).rejects.toThrow('category for the processing fee');
   });
 
   it('tags every loan-linked transaction with its kind, and deleteLoan still refuses a prepaid loan', async () => {

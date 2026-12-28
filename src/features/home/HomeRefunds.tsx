@@ -5,6 +5,7 @@ import { Collapsible } from '@/components/Collapsible';
 import { Text } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import type { ExpectedRefund } from '@/db/refundTracking';
+import { haptics } from '@/lib/haptics';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { theme } from '@/constants/theme';
 import { formatMaskableMoney, formatMoney } from '@/lib/money';
@@ -78,7 +79,10 @@ export function HomeRefunds({
       <View>
         <Pressable
           onPressIn={() => setWarm(true)}
-          onPress={() => setExpanded((v) => !v)}
+          onPress={() => {
+            haptics.tap();
+            setExpanded((v) => !v);
+          }}
           accessibilityRole="button"
           accessibilityState={{ expanded }}
           accessibilityLabel={`${total} refunds pending across ${ordered.length} purchases`}

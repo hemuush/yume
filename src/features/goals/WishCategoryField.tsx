@@ -5,6 +5,7 @@ import { CategoryPicker } from '@/components/CategoryPicker';
 import { Chip } from '@/components/Chip';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import type { Category } from '@/types';
+import { haptics } from '@/lib/haptics';
 
 /** A wish's or a purchase's category: a button naming it that opens the picker, and a way to clear it when optional. */
 export function WishCategoryField({
@@ -36,6 +37,7 @@ export function WishCategoryField({
         accessibilityLabel={picked ? `Category: ${picked}` : placeholder}
         accessibilityState={{ expanded: open }}
         onPress={() => {
+          haptics.tap();
           Keyboard.dismiss();
           setOpen(!open);
         }}

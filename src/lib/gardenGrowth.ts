@@ -1,6 +1,6 @@
 /**
  * Pure growth-stage math for Suu's Garden, kept apart from the screen and DB so it's easy to test.
- * A day counts when its expense total is at or under dailySpendingGoal (src/db/settings/dailyGoal.ts), or it has none.
+ * A day counts when its expense total is at or under the daily goal (src/db/settings/dailyGoal.ts), or it has none.
  */
 
 export type GrowthStage = 'seed' | 'sprout' | 'sapling' | 'bloom';
@@ -22,18 +22,4 @@ export function stageForStreak(streakDays: number): GrowthStage {
   if (streakDays <= 2) return 'sprout';
   if (streakDays <= 6) return 'sapling';
   return 'bloom';
-}
-
-/**
- * `underGoal[i]`: did day i (oldest first) end at or under the goal. Returns, per day, the length of the
- * under-goal run ending that day, so a chart can show the streak building; one broken day resets it to 0.
- */
-export function streakSeries(underGoal: boolean[]): number[] {
-  const out: number[] = [];
-  let running = 0;
-  for (const ok of underGoal) {
-    running = ok ? running + 1 : 0;
-    out.push(running);
-  }
-  return out;
 }

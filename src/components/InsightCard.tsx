@@ -95,7 +95,7 @@ export function InsightDisclosure({
         accessibilityLabel={title}
         onPressIn={() => setWarm(true)}
         onPress={() => {
-          if (inSheet) haptics.tap();
+          haptics.tap();
           setOpen((v) => !v);
         }}
         style={withPressed([

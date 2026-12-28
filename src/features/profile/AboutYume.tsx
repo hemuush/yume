@@ -10,6 +10,7 @@ import { YumeLogo } from '@/components/YumeLogo';
 import type { McIconName } from '@/components/iconName';
 import { screenStyles as h } from '@/components/screenStyles';
 import { theme } from '@/constants/theme';
+import { haptics } from '@/lib/haptics';
 import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
 import { styles } from './profile.styles';
@@ -43,7 +44,10 @@ export const AboutYume = memo(function AboutYume() {
         </View>
         <Pressable
           onPressIn={() => setWarm(true)}
-          onPress={() => setAboutOpen((v) => !v)}
+          onPress={() => {
+            haptics.tap();
+            setAboutOpen((v) => !v);
+          }}
           hitSlop={8}
           style={withPressedTint(accent, styles.footerLink)}
           accessibilityRole="button"

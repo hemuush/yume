@@ -151,15 +151,13 @@ it('records only once when settlement is tapped twice before rendering', async (
   });
 });
 
-it('can open directly on history, with settlement available as an explicit next action', async () => {
+it('offers settlement from the history tab', async () => {
   let tree!: ReactTestRenderer;
   await act(async () => {
-    tree = create(
-      <PersonDetailModal person={person} initialTab="history" onClose={jest.fn()} onChanged={jest.fn()} />
-    );
+    tree = create(<PersonDetailModal person={person} onClose={jest.fn()} onChanged={jest.fn()} />);
   });
   trees.push(tree);
-  expect(tree.root.findByType(SheetTabs).props.value).toBe('history');
+  act(() => tree.root.findByType(SheetTabs).props.onChange('history'));
   expect(button(tree, 'They repaid')).toBeUndefined();
   act(() => button(tree, 'Settle up').props.onPress());
   expect(tree.root.findByType(SheetTabs).props.value).toBe('settle');
@@ -319,11 +317,10 @@ it('closes the sheet after a delete, so the Undo behind it can be seen', async (
   const onClose = jest.fn();
   let tree!: ReactTestRenderer;
   await act(async () => {
-    tree = create(
-      <PersonDetailModal person={person} initialTab="history" onClose={onClose} onChanged={jest.fn()} />
-    );
+    tree = create(<PersonDetailModal person={person} onClose={onClose} onChanged={jest.fn()} />);
   });
   trees.push(tree);
+  act(() => tree.root.findByType(SheetTabs).props.onChange('history'));
   const history = tree.root.findAll((n) => typeof n.props.onDelete === 'function')[0];
   await act(async () => history.props.onDelete(ledger[0]));
   expect(onClose).toHaveBeenCalled();

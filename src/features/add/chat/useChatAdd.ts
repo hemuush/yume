@@ -584,7 +584,7 @@ export function useChatAdd() {
       parts:
         split && amounts
           ? split.map((part, i) => ({
-              label: categories.find((c) => c.id === part.categoryId)?.name ?? 'Choose a category',
+              label: categories.find((c) => c.id === part.categoryId)?.name ?? 'Pick a category',
               value: formatMoneyExact(amounts[i], currencyOf(entry)),
             }))
           : null,

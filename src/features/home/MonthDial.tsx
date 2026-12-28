@@ -13,6 +13,7 @@ import Svg, { Circle, Defs, Line, RadialGradient, Stop } from 'react-native-svg'
 import { theme } from '@/constants/theme';
 import { homeInk } from '@/theme/ink';
 import { dayAtPoint, daysInMonthOf, dialTicks } from './dialTicks';
+import { timing } from '@/lib/animation';
 import { DURATIONS } from '@/lib/motionTimings';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useContentWidth } from '@/components/ColumnFrame';
@@ -73,10 +74,10 @@ function Tick({
   const up = useSharedValue(lifted ? 1 : 0);
   const reach = useSharedValue(length);
   useLayoutEffect(() => {
-    up.set(still ? Number(lifted) : withTiming(Number(lifted), { duration: DURATIONS.lift }));
+    up.set(still ? Number(lifted) : withTiming(Number(lifted), timing(DURATIONS.lift)));
   }, [lifted, still, up]);
   useLayoutEffect(() => {
-    reach.set(still || !glide ? length : withTiming(length, { duration: DURATIONS.spendGlide }));
+    reach.set(still || !glide ? length : withTiming(length, timing(DURATIONS.spendGlide)));
   }, [length, glide, still, reach]);
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
@@ -251,13 +252,13 @@ export function MonthDial({
       held.x = pageX + width / 2;
       held.y = pageY + height / 2;
     });
-    scale.set(reduceMotion ? 1 : withTiming(HELD_SCALE, { duration: DURATIONS.standard }));
+    scale.set(reduceMotion ? 1 : withTiming(HELD_SCALE, timing(DURATIONS.standard)));
     onScrubStart(day);
   };
   const endHold = () => {
     if (!hold.current) return;
     hold.current = null;
-    scale.set(latest.current.reduceMotion ? 1 : withTiming(1, { duration: DURATIONS.standard }));
+    scale.set(latest.current.reduceMotion ? 1 : withTiming(1, timing(DURATIONS.standard)));
     latest.current.onScrubEnd?.();
   };
   const endRef = useRef(endHold);

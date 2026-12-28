@@ -31,6 +31,7 @@ import { errorMessage } from '@/lib/errorMessage';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { themedStyles } from '@/theme/themedStyles';
 import { useSchemeVersion } from '@/theme/SchemeBoundary';
+import { asSentence } from '@/lib/sentence';
 
 /**
  * The starter accounts the last step offers: without one, a new user's first tap on + can't save (Add has
@@ -138,7 +139,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
         } catch (e) {
           setCreating(false);
           setMonthError(
-            `Couldn’t save that: ${errorMessage(e)} Try again, or skip and add it later in Scheduled.`
+            `Couldn’t save that: ${asSentence(errorMessage(e))} Try again, or skip and add it later in Scheduled.`
           );
           return;
         }

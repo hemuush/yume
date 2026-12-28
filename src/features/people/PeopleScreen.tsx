@@ -16,6 +16,7 @@ import ReanimatedAnimated from 'react-native-reanimated';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { AddButton } from '@/components/AddButton';
 import { EmptyState } from '@/components/EmptyState';
+import { haptics } from '@/lib/haptics';
 import { formatMoney } from '@/lib/money';
 import { groupPeople, showPeopleSummary } from './people.helpers';
 import { PeopleNet } from './PeopleNet';
@@ -165,7 +166,10 @@ export default function PeopleScreen() {
                     {folds && (
                       <ScaleButton
                         onPressIn={() => setWarm(true)}
-                        onPress={() => setSettledOpen((v) => !v)}
+                        onPress={() => {
+                          haptics.tap();
+                          setSettledOpen((v) => !v);
+                        }}
                         accessibilityRole="button"
                         accessibilityState={{ expanded: settledOpen }}
                         style={styles.settledHeader}

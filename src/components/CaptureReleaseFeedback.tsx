@@ -8,7 +8,7 @@ export function CaptureReleaseFeedback({ protection }: { protection: ScreenCaptu
   useEffect(() => {
     if (!isRequired && errorAttempt !== null) {
       showAlert(
-        'Screenshot setting not updated',
+        'Couldn’t update screenshot setting',
         'Android couldn’t update screenshot settings. Retry to apply your choice.',
         [
           { text: 'Later', style: 'cancel' },

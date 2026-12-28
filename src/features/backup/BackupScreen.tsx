@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RestorePreviewSheet } from './RestorePreviewSheet';
+import { haptics } from '@/lib/haptics';
 import { LocalBackupFile } from '@/lib/localBackup';
 import { SkyHeader, HeaderSummary } from '@/components/SkyHeader';
 import { ListCard } from '@/components/SummaryCard';
@@ -166,7 +167,10 @@ export default function BackupScreen() {
             {files.length > COLLAPSED_FILES && (
               <ScaleButton
                 onPressIn={() => setWarm(true)}
-                onPress={() => setShowAll((v) => !v)}
+                onPress={() => {
+                  haptics.tap();
+                  setShowAll((v) => !v);
+                }}
                 hitSlop={8}
                 accessibilityRole="button"
                 accessibilityState={{ expanded: showAll }}

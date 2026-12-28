@@ -25,6 +25,7 @@ import type { Account } from '@/types';
 import { themedStyles } from '@/theme/themedStyles';
 import { useAccountTileWidth, TILE_GAP, TILE_HEIGHT } from './useAccountTileWidth';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { timing } from '@/lib/animation';
 import { DURATIONS } from '@/lib/motionTimings';
 
 /** Accounts shown in the row; the rest are one tap away under "See all". */
@@ -63,16 +64,16 @@ export function HomeAccounts({
       scrollX.value = e.contentOffset.x;
     },
     onBeginDrag: () => {
-      moving.value = withTiming(1, { duration: DURATIONS.quick });
+      moving.value = withTiming(1, timing(DURATIONS.quick));
     },
     onEndDrag: () => {
-      moving.value = withTiming(0, { duration: DURATIONS.quick });
+      moving.value = withTiming(0, timing(DURATIONS.quick));
     },
     onMomentumBegin: () => {
-      moving.value = withTiming(1, { duration: DURATIONS.quick });
+      moving.value = withTiming(1, timing(DURATIONS.quick));
     },
     onMomentumEnd: () => {
-      moving.value = withTiming(0, { duration: DURATIONS.quick });
+      moving.value = withTiming(0, timing(DURATIONS.quick));
     },
   });
   if (accounts.length === 0) {

@@ -210,7 +210,7 @@ export function AddChatScreen() {
           <View style={s.foot}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Edit in the form"
+              accessibilityLabel="Edit in form"
               onPress={switchToForm}
               hitSlop={8}
               style={withPressed(s.footBtn)}

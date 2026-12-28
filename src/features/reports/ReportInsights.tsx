@@ -4,6 +4,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { Text } from '@/components/Text';
 import { theme } from '@/constants/theme';
 import { softTint } from '@/components/softTint';
+import { haptics } from '@/lib/haptics';
 import { withPressedTint } from '@/lib/pressed';
 import { useAccent } from '@/theme/AccentContext';
 import { MoonPhase } from './MoonPhase';
@@ -97,7 +98,10 @@ export function ReportInsights({
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ expanded }}
-          onPress={() => setExpanded((v) => !v)}
+          onPress={() => {
+            haptics.tap();
+            setExpanded((v) => !v);
+          }}
           style={withPressedTint(accent, s.more)}
         >
           <Text style={s.moreText}>

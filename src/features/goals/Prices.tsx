@@ -1,4 +1,5 @@
 import { Text } from '@/components/Text';
+import { haptics } from '@/lib/haptics';
 import { formatMoneyExact as money } from '@/lib/money';
 import { wishStyles as s } from './wish.styles';
 import { useState, useEffect } from 'react';
@@ -35,7 +36,10 @@ export function Prices({ item }: { item: Wish }) {
         accessibilityRole="button"
         accessibilityState={{ expanded }}
         onPressIn={() => setWarm(true)}
-        onPress={() => setExpanded(!expanded)}
+        onPress={() => {
+          haptics.tap();
+          setExpanded(!expanded);
+        }}
         style={[s.line, { minHeight: 44 }]}
       >
         <Text style={s.title}>Price history ({prices.length})</Text>

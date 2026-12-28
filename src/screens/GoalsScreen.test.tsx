@@ -29,7 +29,7 @@ jest.mock('@/components/ModalSheet', () => ({
     title === 'Record purchase' ||
     title === 'New wish' ||
     title === 'Wish details' ||
-    title === 'Delete permanently' ? (
+    title === 'Delete for good' ? (
       <>
         {children}
         {footer}
@@ -372,9 +372,9 @@ it('requires confirmation before permanently deleting a removed wish', async () 
   tap('Removed');
   tap('Open Lamp,');
   await settle(60);
-  tap('Delete permanently');
+  tap('Delete for good');
   expect(await listWishes()).toHaveLength(1);
-  tap('Delete permanently');
+  tap('Delete for good');
   await settle(120);
   expect(await listWishes()).toHaveLength(0);
   expect(tree.root.findAllByType(WishSheet)).toHaveLength(0);

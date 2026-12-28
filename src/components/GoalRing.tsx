@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import Animated, { useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { timing } from '@/lib/animation';
 import { DURATIONS } from '@/lib/motionTimings';
 import { homeInk } from '@/theme/ink';
 
@@ -21,7 +22,7 @@ export function GoalRing({ percent, color, size = 64 }: { percent: number; color
   useLayoutEffect(() => {
     const duration = opened.current ? DURATIONS.spendGlide : DURATIONS.ringDraw;
     if (filled > 0) opened.current = true;
-    drawn.set(reduceMotion ? filled : withTiming(filled, { duration }));
+    drawn.set(reduceMotion ? filled : withTiming(filled, timing(duration)));
   }, [filled, reduceMotion, drawn]);
   const sweep = useAnimatedProps(() => ({
     strokeDashoffset: circumference - drawn.get(),

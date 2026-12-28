@@ -2,6 +2,7 @@ import { memo, ReactNode, useEffect, useMemo, useState } from 'react';
 import { View, Pressable, Animated } from 'react-native';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
+import { haptics } from '@/lib/haptics';
 import { withPressed, withPressedTint } from '@/lib/pressed';
 import { Collapsible } from '@/components/Collapsible';
 import { DURATIONS } from '@/lib/motionTimings';
@@ -73,7 +74,10 @@ export function CategoryTile({
             onWarm?.(category);
           }}
           onPressOut={onPressOut}
-          onPress={() => onPress(category)}
+          onPress={() => {
+            if (count) haptics.tap();
+            onPress(category);
+          }}
           onLongPress={() => onLongPress(category)}
           accessibilityRole="button"
           accessibilityLabel={spoken}
@@ -112,7 +116,10 @@ export function CategoryTile({
         style={[styles.tile, nested && styles.tileNested, animatedStyle]}
         onPressIn={onPressIn}
         onPressOut={onPressOut}
-        onPress={() => onPress(category)}
+        onPress={() => {
+          if (count) haptics.tap();
+          onPress(category);
+        }}
         onLongPress={() => onLongPress(category)}
         accessibilityRole="button"
         accessibilityLabel={spoken}
@@ -324,7 +331,10 @@ export function CategorySection({
         <>
           <Pressable
             onPressIn={() => setWarmUnused(true)}
-            onPress={() => setShowUnused((v) => !v)}
+            onPress={() => {
+              haptics.tap();
+              setShowUnused((v) => !v);
+            }}
             accessibilityRole="button"
             accessibilityState={{ expanded: showUnused }}
             style={withPressed(styles.unused)}

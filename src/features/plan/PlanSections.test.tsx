@@ -1,6 +1,6 @@
 /**
  * Plan's new sections on their own: the prompts they show when there's nothing yet, goals with amounts
- * hidden, and the runway without a spending account. The full screen is in PlanScreen.test.tsx.
+ * hidden, and the runway without a spending account.
  */
 import { useState } from 'react';
 import { create, act, ReactTestRenderer } from 'react-test-renderer';

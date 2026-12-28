@@ -8,6 +8,7 @@ import { Text } from '@/components/Text';
 import { CountUpAmount } from '@/components/CountUpAmount';
 import { useStacked } from '@/hooks/useStacked';
 import { theme } from '@/constants/theme';
+import { haptics } from '@/lib/haptics';
 import { formatMoney } from '@/lib/money';
 import { withPressed } from '@/lib/pressed';
 import { homeInk } from '@/theme/ink';
@@ -121,7 +122,10 @@ export function ActivityHero({
           accessibilityLabel={calendarAction}
           accessibilityState={{ expanded: calendarOpen }}
           onPressIn={() => setWarm(true)}
-          onPress={onToggleCalendar}
+          onPress={() => {
+            haptics.tap();
+            onToggleCalendar();
+          }}
           style={withPressed(styles.calendarToggle)}
         >
           <Feather name="calendar" size={16} color={homeInk.link} />

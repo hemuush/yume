@@ -4,6 +4,7 @@ import { Collapsible } from '@/components/Collapsible';
 import { Text } from '@/components/Text';
 import Feather from '@expo/vector-icons/Feather';
 import { theme } from '@/constants/theme';
+import { haptics } from '@/lib/haptics';
 import { formatMoney, formatMoneyExact } from '@/lib/money';
 import { usePressScale } from '@/hooks/usePressScale';
 import { screenStyles as h, SCREEN } from '@/components/screenStyles';
@@ -138,7 +139,10 @@ export function NeedsYouRow({
         ) : (
           <Pressable
             onPressIn={() => setWarm(true)}
-            onPress={() => setMenu((v) => !v)}
+            onPress={() => {
+              haptics.tap();
+              setMenu((v) => !v);
+            }}
             accessibilityRole="button"
             accessibilityState={{ expanded: menu }}
             accessibilityLabel={`More for ${item.title}`}
