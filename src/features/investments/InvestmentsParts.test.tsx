@@ -240,6 +240,7 @@ describe('InvestmentPanel actions', () => {
     const ordered = tree.root.findAll(
       (n) => (n.props.title === 'Update value' || n === history()[0]) && n.props.onPress
     );
+    expect(ordered).toContain(history()[0]);
     expect(ordered[0].props.title).toBe('Update value');
     act(() =>
       buttons(tree)

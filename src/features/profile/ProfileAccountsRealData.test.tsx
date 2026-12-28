@@ -225,7 +225,7 @@ describe('adding an account', () => {
     });
     await create_(tree);
     expect(await accounts()).toEqual([]);
-    expect(texts(tree).some((t) => /day/i.test(t) && /(1|31|valid|between)/i.test(t))).toBe(true);
+    expect(texts(tree)).toContain('Statement and due days are days of the month, from 1 to 31');
     act(() => tree.unmount());
   });
 
@@ -439,7 +439,7 @@ describe('archiving, unarchiving and deleting an account', () => {
     await spend(id);
     const { tree } = await openDetail(id);
     const { message } = await archiveFlow(tree, id);
-    expect(message).not.toMatch(/repeating/);
+    expect(message).not.toMatch(/scheduled|paused/i);
     act(() => tree.unmount());
   });
 

@@ -67,5 +67,7 @@ it('says the first thing that is wrong, naming the limit only on a card', () => 
   expect(readAccountForm(form({ type: 'credit_card', creditLimitMinor: NaN })).error).toBe(
     'Enter a valid opening balance and credit limit'
   );
-  expect(readAccountForm(form({ type: 'credit_card', statementDay: '40' })).error).toBeTruthy();
+  expect(readAccountForm(form({ type: 'credit_card', statementDay: '40', dueDay: '25' })).error).toBe(
+    'Statement and due days are days of the month, from 1 to 31'
+  );
 });

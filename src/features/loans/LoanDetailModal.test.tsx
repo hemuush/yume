@@ -452,7 +452,7 @@ it('identifies an outstanding loan with no schedule as incomplete', async () => 
 });
 
 it('allows recording an overdue EMI on a defaulted loan', async () => {
-  setup([installment(1, todayIso)]);
+  setup([installment(1, addDaysToIsoDate(todayIso, -5))]);
   const loan = makeLoan('l1', 'Test Lender', { status: 'defaulted' });
   mockGetLoanById.mockResolvedValueOnce(loan);
   const tree = await render(loan);

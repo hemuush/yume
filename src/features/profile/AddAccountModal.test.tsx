@@ -171,12 +171,14 @@ describe('Investment account type', () => {
     investment: {},
   };
 
-  it('replaces the track-its-value switch: Investment is a type and there is no switch', async () => {
+  it('is a type of its own, with no switch to track its value', async () => {
+    const { ToggleSwitch } = require('@/components/ToggleSwitch');
     const { tree } = await render();
-    expect(byProps(tree, { label: 'Investment' })).toBeDefined();
-    expect(
-      tree.root.findAll((n) => typeof n.type === 'function' && n.props.title === 'Track its value')
-    ).toHaveLength(0);
+    for (const label of ['Savings', 'Investment']) {
+      await act(async () => byProps(tree, { label }).props.onPress());
+      expect(byProps(tree, { label }).props.active).toBe(true);
+      expect(tree.root.findAllByType(ToggleSwitch)).toHaveLength(0);
+    }
   });
 
   it('shows kind and money-comes-from only for an investment, offering plain accounts in its currency', async () => {
@@ -313,15 +315,19 @@ describe('Credit card minimum due', () => {
     await fillCard(tree);
     await act(async () => byProps(tree, { label: 'Minimum due (%)' }).props.onChangeText('150'));
     await save(tree);
+    expect(texts(tree)).toContain('Minimum due is a share of the statement, from 0 to 100%');
     expect(mockCreateAccount).not.toHaveBeenCalled();
     act(() => tree.unmount());
   });
 
   it('is not offered for any other type', async () => {
     const { tree } = await render();
-    expect(
-      tree.root.findAll((n) => typeof n.type === 'function' && n.props.label === 'Minimum due (%)')
-    ).toHaveLength(0);
+    for (const label of ['Bank', 'Cash', 'Wallet', 'Savings', 'Investment']) {
+      await act(async () => byProps(tree, { label }).props.onPress());
+      expect(
+        tree.root.findAll((n) => typeof n.type === 'function' && n.props.label === 'Minimum due (%)')
+      ).toHaveLength(0);
+    }
     act(() => tree.unmount());
   });
 });

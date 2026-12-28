@@ -23,7 +23,7 @@ const row = (progress: number, animKey: string) => (
   <PlanMoneyRow
     icon={null}
     title="Food"
-    value="â‚¹100"
+    value="₹100"
     progress={{ pct: progress, color: '#123456', animKey }}
     accessibilityLabel="Food"
     onPress={jest.fn()}

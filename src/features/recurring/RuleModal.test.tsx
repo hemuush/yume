@@ -258,7 +258,7 @@ it.each([true, false])('confirms a status change from active=%s before writing',
   const disclosure = tree.root.find((n) => n.props.title === 'More options' && typeof n.type !== 'string');
   // Disclosure content mounts only when expanded.
   const button = disclosure.findAll((n) => n.props.accessibilityRole === 'button' && n.props.onPress)[0];
-  if (button) act(() => button.props.onPress());
+  act(() => button.props.onPress());
   const label = active ? 'Pause scheduled entry' : 'Resume scheduled entry';
   act(() => tree.root.find((n) => n.props.label === label && n.props.onPress).props.onPress());
   expect(setRecurringRuleActive).not.toHaveBeenCalled();

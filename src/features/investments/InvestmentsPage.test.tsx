@@ -230,22 +230,23 @@ describe('Investments page', () => {
   });
 
   it('lists the SIPs with where each comes from and the month’s total', async () => {
+    mockRules.mockResolvedValue([sip, { ...sip, id: 'r2', toAccountId: 'gold', amountMinor: 2_500_00 }]);
     const shown = texts(await render());
     // The pieces of the caption are glued with non-breaking spaces so a date never splits; read them as spaces.
     expect(shown.some((t) => / · from HDFC · next /.test(t.replace(/\u00A0/g, ' ')))).toBe(true);
     // Each piece is whole: a wrap can fall between them, never inside the date.
     const caption = shown.find((t) => /from\u00A0HDFC/.test(t))!;
     expect(caption.split(' · ').every((piece) => !/ /.test(piece))).toBe(true);
-    expect(shown.join(' ')).toContain('SIPs');
-    expect(shown.join(' ')).toContain(inr(10_000_00));
+    // The heading adds up every running SIP; each row shows its own.
+    expect(shown).toContain(`SIPs · ${inr(12_500_00)} a month`);
+    expect(shown).toContain(inr(10_000_00));
   });
 
   it('masks every figure while savings are hidden', async () => {
     mockHide = true;
     const shown = texts(await render()).join(' ');
-    expect(shown).not.toContain(inr(538_000_00));
-    expect(shown).not.toContain(inr(438_000_00));
     expect(shown).toContain('••••');
+    expect(shown).not.toMatch(/₹\d/);
   });
 
   it('opens Add as a transfer into the holding from its funding account, once a holding is picked', async () => {
@@ -349,12 +350,12 @@ describe('Investments page', () => {
     expect(shown.some((t) => t.includes('Matures 1 Mar 2099'))).toBe(true);
   });
 
-  it('hides the trend and the split until there is something to show', async () => {
-    mockAccounts.mockResolvedValue([bank, fund]);
+  it('leaves the trend out until there are two points to draw', async () => {
+    const { PortfolioChart } = require('@/features/investments/PortfolioChart');
+    expect((await render()).root.findAllByType(PortfolioChart)).toHaveLength(1);
+    mockAccounts.mockResolvedValue([bank, { ...fund, createdAt: `${daysAgo(0)} 10:00:00` }]);
     mockHistory.mockResolvedValue({ flows: [], valuations: [] });
-    const shown = texts(await render());
-    expect(shown).not.toContain('Where it sits');
-    expect(shown).not.toContain('6 months');
+    expect((await render()).root.findAllByType(PortfolioChart)).toHaveLength(0);
   });
 
   it('invites a first investment when there are none', async () => {

@@ -9,6 +9,7 @@ jest.mock('@/components/CountUpAmount', () => {
   return { CountUpAmount: ({ minor }: { minor: number }) => <RNText>{formatMoney(minor)}</RNText> };
 });
 
+import { Skeleton } from '@/components/Skeleton';
 import { theme } from '@/constants/theme';
 import { toLocalIsoDate } from '@/lib/date';
 import { LoansHero } from './LoansHero';
@@ -100,8 +101,9 @@ describe('LoansHero', () => {
   });
 
   it('shows a skeleton and none of the figures while loading', () => {
-    const shown = texts(render(totals(), true));
-    expect(shown).not.toContain('You owe');
+    const tree = render(totals(), true);
+    expect(tree.root.findAllByType(Skeleton).length).toBeGreaterThan(0);
+    expect(texts(tree)).toEqual([]);
   });
 
   it('keeps the payoff timeline behind a disclosure and reveals every loan on demand', () => {

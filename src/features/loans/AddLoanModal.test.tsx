@@ -108,7 +108,8 @@ describe('add loan', () => {
     await fillStepOne(tree);
     await act(async () => byId(tree, 'Interest rate (% a year)').props.onChangeText(''));
     await act(async () => footerButton(tree, 'Next').props.onPress());
-    expect(hasId(tree, 'Disbursement date')).toBe(false);
+    // Still on the first step: the dates are on the second.
+    expect(tree.root.findAllByType(DateField)).toHaveLength(0);
     expect(JSON.stringify(tree.toJSON())).toContain('Enter the interest rate');
   });
 

@@ -104,7 +104,6 @@ it('keeps first-install actions above three-button navigation and lets the numbe
     );
   try {
     expect(avoidingStyle().marginBottom).toBe(48);
-    expect(avoidingStyle().marginBottom).toBe(48);
     await act(async () =>
       tree.root
         .find(
@@ -135,15 +134,11 @@ async function press(node: ReactTestInstance) {
   });
 }
 
-// Everything is on one page now: nothing to step through.
-async function goToAccountStep(_tree: ReactTestRenderer) {}
-
 // Loads RN's lazily-required components once up front with a generous budget: a cold parallel run can outlast
-// a test's limit. Walks to the account step, whose inputs only render there; loading in-test timed out.
+// a test's limit.
 beforeAll(async () => {
   createAccountMock.mockResolvedValue({});
   const tree = await render();
-  await goToAccountStep(tree);
   await act(async () => {
     tree.unmount();
   });
@@ -158,10 +153,9 @@ describe('Onboarding account step', () => {
     saveMonthMock.mockResolvedValue(undefined);
   });
 
-  it('with no account picked, finishes from the accounts step without asking about the month', async () => {
+  it('with no account picked, finishes without creating any', async () => {
     const onDone = jest.fn();
     const tree = await render(onDone);
-    await goToAccountStep(tree);
     await press(byLabel(tree, 'Bank account'));
     await press(byLabel(tree, 'Cash'));
     await press(cta(tree));
@@ -250,7 +244,7 @@ describe('Onboarding account step', () => {
     expect(shownText(tree)).toContain('Add your pay to see what is left each month.');
   });
 
-  it('a failed save stays on the month step, and Skip this step still finishes', async () => {
+  it('a failed save of the month stays on the page, and Skip setup still finishes', async () => {
     const onDone = jest.fn();
     saveMonthMock.mockRejectedValueOnce(new Error('disk full.'));
     const tree = await render(onDone);
@@ -271,7 +265,6 @@ describe('Onboarding account step', () => {
   it('creates starter accounts once when Get started is pressed twice before rerender', async () => {
     const onDone = jest.fn();
     const tree = await render(onDone);
-    await goToAccountStep(tree);
     let release!: () => void;
     createAccountMock.mockImplementationOnce(
       () =>
@@ -296,7 +289,6 @@ describe('Onboarding account step', () => {
   it('creates the picked accounts with their typed balance, then finishes', async () => {
     const onDone = jest.fn();
     const tree = await render(onDone);
-    await goToAccountStep(tree);
 
     await press(byLabel(tree, 'UPI wallet')); // off by default — turn it on
     await act(async () => {
@@ -316,7 +308,6 @@ describe('Onboarding account step', () => {
 
   it('an unpicked account is not created', async () => {
     const tree = await render();
-    await goToAccountStep(tree);
     await press(byLabel(tree, 'Cash')); // on by default — turn it off
     await press(cta(tree));
     expect(createAccountMock.mock.calls.map((c) => c[0].name)).toEqual(['Bank account']);
@@ -326,7 +317,6 @@ describe('Onboarding account step', () => {
     const onDone = jest.fn();
     createAccountMock.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error('disk full'));
     const tree = await render(onDone);
-    await goToAccountStep(tree);
 
     await press(cta(tree));
     expect(onDone).not.toHaveBeenCalled();
@@ -341,7 +331,6 @@ describe('Onboarding account step', () => {
   it('Skip setup always finishes without creating anything', async () => {
     const onDone = jest.fn();
     const tree = await render(onDone);
-    await goToAccountStep(tree);
     await press(byLabel(tree, 'Skip setup'));
     expect(createAccountMock).not.toHaveBeenCalled();
     expect(onDone).toHaveBeenCalledTimes(1);
@@ -476,6 +465,11 @@ describe('Onboarding restore from a backup', () => {
 
   it('is offered under Get started', async () => {
     const tree = await render();
-    expect(byLabel(tree, 'I have a Yume backup')).toBeTruthy();
+    const buttons = tree.root
+      .findAll((n) => typeof n.props.onPress === 'function')
+      .map((n) => n.props.testID ?? n.props.accessibilityLabel);
+    const start = buttons.indexOf('onboarding-cta');
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(buttons.lastIndexOf('I have a Yume backup')).toBeGreaterThan(start);
   });
 });

@@ -51,7 +51,7 @@ jest.mock('@/db/valuations', () => ({
 import { UpdateValueSheet } from './UpdateValueSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { addValuation, updateValuation, deleteValuation, restoreValuation } from '@/db/valuations';
-import { toLocalIsoDate } from '@/lib/date';
+import { addDaysToIsoDate, toLocalIsoDate } from '@/lib/date';
 import { dayMonthMaybeYear } from '@/lib/dateLabels';
 import type { Account } from '@/types';
 
@@ -266,11 +266,13 @@ describe('deposit estimate', () => {
     const { r } = render({ account: fd });
     expect(shown(r)).toContain('grown at 7% a year');
     expect(shown(r)).toContain('An estimate: use your bank’s figure when you have it.');
-    expect(shown(r)).not.toContain('Use ₹10,00,000');
+    // What it has grown to, not the old figure.
+    const offered = Number(/Use ₹([\d,]+)/.exec(shown(r))![1].replace(/,/g, ''));
+    expect(offered).toBeGreaterThan(1_000_000);
   });
 
   it('says "1 day", not "1 days", when the last update was yesterday', () => {
-    const yesterday = toLocalIsoDate(new Date(Date.now() - 86_400_000));
+    const yesterday = addDaysToIsoDate(today, -1);
     const fd = {
       ...account,
       currentBalanceMinor: 1_000_000_00,

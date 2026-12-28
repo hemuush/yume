@@ -44,7 +44,7 @@ it('preserves stored paise when the occurrence amount is untouched', async () =>
   });
 });
 it.each([
-  ['the run after it', null, '2026-11-19'],
+  ['the day before the run after it', null, '2026-11-19'],
   ['the end of the entry', '2026-10-31', '2026-10-31'],
 ])('can be put off no further than %s', async (_until, endDate, latest) => {
   await act(async () => {

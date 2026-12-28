@@ -242,7 +242,7 @@ describe('the due date in the pay sheet', () => {
     expect(next.tree.root.findByType(DraftCard).props.kicker).toContain(String(year + 1));
     act(() => next.tree.unmount());
     const now = await render(todayIso);
-    expect(now.tree.root.findByType(DraftCard).props.kicker).not.toContain(String(year + 1));
+    expect(now.tree.root.findByType(DraftCard).props.kicker).not.toContain(String(year));
     expect(now.tree.root.findByType(DraftCard).props.kicker).toMatch(/^EMI #3 · due\u00A0/);
     act(() => now.tree.unmount());
   });

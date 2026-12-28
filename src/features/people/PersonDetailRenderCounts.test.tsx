@@ -41,10 +41,11 @@ jest.mock('@/components/FormInput', () => ({
     require('react').createElement(require('react-native').View, { testID: 'note', ...props }),
 }));
 jest.mock('@/components/DateField', () => ({ DateField: () => null }));
-const mockMenu: { visible: boolean } = { visible: false };
+const mockMenu: { visible: boolean; close: () => void } = { visible: false, close: () => {} };
 jest.mock('@/components/ActionSheet', () => ({
-  ActionSheet: (props: { visible: boolean }) => {
+  ActionSheet: (props: { visible: boolean; onClose: () => void }) => {
     mockMenu.visible = props.visible;
+    mockMenu.close = props.onClose;
     return null;
   },
 }));
@@ -153,6 +154,9 @@ describe('the history page', () => {
     expect(mockDrawn.rows).toBe(3);
     act(() => menuButtons(tree)[0].props.onPress({ stopPropagation: () => {} }));
     expect(mockMenu.visible).toBe(true);
+    expect(mockDrawn.rows).toBe(3);
+    act(() => mockMenu.close());
+    expect(mockMenu.visible).toBe(false);
     expect(mockDrawn.rows).toBe(3);
   });
 

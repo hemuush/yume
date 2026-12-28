@@ -2,7 +2,6 @@
  * What the notification settings draw again for a switch: flipping one draws the page once (not once for the choice, once
  * for the saved answer and once for the delivery check), and only the row that changed.
  */
-import { Text } from 'react-native';
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 
 jest.setTimeout(90000);
@@ -128,7 +127,6 @@ it('shows each choice at once and keeps it once saved', async () => {
   await settle(50);
   expect(valueOf('Refund follow-ups')).toBe(true);
   expect(mockPrefs.refundAlerts).toBe(true);
-  expect(tree.root.findAllByType(Text).length).toBeGreaterThan(0);
 });
 
 it('draws the page once for a switch, however many answers come back', async () => {
