@@ -209,6 +209,26 @@ describe('split payments', () => {
     expect(await listTransactions()).toHaveLength(0);
   });
 
+  it('a bill posted by a repeating rule stays that rule’s when split and when the split is edited', async () => {
+    const bill = await createTransaction({
+      type: 'expense',
+      accountId: bank,
+      categoryId: groceries,
+      amountMinor: 9_000,
+      date: '2026-09-27',
+      ruleId: 'rent-rule',
+    });
+    const parts = [
+      { categoryId: groceries, amountMinor: 4_000 },
+      { categoryId: household, amountMinor: 5_000 },
+    ];
+    const payment = { accountId: bank, date: '2026-09-27', parts };
+    const splitId = await saveSplit({ ...payment, replacesEntryId: bill.id });
+    expect((await getSplitParts(splitId)).map((p) => p.ruleId)).toEqual(['rent-rule', 'rent-rule']);
+    await saveSplit({ ...payment, splitId });
+    expect((await getSplitParts(splitId)).map((p) => p.ruleId)).toEqual(['rent-rule', 'rent-rule']);
+  });
+
   it('Tidy up never calls two identical splits a repeat', async () => {
     await dmart();
     await dmart();
