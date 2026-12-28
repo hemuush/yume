@@ -31,6 +31,7 @@ export function useActivityFigures({
   const headline = useMemo(() => privateComparison(comparison, hideAmounts), [comparison, hideAmounts]);
   const scopedSpend = useMemo(() => netActivitySpend(narrowedTransactions), [narrowedTransactions]);
   const unsettled = comparisonPending || comparisonFailed;
+  const periodIsCurrent = today >= loadedPeriod.fromDate && today <= loadedPeriod.toDate;
   return {
     spentMinor: narrowedTo || !headline || unsettled ? scopedSpend : headline.current.expenseMinor,
     incomeMinor: unsettled ? 0 : (headline?.current.incomeMinor ?? 0),
@@ -42,9 +43,11 @@ export function useActivityFigures({
     compareLabel:
       loadedPeriod.scope === 'week' && loadedPeriod.fromDate
         ? weekCompareLabel(weekContaining(parseLocalIsoDate(loadedPeriod.fromDate)), today)
-        : today >= loadedPeriod.fromDate && today < loadedPeriod.toDate
-          ? 'same days last month'
-          : 'last month',
-    periodIsCurrent: today >= loadedPeriod.fromDate && today <= loadedPeriod.toDate,
+        : !periodIsCurrent
+          ? 'the month before'
+          : today < loadedPeriod.toDate
+            ? 'same days last month'
+            : 'last month',
+    periodIsCurrent,
   };
 }

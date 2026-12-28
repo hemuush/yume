@@ -144,9 +144,14 @@ export function SpendBarChart({
         const heightPct = (barPx / MAX_BAR_HEIGHT) * 100;
         const selected = selectedKey === bar.key;
         if (bar.state) {
-          // Not a day of this week's month, or not here yet: a small quiet dot, never tappable.
+          // A day of the neighbouring month, or a day or week not here yet: a small quiet dot, never tappable.
           return (
-            <View key={bar.key} style={styles.col} accessibilityElementsHidden importantForAccessibility="no">
+            <View
+              key={bar.key}
+              style={styles.col}
+              accessibilityElementsHidden
+              importantForAccessibility="no-hide-descendants"
+            >
               <View style={[styles.barTrack, styles.trackOutside]}>
                 <View style={styles.outsideDay} />
               </View>
@@ -208,7 +213,13 @@ export function SpendBarChart({
       {picked && (
         // The picked day's amount, drawn last on a row laid out like the columns: it is not cut by the capsule (which
         // clips its children to 26 dp and its own height), and it stays over the next capsules and the average's name.
-        <View pointerEvents="none" style={styles.bubbleRow}>
+        // The bar itself reads the amount out.
+        <View
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={styles.bubbleRow}
+        >
           {bars.map((bar) => (
             <View key={bar.key} style={styles.bubbleCol}>
               {bar === picked && (
@@ -301,9 +312,8 @@ const styles = themedStyles(() =>
       paddingHorizontal: 7,
       paddingVertical: 3,
       borderRadius: 8,
-      backgroundColor: theme.colors.action,
     },
-    bubbleText: { fontFamily: theme.font.bodyBold, fontSize: 11, color: theme.colors.surface },
+    bubbleText: { fontFamily: theme.font.bodyBold, fontSize: 11, color: theme.colors.onInk },
     bubbleNub: {
       position: 'absolute',
       bottom: -3,
@@ -311,7 +321,6 @@ const styles = themedStyles(() =>
       width: 6,
       height: 6,
       borderRadius: 1,
-      backgroundColor: theme.colors.action,
       transform: [{ rotate: '45deg' }],
     },
     average: {

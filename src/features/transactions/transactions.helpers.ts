@@ -4,7 +4,7 @@ import type { ValuationEvent } from '@/db/valuations';
 import { getCachedCurrency } from '@/db/settings';
 import type { ActivityFilter } from './activityFilter';
 import { toLocalIsoDate, parseLocalIsoDate, addDaysToIsoDate, addMonthsToIsoDate } from '@/lib/date';
-import { dayMonth, dayMonthYear, weekdayDayMonthMaybeYear, longMonth } from '@/lib/dateLabels';
+import { dayMonth, dayMonthMaybeYear, weekdayDayMonthMaybeYear, longMonth } from '@/lib/dateLabels';
 import { weekRangesInMonth } from './spendChart';
 import { isSavingsEntry } from '@/lib/privateSummary';
 import { SEARCH_MIN_CHARS } from './searchLimits';
@@ -79,17 +79,17 @@ export function previousRangeFor(
   };
 }
 
-/** What the headline's change pill compares against: "last week", or "same days last week" for a part-week. */
+/**
+ * What the headline's change compares against: "last week" from this week, "the week before" from an earlier one, and
+ * "same days …" for a part-week.
+ */
 export function weekCompareLabel(week: { start: string; end: string }, todayIso: string): string {
-  const partial =
-    week.start !== addDaysToIsoDate(week.end, -6) || (todayIso >= week.start && todayIso < week.end);
-  return partial ? 'same days last week' : 'last week';
+  const current = todayIso >= week.start && todayIso <= week.end;
+  const partial = week.start !== addDaysToIsoDate(week.end, -6) || (current && todayIso < week.end);
+  const before = current ? 'last week' : 'the week before';
+  return partial ? `same days ${before}` : before;
 }
 
-/**
- * Consecutive same-date runs — relies on `txs` already being date-sorted (the query's own ORDER BY), not a
- * separate grouping pass over unsorted data.
- */
 const NO_INVESTMENTS: ReadonlySet<string> = new Set();
 
 /** A value update of an investment, shown as a quiet line on its day under Activity's Invest chip. */
@@ -110,6 +110,10 @@ export function groupWithNotes(
   return [...byDate.values()].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 }
 
+/**
+ * Consecutive same-date runs — relies on `txs` already being date-sorted (the query's own ORDER BY), not a
+ * separate grouping pass over unsorted data.
+ */
 export function groupByDate(txs: Transaction[]): { date: string; items: Transaction[] }[] {
   const groups: { date: string; items: Transaction[] }[] = [];
   for (const tx of txs) {
@@ -183,7 +187,7 @@ export function entryDateLabel(iso: string, today: Date): string {
  * so "11 Nov" in 2024 and "11 Nov" in 2025 can be told apart.
  */
 export function searchDayLabel(iso: string, today: Date): string {
-  return iso.slice(0, 4) === String(today.getFullYear()) ? dayMonth(iso) : dayMonthYear(iso);
+  return dayMonthMaybeYear(iso, today);
 }
 
 /**

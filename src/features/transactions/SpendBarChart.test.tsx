@@ -191,6 +191,16 @@ describe('SpendBarChart calm chart', () => {
     act(() => r.unmount());
   });
 
+  it('hides the picked bubble and the placeholder days from a screen reader, labels and all', () => {
+    const r = render('2026-10-01');
+    for (const text of ['₹13484', '30', '3']) {
+      let node = r.root.findAllByType(Text).find((t) => [t.props.children].flat().join('') === text)!.parent;
+      while (node && node.props.importantForAccessibility !== 'no-hide-descendants') node = node.parent;
+      expect(node).not.toBeNull();
+    }
+    act(() => r.unmount());
+  });
+
   it('lets the average’s name step aside only where the picked amount would be drawn over it', () => {
     const days = ['01', '02', '03', '04', '05'].map((d): SpendBar => ({
       key: `2026-10-${d}`,

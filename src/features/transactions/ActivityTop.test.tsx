@@ -32,6 +32,7 @@ function headline(over: Partial<React.ComponentProps<typeof TransactionsHeadline
         incomeMinor={579_600}
         expenseChangeMinor={-231_000}
         viewScope="week"
+        compareLabel="last week"
         bars={[]}
         onPressDay={jest.fn()}
         selectedKey={null}

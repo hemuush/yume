@@ -7,11 +7,11 @@ export interface SpendBar {
   /** What shows under the bar — a weekday initial for a daily bar, a day-range ("6–12") for a weekly one. */
   label: string;
   totalMinor: number;
-  /** True for the bar covering today — draws the highlight ring. */
+  /** True for the bar covering today: its label is bold. */
   isCurrent: boolean;
   /**
-   * A week's seven fixed columns include non-bar days: 'outside' = a day of the neighbouring month (faint
-   * dot, named by a note above), 'future' = not happened yet (faint baseline). Neither can be tapped.
+   * A bar that is not one: 'outside' = a day of the neighbouring month in a week's seven fixed columns, 'future' = a
+   * day, or a month's week, that has not started. Both are a faint dot, cannot be tapped, and stay out of the average.
    */
   state?: 'outside' | 'future';
 }
@@ -69,7 +69,7 @@ export function weekRangesInMonth(monthStart: string, monthEnd: string): { start
 }
 
 /**
- * One bar per calendar week of a month (Month scope).
+ * One bar per calendar week of a month (Month scope); a week still to come is empty, as a day to come is in a week.
  */
 export function buildWeeklySpendBars(
   transactions: Transaction[],
@@ -80,11 +80,12 @@ export function buildWeeklySpendBars(
   return weekRangesInMonth(monthStart, monthEnd).map(({ start, end }) => {
     const startDay = parseLocalIsoDate(start).getDate();
     const endDay = parseLocalIsoDate(end).getDate();
-    return {
+    const base = {
       key: start,
       label: startDay === endDay ? String(startDay) : `${startDay}–${endDay}`,
-      totalMinor: sumExpenses(transactions, start, end),
       isCurrent: todayIso >= start && todayIso <= end,
     };
+    if (start > todayIso) return { ...base, totalMinor: 0, state: 'future' as const };
+    return { ...base, totalMinor: sumExpenses(transactions, start, end) };
   });
 }
