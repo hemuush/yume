@@ -64,6 +64,18 @@ describe('AddPersonModal', () => {
     expect(texts(tree)).not.toContain('Enter a name');
   });
 
+  it('asks before dropping a typed name, and forgets it once discarded', async () => {
+    const alert = jest.spyOn(require('@/components/AppDialog'), 'showAlert').mockImplementation(() => {});
+    const { tree } = await render();
+    await act(async () => nameField(tree).props.onChangeText('Test Person'));
+    await act(async () => tree.root.findByType(ModalSheet).props.onClose());
+    expect(nameField(tree).props.value).toBe('Test Person');
+    const buttons = alert.mock.calls[0][2] as { text: string; onPress?: () => void }[];
+    await act(async () => buttons.find((b) => b.text === 'Discard')!.onPress!());
+    expect(nameField(tree).props.value).toBe('');
+    alert.mockRestore();
+  });
+
   it('saves the trimmed name, clears the field and reports it', async () => {
     mockCreatePerson.mockResolvedValueOnce({ id: 'new', name: 'Test Person' });
     const { tree, onCreated } = await render();
