@@ -58,6 +58,8 @@ import { listPeople } from '@/db/people';
 import {
   getRangeComparison,
   getCarryInMinor,
+  getOlderMoney,
+  getSetAside,
   getTodaySpend,
   getMonthPaceInputs,
   getStillToPayThisMonth,
@@ -73,7 +75,8 @@ import { getTidyUpReport, findStartingBalances } from '@/db/tidyUp';
 import { findMonthlyPatterns, findUnscheduledSubscriptions } from '@/db/subscriptions';
 import { purchaseMatches } from '@/db/wishlist';
 import { loadNeedsYou } from '@/features/home/needsYouData';
-import { INCOME_ROWS, SPEND_AMOUNT, SPEND_ROWS } from '@/db/spendSql';
+import { runOlderMoney, type MonthMoney } from '@/db/setAside';
+import { INCOME_ROWS, PUBLIC_CATEGORY_FAMILY, SPEND_AMOUNT, SPEND_ROWS } from '@/db/spendSql';
 import { periodRange, previousPeriodRange, CURRENT_PERIOD } from '@/lib/period';
 import { addDaysToIsoDate, addMonthsToIsoDate, toLocalIsoDate } from '@/lib/date';
 
@@ -158,6 +161,27 @@ describe(`a ${ENTRIES.toLocaleString('en-US')}-entry ledger`, () => {
               firstMonth != null && point.month! >= firstMonth && point.month! <= todayIso.slice(0, 7)
             );
           }
+        }
+      }
+    );
+
+    it.each([false, true])(
+      'uses older money for savings month by month as the rows say (private categories hidden: %p)',
+      async (hide) => {
+        const notPrivate = hide ? ` AND ${PUBLIC_CATEGORY_FAMILY}` : '';
+        const months = await mockRaw.getAllAsync<MonthMoney>(
+          `SELECT substr(t.date, 1, 7) AS month,
+             SUM(CASE WHEN t.type = 'income'${notPrivate} THEN t.amount_minor
+                      WHEN t.type = 'expense'${notPrivate} THEN -t.amount_minor ELSE 0 END) AS keptMinor,
+             SUM(CASE WHEN t.type = 'transfer' THEN t.amount_minor ELSE 0 END) AS savedMinor
+           FROM transactions t GROUP BY month ORDER BY month`
+        );
+        // The four everyday accounts opened with ₹50,000 each.
+        const used = runOlderMoney(months, 4 * 5000000);
+        expect(used.size).toBeGreaterThan(0);
+        for (const { month } of months) {
+          const { usedMinor } = await getOlderMoney({ start: `${month}-01`, end: `${month}-31` }, hide);
+          expect([month, usedMinor]).toEqual([month, used.get(month) ?? 0]);
         }
       }
     );
@@ -307,6 +331,8 @@ describe(`a ${ENTRIES.toLocaleString('en-US')}-entry ledger`, () => {
             listTransactions({ fromDate: range.start, toDate: range.end, limit: 6 }),
             getRangeComparison(range, previousPeriodRange(CURRENT_PERIOD), 'month'),
             getCarryInMinor(range.start, false),
+            getOlderMoney(range, false),
+            getSetAside(undefined, false),
             listAccounts(),
             listCategories(),
             listLoans(),
@@ -358,6 +384,8 @@ describe(`a ${ENTRIES.toLocaleString('en-US')}-entry ledger`, () => {
             listTransactions({ fromDate: range.start, toDate: range.end, limit: 5 }),
             getPeriodSummary(range),
             getCarryInMinor(range.start, false),
+            getOlderMoney(range, false),
+            getSetAside(undefined, false),
             listAccounts(true),
             listCategories(true),
             getStillToPayThisMonth(),
@@ -379,8 +407,9 @@ describe(`a ${ENTRIES.toLocaleString('en-US')}-entry ledger`, () => {
           ]);
           await Promise.all([listAccounts(true), countTransactions(), listLoans(), listPeople()]);
         },
-        // Accounts, categories, loans, rules and this month's summary are each read once between them all.
-        41,
+        // Accounts, categories, loans, rules and this month's summary are each read once between them all. What is
+        // set aside (goals, SIPs still to come) is two reads of its own.
+        43,
         2000,
       ],
       [

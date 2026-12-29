@@ -176,4 +176,11 @@ it('shows no run past a schedule’s end date', async () => {
   const last = addDaysToIsoDate(today, -14);
   await mockTestDb.runAsync('UPDATE recurring_rules SET end_date = ? WHERE id = ?', [last, id]);
   expect((await getNextDueWidgetData())?.dateIso).toBe(last);
+
+  // Long unanswered, but not over yet: the next one leads.
+  await mockTestDb.runAsync(
+    'UPDATE recurring_rules SET next_run_date = ?, interval_count = 4, end_date = ? WHERE id = ?',
+    [addDaysToIsoDate(today, -40), addDaysToIsoDate(today, 100), id]
+  );
+  expect((await getNextDueWidgetData())?.dateIso).toBe(addDaysToIsoDate(today, 16));
 });
