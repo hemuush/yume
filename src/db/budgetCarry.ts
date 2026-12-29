@@ -1,6 +1,7 @@
-import { getDb } from './client';
+import { getDb, type AppDb } from './client';
 import { newId } from '@/lib/id';
 import { BUDGETS_CARRIED_KEY, periodMonthOf } from './budgetList';
+import { getBudgetNudgesSent } from './settings';
 
 /** Budgets older than this are not brought back: after a year away they say little about today. */
 const MAX_MONTHS_BACK = 12;
@@ -10,6 +11,19 @@ const monthIndex = (periodMonth: string) => {
   return y * 12 + m - 1;
 };
 const monthAt = (index: number) => `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`;
+
+/**
+ * Whether a budget of this month was deleted, as far as anything still shows it: an alert was sent for a budget that is
+ * gone. A deleted budget leaves no other trace, so for the rest nothing is assumed.
+ */
+async function hadDeletedBudget(tx: AppDb, periodMonth: string, nudges: string[]): Promise<boolean> {
+  for (const key of nudges) {
+    const [budgetId, month] = key.split(':');
+    if (month !== periodMonth) continue;
+    if (!(await tx.getFirstAsync('SELECT id FROM budgets WHERE id = ?', [budgetId]))) return true;
+  }
+  return false;
+}
 
 /**
  * Budgets carry on until they are stopped: on a new month every budget of the last month is copied into it, once.
@@ -30,6 +44,8 @@ export async function carryBudgetsForward(periodMonth: string = periodMonthOf())
   // Nearly every call ends here, without a write.
   if (isDone((await db.getFirstAsync<{ value: string }>(readDone, [BUDGETS_CARRIED_KEY]))?.value)) return 0;
 
+  // Read before the transaction, which must not wait for another reader.
+  const nudges = await getBudgetNudgesSent().catch(() => []);
   let added = 0;
   await db.withTransactionAsync(async (tx) => {
     const stored = (await tx.getFirstAsync<{ value: string }>(readDone, [BUDGETS_CARRIED_KEY]))?.value;
@@ -51,7 +67,8 @@ export async function carryBudgetsForward(periodMonth: string = periodMonthOf())
       // No budgets yet: nothing to carry and nothing to remember.
       if (!last?.month) return;
       from = monthIndex(last.month);
-      if (from === target) {
+      // So was one that is empty because its budgets were deleted: those must not come back by themselves.
+      if (from === target || (await hadDeletedBudget(tx, periodMonth, nudges))) {
         offer = true;
         from = null;
       }

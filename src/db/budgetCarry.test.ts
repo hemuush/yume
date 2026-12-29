@@ -90,3 +90,58 @@ it('does not redo a month when the date steps back over midnight', async () => {
   expect(await carryBudgetsForward('2026-10')).toBe(0);
   expect(await carryBudgetsForward('2026-11')).toBe(0);
 });
+
+describe('the month the update came in', () => {
+  const sent = (key: string) =>
+    mockDb.runAsync("INSERT INTO settings (key, value) VALUES ('budget_nudges_sent', ?)", [
+      JSON.stringify([key]),
+    ]);
+
+  it('does not bring back a budget that an alert shows was deleted this month; it can still be continued', async () => {
+    await add('food', '2026-10');
+    const gone = await add('food', '2026-11');
+    await sent(`${gone.id}:2026-11:near`);
+    await deleteBudget(gone.id);
+    expect(await carryBudgetsForward('2026-11')).toBe(0);
+    expect(await inMonth('2026-11')).toEqual([]);
+    expect((await listLapsedBudgets('2026-11')).map((l) => l.categoryId)).toEqual(['food']);
+    expect(await carryBudgetsForward('2026-12')).toBe(0);
+  });
+
+  it('is not put off by an alert of an earlier month', async () => {
+    await add('food', '2026-10');
+    await sent('gone:2026-10:over');
+    expect(await carryBudgetsForward('2026-11')).toBe(1);
+  });
+});
+
+it('fills this month after an older backup, made before budgets carried on, is put back', async () => {
+  await add('food', '2026-10');
+  await carryBudgetsForward('2026-11');
+  // The restore replaces the budgets and the note of the month that was done together.
+  await mockDb.execAsync("DELETE FROM budgets; DELETE FROM settings WHERE key = 'budgets_carried_month'");
+  await add('fun', '2026-09');
+  resetSettingsCache();
+  expect(await carryBudgetsForward('2026-11')).toBe(1);
+  expect(await inMonth('2026-11')).toEqual(['fun']);
+});
+
+it('crosses the new year', async () => {
+  await carryBudgetsForward('2026-12');
+  await add('food', '2026-12');
+  await carryBudgetsForward('2026-12');
+  expect(await carryBudgetsForward('2027-01')).toBe(1);
+  expect(await inMonth('2027-01')).toEqual(['food']);
+});
+
+it('puts nothing in when saving fails, and does it on the next try', async () => {
+  await add('food', '2026-10');
+  await add('fun', '2026-10');
+  await mockDb.execAsync(
+    "CREATE TRIGGER full BEFORE INSERT ON settings BEGIN SELECT RAISE(ABORT, 'disk is full'); END"
+  );
+  await expect(carryBudgetsForward('2026-11')).rejects.toThrow('disk is full');
+  expect(await inMonth('2026-11')).toEqual([]);
+  await mockDb.execAsync('DROP TRIGGER full');
+  expect(await carryBudgetsForward('2026-11')).toBe(2);
+});
