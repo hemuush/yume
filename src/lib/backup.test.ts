@@ -166,6 +166,44 @@ it('keeps this phone’s widget privacy when restoring an older or less-private 
   );
 });
 
+it('keeps amounts hidden when restoring a backup made while they were shown', async () => {
+  const setHidden = (value: string) =>
+    mockTestDb.runAsync(
+      "INSERT INTO settings (key,value) VALUES ('hide_sensitive_amounts',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+      [value]
+    );
+  const hidden = () =>
+    mockTestDb.getFirstAsync("SELECT value FROM settings WHERE key='hide_sensitive_amounts'");
+  await setHidden('0');
+  const shown = await buildBackupSnapshot();
+  await setHidden('1');
+  const kept = await buildBackupSnapshot();
+  await restoreFromSnapshot(shown);
+  expect(await hidden()).toEqual({ value: '1' });
+  // A new phone, with no choice of its own, takes the backup's.
+  await mockTestDb.runAsync("DELETE FROM settings WHERE key='hide_sensitive_amounts'");
+  await restoreFromSnapshot(kept);
+  expect(await hidden()).toEqual({ value: '1' });
+});
+
+it('rejects a file whose loan rate is text, changing nothing', async () => {
+  const before = await buildBackupSnapshot();
+  const loan = {
+    id: 'l1',
+    direction: 'borrowed',
+    counterparty: 'Bank',
+    principal_minor: 100000,
+    interest_rate_annual_bp: '9% <b>',
+    tenure_months: 12,
+    start_date: '2026-01-01',
+    emi_amount_minor: 9000,
+    outstanding_principal_minor: 100000,
+  };
+  const snapshot = { ...before, tables: { ...before.tables, loans: [loan] } };
+  await expect(restoreFromSnapshot(snapshot)).rejects.toThrow(/a figure in “loans” isn’t a number/);
+  expect((await buildBackupSnapshot()).tables).toEqual(before.tables);
+});
+
 it('excludes unfinished drafts from export and discards imported drafts during restore', async () => {
   await mockTestDb.runAsync(
     "INSERT OR REPLACE INTO settings (key, value) VALUES ('entry_draft_v1', 'private unfinished draft')"
