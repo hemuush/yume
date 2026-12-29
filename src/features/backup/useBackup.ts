@@ -220,6 +220,50 @@ export function useBackup() {
       ]
     );
 
+  /** Shows the restore preview for a backup; the sheet's Restore does the rest. */
+  const confirmAndRestore = async (snapshot: BackupSnapshot, folderUri?: string) => {
+    setPending({ snapshot, folderUri, preview: await previewSnapshot(snapshot) });
+  };
+
+  const choosePickFolder = () =>
+    run('pick-folder', async () => {
+      const uri = await pickBackupFolder();
+      if (!uri) return;
+      const existing = await listLocalBackups(uri);
+      const latest = existing.find((file) => file.summary);
+      const startFolderBackups = async () => {
+        if (!(await unlockedForExport())) return;
+        await queueLocalBackup(async () => {
+          await writeLocalBackupNow(uri, { preserveExisting: true, adopt: true });
+        });
+      };
+      if (existing.length) {
+        showAlert(
+          'Backups found in this folder',
+          latest
+            ? `Latest backup: ${latest.exportedAt ? formatWhen(latest.exportedAt) : 'date unknown'} · ${latest.summary!.entries} ${latest.summary!.entries === 1 ? 'entry' : 'entries'}. Review it before replacing your app data, or keep your current data and start backing it up here.`
+            : 'Backup files exist, but none could be validated. They will be kept if you back up your current data here.',
+          [
+            { text: 'Cancel', style: 'cancel' },
+            ...(latest
+              ? [
+                  {
+                    text: 'Review latest backup',
+                    onPress: () =>
+                      void run('review-backup', async () => {
+                        await confirmAndRestore(await readLocalBackup(latest.uri), uri);
+                      }),
+                  },
+                ]
+              : []),
+            { text: 'Keep current data', onPress: () => void run('pick-folder', startFolderBackups) },
+          ]
+        );
+      } else {
+        await startFolderBackups();
+      }
+    });
+
   /** Everything after a restore succeeds: re-sync, then say so — offering Undo when a safety copy is in place. */
   const finishRestore = ({
     wishlistNotice,
@@ -257,11 +301,6 @@ export function useBackup() {
         { text: 'OK', onPress: goHome },
       ]
     );
-  };
-
-  /** Shows the restore preview for a backup; the sheet's Restore does the rest. */
-  const confirmAndRestore = async (snapshot: BackupSnapshot, folderUri?: string) => {
-    setPending({ snapshot, folderUri, preview: await previewSnapshot(snapshot) });
   };
 
   const restorePending = () =>
@@ -324,45 +363,6 @@ Restore anyway? Your current data would be replaced with no way back.`,
         );
       } finally {
         setRestoring(false);
-      }
-    });
-
-  const choosePickFolder = () =>
-    run('pick-folder', async () => {
-      const uri = await pickBackupFolder();
-      if (!uri) return;
-      const existing = await listLocalBackups(uri);
-      const latest = existing.find((file) => file.summary);
-      const startFolderBackups = async () => {
-        if (!(await unlockedForExport())) return;
-        await queueLocalBackup(async () => {
-          await writeLocalBackupNow(uri, { preserveExisting: true, adopt: true });
-        });
-      };
-      if (existing.length) {
-        showAlert(
-          'Backups found in this folder',
-          latest
-            ? `Latest backup: ${latest.exportedAt ? formatWhen(latest.exportedAt) : 'date unknown'} · ${latest.summary!.entries} ${latest.summary!.entries === 1 ? 'entry' : 'entries'}. Review it before replacing your app data, or keep your current data and start backing it up here.`
-            : 'Backup files exist, but none could be validated. They will be kept if you back up your current data here.',
-          [
-            { text: 'Cancel', style: 'cancel' },
-            ...(latest
-              ? [
-                  {
-                    text: 'Review latest backup',
-                    onPress: () =>
-                      void run('review-backup', async () => {
-                        await confirmAndRestore(await readLocalBackup(latest.uri), uri);
-                      }),
-                  },
-                ]
-              : []),
-            { text: 'Keep current data', onPress: () => void run('pick-folder', startFolderBackups) },
-          ]
-        );
-      } else {
-        await startFolderBackups();
       }
     });
 
