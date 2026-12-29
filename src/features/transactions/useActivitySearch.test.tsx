@@ -8,7 +8,11 @@ jest.mock('expo-router', () => ({
   useFocusEffect: (cb: () => void) => require('react').useEffect(cb, [cb]),
 }));
 const mockSearch = jest.fn(async (..._args: unknown[]): Promise<Transaction[]> => []);
-jest.mock('@/db/ledger', () => ({ searchTransactions: (...args: unknown[]) => mockSearch(...args) }));
+const mockTotals = jest.fn(async (..._args: unknown[]): Promise<unknown> => ({ count: 87 }));
+jest.mock('@/db/ledger', () => ({
+  searchTransactions: (...args: unknown[]) => mockSearch(...args),
+  getSearchTotals: (...args: unknown[]) => mockTotals(...args),
+}));
 const mockSetRecent = jest.fn(async (_list: string[]) => {});
 jest.mock('@/db/settings', () => ({
   RECENT_SEARCHES_KEPT: 3,
@@ -67,6 +71,43 @@ it('says there are more when the extra row comes back, and keeps only the first 
   await wait(300);
   expect(hook.result.current.results).toHaveLength(50);
   expect(hook.result.current.capped).toBe(true);
+});
+
+it('shows fifty more under the first ones without a loading state, and starts over with new text', async () => {
+  const all = Array.from({ length: 87 }, (_, i) => row(`r${i}`));
+  mockSearch.mockImplementation(async (_query, limit) => all.slice(0, limit as number));
+  await act(async () => hook.result.current.open());
+  type('coffee');
+  await wait(300);
+  expect(hook.result.current.totals).toEqual({ count: 87 });
+  let more!: Promise<void>;
+  act(() => {
+    more = hook.result.current.showMore('coffee');
+  });
+  expect(hook.result.current.loading).toBe(false);
+  expect(hook.result.current.results).toHaveLength(50);
+  await act(async () => more);
+  expect(hook.result.current.results).toHaveLength(87);
+  expect(hook.result.current.capped).toBe(false);
+  // An edit made from a result keeps them all listed.
+  await act(async () => hook.result.current.refresh());
+  expect(mockSearch).toHaveBeenLastCalledWith('coffee', 101);
+  type('coffees');
+  await wait(300);
+  expect(mockSearch).toHaveBeenLastCalledWith('coffees', 51);
+});
+
+it('still lists the matches when their totals cannot be read', async () => {
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  mockTotals.mockRejectedValueOnce(new Error('db locked'));
+  mockSearch.mockResolvedValue([row('a')]);
+  await act(async () => hook.result.current.open());
+  type('coffee');
+  await wait(300);
+  expect(hook.result.current.results).toHaveLength(1);
+  expect(hook.result.current.totals).toBeNull();
+  expect(hook.result.current.failed).toBe(false);
+  warn.mockRestore();
 });
 
 it('lets only the newest query write results', async () => {

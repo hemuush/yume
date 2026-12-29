@@ -1,12 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { searchTransactions } from '@/db/ledger';
+import { getSearchTotals, searchTransactions, type SearchTotals } from '@/db/ledger';
 import { getRecentSearches, setRecentSearches, RECENT_SEARCHES_KEPT } from '@/db/settings';
 import type { Transaction } from '@/types';
 import { SEARCH_MIN_CHARS, SEARCH_RESULT_LIMIT } from './searchLimits';
 
 const NO_RESULTS: Transaction[] = [];
+/** How many matched in all and what they add up to. The list still shows without it. */
+async function readTotals(query: string, hideAmounts: boolean): Promise<SearchTotals | null> {
+  try {
+    return await getSearchTotals(query, undefined, hideAmounts);
+  } catch (e) {
+    console.warn('Search totals could not be read:', e);
+    return null;
+  }
+}
 // Fires the actual DB query this long after the last keystroke — typing
 // "zomato" shouldn't run five separate queries for "z", "zo", "zom" ...
 const SEARCH_DEBOUNCE_MS = 300;
@@ -22,13 +31,15 @@ export function useActivitySearch(hideAmounts = false) {
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const [resultScope, setResultScope] = useState<{ query: string; hideAmounts: boolean } | null>(null);
-  // More matched than the list shows (it holds the newest SEARCH_RESULT_LIMIT), so the list says so.
+  // More matched than the list shows (it holds the newest SEARCH_RESULT_LIMIT, and as many again per "Show more").
   const [capped, setCapped] = useState(false);
+  const [totals, setTotals] = useState<SearchTotals | null>(null);
+  const held = useRef(SEARCH_RESULT_LIMIT);
   // Shared by the typing effect and edits/deletes made from a search result, so the list never shows a
   // stale or deleted row. Closing/clearing the box bumps it too.
   const seq = useRef(0);
   const run = useCallback(
-    async (trimmed: string) => {
+    async (trimmed: string, { quiet = false }: { quiet?: boolean } = {}) => {
       const mine = ++seq.current;
       setFailed(false);
       if (trimmed.length < SEARCH_MIN_CHARS) {
@@ -37,21 +48,27 @@ export function useActivitySearch(hideAmounts = false) {
         setLoading(false);
         return;
       }
-      setLoading(true);
+      if (!quiet) setLoading(true);
+      const limit = held.current;
       try {
         // One more than the list holds: getting it back is how we know the list is not everything.
-        const found = hideAmounts
-          ? await searchTransactions(trimmed, SEARCH_RESULT_LIMIT + 1, undefined, true)
-          : await searchTransactions(trimmed, SEARCH_RESULT_LIMIT + 1);
+        const [found, sums] = await Promise.all([
+          hideAmounts
+            ? searchTransactions(trimmed, limit + 1, undefined, true)
+            : searchTransactions(trimmed, limit + 1),
+          readTotals(trimmed, hideAmounts),
+        ]);
         if (mine === seq.current) {
-          setResults(found.slice(0, SEARCH_RESULT_LIMIT));
-          setCapped(found.length > SEARCH_RESULT_LIMIT);
+          setResults(found.slice(0, limit));
+          setCapped(found.length > limit);
+          setTotals(sums);
           setResultScope({ query: trimmed, hideAmounts });
         }
       } catch {
         if (mine === seq.current) {
           setResults([]);
           setCapped(false);
+          setTotals(null);
           setFailed(true);
           setResultScope({ query: trimmed, hideAmounts });
         }
@@ -60,6 +77,15 @@ export function useActivitySearch(hideAmounts = false) {
       }
     },
     [hideAmounts]
+  );
+
+  /** The next batch, under the ones already listed: nothing on screen is taken away while it loads. */
+  const showMore = useCallback(
+    (trimmed: string) => {
+      held.current += SEARCH_RESULT_LIMIT;
+      return run(trimmed, { quiet: true });
+    },
+    [run]
   );
 
   // Read through a ref by `refresh`: returning from the full add-transaction screen, or a save that doesn't leave
@@ -79,6 +105,7 @@ export function useActivitySearch(hideAmounts = false) {
     const trimmed = query.trim();
     // A new keystroke orphans any query still in flight, so its results can't land under the new text.
     seq.current++;
+    held.current = SEARCH_RESULT_LIMIT;
     if (trimmed.length < SEARCH_MIN_CHARS) {
       setResults([]);
       setCapped(false);
@@ -128,6 +155,7 @@ export function useActivitySearch(hideAmounts = false) {
     setQuery('');
     setResults([]);
     setCapped(false);
+    setTotals(null);
     setLoading(false);
     setResultScope(null);
   }, []);
@@ -155,6 +183,9 @@ export function useActivitySearch(hideAmounts = false) {
     loading: loading || (active && trimmed.length >= SEARCH_MIN_CHARS && !matching),
     failed: matching && failed,
     capped: matching && capped,
+    /** Null while searching, or when they could not be read. */
+    totals: matching ? totals : null,
+    showMore,
     recent,
     open,
     close,

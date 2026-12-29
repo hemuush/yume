@@ -90,6 +90,7 @@ jest.mock('@/db/ledger', () => ({
   listAccounts: async () => mockLedger.accounts,
   listCategories: async () => mockLedger.categories,
   searchTransactions: (...args: unknown[]) => mockSearchTransactions(...args),
+  getSearchTotals: jest.fn(async () => null),
   setDayOrder: jest.fn(),
 }));
 

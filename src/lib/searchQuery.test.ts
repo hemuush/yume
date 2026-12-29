@@ -53,6 +53,44 @@ describe('parseSearchQuery', () => {
     expect(parseSearchQuery('29/2', '2026-03-01').date).toBe('2024-02-29');
   });
 
+  it('reads a day with its year, in any common order', () => {
+    for (const q of [
+      '24 sep 2025',
+      '24th September 2025',
+      'sep 24 2025',
+      'sep 24, 2025',
+      '24/9/2025',
+      '24-09-25',
+      '24.9.2025',
+      '2025-09-24',
+    ])
+      expect(parse(q)).toEqual({ date: '2025-09-24', words: [] });
+    expect(parse('shoes 24 sep 2025')).toEqual({ date: '2025-09-24', words: [{ text: 'shoes' }] });
+    // A year still to come is taken as written: entries can be dated ahead.
+    expect(parse('5 jan 2027').date).toBe('2027-01-05');
+  });
+
+  it('reads a month with its year as that whole month', () => {
+    expect(parse('sep 2025')).toEqual({
+      date: null,
+      range: { from: '2025-09-01', to: '2025-09-30' },
+      words: [],
+    });
+    expect(parse('shoes february 2024')).toMatchObject({
+      range: { from: '2024-02-01', to: '2024-02-29' },
+      words: [{ text: 'shoes' }],
+    });
+  });
+
+  it('keeps a number that is no likely year as an amount', () => {
+    expect(parse('24 sep 2000')).toEqual({
+      date: '2026-09-24',
+      words: [{ text: '2000', amountMinor: { min: 199950, max: 200099 } }],
+    });
+    expect(parse('sep 5000').range).toBeUndefined();
+    expect(parse('31/2/2025').date).toBeNull();
+  });
+
   it('ignores impossible dates', () => {
     expect(parse('31/2')).toEqual({ date: null, words: [{ text: '31/2' }] });
   });
