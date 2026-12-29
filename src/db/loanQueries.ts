@@ -104,12 +104,19 @@ export async function getLoanSchedule(loanId: string): Promise<LoanPayment[]> {
   return rows.map(rowToLoanPayment);
 }
 
+/** The built-in spending category a late fee is filed under. */
+export const LATE_FEE_CATEGORY = 'Fees & Charges';
+
 /** What paying a loan's next EMI needs — see getLoanPaymentContext. */
 export interface LoanPaymentContext {
   direction: Loan['direction'];
   installment: LoanPayment;
   account: { id: string; name: string } | null;
+  /** Every account this EMI could go on instead. */
+  accounts: { id: string; name: string }[];
   categoryId: string | null;
+  /** Fees & Charges, for a late fee; null on a loan you gave, or when it is gone. */
+  feeCategoryId: string | null;
   /** The loan names an account that's since archived or gone, so `account` is a stand-in. */
   linkedAccountMissing: boolean;
 }
@@ -151,7 +158,9 @@ export async function getLoanPaymentContext(loanId: string): Promise<LoanPayment
     direction: loan.direction,
     installment: rowToLoanPayment(next),
     account,
+    accounts,
     categoryId: category?.id ?? null,
+    feeCategoryId: categories.find((c) => c.name === LATE_FEE_CATEGORY)?.id ?? null,
     linkedAccountMissing,
   };
 }

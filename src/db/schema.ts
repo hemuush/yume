@@ -170,6 +170,24 @@ CREATE TABLE IF NOT EXISTS transactions (
   CHECK (type = 'transfer' OR category_id IS NOT NULL)
 );
 
+-- What a loan looked like just before a prepayment or a correction to the bank's figures, so the latest one can be
+-- undone exactly (db/loanChanges.ts). Changes made before this table existed have no row and can't be undone.
+CREATE TABLE IF NOT EXISTS loan_changes (
+  id TEXT PRIMARY KEY,
+  loan_id TEXT NOT NULL REFERENCES loans(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK (kind IN ('prepayment','correction')),
+  date TEXT NOT NULL,
+  -- The entries it recorded (JSON list of ids): the prepayment and its charge. None for a correction.
+  transaction_ids TEXT NOT NULL DEFAULT '[]',
+  -- A correction's effect on what is owed (new less old); 0 for a prepayment, whose own entry says it.
+  owed_change_minor INTEGER NOT NULL DEFAULT 0,
+  -- The loan's figures and its unpaid EMIs before (JSON), and a key of the state it left.
+  before_state TEXT NOT NULL,
+  after_key TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_loan_changes_loan ON loan_changes(loan_id);
+
 CREATE TABLE IF NOT EXISTS savings_goals (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,

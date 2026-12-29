@@ -4,8 +4,10 @@ import { styles } from './transactions.styles';
 
 const LINKED: Record<NonNullable<TransactionLink>['kind'], string> = {
   loan: 'A loan EMI payment can’t be edited directly. Undo it to put the EMI back to pending.',
-  person: 'A Friends & family entry can’t be edited directly. Undo it to remove it from their balance too.',
-  'loan-unlinked': 'This is a loan disbursement or prepayment. Editing isn’t supported yet.',
+  person:
+    'To change its amount, date or note, open it in their history in Friends & family. Undo removes it from their balance too.',
+  'loan-unlinked':
+    'A loan recorded this: money lent or borrowed, a fee or a prepayment. The latest prepayment can be undone from the loan’s ⋯ menu, and a late fee goes with its EMI.',
   'refund-expected': 'To edit this entry, undo any refund received for it, then stop tracking.',
   'refund-received': 'To edit this refund, undo its receipt first.',
 };

@@ -24,12 +24,16 @@ jest.mock('@/components/DateField', () => ({
   DateField: (p: { value: string }) =>
     require('react').createElement(require('react-native').View, { testID: 'paid-on', value: p.value }),
 }));
+jest.mock('@/components/AmountField', () => ({ AmountField: () => null }));
+jest.mock('@/components/Chip', () => ({ Chip: () => null }));
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 
 import { PayInstallmentSheet } from './PayInstallmentSheet';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { DraftCard } from '@/components/DraftCard';
 import { DateField } from '@/components/DateField';
+import { AmountField } from '@/components/AmountField';
+import { Chip } from '@/components/Chip';
 import { toLocalIsoDate, addDaysToIsoDate } from '@/lib/date';
 import type { LoanPayment } from '@/types';
 
@@ -110,6 +114,41 @@ describe('pay installment sheet', () => {
     expect(tree.root.findByType(DateField).props.maxDate).toBe(todayIso);
     await press(tree);
     expect(mockPay).toHaveBeenCalledWith('i1', { accountId: 'a1', categoryId: 'c1', paidDate: todayIso });
+  });
+
+  it('pays from another account this once, with a late fee filed on its own', async () => {
+    let tree!: ReactTestRenderer;
+    await act(async () => {
+      tree = create(
+        <PayInstallmentSheet
+          installment={installment(todayIso)}
+          account={{ id: 'a1', name: 'Main' }}
+          accounts={[
+            { id: 'a1', name: 'Main' },
+            { id: 'a2', name: 'Cash' },
+          ]}
+          categoryId="c1"
+          feeCategoryId="fees"
+          onClose={jest.fn()}
+          onPaid={jest.fn()}
+        />
+      );
+    });
+    act(() =>
+      tree.root
+        .findAllByType(Chip)
+        .find((c) => c.props.label === 'Cash')!
+        .props.onPress()
+    );
+    act(() => tree.root.findByProps({ label: 'Add a late fee' }).props.onPress());
+    act(() => tree.root.findByType(AmountField).props.onChangeText('590'));
+    await press(tree);
+    expect(mockPay).toHaveBeenCalledWith('i1', {
+      accountId: 'a2',
+      categoryId: 'c1',
+      paidDate: todayIso,
+      lateFee: { amountMinor: 59_000, categoryId: 'fees' },
+    });
   });
 
   it('dates an early payment today, never in the future', async () => {

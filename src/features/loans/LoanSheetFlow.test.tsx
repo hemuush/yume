@@ -59,6 +59,7 @@ jest.mock('@/db/loans', () => ({
   getLoanById: async () => ({ ...mockLoan }),
   getLoanSchedule: async () => [],
   getLoanRateHistory: async () => [],
+  getLastLoanChange: async () => null,
   updateLoanAccount: (...args: [string, string]) => mockUpdate(...args),
 }));
 jest.mock('@/db/ledger', () => ({

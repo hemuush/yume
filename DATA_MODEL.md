@@ -52,6 +52,8 @@ where `P` = principal, `r` = monthly interest rate (annual rate ÷ 12), `n` = te
 
 **Prepayment**: reduces outstanding principal immediately, keeps the EMI fixed, and regenerates the remaining schedule with a shorter tenure (`recalculateAfterPrepayment`). An optional prepayment/foreclosure charge is recorded separately (expense for a borrowed loan, income for a lent loan), never folded into the principal.
 
+**Undoing and correcting** (`loan_changes`, `src/db/loanChanges.ts`): a prepayment, and editing the EMI or balance to the bank's figures (`correctLoan`), each keep the loan's figures and unpaid EMIs as they were just before. The latest one can be undone exactly while the loan still is what it left (no EMI recorded, rate changed or edited since). Correcting rebuilds unpaid EMIs only and records nothing in an account; its `owed_change_minor` moves the net-worth trend from its date. Changes saved before this table existed have no row and stay as they are.
+
 **Floating-rate loans** (`rate_type = 'floating'`): `applyRateChange` records a rate change and offers the borrower's real choice — `keepEmi` (EMI fixed, tenure absorbs the change) or `keepTenure` (EMI recomputed to still finish on the same date). Every change is logged to `loan_rate_changes` so the rate history survives being overwritten.
 
 **Asset-backed loans**: a borrowed loan can record what it financed (`asset_label`) and that asset's current value (`asset_value_minor`). When set, the loan's net-worth contribution becomes its real equity (asset value − outstanding) instead of pure debt — see `loanNetWorthContribution` and `computeTrackedBalance` in `src/db/reportTrends.ts`; the You tab's Tracked balance shows the same terms (`trackedBalanceParts`).

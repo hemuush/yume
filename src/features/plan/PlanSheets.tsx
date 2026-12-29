@@ -95,7 +95,9 @@ export function PlanSheets({
           installment={paying.installment}
           direction={paying.direction}
           account={paying.account}
+          accounts={paying.accounts}
           categoryId={paying.categoryId}
+          feeCategoryId={paying.feeCategoryId}
           linkedAccountMissing={paying.linkedAccountMissing}
           balanceMinor={paying.account ? data?.balances[paying.account.id] : undefined}
           onClose={sheets.closePaying}

@@ -64,6 +64,7 @@ const TABLES = [
   'loans',
   'loan_payments',
   'loan_rate_changes',
+  'loan_changes',
   'transactions',
   'refund_expectations',
   'refund_receipts',

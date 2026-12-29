@@ -232,7 +232,7 @@ export async function createLoan(input: CreateLoanInput): Promise<Loan> {
 
 /**
  * Deletes a mis-entered loan (paid-off ones use `status: 'closed'`). Blocked if an installment has a real
- * transaction or a prepayment exists (no undo yet); its payments, disbursement and fee transactions cascade.
+ * transaction or a prepayment exists; its payments, disbursement and fee transactions cascade.
  */
 export async function deleteLoan(loanId: string): Promise<RowSnapshot[]> {
   const db = await getDb();
@@ -253,7 +253,7 @@ export async function deleteLoan(loanId: string): Promise<RowSnapshot[]> {
     );
     if (prepayment) {
       throw new Error(
-        'This loan has a recorded prepayment, which can’t be undone yet, so the loan can’t be deleted while that exists.'
+        'This loan has a recorded prepayment. Undo it first, from the loan’s ⋯ menu. One recorded before Yume could undo them stays, and the loan with it.'
       );
     }
     // Loan row first: loan_payments, loan_rate_changes and its transactions FK to it (ON DELETE CASCADE).
@@ -263,9 +263,10 @@ export async function deleteLoan(loanId: string): Promise<RowSnapshot[]> {
     if (!loanSnapshot) throw new Error('This loan is already deleted.');
     const payments = await captureRows(tx, 'loan_payments', 'loan_id = ?', [loanId]);
     const rateChanges = await captureRows(tx, 'loan_rate_changes', 'loan_id = ?', [loanId]);
+    const changes = await captureRows(tx, 'loan_changes', 'loan_id = ? ORDER BY rowid', [loanId]);
     const linkedTransactions = await captureRows(tx, 'transactions', 'loan_id = ?', [loanId]);
     await tx.runAsync('DELETE FROM loans WHERE id = ?', [loanId]);
-    result = [loanSnapshot, ...payments, ...rateChanges, ...linkedTransactions];
+    result = [loanSnapshot, ...payments, ...rateChanges, ...changes, ...linkedTransactions];
   });
   await rebuildNotificationsAfterCommit();
   return result;
