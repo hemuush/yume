@@ -1,3 +1,4 @@
+import { markJustAdded } from '@/lib/justAdded';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { showAlert } from '@/components/AppDialog';
 import { useUndoToast } from '@/components/UndoToast';
@@ -51,12 +52,13 @@ export function useBudgetActions({
       running.current = true;
       setContinuingId(item.categoryId);
       try {
-        await createBudget({
+        const made = await createBudget({
           categoryId: item.categoryId,
           limitAmountMinor: item.limitAmountMinor,
           rollover: item.rollover,
           periodMonth,
         });
+        if (made) markJustAdded([`budget:${made.id}`]);
         if (!mounted.current) return;
         haptics.tap();
         await reload();

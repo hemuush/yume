@@ -73,7 +73,6 @@ export const BudgetTile = memo(function BudgetTile({
         <ChangedGlow
           id={`budget:${progress.budget.id}`}
           signature={`${progress.spentMinor}|${progress.effectiveLimitMinor}`}
-          createdAt={progress.budget.createdAt}
           radius={theme.radius.xl}
         />
         <View style={styles.top}>

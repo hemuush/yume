@@ -34,7 +34,7 @@ export function PortfolioChart({
   /** Range chips, beside the key. They stay in place whatever the range has in it. */
   controls: React.ReactNode;
   /** The chosen stretch: a new one fades in. */
-  range: string;
+  range?: string;
 }) {
   const stacked = useStacked();
   // The stretch the card opened on is simply there; every change after that fades, back to it included.

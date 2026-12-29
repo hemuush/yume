@@ -1,3 +1,4 @@
+import { markJustAdded } from '@/lib/justAdded';
 import { useConfirmClose } from '@/hooks/useConfirmClose';
 import { useSheetMutation } from '@/hooks/useSheetMutation';
 import { useState } from 'react';
@@ -91,7 +92,8 @@ function BudgetForm({
       if (editing) {
         await updateBudget(editing.budget.id, { limitAmountMinor, rollover });
       } else {
-        await createBudget({ categoryId: categoryId!, limitAmountMinor, rollover });
+        const made = await createBudget({ categoryId: categoryId!, limitAmountMinor, rollover });
+        if (made) markJustAdded([`budget:${made.id}`]);
       }
     }, onSaved);
 

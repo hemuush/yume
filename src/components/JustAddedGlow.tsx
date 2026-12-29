@@ -13,6 +13,7 @@ import { softTint } from '@/components/softTint';
 export function JustAddedGlow({ ids, surface }: { ids: string[]; surface: JustAddedSurface }) {
   const [glow, start] = useGoldGlow();
   const version = useSyncExternalStore(subscribeJustAdded, justAddedVersion);
+  const idsKey = ids.join('|');
   // `ids` is compared through `idsKey`, so the effect starts the glow through an Effect Event instead of
   // depending on it.
   const startGlow = useEffectEvent(() => {

@@ -3,6 +3,7 @@ import { Animated, StyleSheet } from 'react-native';
 import { theme } from '@/constants/theme';
 import { useGoldGlow } from '@/hooks/useGoldGlow';
 import { onSettingsRestored } from '@/lib/dataEvents';
+import { takeJustAdded } from '@/lib/justAdded';
 import { themedStyles } from '@/theme/themedStyles';
 
 /** A card made this recently counts as just saved the first time it is drawn. */
@@ -33,7 +34,8 @@ export function ChangedGlow({
   id: string;
   /** What it shows; a change in this is what lights it. */
   signature: string;
-  createdAt: string;
+  /** When the thing was made, where it keeps that. */
+  createdAt?: string;
   radius?: number;
 }) {
   const [glow, start] = useGoldGlow();
@@ -43,7 +45,7 @@ export function ChangedGlow({
     seen.set(id, signature);
     if (seen.size > MAX_REMEMBERED) seen.delete(seen.keys().next().value!);
     if (before === signature) return;
-    if (before !== undefined || madeJustNow(createdAt)) start();
+    if (before !== undefined || madeJustNow(createdAt) || takeJustAdded([id], 'card')) start();
   });
   useEffect(() => {
     check();
