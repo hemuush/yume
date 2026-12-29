@@ -59,7 +59,8 @@ export async function insertTransactionRow(db: AppDb, input: CreateTransactionIn
 
 /**
  * Post-write notifications (queueSpendAlerts): a current-month expense may queue an alert (which rebuilds
- * notifications); anything else dated today still rebuilds (evening nudge skips a logged day), and so does money in or moved on any day. Never throws.
+ * notifications); anything else dated today still rebuilds (evening nudge skips a logged day), and so does money in or moved,
+ * or spent on a card, on any day. Never throws.
  */
 export async function checkOverspendForNewTransaction(input: CreateTransactionInput): Promise<void> {
   try {
@@ -69,8 +70,8 @@ export async function checkOverspendForNewTransaction(input: CreateTransactionIn
     const isCurrentMonth = input.date.slice(0, 7) === today.slice(0, 7);
     if (input.type === 'expense' && input.categoryId && isCurrentMonth) {
       await queueSpendAlerts(input.categoryId).catch(() => {});
-    } else if (input.date === today || input.type !== 'expense') {
-      // Money moved on any date can pay a card bill, whose reminders then stop.
+    } else if (input.date === today || input.type !== 'expense' || (await isCreditCard(input.accountId))) {
+      // Money moved on any date can pay a card bill, and an earlier spend on the card can add to it.
       void rebuildNotificationsAfterCommit();
     }
   } catch (e) {
@@ -78,6 +79,13 @@ export async function checkOverspendForNewTransaction(input: CreateTransactionIn
     // recurring rule, deactivate it).
     console.warn('Post-save notification check failed:', e);
   }
+}
+
+async function isCreditCard(accountId: string): Promise<boolean> {
+  const db = await getDb();
+  return !!(await db.getFirstAsync("SELECT 1 FROM accounts WHERE id = ? AND type = 'credit_card'", [
+    accountId,
+  ]));
 }
 
 export async function createTransaction(input: CreateTransactionInput): Promise<Transaction> {

@@ -338,7 +338,6 @@ export async function updateAccount(id: string, input: UpdateAccountInput): Prom
   }
   const db = await getDb();
   const isCard = input.type === 'credit_card';
-  let wasCard = false;
   await db.withTransactionAsync(async (tx) => {
     const current = await tx.getFirstAsync<{
       tracked: number;
@@ -349,13 +348,11 @@ export async function updateAccount(id: string, input: UpdateAccountInput): Prom
       maturity_date: string | null;
       invested_since: string | null;
       interest_rate_annual_bp: number | null;
-      type: string;
     }>(
-      'SELECT type, tracked, currency, investment_kind, funding_account_id, units, maturity_date, invested_since, interest_rate_annual_bp FROM accounts WHERE id = ?',
+      'SELECT tracked, currency, investment_kind, funding_account_id, units, maturity_date, invested_since, interest_rate_annual_bp FROM accounts WHERE id = ?',
       [id]
     );
     if (!current) throw new Error('Account not found');
-    wasCard = current.type === 'credit_card';
     const tracked =
       input.type !== 'savings' ? 0 : input.tracked === undefined ? current.tracked : input.tracked ? 1 : 0;
     const links = await resolveInvestmentLinks(
@@ -436,8 +433,9 @@ export async function updateAccount(id: string, input: UpdateAccountInput): Prom
       ]
     );
   });
-  // Its bill days, what it owed or its name may have changed; the save doesn't wait for the reminders.
-  if (isCard || wasCard) void rebuildNotificationsAfterCommit();
+  // A card's bill days or what it owed may have changed, and a scheduled transfer is named by its accounts. The save
+  // doesn't wait for the reminders.
+  void rebuildNotificationsAfterCommit();
   // The summary figures need the grouped query, not the bare row.
   const account = (await listAccounts(true)).find((a) => a.id === id);
   if (!account) throw new Error('Account not found');
@@ -496,6 +494,8 @@ export async function archiveAccount(id: string): Promise<void> {
 export async function unarchiveAccount(id: string): Promise<void> {
   const db = await getDb();
   await db.runAsync('UPDATE accounts SET archived = 0 WHERE id = ?', [id]);
+  // A card's bill is to be reminded of again.
+  void rebuildNotificationsAfterCommit();
 }
 
 interface DeletedAccount extends RowSnapshot {
@@ -589,6 +589,8 @@ export async function deleteAccount(id: string): Promise<DeletedAccount> {
       linkedFundedIds: funded.map((a) => a.id),
     };
   });
+  // A card added with money owed has bill reminders already, and nothing would take them back.
+  void rebuildNotificationsAfterCommit();
   return snapshot as unknown as DeletedAccount;
 }
 
@@ -620,4 +622,5 @@ export async function restoreAccount(snapshot: DeletedAccount): Promise<void> {
       );
     }
   });
+  void rebuildNotificationsAfterCommit();
 }

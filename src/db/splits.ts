@@ -112,8 +112,9 @@ export async function saveSplit(input: SaveSplitInput): Promise<string> {
     for (const categoryId of new Set(input.parts.map((part) => part.categoryId))) {
       await queueSpendAlerts(categoryId, { deferRebuild: true }).catch(() => {});
     }
-    await rebuildNotificationsAfterCommit();
   }
+  // Dated earlier too: it can be on a card's bill.
+  await rebuildNotificationsAfterCommit();
   return splitId;
 }
 
