@@ -173,14 +173,7 @@ export function buildSeries(
   const step = (e: (typeof events)[number]) => (e.kind === 'valuation' ? 1 : e.afterValue ? 2 : 0);
   events.sort((a, b) => a.date.localeCompare(b.date) || step(a) - step(b));
   const balances = new Map(
-    holdings.map((h) => [
-      h.id,
-      {
-        moved: 0,
-        adjustment: h.account.openingBalanceMinor + (h.account.correctedMinor ?? 0),
-        hasFlow: false,
-      },
-    ])
+    holdings.map((h) => [h.id, { moved: 0, adjustment: h.account.openingBalanceMinor, hasFlow: false }])
   );
   let cursor = 0;
   const at = (date: string): SeriesPoint => {

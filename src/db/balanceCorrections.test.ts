@@ -26,16 +26,16 @@ import {
   deleteAccount,
   getAccountBalance,
   accountHasRecords,
-  updateAccount,
   listAccounts,
+  updateAccount,
 } from '@/db/ledger';
+import { listInvestmentHistory } from '@/db/investmentHistory';
 import { getCarryInMinor, getNetWorthTrend, getPeriodSummary } from '@/db/reports';
 import { setDefaultCurrency } from '@/db/settings';
 import { addValuation } from '@/db/valuations';
-import { listInvestmentHistory } from '@/db/investmentHistory';
-import { buildPortfolio, buildSeries } from '@/lib/portfolio';
 import { buildBackupSnapshot, restoreFromSnapshot } from '@/lib/backup';
 import { addMonthsToIsoDate, toLocalIsoDate } from '@/lib/date';
+import { buildPortfolio, buildSeries } from '@/lib/portfolio';
 
 const today = toLocalIsoDate(new Date());
 let bank: string;
@@ -174,26 +174,42 @@ it('leaves net worth with its account when that is archived', async () => {
   expect((await getNetWorthTrend(2))[1].netWorthMinor).toBe(before);
 });
 
-it('leaves the gain of an account turned into an investment at its value less what went in', async () => {
-  const gold = await createAccount({ name: 'Gold', type: 'savings', openingBalanceMinor: 1_000_000 });
-  await setActualBalance(gold.id, 1_200_000);
-  await updateAccount(gold.id, {
-    name: 'Gold',
+it('counts a balance set before the account became an investment as money put in, the same on every screen', async () => {
+  const fund = await createAccount({ name: 'PPF', type: 'savings', openingBalanceMinor: 10_000_000 });
+  await setActualBalance(fund.id, 12_000_000);
+  await updateAccount(fund.id, {
+    name: 'PPF',
     type: 'savings',
-    openingBalanceMinor: 1_000_000,
+    openingBalanceMinor: 10_000_000,
     tracked: true,
   });
-  const now = async () => (await listAccounts()).find((a) => a.id === gold.id)!;
-  // Not valued yet: the chart says what the page's total does.
-  const page = buildPortfolio([await now()], 'INR', today);
-  expect(page.valueMinor).toBe(1_200_000);
-  expect(buildSeries(page, await listInvestmentHistory(), today).at(-1)!.valueMinor).toBe(1_200_000);
-  const valued = await addValuation(gold.id, { date: today, valueMinor: 1_500_000 });
-  const account = await now();
-  expect(account.currentBalanceMinor).toBe(1_500_000);
-  expect(account.investment).toMatchObject({ investedMinor: 1_000_000, gainMinor: 500_000 });
-  expect(account.investment!.gainMinor).toBe(valued.gainMinor);
-  expect(buildSeries(page, await listInvestmentHistory(), today).at(-1)!.valueMinor).toBe(1_500_000);
+  const figures = async () => {
+    const portfolio = buildPortfolio(await listAccounts(), 'INR', today);
+    const last = buildSeries(portfolio, await listInvestmentHistory(), today).at(-1);
+    return {
+      worth: portfolio.valueMinor,
+      chartWorth: last?.valueMinor,
+      putIn: portfolio.investedMinor,
+      chartPutIn: last?.putInMinor,
+      gain: portfolio.gainMinor,
+    };
+  };
+  expect(await figures()).toEqual({
+    worth: 12_000_000,
+    chartWorth: 12_000_000,
+    putIn: 12_000_000,
+    chartPutIn: 12_000_000,
+    gain: null,
+  });
+  const update = await addValuation(fund.id, { date: today, valueMinor: 12_100_000 });
+  expect(update.gainMinor).toBe(100_000);
+  expect(await figures()).toEqual({
+    worth: 12_100_000,
+    chartWorth: 12_100_000,
+    putIn: 12_000_000,
+    chartPutIn: 12_000_000,
+    gain: 100_000,
+  });
 });
 
 it('knows an account with no entries still has records that keep it from being deleted', async () => {

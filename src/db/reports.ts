@@ -234,7 +234,7 @@ export interface CategoryOverview {
   count: number;
   /** Per subcategory (the parent's own entries as "Other …"), largest first — see getSubcategoryBreakdown. */
   split: CategoryBreakdownItem[];
-  /** The last `months` calendar months ending with the period's last month, oldest first. */
+  /** The last `months` calendar months ending with the period's last month (this one while it runs), oldest first. */
   months: { month: string; totalMinor: number }[];
 }
 
@@ -267,7 +267,10 @@ export async function getCategoryOverview(
     [currency, range.start, range.end, categoryId, categoryId]
   );
 
-  const [y, m] = range.end.split('-').map(Number);
+  // A year still running ends the bars with this month, not with the ones to come.
+  const today = toIso(new Date());
+  const last = range.start <= today && today < range.end ? today : range.end;
+  const [y, m] = last.split('-').map(Number);
   const monthKeys = Array.from({ length: months }, (_, i) => {
     const d = new Date(y, m - 1 - (months - 1 - i), 1);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;

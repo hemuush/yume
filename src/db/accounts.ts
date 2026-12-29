@@ -92,13 +92,11 @@ function rowToAccount(row: AccountRow & BalanceColumns): Account {
   if (tracked) {
     const valuedAt = row.inv_valued_at ?? null;
     account.investment = {
-      investedMinor: row.opening_balance_minor + (row.inv_in ?? 0),
+      // Money found by "Set actual balance" before it became an investment was there already, like the opening amount.
+      investedMinor: row.opening_balance_minor + (row.corrected_minor ?? 0) + (row.inv_in ?? 0),
       takenOutMinor: row.inv_out ?? 0,
-      // value + taken out − invested, i.e. the valuation's gap plus income less expenses, and any balance corrections from
-      // before it was tracked (the ledger holds them, but they were never money put in).
-      gainMinor: valuedAt
-        ? adj + (row.corrected_minor ?? 0) + (row.inv_income ?? 0) - (row.inv_expense ?? 0)
-        : null,
+      // value + taken out − invested, i.e. the valuation's gap plus income less expenses.
+      gainMinor: valuedAt ? adj + (row.inv_income ?? 0) - (row.inv_expense ?? 0) : null,
       valuedAt,
       lastValueMinor: valuedAt ? (row.inv_last_value ?? null) : null,
       kind: (row.investment_kind as InvestmentKind | null) ?? null,
