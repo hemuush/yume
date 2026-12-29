@@ -20,7 +20,25 @@ export interface BalanceCorrection {
   amountMinor: number;
 }
 
-/** Saves the difference between `actualMinor` and the balance now. A card's balance is negative while money is owed. */
+/**
+ * What entries dated after `today` do to an account. Its balance counts them already, but the bank does not yet, so a
+ * correction must not: it would still be there when their day comes.
+ */
+const laterEntriesSql = `(${ledgerFlowSql('a')} - ${ledgerFlowSql('a', '?')})`;
+
+export async function getLaterEntriesMinor(
+  accountId: string,
+  today: string = toLocalIsoDate(new Date())
+): Promise<number> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{ later: number }>(
+    `SELECT ${laterEntriesSql} AS later FROM accounts a WHERE a.id = ?`,
+    [today, today, today, accountId]
+  );
+  return row?.later ?? 0;
+}
+
+/** Saves the difference between `actualMinor` and the balance today, entries still to come left out. A card's balance is negative while money is owed. */
 export async function setActualBalance(
   accountId: string,
   actualMinor: number,
@@ -34,8 +52,9 @@ export async function setActualBalance(
   await db.withTransactionAsync(async (tx) => {
     // The balance is read where the correction is written: an entry saved in between can't end up counted twice.
     const account = await tx.getFirstAsync<{ balance: number; tracked: number }>(
-      `SELECT a.opening_balance_minor + ${ledgerFlowSql('a')} AS balance, a.tracked AS tracked FROM accounts a WHERE a.id = ?`,
-      [accountId]
+      `SELECT a.opening_balance_minor + ${ledgerFlowSql('a')} - ${laterEntriesSql} AS balance, a.tracked AS tracked
+       FROM accounts a WHERE a.id = ?`,
+      [today, today, today, accountId]
     );
     if (!account) throw new Error('Account not found');
     if (account.tracked) throw new Error('An investment’s value is set with Update value instead.');
