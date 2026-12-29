@@ -4,6 +4,7 @@ import type { TransactionRow } from './rows';
 import { rebuildNotificationsAfterCommit } from './afterCommit';
 import { assertRestorableEntry, forgetDeletedEntry, keepDeletedEntry } from './recentlyDeleted';
 import { transactionLinkOn, type TransactionLink } from './transactions';
+import { rearmAfterDelete, rearmBudgetAlerts, recheckAfterUndo, recheckSpendAlerts } from './spendAlerts';
 import { captureRow, restoreRow, type RowSnapshot } from './undoSnapshot';
 
 /**
@@ -53,6 +54,7 @@ async function forEachPlain(
 export async function moveEntriesToCategory(ids: string[], categoryId: string): Promise<BulkResult> {
   const db = await getDb();
   const moved: { id: string; from: string }[] = [];
+  const spent: TransactionRow[] = [];
   let skipped: BulkResult['skipped'] = {};
   await db.withTransactionAsync(async (tx) => {
     const category = await tx.getFirstAsync<{ kind: string; archived: number }>(
@@ -66,10 +68,11 @@ export async function moveEntriesToCategory(ids: string[], categoryId: string): 
       if (row.category_id === categoryId) return null;
       await tx.runAsync('UPDATE transactions SET category_id = ? WHERE id = ?', [categoryId, row.id]);
       moved.push({ id: row.id, from: String(row.category_id) });
+      spent.push(row, { ...row, category_id: categoryId });
       return null;
     });
   });
-  if (moved.length) await rebuildNotificationsAfterCommit();
+  if (moved.length) await recheckCategories(spent);
   return {
     changed: moved.length,
     skipped,
@@ -136,7 +139,11 @@ export async function deleteEntries(ids: string[]): Promise<BulkResult> {
       await keepDeletedEntry(tx, snapshot);
     }
   });
-  if (rows.length) await rebuildNotificationsAfterCommit();
+  if (rows.length)
+    await rearmAfterDelete(
+      rows,
+      rows.map((snapshot) => snapshot.row)
+    );
   return { changed: rows.length, skipped, undo: { kind: 'delete', rows } };
 }
 
@@ -157,6 +164,7 @@ async function wholeSplitPicked(
 /** Takes one bulk change back, all of it. An entry moved again or deleted since is left where it is now. */
 export async function undoBulkChange(undo: BulkUndo): Promise<void> {
   const db = await getDb();
+  const spent: TransactionRow[] = [];
   await db.withTransactionAsync(async (tx) => {
     if (undo.kind === 'delete') {
       for (const snapshot of undo.rows) {
@@ -168,6 +176,10 @@ export async function undoBulkChange(undo: BulkUndo): Promise<void> {
       }
       return;
     }
+    for (const { id, from } of undo.moved) {
+      const row = await tx.getFirstAsync<TransactionRow>('SELECT * FROM transactions WHERE id = ?', [id]);
+      if (row && undo.column === 'category_id') spent.push(row, { ...row, category_id: from });
+    }
     for (const { id, from } of undo.moved)
       await tx.runAsync(`UPDATE transactions SET ${undo.column} = ? WHERE id = ? AND ${undo.column} = ?`, [
         from,
@@ -175,5 +187,17 @@ export async function undoBulkChange(undo: BulkUndo): Promise<void> {
         undo.to,
       ]);
   });
-  await rebuildNotificationsAfterCommit();
+  if (undo.kind === 'delete')
+    await recheckAfterUndo(
+      undo.rows,
+      undo.rows.map((snapshot) => snapshot.row)
+    );
+  else if (spent.length) await recheckCategories(spent);
+  else await rebuildNotificationsAfterCommit();
+}
+
+/** Budgets both the old and the new categories take part in: their alerts are checked again. */
+async function recheckCategories(rows: TransactionRow[]): Promise<void> {
+  await rearmBudgetAlerts(rows);
+  await recheckSpendAlerts(rows);
 }

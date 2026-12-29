@@ -89,7 +89,7 @@ export async function createTransaction(input: CreateTransactionInput): Promise<
     const id = await insertTransactionRow(tx, input);
     const row = await tx.getFirstAsync<TransactionRow>('SELECT * FROM transactions WHERE id = ?', [id]);
     created = rowToTransaction(found(row, 'entry'));
-    if (input.settles) await settleOccurrenceOn(tx, input.settles);
+    if (input.settles) await settleOccurrenceOn(tx, input.settles, input.amountMinor);
     for (const left of input.holdingsLeft ?? []) await recordHoldingLeftOn(tx, left);
     await input.afterWrite?.(tx);
   });

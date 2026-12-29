@@ -5,6 +5,17 @@ import type { TransactionType } from '@/types';
 import { addDaysToIsoDate, dayOfIsoDate, wholeDaysBetween } from '@/lib/date';
 import { advanceDate } from '@/lib/recurrence';
 import { rebuildAttentionNotificationsAfterCommit } from './afterCommit';
+import {
+  followAnnualBillOn,
+  nextBillPayment,
+  readBillGoalOn,
+  restoreBillGoalOn,
+  spendAnnualBillMoneyOn,
+  type BillGoalState,
+} from './annualBills';
+
+/** What settling did to a yearly bill's goal, for the one-tap undo that may follow. */
+const settledGoals = new Map<string, { before: BillGoalState | null; after: BillGoalState | null }>();
 
 /** Matching an entry typed in by hand to a scheduled one that is about to be recorded, and moving that one on. */
 
@@ -86,7 +97,8 @@ export async function findDueRule(entry: {
 /** Moves a schedule past the occurrence an entry was, inside the transaction that saves the entry. */
 export async function settleOccurrenceOn(
   tx: AppDb,
-  settles: Pick<DueRule, 'ruleId' | 'dueDate'>
+  settles: Pick<DueRule, 'ruleId' | 'dueDate'>,
+  paidMinor: number
 ): Promise<void> {
   const row = await tx.getFirstAsync<RecurringRuleRow>('SELECT * FROM recurring_rules WHERE id = ?', [
     settles.ruleId,
@@ -98,6 +110,14 @@ export async function settleOccurrenceOn(
     'UPDATE recurring_rules SET next_run_date = ?, active = ?, next_amount_minor = NULL, scheduled_date = NULL WHERE id = ?',
     [next, row.end_date && next > row.end_date ? 0 : 1, row.id]
   );
+  const before = await readBillGoalOn(tx, row.id);
+  await spendAnnualBillMoneyOn(tx, row.id, paidMinor);
+  if (!(row.end_date && next > row.end_date))
+    await followAnnualBillOn(tx, row.id, nextBillPayment(row), {
+      amountMinor: row.amount_minor,
+      date: next,
+    });
+  settledGoals.set(`${row.id}:${settles.dueDate}`, { before, after: await readBillGoalOn(tx, row.id) });
 }
 
 /** Takes back an entry logged with one tap a moment ago: the schedule it settled is due again, if it hasn't moved since. */
@@ -113,6 +133,8 @@ export async function unsettleOccurrence(due: DueRule): Promise<void> {
       'UPDATE recurring_rules SET next_run_date = ?, active = 1, next_amount_minor = ?, scheduled_date = ? WHERE id = ?',
       [due.dueDate, due.oneOff.amountMinor, due.oneOff.scheduledDate, row.id]
     );
+    const goal = settledGoals.get(`${row.id}:${due.dueDate}`);
+    if (goal) await restoreBillGoalOn(tx, goal.before, goal.after);
   });
   await rebuildAttentionNotificationsAfterCommit('recurringAlerts');
 }

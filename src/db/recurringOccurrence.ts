@@ -1,6 +1,13 @@
 import { MAX_AMOUNT_MINOR } from '@/lib/amountLimits';
 import { getDb } from './client';
-import { followAnnualBillOn, nextBillPayment, spendAnnualBillMoneyOn } from './annualBills';
+import {
+  followAnnualBillOn,
+  nextBillPayment,
+  readBillGoalOn,
+  restoreBillGoalOn,
+  spendAnnualBillMoneyOn,
+  type BillGoalState,
+} from './annualBills';
 import { assertActiveRuleTargets } from './transactionRules';
 import type { RecurringRuleRow } from './rows';
 import { advanceDate } from '@/lib/recurrence';
@@ -26,6 +33,8 @@ export interface OccurrenceUndo {
   before: RecurringRuleRow;
   after: RecurringRuleRow;
   entryId: string | null;
+  /** A yearly bill's goal, which paying or moving the bill changes too. */
+  goal?: { before: BillGoalState | null; after: BillGoalState | null };
 }
 
 /** Compare-and-set against the occurrence shown to the user; never silently act on a newer cycle. */
@@ -84,12 +93,15 @@ export async function changeNextOccurrence(
     );
   let entryId: string | null = null;
   let after: RecurringRuleRow | null = null;
+  let goalBefore: BillGoalState | null = null;
+  let goalAfter: BillGoalState | null = null;
   await db.withTransactionAsync(async (tx) => {
     const live = await tx.getFirstAsync<RecurringRuleRow>('SELECT * FROM recurring_rules WHERE id = ?', [
       ruleId,
     ]);
     if (!live || JSON.stringify(live) !== JSON.stringify(rule))
       throw new Error('This entry changed while you were editing. Close and reopen it.');
+    goalBefore = await readBillGoalOn(tx, ruleId);
     if (change.kind === 'change') {
       await tx.runAsync(
         'UPDATE recurring_rules SET next_run_date = ?, next_amount_minor = ?, scheduled_date = ? WHERE id = ?',
@@ -124,10 +136,17 @@ export async function changeNextOccurrence(
         });
     }
     after = await tx.getFirstAsync<RecurringRuleRow>('SELECT * FROM recurring_rules WHERE id = ?', [ruleId]);
+    goalAfter = await readBillGoalOn(tx, ruleId);
   });
   if (input) await checkOverspendForNewTransaction(input);
   await rebuildAttentionNotificationsAfterCommit('recurringAlerts');
-  return { ruleId, before: rule, after: found<RecurringRuleRow>(after, 'scheduled entry'), entryId };
+  return {
+    ruleId,
+    before: rule,
+    after: found<RecurringRuleRow>(after, 'scheduled entry'),
+    entryId,
+    goal: { before: goalBefore, after: goalAfter },
+  };
 }
 
 /**
@@ -159,6 +178,7 @@ export async function undoOccurrenceChange(undo: OccurrenceUndo): Promise<void> 
         undo.ruleId,
       ]
     );
+    if (undo.goal) await restoreBillGoalOn(tx, undo.goal.before, undo.goal.after);
   });
   await rebuildNotificationsAfterCommit();
 }

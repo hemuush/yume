@@ -178,6 +178,49 @@ export async function spendAnnualBillMoneyOn(db: AppDb, ruleId: string, paidMino
   await recordGoalActivity(db, goal.id, -used, left, 'reservation');
 }
 
+/** A linked goal as it stood before and after a bill's payment or move, so an undo can put it back. */
+export interface BillGoalState {
+  id: string;
+  reserved_amount_minor: number;
+  target_amount_minor: number;
+  target_date: string | null;
+  /** The last line of the goal's history at that moment. */
+  lastActivity: number;
+}
+
+export async function readBillGoalOn(db: AppDb, ruleId: string): Promise<BillGoalState | null> {
+  return db.getFirstAsync<BillGoalState>(
+    `SELECT g.id, g.reserved_amount_minor, g.target_amount_minor, g.target_date,
+       COALESCE((SELECT MAX(rowid) FROM goal_activity WHERE goal_id = g.id), 0) AS lastActivity
+     FROM annual_bill_goals b JOIN savings_goals g ON g.id = b.goal_id WHERE b.rule_id = ?`,
+    [ruleId]
+  );
+}
+
+/** Puts the goal back, with the history lines made since. Left alone if the goal has changed again. */
+export async function restoreBillGoalOn(
+  db: AppDb,
+  before: BillGoalState | null,
+  after: BillGoalState | null
+): Promise<void> {
+  if (!before || !after || before.id !== after.id) return;
+  const changed = await db.getFirstAsync<{ same: number }>(
+    `SELECT 1 AS same FROM savings_goals g WHERE g.id = ? AND g.reserved_amount_minor = ? AND g.target_amount_minor = ?
+       AND g.target_date IS ?
+       AND COALESCE((SELECT MAX(rowid) FROM goal_activity WHERE goal_id = g.id), 0) = ?`,
+    [after.id, after.reserved_amount_minor, after.target_amount_minor, after.target_date, after.lastActivity]
+  );
+  if (!changed) return;
+  await db.runAsync(
+    'UPDATE savings_goals SET reserved_amount_minor = ?, target_amount_minor = ?, target_date = ? WHERE id = ?',
+    [before.reserved_amount_minor, before.target_amount_minor, before.target_date, before.id]
+  );
+  await db.runAsync('DELETE FROM goal_activity WHERE goal_id = ? AND rowid > ?', [
+    before.id,
+    before.lastActivity,
+  ]);
+}
+
 /** Sets a linked goal's target and date to the bill's next payment, when the person asks for it. */
 export async function matchGoalToAnnualBill(ruleId: string): Promise<void> {
   await (
