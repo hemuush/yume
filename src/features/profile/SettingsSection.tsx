@@ -177,7 +177,11 @@ export function SettingsSection() {
     setLockEnabled(true);
   };
 
+  // A second tap while the phone's lock is being checked would answer the question it is about to ask.
+  const checkingLock = useRef(false);
   const onToggleLock = async (enabled: boolean) => {
+    if (checkingLock.current) return;
+    checkingLock.current = true;
     try {
       if (enabled) {
         const secured = await isDeviceSecured();
@@ -189,7 +193,8 @@ export function SettingsSection() {
           return;
         }
         // Widgets are outside the lock. Asked first: turning the lock on takes this screen away for a moment.
-        if (hideWidgets === false) {
+        // Not read yet, or it couldn't be: read now, and ask when that fails too.
+        if (!(hideWidgets ?? (await getHideWidgetValues().catch(() => false)))) {
           showAlert(
             'Hide widget details too?',
             'Yume’s home screen widgets show amounts without unlocking. You can change this any time under Hide widget details.',
@@ -211,6 +216,8 @@ export function SettingsSection() {
       setLockEnabled(enabled);
     } catch (e) {
       showAlert('Couldn’t check the device lock', errorMessage(e));
+    } finally {
+      checkingLock.current = false;
     }
   };
 

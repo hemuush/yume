@@ -342,6 +342,36 @@ describe('Backup & restore · the temporary export file', () => {
     expect(texts(tree).join(' ')).not.toContain('Only on this phone.');
   });
 
+  it('stays “only on this phone” on No, and says so when the answer cannot be saved', async () => {
+    const { buildBackupSnapshot } = jest.requireMock('@/lib/backup');
+    const { setLastOffPhoneCopyAt } = jest.requireMock('@/db/settings');
+    const { showAlert } = jest.requireMock('@/components/AppDialog');
+    buildBackupSnapshot.mockResolvedValue({ exportedAt: '2026-10-05T08:00:00Z' });
+    mockState.folder = 'content://folder';
+    mockState.lastAt = new Date().toISOString();
+    mockState.files = [{ ...file(1), exportedAt: mockState.lastAt }];
+    const tree = await render();
+    await exportJson(tree);
+    const answers = showAlert.mock.calls.find(
+      (call: unknown[]) => call[0] === 'Is the copy off this phone?'
+    )[2] as { text: string; style?: string; onPress?: () => void }[];
+    // Closing the question with the back button is a No as well.
+    expect(answers.find((b) => b.text === 'No')).toMatchObject({ style: 'cancel' });
+    setLastOffPhoneCopyAt.mockRejectedValueOnce(new Error('disk is full'));
+    await act(async () => answers.find((b) => b.text === 'Yes')!.onPress!());
+    expect(showAlert).toHaveBeenLastCalledWith('Couldn’t note the copy', 'disk is full');
+    expect(texts(tree).join(' ')).toContain('Only on this phone.');
+  });
+
+  it('does not ask where the copy went when sharing failed', async () => {
+    const { showAlert } = jest.requireMock('@/components/AppDialog');
+    mockSharing.shareAsync.mockRejectedValue(new Error('no share target'));
+    await exportJson(await render());
+    expect(showAlert.mock.calls.some((call: unknown[]) => call[0] === 'Is the copy off this phone?')).toBe(
+      false
+    );
+  });
+
   it('is deleted when sharing is not available at all', async () => {
     mockSharing.isAvailableAsync.mockResolvedValue(false);
     await exportJson(await render());
