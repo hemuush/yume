@@ -95,3 +95,40 @@ it('shows a card bill when that is due first', async () => {
     route: '/recurring',
   });
 });
+
+describe('EMIs', () => {
+  const today = toLocalIsoDate(new Date());
+  const inDays = (n: number) => addDaysToIsoDate(today, n);
+  beforeAll(async () => {
+    await mockTestDb.runAsync("UPDATE accounts SET archived = 1 WHERE type = 'credit_card'");
+    for (const [id, ...dues] of [
+      ['Car', -70, -40, 20],
+      ['Home', -3, 27],
+    ] as const) {
+      await mockTestDb.runAsync(
+        "INSERT INTO loans (id, direction, counterparty, principal_minor, interest_rate_annual_bp, tenure_months, start_date, emi_amount_minor, outstanding_principal_minor) VALUES (?, 'borrowed', ?, 10000, 100, 3, '2026-01-01', 5000, 10000)",
+        [id, id]
+      );
+      for (const [n, days] of dues.entries())
+        await mockTestDb.runAsync(
+          "INSERT INTO loan_payments (id, loan_id, installment_number, due_date, emi_amount_minor, principal_component_minor, interest_component_minor, outstanding_after_minor, status) VALUES (?, ?, ?, ?, 5000, 5000, 0, 0, 'pending')",
+          [`${id}${n}`, id, n + 1, inDays(days)]
+        );
+    }
+  });
+
+  it('counts another loan’s late EMI too, in words that fit beside the first', async () => {
+    expect(await getNextDueWidgetData()).toMatchObject({
+      title: 'Home EMI',
+      subtitle: 'Overdue by 3 days · 1 more',
+      route: '/loans',
+    });
+  });
+
+  it('moves to the next one once the late ones are paid, and to nothing when all are', async () => {
+    await mockTestDb.runAsync("UPDATE loan_payments SET status = 'paid' WHERE due_date < ?", [today]);
+    expect(await getNextDueWidgetData()).toMatchObject({ title: 'Car EMI', subtitle: 'Due in 20 days' });
+    await mockTestDb.runAsync("UPDATE loan_payments SET status = 'paid'");
+    expect(await getNextDueWidgetData()).toBeNull();
+  });
+});

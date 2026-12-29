@@ -1,7 +1,6 @@
 import { buildNeedsYouItems, splitDismissed, NeedsYouInput, BACKUP_NUDGE_MIN_TRANSACTIONS } from './needsYou';
 
 const base = (over: Partial<NeedsYouInput> = {}): NeedsYouInput => ({
-  nextDue: null,
   budgets: [],
   backup: { folderUri: 'content://folder', lastResult: { ok: true }, snoozedUntil: null },
   transactionCount: 50,
@@ -25,8 +24,8 @@ const budget = (id: string, pct: number) => ({
 
 describe('buildNeedsYouItems', () => {
   it('does not dismiss a different loan with the same due date', () => {
-    const [first] = buildNeedsYouItems(base({ nextDue: emi('2026-09-25') }));
-    const next = buildNeedsYouItems(base({ nextDue: { ...emi('2026-09-25'), loanId: 'car' } }));
+    const [first] = buildNeedsYouItems(base({ emis: [emi('2026-09-25')] }));
+    const next = buildNeedsYouItems(base({ emis: [{ ...emi('2026-09-25'), loanId: 'car' }] }));
     expect(splitDismissed(next, [first.key]).shown).toEqual(next);
     expect(splitDismissed(next, [first.key]).dismissed).toEqual([]);
   });
@@ -59,7 +58,7 @@ describe('buildNeedsYouItems', () => {
   });
 
   it('shows an EMI due today or overdue as urgent', () => {
-    expect(buildNeedsYouItems(base({ nextDue: emi('2026-09-25') }))[0]).toMatchObject({
+    expect(buildNeedsYouItems(base({ emis: [emi('2026-09-25')] }))[0]).toMatchObject({
       key: 'emi-home-2026-09-25-due',
       tone: 'urgent',
       detail: 'Due today',
@@ -67,26 +66,26 @@ describe('buildNeedsYouItems', () => {
       action: 'loans',
       loanId: 'home',
     });
-    expect(buildNeedsYouItems(base({ nextDue: emi('2026-09-24') }))[0].detail).toBe('Overdue by 1 day');
-    expect(buildNeedsYouItems(base({ nextDue: emi('2026-09-20') }))[0].detail).toBe('Overdue by 5 days');
+    expect(buildNeedsYouItems(base({ emis: [emi('2026-09-24')] }))[0].detail).toBe('Overdue by 1 day');
+    expect(buildNeedsYouItems(base({ emis: [emi('2026-09-20')] }))[0].detail).toBe('Overdue by 5 days');
   });
 
   it('warns about an EMI in the next three days, gives a heads-up within two weeks, and ignores later ones', () => {
-    expect(buildNeedsYouItems(base({ nextDue: emi('2026-09-26') }))[0]).toMatchObject({
+    expect(buildNeedsYouItems(base({ emis: [emi('2026-09-26')] }))[0]).toMatchObject({
       key: 'emi-home-2026-09-26-soon',
       tone: 'warn',
       detail: 'Due tomorrow',
     });
-    expect(buildNeedsYouItems(base({ nextDue: emi('2026-10-04') }))[0]).toMatchObject({
+    expect(buildNeedsYouItems(base({ emis: [emi('2026-10-04')] }))[0]).toMatchObject({
       key: 'emi-home-2026-10-04-upcoming',
       tone: 'info',
       detail: 'Due in 9 days',
     });
-    expect(buildNeedsYouItems(base({ nextDue: emi('2026-10-10') }))).toEqual([]);
+    expect(buildNeedsYouItems(base({ emis: [emi('2026-10-10')] }))).toEqual([]);
   });
 
   it('counts days by calendar date across a month boundary', () => {
-    const items = buildNeedsYouItems(base({ today: '2026-10-01', nextDue: emi('2026-09-30') }));
+    const items = buildNeedsYouItems(base({ today: '2026-10-01', emis: [emi('2026-09-30')] }));
     expect(items[0].detail).toBe('Overdue by 1 day');
   });
 
@@ -148,7 +147,7 @@ describe('buildNeedsYouItems', () => {
   it('orders urgent before warnings before info', () => {
     const items = buildNeedsYouItems(
       base({
-        nextDue: emi('2026-09-25'),
+        emis: [emi('2026-09-25')],
         budgets: [budget('Food', 95), budget('Fuel', 99)],
         backup: { folderUri: 'content://f', lastResult: { ok: false }, snoozedUntil: null },
       })
@@ -222,4 +221,39 @@ it('only alerts for the next seven days and reopens a dismissed shortfall if the
     splitDismissed(buildNeedsYouItems(base({ shortfalls: [{ ...gap, amountMinor: 200 }] })), [items[0].key])
       .shown
   ).toHaveLength(1);
+});
+
+describe('EMIs of several loans', () => {
+  const of = (loanId: string, dueDate: string) => ({ ...emi(dueDate), loanId, counterparty: loanId });
+  const rows = (emis: NeedsYouInput['emis'], today = '2026-09-25') =>
+    buildNeedsYouItems(base({ emis, today })).map((i) => [i.loanId, i.tone, i.detail, i.amountMinor]);
+
+  it('gives every loan its own row, so dismissing one leaves the others', () => {
+    const items = buildNeedsYouItems(base({ emis: [of('Car', '2026-09-10'), of('Home', '2026-09-20')] }));
+    expect(items.map((i) => [i.title, i.detail])).toEqual([
+      ['Car EMI', 'Overdue by 15 days'],
+      ['Home EMI', 'Overdue by 5 days'],
+    ]);
+    expect(splitDismissed(items, [items[0].key]).shown).toEqual([items[1]]);
+  });
+
+  it('puts a loan’s missed EMIs in one row with their total, beside its next one', () => {
+    expect(rows([of('Car', '2026-08-28'), of('Car', '2026-09-25'), of('Car', '2026-09-28')])).toEqual([
+      ['Car', 'urgent', expect.stringMatching(/^2 EMIs unpaid since /), 1974000],
+      ['Car', 'warn', 'Due in 3 days', 987000],
+    ]);
+  });
+
+  it('brings a dismissed row back when the next EMI is missed too, but not when the older one is paid', () => {
+    const key = (emis: NeedsYouInput['emis']) => buildNeedsYouItems(base({ emis }))[0].key;
+    const [july, august] = [of('Car', '2026-07-31'), of('Car', '2026-08-31')];
+    expect(key([july, august])).not.toBe(key([july]));
+    expect(key([august])).toBe(key([july, august]));
+  });
+
+  it('keeps to two weeks ahead over a year end', () => {
+    expect(rows([of('Car', '2027-01-08'), of('Home', '2027-01-09')], '2026-12-25')).toEqual([
+      ['Car', 'info', 'Due in 14 days', 987000],
+    ]);
+  });
 });

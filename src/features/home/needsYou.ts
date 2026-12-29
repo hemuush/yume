@@ -35,10 +35,17 @@ export interface NeedsYouItem {
   budgetId?: string;
 }
 
+interface UnpaidEmi {
+  loanId: string;
+  counterparty: string;
+  dueDate: string;
+  emiAmountMinor: number;
+}
+
 export interface NeedsYouInput {
   shortfalls?: AccountShortfall[];
-  /** The nearest pending EMI across active borrowed loans (getNextDueInstallment). */
-  nextDue: { loanId: string; counterparty: string; dueDate: string; emiAmountMinor: number } | null;
+  /** Unpaid EMIs of borrowed loans, late ones and those up to EMI_DAYS_AHEAD away (listUnpaidEmis), soonest first. */
+  emis?: UnpaidEmi[];
   /** This month's budgets (listBudgetsForMonth), any order. */
   budgets: {
     budget: { id: string };
@@ -97,9 +104,9 @@ export interface NeedsYouInput {
 const BUDGET_ALERT_PCT = 90;
 /** Don't nag about backups before the user has put real effort in. */
 export const BACKUP_NUDGE_MIN_TRANSACTIONS = 10;
-/** An EMI this close is a warning; up to UPCOMING_EMI_DAYS away it's a heads-up. */
+/** An EMI this close is a warning; up to EMI_DAYS_AHEAD away it's a heads-up. */
 const EMI_SOON_DAYS = 3;
-const UPCOMING_EMI_DAYS = 14;
+export const EMI_DAYS_AHEAD = 14;
 /** A card bill shows in the last few days before it's due, and once it's late. */
 const CARD_BILL_DAYS = 5;
 
@@ -122,32 +129,40 @@ export function buildNeedsYouItems(input: NeedsYouInput): NeedsYouItem[] {
     });
   }
 
-  // The next EMI: urgent once due or overdue, a warning in the last few
-  // days, a heads-up in the two weeks before.
-  if (input.nextDue) {
-    const days = wholeDaysBetween(input.today, input.nextDue.dueDate);
-    const base = {
-      title: `${input.nextDue.counterparty} EMI`,
-      amountMinor: input.nextDue.emiAmountMinor,
-      action: 'loans' as const,
-      loanId: input.nextDue.loanId,
-    };
-    if (days <= 0) {
-      const late = -days;
+  // Each loan has its own rows, so putting one away never hides another's: what is due or late together, urgent, then
+  // its next EMI, a warning in the last few days and a heads-up in the two weeks before.
+  const byLoan = new Map<string, UnpaidEmi[]>();
+  for (const emi of input.emis ?? []) byLoan.set(emi.loanId, [...(byLoan.get(emi.loanId) ?? []), emi]);
+  for (const [loanId, emis] of byLoan) {
+    const due = emis.filter((emi) => emi.dueDate <= input.today);
+    const next = emis.find((emi) => emi.dueDate > input.today);
+    const base = { title: `${emis[0].counterparty} EMI`, action: 'loans' as const, loanId };
+    const latest = due.at(-1);
+    if (latest) {
+      const late = wholeDaysBetween(latest.dueDate, input.today);
       items.push({
         ...base,
-        key: `emi-${input.nextDue.loanId}-${input.nextDue.dueDate}-due`,
+        // By the latest one, so a row put away is back when the next EMI is missed too.
+        key: `emi-${loanId}-${latest.dueDate}-due`,
         tone: 'urgent',
-        detail: late === 0 ? 'Due today' : `Overdue by ${late} day${late === 1 ? '' : 's'}`,
-      });
-    } else if (days <= UPCOMING_EMI_DAYS) {
-      items.push({
-        ...base,
-        key: `emi-${input.nextDue.loanId}-${input.nextDue.dueDate}-${days <= EMI_SOON_DAYS ? 'soon' : 'upcoming'}`,
-        tone: days <= EMI_SOON_DAYS ? 'warn' : 'info',
-        detail: days === 1 ? 'Due tomorrow' : `Due in ${days} days`,
+        detail:
+          due.length > 1
+            ? `${due.length} EMIs unpaid since ${dayMonth(due[0].dueDate)}`
+            : late === 0
+              ? 'Due today'
+              : `Overdue by ${late} day${late === 1 ? '' : 's'}`,
+        amountMinor: due.reduce((sum, emi) => sum + emi.emiAmountMinor, 0),
       });
     }
+    const days = next ? wholeDaysBetween(input.today, next.dueDate) : Infinity;
+    if (next && days <= EMI_DAYS_AHEAD)
+      items.push({
+        ...base,
+        key: `emi-${loanId}-${next.dueDate}-${days <= EMI_SOON_DAYS ? 'soon' : 'upcoming'}`,
+        tone: days <= EMI_SOON_DAYS ? 'warn' : 'info',
+        detail: days === 1 ? 'Due tomorrow' : `Due in ${days} days`,
+        amountMinor: next.emiAmountMinor,
+      });
   }
 
   // Card bills: a warning in the last few days, urgent once due or late.

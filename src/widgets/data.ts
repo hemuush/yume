@@ -11,7 +11,7 @@ import {
   getSetAside,
 } from '@/db/reports';
 import { listCardCycles } from '@/db/cardCycles';
-import { getNextDueInstallment } from '@/db/loans';
+import { getNextDueInstallment, listUnpaidEmis } from '@/db/loans';
 import { listRecurringRules } from '@/db/recurring';
 import { getDefaultCurrency, getHideSensitiveAmounts } from '@/db/settings';
 import { recurringRulesInCurrency } from '@/lib/recurringScope';
@@ -234,8 +234,10 @@ function dueDatesOf(rule: RecurringRule, today: string): string[] {
 }
 
 export async function getNextDueWidgetData(): Promise<NextDueWidgetData | null> {
-  const [firstEmi, allRules, categories, hideAmounts, accounts, currency, cards] = await Promise.all([
-    getNextDueInstallment(),
+  const today = toLocalIsoDate(new Date());
+  const [dueEmis, nextEmi, allRules, categories, hideAmounts, accounts, currency, cards] = await Promise.all([
+    listUnpaidEmis(today),
+    getNextDueInstallment(addDaysToIsoDate(today, 1)),
     listRecurringRules(),
     listCategories(),
     getHideSensitiveAmounts(),
@@ -248,14 +250,12 @@ export async function getNextDueWidgetData(): Promise<NextDueWidgetData | null> 
   const categoriesById = new Map(categories.map((c) => [c.id, c]));
   const savingsIds = savingsAccountIdsOf(accounts);
 
-  const today = toLocalIsoDate(new Date());
   const lateFrom = addDaysToIsoDate(today, -NEXT_DUE_LATE_DAYS);
 
   const candidates: DueCandidate[] = [];
-  // Behind a long-missed EMI there is a newer one to show.
-  const laterEmi = firstEmi && firstEmi.dueDate < lateFrom ? await getNextDueInstallment(lateFrom) : null;
-  for (const nextDue of [firstEmi, laterEmi]) {
-    if (!nextDue) continue;
+  // As for a scheduled entry: the latest EMI already due on each loan, then the first still to come.
+  const latestDue = new Map(dueEmis.map((emi) => [emi.loanId, emi]));
+  for (const nextDue of [...latestDue.values(), ...(nextEmi ? [nextEmi] : [])]) {
     candidates.push({
       title: `${nextDue.counterparty} EMI`,
       subtitle: dueDateLabel(nextDue.dueDate),
@@ -310,7 +310,7 @@ export async function getNextDueWidgetData(): Promise<NextDueWidgetData | null> 
   if (late === 0) return item;
   return {
     ...item,
-    subtitle: `${item.subtitle} · ${late} ${top.sortDate < today ? 'more overdue' : 'overdue'}`,
+    subtitle: `${item.subtitle} · ${late} ${top.sortDate < today ? 'more' : 'overdue'}`,
   };
 }
 
