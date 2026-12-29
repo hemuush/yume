@@ -71,6 +71,19 @@ describe('report period', () => {
     expect(periodFileStem(trip)).toBe('yume-2026-09-05-to-2026-09-12');
     expect(previousPeriod(trip)).toBeNull();
   });
+  it('compares a financial year that is under way across a leap day', () => {
+    expect(comparisonRange({ kind: 'fy', year: 2027 }, '2028-02-29')).toEqual({
+      from: '2026-04-01',
+      to: '2027-02-28',
+      partial: true,
+    });
+    expect(comparisonRange({ kind: 'fy', year: 2026 }, '2027-03-31')).toEqual({
+      from: '2025-04-01',
+      to: '2026-03-31',
+      partial: false,
+    });
+    expect(periodFileStem({ kind: 'fy', year: 2099 })).toBe('yume-fy-2099-00');
+  });
   it('does day maths without time-zone drift', () => {
     expect(weekdayIndex('2026-09-30')).toBe(2); // Wednesday
     expect(weekdayIndex('2026-09-27')).toBe(6); // Sunday

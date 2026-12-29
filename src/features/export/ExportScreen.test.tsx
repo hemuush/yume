@@ -235,7 +235,38 @@ describe('Reports & exports', () => {
 
   it('falls back to the latest month when Reports was on one with no entries', async () => {
     mockParams = { from: '2026-10-01', to: '2026-10-31' };
+    const tree = await render();
+    expect(texts(tree)).toContain('September 2026');
+    // Said, so another month is not exported in its place unnoticed; gone once one is picked.
+    const note = 'Nothing in October 2026, so this is the latest with entries.';
+    expect(texts(tree)).toContain(note);
+    await pressLabel(tree, 'Earlier');
+    expect(texts(tree)).not.toContain(note);
+  });
+
+  it('does not lead back to picked days that hold nothing', async () => {
+    mockParams = { from: '2026-10-05', to: '2026-10-12' };
+    mockRange.mockResolvedValueOnce({ count: 0, spentMinor: 0 });
+    const shown = texts(await render());
+    expect(shown).toContain('September 2026');
+    expect(shown.some((t) => t.startsWith('Nothing in '))).toBe(true);
+    expect(shown.some((t) => t.startsWith('Back to '))).toBe(false);
+  });
+
+  it('opens as usual on dates it cannot read', async () => {
+    mockParams = { from: '2026-09-31', to: 'soon' };
     expect(texts(await render())).toContain('September 2026');
+    mockParams = { from: '2026-09-12', to: '2026-09-05' };
+    expect(texts(await render())).toContain('September 2026');
+    expect(mockRange).not.toHaveBeenCalled();
+  });
+
+  it('says so when nothing was ever logged, without naming another period', async () => {
+    mockParams = { from: '2026-10-01', to: '2026-10-31' };
+    mockMonths.mockResolvedValue([]);
+    const shown = texts(await render());
+    expect(shown).toContain('There are no entries to export yet.');
+    expect(shown.some((t) => t.startsWith('Nothing in '))).toBe(false);
   });
 
   it('asks for the phone unlock first with app lock on, and stops if it is refused', async () => {
