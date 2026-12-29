@@ -80,7 +80,7 @@ export function WithdrawalSheet({
         <View style={f.footerCol}>
           <FormError message={error} />
           <PrimaryButton title="Save" onPress={submit} />
-          {/* More than it was worth can't be left alone: it would show the investment below zero. */}
+          {/* More than it was worth can’t be left alone: it would show the investment below zero. */}
           {left != null && (
             <PrimaryButton
               title="Update it later"
