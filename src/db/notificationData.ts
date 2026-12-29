@@ -3,9 +3,10 @@ import type { AppDb } from './dbTypes';
 import type { AccountRow, RecurringRuleRow } from './rows';
 import { getAccountFlow } from './accountFlow';
 import { getCardCycle } from './cardBill';
+import { getCorrectedMinor } from './correctedMinor';
 import { dueDateFor, nextStatementDate, openCardBills } from '@/lib/cardCycle';
 import { PAYMENT_PLAN_DAYS, type AttentionItem, type PlanLoan } from '@/lib/notificationPlan';
-import { addDaysToIsoDate, dayOfIsoDate, toLocalIsoDate } from '@/lib/date';
+import { addDaysToIsoDate, createdLocalDate, dayOfIsoDate, toLocalIsoDate } from '@/lib/date';
 import { investRole, investRuleTitle } from '@/lib/investment';
 import { runDates } from '@/lib/recurrence';
 import { getHideSensitiveAmounts } from './settings';
@@ -178,10 +179,27 @@ export async function listCardBillsDue(today: string): Promise<AttentionItem[]> 
     );
     if (!cycle) continue;
     const base = { kind: 'card' as const, id: row.id, label: row.name, currency: row.currency };
-    for (const bill of openCardBills([cycle]))
-      items.push({ ...base, date: bill.dueDate, amountMinor: bill.leftToPayMinor });
-    const flow = await getAccountFlow(row.id, { end: today });
-    if (row.opening_balance_minor + flow.inMinor - flow.outMinor >= 0) continue;
+    // As a bill carried past the next statement: one whose minimum was paid isn't late, and nothing is claimed about one
+    // due before the card was added here.
+    const minimumPaid = !cycle.carried && !!cycle.minimumMinor && cycle.leftMinimumMinor === 0;
+    const bills = openCardBills([cycle]).map(({ dueDate, leftToPayMinor }) => ({ dueDate, leftToPayMinor }));
+    // An old debt with nothing new on it is on this statement too, and its due day is the next one to remind of.
+    if (cycle.leftToPayMinor > 0 && !bills.some((bill) => bill.dueDate === cycle.dueDate))
+      bills.push({ dueDate: cycle.dueDate, leftToPayMinor: cycle.leftToPayMinor });
+    for (const bill of bills) {
+      const neverLate = minimumPaid || bill.dueDate < createdLocalDate(row.created_at);
+      items.push({
+        ...base,
+        date: bill.dueDate,
+        amountMinor: bill.leftToPayMinor,
+        ...(neverLate ? { neverLate } : {}),
+      });
+    }
+    const [flow, corrected] = await Promise.all([
+      getAccountFlow(row.id, { end: today }),
+      getCorrectedMinor(row.id, today, today),
+    ]);
+    if (row.opening_balance_minor + flow.inMinor - flow.outMinor + corrected.before >= 0) continue;
     for (let statement = cycle.cycleEnd; ; statement = nextStatementDate(row.statement_day!, statement)) {
       const date = dueDateFor(row.due_day!, statement);
       if (date > until) break;

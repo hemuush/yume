@@ -125,7 +125,7 @@ export const DeliveryCheck = memo(function DeliveryCheck({
           <View>
             <Text style={[styles.deliveryHint, styles.deliveryNote]}>
               {error ??
-                'Reminders are planned 14 days ahead and renewed when you open Yume. Android may deliver them late.'}
+                'Daily reminders are planned 14 days ahead, payments 90, and renewed when you open Yume. Android may deliver them late.'}
             </Text>
             {delivery?.permitted &&
               !delivery.channelBlocked &&
@@ -171,7 +171,7 @@ export const DeliveryCheck = memo(function DeliveryCheck({
               icon="calendar-refresh-outline"
               tone="sky"
               label="Rebuild reminders"
-              sub="Plans the next 14 days again"
+              sub="Plans them all again from today"
               divider
               dimmed={busy}
               onPress={() => onAction('rebuild')}

@@ -197,7 +197,6 @@ describe('a bill never paid', () => {
       [`card-${card}-next`, '2026-10-25'],
     ]);
     const [alert, ...more] = buildNeedsYouItems({
-      nextDue: null,
       budgets: [],
       backup: { folderUri: 'x', lastResult: { ok: true }, snoozedUntil: null },
       transactionCount: 0,
@@ -243,7 +242,6 @@ describe('the bill in Coming up and Needs you', () => {
 
   const needs = (today: string, cardBills = [bill]) =>
     buildNeedsYouItems({
-      nextDue: null,
       budgets: [],
       backup: { folderUri: 'x', lastResult: { ok: true }, snoozedUntil: null },
       transactionCount: 0,
@@ -270,5 +268,50 @@ describe('the bill in Coming up and Needs you', () => {
 
   it('comes back on the day after being dismissed while it was only "soon"', () => {
     expect(needs('2026-09-24')[0].key).not.toBe(needs('2026-09-25')[0].key);
+  });
+});
+
+describe('what the reminders are told about a bill past its due day', () => {
+  const late = async (today: string) =>
+    (await listCardBillsDue(today)).filter((b) => b.date < today).map((b) => [b.date, b.neverLate]);
+  beforeEach(async () => {
+    await mockTestDb.runAsync("UPDATE accounts SET created_at = '2026-07-01 00:00:00'");
+    await spend(900_000, '2026-08-20');
+  });
+
+  it('is late while nothing, or less than the minimum, was paid', async () => {
+    expect(await late('2026-09-28')).toEqual([['2026-09-25', undefined]]);
+    await mockTestDb.runAsync('UPDATE accounts SET min_due_bp = 500 WHERE id = ?', [card]);
+    await pay(44_000, '2026-09-24');
+    expect(await late('2026-09-28')).toEqual([['2026-09-25', undefined]]);
+    await pay(1_000, '2026-09-25');
+    expect(await late('2026-09-28')).toEqual([['2026-09-25', true]]);
+  });
+
+  it('is not claimed for one due before the card was added', async () => {
+    await mockTestDb.runAsync("UPDATE accounts SET created_at = '2026-09-27 08:00:00' WHERE id = ?", [card]);
+    expect(await late('2026-09-28')).toEqual([['2026-09-25', true]]);
+  });
+
+  it('is dropped, with the later ones, once the card is archived or its balance is set to nothing owed', async () => {
+    await mockTestDb.runAsync(
+      "INSERT INTO balance_corrections (id, account_id, date, amount_minor) VALUES ('fix', ?, '2026-09-26', 900000)",
+      [card]
+    );
+    expect(await listCardBillsDue('2026-09-28')).toEqual([]);
+    await mockTestDb.runAsync('DELETE FROM balance_corrections');
+    expect((await listCardBillsDue('2026-09-28')).length).toBeGreaterThan(1);
+    await mockTestDb.runAsync('UPDATE accounts SET archived = 1 WHERE id = ?', [card]);
+    expect(await listCardBillsDue('2026-09-28')).toEqual([]);
+  });
+
+  it('comes round again each month on an old debt with nothing new on it, on the last day of a short one', async () => {
+    await mockTestDb.runAsync('UPDATE accounts SET statement_day = 10, due_day = 31 WHERE id = ?', [card]);
+    expect((await listCardBillsDue('2027-02-12')).map((b) => [b.date, b.amountMinor])).toEqual([
+      ['2026-09-30', 900_000],
+      ['2027-02-28', 900_000],
+      ['2027-03-31', undefined],
+      ['2027-04-30', undefined],
+    ]);
   });
 });
