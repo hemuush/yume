@@ -121,7 +121,8 @@ export async function getThisMonthWidgetData(now: Date = new Date()): Promise<Th
   const afterSetAside = takeSetAside(
     carryMinor + incomeMinor - spentMinor - savedMinor + roundedMinor(older.usedMinor),
     setAsideMinor,
-    roundedMinor(older.leftMinor)
+    roundedMinor(older.leftMinor),
+    { dueMinor, savedMinor, olderUsedMinor: roundedMinor(older.usedMinor) }
   );
   const pool = incomeMinor + Math.max(0, carryMinor);
   const slices = heroSlices(pool, spentMinor, savedMinor, dueMinor, setAsideMinor);

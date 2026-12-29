@@ -3,9 +3,11 @@ import { create, act, type ReactTestRenderer } from 'react-test-renderer';
 import { Text } from 'react-native';
 
 const mockList = jest.fn(async (..._a: unknown[]) => [] as unknown[]);
+const mockLater = jest.fn(async (..._a: unknown[]) => 0);
 const mockSet = jest.fn(async (..._a: unknown[]) => ({ id: 'c9' }));
 const mockRemove = jest.fn(async (..._a: unknown[]) => ({ table: 'balance_corrections', row: {} }));
 jest.mock('@/db/balanceCorrections', () => ({
+  getLaterEntriesMinor: (...a: unknown[]) => mockLater(...a),
   listBalanceCorrections: (...a: unknown[]) => mockList(...a),
   setActualBalance: (...a: unknown[]) => mockSet(...a),
   removeBalanceCorrection: (...a: unknown[]) => mockRemove(...a),
@@ -78,6 +80,17 @@ it('shows the balance to the paisa and the difference, and saves only when there
   await act(async () => save().onPress());
   expect(mockSet).toHaveBeenCalledWith('a1', 90_000);
   expect(onSaved).toHaveBeenCalledWith({ id: 'c9' });
+});
+
+it('compares with today’s balance when entries are dated later', async () => {
+  mockLater.mockResolvedValueOnce(-20_000);
+  await render(account({ currentBalanceMinor: 80_000 }));
+  expect(said()).toContain('Bank is ₹1,000 in Yume today.');
+  expect(said()).toContain('Entries dated later (−₹200) come on top of what you type.');
+  act(() => field().onChangeText('1000'));
+  expect(said()).toContain('That matches your entries.');
+  act(() => field().onChangeText('950'));
+  expect(said()).toContain('₹50 less than your entries say.');
 });
 
 it('asks what a card owes', async () => {

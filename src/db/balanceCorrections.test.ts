@@ -10,6 +10,7 @@ jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => true
 
 import { CREATE_TABLES_SQL } from '@/db/schema';
 import {
+  getLaterEntriesMinor,
   listBalanceCorrections,
   removeBalanceCorrection,
   restoreBalanceCorrection,
@@ -53,6 +54,25 @@ beforeEach(async () => {
     });
 });
 const listed = async (id: string) => (await listAccounts()).find((a) => a.id === id)?.currentBalanceMinor;
+
+it('leaves an entry dated later out of the difference, so its day does not put the balance wrong', async () => {
+  const rent = (await createCategory({ name: 'Rent', kind: 'expense' })).id;
+  const nextMonth = addMonthsToIsoDate(today, 1);
+  await createTransaction({
+    type: 'expense',
+    accountId: bank,
+    categoryId: rent,
+    amountMinor: 200_000,
+    date: nextMonth,
+  });
+  // Yume shows 780,000 with the rent to come; the bank still holds 990,000 (10,000 more than the entries say today).
+  expect(await getLaterEntriesMinor(bank)).toBe(-200_000);
+  expect((await setActualBalance(bank, 990_000)).amountMinor).toBe(10_000);
+  expect(await listed(bank)).toBe(790_000);
+  await expect(setActualBalance(bank, 990_000)).rejects.toThrow('That is the balance it has now');
+  // On the rent's day nothing more is needed.
+  expect(await getLaterEntriesMinor(bank, nextMonth)).toBe(0);
+});
 
 it('moves the balance, not spending, income, what is carried over or an earlier month', async () => {
   const range = { start: `${today.slice(0, 7)}-01`, end: today };
