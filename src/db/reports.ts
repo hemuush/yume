@@ -27,6 +27,7 @@ import {
 // The period summaries and the trend series live in their own files; everything is still exported from here.
 export * from './reportsCore';
 export * from './reportTrends';
+export { getOlderMoney, type OlderMoney } from './setAside';
 
 type ReportPeriod = 'day' | 'week' | 'month' | 'year';
 

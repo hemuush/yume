@@ -96,6 +96,7 @@ export default function DashboardScreen() {
     recurringRules,
     summary,
     carryInMinor,
+    olderMoney,
     loanProgress,
     cardBills,
     currency,
@@ -243,7 +244,9 @@ export default function DashboardScreen() {
   // Income − expense − whatever was already moved into savings this period.
   const carryIn = roundedMinor(carryInMinor);
   // What's free to use: what earlier months left over, plus this period's own surplus.
-  const surplusInPeriod = carryIn + dispIncome - dispExpense - savingsInPeriod;
+  // Savings beyond that came from money you had before Yume, so they take nothing from the period.
+  const olderUsed = roundedMinor(olderMoney.usedMinor);
+  const surplusInPeriod = carryIn + dispIncome - dispExpense - savingsInPeriod + olderUsed;
 
   // Handed to the month card as objects, kept the same until what is in them changes, so a redraw of the page that
   // changed none of them does not redraw the card.
@@ -359,6 +362,7 @@ export default function DashboardScreen() {
                 savingsMinor={savingsInPeriod}
                 surplusMinor={surplusInPeriod}
                 carryMinor={carryIn}
+                olderMinor={olderUsed}
                 dueMinor={isThisMonth ? roundedMinor(stillToPayMinor) : null}
                 // Today is always about today — only alongside the current period.
                 today={todayGoal}

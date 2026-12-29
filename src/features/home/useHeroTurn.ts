@@ -29,6 +29,8 @@ export interface HeroContent {
    * surplusMinor.
    */
   carryMinor: number;
+  /** Money you had before Yume that went into savings this period (negative: put back); already inside surplusMinor. */
+  olderMinor?: number;
   /**
    * EMIs and bills still to pay this month (null outside the current month; 0 = none). The headline is free to use minus
    * this.
@@ -65,6 +67,7 @@ export function useHeroTurn({
   savingsMinor,
   surplusMinor,
   carryMinor,
+  olderMinor,
   dueMinor,
   today,
   pace,
@@ -107,6 +110,7 @@ export function useHeroTurn({
       savingsMinor,
       surplusMinor,
       carryMinor,
+      olderMinor,
       dueMinor,
       periodKey,
       todaySpentMinor,
@@ -133,6 +137,7 @@ export function useHeroTurn({
       savingsMinor,
       surplusMinor,
       carryMinor,
+      olderMinor,
       dueMinor,
       todaySpent,
       todayGoal,

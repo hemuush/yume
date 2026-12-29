@@ -6,6 +6,7 @@ import {
   getMonthPaceInputs,
   getMonthToDateComparison,
   getCarryInMinor,
+  getOlderMoney,
   getStillToPayThisMonth,
 } from '@/db/reports';
 import { getNextDueInstallment } from '@/db/loans';
@@ -95,9 +96,11 @@ export async function getThisMonthWidgetData(now: Date = new Date()): Promise<Th
     getMonthPaceInputs(today, hideSavings),
   ]);
   // What earlier months left over, and bills still due this month: Home's card counts both, so the widget does.
-  const [carryRaw, dueRaw] = await Promise.all([
-    getCarryInMinor(periodRange(CURRENT_PERIOD, now).start, hideSavings),
+  const range = periodRange(CURRENT_PERIOD, now);
+  const [carryRaw, dueRaw, older] = await Promise.all([
+    getCarryInMinor(range.start, hideSavings),
     getStillToPayThisMonth(today, hideSavings),
+    getOlderMoney(range, hideSavings),
   ]);
   const carryMinor = roundedMinor(carryRaw);
   const dueMinor = roundedMinor(dueRaw);
@@ -115,9 +118,10 @@ export async function getThisMonthWidgetData(now: Date = new Date()): Promise<Th
     spentMinor,
     savedMinor: hideSavings ? 0 : savedMinor,
     hideSavings,
-    // Home's "after bills": what's free to use (carried over + income − spent − saved) less bills still due.
+    // Home's "after bills": what's free to use (carried over + income − spent − saved, but for savings from older money)
+    // less bills still due.
     dueMinor,
-    freeMinor: carryMinor + incomeMinor - spentMinor - savedMinor - dueMinor,
+    freeMinor: carryMinor + incomeMinor - spentMinor - savedMinor + roundedMinor(older.usedMinor) - dueMinor,
     slices: hideSavings
       ? withoutSavings(heroSlices(incomeMinor + Math.max(0, carryMinor), spentMinor, savedMinor, dueMinor))
       : heroSlices(incomeMinor + Math.max(0, carryMinor), spentMinor, savedMinor, dueMinor),

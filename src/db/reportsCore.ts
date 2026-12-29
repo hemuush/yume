@@ -4,6 +4,7 @@ import { toLocalIsoDate } from '@/lib/date';
 import { cachedRead } from './readCache';
 import { getDefaultCurrency } from './settings';
 import type { DateRange } from '@/types';
+import { getOlderMoneyUsedBefore } from './setAside';
 import {
   SPEND_ROWS,
   SPEND_AMOUNT,
@@ -221,6 +222,7 @@ async function readPeriodSummary(db: AppDb, range: DateRange, currency: string):
 /**
  * Leftover from everything before `before` (YYYY-MM-DD): income − spending − savings moved, as in a period's
  * free-to-use, so it rolls forward. Negative if over. Default currency; `excludeSensitive` omits savings.
+ * Savings that came from money you had before Yume take nothing from it (see setAside.ts); `before` starts a month.
  */
 export async function getCarryInMinor(before: string, excludeSensitive = false): Promise<number> {
   const db = await getDb();
@@ -246,5 +248,5 @@ export async function getCarryInMinor(before: string, excludeSensitive = false):
         FROM accounts a WHERE a.type = 'savings' AND a.currency = ?) AS saved`,
     [...(excludeSensitive ? [currency, before] : [before, currency]), before, before, currency]
   );
-  return (row?.kept ?? 0) - (row?.saved ?? 0);
+  return (row?.kept ?? 0) - (row?.saved ?? 0) + (await getOlderMoneyUsedBefore(before, excludeSensitive));
 }
