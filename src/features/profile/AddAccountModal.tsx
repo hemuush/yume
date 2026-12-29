@@ -240,7 +240,7 @@ export function AddAccountModal({
       <Text style={styles.fieldLabel}>Currency</Text>
       <View style={stacked ? styles.chipRow : styles.chipGrid}>
         {SUPPORTED_CURRENCIES.map((c) => (
-          <View key={c.code} style={!stacked && styles.chipEven}>
+          <View key={c.code} style={!stacked && styles.chipFifth}>
             <Chip
               fill={!stacked}
               label={c.code}

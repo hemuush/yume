@@ -104,7 +104,8 @@ const styles = themedStyles(() =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    rowWrap: { flexWrap: 'wrap' },
+    // Several rows: a pill's full rounding would turn the tray into an oval, so it takes StackedSwitch's corner.
+    rowWrap: { flexWrap: 'wrap', borderRadius: 24 },
     // A share of the row that fits two to a line (a zero basis would let all of them squeeze onto one).
     tabWrap: { flex: undefined, flexGrow: 1, flexBasis: '45%' },
     // The picked tab is a white piece raised from the track.

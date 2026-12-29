@@ -17,6 +17,12 @@ import { formatMoney } from '@/lib/money';
 import { hueFor } from '@/lib/hueFor';
 import { personInitials } from '@/features/people/people.helpers';
 
+/**
+ * How far the dock's own small labels grow. The dock (details, number pad, Save) takes its height from the amount above it:
+ * at the largest text sizes it covered the amount and the category picker completely.
+ */
+export const DOCK_FONT_SCALE = 1.3;
+
 /** The number of controls per row depends on the viewport and text size. */
 export function DetailBar({ children }: { children: React.ReactNode }) {
   const stacked = useStacked('normal');
@@ -76,7 +82,11 @@ export function DetailChip({
         size={13}
         color={active ? theme.colors.textPrimary : theme.colors.home.secondaryText}
       />
-      <Text style={[styles.detailChipText, muted && styles.detailChipTextMuted]} numberOfLines={2}>
+      <Text
+        maxFontSizeMultiplier={DOCK_FONT_SCALE}
+        style={[styles.detailChipText, muted && styles.detailChipTextMuted]}
+        numberOfLines={2}
+      >
         {label}
       </Text>
     </Pressable>
@@ -143,7 +153,9 @@ export function FriendFields({
               >
                 <View style={[styles.avatarRing, on && { borderColor: accent }]}>
                   <View style={[styles.avatar, { backgroundColor: hueFor(p.id) }]}>
-                    <Text style={styles.avatarText}>{personInitials(p.name)}</Text>
+                    <Text maxFontSizeMultiplier={1.3} style={styles.avatarText}>
+                      {personInitials(p.name)}
+                    </Text>
                   </View>
                 </View>
                 <Text style={[styles.personName, on && styles.personNameOn]} numberOfLines={1}>
