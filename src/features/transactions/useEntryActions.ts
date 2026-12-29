@@ -3,7 +3,7 @@ import { showAlert } from '@/components/AppDialog';
 import { useUndoToast } from '@/components/UndoToast';
 import { createTransaction, deleteTransaction, restoreTransaction } from '@/db/ledger';
 import { undoInstallmentPayment } from '@/db/loans';
-import { undoPersonTransaction } from '@/db/people';
+import { restoreLedgerEntry, undoPersonTransaction } from '@/db/people';
 import { undoRefundReceipt } from '@/db/refundTracking';
 import { deleteSplit, restoreSplit } from '@/db/splits';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
@@ -103,9 +103,17 @@ export function useEntryActions(tx: Transaction | null, onChanged: () => void) {
       if (!tx) return;
       confirmUndo(
         'Undo this entry?',
-        'This removes both the account entry and the Friends & family entry it created.',
+        'This removes both the account entry and the Friends & family entry it created. You can put it back right after.',
         'Undo entry',
-        () => undoPersonTransaction(tx.id)
+        async () => {
+          const removed = await undoPersonTransaction(tx.id);
+          haptics.warn();
+          // The same way back as deleting it from the friend's history.
+          showUndo('Removed the Friends & family entry', async () => {
+            await restoreLedgerEntry(removed);
+            onChanged();
+          });
+        }
       );
     },
     undoRefund: (receiptId: string) =>
