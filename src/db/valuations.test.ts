@@ -32,6 +32,7 @@ import {
 } from '@/db/valuations';
 import { listInvestmentHistory } from '@/db/investmentHistory';
 import { buildBackupSnapshot, restoreFromSnapshot } from '@/lib/backup';
+import { MAX_AMOUNT_MINOR } from '@/lib/amountLimits';
 import { buildPortfolio, buildSeries } from '@/lib/portfolio';
 import { toLocalIsoDate } from '@/lib/date';
 
@@ -410,6 +411,18 @@ describe('a transfer on the day of a value update', () => {
       [value.id]
     );
     expect(row.saved_at).toBeNull();
+  });
+
+  it('refuses a value over the most an amount can be, which a restore would refuse too', async () => {
+    const { fund } = await indexFund();
+    await expect(addValuation(fund.id, { date: today, valueMinor: MAX_AMOUNT_MINOR + 100 })).rejects.toThrow(
+      'too large'
+    );
+    const value = await addValuation(fund.id, { date: today, valueMinor: MAX_AMOUNT_MINOR });
+    await expect(
+      updateValuation(value.id, { date: today, valueMinor: MAX_AMOUNT_MINOR + 100 })
+    ).rejects.toThrow('too large');
+    await expect(restoreFromSnapshot(await buildBackupSnapshot())).resolves.toBeDefined();
   });
 
   it('puts the value back when the later transfer is deleted, and moves it again when that is undone', async () => {
