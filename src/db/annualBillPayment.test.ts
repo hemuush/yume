@@ -14,8 +14,13 @@ import {
   runDueRecurringRules,
   updateRecurringRule,
 } from '@/db/recurring';
-import { changeNextOccurrence } from '@/db/recurringOccurrence';
-import { getAnnualBillGoal, matchGoalToAnnualBill, prepareAnnualBill } from '@/db/annualBills';
+import { changeNextOccurrence, undoOccurrenceChange } from '@/db/recurringOccurrence';
+import {
+  getAnnualBillGoal,
+  matchGoalToAnnualBill,
+  prepareAnnualBill,
+  unlinkAnnualBill,
+} from '@/db/annualBills';
 import { contributeToGoal, createSavingsGoal } from '@/db/savingsGoals';
 import { resetSettingsCache } from '@/db/settings';
 
@@ -110,4 +115,49 @@ it('leaves a target the person chose alone until they ask to match it', async ()
   expect(await goalOf(rule.id)).toEqual([0, 5000000, null]);
   await matchGoalToAnnualBill(rule.id);
   expect(await goalOf(rule.id)).toEqual([0, 1500000, '2026-11-20']);
+});
+
+it('uses the money for the first of two missed years, and moves the goal past both', async () => {
+  const { rule } = await prepared('automatic', 1500000);
+  expect(await runDueRecurringRules('2027-12-01')).toBe(2);
+  expect(await goalOf(rule.id)).toEqual([0, 1200000, '2028-11-20']);
+});
+
+it('releases the money for the last payment but leaves the goal where it was', async () => {
+  const { rule } = await prepared();
+  await updateRecurringRule(rule.id, { ...rule, endDate: '2027-01-01' });
+  expect(await runDueRecurringRules('2026-11-21')).toBe(1);
+  expect(await goalOf(rule.id)).toEqual([0, 1200000, '2026-11-20']);
+});
+
+it('releases only what was set aside when that is less than the bill, and writes nothing when it is none', async () => {
+  const { rule, goalId } = await prepared('automatic', 300000);
+  await runDueRecurringRules('2026-11-21');
+  expect(await goalOf(rule.id)).toEqual([0, 1200000, '2027-11-20']);
+  const lines = (await listGoalActivity(goalId)).length;
+  await runDueRecurringRules('2027-11-21');
+  expect((await listGoalActivity(goalId)).length).toBe(lines);
+});
+
+it('leaves an unlinked goal alone when the bill is paid', async () => {
+  const { rule, goalId } = await prepared();
+  await unlinkAnnualBill(rule.id);
+  await runDueRecurringRules('2026-11-21');
+  const goal = await mockDb.getFirstAsync<{ reserved_amount_minor: number; target_date: string }>(
+    'SELECT reserved_amount_minor, target_date FROM savings_goals WHERE id = ?',
+    [goalId]
+  );
+  expect(goal).toEqual({ reserved_amount_minor: 1200000, target_date: '2026-11-20' });
+});
+
+it('does not take back money put in the goal after the bill was recorded', async () => {
+  const { rule, goalId } = await prepared('confirm');
+  const undo = await changeNextOccurrence(rule.id, '2026-11-20', {
+    kind: 'confirm',
+    date: '2026-11-20',
+    amountMinor: 1200000,
+  });
+  await contributeToGoal(goalId, 50000);
+  await undoOccurrenceChange(undo);
+  expect((await goalOf(rule.id))[0]).toBe(50000);
 });
