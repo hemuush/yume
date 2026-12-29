@@ -58,6 +58,7 @@ export async function getAccountBalance(accountId: string): Promise<number> {
 /** The extra columns listAccounts selects (investment ones are null for an untracked account). */
 interface BalanceColumns {
   current_balance_minor?: number | null;
+  corrected_minor?: number | null;
   inv_adj?: number | null;
   inv_income?: number | null;
   inv_expense?: number | null;
@@ -87,6 +88,7 @@ function rowToAccount(row: AccountRow & BalanceColumns): Account {
     archived: !!row.archived,
     createdAt: row.created_at,
   };
+  if (row.corrected_minor) account.correctedMinor = row.corrected_minor;
   if (tracked) {
     const valuedAt = row.inv_valued_at ?? null;
     account.investment = {
@@ -122,6 +124,7 @@ async function readAccounts(): Promise<Account[]> {
   const rows = await db.getAllAsync<AccountRow & BalanceColumns>(
     `SELECT a.*,
        a.opening_balance_minor + ${ledgerFlowSql('a')} AS current_balance_minor,
+       ${correctionsSql('a')} AS corrected_minor,
        ${valuationAdjSql('a')} AS inv_adj,
        ${flowSum(`CASE WHEN t.type = 'income' AND t.account_id = a.id THEN t.amount_minor ELSE 0 END`)} AS inv_income,
        ${flowSum(`CASE WHEN t.type = 'expense' AND t.account_id = a.id THEN t.amount_minor ELSE 0 END`)} AS inv_expense,

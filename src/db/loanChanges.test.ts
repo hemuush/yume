@@ -248,3 +248,60 @@ describe('recording EMIs', () => {
     expect(await ledger()).toBe(before);
   });
 });
+
+it('keeps a loan due on the 31st on its days through an edit, a prepayment and both undos', async () => {
+  const loan = await createLoan({
+    direction: 'borrowed',
+    counterparty: 'Month end',
+    principalMinor: 12_000_000,
+    interestRateAnnualBp: 1000,
+    tenureMonths: 24,
+    startDate: today,
+    emiStartDate: '2030-01-31',
+    linkedAccountId: bank,
+  });
+  const days = async () => (await getLoanSchedule(loan.id)).slice(0, 4).map((p) => p.dueDate);
+  const monthEnds = ['2030-01-31', '2030-02-28', '2030-03-31', '2030-04-30'];
+  const before = await ledger();
+  expect(await days()).toEqual(monthEnds);
+  await correctLoan(loan.id, {
+    counterparty: 'Month end',
+    emiMinor: loan.emiAmountMinor + 10_000,
+    outstandingMinor: loan.outstandingPrincipalMinor - 77,
+  });
+  expect(await days()).toEqual(monthEnds);
+  await prepay(loan.id, 1_000_000);
+  expect(await days()).toEqual(monthEnds);
+  for (const kind of ['prepayment', 'correction']) {
+    const last = (await getLastLoanChange(loan.id))!;
+    expect(last.kind).toBe(kind);
+    await undoLoanChange(loan.id, last.id);
+    await expect(undoLoanChange(loan.id, last.id)).rejects.toThrow('no longer the latest');
+  }
+  expect(await ledger()).toBe(before);
+});
+
+it('refuses a late fee on a loan you gave, and one that is not an amount, writing nothing', async () => {
+  const lent = await createLoan({
+    direction: 'lent',
+    counterparty: 'Asha',
+    principalMinor: 1_000_000,
+    interestRateAnnualBp: 0,
+    tenureMonths: 10,
+    startDate: today,
+    linkedAccountId: bank,
+  });
+  const pay = (await createCategory({ name: 'Loan Repayment', kind: 'income' })).id;
+  const before = await ledger();
+  const [first] = await getLoanSchedule(lent.id);
+  const withFee = (amountMinor: number) =>
+    payInstallment(first.id, {
+      accountId: bank,
+      categoryId: pay,
+      paidDate: today,
+      lateFee: { amountMinor, categoryId: fees },
+    });
+  await expect(withFee(100)).rejects.toThrow('an EMI you pay');
+  await expect(withFee(NaN)).rejects.toThrow('valid late fee');
+  expect(await ledger()).toBe(before);
+});

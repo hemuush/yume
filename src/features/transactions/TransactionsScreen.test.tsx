@@ -1025,3 +1025,55 @@ describe('Activity: two swipes, two jobs', () => {
     act(() => tree.unmount());
   });
 });
+
+it('selects entries on the list and gives them back when done or on the phone’s back button', async () => {
+  const { SelectionBar } = require('./SelectionBar');
+  const backs: Parameters<typeof BackHandler.addEventListener>[1][] = [];
+  jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_e, run) => {
+    backs.push(run);
+    return { remove: () => void backs.splice(backs.indexOf(run), 1) };
+  });
+  mockLedger.categories = [{ id: 'food', name: 'Food', kind: 'expense', parentId: null } as Category];
+  const { toLocalIsoDate } = require('@/lib/date');
+  mockLedger.transactions = ['a', 'b'].map(
+    (id) =>
+      ({
+        id,
+        type: 'expense',
+        accountId: 'bank',
+        categoryId: 'food',
+        amountMinor: 100,
+        date: toLocalIsoDate(new Date()),
+        note: id,
+        createdAt: '',
+      }) as Transaction
+  );
+  const tree = await render();
+  const press = (label: string) =>
+    act(async () => tree.root.find((n) => n.props.label === label && !!n.props.onPress).props.onPress());
+  await press('Select entries');
+  const lines = () =>
+    tree.root.findAll(
+      (n) => n.props.accessibilityRole === 'checkbox' && typeof n.props.onPress === 'function',
+      {
+        deep: false,
+      }
+    );
+  // Two of one category stack on the plain list; each has its own tick here.
+  expect(lines()).toHaveLength(2);
+  await act(async () => lines()[0].props.onPress());
+  expect(lines()[0].props.accessibilityState).toEqual({ checked: true });
+  expect(tree.root.findByType(SelectionBar).props.selected.map((t: Transaction) => t.id)).toEqual(['a']);
+  const room = () =>
+    tree.root.findAll((n) => n.props.contentContainerStyle?.paddingBottom != null)[0].props
+      .contentContainerStyle.paddingBottom;
+  const usual = room();
+  act(() => tree.root.findByType(SelectionBar).props.onHeight(116));
+  expect(room()).toBe(usual + 52);
+  act(() => void backs.at(-1)!({} as Parameters<(typeof backs)[number]>[0]));
+  expect(tree.root.findAllByType(SelectionBar)).toHaveLength(0);
+  await press('Select entries');
+  expect(tree.root.findByType(SelectionBar).props.selected).toEqual([]);
+  await press('Done selecting');
+  expect(lines()).toHaveLength(0);
+});

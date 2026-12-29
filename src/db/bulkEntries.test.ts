@@ -10,10 +10,10 @@ jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => true
 
 import { CREATE_TABLES_SQL } from '@/db/schema';
 import { deleteEntries, moveEntriesToAccount, moveEntriesToCategory, undoBulkChange } from '@/db/bulkEntries';
-import { createAccount, createCategory, createTransaction } from '@/db/ledger';
+import { archiveCategory, createAccount, createCategory, createTransaction } from '@/db/ledger';
 import { createLoan, getLoanSchedule, payInstallment } from '@/db/loans';
 import { createPerson, getPersonLedger, recordMoneyGivenToPerson } from '@/db/people';
-import { listDeletedEntries } from '@/db/recentlyDeleted';
+import { listDeletedEntries, restoreDeletedEntry } from '@/db/recentlyDeleted';
 import { expectRefund } from '@/db/refundTracking';
 import { setDefaultCurrency } from '@/db/settings';
 import { getSplitParts, saveSplit } from '@/db/splits';
@@ -143,6 +143,28 @@ it('deletes into Recently deleted, and one undo empties it again', async () => {
   expect(result.skipped).toEqual({ refund: 1, loan: 1, person: 1, gone: 1 });
   expect(await listDeletedEntries()).toHaveLength(8);
   await undoBulkChange(result.undo);
+  expect(await ledger()).toBe(before);
+  expect(await listDeletedEntries()).toHaveLength(0);
+});
+
+it('refuses a category or account no longer in use, or savings, and leaves everything as it was', async () => {
+  const before = await ledger();
+  const old = (await createCategory({ name: 'Old', kind: 'expense' })).id;
+  await archiveCategory(old);
+  const saved = (await createAccount({ name: 'Rainy day', type: 'savings', currency: 'INR' })).id;
+  await expect(moveEntriesToCategory([ids.a], old)).rejects.toThrow('no longer in use');
+  await expect(moveEntriesToCategory([ids.a], 'gone')).rejects.toThrow('no longer in use');
+  await expect(moveEntriesToAccount([ids.a], 'gone')).rejects.toThrow('no longer in use');
+  await expect(moveEntriesToAccount([ids.a], saved)).rejects.toThrow('Savings');
+  expect(await ledger()).toBe(before);
+});
+
+it('undoes a delete once, and adds nothing when an entry was already restored by hand', async () => {
+  const before = await ledger();
+  const { undo } = await deleteEntries([ids.a, ids.a, ids.b]);
+  await restoreDeletedEntry(ids.a);
+  await undoBulkChange(undo);
+  await undoBulkChange(undo);
   expect(await ledger()).toBe(before);
   expect(await listDeletedEntries()).toHaveLength(0);
 });

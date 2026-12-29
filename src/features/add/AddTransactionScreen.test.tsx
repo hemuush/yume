@@ -128,6 +128,7 @@ jest.mock('@/db/splits', () => ({
   getSplitParts: jest.fn(async () => []),
   deleteSplit: jest.fn(),
   restoreSplit: jest.fn(),
+  undoSplitEdit: jest.fn(),
 }));
 jest.mock('@/db/people', () => ({
   listPeople: jest.fn(async () => [{ id: 'p1', name: 'Aarav', balanceMinor: 0, lastActivityDate: null }]),
@@ -1631,4 +1632,65 @@ it('puts a schedule changed with an edit back when that edit is undone', async (
   } finally {
     ask.mockRestore();
   }
+});
+
+describe('Undo after saving an edit', () => {
+  const opened = {
+    id: 't1',
+    type: 'expense',
+    amountMinor: 45000,
+    accountId: 'bank',
+    toAccountId: null,
+    categoryId: 'food',
+    note: '',
+    date: '2026-09-20',
+  };
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockParams.current = { id: 't1' };
+  });
+  afterEach(() => (mockParams.current = {}));
+
+  it('takes one entry back to what it opened with', async () => {
+    const ledger = jest.requireMock('@/db/ledger');
+    const saved = { ...opened, note: 'Saved' };
+    ledger.getTransactionById.mockResolvedValueOnce(opened);
+    ledger.updateTransaction.mockResolvedValueOnce(saved);
+    const tree = await render();
+    await save(tree, 'Save changes');
+    expect(mockShowUndo).toHaveBeenCalledWith('Changes saved', expect.any(Function));
+    await act(async () => mockShowUndo.mock.calls[0][1]());
+    expect(ledger.undoTransactionEdit).toHaveBeenCalledWith(opened, saved);
+    act(() => tree.unmount());
+  });
+
+  it('takes a split back with the parts it saved, and offers nothing when the save fails', async () => {
+    const splits = jest.requireMock('@/db/splits');
+    const parts = [
+      { id: 't1', categoryId: 'food', amountMinor: 10000 },
+      { id: 't2', categoryId: 'travel', amountMinor: 10000 },
+    ];
+    jest.requireMock('@/db/ledger').getTransactionById.mockResolvedValueOnce({
+      ...opened,
+      amountMinor: 10000,
+      splitId: 's1',
+    });
+    splits.getSplitParts.mockResolvedValueOnce(parts);
+    splits.saveSplit.mockRejectedValueOnce(new Error('disk full'));
+    const tree = await render();
+    await save(tree, 'Save changes');
+    expect(texts(tree)).toContain('disk full');
+    expect(mockShowUndo).not.toHaveBeenCalled();
+    const old = [{ table: 'transactions', row: { id: 't1' } }];
+    const now = [{ id: 'n1' }];
+    splits.saveSplit.mockImplementationOnce(async (input: { onReplaced: (rows: unknown[]) => void }) => {
+      input.onReplaced(old);
+      return 's1';
+    });
+    splits.getSplitParts.mockResolvedValueOnce(now);
+    await save(tree, 'Save changes');
+    await act(async () => mockShowUndo.mock.calls[0][1]());
+    expect(splits.undoSplitEdit).toHaveBeenCalledWith('s1', old, now);
+    act(() => tree.unmount());
+  });
 });

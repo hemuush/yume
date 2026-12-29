@@ -120,3 +120,34 @@ it.each([
   await act(async () => mockShowUndo.mock.calls[0][1]());
   expect(undoOccurrenceChange).toHaveBeenCalledWith(undo);
 });
+
+it('offers no Undo for a change of the date or amount, nor after a failed save', async () => {
+  const onSaved = jest.fn();
+  await act(async () => {
+    tree = create(<NextOccurrenceSheet rule={rule} onClose={jest.fn()} onSaved={onSaved} />);
+  });
+  await act(async () => tree.root.findByType(PrimaryButton).props.onPress());
+  expect(onSaved).toHaveBeenCalledTimes(1);
+  (changeNextOccurrence as jest.Mock).mockRejectedValue(new Error('This occurrence has changed'));
+  act(() => tree.root.findByType(SheetTabs).props.onChange('skip'));
+  await act(async () => tree.root.findByType(PrimaryButton).props.onPress());
+  expect(onSaved).toHaveBeenCalledTimes(1);
+  expect(mockShowUndo).not.toHaveBeenCalled();
+  expect(tree.root.findByType(PrimaryButton).props).toMatchObject({ title: 'Skip it', disabled: false });
+});
+it('calls money coming in income', async () => {
+  (changeNextOccurrence as jest.Mock).mockResolvedValue({ ruleId: 'r' });
+  await act(async () => {
+    tree = create(
+      <NextOccurrenceSheet
+        rule={{ ...rule, type: 'income' }}
+        initialAction="confirm"
+        onClose={jest.fn()}
+        onSaved={jest.fn()}
+      />
+    );
+  });
+  expect(tree.root.findByType(DateField).props.label).toBe('Received on');
+  await act(async () => tree.root.findByType(PrimaryButton).props.onPress());
+  expect(mockShowUndo).toHaveBeenCalledWith('Income recorded', expect.any(Function));
+});

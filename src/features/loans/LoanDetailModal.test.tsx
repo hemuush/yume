@@ -10,6 +10,12 @@ jest.setTimeout(120000); // cold module loading is slow while the whole suite ru
 const mockGetLoanById = jest.fn(async (..._a: unknown[]) => null as unknown);
 const mockGetSchedule = jest.fn(async (..._a: unknown[]) => [] as unknown[]);
 const mockListAccounts = jest.fn(async (..._a: unknown[]) => [] as unknown[]);
+let mockLastChange: unknown = null;
+const mockUndoChange = jest.fn(async (..._a: unknown[]) => {});
+const mockUndoCorrection = jest.fn(async (..._a: unknown[]) => {});
+const mockPayDue = jest.fn(async (..._a: unknown[]) => ['i1', 'i2']);
+const mockUndoMany = jest.fn(async (..._a: unknown[]) => {});
+const mockShowUndo = jest.fn();
 const mockListCategories = jest.fn(async (..._a: unknown[]) => [] as unknown[]);
 
 jest.mock('expo-router', () => ({
@@ -19,17 +25,18 @@ jest.mock('@/db/loans', () => ({
   getLoanById: (...a: unknown[]) => mockGetLoanById(...a),
   getLoanSchedule: (...a: unknown[]) => mockGetSchedule(...a),
   getLoanRateHistory: async () => [],
-  getLastLoanChange: async () => null,
+  getLastLoanChange: async () => mockLastChange,
+  undoLoanChange: (...a: unknown[]) => mockUndoChange(...a),
+  undoLoanCorrection: (...a: unknown[]) => mockUndoCorrection(...a),
+  payDueInstallments: jest.fn((...a: unknown[]) => mockPayDue(...a)),
+  undoInstallmentPayments: jest.fn((...a: unknown[]) => mockUndoMany(...a)),
   deleteLoan: jest.fn(),
   restoreLoan: jest.fn(),
-  payDueInstallments: jest.fn(async () => ['i1', 'i2']),
-  undoInstallmentPayments: jest.fn(async () => {}),
 }));
 jest.mock('@/db/ledger', () => ({
   listAccounts: (...a: unknown[]) => mockListAccounts(...a),
   listCategories: (...a: unknown[]) => mockListCategories(...a),
 }));
-const mockShowUndo = jest.fn();
 jest.mock('@/components/UndoToast', () => ({ useUndoToast: () => ({ show: mockShowUndo }) }));
 jest.mock('@/components/AppDialog', () => ({ showAlert: jest.fn() }));
 jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn(), warn: jest.fn(), confirm: jest.fn() } }));
@@ -80,6 +87,7 @@ jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMoc
 import { ModalSheet } from '@/components/ModalSheet';
 import { PayInstallmentSheet } from './PayInstallmentSheet';
 import { AccountModal } from './AccountModal';
+import { EditLoanModal } from './EditLoanModal';
 import { AddAccountModal } from '@/features/profile/AddAccountModal';
 import { deleteLoan, payDueInstallments, undoInstallmentPayments } from '@/db/loans';
 import { PrepayModal } from './PrepayModal';
@@ -576,5 +584,122 @@ describe('past EMIs that were never recorded', () => {
     await act(async () => modal.onAddAccount());
     expect(tree.root.findAllByType(AddAccountModal)).toHaveLength(1);
     expect(tree.root.findAllByType(RateChangeModal)).toHaveLength(0);
+  });
+});
+
+describe('putting a loan right', () => {
+  const change = (over: object = {}) => ({
+    id: 'ch1',
+    kind: 'prepayment',
+    date: '2026-12-01',
+    amountMinor: 5_000_000,
+    blockedReason: null,
+    ...over,
+  });
+  const actions = async (tree: ReactTestRenderer) => {
+    await act(async () => tree.root.findByProps({ testID: 'loan-footer' }).props.onMore());
+    return tree.root.findByProps({ testID: 'loan-actions' }).props.items as {
+      key: string;
+      label: string;
+      onPress: () => void;
+    }[];
+  };
+  const lastAlert = () => (showAlert as jest.Mock).mock.calls.at(-1)!;
+  const answer = (at: number) => act(async () => lastAlert()[2][at].onPress());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockLastChange = null;
+    setup([installment(1, addDaysToIsoDate(todayIso, 10))]);
+  });
+  afterEach(() => (mockLastChange = null));
+
+  it.each([
+    [change(), `Undo ${formatMoney(5_000_000)} prepayment`, 'Undo this prepayment?'],
+    [change({ amountMinor: null }), 'Undo last prepayment', 'Undo this prepayment?'],
+    [
+      change({ kind: 'correction', amountMinor: null }),
+      'Undo last edit of EMI or balance',
+      'Undo this edit?',
+    ],
+  ])('offers to undo the latest change, above Delete, and asks first (%#)', async (last, label, title) => {
+    mockLastChange = last;
+    const tree = await render();
+    const items = await actions(tree);
+    expect(items.map((i) => i.key).slice(-2)).toEqual(['undo-change', 'delete']);
+    expect(items.at(-2)!.label).toBe(label);
+    act(() => items.at(-2)!.onPress());
+    expect(lastAlert()[0]).toBe(title);
+    expect(mockUndoChange).not.toHaveBeenCalled();
+    const loads = mockGetLoanById.mock.calls.length;
+    await answer(1);
+    expect(mockUndoChange).toHaveBeenCalledWith('l1', 'ch1');
+    expect(mockGetLoanById.mock.calls.length).toBe(loads + 1);
+  });
+
+  it('says why a change can’t be undone now, and when undoing it fails', async () => {
+    mockLastChange = change({ blockedReason: 'EMIs were recorded after it.' });
+    const blocked = await render();
+    (await actions(blocked)).find((i) => i.key === 'undo-change')!.onPress();
+    expect(lastAlert()).toEqual(['Can’t undo it now', 'EMIs were recorded after it.']);
+    mockLastChange = change();
+    mockUndoChange.mockRejectedValueOnce(new Error('disk full'));
+    const failing = await render();
+    (await actions(failing)).find((i) => i.key === 'undo-change')!.onPress();
+    await answer(1);
+    expect(lastAlert()).toEqual(['Couldn’t undo', 'disk full']);
+  });
+
+  it('marks every due EMI paid after asking, stays open on the new figures, and undoes them together', async () => {
+    const first = addDaysToIsoDate(todayIso, -31);
+    setup([installment(1, first), installment(2, todayIso), installment(3, addDaysToIsoDate(todayIso, 30))]);
+    const onClose = jest.fn();
+    let tree!: ReactTestRenderer;
+    await act(async () => {
+      tree = create(
+        <LoanDetailModal loan={makeLoan('l1', 'Bank')} onClose={onClose} onChanged={jest.fn()} />
+      );
+    });
+    mounted.push(tree);
+    const all = tree.root.findAllByProps({ label: 'Mark all 2 due EMIs paid, on their due dates' })[0];
+    act(() => all.props.onPress());
+    expect(lastAlert()[0]).toBe('Mark 2 EMIs paid?');
+    expect(lastAlert()[1]).toContain(`${formatMoney(200_000)} in all from Test Bank`);
+    await answer(1);
+    expect(mockPayDue).toHaveBeenCalledWith('l1', { accountId: 'a1', categoryId: 'c1', today: todayIso });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(mockShowUndo).toHaveBeenCalledWith('Marked 2 EMIs paid', expect.any(Function));
+    const loads = mockGetLoanById.mock.calls.length;
+    await act(async () => mockShowUndo.mock.calls[0][1]());
+    expect(mockUndoMany).toHaveBeenCalledWith(['i1', 'i2']);
+    expect(mockGetLoanById.mock.calls.length).toBe(loads + 1);
+  });
+
+  it('offers no catching up for a single due EMI, and says when it fails for several', async () => {
+    setup([installment(1, todayIso)]);
+    const one = await render();
+    expect(one.root.findAll((n) => /^Mark all/.test(String(n.props.label)))).toHaveLength(0);
+    setup([installment(1, addDaysToIsoDate(todayIso, -31)), installment(2, todayIso)]);
+    mockPayDue.mockRejectedValueOnce(new Error('disk full'));
+    const two = await render();
+    act(() => two.root.findAll((n) => /^Mark all/.test(String(n.props.label)))[0].props.onPress());
+    await answer(1);
+    expect(lastAlert()).toEqual(['Couldn’t record them', 'disk full']);
+    expect(mockShowUndo).not.toHaveBeenCalled();
+  });
+
+  it('opens the edit with how many EMIs are due, then offers Undo over the open loan', async () => {
+    setup([installment(1, todayIso)]);
+    const tree = await render();
+    const items = await actions(tree);
+    await act(async () => items.find((i) => i.key === 'correct')!.onPress());
+    const edit = tree.root.findByType(EditLoanModal);
+    expect(edit.props.dueCount).toBe(1);
+    const saved = { loanId: 'l1', previousName: 'Old', changeId: null };
+    await act(async () => edit.props.onDone(saved));
+    expect(tree.root.findAllByType(EditLoanModal)).toHaveLength(0);
+    expect(tree.root.findByType(ModalSheet).props.visible).toBe(true);
+    expect(mockShowUndo).toHaveBeenCalledWith('Loan updated', expect.any(Function));
+    await act(async () => mockShowUndo.mock.calls[0][1]());
+    expect(mockUndoCorrection).toHaveBeenCalledWith(saved);
   });
 });

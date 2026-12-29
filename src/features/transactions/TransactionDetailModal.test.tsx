@@ -76,7 +76,7 @@ jest.mock('@/db/ledger', () => ({
   }),
 }));
 jest.mock('@/db/loans', () => ({ undoInstallmentPayment: jest.fn() }));
-jest.mock('@/db/people', () => ({ undoPersonTransaction: jest.fn() }));
+jest.mock('@/db/people', () => ({ undoPersonTransaction: jest.fn(), restoreLedgerEntry: jest.fn() }));
 
 import { TransactionDetailModal } from './TransactionDetailModal';
 import { createTransaction, deleteTransaction } from '@/db/ledger';
@@ -530,4 +530,36 @@ describe('an entry a schedule recorded', () => {
       dialog.mockRestore();
     }
   });
+});
+
+it('asks before undoing a Friends & family entry, then offers to put both sides back', async () => {
+  const people = jest.requireMock('@/db/people');
+  const alert = jest.mocked(jest.requireMock('@/components/AppDialog').showAlert as jest.Mock);
+  const removed = [{ table: 'transactions', row: { id: 't1' } }];
+  people.undoPersonTransaction.mockResolvedValueOnce(removed);
+  mockShowUndo.mockClear();
+  mockLink.current = { kind: 'person' };
+  try {
+    const tree = await render();
+    const undo = tree.root.find(
+      (n) => n.props.title === 'Undo entry' && typeof n.props.onPress === 'function'
+    );
+    act(() => undo.props.onPress());
+    expect(alert.mock.calls.at(-1)![0]).toBe('Undo this entry?');
+    expect(people.undoPersonTransaction).not.toHaveBeenCalled();
+    await act(async () => alert.mock.calls.at(-1)![2][1].onPress());
+    expect(people.undoPersonTransaction).toHaveBeenCalledWith('t1');
+    expect(mockShowUndo).toHaveBeenCalledWith('Removed the Friends & family entry', expect.any(Function));
+    await act(async () => mockShowUndo.mock.calls.at(-1)![1]());
+    expect(people.restoreLedgerEntry).toHaveBeenCalledWith(removed);
+    // A failed undo offers no way back from something that never happened.
+    mockShowUndo.mockClear();
+    people.undoPersonTransaction.mockRejectedValueOnce(new Error('disk full'));
+    act(() => undo.props.onPress());
+    await act(async () => alert.mock.calls.at(-1)![2][1].onPress());
+    expect(alert).toHaveBeenLastCalledWith('Couldn’t undo', 'disk full');
+    expect(mockShowUndo).not.toHaveBeenCalled();
+  } finally {
+    mockLink.current = null;
+  }
 });

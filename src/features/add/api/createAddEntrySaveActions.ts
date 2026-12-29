@@ -10,6 +10,7 @@ import type { RowSnapshot } from '@/db/undoSnapshot';
 import { splitProblem, splitProblemText, toSplitParts } from '@/features/add/splitDraft';
 import { persistStaged } from '@/features/add/saveEntry';
 import { showAlert } from '@/components/AppDialog';
+import type { Transaction } from '@/types';
 import type { Staged } from '@/types/entry';
 import { askFutureOnes } from '@/features/recurring/askFutureOnes';
 import { askWhichAreScheduled } from '@/features/recurring/askIfScheduled';
@@ -92,13 +93,15 @@ export function createAddEntrySaveActions(input: Input) {
           : { onReplaced: (rows: RowSnapshot[]) => void replaced.push(...rows) }),
       });
       // The lists you land back on glow the new parts, like any saved entry.
+      let saved: Transaction[] | undefined;
       try {
-        markJustAdded((await getSplitParts(splitId)).map((p) => p.id));
+        saved = await getSplitParts(splitId);
+        markJustAdded(saved.map((p) => p.id));
       } catch {
         /* The split is saved; highlight lookup failure must never invite a second save. */
       }
       goBackAfterSave();
-      if (replaced.length) showUndo('Changes saved', () => undoSplitEdit(splitId, replaced));
+      if (replaced.length) showUndo('Changes saved', () => undoSplitEdit(splitId, replaced, saved));
     } catch (e) {
       if (!editingId) recovery.resumeAfterFailedSave();
       setError(errorMessage(e));

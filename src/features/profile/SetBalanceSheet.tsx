@@ -17,6 +17,7 @@ import { isCard, openingToMinor } from '@/lib/cardOpening';
 import { dayMonthYear } from '@/lib/dateLabels';
 import { errorMessage } from '@/lib/errorMessage';
 import { formatMoneyExact } from '@/lib/money';
+import { plural } from '@/lib/plural';
 import type { RowSnapshot } from '@/db/undoSnapshot';
 import type { Account } from '@/types';
 import { styles } from './profile.styles';
@@ -43,13 +44,14 @@ export function SetBalanceSheet({
   const card = isCard(account.type);
   const [text, setText] = useState('');
   const [past, setPast] = useState<BalanceCorrection[]>([]);
+  const [pastFailed, setPastFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
     listBalanceCorrections(account.id)
       .then((list) => alive && setPast(list))
-      .catch(() => {});
+      .catch(() => alive && setPastFailed(true));
     return () => {
       alive = false;
     };
@@ -126,6 +128,16 @@ export function SetBalanceSheet({
           onPress={() => run(async () => onRemoved(await removeBalanceCorrection(c.id)))}
         />
       ))}
+      {past.length > LISTED && (
+        <Text style={styles.hintText}>
+          The {plural(past.length - LISTED, 'correction')} before{' '}
+          {past.length - LISTED === 1 ? 'that' : 'those'} still{' '}
+          {past.length - LISTED === 1 ? 'counts' : 'count'}.
+        </Text>
+      )}
+      {pastFailed && (
+        <Text style={styles.hintText}>Couldn’t load earlier corrections. They still count.</Text>
+      )}
     </ModalSheet>
   );
 }

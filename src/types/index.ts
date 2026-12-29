@@ -10,6 +10,8 @@ export interface Account {
   currency: string; // ISO 4217, e.g. "INR"
   openingBalanceMinor: number;
   currentBalanceMinor: number; // derived on every read (opening balance + transactions), never stored; see DATA_MODEL.md
+  /** What "Set actual balance" added to (or took off) that balance; missing when nothing was corrected. */
+  correctedMinor?: number;
   creditLimitMinor: number | null; // credit_card only
   statementDay: number | null; // credit_card only, 1-31 (a short month uses its last day)
   dueDay: number | null; // credit_card only, 1-31 (a short month uses its last day)

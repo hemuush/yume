@@ -238,3 +238,35 @@ it.each(['-1', 'abc'])(
     expect(texts(tree)).toContain('Enter the charge as a percentage, or leave it blank');
   }
 );
+
+it('lets a loan that starts later be prepaid today, and one that started be dated back to then', async () => {
+  const minDate = async (startDate: string) => {
+    let tree!: ReactTestRenderer;
+    await act(async () => {
+      tree = create(
+        <PrepayModal
+          loan={{ ...loan(500_000), startDate }}
+          account={account}
+          categoryId="c1"
+          onClose={jest.fn()}
+          onDone={jest.fn()}
+        />
+      );
+    });
+    mounted.push(tree);
+    return tree.root.findAllByProps({ testID: 'Paid on' })[0].props;
+  };
+  const later = await minDate('2999-01-01');
+  expect(later.minDate).toBe(later.maxDate);
+  expect((await minDate('2020-02-29')).minDate).toBe('2020-02-29');
+});
+
+it('keeps the form and says why when the prepayment can’t be saved', async () => {
+  mockApply.mockRejectedValueOnce(new Error('Record the EMI due 1 Dec first.'));
+  const tree = await submit(500_000, '1000');
+  expect(texts(tree)).toContain('Record the EMI due 1 Dec first');
+  expect(tree.root.findByType(PrimaryButton).props).toMatchObject({
+    title: 'Apply prepayment',
+    disabled: false,
+  });
+});

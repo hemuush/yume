@@ -161,6 +161,28 @@ describe('Recently deleted', () => {
     });
   });
 
+  it('puts a transfer back only between two different accounts in one currency', async () => {
+    const add = async (name: string, currency = 'INR') =>
+      (await createAccount({ name, type: 'wallet', currency })).id;
+    const [gone, wallet, usd] = [await add('Gone'), await add('Wallet'), await add('Wise', 'USD')];
+    const move = await createTransaction({
+      type: 'transfer',
+      accountId: bank,
+      toAccountId: gone,
+      amountMinor: 500,
+      date: '2026-09-26',
+    });
+    await deleteTransaction(move.id);
+    await mockTestDb.runAsync('DELETE FROM accounts WHERE id = ?', [gone]);
+    const to = (toAccountId: string) => restoreDeletedEntry(move.id, new Date(), { toAccountId });
+    await expect(to(bank)).rejects.toThrow('two different accounts');
+    await expect(to(usd)).rejects.toThrow('same currency');
+    // What is still there is never replaced, whatever is passed.
+    await restoreDeletedEntry(move.id, new Date(), { accountId: usd, toAccountId: wallet });
+    expect((await listTransactions())[0]).toMatchObject({ accountId: bank, toAccountId: wallet });
+    await expect(to(wallet)).rejects.toThrow('no longer in Recently deleted');
+  });
+
   it('can be emptied for good', async () => {
     await deleteTransaction((await lunch()).id);
     await deleteTransaction((await lunch()).id);

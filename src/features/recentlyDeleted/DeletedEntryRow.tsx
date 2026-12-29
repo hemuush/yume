@@ -91,7 +91,7 @@ export const DeletedEntryRow = memo(function DeletedEntryRow({
           disabled={disabled}
           hitSlop={{ left: 8, right: 8 }}
           accessibilityRole="button"
-          accessibilityLabel={`Restore ${title}${entry.note ? `, ${entry.note}` : ''}`}
+          accessibilityLabel={`Restore ${title}${entry.note ? `, ${entry.note}` : ''}${entry.blockedReason ? `. ${entry.blockedReason}, so pick another` : ''}`}
           accessibilityState={{ disabled, busy: restoring }}
           style={styles.restore}
         >

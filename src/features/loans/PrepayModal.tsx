@@ -332,7 +332,8 @@ export function PrepayModal({
         label={lent ? 'Received on' : 'Paid on'}
         value={paidOn}
         onChange={setPaidOn}
-        minDate={loan.startDate}
+        // A loan that starts later can still be prepaid today.
+        minDate={loan.startDate < todayIso ? loan.startDate : todayIso}
         maxDate={todayIso}
         pastFacing
       />

@@ -2,6 +2,7 @@ import { getDb } from './client';
 import type { AppDb } from './dbTypes';
 import type { AccountRow, RecurringRuleRow } from './rows';
 import { getAccountFlow } from './accountFlow';
+import { getCorrectedMinor } from './correctedMinor';
 import { getCardCycle } from './cardBill';
 import { dueDateFor, nextStatementDate, openCardBills } from '@/lib/cardCycle';
 import { PAYMENT_PLAN_DAYS, type AttentionItem, type PlanLoan } from '@/lib/notificationPlan';
@@ -181,7 +182,9 @@ export async function listCardBillsDue(today: string): Promise<AttentionItem[]> 
     for (const bill of openCardBills([cycle]))
       items.push({ ...base, date: bill.dueDate, amountMinor: bill.leftToPayMinor });
     const flow = await getAccountFlow(row.id, { end: today });
-    if (row.opening_balance_minor + flow.inMinor - flow.outMinor >= 0) continue;
+    // Said to be paid off with "Set actual balance", or to owe what no entry says, counts here too.
+    const { before: corrected } = await getCorrectedMinor(row.id, today, today);
+    if (row.opening_balance_minor + flow.inMinor - flow.outMinor + corrected >= 0) continue;
     for (let statement = cycle.cycleEnd; ; statement = nextStatementDate(row.statement_day!, statement)) {
       const date = dueDateFor(row.due_day!, statement);
       if (date > until) break;

@@ -36,7 +36,11 @@ export function RestoreElsewhereSheet({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inUse = accounts.filter((a) => !a.archived);
-  const offered = transfer ? inUse : spendableAccountsOf(inUse);
+  // One side of a transfer that is still there says which currency the other has to be in.
+  const kept = accounts.find((a) => a.id === (needs.account ? entry.toAccountId : entry.accountId));
+  const offered = transfer
+    ? inUse.filter((a) => !kept || (needs.account && needs.toAccount) || a.currency === kept.currency)
+    : spendableAccountsOf(inUse);
   // A refund is money in, but filed under a spending category.
   const kind = entry.type === 'income' && !entry.isRefund ? 'income' : 'expense';
   const missing =
@@ -55,13 +59,16 @@ export function RestoreElsewhereSheet({
     }
   });
 
-  const accountRow = (label: string, key: 'accountId' | 'toAccountId', other: string | undefined) => (
-    <>
-      <Text style={styles.label}>{label}</Text>
-      <View style={styles.chips}>
-        {offered
-          .filter((a) => a.id !== other)
-          .map((a) => (
+  const accountRow = (label: string, key: 'accountId' | 'toAccountId', other: string | undefined) => {
+    const choices = offered.filter((a) => a.id !== other);
+    return (
+      <>
+        <Text style={styles.label}>{label}</Text>
+        {choices.length === 0 && (
+          <Text style={styles.hint}>No account can take it. Add one in You, then come back.</Text>
+        )}
+        <View style={styles.chips}>
+          {choices.map((a) => (
             <Chip
               key={a.id}
               label={a.name}
@@ -69,9 +76,10 @@ export function RestoreElsewhereSheet({
               onPress={() => setChoice((c) => ({ ...c, [key]: a.id }))}
             />
           ))}
-      </View>
-    </>
-  );
+        </View>
+      </>
+    );
+  };
 
   return (
     <ModalSheet

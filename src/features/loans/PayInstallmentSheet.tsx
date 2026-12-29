@@ -249,6 +249,8 @@ export function PayInstallmentSheet({
       )}
       {!busy &&
         !lent &&
+        // Paid before it is due, it can't be late.
+        !early &&
         !!feeCategoryId &&
         (feeOpen ? (
           <>
