@@ -1,4 +1,13 @@
-import { billCopy, emiCopy, emiOverdueCopy, keepGoingCopy, logCopy, refundCopy } from './notificationCopy';
+import {
+  billCopy,
+  emiCopy,
+  emiOverdueCopy,
+  emiTomorrowCopy,
+  keepGoingCopy,
+  logCopy,
+  refundCopy,
+  transferCopy,
+} from './notificationCopy';
 import { formatMoney } from './money';
 import { dayMonth } from './dateLabels';
 import { clampSlotMinutes, TimeSlotKind } from './notificationTimes';
@@ -20,13 +29,22 @@ export type { NotificationRoute, QueuedAlert };
 
 /** How many days ahead the daily and Monday notifications are scheduled. */
 export const PLAN_DAYS = 14;
+/** How many days ahead dated payments (EMIs, scheduled bills and transfers) are scheduled, for someone away from the app. */
+export const PAYMENT_PLAN_DAYS = 90;
+/**
+ * The most notifications set at once, the soonest kept. Android allows an app 500 alarms and each rebuild sets them all
+ * again, so this stays well under it. The daily plan alone takes at most 29, so the cap only ever drops far-off ones.
+ */
+export const MAX_PLANNED = 80;
 /** An unpaid EMI is reminded of once a day for this many days after its due day, then left to the app. */
 const OVERDUE_EMI_DAYS = 7;
+/** Past the daily plan, one reminder this many days after a due date stands in for the daily ones. */
+const FAR_LATE_DAY = 3;
 /** A spending alert nobody could be notified about (both times off) is dropped after this long. */
 const ALERT_MAX_AGE_DAYS = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** A borrowed loan's next installment. */
+/** An unpaid installment of a borrowed loan; a loan with several missed or coming up has one each. */
 export interface PlanLoan {
   id: string;
   counterparty: string;
@@ -46,6 +64,19 @@ export interface PlanPrefs {
   eveningMinute: number;
   overspendAlerts: boolean;
   billAlerts: boolean;
+}
+
+/** Something dated to be reminded of, besides EMIs. */
+export interface AttentionItem {
+  kind: 'bill' | 'refund' | 'wish';
+  id: string;
+  label: string;
+  date: string;
+  /** The bill's amount or the refund expected, in minor units; left out when unknown. */
+  amountMinor?: number;
+  currency?: string;
+  /** A bill that is a transfer between accounts, such as a SIP. */
+  transfer?: boolean;
 }
 
 interface PlannedNotification {
@@ -70,6 +101,8 @@ interface Entry {
   reminderKeys?: string[];
   /** Says nothing about money or people, so it reads the same with app lock on. */
   discreet?: boolean;
+  /** What its title says with app lock on, when the route's own line doesn't fit. */
+  lockedTitle?: string;
 }
 
 /** What a notification says instead with app lock on: it can be read on the lock screen. */
@@ -81,7 +114,7 @@ const LOCKED_TITLES: Partial<Record<NotificationRoute, string>> = {
 
 function withoutDetails(entry: Entry): Entry {
   if (entry.discreet) return entry;
-  const title = LOCKED_TITLES[entry.route] ?? 'A spending alert';
+  const title = entry.lockedTitle ?? LOCKED_TITLES[entry.route] ?? 'A spending alert';
   return { ...entry, title, body: 'Open Yume to see the details.', extra: title };
 }
 
@@ -125,15 +158,7 @@ function daysBetween(from: Date, to: Date): number {
 }
 
 export function planNotifications(input: {
-  attention?: {
-    kind: 'bill' | 'refund' | 'wish';
-    id: string;
-    label: string;
-    date: string;
-    /** The bill's amount or the refund expected, in minor units; left out when unknown. */
-    amountMinor?: number;
-    currency?: string;
-  }[];
+  attention?: AttentionItem[];
   prefs: PlanPrefs;
   loans: PlanLoan[];
   alerts: QueuedAlert[];
@@ -190,7 +215,8 @@ export function planNotifications(input: {
       item.kind === 'bill' ? [addDaysToIsoDate(item.date, -1)] : [item.date, addDaysToIsoDate(item.date, 3)];
     for (const iso of dates) {
       const day = parseLocalIsoDate(iso);
-      if (daysBetween(today, day) < 0 || daysBetween(today, day) >= PLAN_DAYS) continue;
+      const horizon = item.kind === 'bill' ? PAYMENT_PLAN_DAYS : PLAN_DAYS;
+      if (daysBetween(today, day) < 0 || daysBetween(today, day) >= horizon) continue;
       const key = topicKey(day, item.kind, item.id);
       if (elapsedTopics.has(key)) continue;
       const slot = firstSlotOn(day);
@@ -198,52 +224,62 @@ export function planNotifications(input: {
       const late = item.kind === 'refund' && iso !== item.date;
       const amount = item.amountMinor != null ? formatMoney(item.amountMinor, item.currency) : null;
       add(day, slot, {
-        ...(item.kind === 'bill' ? billCopy(item.label, amount) : refundCopy(item.label, amount, late)),
+        ...(item.kind === 'refund'
+          ? refundCopy(item.label, amount, late)
+          : item.transfer
+            ? { ...transferCopy(item.label, amount), lockedTitle: 'A transfer is set for tomorrow' }
+            : billCopy(item.label, amount)),
         route: item.kind === 'bill' ? '/recurring' : '/(tabs)/plan',
         reminderKeys: [key],
       });
     }
   }
 
-  // EMIs go out on the day they are due, at the first time that is still ahead.
-  // Not limited to the 14 days: a late due date should still be reminded of.
+  // EMIs go out the day before and on the day they are due, at the first time that is still ahead.
+  // However far off the next one is: a late due date should still be reminded of.
   if (prefs.billAlerts) {
-    const byDate = new Map<string, PlanLoan[]>();
-    for (const loan of loans) {
-      if (elapsedTopics.has(topicKey(parseLocalIsoDate(loan.dueDate), 'emi', loan.id))) continue;
-      byDate.set(loan.dueDate, [...(byDate.get(loan.dueDate) ?? []), loan]);
-    }
-    for (const [iso, group] of byDate) {
-      const day = parseLocalIsoDate(iso);
-      if (daysBetween(today, day) < 0) continue;
-      const slot = firstSlotOn(day);
-      if (slot)
-        add(day, slot, {
-          ...emiCopy(group),
-          route: '/loans',
-          loanIds: group.map((loan) => loan.id),
-          reminderKeys: group.map((loan) => topicKey(day, 'emi', loan.id)),
-        });
-    }
+    const addDated = (daysBefore: 0 | 1, kind: string, copy: typeof emiCopy) => {
+      const byDate = new Map<string, PlanLoan[]>();
+      for (const loan of loans) {
+        const iso = addDaysToIsoDate(loan.dueDate, -daysBefore);
+        const day = parseLocalIsoDate(iso);
+        if (daysBetween(today, day) < 0 || elapsedTopics.has(topicKey(day, kind, loan.id))) continue;
+        byDate.set(iso, [...(byDate.get(iso) ?? []), loan]);
+      }
+      for (const [iso, group] of byDate) {
+        const day = parseLocalIsoDate(iso);
+        const slot = firstSlotOn(day);
+        if (slot)
+          add(day, slot, {
+            ...copy(group),
+            route: '/loans',
+            loanIds: group.map((loan) => loan.id),
+            reminderKeys: group.map((loan) => topicKey(day, kind, loan.id)),
+          });
+      }
+    };
+    addDated(0, 'emi', emiCopy);
+    addDated(1, 'emi-tomorrow', emiTomorrowCopy);
     // Missed the day: once a day until it's paid, for up to OVERDUE_EMI_DAYS after it was due. (Paying it
-    // rebuilds the plan, which drops these.)
-    for (let i = 0; i < PLAN_DAYS; i++) {
+    // rebuilds the plan, which drops these.) A day that chases one names every EMI missed by then, older ones too.
+    for (let i = 0; i < PAYMENT_PLAN_DAYS; i++) {
       const day = startOfDay(today, i);
-      const overdue = loans.filter((l) => {
-        const late = daysBetween(parseLocalIsoDate(l.dueDate), day);
-        return late > 0 && late <= OVERDUE_EMI_DAYS && !elapsedTopics.has(topicKey(day, 'emi', l.id));
-      });
-      if (overdue.length === 0) continue;
+      const overdue = loans
+        .map((l) => ({ ...l, daysLate: daysBetween(parseLocalIsoDate(l.dueDate), day) }))
+        .filter((l) => l.daysLate > 0 && !elapsedTopics.has(topicKey(day, 'emi', l.id)))
+        .sort((a, b) => b.daysLate - a.daysLate);
+      const chased = overdue.some((l) =>
+        i < PLAN_DAYS ? l.daysLate <= OVERDUE_EMI_DAYS : l.daysLate === FAR_LATE_DAY
+      );
+      if (!chased) continue;
       const slot = firstSlotOn(day);
+      const loanIds = [...new Set(overdue.map((loan) => loan.id))];
       if (slot)
         add(day, slot, {
-          ...emiOverdueCopy(
-            overdue.map((l) => ({ ...l, daysLate: daysBetween(parseLocalIsoDate(l.dueDate), day) })),
-            dayMonth
-          ),
+          ...emiOverdueCopy(overdue, dayMonth),
           route: '/loans',
-          loanIds: overdue.map((loan) => loan.id),
-          reminderKeys: overdue.map((loan) => topicKey(day, 'emi', loan.id)),
+          loanIds,
+          reminderKeys: loanIds.map((id) => topicKey(day, 'emi', id)),
         });
     }
   }
@@ -324,7 +360,8 @@ export function planNotifications(input: {
         reminderKeys: entries.flatMap((entry) => entry.reminderKeys ?? []),
       };
     })
-    .sort((a, b) => a.at.getTime() - b.at.getTime());
+    .sort((a, b) => a.at.getTime() - b.at.getTime())
+    .slice(0, MAX_PLANNED);
 
   return { notifications, waitingAlerts };
 }

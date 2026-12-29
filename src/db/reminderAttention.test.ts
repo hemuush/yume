@@ -60,8 +60,11 @@ afterAll(() => jest.restoreAllMocks());
 
 it('includes active upcoming expenses and pending dated refunds, excluding paused/ended/private/settled entries', async () => {
   const rows = await listReminderAttention('2026-10-15', true, true);
+  const bill = { kind: 'bill', id: 'bill', label: 'bill', amountMinor: 1000, currency: 'INR' };
   expect(rows).toEqual([
-    { kind: 'bill', id: 'bill', label: 'bill', date: '2026-10-16', amountMinor: 1000, currency: 'INR' },
+    { ...bill, date: '2026-10-16' },
+    { ...bill, date: '2026-11-16' },
+    { ...bill, date: '2026-12-16' },
     {
       kind: 'refund',
       id: 'pending',
@@ -94,7 +97,7 @@ it('omits an active recurring child of an archived category and includes it afte
   );
   expect(await listReminderAttention('2026-10-15', true, false)).toEqual([]);
   await mockDb.runAsync("UPDATE categories SET archived=0 WHERE id='archived-parent'");
-  expect(await listReminderAttention('2026-10-15', true, false)).toEqual([
+  expect((await listReminderAttention('2026-10-15', true, false)).slice(0, 1)).toEqual([
     {
       kind: 'bill',
       id: 'child-bill',
@@ -104,4 +107,33 @@ it('omits an active recurring child of an archived category and includes it afte
       currency: 'INR',
     },
   ]);
+});
+
+it('announces a SIP and other transfers by where the money goes, a one-off amount only once, and hides savings', async () => {
+  await mockDb.runAsync('DELETE FROM recurring_rules');
+  await mockDb.runAsync(
+    "INSERT INTO accounts (id,name,type,tracked) VALUES ('fund','Nifty fund','savings',1),('wallet','UPI','wallet',0)"
+  );
+  for (const [id, to, frequency, nextAmount] of [
+    ['sip', 'fund', 'monthly', 2500],
+    ['topup', 'wallet', 'daily', null],
+  ] as const)
+    await mockDb.runAsync(
+      "INSERT INTO recurring_rules (id,type,active,account_id,to_account_id,amount_minor,next_amount_minor,frequency,next_run_date,note) VALUES (?,'transfer',1,'bank',?,1000,?,?,'2026-10-15','')",
+      [id, to, nextAmount, frequency]
+    );
+  jest.mocked(settings.getHideSensitiveAmounts).mockResolvedValueOnce(false);
+  // Today's run is not announced; the daily one only for tomorrow.
+  expect(
+    (await listReminderAttention('2026-10-14', true, false)).map((r) => [r.label, r.date, r.amountMinor])
+  ).toEqual([
+    ['SIP · Nifty fund', '2026-10-15', 2500],
+    ['SIP · Nifty fund', '2026-11-15', 1000],
+    ['SIP · Nifty fund', '2026-12-15', 1000],
+    ['Bank → UPI', '2026-10-15', 1000],
+  ]);
+  jest.mocked(settings.getHideSensitiveAmounts).mockResolvedValue(true);
+  expect(new Set((await listReminderAttention('2026-10-14', true, false)).map((r) => r.id))).toEqual(
+    new Set(['topup'])
+  );
 });

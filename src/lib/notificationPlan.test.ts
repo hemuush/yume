@@ -2,7 +2,14 @@
  * The notification plan: at most one notification per time; several things due at a time merge into one;
  * and every rule (EMIs, evening nudge, waiting spending alerts) lands at the right time.
  */
-import { PLAN_DAYS, PlanLoan, PlanPrefs, QueuedAlert, planNotifications } from './notificationPlan';
+import {
+  MAX_PLANNED,
+  PLAN_DAYS,
+  PlanLoan,
+  PlanPrefs,
+  QueuedAlert,
+  planNotifications,
+} from './notificationPlan';
 
 jest.mock('./money', () => ({ formatMoney: (minor: number) => `₹${(minor / 100).toLocaleString('en-IN')}` }));
 
@@ -234,6 +241,70 @@ describe('planNotifications', () => {
         body: 'Paid on time, it stays off your late list.\nLog today before you forget',
         route: '/loans',
       });
+    });
+  });
+
+  describe('away from the app for weeks', () => {
+    it('reminds the day before an EMI too', () => {
+      const { notifications } = plan({
+        loans: [loan(), loan({ id: 'l2', counterparty: 'Ravi', emiMinor: 500000 })],
+      });
+      expect(find(notifications, at(4, 9))).toMatchObject({
+        title: '2 EMIs due tomorrow: ₹17,500',
+        route: '/loans',
+      });
+      const one = find(plan({ loans: [loan()] }).notifications, at(4, 9));
+      expect(one?.title).toBe('Test Person Bank EMI ₹12,500 is due tomorrow');
+      expect(one?.payLoanId).toBe('l1');
+    });
+
+    it('names every missed EMI while the latest is chased, not only that one', () => {
+      const { notifications } = plan({
+        loans: [
+          loan({ dueDate: '2026-08-01' }),
+          loan({ dueDate: '2026-09-01' }),
+          loan({ dueDate: '2026-10-01' }),
+        ],
+      });
+      const late = find(notifications, at(3, 9));
+      expect(late?.title).toBe('3 EMIs are late: ₹37,500');
+      expect(late?.body.split('\n')).toHaveLength(3);
+      expect(late?.payLoanId).toBe('l1');
+    });
+
+    it('plans later EMIs, bills and SIPs up to 90 days ahead while the daily nudge stays at two weeks', () => {
+      const { notifications } = plan({
+        prefs: { ...prefs, recurringAlerts: true },
+        loans: ['2026-10-20', '2026-11-20', '2026-12-20'].map((dueDate) => loan({ dueDate })),
+        attention: [
+          { kind: 'bill', id: 'sip', label: 'SIP · Nifty fund', date: '2026-12-05', transfer: true },
+          { kind: 'bill', id: 'far', label: 'Rent', date: '2027-02-05' },
+        ],
+      });
+      const titles = notifications.map((n) => n.title);
+      expect(titles.filter((t) => t.endsWith('is due today'))).toHaveLength(3);
+      expect(titles.filter((t) => t.endsWith('is due tomorrow'))).toHaveLength(3);
+      expect(find(notifications, new Date(2026, 11, 4, 9))?.title).toBe(
+        'SIP · Nifty fund is set for tomorrow'
+      );
+      expect(titles).not.toContain('Rent goes out tomorrow');
+      expect(notifications.filter((n) => n.id.endsWith('-evening'))).toHaveLength(PLAN_DAYS);
+      // Past the two weeks a late EMI is chased once, not every day of its week.
+      const december = notifications.filter((n) => n.at >= new Date(2026, 11, 21));
+      expect(december.map((n) => n.at)).toEqual([new Date(2026, 11, 23, 9)]);
+    });
+
+    it('sets a limited number, keeping the soonest', () => {
+      const daily = Array.from({ length: 89 }, (_, i) => ({
+        kind: 'bill' as const,
+        id: `b${i}`,
+        label: 'Bill',
+        date: new Date(Date.UTC(2026, 9, 4 + i)).toISOString().slice(0, 10),
+      }));
+      const { notifications } = plan({ prefs: { ...prefs, recurringAlerts: true }, attention: daily });
+      expect(notifications).toHaveLength(MAX_PLANNED);
+      // 14 days with both times, then the soonest of the rest.
+      expect(notifications[MAX_PLANNED - 1].at).toEqual(new Date(2026, 9, 3 + MAX_PLANNED - 14 - 1, 9));
     });
   });
 

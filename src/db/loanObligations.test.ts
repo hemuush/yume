@@ -75,11 +75,10 @@ it('keeps a stored overdue installment next in line and blocks paying a later in
 it('still reminds about later EMIs when an old one was never marked paid', async () => {
   const { loan } = await setup('2026-07-10');
   const schedule = await getLoanSchedule(loan.id);
-  // Today is 5 Oct: 10 Aug and 10 Sept are unpaid and past (the later one is kept), 10 Oct is next.
-  expect((await listLoansDue()).map((row) => row.dueDate).sort()).toEqual([
-    schedule[2].dueDate,
-    schedule[3].dueDate,
-  ]);
+  // Today is 5 Oct: July to September are unpaid and past, and October to December fall in the 90 days planned.
+  expect((await listLoansDue()).map((row) => row.dueDate)).toEqual(
+    schedule.slice(0, 6).map((payment) => payment.dueDate)
+  );
 });
 
 it('replaces overdue rows when recalculating a schedule instead of leaving duplicate installments', async () => {

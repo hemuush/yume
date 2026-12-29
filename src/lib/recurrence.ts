@@ -50,6 +50,22 @@ export function runsBetween(
   return runs;
 }
 
+/** The dates a rule runs on, from its next run up to `through` (inclusive), stopping at its end date. */
+export function runDates(
+  rule: Parameters<typeof advanceOccurrence>[0] & { endDate: string | null },
+  through: string
+): string[] {
+  const dates: string[] = [];
+  let cursor = rule.nextRunDate;
+  // Bounded, as runsBetween.
+  for (let i = 0; i < 400 && cursor <= through; i++) {
+    if (rule.endDate && cursor > rule.endDate) break;
+    dates.push(cursor);
+    cursor = advanceOccurrence(rule, cursor);
+  }
+  return dates;
+}
+
 /** A one-off postponement never becomes the anchor for later occurrences. */
 export function advanceOccurrence(
   rule: {

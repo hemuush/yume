@@ -37,7 +37,7 @@ export function logCopy(weekday: number): NotificationText {
 export function keepGoingCopy(): NotificationText {
   return {
     title: 'Open Yume to keep reminders going',
-    body: 'Reminders are set two weeks at a time. Open the app once to set the next two weeks.',
+    body: 'Daily reminders are set two weeks at a time. Open the app once to set the next two weeks.',
     extra: 'Open Yume to keep reminders going',
   };
 }
@@ -58,6 +58,25 @@ export function emiCopy(loans: { counterparty: string; emiMinor: number }[]): No
   };
 }
 
+/** One or more EMIs due the next day, as one entry. */
+export function emiTomorrowCopy(loans: { counterparty: string; emiMinor: number }[]): NotificationText {
+  const one = loans.length === 1;
+  const total = formatMoney(loans.reduce((sum, l) => sum + l.emiMinor, 0));
+  const line = one
+    ? `${loans[0].counterparty} EMI ${total} is due tomorrow`
+    : `${loans.length} EMIs due tomorrow: ${total}`;
+  return {
+    title: line,
+    body: one
+      ? 'Make sure the account has enough for it.'
+      : loans.map((l) => `${l.counterparty} · ${formatMoney(l.emiMinor)}`).join('\n'),
+    extra: line,
+  };
+}
+
+/** The most late EMIs named in one notification; the rest are counted. */
+const LATE_EMI_LINES = 4;
+
 /** EMIs still unpaid after their due day, as one entry. `dueLabel` words a due date ("3 Oct"). */
 export function emiOverdueCopy(
   loans: { counterparty: string; emiMinor: number; dueDate: string; daysLate: number }[],
@@ -74,11 +93,15 @@ export function emiOverdueCopy(
     };
   }
   const line = `${loans.length} EMIs are late: ${total}`;
+  const more = loans.length - LATE_EMI_LINES;
   return {
     title: line,
-    body: loans
-      .map((l) => `${l.counterparty} · ${formatMoney(l.emiMinor)}, due ${dueLabel(l.dueDate)}`)
-      .join('\n'),
+    body: [
+      ...loans
+        .slice(0, LATE_EMI_LINES)
+        .map((l) => `${l.counterparty} · ${formatMoney(l.emiMinor)}, due ${dueLabel(l.dueDate)}`),
+      ...(more > 0 ? [`and ${more} more`] : []),
+    ].join('\n'),
     extra: line,
   };
 }
@@ -86,6 +109,12 @@ export function emiOverdueCopy(
 /** A recurring bill that goes out tomorrow. `amount` is left out when it isn't known. */
 export function billCopy(label: string, amount: string | null): NotificationText {
   const line = `${label}${amount ? ` ${amount}` : ''} goes out tomorrow`;
+  return { title: line, body: 'Make sure the account has enough for it.', extra: line };
+}
+
+/** A SIP or another scheduled transfer that runs tomorrow. */
+export function transferCopy(label: string, amount: string | null): NotificationText {
+  const line = `${label}${amount ? ` ${amount}` : ''} is set for tomorrow`;
   return { title: line, body: 'Make sure the account has enough for it.', extra: line };
 }
 
