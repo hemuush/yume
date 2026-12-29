@@ -1,7 +1,7 @@
 import { LoanPaymentRow, LoanRow } from './rows';
 import { getDb } from './client';
 import { assertDefaultCurrencyAccount } from './currencyInvariant';
-import { assertValidIsoDate } from '@/lib/date';
+import { assertValidIsoDate, toLocalIsoDate } from '@/lib/date';
 import { newId } from '@/lib/id';
 import { assertSpendableAccount } from './ledger';
 import { calculateEmi, recalculateAfterPrepayment } from '@/lib/loan';
@@ -10,6 +10,8 @@ import { formatMoney } from '@/lib/money';
 import { scheduleAnchor } from './loanRows';
 import { rebuildNotificationsAfterCommit } from './afterCommit';
 import { rateProblem } from '@/lib/loanLimits';
+import { dayMonthYear } from '@/lib/dateLabels';
+import { plural } from '@/lib/plural';
 
 /** Paying EMIs, rate changes and prepayments (re-exported from ./loans). */
 
@@ -20,6 +22,30 @@ import { rateProblem } from '@/lib/loanLimits';
 function debitedAmount(emiMinor: number): number {
   const whole = Math.round(emiMinor / 100) * 100;
   return whole > 0 ? whole : emiMinor;
+}
+
+/**
+ * A prepayment or a new rate rebuilds every unpaid EMI, so one that was due before it and isn't recorded yet would be
+ * rewritten as if the change had already happened. Those are recorded first.
+ */
+async function assertEarlierEmisRecorded(
+  db: Awaited<ReturnType<typeof getDb>>,
+  loanId: string,
+  date: string
+): Promise<void> {
+  const today = toLocalIsoDate(new Date());
+  const missing = await db.getFirstAsync<{ n: number; first: string | null }>(
+    `SELECT COUNT(*) AS n, MIN(due_date) AS first FROM loan_payments
+     WHERE loan_id = ? AND status IN ('pending', 'overdue') AND due_date < ?`,
+    [loanId, date < today ? date : today]
+  );
+  if (missing?.n && missing.first) {
+    throw new Error(
+      missing.n === 1
+        ? `Record the EMI due ${dayMonthYear(missing.first)} first. This would change what it was.`
+        : `Record the ${plural(missing.n, 'EMI')} due since ${dayMonthYear(missing.first)} first. This would change what they were.`
+    );
+  }
 }
 
 /**
@@ -83,6 +109,7 @@ export async function payInstallment(
 /**
  * Records a floating-rate change. `keepEmi` (default): EMI fixed, schedule regenerated, tenure shifts.
  * `keepTenure`: EMI recomputed to finish in the same remaining installments, payoff date never moves.
+ * The new rate starts with the first unpaid EMI due on or after the effective date; recorded ones never change.
  */
 export async function applyRateChange(
   loanId: string,
@@ -115,7 +142,20 @@ export async function applyRateChange(
       `SELECT * FROM loan_payments WHERE loan_id = ? AND status = 'paid' ORDER BY installment_number DESC LIMIT 1`,
       [loanId]
     );
-    const nextInstallmentNumber = paidInstallments.length ? paidInstallments[0].installment_number + 1 : 1;
+    await assertEarlierEmisRecorded(tx, loanId, opts.effectiveDate);
+    // Unpaid EMIs due before the change (a date still to come) keep the rate they were worked out at.
+    const kept = await tx.getFirstAsync<{ installment_number: number; outstanding_after_minor: number }>(
+      `SELECT installment_number, outstanding_after_minor FROM loan_payments
+       WHERE loan_id = ? AND status IN ('pending', 'overdue') AND due_date < ?
+       ORDER BY installment_number DESC LIMIT 1`,
+      [loanId, opts.effectiveDate]
+    );
+    if (kept?.outstanding_after_minor === 0) {
+      throw new Error('This loan ends before that date, so the new rate would change nothing.');
+    }
+    const startingBalance = kept?.outstanding_after_minor ?? loan.outstanding_principal_minor;
+    const lastFixed = kept ?? paidInstallments[0];
+    const nextInstallmentNumber = lastFixed ? lastFixed.installment_number + 1 : 1;
     // Anchored to the loan's original due dates, not the date of this change, so future due-days
     // don't drift to whatever day the rate was updated. See scheduleAnchor.
     const anchor = await scheduleAnchor(tx, loanId, nextInstallmentNumber, opts.effectiveDate);
@@ -125,8 +165,8 @@ export async function applyRateChange(
     // tenure: a prepayment or earlier change may have moved the payoff, and keepTenure keeps today's.
     const pendingRows = await tx.getFirstAsync<{ n: number; last: number | null; left: number | null }>(
       `SELECT COUNT(*) AS n, MAX(installment_number) AS last, MIN(outstanding_after_minor) AS left
-       FROM loan_payments WHERE loan_id = ? AND status IN ('pending', 'overdue')`,
-      [loanId]
+       FROM loan_payments WHERE loan_id = ? AND status IN ('pending', 'overdue') AND installment_number >= ?`,
+      [loanId, nextInstallmentNumber]
     );
     const remainingMonths = pendingRows?.n ?? 0;
     const lastPendingInstallment = pendingRows?.last ?? nextInstallmentNumber + remainingMonths - 1;
@@ -135,14 +175,14 @@ export async function applyRateChange(
     }
     const emiForSchedule =
       mode === 'keepTenure'
-        ? calculateEmi(loan.outstanding_principal_minor, opts.newAnnualRateBp, remainingMonths)
+        ? calculateEmi(startingBalance, opts.newAnnualRateBp, remainingMonths)
         : loan.emi_amount_minor;
 
     const newSchedule =
-      loan.outstanding_principal_minor > 0
+      startingBalance > 0
         ? recalculateAfterPrepayment({
             loanId,
-            outstandingPrincipalMinor: loan.outstanding_principal_minor,
+            outstandingPrincipalMinor: startingBalance,
             annualRateBp: opts.newAnnualRateBp,
             emiAmountMinor: emiForSchedule,
             fromInstallmentNumber: nextInstallmentNumber,
@@ -164,7 +204,7 @@ export async function applyRateChange(
     // rounds that EMI to nothing, so both modes are checked.
     const stillOwesAfterSchedule = newSchedule.length
       ? newSchedule[newSchedule.length - 1].outstandingAfterMinor
-      : loan.outstanding_principal_minor;
+      : startingBalance;
     if (mode === 'keepEmi' && stillOwesAfterSchedule > 0) {
       throw new Error(
         `At ${(opts.newAnnualRateBp / 100).toFixed(2)}% p.a., the current EMI of ${formatMoney(loan.emi_amount_minor)} doesn’t cover the monthly interest, so this loan would never pay off. Increase the EMI (via a new loan entry) or choose a lower rate.`
@@ -177,9 +217,11 @@ export async function applyRateChange(
       );
     }
 
-    await tx.runAsync(`DELETE FROM loan_payments WHERE loan_id = ? AND status IN ('pending', 'overdue')`, [
-      loanId,
-    ]);
+    await tx.runAsync(
+      `DELETE FROM loan_payments
+       WHERE loan_id = ? AND status IN ('pending', 'overdue') AND installment_number >= ?`,
+      [loanId, nextInstallmentNumber]
+    );
     for (const inst of newSchedule) {
       await tx.runAsync(
         `INSERT INTO loan_payments
@@ -475,6 +517,7 @@ export async function applyPrepayment(
     if (opts.amountMinor > loan.outstanding_principal_minor) {
       throw new Error('Prepayment can’t exceed the outstanding balance');
     }
+    await assertEarlierEmisRecorded(tx, loanId, opts.date);
     const plan = await planPrepayment(tx, loan, opts.amountMinor, opts.date);
     const { newOutstanding, newSchedule } = plan;
     summary = plan.summary;

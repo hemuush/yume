@@ -140,7 +140,7 @@ describe('random loan operation sequences', () => {
       principalMinor: principal,
       interestRateAnnualBp: rate,
       tenureMonths: tenure,
-      startDate: '2026-01-31',
+      startDate: '2030-01-31',
       rateType: 'floating',
     });
     const id = loan.id;
@@ -174,7 +174,7 @@ describe('random loan operation sequences', () => {
           () =>
             applyRateChange(id, {
               newAnnualRateBp: Math.floor(r() * 3600),
-              effectiveDate: '2030-01-01',
+              effectiveDate: '2030-01-31',
               mode: r() < 0.5 ? 'keepEmi' : 'keepTenure',
             }),
           snapshot
@@ -205,7 +205,7 @@ it('refuses to undo an EMI when a later rate rise means the EMI would not cover 
     principalMinor: 100000000,
     interestRateAnnualBp: 1000,
     tenureMonths: 360,
-    startDate: '2026-01-31',
+    startDate: '2030-01-31',
     rateType: 'floating',
   });
   for (let i = 0; i < 3; i++) {
@@ -226,7 +226,7 @@ it('refuses to undo an EMI when a later rate rise means the EMI would not cover 
   )
     bp++;
   expect(bp).toBeLessThan(10000);
-  await applyRateChange(loan.id, { newAnnualRateBp: bp, effectiveDate: '2030-01-01', mode: 'keepEmi' });
+  await applyRateChange(loan.id, { newAnnualRateBp: bp, effectiveDate: '2030-01-31', mode: 'keepEmi' });
   // The rate change rebuilt the pending rows from the same balance, so the paid row's balance still matches: undo
   // takes the simple path. Move the balance with a prepayment so it must rebuild against the restored balance.
   await applyPrepayment(loan.id, { amountMinor: 100, accountId: 'a', categoryId: 'c', date: '2030-01-02' });

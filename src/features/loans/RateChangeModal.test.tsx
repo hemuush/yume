@@ -31,7 +31,7 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { calculateEmi } from '@/lib/loan';
 import { formatMoney } from '@/lib/money';
 import { toLocalIsoDate } from '@/lib/date';
-import type { Loan } from '@/types';
+import type { Loan, LoanPayment } from '@/types';
 
 const loan = {
   id: 'l1',
@@ -142,5 +142,36 @@ describe('rate change', () => {
     expect(texts(tree)).toContain('Loan is closed');
     // The button is usable again for a retry.
     expect(tree.root.findByType(PrimaryButton).props.disabled).toBe(false);
+  });
+
+  it('asks for past EMIs to be recorded before a new rate, and offers to record one', async () => {
+    const onRecordEmi = jest.fn();
+    let tree!: ReactTestRenderer;
+    await act(async () => {
+      tree = create(
+        <RateChangeModal
+          loan={loan}
+          remainingMonths={2}
+          unpaid={[
+            { status: 'pending', dueDate: '2026-02-05' } as LoanPayment,
+            { status: 'pending', dueDate: '2026-03-05' } as LoanPayment,
+          ]}
+          onRecordEmi={onRecordEmi}
+          onClose={jest.fn()}
+          onDone={jest.fn()}
+        />
+      );
+    });
+    mounted.push(tree);
+    await act(async () => byId(tree, 'date').props.onChange('2026-03-01'));
+    await act(async () => byId(tree, 'rate').props.onChangeText('9.75'));
+    const buttons = tree.root.findAllByType(PrimaryButton);
+    await act(async () => {
+      await buttons.find((b) => b.props.title === 'Update rate')!.props.onPress();
+    });
+    expect(mockApplyRateChange).not.toHaveBeenCalled();
+    expect(texts(tree).some((t) => t.includes('isn’t recorded yet'))).toBe(true);
+    await act(async () => buttons.find((b) => b.props.title === 'Record EMI')!.props.onPress());
+    expect(onRecordEmi).toHaveBeenCalledTimes(1);
   });
 });

@@ -104,7 +104,7 @@ describe('transaction-wrapped writes against a real SQLite engine', () => {
     freshLoan = await getLoanById(loan.id);
     expect(freshLoan!.outstandingPrincipalMinor).toBe(600000);
 
-    await applyRateChange(loan.id, { newAnnualRateBp: 1100, effectiveDate: '2026-01-15' });
+    await applyRateChange(loan.id, { newAnnualRateBp: 1100, effectiveDate: '2026-01-01' });
     schedule = await getLoanSchedule(loan.id);
     // A higher rate at a fixed EMI can add an installment or two: only check the regenerated schedule is
     // well-formed (sequential, resolves to zero); loan.test.ts owns the amortization math.
@@ -118,7 +118,7 @@ describe('transaction-wrapped writes against a real SQLite engine', () => {
       amountMinor: 100000,
       accountId,
       categoryId: expenseCategoryId,
-      date: '2026-01-20',
+      date: '2026-01-01',
     });
     freshLoan = await getLoanById(loan.id);
     expect(freshLoan!.outstandingPrincipalMinor).toBeLessThan(600000);
@@ -190,7 +190,7 @@ describe('transaction-wrapped writes against a real SQLite engine', () => {
 
     // Rate drops: keepTenure should lower the EMI and keep exactly 24 installments; keepEmi (default, tested
     // elsewhere) would keep the EMI and finish early.
-    await applyRateChange(loan.id, { newAnnualRateBp: 700, effectiveDate: '2026-01-15', mode: 'keepTenure' });
+    await applyRateChange(loan.id, { newAnnualRateBp: 700, effectiveDate: '2026-01-01', mode: 'keepTenure' });
     const schedule = await getLoanSchedule(loan.id);
     const fresh = await getLoanById(loan.id);
 
@@ -208,7 +208,7 @@ describe('transaction-wrapped writes against a real SQLite engine', () => {
   it.each([
     [
       'a tiny rate cut',
-      async (id: string) => applyRateChange(id, { newAnnualRateBp: 899, effectiveDate: '2026-01-15' }),
+      async (id: string) => applyRateChange(id, { newAnnualRateBp: 899, effectiveDate: '2026-01-01' }),
     ],
     [
       'a tiny prepayment',
@@ -217,7 +217,7 @@ describe('transaction-wrapped writes against a real SQLite engine', () => {
           amountMinor: 100,
           accountId,
           categoryId: expenseCategoryId,
-          date: '2026-01-15',
+          date: '2026-01-01',
         });
         expect(summary.newRemainingCount).toBeLessThanOrEqual(summary.oldRemainingCount);
       },
@@ -260,7 +260,7 @@ describe('transaction-wrapped writes against a real SQLite engine', () => {
       amountMinor: 100,
       accountId,
       categoryId: expenseCategoryId,
-      date: '2026-02-02',
+      date: '2026-02-01',
     });
     await undoInstallmentPayment(first.id);
     const schedule = await getLoanSchedule(loan.id);
@@ -272,7 +272,7 @@ describe('transaction-wrapped writes against a real SQLite engine', () => {
   it.each([
     [
       'a rate cut',
-      (id: string) => applyRateChange(id, { newAnnualRateBp: 850, effectiveDate: '2026-01-15' }),
+      (id: string) => applyRateChange(id, { newAnnualRateBp: 850, effectiveDate: '2026-01-01' }),
     ],
     [
       'a prepayment',
@@ -281,7 +281,7 @@ describe('transaction-wrapped writes against a real SQLite engine', () => {
           amountMinor: 1000_00,
           accountId,
           categoryId: expenseCategoryId,
-          date: '2026-01-15',
+          date: '2026-01-01',
         }),
     ],
   ])('%s on a loan whose schedule stops early does not ask for the rest at once', async (_name, change) => {
@@ -322,12 +322,12 @@ describe('transaction-wrapped writes against a real SQLite engine', () => {
 
     // A backdated but valid effective date (the bank actually applied this
     // two "months" ago, only now being entered into Yume).
-    await applyRateChange(loan.id, { newAnnualRateBp: 800, effectiveDate: '2026-01-20', mode: 'keepEmi' });
+    await applyRateChange(loan.id, { newAnnualRateBp: 800, effectiveDate: '2026-01-01', mode: 'keepEmi' });
     const history = (await require('@/db/loans').getLoanRateHistory(loan.id)) as any[];
     expect(history).toHaveLength(1);
     expect(history[0].oldRateAnnualBp).toBe(850);
     expect(history[0].newRateAnnualBp).toBe(800);
-    expect(history[0].effectiveDate).toBe('2026-01-20');
+    expect(history[0].effectiveDate).toBe('2026-01-01');
     expect(history[0].mode).toBe('keepEmi');
   });
 
@@ -443,7 +443,7 @@ describe('transaction-wrapped writes against a real SQLite engine', () => {
       amountMinor: 100000,
       accountId,
       categoryId: expenseCategoryId,
-      date: '2026-01-15',
+      date: '2026-01-01',
       chargeAmountMinor: 2360, // e.g. 2% of 100000 + 18% GST on that = 2000 + 360
     });
 
@@ -535,7 +535,7 @@ describe('transaction-wrapped writes against a real SQLite engine', () => {
 
     await applyRateChange(loan.id, {
       newAnnualRateBp: 1200,
-      effectiveDate: '2026-02-01',
+      effectiveDate: '2026-01-31',
       mode: 'keepTenure',
     });
 
@@ -571,7 +571,7 @@ describe('transaction-wrapped writes against a real SQLite engine', () => {
       amountMinor: 50000,
       accountId,
       categoryId: expenseCategoryId,
-      date: '2026-01-15',
+      date: '2026-01-01',
     });
     const txsAfter = await listTransactions({ limit: 1000 });
     expect(txsAfter).toHaveLength(txsBefore + 1); // only the prepayment itself — no charge transaction at all
@@ -593,7 +593,7 @@ describe('transaction-wrapped writes against a real SQLite engine', () => {
         amountMinor: 20000,
         accountId,
         categoryId: expenseCategoryId,
-        date: '2026-01-15',
+        date: '2026-01-01',
         chargeAmountMinor: -100,
       })
     ).rejects.toThrow('non-negative');
@@ -672,7 +672,7 @@ describe('transaction-wrapped writes against a real SQLite engine', () => {
         feeCategoryId: expenseCategoryId,
       },
     });
-    await applyRateChange(loan.id, { newAnnualRateBp: 1100, effectiveDate: '2026-01-15' });
+    await applyRateChange(loan.id, { newAnnualRateBp: 1100, effectiveDate: '2026-01-01' });
     const { tables: before } = await buildBackupSnapshot();
     expect(before.loan_rate_changes.some((r) => r.loan_id === loan.id)).toBe(true);
 
@@ -709,7 +709,7 @@ describe('transaction-wrapped writes against a real SQLite engine', () => {
       amountMinor: 50000,
       accountId,
       categoryId: expenseCategoryId,
-      date: '2026-01-15',
+      date: '2026-01-01',
     });
     await expect(deleteLoan(loan.id)).rejects.toThrow('prepayment');
     expect(await getLoanById(loan.id)).not.toBeNull();
