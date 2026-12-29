@@ -15,7 +15,10 @@ import {
   createAccount,
   createCategory,
   createTransaction,
+  deleteAccount,
+  deleteCategory,
   deleteTransaction,
+  getAccountTransactionCount,
   restoreTransaction,
   listTransactions,
 } from '@/db/ledger';
@@ -115,6 +118,47 @@ describe('Recently deleted', () => {
     await expect(restoreDeletedEntry(tx.id)).rejects.toThrow('account no longer exists');
     expect(await listTransactions()).toHaveLength(0);
     expect(await countDeletedEntries()).toBe(1);
+  });
+
+  it('counts as use of its account and category, so neither can be deleted from under it', async () => {
+    const tx = await lunch();
+    await deleteTransaction(tx.id);
+    await expect(deleteCategory(food)).rejects.toThrow('Recently deleted uses this category');
+    await expect(deleteAccount(bank)).rejects.toThrow('Recently deleted uses this account');
+    expect(await getAccountTransactionCount(bank)).toBe(1);
+    await emptyDeletedEntries();
+    await deleteCategory(food);
+    await deleteAccount(bank);
+  });
+
+  it('restores an entry already stranded under another account and category, and only one that fits', async () => {
+    const tx = await lunch();
+    await deleteTransaction(tx.id);
+    await mockTestDb.runAsync('DELETE FROM accounts WHERE id = ?', [bank]);
+    await mockTestDb.runAsync('DELETE FROM categories WHERE id = ?', [food]);
+    const wallet = (await createAccount({ name: 'Wallet', type: 'wallet', currency: 'INR' })).id;
+    const pay = (await createCategory({ name: 'Pay', kind: 'income' })).id;
+    const snacks = (await createCategory({ name: 'Snacks', kind: 'expense' })).id;
+    const now = new Date();
+    expect((await listDeletedEntries())[0].needs).toEqual({
+      account: true,
+      toAccount: false,
+      category: true,
+    });
+    await expect(restoreDeletedEntry(tx.id, now, { accountId: wallet })).rejects.toThrow(
+      'category no longer'
+    );
+    await expect(restoreDeletedEntry(tx.id, now, { accountId: wallet, categoryId: pay })).rejects.toThrow(
+      'spending category'
+    );
+    await restoreDeletedEntry(tx.id, now, { accountId: wallet, categoryId: snacks });
+    expect((await listTransactions())[0]).toMatchObject({
+      id: tx.id,
+      accountId: wallet,
+      categoryId: snacks,
+      amountMinor: 18_000,
+      note: 'Lunch',
+    });
   });
 
   it('can be emptied for good', async () => {

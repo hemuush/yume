@@ -17,6 +17,7 @@ import {
   latestValueSql,
 } from './valuationSql';
 import { rebuildNotificationsAfterCommit } from './afterCommit';
+import { countDeletedEntriesUsing } from './recentlyDeleted';
 
 /** Accounts: balances (always derived from entries), create, edit, archive and delete (re-exported from ./ledger). */
 
@@ -493,14 +494,17 @@ export async function getAccountFlow(
   };
 }
 
-/** How many transactions reference this account, either as the source or (for a transfer) the destination — the basis for offering Delete vs. Archive. */
+/**
+ * How many entries reference this account, either as the source or (for a transfer) the destination, those still in
+ * Recently deleted included: the basis for offering Delete vs. Archive.
+ */
 export async function getAccountTransactionCount(accountId: string): Promise<number> {
   const db = await getDb();
   const row = await db.getFirstAsync<{ total: number }>(
     'SELECT COUNT(*) as total FROM transactions WHERE account_id = ? OR to_account_id = ?',
     [accountId, accountId]
   );
-  return row?.total ?? 0;
+  return (row?.total ?? 0) + (await countDeletedEntriesUsing(db, 'account', [accountId]));
 }
 
 /** The recurring entries that post into or out of an account: running now, and paused. */
@@ -572,10 +576,6 @@ export async function deleteAccount(id: string): Promise<DeletedAccount> {
         'This account has value updates against it. Archive it instead of deleting, so its history stays intact.'
       );
     }
-    const countRow = await tx.getFirstAsync<{ total: number }>(
-      'SELECT COUNT(*) as total FROM transactions WHERE account_id = ? OR to_account_id = ?',
-      [id, id]
-    );
     const corrections = await tx.getFirstAsync<{ total: number }>(
       'SELECT COUNT(*) AS total FROM balance_corrections WHERE account_id = ?',
       [id]
@@ -585,10 +585,20 @@ export async function deleteAccount(id: string): Promise<DeletedAccount> {
         'This account’s balance has been corrected. Archive it instead of deleting, so its history stays intact.'
       );
     }
+    const countRow = await tx.getFirstAsync<{ total: number }>(
+      'SELECT COUNT(*) as total FROM transactions WHERE account_id = ? OR to_account_id = ?',
+      [id, id]
+    );
     const count = countRow?.total ?? 0;
     if (count > 0) {
       throw new Error(
         `This account has ${count} ${count === 1 ? 'entry' : 'entries'} against it. Archive it instead of deleting, so its history stays intact.`
+      );
+    }
+    const waiting = await countDeletedEntriesUsing(tx, 'account', [id]);
+    if (waiting > 0) {
+      throw new Error(
+        `${waiting} ${waiting === 1 ? 'entry' : 'entries'} in Recently deleted ${waiting === 1 ? 'uses' : 'use'} this account and couldn’t be restored without it. Archive it instead, or delete ${waiting === 1 ? 'that entry' : 'those entries'} for good first.`
       );
     }
     // recurring_rules cascade on delete and Undo only restores the account row, so a rule would be lost for good.
