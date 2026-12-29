@@ -1,3 +1,5 @@
+import { SolidFade } from '@/components/SolidFade';
+import { DURATIONS } from '@/lib/motionTimings';
 import { useState } from 'react';
 import { View, StyleSheet, LayoutChangeEvent } from 'react-native';
 import Svg, { Polyline, Circle, Line } from 'react-native-svg';
@@ -23,6 +25,7 @@ export function PortfolioChart({
   masked,
   color,
   controls,
+  range,
 }: {
   points: SeriesPoint[];
   currency: string;
@@ -30,8 +33,14 @@ export function PortfolioChart({
   color: string;
   /** Range chips, beside the key. They stay in place whatever the range has in it. */
   controls: React.ReactNode;
+  /** The chosen stretch: a new one fades in. */
+  range: string;
 }) {
   const stacked = useStacked();
+  // The stretch the card opened on is simply there; every change after that fades, back to it included.
+  const [opened] = useState(range);
+  const [changed, setChanged] = useState(false);
+  if (!changed && range !== opened) setChanged(true);
   return (
     <View>
       {points.length < 2 ? (
@@ -39,7 +48,9 @@ export function PortfolioChart({
           <Text style={styles.empty}>Nothing changed in this range.</Text>
         </View>
       ) : (
-        <Lines points={points} currency={currency} masked={masked} color={color} />
+        <RangeFade key={range} first={!changed && range === opened}>
+          <Lines points={points} currency={currency} masked={masked} color={color} />
+        </RangeFade>
       )}
       <View style={styles.legend}>
         <View style={styles.legendItem}>
@@ -53,6 +64,15 @@ export function PortfolioChart({
         <View style={[styles.controls, stacked && styles.controlsStacked]}>{controls}</View>
       </View>
     </View>
+  );
+}
+
+function RangeFade({ first, children }: { first: boolean; children: React.ReactNode }) {
+  const [play] = useState(!first);
+  return (
+    <SolidFade play={play} coverColor={theme.colors.home.surface} coverOpacity={1} duration={DURATIONS.grow}>
+      {children}
+    </SolidFade>
   );
 }
 

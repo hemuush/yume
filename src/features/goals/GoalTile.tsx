@@ -1,3 +1,6 @@
+import { ChangedGlow } from '@/components/ChangedGlow';
+import Animated from 'react-native-reanimated';
+import { ROW_EXIT, ROW_LAYOUT } from '@/lib/animation';
 import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { pushOnce } from '@/lib/pushOnce';
@@ -81,7 +84,18 @@ export const GoalTile = memo(function GoalTile({
   const target = hideAmounts ? '' : ` of ${formatMoney(goal.targetAmountMinor)}`;
   const showAction = !goal.archived && !reached;
   return (
-    <View style={[styles.tile, fullWidth && styles.fullWidth, reached && styles.tileDone]}>
+    <Animated.View
+      layout={ROW_LAYOUT}
+      exiting={ROW_EXIT}
+      needsOffscreenAlphaCompositing
+      style={[styles.tile, fullWidth && styles.fullWidth, reached && styles.tileDone]}
+    >
+      <ChangedGlow
+        id={`goal:${goal.id}`}
+        signature={`${goal.currentAmountMinor}|${goal.targetAmountMinor}|${goal.name}|${goal.targetDate}`}
+        createdAt={goal.createdAt}
+        radius={theme.radius.xl}
+      />
       <Pressable
         testID="goal-card"
         accessibilityRole="button"
@@ -151,7 +165,7 @@ export const GoalTile = memo(function GoalTile({
           </View>
         </Pressable>
       )}
-    </View>
+    </Animated.View>
   );
 });
 

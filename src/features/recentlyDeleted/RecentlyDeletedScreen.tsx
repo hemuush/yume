@@ -1,3 +1,4 @@
+import { MovingRow } from '@/components/MovingRow';
 import { ScaleButton } from '@/components/ScaleButton';
 import { ShowMoreButton } from '@/components/ShowMoreButton';
 import { ChoiceRow } from '@/components/ChoiceRow';
@@ -259,19 +260,20 @@ export default function RecentlyDeletedScreen() {
                       const category = categoryOf(entry.categoryId);
                       const account = accountsById.get(entry.accountId);
                       return (
-                        <DeletedEntryRow
-                          key={entry.id}
-                          entry={entry}
-                          category={category}
-                          parentName={category?.parentId ? categoryOf(category.parentId)?.name : undefined}
-                          accountName={account?.name}
-                          currency={account?.currency}
-                          sensitive={isSavings(entry)}
-                          divider={i > 0}
-                          disabled={busyId != null}
-                          restoring={busyId === entry.id}
-                          onRestore={restore}
-                        />
+                        <MovingRow key={entry.id}>
+                          <DeletedEntryRow
+                            entry={entry}
+                            category={category}
+                            parentName={category?.parentId ? categoryOf(category.parentId)?.name : undefined}
+                            accountName={account?.name}
+                            currency={account?.currency}
+                            sensitive={isSavings(entry)}
+                            divider={i > 0}
+                            disabled={busyId != null}
+                            restoring={busyId === entry.id}
+                            onRestore={restore}
+                          />
+                        </MovingRow>
                       );
                     })}
                   </ListCard>

@@ -1,3 +1,4 @@
+import { ChangedGlow } from '@/components/ChangedGlow';
 import { Pressable, StyleSheet, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Text } from '@/components/Text';
@@ -70,6 +71,12 @@ export function LoanTile({
     const urgent = late || soon;
     return (
       <View style={divider && styles.divider}>
+        <ChangedGlow
+          id={`loan:${loan.id}`}
+          signature={`${loan.outstandingPrincipalMinor}|${emi}|${dueDate}|${loan.counterparty}`}
+          createdAt={loan.createdAt}
+          radius={0}
+        />
         <Pressable
           onPress={onPress}
           accessibilityRole="button"
@@ -119,6 +126,12 @@ export function LoanTile({
 
   return (
     <View style={[styles.card, !dueDate && styles.noPayment]}>
+      <ChangedGlow
+        id={`loan:${loan.id}`}
+        signature={`${loan.outstandingPrincipalMinor}|${emi}|${dueDate}|${loan.counterparty}`}
+        createdAt={loan.createdAt}
+        radius={theme.radius.xl}
+      />
       <Pressable
         onPress={onPress}
         accessibilityRole="button"

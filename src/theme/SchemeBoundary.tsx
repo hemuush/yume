@@ -1,4 +1,8 @@
-import { Fragment, useSyncExternalStore, type ReactNode } from 'react';
+import { Fragment, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { StyleSheet } from 'react-native';
+import { SolidFade } from '@/components/SolidFade';
+import { theme } from '@/constants/theme';
+import { DURATIONS } from '@/lib/motionTimings';
 import { NavBarShade } from '@/components/NavBarShade';
 import { getSchemeVersion, subscribeScheme } from './scheme';
 
@@ -17,7 +21,25 @@ export function useSchemeVersion(): number {
  */
 export function SchemeBoundary({ children }: { children: ReactNode }) {
   const version = useSchemeVersion();
-  return <Fragment key={version}>{children}</Fragment>;
+  const background = theme.colors.background;
+  // The page colour being left, so the redrawn screen can fade in from it.
+  const [mode, setMode] = useState({ version, background, from: null as string | null });
+  if (mode.version !== version) setMode({ version, background, from: mode.background });
+  return (
+    <>
+      <Fragment key={version}>{children}</Fragment>
+      {mode.from && (
+        <SolidFade
+          key={`fade-${mode.version}`}
+          pointerEvents="none"
+          style={StyleSheet.absoluteFill}
+          coverColor={mode.from}
+          coverOpacity={1}
+          duration={DURATIONS.grow}
+        />
+      )}
+    </>
+  );
 }
 
 /** For a navigator's `screenLayout`: every screen of it is wrapped in a `SchemeBoundary`. */
