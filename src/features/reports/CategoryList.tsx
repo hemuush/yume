@@ -10,7 +10,7 @@ import { Text } from '@/components/Text';
 import { Amount } from '@/components/Amount';
 import { ModalSheet } from '@/components/ModalSheet';
 import type { CategoryBreakdownItem } from '@/db/reports';
-import { formatPctChange, sharePct } from '@/lib/format';
+import { sharePct } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
 import { formatMaskableMoney } from '@/lib/money';
 import { usePrivacy } from '@/theme/PrivacyContext';
@@ -24,14 +24,13 @@ import { useAccent } from '@/theme/AccentContext';
 
 /** Rows shown before "See all". */
 export const COLLAPSED_COUNT = 5;
-const DELTA_MIN_PCT = 10;
 
 /** Aligned category/account rows; details open in one sheet without dimming the report. */
 export function CategoryList({
   heading,
   breakdown,
   spentMinor,
-  deltas,
+  changes,
   expanded,
   onToggleExpanded,
   selectedId,
@@ -41,13 +40,16 @@ export function CategoryList({
   onOpen,
   kind = 'expense',
   iconOf,
+  renderDetail,
+  comparedTo,
   splitError,
   onRetrySplit,
 }: {
   heading?: React.ReactNode;
   breakdown: CategoryBreakdownItem[];
   spentMinor: number;
-  deltas: Map<string, number | null>;
+  /** Each row's change on the period before, in money; none when there is nothing to compare with. */
+  changes: Map<string, { diffMinor: number; isNew: boolean }>;
   expanded: boolean;
   onToggleExpanded: () => void;
   selectedId: string | null;
@@ -57,6 +59,10 @@ export function CategoryList({
   onOpen?: (row: CategoryBreakdownItem) => void;
   kind?: 'expense' | 'income';
   iconOf?: (id: string) => string | undefined;
+  /** More about the picked row, under its split in the sheet. */
+  renderDetail?: (row: CategoryBreakdownItem) => React.ReactNode;
+  /** What the period before is called, to say the picked row's change in full. */
+  comparedTo?: string;
   splitError?: string;
   onRetrySplit?: () => void;
 }) {
@@ -79,6 +85,8 @@ export function CategoryList({
   const close = () => {
     if (selected) onSelect(selected);
   };
+  const selectedChange = selected && changes.get(selected.categoryId);
+  const selectedMasked = hideAmounts && !!selected?.isSensitive;
   return (
     <>
       <View style={styles.catCard}>
@@ -92,8 +100,22 @@ export function CategoryList({
         </View>
         {shown.map((row, i) => {
           const color = chartColor(row.color);
-          const delta = deltas.get(row.categoryId);
-          const shownDelta = delta != null && Math.abs(delta) >= DELTA_MIN_PCT ? delta : null;
+          const change = changes.get(row.categoryId);
+          const masked = hideAmounts && row.isSensitive;
+          const diff = change && !change.isNew ? change.diffMinor : 0;
+          const changeText = !change
+            ? null
+            : change.isNew
+              ? 'new'
+              : diff === 0
+                ? null
+                : `${diff > 0 ? '↑' : '↓'} ${formatMaskableMoney(Math.abs(diff), { masked })}`;
+          const changeSpoken = !change
+            ? null
+            : change.isNew
+              ? 'new'
+              : diff !== 0 &&
+                `${formatMaskableMoney(Math.abs(diff), { masked })} ${diff > 0 ? 'more' : 'less'}`;
           const share = spentMinor > 0 ? Math.max(0, Math.min(100, (row.totalMinor / spentMinor) * 100)) : 0;
 
           return (
@@ -108,11 +130,7 @@ export function CategoryList({
               accessibilityLabel={`${row.name}. Open breakdown`}
               // The label stands in for the row's text, so the figures are read out here.
               accessibilityValue={{
-                text: [
-                  formatMaskableMoney(rounded[i], { masked: hideAmounts && row.isSensitive }),
-                  sharePct(share / 100),
-                  shownDelta != null && `${shownDelta > 0 ? 'up' : 'down'} ${formatPctChange(shownDelta)}`,
-                ]
+                text: [formatMaskableMoney(rounded[i], { masked }), sharePct(share / 100), changeSpoken]
                   .filter(Boolean)
                   .join(', '),
               }}
@@ -148,20 +166,19 @@ export function CategoryList({
                     />
                   </View>
                   <Text style={styles.stripSub}>{sharePct(share / 100)}</Text>
-                  {shownDelta != null && (
+                  {changeText != null && (
                     <Text
                       style={[
                         styles.catDelta,
                         {
                           color:
-                            shownDelta > 0 === (kind === 'expense')
+                            (change!.isNew || diff > 0) === (kind === 'expense')
                               ? theme.colors.expenseText
                               : theme.colors.incomeText,
                         },
                       ]}
                     >
-                      {shownDelta > 0 ? '↑' : '↓'}
-                      {formatPctChange(shownDelta)}
+                      {changeText}
                     </Text>
                   )}
                 </View>
@@ -211,6 +228,11 @@ export function CategoryList({
                   sensitive={selected.isSensitive}
                   style={styles.breakdownAmount}
                 />
+                {comparedTo && selectedChange && !selectedChange.isNew && selectedChange.diffMinor !== 0 && (
+                  <Text style={styles.stripSub}>
+                    {`${formatMaskableMoney(Math.abs(selectedChange.diffMinor), { masked: selectedMasked })} ${selectedChange.diffMinor > 0 ? 'more' : 'less'} than ${comparedTo}`}
+                  </Text>
+                )}
               </View>
             </View>
             {splitError ? (
@@ -250,6 +272,7 @@ export function CategoryList({
                 </View>
               ))
             )}
+            {renderDetail?.(selected)}
             {onOpen && (
               <Pressable
                 onPress={() => {

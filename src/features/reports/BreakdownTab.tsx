@@ -11,15 +11,18 @@ import { isCustomWindow, previousPeriodLabel, type ReportWindow } from '@/lib/pe
 import { withPressed } from '@/lib/pressed';
 import { roundedMinor } from '@/lib/round';
 import { formatMoney } from '@/lib/money';
-import type { Category, DateRange } from '@/types';
+import type { Category, DateRange, Transaction } from '@/types';
 import { CategoryList } from './CategoryList';
 import { ComparisonNote, FlowSwitch, ExpenseLabelsButton } from './ReportControls';
 import { ExpenseLabelsReport } from './ExpenseLabelsReport';
-import { accountRows, categoryDeltas } from './reportsInsights';
+import { accountRows } from './reportsInsights';
+import { categoryChanges, filterSpend, type SpendFilter } from './whatChanged';
+import { SpendFilterChips } from './SpendFilterChips';
+import { CategoryDetail } from './CategoryDetail';
 import type { CategoryGroup } from './useReportDetails';
 import { styles } from './reports.styles';
 
-const NO_DELTAS = new Map<string, number | null>();
+const NO_CHANGES = new Map<string, { diffMinor: number; isNew: boolean }>();
 
 /**
  * Reports' "Breakdown": where the period's spending (or income) went, by category or by account, as one bar and a list
@@ -35,6 +38,12 @@ export const BreakdownTab = memo(function BreakdownTab({
   group,
   current,
   previous,
+  comparedTo,
+  sameDays,
+  filter,
+  onFilter,
+  version,
+  onOpenEntry,
   catById,
   startingBalanceNames,
   selectedCat,
@@ -66,6 +75,13 @@ export const BreakdownTab = memo(function BreakdownTab({
   group: CategoryGroup;
   current: PeriodComparison['current'];
   previous: PeriodComparison['previous'];
+  /** What `previous` is called: "by 22 Nov", "the month before". */
+  comparedTo: string;
+  sameDays: boolean;
+  filter: SpendFilter;
+  onFilter: (filter: SpendFilter) => void;
+  version: number;
+  onOpenEntry: (tx: Transaction) => void;
   catById: Map<string, Category>;
   startingBalanceNames: string[];
   selectedCat: string | null;
@@ -90,7 +106,18 @@ export const BreakdownTab = memo(function BreakdownTab({
   onOpenCategory: (category: CategoryBreakdownItem) => void;
 }) {
   const income = flow === 'income';
-  const shownBreakdown = income ? current.incomeBreakdown : current.categoryBreakdown;
+  const byAccount = group === 'account';
+  // Everyday or bills narrows the categories of spending only.
+  const filtered = !income && !byAccount && filter !== 'all';
+  const shownBreakdown = useMemo(
+    () =>
+      income
+        ? current.incomeBreakdown
+        : filtered
+          ? filterSpend(current.categoryBreakdown, filter)
+          : current.categoryBreakdown,
+    [income, filtered, filter, current]
+  );
   // The rows' own sum, not the period's spending: a category whose refunds outweigh its spending has no row
   // but still lowers that total, and the rows (whose rounded amounts and shares are made to add up to this)
   // would each be shaved to fit.
@@ -98,14 +125,18 @@ export const BreakdownTab = memo(function BreakdownTab({
     () => roundedMinor(shownBreakdown.reduce((sum, c) => sum + c.totalMinor, 0)),
     [shownBreakdown]
   );
-  const deltas = useMemo(
-    () =>
-      income
-        ? categoryDeltas(current.incomeBreakdown, previous.incomeBreakdown)
-        : categoryDeltas(current.categoryBreakdown, previous.categoryBreakdown),
-    [income, current, previous]
-  );
-  // A starting balance logged as income, making up over half of it: worth tidying.
+  const changes = useMemo(() => {
+    const before = income ? previous.incomeBreakdown : previous.categoryBreakdown;
+    // With nothing before, every row would read "new".
+    if (before.length === 0) return NO_CHANGES;
+    const now = income ? current.incomeBreakdown : current.categoryBreakdown;
+    return new Map(
+      categoryChanges(now, before).map((c) => [
+        c.categoryId,
+        { diffMinor: c.diffMinor, isNew: c.beforeMinor === 0 },
+      ])
+    );
+  }, [income, current, previous]);
   const startingHeavy = income
     ? current.incomeBreakdown.find(
         (c) => startingBalanceNames.includes(c.name) && c.totalMinor * 2 > current.incomeMinor
@@ -113,7 +144,6 @@ export const BreakdownTab = memo(function BreakdownTab({
     : undefined;
   // By account: the same bar and rows, one per account; an opened account lists its top categories.
   const accountItems = accounts?.key === accountsKey ? accounts.items : null;
-  const byAccount = group === 'account';
   const accountBreakdown = useMemo(() => (accountItems ? accountRows(accountItems) : []), [accountItems]);
   const accountTotal = useMemo(
     () => roundedMinor(accountBreakdown.reduce((sum, a) => sum + a.totalMinor, 0)),
@@ -124,9 +154,12 @@ export const BreakdownTab = memo(function BreakdownTab({
   const visibleTotal = byAccount ? accountTotal : shownTotal;
   const net = roundedMinor(current.expenseMinor);
   const excess = income ? 0 : roundedMinor(current.excessRefundMinor ?? 0);
-  const refundedMinor = income ? 0 : visibleTotal - net + excess;
-  const emptyLabel =
-    excess > 0 ? 'No spending left after refunds.' : `No ${income ? 'income' : 'spending'} in ${periodName}.`;
+  const refundedMinor = income || filtered ? 0 : visibleTotal - net + excess;
+  const emptyLabel = filtered
+    ? `No ${filter === 'bills' ? 'bills' : 'everyday spending'} in ${periodName}.`
+    : excess > 0
+      ? 'No spending left after refunds.'
+      : `No ${income ? 'income' : 'spending'} in ${periodName}.`;
   const accountSplit = useMemo(
     () => accountItems?.find((a) => a.accountId === selectedAccount)?.topCategories ?? [],
     [accountItems, selectedAccount]
@@ -177,6 +210,7 @@ export const BreakdownTab = memo(function BreakdownTab({
           value={group}
           onChange={onGroup}
         />
+        {!income && !byAccount && <SpendFilterChips value={filter} onChange={onFilter} />}
         {!(byAccount ? accountBreakdown : shownBreakdown).length && heading}
         {refundedMinor > 0 && (!byAccount || accountItems !== null) && (
           <Text style={styles.stripSub}>
@@ -201,7 +235,7 @@ export const BreakdownTab = memo(function BreakdownTab({
             heading={heading}
             breakdown={accountBreakdown}
             spentMinor={accountTotal}
-            deltas={NO_DELTAS}
+            changes={NO_CHANGES}
             expanded={expanded}
             onToggleExpanded={onToggleExpanded}
             selectedId={selectedAccount}
@@ -219,7 +253,7 @@ export const BreakdownTab = memo(function BreakdownTab({
           heading={heading}
           breakdown={shownBreakdown}
           spentMinor={shownTotal}
-          deltas={deltas}
+          changes={changes}
           splitError={splitError}
           onRetrySplit={onRetrySplit}
           expanded={expanded}
@@ -230,15 +264,32 @@ export const BreakdownTab = memo(function BreakdownTab({
           onOpen={onOpenCategory}
           kind={flow}
           iconOf={iconOf}
+          comparedTo={comparedTo}
+          renderDetail={(row) => (
+            <CategoryDetail
+              key={row.categoryId}
+              categoryId={row.categoryId}
+              name={row.name}
+              kind={flow}
+              color={row.color}
+              range={range}
+              version={version}
+              onOpenEntry={onOpenEntry}
+              onLeave={() => onSelectCategory(row)}
+            />
+          )}
         />
       )}
       {!byAccount && shownBreakdown.length > 0 && (
         <ComparisonNote
           label={
-            inProgress
-              ? `So far vs ${custom ? 'the whole previous period' : cursor.granularity === 'year' ? 'all of last year' : 'the whole month before'}`
-              : `Vs ${isCustomWindow(cursor) ? 'previous period' : previousPeriodLabel(cursor)}`
+            sameDays
+              ? `Changes vs totals ${comparedTo}`
+              : inProgress
+                ? `So far vs ${custom ? 'the whole previous period' : cursor.granularity === 'year' ? 'all of last year' : 'the whole month before'}`
+                : `Vs ${isCustomWindow(cursor) ? 'previous period' : previousPeriodLabel(cursor)}`
           }
+          sameDays={sameDays}
           partial={inProgress}
         />
       )}

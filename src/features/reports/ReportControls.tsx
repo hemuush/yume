@@ -53,7 +53,16 @@ export function ExpenseLabelsButton({
   );
 }
 
-export function ComparisonNote({ label, partial }: { label: string; partial: boolean }) {
+export function ComparisonNote({
+  label,
+  partial,
+  sameDays = false,
+}: {
+  label: string;
+  partial: boolean;
+  /** Both periods counted to the same day. */
+  sameDays?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -70,13 +79,13 @@ export function ComparisonNote({ label, partial }: { label: string; partial: boo
       </ScaleButton>
       <ModalSheet visible={open} onClose={() => setOpen(false)} title="About comparisons">
         <Text style={s.explanation}>
-          {partial
-            ? 'This period isn’t over: each change sets what you have recorded so far against the whole period before.'
-            : 'Each change is against the whole period before.'}
+          {sameDays
+            ? 'This period isn’t over: each change sets it against the same number of days in the period before.'
+            : partial
+              ? 'This period isn’t over: each change sets what you have recorded so far against the whole period before.'
+              : 'Each change is against the whole period before.'}
         </Text>
-        <Text style={s.explanation}>
-          Green is less spent or more earned; red is the other way round. Changes under 10% aren’t marked.
-        </Text>
+        <Text style={s.explanation}>Green is less spent or more earned; red is the other way round.</Text>
       </ModalSheet>
     </>
   );

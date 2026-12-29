@@ -1,7 +1,6 @@
 import {
   baselineFromTrend,
   recurringVsDiscretionary,
-  categoryDeltas,
   buildStoryCards,
   patternFacts,
   StoryInput,
@@ -69,16 +68,6 @@ describe('recurringVsDiscretionary', () => {
       recurringMinor: 2700000,
       discretionaryMinor: 500000,
     });
-  });
-});
-
-describe('categoryDeltas', () => {
-  it('is a percentage vs the same category last period, null when it is new', () => {
-    const cur = [cat('a', 'Food', 2000), cat('b', 'Fuel', 1000)];
-    const prev = [cat('a', 'Food', 1000)];
-    const d = categoryDeltas(cur, prev);
-    expect(d.get('a')).toBe(100);
-    expect(d.get('b')).toBeNull();
   });
 });
 
