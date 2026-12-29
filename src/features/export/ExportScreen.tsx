@@ -108,7 +108,11 @@ export default function ExportScreen() {
       if (lockEnabled && !(await authenticate().catch(() => false))) return;
       const stem = periodFileStem(period);
       if (format === 'pdf') {
-        const { bytes } = await generateReportPdf(period, { primary: accent, secondary, dot });
+        const { bytes } = await generateReportPdf(
+          period,
+          { primary: accent, secondary, dot },
+          { hideSavings: hideAmounts }
+        );
         await shareTempFile(`${stem}-report.pdf`, bytes, {
           mimeType: 'application/pdf',
           dialogTitle: `Yume report · ${periodLabel(period)}`,

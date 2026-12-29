@@ -186,7 +186,8 @@ describe('Reports & exports', () => {
     });
     expect(mockPdf).toHaveBeenCalledWith(
       { kind: 'month', year: 2026, month: 9 },
-      { primary: '#A6B4F2', secondary: '#F0B79A', dot: '#F0B79A' }
+      { primary: '#A6B4F2', secondary: '#F0B79A', dot: '#F0B79A' },
+      { hideSavings: false }
     );
     expect(mockShare).toHaveBeenCalledWith('yume-2026-09-report.pdf', expect.any(Uint8Array), {
       mimeType: 'application/pdf',
