@@ -86,6 +86,32 @@ it('excludes sensitive spending and future repeating bills from hidden widget pr
   expect(visible.pace?.projectedMinor ?? 0).toBeGreaterThan(0);
 });
 
+it('takes unpaid bills off what is left, and draws last month’s leftover with this month’s money', async () => {
+  const now = new Date(2094, 1, 10);
+  await mockTestDb.execAsync('DELETE FROM transactions; DELETE FROM recurring_rules;');
+  const bank = await createAccount({ name: 'Bills test', type: 'bank', openingBalanceMinor: 0 });
+  const rent = await createCategory({ name: 'Bills test rent', kind: 'expense' });
+  const pay = await createCategory({ name: 'Bills test pay', kind: 'income' });
+  const add = (type: 'income' | 'expense', categoryId: string, amountMinor: number, date: string) =>
+    createTransaction({ type, accountId: bank.id, categoryId, amountMinor, date });
+  await add('income', pay.id, 400000, '2094-01-05');
+  await add('income', pay.id, 600000, '2094-02-01');
+  await add('expense', rent.id, 250000, '2094-02-02');
+  await createRecurringRule({
+    type: 'expense',
+    accountId: bank.id,
+    categoryId: rent.id,
+    amountMinor: 300000,
+    frequency: 'monthly',
+    intervalCount: 1,
+    nextRunDate: '2094-02-20',
+  });
+  const data = await getThisMonthWidgetData(now);
+  expect(data.dueMinor).toBe(300000);
+  expect(data.freeMinor).toBe(400000 + 600000 - 250000 - 300000);
+  expect(data.slices.spent).toBeCloseTo(0.25);
+});
+
 function texts(node: unknown): string[] {
   if (node == null || node === false) return [];
   if (Array.isArray(node)) return node.flatMap(texts);

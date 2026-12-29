@@ -35,6 +35,7 @@ import { changeNextOccurrence, undoOccurrenceChange } from '@/db/recurringOccurr
 import { setDefaultCurrency } from '@/db/settings';
 import { moveEntriesToAccount, undoBulkChange } from '@/db/bulkEntries';
 import { getSplitParts, saveSplit, undoSplitEdit } from '@/db/splits';
+import { expectRefund } from '@/db/refundTracking';
 import type { RowSnapshot } from '@/db/undoSnapshot';
 
 let bank: string;
@@ -149,6 +150,38 @@ describe('an edited entry', () => {
     await undoSplitEdit(splitId, replaced);
     expect(await rows()).toBe(before);
     await expect(undoSplitEdit(splitId, replaced)).rejects.toThrow('deleted since');
+  });
+
+  it('is not put back over a split part with a refund, or into a category that is gone', async () => {
+    const old = (await createCategory({ name: 'Old shop', kind: 'expense' })).id;
+    const { id } = await createTransaction({
+      type: 'expense',
+      accountId: bank,
+      categoryId: old,
+      amountMinor: 300,
+      date: '2026-05-06',
+    });
+    let replaced: RowSnapshot[] = [];
+    const splitId = await saveSplit({
+      replacesEntryId: id,
+      accountId: bank,
+      date: '2026-05-06',
+      parts: [
+        { categoryId: food, amountMinor: 100 },
+        { categoryId: shop, amountMinor: 200 },
+      ],
+      onReplaced: (r) => (replaced = r),
+    });
+    const [part] = await getSplitParts(splitId);
+    await expectRefund(part.id, 100, null);
+    let now = await rows();
+    await expect(undoSplitEdit(splitId, replaced)).rejects.toThrow(/refund/);
+    expect(await rows()).toBe(now);
+    await mockTestDb.runAsync('DELETE FROM refund_expectations');
+    await mockTestDb.runAsync('DELETE FROM categories WHERE id = ?', [old]);
+    now = await rows();
+    await expect(undoSplitEdit(splitId, replaced)).rejects.toThrow('category no longer exists');
+    expect(await rows()).toBe(now);
   });
 
   it('is not put back over a later change to the split', async () => {

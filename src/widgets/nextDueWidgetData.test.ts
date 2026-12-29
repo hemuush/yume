@@ -130,5 +130,27 @@ describe('EMIs', () => {
     expect(await getNextDueWidgetData()).toMatchObject({ title: 'Car EMI', subtitle: 'Due in 20 days' });
     await mockTestDb.runAsync("UPDATE loan_payments SET status = 'paid'");
     expect(await getNextDueWidgetData()).toBeNull();
+    await mockTestDb.runAsync(
+      "UPDATE loan_payments SET status = 'pending', due_date = ? WHERE id IN ('Car0', 'Home0')",
+      [inDays(1)]
+    );
+    expect(await getNextDueWidgetData()).toMatchObject({ dateIso: inDays(1), subtitle: 'Due tomorrow' });
   });
+});
+
+it('says money coming in with a plus', async () => {
+  await mockTestDb.runAsync('DELETE FROM recurring_rules');
+  await mockTestDb.runAsync('DELETE FROM loans');
+  const [bank] = (await listAccounts()).filter((a) => a.type === 'bank' && a.currency === 'INR');
+  const salary = await createCategory({ name: 'Salary', kind: 'income' });
+  await createRecurringRule({
+    type: 'income',
+    accountId: bank.id,
+    categoryId: salary.id,
+    amountMinor: 5000000,
+    frequency: 'monthly',
+    intervalCount: 1,
+    nextRunDate: addDaysToIsoDate(toLocalIsoDate(new Date()), 3),
+  });
+  expect(await getNextDueWidgetData()).toMatchObject({ title: 'Salary', sign: '+', amountMinor: 5000000 });
 });

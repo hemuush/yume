@@ -253,3 +253,27 @@ it('lists the EMIs of every borrowed loan, each dismissed on its own and gone on
   expect((await emis()).map((i) => i.title)).toEqual(['car EMI', 'home EMI']);
   await mockTestDb.runAsync('DELETE FROM loans');
 });
+
+it('leaves a savings transfer waiting to be recorded off the list while savings are hidden, and nothing else', async () => {
+  const bank = (await listAccounts()).find((a) => a.type === 'bank')!;
+  const pot = await createAccount({ name: 'Secret pot', type: 'savings', currency: 'INR' });
+  const wallet = await createAccount({ name: 'Open wallet', type: 'wallet', currency: 'INR' });
+  for (const to of [pot, wallet])
+    await createRecurringRule({
+      type: 'transfer',
+      accountId: bank.id,
+      toAccountId: to.id,
+      amountMinor: 1000,
+      frequency: 'monthly',
+      intervalCount: 1,
+      nextRunDate: toLocalIsoDate(new Date()),
+      postingMode: 'confirm',
+    });
+  const waiting = async () =>
+    (await loadNeedsYou()).shown.flatMap((i) => /Secret pot|Open wallet/.exec(JSON.stringify(i)) ?? []);
+  await setHideSensitiveAmounts(false);
+  expect((await waiting()).sort()).toEqual(['Open wallet', 'Secret pot']);
+  await setHideSensitiveAmounts(true);
+  expect(await waiting()).toEqual(['Open wallet']);
+  await setHideSensitiveAmounts(false);
+});

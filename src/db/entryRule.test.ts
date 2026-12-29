@@ -179,3 +179,30 @@ it('finds a running schedule just like an entry, so a second one is not made', a
   await mockDb.runAsync('UPDATE recurring_rules SET active = 0');
   expect(await findSameSchedule({ ...hand, note: 'Films' })).toBeNull();
 });
+
+it('says nothing about a schedule that is over', async () => {
+  const [entry] = await posted();
+  const dearer = { ...entry, amountMinor: 64900 };
+  expect(await findFutureChange(entry, dearer)).not.toBeNull();
+  await mockDb.runAsync('UPDATE recurring_rules SET end_date = ? WHERE id = ?', [today, ruleId]);
+  expect(await findFutureChange(entry, dearer)).toBeNull();
+});
+
+it('carries a transfer’s new destination on, and only that', async () => {
+  const pot = await createAccount({ name: 'Pot', type: 'savings', currency: 'INR', openingBalanceMinor: 0 });
+  const { id } = await createRecurringRule({
+    type: 'transfer',
+    accountId: bank,
+    toAccountId: card,
+    amountMinor: 1000,
+    frequency: 'monthly',
+    intervalCount: 1,
+    nextRunDate: today,
+  });
+  ruleId = id;
+  const [entry] = await posted();
+  const found = await findFutureChange(entry, { ...entry, toAccountId: pot.id });
+  expect(found?.change).toEqual({ toAccountId: pot.id });
+  await changeFutureOnes(found!);
+  expect(await rule()).toMatchObject({ accountId: bank, toAccountId: pot.id, amountMinor: 1000 });
+});

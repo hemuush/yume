@@ -24,7 +24,7 @@ import {
   unarchiveAccount,
   listAccounts,
 } from '@/db/ledger';
-import { setActualBalance, removeBalanceCorrection } from '@/db/balanceCorrections';
+import { restoreBalanceCorrection, setActualBalance, removeBalanceCorrection } from '@/db/balanceCorrections';
 import { moveEntriesToAccount, undoBulkChange, deleteEntries } from '@/db/bulkEntries';
 import { archiveCategory, unarchiveCategory, updateCategory } from '@/db/categories';
 import {
@@ -191,6 +191,16 @@ it('every save leaves the reminders as a fresh rebuild would', async () => {
   await after('restore split', () => restoreSplit(splits));
   const fix = await after('set card balance', () => setActualBalance(card.id, -900000));
   await after('remove correction', () => removeBalanceCorrection(fix.id));
+  // Owing less than the entries say is a payment never recorded, so each of these changes what the bill's reminder asks.
+  const asked = () => [...alarms.values()].join('\n');
+  const owed = asked();
+  const less = await after('set card balance to less owed', () => setActualBalance(card.id, -100000));
+  expect(asked()).not.toBe(owed);
+  const taken = await after('remove that correction', () => removeBalanceCorrection(less.id));
+  expect(asked()).toBe(owed);
+  await after('put that correction back', () => restoreBalanceCorrection(taken));
+  expect(asked()).not.toBe(owed);
+  await after('remove it again', () => removeBalanceCorrection(less.id));
   const friend = await createPerson({ name: 'Ravi' });
   await after('given on card last month', () =>
     recordMoneyGivenToPerson({

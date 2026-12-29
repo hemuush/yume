@@ -305,6 +305,24 @@ describe('what the reminders are told about a bill past its due day', () => {
     expect(await listCardBillsDue('2026-09-28')).toEqual([]);
   });
 
+  it.each([
+    ['owes more', -100_000, 1_000_000],
+    ['owes less', 300_000, 600_000],
+  ])('bills what the card was set to before its statement: %s', async (_what, amountMinor, billed) => {
+    await mockTestDb.runAsync(
+      "INSERT INTO balance_corrections (id, account_id, date, amount_minor) VALUES ('set', ?, '2026-09-01', ?)",
+      [card, amountMinor]
+    );
+    try {
+      expect(await getCardCycle(await cardAccount(), '2026-09-10')).toMatchObject({
+        statementMinor: billed,
+        leftToPayMinor: billed,
+      });
+    } finally {
+      await mockTestDb.runAsync('DELETE FROM balance_corrections');
+    }
+  });
+
   it('comes round again each month on an old debt with nothing new on it, on the last day of a short one', async () => {
     await mockTestDb.runAsync('UPDATE accounts SET statement_day = 10, due_day = 31 WHERE id = ?', [card]);
     expect((await listCardBillsDue('2027-02-12')).map((b) => [b.date, b.amountMinor])).toEqual([
