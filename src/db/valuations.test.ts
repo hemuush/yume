@@ -13,6 +13,8 @@ import { CREATE_TABLES_SQL } from '@/db/schema';
 import {
   createAccount,
   createTransaction,
+  deleteTransaction,
+  restoreTransaction,
   listAccounts,
   getAccountBalance,
   deleteAccount,
@@ -408,5 +410,34 @@ describe('a transfer on the day of a value update', () => {
       [value.id]
     );
     expect(row.saved_at).toBeNull();
+  });
+
+  it('puts the value back when the later transfer is deleted, and moves it again when that is undone', async () => {
+    const { bank, fund } = await indexFund();
+    await addValuation(fund.id, { date: today, valueMinor: 12_000_000 });
+    const value = async () => (await tracked(fund.id)).account.currentBalanceMinor;
+    const tx = await transferAt(bank.id, fund.id, 1_000_000, 5);
+    expect(await value()).toBe(13_000_000);
+    const gone = await deleteTransaction(tx.id);
+    expect(await value()).toBe(12_000_000);
+    await restoreTransaction(gone);
+    expect(await value()).toBe(13_000_000);
+  });
+
+  it('counts one dated ahead as in the value once its day has come and a value is typed', async () => {
+    const { bank, fund } = await indexFund();
+    // Saved days ago for today, before today's value.
+    await transferAt(bank.id, fund.id, 1_000_000, -3 * 24 * 60);
+    await addValuation(fund.id, { date: today, valueMinor: 12_000_000 });
+    expect((await tracked(fund.id)).account.currentBalanceMinor).toBe(12_000_000);
+  });
+
+  it('goes back to the value before when today’s is deleted, and restores with its time', async () => {
+    const { bank, fund } = await indexFund();
+    const value = await addValuation(fund.id, { date: today, valueMinor: 12_000_000 });
+    await transferAt(fund.id, bank.id, 2_000_000, 5);
+    const snapshot = await deleteValuation(value.id);
+    await restoreValuation(snapshot);
+    expect((await tracked(fund.id)).account.currentBalanceMinor).toBe(10_000_000);
   });
 });
