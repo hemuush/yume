@@ -118,6 +118,38 @@ export function transferCopy(label: string, amount: string | null): Notification
   return { title: line, body: 'Make sure the account has enough for it.', extra: line };
 }
 
+/**
+ * A "Confirm first" entry from its due day until it is recorded or skipped. `waiting` counts every run of it still
+ * unanswered, this one included; `late` is how many days ago the latest was due.
+ */
+export function recordCopy(entry: {
+  label: string;
+  amount: string | null;
+  income: boolean;
+  late: number;
+  waiting: number;
+  /** When the oldest unanswered run was due, in words. */
+  since: string;
+}): NotificationText {
+  const { label, amount, income, late, waiting, since } = entry;
+  const stop = 'Recording or skipping it stops these reminders.';
+  if (late > 0 && waiting > 1) {
+    const line = `${label}: ${waiting} are still to be recorded`;
+    return { title: line, body: `The first was due ${since}. ${stop}`, extra: line };
+  }
+  if (late > 0) {
+    const line = `${label} is still to be recorded`;
+    return { title: line, body: `${amount ? `${amount}, was` : 'Was'} due ${since}. ${stop}`, extra: line };
+  }
+  const line = `${label}${amount ? ` ${amount}` : ''} ${income ? 'should arrive' : 'is due'} today`;
+  const earlier = waiting > 1 ? ` ${plural(waiting - 1, 'earlier one')} still waiting.` : '';
+  return {
+    title: line,
+    body: `Record it in Yume once it ${income ? 'lands' : 'goes out'}.${earlier}`,
+    extra: line,
+  };
+}
+
 /** A refund due today, or (`late`) still not in a few days after. */
 export function refundCopy(label: string, amount: string | null, late: boolean): NotificationText {
   const title = late ? `${label} refund: still waiting?` : `${label} refund should arrive today`;

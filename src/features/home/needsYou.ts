@@ -11,7 +11,7 @@ import { formatPctChange } from '@/lib/format';
  */
 export type NeedsYouTone = 'urgent' | 'warn' | 'info';
 type NeedsYouAction =
-  'loans' | 'budgets' | 'backup' | 'reports' | 'tidy' | 'recurring' | 'payCard' | 'shortfall';
+  'loans' | 'budgets' | 'backup' | 'reports' | 'tidy' | 'recurring' | 'payCard' | 'shortfall' | 'record';
 
 export interface NeedsYouItem {
   key: string;
@@ -25,6 +25,8 @@ export interface NeedsYouItem {
   snoozable?: boolean;
   /** A credit card bill: which card, and what's left to pay. */
   payCard?: { accountId: string; amountMinor: number };
+  /** A "Confirm first" entry to record: its rule and the oldest run still waiting. */
+  record?: { ruleId: string; date: string };
   /** An EMI: the loan it is on. */
   loanId?: string;
   /** A budget to look at: which one. */
@@ -69,6 +71,17 @@ export interface NeedsYouInput {
     currency?: string;
     dueDate: string;
     leftToPayMinor: number;
+  }[];
+  /** "Confirm first" entries that have come due and are not recorded or skipped yet. */
+  toRecord?: {
+    ruleId: string;
+    title: string;
+    /** Every waiting run together. */
+    amountMinor: number;
+    currency?: string;
+    count: number;
+    firstDate: string;
+    latestDate: string;
   }[];
   /** YYYY-MM-DD, local. */
   today: string;
@@ -155,6 +168,27 @@ export function buildNeedsYouItems(input: NeedsYouInput): NeedsYouItem[] {
       ...(bill.currency ? { currency: bill.currency } : {}),
       action: 'payCard',
       payCard: { accountId: bill.accountId, amountMinor: bill.leftToPayMinor },
+    });
+  }
+
+  // Pay, rent and other entries that wait for a tap. The key follows the latest run, so one dismissed (or missed) this
+  // month is back when the next comes due.
+  for (const entry of input.toRecord ?? []) {
+    const late = wholeDaysBetween(entry.latestDate, input.today);
+    items.push({
+      key: `record-${entry.ruleId}-${entry.latestDate}`,
+      tone: 'urgent',
+      title: entry.title,
+      detail:
+        entry.count > 1
+          ? `${entry.count} to record since ${dayMonth(entry.firstDate)}`
+          : late === 0
+            ? 'Due today'
+            : `Overdue by ${late} day${late === 1 ? '' : 's'}`,
+      amountMinor: entry.amountMinor,
+      ...(entry.currency ? { currency: entry.currency } : {}),
+      action: 'record',
+      record: { ruleId: entry.ruleId, date: entry.firstDate },
     });
   }
 

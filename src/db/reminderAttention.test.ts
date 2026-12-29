@@ -2,7 +2,7 @@ import { createRealDataTestDb } from '@/test-support/realDataTestDb';
 const mockDb = createRealDataTestDb();
 jest.mock('./client', () => ({ getDb: async () => mockDb }));
 import { CREATE_TABLES_SQL } from './schema';
-import { listReminderAttention } from './notificationData';
+import { listEntriesToRecord, listReminderAttention } from './notificationData';
 import * as settings from './settings/privacy';
 
 beforeAll(async () => {
@@ -136,4 +136,33 @@ it('announces a SIP and other transfers by where the money goes, a one-off amoun
   expect(new Set((await listReminderAttention('2026-10-14', true, false)).map((r) => r.id))).toEqual(
     new Set(['topup'])
   );
+});
+
+it('lists every unanswered run of a "Confirm first" entry, income too, and none of an automatic one', async () => {
+  await mockDb.runAsync('DELETE FROM recurring_rules');
+  for (const [id, type, mode, category] of [
+    ['rent', 'expense', 'confirm', 'food'],
+    ['pay', 'income', 'confirm', 'food'],
+    ['private-sip', 'expense', 'confirm', 'private'],
+    ['auto', 'expense', 'automatic', 'food'],
+  ] as const)
+    await mockDb.runAsync(
+      "INSERT INTO recurring_rules (id,type,active,category_id,account_id,amount_minor,frequency,next_run_date,note,posting_mode) VALUES (?,?,1,?,'bank',1000,'monthly','2026-08-05',?,?)",
+      [id, type, category, id, mode]
+    );
+  jest.mocked(settings.getHideSensitiveAmounts).mockResolvedValue(true);
+  const rows = await listEntriesToRecord('2026-10-01');
+  expect(new Set(rows.map((r) => r.id))).toEqual(new Set(['rent', 'pay']));
+  expect(rows.filter((r) => r.id === 'rent').map((r) => r.date)).toEqual([
+    '2026-08-05',
+    '2026-09-05',
+    '2026-10-05',
+    '2026-11-05',
+    '2026-12-05',
+  ]);
+  expect(rows.find((r) => r.id === 'pay')).toMatchObject({ kind: 'record', income: true, label: 'pay' });
+  // An unanswered run doesn't stop the day-before heads-up of the later ones.
+  expect(
+    (await listReminderAttention('2026-10-01', true, false)).filter((r) => r.id === 'rent').map((r) => r.date)
+  ).toEqual(['2026-10-05', '2026-11-05', '2026-12-05']);
 });

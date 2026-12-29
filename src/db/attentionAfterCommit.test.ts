@@ -27,3 +27,9 @@ it('logs a rejected schedule without invalidating the committed action', async (
   expect(warn).toHaveBeenCalled();
   warn.mockRestore();
 });
+it('refreshes "Confirm first" reminders with payments due on, without the save waiting for them', async () => {
+  jest.mocked(getNotificationPrefs).mockResolvedValue({ recurringAlerts: false, billAlerts: true } as any);
+  jest.mocked(rebuildNotifications).mockReturnValue(new Promise(() => {}));
+  await rebuildAttentionNotificationsAfterCommit('recurringAlerts');
+  expect(rebuildNotifications).toHaveBeenCalledTimes(1);
+});

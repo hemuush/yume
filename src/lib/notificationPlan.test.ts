@@ -308,6 +308,61 @@ describe('planNotifications', () => {
     });
   });
 
+  describe('entries to record ("Confirm first")', () => {
+    const rent = (date: string, over = {}) => ({
+      kind: 'record' as const,
+      id: 'rent',
+      label: 'Rent',
+      date,
+      amountMinor: 2000000,
+      ...over,
+    });
+    const rentOnly = (input: Parameters<typeof plan>[0]) =>
+      plan(input).notifications.filter((n) => n.title.startsWith('Rent') || n.title.startsWith('Pay'));
+
+    it('remind on the due day and three days after, with payments due on and scheduled heads-ups off', () => {
+      const found = rentOnly({ attention: [rent('2026-10-05')] });
+      expect(found.map((n) => n.at)).toEqual([5, 6, 7, 8].map((d) => at(d, 9)));
+      expect(found[0]).toMatchObject({ title: 'Rent ₹20,000 is due today', route: '/recurring' });
+      expect(found[1].title).toBe('Rent is still to be recorded');
+      expect(found[1].body).toMatch(/^₹20,000, was due .*Recording or skipping it stops these reminders\.$/);
+      expect(rentOnly({ prefs: { ...prefs, billAlerts: false }, attention: [rent('2026-10-05')] })).toEqual(
+        []
+      );
+    });
+
+    it('say pay arrives rather than goes out', () => {
+      const pay = rent('2026-10-05', { id: 'pay', label: 'Pay', income: true });
+      expect(rentOnly({ attention: [pay] })[0]).toMatchObject({
+        title: 'Pay ₹20,000 should arrive today',
+        body: 'Record it in Yume once it lands.',
+      });
+    });
+
+    it('start again when the next month comes due, whatever happened to the one before', () => {
+      // September's was never answered; October's is due on the 5th.
+      const found = rentOnly({ attention: [rent('2026-09-05'), rent('2026-10-05'), rent('2026-11-05')] });
+      expect(found.map((n) => n.at)).toEqual([
+        ...[5, 6, 7, 8].map((d) => at(d, 9)),
+        new Date(2026, 10, 5, 9),
+        new Date(2026, 10, 8, 9),
+      ]);
+      expect(found[0].body).toContain('1 earlier one still waiting.');
+      expect(found[1].title).toBe('Rent: 2 are still to be recorded');
+    });
+
+    it('are not said twice in one day after a rebuild, nor named with app lock on', () => {
+      const attention = [rent('2026-10-03')];
+      const morning = find(plan({ attention }).notifications, at(3, 9))!;
+      const previouslyScheduled = morning.reminderKeys.map((key) => ({ key, at: morning.at.toISOString() }));
+      const later = plan({ attention, previouslyScheduled, now: at(3, 10) });
+      expect(find(later.notifications, at(3, 20))?.title).toBe('Anything from today missing?');
+      const locked = find(plan({ attention, hideDetails: true }).notifications, at(3, 9));
+      expect(locked?.title).toBe('A scheduled entry needs a look');
+      expect(`${locked?.title}${locked?.body}`).not.toMatch(/Rent|₹/);
+    });
+  });
+
   describe('the evening nudge', () => {
     it('skips today when something is already logged, but not the days after', () => {
       const { notifications } = plan({ loggedToday: true });

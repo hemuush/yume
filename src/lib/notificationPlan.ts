@@ -5,6 +5,7 @@ import {
   emiTomorrowCopy,
   keepGoingCopy,
   logCopy,
+  recordCopy,
   refundCopy,
   transferCopy,
 } from './notificationCopy';
@@ -38,6 +39,8 @@ export const PAYMENT_PLAN_DAYS = 90;
 export const MAX_PLANNED = 80;
 /** An unpaid EMI is reminded of once a day for this many days after its due day, then left to the app. */
 const OVERDUE_EMI_DAYS = 7;
+/** A "Confirm first" entry is reminded of on its due day and this many days after, until it is recorded or skipped. */
+const RECORD_DAYS = 3;
 /** Past the daily plan, one reminder this many days after a due date stands in for the daily ones. */
 const FAR_LATE_DAY = 3;
 /** A spending alert nobody could be notified about (both times off) is dropped after this long. */
@@ -68,7 +71,8 @@ export interface PlanPrefs {
 
 /** Something dated to be reminded of, besides EMIs. */
 export interface AttentionItem {
-  kind: 'bill' | 'refund' | 'wish';
+  /** 'record' is a "Confirm first" entry waiting to be recorded, one item for each of its runs. */
+  kind: 'bill' | 'refund' | 'wish' | 'record';
   id: string;
   label: string;
   date: string;
@@ -77,6 +81,8 @@ export interface AttentionItem {
   currency?: string;
   /** A bill that is a transfer between accounts, such as a SIP. */
   transfer?: boolean;
+  /** A 'record' entry that brings money in, such as pay. */
+  income?: boolean;
 }
 
 interface PlannedNotification {
@@ -196,6 +202,8 @@ export function planNotifications(input: {
   for (const item of input.attention ?? []) {
     if ((item.kind === 'bill' && !prefs.recurringAlerts) || (item.kind === 'refund' && !prefs.refundAlerts))
       continue;
+    // Planned rule by rule below.
+    if (item.kind === 'record') continue;
     if (item.kind === 'wish') {
       const day = parseLocalIsoDate(item.date);
       const key = topicKey(day, 'wish', item.id);
@@ -232,6 +240,41 @@ export function planNotifications(input: {
         route: item.kind === 'bill' ? '/recurring' : '/(tabs)/plan',
         reminderKeys: [key],
       });
+    }
+  }
+
+  // Each run of a "Confirm first" entry starts its own reminders, so one never answered doesn't silence the next.
+  if (prefs.billAlerts) {
+    const byRule = new Map<string, AttentionItem[]>();
+    for (const item of input.attention ?? [])
+      if (item.kind === 'record') byRule.set(item.id, [...(byRule.get(item.id) ?? []), item]);
+    for (const [id, items] of byRule) {
+      const runs = [...items].sort((a, b) => (a.date < b.date ? -1 : 1));
+      for (let i = 0; i < PAYMENT_PLAN_DAYS; i++) {
+        const day = startOfDay(today, i);
+        const iso = toLocalIsoDate(day);
+        const waiting = runs.filter((run) => run.date <= iso);
+        const latest = waiting.at(-1);
+        if (!latest) continue;
+        const late = daysBetween(parseLocalIsoDate(latest.date), day);
+        if (late !== 0 && (i < PLAN_DAYS ? late > RECORD_DAYS : late !== FAR_LATE_DAY)) continue;
+        const key = topicKey(day, 'record', id);
+        const slot = firstSlotOn(day);
+        if (!slot || elapsedTopics.has(key)) continue;
+        add(day, slot, {
+          ...recordCopy({
+            label: latest.label,
+            amount: latest.amountMinor != null ? formatMoney(latest.amountMinor, latest.currency) : null,
+            income: !!latest.income,
+            late,
+            waiting: waiting.length,
+            since: dayMonth(waiting[0].date),
+          }),
+          route: '/recurring',
+          reminderKeys: [key],
+          lockedTitle: 'A scheduled entry needs a look',
+        });
+      }
     }
   }
 

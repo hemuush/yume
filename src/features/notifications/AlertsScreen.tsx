@@ -141,6 +141,11 @@ export default function NeedsYouScreen() {
       pushOnce(item.budgetId ? `/budgets?budget=${item.budgetId}` : '/budgets');
     else if (item.action === 'reports') router.navigate('/reports');
     else if (item.action === 'tidy') pushOnce('/tidy-up');
+    else if (item.action === 'record' && item.record)
+      pushOnce({
+        pathname: '/recurring',
+        params: { tab: 'upcoming', upcoming: item.record.date, rule: item.record.ruleId },
+      });
     else if (item.action === 'recurring' || item.action === 'shortfall') pushOnce('/recurring');
     else if (item.action === 'payCard' && item.payCard)
       pushOnce(payCardRoute(item.payCard.accountId, item.payCard.amountMinor));

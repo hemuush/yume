@@ -13,6 +13,7 @@ jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => {} }
 import { CREATE_TABLES_SQL } from '@/db/schema';
 import { createAccount, createCategory, createTransaction, listAccounts } from '@/db/ledger';
 import { createBudget } from '@/db/budgets';
+import { createRecurringRule } from '@/db/recurring';
 import {
   setLocalBackupFolderUri,
   setHideSensitiveAmounts,
@@ -191,4 +192,31 @@ it('keeps dismissed budgets and category jumps while amounts are hidden, and pru
   }
   await loadNeedsYou();
   expect(await getNeedsYouDismissed()).toEqual([]);
+});
+
+it('lists "Confirm first" pay and rent once due, and a dismissed one again when the next month comes due', async () => {
+  resetSettingsCache();
+  const bank = await createAccount({ name: 'Bank', type: 'bank', currency: 'INR', openingBalanceMinor: 0 });
+  const home = await createCategory({ name: 'Housing', kind: 'expense' });
+  await createRecurringRule({
+    type: 'expense',
+    accountId: bank.id,
+    categoryId: home.id,
+    amountMinor: 2000000,
+    note: 'Rent',
+    frequency: 'monthly',
+    intervalCount: 1,
+    nextRunDate: '2026-12-05',
+    postingMode: 'confirm',
+  });
+  const on = async (month: number, day: number) =>
+    (await loadNeedsYou(new Date(2026, month - 1, day, 9))).shown.filter((i) => i.action === 'record');
+  expect(await on(12, 4)).toEqual([]);
+  expect((await on(12, 5))[0]).toMatchObject({ title: 'Rent', detail: 'Due today', amountMinor: 2000000 });
+  const [late] = await on(12, 8);
+  expect(late).toMatchObject({ detail: 'Overdue by 3 days', tone: 'urgent', record: { date: '2026-12-05' } });
+  await dismissNeedsYou(late.key);
+  expect(await on(12, 20)).toEqual([]);
+  expect((await on(13, 5))[0]).toMatchObject({ amountMinor: 4000000, record: { date: '2026-12-05' } });
+  expect((await on(13, 5))[0].detail).toMatch(/^2 to record since /);
 });

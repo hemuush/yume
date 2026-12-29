@@ -25,6 +25,7 @@ const ACTION_ICON: Partial<Record<NeedsYouItem['action'], React.ComponentProps<t
   reports: 'trending-up',
   tidy: 'check-square',
   recurring: 'repeat',
+  record: 'repeat',
   payCard: 'credit-card',
 };
 
@@ -37,6 +38,7 @@ const ACTION_VERB: Record<NeedsYouItem['action'], string> = {
   backup: 'Set up',
   tidy: 'Review',
   recurring: 'Set up',
+  record: 'Review',
   reports: 'See why',
 };
 

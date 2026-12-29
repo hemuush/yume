@@ -42,7 +42,7 @@ function listActiveSchedule(db: AppDb, hideSensitive: boolean): Promise<Schedule
 
 /** What the app calls a scheduled entry: a transfer by where the money goes, anything else by its note or category. */
 function scheduleLabel(r: ScheduleRow): string {
-  if (r.type !== 'transfer') return r.note.trim() || r.category_name || 'Scheduled bill';
+  if (r.type !== 'transfer') return r.note.trim() || r.category_name || 'Scheduled entry';
   const to = r.to_name ?? '';
   const tracked = new Set<string>();
   if (r.from_tracked) tracked.add(r.account_id);
@@ -122,6 +122,27 @@ export async function listReminderAttention(today: string, recurring: boolean, r
   );
   for (const row of dates) items.push({ kind: 'wish', date: row.date, id: 'wishlist', label: '' });
   return items;
+}
+
+/**
+ * "Confirm first" entries through the payment plan, one item for each run not yet recorded or skipped. The next run
+ * date stays put until one is answered, so every run since it is still waiting.
+ */
+export async function listEntriesToRecord(today: string): Promise<AttentionItem[]> {
+  const db = await getDb();
+  const rules = await listActiveSchedule(db, await getHideSensitiveAmounts());
+  return rules
+    .filter((rule) => rule.posting_mode === 'confirm')
+    .flatMap((rule) =>
+      scheduledRuns(rule, today).map((run) => ({
+        kind: 'record' as const,
+        id: rule.id,
+        label: scheduleLabel(rule),
+        ...run,
+        currency: rule.currency,
+        ...(rule.type === 'income' ? { income: true } : {}),
+      }))
+    );
 }
 
 /**
