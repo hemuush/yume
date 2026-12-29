@@ -4,7 +4,7 @@ import { SheetTabs } from '@/components/SheetTabs';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { AmountField } from '@/components/AmountField';
 import { DateField } from '@/components/DateField';
-import { changeNextOccurrence } from '@/db/recurringOccurrence';
+import { changeNextOccurrence, undoOccurrenceChange } from '@/db/recurringOccurrence';
 import type { RecurringRule } from '@/types';
 jest.mock('react-native-reanimated', () => require('@/test-support/reanimatedMock').createReanimatedMock());
 jest.mock('@/components/ModalSheet', () => ({
@@ -16,7 +16,12 @@ jest.mock('@/components/ModalSheet', () => ({
   ),
 }));
 jest.mock('@/components/DateField', () => ({ DateField: () => null }));
-jest.mock('@/db/recurringOccurrence', () => ({ changeNextOccurrence: jest.fn() }));
+jest.mock('@/db/recurringOccurrence', () => ({
+  changeNextOccurrence: jest.fn(async () => ({ ruleId: 'r' })),
+  undoOccurrenceChange: jest.fn(async () => {}),
+}));
+const mockShowUndo = jest.fn();
+jest.mock('@/components/UndoToast', () => ({ useUndoToast: () => ({ show: mockShowUndo }) }));
 jest.mock('@/theme/AccentContext', () => ({ useAccent: () => ({ accent: '#8FCBFF' }) }));
 const rule = {
   id: 'r',
@@ -91,4 +96,27 @@ it('drops an old error when another tab is opened', async () => {
   expect(JSON.stringify(tree.toJSON())).toContain('Enter a valid amount');
   act(() => tree.root.findByType(SheetTabs).props.onChange('skip'));
   expect(JSON.stringify(tree.toJSON())).not.toContain('Enter a valid amount');
+});
+it.each([
+  ['skip', 'Skipped'],
+  ['confirm', 'Payment recorded'],
+] as const)('offers Undo after %s', async (action, said) => {
+  const undo = { ruleId: 'r' };
+  (changeNextOccurrence as jest.Mock).mockResolvedValue(undo);
+  const onSaved = jest.fn();
+  await act(async () => {
+    tree = create(
+      <NextOccurrenceSheet
+        rule={{ ...rule, type: 'expense' }}
+        initialAction={action}
+        onClose={jest.fn()}
+        onSaved={onSaved}
+      />
+    );
+  });
+  await act(async () => tree.root.findByType(PrimaryButton).props.onPress());
+  expect(onSaved).toHaveBeenCalledTimes(1);
+  expect(mockShowUndo).toHaveBeenCalledWith(said, expect.any(Function));
+  await act(async () => mockShowUndo.mock.calls[0][1]());
+  expect(undoOccurrenceChange).toHaveBeenCalledWith(undo);
 });
