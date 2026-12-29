@@ -17,6 +17,7 @@ import { archiveSavingsGoal, contributeToGoal, createSavingsGoal } from '@/db/sa
 import { buyWish, changeWishState, listWishes, orderWishes, saveWish } from '@/db/wishlist';
 import { prepareAnnualBill } from '@/db/annualBills';
 import { addValuation } from '@/db/valuations';
+import { setActualBalance } from '@/db/balanceCorrections';
 import { createRecurringRule, setRecurringRuleActive } from '@/db/recurring';
 import { changeNextOccurrence } from '@/db/recurringOccurrence';
 import { createPerson, addLedgerEntry, recordMoneyGivenToPerson } from '@/db/people';
@@ -82,6 +83,7 @@ it('restores everything the app can create, on an empty phone', async () => {
     })
   ).id;
   await addValuation(fund, { date: today, valueMinor: 91234567, units: 12.75 });
+  await setActualBalance(bank, 123456);
   const spend = (over: object = {}) =>
     createTransaction({
       type: 'expense',

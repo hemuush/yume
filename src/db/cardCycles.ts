@@ -1,4 +1,5 @@
 import { listAccounts, getAccountFlow } from './accounts';
+import { getCorrectedMinor } from './balanceCorrections';
 import { buildCardCycle, cycleDates, CardCycle } from '@/lib/cardCycle';
 import { toLocalIsoDate } from '@/lib/date';
 import type { Account } from '@/types';
@@ -28,18 +29,22 @@ export async function getCardCycle(
 ): Promise<AccountCardCycle | null> {
   if (!tracksCardCycle(account)) return null;
   const { statementDate, cycleStart } = cycleDates(account.statementDay, account.dueDay, today);
-  const [upToStatement, since] = await Promise.all([
+  const [upToStatement, since, corrected] = await Promise.all([
     getAccountFlow(account.id, { end: statementDate }),
     getAccountFlow(account.id, { start: cycleStart, end: today }),
+    getCorrectedMinor(account.id, statementDate, today),
   ]);
   // A card's balance is what's in it: negative while money is owed.
-  const balanceAtStatement = account.openingBalanceMinor + upToStatement.inMinor - upToStatement.outMinor;
+  const balanceAtStatement =
+    account.openingBalanceMinor + upToStatement.inMinor - upToStatement.outMinor + corrected.before;
   const cycle = buildCardCycle({
     statementDay: account.statementDay,
     dueDay: account.dueDay,
     today,
     owedAtStatementMinor: -balanceAtStatement,
-    paidSinceMinor: since.inMinor,
+    // Owing less than the entries say means a payment that was never recorded. Owing more is no one's spending, so
+    // it shows in the balance, not in this cycle.
+    paidSinceMinor: since.inMinor + Math.max(0, corrected.since),
     spentThisCycleMinor: since.expenseMinor,
     minDueBp: account.minDueBp,
     minDueFloorMinor: account.minDueFloorMinor,

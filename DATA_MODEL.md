@@ -32,7 +32,11 @@ Three types:
 - `expense` — decreases an account's balance, requires a category
 - `transfer` — moves money between two accounts, no category (the accounts themselves say what it was: e.g. spending → savings)
 
-A transaction can optionally link to a `loan_payment_id` (it was an EMI payment) — this is how loan repayments show up in both the loan's amortization schedule and the ordinary transaction list without being duplicated data. It can also carry a `loan_id` for a loan's own disbursement, processing-fee, and prepayment transactions (`ON DELETE CASCADE`, so deleting a mis-entered loan removes them with it). Those rows also record which of the four they are in `loan_tx_kind` (`disbursement`, `fee`, `prepayment`, `prepayment_charge`) — only a `prepayment` reduces the loan's principal, which is how the net-worth trend counts it. `getTransactionLink` (`src/db/transactions.ts`) detects both cases so the UI routes edits/deletes of linked rows through the loan or person "undo" flow instead of a raw write.
+A transaction can optionally link to a `loan_payment_id` (it was an EMI payment) — this is how loan repayments show up in both the loan's amortization schedule and the ordinary transaction list without being duplicated data. It can also carry a `loan_id` for a loan's own disbursement, processing-fee, and prepayment transactions (`ON DELETE CASCADE`, so deleting a mis-entered loan removes them with it). Those rows also record which of the four they are in `loan_tx_kind` (`disbursement`, `fee`, `prepayment`, `prepayment_charge`) — only a `prepayment` reduces the loan's principal, which is how the net-worth trend counts it. `getTransactionLink` (`src/db/transactions.ts`) detects both cases so the UI routes edits/deletes of linked rows through the loan or person "undo" flow instead of a raw write. A late fee recorded with an EMI is its own expense with `loan_id`, `loan_tx_kind = 'fee'` and that EMI's `loan_payment_id`; undoing the EMI removes it.
+
+## Balance corrections (`balance_corrections`)
+
+"Set actual balance" (`src/db/balanceCorrections.ts`) keeps the signed difference between what an account really holds and what its entries add up to, dated the day it was set. It is part of the balance and of net worth from that date on (`ledgerFlowSql`, `getNetWorthTrend`), and of a card's bill when it lowers what is owed. It is not a transaction, so spending, income, what is carried over, Activity and exports of entries never see it. Investments use value updates instead.
 
 ## Loans (`loans`, `loan_payments`)
 

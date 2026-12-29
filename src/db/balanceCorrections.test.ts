@@ -1,0 +1,113 @@
+/**
+ * "Set actual balance": the difference is one dated correction. It moves the balance from that day on and nothing else:
+ * not spending, not income, not an earlier month. It can be taken off again, and backups carry it.
+ */
+import { createRealDataTestDb } from '@/test-support/realDataTestDb';
+
+const mockTestDb = createRealDataTestDb();
+jest.mock('@/db/client', () => ({ getDb: async () => mockTestDb }));
+jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => true }));
+
+import { CREATE_TABLES_SQL } from '@/db/schema';
+import {
+  listBalanceCorrections,
+  removeBalanceCorrection,
+  restoreBalanceCorrection,
+  setActualBalance,
+} from '@/db/balanceCorrections';
+import { getCardCycle } from '@/db/cardCycles';
+import {
+  createAccount,
+  createCategory,
+  createTransaction,
+  deleteAccount,
+  getAccountBalance,
+  listAccounts,
+} from '@/db/ledger';
+import { getCarryInMinor, getNetWorthTrend, getPeriodSummary } from '@/db/reports';
+import { setDefaultCurrency } from '@/db/settings';
+import { buildBackupSnapshot, restoreFromSnapshot } from '@/lib/backup';
+import { addMonthsToIsoDate, toLocalIsoDate } from '@/lib/date';
+
+const today = toLocalIsoDate(new Date());
+let bank: string;
+
+beforeAll(async () => {
+  await mockTestDb.execAsync(CREATE_TABLES_SQL);
+  await setDefaultCurrency('INR');
+});
+beforeEach(async () => {
+  for (const table of ['balance_corrections', 'transactions', 'categories', 'accounts'])
+    await mockTestDb.runAsync(`DELETE FROM ${table}`);
+  bank = (await createAccount({ name: 'Bank', type: 'bank', openingBalanceMinor: 1_000_000 })).id;
+  const food = (await createCategory({ name: 'Food', kind: 'expense' })).id;
+  for (const date of [today, addMonthsToIsoDate(today, -2)])
+    await createTransaction({
+      type: 'expense',
+      accountId: bank,
+      categoryId: food,
+      amountMinor: 10_000,
+      date,
+    });
+});
+const listed = async (id: string) => (await listAccounts()).find((a) => a.id === id)?.currentBalanceMinor;
+
+it('moves the balance, not spending, income, what is carried over or an earlier month', async () => {
+  const range = { start: `${today.slice(0, 7)}-01`, end: today };
+  const spent = await getPeriodSummary(range);
+  const carried = await getCarryInMinor(range.start);
+  const worth = await getNetWorthTrend(4);
+  const correction = await setActualBalance(bank, 955_300);
+  expect(correction).toMatchObject({ date: today, amountMinor: -24_700 });
+  expect(await getAccountBalance(bank)).toBe(955_300);
+  expect(await listed(bank)).toBe(955_300);
+  expect(await getPeriodSummary(range)).toEqual(spent);
+  expect(await getCarryInMinor(range.start)).toBe(carried);
+  const now = await getNetWorthTrend(4);
+  expect(now.slice(0, 3)).toEqual(worth.slice(0, 3));
+  expect(now[3].netWorthMinor - worth[3].netWorthMinor).toBe(-24_700);
+
+  const removed = await removeBalanceCorrection(correction.id);
+  expect(await listed(bank)).toBe(980_000);
+  await restoreBalanceCorrection(removed);
+  expect(await listBalanceCorrections(bank)).toEqual([correction]);
+});
+
+it('says so when nothing differs, and leaves investments to Update value', async () => {
+  await expect(setActualBalance(bank, 980_000)).rejects.toThrow('the balance it has now');
+  await expect(setActualBalance(bank, NaN)).rejects.toThrow('valid balance');
+  const fund = await createAccount({ name: 'Fund', type: 'savings', tracked: true });
+  await expect(setActualBalance(fund.id, 5)).rejects.toThrow('Update value');
+});
+
+it('counts owing less on a card as paid off its bill', async () => {
+  const card = await createAccount({
+    name: 'Card',
+    type: 'credit_card',
+    openingBalanceMinor: -500_000,
+    statementDay: Number(today.slice(8)) > 1 ? 1 : 2,
+    dueDay: 20,
+  });
+  await setActualBalance(card.id, -200_000);
+  expect((await getCardCycle(card, today))?.leftToPayMinor).toBe(200_000);
+});
+
+it('travels in backups, and an older backup without it still restores', async () => {
+  await setActualBalance(bank, 1);
+  const snapshot = JSON.parse(JSON.stringify(await buildBackupSnapshot()));
+  await restoreFromSnapshot(snapshot);
+  expect(await getAccountBalance(bank)).toBe(1);
+  delete snapshot.tables.balance_corrections;
+  delete snapshot.tables.loan_changes;
+  snapshot.formatVersion = 7;
+  await restoreFromSnapshot(snapshot);
+  expect(await getAccountBalance(bank)).toBe(980_000);
+});
+
+it('keeps an account whose balance was corrected from being deleted', async () => {
+  const spare = await createAccount({ name: 'Spare', type: 'wallet' });
+  const { id } = await setActualBalance(spare.id, 100);
+  await expect(deleteAccount(spare.id)).rejects.toThrow('corrected');
+  await removeBalanceCorrection(id);
+  await deleteAccount(spare.id);
+});

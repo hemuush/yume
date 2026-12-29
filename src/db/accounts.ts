@@ -9,7 +9,13 @@ import { Account, InvestmentKind } from '@/types';
 import { isCycleDay } from '@/lib/cardCycle';
 import { assertValidIsoDate } from '@/lib/date';
 import { MAX_AMOUNT_MINOR } from '@/lib/amountLimits';
-import { ledgerFlowSql, valuationAdjSql, latestValuedAtSql, latestValueSql } from './valuationSql';
+import {
+  correctionsSql,
+  ledgerFlowSql,
+  valuationAdjSql,
+  latestValuedAtSql,
+  latestValueSql,
+} from './valuationSql';
 import { rebuildNotificationsAfterCommit } from './afterCommit';
 
 /** Accounts: balances (always derived from entries), create, edit, archive and delete (re-exported from ./ledger). */
@@ -38,9 +44,9 @@ export async function getAccountBalance(accountId: string): Promise<number> {
   );
 
   const ledger = account.opening_balance_minor + (inflow?.total ?? 0) - (outflow?.total ?? 0);
-  // A tracked account is worth its latest valuation plus what moved since.
+  // A tracked account is worth its latest valuation plus what moved since; "Set actual balance" adds its corrections.
   const adj = await db.getFirstAsync<{ adj: number }>(
-    `SELECT ${valuationAdjSql('a')} AS adj FROM accounts a WHERE a.id = ?`,
+    `SELECT ${valuationAdjSql('a')} + ${correctionsSql('a')} AS adj FROM accounts a WHERE a.id = ?`,
     [accountId]
   );
   return ledger + (adj?.adj ?? 0);
@@ -570,6 +576,15 @@ export async function deleteAccount(id: string): Promise<DeletedAccount> {
       'SELECT COUNT(*) as total FROM transactions WHERE account_id = ? OR to_account_id = ?',
       [id, id]
     );
+    const corrections = await tx.getFirstAsync<{ total: number }>(
+      'SELECT COUNT(*) AS total FROM balance_corrections WHERE account_id = ?',
+      [id]
+    );
+    if ((corrections?.total ?? 0) > 0) {
+      throw new Error(
+        'This account’s balance has been corrected. Archive it instead of deleting, so its history stays intact.'
+      );
+    }
     const count = countRow?.total ?? 0;
     if (count > 0) {
       throw new Error(

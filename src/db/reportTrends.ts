@@ -243,8 +243,21 @@ export async function getNetWorthTrend(months = 6, reference: Date = new Date())
        FROM accounts gone CROSS JOIN transactions t ON t.to_account_id = gone.id
        JOIN accounts a ON a.id = t.account_id
        WHERE gone.archived = 1 AND a.currency = ? AND a.archived = 0 AND t.type = 'transfer' AND +t.date <= ?
+       UNION ALL
+       SELECT substr(b.date, 1, 7), b.amount_minor
+       FROM balance_corrections b JOIN accounts a ON a.id = b.account_id
+       WHERE a.currency = ? AND a.archived = 0 AND b.date <= ?
      ) GROUP BY ym`,
-    [currency, toIso(reference), currency, toIso(reference), currency, toIso(reference)]
+    [
+      currency,
+      toIso(reference),
+      currency,
+      toIso(reference),
+      currency,
+      toIso(reference),
+      currency,
+      toIso(reference),
+    ]
   );
   const openingRow = await db.getFirstAsync<{ total: number | null }>(
     'SELECT COALESCE(SUM(opening_balance_minor), 0) AS total FROM accounts WHERE currency = ? AND archived = 0',

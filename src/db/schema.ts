@@ -46,6 +46,17 @@ CREATE TABLE IF NOT EXISTS account_valuations (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- "Set actual balance": the signed difference between what an account really held and what its entries added up
+-- to, on the day it was set. Part of the balance from that day on, never spending or income, and not an entry.
+CREATE TABLE IF NOT EXISTS balance_corrections (
+  id TEXT PRIMARY KEY,
+  account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  date TEXT NOT NULL,
+  amount_minor INTEGER NOT NULL CHECK (amount_minor != 0),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_balance_corrections_account ON balance_corrections(account_id, date);
+
 CREATE TABLE IF NOT EXISTS categories (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,

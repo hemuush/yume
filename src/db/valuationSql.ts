@@ -16,7 +16,14 @@ export function ledgerFlowSql(a: string, dateBound?: string): string {
   const upTo = dateBound ? ` AND +t.date <= ${dateBound}` : '';
   return `(COALESCE((SELECT SUM(CASE WHEN t.type = 'income' THEN t.amount_minor ELSE -t.amount_minor END)
        FROM transactions t WHERE t.account_id = ${a}.id${upTo}), 0)
-     + COALESCE((SELECT SUM(t.amount_minor) FROM transactions t WHERE t.to_account_id = ${a}.id${upTo}), 0))`;
+     + COALESCE((SELECT SUM(t.amount_minor) FROM transactions t WHERE t.to_account_id = ${a}.id${upTo}), 0)
+     + ${correctionsSql(a, dateBound)})`;
+}
+
+/** What "Set actual balance" has added to (or taken off) account `a`, up to `dateBound` when given. */
+export function correctionsSql(a: string, dateBound?: string): string {
+  return `COALESCE((SELECT SUM(b.amount_minor) FROM balance_corrections b
+       WHERE b.account_id = ${a}.id${dateBound ? ` AND b.date <= ${dateBound}` : ''}), 0)`;
 }
 
 /** The tail of a "latest valuation of account `a`" query: newest date, then newest entry. */
