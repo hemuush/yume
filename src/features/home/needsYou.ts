@@ -3,6 +3,7 @@ import { dayMonth } from '@/lib/dateLabels';
 import { categorySentence } from '@/lib/categoryLabel';
 import { wholeDaysBetween } from '@/lib/date';
 import { budgetPace } from '@/lib/pace';
+import { openCardBills, type CarriedBill } from '@/lib/cardCycle';
 import { formatPctChange } from '@/lib/format';
 
 /**
@@ -71,6 +72,7 @@ export interface NeedsYouInput {
     currency?: string;
     dueDate: string;
     leftToPayMinor: number;
+    carried?: CarriedBill | null;
   }[];
   /** "Confirm first" entries that have come due and are not recorded or skipped yet. */
   toRecord?: {
@@ -147,8 +149,7 @@ export function buildNeedsYouItems(input: NeedsYouInput): NeedsYouItem[] {
 
   // Card bills: a warning in the last few days, urgent once due or late.
   // The key carries the state, so a bill dismissed while "soon" returns on the day.
-  for (const bill of input.cardBills ?? []) {
-    if (bill.leftToPayMinor <= 0) continue;
+  for (const bill of openCardBills(input.cardBills ?? [])) {
     const days = wholeDaysBetween(input.today, bill.dueDate);
     if (days > CARD_BILL_DAYS) continue;
     const late = -days;

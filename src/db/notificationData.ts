@@ -1,6 +1,9 @@
 import { getDb } from './client';
 import type { AppDb } from './dbTypes';
-import type { RecurringRuleRow } from './rows';
+import type { AccountRow, RecurringRuleRow } from './rows';
+import { getAccountFlow } from './accountFlow';
+import { getCardCycle } from './cardBill';
+import { dueDateFor, nextStatementDate, openCardBills } from '@/lib/cardCycle';
 import { PAYMENT_PLAN_DAYS, type AttentionItem, type PlanLoan } from '@/lib/notificationPlan';
 import { addDaysToIsoDate, dayOfIsoDate, toLocalIsoDate } from '@/lib/date';
 import { investRole, investRuleTitle } from '@/lib/investment';
@@ -143,6 +146,49 @@ export async function listEntriesToRecord(today: string): Promise<AttentionItem[
         ...(rule.type === 'income' ? { income: true } : {}),
       }))
     );
+}
+
+/**
+ * Credit card bills through the payment plan, for cards with a statement day and a due day. A bill is listed with what is
+ * left to pay. For a card that owes anything now, the later due days follow without an amount: more is likely to be billed.
+ */
+export async function listCardBillsDue(today: string): Promise<AttentionItem[]> {
+  const db = await getDb();
+  const cards = await db.getAllAsync<AccountRow>(
+    `SELECT * FROM accounts WHERE type = 'credit_card' AND archived = 0
+       AND statement_day IS NOT NULL AND due_day IS NOT NULL ORDER BY created_at, id`
+  );
+  const until = addDaysToIsoDate(today, PAYMENT_PLAN_DAYS);
+  const items: AttentionItem[] = [];
+  for (const row of cards) {
+    const cycle = await getCardCycle(
+      {
+        id: row.id,
+        name: row.name,
+        type: row.type,
+        currency: row.currency,
+        openingBalanceMinor: row.opening_balance_minor,
+        statementDay: row.statement_day,
+        dueDay: row.due_day,
+        minDueBp: row.min_due_bp,
+        minDueFloorMinor: row.min_due_floor_minor,
+        createdAt: row.created_at,
+      },
+      today
+    );
+    if (!cycle) continue;
+    const base = { kind: 'card' as const, id: row.id, label: row.name, currency: row.currency };
+    for (const bill of openCardBills([cycle]))
+      items.push({ ...base, date: bill.dueDate, amountMinor: bill.leftToPayMinor });
+    const flow = await getAccountFlow(row.id, { end: today });
+    if (row.opening_balance_minor + flow.inMinor - flow.outMinor >= 0) continue;
+    for (let statement = cycle.cycleEnd; ; statement = nextStatementDate(row.statement_day!, statement)) {
+      const date = dueDateFor(row.due_day!, statement);
+      if (date > until) break;
+      items.push({ ...base, date });
+    }
+  }
+  return items;
 }
 
 /**

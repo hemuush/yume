@@ -8,6 +8,7 @@ import {
   getCarryInMinor,
   getStillToPayThisMonth,
 } from '@/db/reports';
+import { listCardCycles } from '@/db/cardCycles';
 import { getNextDueInstallment } from '@/db/loans';
 import { listRecurringRules } from '@/db/recurring';
 import { getDefaultCurrency, getHideSensitiveAmounts } from '@/db/settings';
@@ -16,6 +17,7 @@ import { formatMaskableMoney, formatMoneyDisplay } from '@/lib/money';
 import { BRAND } from '@/theme/brand';
 import { CURRENT_PERIOD, periodRange, previousPeriodRange } from '@/lib/period';
 import { roundedMinor } from '@/lib/round';
+import { openCardBills } from '@/lib/cardCycle';
 import { isSavingsEntry, privateComparison } from '@/lib/privateSummary';
 import { savingsRatePct } from '@/lib/savingsRate';
 import { dueDateLabel } from '@/lib/dueDate';
@@ -190,13 +192,13 @@ export interface NextDueWidgetData {
   title: string;
   subtitle: string;
   amountMinor: number;
-  /** '-' for an EMI (only borrowed loans reach here: money you lent comes back to you) or an expense rule. */
+  /** '-' for an EMI (only borrowed loans reach here: money you lent comes back to you), a card bill or an expense rule. */
   sign: '+' | '-';
-  /** Where the click should deep-link to — Loans for an EMI, Recurring for a rule. */
+  /** Where the click should deep-link to — Loans for an EMI, Recurring for a rule or a card bill. */
   route: '/loans' | '/recurring';
   /** The due date, for the date tile: "01" over "OCT". */
   dateIso: string;
-  /** The date tile's colour: the logo's sky for an EMI, the category's for a rule. */
+  /** The date tile's colour: the logo's sky for an EMI or a card bill, the category's for a rule. */
   tint: string;
 }
 
@@ -217,13 +219,14 @@ function dueDatesOf(rule: RecurringRule, today: string): string[] {
 }
 
 export async function getNextDueWidgetData(): Promise<NextDueWidgetData | null> {
-  const [firstEmi, allRules, categories, hideAmounts, accounts, currency] = await Promise.all([
+  const [firstEmi, allRules, categories, hideAmounts, accounts, currency, cards] = await Promise.all([
     getNextDueInstallment(),
     listRecurringRules(),
     listCategories(),
     getHideSensitiveAmounts(),
     listAccounts(),
     getDefaultCurrency(),
+    listCardCycles(),
   ]);
   // Amounts here print in the default currency, so a rule on another currency's account is left out, as on Home.
   const rules = recurringRulesInCurrency(allRules, accounts, currency);
@@ -246,6 +249,18 @@ export async function getNextDueWidgetData(): Promise<NextDueWidgetData | null> 
       route: '/loans',
       dateIso: nextDue.dueDate,
       sortDate: nextDue.dueDate,
+      tint: BRAND.primary,
+    });
+  }
+  for (const bill of openCardBills(cards.filter((c) => c.currency === currency))) {
+    candidates.push({
+      title: `${bill.accountName} bill`,
+      subtitle: dueDateLabel(bill.dueDate),
+      amountMinor: bill.leftToPayMinor,
+      sign: '-',
+      route: '/recurring',
+      dateIso: bill.dueDate,
+      sortDate: bill.dueDate,
       tint: BRAND.primary,
     });
   }

@@ -13,6 +13,8 @@ jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => {} }
 import { CREATE_TABLES_SQL } from '@/db/schema';
 import { createAccount, createCategory, createTransaction, listAccounts, updateAccount } from '@/db/ledger';
 import { getCardCycle, listCardCycles } from './cardCycles';
+import { listCardBillsDue } from './notificationData';
+import { openCardBills } from '@/lib/cardCycle';
 import { buildDueItems } from '@/features/plan/planOverview';
 import { buildNeedsYouItems } from '@/features/home/needsYou';
 
@@ -134,6 +136,92 @@ it('turns away a card day outside 1 to 31, or only one of the two', async () => 
       dueDay: null,
     })
   ).rejects.toThrow('or neither');
+});
+
+describe('a bill never paid', () => {
+  // The card's own bill days: statement on the 5th, due on the 25th. It was added before any of these.
+  beforeEach(async () => {
+    await mockTestDb.runAsync("UPDATE accounts SET created_at = '2026-07-01 00:00:00'");
+  });
+  const cycleOn = async (today: string) => (await getCardCycle(await cardAccount(), today))!;
+  const billsOn = async (today: string) =>
+    openCardBills([await cycleOn(today)]).map((b) => [b.dueDate, b.leftToPayMinor]);
+
+  it('stays overdue by its own due date after the next statement, with what the new one adds beside it', async () => {
+    await spend(900_000, '2026-08-20');
+    await spend(300_000, '2026-09-20');
+    expect((await cycleOn('2026-09-30')).carried).toBeNull();
+    expect(await billsOn('2026-10-05')).toEqual([
+      ['2026-09-25', 900_000],
+      ['2026-10-25', 300_000],
+    ]);
+    // A month on, both are late: together, since the first of them was due.
+    expect(await billsOn('2026-11-06')).toEqual([['2026-09-25', 1_200_000]]);
+  });
+
+  it('is settled by money into the card, the oldest bill first, however late', async () => {
+    await spend(900_000, '2026-08-20');
+    await spend(300_000, '2026-09-20');
+    await pay(500_000, '2026-10-07');
+    expect(await billsOn('2026-10-08')).toEqual([
+      ['2026-09-25', 400_000],
+      ['2026-10-25', 300_000],
+    ]);
+    await pay(400_000, '2026-10-09');
+    expect(await billsOn('2026-10-10')).toEqual([['2026-10-25', 300_000]]);
+    await pay(300_000, '2026-10-11');
+    expect(await billsOn('2026-10-12')).toEqual([]);
+  });
+
+  it('isn’t late when the card has a minimum due and that was paid', async () => {
+    await mockTestDb.runAsync('UPDATE accounts SET min_due_bp = 500 WHERE id = ?', [card]);
+    await spend(900_000, '2026-08-20');
+    await pay(45_000, '2026-09-20');
+    expect(await billsOn('2026-10-06')).toEqual([['2026-10-25', 855_000]]);
+  });
+
+  it('is never claimed for a bill due before the card was added', async () => {
+    await mockTestDb.runAsync(
+      "UPDATE accounts SET created_at = '2026-10-01 00:00:00', opening_balance_minor = -900000 WHERE id = ?",
+      [card]
+    );
+    expect(await billsOn('2026-10-06')).toEqual([['2026-10-25', 900_000]]);
+  });
+
+  it('is overdue in Alerts and Scheduled, each bill once', async () => {
+    await spend(900_000, '2026-08-20');
+    await spend(300_000, '2026-09-20');
+    const cycle = await cycleOn('2026-10-06');
+    expect(buildDueItems([], [], [cycle]).map((i) => [i.key, i.dueDate])).toEqual([
+      [`card-${card}`, '2026-09-25'],
+      [`card-${card}-next`, '2026-10-25'],
+    ]);
+    const [alert, ...more] = buildNeedsYouItems({
+      nextDue: null,
+      budgets: [],
+      backup: { folderUri: 'x', lastResult: { ok: true }, snoozedUntil: null },
+      transactionCount: 0,
+      cardBills: [cycle],
+      today: '2026-10-06',
+      now: new Date(),
+    });
+    expect(alert).toMatchObject({ detail: 'Overdue by 11 days', amountMinor: 900_000 });
+    expect(more).toEqual([]);
+  });
+
+  it('is what the reminders are told, with later due days while the card is in use', async () => {
+    await spend(900_000, '2026-08-20');
+    await spend(300_000, '2026-09-20');
+    const due = async () => (await listCardBillsDue('2026-10-06')).map((b) => [b.date, b.amountMinor]);
+    expect(await due()).toEqual([
+      ['2026-09-25', 900_000],
+      ['2026-10-25', 300_000],
+      ['2026-11-25', undefined],
+      ['2026-12-25', undefined],
+    ]);
+    await pay(1_200_000, '2026-10-06');
+    expect(await due()).toEqual([]);
+  });
 });
 
 describe('the bill in Coming up and Needs you', () => {

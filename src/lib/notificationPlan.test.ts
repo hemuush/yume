@@ -308,6 +308,49 @@ describe('planNotifications', () => {
     });
   });
 
+  describe('card bills', () => {
+    const bill = (over = {}) => ({
+      kind: 'card' as const,
+      id: 'c1',
+      label: 'HDFC Card',
+      date: '2026-10-08',
+      amountMinor: 1500000,
+      ...over,
+    });
+    const bills = (input: Parameters<typeof plan>[0]) =>
+      plan(input).notifications.filter((n) => n.title.startsWith('HDFC Card'));
+
+    it('remind three days before, on the day, and while late until paid', () => {
+      const found = bills({ attention: [bill()] });
+      expect(found.map((n) => [n.title, n.at])).toEqual([
+        ['HDFC Card bill ₹15,000 is due in 3 days', at(5, 9)],
+        ['HDFC Card bill ₹15,000 is due today', at(8, 9)],
+        ['HDFC Card bill is 1 day late', at(9, 9)],
+        ['HDFC Card bill is 3 days late', at(11, 9)],
+        ['HDFC Card bill is 7 days late', at(15, 9)],
+      ]);
+      // Paying it takes the bill off the list, and the plan is worked out again.
+      expect(bills({ attention: [] })).toEqual([]);
+      expect(bills({ prefs: { ...prefs, billAlerts: false }, attention: [bill()] })).toEqual([]);
+    });
+
+    it('name no amount and are never called late before their statement has come', () => {
+      const found = bills({ attention: [bill({ date: '2026-12-08', amountMinor: undefined })] });
+      expect(found.map((n) => n.title)).toEqual([
+        'HDFC Card bill is due in 3 days',
+        'HDFC Card bill is due today',
+      ]);
+    });
+
+    it('leave the card and amount out with app lock on', () => {
+      const text = plan({ attention: [bill()], hideDetails: true })
+        .notifications.map((n) => n.title + n.body)
+        .join();
+      expect(text).toContain('A card bill needs a look');
+      expect(text).not.toMatch(/HDFC|₹/);
+    });
+  });
+
   describe('entries to record ("Confirm first")', () => {
     const rent = (date: string, over = {}) => ({
       kind: 'record' as const,

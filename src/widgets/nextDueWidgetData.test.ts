@@ -73,3 +73,25 @@ it('is not held by one old unanswered entry: shows what is due next and counts w
   await rule('Maid', inDays(-16), 'weekly');
   expect(await getNextDueWidgetData()).toMatchObject({ title: 'Maid', dateIso: inDays(-2) });
 });
+
+it('shows a card bill when that is due first', async () => {
+  await mockTestDb.runAsync('DELETE FROM recurring_rules');
+  const today = toLocalIsoDate(new Date());
+  // The last statement was yesterday, so the card's whole opening debt is on it.
+  const statementDay = Number(addDaysToIsoDate(today, -1).slice(8));
+  const dueDay = Number(addDaysToIsoDate(today, 5).slice(8));
+  await createAccount({
+    name: 'Millennia',
+    type: 'credit_card',
+    currency: 'INR',
+    openingBalanceMinor: -1500000,
+    statementDay,
+    dueDay,
+  });
+  expect(await getNextDueWidgetData()).toMatchObject({
+    title: 'Millennia bill',
+    amountMinor: 1500000,
+    sign: '-',
+    route: '/recurring',
+  });
+});

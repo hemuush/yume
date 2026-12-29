@@ -50,7 +50,7 @@ export async function insertTransactionRow(db: AppDb, input: CreateTransactionIn
 
 /**
  * Post-write notifications (queueSpendAlerts): a current-month expense may queue an alert (which rebuilds
- * notifications); anything else dated today still rebuilds (evening nudge skips a logged day). Never throws.
+ * notifications); anything else dated today still rebuilds (evening nudge skips a logged day), and so does money in or moved on any day. Never throws.
  */
 export async function checkOverspendForNewTransaction(input: CreateTransactionInput): Promise<void> {
   try {
@@ -60,7 +60,8 @@ export async function checkOverspendForNewTransaction(input: CreateTransactionIn
     const isCurrentMonth = input.date.slice(0, 7) === today.slice(0, 7);
     if (input.type === 'expense' && input.categoryId && isCurrentMonth) {
       await queueSpendAlerts(input.categoryId).catch(() => {});
-    } else if (input.date === today) {
+    } else if (input.date === today || input.type !== 'expense') {
+      // Money moved on any date can pay a card bill, whose reminders then stop.
       void rebuildNotificationsAfterCommit();
     }
   } catch (e) {

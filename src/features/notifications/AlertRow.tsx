@@ -9,7 +9,7 @@ const ROWS: Record<AlertKey, { icon: string; label: string; sub: string }> = {
   billAlerts: {
     icon: 'credit-card-outline',
     label: 'Payments due',
-    sub: 'EMIs, and pay or bills you confirm first',
+    sub: 'EMIs, card bills, and entries you confirm first',
   },
   overspendAlerts: {
     icon: 'alert-outline',

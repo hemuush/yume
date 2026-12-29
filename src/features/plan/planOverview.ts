@@ -1,3 +1,4 @@
+import { openCardBills, type CarriedBill } from '@/lib/cardCycle';
 import { parseLocalIsoDate } from '@/lib/date';
 import { advanceOccurrence } from '@/lib/recurrence';
 import type { RecurrenceFrequency } from '@/types';
@@ -120,6 +121,8 @@ export interface PlanCardBillInput {
   currency?: string;
   dueDate: string;
   leftToPayMinor: number;
+  /** The part of it that is an earlier bill, listed on its own due date. */
+  carried?: CarriedBill | null;
 }
 
 /**
@@ -175,10 +178,9 @@ export function buildDueItems(
       if (date > untilDate || (r.endDate && date > r.endDate)) break;
     }
   }
-  for (const c of cardBills) {
-    if (c.leftToPayMinor <= 0) continue;
+  for (const c of openCardBills(cardBills)) {
     items.push({
-      key: `card-${c.accountId}`,
+      key: c.billKey,
       title: `${c.accountName} bill`,
       kind: 'bill',
       dueDate: c.dueDate,

@@ -10,7 +10,13 @@ import {
   setNotificationPermissionAsked,
   setScheduledReminders,
 } from '@/db/settings';
-import { hasLoggedOn, listEntriesToRecord, listLoansDue, listReminderAttention } from '@/db/notificationData';
+import {
+  hasLoggedOn,
+  listCardBillsDue,
+  listEntriesToRecord,
+  listLoansDue,
+  listReminderAttention,
+} from '@/db/notificationData';
 import { resolveQueuedSpendAlerts } from '@/db/queuedSpendAlerts';
 import { theme } from '@/constants/theme';
 import { toLocalIsoDate } from './date';
@@ -278,7 +284,11 @@ async function doRebuild(): Promise<boolean> {
       attention.push(
         ...(await orNone(listReminderAttention(today, !!prefs.recurringAlerts, !!prefs.refundAlerts)))
       );
-      if (prefs.billAlerts) attention.push(...(await orNone(listEntriesToRecord(today))));
+      if (prefs.billAlerts)
+        attention.push(
+          ...(await orNone(listCardBillsDue(today))),
+          ...(await orNone(listEntriesToRecord(today)))
+        );
     }
     const now = new Date();
     const loggedToday =

@@ -12,6 +12,8 @@ import { MAX_AMOUNT_MINOR } from '@/lib/amountLimits';
 import { ledgerFlowSql, valuationAdjSql, latestValuedAtSql, latestValueSql } from './valuationSql';
 import { rebuildNotificationsAfterCommit } from './afterCommit';
 
+export { getAccountFlow, type AccountFlow } from './accountFlow';
+
 /** Accounts: balances (always derived from entries), create, edit, archive and delete (re-exported from ./ledger). */
 
 // Balance is always DERIVED from opening_balance + ledger entries, never stored,
@@ -278,6 +280,7 @@ export async function createAccount(input: {
     const row = await tx.getFirstAsync<AccountRow>('SELECT * FROM accounts WHERE id = ?', [id]);
     created = rowToAccount(found(row, 'account'));
   });
+  if (input.type === 'credit_card') void rebuildNotificationsAfterCommit();
   return found<Account>(created, 'account');
 }
 
@@ -325,6 +328,7 @@ export async function updateAccount(id: string, input: UpdateAccountInput): Prom
   }
   const db = await getDb();
   const isCard = input.type === 'credit_card';
+  let wasCard = false;
   await db.withTransactionAsync(async (tx) => {
     const current = await tx.getFirstAsync<{
       tracked: number;
@@ -335,11 +339,13 @@ export async function updateAccount(id: string, input: UpdateAccountInput): Prom
       maturity_date: string | null;
       invested_since: string | null;
       interest_rate_annual_bp: number | null;
+      type: string;
     }>(
-      'SELECT tracked, currency, investment_kind, funding_account_id, units, maturity_date, invested_since, interest_rate_annual_bp FROM accounts WHERE id = ?',
+      'SELECT type, tracked, currency, investment_kind, funding_account_id, units, maturity_date, invested_since, interest_rate_annual_bp FROM accounts WHERE id = ?',
       [id]
     );
     if (!current) throw new Error('Account not found');
+    wasCard = current.type === 'credit_card';
     const tracked =
       input.type !== 'savings' ? 0 : input.tracked === undefined ? current.tracked : input.tracked ? 1 : 0;
     const links = await resolveInvestmentLinks(
@@ -420,6 +426,8 @@ export async function updateAccount(id: string, input: UpdateAccountInput): Prom
       ]
     );
   });
+  // Its bill days, what it owed or its name may have changed; the save doesn't wait for the reminders.
+  if (isCard || wasCard) void rebuildNotificationsAfterCommit();
   // The summary figures need the grouped query, not the bare row.
   const account = (await listAccounts(true)).find((a) => a.id === id);
   if (!account) throw new Error('Account not found');
@@ -431,60 +439,6 @@ export async function setHoldingUnits(id: string, units: number | null, handle?:
   if (units != null && (!Number.isFinite(units) || units < 0)) throw new Error('Units must be zero or more');
   const db = handle ?? (await getDb());
   await db.runAsync('UPDATE accounts SET units = ? WHERE id = ? AND tracked = 1', [units, id]);
-}
-
-export interface AccountFlow {
-  /** Everything in: income plus transfers in from your other accounts. */
-  inMinor: number;
-  /** Everything out: expenses plus transfers out to your other accounts. */
-  outMinor: number;
-  incomeMinor: number;
-  transferInMinor: number;
-  expenseMinor: number;
-  transferOutMinor: number;
-}
-
-/**
- * Money in (income, transfers in) vs out (expenses, transfers out) over an inclusive date range, kept apart
- * so pass-through accounts differ from spending ones. Own currency: no default-currency filter.
- */
-export async function getAccountFlow(
-  accountId: string,
-  /** Without a start: everything up to `end`. */
-  range: { start?: string; end: string }
-): Promise<AccountFlow> {
-  const db = await getDb();
-  // From the beginning, each sum reads the account's covering index (the plus keeps SQLite off the date one, which
-  // would look up every row of the account); a short range finds its few rows by date.
-  const inRange = range.start == null ? '+date <= ?' : 'date >= ? AND date <= ?';
-  const dates = range.start == null ? [range.end] : [range.start, range.end];
-  const sumOf = (type: 'income' | 'expense' | 'transfer', side: 'account_id' | 'to_account_id') =>
-    `(SELECT SUM(amount_minor) FROM transactions WHERE ${side} = ? AND type = '${type}' AND ${inRange})`;
-  const row = await db.getFirstAsync<{
-    income: number | null;
-    transfer_in: number | null;
-    expense: number | null;
-    transfer_out: number | null;
-  }>(
-    `SELECT
-       ${sumOf('income', 'account_id')} AS income,
-       ${sumOf('transfer', 'to_account_id')} AS transfer_in,
-       ${sumOf('expense', 'account_id')} AS expense,
-       ${sumOf('transfer', 'account_id')} AS transfer_out`,
-    [1, 2, 3, 4].flatMap(() => [accountId, ...dates])
-  );
-  const incomeMinor = row?.income ?? 0;
-  const transferInMinor = row?.transfer_in ?? 0;
-  const expenseMinor = row?.expense ?? 0;
-  const transferOutMinor = row?.transfer_out ?? 0;
-  return {
-    inMinor: incomeMinor + transferInMinor,
-    outMinor: expenseMinor + transferOutMinor,
-    incomeMinor,
-    transferInMinor,
-    expenseMinor,
-    transferOutMinor,
-  };
 }
 
 /** How many transactions reference this account, either as the source or (for a transfer) the destination — the basis for offering Delete vs. Archive. */

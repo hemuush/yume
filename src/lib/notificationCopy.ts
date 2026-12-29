@@ -106,6 +106,35 @@ export function emiOverdueCopy(
   };
 }
 
+/**
+ * A credit card bill, `daysLeft` days before it is due (negative once late). `amount` is what is left to pay, or null for
+ * a bill whose statement hasn't come yet.
+ */
+export function cardBillCopy(
+  name: string,
+  amount: string | null,
+  daysLeft: number,
+  dueLabel: string
+): NotificationText {
+  if (daysLeft < 0) {
+    const line = `${name} bill is ${plural(-daysLeft, 'day')} late`;
+    return {
+      title: line,
+      body: `${amount ? `${amount} left, was` : 'It was'} due ${dueLabel}. Recording the payment stops these reminders.`,
+      extra: line,
+    };
+  }
+  const when = daysLeft === 0 ? 'today' : daysLeft === 1 ? 'tomorrow' : `in ${daysLeft} days`;
+  const line = `${name} bill${amount ? ` ${amount}` : ''} is due ${when}`;
+  return {
+    title: line,
+    body: amount
+      ? 'Paid in full by then, it costs no interest.'
+      : 'Check the amount on your statement, and record the payment here.',
+    extra: line,
+  };
+}
+
 /** A recurring bill that goes out tomorrow. `amount` is left out when it isn't known. */
 export function billCopy(label: string, amount: string | null): NotificationText {
   const line = `${label}${amount ? ` ${amount}` : ''} goes out tomorrow`;

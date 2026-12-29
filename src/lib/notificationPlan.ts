@@ -1,5 +1,6 @@
 import {
   billCopy,
+  cardBillCopy,
   emiCopy,
   emiOverdueCopy,
   emiTomorrowCopy,
@@ -41,6 +42,9 @@ export const MAX_PLANNED = 80;
 const OVERDUE_EMI_DAYS = 7;
 /** A "Confirm first" entry is reminded of on its due day and this many days after, until it is recorded or skipped. */
 const RECORD_DAYS = 3;
+/** A card bill is reminded of this many days before it is due, on the day, and on these days after while it is unpaid. */
+const CARD_DAYS_BEFORE = 3;
+const CARD_LATE_DAYS = [1, 3, 7];
 /** Past the daily plan, one reminder this many days after a due date stands in for the daily ones. */
 const FAR_LATE_DAY = 3;
 /** A spending alert nobody could be notified about (both times off) is dropped after this long. */
@@ -71,8 +75,11 @@ export interface PlanPrefs {
 
 /** Something dated to be reminded of, besides EMIs. */
 export interface AttentionItem {
-  /** 'record' is a "Confirm first" entry waiting to be recorded, one item for each of its runs. */
-  kind: 'bill' | 'refund' | 'wish' | 'record';
+  /**
+   * 'record' is a "Confirm first" entry waiting to be recorded, one item for each of its runs. 'card' is a credit card
+   * bill, without an amount while its statement is still to come.
+   */
+  kind: 'bill' | 'refund' | 'wish' | 'record' | 'card';
   id: string;
   label: string;
   date: string;
@@ -202,8 +209,8 @@ export function planNotifications(input: {
   for (const item of input.attention ?? []) {
     if ((item.kind === 'bill' && !prefs.recurringAlerts) || (item.kind === 'refund' && !prefs.refundAlerts))
       continue;
-    // Planned rule by rule below.
-    if (item.kind === 'record') continue;
+    // Planned on their own below.
+    if (item.kind === 'record' || item.kind === 'card') continue;
     if (item.kind === 'wish') {
       const day = parseLocalIsoDate(item.date);
       const key = topicKey(day, 'wish', item.id);
@@ -240,6 +247,31 @@ export function planNotifications(input: {
         route: item.kind === 'bill' ? '/recurring' : '/(tabs)/plan',
         reminderKeys: [key],
       });
+    }
+  }
+
+  if (prefs.billAlerts) {
+    for (const bill of input.attention ?? []) {
+      if (bill.kind !== 'card') continue;
+      const due = parseLocalIsoDate(bill.date);
+      for (const daysLeft of [CARD_DAYS_BEFORE, 0, ...CARD_LATE_DAYS.map((d) => -d)]) {
+        const day = startOfDay(due, -daysLeft);
+        const ahead = daysBetween(today, day);
+        if (ahead < 0 || ahead >= PAYMENT_PLAN_DAYS) continue;
+        // Nothing is known to be unpaid on a bill that hasn't come, and far ahead one late reminder is enough.
+        if (daysLeft < 0 && (bill.amountMinor == null || (ahead >= PLAN_DAYS && -daysLeft !== FAR_LATE_DAY)))
+          continue;
+        const key = topicKey(day, 'card', `${bill.id}:${bill.date}`);
+        const slot = firstSlotOn(day);
+        if (!slot || elapsedTopics.has(key)) continue;
+        const amount = bill.amountMinor != null ? formatMoney(bill.amountMinor, bill.currency) : null;
+        add(day, slot, {
+          ...cardBillCopy(bill.label, amount, daysLeft, dayMonth(bill.date)),
+          route: '/recurring',
+          reminderKeys: [key],
+          lockedTitle: 'A card bill needs a look',
+        });
+      }
     }
   }
 

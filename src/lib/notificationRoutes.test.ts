@@ -42,6 +42,7 @@ jest.mock('@/db/notificationData', () => ({
   hasLoggedOn: jest.fn(),
   listReminderAttention: jest.fn(),
   listEntriesToRecord: jest.fn(async () => []),
+  listCardBillsDue: jest.fn(async () => []),
 }));
 
 const N = Notifications as jest.Mocked<typeof Notifications>;

@@ -1,6 +1,7 @@
 import { investRole, investRuleTitle } from '@/lib/investment';
 import { DUE_SOON_DAYS, dueDateLabel, isDueUrgent } from '@/lib/dueDate';
 import { daysUntilIsoDate } from '@/lib/date';
+import { openCardBills } from '@/lib/cardCycle';
 import { payCardRoute, PayCardRoute } from '@/lib/payCard';
 import type { PlanCardBillInput } from '@/features/plan/planOverview';
 import type { RecurringRule } from '@/types';
@@ -74,10 +75,9 @@ export function buildUpcomingItems(input: {
       pinned: daysUntilIsoDate(loan.nextDueDate) <= DUE_SOON_DAYS,
     });
   }
-  for (const bill of input.cardBills) {
-    if (bill.leftToPayMinor <= 0) continue;
+  for (const bill of openCardBills(input.cardBills)) {
     all.push({
-      key: `card-${bill.accountId}`,
+      key: bill.billKey,
       title: `${bill.accountName} bill`,
       subtitle: dueDateLabel(bill.dueDate),
       amountMinor: bill.leftToPayMinor,
