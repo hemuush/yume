@@ -146,6 +146,17 @@ async function writeValuation(
   return id;
 }
 
+/** What is left of a holding after a withdrawal, as today's value, inside the transaction that saves the withdrawal. */
+export async function recordHoldingLeftOn(
+  tx: AppDb,
+  left: { accountId: string; valueMinor: number; units?: number | null }
+): Promise<void> {
+  const date = toLocalIsoDate(new Date());
+  assertInput({ date, valueMinor: left.valueMinor });
+  await writeValuation(tx, left.accountId, { date, valueMinor: left.valueMinor });
+  if (left.units !== undefined) await setHoldingUnits(left.accountId, left.units, tx);
+}
+
 export async function updateValuation(
   id: string,
   input: { date: string; valueMinor: number; units?: number | null }

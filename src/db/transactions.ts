@@ -9,6 +9,7 @@ import { Transaction, TransactionType, PaymentMode } from '@/types';
 import { toLocalIsoDate } from '@/lib/date';
 
 import { queueSpendAlerts } from './spendAlerts';
+import { recordHoldingLeftOn } from './valuations';
 import { keepDeletedEntry, forgetDeletedEntry, assertRestorableEntry } from './recentlyDeleted';
 import { rowToTransaction } from './transactionRow';
 import { assertValidTransactionInput, type CreateTransactionInput } from './transactionRules';
@@ -79,6 +80,7 @@ export async function createTransaction(input: CreateTransactionInput): Promise<
     const id = await insertTransactionRow(tx, input);
     const row = await tx.getFirstAsync<TransactionRow>('SELECT * FROM transactions WHERE id = ?', [id]);
     created = rowToTransaction(found(row, 'entry'));
+    for (const left of input.holdingsLeft ?? []) await recordHoldingLeftOn(tx, left);
     await input.afterWrite?.(tx);
   });
   const result = found<Transaction>(created, 'entry');

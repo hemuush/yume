@@ -100,6 +100,11 @@ export function UpdateValueSheet({
       ? Math.round(unitsNum * priceNum * 100)
       : null;
   const sinceMinor = inv.lastValueMinor != null ? account.currentBalanceMinor - inv.lastValueMinor : 0;
+  // Money moved since the units were typed in bought or sold some: the old count no longer gives today's value.
+  const staleUnits =
+    priced && !valuation && inv.units != null && sinceMinor !== 0 && unitsNum === inv.units
+      ? `These are the units from before the ${money(Math.abs(sinceMinor))} you ${sinceMinor > 0 ? 'put in' : 'took out'} since. Change them to what you hold now.`
+      : null;
 
   // The gain after this value, for a value as of today: what it is worth now,
   // plus what was taken out, minus what went in.
@@ -279,11 +284,13 @@ export function UpdateValueSheet({
             </Pressable>
           ) : (
             <Text style={styles.estimateHint}>
-              {pastValue
-                ? 'Optional. The units you hold now stay as they are.'
-                : 'Optional. Units are remembered; change them when you buy or sell.'}
+              {staleUnits ??
+                (pastValue
+                  ? 'Optional. The units you hold now stay as they are.'
+                  : 'Optional. Units are remembered; change them when you buy or sell.')}
             </Text>
           )}
+          {byPrice != null && staleUnits && <Text style={styles.estimateHint}>{staleUnits}</Text>}
         </View>
       )}
       <DateField label="As of" value={date} onChange={setDate} maxDate={today} pastFacing />

@@ -33,6 +33,8 @@ export const SHEETS_KEYS = [
   'repeatSheetVisible',
   'setRepeatSheetVisible',
   'leave',
+  'withdrawal',
+  'answerWithdrawal',
 ] as const satisfies readonly (keyof AddEntryModel)[];
 
 type Props = { model: Pick<AddEntryModel, (typeof SHEETS_KEYS)[number]> };
@@ -65,6 +67,8 @@ export function AddEntrySheets({ model }: Props): ReactElement {
     repeatSheetVisible,
     setRepeatSheetVisible,
     leave,
+    withdrawal,
+    answerWithdrawal,
   } = model;
 
   return (
@@ -125,6 +129,7 @@ export function AddEntrySheets({ model }: Props): ReactElement {
         onClose: () => setRepeatSheetVisible(false),
         onLogged: () => leave(() => router.back()),
       }}
+      withdrawal={{ ask: withdrawal, onAnswer: answerWithdrawal }}
     />
   );
 }

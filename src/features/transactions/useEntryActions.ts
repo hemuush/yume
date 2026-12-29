@@ -6,6 +6,8 @@ import { undoInstallmentPayment } from '@/db/loans';
 import { undoPersonTransaction } from '@/db/people';
 import { undoRefundReceipt } from '@/db/refundTracking';
 import { deleteSplit, restoreSplit } from '@/db/splits';
+import { trackedSource, valueKeptNotice } from '@/features/investments/trackedSource';
+import { pushOnce } from '@/lib/pushOnce';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { emitTransactionsChanged } from '@/lib/dataEvents';
 import { toLocalIsoDate } from '@/lib/date';
@@ -49,6 +51,14 @@ export function useEntryActions(tx: Transaction | null, onChanged: () => void) {
     logAgainToday: () =>
       run('Couldn’t log it', async () => {
         if (!tx) return;
+        // Taking money out of an investment asks what is left of it, so it goes through Add.
+        if (await trackedSource(tx)) {
+          onChanged();
+          pushOnce(
+            `/add-transaction?type=transfer&accountId=${tx.accountId}&toAccountId=${tx.toAccountId}&amount=${tx.amountMinor}`
+          );
+          return;
+        }
         const again = await createTransaction({
           type: tx.type,
           accountId: tx.accountId,
@@ -84,10 +94,11 @@ export function useEntryActions(tx: Transaction | null, onChanged: () => void) {
           });
           return;
         }
+        const notice = await valueKeptNotice(tx);
         const snapshot = await deleteTransaction(tx.id);
         haptics.warn();
         onChanged();
-        showUndo('Moved to Recently deleted', async () => {
+        showUndo(notice ?? 'Moved to Recently deleted', async () => {
           await restoreTransaction(snapshot);
           onChanged();
         });

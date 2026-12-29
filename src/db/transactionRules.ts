@@ -16,6 +16,8 @@ export interface CreateTransactionInput {
   note?: string;
   /** Runs in the write transaction before commit. */
   afterWrite?: (tx: AppDb) => Promise<void>;
+  /** What an investment this takes money out of is worth afterwards, saved as today's value with the entry. */
+  holdingsLeft?: { accountId: string; valueMinor: number; units?: number | null }[];
   paymentMode?: PaymentMode | null;
   loanPaymentId?: string | null;
   /** Set on each part of a split payment (see db/splits.ts). */

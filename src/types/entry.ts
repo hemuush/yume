@@ -21,6 +21,8 @@ export interface StagedTx {
   /** Money back for a purchase: saved as money in against its expense category. */
   isRefund?: boolean;
   paymentMode?: PaymentMode | null;
+  /** What is left of the investments this entry takes money out of, as answered while saving; never in a draft. */
+  holdingsLeft?: { accountId: string; valueMinor: number; units?: number | null }[];
 }
 interface StagedFriend {
   id: string;
