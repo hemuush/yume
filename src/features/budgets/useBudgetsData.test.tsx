@@ -62,6 +62,26 @@ describe('useBudgetsData', () => {
     expect(result.current.loaded).toBe(true);
   });
 
+  it('carries last month over before reading, and still shows the page when that fails', async () => {
+    const { carryBudgetsForward } = require('@/db/budgetCarry');
+    carryBudgetsForward.mockImplementationOnce(async () => {
+      mockBudgets.push(budget('carried', 0));
+      return 1;
+    });
+    const { result } = renderHook(useData, { initialProps: FIRST });
+    await settle();
+    expect(carryBudgetsForward).toHaveBeenCalledWith('2026-11');
+    expect(result.current.budgets.map((b) => b.budget.id)).toEqual(['a', 'b', 'carried']);
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    carryBudgetsForward.mockRejectedValueOnce(new Error('disk is full'));
+    await act(async () => {
+      await result.current.reload();
+    });
+    expect(result.current.budgets).toHaveLength(3);
+    expect(result.current.loadError).toBeNull();
+    warn.mockRestore();
+  });
+
   it('draws nothing again when a reload finds the same budgets', async () => {
     const renders = jest.fn();
     const { result } = renderHook(useData, { initialProps: FIRST, onRender: renders });

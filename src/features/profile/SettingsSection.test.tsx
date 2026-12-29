@@ -20,6 +20,7 @@ jest.mock('@/components/YumeLogo', () => ({ YumeLogo: () => null }));
 // The real switch animates its knob after every render; only its value and onChange matter here.
 jest.mock('@/components/ToggleSwitch', () => ({ ToggleSwitch: () => null }));
 
+const mockReadWidgets = jest.fn(async () => false);
 const mockSetWidgets = jest.fn<Promise<void>, [boolean]>(async () => {});
 jest.mock('@/widgets/notifyWidgets', () => ({ refreshAllWidgets: jest.fn() }));
 const mockBackupResult = jest.fn();
@@ -27,7 +28,7 @@ const mockSetCurrency = jest.fn<Promise<void>, [string]>(async () => {});
 jest.mock('@/db/settings', () => ({
   getAddStyle: async () => 'form',
   setAddStyle: async () => {},
-  getHideWidgetValues: async () => false,
+  getHideWidgetValues: () => mockReadWidgets(),
   setHideWidgetValues: (value: boolean) => mockSetWidgets(value),
   SUPPORTED_CURRENCIES: [
     { code: 'INR', label: 'Indian Rupee' },
@@ -214,6 +215,51 @@ describe('Profile · Settings section', () => {
     expect(showAlert).not.toHaveBeenCalled();
   });
 
+  describe('offering to hide widget details with the lock', () => {
+    const lockSwitch = (tree: ReactTestRenderer) =>
+      tree.root
+        .findAllByType(require('@/components/ToggleSwitch').ToggleSwitch)
+        .find((node) => node.props.accessibilityLabel === 'App lock')!;
+    const asked = () =>
+      jest.mocked(showAlert).mock.calls.filter(([title]) => title === 'Hide widget details too?');
+    beforeEach(() => {
+      mockLock.lockEnabled = false;
+      mockDeviceSecured.mockResolvedValue(true);
+    });
+
+    it('asks once for a double tap', async () => {
+      const tree = await render();
+      await act(async () => {
+        const { onChange } = lockSwitch(tree).props;
+        await Promise.all([onChange(true), onChange(true)]);
+      });
+      expect(asked()).toHaveLength(1);
+      expect(mockLock.setLockEnabled).not.toHaveBeenCalled();
+    });
+
+    it('still asks when the widget setting could not be read, and turns the lock on when hiding fails', async () => {
+      mockReadWidgets.mockRejectedValueOnce(new Error('busy')).mockRejectedValueOnce(new Error('busy'));
+      const tree = await render();
+      await act(async () => lockSwitch(tree).props.onChange(true));
+      expect(asked()).toHaveLength(1);
+      mockSetWidgets.mockRejectedValueOnce(new Error('write failed'));
+      await act(async () => asked()[0][2]!.find((b) => b.text === 'Hide details')!.onPress!());
+      expect(showAlert).toHaveBeenLastCalledWith('Couldn’t change widget privacy', 'write failed');
+      expect(mockLock.setLockEnabled).toHaveBeenCalledWith(true);
+    });
+
+    it('asks nothing when the details are hidden already, or when the lock goes off', async () => {
+      mockReadWidgets.mockResolvedValueOnce(true);
+      const tree = await render();
+      await act(async () => lockSwitch(tree).props.onChange(true));
+      expect(mockLock.setLockEnabled).toHaveBeenCalledWith(true);
+      mockLock.lockEnabled = true;
+      await act(async () => lockSwitch(tree).props.onChange(false));
+      expect(mockLock.setLockEnabled).toHaveBeenLastCalledWith(false);
+      expect(asked()).toHaveLength(0);
+    });
+  });
+
   it('leads with privacy, then the places to manage and the look', async () => {
     const shown = texts(await render());
     const order = ['Privacy', 'Manage', 'Look and feel', 'Yume · v1.4.0'].map((g) => shown.indexOf(g));
@@ -291,6 +337,21 @@ describe('Profile · Settings section', () => {
   it('says backed up on this phone, not safe, while the only copy is on it', async () => {
     const shown = texts(await render());
     expect(shown).toContain('Backed up on this phone');
+    expect(shown).not.toContain('Your data is safe');
+  });
+
+  it('does not call the data safe on an old copy elsewhere', async () => {
+    mockOffPhone = daysAgo(45);
+    const shown = texts(await render());
+    expect(shown).toContain('Backed up on this phone');
+    expect(shown).toContain('Last backup yesterday · copy elsewhere 45 days ago');
+  });
+
+  it('names a copy elsewhere when there is no automatic backup', async () => {
+    mockBackupResult.mockResolvedValue(null);
+    mockOffPhone = daysAgo(1);
+    const shown = texts(await render());
+    expect(shown).toContain('Copy elsewhere yesterday · no automatic backup');
     expect(shown).not.toContain('Your data is safe');
   });
 

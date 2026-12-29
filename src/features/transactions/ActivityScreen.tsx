@@ -14,6 +14,7 @@ import { pushOnce } from '@/lib/pushOnce';
 import { HeaderIconButton } from '@/components/AppHeader';
 import { ModalSheet } from '@/components/ModalSheet';
 import { PeriodPicker } from '@/components/PeriodPicker';
+import { FormError } from '@/components/FormError';
 import { ShowMoreButton } from '@/components/ShowMoreButton';
 import { SolidFade } from '@/components/SolidFade';
 import { pullRefreshColors } from '@/components/pullRefreshColors';
@@ -654,13 +655,19 @@ export default function TransactionsScreen() {
               ListFooterComponent={
                 searching ? (
                   search.capped && !search.loading ? (
-                    <ShowMoreButton
-                      count={Math.min(
-                        SEARCH_RESULT_LIMIT,
-                        Math.max(1, (search.totals?.count ?? Infinity) - search.results.length)
-                      )}
-                      onPress={() => void search.showMore(search.trimmed)}
-                    />
+                    <>
+                      <FormError
+                        message={search.moreFailed ? 'Couldn’t load more. Try again.' : null}
+                        style={styles.searchMoreError}
+                      />
+                      <ShowMoreButton
+                        count={Math.min(
+                          SEARCH_RESULT_LIMIT,
+                          Math.max(1, (search.totals?.count ?? Infinity) - search.results.length)
+                        )}
+                        onPress={() => void search.showMore(search.trimmed)}
+                      />
+                    </>
                   ) : undefined
                 ) : selectedDay || displayedGroups.length === 0 ? undefined : (
                   <ActivityListEnd

@@ -655,6 +655,22 @@ describe('Activity search results', () => {
     expect(texts(tree)).toContain('Newest 50 matches. Add a word to narrow it.');
   });
 
+  it('offers the rest under a capped list, and says so when it cannot be read', async () => {
+    const rows = Array.from({ length: 60 }, (_, i) => entry(`e${i}`, '2026-03-04'));
+    const tree = await searchFor(rows.slice(0, 51));
+    const more = () =>
+      tree.root
+        .findAll((n) => n.props.accessibilityRole === 'button' && typeof n.props.onPress === 'function')
+        .find((n) => n.findAll((c) => c.props.children === 'Show 50 more').length > 0)!;
+    mockSearchTransactions.mockRejectedValueOnce(new Error('db locked'));
+    await act(async () => more().props.onPress());
+    expect(texts(tree)).toContain('Couldn’t load more. Try again.');
+    mockSearchTransactions.mockResolvedValue(rows);
+    await act(async () => more().props.onPress());
+    expect(texts(tree)).toContain('60 matches');
+    expect(texts(tree)).not.toContain('Couldn’t load more. Try again.');
+  });
+
   it('names the year of a result that is not from this year, since search spans the whole ledger', async () => {
     const { dayMonth, dayMonthYear } = require('@/lib/dateLabels');
     const year = new Date().getFullYear();

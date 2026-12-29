@@ -1,5 +1,16 @@
-import { getHideSensitiveAmounts, removeBudgetNudgesSent, removeSpendSpikesSent } from './settings';
-import { BUDGET_NUDGE_PCT, budgetNudgeKey, listBudgetsForMonth } from './budgetList';
+import {
+  getBudgetNudgesSent,
+  getHideSensitiveAmounts,
+  removeBudgetNudgesSent,
+  removeSpendSpikesSent,
+} from './settings';
+import {
+  BUDGET_NUDGE_PCT,
+  budgetNudgeKey,
+  listBudgetsForMonth,
+  periodMonthOf,
+  type BudgetProgress,
+} from './budgetList';
 import { listCategories } from './categoryList';
 import { findTopGrowingCategory, getPeriodComparison } from './reports';
 import { budgetAlertCopy, spikeCopy } from '@/lib/notificationCopy';
@@ -9,11 +20,39 @@ import { formatPctChange } from '@/lib/format';
 import { daysLeftInMonth, parseLocalIsoDate, toLocalIsoDate } from '@/lib/date';
 
 /**
+ * The alerts that no longer hold for these budgets: one that is below a level again may say it once more when it is
+ * really reached. A budget with an alert still in the queue is left to resolveQueuedSpendAlerts.
+ */
+export function outdatedNudges(budgets: BudgetProgress[], queue: QueuedAlert[]): string[] {
+  const queued = new Set(queue.map((a) => a.source?.kind === 'budget' && a.source.budgetId));
+  return budgets.flatMap((b) => {
+    if (queued.has(b.budget.id) || b.overBudget) return [];
+    const key = (level: 'near' | 'over') => budgetNudgeKey(b.budget.id, b.budget.periodMonth, level);
+    return b.percentUsed < BUDGET_NUDGE_PCT ? [key('over'), key('near')] : [key('over')];
+  });
+}
+
+/**
+ * Whatever brought a budget back under its limit (a raised limit, an undo, an entry deleted from a friend or a refund),
+ * its alert can come again. Runs with every reminder rebuild, which follows each of those. Never throws.
+ */
+async function forgetOutdatedNudges(queue: QueuedAlert[]): Promise<void> {
+  try {
+    const month = periodMonthOf();
+    if (!(await getBudgetNudgesSent()).some((key) => key.split(':')[1] === month)) return;
+    await removeBudgetNudgesSent(outdatedNudges(await listBudgetsForMonth(month), queue));
+  } catch (e) {
+    console.warn('Budget alerts already sent could not be checked:', e);
+  }
+}
+
+/**
  * Queued copy is a cache, never authority for today's privacy policy or financial figures. An alert the figures no longer
  * bear out (a mistyped amount was corrected) is dropped, and unless it was shown already it no longer counts as this
  * month's: the budget can say so when it is true. One dropped for privacy stays counted.
  */
 export async function resolveQueuedSpendAlerts(alerts: QueuedAlert[]): Promise<QueuedAlert[]> {
+  await forgetOutdatedNudges(alerts);
   if (alerts.length === 0) return [];
   const hide = await getHideSensitiveAmounts();
   const categories = hide ? await listCategories(true) : [];

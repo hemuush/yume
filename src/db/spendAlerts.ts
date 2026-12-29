@@ -20,10 +20,9 @@ import {
   dueBudgetNudge,
   budgetNudgeKey,
   periodMonthOf,
-  BUDGET_NUDGE_PCT,
   type BudgetProgress,
 } from './budgets';
-import { resolveQueuedSpendAlerts } from './queuedSpendAlerts';
+import { outdatedNudges, resolveQueuedSpendAlerts } from './queuedSpendAlerts';
 import { formatMoney } from '@/lib/money';
 import { formatPctChange } from '@/lib/format';
 import { getPeriodComparison, findTopGrowingCategory } from './reports';
@@ -126,16 +125,7 @@ export async function rearmBudgetAlerts(rows: CheckedRow[]): Promise<string[]> {
     const categoryIds = categoriesThisMonth(rows);
     if (categoryIds.length === 0 || (await getBudgetNudgesSent()).length === 0) return [];
     const budgets = await listBudgetsForMonth();
-    const waiting = new Set(
-      (await getAlertQueue()).map((a) => a.source?.kind === 'budget' && a.source.budgetId)
-    );
-    const cleared: string[] = [];
-    for (const b of await budgetsOver(categoryIds, budgets)) {
-      if (waiting.has(b.budget.id) || b.overBudget) continue;
-      cleared.push(budgetNudgeKey(b.budget.id, b.budget.periodMonth, 'over'));
-      if (b.percentUsed < BUDGET_NUDGE_PCT)
-        cleared.push(budgetNudgeKey(b.budget.id, b.budget.periodMonth, 'near'));
-    }
+    const cleared = outdatedNudges(await budgetsOver(categoryIds, budgets), await getAlertQueue());
     return cleared.length > 0 ? await removeBudgetNudgesSent(cleared) : [];
   } catch (e) {
     console.warn('Budget alerts could not be reset after a correction:', e);

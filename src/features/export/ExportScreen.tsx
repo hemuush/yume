@@ -57,6 +57,13 @@ export default function ExportScreen() {
   );
   // The range Reports was showing, kept so it can be picked again, and what it holds.
   const [range] = useState(() => (period?.kind === 'range' ? period : null));
+  // What Reports asked for, until something else is picked: said when it has no entries, so another period is never
+  // exported in its place unnoticed.
+  const [asked, setAsked] = useState(period);
+  const pick = (next: ReportPeriod) => {
+    setAsked(null);
+    setPeriod(next);
+  };
   const [rangePreview, setRangePreview] = useState({ count: 0, spentMinor: 0 });
   const [format, setFormat] = useState<Format>('pdf');
   const [busy, setBusy] = useState(false);
@@ -88,6 +95,8 @@ export default function ExportScreen() {
           : previewFor(months, period),
     [months, period, rangePreview]
   );
+  const askedEmpty =
+    loaded && asked && (asked.kind === 'range' ? rangePreview : previewFor(months, asked)).count === 0;
   const older = period ? stepPeriod(months, period, -1) : null;
   const newer = period ? stepPeriod(months, period, 1) : null;
 
@@ -140,7 +149,7 @@ export default function ExportScreen() {
   const title = !period ? '' : period.kind === 'all' ? monthSpan(months) : periodLabel(period);
   const stepper = (dir: -1 | 1, to: ReportPeriod | null) => (
     <ScaleButton
-      onPress={() => !busy && to && setPeriod(to)}
+      onPress={() => !busy && to && pick(to)}
       disabled={busy || !to}
       accessibilityRole="button"
       accessibilityLabel={dir === -1 ? 'Earlier' : 'Later'}
@@ -191,7 +200,7 @@ export default function ExportScreen() {
               { label: 'All time', value: 'all' },
             ]}
             value={kind === 'range' ? null : kind}
-            onChange={(next) => setPeriod(openPeriod(months, next, today))}
+            onChange={(next) => pick(openPeriod(months, next, today))}
             disabled={busy || empty}
           />
           <View style={styles.stepper}>
@@ -213,7 +222,7 @@ export default function ExportScreen() {
                 return (
                   <ScaleButton
                     key={`${m.year}-${m.month}`}
-                    onPress={() => !busy && !on && setPeriod({ kind: 'month', year: m.year, month: m.month })}
+                    onPress={() => !busy && !on && pick({ kind: 'month', year: m.year, month: m.month })}
                     disabled={busy}
                     accessibilityRole="radio"
                     accessibilityLabel={`${MONTH_SHORT[m.month - 1]} ${m.year}`}
@@ -229,9 +238,14 @@ export default function ExportScreen() {
               })}
             </ScrollView>
           )}
-          {range && kind !== 'range' && (
+          {askedEmpty && !empty && (
+            <Text style={styles.askedEmpty} accessibilityLiveRegion="polite">
+              {`Nothing in ${periodLabel(asked)}, so this is the latest with entries.`}
+            </Text>
+          )}
+          {range && kind !== 'range' && rangePreview.count > 0 && (
             <ScaleButton
-              onPress={() => setPeriod(range)}
+              onPress={() => pick(range)}
               disabled={busy}
               accessibilityRole="button"
               style={styles.backToRange}
@@ -383,6 +397,13 @@ const styles = themedStyles(() =>
     stripChipOn: { backgroundColor: theme.colors.home.selected, borderColor: theme.colors.home.selected },
     stripText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.home.secondaryText },
     stripTextOn: { color: theme.colors.textPrimary },
+    askedEmpty: {
+      fontFamily: theme.font.body,
+      fontSize: 12,
+      lineHeight: 17,
+      color: homeInk.secondary,
+      textAlign: 'center',
+    },
     facts: {
       flexDirection: 'row',
       paddingTop: 10,
