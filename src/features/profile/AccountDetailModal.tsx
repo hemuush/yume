@@ -12,6 +12,7 @@ import {
   restoreAccount,
   getAccountTransactionCount,
   getAccountRuleCounts,
+  accountHasRecords,
 } from '@/db/ledger';
 import { correctionText } from '@/lib/correction';
 import { toMinor, toMajor, formatMoney, formatMoneyDisplay, formatMaskableMoney } from '@/lib/money';
@@ -102,6 +103,8 @@ export function AccountDetailModal({
   const [minDuePct, setMinDuePct] = useState('');
   const [minDueFloor, setMinDueFloor] = useState('');
   const [txCount, setTxCount] = useState<number | null>(null);
+  // No entries, but a corrected balance or value updates: it can't be deleted either.
+  const [hasRecords, setHasRecords] = useState(false);
   // The usage check failed: we can't tell whether the account has history, so only the safe action
   // (archive) is offered, never delete.
   const [txCheckFailed, setTxCheckFailed] = useState(false);
@@ -136,9 +139,11 @@ export function AccountDetailModal({
         if (!cancelled) setAllAccounts(list);
       })
       .catch(() => {});
-    getAccountTransactionCount(account.id)
-      .then((n) => {
-        if (!cancelled) setTxCount(n);
+    Promise.all([getAccountTransactionCount(account.id), accountHasRecords(account.id)])
+      .then(([n, records]) => {
+        if (cancelled) return;
+        setHasRecords(records);
+        setTxCount(n);
       })
       .catch(() => {
         if (!cancelled) setTxCheckFailed(true);
@@ -469,9 +474,15 @@ export function AccountDetailModal({
         </>
       ) : txCount === null ? (
         <Text style={styles.hintText}>Checking usage…</Text>
-      ) : txCount > 0 ? (
+      ) : txCount > 0 || hasRecords ? (
         <SheetLink
-          label={busy ? 'Working…' : `Archive account · ${txCount} ${txCount === 1 ? 'entry' : 'entries'}`}
+          label={
+            busy
+              ? 'Working…'
+              : txCount > 0
+                ? `Archive account · ${txCount} ${txCount === 1 ? 'entry' : 'entries'}`
+                : 'Archive account'
+          }
           onPress={confirmArchive}
           disabled={busy || saving}
         />

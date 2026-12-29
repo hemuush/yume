@@ -45,6 +45,7 @@ jest.mock('@/db/ledger', () => ({
   updateAccount: (...a: unknown[]) => mockUpdateAccount(...a),
   listAccounts: async () => [],
   getAccountTransactionCount: async () => 0,
+  accountHasRecords: async () => false,
   getAccountRuleCounts: async () => ({ active: 0, paused: 0 }),
   getTransactionLink: async () => null,
 }));

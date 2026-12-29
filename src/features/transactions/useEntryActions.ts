@@ -56,9 +56,16 @@ export function useEntryActions(tx: Transaction | null, onChanged: () => void) {
         // Taking money out of an investment asks what is left of it, so it goes through Add.
         if (await trackedSource(tx)) {
           onChanged();
-          pushOnce(
-            `/add-transaction?type=transfer&accountId=${tx.accountId}&toAccountId=${tx.toAccountId}&amount=${tx.amountMinor}`
-          );
+          pushOnce({
+            pathname: '/add-transaction',
+            params: {
+              type: 'transfer',
+              accountId: tx.accountId,
+              toAccountId: tx.toAccountId ?? undefined,
+              amount: String(tx.amountMinor),
+              ...(tx.note ? { note: tx.note } : {}),
+            },
+          });
           return;
         }
         const entry = {

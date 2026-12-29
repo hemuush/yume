@@ -15,6 +15,7 @@ import { showAlert } from '@/components/AppDialog';
 import { emitTransactionsChanged } from '@/lib/dataEvents';
 import { errorMessage } from '@/lib/errorMessage';
 import { themedStyles } from '@/theme/themedStyles';
+import { isDialogOpen } from './dialogOpen';
 import { UndoToastHostContext } from './undoToastHost';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -32,6 +33,8 @@ const UndoToastContext = createContext<{
 // Long enough to read and react to, short enough not to overstay (about the Gmail/Apple Mail
 // undo-send window). The phone's own accessibility setting can only make it longer.
 const AUTO_DISMISS_MS = 4000;
+/** How often a toast under a dialog looks whether the dialog has been answered. */
+const COVERED_CHECK_MS = 500;
 
 /**
  * Mounted once at the root so any screen can call `useUndoToast().show(...)` after a delete. One toast at a
@@ -56,13 +59,28 @@ export function UndoToastProvider({ children }: { children: React.ReactNode }) {
     setToast(next);
     setQueuedCount(queue.current.length);
     if (!next) return;
-    timer.current = setTimeout(() => showNextRef.current(), AUTO_DISMISS_MS);
+    // A dialog asked by the same action ("Change future ones too?") covers the toast: its time starts again once that is
+    // answered, or Undo would be gone before it could be seen.
+    const leaveAfter = (ms: number) => {
+      const wait = (covered: boolean) => {
+        timer.current = setTimeout(
+          () => {
+            if (isDialogOpen()) wait(true);
+            else if (covered) wait(false);
+            else showNextRef.current();
+          },
+          covered ? COVERED_CHECK_MS : ms
+        );
+      };
+      wait(false);
+    };
+    leaveAfter(AUTO_DISMISS_MS);
     // Android's "Time to take action" setting: someone who needs longer to reach Undo gets it.
     void AccessibilityInfo.getRecommendedTimeoutMillis(AUTO_DISMISS_MS).then(
       (ms) => {
         if (ms <= AUTO_DISMISS_MS || activeToast.current !== next || !timer.current) return;
         clearTimeout(timer.current);
-        timer.current = setTimeout(() => showNextRef.current(), ms);
+        leaveAfter(ms);
       },
       () => {}
     );

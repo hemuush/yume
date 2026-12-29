@@ -68,6 +68,7 @@ jest.mock('@/db/entryRule', () => ({
 jest.mock('@/db/dueRule', () => ({ findDueRule: async () => null, unsettleOccurrence: jest.fn() }));
 jest.mock('@/db/ledger', () => ({
   createTransaction: jest.fn(async () => ({ id: 'again' })),
+  listAccounts: jest.fn(async () => [{ id: 'fund', investment: {} }]),
   deleteTransaction: jest.fn(),
   restoreTransaction: jest.fn(),
   getTransactionLink: jest.fn(async () => {
@@ -562,4 +563,49 @@ it('asks before undoing a Friends & family entry, then offers to put both sides 
   } finally {
     mockLink.current = null;
   }
+});
+
+it('keeps the note when a withdrawal logged again goes through Add', async () => {
+  (router.push as jest.Mock).mockClear();
+  let tree!: ReactTestRenderer;
+  await act(async () => {
+    tree = create(
+      <TransactionDetailModal
+        tx={
+          {
+            ...lunch,
+            type: 'transfer',
+            accountId: 'fund',
+            toAccountId: 'bank',
+            categoryId: null,
+            note: 'Fees & books',
+          } as any
+        }
+        accounts={
+          [
+            { id: 'bank', name: 'Bank' },
+            { id: 'fund', name: 'Fund', investment: {} },
+          ] as any[]
+        }
+        categories={[]}
+        onClose={jest.fn()}
+        onEdit={jest.fn()}
+        onChanged={jest.fn()}
+      />
+    );
+  });
+  mounted.push(tree);
+  await act(async () => {
+    await rows(tree, 'Log again today')[0].props.onPress();
+  });
+  expect(router.push).toHaveBeenCalledWith({
+    pathname: '/add-transaction',
+    params: {
+      type: 'transfer',
+      accountId: 'fund',
+      toAccountId: 'bank',
+      amount: '11000',
+      note: 'Fees & books',
+    },
+  });
 });

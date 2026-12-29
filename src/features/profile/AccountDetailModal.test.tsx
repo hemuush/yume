@@ -47,6 +47,7 @@ jest.mock('@/theme/PrivacyContext', () => ({ usePrivacy: () => ({ hideAmounts: m
 jest.mock('@/lib/haptics', () => ({ haptics: { tap: jest.fn(), warn: jest.fn(), confirm: jest.fn() } }));
 
 const mockCount = jest.fn();
+const mockHasRecords = jest.fn(async (..._a: unknown[]) => false);
 const mockRuleCounts = jest.fn(async () => ({ active: 0, paused: 0 }));
 const mockUpdate = jest.fn();
 const mockListAccounts = jest.fn(async () => []);
@@ -59,6 +60,7 @@ jest.mock('@/db/ledger', () => ({
   restoreAccount: jest.fn(),
   getAccountTransactionCount: (...a: unknown[]) => mockCount(...a),
   getAccountRuleCounts: () => mockRuleCounts(),
+  accountHasRecords: (...a: unknown[]) => mockHasRecords(...a),
 }));
 
 import { showAlert } from '@/components/AppDialog';
@@ -323,4 +325,13 @@ describe('Set actual balance', () => {
     expect(await open(tree)).toBeUndefined();
     expect(showAlert).toHaveBeenCalledWith('Save your changes first', expect.any(String));
   });
+});
+
+it('offers Archive, not a Delete that would be refused, for an unused account with a corrected balance', async () => {
+  mockCount.mockResolvedValue(0);
+  expect(texts(await render())).toContain('link:Delete account');
+  mockHasRecords.mockResolvedValueOnce(true);
+  const shown = texts(await render());
+  expect(shown).toContain('link:Archive account');
+  expect(shown).not.toContain('link:Delete account');
 });

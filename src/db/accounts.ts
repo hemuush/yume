@@ -94,8 +94,11 @@ function rowToAccount(row: AccountRow & BalanceColumns): Account {
     account.investment = {
       investedMinor: row.opening_balance_minor + (row.inv_in ?? 0),
       takenOutMinor: row.inv_out ?? 0,
-      // value + taken out − invested, i.e. the valuation's gap plus income less expenses.
-      gainMinor: valuedAt ? adj + (row.inv_income ?? 0) - (row.inv_expense ?? 0) : null,
+      // value + taken out − invested, i.e. the valuation's gap plus income less expenses, and any balance corrections from
+      // before it was tracked (the ledger holds them, but they were never money put in).
+      gainMinor: valuedAt
+        ? adj + (row.corrected_minor ?? 0) + (row.inv_income ?? 0) - (row.inv_expense ?? 0)
+        : null,
       valuedAt,
       lastValueMinor: valuedAt ? (row.inv_last_value ?? null) : null,
       kind: (row.investment_kind as InvestmentKind | null) ?? null,
@@ -460,6 +463,19 @@ export async function getAccountTransactionCount(accountId: string): Promise<num
     [accountId, accountId]
   );
   return (row?.total ?? 0) + (await countDeletedEntriesUsing(db, 'account', [accountId]));
+}
+
+/**
+ * Whether an account holds records of its own besides entries: balance corrections or value updates. Like entries, they
+ * keep it from being deleted, so it can only be archived.
+ */
+export async function accountHasRecords(accountId: string): Promise<boolean> {
+  const db = await getDb();
+  return !!(await db.getFirstAsync(
+    `SELECT 1 FROM balance_corrections WHERE account_id = ?
+     UNION ALL SELECT 1 FROM account_valuations WHERE account_id = ? LIMIT 1`,
+    [accountId, accountId]
+  ));
 }
 
 /** The recurring entries that post into or out of an account: running now, and paused. */

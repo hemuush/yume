@@ -77,6 +77,7 @@ import { createAccount, createCategory, createTransaction } from '@/db/ledger';
 import { createPerson } from '@/db/people';
 import { archiveAccount, getAccountBalance } from '@/db/accounts';
 import { archiveCategory } from '@/db/categories';
+import { getSplitParts, saveSplit } from '@/db/splits';
 import { resetSettingsCache, setDefaultCurrency } from '@/db/settings';
 import { toLocalIsoDate, addDaysToIsoDate } from '@/lib/date';
 
@@ -758,6 +759,30 @@ describe('editing an entry whose account or category has since been archived', (
     const row = (await saved())[0];
     expect(row.category_id).toBe(gym);
     expect(row.note).toBe('Month, paid late');
+  });
+
+  it('still names an archived category: an entry’s own, and a split part’s', async () => {
+    const gym = (await createCategory({ name: 'Gym', kind: 'expense' })).id;
+    const other = (await createCategory({ name: 'Old stuff', kind: 'expense' })).id;
+    const common = { accountId: ids.bank, date: today, note: '' };
+    const tx = await createTransaction({ ...common, type: 'expense', categoryId: gym, amountMinor: 5_000 });
+    const split = await saveSplit({
+      ...common,
+      parts: [
+        { categoryId: ids.food, amountMinor: 20_000 },
+        { categoryId: gym, amountMinor: 10_000 },
+      ],
+    });
+    await archiveCategory(gym);
+    await archiveCategory(other);
+    for (const id of [tx.id, (await getSplitParts(split))[0].id]) {
+      mockParams.current = { id };
+      const tree = await render();
+      expect(texts(tree)).toContain('Gym');
+      expect(texts(tree)).not.toContain('No category yet');
+      expect(texts(tree)).not.toContain('Old stuff');
+      act(() => tree.unmount());
+    }
   });
 });
 
