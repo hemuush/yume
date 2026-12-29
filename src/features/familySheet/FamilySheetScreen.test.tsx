@@ -1,4 +1,4 @@
-/** The family sheet screen: what it shows, what it saves, and that a locked app asks before making the PDF. */
+/** The family sheet screen: what it shows, what it saves, and that a locked app asks before sharing the picture. */
 import { create, act, ReactTestRenderer } from 'react-test-renderer';
 import { Text } from 'react-native';
 
@@ -39,10 +39,28 @@ jest.mock('@/db/currencyCache', () => ({
   ...jest.requireActual('@/db/currencyCache'),
   getCachedCurrency: () => 'INR',
 }));
-const mockPdf = jest.fn(async (..._args: unknown[]) => new Uint8Array([1]));
-jest.mock('@/lib/familySheetPdf', () => ({
-  generateFamilySheetPdf: (...args: unknown[]) => mockPdf(...args),
-}));
+// The SVG draws nothing here: its words are kept as Text, and saving it answers with one byte.
+const mockPng = jest.fn();
+jest.mock('react-native-svg', () => {
+  const { Component } = require('react');
+  const { Text: Words, View } = require('react-native');
+  class Svg extends Component<{ children?: unknown }> {
+    toDataURL(done: (base64: string) => void, size: unknown) {
+      mockPng(size);
+      done('AQ==');
+    }
+    render() {
+      return <View>{this.props.children as never}</View>;
+    }
+  }
+  return {
+    __esModule: true,
+    default: Svg,
+    Rect: () => null,
+    Text: ({ children }: { children?: unknown }) => <Words>{children as never}</Words>,
+  };
+});
+jest.mock('@/components/SegmentedControl', () => ({ SegmentedControl: () => null }));
 const mockShare = jest.fn(async (..._args: unknown[]) => {});
 jest.mock('@/lib/shareTempFile', () => ({ shareTempFile: (...args: unknown[]) => mockShare(...args) }));
 
@@ -77,11 +95,11 @@ async function render() {
 }
 const texts = (tree: ReactTestRenderer) =>
   tree.root.findAllByType(Text).map((t) => [].concat(t.props.children).join(''));
-const createButton = (tree: ReactTestRenderer) =>
-  tree.root.find((n) => n.props.title === 'Create PDF' && typeof n.props.onPress === 'function');
+const shareButton = (tree: ReactTestRenderer) =>
+  tree.root.find((n) => n.props.title?.startsWith('Share picture') && typeof n.props.onPress === 'function');
 const press = async (tree: ReactTestRenderer) => {
   await act(async () => {
-    await createButton(tree).props.onPress();
+    await shareButton(tree).props.onPress();
   });
 };
 
@@ -93,7 +111,7 @@ beforeEach(() => {
   mockPrivacy.hideAmounts = false;
 });
 
-it('previews what you have, and masks savings while amounts are hidden', async () => {
+it('draws what you have, and masks savings in the picture while amounts are hidden', async () => {
   mockPrivacy.hideAmounts = true;
   const tree = await render();
   const shown = texts(tree).join('|');
@@ -101,15 +119,17 @@ it('previews what you have, and masks savings while amounts are hidden', async (
   expect(shown).toContain('₹84,200');
   expect(shown).toContain('₹••••');
   expect(shown).not.toContain('₹15,800');
-  expect(shown).toContain('The PDF still shows amounts.');
+  expect(shown).toContain('Hide amounts is on, so savings show as ••••.');
+  // The total would give the hidden amount away.
+  expect(shown).not.toContain('₹1,00,000');
   act(() => tree.unmount());
 });
 
-it('says when there is nothing to put in, and makes no PDF', async () => {
+it('says when there is nothing to put in, and shares nothing', async () => {
   mockAccounts.mockResolvedValue([]);
   const tree = await render();
   expect(texts(tree)).toContain('Nothing to put in yet');
-  expect(createButton(tree).props.disabled).toBe(true);
+  expect(shareButton(tree).props.disabled).toBe(true);
   act(() => tree.unmount());
 });
 
@@ -129,13 +149,14 @@ it('asks for the phone’s unlock first when app lock is on', async () => {
   mockAuth.mockResolvedValue(false);
   const tree = await render();
   await press(tree);
-  expect(mockPdf).not.toHaveBeenCalled();
+  expect(mockPng).not.toHaveBeenCalled();
   mockAuth.mockResolvedValue(true);
   await press(tree);
+  expect(mockPng).toHaveBeenCalledWith(expect.objectContaining({ width: 1080 }));
   expect(mockShare).toHaveBeenCalledWith(
-    expect.stringMatching(/^yume-family-sheet-\d{4}-\d{2}-\d{2}\.pdf$/),
-    expect.anything(),
-    expect.objectContaining({ mimeType: 'application/pdf' })
+    expect.stringMatching(/^yume-family-sheet-\d{4}-\d{2}-\d{2}\.png$/),
+    new Uint8Array([1]),
+    expect.objectContaining({ mimeType: 'image/png' })
   );
   act(() => tree.unmount());
 });

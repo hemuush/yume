@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View, StyleSheet, useWindowDimensions } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, TextInput } from '@/components/Text';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScreenLoadError } from '@/components/ScreenLoadError';
 import { SwitchRow } from '@/components/SwitchRow';
+import { SegmentedControl } from '@/components/SegmentedControl';
 import { SkyHeader } from '@/components/SkyHeader';
 import { HomeWallpaper } from '@/components/HomeWallpaper';
 import { SCREEN } from '@/components/screenStyles';
@@ -24,7 +25,6 @@ import { listPeople } from '@/db/people';
 import { getDefaultCurrency, getFamilySheetPrefs, saveFamilySheetPrefs } from '@/db/settings';
 import {
   buildFamilyData,
-  familyDetail,
   familySections,
   DEFAULT_FAMILY_SHEET,
   FAMILY_NOTE_MAX,
@@ -32,13 +32,12 @@ import {
   type FamilyLine,
   type FamilySheetPrefs,
 } from '@/lib/familySheet';
-import { generateFamilySheetPdf } from '@/lib/familySheetPdf';
+import { layoutFamilyPictures, PICTURE_WIDTH } from '@/lib/familySheetImage';
 import { shareTempFile } from '@/lib/shareTempFile';
 import { errorMessage } from '@/lib/errorMessage';
-import { dayMonthYear } from '@/lib/dateLabels';
 import { toLocalIsoDate } from '@/lib/date';
-import { formatMaskableMoney } from '@/lib/money';
 import { plural } from '@/lib/plural';
+import { FamilyPicture, type FamilyPictureHandle } from './FamilyPicture';
 
 const NONE: FamilyData = { have: [], owe: [], owed: [] };
 
@@ -47,7 +46,7 @@ function counted(lines: FamilyLine[], word: string, none: string) {
   return lines.length ? plural(lines.length, word) : none;
 }
 
-/** You › Family sheet: choose what goes in, read it through, then make a PDF to share or print. */
+/** You › Family sheet: choose what goes in, see the picture, then share it. */
 export default function FamilySheetScreen() {
   const insets = useSafeAreaInsets();
   const { lockEnabled } = useAppLock();
@@ -58,6 +57,9 @@ export default function FamilySheetScreen() {
   // The newest choices, readable at once; `dirty` while the note has typing that is not saved yet.
   const held = useRef(DEFAULT_FAMILY_SHEET);
   const dirty = useRef(false);
+  const picture = useRef<FamilyPictureHandle>(null);
+  const [chosen, setChosen] = useState(0);
+  const { width: screenWidth } = useWindowDimensions();
 
   const load = useCallback(async () => {
     const [accounts, loans, people, currency, saved] = await Promise.all([
@@ -102,21 +104,32 @@ export default function FamilySheetScreen() {
   const sections = useMemo(() => familySections(data, prefs), [data, prefs]);
   const today = toLocalIsoDate(new Date());
   const empty = sections.length === 0 && !prefs.note.trim();
+  const pictures = useMemo(
+    () =>
+      layoutFamilyPictures(
+        { sections, amounts: prefs.amounts, note: prefs.note, hidePrivate: hideAmounts },
+        today
+      ),
+    [sections, prefs.amounts, prefs.note, hideAmounts, today]
+  );
+  // A sheet that got shorter keeps to its last picture.
+  const page = Math.min(chosen, pictures.length - 1);
+  const several = pictures.length > 1;
 
-  const create = useSaveOnce(async () => {
+  const share = useSaveOnce(async () => {
     setBusy(true);
     try {
-      // The sheet is someone's money in plain text: with app lock on, the phone's unlock first.
+      // The sheet is someone's money in plain view: with app lock on, the phone's unlock first.
       if (lockEnabled && !(await authenticate().catch(() => false))) return;
       if (dirty.current) await save();
-      const { amounts, note } = held.current;
-      const bytes = await generateFamilySheetPdf({ sections, amounts, note }, today);
-      await shareTempFile(`yume-family-sheet-${today}.pdf`, bytes, {
-        mimeType: 'application/pdf',
+      if (!picture.current) return;
+      const bytes = await picture.current.toPng();
+      await shareTempFile(`yume-family-sheet-${today}${several ? `-${page + 1}` : ''}.png`, bytes, {
+        mimeType: 'image/png',
         dialogTitle: 'Family sheet',
       });
     } catch (e) {
-      showAlert('Couldn’t create the family sheet', errorMessage(e));
+      showAlert('Couldn’t share the family sheet', errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -125,11 +138,6 @@ export default function FamilySheetScreen() {
   if (!hasData && loadError)
     return <ScreenLoadError title="Family sheet" message={loadError} onRetry={() => void reload()} />;
 
-  const amount = (line: FamilyLine) =>
-    formatMaskableMoney(line.amountMinor, {
-      currency: line.currency,
-      masked: hideAmounts && line.isPrivate,
-    });
   const oweHint =
     (
       [
@@ -226,51 +234,43 @@ export default function FamilySheetScreen() {
         ) : loaded ? (
           <>
             <Text style={styles.label} accessibilityRole="header">
-              Preview
+              {several ? `Your pictures (${pictures.length})` : 'Your picture'}
             </Text>
-            <View style={styles.paper}>
-              <Text style={styles.paperTitle}>For my family</Text>
-              <Text style={styles.hint}>Made in Yume on {dayMonthYear(today)}</Text>
-              {sections.map((section) => (
-                <View key={section.key} style={styles.section}>
-                  <Text style={styles.sectionTitle} accessibilityRole="header">
-                    {section.title}
-                  </Text>
-                  {section.lines.map((line) => (
-                    <View key={line.key} style={styles.line} accessible>
-                      <View style={styles.lineCopy}>
-                        <Text style={styles.name}>{line.name}</Text>
-                        <Text style={styles.hint}>
-                          {familyDetail(line, prefs.amounts && !(hideAmounts && line.isPrivate))}
-                        </Text>
-                      </View>
-                      {prefs.amounts && <Text style={styles.amount}>{amount(line)}</Text>}
-                    </View>
-                  ))}
-                </View>
-              ))}
-              {!!prefs.note.trim() && (
-                <View style={styles.section}>
-                  <Text style={styles.sectionTitle} accessibilityRole="header">
-                    Papers and anything else
-                  </Text>
-                  <Text style={styles.paperNote}>{prefs.note.trim()}</Text>
-                </View>
-              )}
+            {several && (
+              <SegmentedControl
+                compact
+                options={pictures.map((_, i) => ({ label: `${i + 1}`, value: `${i}` }))}
+                value={`${page}`}
+                onChange={(value) => setChosen(Number(value))}
+              />
+            )}
+            <View
+              style={styles.paper}
+              accessible
+              accessibilityRole="image"
+              accessibilityLabel={pictures[page].items
+                .flatMap((item) => (item.type === 'text' ? [item.text] : []))
+                .join(', ')}
+            >
+              <FamilyPicture
+                ref={picture}
+                picture={pictures[page]}
+                width={Math.min(screenWidth - 2 * SCREEN.gutter, PICTURE_WIDTH * 1.25)}
+              />
             </View>
           </>
         ) : null}
       </KeyboardAwareScrollView>
       <View style={[styles.footer, { paddingBottom: 12 + insets.bottom }]}>
         <PrimaryButton
-          title="Create PDF"
+          title={several ? `Share picture ${page + 1}` : 'Share picture'}
           loading={busy}
           disabled={busy || !loaded || empty}
-          onPress={() => void create()}
+          onPress={() => void share()}
         />
         <Text style={styles.foot}>
-          {hideAmounts && prefs.amounts
-            ? 'Hide amounts is on here. The PDF still shows amounts.'
+          {hideAmounts && prefs.amounts && data.have.some((line) => line.isPrivate)
+            ? 'Hide amounts is on, so savings show as ••••.'
             : 'No account or card numbers are added.'}
         </Text>
       </View>
@@ -296,38 +296,13 @@ const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
     },
     paper: {
-      padding: 14,
+      alignSelf: 'center',
+      overflow: 'hidden',
       borderRadius: theme.radius.lg,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.home.edge,
-      backgroundColor: theme.colors.home.surface,
-    },
-    paperTitle: { fontFamily: theme.font.bodyBold, fontSize: 17, color: theme.colors.textPrimary },
-    section: {
-      marginTop: 10,
-      paddingTop: 8,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: theme.colors.borderSoft,
-    },
-    sectionTitle: { fontFamily: theme.font.bodyBold, fontSize: 12, color: theme.colors.link },
-    line: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 },
-    lineCopy: { flex: 1, minWidth: 0 },
-    name: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.textPrimary },
-    amount: {
-      flexShrink: 0,
-      fontFamily: theme.font.bodyBold,
-      fontSize: 13,
-      color: theme.colors.textPrimary,
-      fontVariant: ['tabular-nums'],
     },
     hint: { fontFamily: theme.font.body, fontSize: 12, lineHeight: 17, color: theme.colors.textMuted },
-    paperNote: {
-      marginTop: 4,
-      fontFamily: theme.font.body,
-      fontSize: 13,
-      lineHeight: 19,
-      color: theme.colors.textPrimary,
-    },
     empty: { alignItems: 'center', gap: 4, paddingVertical: 28, paddingHorizontal: 16 },
     emptyTitle: { fontFamily: theme.font.bodyBold, fontSize: 17, color: theme.colors.textPrimary },
     footer: {

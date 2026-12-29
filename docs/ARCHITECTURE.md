@@ -677,12 +677,13 @@ Export is opened from the share icon in the Reports header (`ReportsHeader`), no
 
 ### Family sheet
 
-You › Family sheet (`features/familySheet`) makes one page someone else could use: accounts, what is owed (cards,
-loans, people), what is owed to you, and a free note. `lib/familySheet.ts` decides what goes in and
-`lib/familySheetPdf.ts` prints it; no account or card numbers are added, only the names already typed. The switches
-and the note are one `family_sheet` setting, so a backup carries them. With app lock on, the phone’s unlock comes
-before the PDF. Hide amounts masks savings and investments in the preview; the PDF follows the screen’s own Amounts
-switch, and the screen says so.
+You › Family sheet (`features/familySheet`) makes a picture to send to someone else: accounts, what is owed (cards,
+loans, people), what is owed to you, and a free note. `lib/familySheet.ts` decides what goes in,
+`lib/familySheetImage.ts` lays it out (360 wide, saved at 1080 px, a long sheet over several phone-sized pictures)
+and `FamilyPicture` draws it with `react-native-svg` and saves the PNG, so the preview is the picture. It always uses
+the light colours. No account or card numbers are added, only the names already typed. The switches and the note are
+one `family_sheet` setting, so a backup carries them. With app lock on, the phone’s unlock comes before sharing. Hide
+amounts masks savings, investments and any total holding them, on screen and in the shared picture alike.
 
 ### Tidy up
 
