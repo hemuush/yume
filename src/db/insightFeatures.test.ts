@@ -251,7 +251,7 @@ it('guards linked entries and restores pending money when a created receipt is u
       amountMinor: 1,
       date: today,
     })
-  ).rejects.toThrow('linked');
+  ).rejects.toThrow('refund already received');
   await undoRefundReceipt(receipt.id);
   expect((await getExpectedRefund(purchase))!.remainingMinor).toBe(100000);
   await closeExpectedRefund(purchase);

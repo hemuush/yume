@@ -15,11 +15,12 @@ export function ThisMonthWidget({
   hideSavings,
   freeMinor,
   dueMinor,
+  hasSetAside,
   slices,
   pace,
   primary,
 }: ThisMonthWidgetData) {
-  const balance = monthBalance(freeMinor + dueMinor, dueMinor, slices);
+  const balance = monthBalance(freeMinor + dueMinor, dueMinor, slices, hasSetAside);
   // As on Home: with nothing in yet there is no balance, so once something has gone out the figure is that spending.
   const spentOnly = !slices.hasIncome && spentMinor > 0;
   // Android consumes weights via getInt; scale shares so positive segments never truncate to zero.

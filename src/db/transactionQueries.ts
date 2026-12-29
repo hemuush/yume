@@ -126,6 +126,14 @@ function toSqliteUtc(d: Date): string {
   return d.toISOString().slice(0, 19).replace('T', ' ');
 }
 
+/** The latest date any entry has; it can be ahead of today. Null with no entries. */
+export async function getLastEntryDate(): Promise<string | null> {
+  const row = await (
+    await getDb()
+  ).getFirstAsync<{ last: string | null }>('SELECT MAX(date) AS last FROM transactions');
+  return row?.last ?? null;
+}
+
 /**
  * An identical entry (type, account(s), category, amount, date) saved within REPEAT_WINDOW_MINUTES, or null;
  * returns its ISO save time. Add asks "add it anyway?": a double tap or forgotten entry is the usual cause.

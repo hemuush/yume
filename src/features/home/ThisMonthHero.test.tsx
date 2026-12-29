@@ -200,6 +200,20 @@ describe('month card', () => {
     expect(texts(r).some((t) => t.startsWith('Likely spent by '))).toBe(true);
   });
 
+  it('says when savings came from money you had before', () => {
+    const r = render({ surplusMinor: 0, olderMinor: 5_000_000 });
+    act(() => disclosure(r).props.onPress());
+    expect(texts(r)).toEqual(expect.arrayContaining(['Covered by money you had before', '+₹50,000']));
+  });
+
+  it('says what is kept for goals and still going to savings', () => {
+    const r = render({ goalsMinor: 2_000_000, comingMinor: 1_000_000 });
+    act(() => disclosure(r).props.onPress());
+    expect(texts(r)).toEqual(
+      expect.arrayContaining(['Kept for goals', '−₹20,000', 'Going to savings this month', '−₹10,000'])
+    );
+  });
+
   it('says how far over the daily goal today is', () => {
     const all = texts(render({ today: { spentMinor: 600_000, goalMinor: 500_000 } }));
     expect(all).toEqual(expect.arrayContaining(['Today', '₹6,000', '₹1,000 over']));

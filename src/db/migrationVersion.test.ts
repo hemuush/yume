@@ -50,6 +50,21 @@ describe('schema versioning', () => {
     });
   });
 
+  it('adds the saved time to an older install’s value updates, empty', async () => {
+    const db = await freshDb();
+    await db.execAsync('ALTER TABLE account_valuations DROP COLUMN saved_at');
+    await db.execAsync(
+      `INSERT INTO accounts (id, name, type, tracked) VALUES ('f', 'Fund', 'savings', 1);
+       INSERT INTO account_valuations (id, account_id, date, value_minor) VALUES ('v', 'f', '2026-12-01', 500)`
+    );
+    await db.execAsync(`INSERT OR REPLACE INTO settings (key, value) VALUES ('repairs_version', '5')`);
+    await runMigrations(db);
+    expect(await db.getFirstAsync('SELECT value_minor, saved_at FROM account_valuations')).toEqual({
+      value_minor: 500,
+      saved_at: null,
+    });
+  });
+
   it('gives an older install’s goals an icon and a colour each, and leaves wishes without', async () => {
     const db = await freshDb();
     await db.execAsync('ALTER TABLE savings_goals DROP COLUMN icon');

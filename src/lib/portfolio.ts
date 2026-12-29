@@ -168,15 +168,16 @@ export function buildSeries(
   const events = [
     ...flows.map((f) => ({ ...f, kind: 'flow' as const })),
     ...valuations.map((v) => ({ ...v, kind: 'valuation' as const })),
-  ].sort(
-    (a, b) => a.date.localeCompare(b.date) || Number(a.kind === 'valuation') - Number(b.kind === 'valuation')
-  );
+  ];
+  // Within a day: what the day's value already holds, the value, then what was recorded after it.
+  const step = (e: (typeof events)[number]) => (e.kind === 'valuation' ? 1 : e.afterValue ? 2 : 0);
+  events.sort((a, b) => a.date.localeCompare(b.date) || step(a) - step(b));
   const balances = new Map(
     holdings.map((h) => [h.id, { moved: 0, adjustment: h.account.openingBalanceMinor, hasFlow: false }])
   );
   let cursor = 0;
   const at = (date: string): SeriesPoint => {
-    // Walk history once; a valuation includes every transfer on its day.
+    // Walk history once; a valuation includes its day's transfers but those recorded after it.
     while (cursor < events.length && events[cursor].date <= date) {
       const event = events[cursor++];
       const balance = balances.get(event.accountId)!;

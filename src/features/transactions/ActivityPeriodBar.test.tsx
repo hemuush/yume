@@ -22,7 +22,7 @@ function bar(over: Partial<React.ComponentProps<typeof ActivityPeriodBar>> = {})
         heading={{ title: 'This week', sub: 'Sep 20 – Sep 26 · 3 entries' }}
         updating={false}
         scope="week"
-        atCurrent={false}
+        atLast={false}
         swipe={swipe}
         {...handlers}
         {...over}
@@ -55,7 +55,7 @@ it('steps by the scope it shows, and picks a month from the pill', () => {
 });
 
 it('cannot step past the period in progress', () => {
-  const { tree } = bar({ atCurrent: true });
+  const { tree } = bar({ atLast: true });
   expect(button(tree, 'Next week').props.disabled).toBe(true);
   expect(button(tree, 'Next week').props.accessibilityState).toEqual({ disabled: true });
   expect(button(tree, 'Previous week').props.disabled).toBeFalsy();

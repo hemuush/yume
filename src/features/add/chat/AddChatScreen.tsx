@@ -15,6 +15,7 @@ import { useDiscardGuard } from '@/features/add/useDiscardGuard';
 import { SkyHeader } from '@/components/SkyHeader';
 import { AddPersonModal } from '@/features/people/AddPersonModal';
 import { AddAccountModal } from '@/features/profile/AddAccountModal';
+import { WithdrawalSheet } from '@/features/investments/WithdrawalSheet';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { CONTENT_ENTER } from '@/lib/animation';
@@ -279,6 +280,7 @@ export function AddChatScreen() {
           }}
         />
       )}
+      <WithdrawalSheet ask={chat.withdrawal} onAnswer={chat.answerWithdrawal} />
       <AddPersonModal
         visible={addPerson}
         onClose={() => setAddPerson(false)}

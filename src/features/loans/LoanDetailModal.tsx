@@ -39,7 +39,13 @@ import { LoanSchedule } from './LoanSchedule';
 import { LoanOverview } from './LoanOverview';
 import { RateHistory } from './RateHistory';
 import { LoanHero } from './LoanHero';
-import { isOverdueInstallment, isUnpaidInstallment, nextUnpaidInstallment } from './installmentStatus';
+import {
+  isOverdueInstallment,
+  isUnpaidInstallment,
+  nextUnpaidInstallment,
+  pastDueBefore,
+  recordFirstMessage,
+} from './installmentStatus';
 import { loanPayoff, payoffMonth } from '@/lib/loanPayoff';
 import { errorMessage } from '@/lib/errorMessage';
 import { showAlert } from '@/components/AppDialog';
@@ -197,7 +203,14 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
       // A loan you lent is prepaid by the borrower: you record it.
       label: liveLoan.direction === 'lent' ? 'Record a prepayment' : 'Make a prepayment',
       icon: 'trending-up',
-      onPress: () => setPrepayVisible(true),
+      onPress: () => {
+        const missing = pastDueBefore(schedule, todayIso, todayIso);
+        if (!missing.length) return setPrepayVisible(true);
+        showAlert('Record past EMIs first', recordFirstMessage(missing, 'A prepayment'), [
+          { text: 'Not now', style: 'cancel' },
+          { text: 'Record EMI', onPress: openPay },
+        ]);
+      },
     });
   }
   if (liveLoan.status !== 'closed' && nextInstallment && liveLoan.rateType === 'floating') {
@@ -423,6 +436,15 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
           backLabel="Back to loan"
           loan={liveLoan}
           remainingMonths={pendingInstallments.length}
+          unpaid={pendingInstallments}
+          onRecordEmi={
+            defaultAccount && emiCategory
+              ? () => {
+                  setRateChangeVisible(false);
+                  openPay();
+                }
+              : undefined
+          }
           onClose={() => setRateChangeVisible(false)}
           onDone={async () => {
             setRateChangeVisible(false);

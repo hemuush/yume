@@ -24,6 +24,7 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useTabScrollPad } from '@/lib/uiScale';
 import { HomeHeader } from './HomeHeader';
 import { ThisMonthHero } from './ThisMonthHero';
+import { takeSetAside } from './heroSlices';
 import { DailyGoalSheet } from './DailyGoalSheet';
 import {
   ThisMonthHeroSkeleton,
@@ -96,6 +97,7 @@ export default function DashboardScreen() {
     recurringRules,
     summary,
     carryInMinor,
+    olderMoney,
     loanProgress,
     cardBills,
     currency,
@@ -108,6 +110,7 @@ export default function DashboardScreen() {
     streakDays,
     paceInputs,
     stillToPayMinor,
+    setAside,
     stillToPayParts,
     shortfalls,
     needsYouCount,
@@ -243,7 +246,17 @@ export default function DashboardScreen() {
   // Income − expense − whatever was already moved into savings this period.
   const carryIn = roundedMinor(carryInMinor);
   // What's free to use: what earlier months left over, plus this period's own surplus.
-  const surplusInPeriod = carryIn + dispIncome - dispExpense - savingsInPeriod;
+  // Savings beyond that came from money you had before Yume, so they take nothing from the period.
+  const olderUsed = roundedMinor(olderMoney.usedMinor);
+  // This month, what goals keep in these accounts and the SIPs still to come are not free either.
+  const goalsKept = isThisMonth ? roundedMinor(setAside.goalsMinor) : 0;
+  const comingSavings = isThisMonth ? roundedMinor(setAside.comingMinor) : 0;
+  const afterSetAside = takeSetAside(
+    carryIn + dispIncome - dispExpense - savingsInPeriod + olderUsed,
+    goalsKept + comingSavings,
+    roundedMinor(olderMoney.leftMinor)
+  );
+  const surplusInPeriod = afterSetAside.surplusMinor;
 
   // Handed to the month card as objects, kept the same until what is in them changes, so a redraw of the page that
   // changed none of them does not redraw the card.
@@ -359,6 +372,9 @@ export default function DashboardScreen() {
                 savingsMinor={savingsInPeriod}
                 surplusMinor={surplusInPeriod}
                 carryMinor={carryIn}
+                olderMinor={olderUsed + afterSetAside.olderMinor}
+                goalsMinor={goalsKept}
+                comingMinor={comingSavings}
                 dueMinor={isThisMonth ? roundedMinor(stillToPayMinor) : null}
                 // Today is always about today — only alongside the current period.
                 today={todayGoal}

@@ -9,6 +9,10 @@ import { getSplitParts, saveSplit } from '@/db/splits';
 import { splitProblem, splitProblemText, toSplitParts } from '@/features/add/splitDraft';
 import { persistStaged } from '@/features/add/saveEntry';
 import { showAlert } from '@/components/AppDialog';
+import type { Staged } from '@/types/entry';
+import { askFutureOnes } from '@/features/recurring/askFutureOnes';
+import { askWhichAreScheduled } from '@/features/recurring/askIfScheduled';
+import type { useWithdrawalAsk } from '@/features/investments/useWithdrawalAsk';
 import type { createAddEntrySaveCompletion } from '@/features/add/api/createAddEntrySaveCompletion';
 import type { createAddEntryStagingActions } from '@/features/add/api/createAddEntryStagingActions';
 import type { useAddDraftWorkflow } from '@/features/add/hooks/useAddDraftWorkflow';
@@ -24,11 +28,13 @@ type Input = {
   environment: ReturnType<typeof useAddEntryEnvironment>;
   completion: ReturnType<typeof createAddEntrySaveCompletion>;
   staging: ReturnType<typeof createAddEntryStagingActions>;
+  withdrawals: ReturnType<typeof useWithdrawalAsk>;
 };
 export function createAddEntrySaveActions(input: Input) {
   const {
     splitParts,
     setError,
+    accounts,
     categories,
     setSaving,
     editing,
@@ -119,6 +125,8 @@ export function createAddEntrySaveActions(input: Input) {
       });
       markJustAdded([editing.id]);
       goBackAfterSave();
+      // A price rise or a new account on a scheduled entry: the ones to come may need it too.
+      void askFutureOnes(editing, r);
     } catch (e) {
       setError(errorMessage(e));
       setSaving(false);
@@ -127,7 +135,7 @@ export function createAddEntrySaveActions(input: Input) {
 
   const onSaveAll = async () => {
     setError(null);
-    const pending = [...rows];
+    const pending: Staged[] = [...rows];
     if (expr !== '') {
       const res = formToStaged();
       if ('error' in res) {
@@ -142,6 +150,13 @@ export function createAddEntrySaveActions(input: Input) {
       return;
     }
 
+    // Money out of an investment: what is left of it is asked for, and saved with the entry.
+    const answered = await input.withdrawals.askWithdrawals(pending, accounts);
+    if (!answered || !mountedRef.current) return;
+    // One that looks like a scheduled payment due about now: is it that one, or a separate entry?
+    const asked = await askWhichAreScheduled(answered);
+    if (!mountedRef.current) return;
+
     setSaving(true);
     let saved = 0;
     const savedIds: string[] = [];
@@ -149,7 +164,7 @@ export function createAddEntrySaveActions(input: Input) {
     try {
       await recovery.prepareSave();
       prepared = true;
-      for (const r of pending) {
+      for (const r of asked) {
         const remainingRows = saved + 1 < pending.length ? rows.slice(saved + 1) : null;
         const id = await persistStaged(r, categories, recovery.advanceAfterWrite(remainingRows));
         if (id) savedIds.push(id);

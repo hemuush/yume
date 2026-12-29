@@ -37,7 +37,8 @@ export function useActivityFigures({
     incomeMinor: unsettled ? 0 : (headline?.current.incomeMinor ?? 0),
     // How much more or less than the comparison period; the percent alone says little without a base.
     expenseChangeMinor:
-      !unsettled && headline && headline.expenseChangePct != null
+      // A period still to come has only what is dated ahead, which says nothing against a finished one.
+      !unsettled && loadedPeriod.fromDate <= today && headline && headline.expenseChangePct != null
         ? headline.current.expenseMinor - headline.previous.expenseMinor
         : null,
     compareLabel:

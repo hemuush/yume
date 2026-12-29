@@ -39,7 +39,18 @@ export function HeroSum({
   onWarm: () => void;
   onToggle: () => void;
 }) {
-  const { incomeMinor, carryMinor, spentMinor, savingsMinor, surplusMinor, pace } = content;
+  const {
+    incomeMinor,
+    carryMinor,
+    olderMinor = 0,
+    goalsMinor = 0,
+    comingMinor = 0,
+    spentMinor,
+    savingsMinor,
+    surplusMinor,
+    pace,
+  } = content;
+  const masked = `−${formatMaskableMoney(0, { masked: true })}`;
   return (
     <>
       <Pressable
@@ -64,10 +75,22 @@ export function HeroSum({
             />
           )}
           <WorkingRow label="Spent" value={takenOff(spentMinor)} />
-          <WorkingRow
-            label="Saved"
-            value={hideAmounts ? `−${formatMaskableMoney(0, { masked: true })}` : takenOff(savingsMinor)}
-          />
+          <WorkingRow label="Saved" value={hideAmounts ? masked : takenOff(savingsMinor)} />
+          {goalsMinor > 0 && (
+            <WorkingRow label="Kept for goals" value={hideAmounts ? masked : takenOff(goalsMinor)} />
+          )}
+          {comingMinor > 0 && (
+            <WorkingRow
+              label="Going to savings this month"
+              value={hideAmounts ? masked : takenOff(comingMinor)}
+            />
+          )}
+          {!hideAmounts && olderMinor !== 0 && (
+            <WorkingRow
+              label={olderMinor > 0 ? 'Covered by money you had before' : 'Put back from savings'}
+              value={`${olderMinor < 0 ? '−' : '+'}${formatMoney(Math.abs(olderMinor))}`}
+            />
+          )}
           <WorkingRow label="Left to spend" value={formatMoneyDisplay(surplusMinor)} total />
           {dueMinor > 0 && (
             <>

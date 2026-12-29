@@ -28,7 +28,10 @@ import {
   listValuations,
   listValuationEvents,
 } from '@/db/valuations';
+import { listInvestmentHistory } from '@/db/investmentHistory';
 import { buildBackupSnapshot, restoreFromSnapshot } from '@/lib/backup';
+import { buildPortfolio, buildSeries } from '@/lib/portfolio';
+import { toLocalIsoDate } from '@/lib/date';
 
 async function reset() {
   await mockTestDb.execAsync(`
@@ -341,5 +344,69 @@ describe('listValuationEvents', () => {
       tracked: false,
     });
     expect(await listValuationEvents('2032-09-01', '2032-09-30')).toEqual([]);
+  });
+});
+
+describe('a transfer on the day of a value update', () => {
+  const today = toLocalIsoDate(new Date());
+  /** Each transfer is stamped `minutes` from now, as if recorded then. */
+  async function transferAt(from: string, to: string, amountMinor: number, minutes: number) {
+    const tx = await createTransaction({
+      type: 'transfer',
+      accountId: from,
+      toAccountId: to,
+      amountMinor,
+      date: today,
+    });
+    await mockTestDb.runAsync(`UPDATE transactions SET created_at = datetime('now', ?) WHERE id = ?`, [
+      `${minutes} minutes`,
+      tx.id,
+    ]);
+    return tx;
+  }
+
+  it('counts when recorded after it, and is already in it when recorded before', async () => {
+    const { bank, fund } = await indexFund();
+    await transferAt(bank.id, fund.id, 1_000_000, -5);
+    await addValuation(fund.id, { date: today, valueMinor: 12_000_000 });
+    expect((await tracked(fund.id)).account.currentBalanceMinor).toBe(12_000_000);
+    const gain = (await tracked(fund.id)).inv.gainMinor;
+
+    await transferAt(fund.id, bank.id, 3_000_000, 5);
+    await transferAt(bank.id, fund.id, 500_000, 6);
+    const after = await tracked(fund.id);
+    expect(after.account.currentBalanceMinor).toBe(9_500_000);
+    expect(after.inv.gainMinor).toBe(gain);
+    expect(await getAccountBalance(fund.id)).toBe(9_500_000);
+    expect((await listValuations(fund.id))[0].gainMinor).toBe(gain);
+
+    const portfolio = buildPortfolio([after.account], 'INR', today);
+    expect(buildSeries(portfolio, await listInvestmentHistory(), today).at(-1)?.valueMinor).toBe(9_500_000);
+
+    // Typing today's value again covers all of it.
+    await mockTestDb.runAsync(`UPDATE transactions SET created_at = datetime('now', '-1 minutes')`);
+    await addValuation(fund.id, { date: today, valueMinor: 9_400_000 });
+    expect((await tracked(fund.id)).account.currentBalanceMinor).toBe(9_400_000);
+  });
+
+  it('keeps values saved before this, or for a past day, as they were, through a backup too', async () => {
+    const { bank, fund } = await indexFund();
+    const value = await addValuation(fund.id, { date: today, valueMinor: 12_000_000 });
+    await transferAt(fund.id, bank.id, 3_000_000, 5);
+    const snapshot = await buildBackupSnapshot();
+    await restoreFromSnapshot(JSON.parse(JSON.stringify(snapshot)));
+    expect((await tracked(fund.id)).account.currentBalanceMinor).toBe(9_000_000);
+
+    // A backup, or an install, from before the saved time was kept.
+    for (const row of snapshot.tables.account_valuations) delete row.saved_at;
+    await restoreFromSnapshot(snapshot);
+    expect((await tracked(fund.id)).account.currentBalanceMinor).toBe(12_000_000);
+
+    await updateValuation(value.id, { date: '2026-09-28', valueMinor: 4_300_000 });
+    const [row] = await mockTestDb.getAllAsync<{ saved_at: string | null }>(
+      'SELECT saved_at FROM account_valuations WHERE id = ?',
+      [value.id]
+    );
+    expect(row.saved_at).toBeNull();
   });
 });

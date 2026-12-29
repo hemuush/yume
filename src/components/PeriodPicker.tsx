@@ -35,13 +35,14 @@ const monthKey = (year: number, month: number) => iso(year, month).slice(0, 7);
 /**
  * The period picker, one sheet for Home and Activity: Month | Year (Year only where the screen has a year
  * view), the years as chips, the twelve months in a grid with what each cost, and a button back to now.
- * Future months, and months before the first entry, are faded and can't be picked. One tap picks and closes.
+ * Future months (past `lastDay`), and months before the first entry, are faded and can't be picked. One tap picks and closes.
  * `weeks` adds the shown month's weeks as chips (Activity's week view).
  */
 export function PeriodPicker({
   visible,
   onClose,
   today,
+  lastDay,
   selected,
   allowYear = false,
   onPickMonth,
@@ -52,6 +53,8 @@ export function PeriodPicker({
   visible: boolean;
   onClose: () => void;
   today: Date;
+  /** YYYY-MM-DD of an entry dated ahead (Activity): months and weeks up to it can be picked too. */
+  lastDay?: string;
   selected: PickedPeriod;
   allowYear?: boolean;
   onPickMonth: (year: number, month: number) => void;
@@ -102,9 +105,11 @@ export function PeriodPicker({
   const thisYear = today.getFullYear();
   const thisMonth = today.getMonth();
   const firstYear = spend?.firstMonth ? Number(spend.firstMonth.slice(0, 4)) : thisYear;
-  const years: number[] = [];
-  for (let y = Math.min(firstYear, selected.year, thisYear); y <= thisYear; y++) years.push(y);
   const todayIso = iso(thisYear, thisMonth, today.getDate());
+  const last = lastDay && lastDay > todayIso ? lastDay : todayIso;
+  const lastYear = Number(last.slice(0, 4));
+  const years: number[] = [];
+  for (let y = Math.min(firstYear, selected.year, thisYear); y <= lastYear; y++) years.push(y);
 
   const yearTotal = (y: number) => {
     let t = 0;
@@ -179,7 +184,7 @@ export function PeriodPicker({
             <View style={styles.grid}>
               {Array.from({ length: 12 }, (_, m) => {
                 const key = monthKey(year, m);
-                const future = year > thisYear || (year === thisYear && m > thisMonth);
+                const future = key > last.slice(0, 7);
                 const isSelected =
                   selected.kind === 'month' && selected.year === year && selected.month === m;
                 const beforeFirst = !!spend?.firstMonth && key < spend.firstMonth && !isSelected;
@@ -219,7 +224,7 @@ export function PeriodPicker({
                 <View style={styles.weekRow}>
                   {weeks.ranges.map((r, i) => {
                     const on = weeks.index === i;
-                    const future = r.start > todayIso;
+                    const future = r.start > last;
                     const now = todayIso >= r.start && todayIso <= r.end;
                     const label = `${Number(r.start.slice(8))}–${Number(r.end.slice(8))}`;
                     return (

@@ -86,7 +86,7 @@ it('replaces overdue rows when recalculating a schedule instead of leaving dupli
   const { loan } = await setup('2026-10-01');
   const [first] = await getLoanSchedule(loan.id);
   await mockTestDb.runAsync("UPDATE loan_payments SET status = 'overdue' WHERE id = ?", [first.id]);
-  await applyRateChange(loan.id, { newAnnualRateBp: 100, effectiveDate: '2026-10-05', mode: 'keepTenure' });
+  await applyRateChange(loan.id, { newAnnualRateBp: 100, effectiveDate: '2026-10-01', mode: 'keepTenure' });
   const schedule = await getLoanSchedule(loan.id);
   expect(schedule).toHaveLength(12);
   expect(new Set(schedule.map((row) => row.installmentNumber)).size).toBe(12);

@@ -1,4 +1,4 @@
-import { rebuildNotificationsAfterCommit } from './afterCommit';
+import { rebuildAttentionNotificationsAfterCommit, rebuildNotificationsAfterCommit } from './afterCommit';
 import { assertDefaultCurrencyAccount } from './currencyInvariant';
 import { found } from './found';
 import { TransactionRow } from './rows';
@@ -8,7 +8,10 @@ import { captureRow, restoreRow, RowSnapshot } from './undoSnapshot';
 import { Transaction, TransactionType, PaymentMode } from '@/types';
 import { toLocalIsoDate } from '@/lib/date';
 
+import { settleOccurrenceOn } from './dueRule';
+import { followPurchaseEditOn } from './refundPurchase';
 import { queueSpendAlerts } from './spendAlerts';
+import { recordHoldingLeftOn } from './valuations';
 import { keepDeletedEntry, forgetDeletedEntry, assertRestorableEntry } from './recentlyDeleted';
 import { rowToTransaction } from './transactionRow';
 import { assertValidTransactionInput, type CreateTransactionInput } from './transactionRules';
@@ -42,7 +45,7 @@ export async function insertTransactionRow(db: AppDb, input: CreateTransactionIn
       input.loanPaymentId ?? null,
       input.splitId ?? null,
       input.isRefund ? 1 : 0,
-      input.ruleId ?? null,
+      input.settles?.ruleId ?? input.ruleId ?? null,
     ]
   );
   return id;
@@ -79,10 +82,13 @@ export async function createTransaction(input: CreateTransactionInput): Promise<
     const id = await insertTransactionRow(tx, input);
     const row = await tx.getFirstAsync<TransactionRow>('SELECT * FROM transactions WHERE id = ?', [id]);
     created = rowToTransaction(found(row, 'entry'));
+    if (input.settles) await settleOccurrenceOn(tx, input.settles);
+    for (const left of input.holdingsLeft ?? []) await recordHoldingLeftOn(tx, left);
     await input.afterWrite?.(tx);
   });
   const result = found<Transaction>(created, 'entry');
   await checkOverspendForNewTransaction(input);
+  if (input.settles) await rebuildAttentionNotificationsAfterCommit('recurringAlerts');
   return result;
 }
 
@@ -103,13 +109,16 @@ interface UpdateTransactionInput {
 export async function assertEditableTransactionOn(
   db: AppDb,
   id: string,
-  allowSplit = false
+  allowSplit = false,
+  /** An edit of a purchase with a tracked refund, which followPurchaseEditOn then checks and carries over. */
+  allowRefunded = false
 ): Promise<TransactionRow> {
   const row = found(
     await db.getFirstAsync<TransactionRow>('SELECT * FROM transactions WHERE id = ?', [id]),
     'entry'
   );
-  if (await transactionLinkOn(db, id)) {
+  const link = await transactionLinkOn(db, id);
+  if (link && !(allowRefunded && link.kind === 'refund-expected')) {
     throw new Error(
       'This entry is linked to a loan or a person, or is a tracked refund. Open its details and undo it from there.'
     );
@@ -122,7 +131,7 @@ export async function updateTransaction(id: string, input: UpdateTransactionInpu
   const db = await getDb();
   let updated: Transaction | null = null;
   await db.withTransactionAsync(async (tx) => {
-    const current = await assertEditableTransactionOn(tx, id);
+    const current = await assertEditableTransactionOn(tx, id, false, true);
     if (
       (input.type !== 'expense' || input.accountId !== current.account_id) &&
       (await tx.getFirstAsync('SELECT 1 FROM wishlist_items WHERE purchase_id=?', [id]))
@@ -133,6 +142,7 @@ export async function updateTransaction(id: string, input: UpdateTransactionInpu
     }
     const isRefund = input.type === 'income' && (input.isRefund ?? !!current.is_refund);
     await assertValidTransactionInput({ ...input, isRefund }, tx);
+    await followPurchaseEditOn(tx, current, { ...input, note: (input.note ?? '').trim() });
     // Omitted mode stays as-is; changing type clears fields from the old kind.
     const keepPaymentMode = input.paymentMode === undefined;
     await tx.runAsync(

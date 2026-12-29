@@ -46,6 +46,7 @@ const metro = {
   note: 'Metro',
   timesLogged: 6,
 };
+jest.mock('@/db/dueRule', () => ({ findDueRule: async () => null, unsettleOccurrence: jest.fn() }));
 jest.mock('@/db/ledger', () => ({
   getRepeatEntries: jest.fn(async () => [metro]),
   createTransaction: jest.fn(async () => ({ id: 'tx-new' })),

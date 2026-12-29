@@ -16,6 +16,7 @@ jest.mock('@/features/profile/AddAccountModal', () => ({ AddAccountModal: mockSt
 jest.mock('@/features/categories/AddCategoryModal', () => ({ AddCategoryModal: mockStub('add-category') }));
 jest.mock('@/features/people/AddPersonModal', () => ({ AddPersonModal: mockStub('add-person') }));
 jest.mock('@/features/home/RepeatEntrySheet', () => ({ RepeatEntrySheet: mockStub('repeat') }));
+jest.mock('@/features/investments/WithdrawalSheet', () => ({ WithdrawalSheet: mockStub('withdrawal') }));
 // One stub row per account, with what the real row is given: its account, whether it is the picked one, a tap.
 jest.mock('./components/AccountPickList', () => ({
   AccountPickList: ({
@@ -93,6 +94,7 @@ function render(open = true) {
           onPick: fns.calendarPick,
         }}
         repeat={{ visible: false, onClose: fns.repeatClose, onLogged: fns.repeatLogged }}
+        withdrawal={{ ask: null, onAnswer: jest.fn() }}
       />
     );
   });

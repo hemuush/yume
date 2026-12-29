@@ -9,6 +9,7 @@ import { useAddEntryDerived } from '@/features/add/hooks/useAddEntryDerived';
 import { useAddEntryEnvironment } from '@/features/add/hooks/useAddEntryEnvironment';
 import { useAddEntryState } from '@/features/add/hooks/useAddEntryState';
 import { useCategoryAccount } from '@/features/add/hooks/useCategoryAccount';
+import { useWithdrawalAsk } from '@/features/investments/useWithdrawalAsk';
 import { useStableModel } from '@/features/add/hooks/useStableModel';
 
 /** Composes the Add route's local state, data and commands; views receive no repository dependencies. */
@@ -21,7 +22,16 @@ export function useAddEntryModel() {
   const derived = useAddEntryDerived({ state });
   const staging = createAddEntryStagingActions({ state, loader, draft, derived });
   const completion = createAddEntrySaveCompletion({ state, environment, draft });
-  const save = createAddEntrySaveActions({ state, draft, derived, environment, completion, staging });
+  const withdrawals = useWithdrawalAsk();
+  const save = createAddEntrySaveActions({
+    state,
+    draft,
+    derived,
+    environment,
+    completion,
+    staging,
+    withdrawals,
+  });
   const navigation = createAddEntryActions({ state, draft, derived, environment });
   const display = getAddEntryPresentation({ environment, state, draft, derived, staging });
   return useStableModel({
@@ -32,6 +42,7 @@ export function useAddEntryModel() {
     ...derived,
     ...staging,
     ...completion,
+    ...withdrawals,
     ...save,
     ...navigation,
     ...display,

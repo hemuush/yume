@@ -35,12 +35,30 @@ describe('the period', () => {
   it('steps weeks inside the month and stops at today', () => {
     const { result } = renderHook(useActivityPeriod, null);
     expect(range(result.current)).toEqual(['week', '2026-12-20', '2026-12-26', 0]);
-    expect(result.current.atCurrent).toBe(true);
+    expect(result.current.atLast).toBe(true);
     act(() => result.current.stepBack());
     expect(range(result.current)).toEqual(['week', '2026-12-13', '2026-12-19', -1]);
     act(() => result.current.stepForward());
     act(() => result.current.stepForward());
     expect(range(result.current)).toEqual(['week', '2026-12-20', '2026-12-26', 1]);
+  });
+
+  it('reaches as far ahead as an entry is dated, and no further', () => {
+    const { result } = renderHook((p: null) => useActivityPeriod(p, '2027-02-10'), null);
+    expect(result.current.atLast).toBe(false);
+    act(() => result.current.changeScope('month'));
+    act(() => result.current.stepForward());
+    act(() => result.current.stepForward());
+    expect(range(result.current)).toEqual(['month', '2027-02-01', '2027-02-28', 1]);
+    expect(result.current.atLast).toBe(true);
+    act(() => result.current.stepForward());
+    expect(result.current.fromDate).toBe('2027-02-01');
+    act(() => result.current.pickMonth(2027, 0));
+    expect(range(result.current)).toEqual(['month', '2027-01-01', '2027-01-31', 0]);
+    act(() => result.current.changeScope('week'));
+    expect(result.current.fromDate).toBe('2027-01-01');
+    act(() => result.current.goToToday());
+    expect(result.current.fromDate).toBe('2026-12-20');
   });
 
   it('opens on a linked month, and turning it to weeks lands on its first one', () => {
