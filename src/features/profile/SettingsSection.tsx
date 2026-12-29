@@ -170,7 +170,7 @@ export function SettingsSection() {
     try {
       await setHideWidgetValues(true);
       setHideWidgets(true);
-      refreshAllWidgets();
+      void refreshAllWidgets();
     } catch (e) {
       showAlert('Couldn’t change widget privacy', errorMessage(e));
     }

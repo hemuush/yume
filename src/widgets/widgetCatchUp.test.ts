@@ -26,7 +26,8 @@ jest.mock('./registry', () => ({
 }));
 
 import { CREATE_TABLES_SQL } from '@/db/schema';
-import { createAccount } from '@/db/ledger';
+import { createAccount, createCategory, listAccounts } from '@/db/ledger';
+import { getAlertQueue } from '@/db/settings';
 import { createRecurringRule } from '@/db/recurring';
 import { widgetTaskHandler } from './widgetTaskHandler';
 
@@ -111,4 +112,37 @@ it('takes the write lock before reading the rule, so a second connection cannot 
     b.close();
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+it('records nothing for a widget being removed', async () => {
+  await mockTestDb.runAsync("UPDATE recurring_rules SET next_run_date = '2026-12-10'");
+  const { n: before } = (await mockTestDb.getFirstAsync<{ n: number }>(
+    'SELECT COUNT(*) AS n FROM transactions'
+  ))!;
+  await draw('WIDGET_DELETED');
+  expect(await mockTestDb.getFirstAsync('SELECT COUNT(*) AS n FROM transactions')).toEqual({ n: before });
+});
+
+it('carries budgets into a new month before posting its first entry, so that entry is checked against them', async () => {
+  jest.setSystemTime(new Date(2027, 0, 1, 0, 30));
+  const [bank] = await listAccounts();
+  const rent = await createCategory({ name: 'Rent', kind: 'expense' });
+  await mockTestDb.runAsync('DELETE FROM recurring_rules');
+  await mockTestDb.runAsync(
+    "INSERT INTO budgets (id, category_id, period_month, limit_amount_minor, rollover) VALUES ('b', ?, '2026-12', 1000, 0)",
+    [rent.id]
+  );
+  await createRecurringRule({
+    type: 'expense',
+    accountId: bank.id,
+    categoryId: rent.id,
+    amountMinor: 5000,
+    frequency: 'monthly',
+    intervalCount: 1,
+    nextRunDate: '2027-01-01',
+  });
+  await draw();
+  expect(await getAlertQueue()).toEqual([
+    expect.objectContaining({ source: expect.objectContaining({ kind: 'budget', periodMonth: '2027-01' }) }),
+  ]);
 });

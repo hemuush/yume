@@ -30,7 +30,7 @@ export async function resyncAfterRestore(): Promise<void> {
     console.warn('Notification rebuild after restore failed:', e);
   }
   try {
-    refreshAllWidgets();
+    await refreshAllWidgets();
   } catch (e) {
     console.warn('Widget refresh after restore failed:', e);
   }
