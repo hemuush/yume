@@ -19,6 +19,20 @@ export function ledgerFlowSql(a: string, dateBound?: string): string {
      + COALESCE((SELECT SUM(t.amount_minor) FROM transactions t WHERE t.to_account_id = ${a}.id${upTo}), 0))`;
 }
 
+/**
+ * Entry `t` belongs to valuation `v`'s day but was recorded after the value was typed in, so the value doesn't hold it.
+ * Never true for a value without a saved time (one from before Yume kept it, or for a past day).
+ */
+export const recordedAfterValueSql = `(t.date = v.date AND t.created_at > v.saved_at)`;
+
+/** What the entries recorded after valuation `v`, on its own day, did to account `a`. */
+function flowAfterValueSql(a: string): string {
+  const late = `AND v.saved_at IS NOT NULL AND ${recordedAfterValueSql}`;
+  return `(COALESCE((SELECT SUM(CASE WHEN t.type = 'income' THEN t.amount_minor ELSE -t.amount_minor END)
+       FROM transactions t WHERE t.account_id = ${a}.id ${late}), 0)
+     + COALESCE((SELECT SUM(t.amount_minor) FROM transactions t WHERE t.to_account_id = ${a}.id ${late}), 0))`;
+}
+
 /** The tail of a "latest valuation of account `a`" query: newest date, then newest entry. */
 function latestValuationFrom(a: string, cutoff?: string): string {
   return `FROM account_valuations v
@@ -27,12 +41,12 @@ function latestValuationFrom(a: string, cutoff?: string): string {
 }
 
 /**
- * The latest valuation's gap from the ledger on its own date: add it to the ledger balance for the value. 0 if
+ * The latest valuation's gap from the ledger when it was saved (see recordedAfterValueSql): add it to the ledger balance for the value. 0 if
  * untracked/unvalued. `cutoff`, if given, is a SQL expression for a date after which valuations are ignored.
  */
 export function valuationAdjSql(a: string, cutoff?: string): string {
   return `CASE WHEN ${a}.tracked = 1 THEN COALESCE((
-    SELECT v.value_minor - ${a}.opening_balance_minor - ${ledgerFlowSql(a, 'v.date')}
+    SELECT v.value_minor - ${a}.opening_balance_minor - ${ledgerFlowSql(a, 'v.date')} + ${flowAfterValueSql(a)}
     ${latestValuationFrom(a, cutoff)}
   ), 0) ELSE 0 END`;
 }

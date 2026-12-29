@@ -43,7 +43,10 @@ CREATE TABLE IF NOT EXISTS account_valuations (
   account_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   date TEXT NOT NULL,
   value_minor INTEGER NOT NULL,
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  -- When the value was typed in, if that was on its own date: entries of that day recorded later move the value.
+  -- NULL (saved before this column, or for a past day) means the value already holds the whole day.
+  saved_at TEXT
 );
 
 CREATE TABLE IF NOT EXISTS categories (
