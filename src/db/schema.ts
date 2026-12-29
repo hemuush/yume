@@ -332,7 +332,10 @@ CREATE TABLE IF NOT EXISTS refund_expectations (
   expected_amount_minor INTEGER NOT NULL CHECK(expected_amount_minor > 0),
   due_date TEXT,
   closed INTEGER NOT NULL DEFAULT 0 CHECK(closed IN (0, 1)),
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  -- What the person said to expect, when more than that came back ("Received now" raises the expected amount to what
+  -- was received; 0 when nothing was expected). NULL: the expected amount is what they said.
+  planned_minor INTEGER
 );
 CREATE TABLE IF NOT EXISTS refund_receipts (
   id TEXT PRIMARY KEY,

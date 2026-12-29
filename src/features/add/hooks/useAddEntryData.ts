@@ -135,7 +135,8 @@ export function useAddEntryData(input: Input) {
         // Publish the edit together, after linked/split reads succeed. A failed read must not
         // expose one split part as an ordinary editable entry.
         setEditing(tx);
-        setIsLinked(link !== null);
+        // A purchase whose refund is tracked can still be corrected; the save keeps the refund in step.
+        setIsLinked(link !== null && !(link.kind === 'refund-expected' && !tx.splitId));
         setType(tx.isRefund ? 'expense' : tx.type);
         setRefund(!!tx.isRefund);
         setExpr(loadedExpr);

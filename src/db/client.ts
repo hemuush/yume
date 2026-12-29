@@ -270,6 +270,7 @@ async function applyIdempotentMigrations(db: AppDb): Promise<void> {
   await ensureColumn(db, 'accounts', 'invested_since', 'invested_since TEXT');
   // Null on values saved before it, which keep counting their whole day (see valuationSql).
   await ensureColumn(db, 'account_valuations', 'saved_at', 'saved_at TEXT');
+  await ensureColumn(db, 'refund_expectations', 'planned_minor', 'planned_minor INTEGER');
   await ensureColumn(db, 'transactions', 'rule_id', 'rule_id TEXT');
   await ensureColumn(db, 'loans', 'rate_type', `rate_type TEXT NOT NULL DEFAULT 'fixed'`);
   await ensureColumn(db, 'loans', 'person_id', `person_id TEXT REFERENCES people(id) ON DELETE SET NULL`);

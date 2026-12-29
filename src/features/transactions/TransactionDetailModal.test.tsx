@@ -367,6 +367,7 @@ it('offers one refund action with separate received and expected choices', async
   const dialog = require('@/components/AppDialog');
   const alert = jest.spyOn(dialog, 'showAlert').mockImplementation(() => {});
   try {
+    (router.push as jest.Mock).mockClear();
     const tree = await render();
     const named = tree.root.findAll(
       (n) => /refund/i.test(n.props.accessibilityLabel ?? '') && typeof n.props.onPress === 'function'
@@ -376,9 +377,10 @@ it('offers one refund action with separate received and expected choices', async
     const buttons = alert.mock.calls.at(-1)![2] as { text: string; onPress?: () => void }[];
     expect(buttons.map((b) => b.text)).toEqual(['Cancel', 'Received now', 'Expecting later']);
     act(() => buttons.find((b) => b.text === 'Received now')!.onPress!());
-    expect(router.push).toHaveBeenLastCalledWith(expect.stringContaining('refund=1'));
-    // The whole price is filled in, the usual refund.
-    expect(router.push).toHaveBeenLastCalledWith(expect.stringContaining(`&amount=${lunch.amountMinor}`));
+    // Recorded on the purchase itself, never as a loose entry that could be saved a second time.
+    expect(router.push).not.toHaveBeenCalled();
+    const tracker = tree.root.findByType(require('./RefundTracker').RefundTracker);
+    expect(tracker.props.request).toEqual(expect.objectContaining({ mode: 'receive' }));
   } finally {
     alert.mockRestore();
   }
