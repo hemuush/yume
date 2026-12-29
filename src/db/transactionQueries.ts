@@ -4,7 +4,7 @@ import { rowToTransaction } from './transactionRow';
 import { INCOME_ROWS, PUBLIC_CATEGORY_FAMILY, SPEND_AMOUNT, SPEND_ROWS } from './spendSql';
 import { getDefaultCurrency } from './settings';
 import { addDaysToIsoDate, toLocalIsoDate } from '@/lib/date';
-import { parseSearchQuery } from '@/lib/searchQuery';
+import { parseSearchQuery, writtenDate } from '@/lib/searchQuery';
 import type { Transaction, TransactionType } from '@/types';
 
 export async function listTransactions(filters?: {
@@ -186,18 +186,17 @@ function searchFilter(
   if (!date && !range && words.length === 0) return null;
   const clauses: string[] = [];
   const params: (string | number)[] = [];
-  if (date) {
-    clauses.push('t.date = ?');
-    params.push(date);
-  }
-  if (range) {
-    clauses.push('t.date BETWEEN ? AND ?');
-    params.push(range.from, range.to);
+  // `%` and `_` are SQL LIKE wildcards: unescaped, searching a literal "50%" would match "50" followed by
+  // anything (silent over-matching).
+  const contains = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  const from = range?.from ?? date;
+  if (from) {
+    const written = writtenDate(query, today);
+    clauses.push(`(t.date BETWEEN ? AND ?${written ? " OR t.note LIKE ? ESCAPE '\\'" : ''})`);
+    params.push(from, range?.to ?? from, ...(written ? [contains(written)] : []));
   }
   for (const word of words) {
-    // `%` and `_` are SQL LIKE wildcards: unescaped, searching a literal "50%" would match "50" followed by
-    // anything (silent over-matching).
-    const like = `%${word.text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+    const like = contains(word.text);
     const text = `t.note LIKE ? ESCAPE '\\' OR c.name LIKE ? ESCAPE '\\' OR pc.name LIKE ? ESCAPE '\\' OR a.name LIKE ? ESCAPE '\\' OR ta.name LIKE ? ESCAPE '\\' OR t.id IN (
       SELECT e.transaction_id FROM person_ledger_entries e JOIN people p ON p.id = e.person_id
       WHERE e.transaction_id IS NOT NULL AND p.name LIKE ? ESCAPE '\\')`;
@@ -221,7 +220,7 @@ function searchFilter(
 
 /**
  * Cross-period search: each word must match note, category name, account (either transfer side) or the friend it is with;
- * numbers also match the amount, a day ("24 sep") the date (parseSearchQuery). Deliberately not period-scoped.
+ * numbers also match the amount, a day ("24 sep") or a month ("sep 2025") the date (parseSearchQuery). Deliberately not period-scoped.
  */
 export async function searchTransactions(
   query: string,

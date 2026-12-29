@@ -97,6 +97,38 @@ it('shows fifty more under the first ones without a loading state, and starts ov
   expect(mockSearch).toHaveBeenLastCalledWith('coffees', 51);
 });
 
+it('adds one batch on a double tap, and keeps the list when the next batch cannot be read', async () => {
+  const all = Array.from({ length: 200 }, (_, i) => row(`r${i}`));
+  mockSearch.mockImplementation(async (_query, limit) => all.slice(0, limit as number));
+  await act(async () => hook.result.current.open());
+  type('coffee');
+  await wait(300);
+  mockSearch.mockRejectedValueOnce(new Error('db locked'));
+  await act(async () => hook.result.current.showMore('coffee'));
+  expect(hook.result.current).toMatchObject({ moreFailed: true, failed: false, capped: true });
+  expect(hook.result.current.results).toHaveLength(50);
+  await act(async () => {
+    await Promise.all([hook.result.current.showMore('coffee'), hook.result.current.showMore('coffee')]);
+  });
+  expect(hook.result.current.moreFailed).toBe(false);
+  expect(hook.result.current.results).toHaveLength(100);
+});
+
+it('drops a batch still loading when the text changes', async () => {
+  let finish!: (rows: Transaction[]) => void;
+  mockSearch.mockResolvedValue(Array.from({ length: 51 }, (_, i) => row(`r${i}`)));
+  await act(async () => hook.result.current.open());
+  type('coffee');
+  await wait(300);
+  mockSearch.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+  act(() => void hook.result.current.showMore('coffee'));
+  mockSearch.mockResolvedValue([row('tea')]);
+  type('teas');
+  await wait(300);
+  await act(async () => finish([row('late')]));
+  expect(hook.result.current.results.map((r) => r.id)).toEqual(['tea']);
+});
+
 it('still lists the matches when their totals cannot be read', async () => {
   const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
   mockTotals.mockRejectedValueOnce(new Error('db locked'));

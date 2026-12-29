@@ -53,6 +53,7 @@ export const styles = themedStyles(() =>
       color: theme.colors.textPrimary,
       fontVariant: ['tabular-nums'],
     },
+    searchMoreError: { marginTop: 10, marginHorizontal: 16, textAlign: 'center' },
     // Search before anything is typed: what it looks at, things to try, and past searches.
     searchEmpty: { alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 8 },
     searchEmptyTitle: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },

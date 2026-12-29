@@ -7,6 +7,8 @@ jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => {} }
 jest.mock('./spendAlerts', () => ({
   queueSpendAlerts: jest.fn(async () => {}),
   recheckSpendAlerts: jest.fn(async () => {}),
+  rearmAfterDelete: jest.fn(async () => {}),
+  recheckAfterUndo: jest.fn(async () => {}),
 }));
 
 import { CREATE_TABLES_SQL } from './schema';

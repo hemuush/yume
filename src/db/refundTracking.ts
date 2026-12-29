@@ -3,6 +3,8 @@ import { sensitiveOf } from './spendSql';
 import { newId } from '@/lib/id';
 import { assertValidIsoDate, toLocalIsoDate } from '@/lib/date';
 import { rebuildAttentionNotificationsAfterCommit, rebuildNotificationsAfterCommit } from './afterCommit';
+import type { TransactionRow } from './rows';
+import { recheckSpendAlerts } from './spendAlerts';
 import { assertValidTransactionInput, insertTransactionRow } from './transactions';
 
 export interface ExpectedRefund {
@@ -317,7 +319,7 @@ export async function closeExpectedRefund(transactionId: string): Promise<void> 
   await rebuildAttentionNotificationsAfterCommit('refundAlerts');
 }
 export async function undoRefundReceipt(receiptId: string): Promise<void> {
-  let deletedEntry = false;
+  const deleted: TransactionRow[] = [];
   await (
     await getDb()
   ).withTransactionAsync(async (db) => {
@@ -329,14 +331,19 @@ export async function undoRefundReceipt(receiptId: string): Promise<void> {
     if (!row) throw new Error('This receipt has already been removed.');
     await db.runAsync('DELETE FROM refund_receipts WHERE id = ?', [receiptId]);
     if (row.created_transaction) {
+      deleted.push(
+        ...(await db.getAllAsync<TransactionRow>('SELECT * FROM transactions WHERE id = ?', [
+          row.transaction_id,
+        ]))
+      );
       await db.runAsync('DELETE FROM transactions WHERE id = ?', [row.transaction_id]);
-      deletedEntry = true;
     }
     await db.runAsync('UPDATE refund_expectations SET closed = 0 WHERE id = ?', [row.expectation_id]);
     await settleExpectationOn(db, row.expectation_id);
   });
-  // The mirror of receiveRefund: removing an entry can also bring back today's log nudge.
-  if (deletedEntry) await rebuildNotificationsAfterCommit();
+  // The mirror of receiveRefund: removing an entry can also bring back today's log nudge, and without the refund the
+  // category's budget can be used up again.
+  if (deleted.length > 0) await recheckSpendAlerts(deleted);
   else await rebuildAttentionNotificationsAfterCommit('refundAlerts');
 }
 export async function refundCandidates(transactionId: string) {

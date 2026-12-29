@@ -14,10 +14,25 @@ import {
   restoreTransaction,
   updateTransaction,
 } from '@/db/ledger';
-import { createBudget } from '@/db/budgets';
+import { createBudget, listBudgetsForMonth, updateBudget } from '@/db/budgets';
+import {
+  createPerson,
+  deleteLedgerEntry,
+  getPersonLedger,
+  recordMoneyGivenToPerson,
+  restoreLedgerEntry,
+  undoLedgerEntryEdit,
+  updateLedgerEntry,
+} from '@/db/people';
 import { resolveQueuedSpendAlerts } from '@/db/queuedSpendAlerts';
 import { restoreDeletedEntry } from '@/db/recentlyDeleted';
-import { getAlertQueue, getBudgetNudgesSent, resetSettingsCache, setAlertQueue } from '@/db/settings';
+import {
+  addBudgetNudgesSent,
+  getAlertQueue,
+  getBudgetNudgesSent,
+  resetSettingsCache,
+  setAlertQueue,
+} from '@/db/settings';
 import { toLocalIsoDate } from '@/lib/date';
 
 const today = toLocalIsoDate(new Date());
@@ -111,4 +126,75 @@ it('keeps an alert counted when it is only hidden, or the budget went from close
   await spend(300000);
   expect(await resolveQueuedSpendAlerts([near])).toEqual([]);
   expect(await getBudgetNudgesSent()).toHaveLength(2);
+});
+
+describe('a budget back under its limit without an edit of the entry', () => {
+  /** What every reminder rebuild does first (the rebuild itself is mocked here). */
+  const rebuild = async () => resolveQueuedSpendAlerts(await getAlertQueue());
+
+  it('says it again at a raised limit', async () => {
+    await spend(1100000);
+    await show();
+    await setAlertQueue([]);
+    const [{ budget }] = await listBudgetsForMonth();
+    await updateBudget(budget.id, { limitAmountMinor: 2000000, rollover: false });
+    await rebuild();
+    expect(await getBudgetNudgesSent()).toEqual([]);
+    await spend(1000000);
+    expect(await budgetAlerts()).toEqual(['Food is ₹1,000 over budget']);
+  });
+
+  it('keeps the 80% alert counted while the budget stays above 80%', async () => {
+    await spend(1100000);
+    await setAlertQueue([]);
+    const [{ budget }] = await listBudgetsForMonth();
+    await updateBudget(budget.id, { limitAmountMinor: 1200000, rollover: false });
+    await rebuild();
+    expect(await getBudgetNudgesSent()).toEqual([`${budget.id}:${budget.periodMonth}:near`]);
+  });
+
+  it('leaves an earlier month and a budget with a waiting alert alone', async () => {
+    await addBudgetNudgesSent(['old:2020-01:over']);
+    await rebuild();
+    expect(await getBudgetNudgesSent()).toEqual(['old:2020-01:over']);
+    await spend(850000);
+    await rebuild();
+    expect((await getBudgetNudgesSent()).length).toBe(2);
+  });
+
+  it('gives it back when money given to a friend is taken off, and does not repeat it on undo', async () => {
+    const asha = await createPerson({ name: 'Asha' });
+    await recordMoneyGivenToPerson({
+      personId: asha.id,
+      accountId: bank,
+      categoryId: food,
+      amountMinor: 1100000,
+      date: today,
+    });
+    await show();
+    await setAlertQueue([]);
+    const [entry] = await getPersonLedger(asha.id);
+    const undo = await deleteLedgerEntry(entry.id);
+    expect(await getBudgetNudgesSent()).toEqual([]);
+    await restoreLedgerEntry(undo);
+    expect(await budgetAlerts()).toEqual([]);
+    expect(await getBudgetNudgesSent()).toHaveLength(2);
+  });
+
+  it('checks an entry with a friend that is edited upward, and its undo', async () => {
+    const asha = await createPerson({ name: 'Asha' });
+    await recordMoneyGivenToPerson({
+      personId: asha.id,
+      accountId: bank,
+      categoryId: food,
+      amountMinor: 100000,
+      date: today,
+    });
+    const [entry] = await getPersonLedger(asha.id);
+    const before = await updateLedgerEntry(entry.id, { amountMinor: 1100000, date: today, note: '' });
+    expect(await budgetAlerts()).toEqual(['Food is ₹1,000 over budget']);
+    await undoLedgerEntryEdit(before);
+    expect(await budgetAlerts()).toEqual([]);
+    expect(await getBudgetNudgesSent()).toEqual([]);
+  });
 });

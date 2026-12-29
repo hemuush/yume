@@ -206,6 +206,43 @@ describe('searchTransactions', () => {
     expect(await searchTransactions('24 sep 2024', 50, '2026-09-26')).toEqual([]);
   });
 
+  it('also finds an entry whose note names the month, paid in another one', async () => {
+    const add = (note: string, date: string) =>
+      createTransaction({
+        type: 'expense',
+        accountId: bankId,
+        categoryId: groceriesId,
+        amountMinor: 9900,
+        date,
+        note,
+      });
+    await add('Milk bill Jul 2025', '2025-08-01');
+    await add('Bread', '2025-08-02');
+    expect((await searchTransactions('jul 2025', 50, '2026-09-26')).map((t) => t.note)).toEqual([
+      'Milk bill Jul 2025',
+    ]);
+    expect((await getSearchTotals('jul 2025', '2026-09-26')).count).toBe(1);
+    // Without the year a day is only a day.
+    expect(await searchTransactions('milk 1 jul', 50, '2026-09-26')).toEqual([]);
+  });
+
+  it('finds a renamed or archived friend, and a name typed with a wildcard only as it is written', async () => {
+    const friends = await createCategory({ name: 'Chums', kind: 'expense' });
+    const person = await createPerson({ name: 'Zoya_K' });
+    await recordMoneyGivenToPerson({
+      personId: person.id,
+      accountId: bankId,
+      categoryId: friends.id,
+      amountMinor: 1000,
+      date: '2026-09-14',
+    });
+    expect(await searchTransactions('zoya_k')).toHaveLength(1);
+    expect(await searchTransactions('zoya%k')).toEqual([]);
+    await mockTestDb.runAsync("UPDATE people SET name = 'Zara', archived = 1 WHERE id = ?", [person.id]);
+    expect(await searchTransactions('zara')).toHaveLength(1);
+    expect(await searchTransactions('zoya')).toEqual([]);
+  });
+
   it('adds up everything that matched, past the list’s limit, refunds and transfers apart', async () => {
     const trip = await createCategory({ name: 'Goa trip', kind: 'expense' });
     const usd = await createAccount({ name: 'Travel USD', type: 'bank', currency: 'USD' });

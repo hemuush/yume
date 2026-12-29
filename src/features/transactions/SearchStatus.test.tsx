@@ -78,6 +78,16 @@ describe('search, with results', () => {
     expect(shown).toContain('₹12,340 spent · ₹500 received · 2 not counted');
   });
 
+  it('names refunds and transfers, and says nothing of money when nothing is counted', () => {
+    const none = { count: 1, spentMinor: 0, receivedMinor: 0, movedMinor: 0, leftOut: 0 };
+    const line = (over: object) =>
+      texts(render({ query: 'x1', resultCount: 1, totals: { ...none, ...over } }));
+    expect(line({ spentMinor: -5000 })).toContain('₹50 refunded');
+    expect(line({ movedMinor: 900000000000 })).toContain('₹9,00,00,00,000 moved');
+    expect(line({ leftOut: 1 })).toContain('1 not counted');
+    expect(line({})).toEqual(['1 match']);
+  });
+
   it('is announced to a screen reader as it changes', () => {
     const r = render({ query: 'food', resultCount: 3 });
     const line = r.root.findAllByType(Text).find((t) => [t.props.children].flat().join('') === '3 matches')!;

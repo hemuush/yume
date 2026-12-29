@@ -8,9 +8,9 @@ const MONTH =
 const DAY_MONTH_NAME = new RegExp(`(?:^|\\s)(\\d{1,2})(?:st|nd|rd|th)?\\s+${MONTH}(?=\\s|$)`, 'i');
 const MONTH_NAME_DAY = new RegExp(`(?:^|\\s)${MONTH}\\s+(\\d{1,2})(?:st|nd|rd|th)?(?=\\s|$)`, 'i');
 const DAY_SLASH_MONTH = /(?:^|\s)(\d{1,2})[/.-](\d{1,2})(?=\s|$)/;
-// The same days with a year: "24 sep 2025", "sep 24, 2025", "24/9/2025", "24/9/25", "2025-09-24"; and a month of one year: "sep 2025".
+// The same days with a year: "24 sep 2025", "24-Sep-2025", "sep 24, 2025", "24/9/2025", "24/9/25", "2025-09-24"; and a month of one year: "sep 2025".
 const DAY_MONTH_YEAR = new RegExp(
-  `(?:^|\\s)(\\d{1,2})(?:st|nd|rd|th)?\\s+${MONTH},?\\s+(\\d{4})(?=\\s|$)`,
+  `(?:^|\\s)(\\d{1,2})(?:st|nd|rd|th)?[\\s-]+${MONTH}(?:,?\\s+|-)(\\d{4})(?=\\s|$)`,
   'i'
 );
 const MONTH_DAY_YEAR = new RegExp(
@@ -93,6 +93,14 @@ function readWithYear(
   const from = new Date(year, monthOf(month[1]) - 1, 1);
   const to = new Date(year, monthOf(month[1]), 0);
   return { found: month[0], date: null, range: { from: toLocalIsoDate(from), to: toLocalIsoDate(to) } };
+}
+
+/**
+ * The day or month as it was typed when it has a year ("sep 2025"), or null. A note often says the month it is for
+ * ("Salary Sep 2025", paid on 1 October), so such an entry matches by its note too.
+ */
+export function writtenDate(query: string, today: string = toLocalIsoDate(new Date())): string | null {
+  return readWithYear(` ${query.trim()} `, today)?.found.trim() ?? null;
 }
 
 /**

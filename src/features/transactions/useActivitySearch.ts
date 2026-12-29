@@ -35,6 +35,9 @@ export function useActivitySearch(hideAmounts = false) {
   const [capped, setCapped] = useState(false);
   const [totals, setTotals] = useState<SearchTotals | null>(null);
   const held = useRef(SEARCH_RESULT_LIMIT);
+  /** The next batch could not be read; what was listed stays. */
+  const [moreFailed, setMoreFailed] = useState(false);
+  const addingMore = useRef(false);
   // Shared by the typing effect and edits/deletes made from a search result, so the list never shows a
   // stale or deleted row. Closing/clearing the box bumps it too.
   const seq = useRef(0);
@@ -42,6 +45,7 @@ export function useActivitySearch(hideAmounts = false) {
     async (trimmed: string, { quiet = false }: { quiet?: boolean } = {}) => {
       const mine = ++seq.current;
       setFailed(false);
+      setMoreFailed(false);
       if (trimmed.length < SEARCH_MIN_CHARS) {
         setResults([]);
         setCapped(false);
@@ -65,7 +69,10 @@ export function useActivitySearch(hideAmounts = false) {
           setResultScope({ query: trimmed, hideAmounts });
         }
       } catch {
-        if (mine === seq.current) {
+        if (mine === seq.current && quiet) {
+          held.current = Math.max(SEARCH_RESULT_LIMIT, limit - SEARCH_RESULT_LIMIT);
+          setMoreFailed(true);
+        } else if (mine === seq.current) {
           setResults([]);
           setCapped(false);
           setTotals(null);
@@ -81,9 +88,13 @@ export function useActivitySearch(hideAmounts = false) {
 
   /** The next batch, under the ones already listed: nothing on screen is taken away while it loads. */
   const showMore = useCallback(
-    (trimmed: string) => {
+    async (trimmed: string) => {
+      // A second tap while it loads would skip a batch.
+      if (addingMore.current) return;
+      addingMore.current = true;
       held.current += SEARCH_RESULT_LIMIT;
-      return run(trimmed, { quiet: true });
+      await run(trimmed, { quiet: true });
+      addingMore.current = false;
     },
     [run]
   );
@@ -186,6 +197,7 @@ export function useActivitySearch(hideAmounts = false) {
     /** Null while searching, or when they could not be read. */
     totals: matching ? totals : null,
     showMore,
+    moreFailed: matching && moreFailed,
     recent,
     open,
     close,
