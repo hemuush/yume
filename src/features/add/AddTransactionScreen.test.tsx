@@ -95,6 +95,7 @@ const category = (id: string, name: string, kind: 'expense' | 'income') => ({
   parentId: null,
   archived: false,
 });
+jest.mock('@/db/dueRule', () => ({ findDueRule: async () => null, unsettleOccurrence: jest.fn() }));
 jest.mock('@/db/ledger', () => ({
   listAccounts: jest.fn(async () => [account('bank', 'Bank'), account('cash', 'Cash', 'cash')]),
   listCategories: jest.fn(async () => [

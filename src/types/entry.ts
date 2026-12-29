@@ -21,6 +21,8 @@ export interface StagedTx {
   /** Money back for a purchase: saved as money in against its expense category. */
   isRefund?: boolean;
   paymentMode?: PaymentMode | null;
+  /** The scheduled payment the person said this is, while saving; never in a draft. */
+  settles?: { ruleId: string; dueDate: string };
   /** What is left of the investments this entry takes money out of, as answered while saving; never in a draft. */
   holdingsLeft?: { accountId: string; valueMinor: number; units?: number | null }[];
 }

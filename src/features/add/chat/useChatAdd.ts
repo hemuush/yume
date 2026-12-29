@@ -14,6 +14,7 @@ import {
 } from '@/db/ledger';
 import { listPeople } from '@/db/people';
 import { useWithdrawalAsk } from '@/features/investments/useWithdrawalAsk';
+import { askWhichAreScheduled } from '@/features/recurring/askIfScheduled';
 import { persistStaged } from '@/features/add/saveEntry';
 import { formToStaged, repeatKey, savedAlready } from '@/features/add/addEntry';
 import { getSplitParts, saveSplit } from '@/db/splits';
@@ -669,8 +670,11 @@ export function useChatAdd() {
       }
     }
     // Money out of an investment: what is left of it is asked for, and saved with the entry.
-    const asked = await askWithdrawals([row], accounts);
-    if (!asked || !mounted.current) return;
+    const answered = await askWithdrawals([row], accounts);
+    if (!answered || !mounted.current) return;
+    // One that looks like a scheduled payment due about now: is it that one, or a separate entry?
+    const asked = await askWhichAreScheduled(answered);
+    if (!mounted.current) return;
     setSaving(true);
     try {
       const id = await persistStaged(asked[0], categories);

@@ -1,4 +1,4 @@
-import { rebuildNotificationsAfterCommit } from './afterCommit';
+import { rebuildAttentionNotificationsAfterCommit, rebuildNotificationsAfterCommit } from './afterCommit';
 import { assertDefaultCurrencyAccount } from './currencyInvariant';
 import { found } from './found';
 import { TransactionRow } from './rows';
@@ -8,6 +8,7 @@ import { captureRow, restoreRow, RowSnapshot } from './undoSnapshot';
 import { Transaction, TransactionType, PaymentMode } from '@/types';
 import { toLocalIsoDate } from '@/lib/date';
 
+import { settleOccurrenceOn } from './dueRule';
 import { queueSpendAlerts } from './spendAlerts';
 import { recordHoldingLeftOn } from './valuations';
 import { keepDeletedEntry, forgetDeletedEntry, assertRestorableEntry } from './recentlyDeleted';
@@ -43,7 +44,7 @@ export async function insertTransactionRow(db: AppDb, input: CreateTransactionIn
       input.loanPaymentId ?? null,
       input.splitId ?? null,
       input.isRefund ? 1 : 0,
-      input.ruleId ?? null,
+      input.settles?.ruleId ?? input.ruleId ?? null,
     ]
   );
   return id;
@@ -80,11 +81,13 @@ export async function createTransaction(input: CreateTransactionInput): Promise<
     const id = await insertTransactionRow(tx, input);
     const row = await tx.getFirstAsync<TransactionRow>('SELECT * FROM transactions WHERE id = ?', [id]);
     created = rowToTransaction(found(row, 'entry'));
+    if (input.settles) await settleOccurrenceOn(tx, input.settles);
     for (const left of input.holdingsLeft ?? []) await recordHoldingLeftOn(tx, left);
     await input.afterWrite?.(tx);
   });
   const result = found<Transaction>(created, 'entry');
   await checkOverspendForNewTransaction(input);
+  if (input.settles) await rebuildAttentionNotificationsAfterCommit('recurringAlerts');
   return result;
 }
 

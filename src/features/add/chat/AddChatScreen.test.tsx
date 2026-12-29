@@ -201,6 +201,7 @@ const mockCategories = [
 let mockUsual: unknown[] = [];
 let mockFrequent: number[] = [];
 let mockLastAccount: string | null = null;
+jest.mock('@/db/dueRule', () => ({ findDueRule: async () => null, unsettleOccurrence: jest.fn() }));
 jest.mock('@/db/ledger', () => ({
   listAccounts: jest.fn(async () => mockAccounts),
   listCategories: jest.fn(async () => mockCategories),

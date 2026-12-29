@@ -58,6 +58,7 @@ jest.mock('@/features/recurring/RuleModal', () => ({
   },
 }));
 const mockLink = { current: null as null | { kind: string; loanPaymentId?: string }, fail: false };
+jest.mock('@/db/dueRule', () => ({ findDueRule: async () => null, unsettleOccurrence: jest.fn() }));
 jest.mock('@/db/ledger', () => ({
   createTransaction: jest.fn(async () => ({ id: 'again' })),
   deleteTransaction: jest.fn(),

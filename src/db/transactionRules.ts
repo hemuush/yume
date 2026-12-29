@@ -26,6 +26,8 @@ export interface CreateTransactionInput {
   isRefund?: boolean;
   /** Set by the recurring-rule runner on the entries it posts, so Activity can call a SIP a SIP. */
   ruleId?: string | null;
+  /** The scheduled payment this entry is, by the person's own yes: it is linked to it, and the schedule moves on. */
+  settles?: { ruleId: string; dueDate: string } | null;
 }
 
 export async function assertActiveRuleTargets(

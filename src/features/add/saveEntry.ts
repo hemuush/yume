@@ -72,6 +72,7 @@ export async function persistStaged(
     note: r.note,
     isRefund: !!r.isRefund,
     paymentMode: r.paymentMode,
+    ...(r.settles ? { settles: r.settles } : {}),
     ...(r.holdingsLeft ? { holdingsLeft: r.holdingsLeft } : {}),
     ...checkpoint,
   });

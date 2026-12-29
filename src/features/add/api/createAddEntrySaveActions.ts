@@ -10,6 +10,7 @@ import { splitProblem, splitProblemText, toSplitParts } from '@/features/add/spl
 import { persistStaged } from '@/features/add/saveEntry';
 import { showAlert } from '@/components/AppDialog';
 import type { Staged } from '@/types/entry';
+import { askWhichAreScheduled } from '@/features/recurring/askIfScheduled';
 import type { useWithdrawalAsk } from '@/features/investments/useWithdrawalAsk';
 import type { createAddEntrySaveCompletion } from '@/features/add/api/createAddEntrySaveCompletion';
 import type { createAddEntryStagingActions } from '@/features/add/api/createAddEntryStagingActions';
@@ -147,8 +148,11 @@ export function createAddEntrySaveActions(input: Input) {
     }
 
     // Money out of an investment: what is left of it is asked for, and saved with the entry.
-    const asked = await input.withdrawals.askWithdrawals(pending, accounts);
-    if (!asked || !mountedRef.current) return;
+    const answered = await input.withdrawals.askWithdrawals(pending, accounts);
+    if (!answered || !mountedRef.current) return;
+    // One that looks like a scheduled payment due about now: is it that one, or a separate entry?
+    const asked = await askWhichAreScheduled(answered);
+    if (!mountedRef.current) return;
 
     setSaving(true);
     let saved = 0;

@@ -4,6 +4,8 @@ import { openAdd } from '@/lib/openAdd';
 import { ActionSheet, ActionSheetItem } from '@/components/ActionSheet';
 import { useUndoToast } from '@/components/UndoToast';
 import { createTransaction, deleteTransaction, getRepeatEntries, RepeatEntry } from '@/db/ledger';
+import { unsettleOccurrence } from '@/db/dueRule';
+import { askIfScheduled } from '@/features/recurring/askIfScheduled';
 import { formatMaskableMoney } from '@/lib/money';
 import { usePrivacy } from '@/theme/PrivacyContext';
 import { categoryPath, categorySentence } from '@/lib/categoryLabel';
@@ -65,20 +67,23 @@ export function RepeatEntrySheet({
     if (saving.current) return;
     saving.current = true;
     try {
-      const tx = await createTransaction({
+      const input = {
         type: entry.type,
         accountId: entry.accountId,
         categoryId: entry.categoryId,
         amountMinor: entry.amountMinor,
         date: toLocalIsoDate(new Date()),
         note: entry.note,
-      });
+      };
+      const due = await askIfScheduled(input);
+      const tx = await createTransaction({ ...input, ...(due ? { settles: due } : {}) });
       haptics.confirm();
       emitTransactionsChanged();
       onLogged?.();
       showUndo(`Logged ${repeatEntryLabel(entry, hideAmounts)}`, async () => {
         try {
           await deleteTransaction(tx.id, { keep: false });
+          if (due) await unsettleOccurrence(due);
           emitTransactionsChanged();
         } catch (e) {
           showAlert('Couldn’t undo', errorMessage(e));

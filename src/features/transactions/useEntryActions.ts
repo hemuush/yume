@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { showAlert } from '@/components/AppDialog';
 import { useUndoToast } from '@/components/UndoToast';
 import { createTransaction, deleteTransaction, restoreTransaction } from '@/db/ledger';
+import { unsettleOccurrence } from '@/db/dueRule';
 import { undoInstallmentPayment } from '@/db/loans';
 import { undoPersonTransaction } from '@/db/people';
 import { undoRefundReceipt } from '@/db/refundTracking';
 import { deleteSplit, restoreSplit } from '@/db/splits';
 import { trackedSource, valueKeptNotice } from '@/features/investments/trackedSource';
+import { askIfScheduled } from '@/features/recurring/askIfScheduled';
 import { pushOnce } from '@/lib/pushOnce';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { emitTransactionsChanged } from '@/lib/dataEvents';
@@ -59,7 +61,7 @@ export function useEntryActions(tx: Transaction | null, onChanged: () => void) {
           );
           return;
         }
-        const again = await createTransaction({
+        const entry = {
           type: tx.type,
           accountId: tx.accountId,
           toAccountId: tx.toAccountId,
@@ -70,12 +72,15 @@ export function useEntryActions(tx: Transaction | null, onChanged: () => void) {
           // A refund logged again is still a refund, not ordinary income.
           isRefund: tx.isRefund,
           paymentMode: tx.paymentMode,
-        });
+        };
+        const due = await askIfScheduled(entry);
+        const again = await createTransaction({ ...entry, ...(due ? { settles: due } : {}) });
         haptics.confirm();
         emitTransactionsChanged();
         onChanged();
         showUndo('Logged again for today', async () => {
           await deleteTransaction(again.id, { keep: false });
+          if (due) await unsettleOccurrence(due);
           emitTransactionsChanged();
           onChanged();
         });
