@@ -6,7 +6,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { withPressed } from '@/lib/pressed';
 import { useFontScale } from '@/hooks/useFontScale';
 import { Text } from '@/components/Text';
-import { getEntryRule, type EntryRule } from '@/db/entryRule';
+import { findSameSchedule, getEntryRule, type EntryRule } from '@/db/entryRule';
 import { getTransactionLink, type TransactionLink } from '@/db/ledger';
 import { Account, Category, Transaction } from '@/types';
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -65,6 +65,9 @@ export function TransactionDetailModal({
   const [from, setFrom] = useState<EntryRule | null | undefined>(undefined);
   // The rule sheet is open on that schedule, rather than on a new one made from this entry.
   const [fromOpen, setFromOpen] = useState(false);
+  // A running schedule just like this entry, which can be opened instead of making a second one.
+  const [same, setSame] = useState<EntryRule | null>(null);
+  const [sameOpen, setSameOpen] = useState(false);
   const [refundRequest, setRefundRequest] = useState<{
     transactionId: string;
     sequence: number;
@@ -100,6 +103,7 @@ export function TransactionDetailModal({
   useEffect(() => {
     setAskDelete(false);
     setRuleOpen(false);
+    setSameOpen(false);
     setScheduled(null);
     setRefundRequest(undefined);
     setLinkFailed(false);
@@ -124,8 +128,20 @@ export function TransactionDetailModal({
   useEffect(() => {
     setFrom(ruleId ? undefined : null);
     setFromOpen(false);
-    if (!ruleId) return;
+    setSame(null);
+    if (!tx) return;
     let alive = true;
+    // Not being able to look must not stand in the way of scheduling it.
+    findSameSchedule(tx).then(
+      (found) => {
+        if (alive) setSame(found);
+      },
+      () => {}
+    );
+    if (!ruleId)
+      return () => {
+        alive = false;
+      };
     getEntryRule(ruleId)
       .then((found) => {
         if (alive) setFrom(found);
@@ -168,14 +184,38 @@ export function TransactionDetailModal({
     setFromOpen(true);
     setRuleOpen(true);
   };
+  /** A new schedule from this entry, unless one just like it is running: then that is said first. */
+  const schedule = () => {
+    if (!same) {
+      setRuleOpen(true);
+      return;
+    }
+    showAlert(
+      'Already scheduled',
+      `${same.name} is scheduled with the same amount, next on ${weekdayDayMonthMaybeYear(same.rule.nextRunDate)}. A second one would record it twice.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Add another', onPress: () => setRuleOpen(true) },
+        {
+          text: 'Open it',
+          onPress: () => {
+            setSameOpen(true);
+            setRuleOpen(true);
+          },
+        },
+      ]
+    );
+  };
   /** Changed, paused, deleted or put back: the row shows, and opens, the schedule as it is now. */
   const rereadFrom = () => {
     if (tx.ruleId) void getEntryRule(tx.ruleId).then(setFrom, () => {});
+    void findSameSchedule(tx).then(setSame, () => {});
     emitTransactionsChanged();
   };
   const closeRule = () => {
     setRuleOpen(false);
     setFromOpen(false);
+    setSameOpen(false);
   };
 
   // The entry card, contextual actions and details share one scrollable sheet.
@@ -210,7 +250,7 @@ export function TransactionDetailModal({
         short: 'Schedule',
         label: 'Schedule it',
         sub: 'Yume logs it for you on a schedule',
-        onPress: () => setRuleOpen(true),
+        onPress: schedule,
       },
     (canEdit || link?.kind === 'refund-expected') &&
       tx.type === 'expense' &&
@@ -450,14 +490,14 @@ export function TransactionDetailModal({
       <RuleModal
         backLabel="Back to entry"
         visible={ruleOpen}
-        editing={fromOpen && from ? from.rule : null}
+        editing={sameOpen && same ? same.rule : fromOpen && from ? from.rule : null}
         accounts={accounts}
         categories={categories}
         prefill={rulePrefill}
         onClose={closeRule}
         onSaved={(saved) => {
           closeRule();
-          if (fromOpen) {
+          if (fromOpen || sameOpen) {
             rereadFrom();
             return;
           }

@@ -63,9 +63,47 @@ export async function findFutureChange(
   return later ? null : { ...found, change };
 }
 
-/** Changes the schedule, once the person has said so. Its dates and what is set for the next one alone stay. */
-export async function changeFutureOnes({ rule, change }: FutureChange): Promise<void> {
+/**
+ * Changes the schedule, once the person has said so. Its dates and what is set for the next one alone stay. Returns what
+ * puts it back, for undoing the edit this came from; anything changed again since is left as it is.
+ */
+export async function changeFutureOnes({ rule, change }: FutureChange): Promise<() => Promise<void>> {
   const latest = await getEntryRule(rule.id);
   if (!latest) throw new Error('That scheduled entry was deleted.');
   await updateRecurringRule(rule.id, { ...latest.rule, ...change });
+  const { amountMinor, accountId, toAccountId } = latest.rule;
+  const old: RuleFields = { amountMinor, accountId, toAccountId };
+  return async () => {
+    const now = await getEntryRule(rule.id);
+    if (!now) return;
+    const keys = (Object.keys(change) as (keyof RuleFields)[]).filter((k) => now.rule[k] === change[k]);
+    if (!keys.length) return;
+    await updateRecurringRule(rule.id, {
+      ...now.rule,
+      ...Object.fromEntries(keys.map((k) => [k, old[k]])),
+    });
+  };
+}
+
+/**
+ * A running schedule that already records this very entry (same kind, accounts, category, amount and note), so a second
+ * one isn't made for it by mistake. Null when there is none.
+ */
+export async function findSameSchedule(
+  entry: Entry & Pick<Transaction, 'categoryId' | 'note'>
+): Promise<EntryRule | null> {
+  const db = await getDb();
+  const row = await db.getFirstAsync<{ id: string }>(
+    `SELECT id FROM recurring_rules WHERE active = 1 AND type = ? AND account_id = ? AND to_account_id IS ?
+       AND category_id IS ? AND amount_minor = ? AND lower(trim(note)) = lower(?) LIMIT 1`,
+    [
+      entry.type,
+      entry.accountId,
+      entry.toAccountId ?? null,
+      entry.categoryId ?? null,
+      entry.amountMinor,
+      entry.note.trim(),
+    ]
+  );
+  return row ? getEntryRule(row.id) : null;
 }

@@ -131,9 +131,14 @@ export function createAddEntrySaveActions(input: Input) {
       });
       markJustAdded([editing.id]);
       goBackAfterSave();
-      showUndo('Changes saved', () => undoTransactionEdit(editing, savedEntry));
       // A price rise or a new account on a scheduled entry: the ones to come may need it too.
-      void askFutureOnes(editing, r);
+      const future = askFutureOnes(editing, r);
+      showUndo('Changes saved', async () => {
+        await undoTransactionEdit(editing, savedEntry);
+        await (
+          await future
+        )();
+      });
     } catch (e) {
       setError(errorMessage(e));
       setSaving(false);
@@ -162,7 +167,7 @@ export function createAddEntrySaveActions(input: Input) {
     if (!answered || !mountedRef.current) return;
     // One that looks like a scheduled payment due about now: is it that one, or a separate entry?
     const asked = await askWhichAreScheduled(answered);
-    if (!mountedRef.current) return;
+    if (!asked || !mountedRef.current) return;
 
     setSaving(true);
     let saved = 0;
