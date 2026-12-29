@@ -83,7 +83,7 @@ export function daysLeftOf(deletedAt: string, now: Date = new Date()): number {
   return Math.max(1, Math.ceil(KEEP_DAYS - age / DAY_MS));
 }
 
-async function restoreReferences(db: AppDb) {
+export async function restoreReferences(db: AppDb) {
   // Archived references are valid for historical restoration; only their existence and account type matter.
   const accounts = new Map(
     (await db.getAllAsync<{ id: string; type: string }>('SELECT id, type FROM accounts')).map((r) => [
@@ -127,8 +127,13 @@ function restoreNeeds(
   };
 }
 
-export async function assertRestorableEntry(db: AppDb, row: RowSnapshot['row']): Promise<void> {
-  const reason = restoreBlockedReason(row, await restoreReferences(db));
+export async function assertRestorableEntry(
+  db: AppDb,
+  row: RowSnapshot['row'],
+  /** Already read, when many go back together. */
+  references?: Awaited<ReturnType<typeof restoreReferences>>
+): Promise<void> {
+  const reason = restoreBlockedReason(row, references ?? (await restoreReferences(db)));
   if (reason) throw new Error(reason);
 }
 
