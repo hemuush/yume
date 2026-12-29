@@ -1,4 +1,5 @@
 import { Pressable, View } from 'react-native';
+import Feather from '@expo/vector-icons/Feather';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { JustAddedGlow } from '@/components/JustAddedGlow';
 import { Text } from '@/components/Text';
@@ -14,6 +15,22 @@ import type { Transaction } from '@/types';
 import { MARK, styles } from './TimelineDay.styles';
 import type { ValueNote } from './transactions.helpers';
 
+/** While selecting: a round tick where an entry's icon is. */
+export function Tick({ on }: { on: boolean }) {
+  return (
+    <View style={[styles.tick, on && styles.tickOn]}>
+      {on && <Feather name="check" size={14} color={theme.colors.onInk} />}
+    </View>
+  );
+}
+
+/** What a line is to a screen reader: a tick box while selecting, else a button. */
+export function tickProps(ticked: ReadonlySet<string> | undefined, id: string) {
+  return ticked
+    ? { accessibilityRole: 'checkbox' as const, accessibilityState: { checked: ticked.has(id) } }
+    : { accessibilityRole: 'button' as const };
+}
+
 /** Money moved between two of the person's accounts, or into and out of an investment. */
 export function TransferLine({
   tx,
@@ -21,6 +38,7 @@ export function TransferLine({
   amount,
   accountName,
   onPress,
+  ticked,
 }: {
   tx: Transaction;
   /** What it is to an investor; null between ordinary accounts. */
@@ -29,6 +47,8 @@ export function TransferLine({
   amount: string;
   accountName: (id: string) => string;
   onPress: (tx: Transaction) => void;
+  /** While selecting: the ticked entries' ids. */
+  ticked?: ReadonlySet<string>;
 }) {
   const { accent, secondary } = useAccent();
   const stacked = useStacked();
@@ -50,18 +70,24 @@ export function TransferLine({
     <Pressable
       onPress={() => onPress(tx)}
       style={withPressedTint(accent, [styles.line, stacked && styles.wrapLine])}
-      accessibilityRole="button"
+      {...tickProps(ticked, tx.id)}
       accessibilityLabel={`${amount} ${spoken}${note ? `, ${note}` : ''}`}
     >
       <JustAddedGlow ids={[tx.id]} surface="activity" />
       <View style={styles.lead}>
-        <CategoryIcon
-          name={role === 'invest' ? 'trending-up' : role === 'withdraw' ? 'trending-down' : 'swap-horizontal'}
-          color={secondary}
-          square={MARK}
-          size={14}
-          round
-        />
+        {ticked ? (
+          <Tick on={ticked.has(tx.id)} />
+        ) : (
+          <CategoryIcon
+            name={
+              role === 'invest' ? 'trending-up' : role === 'withdraw' ? 'trending-down' : 'swap-horizontal'
+            }
+            color={secondary}
+            square={MARK}
+            size={14}
+            round
+          />
+        )}
       </View>
       <View style={[styles.mid, stacked && styles.wideMid]}>
         <Text style={styles.name}>{text.title}</Text>

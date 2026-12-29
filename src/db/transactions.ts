@@ -227,7 +227,7 @@ export async function getTransactionLink(id: string): Promise<TransactionLink> {
 }
 
 /** getTransactionLink on a given handle, so deleteTransaction can run it inside its own transaction (reads run one at a time: a transaction handle can't take parallel ones). */
-async function transactionLinkOn(db: AppDb, id: string): Promise<TransactionLink> {
+export async function transactionLinkOn(db: AppDb, id: string): Promise<TransactionLink> {
   const loanRow = await db.getFirstAsync<{ id: string }>(
     'SELECT id FROM loan_payments WHERE transaction_id = ?',
     [id]
