@@ -349,7 +349,10 @@ export async function listLapsedBudgets(
 
 export type BudgetNudgeLevel = 'near' | 'over';
 /** A budget at or past this share of its limit gets one "getting close" notification. */
-const BUDGET_NUDGE_PCT = 80;
+export const BUDGET_NUDGE_PCT = 80;
+/** How a budget's notification is remembered as sent (`budget_nudges_sent` in settings). */
+export const budgetNudgeKey = (budgetId: string, periodMonth: string, level: BudgetNudgeLevel) =>
+  `${budgetId}:${periodMonth}:${level}`;
 
 /**
  * Which budget notification is due, given those already sent this month: one past BUDGET_NUDGE_PCT, one when

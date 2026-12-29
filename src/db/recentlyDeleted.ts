@@ -1,4 +1,4 @@
-import { rebuildNotificationsAfterCommit } from './afterCommit';
+import { recheckSpendAlerts } from './spendAlerts';
 import { getDb, AppDb } from './client';
 import { restoreRow, RowSnapshot } from './undoSnapshot';
 import { KEEP_DAYS, DAY_MS, retentionCutoff } from './deletedRetention';
@@ -136,6 +136,7 @@ export async function countDeletedEntries(now: Date = new Date()): Promise<numbe
 /** Puts one back exactly as it was, and takes it off the list. */
 export async function restoreDeletedEntry(id: string, now: Date = new Date()): Promise<void> {
   const db = await getDb();
+  let restored: RowSnapshot['row'][] = [];
   await db.withTransactionAsync(async (tx) => {
     const kept = await tx.getFirstAsync<{ snapshot: string }>(
       'SELECT snapshot FROM deleted_entries WHERE id = ? AND deleted_at >= ?',
@@ -183,8 +184,9 @@ export async function restoreDeletedEntry(id: string, now: Date = new Date()): P
       }
       await tx.runAsync('DELETE FROM deleted_entries WHERE id = ?', [entry.id]);
     }
+    restored = together.map((entry) => entry.row);
   });
-  await rebuildNotificationsAfterCommit();
+  await recheckSpendAlerts(restored);
 }
 
 /** Empties the list for good. */

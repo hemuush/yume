@@ -8,7 +8,13 @@ import { captureRow, restoreRow, RowSnapshot } from './undoSnapshot';
 import { Transaction, TransactionType, PaymentMode } from '@/types';
 import { toLocalIsoDate } from '@/lib/date';
 
-import { queueSpendAlerts } from './spendAlerts';
+import {
+  queueSpendAlerts,
+  rearmAfterDelete,
+  rearmBudgetAlerts,
+  recheckAfterUndo,
+  recheckSpendAlerts,
+} from './spendAlerts';
 import { keepDeletedEntry, forgetDeletedEntry, assertRestorableEntry } from './recentlyDeleted';
 import { rowToTransaction } from './transactionRow';
 import { assertValidTransactionInput, type CreateTransactionInput } from './transactionRules';
@@ -121,6 +127,8 @@ export async function assertEditableTransactionOn(
 export async function updateTransaction(id: string, input: UpdateTransactionInput): Promise<Transaction> {
   const db = await getDb();
   let updated: Transaction | null = null;
+  let before: TransactionRow | null = null;
+  let after: TransactionRow | null = null;
   await db.withTransactionAsync(async (tx) => {
     const current = await assertEditableTransactionOn(tx, id);
     if (
@@ -153,9 +161,25 @@ export async function updateTransaction(id: string, input: UpdateTransactionInpu
     );
     const row = await tx.getFirstAsync<TransactionRow>('SELECT * FROM transactions WHERE id = ?', [id]);
     updated = rowToTransaction(found(row, 'entry'));
+    before = current;
+    after = row;
   });
-  await rebuildNotificationsAfterCommit();
+  await checkAfterEdit(before, after);
   return found<Transaction>(updated, 'entry');
+}
+
+/** Budget and spending-jump checks after an edit that changed what was spent; a new note or account only rebuilds. */
+async function checkAfterEdit(before: TransactionRow | null, after: TransactionRow | null): Promise<void> {
+  if (
+    !before ||
+    !after ||
+    (['type', 'category_id', 'amount_minor', 'date', 'is_refund'] as const).every(
+      (column) => before[column] === after[column]
+    )
+  )
+    return rebuildNotificationsAfterCommit();
+  await rearmBudgetAlerts([before, after]);
+  await recheckSpendAlerts([after]);
 }
 
 /**
@@ -248,8 +272,10 @@ export async function deleteTransaction(
     if (keep) await keepDeletedEntry(tx, captured);
     snapshot = captured;
   });
+  const deleted = snapshot as unknown as RowSnapshot;
+  await rearmAfterDelete(deleted, [deleted.row]);
   await rebuildNotificationsAfterCommit();
-  return snapshot as unknown as RowSnapshot;
+  return deleted;
 }
 
 /** Undoes `deleteTransaction` — re-inserts the exact row, never a fresh one, and takes it off Recently deleted. */
@@ -260,5 +286,5 @@ export async function restoreTransaction(snapshot: RowSnapshot): Promise<void> {
     await restoreRow(tx, snapshot);
     await forgetDeletedEntry(tx, String(snapshot.row.id));
   });
-  await rebuildNotificationsAfterCommit();
+  await recheckAfterUndo(snapshot, [snapshot.row]);
 }
