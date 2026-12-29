@@ -117,14 +117,23 @@ export async function saveSplit(input: SaveSplitInput): Promise<string> {
   return splitId;
 }
 
-/** Undoes an edit of a split (or splitting an entry): the parts it saved go, and the rows it replaced come back. */
-export async function undoSplitEdit(splitId: string, replaced: RowSnapshot[]): Promise<void> {
+/**
+ * Undoes an edit of a split (or splitting an entry): the parts it saved go, and the rows it replaced come back. `saved`
+ * is those parts as the edit left them; once any was changed again since, the undo is refused rather than losing that.
+ */
+export async function undoSplitEdit(
+  splitId: string,
+  replaced: RowSnapshot[],
+  saved?: Transaction[]
+): Promise<void> {
   const db = await getDb();
   await db.withTransactionAsync(async (tx) => {
     const parts = await tx.getAllAsync<{ id: string }>('SELECT id FROM transactions WHERE split_id = ?', [
       splitId,
     ]);
     if (!parts.length) throw new Error('This split was deleted since.');
+    if (saved && partsKey(await splitPartsOn(tx, splitId)) !== partsKey(saved))
+      throw new Error('This split has changed again since.');
     for (const part of parts) await assertEditableTransactionOn(tx, part.id, true);
     for (const row of replaced) await assertRestorableEntry(tx, row.row);
     await tx.runAsync('DELETE FROM transactions WHERE split_id = ?', [splitId]);
@@ -138,7 +147,16 @@ export async function undoSplitEdit(splitId: string, replaced: RowSnapshot[]): P
 
 /** A split's parts, biggest first. */
 export async function getSplitParts(splitId: string): Promise<Transaction[]> {
-  const db = await getDb();
+  return splitPartsOn(await getDb(), splitId);
+}
+
+/** What an edit form or a bulk move can change about a split, to tell whether it still is as it was saved. */
+const partsKey = (parts: Transaction[]) =>
+  JSON.stringify(
+    parts.map((p) => [p.id, p.accountId, p.categoryId, p.amountMinor, p.date, p.note, p.paymentMode]).sort()
+  );
+
+async function splitPartsOn(db: AppDb, splitId: string): Promise<Transaction[]> {
   const rows = await db.getAllAsync<TransactionRow>(
     'SELECT * FROM transactions WHERE split_id = ? ORDER BY amount_minor DESC, created_at ASC',
     [splitId]

@@ -4,7 +4,7 @@ import { getDb, AppDb } from './client';
 import { newId } from '@/lib/id';
 import { Person, PersonLedgerEntry } from '@/types';
 import { checkOverspendForNewTransaction, assertValidTransactionInput } from './ledger';
-import { recheckSpendAlerts } from './spendAlerts';
+import { rearmAfterDelete, rearmBudgetAlerts, recheckAfterUndo, recheckSpendAlerts } from './spendAlerts';
 import { assertValidIsoDate } from '@/lib/date';
 import { MAX_AMOUNT_MINOR } from '@/lib/amountLimits';
 import { captureRow, restoreRows, RowSnapshot } from './undoSnapshot';
@@ -289,6 +289,31 @@ export async function recordMoneyReceivedFromPerson(input: {
   await rebuildNotificationsAfterCommit();
 }
 
+/** What each edit left behind, by the rows its undo gets: an entry changed again since is not put back over that. */
+const leftByEdit = new WeakMap<RowSnapshot[], string>();
+const editedFields = (rows: (RowSnapshot | null)[]) =>
+  JSON.stringify(rows.map((s) => s && [s.row.id, s.row.amount_minor, s.row.date, s.row.note]));
+
+/** The linked entry can count in a budget or a spending jump, so an edit of it is checked as one made in Activity is. */
+async function checkLinkedEdit(before: RowSnapshot[], after: RowSnapshot[]): Promise<void> {
+  const was = before.find((s) => s.table === 'transactions');
+  const now = after.find((s) => s.table === 'transactions');
+  if (!was || !now) return;
+  await rearmBudgetAlerts([was.row, now.row]);
+  await recheckSpendAlerts([now.row]);
+}
+
+/** The same rows as they are now. */
+async function captureAgain(tx: AppDb, rows: RowSnapshot[]): Promise<RowSnapshot[]> {
+  const now: RowSnapshot[] = [];
+  for (const { table, row } of rows) {
+    const live = await captureRow(tx, table, String(row.id));
+    if (!live) throw new Error('This entry was deleted since.');
+    now.push(live);
+  }
+  return now;
+}
+
 /**
  * Changes an entry's amount, date and note, on both sides at once: the person's balance and, when it moved money, its
  * entry in the account. Which way the money went, the person and the account stay. Returns the rows as they were.
@@ -307,6 +332,7 @@ export async function updateLedgerEntry(
   const db = await getDb();
   const note = input.note.trim();
   const before: RowSnapshot[] = [];
+  let after: RowSnapshot[] = [];
   await db.withTransactionAsync(async (tx) => {
     const entry = await captureRow(tx, 'person_ledger_entries', entryId);
     if (!entry) throw new Error('Entry not found');
@@ -326,18 +352,24 @@ export async function updateLedgerEntry(
       entryId,
     ]);
     before.push(entry);
+    after = await captureAgain(tx, before);
     await bringBackIfOwed(tx, String(entry.row.person_id));
   });
-  if (before.length > 1) await rebuildNotificationsAfterCommit();
+  leftByEdit.set(before, editedFields(after));
+  await checkLinkedEdit(before, after);
   return before;
 }
 
 /** Undoes `updateLedgerEntry`: both rows get back the amount, date and note they had. */
 export async function undoLedgerEntryEdit(before: RowSnapshot[]): Promise<void> {
   const db = await getDb();
+  let edited: RowSnapshot[] = [];
   await db.withTransactionAsync(async (tx) => {
+    edited = await captureAgain(tx, before);
+    const left = leftByEdit.get(before);
+    if (left !== undefined && left !== editedFields(edited))
+      throw new Error('This entry has changed again since.');
     for (const { table, row } of before) {
-      if (!(await captureRow(tx, table, String(row.id)))) throw new Error('This entry was deleted since.');
       if (table === 'transactions')
         await tx.runAsync(
           'UPDATE transactions SET amount_minor = ?, date = ?, note = ?, day_rank = ? WHERE id = ?',
@@ -352,7 +384,7 @@ export async function undoLedgerEntryEdit(before: RowSnapshot[]): Promise<void> 
       }
     }
   });
-  if (before.length > 1) await rebuildNotificationsAfterCommit();
+  await checkLinkedEdit(edited, before);
 }
 
 /**
@@ -373,6 +405,7 @@ export async function undoPersonTransaction(transactionId: string): Promise<RowS
     if (!entry) throw new Error('That isn’t a Friends & family entry');
     snapshots = await deleteLedgerEntryOn(tx, entry.id);
   });
+  await rearmAfterDelete(snapshots, linkedRows(snapshots));
   await rebuildNotificationsAfterCommit();
   return snapshots;
 }
@@ -387,9 +420,15 @@ export async function deleteLedgerEntry(entryId: string): Promise<RowSnapshot[]>
   await db.withTransactionAsync(async (tx) => {
     snapshots = await deleteLedgerEntryOn(tx, entryId);
   });
-  if (snapshots.some((s) => s.table === 'transactions')) await rebuildNotificationsAfterCommit();
+  if (snapshots.some((s) => s.table === 'transactions')) {
+    await rearmAfterDelete(snapshots, linkedRows(snapshots));
+    await rebuildNotificationsAfterCommit();
+  }
   return snapshots;
 }
+
+const linkedRows = (snapshots: RowSnapshot[]) =>
+  snapshots.filter((s) => s.table === 'transactions').map((s) => s.row);
 
 /** Snapshots are captured in the transaction that deletes the rows, so they are exactly what was removed. */
 async function deleteLedgerEntryOn(tx: AppDb, entryId: string): Promise<RowSnapshot[]> {
@@ -416,6 +455,6 @@ export async function restoreLedgerEntry(snapshots: RowSnapshot[]): Promise<void
     const entry = snapshots.find((s) => s.table === 'person_ledger_entries');
     if (entry) await bringBackIfOwed(tx, String(entry.row.person_id));
   });
-  const entries = snapshots.filter((s) => s.table === 'transactions');
-  if (entries.length > 0) await recheckSpendAlerts(entries.map((s) => s.row));
+  const entries = linkedRows(snapshots);
+  if (entries.length > 0) await recheckAfterUndo(snapshots, entries);
 }

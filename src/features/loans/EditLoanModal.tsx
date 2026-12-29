@@ -22,11 +22,14 @@ import { styles } from './loans.styles';
  */
 export function EditLoanModal({
   loan,
+  dueCount = 0,
   onClose,
   backLabel,
   onDone,
 }: {
   loan: Loan;
+  /** EMIs already due and not recorded: the bank's balance has them taken off, Yume's has not. */
+  dueCount?: number;
   onClose: () => void;
   backLabel?: string;
   /** Saved, with what its Undo needs. */
@@ -49,14 +52,20 @@ export function EditLoanModal({
 
   // What the new figures mean, from the same plan the save uses. Debounced; a slower earlier answer is dropped.
   const [preview, setPreview] = useState<{ remainingCount: number; payoffDate: string } | null>(null);
+  // Worked out, and the EMI never clears the balance: said while typing, as a prepayment does, not only on Save.
+  const [neverClears, setNeverClears] = useState(false);
+  const usable = changed && emiMinor > 0 && outstandingMinor > 0;
   useEffect(() => {
     setPreview(null);
-    if (!changed) return;
+    setNeverClears(false);
+    if (!usable) return;
     let cancelled = false;
     const timer = setTimeout(() => {
       previewLoanCorrection(loan.id, { emiMinor, outstandingMinor })
         .then((p) => {
-          if (!cancelled) setPreview(p);
+          if (cancelled) return;
+          setPreview(p);
+          setNeverClears(p === null);
         })
         .catch(() => {});
     }, 250);
@@ -64,7 +73,7 @@ export function EditLoanModal({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [changed, emiMinor, outstandingMinor, loan.id]);
+  }, [usable, emiMinor, outstandingMinor, loan.id]);
 
   const submit = useSaveOnce(async () => {
     setError(null);
@@ -119,6 +128,18 @@ export function EditLoanModal({
             onChangeText={setOwed}
             placeholder="0"
           />
+          {neverClears && (
+            <Text style={styles.errorText}>
+              This EMI wouldn’t cover the interest on that balance. Check both figures.
+            </Text>
+          )}
+          {dueCount > 0 && (
+            <Text style={styles.hintText}>
+              {plural(dueCount, 'EMI')} already due {dueCount === 1 ? 'isn’t' : 'aren’t'} recorded yet. If the
+              bank has already counted {dueCount === 1 ? 'it' : 'them'}, record{' '}
+              {dueCount === 1 ? 'it' : 'them'} first.
+            </Text>
+          )}
           <Text style={styles.hintText}>
             {preview
               ? `${plural(preview.remainingCount, 'EMI')} left then, the last in ${shortMonthYear(preview.payoffDate)}. `

@@ -9,7 +9,7 @@ import {
   type BillGoalState,
 } from './annualBills';
 import { assertActiveRuleTargets } from './transactionRules';
-import type { RecurringRuleRow } from './rows';
+import type { RecurringRuleRow, TransactionRow } from './rows';
 import { advanceDate } from '@/lib/recurrence';
 import { assertValidIsoDate, dayOfIsoDate, toLocalIsoDate } from '@/lib/date';
 import {
@@ -21,6 +21,7 @@ import {
 } from './ledger';
 import { rebuildAttentionNotificationsAfterCommit, rebuildNotificationsAfterCommit } from './afterCommit';
 import { found } from './found';
+import { rearmBudgetAlerts } from './spendAlerts';
 
 type Change =
   | { kind: 'skip' }
@@ -156,6 +157,7 @@ export async function changeNextOccurrence(
  */
 export async function undoOccurrenceChange(undo: OccurrenceUndo): Promise<void> {
   const db = await getDb();
+  const removed: TransactionRow[] = [];
   await db.withTransactionAsync(async (tx) => {
     const live = await tx.getFirstAsync<RecurringRuleRow>('SELECT * FROM recurring_rules WHERE id = ?', [
       undo.ruleId,
@@ -163,7 +165,7 @@ export async function undoOccurrenceChange(undo: OccurrenceUndo): Promise<void> 
     if (!live || JSON.stringify(live) !== JSON.stringify(undo.after))
       throw new Error('This schedule has changed since.');
     if (undo.entryId && (await tx.getFirstAsync('SELECT 1 FROM transactions WHERE id = ?', [undo.entryId]))) {
-      await assertEditableTransactionOn(tx, undo.entryId);
+      removed.push(await assertEditableTransactionOn(tx, undo.entryId));
       await tx.runAsync('DELETE FROM transactions WHERE id = ?', [undo.entryId]);
     }
     const { before } = undo;
@@ -180,5 +182,6 @@ export async function undoOccurrenceChange(undo: OccurrenceUndo): Promise<void> 
     );
     if (undo.goal) await restoreBillGoalOn(tx, undo.goal.before, undo.goal.after);
   });
+  if (removed.length > 0) await rearmBudgetAlerts(removed);
   await rebuildNotificationsAfterCommit();
 }

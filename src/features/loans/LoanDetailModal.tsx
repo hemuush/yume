@@ -210,6 +210,23 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
     openPay();
   }, [payRequested, detailsLoaded, openPay]);
 
+  // Built whole rather than pushed in place: its press reloads the loan, which reads a ref.
+  const undoChangeItem: ActionSheetItem[] = lastChange
+    ? [
+        {
+          key: 'undo-change',
+          label:
+            lastChange.kind === 'correction'
+              ? 'Undo last edit of EMI or balance'
+              : lastChange.amountMinor != null
+                ? `Undo ${formatMoney(lastChange.amountMinor)} prepayment`
+                : 'Undo last prepayment',
+          icon: 'rotate-ccw',
+          onPress: () => confirmUndoChange(lastChange),
+        },
+      ]
+    : [];
+
   // Pay is the one frequent action so it stays visible; Prepay/Update rate/Delete are rare, behind "⋯"
   // (shared action list) so a 240-month loan's detail screen looks as simple as a 6-month one.
   const moreActionItems: ActionSheetItem[] = [];
@@ -246,20 +263,7 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
       onPress: () => setCorrectVisible(true),
     });
   }
-  if (lastChange) {
-    moreActionItems.push({
-      key: 'undo-change',
-      label:
-        lastChange.kind === 'correction'
-          ? 'Undo last edit of EMI or balance'
-          : lastChange.amountMinor != null
-            ? `Undo ${formatMoney(lastChange.amountMinor)} prepayment`
-            : 'Undo last prepayment',
-      icon: 'rotate-ccw',
-      onPress: () => confirmUndoChange(lastChange),
-    });
-  }
-  moreActionItems.push({
+  const deleteItem: ActionSheetItem = {
     key: 'delete',
     label: 'Delete loan',
     icon: 'trash-2',
@@ -267,7 +271,7 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
     // A wrapped call, not a direct reference: `confirmDelete` is declared later in this render, so
     // referencing it directly would be a temporal-dead-zone error; by click time it is defined either way.
     onPress: () => confirmDelete(),
-  });
+  };
 
   /** Prepayments and edits of the figures come off one at a time, the latest first. */
   const confirmUndoChange = (change: LastLoanChange) => {
@@ -328,6 +332,8 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
                 ids = await payDueInstallments(liveLoan.id, {
                   accountId: defaultAccount.id,
                   categoryId: emiCategory.id,
+                  // The EMIs just listed: one falling due as midnight passes isn't recorded unseen.
+                  today: todayIso,
                 });
               } catch (e) {
                 showAlert('Couldn’t record them', errorMessage(e));
@@ -337,16 +343,17 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
               }
               haptics.confirm();
               emitTransactionsChanged();
-              void onChanged();
-              // The Undo is drawn behind this sheet, so the sheet closes for it to be seen and pressed.
-              onClose();
+              // Offered before the reload: paying the last EMI can take this sheet away with it.
               showUndo(
                 lent ? `Recorded ${ids.length} EMIs received` : `Marked ${ids.length} EMIs paid`,
                 async () => {
                   await undoInstallmentPayments(ids);
+                  await load();
                   await onChanged();
                 }
               );
+              await load();
+              await onChanged();
             }),
         },
       ]
@@ -444,7 +451,10 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
         }
       >
         {moreActionsVisible ? (
-          <ActionList items={moreActionItems} onClose={() => setMoreActionsVisible(false)} />
+          <ActionList
+            items={[...moreActionItems, ...undoChangeItem, deleteItem]}
+            onClose={() => setMoreActionsVisible(false)}
+          />
         ) : (
           <>
             {loadError && (
@@ -562,6 +572,7 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
           onClose={() => setPrepayVisible(false)}
           onDone={async () => {
             setPrepayVisible(false);
+            emitTransactionsChanged();
             await load();
             await onChanged();
           }}
@@ -595,17 +606,20 @@ function LoanDetailContent({ loan, onClose, onChanged, startWithPay = false, hue
         <EditLoanModal
           backLabel="Back to loan"
           loan={liveLoan}
+          dueCount={dueInstallments.length}
           onClose={() => setCorrectVisible(false)}
           onDone={async (edit) => {
             setCorrectVisible(false);
             setMoreActionsVisible(false);
-            await load();
-            await onChanged();
+            haptics.confirm();
+            emitTransactionsChanged();
             showUndo('Loan updated', async () => {
               await undoLoanCorrection(edit);
               await load();
               await onChanged();
             });
+            await load();
+            await onChanged();
           }}
         />
       )}

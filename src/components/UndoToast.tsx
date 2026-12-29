@@ -15,6 +15,7 @@ import { showAlert } from '@/components/AppDialog';
 import { emitTransactionsChanged } from '@/lib/dataEvents';
 import { errorMessage } from '@/lib/errorMessage';
 import { themedStyles } from '@/theme/themedStyles';
+import { UndoToastHostContext } from './undoToastHost';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -35,6 +36,7 @@ const AUTO_DISMISS_MS = 4000;
 /**
  * Mounted once at the root so any screen can call `useUndoToast().show(...)` after a delete. One toast at a
  * time: a delete landing while one shows is queued and gets its own full `AUTO_DISMISS_MS` (no undo dropped).
+ * It is drawn over the screen, or inside the front sheet that has a place for it (UndoToastSlot).
  */
 export function UndoToastProvider({ children }: { children: React.ReactNode }) {
   const [toast, setToast] = useState<ToastState | null>(null);
@@ -112,10 +114,34 @@ export function UndoToastProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo(() => ({ show }), [show]);
 
+  // A toast is silent to TalkBack otherwise (it never takes focus); MilestoneNote announces the same way. Here and not in
+  // the view, which is drawn afresh when a sheet opens or closes under it: this speaks once per toast.
+  const message = toast?.message;
+  const toastKey = toast?.key;
+  useEffect(() => {
+    if (message) void AccessibilityInfo.announceForAccessibility(`${message}. Undo available.`);
+  }, [message, toastKey]);
+
+  // The sheets open now that can draw the toast, the front one last.
+  const [slots, setSlots] = useState<string[]>([]);
+  const register = useCallback((id: string) => {
+    setSlots((open) => [...open, id]);
+    return () => setSlots((open) => open.filter((other) => other !== id));
+  }, []);
+  const front = slots.at(-1) ?? null;
+  const host = useMemo(
+    () => ({
+      register,
+      front,
+      toast: toast && <ToastView key={toast.key} toast={toast} onUndo={undo} queued={queuedCount} />,
+    }),
+    [register, front, toast, undo, queuedCount]
+  );
+
   return (
     <UndoToastContext.Provider value={value}>
-      {children}
-      {toast && <ToastView key={toast.key} toast={toast} onUndo={undo} queued={queuedCount} />}
+      <UndoToastHostContext.Provider value={host}>{children}</UndoToastHostContext.Provider>
+      {!front && host.toast}
     </UndoToastContext.Provider>
   );
 }
@@ -133,12 +159,6 @@ function ToastView({
   const insets = useSafeAreaInsets();
   const tabScrollPad = useTabScrollPad();
   const { animatedStyle, onPressIn, onPressOut } = usePressScale(0.94);
-
-  // A toast is silent to TalkBack otherwise (it never takes focus); MilestoneNote announces the same way.
-  // Each toast mounts its own ToastView (keyed), so this speaks once per toast.
-  useEffect(() => {
-    void AccessibilityInfo.announceForAccessibility(`${toast.message}. Undo available.`);
-  }, [toast.message]);
 
   return (
     <ReanimatedAnimated.View
