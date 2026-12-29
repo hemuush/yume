@@ -1,6 +1,7 @@
 import { found } from './found';
 import { RecurringRuleRow } from './rows';
 import { getDb } from './client';
+import { followAnnualBillOn, nextBillPayment, spendAnnualBillMoneyOn } from './annualBills';
 import { cachedRows } from './readCache';
 import { assertActiveRuleTargets, TransactionValidationError } from './transactionRules';
 import { newId } from '@/lib/id';
@@ -238,6 +239,11 @@ export async function updateRecurringRule(id: string, input: RecurringRuleInput)
         id,
       ]
     );
+    if (linked)
+      await followAnnualBillOn(tx, id, nextBillPayment(live), {
+        amountMinor: (keepsSchedule ? live.next_amount_minor : null) ?? input.amountMinor,
+        date: input.nextRunDate,
+      });
   });
   const row = await db.getFirstAsync<RecurringRuleRow>('SELECT * FROM recurring_rules WHERE id = ?', [id]);
   await rebuildAttentionNotificationsAfterCommit('recurringAlerts');
@@ -289,6 +295,8 @@ export async function setRecurringRuleActive(
         id,
       ]
     );
+    if (next !== row.next_run_date)
+      await followAnnualBillOn(tx, id, nextBillPayment(row), { amountMinor: row.amount_minor, date: next });
   });
   await rebuildAttentionNotificationsAfterCommit('recurringAlerts');
 }
@@ -417,6 +425,14 @@ async function runDueRecurringRulesOnce(referenceDate: string): Promise<number> 
             'UPDATE recurring_rules SET next_run_date = ?, active = ?, next_amount_minor = NULL, scheduled_date = NULL WHERE id = ?',
             [next, expired ? 0 : 1, rule.id]
           );
+          if (rule.frequency === 'yearly') {
+            await spendAnnualBillMoneyOn(tx, rule.id, input.amountMinor);
+            if (!expired)
+              await followAnnualBillOn(tx, rule.id, nextBillPayment(current), {
+                amountMinor: rule.amountMinor,
+                date: next,
+              });
+          }
           posted = true;
         });
         if (!posted) break;

@@ -1,5 +1,6 @@
 import { ScaleButton } from '@/components/ScaleButton';
 import { useCallback, useMemo, useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
 import { View, ScrollView, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,13 +25,13 @@ import { useStacked } from '@/hooks/useStacked';
 import { useScreenLoad } from '@/hooks/useScreenLoad';
 import { useSaveOnce } from '@/hooks/useSaveOnce';
 import { errorMessage } from '@/lib/errorMessage';
-import { toLocalIsoDate } from '@/lib/date';
+import { isIsoDate, toLocalIsoDate } from '@/lib/date';
 import { shareTempFile } from '@/lib/shareTempFile';
 import { generateExportWorkbookBytes } from '@/lib/exportExcel';
 import { generateReportPdf } from '@/lib/exportPdf';
-import { MONTH_SHORT, ReportPeriod, periodFileStem, periodLabel } from '@/lib/report/period';
+import { MONTH_SHORT, ReportPeriod, periodFileStem, periodLabel, periodOfRange } from '@/lib/report/period';
 import { getDefaultCurrency } from '@/db/settings';
-import { EntryMonth, listEntryMonths } from '@/db/exportSummary';
+import { EntryMonth, listEntryMonths, readRangePreview } from '@/db/exportSummary';
 import { monthSpan, openPeriod, previewFor, stepPeriod } from './exportChoice';
 import { formatMoney } from '@/lib/money';
 import { homeInk } from '@/theme/ink';
@@ -39,8 +40,8 @@ import { themedStyles } from '@/theme/themedStyles';
 type Format = 'pdf' | 'excel';
 
 /**
- * Settings › Export: one month, one year or everything, as a themed PDF report or an
- * Excel workbook. Built on the phone from the local database and handed to the share sheet; nothing is sent.
+ * Settings › Export: one month, one year, one April to March year or everything, as a themed PDF report or an
+ * Excel workbook. From Reports (`?from=&to=`) it opens on the period shown there. Built on the phone from the local database and handed to the share sheet; nothing is sent.
  */
 export default function ExportScreen() {
   const insets = useSafeAreaInsets();
@@ -50,27 +51,42 @@ export default function ExportScreen() {
   const { lockEnabled } = useAppLock();
   const { hideAmounts } = usePrivacy();
   const [months, setMonths] = useState<EntryMonth[]>([]);
-  const [period, setPeriod] = useState<ReportPeriod | null>(null);
+  const { from, to } = useLocalSearchParams<{ from?: string; to?: string }>();
+  const [period, setPeriod] = useState<ReportPeriod | null>(() =>
+    isIsoDate(from) && isIsoDate(to) && from <= to ? periodOfRange(from, to) : null
+  );
+  // The range Reports was showing, kept so it can be picked again, and what it holds.
+  const [range] = useState(() => (period?.kind === 'range' ? period : null));
+  const [rangePreview, setRangePreview] = useState({ count: 0, spentMinor: 0 });
   const [format, setFormat] = useState<Format>('pdf');
   const [busy, setBusy] = useState(false);
   const today = toLocalIsoDate(new Date());
 
   const load = useCallback(async () => {
     const cur = await getDefaultCurrency();
-    const list = await listEntryMonths(cur, hideAmounts);
+    const [list, inRange] = await Promise.all([
+      listEntryMonths(cur, hideAmounts),
+      range ? readRangePreview(cur, range, hideAmounts) : null,
+    ]);
     setMonths(list);
+    if (inRange) setRangePreview(inRange);
     // Keep a still-valid choice across reloads; otherwise open on the latest month.
     setPeriod((old) =>
-      old && (old.kind === 'all' || previewFor(list, old).count > 0)
+      old && (old.kind === 'all' || (old.kind === 'range' ? inRange : previewFor(list, old))?.count !== 0)
         ? old
         : openPeriod(list, old?.kind ?? 'month', today)
     );
-  }, [today, hideAmounts]);
+  }, [today, hideAmounts, range]);
   const { loaded, hasData, loadError, reload } = useScreenLoad(load);
 
   const preview = useMemo(
-    () => (period ? previewFor(months, period) : { count: 0, spentMinor: 0 }),
-    [months, period]
+    () =>
+      !period
+        ? { count: 0, spentMinor: 0 }
+        : period.kind === 'range'
+          ? rangePreview
+          : previewFor(months, period),
+    [months, period, rangePreview]
   );
   const older = period ? stepPeriod(months, period, -1) : null;
   const newer = period ? stepPeriod(months, period, 1) : null;
@@ -119,6 +135,7 @@ export default function ExportScreen() {
   }
 
   const kind = period?.kind ?? 'month';
+  const stepped = kind !== 'all' && kind !== 'range';
   const empty = loaded && months.length === 0;
   const title = !period ? '' : period.kind === 'all' ? monthSpan(months) : periodLabel(period);
   const stepper = (dir: -1 | 1, to: ReportPeriod | null) => (
@@ -170,18 +187,19 @@ export default function ExportScreen() {
             options={[
               { label: 'Month', value: 'month' },
               { label: 'Year', value: 'year' },
+              { label: 'Apr–Mar', value: 'fy' },
               { label: 'All time', value: 'all' },
             ]}
-            value={kind}
+            value={kind === 'range' ? null : kind}
             onChange={(next) => setPeriod(openPeriod(months, next, today))}
             disabled={busy || empty}
           />
           <View style={styles.stepper}>
-            {kind !== 'all' && stepper(-1, older)}
+            {stepped && stepper(-1, older)}
             <Text style={styles.period} accessibilityLiveRegion="polite">
               {title}
             </Text>
-            {kind !== 'all' && stepper(1, newer)}
+            {stepped && stepper(1, newer)}
           </View>
           {kind === 'month' && recent.length > 1 && (
             <ScrollView
@@ -210,6 +228,16 @@ export default function ExportScreen() {
                 );
               })}
             </ScrollView>
+          )}
+          {range && kind !== 'range' && (
+            <ScaleButton
+              onPress={() => setPeriod(range)}
+              disabled={busy}
+              accessibilityRole="button"
+              style={styles.backToRange}
+            >
+              <Text style={styles.stripText}>{`Back to ${periodLabel(range)}`}</Text>
+            </ScaleButton>
           )}
           <View style={[styles.facts, stacked && styles.factsStacked]}>
             <View style={[styles.fact, stacked && styles.factStacked]}>
@@ -350,6 +378,7 @@ const styles = themedStyles(() =>
       borderColor: theme.colors.home.edge,
       backgroundColor: theme.colors.home.surface,
     },
+    backToRange: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: 13 },
     // Only the picked month is tinted, like every other chip.
     stripChipOn: { backgroundColor: theme.colors.home.selected, borderColor: theme.colors.home.selected },
     stripText: { fontFamily: theme.font.bodyMedium, fontSize: 13, color: theme.colors.home.secondaryText },

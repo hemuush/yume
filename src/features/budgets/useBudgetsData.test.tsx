@@ -6,6 +6,7 @@ const mockBudgets: BudgetProgress[] = [];
 const mockLapsed: LapsedBudget[] = [];
 const mockAccounts: { id: string; balanceMinor: number }[] = [];
 const mockGate: { release: (() => void) | null } = { release: null };
+jest.mock('@/db/budgetCarry', () => ({ carryBudgetsForward: jest.fn(async () => 0) }));
 jest.mock('@/db/budgets', () => ({
   listBudgetsForMonth: async (month: string) => {
     const snapshot = JSON.parse(JSON.stringify(mockBudgets));

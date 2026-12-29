@@ -115,3 +115,12 @@ export function backupStatus({
     next,
   };
 }
+
+/**
+ * The line on copies kept outside this phone. The backup folder is on the phone, so a backup there alone does not survive
+ * losing it. Null when there is nothing backed up at all: the card already asks for that.
+ */
+export function elsewhereLine(at: string | null, backedUp: boolean, now: Date): string | null {
+  if (at) return `Copy outside this phone: ${formatWhen(at, now)}`;
+  return backedUp ? 'Only on this phone. Save a backup file to keep one elsewhere too.' : null;
+}

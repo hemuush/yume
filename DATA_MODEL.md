@@ -103,7 +103,7 @@ For legacy manual/following goals, account deletion unlinks the account and rest
 
 ## Budgets (`budgets`)
 
-A per-category monthly spending limit (`src/db/budgets.ts`). Progress is the category's spend this month, subcategories included; a pace marker compares it with an even spread across the month (`src/lib/pace.ts`). Each budget sends at most one notification at 80% and one when over, per month (`budget_nudges_sent` in settings).
+A per-category monthly spending limit (`src/db/budgets.ts`). Progress is the category's spend this month, subcategories included; a pace marker compares it with an even spread across the month (`src/lib/pace.ts`). On a new month last month's budgets are copied into it once (`src/db/budgetCarry.ts`, `budgets_carried_month` in settings), so one deleted afterwards stays deleted; existing rows are never changed. Each budget sends at most one notification at 80% and one when over, per month (`budget_nudges_sent` in settings).
 
 ## Subscriptions and bills (`src/db/subscriptions.ts`)
 

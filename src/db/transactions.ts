@@ -10,8 +10,14 @@ import { toLocalIsoDate } from '@/lib/date';
 
 import { settleOccurrenceOn } from './dueRule';
 import { followPurchaseEditOn } from './refundPurchase';
-import { queueSpendAlerts } from './spendAlerts';
 import { recordHoldingLeftOn } from './valuations';
+import {
+  queueSpendAlerts,
+  rearmAfterDelete,
+  rearmBudgetAlerts,
+  recheckAfterUndo,
+  recheckSpendAlerts,
+} from './spendAlerts';
 import { keepDeletedEntry, forgetDeletedEntry, assertRestorableEntry } from './recentlyDeleted';
 import { rowToTransaction } from './transactionRow';
 import { assertValidTransactionInput, type CreateTransactionInput } from './transactionRules';
@@ -131,6 +137,8 @@ export async function assertEditableTransactionOn(
 export async function updateTransaction(id: string, input: UpdateTransactionInput): Promise<Transaction> {
   const db = await getDb();
   let updated: Transaction | null = null;
+  let before: TransactionRow | null = null;
+  let after: TransactionRow | null = null;
   await db.withTransactionAsync(async (tx) => {
     const current = await assertEditableTransactionOn(tx, id, false, true);
     if (
@@ -164,9 +172,25 @@ export async function updateTransaction(id: string, input: UpdateTransactionInpu
     );
     const row = await tx.getFirstAsync<TransactionRow>('SELECT * FROM transactions WHERE id = ?', [id]);
     updated = rowToTransaction(found(row, 'entry'));
+    before = current;
+    after = row;
   });
-  await rebuildNotificationsAfterCommit();
+  await checkAfterEdit(before, after);
   return found<Transaction>(updated, 'entry');
+}
+
+/** Budget and spending-jump checks after an edit that changed what was spent; a new note or account only rebuilds. */
+async function checkAfterEdit(before: TransactionRow | null, after: TransactionRow | null): Promise<void> {
+  if (
+    !before ||
+    !after ||
+    (['type', 'category_id', 'amount_minor', 'date', 'is_refund'] as const).every(
+      (column) => before[column] === after[column]
+    )
+  )
+    return rebuildNotificationsAfterCommit();
+  await rearmBudgetAlerts([before, after]);
+  await recheckSpendAlerts([after]);
 }
 
 /**
@@ -175,8 +199,11 @@ export async function updateTransaction(id: string, input: UpdateTransactionInpu
  */
 export async function undoTransactionEdit(before: Transaction, saved: Transaction): Promise<void> {
   const db = await getDb();
+  let was: TransactionRow | null = null;
+  let back: TransactionRow | null = null;
   await db.withTransactionAsync(async (tx) => {
-    const now = rowToTransaction(await assertEditableTransactionOn(tx, saved.id));
+    const current = await assertEditableTransactionOn(tx, saved.id, false, true);
+    const now = rowToTransaction(current);
     const fields = ['type', 'accountId', 'toAccountId', 'categoryId', 'amountMinor', 'date', 'note'] as const;
     if (
       fields.some((key) => now[key] !== saved[key]) ||
@@ -184,6 +211,8 @@ export async function undoTransactionEdit(before: Transaction, saved: Transactio
       now.paymentMode !== saved.paymentMode
     )
       throw new Error('This entry has changed again since.');
+    // A purchase with a refund: the refund's category and label go back with it.
+    await followPurchaseEditOn(tx, current, { ...before, note: before.note ?? '' });
     await tx.runAsync(
       'UPDATE transactions SET type = ?, account_id = ?, to_account_id = ?, category_id = ?, amount_minor = ?, date = ?, note = ?, is_refund = ?, payment_mode = ?, day_rank = ? WHERE id = ?',
       [
@@ -200,8 +229,10 @@ export async function undoTransactionEdit(before: Transaction, saved: Transactio
         saved.id,
       ]
     );
+    was = current;
+    back = await tx.getFirstAsync<TransactionRow>('SELECT * FROM transactions WHERE id = ?', [saved.id]);
   });
-  await rebuildNotificationsAfterCommit();
+  await checkAfterEdit(was, back);
 }
 
 /**
@@ -294,8 +325,10 @@ export async function deleteTransaction(
     if (keep) await keepDeletedEntry(tx, captured);
     snapshot = captured;
   });
+  const deleted = snapshot as unknown as RowSnapshot;
+  await rearmAfterDelete(deleted, [deleted.row]);
   await rebuildNotificationsAfterCommit();
-  return snapshot as unknown as RowSnapshot;
+  return deleted;
 }
 
 /** Undoes `deleteTransaction` — re-inserts the exact row, never a fresh one, and takes it off Recently deleted. */
@@ -306,5 +339,5 @@ export async function restoreTransaction(snapshot: RowSnapshot): Promise<void> {
     await restoreRow(tx, snapshot);
     await forgetDeletedEntry(tx, String(snapshot.row.id));
   });
-  await rebuildNotificationsAfterCommit();
+  await recheckAfterUndo(snapshot, [snapshot.row]);
 }

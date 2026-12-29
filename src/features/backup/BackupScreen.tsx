@@ -20,7 +20,7 @@ import ReanimatedAnimated from 'react-native-reanimated';
 import { useCollapsingHeader } from '@/hooks/useCollapsingHeader';
 import { theme } from '@/constants/theme';
 import { styles } from './backup.styles';
-import { formatBytes, formatWhen } from './backupStatus';
+import { elsewhereLine, formatBytes, formatWhen } from './backupStatus';
 import { BackupSkeleton } from '@/components/PageSkeletons';
 
 /** How many backups the timeline shows before "See all". */
@@ -35,6 +35,7 @@ export default function BackupScreen() {
   const [warm, setWarm] = useState(false);
   const {
     status,
+    offPhoneCopyAt,
     files,
     hasFolder,
     folderError,
@@ -125,6 +126,7 @@ export default function BackupScreen() {
                   ? { entries: latestFile.summary.entries, size: formatBytes(latestFile.sizeBytes) }
                   : null
               }
+              elsewhere={elsewhereLine(offPhoneCopyAt, status.tone === 'ok', new Date())}
               actionTitle={
                 !hasFolder
                   ? busy === 'pick-folder'

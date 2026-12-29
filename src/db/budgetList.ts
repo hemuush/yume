@@ -17,9 +17,13 @@ const PUBLIC_BUDGET_FAMILY = `NOT EXISTS (
 )`;
 
 /**
- * One row per (category, month), so changing a limit never rewrites history. No background job rolls over:
- * `listLapsedBudgets` offers "continue?" when Budgets opens; `createBudget` does the one-tap continuation.
+ * One row per (category, month), so changing a limit never rewrites history. A new month starts with the last one's
+ * budgets (`carryBudgetsForward` in ./budgetCarry, once per month). `listLapsedBudgets` still offers "continue?" for the
+ * month an older install was updated in, where some had already been left out.
  */
+
+/** The month budgets were last carried into, "YYYY-MM", or "YYYY-MM:offer" when that month was already set up by hand. */
+export const BUDGETS_CARRIED_KEY = 'budgets_carried_month';
 
 export function rowToBudget(row: BudgetRow): Budget {
   return {
@@ -308,6 +312,11 @@ export async function listLapsedBudgets(
   excludeSensitive = false
 ): Promise<LapsedBudget[]> {
   const db = await getDb();
+  // Carried over already: one that is missing now was deleted, so it is not offered again.
+  const carried = await db.getFirstAsync<{ value: string }>('SELECT value FROM settings WHERE key = ?', [
+    BUDGETS_CARRIED_KEY,
+  ]);
+  if (carried?.value === periodMonth) return [];
   const prevMonth = previousPeriodMonth(periodMonth);
   const rows = await db.getAllAsync<
     Pick<BudgetRow, 'category_id' | 'limit_amount_minor' | 'rollover' | 'moved_minor'> & {
@@ -340,7 +349,10 @@ export async function listLapsedBudgets(
 
 export type BudgetNudgeLevel = 'near' | 'over';
 /** A budget at or past this share of its limit gets one "getting close" notification. */
-const BUDGET_NUDGE_PCT = 80;
+export const BUDGET_NUDGE_PCT = 80;
+/** How a budget's notification is remembered as sent (`budget_nudges_sent` in settings). */
+export const budgetNudgeKey = (budgetId: string, periodMonth: string, level: BudgetNudgeLevel) =>
+  `${budgetId}:${periodMonth}:${level}`;
 
 /**
  * Which budget notification is due, given those already sent this month: one past BUDGET_NUDGE_PCT, one when

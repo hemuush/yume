@@ -11,7 +11,14 @@ jest.mock('@/db/client', () => ({
 jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => {} }));
 
 import { CREATE_TABLES_SQL } from '@/db/schema';
-import { createAccount, createCategory, createTransaction, searchTransactions } from '@/db/ledger';
+import {
+  createAccount,
+  createCategory,
+  createTransaction,
+  getSearchTotals,
+  searchTransactions,
+} from '@/db/ledger';
+import { createPerson, recordMoneyGivenToPerson } from '@/db/people';
 
 describe('searchTransactions', () => {
   let bankId: string;
@@ -172,5 +179,73 @@ describe('searchTransactions', () => {
     expect((await searchTransactions('420', 50, '2026-09-26', true)).map((row) => row.amountMinor)).toContain(
       42000
     );
+  });
+
+  it('finds a friend’s entries by the friend’s name', async () => {
+    const friends = await createCategory({ name: 'Friends', kind: 'expense' });
+    const rahul = await createPerson({ name: 'Rahul' });
+    const given = { accountId: bankId, categoryId: friends.id, amountMinor: 50000, date: '2026-09-12' };
+    await recordMoneyGivenToPerson({ personId: rahul.id, ...given });
+    await recordMoneyGivenToPerson({ personId: (await createPerson({ name: 'Asha' })).id, ...given });
+    expect(await searchTransactions('rahul')).toHaveLength(1);
+    expect(await searchTransactions('rahul 500 12 sep 2026')).toHaveLength(1);
+    expect(await getSearchTotals('friends')).toMatchObject({ count: 2, spentMinor: 100000 });
+  });
+
+  it('finds a day or a month of an earlier year', async () => {
+    await createTransaction({
+      type: 'expense',
+      accountId: bankId,
+      categoryId: groceriesId,
+      amountMinor: 120000,
+      date: '2025-09-24',
+      note: 'Shoes',
+    });
+    for (const q of ['24 sep 2025', '24/9/2025', 'shoes sep 2025'])
+      expect((await searchTransactions(q, 50, '2026-09-26')).map((t) => t.note)).toEqual(['Shoes']);
+    expect(await searchTransactions('24 sep 2024', 50, '2026-09-26')).toEqual([]);
+  });
+
+  it('adds up everything that matched, past the list’s limit, refunds and transfers apart', async () => {
+    const trip = await createCategory({ name: 'Goa trip', kind: 'expense' });
+    const usd = await createAccount({ name: 'Travel USD', type: 'bank', currency: 'USD' });
+    const add = (over: object) =>
+      createTransaction({
+        type: 'expense',
+        accountId: bankId,
+        categoryId: trip.id,
+        amountMinor: 1000,
+        date: '2026-09-13',
+        ...over,
+      });
+    for (let i = 0; i < 60; i++) await add({});
+    await add({ type: 'income', isRefund: true, amountMinor: 5000 });
+    await add({ accountId: usd.id, amountMinor: 700 });
+    await createTransaction({
+      type: 'transfer',
+      accountId: bankId,
+      toAccountId: walletId,
+      amountMinor: 9000,
+      date: '2026-09-13',
+      note: 'goa cash',
+    });
+    expect(await searchTransactions('goa')).toHaveLength(50);
+    expect(await getSearchTotals('goa')).toEqual({
+      count: 63,
+      spentMinor: 55000,
+      receivedMinor: 0,
+      movedMinor: 9000,
+      leftOut: 1,
+    });
+    expect(await getSearchTotals('')).toMatchObject({ count: 0 });
+  });
+
+  it('leaves hidden amounts out of the total while they are hidden', async () => {
+    expect((await getSearchTotals('Private receipt')).spentMinor).toBe(73100);
+    expect(await getSearchTotals('Private receipt', undefined, true)).toMatchObject({
+      count: 1,
+      spentMinor: 0,
+      leftOut: 1,
+    });
   });
 });

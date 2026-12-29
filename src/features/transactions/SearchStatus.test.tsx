@@ -71,6 +71,13 @@ describe('search, with results', () => {
     expect(shown).not.toContain('50 matches');
   });
 
+  it('names how many matched in all and what they add up to', () => {
+    const totals = { count: 87, spentMinor: 1234000, receivedMinor: 50000, movedMinor: 0, leftOut: 2 };
+    const shown = texts(render({ query: 'food', resultCount: 50, capped: true, limit: 50, totals }));
+    expect(shown).toContain('Newest 50 of 87 matches');
+    expect(shown).toContain('₹12,340 spent · ₹500 received · 2 not counted');
+  });
+
   it('is announced to a screen reader as it changes', () => {
     const r = render({ query: 'food', resultCount: 3 });
     const line = r.root.findAllByType(Text).find((t) => [t.props.children].flat().join('') === '3 matches')!;

@@ -1,12 +1,16 @@
 import { addMonthsToIsoDate } from '@/lib/date';
+import { customRangeLabel, financialYearOf, financialYearRange } from '@/lib/period';
 
 /**
- * The span an export covers: one month, one year, or everything. Dates are plain `YYYY-MM-DD` strings
+ * The span an export covers: one month, one calendar year, one April to March financial year (named by the year it
+ * starts in), the range Reports was showing, or everything. Dates are plain `YYYY-MM-DD` strings
  * throughout (the app's own storage format), so comparing them as text is the same as comparing days.
  */
 export type ReportPeriod =
   | { kind: 'month'; year: number; month: number } // month is 1–12
   | { kind: 'year'; year: number }
+  | { kind: 'fy'; year: number }
+  | { kind: 'range'; from: string; to: string }
   | { kind: 'all' };
 
 const MONTH_NAMES = [
@@ -61,6 +65,11 @@ export function periodRange(period: ReportPeriod, dates: string[] = []): { from:
     };
   }
   if (period.kind === 'year') return { from: `${period.year}-01-01`, to: `${period.year}-12-31` };
+  if (period.kind === 'fy') {
+    const { start, end } = financialYearRange(period.year);
+    return { from: start, to: end };
+  }
+  if (period.kind === 'range') return { from: period.from, to: period.to };
   if (!dates.length) return null;
   let from = dates[0].slice(0, 10);
   let to = from;
@@ -79,13 +88,29 @@ export function inPeriod(date: string, period: ReportPeriod): boolean {
   return day >= range.from && day <= range.to;
 }
 
+/** The span two dates cover, as the month, year or financial year it is when it is a whole one. */
+export function periodOfRange(from: string, to: string): ReportPeriod {
+  const year = Number(from.slice(0, 4));
+  const whole: ReportPeriod[] = [
+    { kind: 'month', year, month: Number(from.slice(5, 7)) },
+    { kind: 'year', year },
+    { kind: 'fy', year },
+  ];
+  return (
+    whole.find((p) => {
+      const range = periodRange(p)!;
+      return range.from === from && range.to === to;
+    }) ?? { kind: 'range', from, to }
+  );
+}
+
 export function previousPeriod(period: ReportPeriod): ReportPeriod | null {
   if (period.kind === 'month') {
     return period.month === 1
       ? { kind: 'month', year: period.year - 1, month: 12 }
       : { kind: 'month', year: period.year, month: period.month - 1 };
   }
-  if (period.kind === 'year') return { kind: 'year', year: period.year - 1 };
+  if (period.kind === 'year' || period.kind === 'fy') return { kind: period.kind, year: period.year - 1 };
   return null;
 }
 
@@ -105,7 +130,7 @@ export function comparisonRange(
   if (today < range.from || today >= range.to) return { ...previous, partial: false };
   return {
     from: previous.from,
-    to: addMonthsToIsoDate(today, period.kind === 'year' ? -12 : -1),
+    to: addMonthsToIsoDate(today, period.kind === 'month' ? -1 : -12),
     partial: true,
   };
 }
@@ -113,13 +138,17 @@ export function comparisonRange(
 export function periodLabel(period: ReportPeriod): string {
   if (period.kind === 'month') return `${MONTH_NAMES[period.month - 1]} ${period.year}`;
   if (period.kind === 'year') return String(period.year);
+  if (period.kind === 'fy') return customRangeLabel(financialYearRange(period.year));
+  if (period.kind === 'range') return customRangeLabel({ start: period.from, end: period.to });
   return 'All time';
 }
 
-/** File-name stem: yume-2026-09, yume-2026, yume-all. */
+/** File-name stem: yume-2026-09, yume-2026, yume-fy-2026-27, yume-2026-09-01-to-2026-09-20, yume-all. */
 export function periodFileStem(period: ReportPeriod): string {
   if (period.kind === 'month') return `yume-${period.year}-${pad(period.month)}`;
   if (period.kind === 'year') return `yume-${period.year}`;
+  if (period.kind === 'fy') return `yume-fy-${period.year}-${pad((period.year + 1) % 100)}`;
+  if (period.kind === 'range') return `yume-${period.from}-to-${period.to}`;
   return 'yume-all';
 }
 
@@ -147,5 +176,9 @@ export function latestPeriod(kind: ReportPeriod['kind'], dates: string[], today:
   const year = years[0] ?? thisYear;
   if (kind === 'all') return { kind: 'all' };
   if (kind === 'year') return { kind: 'year', year };
+  if (kind === 'fy') {
+    const latest = dates.length > 0 ? dates.reduce((a, b) => (b > a ? b : a)) : today;
+    return { kind: 'fy', year: financialYearOf(latest.slice(0, 10)) };
+  }
   return { kind: 'month', year, month: months.get(year)?.[0] ?? Number(today.slice(5, 7)) };
 }

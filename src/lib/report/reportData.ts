@@ -1,6 +1,7 @@
 import type { Account, Category, Loan, Transaction } from '@/types';
 import { investLines, investRole, investmentIdsOf } from '@/lib/investment';
 import type { PersonWithBalance } from '@/db/people';
+import { addMonthsToIsoDate } from '@/lib/date';
 import {
   MONTH_SHORT,
   ReportPeriod,
@@ -184,6 +185,31 @@ export function computeReport(input: ReportInput): Report {
     series = { kind: 'days', points: bucket((d) => String(Number(d.slice(8, 10))), labels) };
   } else if (period.kind === 'year') {
     series = { kind: 'months', points: bucket((d) => MONTH_SHORT[Number(d.slice(5, 7)) - 1], MONTH_SHORT) };
+  } else if (period.kind === 'fy') {
+    const labels = [...MONTH_SHORT.slice(3), ...MONTH_SHORT.slice(0, 3)];
+    series = { kind: 'months', points: bucket((d) => MONTH_SHORT[Number(d.slice(5, 7)) - 1], labels) };
+  } else if (period.kind === 'range' && daysBetween(range.from, range.to) < 31) {
+    const days = Array.from({ length: daysBetween(range.from, range.to) + 1 }, (_, i) =>
+      addDays(range.from, i)
+    );
+    series = {
+      kind: 'days',
+      points: bucket((d) => d.slice(0, 10), days).map((p) => ({
+        ...p,
+        label: String(Number(p.label.slice(8))),
+      })),
+    };
+  } else if (period.kind === 'range' && daysBetween(range.from, range.to) < 366) {
+    const keys: string[] = [];
+    for (let m = `${range.from.slice(0, 7)}-01`; m <= range.to; m = addMonthsToIsoDate(m, 1))
+      keys.push(m.slice(0, 7));
+    series = {
+      kind: 'months',
+      points: bucket((d) => d.slice(0, 7), keys).map((p) => ({
+        ...p,
+        label: MONTH_SHORT[Number(p.label.slice(5)) - 1],
+      })),
+    };
   } else {
     const y0 = Number(range.from.slice(0, 4));
     const y1 = Number(range.to.slice(0, 4));

@@ -45,6 +45,14 @@ export const styles = themedStyles(() =>
       fontSize: 12,
       color: theme.colors.textMuted,
     },
+    searchSums: {
+      paddingHorizontal: 16,
+      paddingBottom: 2,
+      fontFamily: theme.font.bodyBold,
+      fontSize: 13,
+      color: theme.colors.textPrimary,
+      fontVariant: ['tabular-nums'],
+    },
     // Search before anything is typed: what it looks at, things to try, and past searches.
     searchEmpty: { alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 8 },
     searchEmptyTitle: { fontFamily: theme.font.bodyBold, fontSize: 15, color: theme.colors.textPrimary },

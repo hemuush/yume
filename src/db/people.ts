@@ -4,6 +4,7 @@ import { getDb, AppDb } from './client';
 import { newId } from '@/lib/id';
 import { Person, PersonLedgerEntry } from '@/types';
 import { checkOverspendForNewTransaction, assertValidTransactionInput } from './ledger';
+import { recheckSpendAlerts } from './spendAlerts';
 import { assertValidIsoDate } from '@/lib/date';
 import { MAX_AMOUNT_MINOR } from '@/lib/amountLimits';
 import { captureRow, restoreRows, RowSnapshot } from './undoSnapshot';
@@ -415,5 +416,6 @@ export async function restoreLedgerEntry(snapshots: RowSnapshot[]): Promise<void
     const entry = snapshots.find((s) => s.table === 'person_ledger_entries');
     if (entry) await bringBackIfOwed(tx, String(entry.row.person_id));
   });
-  if (snapshots.some((s) => s.table === 'transactions')) await rebuildNotificationsAfterCommit();
+  const entries = snapshots.filter((s) => s.table === 'transactions');
+  if (entries.length > 0) await recheckSpendAlerts(entries.map((s) => s.row));
 }

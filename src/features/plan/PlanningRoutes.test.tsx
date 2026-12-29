@@ -32,6 +32,7 @@ jest.mock('@/db/ledger', () => ({
   ]),
   listCategories: jest.fn(async () => []),
 }));
+jest.mock('@/db/budgetCarry', () => ({ carryBudgetsForward: jest.fn(async () => 0) }));
 jest.mock('@/db/budgets', () => ({
   listBudgetsForMonth: jest.fn(async () => [
     {

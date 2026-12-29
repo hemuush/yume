@@ -27,6 +27,7 @@ jest.mock('@/db/settings', () => ({
   setDefaultCurrency: async () => {},
   getNotificationPrefs: () => Promise.reject(new Error('x')),
   getLastLocalBackupResult: () => Promise.reject(new Error('x')),
+  getLastOffPhoneCopyAt: () => Promise.reject(new Error('x')),
 }));
 jest.mock('@/db/tidyUp', () => ({
   getTidyUpReport: () => Promise.reject(new Error('x')),

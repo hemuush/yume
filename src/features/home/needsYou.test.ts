@@ -109,6 +109,30 @@ describe('buildNeedsYouItems', () => {
     expect(buildNeedsYouItems(base())).toEqual([]);
   });
 
+  it('brings back a failed backup that was put away, once it fails on another day', () => {
+    const key = (at: string) =>
+      buildNeedsYouItems(
+        base({ backup: { folderUri: 'content://f', lastResult: { ok: false, at }, snoozedUntil: null } })
+      )[0].key;
+    expect(key('2026-09-25T08:00:00')).toBe(key('2026-09-25T20:00:00'));
+    expect(key('2026-09-26T08:00:00')).not.toBe(key('2026-09-25T08:00:00'));
+  });
+
+  it('counts a recent copy kept elsewhere as a backup, and says how old an older one is', () => {
+    const items = (offPhoneCopyAt: string) =>
+      buildNeedsYouItems(
+        base({
+          transactionCount: 50,
+          backup: { folderUri: null, lastResult: null, snoozedUntil: null, offPhoneCopyAt },
+        })
+      );
+    expect(items(new Date(2026, 8, 20).toISOString())).toEqual([]);
+    expect(items(new Date(2026, 6, 1).toISOString())[0]).toMatchObject({
+      key: 'backup-none',
+      title: 'Back up soon',
+    });
+  });
+
   it('reminds about backups only once there is data worth losing, and respects a snooze', () => {
     const none = (count: number, snoozedUntil: string | null = null) =>
       base({ transactionCount: count, backup: { folderUri: null, lastResult: null, snoozedUntil } });

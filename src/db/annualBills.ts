@@ -1,6 +1,7 @@
-import { getDb } from './client';
+import { getDb, type AppDb } from './client';
 import { newId } from '@/lib/id';
 import { assertReservableAccount } from './goalReservations';
+import { recordGoalActivity } from './goalHistory';
 import { nextGoalColor } from './goalSeat';
 import { goalIconFor } from '@/lib/goalLook';
 import { assertValidIsoDate, parseLocalIsoDate } from '@/lib/date';
@@ -37,8 +38,10 @@ export async function getAnnualBillGoal(ruleId: string) {
     name: string;
     reserved_amount_minor: number;
     archived: number;
+    target_amount_minor?: number;
+    target_date?: string | null;
   }>(
-    `SELECT g.id, g.name, g.reserved_amount_minor, g.archived FROM annual_bill_goals b JOIN savings_goals g ON g.id = b.goal_id WHERE b.rule_id = ?`,
+    `SELECT g.id, g.name, g.reserved_amount_minor, g.archived, g.target_amount_minor, g.target_date FROM annual_bill_goals b JOIN savings_goals g ON g.id = b.goal_id WHERE b.rule_id = ?`,
     [ruleId]
   );
 }
@@ -123,4 +126,74 @@ export async function prepareAnnualBill(
 }
 export async function unlinkAnnualBill(ruleId: string): Promise<void> {
   await (await getDb()).runAsync('DELETE FROM annual_bill_goals WHERE rule_id = ?', [ruleId]);
+}
+
+/** The payment a bill is waiting for: what it will cost and when. */
+export interface BillPayment {
+  amountMinor: number;
+  date: string;
+}
+
+export const nextBillPayment = (rule: {
+  amount_minor: number;
+  next_amount_minor?: number | null;
+  next_run_date: string;
+}): BillPayment => ({ amountMinor: rule.next_amount_minor ?? rule.amount_minor, date: rule.next_run_date });
+
+/**
+ * Keeps a bill's goal in step when the bill's next payment changes. Only what still matched the bill moves: a target or
+ * date the person chose for the goal themselves stays (the bill's card offers to match it). Runs inside the caller's
+ * transaction, with the change to the bill.
+ */
+export async function followAnnualBillOn(
+  db: AppDb,
+  ruleId: string,
+  before: BillPayment,
+  after: BillPayment
+): Promise<void> {
+  if (before.amountMinor === after.amountMinor && before.date === after.date) return;
+  await db.runAsync(
+    `UPDATE savings_goals SET
+       target_amount_minor = CASE WHEN target_amount_minor = ? THEN ? ELSE target_amount_minor END,
+       target_date = CASE WHEN target_date = ? THEN ? ELSE target_date END
+     WHERE id = (SELECT goal_id FROM annual_bill_goals WHERE rule_id = ?)`,
+    [before.amountMinor, after.amountMinor, before.date, after.date, ruleId]
+  );
+}
+
+/**
+ * The bill was paid: what was set aside for it, up to what was paid, is released, and the release shows in the goal's
+ * history. Anything more stays for the next one. Runs inside the transaction that records the payment.
+ */
+export async function spendAnnualBillMoneyOn(db: AppDb, ruleId: string, paidMinor: number): Promise<void> {
+  const goal = await db.getFirstAsync<{ id: string; reserved_amount_minor: number }>(
+    `SELECT g.id, g.reserved_amount_minor FROM annual_bill_goals b JOIN savings_goals g ON g.id = b.goal_id
+     WHERE b.rule_id = ? AND g.reserve_account = 1`,
+    [ruleId]
+  );
+  const used = goal ? Math.min(goal.reserved_amount_minor, paidMinor) : 0;
+  if (!goal || used <= 0) return;
+  const left = goal.reserved_amount_minor - used;
+  await db.runAsync('UPDATE savings_goals SET reserved_amount_minor = ? WHERE id = ?', [left, goal.id]);
+  await recordGoalActivity(db, goal.id, -used, left, 'reservation');
+}
+
+/** Sets a linked goal's target and date to the bill's next payment, when the person asks for it. */
+export async function matchGoalToAnnualBill(ruleId: string): Promise<void> {
+  await (
+    await getDb()
+  ).withTransactionAsync(async (db) => {
+    const rule = await db.getFirstAsync<{
+      amount_minor: number;
+      next_amount_minor: number | null;
+      next_run_date: string;
+    }>('SELECT amount_minor, next_amount_minor, next_run_date FROM recurring_rules WHERE id = ?', [ruleId]);
+    if (!rule) throw new Error('This scheduled entry no longer exists.');
+    const next = nextBillPayment(rule);
+    await db.runAsync(
+      `UPDATE savings_goals SET target_amount_minor = ?, target_date = ?
+       WHERE id = (SELECT goal_id FROM annual_bill_goals WHERE rule_id = ?)`,
+      [next.amountMinor, next.date, ruleId]
+    );
+  });
 }

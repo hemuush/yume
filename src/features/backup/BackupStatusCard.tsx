@@ -20,6 +20,7 @@ import type { backupStatus } from './backupStatus';
 export function BackupStatusCard({
   status,
   latest,
+  elsewhere,
   actionTitle,
   done,
   busy,
@@ -28,6 +29,8 @@ export function BackupStatusCard({
   status: ReturnType<typeof backupStatus>;
   /** The newest readable backup’s figures; shown only while the status is good. */
   latest?: { entries: number; size: string } | null;
+  /** Where the last copy outside this phone stands. */
+  elsewhere?: string | null;
   actionTitle: string;
   done: boolean;
   busy: boolean;
@@ -46,6 +49,7 @@ export function BackupStatusCard({
           {line}
         </Text>
       ))}
+      {elsewhere && <Text style={styles.line}>{elsewhere}</Text>}
       {figures && (
         <View style={styles.figures}>
           {[

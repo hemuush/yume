@@ -40,6 +40,16 @@ describe('export picker choices', () => {
     expect(openPeriod([], 'month', '2026-10-23')).toEqual({ kind: 'month', year: 2026, month: 10 });
   });
 
+  it('counts and steps April to March years', () => {
+    const fy = { kind: 'fy', year: 2026 } as const;
+    expect(previewFor(months, fy).count).toBe(352);
+    expect(previewFor(months, { kind: 'fy', year: 2025 }).count).toBe(9);
+    expect(stepPeriod(months, fy, -1)).toEqual({ kind: 'fy', year: 2025 });
+    expect(stepPeriod(months, fy, 1)).toBeNull();
+    // January to March belong to the year that started the April before.
+    expect(openPeriod([{ month: '2027-02', count: 1, spentMinor: 0 }], 'fy', '2027-03-01')).toEqual(fy);
+  });
+
   it('names the span All time covers', () => {
     expect(monthSpan(months)).toBe('Dec 2025 – Sep 2026');
     expect(monthSpan(months.slice(0, 1))).toBe('Sep 2026');

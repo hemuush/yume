@@ -1,0 +1,114 @@
+/** Budget alerts after a correction: a mistyped amount never uses up the month's alert, and an edit upward sets one off. */
+import { createRealDataTestDb } from '@/test-support/realDataTestDb';
+
+let mockDb = createRealDataTestDb();
+jest.mock('@/db/client', () => ({ getDb: async () => mockDb }));
+jest.mock('@/lib/notifications', () => ({ rebuildNotifications: async () => true }));
+
+import { CREATE_TABLES_SQL } from '@/db/schema';
+import {
+  createAccount,
+  createCategory,
+  createTransaction,
+  deleteTransaction,
+  restoreTransaction,
+  updateTransaction,
+} from '@/db/ledger';
+import { createBudget } from '@/db/budgets';
+import { resolveQueuedSpendAlerts } from '@/db/queuedSpendAlerts';
+import { restoreDeletedEntry } from '@/db/recentlyDeleted';
+import { getAlertQueue, getBudgetNudgesSent, resetSettingsCache, setAlertQueue } from '@/db/settings';
+import { toLocalIsoDate } from '@/lib/date';
+
+const today = toLocalIsoDate(new Date());
+let bank: string;
+let food: string;
+let snacks: string;
+
+beforeEach(async () => {
+  mockDb = createRealDataTestDb();
+  resetSettingsCache();
+  await mockDb.execAsync(CREATE_TABLES_SQL);
+  bank = (await createAccount({ name: 'Bank', type: 'bank' })).id;
+  food = (await createCategory({ name: 'Food', kind: 'expense' })).id;
+  snacks = (await createCategory({ name: 'Snacks', kind: 'expense', parentId: food })).id;
+  await createBudget({ categoryId: food, limitAmountMinor: 1000000, rollover: false });
+});
+
+const entry = (amountMinor: number, categoryId = food) => ({
+  type: 'expense' as const,
+  accountId: bank,
+  categoryId,
+  amountMinor,
+  date: today,
+});
+const spend = (amountMinor: number, categoryId = food) => createTransaction(entry(amountMinor, categoryId));
+const budgetAlerts = async () =>
+  (await getAlertQueue()).flatMap((a) => (a.source?.kind === 'budget' ? [a.title] : []));
+/** The waiting alerts went out: their time is past. */
+const show = async () =>
+  setAlertQueue(
+    (await getAlertQueue()).map((a) => ({ ...a, scheduledFor: new Date(Date.now() - 1000).toISOString() }))
+  );
+
+it('says it again when it is true, after a mistyped amount was corrected before the alert went out', async () => {
+  const slip = await spend(2000000);
+  expect(await budgetAlerts()).toEqual(['Food is ₹10,000 over budget']);
+  await updateTransaction(slip.id, entry(200000));
+  expect(await budgetAlerts()).toEqual([]);
+  expect(await getBudgetNudgesSent()).toEqual([]);
+  await spend(650000);
+  expect(await budgetAlerts()).toEqual(['Food: ₹1,500 left in your budget']);
+  await spend(250000);
+  expect(await budgetAlerts()).toContain('Food is ₹1,000 over budget');
+});
+
+it('says it again after the correction even when the wrong alert was shown', async () => {
+  const slip = await spend(2000000);
+  await show();
+  await setAlertQueue([]);
+  await updateTransaction(slip.id, entry(200000));
+  await spend(900000);
+  expect(await budgetAlerts()).toEqual(['Food is ₹1,000 over budget']);
+});
+
+it('checks an entry that is edited upward or moved into the category, not one whose note changed', async () => {
+  const small = await spend(100000);
+  await updateTransaction(small.id, entry(1500000));
+  expect(await budgetAlerts()).toEqual(['Food is ₹5,000 over budget']);
+  await setAlertQueue([]);
+  await updateTransaction(small.id, { ...entry(1500000), note: 'Party' });
+  expect(await budgetAlerts()).toEqual([]);
+});
+
+it('checks a restored entry, without repeating what was already shown for it', async () => {
+  const big = await spend(1100000);
+  await setAlertQueue([]);
+  const undo = await deleteTransaction(big.id);
+  expect(await getBudgetNudgesSent()).toEqual([]);
+  await restoreTransaction(undo);
+  expect(await budgetAlerts()).toEqual([]);
+  // Put back later from Recently deleted, it counts as new.
+  await deleteTransaction(big.id);
+  await restoreDeletedEntry(big.id);
+  expect(await budgetAlerts()).toEqual(['Food is ₹1,000 over budget']);
+});
+
+it('checks both the subcategory’s own budget and its parent’s', async () => {
+  await createBudget({ categoryId: snacks, limitAmountMinor: 5000000, rollover: false });
+  await spend(1200000, snacks);
+  expect(await budgetAlerts()).toEqual(['Food is ₹2,000 over budget']);
+  await spend(4000000, snacks);
+  expect((await budgetAlerts()).sort()).toEqual([
+    'Food is ₹2,000 over budget',
+    'Snacks is ₹2,000 over budget',
+  ]);
+});
+
+it('keeps an alert counted when it is only hidden, or the budget went from close to over', async () => {
+  await spend(850000);
+  const [near] = await getAlertQueue();
+  await spend(300000);
+  expect(await resolveQueuedSpendAlerts([near])).toEqual([]);
+  expect(await getBudgetNudgesSent()).toHaveLength(2);
+});

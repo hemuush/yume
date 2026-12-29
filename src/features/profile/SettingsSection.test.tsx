@@ -43,8 +43,10 @@ jest.mock('@/db/settings', () => ({
     suuCheckins: true,
   }),
   getLastLocalBackupResult: () => mockBackupResult(),
+  getLastOffPhoneCopyAt: async () => mockOffPhone,
   isDefaultCurrencyLocked: async () => mockCurrencyLocked,
 }));
+let mockOffPhone: string | null = null;
 let mockCurrencyLocked = false;
 let mockPermitted = true;
 jest.mock('@/lib/notifications', () => ({
@@ -115,6 +117,7 @@ beforeEach(() => {
   mockLock.lockEnabled = true;
   mockCurrencyLocked = false;
   mockPermitted = true;
+  mockOffPhone = null;
   mockBackupResult.mockResolvedValue({ at: daysAgo(1), ok: true, sizeBytes: 1000 });
 });
 
@@ -145,7 +148,7 @@ describe('Profile · Settings section', () => {
     expect(texts(tree)).not.toContain('Never backed up');
     expect(texts(tree)).toContain('Some settings couldn’t be read');
     await press(tree, 'Retry');
-    expect(texts(tree)).toContain('Last backup yesterday');
+    expect(texts(tree)).toContain('Last backup yesterday · no copy elsewhere yet');
     act(() => tree.unmount());
   });
   it('stays quiet about backups when the last one worked', async () => {
@@ -153,13 +156,13 @@ describe('Profile · Settings section', () => {
     expect(shown).not.toContain('Backup failed');
     expect(shown).not.toContain('Back up soon');
     expect(shown).not.toContain('Never backed up');
-    expect(shown).toContain('Last backup yesterday');
+    expect(shown).toContain('Last backup yesterday · no copy elsewhere yet');
   });
 
   it('asks for a fresh backup once the last one is a week old', async () => {
     mockBackupResult.mockResolvedValue({ at: daysAgo(9), ok: true });
     const tree = await render();
-    expect(texts(tree)).toContain('Last backup 9 days ago · back up soon');
+    expect(texts(tree)).toContain('Last backup 9 days ago · back up soon · no copy elsewhere yet');
     mockBackupResult.mockResolvedValue({ at: daysAgo(1), ok: true });
     act(() => tree.unmount());
   });
@@ -191,7 +194,24 @@ describe('Profile · Settings section', () => {
     await act(async () => {
       await toggle.props.onChange(true);
     });
+    // Asked before the lock, which takes this screen away for a moment; either answer turns it on.
+    expect(mockLock.setLockEnabled).not.toHaveBeenCalled();
+    const [title, , answers] = jest.mocked(showAlert).mock.calls.at(-1)!;
+    expect(title).toBe('Hide widget details too?');
+    act(() => answers!.find((b) => b.text === 'Keep showing')!.onPress!());
     expect(mockLock.setLockEnabled).toHaveBeenCalledWith(true);
+    expect(mockSetWidgets).not.toHaveBeenCalled();
+
+    mockLock.setLockEnabled.mockClear();
+    await act(async () => answers!.find((b) => b.text === 'Hide details')!.onPress!());
+    expect(mockSetWidgets).toHaveBeenCalledWith(true);
+    expect(mockLock.setLockEnabled).toHaveBeenCalledWith(true);
+    // Hidden already: nothing to ask.
+    jest.mocked(showAlert).mockClear();
+    await act(async () => {
+      await toggle.props.onChange(true);
+    });
+    expect(showAlert).not.toHaveBeenCalled();
   });
 
   it('leads with privacy, then the places to manage and the look', async () => {
@@ -240,7 +260,7 @@ describe('Profile · Settings section', () => {
         'Notifications',
         '3 of 7 on',
         'Backup & restore',
-        'Last backup yesterday',
+        'Last backup yesterday · no copy elsewhere yet',
         'Tidy up',
         'All tidy',
         'Yume · v1.4.0',
@@ -268,9 +288,17 @@ describe('Profile · Settings section', () => {
     expect(mockSetPreference).toHaveBeenCalledWith('dark');
   });
 
+  it('says backed up on this phone, not safe, while the only copy is on it', async () => {
+    const shown = texts(await render());
+    expect(shown).toContain('Backed up on this phone');
+    expect(shown).not.toContain('Your data is safe');
+  });
+
   it('opens with a safety card that says the data is safe and offers a backup', async () => {
     mockBackupResult.mockReturnValue({ ok: true, at: new Date().toISOString() });
+    mockOffPhone = daysAgo(3);
     const tree = await render();
+    expect(texts(tree)).toContain('Last backup today · copy elsewhere 3 days ago');
     expect(texts(tree)).toEqual(expect.arrayContaining(['Your data is safe', 'Back up']));
     await press(tree, 'Back up');
     expect(router.push).toHaveBeenLastCalledWith('/backup');

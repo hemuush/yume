@@ -7,6 +7,7 @@ import {
   periodFileStem,
   periodLabel,
   periodRange,
+  periodOfRange,
   comparisonRange,
   previousPeriod,
   weekdayIndex,
@@ -50,6 +51,25 @@ describe('report period', () => {
     expect(periodFileStem({ kind: 'month', year: 2026, month: 9 })).toBe('yume-2026-09');
     expect(periodFileStem({ kind: 'year', year: 2026 })).toBe('yume-2026');
     expect(periodFileStem({ kind: 'all' })).toBe('yume-all');
+  });
+  it('covers a financial year, 1 April to 31 March, and the days picked on Reports', () => {
+    const fy = { kind: 'fy', year: 2026 } as const;
+    expect(periodRange(fy)).toEqual({ from: '2026-04-01', to: '2027-03-31' });
+    expect([periodLabel(fy), periodFileStem(fy)]).toEqual(['FY 2026–27', 'yume-fy-2026-27']);
+    expect([inPeriod('2026-03-31', fy), inPeriod('2027-03-31', fy)]).toEqual([false, true]);
+    expect(previousPeriod(fy)).toEqual({ kind: 'fy', year: 2025 });
+    expect(comparisonRange(fy, '2026-12-29')).toEqual({
+      from: '2025-04-01',
+      to: '2025-12-29',
+      partial: true,
+    });
+    expect(periodOfRange('2026-04-01', '2027-03-31')).toEqual(fy);
+    expect(periodOfRange('2026-02-01', '2026-02-28')).toEqual({ kind: 'month', year: 2026, month: 2 });
+    expect(periodOfRange('2026-01-01', '2026-12-31')).toEqual({ kind: 'year', year: 2026 });
+    const trip = periodOfRange('2026-09-05', '2026-09-12');
+    expect(trip).toEqual({ kind: 'range', from: '2026-09-05', to: '2026-09-12' });
+    expect(periodFileStem(trip)).toBe('yume-2026-09-05-to-2026-09-12');
+    expect(previousPeriod(trip)).toBeNull();
   });
   it('does day maths without time-zone drift', () => {
     expect(weekdayIndex('2026-09-30')).toBe(2); // Wednesday

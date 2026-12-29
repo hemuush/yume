@@ -1,5 +1,6 @@
 import { MAX_AMOUNT_MINOR } from '@/lib/amountLimits';
 import { getDb } from './client';
+import { followAnnualBillOn, nextBillPayment, spendAnnualBillMoneyOn } from './annualBills';
 import { assertActiveRuleTargets } from './transactionRules';
 import type { RecurringRuleRow } from './rows';
 import { advanceDate } from '@/lib/recurrence';
@@ -100,6 +101,10 @@ export async function changeNextOccurrence(
           ruleId,
         ]
       );
+      await followAnnualBillOn(tx, ruleId, nextBillPayment(rule), {
+        amountMinor: change.amountMinor,
+        date: change.date,
+      });
     } else {
       if (input) {
         await assertValidTransactionInput(input, tx);
@@ -110,6 +115,13 @@ export async function changeNextOccurrence(
         'UPDATE recurring_rules SET next_run_date = ?, active = ?, next_amount_minor = NULL, scheduled_date = NULL WHERE id = ?',
         [next, rule.end_date && next > rule.end_date ? 0 : 1, ruleId]
       );
+      // Skipping keeps what was set aside: nothing was paid with it.
+      if (input) await spendAnnualBillMoneyOn(tx, ruleId, input.amountMinor);
+      if (!(rule.end_date && next > rule.end_date))
+        await followAnnualBillOn(tx, ruleId, nextBillPayment(rule), {
+          amountMinor: rule.amount_minor,
+          date: next,
+        });
     }
     after = await tx.getFirstAsync<RecurringRuleRow>('SELECT * FROM recurring_rules WHERE id = ?', [ruleId]);
   });

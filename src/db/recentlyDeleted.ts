@@ -1,4 +1,4 @@
-import { rebuildNotificationsAfterCommit } from './afterCommit';
+import { recheckSpendAlerts } from './spendAlerts';
 import { getDb, AppDb } from './client';
 import { restoreRow, RowSnapshot } from './undoSnapshot';
 import { KEEP_DAYS, DAY_MS, retentionCutoff } from './deletedRetention';
@@ -189,6 +189,7 @@ export async function restoreDeletedEntry(
   choice: RestoreChoice = {}
 ): Promise<void> {
   const db = await getDb();
+  let restored: RowSnapshot['row'][] = [];
   await db.withTransactionAsync(async (tx) => {
     const kept = await tx.getFirstAsync<{ snapshot: string }>(
       'SELECT snapshot FROM deleted_entries WHERE id = ? AND deleted_at >= ?',
@@ -250,8 +251,9 @@ export async function restoreDeletedEntry(
       }
       await tx.runAsync('DELETE FROM deleted_entries WHERE id = ?', [entry.id]);
     }
+    restored = together.map((entry) => entry.row);
   });
-  await rebuildNotificationsAfterCommit();
+  await recheckSpendAlerts(restored);
 }
 
 /** An entry filed somewhere new has to fit there, as one typed in would: the right kind of category, a real transfer. */

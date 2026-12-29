@@ -25,6 +25,9 @@ const DEVICE_BOUND_SETTINGS = [
   'local_backup_folder_uri',
   'last_local_backup_at',
   'last_local_backup_result',
+  'last_off_phone_copy_at',
+  // "Later" on the source phone's reminder must not silence a phone that has no backup of its own yet.
+  'backup_nudge_snoozed_until',
   // Whether this phone has been asked for notification permission: a new phone must be asked again.
   'notification_permission_asked',
   // A different phone has not scheduled the source phone's reminder topics.
@@ -100,6 +103,23 @@ function withoutNotificationAcceptance(row: BackupRow): BackupRow {
           delete copy.scheduledNotificationId;
           return copy;
         })
+      ),
+    };
+  } catch {
+    return row;
+  }
+}
+
+/** Backup warnings put away on the phone the backup came from: this phone's backups are its own story. */
+function withoutBackupDismissals(row: BackupRow): BackupRow {
+  if (row.key !== 'needs_you_dismissed' || typeof row.value !== 'string') return row;
+  try {
+    const parsed: unknown = JSON.parse(row.value);
+    if (!Array.isArray(parsed)) return row;
+    return {
+      ...row,
+      value: JSON.stringify(
+        parsed.filter((key: unknown) => typeof key !== 'string' || !key.startsWith('backup-'))
       ),
     };
   } catch {
@@ -497,7 +517,9 @@ export async function restoreFromSnapshotOn(
       for (const sourceRow of rows) {
         const row: BackupRow =
           table === 'settings'
-            ? withoutNotificationAcceptance(sourceRow)
+            ? source === 'import'
+              ? withoutBackupDismissals(withoutNotificationAcceptance(sourceRow))
+              : withoutNotificationAcceptance(sourceRow)
             : table === 'wishlist_items' && detached.has(sourceRow)
               ? { ...sourceRow, purchase_id: null }
               : sourceRow;

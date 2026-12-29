@@ -11,6 +11,7 @@ import {
   getLocalBackupFolderUri,
   getLastLocalBackupResult,
   getBackupNudgeSnoozedUntil,
+  getLastOffPhoneCopyAt,
   setBackupNudgeSnoozedUntil,
   getNeedsYouDismissed,
   setNeedsYouDismissed,
@@ -120,11 +121,13 @@ export async function loadNeedsYou(
         getLastLocalBackupResult(),
         getBackupNudgeSnoozedUntil(),
         countTransactions(),
-      ]).then(([folderUri, lastResult, snoozedUntil, transactionCount]) => ({
+        getLastOffPhoneCopyAt(),
+      ]).then(([folderUri, lastResult, snoozedUntil, transactionCount, offPhoneCopyAt]) => ({
         folderUri,
         lastResult,
         snoozedUntil,
         transactionCount,
+        offPhoneCopyAt,
       })),
       null
     ),
